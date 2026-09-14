@@ -16,8 +16,6 @@ const schema = z.object({
   documentDate: z.string().min(1, "Select a PCV Date."),
   partyCode: z.string().trim().min(1, "Party Code is required."),
   partyName: z.string().trim().min(1, "Party Name is required."),
-  accountCode: z.string().trim().min(1, "Select an account before submitting this Petty Cash Voucher."),
-  accountTitle: z.string().trim().min(1, "Select an account before submitting this Petty Cash Voucher."),
 });
 
 export function validatePettyCashVoucherForm(values: PettyCashVoucherFormValues): PettyCashVoucherFormErrors {

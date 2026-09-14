@@ -5001,6 +5001,14 @@ export const DisbursementTypeResponseDtoStatus = {
   INACTIVE: 'INACTIVE',
 } as const;
 
+export type DisbursementTypeResponseDtoAccountSetupMode = typeof DisbursementTypeResponseDtoAccountSetupMode[keyof typeof DisbursementTypeResponseDtoAccountSetupMode];
+
+
+export const DisbursementTypeResponseDtoAccountSetupMode = {
+  AUTO: 'AUTO',
+  EXISTING: 'EXISTING',
+} as const;
+
 export interface DisbursementTypeResponseDto {
   id: string;
   companyId: number;
@@ -5008,6 +5016,7 @@ export interface DisbursementTypeResponseDto {
   defaultAccountName: string;
   description: string;
   status: DisbursementTypeResponseDtoStatus;
+  accountSetupMode: DisbursementTypeResponseDtoAccountSetupMode;
   /** @nullable */
   expenseParentCoaId: string | null;
   generatedAccounts: GeneratedDisbursementTypeResponseDto[];
@@ -5170,32 +5179,42 @@ export interface DisbursementTypeContainerResponseDto {
   permissions: DisbursementTypePermissionsResponseDto;
 }
 
-export type CreateDisbursementTypeTemplateDtoType = typeof CreateDisbursementTypeTemplateDtoType[keyof typeof CreateDisbursementTypeTemplateDtoType];
+export type CreateDisbursementTypeDtoType = typeof CreateDisbursementTypeDtoType[keyof typeof CreateDisbursementTypeDtoType];
 
 
-export const CreateDisbursementTypeTemplateDtoType = {
+export const CreateDisbursementTypeDtoType = {
   EXPENSE: 'EXPENSE',
   COLLECTION: 'COLLECTION',
   FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
-export type CreateDisbursementTypeTemplateDtoStatus = typeof CreateDisbursementTypeTemplateDtoStatus[keyof typeof CreateDisbursementTypeTemplateDtoStatus];
+export type CreateDisbursementTypeDtoStatus = typeof CreateDisbursementTypeDtoStatus[keyof typeof CreateDisbursementTypeDtoStatus];
 
 
-export const CreateDisbursementTypeTemplateDtoStatus = {
+export const CreateDisbursementTypeDtoStatus = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export interface CreateDisbursementTypeTemplateDto {
-  type: CreateDisbursementTypeTemplateDtoType;
+export type CreateDisbursementTypeDtoAccountSetupMode = typeof CreateDisbursementTypeDtoAccountSetupMode[keyof typeof CreateDisbursementTypeDtoAccountSetupMode];
+
+
+export const CreateDisbursementTypeDtoAccountSetupMode = {
+  AUTO: 'AUTO',
+  EXISTING: 'EXISTING',
+} as const;
+
+export interface CreateDisbursementTypeDto {
+  type: CreateDisbursementTypeDtoType;
   /** @maxLength 250 */
   defaultAccountName: string;
   /** @maxLength 500 */
   description?: string;
-  status?: CreateDisbursementTypeTemplateDtoStatus;
+  status?: CreateDisbursementTypeDtoStatus;
+  accountSetupMode: CreateDisbursementTypeDtoAccountSetupMode;
   expenseParentCoaId?: string;
-  expenseCoaId?: string;
+  /** @nullable */
+  expenseCoaId?: string | null;
 }
 
 export interface SaveDisbursementTypeResponseDto {
@@ -5203,44 +5222,54 @@ export interface SaveDisbursementTypeResponseDto {
   defaultAccount: DisbursementTypeResponseDto;
 }
 
-export type UpdateDisbursementTypeTemplateDtoType = typeof UpdateDisbursementTypeTemplateDtoType[keyof typeof UpdateDisbursementTypeTemplateDtoType];
+export type UpdateDisbursementTypeDtoType = typeof UpdateDisbursementTypeDtoType[keyof typeof UpdateDisbursementTypeDtoType];
 
 
-export const UpdateDisbursementTypeTemplateDtoType = {
+export const UpdateDisbursementTypeDtoType = {
   EXPENSE: 'EXPENSE',
   COLLECTION: 'COLLECTION',
   FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
-export type UpdateDisbursementTypeTemplateDtoStatus = typeof UpdateDisbursementTypeTemplateDtoStatus[keyof typeof UpdateDisbursementTypeTemplateDtoStatus];
+export type UpdateDisbursementTypeDtoStatus = typeof UpdateDisbursementTypeDtoStatus[keyof typeof UpdateDisbursementTypeDtoStatus];
 
 
-export const UpdateDisbursementTypeTemplateDtoStatus = {
+export const UpdateDisbursementTypeDtoStatus = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export interface UpdateDisbursementTypeTemplateDto {
-  type?: UpdateDisbursementTypeTemplateDtoType;
+export type UpdateDisbursementTypeDtoAccountSetupMode = typeof UpdateDisbursementTypeDtoAccountSetupMode[keyof typeof UpdateDisbursementTypeDtoAccountSetupMode];
+
+
+export const UpdateDisbursementTypeDtoAccountSetupMode = {
+  AUTO: 'AUTO',
+  EXISTING: 'EXISTING',
+} as const;
+
+export interface UpdateDisbursementTypeDto {
+  type?: UpdateDisbursementTypeDtoType;
   /** @maxLength 250 */
   defaultAccountName?: string;
   /** @maxLength 500 */
   description?: string;
-  status?: UpdateDisbursementTypeTemplateDtoStatus;
+  status?: UpdateDisbursementTypeDtoStatus;
+  accountSetupMode?: UpdateDisbursementTypeDtoAccountSetupMode;
   expenseParentCoaId?: string;
-  expenseCoaId?: string;
+  /** @nullable */
+  expenseCoaId?: string | null;
 }
 
-export type UpdateDisbursementTypeTemplateStatusDtoStatus = typeof UpdateDisbursementTypeTemplateStatusDtoStatus[keyof typeof UpdateDisbursementTypeTemplateStatusDtoStatus];
+export type UpdateStatusDisbursementTypeDtoStatus = typeof UpdateStatusDisbursementTypeDtoStatus[keyof typeof UpdateStatusDisbursementTypeDtoStatus];
 
 
-export const UpdateDisbursementTypeTemplateStatusDtoStatus = {
+export const UpdateStatusDisbursementTypeDtoStatus = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export interface UpdateDisbursementTypeTemplateStatusDto {
-  status: UpdateDisbursementTypeTemplateStatusDtoStatus;
+export interface UpdateStatusDisbursementTypeDto {
+  status: UpdateStatusDisbursementTypeDtoStatus;
 }
 
 export type GeneratedCollectionTypeResponseDtoRole = typeof GeneratedCollectionTypeResponseDtoRole[keyof typeof GeneratedCollectionTypeResponseDtoRole];
@@ -5462,39 +5491,39 @@ export interface CollectionTypeContainerResponseDto {
   permissions: CollectionTypePermissionsResponseDto;
 }
 
-export type CreateCollectionTypeTemplateDtoType = typeof CreateCollectionTypeTemplateDtoType[keyof typeof CreateCollectionTypeTemplateDtoType];
+export type CreateCollectionTypeDtoType = typeof CreateCollectionTypeDtoType[keyof typeof CreateCollectionTypeDtoType];
 
 
-export const CreateCollectionTypeTemplateDtoType = {
+export const CreateCollectionTypeDtoType = {
   EXPENSE: 'EXPENSE',
   COLLECTION: 'COLLECTION',
   FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
-export type CreateCollectionTypeTemplateDtoStatus = typeof CreateCollectionTypeTemplateDtoStatus[keyof typeof CreateCollectionTypeTemplateDtoStatus];
+export type CreateCollectionTypeDtoStatus = typeof CreateCollectionTypeDtoStatus[keyof typeof CreateCollectionTypeDtoStatus];
 
 
-export const CreateCollectionTypeTemplateDtoStatus = {
+export const CreateCollectionTypeDtoStatus = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type CreateCollectionTypeTemplateDtoAccountSetupMode = typeof CreateCollectionTypeTemplateDtoAccountSetupMode[keyof typeof CreateCollectionTypeTemplateDtoAccountSetupMode];
+export type CreateCollectionTypeDtoAccountSetupMode = typeof CreateCollectionTypeDtoAccountSetupMode[keyof typeof CreateCollectionTypeDtoAccountSetupMode];
 
 
-export const CreateCollectionTypeTemplateDtoAccountSetupMode = {
+export const CreateCollectionTypeDtoAccountSetupMode = {
   AUTO: 'AUTO',
   EXISTING: 'EXISTING',
 } as const;
 
-export interface CreateCollectionTypeTemplateDto {
-  type: CreateCollectionTypeTemplateDtoType;
+export interface CreateCollectionTypeDto {
+  type: CreateCollectionTypeDtoType;
   /** @maxLength 250 */
   defaultAccountName: string;
   /** @maxLength 500 */
   description?: string;
-  status?: CreateCollectionTypeTemplateDtoStatus;
-  accountSetupMode: CreateCollectionTypeTemplateDtoAccountSetupMode;
+  status?: CreateCollectionTypeDtoStatus;
+  accountSetupMode: CreateCollectionTypeDtoAccountSetupMode;
   /** @nullable */
   revenueCoaId?: string | null;
   expenseParentCoaId?: string;
@@ -5505,54 +5534,54 @@ export interface SaveCollectionTypeResponseDto {
   defaultAccount: CollectionTypeResponseDto;
 }
 
-export type UpdateCollectionTypeTemplateDtoType = typeof UpdateCollectionTypeTemplateDtoType[keyof typeof UpdateCollectionTypeTemplateDtoType];
+export type UpdateCollectionTypeDtoType = typeof UpdateCollectionTypeDtoType[keyof typeof UpdateCollectionTypeDtoType];
 
 
-export const UpdateCollectionTypeTemplateDtoType = {
+export const UpdateCollectionTypeDtoType = {
   EXPENSE: 'EXPENSE',
   COLLECTION: 'COLLECTION',
   FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
-export type UpdateCollectionTypeTemplateDtoStatus = typeof UpdateCollectionTypeTemplateDtoStatus[keyof typeof UpdateCollectionTypeTemplateDtoStatus];
+export type UpdateCollectionTypeDtoStatus = typeof UpdateCollectionTypeDtoStatus[keyof typeof UpdateCollectionTypeDtoStatus];
 
 
-export const UpdateCollectionTypeTemplateDtoStatus = {
+export const UpdateCollectionTypeDtoStatus = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type UpdateCollectionTypeTemplateDtoAccountSetupMode = typeof UpdateCollectionTypeTemplateDtoAccountSetupMode[keyof typeof UpdateCollectionTypeTemplateDtoAccountSetupMode];
+export type UpdateCollectionTypeDtoAccountSetupMode = typeof UpdateCollectionTypeDtoAccountSetupMode[keyof typeof UpdateCollectionTypeDtoAccountSetupMode];
 
 
-export const UpdateCollectionTypeTemplateDtoAccountSetupMode = {
+export const UpdateCollectionTypeDtoAccountSetupMode = {
   AUTO: 'AUTO',
   EXISTING: 'EXISTING',
 } as const;
 
-export interface UpdateCollectionTypeTemplateDto {
-  type?: UpdateCollectionTypeTemplateDtoType;
+export interface UpdateCollectionTypeDto {
+  type?: UpdateCollectionTypeDtoType;
   /** @maxLength 250 */
   defaultAccountName?: string;
   /** @maxLength 500 */
   description?: string;
-  status?: UpdateCollectionTypeTemplateDtoStatus;
-  accountSetupMode?: UpdateCollectionTypeTemplateDtoAccountSetupMode;
+  status?: UpdateCollectionTypeDtoStatus;
+  accountSetupMode?: UpdateCollectionTypeDtoAccountSetupMode;
   /** @nullable */
   revenueCoaId?: string | null;
   expenseParentCoaId?: string;
 }
 
-export type UpdateCollectionTypeTemplateStatusDtoStatus = typeof UpdateCollectionTypeTemplateStatusDtoStatus[keyof typeof UpdateCollectionTypeTemplateStatusDtoStatus];
+export type UpdateStatusCollectionTypeDtoStatus = typeof UpdateStatusCollectionTypeDtoStatus[keyof typeof UpdateStatusCollectionTypeDtoStatus];
 
 
-export const UpdateCollectionTypeTemplateStatusDtoStatus = {
+export const UpdateStatusCollectionTypeDtoStatus = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export interface UpdateCollectionTypeTemplateStatusDto {
-  status: UpdateCollectionTypeTemplateStatusDtoStatus;
+export interface UpdateStatusCollectionTypeDto {
+  status: UpdateStatusCollectionTypeDtoStatus;
 }
 
 export type ServiceMaintenanceResponseDtoServiceType = typeof ServiceMaintenanceResponseDtoServiceType[keyof typeof ServiceMaintenanceResponseDtoServiceType];
@@ -14440,18 +14469,8 @@ export interface PettyCashVoucherResponseDto {
   accountId?: string | null;
   /** Account Code Snapshot */
   accountCodeSnapshot: string;
-  /**
-     * Account Title Snapshot
-     * @nullable
-     */
-  accountTitleSnapshot?: string | null;
   /** Default Account Code alias */
   accountCode?: string;
-  /**
-     * Default Account Title alias
-     * @nullable
-     */
-  accountTitle?: string | null;
   /**
      * Responsibility Center ID
      * @nullable
@@ -14647,11 +14666,6 @@ export interface PettyCashVoucherCopyFromCandidateDto {
      */
   accountCode?: string | null;
   /**
-     * Default account title
-     * @nullable
-     */
-  accountTitle?: string | null;
-  /**
      * Responsibility center ID
      * @nullable
      */
@@ -14765,11 +14779,6 @@ export interface CreatePettyCashVoucherDto {
      */
   accountCode?: string;
   /**
-     * Account Title Snapshot
-     * @maxLength 255
-     */
-  accountTitle?: string;
-  /**
      * Currency code
      * @maxLength 10
      */
@@ -14865,11 +14874,6 @@ export interface UpdatePettyCashVoucherDto {
      * @maxLength 80
      */
   accountCode?: string;
-  /**
-     * Account Title Snapshot
-     * @maxLength 255
-     */
-  accountTitle?: string;
   /**
      * Currency code
      * @maxLength 10
@@ -18499,13 +18503,17 @@ export type DisbursementTypeControllerFindAllV1Params = {
  */
 search?: string;
 /**
- * Default account template type filter
+ * Default account type filter
  */
 type?: DisbursementTypeControllerFindAllV1Type;
 /**
  * Disbursement type status filter
  */
 status?: DisbursementTypeControllerFindAllV1Status;
+/**
+ * Account setup mode filter
+ */
+accountSetupMode?: DisbursementTypeControllerFindAllV1AccountSetupMode;
 /**
  * Page number
  * @minimum 1
@@ -18542,6 +18550,14 @@ export type DisbursementTypeControllerFindAllV1Status = typeof DisbursementTypeC
 export const DisbursementTypeControllerFindAllV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
+} as const;
+
+export type DisbursementTypeControllerFindAllV1AccountSetupMode = typeof DisbursementTypeControllerFindAllV1AccountSetupMode[keyof typeof DisbursementTypeControllerFindAllV1AccountSetupMode];
+
+
+export const DisbursementTypeControllerFindAllV1AccountSetupMode = {
+  AUTO: 'AUTO',
+  EXISTING: 'EXISTING',
 } as const;
 
 export type DisbursementTypeControllerFindAllV1SortBy = typeof DisbursementTypeControllerFindAllV1SortBy[keyof typeof DisbursementTypeControllerFindAllV1SortBy];
@@ -18591,13 +18607,17 @@ export type CollectionTypeControllerFindAllV1Params = {
  */
 search?: string;
 /**
- * Default account template type filter
+ * Default account type filter
  */
 type?: CollectionTypeControllerFindAllV1Type;
 /**
  * Collection type status filter
  */
 status?: CollectionTypeControllerFindAllV1Status;
+/**
+ * Account setup mode filter
+ */
+accountSetupMode?: CollectionTypeControllerFindAllV1AccountSetupMode;
 /**
  * Page number
  * @minimum 1
@@ -18634,6 +18654,14 @@ export type CollectionTypeControllerFindAllV1Status = typeof CollectionTypeContr
 export const CollectionTypeControllerFindAllV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
+} as const;
+
+export type CollectionTypeControllerFindAllV1AccountSetupMode = typeof CollectionTypeControllerFindAllV1AccountSetupMode[keyof typeof CollectionTypeControllerFindAllV1AccountSetupMode];
+
+
+export const CollectionTypeControllerFindAllV1AccountSetupMode = {
+  AUTO: 'AUTO',
+  EXISTING: 'EXISTING',
 } as const;
 
 export type CollectionTypeControllerFindAllV1SortBy = typeof CollectionTypeControllerFindAllV1SortBy[keyof typeof CollectionTypeControllerFindAllV1SortBy];
@@ -22761,3 +22789,4 @@ page?: number;
  */
 limit?: number;
 };
+

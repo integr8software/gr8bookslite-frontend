@@ -13,10 +13,15 @@ import { getColumnMetaClassName } from "@/app/src/ui/shared/module/module-table/
 export function CollectionTypeTableRow({
   row,
   permissions,
-  onEditCollectionType,
+  onEdit,
   onToggleStatus,
+  onView,
+  onEditCollectionType,
   onViewCollectionType,
 }: CollectionTypeTableRowProps) {
+  const handleEdit = onEdit ?? onEditCollectionType ?? (() => {});
+  const handleView = onView ?? onViewCollectionType ?? (() => {});
+
   return (
     <tr className="module-table-row">
       {row.getVisibleCells().map((cell) => (
@@ -25,9 +30,9 @@ export function CollectionTypeTableRow({
             columnId={cell.column.id}
             collectionType={row.original}
             permissions={permissions}
-            onEditCollectionType={onEditCollectionType}
+            onEdit={handleEdit}
             onToggleStatus={onToggleStatus}
-            onViewCollectionType={onViewCollectionType}
+            onView={handleView}
           />
         </CollectionTypeTableCell>
       ))}
@@ -39,16 +44,16 @@ function CollectionTypeCellContent({
   columnId,
   collectionType,
   permissions,
-  onEditCollectionType,
+  onEdit,
   onToggleStatus,
-  onViewCollectionType,
+  onView,
 }: {
   columnId: string;
   collectionType: CollectionType;
   permissions: CollectionTypePermissions;
-  onEditCollectionType: (account: CollectionType) => void;
+  onEdit: (account: CollectionType) => void;
   onToggleStatus: (account: CollectionType) => void;
-  onViewCollectionType: (account: CollectionType) => void;
+  onView: (account: CollectionType) => void;
 }) {
   const nextStatus =
     collectionType.status === CollectionTypeStatuses.Active ? CollectionTypeStatuses.Inactive : CollectionTypeStatuses.Active;
@@ -106,13 +111,13 @@ function CollectionTypeCellContent({
         <ModuleTableActions className="w-full !justify-center">
           <ModuleTableActionButton
             variant="view"
-            onClick={() => onViewCollectionType(collectionType)}
+            onClick={() => onView(collectionType)}
             label={`View ${collectionType.collectionTypeName}`}
           />
           {permissions.canUpdate ? (
             <ModuleTableActionButton
               variant="edit"
-              onClick={() => onEditCollectionType(collectionType)}
+              onClick={() => onEdit(collectionType)}
               label={`Edit ${collectionType.collectionTypeName}`}
             />
           ) : null}

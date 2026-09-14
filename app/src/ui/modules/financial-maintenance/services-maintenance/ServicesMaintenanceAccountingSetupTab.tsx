@@ -6,8 +6,7 @@ import type {
 } from "@/app/src/types/modules/financial-maintenance/services-maintenance/ServicesMaintenanceTypes";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { ChartAccountDropdown } from "@/app/src/ui/shared/advanced-dropdown/ChartAccountDropdown";
-import { FormField } from "@/app/src/ui/modules/financial-maintenance/services-maintenance/ServicesMaintenanceFields";
-import { ReadonlyField } from "@/app/src/ui/shared/field-management/ModuleFormField";
+import { FormField, ReadonlyField } from "@/app/src/ui/shared/field-management/ModuleFormField";
 
 export function ServicesMaintenanceAccountingSetupTab({
   accountOptions,

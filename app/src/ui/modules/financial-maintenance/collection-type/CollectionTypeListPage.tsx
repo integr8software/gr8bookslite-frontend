@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { CollectionTypeStatuses } from "@/app/src/constants/modules/financial-maintenance/collection-type/CollectionTypeConstants";
+import { useCallback, useState } from "react";
 import { useCollectionTypeListPage } from "@/app/src/hooks/modules/financial-maintenance/collection-type/useCollectionTypeListPage";
-import type { CollectionTypeDrawerState } from "@/app/src/types/modules/financial-maintenance/collection-type/CollectionTypeTypes";
-import type { CollectionTypeMaintenanceKind } from "@/app/src/types/modules/financial-maintenance/collection-type/CollectionTypeTypes";
+import { useMaintenanceAddDrawerSpotlight } from "@/app/src/hooks/modules/useMaintenanceAddDrawerSpotlight";
+import type { DrawerState } from "@/app/src/types/modules/financial-maintenance/collection-type/CollectionTypeTypes";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { CollectionTypeDrawer } from "@/app/src/ui/modules/financial-maintenance/collection-type/CollectionTypeDrawer";
 import { CollectionTypeHeader } from "@/app/src/ui/modules/financial-maintenance/collection-type/CollectionTypeHeader";
@@ -12,94 +11,76 @@ import { CollectionTypeImportDialog } from "@/app/src/ui/modules/financial-maint
 import { CollectionTypeStatisticCards } from "@/app/src/ui/modules/financial-maintenance/collection-type/CollectionTypeStatisticCards";
 import { CollectionTypeTable } from "@/app/src/ui/modules/financial-maintenance/collection-type/CollectionTypeTable";
 
-export function CollectionTypeListPage({
-  kind = "collection",
-  title = "Collection Types",
-  singularTitle = "Collection Type",
-  description = "Maintain collection classifications and their linked revenue Chart of Accounts records.",
-}: {
-  kind?: CollectionTypeMaintenanceKind;
-  title?: string;
-  singularTitle?: string;
-  description?: string;
-}) {
-  const page = useCollectionTypeListPage(kind);
-  const [drawerState, setDrawerState] = useState<CollectionTypeDrawerState>(null);
+export function CollectionTypeListPage() {
+  const page = useCollectionTypeListPage();
+  const [drawerState, setDrawerState] = useState<DrawerState>(null);
+  const [drawerVersion, setDrawerVersion] = useState(0);
   const [isImportOpen, setIsImportOpen] = useState(false);
-  const hasActiveFilters = page.query.trim().length > 0 || page.statusFilter !== CollectionTypeStatuses.Active || page.typeFilter !== "";
+  const closeDrawer = useCallback(() => setDrawerState(null), []);
+  const openAddDrawer = useCallback(() => {
+    setDrawerVersion((version) => version + 1);
+    setDrawerState({ mode: "add" });
+  }, []);
+
+  useMaintenanceAddDrawerSpotlight(() => {
+    if (page.permissions.canCreate) {
+      openAddDrawer();
+    }
+  }, closeDrawer);
 
   return (
     <section className="grid gap-5">
-      <CollectionTypeHeader
-        addLabel={`Add ${singularTitle}`}
-        description={description}
-        permissions={page.permissions}
-        title={title}
-        onAdd={() => setDrawerState({ mode: "add" })}
-        onImport={() => setIsImportOpen(true)}
-      />
+      <CollectionTypeHeader onAdd={openAddDrawer} onImport={() => setIsImportOpen(true)} permissions={page.permissions} />
+
       <CollectionTypeStatisticCards statistics={page.statistics} isLoading={page.isLoading} />
+
       <CollectionTypeTable
         collectionTypes={page.collectionTypes}
         filteredCollectionTypes={page.filteredCollectionTypes}
-        hasActiveFilters={hasActiveFilters}
         isLoading={page.isLoading}
         isRefreshing={page.isRefreshing}
         lastSyncedAt={page.lastSyncedAt}
         permissions={page.permissions}
-        query={page.query}
+        searchTerm={page.searchTerm}
         statusFilter={page.statusFilter}
         typeFilter={page.typeFilter}
-        onEditCollectionType={(selected) => setDrawerState({ mode: "edit", collectionType: selected })}
-        onQueryChange={page.setQuery}
         onRefresh={page.refreshCollectionTypes}
+        onSearchTermChange={page.setSearchTerm}
         onStatusFilterChange={page.setStatusFilter}
-        onToggleStatus={page.setPendingStatusAccount}
         onTypeFilterChange={page.setTypeFilter}
-        showTypeTabs={false}
-        title={title}
-        exportFileName="collection-type"
-        onViewCollectionType={(selected) => setDrawerState({ mode: "view", collectionType: selected })}
+        onEdit={(collectionType) => setDrawerState({ mode: "edit", collectionType })}
+        onToggleStatus={page.setPendingStatusCollectionType}
+        onView={(collectionType) => setDrawerState({ mode: "view", collectionType })}
       />
+
       <CollectionTypeDrawer
-        collectionType={drawerState?.collectionType}
+        key={`${drawerState?.mode ?? "closed"}-${drawerState?.collectionType?.id ?? "new"}-${drawerVersion}`}
         isOpen={Boolean(drawerState)}
-        kind={kind}
         mode={drawerState?.mode ?? "add"}
-        permissions={page.permissions}
-        onClose={() => setDrawerState(null)}
+        onClose={closeDrawer}
+        collectionType={drawerState?.collectionType}
       />
       {page.permissions.canImport ? (
         <CollectionTypeImportDialog
-          description={`Upload, validate, edit, and import ${singularTitle.toLowerCase()} records in queued batches.`}
           existingCollectionTypes={page.collectionTypes}
-          importLabel={`Import ${title}`}
           isOpen={isImportOpen}
-          title={`Import ${title}`}
           onClose={() => setIsImportOpen(false)}
-          onImportCollectionTypes={(accounts) =>
-            page.addCollectionTypes(
-              accounts.map((account) => ({
-                ...account,
-                type: kind === "collection" ? "COLLECTION" : kind === "disbursement" ? "EXPENSE" : account.type,
-              })),
-            )
-          }
+          onImportCollectionTypes={page.addCollectionTypes}
         />
       ) : null}
       <AppDialog
-        isOpen={Boolean(page.pendingStatusAccount)}
+        isOpen={Boolean(page.pendingStatusCollectionType)}
         isPending={page.isMutating}
-        title={page.pendingStatusAccount?.status === "Active" ? `Inactivate ${singularTitle.toLowerCase()}?` : `Activate ${singularTitle.toLowerCase()}?`}
+        title={page.pendingStatusCollectionType?.status === "Active" ? "Set collection type inactive?" : "Reactivate collection type?"}
         description={
-          page.pendingStatusAccount?.status === "Active"
-            ? `${page.pendingStatusAccount.collectionTypeName} will no longer be available for new setup selection.`
-            : `${page.pendingStatusAccount?.collectionTypeName ?? `This ${singularTitle.toLowerCase()}`} will be available again.`
+          page.pendingStatusCollectionType?.status === "Active"
+            ? `${page.pendingStatusCollectionType.collectionTypeName} will remain in history and references, but will no longer be active for normal selection.`
+            : `${page.pendingStatusCollectionType?.collectionTypeName ?? "This collection type"} will be available for selection again.`
         }
-        confirmLabel={page.pendingStatusAccount?.status === "Active" ? "Inactivate" : "Activate"}
-        tone={page.pendingStatusAccount?.status === "Active" ? "deactivate" : "activate"}
-        onCancel={() => page.setPendingStatusAccount(null)}
-        onConfirm={page.confirmStatusChange}
+        confirmLabel={page.pendingStatusCollectionType?.status === "Active" ? "Set Inactive" : "Reactivate"}
+        tone={page.pendingStatusCollectionType?.status === "Active" ? "deactivate" : "activate"}
+        onCancel={() => page.setPendingStatusCollectionType(null)}
+        onConfirm={page.confirmCollectionTypeStatusChange}
       />
     </section>
   );

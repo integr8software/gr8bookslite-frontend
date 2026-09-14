@@ -71,9 +71,9 @@ export function useDisbursementTypeStore<TSelected = DisbursementTypeStoreState>
   });
   const refreshDisbursementTypes = useCallback(() => {
     void queryClient.invalidateQueries({
-      queryKey: DisbursementTypeQueryKeys.all(companyId, kind),
+      queryKey: ["disbursement-type"],
     });
-  }, [companyId, kind, queryClient]);
+  }, [queryClient]);
   const addDisbursementTypeMutation = useMutation({
     mutationFn: (account: DisbursementTypeFormValues) => createDisbursementType(account, kind),
     onSuccess: (savedAccount) => {

@@ -23,12 +23,14 @@ import { PettyCashVoucherActionHeader } from "@/app/src/ui/modules/cash-disburse
 import { PettyCashVoucherDetailsFields } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherDetailsFields";
 import { PettyCashVoucherFileAttachmentFields } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherFileAttachmentFields";
 import { PettyCashVoucherEntrySection } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/entries/PettyCashVoucherEntrySection";
+import { useQueryClient } from "@tanstack/react-query";
 import { PettyCashVoucherNotFound } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherNotFound";
 import { PettyCashVoucherReportPreview } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/reports/PettyCashVoucherReportPreview";
 import { openPettyCashVoucherPdf } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/reports/PettyCashVoucherPdf";
 
 export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherActionMode }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [isDisbursementTypeDrawerOpen, setIsDisbursementTypeDrawerOpen] = useState(false);
   const [pendingDisbursementTypeItemId, setPendingDisbursementTypeItemId] = useState<string | null>(null);
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
@@ -49,6 +51,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherAct
   }
 
   function handleCreateDisbursementType(record?: DisbursementType) {
+    void queryClient.invalidateQueries({ queryKey: ["disbursement-type"] });
     if (pendingDisbursementTypeItemId) {
       const name =
         record?.disbursementTypeName ||

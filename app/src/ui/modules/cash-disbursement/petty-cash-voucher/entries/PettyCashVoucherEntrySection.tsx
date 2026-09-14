@@ -40,7 +40,7 @@ export function PettyCashVoucherEntrySection({
       createPettyCashVoucherAccountingRows(
         page.values.items,
         page.values.accountCode,
-        page.values.accountTitle,
+        page.values.accountTitle || "Cash",
         disbursementTypeOptions,
         vatDefaultAccountOptions,
         ewtDefaultAccountOptions,

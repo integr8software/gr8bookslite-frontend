@@ -2,16 +2,15 @@
 
 import { type ChangeEvent, type FormEvent, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { useAuthProfileQuery } from "@/app/src/hooks/auth/useAuthProfileQuery";
 import { usePostingAccountLookup } from "@/app/src/hooks/modules/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
 import { useCollectionTypeStore } from "@/app/src/hooks/modules/financial-maintenance/collection-type/useCollectionType";
-import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { acquireModuleActionLock } from "@/app/src/hooks/shared/module/ModuleActionLock";
 import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/module/useModuleDraft";
 import type { ModuleChartAccount } from "@/app/src/data/shared/accounts/ModuleChartAccountsData";
 import { ApiClientError } from "@/app/src/services/shared/api/ApiClient";
 import type { PostingAccountLookupOption } from "@/app/src/types/modules/financial-maintenance/charts-of-accounts/ChartOfAccountsLookupTypes";
 import type {
+  CollectionType,
   CollectionTypeFormErrors,
   CollectionTypeFormPageOptions,
   CollectionTypeFormValues,
@@ -39,9 +38,6 @@ export function useCollectionTypeFormPage({
     kind,
     refetchOnMount: false,
   });
-  const accessToken = useAppStore((state) => state.accessToken);
-  const authProfileQuery = useAuthProfileQuery({ accessToken });
-  const companyId = authProfileQuery.data?.activeCompanyId ?? null;
   const postingAccountsQuery = usePostingAccountLookup();
   const accountOptions = useMemo(() => createPostingAccountOptions(postingAccountsQuery.data ?? []), [postingAccountsQuery.data]);
   const initialValues: CollectionTypeFormValues = existingCollectionType
@@ -173,10 +169,11 @@ export function useCollectionTypeFormPage({
     }
 
     try {
+      let savedRecord: CollectionType | undefined;
       if (mode === "edit" && existingCollectionType) {
-        await updateCollectionType({ ...existingCollectionType, ...values });
+        savedRecord = await updateCollectionType({ ...existingCollectionType, ...values });
       } else {
-        await addCollectionType(values);
+        savedRecord = await addCollectionType(values);
         setValues(EmptyCollectionTypeFormValues);
         setErrors({});
       }
@@ -184,7 +181,7 @@ export function useCollectionTypeFormPage({
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();
-      onSaved();
+      onSaved?.(savedRecord);
     } catch (error) {
       isSubmittingRef.current = false;
       setIsSubmitting(false);

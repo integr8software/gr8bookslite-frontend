@@ -3,18 +3,14 @@
 import { useMemo } from "react";
 import { createProjectCodeLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
 import { usePartyLookup } from "@/app/src/hooks/modules/party-management/usePartyLookup";
-import { usePostingAccountLookup } from "@/app/src/hooks/modules/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
 import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
 import type { PettyCashVoucherFormValues } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import type { PartyLookupOption } from "@/app/src/types/modules/party-management/PartyLookupTypes";
-import type { PostingAccountLookupOption } from "@/app/src/types/modules/financial-maintenance/charts-of-accounts/ChartOfAccountsLookupTypes";
 import type { ResponsibilityCenterLookupOption } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterLookupTypes";
 
 export type PettyCashVoucherLookupValues = Pick<
   PettyCashVoucherFormValues,
-  | "accountCode"
-  | "accountTitle"
   | "partyCode"
   | "partyName"
   | "projectCode"
@@ -25,7 +21,6 @@ export type PettyCashVoucherLookupValues = Pick<
 
 export function usePettyCashVoucherDetailsLookups(values: PettyCashVoucherLookupValues) {
   const partyQuery = usePartyLookup();
-  const accountQuery = usePostingAccountLookup();
   const responsibilityCenterQuery = useResponsibilityCenterLookup();
   const projectQuery = useProjectMaintenanceLookup();
 
@@ -44,22 +39,6 @@ export function usePettyCashVoucherDetailsLookups(values: PettyCashVoucherLookup
     }
     return options;
   }, [partyQuery.data, values.partyCode, values.partyName]);
-
-  const accountOptions = useMemo<PostingAccountLookupOption[]>(() => {
-    const options = [...(accountQuery.data ?? [])];
-    if (values.accountCode && !options.some((opt) => opt.value === values.accountCode || opt.label === values.accountCode)) {
-      options.unshift({
-        accountId: values.accountCode,
-        accountCode: values.accountCode,
-        accountTitle: values.accountTitle || values.accountCode,
-        name: values.accountTitle || values.accountCode,
-        label: values.accountCode,
-        value: values.accountCode,
-        description: "",
-      });
-    }
-    return options;
-  }, [accountQuery.data, values.accountCode, values.accountTitle]);
 
   const responsibilityCenterOptions = useMemo<ResponsibilityCenterLookupOption[]>(() => {
     const base = (responsibilityCenterQuery.data ?? []).filter((opt) => !opt.name?.toLowerCase().includes("project"));
@@ -91,8 +70,6 @@ export function usePettyCashVoucherDetailsLookups(values: PettyCashVoucherLookup
   );
 
   return {
-    accountOptions,
-    isAccountLookupLoading: accountQuery.isLoading,
     isPartyLookupLoading: partyQuery.isLoading,
     isProjectLookupLoading: projectQuery.isLoading,
     isResponsibilityCenterLookupLoading: responsibilityCenterQuery.isLoading,

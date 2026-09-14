@@ -61,13 +61,13 @@ export function ServicesMaintenanceListPage() {
       <AppDialog
         isOpen={Boolean(page.pendingStatusService)}
         isPending={page.isMutating}
-        title={page.pendingStatusService?.status === "Active" ? "Inactivate service?" : "Activate service?"}
+        title={page.pendingStatusService?.status === "Active" ? "Set service inactive?" : "Reactivate service?"}
         description={
           page.pendingStatusService?.status === "Active"
             ? `${page.pendingStatusService.serviceName} will remain in history and references, but will no longer be active for normal selection.`
-            : `${page.pendingStatusService?.serviceName ?? "This service"} will be available for normal selection again.`
+            : `${page.pendingStatusService?.serviceName ?? "This service"} will be available for selection again.`
         }
-        confirmLabel={page.pendingStatusService?.status === "Active" ? "Inactivate" : "Activate"}
+        confirmLabel={page.pendingStatusService?.status === "Active" ? "Set Inactive" : "Reactivate"}
         tone={page.pendingStatusService?.status === "Active" ? "deactivate" : "activate"}
         onCancel={() => page.setPendingStatusService(null)}
         onConfirm={page.confirmServiceStatusChange}

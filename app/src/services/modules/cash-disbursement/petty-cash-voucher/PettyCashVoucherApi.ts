@@ -36,6 +36,7 @@ type AuditUserSnapshot = {
 };
 
 type PettyCashVoucherResponseExtras = {
+  accountTitle?: string | null;
   createdByUser?: AuditUserSnapshot | null;
   disburseAmount?: number | string | null;
   updatedByUser?: AuditUserSnapshot | null;
@@ -178,7 +179,7 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
     projectCode: dto.projectCode ?? "",
     projectName: dto.projectName ?? "",
     accountCode: dto.accountCodeSnapshot ?? "",
-    accountTitle: dto.accountTitleSnapshot ?? "",
+    accountTitle: dtoExtras.accountTitle ?? "",
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
     remarks: dto.remarks ?? "",
@@ -197,7 +198,7 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
     partyCode: dto.partyCodeSnapshot ?? "",
     partyName: dto.partyNameSnapshot ?? "",
     accountCode: dto.accountCodeSnapshot ?? "",
-    accountTitle: dto.accountTitleSnapshot ?? "",
+    accountTitle: dtoExtras.accountTitle ?? "",
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
     amount: totals.grossAmount || (typeof dto.amount === "number" ? dto.amount : Number(dto.amount ?? 0)),
@@ -243,7 +244,6 @@ export function mapPettyCashVoucherFormValuesToCreateDto(values: PettyCashVouche
     partyCode: values.partyCode,
     partyName: values.partyName,
     accountCode: values.accountCode,
-    accountTitle: values.accountTitle,
     responsibilityCenterCode: values.responsibilityCenterCode,
     responsibilityCenter: values.responsibilityCenter,
     projectCode: values.projectCode,

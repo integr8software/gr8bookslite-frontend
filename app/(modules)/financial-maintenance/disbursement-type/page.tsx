@@ -1,12 +1,14 @@
+import type { Metadata } from "next";
+import { AppName } from "@/app/src/constants/shared/app/AppConstants";
 import { DisbursementTypeListPage } from "@/app/src/ui/modules/financial-maintenance/disbursement-type/DisbursementTypeListPage";
 
-export default function MaintenanceDisbursementTypePage() {
-  return (
-    <DisbursementTypeListPage
-      kind="disbursement"
-      title="Disbursement Type Maintenance"
-      singularTitle="Disbursement Type"
-      description="Maintain disbursement classifications and their linked expense Chart of Accounts records."
-    />
-  );
+const PageTitle = "Disbursement Type";
+
+export const metadata: Metadata = {
+  title: `${PageTitle} | ${AppName}`,
+  description: `${PageTitle} page for ${AppName}.`,
+};
+
+export default function DisbursementTypePage() {
+  return <DisbursementTypeListPage />;
 }

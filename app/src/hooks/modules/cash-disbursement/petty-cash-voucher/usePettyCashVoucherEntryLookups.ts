@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { getPartyDefaultEwtCode, getPartyDefaultVatCode } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
 import {
@@ -13,7 +12,7 @@ import { useVendorLookup } from "@/app/src/hooks/modules/party-management/usePar
 import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import { useTaxDefaultAccountOptionGroups } from "@/app/src/hooks/shared/tax/useTaxOptions";
-import { fetchDisbursementTypeOptions } from "@/app/src/services/modules/financial-maintenance/disbursement-type/DisbursementTypeApi";
+import { useDisbursementTypeLookup } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementTypeLookup";
 import type { PettyCashVoucherItem } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import type { PartyLookupOption } from "@/app/src/types/modules/party-management/PartyLookupTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
@@ -29,6 +28,7 @@ export function usePettyCashVoucherEntryLookups({ items }: UsePettyCashVoucherEn
   const taxCodesQuery = useAlphanumericTaxCodes();
   const taxDefaultAccountOptionsQuery = useTaxDefaultAccountOptionGroups();
   const responsibilityCentersQuery = useResponsibilityCenterLookup();
+  const disbursementTypeLookup = useDisbursementTypeLookup();
 
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
@@ -50,29 +50,8 @@ export function usePettyCashVoucherEntryLookups({ items }: UsePettyCashVoucherEn
     [taxDefaultAccountOptionsQuery.data],
   );
 
-  const disbursementTypeQuery = useQuery({
-    queryKey: ["disbursement-type", "disbursement", "options"],
-    queryFn: () => fetchDisbursementTypeOptions("disbursement"),
-    staleTime: 5 * 60 * 1000,
-  });
-
   const disbursementTypeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    const options: AppAdvancedDropdownOption[] = (disbursementTypeQuery.data ?? []).map((option) => {
-      const description =
-        option.description?.trim() && option.description.trim().toLowerCase() !== option.defaultAccountName.trim().toLowerCase()
-          ? option.description.trim()
-          : option.accountTitle?.trim() && option.accountTitle.trim().toLowerCase() !== option.defaultAccountName.trim().toLowerCase()
-            ? option.accountTitle.trim()
-            : "";
-
-      return {
-        label: option.accountCode || "",
-        name: option.defaultAccountName,
-        value: option.defaultAccountName,
-        description,
-      };
-    });
-
+    const options = disbursementTypeLookup.data ?? [];
     const existingValues = new Set(options.map((option) => option.value.toLowerCase()));
     const extraOptions: AppAdvancedDropdownOption[] = [];
 
@@ -85,7 +64,7 @@ export function usePettyCashVoucherEntryLookups({ items }: UsePettyCashVoucherEn
     });
 
     return [...options, ...extraOptions];
-  }, [disbursementTypeQuery.data, items]);
+  }, [disbursementTypeLookup.data, items]);
 
   const supplierOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     const options = new Map<string, AppAdvancedDropdownOption>();

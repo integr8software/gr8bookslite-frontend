@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { CheckCircle2, CirclePause, FileCog, ReceiptText, WalletCards } from "lucide-react";
+import { CheckCircle2, CirclePause, FileCog, WalletCards } from "lucide-react";
 import type { DisbursementTypeStatisticCardsProps } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
 import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
 
@@ -9,44 +9,35 @@ export function DisbursementTypeStatisticCards({ isLoading, statistics }: Disbur
   const statisticCards = useMemo<ModuleStatisticCardItem[]>(
     () => [
       {
-        className: "sm:col-span-2 lg:col-span-1 xl:col-span-1",
+        helper: "All disbursement types",
         icon: FileCog,
-        iconClassName: "bg-skyblue/20 text-skyblue",
         label: "Total",
-        summary: "All disbursement types",
         value: statistics.totalDisbursementTypes,
       },
       {
+        helper: "Available for setup",
         icon: CheckCircle2,
-        iconClassName: "bg-emerald-50 text-emerald-700",
         label: "Active",
-        summary: "Available for setup",
+        tone: "emerald",
         value: statistics.activeDisbursementTypes,
       },
       {
+        helper: "Hidden from selection",
         icon: CirclePause,
-        iconClassName: "bg-amber-50 text-amber-700",
         label: "Inactive",
-        summary: "Hidden from selection",
+        tone: "amber",
         value: statistics.inactiveDisbursementTypes,
       },
       {
-        icon: ReceiptText,
-        iconClassName: "bg-cyan-50 text-cyan-700",
-        label: "Collections",
-        summary: "Revenue templates",
-        value: statistics.collectionDisbursementTypes,
-      },
-      {
+        helper: "Expense templates",
         icon: WalletCards,
-        iconClassName: "bg-rose-50 text-rose-700",
         label: "Expenses",
-        summary: "Expense templates",
+        tone: "violet",
         value: statistics.expenseDisbursementTypes,
       },
     ],
     [statistics],
   );
 
-  return <ModuleStatisticCards items={statisticCards} isLoading={isLoading} className="sm:grid-cols-2 lg:grid-cols-5 xl:grid-cols-5" />;
+  return <ModuleStatisticCards items={statisticCards} isLoading={isLoading} className="xl:grid-cols-4" />;
 }

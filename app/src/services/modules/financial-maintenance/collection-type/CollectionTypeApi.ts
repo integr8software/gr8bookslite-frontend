@@ -1,8 +1,8 @@
 import type {
   CollectionTypeAccountOptionResponseDto,
-  CreateCollectionTypeTemplateDto,
-  CreateCollectionTypeTemplateDtoAccountSetupMode,
-  CreateCollectionTypeTemplateDtoStatus,
+  CreateCollectionTypeDto,
+  CreateCollectionTypeDtoAccountSetupMode,
+  CreateCollectionTypeDtoStatus,
   CollectionTypeResponseDto,
   CollectionTypeResponseDtoAccountSetupMode,
   CollectionTypeResponseDtoStatus,
@@ -50,9 +50,14 @@ export async function fetchCollectionTypes(kind: CollectionTypeMaintenanceKind):
   };
 }
 
-export async function fetchCollectionTypeOptions(kind: CollectionTypeMaintenanceKind): Promise<CollectionTypeOptionApiResponse["options"]> {
+export async function fetchCollectionTypeOptions(
+  kind: CollectionTypeMaintenanceKind,
+  search?: string,
+): Promise<CollectionTypeOptionApiResponse["options"]> {
   const response = (
-    await ApiClient.get<CollectionTypeOptionApiResponse>(`${CollectionTypeApiPaths[kind]}/options`, { params: { status: "ACTIVE" } })
+    await ApiClient.get<CollectionTypeOptionApiResponse>(`${CollectionTypeApiPaths[kind]}/options`, {
+      params: { status: "ACTIVE", search: search || undefined },
+    })
   ).data;
 
   return response.options;
@@ -121,7 +126,7 @@ function mapApiAccountOption(account: CollectionTypeAccountOptionResponseDto): M
   };
 }
 
-function toApiPayload(account: CollectionType | CollectionTypeFormValues): CreateCollectionTypeTemplateDto {
+function toApiPayload(account: CollectionType | CollectionTypeFormValues): CreateCollectionTypeDto {
   return {
     type: account.type,
     defaultAccountName: account.collectionTypeName.trim(),
@@ -137,7 +142,7 @@ function mapSetupModeFromApi(value: CollectionTypeResponseDtoAccountSetupMode): 
   return value === "EXISTING" ? "Existing" : "Auto";
 }
 
-function mapSetupModeToApi(value: CollectionType["accountSetupMode"]): CreateCollectionTypeTemplateDtoAccountSetupMode {
+function mapSetupModeToApi(value: CollectionType["accountSetupMode"]): CreateCollectionTypeDtoAccountSetupMode {
   return value === "Existing" ? "EXISTING" : "AUTO";
 }
 
@@ -145,7 +150,7 @@ function mapStatusFromApi(value: CollectionTypeResponseDtoStatus): CollectionTyp
   return value === "ACTIVE" ? "Active" : "Inactive";
 }
 
-function mapStatusToApi(value: CollectionTypeStatus): CreateCollectionTypeTemplateDtoStatus {
+function mapStatusToApi(value: CollectionTypeStatus): CreateCollectionTypeDtoStatus {
   return value === "Active" ? "ACTIVE" : "INACTIVE";
 }
 

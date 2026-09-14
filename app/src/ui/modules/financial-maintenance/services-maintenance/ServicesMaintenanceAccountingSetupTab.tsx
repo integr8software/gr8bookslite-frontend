@@ -6,8 +6,7 @@ import type {
 } from "@/app/src/types/modules/financial-maintenance/services-maintenance/ServicesMaintenanceTypes";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { ChartAccountDropdown } from "@/app/src/ui/shared/advanced-dropdown/ChartAccountDropdown";
-import { FormField } from "@/app/src/ui/modules/financial-maintenance/services-maintenance/ServicesMaintenanceFields";
-import { ReadonlyField } from "@/app/src/ui/shared/field-management/ModuleFormField";
+import { FormField, ReadonlyField } from "@/app/src/ui/shared/field-management/ModuleFormField";
 
 export function ServicesMaintenanceAccountingSetupTab({
   accountOptions,
@@ -68,9 +67,7 @@ export function ServicesMaintenanceAccountingSetupTab({
             </span>
             <span className="mt-1 block text-xs text-darknavy/55">
               {option === "Existing"
-                ? isPurchase
-                  ? "Use an existing posting account."
-                  : "Use an existing Service Revenues posting account."
+                ? "Use an existing posting account."
                 : isPurchase
                   ? "Create an expense account for this service."
                   : "Create a Service Revenues account for this service."}

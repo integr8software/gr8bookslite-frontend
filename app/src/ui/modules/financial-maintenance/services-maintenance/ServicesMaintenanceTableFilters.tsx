@@ -49,7 +49,7 @@ export function ServicesMaintenanceTableFilters({
           label="Status"
           value={statusFilter}
           options={[
-            { label: "All Status", value: "" },
+            { label: "All", value: "" },
             ...ServicesMaintenanceStatusOptions.map((status) => ({
               label: status,
               value: status,

@@ -11,9 +11,17 @@ type PurchaseOrderDetailsFormProps = {
   values: PurchaseOrderFormValues;
   onSelectParty: (partyCode: string) => void;
   onUpdateField: PurchaseOrderFieldUpdater<PurchaseOrderFormValues>;
+  onUpdateVatInclusiveMode?: (mode: "VAT Inc" | "VAT Ex") => void;
 };
 
-export function PurchaseOrderDetailsForm({ isReadonly, partyOptions, onSelectParty, onUpdateField, values }: PurchaseOrderDetailsFormProps) {
+export function PurchaseOrderDetailsForm({
+  isReadonly,
+  partyOptions,
+  onSelectParty,
+  onUpdateField,
+  onUpdateVatInclusiveMode,
+  values,
+}: PurchaseOrderDetailsFormProps) {
   return (
     <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
       <PurchaseOrderSupplierFields
@@ -23,6 +31,7 @@ export function PurchaseOrderDetailsForm({ isReadonly, partyOptions, onSelectPar
         values={values}
         onSelectParty={onSelectParty}
         onUpdateField={onUpdateField}
+        onUpdateVatInclusiveMode={onUpdateVatInclusiveMode}
       />
     </section>
   );

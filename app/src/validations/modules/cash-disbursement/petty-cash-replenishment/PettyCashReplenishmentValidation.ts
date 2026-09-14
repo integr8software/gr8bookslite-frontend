@@ -16,8 +16,6 @@ const schema = z.object({
   documentDate: z.string().min(1, "Select a PCR Date."),
   partyCode: z.string().trim().min(1, "Party Code is required."),
   partyName: z.string().trim().min(1, "Party Name is required."),
-  accountCode: z.string().trim().min(1, "Default Account Code is required."),
-  accountTitle: z.string().trim().min(1, "Default Account Title is required."),
 });
 
 export function validatePettyCashReplenishmentForm(values: PettyCashReplenishmentFormValues): PettyCashReplenishmentFormErrors {
@@ -37,7 +35,7 @@ export function validatePettyCashReplenishmentForm(values: PettyCashReplenishmen
         !entry.pettyCashNo.trim() || !entry.supplierCode.trim() || !entry.supplierName.trim() || (parseAmount(entry.amount) ?? 0) <= 0,
     )
   ) {
-    errors.entries = "Each entry needs a Petty Cash Voucher, Supplier, and Amount greater than zero.";
+    errors.entries = "Each entry needs a Petty Cash Voucher, Employee, and Amount greater than zero.";
   }
   const voucherNumbers = values.entries
     .map((entry) => entry.pettyCashNo.trim().toLowerCase())

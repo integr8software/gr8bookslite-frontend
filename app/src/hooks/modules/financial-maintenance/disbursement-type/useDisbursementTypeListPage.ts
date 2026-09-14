@@ -25,10 +25,11 @@ export function useDisbursementTypeListPage(kind: DisbursementTypeMaintenanceKin
   } = useDisbursementTypeStore(undefined, { kind });
   const [statusFilter, setStatusFilter] = useState<DisbursementTypeStatusFilter>("Active");
   const [typeFilter, setTypeFilter] = useState<DisbursementTypeTypeFilter>("");
-  const [query, setQuery] = useState("");
-  const [pendingStatusAccount, setPendingStatusAccount] = useState<DisbursementType | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [pendingStatusDisbursementType, setPendingStatusDisbursementType] = useState<DisbursementType | null>(null);
+
   const filteredDisbursementTypes = useMemo(() => {
-    const normalizedQuery = normalizeLowercaseText(query);
+    const normalizedSearch = normalizeLowercaseText(searchTerm);
 
     return disbursementTypes.filter((account) => {
       if (statusFilter && account.status !== statusFilter) {
@@ -39,7 +40,7 @@ export function useDisbursementTypeListPage(kind: DisbursementTypeMaintenanceKin
         return false;
       }
 
-      if (!normalizedQuery) {
+      if (!normalizedSearch) {
         return true;
       }
 
@@ -52,45 +53,50 @@ export function useDisbursementTypeListPage(kind: DisbursementTypeMaintenanceKin
       ]
         .join(" ")
         .toLowerCase()
-        .includes(normalizedQuery);
+        .includes(normalizedSearch);
     });
-  }, [disbursementTypes, query, statusFilter, typeFilter]);
+  }, [disbursementTypes, searchTerm, statusFilter, typeFilter]);
 
   function resetFilters() {
     setStatusFilter("Active");
     setTypeFilter("");
-    setQuery("");
+    setSearchTerm("");
   }
 
-  function confirmStatusChange() {
-    if (!pendingStatusAccount) {
+  function confirmDisbursementTypeStatusChange() {
+    if (!pendingStatusDisbursementType) {
       return;
     }
 
     return updateDisbursementTypeStatus({
-      ...pendingStatusAccount,
-      status: pendingStatusAccount.status === "Active" ? "Inactive" : "Active",
+      ...pendingStatusDisbursementType,
+      status: pendingStatusDisbursementType.status === "Active" ? "Inactive" : "Active",
     })
-      .then(() => setPendingStatusAccount(null))
+      .then(() => setPendingStatusDisbursementType(null))
       .catch(() => undefined);
   }
 
   return {
     addDisbursementTypes,
-    confirmStatusChange,
+    confirmDisbursementTypeStatusChange,
+    confirmStatusChange: confirmDisbursementTypeStatusChange,
     disbursementTypes,
     filteredDisbursementTypes,
     isLoading,
     isMutating,
     isRefreshing,
     lastSyncedAt,
-    pendingStatusAccount,
+    pendingStatusAccount: pendingStatusDisbursementType,
+    pendingStatusDisbursementType,
     permissions,
-    query,
+    query: searchTerm,
     refreshDisbursementTypes,
     resetFilters,
-    setPendingStatusAccount,
-    setQuery,
+    searchTerm,
+    setPendingStatusAccount: setPendingStatusDisbursementType,
+    setPendingStatusDisbursementType,
+    setQuery: setSearchTerm,
+    setSearchTerm,
     setStatusFilter: setStatusFilter as (value: DisbursementTypeStatusFilter) => void,
     setTypeFilter: setTypeFilter as (value: DisbursementTypeTypeFilter) => void,
     statistics,

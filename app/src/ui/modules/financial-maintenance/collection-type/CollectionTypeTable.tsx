@@ -12,27 +12,37 @@ import { CollectionTypeTableRow } from "@/app/src/ui/modules/financial-maintenan
 export function CollectionTypeTable({
   collectionTypes,
   filteredCollectionTypes,
-  hasActiveFilters,
+  hasActiveFilters: hasActiveFiltersProp,
   isLoading,
   isRefreshing,
   lastSyncedAt,
   permissions,
+  searchTerm: searchTermProp,
   query,
   statusFilter,
   typeFilter,
   showTypeTabs = true,
   title = "Collection Types",
   exportFileName = "collection-type",
+  onEdit,
   onEditCollectionType,
   onQueryChange,
   onRefresh,
+  onSearchTermChange,
   onStatusFilterChange,
   onToggleStatus,
   onTypeFilterChange,
+  onView,
   onViewCollectionType,
 }: CollectionTypeTableProps) {
   const table = useCollectionTypeTable(filteredCollectionTypes);
   const tableMinWidthClassName = getCollectionTypeTableMinWidthClassName(table.getVisibleLeafColumns().length);
+  const searchTerm = searchTermProp ?? query ?? "";
+  const handleSearchTermChange = onSearchTermChange ?? onQueryChange ?? (() => {});
+  const handleEdit = onEdit ?? onEditCollectionType ?? (() => {});
+  const handleView = onView ?? onViewCollectionType ?? (() => {});
+  const hasActiveFilters =
+    hasActiveFiltersProp ?? (searchTerm.trim().length > 0 || statusFilter !== "Active" || (typeFilter !== "" && typeFilter !== undefined));
 
   return (
     <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
@@ -55,15 +65,15 @@ export function CollectionTypeTable({
             hasActiveFilters={hasActiveFilters}
             isRefreshing={isRefreshing}
             permissions={permissions}
-            query={query}
+            searchTerm={searchTerm}
             statusFilter={statusFilter}
             table={table}
             typeFilter={typeFilter}
             showTypeTabs={showTypeTabs}
             title={title}
             exportFileName={exportFileName}
-            onQueryChange={onQueryChange}
             onRefresh={onRefresh}
+            onSearchTermChange={handleSearchTermChange}
             onStatusFilterChange={onStatusFilterChange}
             onTypeFilterChange={onTypeFilterChange}
           />
@@ -73,9 +83,9 @@ export function CollectionTypeTable({
             key={row.id}
             row={row}
             permissions={permissions}
-            onEditCollectionType={onEditCollectionType}
+            onEdit={handleEdit}
             onToggleStatus={onToggleStatus}
-            onViewCollectionType={onViewCollectionType}
+            onView={handleView}
           />
         )}
       />

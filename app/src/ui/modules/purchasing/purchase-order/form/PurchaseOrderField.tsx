@@ -1,9 +1,15 @@
+import { useMemo, useState } from "react";
+import { CalendarClock } from "lucide-react";
 import {
   PurchaseOrderCurrencyOptions,
   PurchaseOrderStatusOptions,
-  PurchaseOrderTermsOptions,
   PurchaseOrderTypeOptions,
 } from "@/app/src/constants/modules/purchasing/purchase-order/PurchaseOrderConstants";
+import {
+  generateDefaultPaymentSchedule,
+  getPurchaseOrderTotals,
+} from "@/app/src/data/modules/purchasing/purchase-order/PurchaseOrderData";
+import { useTermDropdownOptions } from "@/app/src/hooks/modules/financial-maintenance/terms-maintenance/useTermDropdownOptions";
 import type {
   PurchaseOrderFieldUpdater,
   PurchaseOrderFormValues,
@@ -21,14 +27,16 @@ import {
   SelectField,
   TextField,
 } from "@/app/src/ui/modules/purchasing/purchase-order/form/PurchaseOrderFieldControls";
+import { PurchaseOrderPaymentScheduleModal } from "@/app/src/ui/modules/purchasing/purchase-order/form/PurchaseOrderPaymentScheduleModal";
 
-type PurchaseOrderSupplierFieldsProps = {
+export type PurchaseOrderSupplierFieldsProps = {
   isReadonly: boolean;
   isCopyLocked?: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   values: PurchaseOrderFormValues;
   onSelectParty: (partyCode: string) => void;
   onUpdateField: PurchaseOrderFieldUpdater<PurchaseOrderFormValues>;
+  onUpdateVatInclusiveMode?: (mode: "VAT Inc" | "VAT Ex") => void;
 };
 
 export function PurchaseOrderSupplierFields({
@@ -37,8 +45,12 @@ export function PurchaseOrderSupplierFields({
   partyOptions,
   onSelectParty,
   onUpdateField,
+  onUpdateVatInclusiveMode,
   values,
 }: PurchaseOrderSupplierFieldsProps) {
+  const [showPaymentScheduleModal, setShowPaymentScheduleModal] = useState(false);
+  const { options: termOptions, terms } = useTermDropdownOptions();
+  const totals = useMemo(() => getPurchaseOrderTotals(values), [values]);
   const sourceReadOnly = isReadonly || isCopyLocked;
   const selectedPartyOption = partyOptions.find((p) => p.value === values.vceCode);
   const partyDisplayName = selectedPartyOption
@@ -46,6 +58,25 @@ export function PurchaseOrderSupplierFields({
     : values.vceName
       ? `${values.vceName}${values.vceCode ? ` - ${values.vceCode}` : ""}`
       : values.vceCode;
+
+  const mergedTermOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const list = [...termOptions];
+    if (
+      values.termsOfPayment &&
+      !list.some(
+        (opt) =>
+          opt.name.trim().toLowerCase() === values.termsOfPayment.trim().toLowerCase() ||
+          opt.value === values.termId,
+      )
+    ) {
+      list.unshift({
+        description: "Current Term",
+        name: values.termsOfPayment,
+        value: values.termId || values.termsOfPayment,
+      });
+    }
+    return list;
+  }, [termOptions, values.termId, values.termsOfPayment]);
 
   return (
     <div className="grid min-w-0 gap-5 xl:grid-cols-2 2xl:grid-cols-3">
@@ -138,17 +169,43 @@ export function PurchaseOrderSupplierFields({
           onCurrencyChange={(value) => onUpdateField("currency", value)}
           onExchangeRateChange={(value) => onUpdateField("exchangeRate", value)}
         />
-        <SelectField
-          id="purchase-order-terms-of-payment"
-          label="Terms of Payment"
-          readOnly={isReadonly}
-          value={values.termsOfPayment}
-          options={PurchaseOrderTermsOptions}
-          onChange={(value) => {
-            onUpdateField("termId", "");
-            onUpdateField("termsOfPayment", value);
-          }}
-        />
+        <div className="flex items-end gap-2">
+          <div className="flex-1 min-w-0">
+            <FieldShell controlId="purchase-order-terms-of-payment" label="Terms of Payment">
+              <AppAdvancedDropdown
+                id="purchase-order-terms-of-payment"
+                readOnly={isReadonly}
+                value={values.termId || values.termsOfPayment}
+                options={mergedTermOptions}
+                placeholder="--Select Terms--"
+                searchPlaceholder="Search Terms"
+                onChange={(val) => {
+                  const selectedId = String(val);
+                  const matchedOption = mergedTermOptions.find((opt) => opt.value === selectedId);
+                  const selectedName = matchedOption?.name ?? selectedId;
+                  onUpdateField("termId", selectedId);
+                  onUpdateField("termsOfPayment", selectedName);
+                  const nextSchedules = generateDefaultPaymentSchedule(
+                    values.documentDate,
+                    selectedId || selectedName,
+                    totals.netAmount,
+                    terms,
+                  );
+                  onUpdateField("paymentSchedules", nextSchedules);
+                }}
+              />
+            </FieldShell>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowPaymentScheduleModal(true)}
+            className="mb-0.5 inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-darknavy/15 bg-white px-3 text-xs font-semibold text-darknavy shadow-sm transition hover:border-skyblue hover:bg-skyblue/10 hover:text-skyblue active:scale-95"
+            title="Open Payment Schedule"
+          >
+            <CalendarClock className="h-4 w-4 text-skyblue" />
+            <span className="hidden sm:inline">Schedule</span>
+          </button>
+        </div>
         <TextField
           id="purchase-order-project-code"
           label="Project Code"
@@ -189,7 +246,32 @@ export function PurchaseOrderSupplierFields({
           options={PurchaseOrderStatusOptions}
           onChange={(value) => onUpdateField("status", value as PurchaseOrderStatus)}
         />
+        <SelectField
+          id="purchase-order-vat-type"
+          label="VAT Type"
+          readOnly={isReadonly}
+          value={values.vatInclusiveMode ?? "VAT Inc"}
+          options={["VAT Inc", "VAT Ex"]}
+          onChange={(value) => {
+            const nextMode = value === "VAT Ex" ? "VAT Ex" : "VAT Inc";
+            onUpdateField("vatInclusiveMode", nextMode);
+            onUpdateVatInclusiveMode?.(nextMode);
+          }}
+        />
       </div>
+
+      <PurchaseOrderPaymentScheduleModal
+        availableTerms={terms}
+        isOpen={showPaymentScheduleModal}
+        isReadonly={isReadonly}
+        poDate={values.documentDate}
+        schedules={values.paymentSchedules ?? []}
+        termId={values.termId}
+        termsOfPayment={values.termsOfPayment}
+        totalAmount={totals.netAmount}
+        onClose={() => setShowPaymentScheduleModal(false)}
+        onSave={(schedules) => onUpdateField("paymentSchedules", schedules)}
+      />
     </div>
   );
 }

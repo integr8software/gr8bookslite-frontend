@@ -11,23 +11,17 @@ export function CollectionTypeHeader({
   onAdd,
   onImport,
   permissions,
-  addLabel = "Add Collection Type",
-  description = CollectionTypeDescription,
-  title = CollectionTypeTitle,
 }: {
   onAdd: () => void;
   onImport: () => void;
   permissions: CollectionTypePermissions;
-  addLabel?: string;
-  description?: string;
-  title?: string;
 }) {
   return (
     <ModuleHeader
       variant="panel"
       titleAs="h1"
-      title={title}
-      description={description}
+      title={CollectionTypeTitle}
+      description={CollectionTypeDescription}
       actionsClassName="w-full justify-start sm:ml-auto sm:w-auto sm:justify-end sm:self-start"
       eyebrow={
         <>
@@ -56,7 +50,7 @@ export function CollectionTypeHeader({
               className={`${moduleHeaderActionClassNames.primary} order-1 lg:order-2`}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              {addLabel}
+              Add Collection Type
             </button>
           ) : null}
         </>

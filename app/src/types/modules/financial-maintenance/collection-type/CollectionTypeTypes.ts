@@ -74,16 +74,32 @@ export type CollectionTypeFieldsProps = {
   onExpenseParentChange?: (value: string | string[]) => void;
   onInputChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>;
   onOpenExpenseSubAccountDialog?: () => void;
-  onStatusChange: (value: CollectionTypeStatus) => void;
+  onStatusChange?: (value: CollectionTypeStatus) => void;
   values: CollectionTypeFormValues;
 };
+
+export type CollectionTypeAccountingSetupTabProps = {
+  accountOptions?: ModuleChartAccount[];
+  errors: CollectionTypeFormErrors;
+  generatedAccounts?: GeneratedCollectionType[];
+  isReadonly: boolean;
+  mode: CollectionTypeActionMode;
+  selectedCollectionType?: CollectionType;
+  values: CollectionTypeFormValues;
+  onAccountSetupModeChange: (value: CollectionTypeAccountSetupMode) => void;
+  onRevenueAccountChange: (value: string) => void;
+};
+
+import type { ModuleFormFieldProps } from "@/app/src/ui/shared/field-management/ModuleFormField";
+
+export type CollectionTypeFormFieldProps = ModuleFormFieldProps;
 
 export type CollectionTypeFormPageOptions = {
   existingCollectionType?: CollectionType;
   isOpen?: boolean;
   kind?: CollectionTypeMaintenanceKind;
   mode: CollectionTypeActionMode;
-  onSaved: () => void;
+  onSaved?: (savedRecord?: CollectionType) => void;
 };
 
 export type CollectionTypeStoreOptions = {
@@ -132,41 +148,46 @@ export type CollectionTypeListResult = {
   permissions: CollectionTypePermissions;
 };
 
-export type CollectionTypeDrawerState = {
-  mode: CollectionTypeActionMode;
-  collectionType?: CollectionType;
-} | null;
+export type DrawerState = { mode: "add" | "edit" | "view"; collectionType?: CollectionType } | null;
+
+export type CollectionTypeDrawerState = DrawerState;
 
 export type CollectionTypeDrawerProps = {
   collectionType?: CollectionType;
   isOpen: boolean;
   kind?: CollectionTypeMaintenanceKind;
   mode: CollectionTypeActionMode;
-  permissions: CollectionTypePermissions;
+  permissions?: CollectionTypePermissions;
   onClose: () => void;
+  onSaved?: (record?: CollectionType) => void;
 };
 
 export type CollectionTypeTableProps = {
   collectionTypes: CollectionType[];
   filteredCollectionTypes: CollectionType[];
-  hasActiveFilters: boolean;
+  hasActiveFilters?: boolean;
   isLoading: boolean;
   isRefreshing: boolean;
   lastSyncedAt?: number | string | Date | null;
   permissions: CollectionTypePermissions;
-  query: string;
+  searchTerm: string;
   statusFilter: CollectionTypeStatusFilter;
   typeFilter: CollectionTypeTypeFilter;
+  onEdit: (collectionType: CollectionType) => void;
+  onRefresh: () => void;
+  onSearchTermChange: (value: string) => void;
+  onStatusFilterChange: (value: CollectionTypeStatusFilter) => void;
+  onToggleStatus: (collectionType: CollectionType) => void;
+  onTypeFilterChange: (value: CollectionTypeTypeFilter) => void;
+  onView: (collectionType: CollectionType) => void;
+  // Compatibility props
+  query?: string;
   showTypeTabs?: boolean;
   title?: string;
   exportFileName?: string;
-  onEditCollectionType: (account: CollectionType) => void;
-  onQueryChange: (value: string) => void;
-  onRefresh: () => void;
-  onStatusFilterChange: (value: CollectionTypeStatusFilter) => void;
-  onToggleStatus: (account: CollectionType) => void;
-  onTypeFilterChange: (value: CollectionTypeTypeFilter) => void;
-  onViewCollectionType: (account: CollectionType) => void;
+  onEditCollectionType?: (account: CollectionType) => void;
+  onQueryChange?: (value: string) => void;
+  onViewCollectionType?: (account: CollectionType) => void;
 };
 
 export type CollectionTypeStatisticCardsProps = {
@@ -180,25 +201,31 @@ export type CollectionTypeTableFiltersProps = {
   hasActiveFilters: boolean;
   isRefreshing: boolean;
   permissions: CollectionTypePermissions;
-  query: string;
+  searchTerm: string;
   statusFilter: CollectionTypeStatusFilter;
   table: Table<CollectionType>;
   typeFilter: CollectionTypeTypeFilter;
+  onRefresh: () => void;
+  onSearchTermChange: (value: string) => void;
+  onStatusFilterChange: (value: CollectionTypeStatusFilter) => void;
+  onTypeFilterChange: (value: CollectionTypeTypeFilter) => void;
+  // Compatibility props
+  query?: string;
   showTypeTabs?: boolean;
   title?: string;
   exportFileName?: string;
-  onQueryChange: (value: string) => void;
-  onRefresh: () => void;
-  onStatusFilterChange: (value: CollectionTypeStatusFilter) => void;
-  onTypeFilterChange: (value: CollectionTypeTypeFilter) => void;
+  onQueryChange?: (value: string) => void;
 };
 
 export type CollectionTypeTableRowProps = {
   row: Row<CollectionType>;
   permissions: CollectionTypePermissions;
-  onEditCollectionType: (account: CollectionType) => void;
-  onToggleStatus: (account: CollectionType) => void;
-  onViewCollectionType: (account: CollectionType) => void;
+  onEdit: (collectionType: CollectionType) => void;
+  onToggleStatus: (collectionType: CollectionType) => void;
+  onView: (collectionType: CollectionType) => void;
+  // Compatibility props
+  onEditCollectionType?: (account: CollectionType) => void;
+  onViewCollectionType?: (account: CollectionType) => void;
 };
 
 export type CollectionTypeImportColumnId = "collectionTypeName" | "description" | "type";
@@ -230,11 +257,11 @@ export type CollectionTypeImportProgress = {
 export type CollectionTypeImportMode = "all-rows" | "all-valid" | "selected-valid";
 
 export type CollectionTypeImportDialogProps = {
-  description?: string;
   existingCollectionTypes: CollectionType[];
-  importLabel?: string;
   isOpen: boolean;
   onClose: () => void;
   onImportCollectionTypes: (collectionTypes: CollectionTypeFormValues[]) => Promise<CollectionType[]>;
+  description?: string;
+  importLabel?: string;
   title?: string;
 };

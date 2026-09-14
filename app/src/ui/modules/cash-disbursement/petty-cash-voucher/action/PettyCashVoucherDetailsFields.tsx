@@ -25,8 +25,6 @@ export function PettyCashVoucherDetailsFields({
   page: PettyCashVoucherActionPageState;
 }) {
   const {
-    accountOptions,
-    isAccountLookupLoading,
     isPartyLookupLoading,
     isProjectLookupLoading,
     isResponsibilityCenterLookupLoading,
@@ -90,21 +88,6 @@ export function PettyCashVoucherDetailsFields({
             />
           </TransactionField>
 
-          <TransactionField label="Default Account Title" error={page.errors.accountTitle} isRequired>
-            <AppLookupDropdown
-              value={page.values.accountCode}
-              options={accountOptions}
-              readOnly={page.isReadonly}
-              placeholder="Select Default Account"
-              searchPlaceholder="Search Account"
-              emptyMessage={isAccountLookupLoading ? "Loading Default Account options..." : "No Default Account options found."}
-              onChange={(code, name) => {
-                page.updateField("accountCode", code);
-                page.updateField("accountTitle", name);
-              }}
-            />
-          </TransactionField>
-
           <TransactionField label="Remarks">
             <AppLimitedTextarea
               value={page.values.remarks}
@@ -143,16 +126,6 @@ export function PettyCashVoucherDetailsFields({
             label="Project Code"
             onValueChange={(value) => page.updateField("projectCode", value)}
             placeholder="Project Code"
-          />
-
-          <TransactionTextField
-            value={page.values.accountCode}
-            isReadonly
-            isRequired
-            label="Default Account Code"
-            error={page.errors.accountCode}
-            onValueChange={(value) => page.updateField("accountCode", value)}
-            placeholder="Account Code"
           />
 
           <CurrencyExchangeRateRow

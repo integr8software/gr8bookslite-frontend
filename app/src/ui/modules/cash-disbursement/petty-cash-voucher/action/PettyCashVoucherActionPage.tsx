@@ -10,6 +10,7 @@ import { getPartyDisplayName } from "@/app/src/data/modules/party-management/Par
 import { usePettyCashVoucherActionPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherActionPage";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import { useDisbursementTypeStore } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementType";
+import { DisbursementTypeQueryKeys } from "@/app/src/services/modules/financial-maintenance/disbursement-type/DisbursementTypeQueryKeys";
 import type { PettyCashVoucherActionMode } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import type { DisbursementType } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
 import type { ResponsibilityCenter } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
@@ -51,7 +52,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherAct
   }
 
   function handleCreateDisbursementType(record?: DisbursementType) {
-    void queryClient.invalidateQueries({ queryKey: ["disbursement-type"] });
+    void queryClient.invalidateQueries({ queryKey: DisbursementTypeQueryKeys.all() });
     if (pendingDisbursementTypeItemId) {
       const name =
         record?.disbursementTypeName ||

@@ -8,8 +8,20 @@ import { usePurchaseOrderFormPage } from "@/app/src/hooks/modules/purchasing/pur
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { getDefaultPartyPurchaseType } from "@/app/src/data/modules/party-management/PartyPurchaseTypeData";
-import type { PartyAddress, PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
+import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
+import {
+  formatPartyAddress,
+  generateDefaultPaymentSchedule,
+  getPurchaseOrderPartyAddress,
+  getPurchaseOrderTotals,
+  hasPartyTaxInformation,
+  recalculatePurchaseOrderItem,
+} from "@/app/src/data/modules/purchasing/purchase-order/PurchaseOrderData";
+import { useTermDropdownOptions } from "@/app/src/hooks/modules/financial-maintenance/terms-maintenance/useTermDropdownOptions";
+import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
+import { getPartyDefaultEwtCode } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
+import { getEwtPercentFromCode } from "@/app/src/data/shared/tax/TaxData";
 import { PurchaseOrderDetailsForm } from "@/app/src/ui/modules/purchasing/purchase-order/form/PurchaseOrderFieldContent";
 import { PurchaseOrderFormHeader } from "@/app/src/ui/modules/purchasing/purchase-order/form/PurchaseOrderPageHeader";
 import { PurchaseOrderEntrySection } from "@/app/src/ui/modules/purchasing/purchase-order/entries/PurchaseOrderEntrySection";
@@ -27,6 +39,9 @@ export function PurchaseOrderActionPage() {
 function PurchaseOrderActionPageInner() {
   const page = usePurchaseOrderFormPage();
   const partyStore = usePartyManagementStore();
+  const termDropdown = useTermDropdownOptions();
+  const taxCodesQuery = useAlphanumericTaxCodes();
+  const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const partyOptions = useMemo(
     () => createPartyOptions(partyStore.records, page.values),
     [page.values, partyStore.records],
@@ -54,6 +69,8 @@ function PurchaseOrderActionPageInner() {
         values={page.values}
         onSelectParty={(partyCode) => {
           const party = partyStore.records.find((record) => record.partyCodeNo === partyCode);
+          const termName = party?.termName ?? "";
+          const termId = party?.termId ?? "";
 
           page.updateField("partyId", party?.id ?? "");
           page.updateField("vceCode", party?.partyCodeNo ?? "");
@@ -61,13 +78,63 @@ function PurchaseOrderActionPageInner() {
           page.updateField("address", party ? formatPartyAddress(getPurchaseOrderPartyAddress(party)) : "");
           page.updateField("emailAddress", party?.email ?? "");
           page.updateField("contactNo", party?.contactNo ?? "");
-          page.updateField("termId", party?.termId ?? "");
-          page.updateField("termsOfPayment", party?.termName ?? "");
+          page.updateField("termId", termId);
+          page.updateField("termsOfPayment", termName);
           if (party?.purchaseType) {
             page.updateField("purchaseType", getDefaultPartyPurchaseType(party.purchaseType));
           }
+
+          const partyAtcCode = party?.atcCode || getPartyDefaultEwtCode(party, taxCodes) || "";
+          const partyEwtRate = partyAtcCode ? getEwtPercentFromCode(partyAtcCode, taxCodes) : 0;
+          const partyEwtStr = partyAtcCode && partyEwtRate ? `${partyEwtRate}%` : "";
+
+          // Check if party has tax information recorded (Input VAT, EWT, WVAT, FWT, or ATC Code)
+          const hasPartyTaxInfo = Boolean(
+            hasPartyTaxInformation(party) || partyAtcCode || partyEwtStr,
+          );
+
+          // If party has tax info, default to VAT Inc and VATable: True; only off if none recorded
+          const nextVatMode: "VAT Inc" | "VAT Ex" = hasPartyTaxInfo ? "VAT Inc" : "VAT Ex";
+          const nextVatInclusiveStr = nextVatMode === "VAT Inc" ? "True" : "False";
+
+          page.updateField("vatInclusiveMode", nextVatMode);
+
+          const updatedItems = page.values.items.map((item) => {
+            const itemAtcCode = item.atcCode || partyAtcCode;
+            const itemEwt = item.ewt || partyEwtStr;
+            const isVatable = Boolean(hasPartyTaxInfo || itemAtcCode || itemEwt);
+
+            return recalculatePurchaseOrderItem({
+              ...item,
+              vatable: isVatable ? "True" : "False",
+              vatInclusive: isVatable ? nextVatInclusiveStr : "False",
+              atcCode: itemAtcCode,
+              ewt: itemEwt,
+            });
+          });
+          page.updateItems(updatedItems);
+
+          if (termId || termName) {
+            const nextSchedules = generateDefaultPaymentSchedule(
+              page.values.documentDate,
+              termId || termName,
+              getPurchaseOrderTotals({ items: updatedItems }).netAmount,
+              termDropdown.terms,
+            );
+            page.updateField("paymentSchedules", nextSchedules);
+          }
         }}
         onUpdateField={page.updateField}
+        onUpdateVatInclusiveMode={(nextMode) => {
+          const nextVatIncStr = nextMode === "VAT Inc" ? "True" : "False";
+          const updatedItems = page.values.items.map((item) =>
+            recalculatePurchaseOrderItem({
+              ...item,
+              vatInclusive: nextVatIncStr,
+            }),
+          );
+          page.updateItems(updatedItems);
+        }}
       />
       <PurchaseOrderEntrySection
         accountingRows={page.values.accountingEntries}
@@ -119,32 +186,6 @@ function createPartyOptions(
   return options;
 }
 
-function getPurchaseOrderPartyAddress(record: PartyInformationRecord) {
-  return (
-    record.addresses.find((address) => address.isDelivery) ??
-    record.addresses.find((address) => address.isBilling) ??
-    record.addresses.find((address) => address.isDefault) ??
-    record.address
-  );
-}
-
-function formatPartyAddress(address?: PartyAddress | null) {
-  if (!address) {
-    return "";
-  }
-
-  return [
-    address.addressLine1,
-    address.addressLine2,
-    address.barangay,
-    address.cityMunicipality,
-    address.province,
-    address.region,
-  ]
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .join(", ");
-}
 
 function PurchaseOrderNotFound() {
   return (

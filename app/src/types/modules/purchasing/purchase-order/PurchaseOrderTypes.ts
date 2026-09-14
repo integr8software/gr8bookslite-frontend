@@ -6,6 +6,15 @@ export type PurchaseOrderFieldUpdater<TValues> = <Key extends keyof TValues>(key
 export type PurchaseOrderStatus = "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled";
 export type PurchaseOrderCopySource = "Purchase Request" | "Canvass" | "";
 
+export type PaymentScheduleItem = {
+  id: string;
+  installmentNo: number;
+  dueDate: string;
+  percentage: number;
+  amount: number;
+  remarks: string;
+};
+
 export type PurchaseOrderItem = {
   id: string;
   purchaseRequestEntryId?: string;
@@ -29,6 +38,7 @@ export type PurchaseOrderItem = {
   cost: number;
   vatAmount: number;
   ewt: string;
+  atcCode?: string;
   discountAmount: number;
   discountRate: number;
   vatable: string;
@@ -53,6 +63,7 @@ export type PurchaseOrderRecord = {
   purchaseRequestId?: string;
   copyFromSource?: PurchaseOrderCopySource;
   status: PurchaseOrderStatus;
+  vatInclusiveMode?: "VAT Inc" | "VAT Ex";
   currency: string;
   exchangeRate: number;
   address: string;
@@ -61,6 +72,7 @@ export type PurchaseOrderRecord = {
   deliveryDate: string;
   termId?: string;
   termsOfPayment: string;
+  paymentSchedules?: PaymentScheduleItem[];
   remarks: string;
   discountAmount: number;
   vatAmount: number;

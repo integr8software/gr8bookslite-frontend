@@ -11,6 +11,8 @@ import type { PurchaseOrderAccountingEntry, PurchaseOrderCopySource, PurchaseOrd
 import type { PurchasingAccountingColumnId, PurchasingEntryTab } from "@/app/src/types/modules/purchasing/PurchasingAccountingTypes";
 import type { ItemRecord } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
 import type { ServiceMaintenanceOptionResponseDto } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
+import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
+import { createEwtOptions } from "@/app/src/data/shared/tax/TaxData";
 import {
   ModuleDataEntry,
   type ModuleDataEntryClearAction,
@@ -90,6 +92,9 @@ export function PurchaseOrderEntrySection({
     },
     [accountingRows, onAccountingRowsChange],
   );
+  const taxCodesQuery = useAlphanumericTaxCodes();
+  const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
+  const atcOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
   const totals = useMemo(() => getPurchaseOrderTotals({ items: rows }), [rows]);
   const allColumns = useMemo<ModuleDataEntryColumn<PurchaseOrderItem>[]>(
     () =>
@@ -99,8 +104,10 @@ export function PurchaseOrderEntrySection({
         purchaseType,
         serviceDescriptionOptions,
         itemDescriptionOptions,
+        atcOptions,
+        taxCodes,
       ),
-    [isReadonly, itemDescriptionOptions, purchaseType, serviceDescriptionOptions, updateEntry],
+    [atcOptions, isReadonly, itemDescriptionOptions, purchaseType, serviceDescriptionOptions, taxCodes, updateEntry],
   );
   const columns = useMemo(
     () => allColumns.filter((column) => visibleLineColumnIds.includes(column.id)),
@@ -170,7 +177,22 @@ export function PurchaseOrderEntrySection({
   }
 
   function addRows(count: number) {
-    onRowsChange([...rows, ...Array.from({ length: count }, () => createBlankPurchaseOrderItem())]);
+    const defaultVatable = rows.some((r) => r.vatable === "True") ? "True" : (rows[0]?.vatable ?? "False");
+    const defaultVatInc = defaultVatable === "True" ? "True" : (rows[0]?.vatInclusive ?? "False");
+    const defaultAtc = rows.find((r) => r.atcCode)?.atcCode ?? "";
+    const defaultEwt = rows.find((r) => r.ewt)?.ewt ?? "";
+
+    onRowsChange([
+      ...rows,
+      ...Array.from({ length: count }, () =>
+        createBlankPurchaseOrderItem({
+          vatable: defaultVatable,
+          vatInclusive: defaultVatInc,
+          atcCode: defaultAtc,
+          ewt: defaultEwt,
+        }),
+      ),
+    ]);
   }
 
   function clearRows(action: ModuleDataEntryClearAction) {
@@ -202,8 +224,16 @@ export function PurchaseOrderEntrySection({
 
     if (rowIndex < 0) return;
 
+    const baseRow = rows[rowIndex];
+    const newBlank = createBlankPurchaseOrderItem({
+      vatable: baseRow?.vatable ?? "False",
+      vatInclusive: baseRow?.vatInclusive ?? "False",
+      atcCode: baseRow?.atcCode ?? "",
+      ewt: baseRow?.ewt ?? "",
+    });
+
     const nextRows = [...rows];
-    nextRows.splice(position === "above" ? rowIndex : rowIndex + 1, 0, createBlankPurchaseOrderItem());
+    nextRows.splice(position === "above" ? rowIndex : rowIndex + 1, 0, newBlank);
     onRowsChange(nextRows);
   }
 
@@ -240,11 +270,14 @@ export function PurchaseOrderEntrySection({
         isReadonly={isReadonly}
         rows={rows}
         summaryCells={{
+          ewt: formatPurchaseOrderAmount(totals.ewtAmount),
           discountAmount: formatPurchaseOrderAmount(totals.discountAmount),
           grossAmount: formatPurchaseOrderAmount(totals.grossAmount),
           netAmount: formatPurchaseOrderAmount(totals.netAmount),
+          netOfVatAmount: formatPurchaseOrderAmount(totals.netOfVatAmount),
           vatAmount: formatPurchaseOrderAmount(totals.vatAmount),
         }}
+        summaryRowHeader="Totals"
         title="Purchase Order Details"
         onAddRows={addRows}
         onAutoColumnWidth={() => undefined}

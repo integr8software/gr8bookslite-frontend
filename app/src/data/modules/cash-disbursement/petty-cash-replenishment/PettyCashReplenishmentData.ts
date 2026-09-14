@@ -166,6 +166,7 @@ export function applyPettyCashVoucherToReplenishmentForm(
           ...createBlankPettyCashReplenishmentEntry(),
           amount: formatPettyCashReplenishmentAmount(totals.totalAmount),
           ...calculatePettyCashReplenishmentEntryTaxFields(totals.totalAmount),
+          disbursementType: (source as { disbursementType?: string; expenseType?: string }).disbursementType || (source as { disbursementType?: string; expenseType?: string }).expenseType || "",
           pettyCashDate: source.documentDate,
           pettyCashNo: source.transactionNo,
           particulars: source.remarks,

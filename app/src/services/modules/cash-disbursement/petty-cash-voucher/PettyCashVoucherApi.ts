@@ -83,6 +83,8 @@ export type PettyCashVoucherCopyFromCandidate = {
     vatAmount: number;
     vatPercent: number;
     vatType?: string | null;
+    disbursementType?: string | null;
+    expenseType?: string | null;
   }>;
   disburseAmount: number;
   documentDate: string;

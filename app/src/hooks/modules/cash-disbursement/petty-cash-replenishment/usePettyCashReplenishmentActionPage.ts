@@ -372,12 +372,42 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     }
 
     const copiedEntries = selectedVouchers.flatMap((record) => {
+      if (!record.details || record.details.length === 0) {
+        const availableAmount = Number(record.availableAmount ?? record.disburseAmount ?? record.amount ?? 0);
+
+        return [
+          createCopiedPettyCashReplenishmentEntry({
+            amount: String(availableAmount),
+            disburseAmount: String(availableAmount),
+            disbursementType:
+              (record as { disbursementType?: string; expenseType?: string }).disbursementType ||
+              (record as { disbursementType?: string; expenseType?: string }).expenseType ||
+              "",
+            ewtAmount: "0",
+            ewtCode: "",
+            ewtPercent: "0",
+            netAmount: String(availableAmount),
+            particulars: record.remarks || `Replenishment for ${record.transactionNo}`,
+            pettyCashDate: record.documentDate,
+            pettyCashNo: `PCV:${record.transactionNo}`,
+            responsibilityCenterCode: record.responsibilityCenterCode || "",
+            responsibilityCenterName: record.responsibilityCenter || "",
+            supplierCode: record.partyCode || "",
+            supplierName: record.partyName || "",
+            vatAmount: "0",
+            vatPercent: "0",
+            vatType: "",
+          }),
+        ];
+      }
+
       return record.details.map((detail) => {
         const availableAmount = Number(detail.availableAmount ?? detail.disburseAmount ?? 0);
 
         return createCopiedPettyCashReplenishmentEntry({
           amount: String(availableAmount),
           disburseAmount: String(availableAmount),
+          disbursementType: detail.disbursementType || detail.expenseType || "",
           ewtAmount: "0",
           ewtCode: "",
           ewtPercent: "0",

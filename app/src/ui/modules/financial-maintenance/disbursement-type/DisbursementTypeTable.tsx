@@ -12,27 +12,37 @@ import { DisbursementTypeTableRow } from "@/app/src/ui/modules/financial-mainten
 export function DisbursementTypeTable({
   disbursementTypes,
   filteredDisbursementTypes,
-  hasActiveFilters,
+  hasActiveFilters: hasActiveFiltersProp,
   isLoading,
   isRefreshing,
   lastSyncedAt,
   permissions,
+  searchTerm: searchTermProp,
   query,
   statusFilter,
   typeFilter,
   showTypeTabs = true,
   title = "Disbursement Types",
   exportFileName = "disbursement-type",
+  onEdit,
   onEditDisbursementType,
   onQueryChange,
   onRefresh,
+  onSearchTermChange,
   onStatusFilterChange,
   onToggleStatus,
   onTypeFilterChange,
+  onView,
   onViewDisbursementType,
 }: DisbursementTypeTableProps) {
   const table = useDisbursementTypeTable(filteredDisbursementTypes);
   const tableMinWidthClassName = getDisbursementTypeTableMinWidthClassName(table.getVisibleLeafColumns().length);
+  const searchTerm = searchTermProp ?? query ?? "";
+  const handleSearchTermChange = onSearchTermChange ?? onQueryChange ?? (() => {});
+  const handleEdit = onEdit ?? onEditDisbursementType ?? (() => {});
+  const handleView = onView ?? onViewDisbursementType ?? (() => {});
+  const hasActiveFilters =
+    hasActiveFiltersProp ?? (searchTerm.trim().length > 0 || statusFilter !== "Active" || (typeFilter !== "" && typeFilter !== undefined));
 
   return (
     <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
@@ -55,15 +65,15 @@ export function DisbursementTypeTable({
             hasActiveFilters={hasActiveFilters}
             isRefreshing={isRefreshing}
             permissions={permissions}
-            query={query}
+            searchTerm={searchTerm}
             statusFilter={statusFilter}
             table={table}
             typeFilter={typeFilter}
             showTypeTabs={showTypeTabs}
             title={title}
             exportFileName={exportFileName}
-            onQueryChange={onQueryChange}
             onRefresh={onRefresh}
+            onSearchTermChange={handleSearchTermChange}
             onStatusFilterChange={onStatusFilterChange}
             onTypeFilterChange={onTypeFilterChange}
           />
@@ -73,9 +83,9 @@ export function DisbursementTypeTable({
             key={row.id}
             row={row}
             permissions={permissions}
-            onEditDisbursementType={onEditDisbursementType}
+            onEdit={handleEdit}
             onToggleStatus={onToggleStatus}
-            onViewDisbursementType={onViewDisbursementType}
+            onView={handleView}
           />
         )}
       />

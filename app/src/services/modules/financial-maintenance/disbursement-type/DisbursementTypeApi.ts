@@ -1,7 +1,8 @@
 import type {
   CreateChartAccountDto,
-  CreateDisbursementTypeTemplateDto,
-  CreateDisbursementTypeTemplateDtoStatus,
+  CreateDisbursementTypeDto,
+  CreateDisbursementTypeDtoAccountSetupMode,
+  CreateDisbursementTypeDtoStatus,
   DisbursementTypeExpenseParentOptionResponseDto,
   DisbursementTypeOptionResponseDto,
   DisbursementTypeResponseDto,
@@ -52,8 +53,15 @@ export async function fetchDisbursementTypes(kind: DisbursementTypeMaintenanceKi
   };
 }
 
-export async function fetchDisbursementTypeOptions(kind: DisbursementTypeMaintenanceKind): Promise<DisbursementTypeOptionResponseDto[]> {
-  const response = (await ApiClient.get<DisbursementTypeOptionApiResponse>(`${DisbursementTypeApiPaths[kind]}/options`, { params: { status: "ACTIVE" } })).data;
+export async function fetchDisbursementTypeOptions(
+  kind: DisbursementTypeMaintenanceKind,
+  search?: string,
+): Promise<DisbursementTypeOptionResponseDto[]> {
+  const response = (
+    await ApiClient.get<DisbursementTypeOptionApiResponse>(`${DisbursementTypeApiPaths[kind]}/options`, {
+      params: { status: "ACTIVE", search: search || undefined },
+    })
+  ).data;
 
   return response.options;
 }
@@ -158,7 +166,7 @@ function mapApiExpenseParentOption(option: DisbursementTypeExpenseParentOptionRe
   };
 }
 
-type DisbursementTypeSavePayload = CreateDisbursementTypeTemplateDto & {
+type DisbursementTypeSavePayload = CreateDisbursementTypeDto & {
   expenseCoaId?: string;
 };
 
@@ -168,16 +176,21 @@ function toApiPayload(account: DisbursementType | DisbursementTypeFormValues): D
     defaultAccountName: account.disbursementTypeName.trim(),
     description: account.description.trim(),
     status: mapStatusToApi(account.status),
+    accountSetupMode: mapSetupModeToApi(account.accountSetupMode),
     expenseCoaId: account.type === "EXPENSE" && account.accountSetupMode === "Existing" ? account.expenseCoaId || undefined : undefined,
     expenseParentCoaId: account.type === "EXPENSE" && account.accountSetupMode === "Auto" ? account.expenseParentCoaId || undefined : undefined,
   };
+}
+
+function mapSetupModeToApi(value: DisbursementType["accountSetupMode"]): CreateDisbursementTypeDtoAccountSetupMode {
+  return value === "Existing" ? "EXISTING" : "AUTO";
 }
 
 function mapStatusFromApi(value: DisbursementTypeResponseDtoStatus): DisbursementTypeStatus {
   return value === "ACTIVE" ? "Active" : "Inactive";
 }
 
-function mapStatusToApi(value: DisbursementTypeStatus): CreateDisbursementTypeTemplateDtoStatus {
+function mapStatusToApi(value: DisbursementTypeStatus): CreateDisbursementTypeDtoStatus {
   return value === "Active" ? "ACTIVE" : "INACTIVE";
 }
 

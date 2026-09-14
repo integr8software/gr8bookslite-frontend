@@ -29,6 +29,7 @@ export function DisbursementTypeTableFilters({
   hasActiveFilters,
   isRefreshing,
   permissions,
+  searchTerm: searchTermProp,
   query,
   statusFilter,
   table,
@@ -38,9 +39,13 @@ export function DisbursementTypeTableFilters({
   exportFileName = "disbursement-type",
   onQueryChange,
   onRefresh,
+  onSearchTermChange,
   onStatusFilterChange,
   onTypeFilterChange,
 }: DisbursementTypeTableFiltersProps) {
+  const searchTerm = searchTermProp ?? query ?? "";
+  const handleSearchTermChange = onSearchTermChange ?? onQueryChange ?? (() => {});
+
   return (
     <div>
       {showTypeTabs ? (
@@ -65,8 +70,8 @@ export function DisbursementTypeTableFilters({
           <div className="col-span-1 sm:col-span-2 lg:col-span-1">
             <ModuleTableSearch
               label="Search disbursement types"
-              value={query}
-              onChange={onQueryChange}
+              value={searchTerm}
+              onChange={handleSearchTermChange}
               placeholder="Search by name, description, status, or account"
             />
           </div>
@@ -74,7 +79,7 @@ export function DisbursementTypeTableFilters({
             label="Status"
             value={statusFilter}
             options={[
-              { label: "All Status", value: "" },
+              { label: "All", value: "" },
               ...DisbursementTypeStatusOptions.map((status) => ({
                 label: status,
                 value: status,

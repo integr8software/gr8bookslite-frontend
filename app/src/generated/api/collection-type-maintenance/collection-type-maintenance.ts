@@ -31,10 +31,10 @@ import type {
   CollectionTypeControllerFindOptionsV1Params,
   CollectionTypeListResponseDto,
   CollectionTypeOptionsResponseDto,
-  CreateCollectionTypeTemplateDto,
+  CreateCollectionTypeDto,
   SaveCollectionTypeResponseDto,
-  UpdateCollectionTypeTemplateDto,
-  UpdateCollectionTypeTemplateStatusDto
+  UpdateCollectionTypeDto,
+  UpdateStatusCollectionTypeDto
 } from '../gR8BooksNeoAPI.schemas';
 
 import { OrvalApiClient } from '../../../services/shared/api/OrvalApiClient';
@@ -156,7 +156,7 @@ export function useCollectionTypeControllerFindAllV1<TData = Awaited<ReturnType<
  * @summary Create a collection type record
  */
 export const collectionTypeControllerCreateV1 = (
-    createCollectionTypeTemplateDto: CreateCollectionTypeTemplateDto,
+    createCollectionTypeDto: CreateCollectionTypeDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
@@ -164,7 +164,7 @@ export const collectionTypeControllerCreateV1 = (
       return OrvalApiClient<SaveCollectionTypeResponseDto>(
       {url: `/api/v1/maintenance/financial-management/collection-types`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: createCollectionTypeTemplateDto, signal
+      data: createCollectionTypeDto, signal
     },
       options);
     }
@@ -172,8 +172,8 @@ export const collectionTypeControllerCreateV1 = (
 
 
 export const getCollectionTypeControllerCreateV1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerCreateV1>>, TError,{data: CreateCollectionTypeTemplateDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerCreateV1>>, TError,{data: CreateCollectionTypeTemplateDto}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerCreateV1>>, TError,{data: CreateCollectionTypeDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerCreateV1>>, TError,{data: CreateCollectionTypeDto}, TContext> => {
 
 const mutationKey = ['collectionTypeControllerCreateV1'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -185,7 +185,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof collectionTypeControllerCreateV1>>, {data: CreateCollectionTypeTemplateDto}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof collectionTypeControllerCreateV1>>, {data: CreateCollectionTypeDto}> = (props) => {
           const {data} = props ?? {};
 
           return  collectionTypeControllerCreateV1(data,requestOptions)
@@ -199,18 +199,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type CollectionTypeControllerCreateV1MutationResult = NonNullable<Awaited<ReturnType<typeof collectionTypeControllerCreateV1>>>
-    export type CollectionTypeControllerCreateV1MutationBody = CreateCollectionTypeTemplateDto
+    export type CollectionTypeControllerCreateV1MutationBody = CreateCollectionTypeDto
     export type CollectionTypeControllerCreateV1MutationError = unknown
 
     /**
  * @summary Create a collection type record
  */
 export const useCollectionTypeControllerCreateV1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerCreateV1>>, TError,{data: CreateCollectionTypeTemplateDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerCreateV1>>, TError,{data: CreateCollectionTypeDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof collectionTypeControllerCreateV1>>,
         TError,
-        {data: CreateCollectionTypeTemplateDto},
+        {data: CreateCollectionTypeDto},
         TContext
       > => {
       return useMutation(getCollectionTypeControllerCreateV1MutationOptions(options), queryClient);
@@ -497,7 +497,7 @@ export function useCollectionTypeControllerFindOneV1<TData = Awaited<ReturnType<
  */
 export const collectionTypeControllerUpdateV1 = (
     id: string,
-    updateCollectionTypeTemplateDto: UpdateCollectionTypeTemplateDto,
+    updateCollectionTypeDto: UpdateCollectionTypeDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
@@ -505,7 +505,7 @@ export const collectionTypeControllerUpdateV1 = (
       return OrvalApiClient<SaveCollectionTypeResponseDto>(
       {url: `/api/v1/maintenance/financial-management/collection-types/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
-      data: updateCollectionTypeTemplateDto, signal
+      data: updateCollectionTypeDto, signal
     },
       options);
     }
@@ -513,8 +513,8 @@ export const collectionTypeControllerUpdateV1 = (
 
 
 export const getCollectionTypeControllerUpdateV1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerUpdateV1>>, TError,{id: string;data: UpdateCollectionTypeTemplateDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerUpdateV1>>, TError,{id: string;data: UpdateCollectionTypeTemplateDto}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerUpdateV1>>, TError,{id: string;data: UpdateCollectionTypeDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerUpdateV1>>, TError,{id: string;data: UpdateCollectionTypeDto}, TContext> => {
 
 const mutationKey = ['collectionTypeControllerUpdateV1'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -526,7 +526,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof collectionTypeControllerUpdateV1>>, {id: string;data: UpdateCollectionTypeTemplateDto}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof collectionTypeControllerUpdateV1>>, {id: string;data: UpdateCollectionTypeDto}> = (props) => {
           const {id,data} = props ?? {};
 
           return  collectionTypeControllerUpdateV1(id,data,requestOptions)
@@ -540,18 +540,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type CollectionTypeControllerUpdateV1MutationResult = NonNullable<Awaited<ReturnType<typeof collectionTypeControllerUpdateV1>>>
-    export type CollectionTypeControllerUpdateV1MutationBody = UpdateCollectionTypeTemplateDto
+    export type CollectionTypeControllerUpdateV1MutationBody = UpdateCollectionTypeDto
     export type CollectionTypeControllerUpdateV1MutationError = unknown
 
     /**
  * @summary Update a collection type record
  */
 export const useCollectionTypeControllerUpdateV1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerUpdateV1>>, TError,{id: string;data: UpdateCollectionTypeTemplateDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerUpdateV1>>, TError,{id: string;data: UpdateCollectionTypeDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof collectionTypeControllerUpdateV1>>,
         TError,
-        {id: string;data: UpdateCollectionTypeTemplateDto},
+        {id: string;data: UpdateCollectionTypeDto},
         TContext
       > => {
       return useMutation(getCollectionTypeControllerUpdateV1MutationOptions(options), queryClient);
@@ -561,7 +561,7 @@ export const useCollectionTypeControllerUpdateV1 = <TError = unknown,
  */
 export const collectionTypeControllerUpdateStatusV1 = (
     id: string,
-    updateCollectionTypeTemplateStatusDto: UpdateCollectionTypeTemplateStatusDto,
+    updateStatusCollectionTypeDto: UpdateStatusCollectionTypeDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
@@ -569,7 +569,7 @@ export const collectionTypeControllerUpdateStatusV1 = (
       return OrvalApiClient<SaveCollectionTypeResponseDto>(
       {url: `/api/v1/maintenance/financial-management/collection-types/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
-      data: updateCollectionTypeTemplateStatusDto, signal
+      data: updateStatusCollectionTypeDto, signal
     },
       options);
     }
@@ -577,8 +577,8 @@ export const collectionTypeControllerUpdateStatusV1 = (
 
 
 export const getCollectionTypeControllerUpdateStatusV1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerUpdateStatusV1>>, TError,{id: string;data: UpdateCollectionTypeTemplateStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerUpdateStatusV1>>, TError,{id: string;data: UpdateCollectionTypeTemplateStatusDto}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerUpdateStatusV1>>, TError,{id: string;data: UpdateStatusCollectionTypeDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerUpdateStatusV1>>, TError,{id: string;data: UpdateStatusCollectionTypeDto}, TContext> => {
 
 const mutationKey = ['collectionTypeControllerUpdateStatusV1'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -590,7 +590,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof collectionTypeControllerUpdateStatusV1>>, {id: string;data: UpdateCollectionTypeTemplateStatusDto}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof collectionTypeControllerUpdateStatusV1>>, {id: string;data: UpdateStatusCollectionTypeDto}> = (props) => {
           const {id,data} = props ?? {};
 
           return  collectionTypeControllerUpdateStatusV1(id,data,requestOptions)
@@ -604,18 +604,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type CollectionTypeControllerUpdateStatusV1MutationResult = NonNullable<Awaited<ReturnType<typeof collectionTypeControllerUpdateStatusV1>>>
-    export type CollectionTypeControllerUpdateStatusV1MutationBody = UpdateCollectionTypeTemplateStatusDto
+    export type CollectionTypeControllerUpdateStatusV1MutationBody = UpdateStatusCollectionTypeDto
     export type CollectionTypeControllerUpdateStatusV1MutationError = unknown
 
     /**
  * @summary Update collection type status
  */
 export const useCollectionTypeControllerUpdateStatusV1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerUpdateStatusV1>>, TError,{id: string;data: UpdateCollectionTypeTemplateStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectionTypeControllerUpdateStatusV1>>, TError,{id: string;data: UpdateStatusCollectionTypeDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof collectionTypeControllerUpdateStatusV1>>,
         TError,
-        {id: string;data: UpdateCollectionTypeTemplateStatusDto},
+        {id: string;data: UpdateStatusCollectionTypeDto},
         TContext
       > => {
       return useMutation(getCollectionTypeControllerUpdateStatusV1MutationOptions(options), queryClient);

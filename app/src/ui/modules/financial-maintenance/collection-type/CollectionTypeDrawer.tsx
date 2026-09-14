@@ -3,20 +3,34 @@
 import {
   CollectionTypeActionCopy,
   CollectionTypeDrawerFormId,
+  CollectionTypeParentLabel,
 } from "@/app/src/constants/modules/financial-maintenance/collection-type/CollectionTypeConstants";
 import { useCollectionTypeFormPage } from "@/app/src/hooks/modules/financial-maintenance/collection-type/useCollectionTypeFormPage";
 import type { CollectionTypeDrawerProps } from "@/app/src/types/modules/financial-maintenance/collection-type/CollectionTypeTypes";
+import { CollectionTypeAccountingSetupTab } from "@/app/src/ui/modules/financial-maintenance/collection-type/CollectionTypeAccountingSetupTab";
 import { CollectionTypeFields } from "@/app/src/ui/modules/financial-maintenance/collection-type/CollectionTypeFields";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
-import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";
+import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
+import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@/app/src/utils/status.util";
+
+const DefaultCollectionTypeDrawerPermissions = {
+  canView: true,
+  canCreate: true,
+  canUpdate: true,
+  canCancel: true,
+  canExport: false,
+  canImport: false,
+};
 
 export function CollectionTypeDrawer({
   collectionType,
   isOpen,
   kind = "collection",
   mode,
-  permissions,
+  permissions = DefaultCollectionTypeDrawerPermissions,
   onClose,
+  onSaved,
 }: CollectionTypeDrawerProps) {
   return (
     <CollectionTypeDrawerPanel
@@ -27,21 +41,31 @@ export function CollectionTypeDrawer({
       mode={mode}
       permissions={permissions}
       onClose={onClose}
+      onSaved={onSaved}
     />
   );
 }
 
-function CollectionTypeDrawerPanel({ collectionType, isOpen, kind = "collection", mode, permissions, onClose }: CollectionTypeDrawerProps) {
+function CollectionTypeDrawerPanel({
+  collectionType,
+  isOpen,
+  kind = "collection",
+  mode,
+  permissions = DefaultCollectionTypeDrawerPermissions,
+  onClose,
+  onSaved,
+}: CollectionTypeDrawerProps) {
   const page = useCollectionTypeFormPage({
     existingCollectionType: collectionType,
     isOpen,
     kind,
     mode,
-    onSaved: onClose,
+    onSaved: (savedRecord) => {
+      onSaved?.(savedRecord);
+      onClose();
+    },
   });
   const copy = CollectionTypeActionCopy[mode];
-  const singularTitle = "Collection Type";
-  const moduleTitle = "Collection Type Maintenance";
 
   function handleClose() {
     page.saveDraft();
@@ -56,7 +80,7 @@ function CollectionTypeDrawerPanel({ collectionType, isOpen, kind = "collection"
   return (
     <ModuleDrawer
       description={copy.description}
-      eyebrow={moduleTitle}
+      eyebrow={CollectionTypeParentLabel}
       formId={CollectionTypeDrawerFormId}
       isOpen={isOpen}
       isReadonly={page.isReadonly}
@@ -65,30 +89,47 @@ function CollectionTypeDrawerPanel({ collectionType, isOpen, kind = "collection"
       onCancel={handleCancel}
       onClose={handleClose}
       savingLabel={getModuleSavePendingLabel(mode)}
-      submitLabel={mode === "edit" ? `Update ${singularTitle}` : `Save ${singularTitle}`}
-      title={copy.title.replace("Collection Type", singularTitle)}
+      submitLabel={mode === "edit" ? "Update Collection Type" : "Save Collection Type"}
+      title={copy.title}
     >
-      <form id={CollectionTypeDrawerFormId} onSubmit={page.handleSubmit} className="px-6 py-5">
+      <form id={CollectionTypeDrawerFormId} onSubmit={page.handleSubmit} className="grid gap-5 px-6 py-5">
         <CollectionTypeFields
-          canAddExpenseTypeSubAccount={false}
-          canCancelStatus={permissions.canCancel}
-          accountOptions={page.accountOptions}
           errors={page.errors}
-          expenseParentOptions={[]}
-          generatedAccounts={collectionType?.generatedAccounts}
           hideTypeField
-          isLoadingExpenseParentOptions={false}
           isReadonly={page.isReadonly}
           mode={mode}
-          nameLabel={`${singularTitle} Name`}
-          nextExpenseSubAccountLevel={null}
-          onAccountSetupModeChange={page.handleAccountSetupModeChange}
-          onExpenseParentChange={page.handleExpenseParentChange}
+          nameLabel="Collection Type Name"
           onInputChange={page.handleInputChange}
-          onRevenueAccountChange={page.handleRevenueAccountChange}
-          onStatusChange={page.handleStatusChange}
           values={page.values}
         />
+
+        <hr className="border-darknavy/10" />
+
+        <CollectionTypeAccountingSetupTab
+          accountOptions={page.accountOptions}
+          errors={page.errors}
+          generatedAccounts={collectionType?.generatedAccounts}
+          isReadonly={page.isReadonly}
+          mode={mode}
+          selectedCollectionType={collectionType}
+          onAccountSetupModeChange={page.handleAccountSetupModeChange}
+          onRevenueAccountChange={page.handleRevenueAccountChange}
+          values={page.values}
+        />
+
+        <hr className="border-darknavy/10" />
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          <FormField label="Status" error={page.errors.status} required>
+            <AppSwitch
+              falseOption={MaintenanceInactiveStatusSwitchOption}
+              value={page.values.status}
+              readOnly={page.isReadonly || (mode === "edit" && !(permissions?.canCancel ?? true))}
+              onChange={page.handleStatusChange}
+              trueOption={MaintenanceActiveStatusSwitchOption}
+            />
+          </FormField>
+        </div>
       </form>
     </ModuleDrawer>
   );

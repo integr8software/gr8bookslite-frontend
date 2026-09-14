@@ -37,13 +37,16 @@ export function CollectionTypeImportPreviewTableRow({
     <>
       <tr className={isSelected ? "bg-skyblue/10" : hasErrors ? "bg-coralpink/[0.025]" : undefined}>
         <td className={joinClasses("module-import-selection-column sticky left-0 z-20 text-center", stickyCellBackground)}>
-          <input
-            type="checkbox"
-            checked={isSelected}
-            onChange={(event) => onToggleSelected(row.id, event.target.checked)}
-            aria-label={`Select row ${row.rowNumber}`}
-            className="h-4 w-4 rounded border-darknavy/20 text-skyblue focus:ring-skyblue/20"
-          />
+          <div className="flex items-center justify-center">
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onClick={(event) => event.stopPropagation()}
+              onChange={(event) => onToggleSelected(row.id, event.target.checked)}
+              aria-label={`Select row ${row.rowNumber}`}
+              className="h-4 w-4 rounded border-darknavy/20 text-skyblue focus:ring-skyblue/20"
+            />
+          </div>
         </td>
         <ModuleImportRowNumberCell rowId={row.id} rowNumber={row.rowNumber} onMoveRow={onMoveRow} />
         <td className={joinClasses("module-import-first-data-column sticky z-10 px-3 py-2 align-middle", stickyCellBackground)}>

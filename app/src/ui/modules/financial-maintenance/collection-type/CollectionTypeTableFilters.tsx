@@ -29,6 +29,7 @@ export function CollectionTypeTableFilters({
   hasActiveFilters,
   isRefreshing,
   permissions,
+  searchTerm: searchTermProp,
   query,
   statusFilter,
   table,
@@ -38,9 +39,13 @@ export function CollectionTypeTableFilters({
   exportFileName = "collection-type",
   onQueryChange,
   onRefresh,
+  onSearchTermChange,
   onStatusFilterChange,
   onTypeFilterChange,
 }: CollectionTypeTableFiltersProps) {
+  const searchTerm = searchTermProp ?? query ?? "";
+  const handleSearchTermChange = onSearchTermChange ?? onQueryChange ?? (() => {});
+
   return (
     <div>
       {showTypeTabs ? (
@@ -65,8 +70,8 @@ export function CollectionTypeTableFilters({
           <div className="col-span-1 sm:col-span-2 lg:col-span-1">
             <ModuleTableSearch
               label="Search collection types"
-              value={query}
-              onChange={onQueryChange}
+              value={searchTerm}
+              onChange={handleSearchTermChange}
               placeholder="Search by name, description, type, status, or account"
             />
           </div>
@@ -74,7 +79,7 @@ export function CollectionTypeTableFilters({
             label="Status"
             value={statusFilter}
             options={[
-              { label: "All Status", value: "" },
+              { label: "All", value: "" },
               ...CollectionTypeStatusOptions.map((status) => ({
                 label: status,
                 value: status,

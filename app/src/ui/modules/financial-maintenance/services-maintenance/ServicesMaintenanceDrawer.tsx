@@ -17,17 +17,11 @@ import type {
   ServicesMaintenanceDrawerProps,
 } from "@/app/src/types/modules/financial-maintenance/services-maintenance/ServicesMaintenanceTypes";
 import { ChartAccountQuickAddDialog } from "@/app/src/ui/modules/financial-maintenance/charts-of-accounts/ChartAccountQuickAddDialog";
-import {
-  DisbursementTypeExpenseSubAccountDialog,
-  type DisbursementTypeExpenseSubAccountDialogState,
-} from "@/app/src/ui/modules/financial-maintenance/disbursement-type/DisbursementTypeExpenseSubAccountDialog";
 import { ServicesMaintenanceAccountingSetupTab } from "@/app/src/ui/modules/financial-maintenance/services-maintenance/ServicesMaintenanceAccountingSetupTab";
-import {
-  FormField,
-  ServicesMaintenanceFields,
-} from "@/app/src/ui/modules/financial-maintenance/services-maintenance/ServicesMaintenanceFields";
+import { ServicesMaintenanceFields } from "@/app/src/ui/modules/financial-maintenance/services-maintenance/ServicesMaintenanceFields";
 import type { AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";
+import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
 import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
 import { getAccountLevelLabel } from "@/app/src/utils/accounts.util";
 import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@/app/src/utils/status.util";
@@ -44,6 +38,11 @@ export function ServicesMaintenanceDrawer({ isOpen, mode, onClose, service }: Se
   );
 }
 
+type ServicesMaintenanceExpenseSubAccountDialogState = {
+  accountLevel: AccountLevel;
+  parentAccount: ChartAccount;
+} | null;
+
 function ServicesMaintenanceDrawerPanel({
   isOpen,
   mode,
@@ -56,7 +55,7 @@ function ServicesMaintenanceDrawerPanel({
   service?: ServicesMaintenance;
 }) {
   const [isAccountTitleDialogOpen, setIsAccountTitleDialogOpen] = useState(false);
-  const [expenseSubAccountDialog, setExpenseSubAccountDialog] = useState<DisbursementTypeExpenseSubAccountDialogState>(null);
+  const [expenseSubAccountDialog, setExpenseSubAccountDialog] = useState<ServicesMaintenanceExpenseSubAccountDialogState>(null);
   const page = useServicesMaintenanceFormPage({
     existingService: service,
     isOpen,
@@ -152,7 +151,30 @@ function ServicesMaintenanceDrawerPanel({
               if (selectedExpenseParentAccount && nextExpenseSubAccountLevel) {
                 setExpenseSubAccountDialog({
                   accountLevel: nextExpenseSubAccountLevel,
-                  parentAccount: selectedExpenseParentAccount,
+                  parentAccount: {
+                    id: selectedExpenseParentAccount.id,
+                    accountNumber: selectedExpenseParentAccount.accountCode,
+                    accountName: selectedExpenseParentAccount.accountTitle,
+                    accountLevel: selectedExpenseParentAccount.accountLevel as AccountLevel,
+                    accountGroup: ["Expenses"],
+                    parentId: selectedExpenseParentAccount.parentAccountId,
+                    accountType: "EXPENSE",
+                    statementGroup: "Income Statement",
+                    statementSection: "Expenses",
+                    reportAlias: "",
+                    normalBalance: "DEBIT",
+                    description: selectedExpenseParentAccount.accountTitle,
+                    status: "Active",
+                    showInReports: true,
+                    isPostingAccount: false,
+                    isSystemDefault: false,
+                    isUserCreated: true,
+                    isBankLinked: false,
+                    createdBy: null,
+                    createdAt: "",
+                    updatedBy: null,
+                    updatedAt: "",
+                  },
                 });
               }
             }}
@@ -186,8 +208,9 @@ function ServicesMaintenanceDrawerPanel({
           setIsAccountTitleDialogOpen(false);
         }}
       />
-      <DisbursementTypeExpenseSubAccountDialog
-        accountLevel={expenseSubAccountDialog?.accountLevel ?? null}
+      <ChartAccountQuickAddDialog
+        accountGroup={["Expenses"]}
+        accountLabel="Sub Account"
         isOpen={Boolean(expenseSubAccountDialog)}
         parentAccount={expenseSubAccountDialog?.parentAccount ?? null}
         onClose={() => setExpenseSubAccountDialog(null)}

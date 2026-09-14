@@ -50,7 +50,7 @@ export function PettyCashVoucherActionHeader({ onPreview, page }: { onPreview: (
         description={
           page.mode === "view"
             ? "Review the voucher details, entries, and supporting files."
-            : "Set up a custodian, default account, and petty cash transactions."
+            : "Set up a custodian and petty cash transactions."
         }
         actionsClassName="items-center justify-end gap-2"
         actions={

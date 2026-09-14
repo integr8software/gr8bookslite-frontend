@@ -10,7 +10,7 @@ import type {
   CollectionTypeTypeFilter,
 } from "@/app/src/types/modules/financial-maintenance/collection-type/CollectionTypeTypes";
 
-export function useCollectionTypeListPage(kind: CollectionTypeMaintenanceKind = "disbursement") {
+export function useCollectionTypeListPage(kind: CollectionTypeMaintenanceKind = "collection") {
   const {
     addCollectionTypes,
     collectionTypes,
@@ -25,10 +25,11 @@ export function useCollectionTypeListPage(kind: CollectionTypeMaintenanceKind = 
   } = useCollectionTypeStore(undefined, { kind });
   const [statusFilter, setStatusFilter] = useState<CollectionTypeStatusFilter>("Active");
   const [typeFilter, setTypeFilter] = useState<CollectionTypeTypeFilter>("");
-  const [query, setQuery] = useState("");
-  const [pendingStatusAccount, setPendingStatusAccount] = useState<CollectionType | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [pendingStatusCollectionType, setPendingStatusCollectionType] = useState<CollectionType | null>(null);
+
   const filteredCollectionTypes = useMemo(() => {
-    const normalizedQuery = normalizeLowercaseText(query);
+    const normalizedSearch = normalizeLowercaseText(searchTerm);
 
     return collectionTypes.filter((account) => {
       if (statusFilter && account.status !== statusFilter) {
@@ -39,7 +40,7 @@ export function useCollectionTypeListPage(kind: CollectionTypeMaintenanceKind = 
         return false;
       }
 
-      if (!normalizedQuery) {
+      if (!normalizedSearch) {
         return true;
       }
 
@@ -52,45 +53,50 @@ export function useCollectionTypeListPage(kind: CollectionTypeMaintenanceKind = 
       ]
         .join(" ")
         .toLowerCase()
-        .includes(normalizedQuery);
+        .includes(normalizedSearch);
     });
-  }, [collectionTypes, query, statusFilter, typeFilter]);
+  }, [collectionTypes, searchTerm, statusFilter, typeFilter]);
 
   function resetFilters() {
     setStatusFilter("Active");
     setTypeFilter("");
-    setQuery("");
+    setSearchTerm("");
   }
 
-  function confirmStatusChange() {
-    if (!pendingStatusAccount) {
+  function confirmCollectionTypeStatusChange() {
+    if (!pendingStatusCollectionType) {
       return;
     }
 
     return updateCollectionTypeStatus({
-      ...pendingStatusAccount,
-      status: pendingStatusAccount.status === "Active" ? "Inactive" : "Active",
+      ...pendingStatusCollectionType,
+      status: pendingStatusCollectionType.status === "Active" ? "Inactive" : "Active",
     })
-      .then(() => setPendingStatusAccount(null))
+      .then(() => setPendingStatusCollectionType(null))
       .catch(() => undefined);
   }
 
   return {
     addCollectionTypes,
-    confirmStatusChange,
+    confirmCollectionTypeStatusChange,
+    confirmStatusChange: confirmCollectionTypeStatusChange,
     collectionTypes,
     filteredCollectionTypes,
     isLoading,
     isMutating,
     isRefreshing,
     lastSyncedAt,
-    pendingStatusAccount,
+    pendingStatusAccount: pendingStatusCollectionType,
+    pendingStatusCollectionType,
     permissions,
-    query,
+    query: searchTerm,
     refreshCollectionTypes,
     resetFilters,
-    setPendingStatusAccount,
-    setQuery,
+    searchTerm,
+    setPendingStatusAccount: setPendingStatusCollectionType,
+    setPendingStatusCollectionType,
+    setQuery: setSearchTerm,
+    setSearchTerm,
     setStatusFilter: setStatusFilter as (value: CollectionTypeStatusFilter) => void,
     setTypeFilter: setTypeFilter as (value: CollectionTypeTypeFilter) => void,
     statistics,

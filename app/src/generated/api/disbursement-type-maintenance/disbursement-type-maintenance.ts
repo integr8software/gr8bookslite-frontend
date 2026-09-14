@@ -26,7 +26,7 @@ import type {
 
 import type {
   CreateChartAccountDto,
-  CreateDisbursementTypeTemplateDto,
+  CreateDisbursementTypeDto,
   DisbursementTypeAccountOptionsResponseDto,
   DisbursementTypeContainerResponseDto,
   DisbursementTypeControllerFindAllV1Params,
@@ -36,8 +36,8 @@ import type {
   DisbursementTypeOptionsResponseDto,
   SaveDisbursementTypeExpenseSubAccountResponseDto,
   SaveDisbursementTypeResponseDto,
-  UpdateDisbursementTypeTemplateDto,
-  UpdateDisbursementTypeTemplateStatusDto
+  UpdateDisbursementTypeDto,
+  UpdateStatusDisbursementTypeDto
 } from '../gR8BooksNeoAPI.schemas';
 
 import { OrvalApiClient } from '../../../services/shared/api/OrvalApiClient';
@@ -159,7 +159,7 @@ export function useDisbursementTypeControllerFindAllV1<TData = Awaited<ReturnTyp
  * @summary Create a disbursement type record
  */
 export const disbursementTypeControllerCreateV1 = (
-    createDisbursementTypeTemplateDto: CreateDisbursementTypeTemplateDto,
+    createDisbursementTypeDto: CreateDisbursementTypeDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
@@ -167,7 +167,7 @@ export const disbursementTypeControllerCreateV1 = (
       return OrvalApiClient<SaveDisbursementTypeResponseDto>(
       {url: `/api/v1/maintenance/financial-management/disbursement-types`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: createDisbursementTypeTemplateDto, signal
+      data: createDisbursementTypeDto, signal
     },
       options);
     }
@@ -175,8 +175,8 @@ export const disbursementTypeControllerCreateV1 = (
 
 
 export const getDisbursementTypeControllerCreateV1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerCreateV1>>, TError,{data: CreateDisbursementTypeTemplateDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerCreateV1>>, TError,{data: CreateDisbursementTypeTemplateDto}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerCreateV1>>, TError,{data: CreateDisbursementTypeDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerCreateV1>>, TError,{data: CreateDisbursementTypeDto}, TContext> => {
 
 const mutationKey = ['disbursementTypeControllerCreateV1'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -188,7 +188,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disbursementTypeControllerCreateV1>>, {data: CreateDisbursementTypeTemplateDto}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disbursementTypeControllerCreateV1>>, {data: CreateDisbursementTypeDto}> = (props) => {
           const {data} = props ?? {};
 
           return  disbursementTypeControllerCreateV1(data,requestOptions)
@@ -202,18 +202,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type DisbursementTypeControllerCreateV1MutationResult = NonNullable<Awaited<ReturnType<typeof disbursementTypeControllerCreateV1>>>
-    export type DisbursementTypeControllerCreateV1MutationBody = CreateDisbursementTypeTemplateDto
+    export type DisbursementTypeControllerCreateV1MutationBody = CreateDisbursementTypeDto
     export type DisbursementTypeControllerCreateV1MutationError = unknown
 
     /**
  * @summary Create a disbursement type record
  */
 export const useDisbursementTypeControllerCreateV1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerCreateV1>>, TError,{data: CreateDisbursementTypeTemplateDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerCreateV1>>, TError,{data: CreateDisbursementTypeDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof disbursementTypeControllerCreateV1>>,
         TError,
-        {data: CreateDisbursementTypeTemplateDto},
+        {data: CreateDisbursementTypeDto},
         TContext
       > => {
       return useMutation(getDisbursementTypeControllerCreateV1MutationOptions(options), queryClient);
@@ -655,7 +655,7 @@ export function useDisbursementTypeControllerFindOneV1<TData = Awaited<ReturnTyp
  */
 export const disbursementTypeControllerUpdateV1 = (
     id: string,
-    updateDisbursementTypeTemplateDto: UpdateDisbursementTypeTemplateDto,
+    updateDisbursementTypeDto: UpdateDisbursementTypeDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
@@ -663,7 +663,7 @@ export const disbursementTypeControllerUpdateV1 = (
       return OrvalApiClient<SaveDisbursementTypeResponseDto>(
       {url: `/api/v1/maintenance/financial-management/disbursement-types/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
-      data: updateDisbursementTypeTemplateDto, signal
+      data: updateDisbursementTypeDto, signal
     },
       options);
     }
@@ -671,8 +671,8 @@ export const disbursementTypeControllerUpdateV1 = (
 
 
 export const getDisbursementTypeControllerUpdateV1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerUpdateV1>>, TError,{id: string;data: UpdateDisbursementTypeTemplateDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerUpdateV1>>, TError,{id: string;data: UpdateDisbursementTypeTemplateDto}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerUpdateV1>>, TError,{id: string;data: UpdateDisbursementTypeDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerUpdateV1>>, TError,{id: string;data: UpdateDisbursementTypeDto}, TContext> => {
 
 const mutationKey = ['disbursementTypeControllerUpdateV1'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -684,7 +684,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disbursementTypeControllerUpdateV1>>, {id: string;data: UpdateDisbursementTypeTemplateDto}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disbursementTypeControllerUpdateV1>>, {id: string;data: UpdateDisbursementTypeDto}> = (props) => {
           const {id,data} = props ?? {};
 
           return  disbursementTypeControllerUpdateV1(id,data,requestOptions)
@@ -698,18 +698,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type DisbursementTypeControllerUpdateV1MutationResult = NonNullable<Awaited<ReturnType<typeof disbursementTypeControllerUpdateV1>>>
-    export type DisbursementTypeControllerUpdateV1MutationBody = UpdateDisbursementTypeTemplateDto
+    export type DisbursementTypeControllerUpdateV1MutationBody = UpdateDisbursementTypeDto
     export type DisbursementTypeControllerUpdateV1MutationError = unknown
 
     /**
  * @summary Update a disbursement type record
  */
 export const useDisbursementTypeControllerUpdateV1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerUpdateV1>>, TError,{id: string;data: UpdateDisbursementTypeTemplateDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerUpdateV1>>, TError,{id: string;data: UpdateDisbursementTypeDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof disbursementTypeControllerUpdateV1>>,
         TError,
-        {id: string;data: UpdateDisbursementTypeTemplateDto},
+        {id: string;data: UpdateDisbursementTypeDto},
         TContext
       > => {
       return useMutation(getDisbursementTypeControllerUpdateV1MutationOptions(options), queryClient);
@@ -719,7 +719,7 @@ export const useDisbursementTypeControllerUpdateV1 = <TError = unknown,
  */
 export const disbursementTypeControllerUpdateStatusV1 = (
     id: string,
-    updateDisbursementTypeTemplateStatusDto: UpdateDisbursementTypeTemplateStatusDto,
+    updateStatusDisbursementTypeDto: UpdateStatusDisbursementTypeDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
@@ -727,7 +727,7 @@ export const disbursementTypeControllerUpdateStatusV1 = (
       return OrvalApiClient<SaveDisbursementTypeResponseDto>(
       {url: `/api/v1/maintenance/financial-management/disbursement-types/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
-      data: updateDisbursementTypeTemplateStatusDto, signal
+      data: updateStatusDisbursementTypeDto, signal
     },
       options);
     }
@@ -735,8 +735,8 @@ export const disbursementTypeControllerUpdateStatusV1 = (
 
 
 export const getDisbursementTypeControllerUpdateStatusV1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerUpdateStatusV1>>, TError,{id: string;data: UpdateDisbursementTypeTemplateStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerUpdateStatusV1>>, TError,{id: string;data: UpdateDisbursementTypeTemplateStatusDto}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerUpdateStatusV1>>, TError,{id: string;data: UpdateStatusDisbursementTypeDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerUpdateStatusV1>>, TError,{id: string;data: UpdateStatusDisbursementTypeDto}, TContext> => {
 
 const mutationKey = ['disbursementTypeControllerUpdateStatusV1'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -748,7 +748,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disbursementTypeControllerUpdateStatusV1>>, {id: string;data: UpdateDisbursementTypeTemplateStatusDto}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disbursementTypeControllerUpdateStatusV1>>, {id: string;data: UpdateStatusDisbursementTypeDto}> = (props) => {
           const {id,data} = props ?? {};
 
           return  disbursementTypeControllerUpdateStatusV1(id,data,requestOptions)
@@ -762,18 +762,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type DisbursementTypeControllerUpdateStatusV1MutationResult = NonNullable<Awaited<ReturnType<typeof disbursementTypeControllerUpdateStatusV1>>>
-    export type DisbursementTypeControllerUpdateStatusV1MutationBody = UpdateDisbursementTypeTemplateStatusDto
+    export type DisbursementTypeControllerUpdateStatusV1MutationBody = UpdateStatusDisbursementTypeDto
     export type DisbursementTypeControllerUpdateStatusV1MutationError = unknown
 
     /**
  * @summary Update disbursement type status
  */
 export const useDisbursementTypeControllerUpdateStatusV1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerUpdateStatusV1>>, TError,{id: string;data: UpdateDisbursementTypeTemplateStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementTypeControllerUpdateStatusV1>>, TError,{id: string;data: UpdateStatusDisbursementTypeDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof disbursementTypeControllerUpdateStatusV1>>,
         TError,
-        {id: string;data: UpdateDisbursementTypeTemplateStatusDto},
+        {id: string;data: UpdateStatusDisbursementTypeDto},
         TContext
       > => {
       return useMutation(getDisbursementTypeControllerUpdateStatusV1MutationOptions(options), queryClient);

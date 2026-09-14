@@ -53,8 +53,8 @@ function createPdfDefinition(values: PettyCashReplenishmentFormValues): TDocumen
             [
               "Petty Cash Date",
               "Petty Cash No.",
-              "Supplier Code",
-              "Supplier Name",
+              "Employee Code",
+              "Employee Name",
               "Amount",
               "Net of VAT",
               "VAT Type",

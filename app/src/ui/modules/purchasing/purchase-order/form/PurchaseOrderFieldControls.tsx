@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";
 
@@ -97,17 +98,22 @@ export function SelectField({
   isRequired?: boolean;
   label: string;
   onChange: (value: string) => void;
-  options: readonly string[];
+  options: readonly string[] | AppAdvancedDropdownOption[];
   readOnly: boolean;
   value: string;
 }) {
+  const normalizedOptions: AppAdvancedDropdownOption[] =
+    options.length > 0 && typeof options[0] === "string"
+      ? (options as readonly string[]).map((option) => ({ name: option, value: option }))
+      : (options as AppAdvancedDropdownOption[]);
+
   return (
     <FieldShell controlId={id} label={label} isRequired={isRequired}>
       <AppAdvancedDropdown
         id={id}
         value={value ?? ""}
         readOnly={readOnly}
-        options={options.map((option) => ({ name: option, value: option }))}
+        options={normalizedOptions}
         placeholder="--Select Option--"
         onChange={(nextValue) => onChange(String(nextValue))}
       />

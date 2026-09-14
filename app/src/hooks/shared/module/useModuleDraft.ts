@@ -98,7 +98,12 @@ function isPageReload(): boolean {
 	try {
 		const navEntries = window.performance.getEntriesByType?.("navigation");
 		if (navEntries && navEntries.length > 0) {
-			return (navEntries[0] as PerformanceNavigationTiming).type === "reload";
+			const navEntry = navEntries[0] as PerformanceNavigationTiming;
+			if (navEntry.type !== "reload") {
+				return false;
+			}
+			const navUrl = navEntry.name ? new URL(navEntry.name, window.location.origin) : null;
+			return Boolean(navUrl && navUrl.pathname === window.location.pathname);
 		}
 
 		return (
@@ -144,6 +149,7 @@ export function useModuleDraft<TValues>({
 	const skipNextSaveRef = useRef(false);
 	const hasShownSaveErrorRef = useRef(false);
 	const saveTimeoutIdRef = useRef<number | null>(null);
+	const defaultInitialRef = useRef<TValues | undefined>(initialValues ?? values);
 
 	const cancelPendingSave = useCallback(() => {
 		if (saveTimeoutIdRef.current === null) {
@@ -155,11 +161,13 @@ export function useModuleDraft<TValues>({
 	}, []);
 
 	const isFormClean = useCallback(() => {
+		const effectiveInitial =
+			initialValues !== undefined ? initialValues : defaultInitialRef.current;
 		return (
 			isDirty === false ||
 			(isDirty === undefined &&
-				initialValues !== undefined &&
-				JSON.stringify(values) === JSON.stringify(initialValues))
+				effectiveInitial !== undefined &&
+				JSON.stringify(values) === JSON.stringify(effectiveInitial))
 		);
 	}, [initialValues, isDirty, values]);
 
@@ -239,14 +247,17 @@ export function useModuleDraft<TValues>({
 				return;
 			}
 
-			// In "add" mode, only apply draft when already inside of add (e.g. reload or active session),
-			// not when clicking the "+ Add" button from outside to start a new transaction.
+			// In "add" mode, only apply draft when this exact page was reloaded (F5),
+			// not when clicking "New" or navigating to add a new transaction.
 			if (isAddMode && typeof window !== "undefined") {
-				const isInsideAddSession =
-					window.sessionStorage.getItem(sessionKey) === "active" || isPageReload();
-				if (!isInsideAddSession) {
+				const isReloadOfThisPage = isPageReload();
+				if (!isReloadOfThisPage) {
 					removeStoredDraft();
-					window.sessionStorage.removeItem(sessionKey);
+					try {
+						window.sessionStorage.removeItem(sessionKey);
+					} catch {
+						// Ignore session storage error
+					}
 					return;
 				}
 			}
@@ -348,6 +359,13 @@ export function useModuleDraft<TValues>({
 		try {
 			cancelPendingSave();
 			removeStoredDraft();
+			if (isAddMode && typeof window !== "undefined") {
+				try {
+					window.sessionStorage.removeItem(sessionKey);
+				} catch {
+					// Ignore session storage error
+				}
+			}
 			skipNextSaveRef.current = true;
 		} catch {
 			toast.error("Could not clear the saved draft.");

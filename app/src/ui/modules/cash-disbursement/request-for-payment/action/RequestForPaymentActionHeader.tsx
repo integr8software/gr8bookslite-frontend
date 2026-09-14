@@ -24,13 +24,7 @@ import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/
 import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 
-export function RequestForPaymentActionHeader({
-  onPreview,
-  page,
-}: {
-  onPreview: () => void;
-  page: RequestForPaymentActionPageState;
-}) {
+export function RequestForPaymentActionHeader({ onPreview, page }: { onPreview: () => void; page: RequestForPaymentActionPageState }) {
   const [confirmation, setConfirmation] = useState<RequestForPaymentConfirmationAction | null>(null);
   const transactionNo = page.record?.transactionNo ?? page.values.transactionNo;
   const title =
@@ -129,11 +123,11 @@ export function RequestForPaymentActionHeader({
           } else if (action === "draft") {
             await page.submitRecord(RequestForPaymentStatuses.draft);
           } else if (action === "approve") {
-            await page.submitRecord(RequestForPaymentStatuses.approved);
+            await page.updateStatus(RequestForPaymentStatuses.approved);
           } else if (action === "disapprove") {
-            await page.submitRecord(RequestForPaymentStatuses.disapproved);
+            await page.updateStatus(RequestForPaymentStatuses.disapproved);
           } else if (action === "cancel") {
-            await page.submitRecord(RequestForPaymentStatuses.cancelled);
+            await page.updateStatus(RequestForPaymentStatuses.cancelled);
           }
         }}
         onCancel={() => setConfirmation(null)}

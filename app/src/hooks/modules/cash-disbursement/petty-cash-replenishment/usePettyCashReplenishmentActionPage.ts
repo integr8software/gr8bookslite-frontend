@@ -115,7 +115,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   });
 
   const totals = useMemo(() => calculatePettyCashReplenishmentTotals(values.entries), [values.entries]);
-  const selectedPartyCode = values.partyCode.trim();
   const pettyCashVoucherCandidatesQuery = useQuery({
     queryKey: [
       ...PettyCashVoucherQueryKeys.all,
@@ -123,12 +122,10 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       "petty-cash-replenishment",
       activeCompanyId,
       activeBranchId,
-      selectedPartyCode,
     ],
     queryFn: () =>
       fetchPettyCashVoucherCopyFromCandidates({
         branchUnitId: activeBranchId,
-        partyCode: selectedPartyCode,
       }),
     enabled: activeCompanyId !== null && mode === PettyCashReplenishmentActionModes.Add,
   });
@@ -364,12 +361,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     );
     if (duplicateVoucher) {
       toast.error("The selected Petty Cash record has already been added.");
-      return;
-    }
-
-    const firstParty = selectedSources[0].partyCode?.trim() || selectedSources[0].partyName?.trim();
-    if (selectedSources.some((record) => (record.partyCode?.trim() || record.partyName?.trim()) !== firstParty)) {
-      toast.error(`All selected Petty Cash records must belong to the same Party ("${selectedSources[0].partyName}").`);
       return;
     }
 

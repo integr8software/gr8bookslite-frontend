@@ -14,7 +14,7 @@ export function hasAccess(
   accessKey: string,
   requiredActions?: MainAccessAction[],
 ) {
-  if (accessKey === "profile") {
+  if (accessKey === "profile" || accessKey === "settings") {
     return true;
   }
 

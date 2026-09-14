@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createColumnHelper,
   getCoreRowModel,
@@ -20,9 +21,10 @@ import {
   RequestForPaymentStatuses,
 } from "@/app/src/constants/modules/cash-disbursement/request-for-payment/RequestForPaymentConstants";
 import {
-  deleteRequestForPaymentRecord,
-  getRequestForPaymentRecords,
-  updateRequestForPaymentStatus,
+  deleteRequestForPaymentApi,
+  fetchRequestForPaymentList,
+  RequestForPaymentQueryKeys,
+  updateRequestForPaymentStatusApi,
 } from "@/app/src/services/modules/cash-disbursement/request-for-payment/RequestForPaymentService";
 import type {
   RequestForPaymentRecord,
@@ -38,7 +40,7 @@ import { TransactionOverviewColumnWidths } from "@/app/src/constants/shared/modu
 const columnHelper = createColumnHelper<RequestForPaymentRecord>();
 
 export function useRequestForPaymentOverviewPage() {
-  const [records, setRecords] = useState(getRequestForPaymentRecords);
+  const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
@@ -47,6 +49,34 @@ export function useRequestForPaymentOverviewPage() {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => RequestForPaymentDefaultColumnVisibility);
   const [lastSyncedAt, setLastSyncedAt] = useState(() => Date.now());
+
+  const recordsQuery = useQuery({
+    queryKey: RequestForPaymentQueryKeys.list({ query, statusFilter, dateRange, amountRange }),
+    queryFn: async () => {
+      const response = await fetchRequestForPaymentList({
+        search: query || undefined,
+        status: statusFilter === "All" ? undefined : statusFilter.toUpperCase().replace(" ", "_"),
+        startDate: dateRange.from || undefined,
+        endDate: dateRange.to || undefined,
+        amountFrom: amountRange.from || undefined,
+        amountTo: amountRange.to || undefined,
+      });
+      setLastSyncedAt(Date.now());
+      return response;
+    },
+  });
+  const records = useMemo(() => recordsQuery.data?.data ?? [], [recordsQuery.data?.data]);
+
+  const statusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: RequestForPaymentStatus }) => updateRequestForPaymentStatusApi(id, status),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all }),
+    onError: () => toast.error("Could not update the Request for Payment status."),
+  });
+  const deleteMutation = useMutation({
+    mutationFn: deleteRequestForPaymentApi,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all }),
+    onError: () => toast.error("Could not delete the Request for Payment."),
+  });
 
   const filteredRecords = useMemo(
     () =>
@@ -203,19 +233,16 @@ export function useRequestForPaymentOverviewPage() {
   );
 
   function refreshRecords() {
-    setRecords(getRequestForPaymentRecords());
-    setLastSyncedAt(Date.now());
+    void recordsQuery.refetch();
   }
 
   function handleUpdateStatus(record: RequestForPaymentRecord, nextStatus: RequestForPaymentStatus) {
-    const updated = updateRequestForPaymentStatus(record.id, nextStatus);
-    setRecords(updated);
+    statusMutation.mutate({ id: record.id, status: nextStatus });
     toast.success(`Request ${record.transactionNo} marked as ${nextStatus}.`);
   }
 
   function handleDeleteRecord(record: RequestForPaymentRecord) {
-    const updated = deleteRequestForPaymentRecord(record.id);
-    setRecords(updated);
+    deleteMutation.mutate(record.id);
     toast.success(`Request ${record.transactionNo} deleted.`);
   }
 
@@ -255,4 +282,3 @@ function getMetricTone(status: RequestForPaymentStatus) {
   if (status === RequestForPaymentStatuses.closed) return "violet" as const;
   return "blue" as const;
 }
-

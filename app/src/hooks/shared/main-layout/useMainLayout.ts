@@ -453,7 +453,21 @@ export function useMainLayout() {
     [activeExpandedKeys, manualExpandedKeys],
   );
 
-  const availableSearchItems = useMemo(() => flattenSections(navigationSections), [navigationSections]);
+  const availableSearchItems = useMemo(() => {
+    const items = flattenSections(navigationSections);
+    if (!items.some((item) => item.href.includes("/system-administration/ocr-maintenance"))) {
+      items.push({
+        key: "system-administration-ocr-maintenance",
+        label: "OCR Maintenance",
+        href: "/system-administration/ocr-maintenance",
+        section: "System Administration",
+        trail: ["System Administration", "OCR Maintenance"],
+        accessKey: "settings",
+        productKey: "core",
+      });
+    }
+    return items;
+  }, [navigationSections]);
   const activeSearchContext = useMemo(() => getActiveSearchContext(availableSearchItems, pathname), [availableSearchItems, pathname]);
   const searchResults = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();

@@ -90,34 +90,65 @@ export function removeSidebarItemPreserveChildren(
 	return next;
 }
 
+export function deduplicateSidebarModuleLinks(
+	items: MasterModuleSystemSidebarItem[],
+): MasterModuleSystemSidebarItem[] {
+	const seenModuleIds = new Set<number>();
+
+	function walk(list: MasterModuleSystemSidebarItem[]): MasterModuleSystemSidebarItem[] {
+		const result: MasterModuleSystemSidebarItem[] = [];
+		for (const item of list) {
+			if (item.itemType === MasterModuleSystemSidebarItemTypes.LINK && item.moduleId != null) {
+				if (seenModuleIds.has(item.moduleId)) {
+					continue;
+				}
+				seenModuleIds.add(item.moduleId);
+			}
+			result.push({
+				...item,
+				children: walk(item.children),
+			});
+		}
+		return result;
+	}
+
+	return walk(items);
+}
+
 export function ensureAssignedModuleLinks(
 	items: MasterModuleSystemSidebarItem[],
 	modules: MasterModuleSystem["modules"],
 ) {
+	const deduplicatedItems = deduplicateSidebarModuleLinks(items);
 	const existingModuleIds = new Set(
-		flattenSidebar(items).flatMap((item) =>
-			item.itemType === MasterModuleSystemSidebarItemTypes.LINK && item.moduleId
+		flattenSidebar(deduplicatedItems).flatMap((item) =>
+			item.itemType === MasterModuleSystemSidebarItemTypes.LINK && item.moduleId != null
 				? [item.moduleId]
 				: [],
 		),
 	);
-	const existingKeys = new Set(flattenSidebar(items).map((item) => item.key));
-	const missingLinks = modules
-		.filter((module) => !existingModuleIds.has(module.id))
-		.map((module) => {
-			const baseKey = `module-${module.code.toLowerCase()}`;
-			const key = makeUniqueKeyFromSet(baseKey, existingKeys);
-			existingKeys.add(key);
-			return createSidebarItem({
+	const existingKeys = new Set(flattenSidebar(deduplicatedItems).map((item) => item.key));
+	const missingLinks: MasterModuleSystemSidebarItem[] = [];
+
+	for (const module of modules) {
+		if (existingModuleIds.has(module.id)) continue;
+		existingModuleIds.add(module.id);
+		const baseKey = `module-${module.code.toLowerCase()}`;
+		const key = makeUniqueKeyFromSet(baseKey, existingKeys);
+		existingKeys.add(key);
+		missingLinks.push(
+			createSidebarItem({
 				description: module.description,
 				itemType: MasterModuleSystemSidebarItemTypes.LINK,
 				key,
 				label: module.name,
 				moduleCode: module.code,
 				moduleId: module.id,
-			});
-		});
-	return [...items, ...missingLinks];
+			}),
+		);
+	}
+
+	return [...deduplicatedItems, ...missingLinks];
 }
 
 export function patchSidebarItem(

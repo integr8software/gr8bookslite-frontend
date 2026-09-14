@@ -97,7 +97,10 @@ export type PettyCashVoucherItem = {
   responsibilityCenterName: string;
 };
 
-export type PettyCashVoucherItemColumnId = Exclude<keyof PettyCashVoucherItem, "id" | "remarks" | "expenseType">;
+export type PettyCashVoucherItemColumnId = Exclude<
+  keyof PettyCashVoucherItem,
+  "id" | "remarks" | "expenseType" | "orNo" | "tinNo" | "grossAmount"
+>;
 
 export type PettyCashVoucherFormValues = {
   transactionNo: string;

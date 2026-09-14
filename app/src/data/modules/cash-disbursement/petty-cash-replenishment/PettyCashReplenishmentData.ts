@@ -14,6 +14,12 @@ import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup
 import { roundCurrency } from "@/app/src/utils/currency.util";
 import { todayDateValue } from "@/app/src/utils/date.util";
 
+import type { PettyCashReplenishmentAccountingEntry } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
+import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
+
+export const PettyCashReplenishmentCashAccountCode = "1010101001";
+export const PettyCashReplenishmentCashAccountTitle = "Cash";
+
 export function createBlankPettyCashReplenishmentEntry(): PettyCashReplenishmentEntry {
   return {
     id: `pcfr-entry-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -21,6 +27,8 @@ export function createBlankPettyCashReplenishmentEntry(): PettyCashReplenishment
     pettyCashNo: "",
     supplierCode: "",
     supplierName: "",
+    particulars: "",
+    disbursementType: "",
     amount: "",
     netAmount: "",
     vatType: "",
@@ -32,7 +40,6 @@ export function createBlankPettyCashReplenishmentEntry(): PettyCashReplenishment
     disburseAmount: "",
     responsibilityCenterCode: "",
     responsibilityCenterName: "",
-    particulars: "",
     remarks: "",
   };
 }
@@ -62,8 +69,8 @@ export function createPettyCashReplenishmentFormValues(
       responsibilityCenterCode: record.responsibilityCenterCode ?? "",
       projectCode: record.projectCode ?? "",
       projectName: record.projectName ?? "",
-      accountCode: record.accountCode,
-      accountTitle: record.accountTitle,
+      accountCode: record.accountCode || PettyCashReplenishmentCashAccountCode,
+      accountTitle: record.accountTitle || PettyCashReplenishmentCashAccountTitle,
       currency: record.currency ?? baseCurrencyCode,
       exchangeRate: record.exchangeRate ?? "1.00",
       remarks: record.remarks,
@@ -95,8 +102,8 @@ export function createPettyCashReplenishmentFormValues(
     responsibilityCenterCode: "",
     projectCode: "",
     projectName: "",
-    accountCode: "",
-    accountTitle: "",
+    accountCode: PettyCashReplenishmentCashAccountCode,
+    accountTitle: PettyCashReplenishmentCashAccountTitle,
     currency: baseCurrencyCode,
     exchangeRate: "1.00",
     remarks: "",
@@ -142,10 +149,14 @@ export function applyPettyCashVoucherToReplenishmentForm(
         ...createBlankPettyCashReplenishmentEntry(),
         amount: item.grossAmount || item.amount,
         ...calculatePettyCashReplenishmentEntryTaxFields(item.grossAmount || item.amount, item.vatType, item.ewtCode),
+        disbursementType: item.disbursementType || item.expenseType || item.type || "",
         ewtCode: item.ewtCode,
         pettyCashDate: item.date || source.documentDate,
         pettyCashNo: source.transactionNo,
+        particulars: item.particulars || item.remarks || source.remarks,
         remarks: item.remarks || source.remarks,
+        responsibilityCenterCode: item.responsibilityCenterCode || "",
+        responsibilityCenterName: item.responsibilityCenterName || "",
         supplierCode: item.supplierCode,
         supplierName: item.supplierName,
         vatType: item.vatType,
@@ -157,6 +168,7 @@ export function applyPettyCashVoucherToReplenishmentForm(
           ...calculatePettyCashReplenishmentEntryTaxFields(totals.totalAmount),
           pettyCashDate: source.documentDate,
           pettyCashNo: source.transactionNo,
+          particulars: source.remarks,
           remarks: source.remarks,
           supplierCode: source.partyCode,
           supplierName: source.partyName,
@@ -165,8 +177,8 @@ export function applyPettyCashVoucherToReplenishmentForm(
 
   return {
     ...values,
-    accountCode: source.accountCode,
-    accountTitle: source.accountTitle,
+    accountCode: source.accountCode || PettyCashReplenishmentCashAccountCode,
+    accountTitle: source.accountTitle || PettyCashReplenishmentCashAccountTitle,
     currency: sourceValues?.currency ?? values.currency,
     exchangeRate: sourceValues?.exchangeRate ?? values.exchangeRate,
     partyCode: source.partyCode,
@@ -279,9 +291,11 @@ function normalizePettyCashReplenishmentEntry(
   return {
     ...createBlankPettyCashReplenishmentEntry(),
     ...entry,
+    disbursementType: entry.disbursementType ?? "",
     amount: entry.amount ?? entry.totalAmount ?? "",
     supplierCode: entry.supplierCode ?? entry.accountCode ?? "",
     supplierName: entry.supplierName ?? entry.accountTitle ?? "",
+    particulars: entry.particulars ?? entry.remarks ?? "",
     vatType: entry.vatType ?? "",
     ewtCode: entry.ewtCode ?? "",
     ...calculatePettyCashReplenishmentEntryTaxFields(
@@ -300,4 +314,147 @@ function getPettyCashReplenishmentVatPercent(vatType: string, taxCodes: Alphanum
   const match = vatType.match(/(\d+(?:\.\d+)?)/);
   if (match) return Number.parseFloat(match[1]);
   return 0;
+}
+
+export function createPettyCashReplenishmentAccountingRows(
+  entries: PettyCashReplenishmentEntry[],
+  defaultAccountCode = PettyCashReplenishmentCashAccountCode,
+  defaultAccountTitle = PettyCashReplenishmentCashAccountTitle,
+  disbursementTypeOptions: AppAdvancedDropdownOption[] = [],
+  vatDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
+  ewtDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
+  defaultEmployeeCode = "",
+  defaultEmployeeName = "",
+): PettyCashReplenishmentAccountingEntry[] {
+  const accountingRows = entries.flatMap((entry, index) => {
+    const grossAmount = parseMoneyNumberInput(entry.amount);
+    if (grossAmount <= 0) {
+      return [];
+    }
+
+    const netAmount = parseMoneyNumberInput(entry.netAmount) || grossAmount;
+    const vatAmount = parseMoneyNumberInput(entry.vatAmount);
+    const ewtAmount = parseMoneyNumberInput(entry.ewtAmount);
+    const disburseAmount = parseMoneyNumberInput(entry.disburseAmount) || Math.max(grossAmount - ewtAmount, 0);
+
+    const typeName = entry.disbursementType || "";
+    const matchedOption = disbursementTypeOptions.find(
+      (opt) =>
+        opt.value?.toLowerCase() === typeName.toLowerCase() ||
+        opt.name?.toLowerCase() === typeName.toLowerCase() ||
+        opt.label?.toLowerCase() === typeName.toLowerCase(),
+    );
+    const expenseAccountCode = matchedOption?.label || "";
+    const expenseAccountTitle = matchedOption?.name || typeName || "Expense";
+    const vatAccount = getTaxDefaultAccount(vatDefaultAccountOptions, entry.vatType);
+    const ewtAccount = getTaxDefaultAccount(ewtDefaultAccountOptions, entry.ewtCode);
+
+    const voucherNo = entry.pettyCashNo || "";
+    const voucherDate = entry.pettyCashDate || todayDateValue();
+    const employeeCode = defaultEmployeeCode;
+    const employeeName = defaultEmployeeName;
+    const commonParticulars = entry.particulars || typeName || "";
+
+    const rows: PettyCashReplenishmentAccountingEntry[] = [];
+
+    // 1. Expense Debit
+    rows.push({
+      id: `${entry.id || index}-expense`,
+      pettyCashNo: voucherNo,
+      date: voucherDate,
+      employeeCode,
+      employeeName,
+      accountCode: expenseAccountCode,
+      accountTitle: expenseAccountTitle,
+      debit: (vatAmount > 0 ? netAmount : grossAmount).toFixed(2),
+      credit: "0.00",
+      particulars: commonParticulars,
+    });
+
+    // 2. Input VAT Debit
+    if (vatAmount > 0) {
+      rows.push({
+        id: `${entry.id || index}-vat`,
+        pettyCashNo: voucherNo,
+        date: voucherDate,
+        employeeCode,
+        employeeName,
+        accountCode: vatAccount.accountCode,
+        accountTitle: vatAccount.accountTitle || "Input VAT",
+        debit: vatAmount.toFixed(2),
+        credit: "0.00",
+        particulars: commonParticulars || vatAccount.accountTitle,
+      });
+    }
+
+    // 3. EWT Credit
+    if (ewtAmount > 0) {
+      rows.push({
+        id: `${entry.id || index}-ewt`,
+        pettyCashNo: voucherNo,
+        date: voucherDate,
+        employeeCode,
+        employeeName,
+        accountCode: ewtAccount.accountCode,
+        accountTitle: ewtAccount.accountTitle || "Withholding Tax Payable",
+        debit: "0.00",
+        credit: ewtAmount.toFixed(2),
+        particulars: commonParticulars || ewtAccount.accountTitle,
+      });
+    }
+
+    // 4. Cash Credit
+    rows.push({
+      id: `${entry.id || index}-cash`,
+      pettyCashNo: voucherNo,
+      date: voucherDate,
+      employeeCode,
+      employeeName,
+      accountCode: defaultAccountCode,
+      accountTitle: defaultAccountTitle || PettyCashReplenishmentCashAccountTitle,
+      debit: "0.00",
+      credit: disburseAmount.toFixed(2),
+      particulars: commonParticulars || "Petty Cash Replenishment",
+    });
+
+    return rows;
+  });
+
+  if (accountingRows.length === 0) {
+    const firstEntry = entries[0];
+    return [
+      {
+        id: "pcfr-accounting-default-1",
+        pettyCashNo: firstEntry?.pettyCashNo || "",
+        date: firstEntry?.pettyCashDate || todayDateValue(),
+        employeeCode: defaultEmployeeCode,
+        employeeName: defaultEmployeeName,
+        accountCode: defaultAccountCode || PettyCashReplenishmentCashAccountCode,
+        accountTitle: defaultAccountTitle || PettyCashReplenishmentCashAccountTitle,
+        debit: "0.00",
+        credit: "0.00",
+        particulars: firstEntry?.particulars || "",
+      },
+    ];
+  }
+
+  return accountingRows;
+}
+
+function getTaxDefaultAccount(options: AppAdvancedDropdownOption[], selectedCode: string) {
+  const selected = selectedCode.trim().toLowerCase();
+  const option = options.find((opt) => {
+    const values = [opt.value, opt.name, opt.label, opt.taxCode, opt.sourceKey].map((value) =>
+      String(value ?? "")
+        .trim()
+        .toLowerCase(),
+    );
+
+    return values.includes(selected);
+  });
+
+  return {
+    accountCode: String(option?.defaultAccountCode ?? option?.accountCode ?? ""),
+    accountTitle: String(option?.defaultAccountTitle ?? option?.accountTitle ?? ""),
+  };
 }

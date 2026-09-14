@@ -130,9 +130,6 @@ export const PettyCashVoucherDefaultItemColumnIds: PettyCashVoucherItemColumnId[
   "disburseAmount",
   "responsibilityCenterCode",
   "responsibilityCenterName",
-  "orNo",
-  "tinNo",
-  "grossAmount",
 ];
 export const PettyCashVoucherDefaultVisibleItemColumnIds: PettyCashVoucherItemColumnId[] = [
   "disbursementType",
@@ -157,11 +154,8 @@ export const PettyCashVoucherItemColumnLabels: Record<PettyCashVoucherItemColumn
   ewtAmount: "EWT Amount",
   responsibilityCenterCode: "Responsibility Center Code",
   responsibilityCenterName: "Responsibility Center",
-  orNo: "Reference No.",
-  tinNo: "TIN No.",
   type: "Disbursement Type",
   disburseAmount: "Total Disbursed",
-  grossAmount: "Gross Amount",
 };
 export const PettyCashVoucherItemColumnWidths: Record<PettyCashVoucherItemColumnId, number> = {
   disbursementType: 220,
@@ -179,11 +173,8 @@ export const PettyCashVoucherItemColumnWidths: Record<PettyCashVoucherItemColumn
   ewtAmount: 160,
   responsibilityCenterCode: 220,
   responsibilityCenterName: 240,
-  orNo: 190,
-  tinNo: 150,
   type: 220,
   disburseAmount: 165,
-  grossAmount: 185,
 };
 export const PettyCashVoucherProtectedItemColumnIds = new Set<PettyCashVoucherItemColumnId>([
   "disbursementType",

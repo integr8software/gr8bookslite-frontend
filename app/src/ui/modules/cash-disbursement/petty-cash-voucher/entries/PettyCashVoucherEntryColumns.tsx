@@ -252,11 +252,8 @@ export function createPettyCashVoucherItemColumns({
       widthClassName: "w-auto",
       renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.supplierCode} />,
     },
-    orNo: text("orNo"),
-    tinNo: text("tinNo"),
     type: text("type"),
     disburseAmount: calculatedMoney("disburseAmount"),
-    grossAmount: money("grossAmount"),
   };
 }
 

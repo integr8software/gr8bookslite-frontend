@@ -14967,6 +14967,11 @@ export interface PettyCashReplenishmentDetailDto {
      */
   supplierName?: string;
   /**
+     * Disbursement Type
+     * @maxLength 100
+     */
+  disbursementType?: string;
+  /**
      * Particulars
      * @maxLength 500
      */

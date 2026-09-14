@@ -49,8 +49,8 @@ export function PettyCashReplenishmentReportPreview({
               <tr>
                 <th className="px-3 py-2 text-left">Petty Cash Date</th>
                 <th className="px-3 py-2 text-left">Petty Cash No.</th>
-                <th className="px-3 py-2 text-left">Supplier Code</th>
-                <th className="px-3 py-2 text-left">Supplier Name</th>
+                <th className="px-3 py-2 text-left">Employee Code</th>
+                <th className="px-3 py-2 text-left">Employee Name</th>
                 <th className="px-3 py-2 text-right">Amount</th>
                 <th className="px-3 py-2 text-right">Net of VAT</th>
                 <th className="px-3 py-2 text-left">VAT Type</th>

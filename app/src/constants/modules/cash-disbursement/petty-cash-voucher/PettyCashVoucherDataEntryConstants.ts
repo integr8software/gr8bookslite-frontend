@@ -24,9 +24,6 @@ export const DefaultFundDetailsEntryColumnOrder: FundDetailsEntryColumnId[] = [
   "disburseAmount",
   "responsibilityCenterCode",
   "responsibilityCenterName",
-  "orNo",
-  "tinNo",
-  "grossAmount",
 ];
 
 export const DefaultVisibleFundDetailsEntryColumnOrder: FundDetailsEntryColumnId[] = [
@@ -60,9 +57,6 @@ export const FundDetailsEntryColumnLabels: Record<FundDetailsEntryColumnId, stri
   disburseAmount: "Total Disbursed",
   responsibilityCenterCode: "Responsibility Center Code",
   responsibilityCenterName: "Responsibility Center",
-  orNo: "Reference No.",
-  tinNo: "TIN No.",
-  grossAmount: "Gross Amount",
 };
 
 export const DefaultFundDetailsEntryColumnWidths: Record<FundDetailsEntryColumnId, number> = {
@@ -82,9 +76,6 @@ export const DefaultFundDetailsEntryColumnWidths: Record<FundDetailsEntryColumnI
   disburseAmount: 165,
   responsibilityCenterCode: 220,
   responsibilityCenterName: 240,
-  orNo: 190,
-  tinNo: 150,
-  grossAmount: 185,
 };
 
 export const DefaultPettyCashVoucherAccountingEntryColumnOrder: PettyCashVoucherAccountingColumnId[] = [

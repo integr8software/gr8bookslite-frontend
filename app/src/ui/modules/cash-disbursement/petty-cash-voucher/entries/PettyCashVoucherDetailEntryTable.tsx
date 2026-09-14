@@ -163,7 +163,7 @@ export function PettyCashVoucherDetailEntryTable({
     <ModuleDataEntry
       addButtonLabel="Add Entry"
       title={title}
-      emptyRowLabel="fund detail"
+      emptyRowLabel="entry"
       error={errors.items}
       footerDetails={
         <span className="text-sm font-semibold text-darknavy">Total Amount: {formatPettyCashVoucherAmount(totals.amount)}</span>

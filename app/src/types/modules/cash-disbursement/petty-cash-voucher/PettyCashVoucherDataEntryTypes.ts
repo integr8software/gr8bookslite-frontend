@@ -30,10 +30,7 @@ export type FundDetailsEntryColumnId =
   | "ewtAmount"
   | "disburseAmount"
   | "responsibilityCenterCode"
-  | "responsibilityCenterName"
-  | "orNo"
-  | "tinNo"
-  | "grossAmount";
+  | "responsibilityCenterName";
 
 export type PettyCashVoucherAccountingColumnId =
   | "accountCode"

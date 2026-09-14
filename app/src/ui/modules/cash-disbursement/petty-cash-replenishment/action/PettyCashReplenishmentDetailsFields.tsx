@@ -15,30 +15,17 @@ import { formatExchangeRateInput } from "@/app/src/utils/number.util";
 
 export function PettyCashReplenishmentDetailsFields({
   onOpenPartyDrawer,
-  onOpenProjectDrawer,
-  onOpenResponsibilityCenterDrawer,
   page,
 }: {
   onOpenPartyDrawer: () => void;
-  onOpenProjectDrawer: () => void;
-  onOpenResponsibilityCenterDrawer: () => void;
   page: PettyCashReplenishmentActionPageState;
 }) {
-  const {
-    accountOptions,
-    isAccountLookupLoading,
-    isPartyLookupLoading,
-    isProjectLookupLoading,
-    isResponsibilityCenterLookupLoading,
-    partyOptions,
-    projectOptions,
-    responsibilityCenterOptions,
-  } = usePettyCashReplenishmentDetailsLookups(page.values);
+  const { isPartyLookupLoading, partyOptions } = usePettyCashReplenishmentDetailsLookups(page.values);
 
   return (
     <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
       <div className="grid gap-5 xl:grid-cols-3">
-        {/* Column 1: Name & Lookup Fields */}
+        {/* Column 1: Party Name & Remarks */}
         <div className="grid min-w-0 content-start gap-5">
           <TransactionField label="Party Name" error={page.errors.partyName} isRequired>
             <AppLookupDropdown
@@ -56,57 +43,6 @@ export function PettyCashReplenishmentDetailsFields({
             />
           </TransactionField>
 
-          <TransactionField label="Responsibility Center">
-            <AppLookupDropdown
-              value={page.values.responsibilityCenterCode}
-              options={responsibilityCenterOptions}
-              readOnly={page.isReadonly}
-              placeholder="Select Responsibility Center"
-              searchPlaceholder="Search Responsibility Center"
-              emptyMessage={
-                isResponsibilityCenterLookupLoading
-                  ? "Loading Responsibility Center options..."
-                  : "No Responsibility Center options found."
-              }
-              addAction={!page.isReadonly ? { label: "Add Responsibility Center", onClick: onOpenResponsibilityCenterDrawer } : undefined}
-              onChange={(code, name) => {
-                page.updateField("responsibilityCenterCode", code);
-                page.updateField("responsibilityCenter", name);
-              }}
-            />
-          </TransactionField>
-
-          <TransactionField label="Project Name">
-            <AppLookupDropdown
-              value={page.values.projectCode}
-              options={projectOptions}
-              readOnly={page.isReadonly}
-              placeholder="Select Project Name"
-              searchPlaceholder="Search Project Name"
-              emptyMessage={isProjectLookupLoading ? "Loading Project Name options..." : "No Project Name options found."}
-              addAction={!page.isReadonly ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
-              onChange={(code, name) => {
-                page.updateField("projectCode", code);
-                page.updateField("projectName", name);
-              }}
-            />
-          </TransactionField>
-
-          <TransactionField label="Default Account Title" error={page.errors.accountTitle} isRequired>
-            <AppLookupDropdown
-              value={page.values.accountCode}
-              options={accountOptions}
-              readOnly={page.isReadonly}
-              placeholder="Select Default Account Title"
-              searchPlaceholder="Search Default Account"
-              emptyMessage={isAccountLookupLoading ? "Loading Default Account options..." : "No Default Account options found."}
-              onChange={(code, name) => {
-                page.updateField("accountCode", code);
-                page.updateField("accountTitle", name);
-              }}
-            />
-          </TransactionField>
-
           <TransactionField label="Remarks">
             <AppLimitedTextarea
               value={page.values.remarks}
@@ -119,7 +55,7 @@ export function PettyCashReplenishmentDetailsFields({
           </TransactionField>
         </div>
 
-        {/* Column 2: Aligned Code & Financial Fields */}
+        {/* Column 2: Party Code & Currency Fields */}
         <div className="grid min-w-0 content-start gap-5">
           <TransactionTextField
             value={page.values.partyCode}
@@ -130,29 +66,7 @@ export function PettyCashReplenishmentDetailsFields({
             onValueChange={(value) => page.updateField("partyCode", value)}
             placeholder="Party Code"
           />
-          <TransactionTextField
-            value={page.values.responsibilityCenterCode}
-            isReadonly
-            label="Responsibility Center Code"
-            onValueChange={(value) => page.updateField("responsibilityCenterCode", value)}
-            placeholder="Responsibility Center Code"
-          />
-          <TransactionTextField
-            value={page.values.projectCode}
-            isReadonly
-            label="Project Code"
-            onValueChange={(value) => page.updateField("projectCode", value)}
-            placeholder="Project Code"
-          />
-          <TransactionTextField
-            value={page.values.accountCode}
-            isReadonly
-            isRequired
-            label="Default Account Code"
-            error={page.errors.accountCode}
-            onValueChange={(value) => page.updateField("accountCode", value)}
-            placeholder="Default Account Code"
-          />
+
           <CurrencyExchangeRateRow
             currencyLabel="Currency"
             currencyControlId="pcr-currency"

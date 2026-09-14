@@ -12,6 +12,9 @@ import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 import { todayDateValue } from "@/app/src/utils/date.util";
 
+const PettyCashVoucherCashAccountCode = "1010101001";
+const PettyCashVoucherCashAccountTitle = "Cash";
+
 export function createBlankPettyCashVoucherItem(): PettyCashVoucherItem {
   return {
     id: `pcf-item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -68,7 +71,7 @@ export function createPettyCashVoucherFormValues(
       currency: record.currency ?? baseCurrencyCode,
       exchangeRate: record.exchangeRate ?? "1.00",
       accountCode: record.accountCode,
-      accountTitle: record.accountTitle || "Cash",
+      accountTitle: record.accountTitle || PettyCashVoucherCashAccountTitle,
       projectCode: record.projectCode ?? "",
       projectName: record.projectName ?? "",
       remarks: record.remarks,
@@ -98,8 +101,8 @@ export function createPettyCashVoucherFormValues(
     responsibilityCenterCode: "",
     currency: baseCurrencyCode,
     exchangeRate: "1.00",
-    accountCode: "",
-    accountTitle: "Cash",
+    accountCode: PettyCashVoucherCashAccountCode,
+    accountTitle: PettyCashVoucherCashAccountTitle,
     projectCode: "",
     projectName: "",
     remarks: "",
@@ -110,8 +113,8 @@ export function createPettyCashVoucherFormValues(
 
 export function createPettyCashVoucherAccountingRows(
   items: PettyCashVoucherItem[],
-  defaultAccountCode = "",
-  defaultAccountTitle = "Cash",
+  defaultAccountCode = PettyCashVoucherCashAccountCode,
+  defaultAccountTitle = PettyCashVoucherCashAccountTitle,
   disbursementTypeOptions: AppAdvancedDropdownOption[] = [],
   vatDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
   ewtDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
@@ -185,7 +188,7 @@ export function createPettyCashVoucherAccountingRows(
     rows.push({
       id: `${item.id || index}-cash`,
       accountCode: defaultAccountCode,
-      accountTitle: "Cash",
+      accountTitle: defaultAccountTitle || PettyCashVoucherCashAccountTitle,
       debit: "0.00",
       credit: disburseAmount.toFixed(2),
       partyCode: commonSupplierCode,
@@ -201,8 +204,8 @@ export function createPettyCashVoucherAccountingRows(
     return [
       {
         id: "pcf-accounting-default-1",
-        accountCode: defaultAccountCode || "",
-        accountTitle: "Cash",
+        accountCode: defaultAccountCode || PettyCashVoucherCashAccountCode,
+        accountTitle: defaultAccountTitle || PettyCashVoucherCashAccountTitle,
         debit: "0.00",
         credit: "0.00",
         partyCode: firstItem?.supplierCode || "",

@@ -1,11 +1,13 @@
 import { PurchaseOrderStorageKey } from "@/app/src/constants/modules/purchasing/purchase-order/PurchaseOrderConstants";
 import type {
+  PaymentScheduleItem,
   PurchaseOrderAccountingEntry,
   PurchaseOrderFormValues,
   PurchaseOrderItem,
   PurchaseOrderRecord,
   PurchaseOrderStatus,
 } from "@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes";
+import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 
 export const purchaseOrderSeedRecords: PurchaseOrderRecord[] = [
   {
@@ -91,6 +93,7 @@ export const emptyPurchaseOrderItem: PurchaseOrderItem = {
   cost: 0,
   vatAmount: 0,
   ewt: "",
+  atcCode: "",
   discountAmount: 0,
   discountRate: 0,
   vatable: "False",
@@ -131,6 +134,7 @@ export function createPurchaseOrderFormValues(record?: PurchaseOrderRecord): Pur
     purchaseRequestId: "",
     copyFromSource: "",
     status: "Draft",
+    vatInclusiveMode: "VAT Inc",
     currency: "PHP",
     exchangeRate: 1,
     address: "",
@@ -139,6 +143,7 @@ export function createPurchaseOrderFormValues(record?: PurchaseOrderRecord): Pur
     deliveryDate: new Date().toISOString().slice(0, 10),
     termId: "",
     termsOfPayment: "",
+    paymentSchedules: [],
     remarks: "",
     discountAmount: 0,
     vatAmount: 0,
@@ -156,6 +161,8 @@ export function createPurchaseOrderRecord(values: PurchaseOrderFormValues, id = 
     id,
     ...values,
     status: normalizePurchaseOrderStatus(values.status),
+    vatInclusiveMode: values.vatInclusiveMode ?? "VAT Inc",
+    paymentSchedules: values.paymentSchedules ?? [],
     accountingEntries: (
       values.accountingEntries ??
       createPurchaseOrderAccountingEntries({
@@ -194,6 +201,7 @@ function normalizePurchaseOrderItemDefaults(item: Partial<PurchaseOrderItem>): P
     size: item.size ?? "",
     model: item.model ?? "",
     lotNo: item.lotNo ?? "",
+    atcCode: item.atcCode ?? "",
     discountRate: Number(item.discountRate) || 0,
     rateDelivery: item.rateDelivery ?? 0,
     linePrNo: item.linePrNo ?? "",
@@ -201,9 +209,21 @@ function normalizePurchaseOrderItemDefaults(item: Partial<PurchaseOrderItem>): P
   });
 }
 
-export function createBlankPurchaseOrderItem(): PurchaseOrderItem {
+export function hasPartyTaxInformation(party?: Partial<PartyInformationRecord> | null) {
+  if (!party) return false;
+  return Boolean(
+    (party.defaultPurchaseInputVatTaxSourceKey && party.defaultPurchaseInputVatTaxSourceKey.trim() !== "") ||
+    (party.defaultPurchaseEwtTaxSourceKey && party.defaultPurchaseEwtTaxSourceKey.trim() !== "") ||
+    (party.defaultPurchaseWvatTaxSourceKey && party.defaultPurchaseWvatTaxSourceKey.trim() !== "") ||
+    (party.defaultPurchaseFwtTaxSourceKey && party.defaultPurchaseFwtTaxSourceKey.trim() !== "") ||
+    (party.atcCode && party.atcCode.trim() !== "")
+  );
+}
+
+export function createBlankPurchaseOrderItem(defaults?: Partial<PurchaseOrderItem>): PurchaseOrderItem {
   return {
     ...emptyPurchaseOrderItem,
+    ...defaults,
     id: createPurchaseOrderId("item"),
   };
 }
@@ -246,7 +266,10 @@ export function getPurchaseOrderItemAmounts(item: PurchaseOrderItem) {
     isVatable && !isVatInclusive ? grossAfterDiscount + vatAmount : grossAfterDiscount,
   );
 
-  return { discountAmount, grossAfterDiscount, grossAmount, netAmount, netOfVatAmount, vatAmount };
+  const ewtRate = Math.max(Number(String(item.ewt ?? "").replace("%", "").trim()) || 0, 0);
+  const ewtAmount = roundPurchaseOrderMoney(netOfVatAmount * (ewtRate / 100));
+
+  return { discountAmount, ewtAmount, grossAfterDiscount, grossAmount, netAmount, netOfVatAmount, vatAmount };
 }
 
 export function getPurchaseOrderTotals(record: Pick<PurchaseOrderRecord, "items">) {
@@ -254,24 +277,28 @@ export function getPurchaseOrderTotals(record: Pick<PurchaseOrderRecord, "items"
     (summary, item) => {
       const amounts = getPurchaseOrderItemAmounts(item);
       return {
+        ewtAmount: summary.ewtAmount + amounts.ewtAmount,
         discountAmount: summary.discountAmount + amounts.discountAmount,
         grossAmount: summary.grossAmount + amounts.grossAmount,
         netAmount: summary.netAmount + amounts.netAmount,
+        netOfVatAmount: summary.netOfVatAmount + amounts.netOfVatAmount,
         vatAmount: summary.vatAmount + amounts.vatAmount,
       };
     },
-    { discountAmount: 0, grossAmount: 0, netAmount: 0, vatAmount: 0 },
+    { discountAmount: 0, ewtAmount: 0, grossAmount: 0, netAmount: 0, netOfVatAmount: 0, vatAmount: 0 },
   );
 
   return {
+    ewtAmount: roundPurchaseOrderMoney(totals.ewtAmount),
     discountAmount: roundPurchaseOrderMoney(totals.discountAmount),
     grossAmount: roundPurchaseOrderMoney(totals.grossAmount),
     netAmount: roundPurchaseOrderMoney(totals.netAmount),
+    netOfVatAmount: roundPurchaseOrderMoney(totals.netOfVatAmount),
     vatAmount: roundPurchaseOrderMoney(totals.vatAmount),
   };
 }
 
-function roundPurchaseOrderMoney(value: number) {
+export function roundPurchaseOrderMoney(value: number) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
@@ -328,6 +355,7 @@ function normalizePurchaseOrderRecordDefaults(record: Partial<PurchaseOrderRecor
     purchaseRequestId: record.purchaseRequestId ?? "",
     copyFromSource: record.copyFromSource ?? "",
     status: normalizePurchaseOrderStatus(record.status),
+    vatInclusiveMode: record.vatInclusiveMode ?? "VAT Inc",
     currency: record.currency ?? "PHP",
     exchangeRate: Number(record.exchangeRate) || 1,
     address: record.address ?? "",
@@ -336,6 +364,7 @@ function normalizePurchaseOrderRecordDefaults(record: Partial<PurchaseOrderRecor
     deliveryDate: record.deliveryDate ?? new Date().toISOString().slice(0, 10),
     termId: record.termId ?? "",
     termsOfPayment: record.termsOfPayment ?? "",
+    paymentSchedules: record.paymentSchedules ?? [],
     remarks: record.remarks ?? "",
     discountAmount: Number(record.discountAmount) || 0,
     vatAmount: Number(record.vatAmount) || 0,
@@ -437,4 +466,205 @@ export function createNextPurchaseOrderTransNo(records: PurchaseOrderRecord[]) {
 
 export function createPurchaseOrderId(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function getPurchaseOrderPartyAddress(record?: {
+  addresses?: Array<{ isDelivery?: boolean; isBilling?: boolean; isDefault?: boolean } & Record<string, unknown>>;
+  address?: Record<string, unknown> | null;
+} | null) {
+  if (!record) return null;
+  return (
+    record.addresses?.find((address) => address.isDelivery) ??
+    record.addresses?.find((address) => address.isBilling) ??
+    record.addresses?.find((address) => address.isDefault) ??
+    record.address ??
+    null
+  );
+}
+
+export function formatPartyAddress(address?: {
+  addressLine1?: string;
+  addressLine2?: string;
+  barangay?: string;
+  cityMunicipality?: string;
+  province?: string;
+  region?: string;
+} | null) {
+  if (!address) {
+    return "";
+  }
+
+  return [
+    address.addressLine1,
+    address.addressLine2,
+    address.barangay,
+    address.cityMunicipality,
+    address.province,
+    address.region,
+  ]
+    .map((part) => (part ?? "").trim())
+    .filter(Boolean)
+    .join(", ");
+}
+
+export type PurchaseOrderTermScheduleContext = {
+  id?: string;
+  name?: string;
+  datemode?: string;
+  period?: string | number;
+};
+
+export function addMonthsClamped(date: Date, monthCount: number) {
+  const day = date.getDate();
+  const targetDate = new Date(date.getFullYear(), date.getMonth() + monthCount, 1);
+  const lastTargetDay = new Date(targetDate.getFullYear(), targetDate.getMonth() + 1, 0).getDate();
+  targetDate.setDate(Math.min(day, lastTargetDay));
+  return targetDate;
+}
+
+export function formatDateString(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function parseLocalDate(value: string) {
+  if (!value) return new Date();
+  const parts = value.split("-").map(Number);
+  if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+  const parsed = new Date(value);
+  return isNaN(parsed.getTime()) ? new Date() : parsed;
+}
+
+export function generateDefaultPaymentSchedule(
+  poDate: string,
+  termNameOrDays: string | number = 0,
+  totalAmount = 0,
+  availableTerms: PurchaseOrderTermScheduleContext[] = [],
+): PaymentScheduleItem[] {
+  let datemode = "";
+  let period = 0;
+  const termStr = String(termNameOrDays ?? "").trim();
+  const baseDate = parseLocalDate(poDate);
+
+  if (typeof termNameOrDays === "number") {
+    datemode = "day";
+    period = termNameOrDays;
+  } else if (termStr) {
+    const matchedTerm = availableTerms.find(
+      (t) =>
+        (t.id && t.id.toLowerCase() === termStr.toLowerCase()) ||
+        (t.name && t.name.toLowerCase() === termStr.toLowerCase()) ||
+        (t.id && termStr.toLowerCase().includes(t.id.toLowerCase())),
+    );
+
+    if (matchedTerm) {
+      datemode = (matchedTerm.datemode ?? "").toLowerCase();
+      period = Number(matchedTerm.period) || 0;
+    } else {
+      const lower = termStr.toLowerCase();
+      if (lower.includes("annual") || lower.includes("yearly")) {
+        datemode = "year";
+        period = 1;
+      } else if (lower.includes("semi-annual")) {
+        datemode = "month";
+        period = 6;
+      } else if (lower.includes("quarterly")) {
+        datemode = "month";
+        period = 3;
+      } else if (lower.includes("year")) {
+        const matchYear = lower.match(/(\d+)\s*year/);
+        datemode = "year";
+        period = matchYear ? parseInt(matchYear[1], 10) : 1;
+      } else if (lower.includes("month")) {
+        const matchMonth = lower.match(/(\d+)\s*month/);
+        datemode = "month";
+        period = matchMonth ? parseInt(matchMonth[1], 10) : 1;
+      } else if (lower.includes("day") || lower.startsWith("net")) {
+        const matchDay = lower.match(/\d+/);
+        datemode = "day";
+        period = matchDay ? parseInt(matchDay[0], 10) : 0;
+      } else if (lower.includes("cod") || lower.includes("cash") || lower.includes("immediate")) {
+        datemode = "day";
+        period = 0;
+      } else {
+        const matchNum = lower.match(/\d+/);
+        datemode = "day";
+        period = matchNum ? parseInt(matchNum[0], 10) : 0;
+      }
+    }
+  }
+
+  // Determine number of installments:
+  // If term is in years (e.g. 1 year, Annual): 12 monthly payments per year!
+  let numInstallments = 1;
+
+  if (datemode === "year") {
+    numInstallments = Math.max(1, (period || 1) * 12);
+  } else if (datemode === "month") {
+    numInstallments = Math.max(1, period);
+  }
+
+  if (numInstallments > 1) {
+    const basePct = 100 / numInstallments;
+    const totalCents = Math.round(roundPurchaseOrderMoney(totalAmount) * 100);
+    const baseAmount = Math.floor(totalCents / numInstallments) / 100;
+    const items: PaymentScheduleItem[] = [];
+    let accumulatedPct = 0;
+    let accumulatedAmount = 0;
+
+    for (let i = 1; i <= numInstallments; i++) {
+      const isLast = i === numInstallments;
+      const pct = isLast
+        ? 100 - accumulatedPct
+        : basePct;
+      accumulatedPct += pct;
+
+      const instAmount = isLast
+        ? roundPurchaseOrderMoney(totalAmount - accumulatedAmount)
+        : baseAmount;
+      accumulatedAmount += instAmount;
+
+      const dueDate = formatDateString(addMonthsClamped(baseDate, i));
+
+      items.push({
+        id: createPurchaseOrderId("sched"),
+        installmentNo: i,
+        dueDate,
+        percentage: pct,
+        amount: instAmount,
+        remarks: `Installment ${i} of ${numInstallments}`,
+      });
+    }
+    return items;
+  }
+
+  // Single installment (Day mode, 1 Month, or COD)
+  let dueDate = formatDateString(baseDate);
+  if (datemode === "month" && period === 1) {
+    dueDate = formatDateString(addMonthsClamped(baseDate, 1));
+  } else if (period > 0) {
+    const dueObj = new Date(baseDate.getTime());
+    dueObj.setDate(dueObj.getDate() + period);
+    dueDate = formatDateString(dueObj);
+  }
+
+  return [
+    {
+      id: createPurchaseOrderId("sched"),
+      installmentNo: 1,
+      dueDate,
+      percentage: 100,
+      amount: roundPurchaseOrderMoney(totalAmount),
+      remarks:
+        datemode === "month" && period === 1
+          ? "Full payment due in 1 month"
+          : period > 0
+            ? `Full payment due in ${period} days`
+            : "Full payment due upon receipt",
+    },
+  ];
 }

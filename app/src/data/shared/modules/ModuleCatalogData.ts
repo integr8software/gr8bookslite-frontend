@@ -105,6 +105,7 @@ export const MODULE_ROUTE_MAP = {
   MM: "/system-administration/mail-maintenance",
   CRPT: "/system-administration/customized-reports",
   FM: "/system-administration/field-management",
+  OCRM: "/system-administration/ocr-maintenance",
 } as const;
 
 export const MainModuleCatalogHelperText: Record<string, string> = {
@@ -231,6 +232,8 @@ export const MainModuleCatalogHelperText: Record<string, string> = {
   "maintenance-audit": "Review audit trail activity.",
   "transaction-number-setup": "Configure transaction numbering sequences.",
   "maintenance-mail": "Maintain mail server and notification settings.",
+  "system-administration-ocr-maintenance":
+    "Configure company-wide OCR extraction, confidence thresholds, and document review rules.",
 };
 
 export type ModuleCode = keyof typeof MODULE_ROUTE_MAP;
@@ -434,6 +437,12 @@ export const MainModuleCatalogSections: MainNavigationSection[] = [
         "system-administration-customized-reports",
         "Customize Report",
         "CRPT",
+        "settings",
+      ),
+      moduleItem(
+        "system-administration-ocr-maintenance",
+        "OCR Maintenance",
+        "OCRM",
         "settings",
       ),
       moduleItem("maintenance-mail", "Mail Maintenance", "MM", "maintenance.mail"),

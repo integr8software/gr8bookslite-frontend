@@ -24,6 +24,9 @@ import type {
   OcrModuleConfigRecord,
 } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrMaintenanceTypes";
 
+const DEFAULT_FILTER_VALUE = "All";
+const DEFAULT_CATEGORY_FILTER_VALUE = "All Categories";
+
 export function useOcrMaintenanceListPage() {
   const router = useRouter();
   const {
@@ -40,9 +43,11 @@ export function useOcrMaintenanceListPage() {
   } = useOcrMaintenance();
 
   const [query, setQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<string>("All Categories");
-  const [ocrFilter, setOcrFilter] = useState<string>("All");
-  const [statusFilter, setStatusFilter] = useState<string>("All");
+  const [categoryFilter, setCategoryFilter] = useState<string>(
+    DEFAULT_CATEGORY_FILTER_VALUE,
+  );
+  const [ocrFilter, setOcrFilter] = useState<string>(DEFAULT_FILTER_VALUE);
+  const [statusFilter, setStatusFilter] = useState<string>(DEFAULT_FILTER_VALUE);
 
   const [pendingStatusRecord, setPendingStatusRecord] =
     useState<OcrModuleConfigRecord | null>(null);
@@ -67,7 +72,7 @@ export function useOcrMaintenanceListPage() {
 
     return records.filter((rec) => {
       if (
-        categoryFilter !== "All Categories" &&
+        categoryFilter !== DEFAULT_CATEGORY_FILTER_VALUE &&
         rec.category !== (categoryFilter as OcrDocumentCategory)
       ) {
         return false;
@@ -80,7 +85,7 @@ export function useOcrMaintenanceListPage() {
         return false;
       }
 
-      if (statusFilter !== "All" && rec.status !== statusFilter) {
+      if (statusFilter !== DEFAULT_FILTER_VALUE && rec.status !== statusFilter) {
         return false;
       }
 
@@ -210,15 +215,15 @@ export function useOcrMaintenanceListPage() {
 
   const hasActiveFilters =
     query.trim().length > 0 ||
-    categoryFilter !== "All Categories" ||
-    ocrFilter !== "All" ||
-    statusFilter !== "All";
+    categoryFilter !== DEFAULT_CATEGORY_FILTER_VALUE ||
+    ocrFilter !== DEFAULT_FILTER_VALUE ||
+    statusFilter !== DEFAULT_FILTER_VALUE;
 
   const resetFilters = () => {
     setQuery("");
-    setCategoryFilter("All Categories");
-    setOcrFilter("All");
-    setStatusFilter("All");
+    setCategoryFilter(DEFAULT_CATEGORY_FILTER_VALUE);
+    setOcrFilter(DEFAULT_FILTER_VALUE);
+    setStatusFilter(DEFAULT_FILTER_VALUE);
   };
 
   return {

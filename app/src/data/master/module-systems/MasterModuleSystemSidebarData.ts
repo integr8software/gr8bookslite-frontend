@@ -130,20 +130,20 @@ export function ensureAssignedModuleLinks(
 	const existingKeys = new Set(flattenSidebar(deduplicatedItems).map((item) => item.key));
 	const missingLinks: MasterModuleSystemSidebarItem[] = [];
 
-	for (const module of modules) {
-		if (existingModuleIds.has(module.id)) continue;
-		existingModuleIds.add(module.id);
-		const baseKey = `module-${module.code.toLowerCase()}`;
+	for (const systemModule of modules) {
+		if (existingModuleIds.has(systemModule.id)) continue;
+		existingModuleIds.add(systemModule.id);
+		const baseKey = `module-${systemModule.code.toLowerCase()}`;
 		const key = makeUniqueKeyFromSet(baseKey, existingKeys);
 		existingKeys.add(key);
 		missingLinks.push(
 			createSidebarItem({
-				description: module.description,
+				description: systemModule.description,
 				itemType: MasterModuleSystemSidebarItemTypes.LINK,
 				key,
-				label: module.name,
-				moduleCode: module.code,
-				moduleId: module.id,
+				label: systemModule.name,
+				moduleCode: systemModule.code,
+				moduleId: systemModule.id,
 			}),
 		);
 	}

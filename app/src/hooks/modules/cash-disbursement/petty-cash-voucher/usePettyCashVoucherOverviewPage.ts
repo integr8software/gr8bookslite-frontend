@@ -145,11 +145,6 @@ export function usePettyCashVoucherOverviewPage() {
         size: TransactionOverviewColumnWidths.amount,
         meta: { label: PettyCashVoucherColumnLabels.amount },
       }),
-      columnHelper.accessor("disburseAmount", {
-        header: PettyCashVoucherColumnLabels.disburseAmount,
-        size: TransactionOverviewColumnWidths.amount,
-        meta: { label: PettyCashVoucherColumnLabels.disburseAmount },
-      }),
       columnHelper.accessor("remarks", {
         header: PettyCashVoucherColumnLabels.remarks,
         size: TransactionOverviewColumnWidths.remarks,

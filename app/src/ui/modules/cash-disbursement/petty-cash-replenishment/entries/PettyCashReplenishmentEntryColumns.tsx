@@ -109,6 +109,62 @@ export function createPettyCashReplenishmentLineColumns({
       ),
     },
     pettyCashDate: text("pettyCashDate", "date"),
+    disbursementType: {
+      header: columnLabels.disbursementType,
+      id: "disbursementType",
+      width: columnWidths.disbursementType,
+      widthClassName: "w-auto",
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryDropdownCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.disbursementType ?? ""}
+          readOnly={page.isReadonly}
+          options={disbursementTypeOptions}
+          placeholder="Disbursement Type"
+          searchPlaceholder="Search Disbursement Type"
+          onChange={(value) => page.updateEntry(row.id, { disbursementType: String(value) })}
+        />
+      ),
+    },
+    particulars: {
+      header: columnLabels.particulars,
+      id: "particulars",
+      width: columnWidths.particulars,
+      widthClassName: "w-auto",
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryRemarksCell
+          inputId={context.fieldId}
+          inputName={context.fieldName}
+          isReadonly={page.isReadonly}
+          dialogTitle="Particulars"
+          value={row.particulars ?? row.remarks ?? ""}
+          textareaId={`${context.fieldId}-dialog`}
+          onChange={(value) => page.updateEntry(row.id, { particulars: value, remarks: value })}
+        />
+      ),
+    },
+    amount: {
+      header: columnLabels.amount,
+      id: "amount",
+      width: columnWidths.amount,
+      widthClassName: "w-auto",
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryMoneyCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.amount}
+          readOnly={page.isReadonly}
+          placeholder="0.00"
+          onChange={(value) => {
+            page.updateEntry(row.id, {
+              amount: value,
+              ...calculatePettyCashReplenishmentEntryTaxFields(value, row.vatType, row.ewtCode, taxCodes),
+            });
+          }}
+        />
+      ),
+    },
     supplierCode: {
       header: columnLabels.supplierCode,
       id: "supplierCode",
@@ -147,62 +203,6 @@ export function createPettyCashReplenishmentLineColumns({
               vatType,
               ewtCode,
               ...calculatePettyCashReplenishmentEntryTaxFields(row.amount, vatType, ewtCode, taxCodes),
-            });
-          }}
-        />
-      ),
-    },
-    particulars: {
-      header: columnLabels.particulars,
-      id: "particulars",
-      width: columnWidths.particulars,
-      widthClassName: "w-auto",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryRemarksCell
-          inputId={context.fieldId}
-          inputName={context.fieldName}
-          isReadonly={page.isReadonly}
-          dialogTitle="Particulars"
-          value={row.particulars ?? row.remarks ?? ""}
-          textareaId={`${context.fieldId}-dialog`}
-          onChange={(value) => page.updateEntry(row.id, { particulars: value, remarks: value })}
-        />
-      ),
-    },
-    disbursementType: {
-      header: columnLabels.disbursementType,
-      id: "disbursementType",
-      width: columnWidths.disbursementType,
-      widthClassName: "w-auto",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryDropdownCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={row.disbursementType ?? ""}
-          readOnly={page.isReadonly}
-          options={disbursementTypeOptions}
-          placeholder="Disbursement Type"
-          searchPlaceholder="Search Disbursement Type"
-          onChange={(value) => page.updateEntry(row.id, { disbursementType: String(value) })}
-        />
-      ),
-    },
-    amount: {
-      header: columnLabels.amount,
-      id: "amount",
-      width: columnWidths.amount,
-      widthClassName: "w-auto",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryMoneyCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={row.amount}
-          readOnly={page.isReadonly}
-          placeholder="0.00"
-          onChange={(value) => {
-            page.updateEntry(row.id, {
-              amount: value,
-              ...calculatePettyCashReplenishmentEntryTaxFields(value, row.vatType, row.ewtCode, taxCodes),
             });
           }}
         />

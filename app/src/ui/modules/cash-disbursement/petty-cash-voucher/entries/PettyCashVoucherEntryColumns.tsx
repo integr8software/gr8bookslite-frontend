@@ -209,6 +209,7 @@ export function createPettyCashVoucherItemColumns({
     },
     ewtPercent: calculatedMoney("ewtPercent"),
     ewtAmount: calculatedMoney("ewtAmount"),
+    disburseAmount: calculatedMoney("disburseAmount"),
     responsibilityCenterCode: {
       header: columnLabels.responsibilityCenterCode,
       id: "responsibilityCenterCode",
@@ -253,7 +254,6 @@ export function createPettyCashVoucherItemColumns({
       renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.supplierCode} />,
     },
     type: text("type"),
-    disburseAmount: calculatedMoney("disburseAmount"),
   };
 }
 

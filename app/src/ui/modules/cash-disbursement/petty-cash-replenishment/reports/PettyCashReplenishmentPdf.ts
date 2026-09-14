@@ -15,8 +15,8 @@ export function openPettyCashReplenishmentPdf(values: PettyCashReplenishmentForm
 function createPdfDefinition(values: PettyCashReplenishmentFormValues): TDocumentDefinitions {
   const totals = calculatePettyCashReplenishmentTotals(values.entries);
   const rows: TableCell[][] = values.entries.map((entry) => [
-    formatDate(entry.pettyCashDate),
     entry.pettyCashNo,
+    formatDate(entry.pettyCashDate),
     entry.supplierCode,
     entry.supplierName,
     { text: formatCurrency(Number(entry.amount.replace(/,/g, "")) || 0), alignment: "right" },
@@ -48,11 +48,11 @@ function createPdfDefinition(values: PettyCashReplenishmentFormValues): TDocumen
       {
         table: {
           headerRows: 1,
-          widths: [58, 68, 58, "*", 56, 56, 60, 36, 56, 54, 36, 56, "*"],
+          widths: [68, 58, 58, "*", 56, 56, 60, 36, 56, 54, 36, 56, "*"],
           body: [
             [
-              "Petty Cash Date",
-              "Petty Cash No.",
+              "Petty Cash Voucher No",
+              "Date",
               "Employee Code",
               "Employee Name",
               "Amount",

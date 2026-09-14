@@ -47,8 +47,8 @@ export function PettyCashReplenishmentReportPreview({
           <table className="w-full text-sm">
             <thead className="bg-offwhite">
               <tr>
-                <th className="px-3 py-2 text-left">Petty Cash Date</th>
-                <th className="px-3 py-2 text-left">Petty Cash No.</th>
+                <th className="px-3 py-2 text-left">Petty Cash Voucher No</th>
+                <th className="px-3 py-2 text-left">Date</th>
                 <th className="px-3 py-2 text-left">Employee Code</th>
                 <th className="px-3 py-2 text-left">Employee Name</th>
                 <th className="px-3 py-2 text-right">Amount</th>
@@ -65,8 +65,8 @@ export function PettyCashReplenishmentReportPreview({
             <tbody>
               {page.values.entries.map((entry) => (
                 <tr key={entry.id} className="border-t border-darknavy/10">
-                  <td className="px-3 py-2">{formatDate(entry.pettyCashDate)}</td>
                   <td className="px-3 py-2">{entry.pettyCashNo}</td>
+                  <td className="px-3 py-2">{formatDate(entry.pettyCashDate)}</td>
                   <td className="px-3 py-2">{entry.supplierCode}</td>
                   <td className="px-3 py-2">{entry.supplierName}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(entry.amount.replace(/,/g, "")) || 0)}</td>

@@ -89,7 +89,7 @@ export function PettyCashVoucherEntrySection({
       isReadonly={page.isReadonly}
       items={page.values.items}
       onAddItems={page.addItems}
-      onClearItems={() => page.updateItems([createBlankPettyCashVoucherItem()])}
+      onClearItems={() => page.updateItems([createBlankPettyCashVoucherItem(page.values.remarks)])}
       onDuplicateItem={page.duplicateItem}
       onInsertItem={page.insertItem}
       onMoveItem={page.moveItem}
@@ -97,6 +97,7 @@ export function PettyCashVoucherEntrySection({
       onUpdateItem={page.updateItem}
       onUpdateItems={page.updateItems}
       responsibilityCenterOptions={responsibilityCenterOptions}
+      remarks={page.values.remarks}
       supplierOptions={supplierOptions}
       taxCodes={taxCodes}
       totals={page.totals}

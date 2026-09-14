@@ -23,7 +23,7 @@ export const PettyCashReplenishmentActionModes = {
 } as const satisfies Record<string, PettyCashReplenishmentActionMode>;
 export const PettyCashReplenishmentStorageKey = "cash-disbursement-petty-cash-replenishment-records";
 export const PettyCashReplenishmentPaginationStorageKey = "cash-disbursement-petty-cash-replenishment-table";
-export const PettyCashReplenishmentDetailTablePreferencesStorageKey = "gr8books:petty-cash-replenishment:detail-table-preferences";
+export const PettyCashReplenishmentDetailTablePreferencesStorageKey = "gr8books:petty-cash-replenishment:detail-table-preferences-v2";
 export const PettyCashReplenishmentAccountingTablePreferencesStorageKey = "gr8books:petty-cash-replenishment:accounting-table-preferences";
 export const PettyCashReplenishmentConfirmationDialogTitles: Record<PettyCashReplenishmentConfirmationAction, string> = {
   save: "Save Petty Cash Replenishment?",
@@ -143,11 +143,11 @@ export const PettyCashReplenishmentVoucherEntryView: PettyCashReplenishmentEntry
 export const PettyCashReplenishmentEntryColumnOrder: PettyCashReplenishmentEntryColumnId[] = [
   "pettyCashNo",
   "pettyCashDate",
+  "disbursementType",
+  "particulars",
+  "amount",
   "supplierCode",
   "supplierName",
-  "particulars",
-  "disbursementType",
-  "amount",
   "vatType",
   "vatPercent",
   "netAmount",
@@ -162,20 +162,20 @@ export const PettyCashReplenishmentEntryColumnOrder: PettyCashReplenishmentEntry
 export const PettyCashReplenishmentDefaultVisibleEntryColumnIds: PettyCashReplenishmentEntryColumnId[] = [
   "pettyCashNo",
   "pettyCashDate",
-  "supplierName",
-  "particulars",
   "disbursementType",
+  "particulars",
   "amount",
+  "supplierName",
   "disburseAmount",
 ];
 export const PettyCashReplenishmentEntryColumnLabels: Record<PettyCashReplenishmentEntryColumnId, string> = {
   pettyCashNo: "Petty Cash Voucher No",
   pettyCashDate: "Date",
+  disbursementType: "Disbursement Type",
+  particulars: "Particulars",
+  amount: "Gross Amount",
   supplierCode: "Employee Code",
   supplierName: "Employee Name",
-  particulars: "Particulars",
-  disbursementType: "Disbursement Type",
-  amount: "Gross Amount",
   vatType: "VAT Type",
   vatPercent: "VAT %",
   netAmount: "Net of VAT",
@@ -190,11 +190,11 @@ export const PettyCashReplenishmentEntryColumnLabels: Record<PettyCashReplenishm
 export const PettyCashReplenishmentEntryColumnWidths: Record<PettyCashReplenishmentEntryColumnId, number> = {
   pettyCashNo: 200,
   pettyCashDate: 150,
+  disbursementType: 220,
+  particulars: 240,
+  amount: 170,
   supplierCode: 170,
   supplierName: 230,
-  particulars: 240,
-  disbursementType: 220,
-  amount: 170,
   vatType: 170,
   vatPercent: 120,
   netAmount: 160,
@@ -208,10 +208,10 @@ export const PettyCashReplenishmentEntryColumnWidths: Record<PettyCashReplenishm
 };
 export const PettyCashReplenishmentProtectedEntryColumnIds = new Set<PettyCashReplenishmentEntryColumnId>([
   "pettyCashNo",
-  "supplierName",
-  "particulars",
   "disbursementType",
+  "particulars",
   "amount",
+  "supplierName",
   "disburseAmount",
 ]);
 export const PettyCashReplenishmentAccountingColumnOrder: PettyCashReplenishmentAccountingColumnId[] = [

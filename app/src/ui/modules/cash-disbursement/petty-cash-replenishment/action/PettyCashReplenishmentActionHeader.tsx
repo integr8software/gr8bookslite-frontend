@@ -80,6 +80,7 @@ export function PettyCashReplenishmentActionHeader({
                 enableSourceSearch
                 records={page.pettyCashVoucherCopyFromRecords}
                 selectionMode="multiple"
+                showClearSelection
                 sources={["Petty Cash Voucher"]}
                 onApply={page.copyFromPettyCashVoucher}
               />

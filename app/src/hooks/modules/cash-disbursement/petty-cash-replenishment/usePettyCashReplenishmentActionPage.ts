@@ -41,7 +41,7 @@ import {
   buildCashDisbursementCopyRecordSet,
   findPaymentVoucherCopyCandidates,
   PaymentVoucherCopyPrefixes,
-  scalePaymentVoucherCopyAmount,
+  validatePaymentVoucherCopySelection,
 } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherCopyFromData";
 
 export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashReplenishmentActionMode; onSaved?: () => void }) {
@@ -139,6 +139,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       ...buildCashDisbursementCopyRecordSet({
         candidates: pettyCashVoucherCandidates,
         copiedReferences: copiedPettyCashReferences,
+        getAmount: (candidate) => candidate.availableAmount,
         prefix: PaymentVoucherCopyPrefixes.PettyCashVoucher,
         source: "Petty Cash Voucher",
       }),
@@ -356,33 +357,31 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       return;
     }
 
-    const duplicateVoucher = selectedVouchers.some(
-      (record) => copiedPettyCashReferences.has(`PCV:${record.transactionNo}`) || copiedPettyCashReferences.has(record.transactionNo),
-    );
-    if (duplicateVoucher) {
-      toast.error("The selected Petty Cash record has already been added.");
-      return;
-    }
-
-    const firstCurrency = (selectedSources[0].currency || "PHP").trim().toUpperCase();
-    if (selectedSources.some((record) => (record.currency || "PHP").trim().toUpperCase() !== firstCurrency)) {
-      toast.error(`All selected Petty Cash records must have the same Currency ("${firstCurrency}").`);
+    const selectionError = validatePaymentVoucherCopySelection({
+      allowMixedParties: true,
+      copiedReferences: copiedPettyCashReferences,
+      duplicateMessage: "The selected Petty Cash record has already been added.",
+      mixedCurrencyMessage: (currency) => `All selected Petty Cash records must have the same Currency ("${currency}").`,
+      mixedPartyMessage: (partyName) => `All selected Petty Cash records must belong to the same Party ("${partyName}").`,
+      prefix: PaymentVoucherCopyPrefixes.PettyCashVoucher,
+      records: selectedSources,
+    });
+    if (selectionError) {
+      toast.error(selectionError);
       return;
     }
 
     const copiedEntries = selectedVouchers.flatMap((record) => {
       return record.details.map((detail) => {
-        const grossAmount = Number(detail.grossAmount || 0);
-        const availableGrossAmount = Number(detail.availableGrossAmount ?? detail.grossAmount ?? 0);
-        const ratio = grossAmount > 0 ? availableGrossAmount / grossAmount : 1;
+        const availableAmount = Number(detail.availableAmount ?? detail.disburseAmount ?? 0);
 
         return createCopiedPettyCashReplenishmentEntry({
-          amount: String(availableGrossAmount),
-          disburseAmount: String(detail.availableAmount ?? scalePaymentVoucherCopyAmount(detail.disburseAmount, ratio)),
-          ewtAmount: String(scalePaymentVoucherCopyAmount(detail.ewtAmount, ratio)),
-          ewtCode: detail.ewtCode || "",
-          ewtPercent: String(detail.ewtPercent || 0),
-          netAmount: String(scalePaymentVoucherCopyAmount(detail.netAmount, ratio)),
+          amount: String(availableAmount),
+          disburseAmount: String(availableAmount),
+          ewtAmount: "0",
+          ewtCode: "",
+          ewtPercent: "0",
+          netAmount: String(availableAmount),
           particulars: detail.particulars || detail.remarks || record.remarks || `Replenishment for ${record.transactionNo}`,
           pettyCashDate: detail.date || record.documentDate,
           pettyCashNo: `PCV:${record.transactionNo}`,
@@ -390,9 +389,9 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
           responsibilityCenterName: detail.responsibilityCenter || record.responsibilityCenter || "",
           supplierCode: detail.supplierCode || record.partyCode || "",
           supplierName: detail.supplierName || record.partyName || "",
-          vatAmount: String(scalePaymentVoucherCopyAmount(detail.vatAmount, ratio)),
-          vatPercent: String(detail.vatPercent || 0),
-          vatType: detail.vatType || "",
+          vatAmount: "0",
+          vatPercent: "0",
+          vatType: "",
         });
       });
     });

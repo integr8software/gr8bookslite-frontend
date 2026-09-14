@@ -55,6 +55,7 @@ export type PettyCashVoucherDetailEntryTableProps = {
   onOpenResponsibilityCenterDrawer?: PettyCashVoucherOpenResponsibilityCenterDrawerHandler;
   onOpenSupplierDrawer?: PettyCashVoucherOpenSupplierDrawerHandler;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
+  remarks: string;
   supplierOptions: AppAdvancedDropdownOption[];
   totals: PettyCashVoucherActionPageState["totals"];
   taxCodes: AlphanumericTaxCode[];

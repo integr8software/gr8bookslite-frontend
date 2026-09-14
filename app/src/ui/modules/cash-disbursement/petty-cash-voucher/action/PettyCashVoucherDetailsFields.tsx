@@ -1,6 +1,7 @@
 "use client";
 
 import { usePettyCashVoucherDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherDetailsLookups";
+import { useModuleFieldVisibility } from "@/app/src/hooks/shared/field-management/useCurrentModuleFieldManagement";
 import type { PettyCashVoucherActionPageState } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
@@ -24,6 +25,8 @@ export function PettyCashVoucherDetailsFields({
   onOpenResponsibilityCenterDrawer: () => void;
   page: PettyCashVoucherActionPageState;
 }) {
+  const isRemarksVisible = useModuleFieldVisibility(["Remarks"]);
+  const isRemarksReadonly = page.isReadonly || ["Posted", "Cancelled", "Closed"].includes(page.values.status);
   const {
     isPartyLookupLoading,
     isProjectLookupLoading,
@@ -88,16 +91,19 @@ export function PettyCashVoucherDetailsFields({
             />
           </TransactionField>
 
-          <TransactionField label="Remarks">
-            <AppLimitedTextarea
-              value={page.values.remarks}
-              readOnly={page.isReadonly}
-              onChange={(event) => page.updateField("remarks", event.target.value)}
-              className={`${TransactionFieldClassName} min-h-28 max-w-full resize py-3`}
-              counterMode="used"
-              placeholder="Optional Remarks"
-            />
-          </TransactionField>
+          {isRemarksVisible ? (
+            <TransactionField controlId="petty-cash-voucher-remarks" label="Remarks" error={page.errors.remarks}>
+              <AppLimitedTextarea
+                id="petty-cash-voucher-remarks"
+                name="remarks"
+                value={page.values.remarks}
+                readOnly={isRemarksReadonly}
+                maxLength={500}
+                onChange={(event) => page.updateField("remarks", event.target.value)}
+                className={`${TransactionFieldClassName} min-h-24 max-w-full resize-y py-3`}
+              />
+            </TransactionField>
+          ) : null}
         </div>
 
         {/* Column 2: Aligned Code & Financial Fields */}

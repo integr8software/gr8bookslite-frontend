@@ -38,6 +38,7 @@ export function PettyCashVoucherDetailEntryTable({
   onUpdateItem,
   onUpdateItems,
   responsibilityCenterOptions,
+  remarks,
   supplierOptions,
   taxCodes,
   totals,
@@ -166,7 +167,7 @@ export function PettyCashVoucherDetailEntryTable({
       emptyRowLabel="entry"
       error={errors.items}
       footerDetails={
-        <span className="text-sm font-semibold text-darknavy">Total Amount: {formatPettyCashVoucherAmount(totals.amount)}</span>
+        <span className="text-sm font-semibold text-darknavy">Total Amount: {formatPettyCashVoucherAmount(totals.disburseAmount)}</span>
       }
       columns={columns}
       columnOptions={columnOptions}
@@ -176,7 +177,7 @@ export function PettyCashVoucherDetailEntryTable({
       isReadonly={isReadonly}
       onAddRows={onAddItems}
       onClearRow={(rowId) =>
-        onUpdateItems(items.map((row) => (row.id === rowId ? { ...createBlankPettyCashVoucherItem(), id: rowId } : row)))
+        onUpdateItems(items.map((row) => (row.id === rowId ? { ...createBlankPettyCashVoucherItem(remarks), id: rowId } : row)))
       }
       onClearRows={onClearItems}
       onDuplicateRow={onDuplicateItem}

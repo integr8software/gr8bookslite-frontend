@@ -23,8 +23,8 @@ import {
   ModuleTableSearch,
   ModuleTableToolbar,
 } from "@/app/src/ui/shared/module/module-table/ModuleTableToolbar";
-import { DebitMemoStatisticCards } from "@/app/src/ui/modules/general-journal/debit-memo/DebitMemoStatisticCards";
-import { DebitMemoTableRow } from "@/app/src/ui/modules/general-journal/debit-memo/DebitMemoTableRow";
+import { DebitMemoStatisticCards } from "@/app/src/ui/modules/general-journal/debit-memo/overview/DebitMemoStatisticCards";
+import { DebitMemoTableRow } from "@/app/src/ui/modules/general-journal/debit-memo/overview/DebitMemoTableRow";
 
 export function DebitMemoListPage() {
   const {

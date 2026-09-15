@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import Link from "next/link";
 import { ArrowLeft, Ban, Save } from "lucide-react";
 import {
@@ -8,13 +7,9 @@ import {
   CreditMemoCurrencyOptions,
   CreditMemoHref,
 } from "@/app/src/constants/modules/general-journal/credit-memo/CreditMemoConstants";
-import { formatCreditMemoAmount } from "@/app/src/data/modules/general-journal/credit-memo/CreditMemoData";
-import { useAccountsPayableVoucherPartyOptions } from "@/app/src/hooks/modules/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
 import { useCreditMemoFormPage } from "@/app/src/hooks/modules/general-journal/credit-memo/useCreditMemoFormPage";
-import type { AccountsPayableVoucherLookupParty } from "@/app/src/types/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import {
   AppAdvancedDropdown,
-  type AppAdvancedDropdownOption,
 } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
@@ -22,9 +17,8 @@ import {
   ModuleHeader,
   moduleHeaderActionClassNames,
 } from "@/app/src/ui/shared/module/ModuleHeader";
-import { CreditMemoDataEntryTable } from "@/app/src/ui/modules/general-journal/credit-memo/CreditMemoDataEntryTable";
-import { CreditMemoNotFound } from "@/app/src/ui/modules/general-journal/credit-memo/CreditMemoNotFound";
-import { isActiveStatus } from "@/app/src/utils/status.util";
+import { CreditMemoDataEntryTable } from "@/app/src/ui/modules/general-journal/credit-memo/entries/CreditMemoDataEntryTable";
+import { CreditMemoNotFound } from "@/app/src/ui/modules/general-journal/credit-memo/overview/CreditMemoNotFound";
 
 const fieldClassName =
   "app-data-entry-field h-11 min-w-0 w-full rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue/45 focus:bg-white focus:ring-4 focus:ring-skyblue/15 disabled:cursor-not-allowed disabled:bg-white disabled:text-darknavy disabled:opacity-60";
@@ -35,15 +29,6 @@ const errorClassName = "mt-1.5 block text-xs font-semibold text-coralpink";
 
 export function CreditMemoFormPage() {
   const page = useCreditMemoFormPage();
-  const partyOptionsQuery = useAccountsPayableVoucherPartyOptions();
-  const partyRecords = useMemo(
-    () => partyOptionsQuery.data ?? [],
-    [partyOptionsQuery.data],
-  );
-  const partyOptions = useMemo<AppAdvancedDropdownOption[]>(
-    () => createPartyOptions(partyRecords, page.values.partyCode, page.values.partyName),
-    [page.values.partyCode, page.values.partyName, partyRecords],
-  );
 
   const copy = CreditMemoActionCopy[page.mode];
   const title =
@@ -55,25 +40,6 @@ export function CreditMemoFormPage() {
 
   if (page.needsRecord && !page.existingRecord) {
     return <CreditMemoNotFound />;
-  }
-
-  function selectParty(
-    record: AccountsPayableVoucherLookupParty | null,
-    fallbackName = "",
-  ) {
-    const partyCode = record?.partyCodeNo ?? "";
-    const partyName = record ? record.name : fallbackName;
-
-    page.updateHeaderField("partyCode", partyCode);
-    page.updateHeaderField("partyName", partyName);
-    if (record) {
-      page.updateHeaderField("address", formatPartyAddress(record));
-      page.updateHeaderField(
-        "contactPerson",
-        record.contactPerson || (isIndividualParty(record) ? partyName : ""),
-      );
-      page.updateHeaderField("contactNo", record.contactNo ?? "");
-    }
   }
 
   return (
@@ -123,7 +89,7 @@ export function CreditMemoFormPage() {
         />
 
         <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
-          <div className="grid min-w-0 gap-x-8 gap-y-5 xl:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid min-w-0 gap-x-8 gap-y-5 lg:grid-cols-3">
             <div className="grid min-w-0 content-start gap-4">
               <FieldShell
                 controlId="credit-memo-party"
@@ -136,45 +102,79 @@ export function CreditMemoFormPage() {
                     id="credit-memo-party"
                     value={page.values.partyCode}
                     readOnly={page.isReadonly}
-                    options={partyOptions}
+                    options={page.partyOptions}
                     placeholder="Select Party Name"
                     searchPlaceholder="Search Party Name"
-                    emptyMessage={getPartyDropdownEmptyMessage(partyOptionsQuery)}
+                    emptyMessage={page.partyDropdownEmptyMessage}
                     showSelectedDetails
-                    onChange={(value) => {
-                      const code = String(value);
-                      const party = partyRecords.find((r) => r.partyCodeNo === code);
-                      const option = partyOptions.find((o) => o.value === code);
-
-                      selectParty(party ?? null, option?.name ?? "");
-                    }}
+                    onChange={(value) => page.handleSelectParty(String(value))}
                   />
                 </div>
               </FieldShell>
-              <TextField
-                label="Address"
-                name="address"
-                value={page.values.address}
-                error={page.errors.address}
-                disabled={page.isReadonly}
-                onChange={page.handleInputChange}
-              />
-              <TextField
-                label="Contact Person"
-                name="contactPerson"
-                value={page.values.contactPerson}
-                error={page.errors.contactPerson}
-                disabled={page.isReadonly}
-                onChange={page.handleInputChange}
-              />
-              <TextField
-                label="Contact No"
-                name="contactNo"
-                value={page.values.contactNo}
-                error={page.errors.contactNo}
-                disabled={page.isReadonly}
-                onChange={page.handleInputChange}
-              />
+
+              <FieldShell
+                controlId="credit-memo-rc"
+                label="RC Name"
+                error={page.errors.rcName}
+              >
+                <div className="min-w-0">
+                  <AppAdvancedDropdown
+                    id="credit-memo-rc"
+                    value={page.values.rcCode}
+                    readOnly={page.isReadonly}
+                    options={page.rcOptions}
+                    placeholder="Select RC Name"
+                    searchPlaceholder="Search RC Name"
+                    emptyMessage="No responsibility centers found"
+                    showSelectedDetails
+                    onChange={(value) => page.handleSelectRc(String(value))}
+                  />
+                </div>
+              </FieldShell>
+
+              <FieldShell
+                controlId="credit-memo-project"
+                label="Project Name"
+                error={page.errors.projectName}
+              >
+                <div className="min-w-0">
+                  <AppAdvancedDropdown
+                    id="credit-memo-project"
+                    value={page.values.projectName}
+                    readOnly={page.isReadonly}
+                    options={page.projectOptions}
+                    placeholder="Select Project Name"
+                    searchPlaceholder="Search Project Name"
+                    emptyMessage="No projects found"
+                    showSelectedDetails
+                    onChange={(value) => page.handleSelectProject(String(value))}
+                  />
+                </div>
+              </FieldShell>
+
+              <FieldShell
+                controlId="credit-memo-type"
+                label="Credit Memo Type"
+                error={page.errors.creditMemoType}
+                isRequired
+              >
+                <div className="min-w-0">
+                  <AppAdvancedDropdown
+                    id="credit-memo-type"
+                    value={page.values.creditMemoType}
+                    readOnly={page.isReadonly}
+                    options={page.memoTypeOptions}
+                    placeholder="Select Credit Memo Type"
+                    searchPlaceholder="Search Credit Memo Type"
+                    emptyMessage="No credit memo types found"
+                    showSelectedDetails
+                    onChange={(value) =>
+                      page.updateHeaderField("creditMemoType", String(value))
+                    }
+                  />
+                </div>
+              </FieldShell>
+
               <TextareaField
                 label="Remarks"
                 name="remarks"
@@ -196,14 +196,27 @@ export function CreditMemoFormPage() {
                 isRequired
                 onChange={page.handleInputChange}
               />
+
               <TextField
-                label="Reference No."
-                name="referenceNo"
-                value={page.values.referenceNo}
-                error={page.errors.referenceNo}
+                label="RC Code"
+                name="rcCode"
+                value={page.values.rcCode}
+                error={page.errors.rcCode}
                 disabled={page.isReadonly}
+                readOnly
                 onChange={page.handleInputChange}
               />
+
+              <TextField
+                label="Project Code"
+                name="projectCode"
+                value={page.values.projectCode}
+                error={page.errors.projectCode}
+                disabled={page.isReadonly}
+                readOnly
+                onChange={page.handleInputChange}
+              />
+
               <FieldShell label="Currency" controlId="credit-memo-currency" error={page.errors.currency} isRequired>
                 <select
                   id="credit-memo-currency"
@@ -220,8 +233,9 @@ export function CreditMemoFormPage() {
                   ))}
                 </select>
               </FieldShell>
+
               <TextField
-                label="Exchange Rate"
+                label="Exchange"
                 name="exchangeRate"
                 type="number"
                 min="0"
@@ -236,7 +250,7 @@ export function CreditMemoFormPage() {
 
             <div className="grid min-w-0 content-start gap-4">
               <TextField
-                label="Credit Memo No."
+                label="CM No"
                 name="transactionNo"
                 value={page.values.transactionNo}
                 error={page.errors.transactionNo}
@@ -244,8 +258,9 @@ export function CreditMemoFormPage() {
                 isRequired
                 onChange={page.handleInputChange}
               />
+
               <TextField
-                label="Credit Memo Date"
+                label="CM Date"
                 name="documentDate"
                 type="date"
                 value={page.values.documentDate}
@@ -254,15 +269,7 @@ export function CreditMemoFormPage() {
                 isRequired
                 onChange={page.handleInputChange}
               />
-              <TextField
-                label="Amount"
-                name="amount"
-                value={formatCreditMemoAmount(page.accountingTotals.totalDebit)}
-                error={page.errors.amount}
-                disabled={page.isReadonly}
-                readOnly
-                onChange={page.handleInputChange}
-              />
+
               <TextField
                 label="Status"
                 name="status"
@@ -302,86 +309,6 @@ export function CreditMemoFormPage() {
       />
     </>
   );
-}
-
-function createPartyOptions(
-  partyRecords: AccountsPayableVoucherLookupParty[],
-  currentPartyCode: string,
-  currentPartyName: string,
-): AppAdvancedDropdownOption[] {
-  const options: AppAdvancedDropdownOption[] = partyRecords
-    .filter((party) => isActiveStatus(party.status))
-    .map((party) => ({
-      description: party.partyTypes.join(", "),
-      label: party.partyCodeNo,
-      name: party.name || party.partyCodeNo,
-      value: party.partyCodeNo,
-    }));
-
-  if (
-    currentPartyCode.trim() &&
-    !options.some((option) => option.value === currentPartyCode)
-  ) {
-    options.push({
-      description: "Current voucher value",
-      label: currentPartyCode,
-      name: currentPartyName || currentPartyCode,
-      value: currentPartyCode,
-    });
-  }
-
-  return options;
-}
-
-function formatPartyAddress(record: AccountsPayableVoucherLookupParty) {
-  const address = getPrimaryPartyAddress(record);
-
-  return [
-    address.addressLine1,
-    address.addressLine2,
-    address.barangay,
-    address.cityMunicipality,
-    address.province,
-    address.region,
-  ]
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .join(", ");
-}
-
-function getPrimaryPartyAddress(record: AccountsPayableVoucherLookupParty) {
-  return (
-    record.addresses?.find((address) => address.isDefault) ??
-    record.addresses?.[0] ??
-    record.address ?? {
-      addressLine1: "",
-      addressLine2: "",
-      barangay: "",
-      cityMunicipality: "",
-      province: "",
-      region: "",
-    }
-  );
-}
-
-function isIndividualParty(record: AccountsPayableVoucherLookupParty | null) {
-  return record?.classification?.trim()?.toUpperCase() === "INDIVIDUAL";
-}
-
-function getPartyDropdownEmptyMessage(query: {
-  isError: boolean;
-  isFetching: boolean;
-  isLoading: boolean;
-}) {
-  if (query.isLoading || query.isFetching) {
-    return "Loading parties...";
-  }
-
-  if (query.isError) {
-    return "Could not load parties.";
-  }
-
-  return "No active parties found.";
 }
 
 type TextFieldProps = {

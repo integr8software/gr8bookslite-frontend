@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AppName } from "@/app/src/constants/shared/app/AppConstants";
-import { CreditMemoListPage } from "@/app/src/ui/modules/general-journal/credit-memo/CreditMemoListPage";
+import { CreditMemoListPage } from "@/app/src/ui/modules/general-journal/credit-memo/overview/CreditMemoListPage";
 
 const PageTitle = "Credit Memo";
 

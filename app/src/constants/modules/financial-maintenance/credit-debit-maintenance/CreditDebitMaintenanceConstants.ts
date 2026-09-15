@@ -6,6 +6,11 @@ export const CreditDebitMaintenanceHref = "/financial-maintenance/credit-debit-m
 export const CreditDebitMaintenanceTitle = "Credit & Debit Maintenance";
 export const CreditDebitMaintenanceStorageKey = "gr8books:credit-debit-maintenance:v1";
 export const CreditDebitMaintenanceFormId = "credit-debit-maintenance-form";
+export const CreditDebitMaintenanceQueryKey = "credit-debit-maintenance";
+export const CreditDebitMaintenanceQueryKeys = {
+  all: [CreditDebitMaintenanceQueryKey] as const,
+  byKind: (kind: "Credit" | "Debit") => [CreditDebitMaintenanceQueryKey, kind] as const,
+};
 export const CreditDebitMemoKindOptions = ["Credit", "Debit"] as const;
 export const CreditDebitMaintenanceStatusOptions = ["Active", "Inactive"] as const;
 export const CreditDebitMaintenanceTableColumns: ColumnDef<CreditDebitMaintenanceRecord>[] = [

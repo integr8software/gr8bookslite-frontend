@@ -14,9 +14,9 @@ import {
   updateDebitMemo,
   updateDebitMemoStatus,
 } from "@/app/src/services/modules/general-journal/debit-memo/DebitMemoService";
+import axios from "axios";
 import { DebitMemoQueryKeys } from "@/app/src/services/modules/general-journal/debit-memo/DebitMemoQueryKeys";
 import type {
-  DebitMemoFormValues,
   DebitMemoRecord,
   DebitMemoStatistics,
   DebitMemoStatus,
@@ -97,8 +97,13 @@ export function useDebitMemoStore<TSelected = DebitMemoStoreState>(
       await invalidateQueries();
       toast.success("Debit memo created successfully.");
     },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.message || err?.message || "Could not save debit memo. Please try again.");
+    onError: (err: unknown) => {
+      const message = axios.isAxiosError(err)
+        ? (err.response?.data as { message?: string } | undefined)?.message
+        : err instanceof Error
+          ? err.message
+          : undefined;
+      toast.error(message || "Could not save debit memo. Please try again.");
     },
   });
 
@@ -108,8 +113,13 @@ export function useDebitMemoStore<TSelected = DebitMemoStoreState>(
       await invalidateQueries();
       toast.success("Debit memo updated successfully.");
     },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.message || err?.message || "Could not update debit memo. Please try again.");
+    onError: (err: unknown) => {
+      const message = axios.isAxiosError(err)
+        ? (err.response?.data as { message?: string } | undefined)?.message
+        : err instanceof Error
+          ? err.message
+          : undefined;
+      toast.error(message || "Could not update debit memo. Please try again.");
     },
   });
 
@@ -119,8 +129,13 @@ export function useDebitMemoStore<TSelected = DebitMemoStoreState>(
       await invalidateQueries();
       toast.success("Debit memo status updated.");
     },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.message || err?.message || "Could not update debit memo status.");
+    onError: (err: unknown) => {
+      const message = axios.isAxiosError(err)
+        ? (err.response?.data as { message?: string } | undefined)?.message
+        : err instanceof Error
+          ? err.message
+          : undefined;
+      toast.error(message || "Could not update debit memo status.");
     },
   });
 

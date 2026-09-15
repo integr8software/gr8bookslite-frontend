@@ -1,26 +1,15 @@
 "use client";
 
-import { useMemo } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Ban, Save } from "lucide-react";
 import {
   DebitMemoActionCopy,
   DebitMemoCurrencyOptions,
   DebitMemoHref,
 } from "@/app/src/constants/modules/general-journal/debit-memo/DebitMemoConstants";
-import { createProjectNameLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
-import {
-  useAccountsPayableVoucherPartyOptions,
-  useAccountsPayableVoucherResponsibilityCenterOptions,
-} from "@/app/src/hooks/modules/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
 import { useDebitMemoFormPage } from "@/app/src/hooks/modules/general-journal/debit-memo/useDebitMemoFormPage";
-import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
-import { fetchCreditDebitMaintenance } from "@/app/src/services/modules/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceApi";
-import type { AccountsPayableVoucherLookupParty } from "@/app/src/types/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import {
   AppAdvancedDropdown,
-  type AppAdvancedDropdownOption,
 } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
@@ -30,7 +19,6 @@ import {
 } from "@/app/src/ui/shared/module/ModuleHeader";
 import { DebitMemoDataEntryTable } from "@/app/src/ui/modules/general-journal/debit-memo/entries/DebitMemoDataEntryTable";
 import { DebitMemoNotFound } from "@/app/src/ui/modules/general-journal/debit-memo/overview/DebitMemoNotFound";
-import { isActiveStatus } from "@/app/src/utils/status.util";
 
 const fieldClassName =
   "app-data-entry-field h-11 min-w-0 w-full rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue/45 focus:bg-white focus:ring-4 focus:ring-skyblue/15 disabled:cursor-not-allowed disabled:bg-white disabled:text-darknavy disabled:opacity-60";
@@ -41,15 +29,6 @@ const errorClassName = "mt-1.5 block text-xs font-semibold text-coralpink";
 
 export function DebitMemoFormPage() {
   const page = useDebitMemoFormPage();
-  const partyOptionsQuery = useAccountsPayableVoucherPartyOptions();
-  const partyRecords = useMemo(
-    () => partyOptionsQuery.data ?? [],
-    [partyOptionsQuery.data],
-  );
-  const partyOptions = useMemo<AppAdvancedDropdownOption[]>(
-    () => createPartyOptions(partyRecords, page.values.partyCode, page.values.partyName),
-    [page.values.partyCode, page.values.partyName, partyRecords],
-  );
 
   const copy = DebitMemoActionCopy[page.mode];
   const title =
@@ -59,133 +38,8 @@ export function DebitMemoFormPage() {
         ? `Edit Debit Memo | ${page.existingRecord.transactionNo}`
         : copy.title;
 
-  const rcQuery = useAccountsPayableVoucherResponsibilityCenterOptions();
-  const rcRecords = useMemo(() => rcQuery.data ?? [], [rcQuery.data]);
-  const rcOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    const list: AppAdvancedDropdownOption[] = rcRecords
-      .filter((rc) => isActiveStatus(rc.status))
-      .map((rc) => ({
-        label: rc.code,
-        name: rc.name,
-        value: rc.code,
-        description: [rc.financialType, rc.classificationName].filter(Boolean).join(" · "),
-      }));
-
-    if (page.values.rcCode && !list.some((opt) => opt.value === page.values.rcCode)) {
-      list.unshift({
-        label: page.values.rcCode,
-        name: page.values.rcName || page.values.rcCode,
-        value: page.values.rcCode,
-      });
-    }
-
-    return list;
-  }, [page.values.rcCode, page.values.rcName, rcRecords]);
-
-  const projectQuery = useProjectMaintenanceLookup();
-  const projectRecords = useMemo(() => projectQuery.data ?? [], [projectQuery.data]);
-  const projectOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    return createProjectNameLookupOptions({
-      currentProjectCode: page.values.projectCode,
-      currentProjectName: page.values.projectName,
-      options: projectRecords,
-    });
-  }, [page.values.projectCode, page.values.projectName, projectRecords]);
-
-  const memoTypesQuery = useQuery({
-    queryKey: ["credit-debit-maintenance", "Debit"],
-    queryFn: fetchCreditDebitMaintenance,
-    staleTime: 5 * 60 * 1000,
-  });
-
-  const memoTypeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    const records = memoTypesQuery.data?.records ?? [];
-    const debitRecords = records.filter(
-      (r) => r.memoKind === "Debit" && r.status === "Active",
-    );
-    const defaultTypes = [
-      "Purchase Return",
-      "Purchase Discount",
-      "Supplier Price Adjustment",
-      "Short Quantity Adjustment",
-      "Vendor Overbilling",
-      "Damaged Goods Return",
-      "Freight Chargeback",
-      "Other Vendor Debit",
-    ];
-    const items: AppAdvancedDropdownOption[] =
-      debitRecords.length > 0
-        ? debitRecords.map((r) => ({
-            label: r.memoType,
-            name: r.memoType,
-            value: r.memoType,
-            description: r.purpose,
-          }))
-        : defaultTypes.map((t) => ({ label: t, name: t, value: t }));
-
-    if (
-      page.values.debitMemoType &&
-      !items.some((o) => o.value === page.values.debitMemoType)
-    ) {
-      items.unshift({
-        label: page.values.debitMemoType,
-        name: page.values.debitMemoType,
-        value: page.values.debitMemoType,
-      });
-    }
-
-    return items;
-  }, [memoTypesQuery.data, page.values.debitMemoType]);
-
   if (page.needsRecord && !page.existingRecord) {
     return <DebitMemoNotFound />;
-  }
-
-  function selectParty(
-    record: AccountsPayableVoucherLookupParty | null,
-    fallbackName = "",
-  ) {
-    const partyCode = record?.partyCodeNo ?? "";
-    const partyName = record ? record.name : fallbackName;
-
-    page.updateHeaderField("partyCode", partyCode);
-    page.updateHeaderField("partyName", partyName);
-    if (record) {
-      page.updateHeaderField("address", formatPartyAddress(record));
-      page.updateHeaderField(
-        "contactPerson",
-        record.contactPerson || (isIndividualParty(record) ? partyName : ""),
-      );
-      page.updateHeaderField("contactNo", record.contactNo ?? "");
-    }
-  }
-
-  function selectRc(code: string) {
-    const rc = rcRecords.find((r) => r.code === code);
-    const option = rcOptions.find((o) => o.value === code);
-    page.updateHeaderField("rcCode", code);
-    page.updateHeaderField("rcName", rc?.name ?? option?.name ?? code);
-  }
-
-  function selectProject(projectNameOrCode: string) {
-    const project = projectRecords.find(
-      (p) =>
-        p.projectName.toLowerCase() === projectNameOrCode.toLowerCase() ||
-        p.projectCode.toLowerCase() === projectNameOrCode.toLowerCase(),
-    );
-    const option = projectOptions.find((o) => o.value === projectNameOrCode);
-    page.updateHeaderField(
-      "projectName",
-      project?.projectName ?? option?.name ?? projectNameOrCode,
-    );
-    page.updateHeaderField(
-      "projectCode",
-      project?.projectCode ?? option?.label ?? "",
-    );
-    page.updateHeaderField(
-      "projectId",
-      project?.id ? String(project.id) : null,
-    );
   }
 
   return (
@@ -249,18 +103,12 @@ export function DebitMemoFormPage() {
                     id="debit-memo-party"
                     value={page.values.partyCode}
                     readOnly={page.isReadonly}
-                    options={partyOptions}
+                    options={page.partyOptions}
                     placeholder="Select Party Name"
                     searchPlaceholder="Search Party Name"
-                    emptyMessage={getPartyDropdownEmptyMessage(partyOptionsQuery)}
+                    emptyMessage={page.partyDropdownEmptyMessage}
                     showSelectedDetails
-                    onChange={(value) => {
-                      const code = String(value);
-                      const party = partyRecords.find((r) => r.partyCodeNo === code);
-                      const option = partyOptions.find((o) => o.value === code);
-
-                      selectParty(party ?? null, option?.name ?? "");
-                    }}
+                    onChange={(value) => page.handleSelectParty(String(value))}
                   />
                 </div>
               </FieldShell>
@@ -275,12 +123,12 @@ export function DebitMemoFormPage() {
                     id="debit-memo-rc"
                     value={page.values.rcCode}
                     readOnly={page.isReadonly}
-                    options={rcOptions}
+                    options={page.rcOptions}
                     placeholder="Select RC Name"
                     searchPlaceholder="Search RC Name"
                     emptyMessage="No responsibility centers found"
                     showSelectedDetails
-                    onChange={(value) => selectRc(String(value))}
+                    onChange={(value) => page.handleSelectRc(String(value))}
                   />
                 </div>
               </FieldShell>
@@ -295,12 +143,12 @@ export function DebitMemoFormPage() {
                     id="debit-memo-project"
                     value={page.values.projectName}
                     readOnly={page.isReadonly}
-                    options={projectOptions}
+                    options={page.projectOptions}
                     placeholder="Select Project Name"
                     searchPlaceholder="Search Project Name"
                     emptyMessage="No projects found"
                     showSelectedDetails
-                    onChange={(value) => selectProject(String(value))}
+                    onChange={(value) => page.handleSelectProject(String(value))}
                   />
                 </div>
               </FieldShell>
@@ -316,7 +164,7 @@ export function DebitMemoFormPage() {
                     id="debit-memo-type"
                     value={page.values.debitMemoType}
                     readOnly={page.isReadonly}
-                    options={memoTypeOptions}
+                    options={page.memoTypeOptions}
                     placeholder="Select Debit Memo Type"
                     searchPlaceholder="Search Debit Memo Type"
                     emptyMessage="No debit memo types found"
@@ -464,86 +312,6 @@ export function DebitMemoFormPage() {
       />
     </>
   );
-}
-
-function createPartyOptions(
-  partyRecords: AccountsPayableVoucherLookupParty[],
-  currentPartyCode: string,
-  currentPartyName: string,
-): AppAdvancedDropdownOption[] {
-  const options: AppAdvancedDropdownOption[] = partyRecords
-    .filter((party) => isActiveStatus(party.status))
-    .map((party) => ({
-      description: party.partyTypes.join(", "),
-      label: party.partyCodeNo,
-      name: party.name || party.partyCodeNo,
-      value: party.partyCodeNo,
-    }));
-
-  if (
-    currentPartyCode.trim() &&
-    !options.some((option) => option.value === currentPartyCode)
-  ) {
-    options.push({
-      description: "Current voucher value",
-      label: currentPartyCode,
-      name: currentPartyName || currentPartyCode,
-      value: currentPartyCode,
-    });
-  }
-
-  return options;
-}
-
-function formatPartyAddress(record: AccountsPayableVoucherLookupParty) {
-  const address = getPrimaryPartyAddress(record);
-
-  return [
-    address.addressLine1,
-    address.addressLine2,
-    address.barangay,
-    address.cityMunicipality,
-    address.province,
-    address.region,
-  ]
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .join(", ");
-}
-
-function getPrimaryPartyAddress(record: AccountsPayableVoucherLookupParty) {
-  return (
-    record.addresses?.find((address) => address.isDefault) ??
-    record.addresses?.[0] ??
-    record.address ?? {
-      addressLine1: "",
-      addressLine2: "",
-      barangay: "",
-      cityMunicipality: "",
-      province: "",
-      region: "",
-    }
-  );
-}
-
-function isIndividualParty(record: AccountsPayableVoucherLookupParty | null) {
-  return record?.classification?.trim()?.toUpperCase() === "INDIVIDUAL";
-}
-
-function getPartyDropdownEmptyMessage(query: {
-  isError: boolean;
-  isFetching: boolean;
-  isLoading: boolean;
-}) {
-  if (query.isLoading || query.isFetching) {
-    return "Loading parties...";
-  }
-
-  if (query.isError) {
-    return "Could not load parties.";
-  }
-
-  return "No active parties found.";
 }
 
 type TextFieldProps = {

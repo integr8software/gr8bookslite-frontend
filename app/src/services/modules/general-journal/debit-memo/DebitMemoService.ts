@@ -98,6 +98,77 @@ export type DebitMemoLookups = {
   }>;
 };
 
+type ApiDebitMemoLine = {
+  id?: string | number | null;
+  lineNumber?: number | null;
+  accountCode?: string | null;
+  accountCodeSnapshot?: string | null;
+  accountTitle?: string | null;
+  accountTitleSnapshot?: string | null;
+  particulars?: string | null;
+  debit?: number | string | null;
+  credit?: number | string | null;
+  vatType?: string | null;
+  atcCode?: string | null;
+  partyCode?: string | null;
+  partyCodeSnapshot?: string | null;
+  partyName?: string | null;
+  partyNameSnapshot?: string | null;
+  responsibilityCenter?: string | null;
+  responsibilityCenterSnapshot?: string | null;
+  refNo?: string | null;
+};
+
+type ApiDebitMemo = {
+  id?: string | number | null;
+  transactionNo?: string | null;
+  documentDate?: string | Date | null;
+  partyCode?: string | null;
+  partyCodeSnapshot?: string | null;
+  partyName?: string | null;
+  partyNameSnapshot?: string | null;
+  address?: string | null;
+  contactPerson?: string | null;
+  contactNo?: string | null;
+  rcCode?: string | null;
+  rcCodeSnapshot?: string | null;
+  rcName?: string | null;
+  rcNameSnapshot?: string | null;
+  projectCode?: string | null;
+  projectName?: string | null;
+  projectId?: string | number | null;
+  debitMemoType?: string | null;
+  currency?: string | null;
+  currencyCode?: string | null;
+  exchangeRate?: number | string | null;
+  amount?: number | string | null;
+  totalAmount?: number | string | null;
+  referenceNo?: string | null;
+  remarks?: string | null;
+  status?: string | null;
+  branchUnitId?: number | null;
+  lines?: ApiDebitMemoLine[] | null;
+  details?: ApiDebitMemoLine[] | null;
+  accountingEntries?: ApiDebitMemoLine[] | null;
+  createdAt?: string | Date | null;
+  updatedAt?: string | Date | null;
+};
+
+type ApiDebitMemoListResponse = {
+  items?: ApiDebitMemo[];
+  meta?: {
+    limit?: number;
+    page?: number;
+    totalRecords?: number;
+    totalPages?: number;
+  };
+  permissions?: DebitMemoPermissions;
+};
+
+type ApiDebitMemoDetailResponse = {
+  memo?: ApiDebitMemo;
+} | ApiDebitMemo;
+
 const StatusToBackendMap: Record<DebitMemoStatus, UpdateDebitMemoStatusDtoStatus> = {
   Cancelled: "CANCELLED",
   Disapproved: "DISAPPROVED",
@@ -134,8 +205,8 @@ export async function fetchDebitMemos(query: DebitMemoListQuery = {}): Promise<D
     status: query.status && query.status !== "all" ? (StatusToBackendMap[query.status] as DebitMemoControllerFindAllV1Status) : undefined,
   };
 
-  const response = (await debitMemoControllerFindAllV1(params)) as any;
-  const items: any[] = response?.items ?? [];
+  const response = (await debitMemoControllerFindAllV1(params)) as unknown as ApiDebitMemoListResponse;
+  const items = response?.items ?? [];
   const records = items.map(mapApiMemoToRecord);
 
   const statistics: DebitMemoStatistics = {
@@ -172,17 +243,18 @@ export async function fetchDebitMemos(query: DebitMemoListQuery = {}): Promise<D
 }
 
 export async function fetchDebitMemo(id: string, branchUnitId?: number | null): Promise<DebitMemoRecord> {
-  const response = (await debitMemoControllerFindOneV1(id, { branchUnitId: branchUnitId ?? undefined })) as any;
-  return mapApiMemoToRecord(response?.memo ?? response);
+  const response = (await debitMemoControllerFindOneV1(id, { branchUnitId: branchUnitId ?? undefined })) as unknown as ApiDebitMemoDetailResponse;
+  const memo = "memo" in response && response.memo ? response.memo : (response as ApiDebitMemo);
+  return mapApiMemoToRecord(memo);
 }
 
 export async function fetchDebitMemoNumberSuggestion(branchUnitId?: number | null): Promise<DebitMemoNumberSuggestion> {
-  const response = (await debitMemoControllerSuggestTransactionNumberV1({ branchUnitId: branchUnitId ?? undefined })) as any;
+  const response = (await debitMemoControllerSuggestTransactionNumberV1({ branchUnitId: branchUnitId ?? undefined })) as unknown as DebitMemoNumberSuggestion;
   return response;
 }
 
 export async function fetchDebitMemoLookups(): Promise<DebitMemoLookups> {
-  const response = (await debitMemoControllerFindLookupOptionsV1()) as any;
+  const response = (await debitMemoControllerFindLookupOptionsV1()) as unknown as Partial<DebitMemoLookups>;
   return {
     accounts: response?.accounts ?? [],
     parties: response?.parties ?? [],
@@ -194,8 +266,8 @@ export async function fetchDebitMemoLookups(): Promise<DebitMemoLookups> {
 export async function createDebitMemo(record: DebitMemoRecord, branchUnitId?: number | null): Promise<DebitMemoRecord> {
   const dto: CreateDebitMemoDto = {
     branchUnitId: branchUnitId ?? record.branchUnitId ?? undefined,
-    debitMemoType: record.debitMemoType,
     currencyCode: record.currency,
+    debitMemoType: record.debitMemoType,
     documentDate: record.documentDate,
     exchangeRate: record.exchangeRate,
     partyCode: record.partyCode,
@@ -220,15 +292,16 @@ export async function createDebitMemo(record: DebitMemoRecord, branchUnitId?: nu
     })),
   };
 
-  const response = (await debitMemoControllerCreateV1(dto)) as any;
-  return mapApiMemoToRecord(response?.memo ?? response);
+  const response = (await debitMemoControllerCreateV1(dto)) as unknown as ApiDebitMemoDetailResponse;
+  const memo = "memo" in response && response.memo ? response.memo : (response as ApiDebitMemo);
+  return mapApiMemoToRecord(memo);
 }
 
 export async function updateDebitMemo(record: DebitMemoRecord, branchUnitId?: number | null): Promise<DebitMemoRecord> {
   const dto: UpdateDebitMemoDto = {
     branchUnitId: branchUnitId ?? record.branchUnitId ?? undefined,
-    debitMemoType: record.debitMemoType,
     currencyCode: record.currency,
+    debitMemoType: record.debitMemoType,
     documentDate: record.documentDate,
     exchangeRate: record.exchangeRate,
     partyCode: record.partyCode,
@@ -252,8 +325,9 @@ export async function updateDebitMemo(record: DebitMemoRecord, branchUnitId?: nu
     })),
   };
 
-  const response = (await debitMemoControllerUpdateV1(record.id, dto)) as any;
-  return mapApiMemoToRecord(response?.memo ?? response);
+  const response = (await debitMemoControllerUpdateV1(record.id, dto)) as unknown as ApiDebitMemoDetailResponse;
+  const memo = "memo" in response && response.memo ? response.memo : (response as ApiDebitMemo);
+  return mapApiMemoToRecord(memo);
 }
 
 export async function updateDebitMemoStatus(input: { recordId: string; status: DebitMemoStatus }): Promise<DebitMemoRecord> {
@@ -261,11 +335,12 @@ export async function updateDebitMemoStatus(input: { recordId: string; status: D
     status: StatusToBackendMap[input.status],
   };
 
-  const response = (await debitMemoControllerUpdateStatusV1(input.recordId, dto)) as any;
-  return mapApiMemoToRecord(response?.memo ?? response);
+  const response = (await debitMemoControllerUpdateStatusV1(input.recordId, dto)) as unknown as ApiDebitMemoDetailResponse;
+  const memo = "memo" in response && response.memo ? response.memo : (response as ApiDebitMemo);
+  return mapApiMemoToRecord(memo);
 }
 
-function mapApiMemoToRecord(memo: any): DebitMemoRecord {
+function mapApiMemoToRecord(memo: ApiDebitMemo): DebitMemoRecord {
   return {
     id: String(memo.id),
     transactionNo: memo.transactionNo ?? "",
@@ -286,9 +361,9 @@ function mapApiMemoToRecord(memo: any): DebitMemoRecord {
     amount: Number(memo.totalAmount ?? memo.amount ?? 0),
     referenceNo: memo.referenceNo ?? "",
     remarks: memo.remarks ?? "",
-    status: StatusFromBackendMap[memo.status] ?? "Draft",
-    branchUnitId: memo.branchUnitId,
-    accountingEntries: (memo.lines || memo.details || memo.accountingEntries || []).map((detail: any, index: number): DebitMemoAccountingEntry => ({
+    status: StatusFromBackendMap[memo.status ?? ""] ?? "Draft",
+    branchUnitId: memo.branchUnitId ?? undefined,
+    accountingEntries: (memo.lines || memo.details || memo.accountingEntries || []).map((detail: ApiDebitMemoLine, index: number): DebitMemoAccountingEntry => ({
       id: String(detail.id ?? `dm-entry-${index}`),
       lineNumber: detail.lineNumber ?? index + 1,
       accountCode: detail.accountCodeSnapshot ?? detail.accountCode ?? "",

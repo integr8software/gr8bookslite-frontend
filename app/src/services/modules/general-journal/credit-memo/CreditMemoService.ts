@@ -63,6 +63,77 @@ export type CreditMemoListData = {
   statistics: CreditMemoStatistics;
 };
 
+type ApiCreditMemoLine = {
+  id?: string | number | null;
+  lineNumber?: number | null;
+  accountCode?: string | null;
+  accountCodeSnapshot?: string | null;
+  accountTitle?: string | null;
+  accountTitleSnapshot?: string | null;
+  particulars?: string | null;
+  debit?: number | string | null;
+  credit?: number | string | null;
+  vatType?: string | null;
+  atcCode?: string | null;
+  partyCode?: string | null;
+  partyCodeSnapshot?: string | null;
+  partyName?: string | null;
+  partyNameSnapshot?: string | null;
+  responsibilityCenter?: string | null;
+  responsibilityCenterSnapshot?: string | null;
+  refNo?: string | null;
+};
+
+type ApiCreditMemo = {
+  id?: string | number | null;
+  transactionNo?: string | null;
+  documentDate?: string | Date | null;
+  partyCode?: string | null;
+  partyCodeSnapshot?: string | null;
+  partyName?: string | null;
+  partyNameSnapshot?: string | null;
+  address?: string | null;
+  contactPerson?: string | null;
+  contactNo?: string | null;
+  rcCode?: string | null;
+  rcCodeSnapshot?: string | null;
+  rcName?: string | null;
+  rcNameSnapshot?: string | null;
+  projectCode?: string | null;
+  projectName?: string | null;
+  projectId?: string | number | null;
+  creditMemoType?: string | null;
+  currency?: string | null;
+  currencyCode?: string | null;
+  exchangeRate?: number | string | null;
+  amount?: number | string | null;
+  totalAmount?: number | string | null;
+  referenceNo?: string | null;
+  remarks?: string | null;
+  status?: string | null;
+  branchUnitId?: number | null;
+  lines?: ApiCreditMemoLine[] | null;
+  details?: ApiCreditMemoLine[] | null;
+  accountingEntries?: ApiCreditMemoLine[] | null;
+  createdAt?: string | Date | null;
+  updatedAt?: string | Date | null;
+};
+
+type ApiCreditMemoListResponse = {
+  items?: ApiCreditMemo[];
+  meta?: {
+    limit?: number;
+    page?: number;
+    totalRecords?: number;
+    totalPages?: number;
+  };
+  permissions?: CreditMemoPermissions;
+};
+
+type ApiCreditMemoDetailResponse = {
+  memo?: ApiCreditMemo;
+} | ApiCreditMemo;
+
 export type CreditMemoNumberSuggestion = {
   branchUnitId: number;
   inputMode: "AUTO" | "MANUAL";
@@ -134,8 +205,8 @@ export async function fetchCreditMemos(query: CreditMemoListQuery = {}): Promise
     status: query.status && query.status !== "all" ? (StatusToBackendMap[query.status] as CreditMemoControllerFindAllV1Status) : undefined,
   };
 
-  const response = (await creditMemoControllerFindAllV1(params)) as any;
-  const items: any[] = response?.items ?? [];
+  const response = (await creditMemoControllerFindAllV1(params)) as unknown as ApiCreditMemoListResponse;
+  const items = response?.items ?? [];
   const records = items.map(mapApiMemoToRecord);
 
   const statistics: CreditMemoStatistics = {
@@ -172,17 +243,18 @@ export async function fetchCreditMemos(query: CreditMemoListQuery = {}): Promise
 }
 
 export async function fetchCreditMemo(id: string, branchUnitId?: number | null): Promise<CreditMemoRecord> {
-  const response = (await creditMemoControllerFindOneV1(id, { branchUnitId: branchUnitId ?? undefined })) as any;
-  return mapApiMemoToRecord(response?.memo ?? response);
+  const response = (await creditMemoControllerFindOneV1(id, { branchUnitId: branchUnitId ?? undefined })) as unknown as ApiCreditMemoDetailResponse;
+  const memo = "memo" in response && response.memo ? response.memo : (response as ApiCreditMemo);
+  return mapApiMemoToRecord(memo);
 }
 
 export async function fetchCreditMemoNumberSuggestion(branchUnitId?: number | null): Promise<CreditMemoNumberSuggestion> {
-  const response = (await creditMemoControllerSuggestTransactionNumberV1({ branchUnitId: branchUnitId ?? undefined })) as any;
+  const response = (await creditMemoControllerSuggestTransactionNumberV1({ branchUnitId: branchUnitId ?? undefined })) as unknown as CreditMemoNumberSuggestion;
   return response;
 }
 
 export async function fetchCreditMemoLookups(): Promise<CreditMemoLookups> {
-  const response = (await creditMemoControllerFindLookupOptionsV1()) as any;
+  const response = (await creditMemoControllerFindLookupOptionsV1()) as unknown as Partial<CreditMemoLookups>;
   return {
     accounts: response?.accounts ?? [],
     parties: response?.parties ?? [],
@@ -220,8 +292,9 @@ export async function createCreditMemo(record: CreditMemoRecord, branchUnitId?: 
     })),
   };
 
-  const response = (await creditMemoControllerCreateV1(dto)) as any;
-  return mapApiMemoToRecord(response?.memo ?? response);
+  const response = (await creditMemoControllerCreateV1(dto)) as unknown as ApiCreditMemoDetailResponse;
+  const memo = "memo" in response && response.memo ? response.memo : (response as ApiCreditMemo);
+  return mapApiMemoToRecord(memo);
 }
 
 export async function updateCreditMemo(record: CreditMemoRecord, branchUnitId?: number | null): Promise<CreditMemoRecord> {
@@ -252,8 +325,9 @@ export async function updateCreditMemo(record: CreditMemoRecord, branchUnitId?: 
     })),
   };
 
-  const response = (await creditMemoControllerUpdateV1(record.id, dto)) as any;
-  return mapApiMemoToRecord(response?.memo ?? response);
+  const response = (await creditMemoControllerUpdateV1(record.id, dto)) as unknown as ApiCreditMemoDetailResponse;
+  const memo = "memo" in response && response.memo ? response.memo : (response as ApiCreditMemo);
+  return mapApiMemoToRecord(memo);
 }
 
 export async function updateCreditMemoStatus(input: { recordId: string; status: CreditMemoStatus }): Promise<CreditMemoRecord> {
@@ -261,11 +335,12 @@ export async function updateCreditMemoStatus(input: { recordId: string; status: 
     status: StatusToBackendMap[input.status],
   };
 
-  const response = (await creditMemoControllerUpdateStatusV1(input.recordId, dto)) as any;
-  return mapApiMemoToRecord(response?.memo ?? response);
+  const response = (await creditMemoControllerUpdateStatusV1(input.recordId, dto)) as unknown as ApiCreditMemoDetailResponse;
+  const memo = "memo" in response && response.memo ? response.memo : (response as ApiCreditMemo);
+  return mapApiMemoToRecord(memo);
 }
 
-function mapApiMemoToRecord(memo: any): CreditMemoRecord {
+function mapApiMemoToRecord(memo: ApiCreditMemo): CreditMemoRecord {
   return {
     id: String(memo.id),
     transactionNo: memo.transactionNo ?? "",
@@ -286,9 +361,9 @@ function mapApiMemoToRecord(memo: any): CreditMemoRecord {
     amount: Number(memo.totalAmount ?? memo.amount ?? 0),
     referenceNo: memo.referenceNo ?? "",
     remarks: memo.remarks ?? "",
-    status: StatusFromBackendMap[memo.status] ?? "Draft",
-    branchUnitId: memo.branchUnitId,
-    accountingEntries: (memo.lines || memo.details || memo.accountingEntries || []).map((detail: any, index: number): CreditMemoAccountingEntry => ({
+    status: StatusFromBackendMap[memo.status ?? ""] ?? "Draft",
+    branchUnitId: memo.branchUnitId ?? undefined,
+    accountingEntries: (memo.lines || memo.details || memo.accountingEntries || []).map((detail: ApiCreditMemoLine, index: number): CreditMemoAccountingEntry => ({
       id: String(detail.id ?? `cm-entry-${index}`),
       lineNumber: detail.lineNumber ?? index + 1,
       accountCode: detail.accountCodeSnapshot ?? detail.accountCode ?? "",

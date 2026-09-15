@@ -14,9 +14,9 @@ import {
   updateCreditMemo,
   updateCreditMemoStatus,
 } from "@/app/src/services/modules/general-journal/credit-memo/CreditMemoService";
+import axios from "axios";
 import { CreditMemoQueryKeys } from "@/app/src/services/modules/general-journal/credit-memo/CreditMemoQueryKeys";
 import type {
-  CreditMemoFormValues,
   CreditMemoRecord,
   CreditMemoStatistics,
   CreditMemoStatus,
@@ -97,8 +97,13 @@ export function useCreditMemoStore<TSelected = CreditMemoStoreState>(
       await invalidateQueries();
       toast.success("Credit memo created successfully.");
     },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.message || err?.message || "Could not save credit memo. Please try again.");
+    onError: (err: unknown) => {
+      const message = axios.isAxiosError(err)
+        ? (err.response?.data as { message?: string } | undefined)?.message
+        : err instanceof Error
+          ? err.message
+          : undefined;
+      toast.error(message || "Could not save credit memo. Please try again.");
     },
   });
 
@@ -108,8 +113,13 @@ export function useCreditMemoStore<TSelected = CreditMemoStoreState>(
       await invalidateQueries();
       toast.success("Credit memo updated successfully.");
     },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.message || err?.message || "Could not update credit memo. Please try again.");
+    onError: (err: unknown) => {
+      const message = axios.isAxiosError(err)
+        ? (err.response?.data as { message?: string } | undefined)?.message
+        : err instanceof Error
+          ? err.message
+          : undefined;
+      toast.error(message || "Could not update credit memo. Please try again.");
     },
   });
 
@@ -119,8 +129,13 @@ export function useCreditMemoStore<TSelected = CreditMemoStoreState>(
       await invalidateQueries();
       toast.success("Credit memo status updated.");
     },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.message || err?.message || "Could not update credit memo status.");
+    onError: (err: unknown) => {
+      const message = axios.isAxiosError(err)
+        ? (err.response?.data as { message?: string } | undefined)?.message
+        : err instanceof Error
+          ? err.message
+          : undefined;
+      toast.error(message || "Could not update credit memo status.");
     },
   });
 

@@ -78,7 +78,9 @@ export function PettyCashReplenishmentActionHeader({
             {page.mode === "add" ? (
               <AppCopyFromDropdown
                 enableSourceSearch
+                lockedPartyName={page.values.partyName}
                 records={page.pettyCashVoucherCopyFromRecords}
+                restrictToSameParty
                 selectionMode="multiple"
                 showClearSelection
                 sources={["Petty Cash Voucher"]}

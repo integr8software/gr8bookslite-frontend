@@ -7,7 +7,6 @@ import { usePartyManagementAction } from "@/app/src/hooks/modules/party-manageme
 import { useAppDialogFormSubmit } from "@/app/src/hooks/shared/app/useAppDialogFormSubmit";
 import type { ChartAccount } from "@/app/src/types/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsTypes";
 import type { PartyAccountingAccountField } from "@/app/src/types/modules/party-management/PartyManagementTypes";
-import { BankMasterfileDrawer } from "@/app/src/ui/modules/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
 import { ChartAccountQuickAddDialog } from "@/app/src/ui/modules/financial-maintenance/charts-of-accounts/ChartAccountQuickAddDialog";
 import { PaymentTypeDrawer } from "@/app/src/ui/modules/financial-maintenance/payment-type/PaymentTypeDrawer";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
@@ -38,7 +37,6 @@ function PartyManagementFormPageInner() {
   const [isTermDialogOpen, setIsTermDialogOpen] = useState(false);
   const [isRcDialogOpen, setIsRcDialogOpen] = useState(false);
   const [isPaymentTypeDialogOpen, setIsPaymentTypeDialogOpen] = useState(false);
-  const [isBankDialogOpen, setIsBankDialogOpen] = useState(false);
   const {
     closeDialog: closeSaveDialog,
     isConfirmSubmitPending,
@@ -103,19 +101,16 @@ function PartyManagementFormPageInner() {
           termOptions={page.termOptions}
           responsibilityCenterOptions={page.responsibilityCenterOptions}
           paymentTypeOptions={page.paymentTypeOptions}
-          bankOptions={page.bankOptions}
           values={page.values}
           syncedAddressSources={page.syncedAddressSources}
           canAddAccountTitle={chartAccounts.permissions.canCreate}
           canAddTerm={page.termPermissions.canCreate}
           canAddResponsibilityCenter
           canAddPaymentType
-          canAddBank
           onAddAccountTitle={openAccountTitleDialog}
           onAddTerm={() => setIsTermDialogOpen(true)}
           onAddResponsibilityCenter={() => setIsRcDialogOpen(true)}
           onAddPaymentType={() => setIsPaymentTypeDialogOpen(true)}
-          onAddBank={() => setIsBankDialogOpen(true)}
           onAddressInputChange={page.handleAddressInputChange}
           onCopyAddress={page.copyAddress}
           onInputChange={page.handleInputChange}
@@ -128,7 +123,6 @@ function PartyManagementFormPageInner() {
           onSelectTerm={page.selectTerm}
           onSelectResponsibilityCenter={page.selectResponsibilityCenter}
           onSelectPaymentType={page.selectPaymentType}
-          onSelectBank={page.selectBank}
           onUpdateField={page.updateField}
         />
       </form>
@@ -202,14 +196,6 @@ function PartyManagementFormPageInner() {
         onClose={() => {
           void page.refreshPaymentTypes();
           setIsPaymentTypeDialogOpen(false);
-        }}
-      />
-      <BankMasterfileDrawer
-        isOpen={isBankDialogOpen}
-        mode="add"
-        onClose={() => {
-          void page.refreshBankAccounts();
-          setIsBankDialogOpen(false);
         }}
       />
     </>

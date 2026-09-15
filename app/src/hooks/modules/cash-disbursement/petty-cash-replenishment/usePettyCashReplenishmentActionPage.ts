@@ -115,6 +115,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   });
 
   const totals = useMemo(() => calculatePettyCashReplenishmentTotals(values.entries), [values.entries]);
+  const selectedPartyCode = values.partyCode.trim();
   const pettyCashVoucherCandidatesQuery = useQuery({
     queryKey: [
       ...PettyCashVoucherQueryKeys.all,
@@ -122,10 +123,12 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       "petty-cash-replenishment",
       activeCompanyId,
       activeBranchId,
+      selectedPartyCode,
     ],
     queryFn: () =>
       fetchPettyCashVoucherCopyFromCandidates({
         branchUnitId: activeBranchId,
+        partyCode: selectedPartyCode || undefined,
       }),
     enabled: activeCompanyId !== null && mode === PettyCashReplenishmentActionModes.Add,
   });
@@ -358,7 +361,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     }
 
     const selectionError = validatePaymentVoucherCopySelection({
-      allowMixedParties: true,
       copiedReferences: copiedPettyCashReferences,
       duplicateMessage: "The selected Petty Cash record has already been added.",
       mixedCurrencyMessage: (currency) => `All selected Petty Cash records must have the same Currency ("${currency}").`,
@@ -369,6 +371,26 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     if (selectionError) {
       toast.error(selectionError);
       return;
+    }
+
+    const currentPartyName = values.partyName.trim().toLowerCase();
+    const currentPartyCode = values.partyCode.trim().toLowerCase();
+    if (currentPartyName || currentPartyCode) {
+      const isMismatch = selectedSources.some((record) => {
+        const recordPartyName = (record.partyName || "").trim().toLowerCase();
+        const recordPartyCode = (record.partyCode || "").trim().toLowerCase();
+        if (currentPartyName && recordPartyName && recordPartyName !== currentPartyName) {
+          return true;
+        }
+        if (currentPartyCode && recordPartyCode && recordPartyCode !== currentPartyCode) {
+          return true;
+        }
+        return false;
+      });
+      if (isMismatch) {
+        toast.error(`Selected Petty Cash records must belong to the current Party ("${values.partyName || values.partyCode}").`);
+        return;
+      }
     }
 
     const copiedEntries = selectedVouchers.flatMap((record) => {

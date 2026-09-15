@@ -106,7 +106,7 @@ function DisbursementTypeDrawerPanel({
           hideTypeField
           isReadonly={page.isReadonly}
           mode={mode}
-          nameLabel="Disbursement Type Name"
+          nameLabel="Expense/Disbursement Type Name"
           onInputChange={page.handleInputChange}
           values={page.values}
         />

@@ -241,7 +241,7 @@ export function createTaxDefaultOption(
   tax: Tax,
   formatting: TaxDefaultOptionFormatting = getDefaultTaxDefaultFormatting(tax),
 ): TaxDefaultOption {
-  const rate = formatPercentage(tax.taxRate);
+  const rate = formatTaxDefaultRate(tax);
   const description = getPartyAtcDescription(tax);
   const displayCode = tax.officialAtcCode || tax.taxCode;
   const codeRateName = formatTaxDefaultCodeRateName(displayCode, rate);
@@ -263,7 +263,7 @@ export function createTaxDefaultAccountDropdownOption(
   tax: TaxDefaultAccountOption,
   formatting: TaxDefaultOptionFormatting = getDefaultTaxDefaultFormatting(tax),
 ): TaxDefaultOption {
-  const rate = formatPercentage(tax.taxRate);
+  const rate = formatTaxDefaultRate(tax);
   const description = getPartyAtcDescription(tax);
   const displayCode = tax.displayCode || tax.taxCode;
   const codeRateName = formatTaxDefaultCodeRateName(displayCode, rate);
@@ -417,6 +417,10 @@ function getTaxDefaultSortModeForClassification(classificationKey: string): TaxD
 
 function isVatDefaultTaxType(taxType?: string) {
   return taxType === "INPUT VAT" || taxType === "OUTPUT VAT";
+}
+
+function formatTaxDefaultRate(tax: TaxOptionFormattingSource) {
+  return tax.taxExempt ? "" : formatPercentage(tax.taxRate);
 }
 
 function getPartyTaxDefaultDisplayName(tax: TaxOptionDisplaySource, description: string) {

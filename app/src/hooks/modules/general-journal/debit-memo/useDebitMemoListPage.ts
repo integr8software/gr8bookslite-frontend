@@ -160,10 +160,6 @@ export function useDebitMemoListPage() {
     table.setPageIndex(0);
   }
 
-  function refreshRecords() {
-    table.setPageIndex(0);
-  }
-
   function handleUpdateStatus(record: DebitMemoRecord, status: DebitMemoRecord["status"]) {
     void store.updateStatus(record.id, status);
   }

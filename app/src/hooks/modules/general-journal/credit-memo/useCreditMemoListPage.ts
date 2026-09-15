@@ -160,10 +160,6 @@ export function useCreditMemoListPage() {
     table.setPageIndex(0);
   }
 
-  function refreshRecords() {
-    table.setPageIndex(0);
-  }
-
   function handleUpdateStatus(record: CreditMemoRecord, status: CreditMemoRecord["status"]) {
     void store.updateStatus(record.id, status);
   }

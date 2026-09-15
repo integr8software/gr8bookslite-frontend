@@ -23,8 +23,8 @@ import {
   ModuleTableSearch,
   ModuleTableToolbar,
 } from "@/app/src/ui/shared/module/module-table/ModuleTableToolbar";
-import { CreditMemoStatisticCards } from "@/app/src/ui/modules/general-journal/credit-memo/CreditMemoStatisticCards";
-import { CreditMemoTableRow } from "@/app/src/ui/modules/general-journal/credit-memo/CreditMemoTableRow";
+import { CreditMemoStatisticCards } from "@/app/src/ui/modules/general-journal/credit-memo/overview/CreditMemoStatisticCards";
+import { CreditMemoTableRow } from "@/app/src/ui/modules/general-journal/credit-memo/overview/CreditMemoTableRow";
 
 export function CreditMemoListPage() {
   const {

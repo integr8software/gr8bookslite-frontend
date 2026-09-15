@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AppName } from "@/app/src/constants/shared/app/AppConstants";
-import { DebitMemoFormPage } from "@/app/src/ui/modules/general-journal/debit-memo/DebitMemoFormPage";
+import { DebitMemoFormPage } from "@/app/src/ui/modules/general-journal/debit-memo/form/DebitMemoFormPage";
 
 const PageTitle = "Edit Debit Memo";
 

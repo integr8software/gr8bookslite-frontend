@@ -1,24 +1,39 @@
 "use client";
 
 import {
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
 } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { CreditDebitMaintenanceQueryKeys } from "@/app/src/constants/modules/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceConstants";
 import { DebitMemoHref } from "@/app/src/constants/modules/general-journal/debit-memo/DebitMemoConstants";
 import {
   createDebitMemoAccountingEntry,
   createDebitMemoFormValues,
+  createDebitMemoFromForm,
   getDebitMemoAccountingTotals,
   renumberDebitMemoAccountingEntries,
+  updateDebitMemoFromForm,
 } from "@/app/src/data/modules/general-journal/debit-memo/DebitMemoData";
+import { createProjectNameLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
 import {
-  saveDebitMemoRecord,
+  useAccountsPayableVoucherPartyOptions,
+  useAccountsPayableVoucherResponsibilityCenterOptions,
+} from "@/app/src/hooks/modules/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
+import {
+  useDebitMemoDetail,
+  useDebitMemoNumberSuggestion,
   useDebitMemoStore,
 } from "@/app/src/hooks/modules/general-journal/debit-memo/useDebitMemo";
+import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
+import { fetchCreditDebitMaintenance } from "@/app/src/services/modules/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceApi";
+import type { AccountsPayableVoucherLookupParty } from "@/app/src/types/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import type {
   ModuleDataEntryClearAction,
 } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
@@ -28,6 +43,8 @@ import type {
   DebitMemoFormErrors,
   DebitMemoFormValues,
 } from "@/app/src/types/modules/general-journal/debit-memo/DebitMemoTypes";
+import type { AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
+import { isActiveStatus } from "@/app/src/utils/status.util";
 import { validateDebitMemoForm } from "@/app/src/validations/modules/general-journal/debit-memo/DebitMemoValidation";
 
 export function useDebitMemoFormPage() {
@@ -36,7 +53,9 @@ export function useDebitMemoFormPage() {
   const params = useParams<{ recordId?: string }>();
   const mode = getActionMode(pathname);
   const store = useDebitMemoStore();
-  const existingRecord = store.findRecord(params.recordId);
+  const detailQuery = useDebitMemoDetail(params.recordId);
+  const numberSuggestionQuery = useDebitMemoNumberSuggestion(mode === "add");
+  const existingRecord = detailQuery.data ?? store.findRecord(params.recordId);
   const isReadonly = mode === "view" || existingRecord?.status === "Posted";
   const [values, setValues] = useState<DebitMemoFormValues>(() =>
     createDebitMemoFormValues(existingRecord),
@@ -51,6 +70,165 @@ export function useDebitMemoFormPage() {
     [values.accountingEntries],
   );
   const needsRecord = mode !== "add";
+
+  const partyOptionsQuery = useAccountsPayableVoucherPartyOptions();
+  const partyRecords = useMemo(
+    () => partyOptionsQuery.data ?? [],
+    [partyOptionsQuery.data],
+  );
+  const partyOptions = useMemo<AppAdvancedDropdownOption[]>(
+    () => createPartyOptions(partyRecords, values.partyCode, values.partyName),
+    [values.partyCode, values.partyName, partyRecords],
+  );
+
+  const rcQuery = useAccountsPayableVoucherResponsibilityCenterOptions();
+  const rcRecords = useMemo(() => rcQuery.data ?? [], [rcQuery.data]);
+  const rcOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const list: AppAdvancedDropdownOption[] = rcRecords
+      .filter((rc) => isActiveStatus(rc.status))
+      .map((rc) => ({
+        label: rc.code,
+        name: rc.name,
+        value: rc.code,
+        description: [rc.financialType, rc.classificationName].filter(Boolean).join(" · "),
+      }));
+
+    if (values.rcCode && !list.some((opt) => opt.value === values.rcCode)) {
+      list.unshift({
+        label: values.rcCode,
+        name: values.rcName || values.rcCode,
+        value: values.rcCode,
+      });
+    }
+
+    return list;
+  }, [values.rcCode, values.rcName, rcRecords]);
+
+  const projectQuery = useProjectMaintenanceLookup();
+  const projectRecords = useMemo(() => projectQuery.data ?? [], [projectQuery.data]);
+  const projectOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    return createProjectNameLookupOptions({
+      currentProjectCode: values.projectCode,
+      currentProjectName: values.projectName,
+      options: projectRecords,
+    });
+  }, [values.projectCode, values.projectName, projectRecords]);
+
+  const memoTypesQuery = useQuery({
+    queryKey: CreditDebitMaintenanceQueryKeys.byKind("Debit"),
+    queryFn: fetchCreditDebitMaintenance,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const memoTypeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const records = memoTypesQuery.data?.records ?? [];
+    const debitRecords = records.filter(
+      (r) => r.memoKind === "Debit" && r.status === "Active",
+    );
+    const defaultTypes = [
+      "Purchase Return",
+      "Purchase Discount",
+      "Supplier Price Adjustment",
+      "Short Quantity Adjustment",
+      "Damaged / Defective Goods",
+      "Cancelled Order",
+      "Service Billing Adjustment",
+      "Other Supplier Debit",
+    ];
+    const items: AppAdvancedDropdownOption[] =
+      debitRecords.length > 0
+        ? debitRecords.map((r) => ({
+            label: r.memoType,
+            name: r.memoType,
+            value: r.memoType,
+            description: r.purpose,
+          }))
+        : defaultTypes.map((t) => ({ label: t, name: t, value: t }));
+
+    if (
+      values.debitMemoType &&
+      !items.some((o) => o.value === values.debitMemoType)
+    ) {
+      items.unshift({
+        label: values.debitMemoType,
+        name: values.debitMemoType,
+        value: values.debitMemoType,
+      });
+    }
+
+    return items;
+  }, [memoTypesQuery.data, values.debitMemoType]);
+
+  const partyDropdownEmptyMessage = getPartyDropdownEmptyMessage(partyOptionsQuery);
+
+  function handleSelectParty(code: string) {
+    const party = partyRecords.find((r) => r.partyCodeNo === code);
+    const option = partyOptions.find((o) => o.value === code);
+    const fallbackName = option?.name ?? "";
+    const partyName = party ? party.name : fallbackName;
+
+    updateHeaderField("partyCode", code);
+    updateHeaderField("partyName", partyName);
+    if (party) {
+      updateHeaderField("address", formatPartyAddress(party));
+      updateHeaderField(
+        "contactPerson",
+        party.contactPerson || (isIndividualParty(party) ? partyName : ""),
+      );
+      updateHeaderField("contactNo", party.contactNo ?? "");
+    }
+  }
+
+  function handleSelectRc(code: string) {
+    const rc = rcRecords.find((r) => r.code === code);
+    const option = rcOptions.find((o) => o.value === code);
+    updateHeaderField("rcCode", code);
+    updateHeaderField("rcName", rc?.name ?? option?.name ?? code);
+  }
+
+  function handleSelectProject(projectNameOrCode: string) {
+    const project = projectRecords.find(
+      (p) =>
+        p.projectName.toLowerCase() === projectNameOrCode.toLowerCase() ||
+        p.projectCode.toLowerCase() === projectNameOrCode.toLowerCase(),
+    );
+    const option = projectOptions.find((o) => o.value === projectNameOrCode);
+    updateHeaderField(
+      "projectName",
+      project?.projectName ?? option?.name ?? projectNameOrCode,
+    );
+    updateHeaderField(
+      "projectCode",
+      project?.projectCode ?? option?.label ?? "",
+    );
+    updateHeaderField(
+      "projectId",
+      project?.id ? String(project.id) : null,
+    );
+  }
+
+  const hasAppliedNumberSuggestionRef = useRef(false);
+  const hydratedRecordIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!existingRecord || hydratedRecordIdRef.current === existingRecord.id) {
+      return;
+    }
+
+    hydratedRecordIdRef.current = existingRecord.id;
+    setValues(createDebitMemoFormValues(existingRecord));
+    setErrors({});
+  }, [existingRecord]);
+
+  useEffect(() => {
+    const suggestedTransactionNo = numberSuggestionQuery.data?.transactionNo;
+    if (mode !== "add" || !suggestedTransactionNo || hasAppliedNumberSuggestionRef.current) {
+      return;
+    }
+
+    hasAppliedNumberSuggestionRef.current = true;
+    setValues((current) => (current.transactionNo ? current : { ...current, transactionNo: suggestedTransactionNo }));
+  }, [mode, numberSuggestionQuery.data?.transactionNo]);
 
   function handleInputChange(
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
@@ -297,11 +475,9 @@ export function useDebitMemoFormPage() {
 
     try {
       if (mode === "edit" && existingRecord) {
-        await store.updateRecord(saveDebitMemoRecord(existingRecord, pendingSaveValues));
-        toast.success("Debit Memo updated.");
+        await store.updateRecord(updateDebitMemoFromForm(existingRecord, pendingSaveValues));
       } else {
-        await store.addRecord(pendingSaveValues);
-        toast.success("Debit Memo saved.");
+        await store.addRecord(createDebitMemoFromForm(pendingSaveValues));
       }
 
       router.push(DebitMemoHref);
@@ -337,18 +513,26 @@ export function useDebitMemoFormPage() {
     handleConfirmCancelVoucher,
     handleConfirmSaveVoucher,
     handleInputChange,
+    handleSelectParty,
+    handleSelectProject,
+    handleSelectRc,
     handleSubmit,
+    insertAccountingEntry,
     isAccountingEntriesReadonly: isReadonly,
     isCancelDialogOpen,
     isMutating: false,
     isReadonly,
     isSaveDialogOpen,
+    memoTypeOptions,
     mode,
     moveAccountingEntry,
     needsRecord,
+    partyDropdownEmptyMessage,
+    partyOptions,
+    projectOptions,
+    rcOptions,
     removeAccountingEntry,
     setIsCancelDialogOpen,
-    insertAccountingEntry,
     updateAccountingEntry,
     updateHeaderField,
     values,
@@ -428,4 +612,84 @@ function normalizeAccountingEntryUpdate<
     ...entry,
     [field]: nextValue,
   };
+}
+
+function createPartyOptions(
+  partyRecords: AccountsPayableVoucherLookupParty[],
+  currentPartyCode: string,
+  currentPartyName: string,
+): AppAdvancedDropdownOption[] {
+  const options: AppAdvancedDropdownOption[] = partyRecords
+    .filter((party) => isActiveStatus(party.status))
+    .map((party) => ({
+      description: party.partyTypes.join(", "),
+      label: party.partyCodeNo,
+      name: party.name || party.partyCodeNo,
+      value: party.partyCodeNo,
+    }));
+
+  if (
+    currentPartyCode.trim() &&
+    !options.some((option) => option.value === currentPartyCode)
+  ) {
+    options.push({
+      description: "Current voucher value",
+      label: currentPartyCode,
+      name: currentPartyName || currentPartyCode,
+      value: currentPartyCode,
+    });
+  }
+
+  return options;
+}
+
+function formatPartyAddress(record: AccountsPayableVoucherLookupParty) {
+  const address = getPrimaryPartyAddress(record);
+
+  return [
+    address.addressLine1,
+    address.addressLine2,
+    address.barangay,
+    address.cityMunicipality,
+    address.province,
+    address.region,
+  ]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(", ");
+}
+
+function getPrimaryPartyAddress(record: AccountsPayableVoucherLookupParty) {
+  return (
+    record.addresses?.find((address) => address.isDefault) ??
+    record.addresses?.[0] ??
+    record.address ?? {
+      addressLine1: "",
+      addressLine2: "",
+      barangay: "",
+      cityMunicipality: "",
+      province: "",
+      region: "",
+    }
+  );
+}
+
+function isIndividualParty(record: AccountsPayableVoucherLookupParty | null) {
+  return record?.classification?.trim()?.toUpperCase() === "INDIVIDUAL";
+}
+
+function getPartyDropdownEmptyMessage(query: {
+  isError: boolean;
+  isFetching: boolean;
+  isLoading: boolean;
+}) {
+  if (query.isLoading || query.isFetching) {
+    return "Loading parties...";
+  }
+
+  if (query.isError) {
+    return "Could not load parties.";
+  }
+
+  return "No active parties found.";
 }

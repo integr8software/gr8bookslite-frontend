@@ -5851,6 +5851,90 @@ export interface UpdateServiceMaintenanceStatusDto {
   status: UpdateServiceMaintenanceStatusDtoStatus;
 }
 
+export type CreditDebitMaintenanceRecordResponseDtoMemoKind = typeof CreditDebitMaintenanceRecordResponseDtoMemoKind[keyof typeof CreditDebitMaintenanceRecordResponseDtoMemoKind];
+
+
+export const CreditDebitMaintenanceRecordResponseDtoMemoKind = {
+  Credit: 'Credit',
+  Debit: 'Debit',
+} as const;
+
+export type CreditDebitMaintenanceRecordResponseDtoStatus = typeof CreditDebitMaintenanceRecordResponseDtoStatus[keyof typeof CreditDebitMaintenanceRecordResponseDtoStatus];
+
+
+export const CreditDebitMaintenanceRecordResponseDtoStatus = {
+  Active: 'Active',
+  Inactive: 'Inactive',
+} as const;
+
+export interface CreditDebitMaintenanceRecordResponseDto {
+  id: string;
+  memoKind: CreditDebitMaintenanceRecordResponseDtoMemoKind;
+  memoType: string;
+  purpose: string;
+  defaultAccount: string;
+  status: CreditDebitMaintenanceRecordResponseDtoStatus;
+}
+
+export interface CreditDebitMaintenancePermissionsResponseDto {
+  canView: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canExport: boolean;
+  canImport?: boolean;
+}
+
+export interface CreditDebitMaintenanceListResponseDto {
+  records: CreditDebitMaintenanceRecordResponseDto[];
+  permissions: CreditDebitMaintenancePermissionsResponseDto;
+}
+
+export interface CreditDebitMaintenanceContainerResponseDto {
+  record: CreditDebitMaintenanceRecordResponseDto;
+}
+
+export type SaveCreditDebitMaintenanceDtoStatus = typeof SaveCreditDebitMaintenanceDtoStatus[keyof typeof SaveCreditDebitMaintenanceDtoStatus];
+
+
+export const SaveCreditDebitMaintenanceDtoStatus = {
+  Active: 'Active',
+  Inactive: 'Inactive',
+} as const;
+
+export type SaveCreditDebitMaintenanceDtoMemoKind = typeof SaveCreditDebitMaintenanceDtoMemoKind[keyof typeof SaveCreditDebitMaintenanceDtoMemoKind];
+
+
+export const SaveCreditDebitMaintenanceDtoMemoKind = {
+  Credit: 'Credit',
+  Debit: 'Debit',
+} as const;
+
+export interface SaveCreditDebitMaintenanceDto {
+  status: SaveCreditDebitMaintenanceDtoStatus;
+  memoKind: SaveCreditDebitMaintenanceDtoMemoKind;
+  /** @maxLength 150 */
+  memoType: string;
+  /** @maxLength 500 */
+  purpose: string;
+  /**
+     * Default account title or suggested account alternatives.
+     * @maxLength 250
+     */
+  defaultAccount: string;
+}
+
+export type CreditDebitMaintenanceStatusDtoStatus = typeof CreditDebitMaintenanceStatusDtoStatus[keyof typeof CreditDebitMaintenanceStatusDtoStatus];
+
+
+export const CreditDebitMaintenanceStatusDtoStatus = {
+  Active: 'Active',
+  Inactive: 'Inactive',
+} as const;
+
+export interface CreditDebitMaintenanceStatusDto {
+  status: CreditDebitMaintenanceStatusDtoStatus;
+}
+
 export type ResponsibilityCenterResponseDtoCategory = typeof ResponsibilityCenterResponseDtoCategory[keyof typeof ResponsibilityCenterResponseDtoCategory];
 
 
@@ -7690,6 +7774,16 @@ export const CreateAccountsPayableVoucherDtoPayableType = {
 } as const;
 
 export interface CreateAccountsPayableVoucherDto {
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -7732,16 +7826,6 @@ export interface CreateAccountsPayableVoucherDto {
      * @nullable
      */
   projectName?: string | null;
-  /**
-     * @maxLength 40
-     * @nullable
-     */
-  responsibilityCenterId?: string | null;
-  /**
-     * @maxLength 150
-     * @nullable
-     */
-  responsibilityCenter?: string | null;
   /**
      * @maxLength 10
      * @nullable
@@ -7801,6 +7885,16 @@ export const UpdateAccountsPayableVoucherDtoPayableType = {
 } as const;
 
 export interface UpdateAccountsPayableVoucherDto {
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -7843,16 +7937,6 @@ export interface UpdateAccountsPayableVoucherDto {
      * @nullable
      */
   projectName?: string | null;
-  /**
-     * @maxLength 40
-     * @nullable
-     */
-  responsibilityCenterId?: string | null;
-  /**
-     * @maxLength 150
-     * @nullable
-     */
-  responsibilityCenter?: string | null;
   /**
      * @maxLength 10
      * @nullable
@@ -8095,6 +8179,338 @@ export const UpdateJournalVoucherStatusDtoStatus = {
 
 export interface UpdateJournalVoucherStatusDto {
   status: UpdateJournalVoucherStatusDtoStatus;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  reason?: string | null;
+}
+
+export interface CreditMemoLineDto {
+  /** @minimum 1 */
+  lineNumber: number;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  accountId?: string | null;
+  /** @maxLength 20 */
+  accountCode: string;
+  /**
+     * @maxLength 250
+     * @nullable
+     */
+  accountTitle?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  particulars?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  partyId?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  partyCode?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  partyName?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  refNo?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  vatType?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  atcCode?: string | null;
+  /** @minimum 0 */
+  debit: number;
+  /** @minimum 0 */
+  credit: number;
+}
+
+export interface CreateCreditMemoDto {
+  /** @nullable */
+  projectId?: string | null;
+  /** @minimum 1 */
+  branchUnitId?: number;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  transactionNo?: string | null;
+  documentDate: string;
+  /** @maxLength 80 */
+  partyCode: string;
+  /** @maxLength 255 */
+  partyName: string;
+  /**
+     * @maxLength 50
+     * @nullable
+     */
+  rcCode?: string | null;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  rcName?: string | null;
+  /** @maxLength 150 */
+  creditMemoType: string;
+  /** @maxLength 10 */
+  currencyCode: string;
+  /** @minimum 0.000001 */
+  exchangeRate: number;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  remarks?: string | null;
+  /** @minItems 2 */
+  lines: CreditMemoLineDto[];
+}
+
+export interface UpdateCreditMemoDto {
+  /** @nullable */
+  projectId?: string | null;
+  /** @minimum 1 */
+  branchUnitId?: number;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  transactionNo?: string | null;
+  documentDate?: string;
+  /** @maxLength 80 */
+  partyCode?: string;
+  /** @maxLength 255 */
+  partyName?: string;
+  /**
+     * @maxLength 50
+     * @nullable
+     */
+  rcCode?: string | null;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  rcName?: string | null;
+  /** @maxLength 150 */
+  creditMemoType?: string;
+  /** @maxLength 10 */
+  currencyCode?: string;
+  /** @minimum 0.000001 */
+  exchangeRate?: number;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  remarks?: string | null;
+  /** @minItems 2 */
+  lines?: CreditMemoLineDto[];
+}
+
+export type UpdateCreditMemoStatusDtoStatus = typeof UpdateCreditMemoStatusDtoStatus[keyof typeof UpdateCreditMemoStatusDtoStatus];
+
+
+export const UpdateCreditMemoStatusDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface UpdateCreditMemoStatusDto {
+  status: UpdateCreditMemoStatusDtoStatus;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  reason?: string | null;
+}
+
+export interface DebitMemoLineDto {
+  /** @minimum 1 */
+  lineNumber: number;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  accountId?: string | null;
+  /** @maxLength 20 */
+  accountCode: string;
+  /**
+     * @maxLength 250
+     * @nullable
+     */
+  accountTitle?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  particulars?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  partyId?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  partyCode?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  partyName?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  refNo?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  vatType?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  atcCode?: string | null;
+  /** @minimum 0 */
+  debit: number;
+  /** @minimum 0 */
+  credit: number;
+}
+
+export interface CreateDebitMemoDto {
+  /** @nullable */
+  projectId?: string | null;
+  /** @minimum 1 */
+  branchUnitId?: number;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  transactionNo?: string | null;
+  documentDate: string;
+  /** @maxLength 80 */
+  partyCode: string;
+  /** @maxLength 255 */
+  partyName: string;
+  /**
+     * @maxLength 50
+     * @nullable
+     */
+  rcCode?: string | null;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  rcName?: string | null;
+  /** @maxLength 150 */
+  debitMemoType: string;
+  /** @maxLength 10 */
+  currencyCode: string;
+  /** @minimum 0.000001 */
+  exchangeRate: number;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  remarks?: string | null;
+  /** @minItems 2 */
+  lines: DebitMemoLineDto[];
+}
+
+export interface UpdateDebitMemoDto {
+  /** @nullable */
+  projectId?: string | null;
+  /** @minimum 1 */
+  branchUnitId?: number;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  transactionNo?: string | null;
+  documentDate?: string;
+  /** @maxLength 80 */
+  partyCode?: string;
+  /** @maxLength 255 */
+  partyName?: string;
+  /**
+     * @maxLength 50
+     * @nullable
+     */
+  rcCode?: string | null;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  rcName?: string | null;
+  /** @maxLength 150 */
+  debitMemoType?: string;
+  /** @maxLength 10 */
+  currencyCode?: string;
+  /** @minimum 0.000001 */
+  exchangeRate?: number;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  remarks?: string | null;
+  /** @minItems 2 */
+  lines?: DebitMemoLineDto[];
+}
+
+export type UpdateDebitMemoStatusDtoStatus = typeof UpdateDebitMemoStatusDtoStatus[keyof typeof UpdateDebitMemoStatusDtoStatus];
+
+
+export const UpdateDebitMemoStatusDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface UpdateDebitMemoStatusDto {
+  status: UpdateDebitMemoStatusDtoStatus;
   /**
      * @maxLength 500
      * @nullable
@@ -17335,6 +17751,16 @@ export interface PurchaseOrderItemDto {
   vatable?: boolean;
   vatInclusive?: boolean;
   /**
+     * @maxLength 50
+     * @nullable
+     */
+  atcCode?: string | null;
+  /**
+     * @maxLength 50
+     * @nullable
+     */
+  ewt?: string | null;
+  /**
      * @maxLength 80
      * @nullable
      */
@@ -17350,6 +17776,8 @@ export interface PurchaseOrderItemDto {
      */
   responsibilityCenter?: string | null;
 }
+
+export type CreatePurchaseOrderDtoPaymentSchedulesItem = { [key: string]: unknown };
 
 export interface CreatePurchaseOrderDto {
   /** @minimum 1 */
@@ -17418,9 +17846,18 @@ export interface CreatePurchaseOrderDto {
      * @nullable
      */
   remarks?: string | null;
+  /**
+     * @maxLength 20
+     * @nullable
+     */
+  vatInclusiveMode?: string | null;
+  /** @nullable */
+  paymentSchedules?: CreatePurchaseOrderDtoPaymentSchedulesItem[] | null;
   /** @minItems 1 */
   items: PurchaseOrderItemDto[];
 }
+
+export type UpdatePurchaseOrderDtoPaymentSchedulesItem = { [key: string]: unknown };
 
 export interface UpdatePurchaseOrderDto {
   /** @minimum 1 */
@@ -17489,6 +17926,13 @@ export interface UpdatePurchaseOrderDto {
      * @nullable
      */
   remarks?: string | null;
+  /**
+     * @maxLength 20
+     * @nullable
+     */
+  vatInclusiveMode?: string | null;
+  /** @nullable */
+  paymentSchedules?: UpdatePurchaseOrderDtoPaymentSchedulesItem[] | null;
   /** @minItems 1 */
   items?: PurchaseOrderItemDto[];
 }
@@ -20166,6 +20610,360 @@ export type JournalVoucherControllerFindOneV1SortDirection = typeof JournalVouch
 
 
 export const JournalVoucherControllerFindOneV1SortDirection = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type CreditMemoControllerFindAllV1Params = {
+/**
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * @minimum 1
+ */
+branchUnitId?: number;
+status?: CreditMemoControllerFindAllV1Status;
+documentDateFrom?: string;
+documentDateTo?: string;
+amountFrom?: number;
+amountTo?: number;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+sortBy?: CreditMemoControllerFindAllV1SortBy;
+sortDirection?: CreditMemoControllerFindAllV1SortDirection;
+};
+
+export type CreditMemoControllerFindAllV1Status = typeof CreditMemoControllerFindAllV1Status[keyof typeof CreditMemoControllerFindAllV1Status];
+
+
+export const CreditMemoControllerFindAllV1Status = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type CreditMemoControllerFindAllV1SortBy = typeof CreditMemoControllerFindAllV1SortBy[keyof typeof CreditMemoControllerFindAllV1SortBy];
+
+
+export const CreditMemoControllerFindAllV1SortBy = {
+  transactionNo: 'transactionNo',
+  documentDate: 'documentDate',
+  partyNameSnapshot: 'partyNameSnapshot',
+  totalAmount: 'totalAmount',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type CreditMemoControllerFindAllV1SortDirection = typeof CreditMemoControllerFindAllV1SortDirection[keyof typeof CreditMemoControllerFindAllV1SortDirection];
+
+
+export const CreditMemoControllerFindAllV1SortDirection = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type CreditMemoControllerSuggestTransactionNumberV1Params = {
+/**
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * @minimum 1
+ */
+branchUnitId?: number;
+status?: CreditMemoControllerSuggestTransactionNumberV1Status;
+documentDateFrom?: string;
+documentDateTo?: string;
+amountFrom?: number;
+amountTo?: number;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+sortBy?: CreditMemoControllerSuggestTransactionNumberV1SortBy;
+sortDirection?: CreditMemoControllerSuggestTransactionNumberV1SortDirection;
+};
+
+export type CreditMemoControllerSuggestTransactionNumberV1Status = typeof CreditMemoControllerSuggestTransactionNumberV1Status[keyof typeof CreditMemoControllerSuggestTransactionNumberV1Status];
+
+
+export const CreditMemoControllerSuggestTransactionNumberV1Status = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type CreditMemoControllerSuggestTransactionNumberV1SortBy = typeof CreditMemoControllerSuggestTransactionNumberV1SortBy[keyof typeof CreditMemoControllerSuggestTransactionNumberV1SortBy];
+
+
+export const CreditMemoControllerSuggestTransactionNumberV1SortBy = {
+  transactionNo: 'transactionNo',
+  documentDate: 'documentDate',
+  partyNameSnapshot: 'partyNameSnapshot',
+  totalAmount: 'totalAmount',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type CreditMemoControllerSuggestTransactionNumberV1SortDirection = typeof CreditMemoControllerSuggestTransactionNumberV1SortDirection[keyof typeof CreditMemoControllerSuggestTransactionNumberV1SortDirection];
+
+
+export const CreditMemoControllerSuggestTransactionNumberV1SortDirection = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type CreditMemoControllerFindOneV1Params = {
+/**
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * @minimum 1
+ */
+branchUnitId?: number;
+status?: CreditMemoControllerFindOneV1Status;
+documentDateFrom?: string;
+documentDateTo?: string;
+amountFrom?: number;
+amountTo?: number;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+sortBy?: CreditMemoControllerFindOneV1SortBy;
+sortDirection?: CreditMemoControllerFindOneV1SortDirection;
+};
+
+export type CreditMemoControllerFindOneV1Status = typeof CreditMemoControllerFindOneV1Status[keyof typeof CreditMemoControllerFindOneV1Status];
+
+
+export const CreditMemoControllerFindOneV1Status = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type CreditMemoControllerFindOneV1SortBy = typeof CreditMemoControllerFindOneV1SortBy[keyof typeof CreditMemoControllerFindOneV1SortBy];
+
+
+export const CreditMemoControllerFindOneV1SortBy = {
+  transactionNo: 'transactionNo',
+  documentDate: 'documentDate',
+  partyNameSnapshot: 'partyNameSnapshot',
+  totalAmount: 'totalAmount',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type CreditMemoControllerFindOneV1SortDirection = typeof CreditMemoControllerFindOneV1SortDirection[keyof typeof CreditMemoControllerFindOneV1SortDirection];
+
+
+export const CreditMemoControllerFindOneV1SortDirection = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type DebitMemoControllerFindAllV1Params = {
+/**
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * @minimum 1
+ */
+branchUnitId?: number;
+status?: DebitMemoControllerFindAllV1Status;
+documentDateFrom?: string;
+documentDateTo?: string;
+amountFrom?: number;
+amountTo?: number;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+sortBy?: DebitMemoControllerFindAllV1SortBy;
+sortDirection?: DebitMemoControllerFindAllV1SortDirection;
+};
+
+export type DebitMemoControllerFindAllV1Status = typeof DebitMemoControllerFindAllV1Status[keyof typeof DebitMemoControllerFindAllV1Status];
+
+
+export const DebitMemoControllerFindAllV1Status = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type DebitMemoControllerFindAllV1SortBy = typeof DebitMemoControllerFindAllV1SortBy[keyof typeof DebitMemoControllerFindAllV1SortBy];
+
+
+export const DebitMemoControllerFindAllV1SortBy = {
+  transactionNo: 'transactionNo',
+  documentDate: 'documentDate',
+  partyNameSnapshot: 'partyNameSnapshot',
+  totalAmount: 'totalAmount',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type DebitMemoControllerFindAllV1SortDirection = typeof DebitMemoControllerFindAllV1SortDirection[keyof typeof DebitMemoControllerFindAllV1SortDirection];
+
+
+export const DebitMemoControllerFindAllV1SortDirection = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type DebitMemoControllerSuggestTransactionNumberV1Params = {
+/**
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * @minimum 1
+ */
+branchUnitId?: number;
+status?: DebitMemoControllerSuggestTransactionNumberV1Status;
+documentDateFrom?: string;
+documentDateTo?: string;
+amountFrom?: number;
+amountTo?: number;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+sortBy?: DebitMemoControllerSuggestTransactionNumberV1SortBy;
+sortDirection?: DebitMemoControllerSuggestTransactionNumberV1SortDirection;
+};
+
+export type DebitMemoControllerSuggestTransactionNumberV1Status = typeof DebitMemoControllerSuggestTransactionNumberV1Status[keyof typeof DebitMemoControllerSuggestTransactionNumberV1Status];
+
+
+export const DebitMemoControllerSuggestTransactionNumberV1Status = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type DebitMemoControllerSuggestTransactionNumberV1SortBy = typeof DebitMemoControllerSuggestTransactionNumberV1SortBy[keyof typeof DebitMemoControllerSuggestTransactionNumberV1SortBy];
+
+
+export const DebitMemoControllerSuggestTransactionNumberV1SortBy = {
+  transactionNo: 'transactionNo',
+  documentDate: 'documentDate',
+  partyNameSnapshot: 'partyNameSnapshot',
+  totalAmount: 'totalAmount',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type DebitMemoControllerSuggestTransactionNumberV1SortDirection = typeof DebitMemoControllerSuggestTransactionNumberV1SortDirection[keyof typeof DebitMemoControllerSuggestTransactionNumberV1SortDirection];
+
+
+export const DebitMemoControllerSuggestTransactionNumberV1SortDirection = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type DebitMemoControllerFindOneV1Params = {
+/**
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * @minimum 1
+ */
+branchUnitId?: number;
+status?: DebitMemoControllerFindOneV1Status;
+documentDateFrom?: string;
+documentDateTo?: string;
+amountFrom?: number;
+amountTo?: number;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+sortBy?: DebitMemoControllerFindOneV1SortBy;
+sortDirection?: DebitMemoControllerFindOneV1SortDirection;
+};
+
+export type DebitMemoControllerFindOneV1Status = typeof DebitMemoControllerFindOneV1Status[keyof typeof DebitMemoControllerFindOneV1Status];
+
+
+export const DebitMemoControllerFindOneV1Status = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type DebitMemoControllerFindOneV1SortBy = typeof DebitMemoControllerFindOneV1SortBy[keyof typeof DebitMemoControllerFindOneV1SortBy];
+
+
+export const DebitMemoControllerFindOneV1SortBy = {
+  transactionNo: 'transactionNo',
+  documentDate: 'documentDate',
+  partyNameSnapshot: 'partyNameSnapshot',
+  totalAmount: 'totalAmount',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type DebitMemoControllerFindOneV1SortDirection = typeof DebitMemoControllerFindOneV1SortDirection[keyof typeof DebitMemoControllerFindOneV1SortDirection];
+
+
+export const DebitMemoControllerFindOneV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;

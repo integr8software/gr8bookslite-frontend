@@ -20,7 +20,7 @@ import {
   getColumnMetaClassName,
   joinClasses,
 } from "@/app/src/ui/shared/module/module-table/utils";
-import { CreditMemoRecordActions } from "@/app/src/ui/modules/general-journal/credit-memo/CreditMemoRecordActions";
+import { CreditMemoRecordActions } from "@/app/src/ui/modules/general-journal/credit-memo/overview/CreditMemoRecordActions";
 
 type CreditMemoTableRowProps = {
   row: Row<CreditMemoRecord>;
@@ -134,34 +134,49 @@ function CreditMemoTableCell({
   return <td className={`px-4 py-4 align-middle text-sm text-darknavy ${className}`}>{children}</td>;
 }
 
-export function CreditMemoStatusBadge({ status }: { status: CreditMemoStatus }) {
-  const Icon = statusIconByStatus[status];
+const statusLabelMap: Record<string, CreditMemoStatus> = {
+  Cancelled: "Cancelled",
+  Disapproved: "Disapproved",
+  Draft: "Draft",
+  "For Approval": "For Approval",
+  Posted: "Posted",
+  CANCELLED: "Cancelled",
+  DISAPPROVED: "Disapproved",
+  DRAFT: "Draft",
+  FOR_APPROVAL: "For Approval",
+  POSTED: "Posted",
+};
 
-  return (
-    <span
-      className={joinClasses(
-        "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold",
-        statusClassNameByStatus[status],
-      )}
-    >
-      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-      {status}
-    </span>
-  );
-}
-
-const statusIconByStatus = {
+const statusIconByStatus: Record<string, typeof CheckCircle2> = {
   Cancelled: Ban,
   Disapproved: XCircle,
   Draft: Clock3,
   "For Approval": CheckCircle2,
   Posted: PackageCheck,
-} satisfies Record<CreditMemoStatus, typeof CheckCircle2>;
+};
 
-const statusClassNameByStatus = {
+const statusClassNameByStatus: Record<string, string> = {
   Cancelled: "bg-darknavy/10 text-darknavy/70",
   Disapproved: "bg-coralpink/15 text-coralpink",
   Draft: "bg-offwhite text-darknavy/70",
   "For Approval": "bg-citron/25 text-darknavy",
   Posted: "bg-skyblue/20 text-darknavy",
-} satisfies Record<CreditMemoStatus, string>;
+};
+
+export function CreditMemoStatusBadge({ status }: { status: CreditMemoStatus | string }) {
+  const normalizedStatus = (status ? statusLabelMap[status] : undefined) ?? "Draft";
+  const Icon = statusIconByStatus[normalizedStatus] ?? Clock3;
+  const className = statusClassNameByStatus[normalizedStatus] ?? "bg-offwhite text-darknavy/70";
+
+  return (
+    <span
+      className={joinClasses(
+        "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold",
+        className,
+      )}
+    >
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+      {normalizedStatus}
+    </span>
+  );
+}

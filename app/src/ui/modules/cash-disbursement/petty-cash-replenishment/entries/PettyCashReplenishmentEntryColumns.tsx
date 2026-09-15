@@ -14,12 +14,17 @@ import { ModuleDataEntryReadonlyCell } from "@/app/src/ui/shared/module/module-d
 import { ModuleDataEntryRemarksCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryRemarksCell";
 
 export function createPettyCashReplenishmentLineColumns({
+  canAddResponsibilityCenter,
   columnLabels,
   columnWidths,
   employeeOptions = [],
   onEmployeeLookupOpen,
   onEmployeeSearchChange,
+  onOpenResponsibilityCenterDrawer,
+  onResponsibilityCenterLookupOpen,
+  onResponsibilityCenterSearchChange,
   page,
+  responsibilityCenterOptions = [],
 }: PettyCashReplenishmentDetailEntryColumnsParams): Record<
   PettyCashReplenishmentEntryColumnId,
   ModuleDataEntryColumn<PettyCashReplenishmentEntry>
@@ -30,16 +35,7 @@ export function createPettyCashReplenishmentLineColumns({
       id: "pettyCashNo",
       width: columnWidths.pettyCashNo,
       widthClassName: "w-auto",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryInputCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={row.pettyCashNo}
-          readOnly={page.isReadonly}
-          placeholder="PCV No."
-          onChange={(value) => page.updateEntry(row.id, { pettyCashNo: value })}
-        />
-      ),
+      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.pettyCashNo} />,
     },
     pettyCashDate: {
       header: columnLabels.pettyCashDate,
@@ -58,6 +54,13 @@ export function createPettyCashReplenishmentLineColumns({
         />
       ),
     },
+    employeeCode: {
+      header: columnLabels.employeeCode,
+      id: "employeeCode",
+      width: columnWidths.employeeCode,
+      widthClassName: "w-auto",
+      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.employeeCode ?? row.supplierCode ?? ""} />,
+    },
     employee: {
       header: columnLabels.employee,
       id: "employee",
@@ -67,8 +70,8 @@ export function createPettyCashReplenishmentLineColumns({
         <ModuleDataEntryDropdownCell
           id={context.fieldId}
           name={context.fieldName}
-          value={row.employee || row.supplierCode || row.supplierName || ""}
-          readOnly={page.isReadonly}
+          value={row.employee || row.employeeCode || row.supplierName || ""}
+          readOnly={true}
           options={employeeOptions}
           placeholder="Select Employee Name"
           searchPlaceholder="Search Employee Name"
@@ -79,8 +82,10 @@ export function createPettyCashReplenishmentLineColumns({
               (option) => option.value === value || option.name === value || option.label === value,
             );
             const employeeName = selectedEmployee?.name ?? String(value);
+            const employeeCode = String(selectedEmployee?.label ?? selectedEmployee?.value ?? "");
             page.updateEntry(row.id, {
               employee: employeeName,
+              employeeCode,
             });
           }}
         />
@@ -96,7 +101,7 @@ export function createPettyCashReplenishmentLineColumns({
           id={context.fieldId}
           name={context.fieldName}
           value={row.amount}
-          readOnly={page.isReadonly}
+          readOnly={true}
           placeholder="0.00"
           onChange={(value) => {
             page.updateEntry(row.id, {
@@ -108,18 +113,67 @@ export function createPettyCashReplenishmentLineColumns({
         />
       ),
     },
+    responsibilityCenterCode: {
+      header: columnLabels.responsibilityCenterCode,
+      id: "responsibilityCenterCode",
+      width: columnWidths.responsibilityCenterCode,
+      widthClassName: "w-auto",
+      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.responsibilityCenterCode ?? ""} />,
+    },
+    responsibilityCenter: {
+      header: columnLabels.responsibilityCenter,
+      id: "responsibilityCenter",
+      width: columnWidths.responsibilityCenter,
+      widthClassName: "w-auto",
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryDropdownCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.responsibilityCenterCode || row.responsibilityCenter || row.responsibilityCenterName || ""}
+          readOnly={page.isReadonly}
+          options={responsibilityCenterOptions}
+          placeholder="Select Responsibility Center"
+          searchPlaceholder="Search Responsibility Center"
+          addAction={
+            !page.isReadonly && canAddResponsibilityCenter && onOpenResponsibilityCenterDrawer
+              ? { label: "Add Responsibility Center", onClick: () => onOpenResponsibilityCenterDrawer(row.id) }
+              : undefined
+          }
+          onOpen={onResponsibilityCenterLookupOpen}
+          onSearchChange={onResponsibilityCenterSearchChange}
+          onChange={(value) => {
+            const selectedCenter = responsibilityCenterOptions.find(
+              (option) => option.value === value || option.label === value || option.name === value,
+            );
+            const code = String(selectedCenter?.label ?? selectedCenter?.value ?? value);
+            const name = selectedCenter?.name ?? selectedCenter?.description ?? String(value);
+            page.updateEntry(row.id, {
+              responsibilityCenterCode: code,
+              responsibilityCenter: name,
+              responsibilityCenterName: name,
+            });
+          }}
+        />
+      ),
+    },
   };
 }
 
 export function createPettyCashReplenishmentAccountingColumns({
+  accountOptions = [],
+  canAddResponsibilityCenter,
   canAddSupplierName,
   columnLabels,
   columnWidths,
   isReadonly = false,
+  onOpenResponsibilityCenterDrawer,
   onOpenSupplierDrawer,
+  onResponsibilityCenterLookupOpen,
+  onResponsibilityCenterSearchChange,
   onSupplierLookupOpen,
   onSupplierSearchChange,
   onUpdateEntry,
+  responsibilityCenterOptions = [],
   supplierOptions = [],
 }: PettyCashReplenishmentAccountingEntryColumnsParams): Record<
   PettyCashReplenishmentAccountingColumnId,
@@ -147,6 +201,22 @@ export function createPettyCashReplenishmentAccountingColumns({
           readOnly={isReadonly}
           placeholder="Select Date"
           onChange={(value) => onUpdateEntry?.(row.id, { date: value })}
+        />
+      ),
+    },
+    supplierCode: {
+      header: columnLabels.supplierCode,
+      id: "supplierCode",
+      width: columnWidths.supplierCode,
+      widthClassName: "w-auto",
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryInputCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.supplierCode ?? ""}
+          readOnly={isReadonly}
+          placeholder="Supplier Code"
+          onChange={(value) => onUpdateEntry?.(row.id, { supplierCode: value })}
         />
       ),
     },
@@ -179,6 +249,17 @@ export function createPettyCashReplenishmentAccountingColumns({
             const supplierCode = String(selectedSupplier?.label ?? selectedSupplier?.value ?? "");
             onUpdateEntry?.(row.id, {
               supplierName,
+              supplierCode,
+            });
+          }}
+        />
+      ),
+    },
+    particulars: {
+      header: columnLabels.particulars,
+      id: "particulars",
+      width: columnWidths.particulars,
+      widthClassName: "w-auto",
       renderCell: (row, _index, context) => (
         <ModuleDataEntryRemarksCell
           inputId={context.fieldId}
@@ -203,7 +284,27 @@ export function createPettyCashReplenishmentAccountingColumns({
       id: "accountTitle",
       width: columnWidths.accountTitle,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.accountTitle} />,
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryDropdownCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.accountCode || ""}
+          readOnly={isReadonly}
+          options={accountOptions}
+          optionViewToggle
+          placeholder="Select Account Title"
+          searchPlaceholder="Search Account Code or Title"
+          onChange={(value) => {
+            const selectedAccount = accountOptions.find((option) => option.value === value || option.label === value);
+            const accountCode = String(selectedAccount?.value ?? selectedAccount?.label ?? value);
+            const accountTitle = selectedAccount?.name ?? selectedAccount?.description ?? row.accountTitle;
+            onUpdateEntry?.(row.id, {
+              accountCode,
+              accountTitle,
+            });
+          }}
+        />
+      ),
     },
     debit: {
       header: columnLabels.debit,
@@ -231,7 +332,35 @@ export function createPettyCashReplenishmentAccountingColumns({
       id: "responsibilityCenter",
       width: columnWidths.responsibilityCenter,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.responsibilityCenter} />,
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryDropdownCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.responsibilityCenterCode || row.responsibilityCenter || ""}
+          readOnly={isReadonly}
+          options={responsibilityCenterOptions}
+          placeholder="Select Responsibility Center"
+          searchPlaceholder="Search Responsibility Center"
+          addAction={
+            !isReadonly && canAddResponsibilityCenter && onOpenResponsibilityCenterDrawer
+              ? { label: "Add Responsibility Center", onClick: () => onOpenResponsibilityCenterDrawer(row.id) }
+              : undefined
+          }
+          onOpen={onResponsibilityCenterLookupOpen}
+          onSearchChange={onResponsibilityCenterSearchChange}
+          onChange={(value) => {
+            const selectedCenter = responsibilityCenterOptions.find(
+              (option) => option.value === value || option.label === value || option.name === value,
+            );
+            const code = String(selectedCenter?.label ?? selectedCenter?.value ?? value);
+            const name = selectedCenter?.name ?? selectedCenter?.description ?? String(value);
+            onUpdateEntry?.(row.id, {
+              responsibilityCenterCode: code,
+              responsibilityCenter: name,
+            });
+          }}
+        />
+      ),
     },
   };
 }

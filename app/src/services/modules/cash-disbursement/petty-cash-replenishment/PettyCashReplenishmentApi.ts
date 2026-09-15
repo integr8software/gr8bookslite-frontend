@@ -54,6 +54,7 @@ export type PettyCashReplenishmentCopyFromCandidate = {
   details: Array<{
     amount: number;
     disburseAmount: number;
+    disbursementType?: string | null;
     ewtAmount: number;
     ewtCode?: string | null;
     ewtPercent: number;
@@ -129,6 +130,7 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
     id: d.id ? String(d.id) : `entry-${index + 1}`,
     pettyCashDate: d.pettyCashDate ? d.pettyCashDate.split("T")[0] : "",
     pettyCashNo: d.pettyCashNo ?? "",
+    employeeCode: d.supplierCodeSnapshot ?? "",
     employee: d.supplierNameSnapshot ?? d.supplierName ?? "",
     supplierCode: d.supplierCodeSnapshot ?? "",
     supplierName: d.supplierNameSnapshot ?? "",
@@ -144,6 +146,7 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
     ewtPercent: String(d.ewtPercent ?? 0),
     ewtAmount: String(d.ewtAmount ?? 0),
     disburseAmount: String(d.disburseAmount ?? d.amount ?? 0),
+    responsibilityCenter: d.responsibilityCenterSnapshot ?? "",
     responsibilityCenterName: d.responsibilityCenterSnapshot ?? "",
     responsibilityCenterCode: d.responsibilityCenterCodeSnapshot ?? "",
   }));

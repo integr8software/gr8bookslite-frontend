@@ -67,8 +67,8 @@ export function PettyCashReplenishmentReportPreview({
                 <tr key={entry.id} className="border-t border-darknavy/10">
                   <td className="px-3 py-2">{entry.pettyCashNo}</td>
                   <td className="px-3 py-2">{formatDate(entry.pettyCashDate)}</td>
-                  <td className="px-3 py-2">{entry.supplierCode || ""}</td>
-                  <td className="px-3 py-2">{entry.supplierName || entry.employee || ""}</td>
+                  <td className="px-3 py-2">{entry.employeeCode || entry.supplierCode || ""}</td>
+                  <td className="px-3 py-2">{entry.employee || entry.supplierName || ""}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(entry.amount?.replace(/,/g, "")) || 0)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(entry.netAmount?.replace(/,/g, "") ?? entry.amount?.replace(/,/g, "")) || 0)}</td>
                   <td className="px-3 py-2">{entry.vatType || ""}</td>

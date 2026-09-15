@@ -22,7 +22,10 @@ import {
   RevolvingFundStatuses,
 } from "@/app/src/constants/modules/cash-disbursement/revolving-fund/RevolvingFundConstants";
 import { RevolvingFundQueryKeys } from "@/app/src/services/modules/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
-import type { RevolvingFundRecord, RevolvingFundStatus } from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
+import type {
+  RevolvingFundRecord,
+  RevolvingFundStatus,
+} from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
 import type { AmountRangeValue } from "@/app/src/ui/shared/amount-range-picker/AmountRangePicker";
 import type { DateRangeValue } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
 import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@/app/src/ui/shared/module/ModuleStatusBadge";
@@ -30,6 +33,7 @@ import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleS
 import { formatPartOfTotalPercentage } from "@/app/src/utils/percentage.util";
 import { TransactionOverviewColumnWidths } from "@/app/src/constants/shared/module/TransactionOverviewConstants";
 import { parseAmount } from "@/app/src/utils/number.util";
+import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import {
   deleteRevolvingFundApi,
   fetchRevolvingFundList,
@@ -41,6 +45,7 @@ const columnHelper = createColumnHelper<RevolvingFundRecord>();
 export function useRevolvingFundOverviewPage() {
   const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
+  const debouncedQuery = useDebounce(query, 500);
   const [statusFilter, setStatusFilter] = useState<string>(RevolvingFundAllStatusFilter);
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
   const [amountRange, setAmountRange] = useState<AmountRangeValue>({ from: "", to: "" });
@@ -54,7 +59,7 @@ export function useRevolvingFundOverviewPage() {
 
   const fundQuery = useQuery({
     queryKey: RevolvingFundQueryKeys.list({
-      query,
+      query: debouncedQuery,
       statusFilter,
       startDate: dateRange.from || undefined,
       endDate: dateRange.to || undefined,
@@ -63,7 +68,7 @@ export function useRevolvingFundOverviewPage() {
     }),
     queryFn: async () => {
       const res = await fetchRevolvingFundList({
-        search: query || undefined,
+        search: debouncedQuery || undefined,
         status: statusFilter !== RevolvingFundAllStatusFilter ? statusFilter : undefined,
         startDate: dateRange.from || undefined,
         endDate: dateRange.to || undefined,
@@ -139,11 +144,6 @@ export function useRevolvingFundOverviewPage() {
         header: RevolvingFundColumnLabels.amount,
         size: TransactionOverviewColumnWidths.amount,
         meta: { label: RevolvingFundColumnLabels.amount },
-      }),
-      columnHelper.accessor("disburseAmount", {
-        header: RevolvingFundColumnLabels.disburseAmount,
-        size: TransactionOverviewColumnWidths.amount,
-        meta: { label: RevolvingFundColumnLabels.disburseAmount },
       }),
       columnHelper.accessor("remarks", {
         header: RevolvingFundColumnLabels.remarks,
@@ -253,22 +253,23 @@ export function useRevolvingFundOverviewPage() {
   return {
     amountRange,
     dateRange,
-    filteredRecords: records,
+    deleteRecord: onDeleteRecord,
     isLoading: fundQuery.isLoading,
-    isUpdatingStatus: updateStatusMutation.isPending || deleteMutation.isPending,
     lastSyncedAt,
-    onDeleteRecord,
-    onUpdateStatus,
-    updateStatus: onUpdateStatus,
+    pagination,
     query,
+    records,
     refreshRecords,
     setAmountRange,
     setDateRange,
+    setPagination,
     setQuery,
+    setSorting,
     setStatusFilter,
+    sorting,
     statisticCards,
-    statistics: statisticCards,
     statusFilter,
     table,
+    updateStatus: onUpdateStatus,
   };
 }

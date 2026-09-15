@@ -138,15 +138,14 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     [values.entries],
   );
   const copyFromRecords = useMemo(
-    () => [
-      ...buildCashDisbursementCopyRecordSet({
+    () =>
+      buildCashDisbursementCopyRecordSet({
         candidates: pettyCashVoucherCandidates,
         copiedReferences: copiedPettyCashReferences,
         getAmount: (candidate) => candidate.availableAmount,
         prefix: PaymentVoucherCopyPrefixes.PettyCashVoucher,
         source: "Petty Cash Voucher",
-      }),
-    ],
+      }).sort((left, right) => left.sourceNo.localeCompare(right.sourceNo, undefined, { numeric: true, sensitivity: "base" })),
     [copiedPettyCashReferences, pettyCashVoucherCandidates],
   );
 
@@ -401,11 +400,13 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       return createCopiedPettyCashReplenishmentEntry({
         amount: String(availableAmount),
         disburseAmount: String(availableAmount),
+        employeeCode: record.partyCode || "",
         employee: record.partyName || "",
         pettyCashDate: record.documentDate,
         pettyCashNo: record.transactionNo,
         particulars: record.remarks || `Replenishment for ${record.transactionNo}`,
         remarks: record.remarks || "",
+        responsibilityCenter: record.responsibilityCenter || "",
         responsibilityCenterCode: record.responsibilityCenterCode || "",
         responsibilityCenterName: record.responsibilityCenter || "",
         supplierCode: record.partyCode || "",
@@ -506,6 +507,7 @@ function isPettyCashReplenishmentEntryPopulated(entry: PettyCashReplenishmentEnt
   return Boolean(
     entry.pettyCashNo.trim() ||
     entry.employee?.trim() ||
+    entry.employeeCode?.trim() ||
     entry.supplierName?.trim() ||
     entry.amount.trim(),
   );

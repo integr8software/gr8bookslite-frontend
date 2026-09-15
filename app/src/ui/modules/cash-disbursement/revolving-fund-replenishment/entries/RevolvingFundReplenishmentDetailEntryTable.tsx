@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
+  RevolvingFundReplenishmentDetailTablePreferencesStorageKey,
   RevolvingFundReplenishmentEntryColumnOrder,
   RevolvingFundReplenishmentDefaultVisibleEntryColumnIds,
   RevolvingFundReplenishmentEntryColumnLabels,
@@ -10,171 +11,140 @@ import {
   createBlankRevolvingFundReplenishmentEntry,
   formatRevolvingFundReplenishmentAmount,
 } from "@/app/src/data/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentData";
-import {
-  getPartyDefaultEwtCode,
-  getPartyDefaultVatCode,
-} from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
-import { createEwtOptions, createVatOptions } from "@/app/src/data/shared/tax/TaxData";
-import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
-import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
-import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
-import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
+import { useDataEntryTablePreferences } from "@/app/src/hooks/shared/module/useDataEntryTablePreferences";
 import type {
   RevolvingFundReplenishmentDetailEntryTableProps,
   RevolvingFundReplenishmentEntryColumnId,
 } from "@/app/src/types/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
-import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import { createRevolvingFundReplenishmentLineColumns } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/entries/RevolvingFundReplenishmentEntryColumns";
 import { ModuleDataEntry } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
-import {
-  buildColumnOptions,
-  calculateFitColumnWidth,
-  reorderColumnIds,
-  toggleVisibleColumnId,
-} from "@/app/src/ui/shared/module/module-data-entry/entryTableState.util";
-import { clampColumnWidth } from "@/app/src/ui/shared/module/module-data-entry/utils";
+import type { ModuleDataEntryColumnOption } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 
 export function RevolvingFundReplenishmentDetailEntryTable({
-  onOpenSupplierDrawer,
+  canAddResponsibilityCenter,
+  employeeOptions = [],
+  onEmployeeLookupOpen,
+  onEmployeeSearchChange,
+  onOpenResponsibilityCenterDrawer,
+  onResponsibilityCenterLookupOpen,
+  onResponsibilityCenterSearchChange,
   page,
+  responsibilityCenterOptions = [],
+  title = "Revolving Fund Voucher Summary",
 }: RevolvingFundReplenishmentDetailEntryTableProps) {
-  const [columnOrder, setColumnOrder] = useState<RevolvingFundReplenishmentEntryColumnId[]>([
-    ...RevolvingFundReplenishmentEntryColumnOrder,
-  ]);
-  const [visibleColumnIds, setVisibleColumnIds] = useState<RevolvingFundReplenishmentEntryColumnId[]>([
-    ...RevolvingFundReplenishmentDefaultVisibleEntryColumnIds,
-  ]);
-  const [columnWidths, setColumnWidths] = useState<Record<RevolvingFundReplenishmentEntryColumnId, number>>({
-    ...RevolvingFundReplenishmentEntryColumnWidths,
+  const {
+    columnOrder,
+    visibleColumnIds,
+    columnWidths,
+    columnLabels,
+    handleMoveColumn: moveColumn,
+    handleToggleColumnVisibility: toggleColumnVisibility,
+    handleUpdateColumnHeader: updateColumnHeader,
+    handleUpdateColumnWidth: updateColumnWidth,
+    handleFitColumnWidth: fitColumnWidth,
+    handleResetColumns,
+  } = useDataEntryTablePreferences<RevolvingFundReplenishmentEntryColumnId>({
+    storageKey: RevolvingFundReplenishmentDetailTablePreferencesStorageKey,
+    defaultColumnOrder: RevolvingFundReplenishmentEntryColumnOrder,
+    defaultVisibleColumnIds: RevolvingFundReplenishmentDefaultVisibleEntryColumnIds,
+    defaultColumnWidths: RevolvingFundReplenishmentEntryColumnWidths,
+    defaultColumnLabels: RevolvingFundReplenishmentEntryColumnLabels,
+    protectedColumnIds: RevolvingFundReplenishmentProtectedEntryColumnIds,
   });
-  const [columnLabels, setColumnLabels] = useState<Record<RevolvingFundReplenishmentEntryColumnId, string>>({
-    ...RevolvingFundReplenishmentEntryColumnLabels,
-  });
-  const partyRecords = usePartyManagementStore((state) => state.records);
-  const taxCodesQuery = useAlphanumericTaxCodes();
-  const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
-
-  const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
-  const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
-
-  const responsibilityCentersQuery = useResponsibilityCenterLookup();
-  const responsibilityCenterOptions = useMemo(
-    () => responsibilityCentersQuery.data ?? [],
-    [responsibilityCentersQuery.data],
-  );
-
-  const supplierOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    const vendorRecords = partyRecords.filter((r) => r.partyTypes.includes("Vendor"));
-    const options: AppAdvancedDropdownOption[] = vendorRecords.map((r) => ({
-      defaultPurchaseEwtTaxSourceKey: r.defaultPurchaseEwtTaxSourceKey,
-      defaultPurchaseInputVatTaxSourceKey: r.defaultPurchaseInputVatTaxSourceKey,
-      ewtCode: getPartyDefaultEwtCode(r, taxCodes),
-      label: r.partyCodeNo,
-      name: getPartyDisplayName(r),
-      vatCode: getPartyDefaultVatCode(r, taxCodes),
-      value: r.partyCodeNo,
-    }));
-
-    const existingCodes = new Set(options.map((opt) => opt.value));
-    const existingNames = new Set(options.map((opt) => opt.name.toLowerCase()));
-    const extraOptions: AppAdvancedDropdownOption[] = [];
-
-    page.values.entries.forEach((entry) => {
-      if (entry.supplierName && !existingNames.has(entry.supplierName.toLowerCase())) {
-        const code = entry.supplierCode || entry.supplierName;
-        if (!existingCodes.has(code)) {
-          existingCodes.add(code);
-          existingNames.add(entry.supplierName.toLowerCase());
-          extraOptions.push({
-            label: entry.supplierCode || code,
-            name: entry.supplierName,
-            value: code,
-          });
-        }
-      }
-    });
-
-    return [...options, ...extraOptions];
-  }, [partyRecords, page.values.entries, taxCodes]);
 
   const allColumns = useMemo(
     () =>
       createRevolvingFundReplenishmentLineColumns({
+        canAddResponsibilityCenter,
         columnLabels,
         columnWidths,
-        ewtOptions,
-        onOpenSupplierDrawer,
+        employeeOptions,
+        onEmployeeLookupOpen,
+        onEmployeeSearchChange,
+        onOpenResponsibilityCenterDrawer,
+        onResponsibilityCenterLookupOpen,
+        onResponsibilityCenterSearchChange,
         page,
         responsibilityCenterOptions,
-        supplierOptions,
-        taxCodes,
-        vatOptions,
       }),
-    [columnLabels, columnWidths, ewtOptions, onOpenSupplierDrawer, page, responsibilityCenterOptions, supplierOptions, taxCodes, vatOptions],
+    [
+      canAddResponsibilityCenter,
+      columnLabels,
+      columnWidths,
+      employeeOptions,
+      onEmployeeLookupOpen,
+      onEmployeeSearchChange,
+      onOpenResponsibilityCenterDrawer,
+      onResponsibilityCenterLookupOpen,
+      onResponsibilityCenterSearchChange,
+      page,
+      responsibilityCenterOptions,
+    ],
   );
 
   const columns = useMemo(
-    () => columnOrder.filter((id) => visibleColumnIds.includes(id)).map((id) => allColumns[id]),
-    [allColumns, columnOrder, visibleColumnIds],
+    () =>
+      columnOrder
+        .filter((id) => visibleColumnIds.includes(id))
+        .map((id) => {
+          const col = allColumns[id];
+          if (!col) return null;
+          return {
+            ...col,
+            header: columnLabels[id] || col.header,
+            width: columnWidths[id] ?? col.width,
+          };
+        })
+        .filter((col): col is NonNullable<typeof col> => col !== null),
+    [allColumns, columnLabels, columnOrder, columnWidths, visibleColumnIds],
   );
 
-  const columnOptions = useMemo(
+  const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
-      buildColumnOptions(
-        columnOrder,
-        columnLabels,
-        columnWidths,
-        visibleColumnIds,
-        RevolvingFundReplenishmentProtectedEntryColumnIds,
-      ),
+      columnOrder.map((columnId) => ({
+        id: columnId,
+        isHideable: !RevolvingFundReplenishmentProtectedEntryColumnIds.has(columnId),
+        isVisible: visibleColumnIds.includes(columnId),
+        label: columnLabels[columnId],
+        width: columnWidths[columnId],
+      })),
     [columnLabels, columnOrder, columnWidths, visibleColumnIds],
   );
 
   function handleMoveColumn(fromId: string, toId: string) {
     if (isLineColumnId(fromId) && isLineColumnId(toId)) {
-      setColumnOrder((order) => reorderColumnIds(order, fromId, toId));
+      moveColumn(fromId, toId);
     }
   }
 
   function handleToggleColumnVisibility(columnId: string, isVisible: boolean) {
-    if (isLineColumnId(columnId) && (!isVisible && RevolvingFundReplenishmentProtectedEntryColumnIds.has(columnId))) {
-      return;
-    }
     if (isLineColumnId(columnId)) {
-      setVisibleColumnIds((ids) => toggleVisibleColumnId(ids, columnOrder, columnId, isVisible));
+      toggleColumnVisibility(columnId, isVisible);
     }
   }
 
   function handleUpdateColumnHeader(columnId: string, header: string) {
     if (isLineColumnId(columnId)) {
-      setColumnLabels((labels: Record<RevolvingFundReplenishmentEntryColumnId, string>) => ({ ...labels, [columnId]: header }));
+      updateColumnHeader(columnId, header);
     }
   }
 
   function handleUpdateColumnWidth(columnId: string, width: number) {
     if (isLineColumnId(columnId)) {
-      setColumnWidths((widths: Record<RevolvingFundReplenishmentEntryColumnId, number>) => ({ ...widths, [columnId]: clampColumnWidth(width) }));
+      updateColumnWidth(columnId, width);
     }
   }
 
   function handleFitColumnWidth(columnId: string) {
     if (isLineColumnId(columnId)) {
-      const fitWidth = calculateFitColumnWidth(columnLabels[columnId], page.values.entries, columnId);
-      handleUpdateColumnWidth(columnId, fitWidth);
+      fitColumnWidth(columnId, page.values.entries);
     }
-  }
-
-  function handleResetColumns() {
-    setColumnOrder([...RevolvingFundReplenishmentEntryColumnOrder]);
-    setVisibleColumnIds([...RevolvingFundReplenishmentDefaultVisibleEntryColumnIds]);
-    setColumnWidths({ ...RevolvingFundReplenishmentEntryColumnWidths });
-    setColumnLabels({ ...RevolvingFundReplenishmentEntryColumnLabels });
   }
 
   return (
     <ModuleDataEntry
       addButtonLabel="Add Entry"
-      title="Revolving Fund Entries"
+      title={title}
       emptyRowLabel="entry"
       error={page.errors.entries}
       footerDetails={
@@ -211,10 +181,6 @@ export function RevolvingFundReplenishmentDetailEntryTable({
       summaryRowHeader="Totals"
       summaryCells={{
         amount: formatRevolvingFundReplenishmentAmount(page.totals.totalAmount),
-        netAmount: formatRevolvingFundReplenishmentAmount(page.totals.netAmount),
-        vatAmount: formatRevolvingFundReplenishmentAmount(page.totals.vatAmount),
-        ewtAmount: formatRevolvingFundReplenishmentAmount(page.totals.ewtAmount),
-        disburseAmount: formatRevolvingFundReplenishmentAmount(page.totals.disburseAmount),
       }}
     />
   );

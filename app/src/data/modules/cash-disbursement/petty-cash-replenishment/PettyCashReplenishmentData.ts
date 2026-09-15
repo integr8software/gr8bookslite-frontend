@@ -25,6 +25,7 @@ export function createBlankPettyCashReplenishmentEntry(): PettyCashReplenishment
     id: `pcfr-entry-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     pettyCashDate: todayDateValue(),
     pettyCashNo: "",
+    employeeCode: "",
     employee: "",
     supplierCode: "",
     supplierName: "",
@@ -39,6 +40,7 @@ export function createBlankPettyCashReplenishmentEntry(): PettyCashReplenishment
     ewtPercent: "",
     ewtAmount: "",
     disburseAmount: "",
+    responsibilityCenter: "",
     responsibilityCenterCode: "",
     responsibilityCenterName: "",
     remarks: "",
@@ -295,17 +297,22 @@ function normalizePettyCashReplenishmentEntry(
 ): PettyCashReplenishmentEntry {
   const employee = entry.employee ?? entry.supplierName ?? entry.accountTitle ?? "";
   const amount = entry.amount ?? entry.totalAmount ?? "";
+  const rc = entry.responsibilityCenter ?? entry.responsibilityCenterName ?? "";
   return {
     ...createBlankPettyCashReplenishmentEntry(),
     ...entry,
     pettyCashNo: entry.pettyCashNo ?? "",
     pettyCashDate: entry.pettyCashDate ?? todayDateValue(),
+    employeeCode: entry.employeeCode ?? entry.supplierCode ?? "",
     employee,
     disbursementType: entry.disbursementType ?? "",
     amount,
     supplierCode: entry.supplierCode ?? entry.accountCode ?? "",
     supplierName: entry.supplierName ?? employee,
     particulars: entry.particulars ?? entry.remarks ?? "",
+    responsibilityCenter: rc,
+    responsibilityCenterCode: entry.responsibilityCenterCode ?? "",
+    responsibilityCenterName: entry.responsibilityCenterName ?? rc,
     vatType: entry.vatType ?? "",
     ewtCode: entry.ewtCode ?? "",
     ...calculatePettyCashReplenishmentEntryTaxFields(

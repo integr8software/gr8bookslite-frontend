@@ -22,9 +22,11 @@ export const RevolvingFundActionModes = {
 } as const satisfies Record<string, RevolvingFundActionMode>;
 export const RevolvingFundStorageKey = "cash-disbursement-revolving-fund-records";
 export const RevolvingFundPaginationStorageKey = "cash-disbursement-revolving-fund-table";
-export const RevolvingFundCopyFromSources = ["Disbursement Voucher"] as const;
+export const RevolvingFundDetailTablePreferencesStorageKey = "gr8books:revolving-fund:detail-table-preferences-v2";
+export const RevolvingFundAccountingTablePreferencesStorageKey = "gr8books:revolving-fund:accounting-table-preferences";
+export const RevolvingFundCopyFromSources = ["Revolving Fund"] as const;
 export const RevolvingFundColumnLabels = {
-  transactionNo: "Fund No.",
+  transactionNo: "RF No.",
   documentDate: "Document Date",
   partyCode: "Party Code",
   partyName: "Party Name",
@@ -33,7 +35,6 @@ export const RevolvingFundColumnLabels = {
   currency: "Currency",
   exchangeRate: "Exchange Rate",
   amount: "Total Amount",
-  disburseAmount: "Total Disbursed",
   remarks: "Remarks",
   createdBy: "Created By",
   createdAt: "Date Created",
@@ -46,8 +47,8 @@ export const RevolvingFundDefaultVisibleColumnIds = [
   "transactionNo",
   "documentDate",
   "partyName",
+  "remarks",
   "amount",
-  "disburseAmount",
   "status",
   "actions",
 ] as const;
@@ -108,72 +109,80 @@ export const RevolvingFundActionTabs: { id: RevolvingFundActionTab; label: strin
   { id: "attachments", label: "File Attachments" },
 ];
 export const RevolvingFundEntryTabs: { id: RevolvingFundEntryTab; label: string }[] = [
-  { id: "items", label: "Items" },
+  { id: "items", label: "Fund Details" },
   { id: "accounting", label: "Accounting Entries" },
 ];
 export const RevolvingFundAccountingEntryTab: RevolvingFundEntryTab = "accounting";
 export const RevolvingFundDefaultItemColumnIds: RevolvingFundItemColumnId[] = [
-  "date",
+  "disbursementType",
+  "particulars",
+  "amount",
   "supplierCode",
   "supplierName",
-  "amount",
   "vatType",
   "vatPercent",
-  "vatAmount",
   "netAmount",
+  "vatAmount",
+  "date",
   "ewtCode",
   "ewtPercent",
   "ewtAmount",
   "disburseAmount",
   "responsibilityCenterCode",
   "responsibilityCenterName",
-  "particulars",
-  "orNo",
 ];
-export const RevolvingFundDefaultVisibleItemColumnIds: RevolvingFundItemColumnId[] = ["date", "supplierName", "amount", "disburseAmount"];
+export const RevolvingFundDefaultVisibleItemColumnIds: RevolvingFundItemColumnId[] = [
+  "disbursementType",
+  "particulars",
+  "amount",
+  "supplierName",
+  "disburseAmount",
+];
 export const RevolvingFundItemColumnLabels: Record<RevolvingFundItemColumnId, string> = {
-  date: "Date",
-  supplierCode: "Supplier Code",
-  supplierName: "Supplier Name",
-  orNo: "Reference No.",
-  tinNo: "TIN No.",
+  disbursementType: "Disbursement Type",
   particulars: "Particulars",
   amount: "Gross Amount",
-  type: "Type",
+  supplierCode: "Supplier Code",
+  supplierName: "Supplier Name",
   vatType: "VAT Type",
   vatPercent: "VAT %",
-  vatAmount: "VAT Amount",
   netAmount: "Net of VAT",
-  ewtCode: "EWT Code",
-  ewtPercent: "EWT %",
+  vatAmount: "VAT Amount",
+  date: "Date",
+  ewtCode: "ATC",
+  ewtPercent: "ATC %",
   ewtAmount: "EWT Amount",
-  disburseAmount: "Total Disbursed",
-  grossAmount: "Gross Amount",
   responsibilityCenterCode: "Responsibility Center Code",
   responsibilityCenterName: "Responsibility Center",
+  type: "Disbursement Type",
+  disburseAmount: "Amount",
 };
 export const RevolvingFundItemColumnWidths: Record<RevolvingFundItemColumnId, number> = {
-  date: 140,
+  disbursementType: 220,
+  particulars: 240,
+  amount: 170,
   supplierCode: 190,
   supplierName: 230,
-  orNo: 190,
-  tinNo: 150,
-  particulars: 240,
-  amount: 185,
-  type: 140,
   vatType: 175,
-  vatPercent: 160,
-  vatAmount: 175,
-  netAmount: 180,
+  vatPercent: 120,
+  netAmount: 160,
+  vatAmount: 160,
+  date: 140,
   ewtCode: 175,
-  ewtPercent: 160,
-  ewtAmount: 175,
-  disburseAmount: 165,
-  grossAmount: 185,
-  responsibilityCenterCode: 250,
+  ewtPercent: 120,
+  ewtAmount: 160,
+  responsibilityCenterCode: 220,
   responsibilityCenterName: 240,
+  type: 220,
+  disburseAmount: 165,
 };
-export const RevolvingFundProtectedItemColumnIds = new Set<RevolvingFundItemColumnId>(["supplierName", "amount"]);
+export const RevolvingFundProtectedItemColumnIds = new Set<RevolvingFundItemColumnId>([
+  "disbursementType",
+  "particulars",
+  "amount",
+  "supplierName",
+  "disburseAmount",
+]);
 export const RevolvingFundDefaultAccountingColumnIds: RevolvingFundAccountingColumnId[] = [
   "accountCode",
   "accountTitle",
@@ -181,6 +190,13 @@ export const RevolvingFundDefaultAccountingColumnIds: RevolvingFundAccountingCol
   "credit",
   "partyCode",
   "partyName",
+  "particulars",
+];
+export const RevolvingFundDefaultVisibleAccountingColumnIds: RevolvingFundAccountingColumnId[] = [
+  "accountCode",
+  "accountTitle",
+  "debit",
+  "credit",
   "particulars",
 ];
 export const RevolvingFundAccountingColumnLabels: Record<RevolvingFundAccountingColumnId, string> = {
@@ -201,7 +217,12 @@ export const RevolvingFundAccountingColumnWidths: Record<RevolvingFundAccounting
   partyName: 230,
   particulars: 260,
 };
-export const RevolvingFundProtectedAccountingColumnIds = new Set<RevolvingFundAccountingColumnId>(["accountCode", "debit", "credit"]);
+export const RevolvingFundProtectedAccountingColumnIds = new Set<RevolvingFundAccountingColumnId>([
+  "accountTitle",
+  "debit",
+  "credit",
+  "particulars",
+]);
 
 export function canEditRevolvingFund(status: RevolvingFundStatus) {
   return EditableRevolvingFundStatuses.includes(status);

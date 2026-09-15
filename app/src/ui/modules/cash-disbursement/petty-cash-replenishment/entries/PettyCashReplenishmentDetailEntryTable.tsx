@@ -21,11 +21,16 @@ import { ModuleDataEntry } from "@/app/src/ui/shared/module/module-data-entry/Mo
 import type { ModuleDataEntryColumnOption } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 
 export function PettyCashReplenishmentDetailEntryTable({
+  canAddResponsibilityCenter,
   employeeOptions = [],
   onEmployeeLookupOpen,
   onEmployeeSearchChange,
+  onOpenResponsibilityCenterDrawer,
+  onResponsibilityCenterLookupOpen,
+  onResponsibilityCenterSearchChange,
   page,
-  title = "Summary Details",
+  responsibilityCenterOptions = [],
+  title = "Petty Cash Voucher Summary",
 }: PettyCashReplenishmentDetailEntryTableProps) {
   const {
     columnOrder,
@@ -50,20 +55,30 @@ export function PettyCashReplenishmentDetailEntryTable({
   const allColumns = useMemo(
     () =>
       createPettyCashReplenishmentLineColumns({
+        canAddResponsibilityCenter,
         columnLabels,
         columnWidths,
         employeeOptions,
         onEmployeeLookupOpen,
         onEmployeeSearchChange,
+        onOpenResponsibilityCenterDrawer,
+        onResponsibilityCenterLookupOpen,
+        onResponsibilityCenterSearchChange,
         page,
+        responsibilityCenterOptions,
       }),
     [
+      canAddResponsibilityCenter,
       columnLabels,
       columnWidths,
       employeeOptions,
       onEmployeeLookupOpen,
       onEmployeeSearchChange,
+      onOpenResponsibilityCenterDrawer,
+      onResponsibilityCenterLookupOpen,
+      onResponsibilityCenterSearchChange,
       page,
+      responsibilityCenterOptions,
     ],
   );
 

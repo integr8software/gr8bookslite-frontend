@@ -17,8 +17,8 @@ function createPdfDefinition(values: PettyCashReplenishmentFormValues): TDocumen
   const rows: TableCell[][] = values.entries.map((entry) => [
     entry.pettyCashNo,
     formatDate(entry.pettyCashDate),
-    entry.supplierCode || "",
-    entry.supplierName || entry.employee || "",
+    entry.employeeCode || entry.supplierCode || "",
+    entry.employee || entry.supplierName || "",
     { text: formatCurrency(Number(entry.amount?.replace(/,/g, "")) || 0), alignment: "right" },
     { text: formatCurrency(Number(entry.netAmount?.replace(/,/g, "") ?? entry.amount?.replace(/,/g, "")) || 0), alignment: "right" },
     entry.vatType || "",

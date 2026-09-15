@@ -11,6 +11,8 @@ import {
   createVatOptionsFromDefaultAccounts,
 } from "@/app/src/data/shared/tax/TaxData";
 import { useDisbursementTypeLookup } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementTypeLookup";
+import { usePostingAccountLookup } from "@/app/src/hooks/modules/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
+import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { useVendorLookup } from "@/app/src/hooks/modules/party-management/usePartyLookup";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
@@ -28,6 +30,7 @@ import { PettyCashReplenishmentEntryTabs } from "@/app/src/ui/modules/cash-disbu
 
 export function PettyCashReplenishmentEntrySection({
   canAddSupplierName,
+  onOpenResponsibilityCenterDrawer,
   onOpenSupplierDrawer,
   page,
 }: PettyCashReplenishmentEntrySectionProps) {
@@ -48,6 +51,8 @@ export function PettyCashReplenishmentEntrySection({
   );
   const disbursementTypeLookup = useDisbursementTypeLookup();
   const taxDefaultAccountOptionsQuery = useTaxDefaultAccountOptionGroups();
+  const accountLookupQuery = usePostingAccountLookup();
+  const responsibilityCenterQuery = useResponsibilityCenterLookup();
 
   const vatDefaultAccountOptions = useMemo(
     () =>
@@ -125,6 +130,76 @@ export function PettyCashReplenishmentEntrySection({
     return Array.from(options.values());
   }, [page.values.entries, partyRecords, supplierLookupQuery.data]);
 
+  const employeeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const options = new Map<string, AppAdvancedDropdownOption>();
+
+    partyRecords.forEach((r) => {
+      options.set(r.partyCodeNo, {
+        label: r.partyCodeNo,
+        name: getPartyDisplayName(r),
+        value: r.partyCodeNo,
+      });
+    });
+
+    page.values.entries.forEach((entry) => {
+      const empCode = entry.employeeCode?.trim();
+      const empName = entry.employee?.trim() || entry.supplierName?.trim();
+      const fallbackKey = empCode || empName;
+      if (fallbackKey && !options.has(fallbackKey)) {
+        options.set(fallbackKey, {
+          label: empCode || fallbackKey,
+          name: empName || fallbackKey,
+          value: fallbackKey,
+        });
+      }
+    });
+
+    return Array.from(options.values());
+  }, [page.values.entries, partyRecords]);
+
+  const accountOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const options = new Map<string, AppAdvancedDropdownOption>();
+    (accountLookupQuery.data ?? []).forEach((acc) => {
+      const code = acc.accountCode || acc.value || acc.label;
+      if (code) {
+        options.set(code, {
+          label: code,
+          name: acc.accountTitle || acc.name || acc.description || code,
+          value: code,
+        });
+      }
+    });
+    return Array.from(options.values());
+  }, [accountLookupQuery.data]);
+
+  const responsibilityCenterOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const options = new Map<string, AppAdvancedDropdownOption>();
+    (responsibilityCenterQuery.data ?? []).forEach((rc) => {
+      const code = rc.code || rc.value || rc.label;
+      if (code) {
+        options.set(code, {
+          label: code,
+          name: rc.name || rc.description || code,
+          value: code,
+        });
+      }
+    });
+
+    page.values.entries.forEach((entry) => {
+      const rcCode = entry.responsibilityCenterCode?.trim();
+      const rcName = entry.responsibilityCenter?.trim() || entry.responsibilityCenterName?.trim();
+      if (rcCode && !options.has(rcCode)) {
+        options.set(rcCode, {
+          label: rcCode,
+          name: rcName || rcCode,
+          value: rcCode,
+        });
+      }
+    });
+
+    return Array.from(options.values());
+  }, [page.values.entries, responsibilityCenterQuery.data]);
+
   const baseAccountingRows = useMemo(
     () =>
       createPettyCashReplenishmentAccountingRows(
@@ -159,11 +234,47 @@ export function PettyCashReplenishmentEntrySection({
   );
 
   function handleUpdateAccountingEntry(rowId: string, updates: Partial<PettyCashReplenishmentAccountingEntry>) {
+    const resolvedUpdates = { ...updates };
+
+    if (resolvedUpdates.accountCode !== undefined) {
+      const acc = accountOptions.find(
+        (a) => a.value === resolvedUpdates.accountCode || a.label === resolvedUpdates.accountCode,
+      );
+      if (acc) {
+        resolvedUpdates.accountTitle = acc.name ?? acc.description ?? resolvedUpdates.accountTitle;
+      }
+    }
+
+    if (resolvedUpdates.responsibilityCenter !== undefined) {
+      const rc = responsibilityCenterOptions.find(
+        (r) =>
+          r.value === resolvedUpdates.responsibilityCenter ||
+          r.label === resolvedUpdates.responsibilityCenter ||
+          r.name === resolvedUpdates.responsibilityCenter,
+      );
+      if (rc) {
+        resolvedUpdates.responsibilityCenterCode = String(rc.label ?? rc.value ?? resolvedUpdates.responsibilityCenterCode);
+        resolvedUpdates.responsibilityCenter = rc.name ?? rc.description ?? String(resolvedUpdates.responsibilityCenter);
+      }
+    }
+
+    if (resolvedUpdates.supplierName !== undefined && resolvedUpdates.supplierCode === undefined) {
+      const sup = supplierOptions.find(
+        (s) =>
+          s.value === resolvedUpdates.supplierName ||
+          s.name === resolvedUpdates.supplierName ||
+          s.label === resolvedUpdates.supplierName,
+      );
+      if (sup) {
+        resolvedUpdates.supplierCode = String(sup.label ?? sup.value ?? "");
+      }
+    }
+
     setAccountingOverrides((prev) => ({
       ...prev,
       [rowId]: {
         ...(prev[rowId] ?? {}),
-        ...updates,
+        ...resolvedUpdates,
       },
     }));
   }
@@ -191,9 +302,23 @@ export function PettyCashReplenishmentEntrySection({
   if (entryView === PettyCashReplenishmentAccountingEntryView) {
     return (
       <PettyCashReplenishmentAccountingEntryTable
+        accountOptions={accountOptions}
+        canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
+        canAddSupplierName={canAddSupplierName}
         isReadonly={page.isReadonly}
+        onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
+        onOpenSupplierDrawer={onOpenSupplierDrawer}
+        onResponsibilityCenterLookupOpen={() => {
+          void responsibilityCenterQuery.refetch();
+        }}
+        onSupplierLookupOpen={() => {
+          void supplierLookupQuery.refetch();
+        }}
+        onSupplierSearchChange={setSupplierSearch}
         onUpdateEntry={handleUpdateAccountingEntry}
+        responsibilityCenterOptions={responsibilityCenterOptions}
         rows={accountingRows}
+        supplierOptions={supplierOptions}
         title={title}
         totalCredit={accountingTotals.credit}
         totalDebit={accountingTotals.debit}
@@ -204,13 +329,20 @@ export function PettyCashReplenishmentEntrySection({
 
   return (
     <PettyCashReplenishmentDetailEntryTable
+      canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
       canAddSupplierName={canAddSupplierName}
+      employeeOptions={employeeOptions}
+      onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
       onOpenSupplierDrawer={onOpenSupplierDrawer}
+      onResponsibilityCenterLookupOpen={() => {
+        void responsibilityCenterQuery.refetch();
+      }}
       onSupplierLookupOpen={() => {
         void supplierLookupQuery.refetch();
       }}
       onSupplierSearchChange={setSupplierSearch}
       page={page}
+      responsibilityCenterOptions={responsibilityCenterOptions}
       supplierOptions={supplierOptions}
       title={title}
     />

@@ -26,6 +26,10 @@ export type PettyCashReplenishmentDetailEntryTableProps = PettyCashReplenishment
   supplierOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
   onSupplierLookupOpen?: () => void;
   onSupplierSearchChange?: (search: string) => void;
+  responsibilityCenterOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
+  canAddResponsibilityCenter?: boolean;
+  onResponsibilityCenterLookupOpen?: () => void;
+  onResponsibilityCenterSearchChange?: (search: string) => void;
 };
 export type PettyCashReplenishmentEntryTabsProps = {
   activeTab: PettyCashReplenishmentEntryTab;
@@ -58,6 +62,7 @@ export type PettyCashReplenishmentEntry = {
   id: string;
   pettyCashNo: string;
   pettyCashDate: string;
+  employeeCode?: string;
   employee: string;
   amount: string;
   supplierCode?: string;
@@ -72,13 +77,21 @@ export type PettyCashReplenishmentEntry = {
   ewtPercent?: string;
   ewtAmount?: string;
   disburseAmount?: string;
+  responsibilityCenter?: string;
   responsibilityCenterCode?: string;
   responsibilityCenterName?: string;
   remarks?: string;
   voucherDetails?: PettyCashReplenishmentVoucherDetail[];
 };
 
-export type PettyCashReplenishmentEntryColumnId = "pettyCashNo" | "pettyCashDate" | "employee" | "amount";
+export type PettyCashReplenishmentEntryColumnId =
+  | "pettyCashNo"
+  | "pettyCashDate"
+  | "employeeCode"
+  | "employee"
+  | "amount"
+  | "responsibilityCenterCode"
+  | "responsibilityCenter";
 
 export type PettyCashReplenishmentAccountingEntry = {
   id: string;
@@ -96,7 +109,7 @@ export type PettyCashReplenishmentAccountingEntry = {
   remarks?: string;
 };
 
-export type PettyCashReplenishmentAccountingColumnId = Exclude<keyof PettyCashReplenishmentAccountingEntry, "id" | "remarks" | "supplierCode">;
+export type PettyCashReplenishmentAccountingColumnId = Exclude<keyof PettyCashReplenishmentAccountingEntry, "id" | "remarks">;
 
 export type PettyCashReplenishmentDetailEntryColumnsParams = {
   columnLabels: Record<PettyCashReplenishmentEntryColumnId, string>;
@@ -112,8 +125,11 @@ export type PettyCashReplenishmentDetailEntryColumnsParams = {
   ewtOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
   taxCodes?: import("@/app/src/types/shared/tax/AlphanumericTaxCodeTypes").AlphanumericTaxCode[];
   responsibilityCenterOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
+  canAddResponsibilityCenter?: boolean;
   onOpenSupplierDrawer?: PettyCashReplenishmentOpenSupplierDrawerHandler;
   onOpenResponsibilityCenterDrawer?: (rowId: string) => void;
+  onResponsibilityCenterLookupOpen?: () => void;
+  onResponsibilityCenterSearchChange?: (search: string) => void;
   onSupplierLookupOpen?: () => void;
   onSupplierSearchChange?: (search: string) => void;
 };
@@ -128,6 +144,12 @@ export type PettyCashReplenishmentAccountingEntryColumnsParams = {
   onOpenSupplierDrawer?: PettyCashReplenishmentOpenSupplierDrawerHandler;
   onSupplierLookupOpen?: () => void;
   onSupplierSearchChange?: (search: string) => void;
+  accountOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
+  responsibilityCenterOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
+  canAddResponsibilityCenter?: boolean;
+  onOpenResponsibilityCenterDrawer?: (rowId: string) => void;
+  onResponsibilityCenterLookupOpen?: () => void;
+  onResponsibilityCenterSearchChange?: (search: string) => void;
 };
 
 export type PettyCashReplenishmentAccountingEntryTableProps = {
@@ -143,6 +165,12 @@ export type PettyCashReplenishmentAccountingEntryTableProps = {
   onOpenSupplierDrawer?: PettyCashReplenishmentOpenSupplierDrawerHandler;
   onSupplierLookupOpen?: () => void;
   onSupplierSearchChange?: (search: string) => void;
+  accountOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
+  responsibilityCenterOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
+  canAddResponsibilityCenter?: boolean;
+  onOpenResponsibilityCenterDrawer?: (rowId: string) => void;
+  onResponsibilityCenterLookupOpen?: () => void;
+  onResponsibilityCenterSearchChange?: (search: string) => void;
 };
 
 export type PettyCashReplenishmentFormValues = {

@@ -55,7 +55,7 @@ export function PartyBankInformationTab({
             readOnly={isReadonly}
             disabled={isDetailsDisabled}
             className={PartyManagementFieldClassName}
-            placeholder="Enter bank name"
+            placeholder="Enter Bank Name"
           />
         </Field>
         <Field

@@ -1,4 +1,5 @@
 import { ApiClient } from "@/app/src/services/shared/api/ApiClient";
+import { PartyTypeOptions } from "@/app/src/constants/modules/party-management/PartyManagementConstants";
 import type { PartyLookupOption, PartyLookupQuery } from "@/app/src/types/modules/party-management/PartyLookupTypes";
 
 type PartyLookupBackendItem = {
@@ -81,12 +82,34 @@ export async function fetchEmployeeLookupOptions(query: Omit<PartyLookupQuery, "
 
 function formatPartyTypes(partyTypes?: string[] | string, classification?: string): string {
   if (Array.isArray(partyTypes) && partyTypes.length > 0) {
-    return partyTypes.join(", ");
+    return partyTypes.map(formatPartyTypeLabel).join(", ");
   }
   if (typeof partyTypes === "string" && partyTypes.trim()) {
-    return partyTypes.trim();
+    return partyTypes
+      .split(",")
+      .map(formatPartyTypeLabel)
+      .filter(Boolean)
+      .join(", ");
   }
-  return classification?.trim() || "";
+  return classification ? formatPartyTypeLabel(classification) : "";
+}
+
+function formatPartyTypeLabel(value: string): string {
+  const normalizedValue = value.trim();
+  const matchingOption = PartyTypeOptions.find(
+    (option) => option.toLowerCase() === normalizedValue.toLowerCase(),
+  );
+
+  if (matchingOption) {
+    return matchingOption;
+  }
+
+  return normalizedValue
+    .toLowerCase()
+    .split(/[\s_-]+/)
+    .filter(Boolean)
+    .map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`)
+    .join(" ");
 }
 
 function getPartyLookupCode(party: PartyLookupBackendItem): string {

@@ -48,6 +48,7 @@ import { useBankMasterfileStore } from "@/app/src/hooks/modules/financial-mainte
 import { useDisbursementTypeStore } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementType";
 import { usePaymentTypeStore } from "@/app/src/hooks/modules/financial-maintenance/payment-type/usePaymentType";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
+import { useProjectMaintenanceStore } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
 import { useResponsibilityCenterStore } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import { useTaxDefaultAccountOptionGroups } from "@/app/src/hooks/shared/tax/useTaxOptions";
@@ -196,6 +197,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const defaultAccountStore = useDisbursementTypeStore(undefined, { kind: "disbursement" });
   const paymentTypeStore = usePaymentTypeStore();
   const partyStore = usePartyManagementStore();
+  const projectStore = useProjectMaintenanceStore();
   const responsibilityCenterStore = useResponsibilityCenterStore();
   const defaultAccounts = defaultAccountStore.disbursementTypes;
   const taxCodesQuery = useAlphanumericTaxCodes();
@@ -375,7 +377,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       rfrCopyFromCandidates,
     ],
   );
-  const { partyOptions, paymentTypeRecords, projectOptions, responsibilityCenterOptions } = useDisbursementVoucherDetailsLookups(values);
+  const { partyOptions, paymentTypeOptions, paymentTypeRecords, projectOptions, responsibilityCenterOptions } = useDisbursementVoucherDetailsLookups(values);
 
   const bankAccounts = useMemo(
     () =>
@@ -1927,9 +1929,11 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     mode,
     partyOptions,
     partyStore,
+    paymentTypeOptions,
     paymentTypeStore,
     paymentTypeRecords,
     projectOptions,
+    projectStore,
     responsibilityCenterOptions,
     responsibilityCenterStore,
     returnLink: isRecordMissing ? DisbursementVoucherLink : returnLink,

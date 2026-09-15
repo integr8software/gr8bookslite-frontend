@@ -618,17 +618,27 @@ export function usePartyManagementAction() {
     return true;
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!validateBeforeSubmit()) {
       return;
     }
 
-    if (mode === "edit" && existingRecord) {
-      partyManagement.updateRecord(updatePartyInformationRecord(existingRecord, effectiveValues));
-    } else {
-      partyManagement.addRecord(createPartyInformationRecord(effectiveValues));
+    try {
+      if (mode === "edit" && existingRecord) {
+        await partyManagement.updateRecord(updatePartyInformationRecord(existingRecord, effectiveValues));
+      } else {
+        await partyManagement.addRecord(createPartyInformationRecord(effectiveValues));
+      }
+    } catch (error) {
+      if (error instanceof Error) {
+        setErrors((current) => ({
+          ...current,
+          partyName: error.message,
+        }));
+      }
+      return;
     }
 
     draft.clearDraft();

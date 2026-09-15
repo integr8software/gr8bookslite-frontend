@@ -59,8 +59,9 @@ Key behavior:
 - Provides keyboard support for arrow keys, Enter, Escape, Tab, and Space.
 - Clears selection through the clear button when `isClearable` is true.
 - Calls `onSelectOption` with the selected option, which is useful when a caller needs metadata beyond the selected value.
+- Calls optional `onSearchChange` when the user types in the dropdown search input.
 
-The search input inside the dropdown does not call the backend. It filters the already-provided `options` array in memory.
+The search input inside the dropdown does not call the backend by itself. It filters the already-provided `options` array in memory, and callers that need backend search can listen to `onSearchChange`, debounce that value, and pass it into their lookup query.
 
 ## AppLookupDropdown
 
@@ -78,6 +79,8 @@ When the user selects an option, the wrapper finds the option by `value` or `lab
 - the selected option's `name`, or an empty string when no option is found.
 
 `<module>` forms use this for lookup fields such as Party Name, Responsibility Center, and Project Name so the code field and display-name field stay synchronized.
+
+`AppLookupDropdown` also passes through `onOpen` and `onSearchChange` to `AppAdvancedDropdown`. Use these only when the caller owns lookup freshness behavior, such as refetching when a dropdown opens or backend-searching while the user types.
 
 ## Selection and Add Behavior
 
@@ -137,6 +140,21 @@ Important preservation behavior:
 - If the record has a saved code/id that is missing from the current lookup result, the hook prepends a fallback option from the current form values.
 - This keeps edit/view mode records readable even when a historical lookup value is inactive, filtered out, or no longer returned by the lookup endpoint.
 
+## Fresh Lookup Search Flow
+
+Some form lookups need fresher data than the default cached lookup list. Use this pattern when a lookup should refresh as the dropdown reopens and should search the backend while the user types:
+
+1. The field component stores raw lookup search text in local state.
+2. `const debouncedSearch = useDebounce(search, 500)` delays backend lookup until typing pauses.
+3. The detail lookup hook receives the debounced value and passes the trimmed search text into the relevant lookup query.
+4. When a search term is present, the lookup uses `staleTime: 0` so React Query does not reuse an old cached result for that typed search.
+5. `AppLookupDropdown` receives `onSearchChange={setSearch}` so dropdown typing updates the caller-owned search state.
+6. `AppLookupDropdown` receives `onOpen={handleLookupOpen}` so reopening the dropdown calls the query's `refetch()` and picks up records added by another user.
+
+This keeps the shared dropdown generic while still supporting fresh lookup data on reopen and debounced backend search while typing.
+
+Keep display normalization in the lookup API or module mapper. Backend enum-style labels should be mapped to normal UI labels before they are passed to the dropdown description.
+
 ## `<module>` Entry Table Flow
 
 `<module>` entry lookup hooks provide row-level dropdown data for the entry table:
@@ -164,19 +182,22 @@ When a compatibility field is selected, `<module>` code may need to write the sa
 There are two different "real-time" behaviors:
 
 - Backend search refresh: the `<module>` overview uses `useDebounce` plus React Query so typing eventually triggers a fresh list request.
-- Lookup freshness: `<module>` form and entry dropdowns use React Query lookup hooks with `DefaultLookupStaleTime` of five minutes. They fetch and cache lookup data, then the dropdown filters locally.
+- Lookup freshness: most `<module>` form and entry dropdowns use React Query lookup hooks with `DefaultLookupStaleTime` of five minutes. They fetch and cache lookup data, then the dropdown filters locally.
+- Reopen refresh: a lookup caller can pass `onOpen` and call the query's `refetch()` when the dropdown opens so newly-created records can appear without waiting for stale time to expire.
 
-If a dropdown should search the backend on every typed query, the current `AppAdvancedDropdown` does not do that by itself. The caller would need to own a search state, debounce it, pass it into a query hook, and feed the returned options back into the dropdown. The shared dropdown should remain focused on rendering and local selection behavior.
+If a dropdown should search the backend on a typed query, `AppAdvancedDropdown` does not do that by itself. The caller should own search state through `onSearchChange`, debounce it, pass it into a query hook, and feed the returned options back into the dropdown. The shared dropdown should remain focused on rendering and local selection behavior.
 
 ## Maintenance Rules
 
 - Keep option normalization in module data mappers or lookup services.
 - Keep dropdown rendering behavior in `advanced-dropdown`.
 - Preserve `name` as primary display text and `label` as supporting text.
+- Normalize enum-style backend labels, such as party types, before passing options to the dropdown.
 - Keep `value` unique; duplicate values are intentionally removed.
 - Preserve existing selected values when lookup results do not contain them.
 - Use `AppLookupDropdown` when a field needs to update both code/id and display name.
+- Use `onOpen` for caller-owned lookup refetches when dropdown reopen freshness is required.
 - Use `onSelectOption` or extra option metadata when the caller needs defaults or other selected-record details.
 - Apply the same field-hydration rules after `addAction` creates and selects a new option.
 - Keep Copy From scoped to the fields and rows that the copy workflow explicitly owns.
-- Use `useDebounce` around the value that drives a backend query, not around the dropdown's internal local search.
+- Use `useDebounce` around the caller-owned value that drives a backend query.

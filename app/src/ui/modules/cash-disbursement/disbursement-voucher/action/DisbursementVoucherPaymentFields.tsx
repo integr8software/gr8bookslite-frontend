@@ -58,6 +58,8 @@ export function DisbursementVoucherPaymentFields({
             id="disbursement-voucher-from-bank"
             isReadonly={isReadonly}
             showAccountTitle
+            fallbackAccountNo={values.paymentDetails.bankAccountNo}
+            fallbackName={values.paymentDetails.bankName}
             addAction={
               !isReadonly && canAddBankAccount
                 ? {
@@ -123,6 +125,8 @@ export function DisbursementVoucherPaymentFields({
           bankAccounts={bankAccounts}
           id="disbursement-voucher-payment-bank"
           isReadonly={isReadonly}
+          fallbackAccountNo={values.paymentDetails.bankAccountNo}
+          fallbackName={values.paymentDetails.bankName}
           addAction={
             !isReadonly && canAddBankAccount
               ? {
@@ -172,6 +176,8 @@ export function DisbursementVoucherPaymentFields({
 function BankAccountDropdown({
   addAction,
   bankAccounts,
+  fallbackAccountNo,
+  fallbackName,
   id,
   isReadonly,
   onChange,
@@ -183,13 +189,20 @@ function BankAccountDropdown({
     onClick: () => void;
   };
   bankAccounts: DisbursementVoucherBankAccount[];
+  fallbackAccountNo?: string;
+  fallbackName?: string;
   id?: string;
   isReadonly: boolean;
   onChange: (accountCode: string) => void;
   showAccountTitle?: boolean;
   value: string;
 }) {
-  const options = createBankAccountOptions(bankAccounts, { showAccountTitle });
+  const options = createBankAccountOptions(bankAccounts, {
+    fallbackAccountNo,
+    fallbackName,
+    fallbackValue: value,
+    showAccountTitle,
+  });
 
   return (
     <AppAdvancedDropdown
@@ -274,14 +287,30 @@ function ToBankDropdown({
 
 function createBankAccountOptions(
   bankAccounts: DisbursementVoucherBankAccount[],
-  options: { showAccountTitle?: boolean } = {},
+  options: {
+    fallbackAccountNo?: string;
+    fallbackName?: string;
+    fallbackValue?: string;
+    showAccountTitle?: boolean;
+  } = {},
 ): AppAdvancedDropdownOption[] {
-  return bankAccounts.map((bankAccount) => ({
+  const list: AppAdvancedDropdownOption[] = bankAccounts.map((bankAccount) => ({
     description: options.showAccountTitle ? bankAccount.accountTitle : undefined,
     label: bankAccount.accountNo,
     name: formatBankBranchName(bankAccount),
     value: bankAccount.accountCode,
   }));
+
+  if (options.fallbackValue && !list.some((opt) => opt.value === options.fallbackValue)) {
+    list.unshift({
+      description: options.fallbackAccountNo,
+      label: options.fallbackAccountNo || options.fallbackValue,
+      name: options.fallbackName || options.fallbackValue,
+      value: options.fallbackValue,
+    });
+  }
+
+  return list;
 }
 
 function createToBankOptions({

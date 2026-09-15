@@ -58,6 +58,10 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
     ewtOptions,
     expenseAccounts,
     expenseRows,
+    handleAccountTitleLookupOpen,
+    handleDisbursementTypeLookupOpen,
+    handleResponsibilityCenterLookupOpen,
+    handleTaxLookupOpen,
     partyOptions,
     responsibilityCenterOptions,
     taxCodes,
@@ -90,6 +94,8 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
         ewtOptions,
         isReadonly,
         onAddPartyName,
+        onAccountTitleLookupOpen: handleAccountTitleLookupOpen,
+        onTaxLookupOpen: handleTaxLookupOpen,
         onUpdateEntry,
         onUpdateEntryFields,
         partyOptions,
@@ -100,6 +106,8 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
       canAddPartyName,
       chartAccounts,
       ewtOptions,
+      handleAccountTitleLookupOpen,
+      handleTaxLookupOpen,
       isReadonly,
       onAddPartyName,
       onUpdateEntry,
@@ -145,6 +153,9 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
       onAddEntries={onAddEntries}
       onAddExpenseType={onAddExpenseType}
       onAddResponsibilityCenter={onAddResponsibilityCenter}
+      onDisbursementTypeLookupOpen={handleDisbursementTypeLookupOpen}
+      onResponsibilityCenterLookupOpen={handleResponsibilityCenterLookupOpen}
+      onTaxLookupOpen={handleTaxLookupOpen}
       onClearEntries={onClearEntries}
       onDuplicateEntry={onDuplicateEntry}
       onInsertEntry={onInsertEntry}

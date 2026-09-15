@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import type { CashVoucherDetailsFormProps } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
 import { useCashVoucherDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/cash-voucher/useCashVoucherDetailsLookups";
+import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
@@ -27,7 +29,10 @@ export function CashVoucherDetailsFields({
   onUpdateField,
   values,
 }: CashVoucherDetailsFormProps) {
-  const { isPartyLookupLoading, isProjectLookupLoading, partyOptions, projectOptions } = useCashVoucherDetailsLookups(values);
+  const [partySearch, setPartySearch] = useState("");
+  const debouncedPartySearch = useDebounce(partySearch, 500);
+  const { handlePartyLookupOpen, handleProjectLookupOpen, isPartyLookupLoading, isProjectLookupLoading, partyOptions, projectOptions } =
+    useCashVoucherDetailsLookups(values, debouncedPartySearch);
 
   return (
     <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
@@ -42,6 +47,8 @@ export function CashVoucherDetailsFields({
               placeholder="Select Party Name"
               searchPlaceholder="Search Party Name"
               emptyMessage={isPartyLookupLoading ? "Loading Party Name options..." : "No Party Name options found."}
+              onOpen={handlePartyLookupOpen}
+              onSearchChange={setPartySearch}
               addAction={
                 !isReadonly && canAddPartyName
                   ? {
@@ -67,6 +74,7 @@ export function CashVoucherDetailsFields({
               placeholder="Select Project Name"
               searchPlaceholder="Search Project Name"
               emptyMessage={isProjectLookupLoading ? "Loading Project Name options..." : "No Project Name options found."}
+              onOpen={handleProjectLookupOpen}
               addAction={
                 !isReadonly && canAddProjectName
                   ? {

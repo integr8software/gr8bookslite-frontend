@@ -554,8 +554,13 @@ export function PartyManagementDrawer({
       setIsTermDialogOpen(false);
       onCreateParty(savedRecord);
       onClose();
-    } catch {
-      // The mutation owns its error feedback. Keep the drawer open so the user can retry.
+    } catch (error) {
+      if (error instanceof Error) {
+        setErrors((current) => ({
+          ...current,
+          partyName: error.message,
+        }));
+      }
     }
   }
 

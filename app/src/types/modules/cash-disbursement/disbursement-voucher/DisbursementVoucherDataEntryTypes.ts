@@ -100,6 +100,8 @@ export type DisbursementAccountingEntryColumnsParams = {
   ewtOptions?: AppAdvancedDropdownOption[];
   isReadonly: boolean;
   onAddPartyName: () => void;
+  onAccountTitleLookupOpen?: () => void;
+  onTaxLookupOpen?: () => void;
   onUpdateEntry: DisbursementEntryUpdater;
   onUpdateEntryFields: DisbursementEntryFieldsUpdater;
   partyOptions: DisbursementVoucherPartyDropdownOption[];
@@ -119,6 +121,9 @@ export type DisbursementExpenseEntryColumnsParams = {
   lineErrors?: Record<string, Partial<Record<string, string>>>;
   onAddExpenseType: () => void;
   onAddResponsibilityCenter: (entryId: string) => void;
+  onDisbursementTypeLookupOpen?: () => void;
+  onResponsibilityCenterLookupOpen?: () => void;
+  onTaxLookupOpen?: () => void;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   taxCodes: AlphanumericTaxCode[];
   updateExpenseEntryFields: DisbursementEntryFieldsUpdater;
@@ -160,6 +165,9 @@ export type DisbursementVoucherDetailEntryTableProps = {
   onAddEntries: (count: number) => void;
   onAddExpenseType: () => void;
   onAddResponsibilityCenter: (entryId: string) => void;
+  onDisbursementTypeLookupOpen?: () => void;
+  onResponsibilityCenterLookupOpen?: () => void;
+  onTaxLookupOpen?: () => void;
   onClearEntries: VoucherDataEntryProps["onClearEntries"];
   onDuplicateEntry: (entryId: string) => void;
   onInsertEntry: (targetEntryId: string, position: "above" | "below") => void;

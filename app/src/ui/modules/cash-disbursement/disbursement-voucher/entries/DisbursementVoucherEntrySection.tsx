@@ -63,10 +63,10 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     ewtOptions,
     expenseAccounts,
     expenseRows,
-    isChartAccountsError,
-    isChartAccountsLoading,
-    isTaxCodesError,
-    isTaxCodesLoading,
+    handleAccountTitleLookupOpen,
+    handleDisbursementTypeLookupOpen,
+    handleResponsibilityCenterLookupOpen,
+    handleTaxLookupOpen,
     partyOptions,
     responsibilityCenterOptions,
     taxCodes,
@@ -110,7 +110,9 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         columnWidths: DefaultDisbursementEntryColumnWidths,
         ewtOptions,
         isReadonly,
+        onAccountTitleLookupOpen: handleAccountTitleLookupOpen,
         onAddPartyName,
+        onTaxLookupOpen: handleTaxLookupOpen,
         onUpdateEntry,
         onUpdateEntryFields,
         partyOptions,
@@ -122,6 +124,8 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
       canAddPartyName,
       chartAccounts,
       ewtOptions,
+      handleAccountTitleLookupOpen,
+      handleTaxLookupOpen,
       isReadonly,
       onAddPartyName,
       onUpdateEntry,
@@ -131,22 +135,6 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
       vatOptions,
     ],
   );
-
-  if (isChartAccountsError || isTaxCodesError) {
-    return (
-      <p role="alert" className="rounded-lg border border-coralpink/30 bg-coralpink/5 px-4 py-3 text-sm text-darknavy">
-        Disbursement voucher entry lookups could not be loaded. Please refresh the page.
-      </p>
-    );
-  }
-
-  if (isChartAccountsLoading || isTaxCodesLoading) {
-    return (
-      <p className="rounded-lg border border-darknavy/10 bg-white px-4 py-3 text-sm text-darknavy">
-        Loading disbursement voucher entry lookups...
-      </p>
-    );
-  }
 
   if (entryView === DisbursementVoucherAccountingEntryView) {
     return (
@@ -188,10 +176,13 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
       onAddExpenseType={onAddExpenseType}
       onAddResponsibilityCenter={onAddResponsibilityCenter}
       onClearEntries={onClearEntries}
+      onDisbursementTypeLookupOpen={handleDisbursementTypeLookupOpen}
       onDuplicateEntry={onDuplicateEntry}
       onInsertEntry={onInsertEntry}
       onMoveEntry={onMoveEntry}
       onRemoveEntry={onRemoveEntry}
+      onResponsibilityCenterLookupOpen={handleResponsibilityCenterLookupOpen}
+      onTaxLookupOpen={handleTaxLookupOpen}
       responsibilityCenterOptions={responsibilityCenterOptions}
       taxCodes={taxCodes}
       updateExpenseEntryFields={updateExpenseEntryFields}

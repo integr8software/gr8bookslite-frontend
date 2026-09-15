@@ -165,12 +165,13 @@ function DisbursementVoucherDetailsSection({ voucherAction }: { voucherAction: D
       <DisbursementVoucherDetailsFields
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}
         canAddPaymentType={voucherAction.paymentTypeStore.permissions.canCreate}
-        canAddProjectName
+        canAddProjectName={voucherAction.projectStore.permissions.canCreate}
         currencyOptions={voucherAction.currencyOptions}
         errors={voucherAction.errors}
         isExchangeRateLoading={voucherAction.isExchangeRateLoading}
         isReadonly={voucherAction.isReadonly}
         partyOptions={voucherAction.partyOptions}
+        paymentTypeOptions={voucherAction.paymentTypeOptions}
         paymentTypeRecords={voucherAction.paymentTypeRecords}
         projectOptions={voucherAction.projectOptions}
         values={values}

@@ -25,8 +25,8 @@ import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
 export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashReplenishmentActionMode }) {
   const router = useRouter();
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
-  const [isEmployeeDrawerOpen, setIsEmployeeDrawerOpen] = useState(false);
-  const [pendingEmployeeEntryId, setPendingEmployeeEntryId] = useState<string | null>(null);
+  const [isSupplierDrawerOpen, setIsSupplierDrawerOpen] = useState(false);
+  const [pendingSupplierEntryId, setPendingSupplierEntryId] = useState<string | null>(null);
   const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
   const [pendingResponsibilityCenterEntryId, setPendingResponsibilityCenterEntryId] = useState<string | null>(null);
   const partyStore = usePartyManagementStore();
@@ -40,19 +40,20 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     page.updateField("partyName", getPartyDisplayName(record));
     setIsPartyDrawerOpen(false);
   }
-  function handleOpenEmployeeDrawer(rowId: string) {
-    setPendingEmployeeEntryId(rowId);
-    setIsEmployeeDrawerOpen(true);
+  function handleOpenSupplierDrawer(rowId: string) {
+    setPendingSupplierEntryId(rowId);
+    setIsSupplierDrawerOpen(true);
   }
-  function handleCreateEmployee(record: PartyInformationRecord) {
-    if (pendingEmployeeEntryId) {
-      page.updateEntry(pendingEmployeeEntryId, {
+  function handleCreateSupplier(record: PartyInformationRecord) {
+    if (pendingSupplierEntryId) {
+      page.updateEntry(pendingSupplierEntryId, {
+        employee: getPartyDisplayName(record),
         supplierCode: record.partyCodeNo,
         supplierName: getPartyDisplayName(record),
       });
     }
-    setPendingEmployeeEntryId(null);
-    setIsEmployeeDrawerOpen(false);
+    setPendingSupplierEntryId(null);
+    setIsSupplierDrawerOpen(false);
   }
   function handleOpenResponsibilityCenterDrawer(rowId: string) {
     setPendingResponsibilityCenterEntryId(rowId);
@@ -71,12 +72,14 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
         {page.activeTab === "details" ? (
           <>
             <PettyCashReplenishmentDetailsFields
+              canAddPartyName={partyStore.permissions.canCreate}
               page={page}
               onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
             />
             <PettyCashReplenishmentEntrySection
+              canAddSupplierName={partyStore.permissions.canCreate}
               page={page}
-              onOpenSupplierDrawer={handleOpenEmployeeDrawer}
+              onOpenSupplierDrawer={handleOpenSupplierDrawer}
               onOpenResponsibilityCenterDrawer={handleOpenResponsibilityCenterDrawer}
             />
           </>
@@ -94,17 +97,17 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
         onCreateParty={handleCreateParty}
       />
       <PartyManagementDrawer
-        isOpen={!page.isReadonly && isEmployeeDrawerOpen}
+        isOpen={!page.isReadonly && isSupplierDrawerOpen}
         isPending={partyStore.isMutating}
         records={partyStore.records}
-        suggestedPartyType="Employee"
-        title="Add Employee"
+        suggestedPartyType="Vendor"
+        title="Add Supplier"
         onAddRecord={partyStore.addRecord}
         onClose={() => {
-          setPendingEmployeeEntryId(null);
-          setIsEmployeeDrawerOpen(false);
+          setPendingSupplierEntryId(null);
+          setIsSupplierDrawerOpen(false);
         }}
-        onCreateParty={handleCreateEmployee}
+        onCreateParty={handleCreateSupplier}
       />
       <ResponsibilityCenterDrawer
         isOpen={!page.isReadonly && isResponsibilityCenterDrawerOpen}

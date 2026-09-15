@@ -19,10 +19,14 @@ import type { ModuleDataEntryColumnOption } from "@/app/src/types/shared/module/
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 
 export function PettyCashReplenishmentAccountingEntryTable({
-  employeeOptions,
+  canAddSupplierName,
   isReadonly = false,
+  onOpenSupplierDrawer,
+  onSupplierLookupOpen,
+  onSupplierSearchChange,
   onUpdateEntry,
   rows,
+  supplierOptions = [],
   title,
   totalCredit = 0,
   totalDebit = 0,
@@ -51,13 +55,27 @@ export function PettyCashReplenishmentAccountingEntryTable({
   const allColumns = useMemo(
     () =>
       createPettyCashReplenishmentAccountingColumns({
+        canAddSupplierName,
         columnLabels,
         columnWidths,
-        employeeOptions,
         isReadonly,
+        onOpenSupplierDrawer,
+        onSupplierLookupOpen,
+        onSupplierSearchChange,
         onUpdateEntry,
+        supplierOptions,
       }),
-    [columnLabels, columnWidths, employeeOptions, isReadonly, onUpdateEntry],
+    [
+      canAddSupplierName,
+      columnLabels,
+      columnWidths,
+      isReadonly,
+      onOpenSupplierDrawer,
+      onSupplierLookupOpen,
+      onSupplierSearchChange,
+      onUpdateEntry,
+      supplierOptions,
+    ],
   );
 
   const columns = useMemo(
@@ -127,13 +145,14 @@ export function PettyCashReplenishmentAccountingEntryTable({
             id: "pcfr-accounting-default-1",
             pettyCashNo: "",
             date: "",
-            employeeCode: "",
-            employeeName: "",
+            supplierName: "",
+            particulars: "",
             accountCode: "",
             accountTitle: "",
             debit: "0.00",
             credit: "0.00",
-            particulars: "",
+            responsibilityCenterCode: "",
+            responsibilityCenter: "",
           },
         ];
 

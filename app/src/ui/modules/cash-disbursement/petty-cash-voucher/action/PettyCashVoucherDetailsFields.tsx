@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { usePettyCashVoucherDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherDetailsLookups";
 import { useModuleFieldVisibility } from "@/app/src/hooks/shared/field-management/useCurrentModuleFieldManagement";
+import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import type { PettyCashVoucherActionPageState } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
@@ -15,11 +17,17 @@ import {
 import { formatExchangeRateInput } from "@/app/src/utils/number.util";
 
 export function PettyCashVoucherDetailsFields({
+  canAddPartyName,
+  canAddProjectName,
+  canAddResponsibilityCenter,
   onOpenPartyDrawer,
   onOpenProjectDrawer,
   onOpenResponsibilityCenterDrawer,
   page,
 }: {
+  canAddPartyName: boolean;
+  canAddProjectName: boolean;
+  canAddResponsibilityCenter: boolean;
   onOpenPartyDrawer: () => void;
   onOpenProjectDrawer: () => void;
   onOpenResponsibilityCenterDrawer: () => void;
@@ -27,14 +35,21 @@ export function PettyCashVoucherDetailsFields({
 }) {
   const isRemarksVisible = useModuleFieldVisibility(["Remarks"]);
   const isRemarksReadonly = page.isReadonly || ["Posted", "Cancelled", "Closed"].includes(page.values.status);
+  const [partySearch, setPartySearch] = useState("");
+  const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
+  const debouncedPartySearch = useDebounce(partySearch, 500);
+  const debouncedResponsibilityCenterSearch = useDebounce(responsibilityCenterSearch, 500);
   const {
+    handlePartyLookupOpen,
+    handleProjectLookupOpen,
+    handleResponsibilityCenterLookupOpen,
     isPartyLookupLoading,
     isProjectLookupLoading,
     isResponsibilityCenterLookupLoading,
     partyOptions,
     projectOptions,
     responsibilityCenterOptions,
-  } = usePettyCashVoucherDetailsLookups(page.values);
+  } = usePettyCashVoucherDetailsLookups(page.values, debouncedPartySearch, debouncedResponsibilityCenterSearch);
 
   return (
     <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
@@ -49,7 +64,9 @@ export function PettyCashVoucherDetailsFields({
               placeholder="Select Party Name"
               searchPlaceholder="Search Party Name"
               emptyMessage={isPartyLookupLoading ? "Loading Party Name options..." : "No Party Name options found."}
-              addAction={!page.isReadonly ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
+              addAction={!page.isReadonly && canAddPartyName ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
+              onOpen={handlePartyLookupOpen}
+              onSearchChange={setPartySearch}
               onChange={(code, name) => {
                 page.updateField("partyCode", code);
                 page.updateField("partyName", name);
@@ -67,7 +84,13 @@ export function PettyCashVoucherDetailsFields({
               emptyMessage={
                 isResponsibilityCenterLookupLoading ? "Loading Responsibility Center options..." : "No Responsibility Center options found."
               }
-              addAction={!page.isReadonly ? { label: "Add Responsibility Center", onClick: onOpenResponsibilityCenterDrawer } : undefined}
+              addAction={
+                !page.isReadonly && canAddResponsibilityCenter
+                  ? { label: "Add Responsibility Center", onClick: onOpenResponsibilityCenterDrawer }
+                  : undefined
+              }
+              onOpen={handleResponsibilityCenterLookupOpen}
+              onSearchChange={setResponsibilityCenterSearch}
               onChange={(code, name) => {
                 page.updateField("responsibilityCenterCode", code);
                 page.updateField("responsibilityCenter", name);
@@ -83,7 +106,8 @@ export function PettyCashVoucherDetailsFields({
               placeholder="Select Project Name"
               searchPlaceholder="Search Project Name"
               emptyMessage={isProjectLookupLoading ? "Loading Project Name options..." : "No Project Name options found."}
-              addAction={!page.isReadonly ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
+              addAction={!page.isReadonly && canAddProjectName ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
+              onOpen={handleProjectLookupOpen}
               onChange={(code, name) => {
                 page.updateField("projectCode", code);
                 page.updateField("projectName", name);

@@ -391,6 +391,10 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           branch: bank.branch,
           accountName: bank.accountName,
           accountNo: bank.accountNumber,
+          isDefault: bank.isDefault,
+          seriesDigits: bank.seriesDigits,
+          seriesEnd: bank.seriesEnd,
+          seriesStart: bank.seriesStart,
         })),
     [bankMasterfileStore.banks],
   );
@@ -654,6 +658,12 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       ...values.paymentDetails,
       ...nextDetails,
     });
+    if (nextDetails.isMultiCheckNumber === true && selectedBankAccount) {
+      updateField(
+        DisbursementVoucherLineEntriesField,
+        createAutomaticEntriesForPayment(applyGeneratedMultiCheckNumbers(values.lineEntries, selectedBankAccount)),
+      );
+    }
     setErrors((current) => {
       const nextErrors = { ...current };
 
@@ -722,6 +732,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       );
     const defaultVatCode = findPartyTaxCode(taxCodes, selectedParty?.defaultPurchaseInputVatTaxSourceKey, "VAT");
     const defaultEwtCode = findPartyTaxCode(taxCodes, selectedParty?.defaultPurchaseEwtTaxSourceKey, "EWT");
+    const defaultBank = getOptionalText(selectedParty?.defaultBank);
+    const defaultBankAccountNo = getOptionalText(selectedParty?.defaultBankAccountNo);
     const nextTaxRate = defaultVatCode ? getVatRateFromCode(defaultVatCode, taxCodes) : "0%";
     const vatPercent = defaultVatCode ? getVatPercentFromRate(nextTaxRate) : 0;
     const ewtPercent = defaultEwtCode ? getEwtPercentFromCode(defaultEwtCode, taxCodes) : 0;
@@ -759,6 +771,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         paymentDetails: {
           ...current.paymentDetails,
           payee: partyName,
+          transferAccountNo: current.paymentDetails.transferAccountNo || defaultBankAccountNo,
+          transferToBank: current.paymentDetails.transferToBank || defaultBank,
         },
         lineEntries: createAutomaticAccountingEntries(updatedEntries, {
           bankAccount,
@@ -813,6 +827,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         bankAccountTitle: "",
         bankBranch: "",
         bankName: "",
+        checkNo: "",
       });
       updateField(
         DisbursementVoucherLineEntriesField,
@@ -834,6 +849,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       bankAccountTitle: bankAccount.accountTitle,
       bankBranch: bankAccount.branch,
       bankName: bankAccount.bankName,
+      checkNo: values.paymentDetails.checkNo || createCheckNumberFromBank(bankAccount),
       ...(isSameAsToBank
         ? {
             transferAccountName: "",
@@ -844,9 +860,12 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     });
     updateField(
       DisbursementVoucherLineEntriesField,
-      createAutomaticEntriesForPayment(values.lineEntries, {
-        bankAccount,
-      }),
+      createAutomaticEntriesForPayment(
+        values.paymentDetails.isMultiCheckNumber ? applyGeneratedMultiCheckNumbers(values.lineEntries, bankAccount) : values.lineEntries,
+        {
+          bankAccount,
+        },
+      ),
     );
   }
 
@@ -1980,6 +1999,52 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     updateField,
     updatePaymentDetails,
   };
+}
+
+function applyGeneratedMultiCheckNumbers(entries: DisbursementLineEntry[], bankAccount: DisbursementVoucherBankAccount) {
+  const checkNoByDisbursementType = new Map<string, string>();
+
+  return entries.map((entry) => {
+    if (isGeneratedAccountingEntry(entry) || (entry.checkNo ?? "").trim()) {
+      return entry;
+    }
+
+    const disbursementTypeKey = (entry.accountCode || entry.accountName || entry.id).trim().toLowerCase();
+    const existingCheckNo = checkNoByDisbursementType.get(disbursementTypeKey);
+    const checkNo = existingCheckNo ?? createCheckNumberFromBank(bankAccount, checkNoByDisbursementType.size);
+
+    if (!checkNo) {
+      return entry;
+    }
+
+    checkNoByDisbursementType.set(disbursementTypeKey, checkNo);
+    return {
+      ...entry,
+      checkNo,
+    };
+  });
+}
+
+function createCheckNumberFromBank(bankAccount: DisbursementVoucherBankAccount, offset = 0) {
+  const seriesStart = Number.parseInt(bankAccount.seriesStart ?? "", 10);
+
+  if (!Number.isFinite(seriesStart)) {
+    return "";
+  }
+
+  const nextCheckNo = seriesStart + offset;
+  const seriesEnd = Number.parseInt(bankAccount.seriesEnd ?? "", 10);
+
+  if (Number.isFinite(seriesEnd) && nextCheckNo > seriesEnd) {
+    return "";
+  }
+
+  const digits = Number.parseInt(bankAccount.seriesDigits ?? "", 10);
+  return String(nextCheckNo).padStart(Number.isFinite(digits) && digits > 0 ? digits : bankAccount.seriesStart?.length || 1, "0");
+}
+
+function getOptionalText(value: unknown) {
+  return typeof value === "string" ? value : "";
 }
 
 function createGeneratedAccountingAccountMap(taxOptions: TaxDefaultAccountOption[]): Record<string, GeneratedAccountingAccount> {

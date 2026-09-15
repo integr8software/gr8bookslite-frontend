@@ -361,6 +361,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     }
 
     const selectionError = validatePaymentVoucherCopySelection({
+      allowMixedParties: true,
       copiedReferences: copiedPettyCashReferences,
       duplicateMessage: "The selected Petty Cash record has already been added.",
       mixedCurrencyMessage: (currency) => `All selected Petty Cash records must have the same Currency ("${currency}").`,
@@ -373,78 +374,43 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       return;
     }
 
-    const currentPartyName = values.partyName.trim().toLowerCase();
-    const currentPartyCode = values.partyCode.trim().toLowerCase();
-    if (currentPartyName || currentPartyCode) {
-      const isMismatch = selectedSources.some((record) => {
-        const recordPartyName = (record.partyName || "").trim().toLowerCase();
-        const recordPartyCode = (record.partyCode || "").trim().toLowerCase();
-        if (currentPartyName && recordPartyName && recordPartyName !== currentPartyName) {
-          return true;
-        }
-        if (currentPartyCode && recordPartyCode && recordPartyCode !== currentPartyCode) {
-          return true;
-        }
-        return false;
-      });
-      if (isMismatch) {
-        toast.error(`Selected Petty Cash records must belong to the current Party ("${values.partyName || values.partyCode}").`);
-        return;
-      }
-    }
-
-    const copiedEntries = selectedVouchers.flatMap((record) => {
-      if (!record.details || record.details.length === 0) {
-        const availableAmount = Number(record.availableAmount ?? record.disburseAmount ?? record.amount ?? 0);
-
-        return [
-          createCopiedPettyCashReplenishmentEntry({
-            amount: String(availableAmount),
-            disburseAmount: String(availableAmount),
-            disbursementType:
-              (record as { disbursementType?: string; expenseType?: string }).disbursementType ||
-              (record as { disbursementType?: string; expenseType?: string }).expenseType ||
-              "",
-            ewtAmount: "0",
-            ewtCode: "",
-            ewtPercent: "0",
-            netAmount: String(availableAmount),
-            particulars: record.remarks || `Replenishment for ${record.transactionNo}`,
-            pettyCashDate: record.documentDate,
-            pettyCashNo: `PCV:${record.transactionNo}`,
-            responsibilityCenterCode: record.responsibilityCenterCode || "",
-            responsibilityCenterName: record.responsibilityCenter || "",
-            supplierCode: record.partyCode || "",
-            supplierName: record.partyName || "",
-            vatAmount: "0",
-            vatPercent: "0",
-            vatType: "",
-          }),
-        ];
-      }
-
-      return record.details.map((detail) => {
-        const availableAmount = Number(detail.availableAmount ?? detail.disburseAmount ?? 0);
-
-        return createCopiedPettyCashReplenishmentEntry({
-          amount: String(availableAmount),
-          disburseAmount: String(availableAmount),
+    const copiedEntries = selectedVouchers.map((record) => {
+      const availableAmount = Number(record.availableAmount ?? record.disburseAmount ?? record.amount ?? 0);
+      const voucherDetails = record.details?.map((detail) => {
+        const detailAmount = Number(detail.availableAmount ?? detail.disburseAmount ?? detail.grossAmount ?? (detail as { amount?: number | string }).amount ?? 0);
+        return {
+          amount: String(detailAmount),
+          date: detail.date || record.documentDate,
           disbursementType: detail.disbursementType || detail.expenseType || "",
-          ewtAmount: "0",
-          ewtCode: "",
-          ewtPercent: "0",
-          netAmount: String(availableAmount),
+          disburseAmount: String(Number(detail.disburseAmount ?? detail.availableAmount ?? detailAmount)),
+          ewtAmount: String(detail.ewtAmount ?? 0),
+          ewtCode: detail.ewtCode || "",
+          ewtPercent: String(detail.ewtPercent ?? 0),
+          netAmount: String(Number(detail.netAmount ?? detailAmount)),
           particulars: detail.particulars || detail.remarks || record.remarks || `Replenishment for ${record.transactionNo}`,
-          pettyCashDate: detail.date || record.documentDate,
-          pettyCashNo: `PCV:${record.transactionNo}`,
           responsibilityCenterCode: detail.responsibilityCenterCode || record.responsibilityCenterCode || "",
           responsibilityCenterName: detail.responsibilityCenter || record.responsibilityCenter || "",
           supplierCode: detail.supplierCode || record.partyCode || "",
           supplierName: detail.supplierName || record.partyName || "",
-          vatAmount: "0",
-          vatPercent: "0",
-          vatType: "",
-        });
+          vatAmount: String(detail.vatAmount ?? 0),
+          vatPercent: String(detail.vatPercent ?? 0),
+          vatType: detail.vatType || "",
+        };
+      });
+
+      return createCopiedPettyCashReplenishmentEntry({
+        amount: String(availableAmount),
+        disburseAmount: String(availableAmount),
+        employee: record.partyName || "",
+        pettyCashDate: record.documentDate,
+        pettyCashNo: record.transactionNo,
+        particulars: record.remarks || `Replenishment for ${record.transactionNo}`,
+        remarks: record.remarks || "",
+        responsibilityCenterCode: record.responsibilityCenterCode || "",
+        responsibilityCenterName: record.responsibilityCenter || "",
+        supplierCode: record.partyCode || "",
+        supplierName: record.partyName || "",
+        voucherDetails,
       });
     });
     const firstSource = selectedSources[0];
@@ -539,11 +505,9 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
 function isPettyCashReplenishmentEntryPopulated(entry: PettyCashReplenishmentEntry) {
   return Boolean(
     entry.pettyCashNo.trim() ||
-    entry.supplierCode.trim() ||
-    entry.supplierName.trim() ||
-    entry.particulars.trim() ||
-    entry.amount.trim() ||
-    entry.disburseAmount.trim(),
+    entry.employee?.trim() ||
+    entry.supplierName?.trim() ||
+    entry.amount.trim(),
   );
 }
 

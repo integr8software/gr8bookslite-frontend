@@ -67,16 +67,16 @@ export function PettyCashReplenishmentReportPreview({
                 <tr key={entry.id} className="border-t border-darknavy/10">
                   <td className="px-3 py-2">{entry.pettyCashNo}</td>
                   <td className="px-3 py-2">{formatDate(entry.pettyCashDate)}</td>
-                  <td className="px-3 py-2">{entry.supplierCode}</td>
-                  <td className="px-3 py-2">{entry.supplierName}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(entry.amount.replace(/,/g, "")) || 0)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(entry.netAmount.replace(/,/g, "")) || 0)}</td>
-                  <td className="px-3 py-2">{entry.vatType}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{entry.vatPercent}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(entry.vatAmount.replace(/,/g, "")) || 0)}</td>
-                  <td className="px-3 py-2">{entry.ewtCode}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{entry.ewtPercent}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(entry.ewtAmount.replace(/,/g, "")) || 0)}</td>
+                  <td className="px-3 py-2">{entry.supplierCode || ""}</td>
+                  <td className="px-3 py-2">{entry.supplierName || entry.employee || ""}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(entry.amount?.replace(/,/g, "")) || 0)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(entry.netAmount?.replace(/,/g, "") ?? entry.amount?.replace(/,/g, "")) || 0)}</td>
+                  <td className="px-3 py-2">{entry.vatType || ""}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{entry.vatPercent || "0%"}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(entry.vatAmount?.replace(/,/g, "")) || 0)}</td>
+                  <td className="px-3 py-2">{entry.ewtCode || ""}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{entry.ewtPercent || "0%"}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(entry.ewtAmount?.replace(/,/g, "")) || 0)}</td>
                   <td className="px-3 py-2">{entry.particulars || entry.remarks || ""}</td>
                 </tr>
               ))}

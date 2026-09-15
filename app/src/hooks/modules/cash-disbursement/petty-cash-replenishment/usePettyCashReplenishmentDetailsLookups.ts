@@ -10,8 +10,15 @@ export type PettyCashReplenishmentLookupValues = Pick<
   "partyCode" | "partyName"
 >;
 
-export function usePettyCashReplenishmentDetailsLookups(values: PettyCashReplenishmentLookupValues) {
-  const partyQuery = usePartyLookup();
+export function usePettyCashReplenishmentDetailsLookups(
+  values: PettyCashReplenishmentLookupValues,
+  search: string = "",
+) {
+  const trimmedSearch = search.trim();
+  const partyQuery = usePartyLookup(
+    { detail: "complete", search: trimmedSearch || undefined },
+    { staleTime: trimmedSearch ? 0 : undefined },
+  );
 
   const partyOptions = useMemo<PartyLookupOption[]>(() => {
     const options = [...(partyQuery.data ?? [])];
@@ -30,6 +37,9 @@ export function usePettyCashReplenishmentDetailsLookups(values: PettyCashRepleni
   }, [partyQuery.data, values.partyCode, values.partyName]);
 
   return {
+    handlePartyLookupOpen: () => {
+      void partyQuery.refetch();
+    },
     isPartyLookupLoading: partyQuery.isLoading,
     partyOptions,
   };

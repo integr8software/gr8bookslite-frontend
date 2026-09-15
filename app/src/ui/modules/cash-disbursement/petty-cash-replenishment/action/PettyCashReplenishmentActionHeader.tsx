@@ -80,7 +80,7 @@ export function PettyCashReplenishmentActionHeader({
                 enableSourceSearch
                 lockedPartyName={page.values.partyName}
                 records={page.pettyCashVoucherCopyFromRecords}
-                restrictToSameParty
+                restrictToSameParty={false}
                 selectionMode="multiple"
                 showClearSelection
                 sources={["Petty Cash Voucher"]}

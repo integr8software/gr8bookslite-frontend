@@ -11,8 +11,9 @@ import {
   createVatOptionsFromDefaultAccounts,
 } from "@/app/src/data/shared/tax/TaxData";
 import { useDisbursementTypeLookup } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementTypeLookup";
-import { useEmployeeLookup } from "@/app/src/hooks/modules/party-management/usePartyLookup";
+import { useVendorLookup } from "@/app/src/hooks/modules/party-management/usePartyLookup";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
+import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import { useTaxDefaultAccountOptionGroups } from "@/app/src/hooks/shared/tax/useTaxOptions";
 import type {
   PettyCashReplenishmentAccountingEntry,
@@ -20,28 +21,31 @@ import type {
   PettyCashReplenishmentEntryTab,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
-import {
-  PettyCashReplenishmentAccountingEntryView,
-  PettyCashReplenishmentVoucherEntryView,
-} from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
+import { PettyCashReplenishmentAccountingEntryView } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { PettyCashReplenishmentAccountingEntryTable } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentAccountingEntryTable";
 import { PettyCashReplenishmentDetailEntryTable } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentDetailEntryTable";
 import { PettyCashReplenishmentEntryTabs } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentEntryTabs";
 
 export function PettyCashReplenishmentEntrySection({
-  onOpenResponsibilityCenterDrawer,
+  canAddSupplierName,
   onOpenSupplierDrawer,
   page,
 }: PettyCashReplenishmentEntrySectionProps) {
   const [entryView, setEntryView] = useState<PettyCashReplenishmentEntryTab>(
-    PettyCashReplenishmentVoucherEntryView,
+    PettyCashReplenishmentAccountingEntryView,
   );
   const [accountingOverrides, setAccountingOverrides] = useState<
     Record<string, Partial<PettyCashReplenishmentAccountingEntry>>
   >({});
+  const [supplierSearch, setSupplierSearch] = useState("");
+  const debouncedSupplierSearch = useDebounce(supplierSearch);
+  const trimmedSupplierSearch = debouncedSupplierSearch.trim();
 
   const partyRecords = usePartyManagementStore((state) => state.records);
-  const employeeLookupQuery = useEmployeeLookup();
+  const supplierLookupQuery = useVendorLookup(
+    { detail: "complete", search: trimmedSupplierSearch || undefined },
+    { staleTime: trimmedSupplierSearch ? 0 : undefined },
+  );
   const disbursementTypeLookup = useDisbursementTypeLookup();
   const taxDefaultAccountOptionsQuery = useTaxDefaultAccountOptionGroups();
 
@@ -77,22 +81,23 @@ export function PettyCashReplenishmentEntrySection({
     return [...options, ...extraOptions];
   }, [disbursementTypeLookup.data, page.values.entries]);
 
-  const employeeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+  const supplierOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     const options = new Map<string, AppAdvancedDropdownOption>();
 
-    (employeeLookupQuery.data ?? []).forEach((option) => {
-      const code = option.value || option.label;
+    (supplierLookupQuery.data ?? []).forEach((option) => {
+      const code = option.partyCode || option.value || option.label;
       if (code) {
         options.set(code, {
+          ...option,
           label: code,
-          name: option.name || option.description || code,
+          name: option.partyName || option.name || option.description || code,
           value: code,
         });
       }
     });
 
     partyRecords
-      .filter((r) => r.partyTypes.includes("Employee") || r.classification === "Individual")
+      .filter((r) => r.partyTypes.includes("Vendor"))
       .forEach((r) => {
         if (!options.has(r.partyCodeNo)) {
           options.set(r.partyCodeNo, {
@@ -103,16 +108,22 @@ export function PettyCashReplenishmentEntrySection({
         }
       });
 
-    if (page.values.partyCode && !options.has(page.values.partyCode)) {
-      options.set(page.values.partyCode, {
-        label: page.values.partyCode,
-        name: page.values.partyName || page.values.partyCode,
-        value: page.values.partyCode,
-      });
-    }
+    page.values.entries.forEach((entry) => {
+      const supplierCode = entry.supplierCode?.trim();
+      const supplierName = entry.supplierName?.trim() || entry.employee?.trim();
+      const fallbackValue = supplierCode || supplierName;
+
+      if (fallbackValue && !options.has(fallbackValue)) {
+        options.set(fallbackValue, {
+          label: supplierCode || fallbackValue,
+          name: supplierName || fallbackValue,
+          value: fallbackValue,
+        });
+      }
+    });
 
     return Array.from(options.values());
-  }, [employeeLookupQuery.data, partyRecords, page.values.partyCode, page.values.partyName]);
+  }, [page.values.entries, partyRecords, supplierLookupQuery.data]);
 
   const baseAccountingRows = useMemo(
     () =>
@@ -180,7 +191,6 @@ export function PettyCashReplenishmentEntrySection({
   if (entryView === PettyCashReplenishmentAccountingEntryView) {
     return (
       <PettyCashReplenishmentAccountingEntryTable
-        employeeOptions={employeeOptions}
         isReadonly={page.isReadonly}
         onUpdateEntry={handleUpdateAccountingEntry}
         rows={accountingRows}
@@ -194,9 +204,14 @@ export function PettyCashReplenishmentEntrySection({
 
   return (
     <PettyCashReplenishmentDetailEntryTable
-      onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
+      canAddSupplierName={canAddSupplierName}
       onOpenSupplierDrawer={onOpenSupplierDrawer}
+      onSupplierLookupOpen={() => {
+        void supplierLookupQuery.refetch();
+      }}
+      onSupplierSearchChange={setSupplierSearch}
       page={page}
+      supplierOptions={supplierOptions}
       title={title}
     />
   );

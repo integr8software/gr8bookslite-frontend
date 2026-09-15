@@ -10,6 +10,8 @@ import { getPartyDisplayName } from "@/app/src/data/modules/party-management/Par
 import { usePettyCashVoucherActionPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherActionPage";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import { useDisbursementTypeStore } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementType";
+import { useProjectMaintenanceStore } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
+import { useResponsibilityCenterStore } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import { DisbursementTypeQueryKeys } from "@/app/src/services/modules/financial-maintenance/disbursement-type/DisbursementTypeQueryKeys";
 import type { PettyCashVoucherActionMode } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import type { DisbursementType } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
@@ -43,6 +45,8 @@ export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherAct
   const [pendingResponsibilityCenterItemId, setPendingResponsibilityCenterItemId] = useState<string | null>(null);
   const partyStore = usePartyManagementStore();
   const disbursementTypeStore = useDisbursementTypeStore(undefined, { kind: "disbursement" });
+  const projectStore = useProjectMaintenanceStore();
+  const responsibilityCenterStore = useResponsibilityCenterStore();
   const page = usePettyCashVoucherActionPage({ mode, onSaved: () => router.push(PettyCashVoucherLink) });
   if (page.isRecordMissing) return <PettyCashVoucherNotFound />;
 
@@ -118,12 +122,18 @@ export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherAct
         {page.activeTab === "details" ? (
           <>
             <PettyCashVoucherDetailsFields
+              canAddPartyName={partyStore.permissions.canCreate}
+              canAddProjectName={projectStore.permissions.canCreate}
+              canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
               page={page}
               onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
               onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
               onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
             />
             <PettyCashVoucherEntrySection
+              canAddDisbursementType={disbursementTypeStore.permissions.canCreate}
+              canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
+              canAddSupplier={partyStore.permissions.canCreate}
               page={page}
               onOpenDisbursementTypeDrawer={handleOpenDisbursementTypeDrawer}
               onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer}

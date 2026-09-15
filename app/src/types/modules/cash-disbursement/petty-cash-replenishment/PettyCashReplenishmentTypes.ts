@@ -12,64 +12,100 @@ export type PettyCashReplenishmentOpenSupplierDrawerHandler = (rowId: string) =>
 export type PettyCashReplenishmentOpenResponsibilityCenterDrawerHandler = (rowId: string) => void;
 
 export type PettyCashReplenishmentEntrySectionProps = {
+  canAddSupplierName?: boolean;
   page: PettyCashReplenishmentActionPageState;
   onOpenSupplierDrawer?: PettyCashReplenishmentOpenSupplierDrawerHandler;
   onOpenResponsibilityCenterDrawer?: PettyCashReplenishmentOpenResponsibilityCenterDrawerHandler;
 };
 export type PettyCashReplenishmentDetailEntryTableProps = PettyCashReplenishmentEntrySectionProps & {
   title?: import("react").ReactNode;
+  employeeOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
+  onEmployeeLookupOpen?: () => void;
+  onEmployeeSearchChange?: (search: string) => void;
+  canAddSupplierName?: boolean;
+  supplierOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
+  onSupplierLookupOpen?: () => void;
+  onSupplierSearchChange?: (search: string) => void;
 };
 export type PettyCashReplenishmentEntryTabsProps = {
   activeTab: PettyCashReplenishmentEntryTab;
   onTabChange: (tab: PettyCashReplenishmentEntryTab) => void;
 };
 export type PettyCashReplenishmentOverviewPageState = ReturnType<typeof usePettyCashReplenishmentOverviewPage>;
-export type PettyCashReplenishmentEntryTab = "vouchers" | "accounting";
+export type PettyCashReplenishmentEntryTab = "accounting" | "summary";
+
+export type PettyCashReplenishmentVoucherDetail = {
+  date?: string;
+  disbursementType?: string;
+  particulars?: string;
+  remarks?: string;
+  supplierCode?: string;
+  supplierName?: string;
+  amount?: string | number;
+  netAmount?: string | number;
+  vatType?: string;
+  vatPercent?: string | number;
+  vatAmount?: string | number;
+  ewtCode?: string;
+  ewtPercent?: string | number;
+  ewtAmount?: string | number;
+  disburseAmount?: string | number;
+  responsibilityCenterCode?: string;
+  responsibilityCenterName?: string;
+};
 
 export type PettyCashReplenishmentEntry = {
   id: string;
-  pettyCashDate: string;
   pettyCashNo: string;
-  supplierCode: string;
-  supplierName: string;
-  particulars: string;
-  disbursementType?: string;
+  pettyCashDate: string;
+  employee: string;
   amount: string;
-  netAmount: string;
-  vatType: string;
-  vatPercent: string;
-  vatAmount: string;
-  ewtCode: string;
-  ewtPercent: string;
-  ewtAmount: string;
-  disburseAmount: string;
-  responsibilityCenterCode: string;
-  responsibilityCenterName: string;
+  supplierCode?: string;
+  supplierName?: string;
+  particulars?: string;
+  disbursementType?: string;
+  netAmount?: string;
+  vatType?: string;
+  vatPercent?: string;
+  vatAmount?: string;
+  ewtCode?: string;
+  ewtPercent?: string;
+  ewtAmount?: string;
+  disburseAmount?: string;
+  responsibilityCenterCode?: string;
+  responsibilityCenterName?: string;
   remarks?: string;
+  voucherDetails?: PettyCashReplenishmentVoucherDetail[];
 };
 
-export type PettyCashReplenishmentEntryColumnId = Exclude<keyof PettyCashReplenishmentEntry, "id" | "remarks">;
+export type PettyCashReplenishmentEntryColumnId = "pettyCashNo" | "pettyCashDate" | "employee" | "amount";
 
 export type PettyCashReplenishmentAccountingEntry = {
   id: string;
   pettyCashNo: string;
   date: string;
-  employeeCode: string;
-  employeeName: string;
+  supplierCode?: string;
+  supplierName: string;
+  particulars: string;
   accountCode: string;
   accountTitle: string;
   debit: string;
   credit: string;
-  particulars: string;
+  responsibilityCenterCode: string;
+  responsibilityCenter: string;
   remarks?: string;
 };
 
-export type PettyCashReplenishmentAccountingColumnId = Exclude<keyof PettyCashReplenishmentAccountingEntry, "id" | "remarks">;
+export type PettyCashReplenishmentAccountingColumnId = Exclude<keyof PettyCashReplenishmentAccountingEntry, "id" | "remarks" | "supplierCode">;
 
 export type PettyCashReplenishmentDetailEntryColumnsParams = {
   columnLabels: Record<PettyCashReplenishmentEntryColumnId, string>;
   columnWidths: Record<PettyCashReplenishmentEntryColumnId, number>;
   page: PettyCashReplenishmentActionPageState;
+  employeeOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
+  onEmployeeLookupOpen?: () => void;
+  onEmployeeSearchChange?: (search: string) => void;
+  canAddSupplierName?: boolean;
   supplierOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
   disbursementTypeOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
   vatOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
@@ -78,14 +114,20 @@ export type PettyCashReplenishmentDetailEntryColumnsParams = {
   responsibilityCenterOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
   onOpenSupplierDrawer?: PettyCashReplenishmentOpenSupplierDrawerHandler;
   onOpenResponsibilityCenterDrawer?: (rowId: string) => void;
+  onSupplierLookupOpen?: () => void;
+  onSupplierSearchChange?: (search: string) => void;
 };
 
 export type PettyCashReplenishmentAccountingEntryColumnsParams = {
   columnLabels: Record<PettyCashReplenishmentAccountingColumnId, string>;
   columnWidths: Record<PettyCashReplenishmentAccountingColumnId, number>;
   isReadonly?: boolean;
-  employeeOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
   onUpdateEntry?: (rowId: string, updates: Partial<PettyCashReplenishmentAccountingEntry>) => void;
+  supplierOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
+  canAddSupplierName?: boolean;
+  onOpenSupplierDrawer?: PettyCashReplenishmentOpenSupplierDrawerHandler;
+  onSupplierLookupOpen?: () => void;
+  onSupplierSearchChange?: (search: string) => void;
 };
 
 export type PettyCashReplenishmentAccountingEntryTableProps = {
@@ -95,8 +137,12 @@ export type PettyCashReplenishmentAccountingEntryTableProps = {
   totalDebit?: number;
   variance?: number;
   isReadonly?: boolean;
-  employeeOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
   onUpdateEntry?: (rowId: string, updates: Partial<PettyCashReplenishmentAccountingEntry>) => void;
+  supplierOptions?: import("@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes").AppAdvancedDropdownOption[];
+  canAddSupplierName?: boolean;
+  onOpenSupplierDrawer?: PettyCashReplenishmentOpenSupplierDrawerHandler;
+  onSupplierLookupOpen?: () => void;
+  onSupplierSearchChange?: (search: string) => void;
 };
 
 export type PettyCashReplenishmentFormValues = {

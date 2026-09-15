@@ -108,6 +108,10 @@ export type DisbursementVoucherBankAccount = {
   branch: string;
   accountName: string;
   accountNo: string;
+  isDefault?: boolean;
+  seriesDigits?: string;
+  seriesEnd?: string;
+  seriesStart?: string;
 };
 
 export type DisbursementVoucherPaymentAccount = {

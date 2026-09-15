@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useMemo,
   useState,
   type ChangeEvent,
@@ -12,11 +13,14 @@ import { CreditMemoHref } from "@/app/src/constants/modules/general-journal/cred
 import {
   createCreditMemoAccountingEntry,
   createCreditMemoFormValues,
+  createCreditMemoFromForm,
   getCreditMemoAccountingTotals,
   renumberCreditMemoAccountingEntries,
+  updateCreditMemoFromForm,
 } from "@/app/src/data/modules/general-journal/credit-memo/CreditMemoData";
 import {
-  saveCreditMemoRecord,
+  useCreditMemoDetail,
+  useCreditMemoNumberSuggestion,
   useCreditMemoStore,
 } from "@/app/src/hooks/modules/general-journal/credit-memo/useCreditMemo";
 import type {
@@ -36,7 +40,9 @@ export function useCreditMemoFormPage() {
   const params = useParams<{ recordId?: string }>();
   const mode = getActionMode(pathname);
   const store = useCreditMemoStore();
-  const existingRecord = store.findRecord(params.recordId);
+  const detailQuery = useCreditMemoDetail(params.recordId);
+  const numberSuggestionQuery = useCreditMemoNumberSuggestion(mode === "add");
+  const existingRecord = detailQuery.data ?? store.findRecord(params.recordId);
   const isReadonly = mode === "view" || existingRecord?.status === "Posted";
   const [values, setValues] = useState<CreditMemoFormValues>(() =>
     createCreditMemoFormValues(existingRecord),
@@ -51,6 +57,23 @@ export function useCreditMemoFormPage() {
     [values.accountingEntries],
   );
   const needsRecord = mode !== "add";
+
+  useEffect(() => {
+    if (existingRecord) {
+      setValues(createCreditMemoFormValues(existingRecord));
+    }
+  }, [existingRecord]);
+
+  useEffect(() => {
+    if (mode === "add" && numberSuggestionQuery.data?.transactionNo) {
+      setValues((current) => {
+        if (!current.transactionNo) {
+          return { ...current, transactionNo: numberSuggestionQuery.data.transactionNo };
+        }
+        return current;
+      });
+    }
+  }, [mode, numberSuggestionQuery.data?.transactionNo]);
 
   function handleInputChange(
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
@@ -297,11 +320,9 @@ export function useCreditMemoFormPage() {
 
     try {
       if (mode === "edit" && existingRecord) {
-        await store.updateRecord(saveCreditMemoRecord(existingRecord, pendingSaveValues));
-        toast.success("Credit memo updated.");
+        await store.updateRecord(updateCreditMemoFromForm(existingRecord, pendingSaveValues));
       } else {
-        await store.addRecord(pendingSaveValues);
-        toast.success("Credit memo saved.");
+        await store.addRecord(createCreditMemoFromForm(pendingSaveValues));
       }
 
       router.push(CreditMemoHref);

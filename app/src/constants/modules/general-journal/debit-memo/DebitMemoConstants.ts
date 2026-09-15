@@ -35,7 +35,7 @@ export const DebitMemoTableColumns = [
   {
     key: "amount",
     label: "Amount",
-    className: "w-[11rem] text-right",
+    className: "w-[11rem] text-left",
   },
   {
     key: "currency",

@@ -158,6 +158,18 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
     ["help-sales", "help-purchasing"],
   ),
   article(
+    "help-credit-debit-maintenance",
+    "Credit & Debit Maintenance",
+    "/financial-maintenance/credit-debit-maintenance",
+    "Maintain credit and debit memo types, purposes, and default account suggestions.",
+    [
+      "Filter memo types by Credit or Debit and status. Search by type, purpose, or default account.",
+      "Add, view, edit, or activate and inactivate memo types. Changes are saved for the active company.",
+      "Default accounts are maintained as titles or suggested alternatives; these records do not create posting entries.",
+    ],
+    ["help-maintenance-financial", "help-general-journal"],
+  ),
+  article(
     "help-term",
     "Terms Maintenance",
     "/financial-maintenance/terms-maintenance",

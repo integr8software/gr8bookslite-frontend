@@ -2,15 +2,21 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Ban, Save } from "lucide-react";
 import {
-  DebitMemoActionCopy,
-  DebitMemoCurrencyOptions,
-  DebitMemoHref,
-} from "@/app/src/constants/modules/general-journal/debit-memo/DebitMemoConstants";
-import { formatDebitMemoAmount } from "@/app/src/data/modules/general-journal/debit-memo/DebitMemoData";
-import { useAccountsPayableVoucherPartyOptions } from "@/app/src/hooks/modules/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
-import { useDebitMemoFormPage } from "@/app/src/hooks/modules/general-journal/debit-memo/useDebitMemoFormPage";
+  CreditMemoActionCopy,
+  CreditMemoCurrencyOptions,
+  CreditMemoHref,
+} from "@/app/src/constants/modules/general-journal/credit-memo/CreditMemoConstants";
+import { createProjectNameLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
+import {
+  useAccountsPayableVoucherPartyOptions,
+  useAccountsPayableVoucherResponsibilityCenterOptions,
+} from "@/app/src/hooks/modules/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
+import { useCreditMemoFormPage } from "@/app/src/hooks/modules/general-journal/credit-memo/useCreditMemoFormPage";
+import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
+import { fetchCreditDebitMaintenance } from "@/app/src/services/modules/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceApi";
 import type { AccountsPayableVoucherLookupParty } from "@/app/src/types/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import {
   AppAdvancedDropdown,
@@ -22,8 +28,8 @@ import {
   ModuleHeader,
   moduleHeaderActionClassNames,
 } from "@/app/src/ui/shared/module/ModuleHeader";
-import { DebitMemoDataEntryTable } from "@/app/src/ui/modules/general-journal/debit-memo/DebitMemoDataEntryTable";
-import { DebitMemoNotFound } from "@/app/src/ui/modules/general-journal/debit-memo/DebitMemoNotFound";
+import { CreditMemoDataEntryTable } from "@/app/src/ui/modules/general-journal/credit-memo/entries/CreditMemoDataEntryTable";
+import { CreditMemoNotFound } from "@/app/src/ui/modules/general-journal/credit-memo/overview/CreditMemoNotFound";
 import { isActiveStatus } from "@/app/src/utils/status.util";
 
 const fieldClassName =
@@ -33,8 +39,8 @@ const textareaClassName =
   "app-data-entry-field min-h-24 min-w-0 w-full resize-y rounded-lg border border-darknavy/10 bg-white px-3 py-3 text-sm font-medium leading-6 text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue/45 focus:bg-white focus:ring-4 focus:ring-skyblue/15 disabled:cursor-not-allowed disabled:bg-white disabled:text-darknavy disabled:opacity-60";
 const errorClassName = "mt-1.5 block text-xs font-semibold text-coralpink";
 
-export function DebitMemoFormPage() {
-  const page = useDebitMemoFormPage();
+export function CreditMemoFormPage() {
+  const page = useCreditMemoFormPage();
   const partyOptionsQuery = useAccountsPayableVoucherPartyOptions();
   const partyRecords = useMemo(
     () => partyOptionsQuery.data ?? [],
@@ -45,16 +51,94 @@ export function DebitMemoFormPage() {
     [page.values.partyCode, page.values.partyName, partyRecords],
   );
 
-  const copy = DebitMemoActionCopy[page.mode];
+  const copy = CreditMemoActionCopy[page.mode];
   const title =
     page.mode === "view" && page.existingRecord
-      ? `View Debit Memo | ${page.existingRecord.transactionNo}`
+      ? `View Credit Memo | ${page.existingRecord.transactionNo}`
       : page.mode === "edit" && page.existingRecord
-        ? `Edit Debit Memo | ${page.existingRecord.transactionNo}`
+        ? `Edit Credit Memo | ${page.existingRecord.transactionNo}`
         : copy.title;
 
+  const rcQuery = useAccountsPayableVoucherResponsibilityCenterOptions();
+  const rcRecords = useMemo(() => rcQuery.data ?? [], [rcQuery.data]);
+  const rcOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const list: AppAdvancedDropdownOption[] = rcRecords
+      .filter((rc) => isActiveStatus(rc.status))
+      .map((rc) => ({
+        label: rc.code,
+        name: rc.name,
+        value: rc.code,
+        description: [rc.financialType, rc.classificationName].filter(Boolean).join(" · "),
+      }));
+
+    if (page.values.rcCode && !list.some((opt) => opt.value === page.values.rcCode)) {
+      list.unshift({
+        label: page.values.rcCode,
+        name: page.values.rcName || page.values.rcCode,
+        value: page.values.rcCode,
+      });
+    }
+
+    return list;
+  }, [page.values.rcCode, page.values.rcName, rcRecords]);
+
+  const projectQuery = useProjectMaintenanceLookup();
+  const projectRecords = useMemo(() => projectQuery.data ?? [], [projectQuery.data]);
+  const projectOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    return createProjectNameLookupOptions({
+      currentProjectCode: page.values.projectCode,
+      currentProjectName: page.values.projectName,
+      options: projectRecords,
+    });
+  }, [page.values.projectCode, page.values.projectName, projectRecords]);
+
+  const memoTypesQuery = useQuery({
+    queryKey: ["credit-debit-maintenance", "Credit"],
+    queryFn: fetchCreditDebitMaintenance,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const memoTypeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const records = memoTypesQuery.data?.records ?? [];
+    const creditRecords = records.filter(
+      (r) => r.memoKind === "Credit" && r.status === "Active",
+    );
+    const defaultTypes = [
+      "Sales Return",
+      "Sales Discount",
+      "Price Adjustment",
+      "Overbilling Adjustment",
+      "Damaged / Defective Goods",
+      "Short Shipment",
+      "Service Adjustment",
+      "Other Customer Credit",
+    ];
+    const items: AppAdvancedDropdownOption[] =
+      creditRecords.length > 0
+        ? creditRecords.map((r) => ({
+            label: r.memoType,
+            name: r.memoType,
+            value: r.memoType,
+            description: r.purpose,
+          }))
+        : defaultTypes.map((t) => ({ label: t, name: t, value: t }));
+
+    if (
+      page.values.creditMemoType &&
+      !items.some((o) => o.value === page.values.creditMemoType)
+    ) {
+      items.unshift({
+        label: page.values.creditMemoType,
+        name: page.values.creditMemoType,
+        value: page.values.creditMemoType,
+      });
+    }
+
+    return items;
+  }, [memoTypesQuery.data, page.values.creditMemoType]);
+
   if (page.needsRecord && !page.existingRecord) {
-    return <DebitMemoNotFound />;
+    return <CreditMemoNotFound />;
   }
 
   function selectParty(
@@ -76,6 +160,34 @@ export function DebitMemoFormPage() {
     }
   }
 
+  function selectRc(code: string) {
+    const rc = rcRecords.find((r) => r.code === code);
+    const option = rcOptions.find((o) => o.value === code);
+    page.updateHeaderField("rcCode", code);
+    page.updateHeaderField("rcName", rc?.name ?? option?.name ?? code);
+  }
+
+  function selectProject(projectNameOrCode: string) {
+    const project = projectRecords.find(
+      (p) =>
+        p.projectName.toLowerCase() === projectNameOrCode.toLowerCase() ||
+        p.projectCode.toLowerCase() === projectNameOrCode.toLowerCase(),
+    );
+    const option = projectOptions.find((o) => o.value === projectNameOrCode);
+    page.updateHeaderField(
+      "projectName",
+      project?.projectName ?? option?.name ?? projectNameOrCode,
+    );
+    page.updateHeaderField(
+      "projectCode",
+      project?.projectCode ?? option?.label ?? "",
+    );
+    page.updateHeaderField(
+      "projectId",
+      project?.id ? String(project.id) : null,
+    );
+  }
+
   return (
     <>
       <form onSubmit={page.handleSubmit} className="grid gap-5">
@@ -84,17 +196,17 @@ export function DebitMemoFormPage() {
           titleAs="h1"
           title={title}
           description={copy.description}
-          eyebrow={page.values.transactionNo || "Debit Memo"}
+          eyebrow={page.values.transactionNo || "Credit memo"}
           actionsClassName="items-center gap-1"
           actions={
             <>
-              <Link href={DebitMemoHref} className={moduleHeaderActionClassNames.secondary}>
+              <Link href={CreditMemoHref} className={moduleHeaderActionClassNames.secondary}>
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Back
               </Link>
               {page.mode === "view" && page.existingRecord ? (
                 <Link
-                  href={`${DebitMemoHref}/edit/${page.existingRecord.id}`}
+                  href={`${CreditMemoHref}/edit/${page.existingRecord.id}`}
                   className={moduleHeaderActionClassNames.primary}
                 >
                   Edit
@@ -123,17 +235,17 @@ export function DebitMemoFormPage() {
         />
 
         <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
-          <div className="grid min-w-0 gap-x-8 gap-y-5 xl:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid min-w-0 gap-x-8 gap-y-5 lg:grid-cols-3">
             <div className="grid min-w-0 content-start gap-4">
               <FieldShell
-                controlId="debit-memo-party"
+                controlId="credit-memo-party"
                 label="Party Name"
                 error={page.errors.partyName || page.errors.partyCode}
                 isRequired
               >
                 <div className="min-w-0">
                   <AppAdvancedDropdown
-                    id="debit-memo-party"
+                    id="credit-memo-party"
                     value={page.values.partyCode}
                     readOnly={page.isReadonly}
                     options={partyOptions}
@@ -151,30 +263,70 @@ export function DebitMemoFormPage() {
                   />
                 </div>
               </FieldShell>
-              <TextField
-                label="Address"
-                name="address"
-                value={page.values.address}
-                error={page.errors.address}
-                disabled={page.isReadonly}
-                onChange={page.handleInputChange}
-              />
-              <TextField
-                label="Contact Person"
-                name="contactPerson"
-                value={page.values.contactPerson}
-                error={page.errors.contactPerson}
-                disabled={page.isReadonly}
-                onChange={page.handleInputChange}
-              />
-              <TextField
-                label="Contact No"
-                name="contactNo"
-                value={page.values.contactNo}
-                error={page.errors.contactNo}
-                disabled={page.isReadonly}
-                onChange={page.handleInputChange}
-              />
+
+              <FieldShell
+                controlId="credit-memo-rc"
+                label="RC Name"
+                error={page.errors.rcName}
+              >
+                <div className="min-w-0">
+                  <AppAdvancedDropdown
+                    id="credit-memo-rc"
+                    value={page.values.rcCode}
+                    readOnly={page.isReadonly}
+                    options={rcOptions}
+                    placeholder="Select RC Name"
+                    searchPlaceholder="Search RC Name"
+                    emptyMessage="No responsibility centers found"
+                    showSelectedDetails
+                    onChange={(value) => selectRc(String(value))}
+                  />
+                </div>
+              </FieldShell>
+
+              <FieldShell
+                controlId="credit-memo-project"
+                label="Project Name"
+                error={page.errors.projectName}
+              >
+                <div className="min-w-0">
+                  <AppAdvancedDropdown
+                    id="credit-memo-project"
+                    value={page.values.projectName}
+                    readOnly={page.isReadonly}
+                    options={projectOptions}
+                    placeholder="Select Project Name"
+                    searchPlaceholder="Search Project Name"
+                    emptyMessage="No projects found"
+                    showSelectedDetails
+                    onChange={(value) => selectProject(String(value))}
+                  />
+                </div>
+              </FieldShell>
+
+              <FieldShell
+                controlId="credit-memo-type"
+                label="Credit Memo Type"
+                error={page.errors.creditMemoType}
+                isRequired
+              >
+                <div className="min-w-0">
+                  <AppAdvancedDropdown
+                    id="credit-memo-type"
+                    value={page.values.creditMemoType}
+                    readOnly={page.isReadonly}
+                    options={memoTypeOptions}
+                    placeholder="Select Credit Memo Type"
+                    searchPlaceholder="Search Credit Memo Type"
+                    emptyMessage="No credit memo types found"
+                    showSelectedDetails
+                    onChange={(value) =>
+                      page.updateHeaderField("creditMemoType", String(value))
+                    }
+                  />
+                </div>
+              </FieldShell>
+
               <TextareaField
                 label="Remarks"
                 name="remarks"
@@ -196,32 +348,46 @@ export function DebitMemoFormPage() {
                 isRequired
                 onChange={page.handleInputChange}
               />
+
               <TextField
-                label="Reference No."
-                name="referenceNo"
-                value={page.values.referenceNo}
-                error={page.errors.referenceNo}
+                label="RC Code"
+                name="rcCode"
+                value={page.values.rcCode}
+                error={page.errors.rcCode}
                 disabled={page.isReadonly}
+                readOnly
                 onChange={page.handleInputChange}
               />
-              <FieldShell label="Currency" controlId="debit-memo-currency" error={page.errors.currency} isRequired>
+
+              <TextField
+                label="Project Code"
+                name="projectCode"
+                value={page.values.projectCode}
+                error={page.errors.projectCode}
+                disabled={page.isReadonly}
+                readOnly
+                onChange={page.handleInputChange}
+              />
+
+              <FieldShell label="Currency" controlId="credit-memo-currency" error={page.errors.currency} isRequired>
                 <select
-                  id="debit-memo-currency"
+                  id="credit-memo-currency"
                   name="currency"
                   className={fieldClassName}
                   disabled={page.isReadonly}
                   value={page.values.currency}
                   onChange={page.handleInputChange}
                 >
-                  {DebitMemoCurrencyOptions.map((currency) => (
+                  {CreditMemoCurrencyOptions.map((currency) => (
                     <option key={currency} value={currency}>
                       {currency}
                     </option>
                   ))}
                 </select>
               </FieldShell>
+
               <TextField
-                label="Exchange Rate"
+                label="Exchange"
                 name="exchangeRate"
                 type="number"
                 min="0"
@@ -236,7 +402,7 @@ export function DebitMemoFormPage() {
 
             <div className="grid min-w-0 content-start gap-4">
               <TextField
-                label="Debit Memo No."
+                label="CM No"
                 name="transactionNo"
                 value={page.values.transactionNo}
                 error={page.errors.transactionNo}
@@ -244,8 +410,9 @@ export function DebitMemoFormPage() {
                 isRequired
                 onChange={page.handleInputChange}
               />
+
               <TextField
-                label="Debit Memo Date"
+                label="CM Date"
                 name="documentDate"
                 type="date"
                 value={page.values.documentDate}
@@ -254,15 +421,7 @@ export function DebitMemoFormPage() {
                 isRequired
                 onChange={page.handleInputChange}
               />
-              <TextField
-                label="Amount"
-                name="amount"
-                value={formatDebitMemoAmount(page.accountingTotals.totalDebit)}
-                error={page.errors.amount}
-                disabled={page.isReadonly}
-                readOnly
-                onChange={page.handleInputChange}
-              />
+
               <TextField
                 label="Status"
                 name="status"
@@ -276,14 +435,14 @@ export function DebitMemoFormPage() {
           </div>
         </section>
 
-        <DebitMemoDataEntryTable page={page} />
+        <CreditMemoDataEntryTable page={page} />
       </form>
 
       <AppDialog
         isOpen={page.isSaveDialogOpen}
         isPending={page.isMutating}
-        title="Save Debit Memo?"
-        description="Are you sure you want to save this Debit Memo?"
+        title="Save credit memo?"
+        description="Are you sure you want to save this credit memo?"
         confirmLabel="Save"
         tone="question"
         onCancel={page.handleCancelSaveVoucher}
@@ -293,9 +452,9 @@ export function DebitMemoFormPage() {
       <AppDialog
         isOpen={page.isCancelDialogOpen}
         isPending={page.isMutating}
-        title="Cancel Debit Memo?"
-        description={`This will change ${page.existingRecord?.transactionNo ?? "the selected Debit Memo"} status to Cancelled.`}
-        confirmLabel="Cancel Debit Memo"
+        title="Cancel credit memo?"
+        description={`This will change ${page.existingRecord?.transactionNo ?? "the selected credit memo"} status to Cancelled.`}
+        confirmLabel="Cancel Credit Memo"
         tone="danger"
         onCancel={() => page.setIsCancelDialogOpen(false)}
         onConfirm={page.handleConfirmCancelVoucher}
@@ -411,7 +570,7 @@ function TextField({
   type = "text",
   value,
 }: TextFieldProps) {
-  const controlId = `debit-memo-${name}`;
+  const controlId = `credit-memo-${name}`;
 
   return (
     <FieldShell controlId={controlId} error={error} isRequired={isRequired} label={label}>
@@ -441,7 +600,7 @@ function TextareaField({
 }: Omit<TextFieldProps, "onChange"> & {
   onChange: React.ChangeEventHandler<HTMLTextAreaElement>;
 }) {
-  const controlId = `debit-memo-${name}`;
+  const controlId = `credit-memo-${name}`;
 
   return (
     <FieldShell controlId={controlId} error={error} label={label}>

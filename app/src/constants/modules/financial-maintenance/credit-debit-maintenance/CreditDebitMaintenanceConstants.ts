@@ -1,0 +1,25 @@
+import type { ColumnDef } from "@tanstack/react-table";
+import type { CreditDebitMaintenanceRecord } from "@/app/src/types/modules/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceTypes";
+import type { ModuleTableExportColumn } from "@/app/src/ui/shared/module/module-table/ModuleTableToolbar";
+
+export const CreditDebitMaintenanceHref = "/financial-maintenance/credit-debit-maintenance";
+export const CreditDebitMaintenanceTitle = "Credit & Debit Maintenance";
+export const CreditDebitMaintenanceStorageKey = "gr8books:credit-debit-maintenance:v1";
+export const CreditDebitMaintenanceFormId = "credit-debit-maintenance-form";
+export const CreditDebitMemoKindOptions = ["Credit", "Debit"] as const;
+export const CreditDebitMaintenanceStatusOptions = ["Active", "Inactive"] as const;
+export const CreditDebitMaintenanceTableColumns: ColumnDef<CreditDebitMaintenanceRecord>[] = [
+  { accessorKey: "memoType", header: "Memo Type", meta: { label: "Memo Type", className: "w-[20%]" } },
+  { accessorKey: "memoKind", header: "Credit / Debit", meta: { label: "Credit / Debit", className: "w-[10%]" } },
+  { accessorKey: "purpose", header: "Purpose", meta: { label: "Purpose", className: "w-[27%]" } },
+  { accessorKey: "defaultAccount", header: "Default Account", meta: { label: "Default Account", className: "w-[25%]" } },
+  { accessorKey: "status", header: "Status", meta: { label: "Status", className: "w-[8%]" } },
+  { id: "actions", header: "Actions", enableSorting: false, enableHiding: false, meta: { label: "Actions", className: "w-[10%] text-center" } },
+];
+export const CreditDebitMaintenanceExportColumns: ModuleTableExportColumn<CreditDebitMaintenanceRecord>[] = [
+  { id: "memoType", header: "Memo Type", value: (row) => row.memoType },
+  { id: "memoKind", header: "Credit / Debit", value: (row) => row.memoKind },
+  { id: "purpose", header: "Purpose", value: (row) => row.purpose },
+  { id: "defaultAccount", header: "Default Account", value: (row) => row.defaultAccount },
+  { id: "status", header: "Status", value: (row) => row.status },
+];

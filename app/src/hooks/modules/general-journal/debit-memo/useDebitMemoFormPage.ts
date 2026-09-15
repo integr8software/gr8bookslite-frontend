@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useMemo,
   useState,
   type ChangeEvent,
@@ -12,11 +13,14 @@ import { DebitMemoHref } from "@/app/src/constants/modules/general-journal/debit
 import {
   createDebitMemoAccountingEntry,
   createDebitMemoFormValues,
+  createDebitMemoFromForm,
   getDebitMemoAccountingTotals,
   renumberDebitMemoAccountingEntries,
+  updateDebitMemoFromForm,
 } from "@/app/src/data/modules/general-journal/debit-memo/DebitMemoData";
 import {
-  saveDebitMemoRecord,
+  useDebitMemoDetail,
+  useDebitMemoNumberSuggestion,
   useDebitMemoStore,
 } from "@/app/src/hooks/modules/general-journal/debit-memo/useDebitMemo";
 import type {
@@ -36,7 +40,9 @@ export function useDebitMemoFormPage() {
   const params = useParams<{ recordId?: string }>();
   const mode = getActionMode(pathname);
   const store = useDebitMemoStore();
-  const existingRecord = store.findRecord(params.recordId);
+  const detailQuery = useDebitMemoDetail(params.recordId);
+  const numberSuggestionQuery = useDebitMemoNumberSuggestion(mode === "add");
+  const existingRecord = detailQuery.data ?? store.findRecord(params.recordId);
   const isReadonly = mode === "view" || existingRecord?.status === "Posted";
   const [values, setValues] = useState<DebitMemoFormValues>(() =>
     createDebitMemoFormValues(existingRecord),
@@ -51,6 +57,23 @@ export function useDebitMemoFormPage() {
     [values.accountingEntries],
   );
   const needsRecord = mode !== "add";
+
+  useEffect(() => {
+    if (existingRecord) {
+      setValues(createDebitMemoFormValues(existingRecord));
+    }
+  }, [existingRecord]);
+
+  useEffect(() => {
+    if (mode === "add" && numberSuggestionQuery.data?.transactionNo) {
+      setValues((current) => {
+        if (!current.transactionNo) {
+          return { ...current, transactionNo: numberSuggestionQuery.data.transactionNo };
+        }
+        return current;
+      });
+    }
+  }, [mode, numberSuggestionQuery.data?.transactionNo]);
 
   function handleInputChange(
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
@@ -297,11 +320,9 @@ export function useDebitMemoFormPage() {
 
     try {
       if (mode === "edit" && existingRecord) {
-        await store.updateRecord(saveDebitMemoRecord(existingRecord, pendingSaveValues));
-        toast.success("Debit Memo updated.");
+        await store.updateRecord(updateDebitMemoFromForm(existingRecord, pendingSaveValues));
       } else {
-        await store.addRecord(pendingSaveValues);
-        toast.success("Debit Memo saved.");
+        await store.addRecord(createDebitMemoFromForm(pendingSaveValues));
       }
 
       router.push(DebitMemoHref);

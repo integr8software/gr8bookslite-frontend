@@ -37,7 +37,7 @@ export type TaxDefaultOptionFormatting = {
   sortByName?: boolean;
 };
 
-type TaxOptionFormattingSource = Pick<Tax, "taxExempt" | "taxRate" | "taxType">;
+type TaxOptionFormattingSource = Pick<Tax, "taxCode" | "taxDescription" | "taxExempt" | "taxRate" | "taxType">;
 type TaxOptionDisplaySource = Pick<Tax, "taxCode" | "taxDescription" | "taxExempt" | "taxRate" | "taxType"> & {
   displayCode?: string;
   natureOfIncome?: string | null;
@@ -420,7 +420,11 @@ function isVatDefaultTaxType(taxType?: string) {
 }
 
 function formatTaxDefaultRate(tax: TaxOptionFormattingSource) {
-  return tax.taxExempt ? "" : formatPercentage(tax.taxRate);
+  return isVatExemptTaxDefault(tax) ? "" : formatPercentage(tax.taxRate);
+}
+
+function isVatExemptTaxDefault(tax: TaxOptionFormattingSource) {
+  return tax.taxExempt || (isVatDefaultTaxType(tax.taxType) && tax.taxDescription.trim().toUpperCase() === "VAT EXEMPT");
 }
 
 function getPartyTaxDefaultDisplayName(tax: TaxOptionDisplaySource, description: string) {

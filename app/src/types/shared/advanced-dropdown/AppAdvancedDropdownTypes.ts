@@ -40,6 +40,7 @@ export type AppAdvancedDropdownProps = {
 	menuPortal?: boolean;
 	optionViewToggle?: boolean;
 	options: AppAdvancedDropdownOption[];
+	preserveOptionOrder?: boolean;
 	placeholder?: string;
 	readOnly?: boolean;
 	removeSelectionOnSelectedOptionClick?: boolean;

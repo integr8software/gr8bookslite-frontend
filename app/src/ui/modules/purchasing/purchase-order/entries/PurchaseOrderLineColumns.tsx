@@ -1,3 +1,4 @@
+import { parsePurchaseTypesToSelection } from "@/app/src/data/modules/party-management/PartyPurchaseTypeData";
 import {
   PurchaseOrderBooleanOptions,
   PurchaseOrderUomOptions,
@@ -39,8 +40,10 @@ export function createPurchaseOrderLineColumns(
   atcOptions: AppAdvancedDropdownOption[] = [],
   taxCodes: AlphanumericTaxCode[] = [],
 ): ModuleDataEntryColumn<PurchaseOrderItem>[] {
-  const isServices = purchaseType.toLowerCase() === "services";
-  const usesItemMaintenance = ["goods", "assets"].includes(purchaseType.toLowerCase());
+  const types = parsePurchaseTypesToSelection(purchaseType);
+  const isServices = types.length === 1 && types.includes("Services");
+  const usesItemMaintenance = types.includes("Goods") || types.includes("Assets");
+  const isMixed = usesItemMaintenance && types.includes("Services");
 
   return PurchaseOrderLineColumnConfigs.map((column) => ({
     header: column.header,
@@ -53,6 +56,7 @@ export function createPurchaseOrderLineColumns(
         column={column}
         fieldId={context.fieldId}
         fieldName={context.fieldName}
+        isMixed={isMixed}
         isServices={isServices}
         isReadonly={isReadonly}
         itemDescriptionOptions={itemDescriptionOptions}
@@ -72,6 +76,7 @@ function PurchaseOrderLineCell({
   fieldId,
   fieldName,
   isServices,
+  isMixed,
   isReadonly,
   itemDescriptionOptions,
   onUpdateEntry,
@@ -85,6 +90,7 @@ function PurchaseOrderLineCell({
   fieldId: string;
   fieldName: string;
   isServices: boolean;
+  isMixed: boolean;
   isReadonly: boolean;
   itemDescriptionOptions: ItemRecord[];
   onUpdateEntry: PurchaseOrderLineUpdater;
@@ -122,6 +128,22 @@ function PurchaseOrderLineCell({
   }
 
   const value = String(row[column.id as keyof PurchaseOrderItem] ?? "");
+
+  if (isMixed && column.id === "itemName") {
+    const selectedValue = row.serviceMaintenanceId ? `service:${row.serviceMaintenanceId}` : row.itemId ? `item:${row.itemId}` : value;
+    const options = [
+      ...itemDescriptionOptions.map((item) => ({ name: item.name, description: "Item", value: `item:${item.id}` })),
+      ...serviceDescriptionOptions.map((service) => ({ name: service.serviceName || service.name, description: "Service", value: `service:${service.id}` })),
+    ];
+    if (selectedValue && !options.some((option) => option.value === selectedValue)) options.unshift({ name: value, description: "Current selection", value: selectedValue });
+    return <AppAdvancedDropdown id={fieldId} name={fieldName} value={selectedValue} readOnly={isReadonly} options={options} placeholder="" className={EntryDropdownClassName}
+      onChange={(nextValue) => {
+        const key = String(nextValue);
+        const service = serviceDescriptionOptions.find((item) => `service:${item.id}` === key);
+        const item = itemDescriptionOptions.find((item) => `item:${item.id}` === key);
+        onUpdateEntry(row.id, service ? getPurchaseOrderServiceUpdates([service], service.serviceName || service.name) : item ? getPurchaseOrderItemAutoFillUpdates([item], item.name) : { itemName: "", itemId: "", serviceMaintenanceId: "", itemCode: "", barcode: "", uom: "" });
+      }} />;
+  }
 
   if (usesItemMaintenance && column.id === "itemName") {
     return (
@@ -181,7 +203,7 @@ function PurchaseOrderLineCell({
           onUpdateEntry(row.id, {
             atcCode: selectedAtc,
             ewt: ewtString,
-            ...(selectedAtc ? { vatable: "True", vatInclusive: "True" } : {}),
+
           });
         }}
       />
@@ -197,15 +219,14 @@ function PurchaseOrderLineCell({
   }
 
   if (column.kind === "select") {
-    const isVatInclusive = column.id === "vatInclusive";
-    const isVatInclusiveDisabled = isVatInclusive && String(row.vatable ?? "").toLowerCase() !== "true";
+
 
     return (
       <AppAdvancedDropdown
         id={fieldId}
         name={fieldName}
         value={value}
-        readOnly={isReadonly || isVatInclusiveDisabled}
+        readOnly={isReadonly}
         options={(column.options ?? []).map((option) => ({
           name: option,
           value: option,
@@ -216,15 +237,6 @@ function PurchaseOrderLineCell({
         className={EntryDropdownClassName}
         onChange={(nextValue) => {
           const selectedValue = String(nextValue);
-
-          if (column.id === "vatable") {
-            const isNowVatable = selectedValue.toLowerCase() === "true";
-            onUpdateEntry(row.id, {
-              vatable: selectedValue,
-              vatInclusive: isNowVatable ? (String(row.vatInclusive).toLowerCase() === "false" ? "True" : row.vatInclusive) : "False",
-            });
-            return;
-          }
 
           onUpdateEntry(row.id, { [column.id]: selectedValue });
         }}

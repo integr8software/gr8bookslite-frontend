@@ -164,11 +164,23 @@ export function createTermOptions(
 ): AppAdvancedDropdownOption[] {
   const nextOptions = [...options];
 
-  if (currentTermId.trim() && !nextOptions.some((option) => option.value === currentTermId)) {
+  const matched =
+    (currentTermId.trim()
+      ? nextOptions.find(
+          (option) => option.value === currentTermId || option.name.trim().toLowerCase() === currentTermId.trim().toLowerCase(),
+        )
+      : undefined) ??
+    (currentTerms.trim()
+      ? nextOptions.find(
+          (option) => option.name.trim().toLowerCase() === currentTerms.trim().toLowerCase() || option.value === currentTerms.trim(),
+        )
+      : undefined);
+
+  if (!matched && (currentTermId.trim() || currentTerms.trim())) {
     nextOptions.push({
       description: "Current voucher value",
       name: currentTerms || currentTermId,
-      value: currentTermId,
+      value: currentTermId || currentTerms,
     });
   }
 

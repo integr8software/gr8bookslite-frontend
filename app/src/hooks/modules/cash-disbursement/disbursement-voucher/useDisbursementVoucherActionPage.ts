@@ -132,6 +132,7 @@ import {
   getEditablePaymentVoucherCopyEntries,
   getPaymentVoucherCopiedDisburseAmount,
   getPaymentVoucherCopyRatio,
+  isPaymentVoucherCopiedApvEntry,
   PaymentVoucherCopyPrefixes,
   scalePaymentVoucherCopyAmount,
   validatePaymentVoucherCopySelection,
@@ -748,6 +749,14 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           return entry;
         }
 
+        if (isPaymentVoucherCopiedApvEntry(entry)) {
+          return {
+            ...entry,
+            partyCode,
+            partyName,
+          };
+        }
+
         return {
           ...applyPartyTaxDefaults(
             {
@@ -1291,12 +1300,19 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         responsibilityCenter,
         status: BalancedEntryStatus,
         taxDetails: {
-          ...createTaxDetails(grossAmount, "0%"),
+          ...createTaxDetails(payableAmount, "0%"),
           amount: payableAmount,
-          grossAmount,
+          ewtAmount: 0,
+          ewtCode: "",
+          ewtPercent: 0,
+          grossAmount: payableAmount,
           netAmount: payableAmount,
           refId,
           responsibilityCenter,
+          vatAmount: 0,
+          vatCode: "",
+          vatPercent: 0,
+          vatType: "",
         },
         taxRate: "0%",
         vatType: "",
@@ -1308,8 +1324,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       selectedApvs
         .map((a) => a.remarks)
         .filter(Boolean)
-        .join("; ") ||
-      `Payment for APV ${apvNos.join(", ")}`;
+        .join("; ");
 
     setValues((current) => {
       const nextPartyCode = current.partyCode || firstApv.partyCode || "";

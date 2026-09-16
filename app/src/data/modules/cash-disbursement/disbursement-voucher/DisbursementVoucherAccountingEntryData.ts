@@ -85,6 +85,7 @@ export function normalizeDisbursementLineEntryFields(entry: DisbursementLineEntr
 
   return {
     ...entry,
+    disbursementType: entry.disbursementType ?? "",
     ewtCode: entry.ewtCode ?? taxDetails.ewtCode ?? "",
     partyCode: entry.partyCode ?? "",
     partyName: entry.partyName ?? "",

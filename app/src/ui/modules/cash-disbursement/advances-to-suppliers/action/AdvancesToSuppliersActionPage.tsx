@@ -9,6 +9,8 @@ import {
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { useAdvancesToSuppliersActionPage } from "@/app/src/hooks/modules/cash-disbursement/advances-to-suppliers/useAdvancesToSuppliersActionPage";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
+import { useProjectMaintenanceStore } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
+import { useResponsibilityCenterStore } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import type { AdvancesToSuppliersActionMode } from "@/app/src/types/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersTypes";
 import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 import { AdvancesToSuppliersActionHeader } from "@/app/src/ui/modules/cash-disbursement/advances-to-suppliers/action/AdvancesToSuppliersActionHeader";
@@ -28,6 +30,8 @@ export function AdvancesToSuppliersActionPage({ mode }: { mode: AdvancesToSuppli
   const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
   const partyStore = usePartyManagementStore();
+  const projectStore = useProjectMaintenanceStore();
+  const responsibilityCenterStore = useResponsibilityCenterStore();
   const page = useAdvancesToSuppliersActionPage({
     mode,
     onSaved: () => router.push(AdvancesToSuppliersLink),
@@ -50,6 +54,9 @@ export function AdvancesToSuppliersActionPage({ mode }: { mode: AdvancesToSuppli
         />
         {page.activeTab === "details" ? (
           <AdvancesToSuppliersDetailsFields
+            canAddPartyName={partyStore.permissions.canCreate}
+            canAddProjectName={projectStore.permissions.canCreate}
+            canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
             page={page}
             onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
             onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}

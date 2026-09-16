@@ -92,6 +92,8 @@ export type CashVoucherAccountingEntryColumnsParams = {
   ewtOptions?: AppAdvancedDropdownOption[];
   isReadonly: boolean;
   onAddPartyName: () => void;
+  onAccountTitleLookupOpen?: () => void;
+  onTaxLookupOpen?: () => void;
   onUpdateEntry: CashVoucherEntryUpdater;
   onUpdateEntryFields: CashVoucherEntryFieldsUpdater;
   partyOptions: CashVoucherPartyDropdownOption[];
@@ -111,6 +113,9 @@ export type CashVoucherExpenseEntryColumnsParams = {
   lineErrors?: Record<string, Partial<Record<string, string>>>;
   onAddExpenseType: () => void;
   onAddResponsibilityCenter: (entryId: string) => void;
+  onDisbursementTypeLookupOpen?: () => void;
+  onResponsibilityCenterLookupOpen?: () => void;
+  onTaxLookupOpen?: () => void;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   taxCodes: AlphanumericTaxCode[];
   updateExpenseEntryFields: CashVoucherEntryFieldsUpdater;
@@ -148,6 +153,9 @@ export type CashVoucherDetailEntryTableProps = {
   onAddEntries: (count: number) => void;
   onAddExpenseType: () => void;
   onAddResponsibilityCenter: (entryId: string) => void;
+  onDisbursementTypeLookupOpen?: () => void;
+  onResponsibilityCenterLookupOpen?: () => void;
+  onTaxLookupOpen?: () => void;
   onClearEntries: VoucherDataEntryProps["onClearEntries"];
   onDuplicateEntry: (entryId: string) => void;
   onInsertEntry: (targetEntryId: string, position: "above" | "below") => void;

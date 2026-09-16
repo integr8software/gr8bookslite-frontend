@@ -19,6 +19,7 @@ import { formatLoadedExchangeRate, useTransactionCurrency } from "@/app/src/hook
 import { acquireModuleActionLock } from "@/app/src/hooks/shared/module/ModuleActionLock";
 import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/module/useModuleDraft";
 import { hasModuleDraftChanges } from "@/app/src/hooks/shared/module/useModuleDraftChanges";
+import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import { useAdvancesToSuppliersDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/advances-to-suppliers/useAdvancesToSuppliersDetailsLookups";
 import {
   createAdvancesToSuppliersApi,
@@ -64,8 +65,28 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
   const isSubmittingRef = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(mode !== AdvancesToSuppliersActionModes.Add && Boolean(recordId));
-  const { accountOptions, isLookupLoading, partyOptions, projectOptions, responsibilityCenterOptions } =
-    useAdvancesToSuppliersDetailsLookups(values);
+  const [accountSearch, setAccountSearch] = useState("");
+  const [partySearch, setPartySearch] = useState("");
+  const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
+  const debouncedAccountSearch = useDebounce(accountSearch, 500);
+  const debouncedPartySearch = useDebounce(partySearch, 500);
+  const debouncedResponsibilityCenterSearch = useDebounce(responsibilityCenterSearch, 500);
+  const {
+    accountOptions,
+    handleAccountLookupOpen,
+    handlePartyLookupOpen,
+    handleProjectLookupOpen,
+    handleResponsibilityCenterLookupOpen,
+    isLookupLoading,
+    partyOptions,
+    projectOptions,
+    responsibilityCenterOptions,
+  } = useAdvancesToSuppliersDetailsLookups(
+    values,
+    debouncedPartySearch,
+    debouncedAccountSearch,
+    debouncedResponsibilityCenterSearch,
+  );
   const isReadonly = mode === AdvancesToSuppliersActionModes.View;
   const [initialValues, setInitialValues] = useState(values);
   const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
@@ -422,6 +443,10 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     accountOptions,
     currencyOptions: transactionCurrency.currencyOptions,
     errors,
+    handleAccountLookupOpen,
+    handlePartyLookupOpen,
+    handleProjectLookupOpen,
+    handleResponsibilityCenterLookupOpen,
     isExchangeRateLoading: transactionCurrency.isExchangeRateLoading,
     isLoading,
     isLookupLoading,
@@ -436,8 +461,11 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     record,
     responsibilityCenterOptions,
     save,
+    setAccountSearch,
     setActiveTab,
     setIsPreviewOpen,
+    setPartySearch,
+    setResponsibilityCenterSearch,
     updateCurrency,
     copyFromPurchaseOrder,
     updateField,

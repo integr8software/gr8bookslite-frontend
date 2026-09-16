@@ -122,6 +122,20 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
 
   function updateField<TKey extends keyof RevolvingFundFormValues>(field: TKey, value: RevolvingFundFormValues[TKey]) {
     if (isReadonly) return;
+    if (field === "remarks") {
+      const nextRemarks = String(value);
+      setValues((current) => ({
+        ...current,
+        remarks: nextRemarks,
+        items: current.items.map((item) =>
+          shouldRevolvingFundParticularsFollowRemarks(item.particulars, current.remarks)
+            ? { ...item, particulars: nextRemarks }
+            : item,
+        ),
+      }));
+      setErrors((current) => ({ ...current, remarks: undefined }));
+      return;
+    }
     setValues((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
@@ -160,11 +174,11 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
 
   function addItem() {
     if (isReadonly) return;
-    updateField("items", [...values.items, createBlankRevolvingFundItem()]);
+    updateField("items", [...values.items, createBlankRevolvingFundItem(values.remarks)]);
   }
 
   function addItems(count: number) {
-    updateItems([...values.items, ...Array.from({ length: count }, createBlankRevolvingFundItem)]);
+    updateItems([...values.items, ...Array.from({ length: count }, () => createBlankRevolvingFundItem(values.remarks))]);
   }
 
   function duplicateItem(rowId: string) {
@@ -178,7 +192,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     const index = values.items.findIndex((i) => i.id === rowId);
     if (index === -1) return;
     const next = [...values.items];
-    next.splice(position === "above" ? index : index + 1, 0, createBlankRevolvingFundItem());
+    next.splice(position === "above" ? index : index + 1, 0, createBlankRevolvingFundItem(values.remarks));
     updateItems(next);
   }
 
@@ -195,7 +209,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
   function removeItem(rowId: string) {
     if (isReadonly) return;
     if (values.items.length <= 1) {
-      updateField("items", [createBlankRevolvingFundItem()]);
+      updateField("items", [createBlankRevolvingFundItem(values.remarks)]);
       return;
     }
     updateField(
@@ -243,17 +257,18 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
   });
 
   async function submit(status?: RevolvingFundStatus) {
-    const nextValues = status ? { ...values, status } : values;
-    const nextErrors = nextValues.status === "Draft" ? {} : validateRevolvingFundForm(nextValues);
-    setErrors(nextErrors);
+    if (isReadonly) return false;
+    const valuesToValidate = status ? { ...values, status } : values;
+    const validationErrors = valuesToValidate.status === "Draft" ? {} : validateRevolvingFundForm(valuesToValidate);
+    setErrors(validationErrors);
 
-    if (Object.keys(nextErrors).length > 0) {
-      toast.error("Please Fill Up the Required Fields!");
+    if (Object.keys(validationErrors).length > 0) {
+      toast.error("Please fill in all required fields correctly.");
       return false;
     }
 
     try {
-      await saveMutation.mutateAsync(nextValues);
+      await saveMutation.mutateAsync(valuesToValidate);
       return true;
     } catch {
       return false;
@@ -329,8 +344,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     submit,
     totals: {
       ...totals,
-      formattedAmount: formatRevolvingFundAmount(totals.amount),
-      formattedDisburseAmount: formatRevolvingFundAmount(totals.disburseAmount),
+      formattedAmount: formatRevolvingFundAmount(totals.disburseAmount),
       formattedEwtAmount: formatRevolvingFundAmount(totals.ewtAmount),
       formattedGrossAmount: formatRevolvingFundAmount(totals.grossAmount),
       formattedNetAmount: formatRevolvingFundAmount(totals.netAmount),
@@ -349,4 +363,10 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     },
     values,
   };
+}
+
+function shouldRevolvingFundParticularsFollowRemarks(particulars: string, previousRemarks: string) {
+  const normalizedParticulars = particulars.trim();
+  const normalizedRemarks = previousRemarks.trim();
+  return normalizedParticulars === "" || (normalizedRemarks !== "" && normalizedParticulars === normalizedRemarks);
 }

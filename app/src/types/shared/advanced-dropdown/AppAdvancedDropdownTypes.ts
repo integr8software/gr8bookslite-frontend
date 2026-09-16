@@ -40,6 +40,7 @@ export type AppAdvancedDropdownProps = {
 	menuPortal?: boolean;
 	optionViewToggle?: boolean;
 	options: AppAdvancedDropdownOption[];
+	preserveOptionOrder?: boolean;
 	placeholder?: string;
 	readOnly?: boolean;
 	removeSelectionOnSelectedOptionClick?: boolean;
@@ -53,6 +54,7 @@ export type AppAdvancedDropdownProps = {
 	value: string | string[];
 	onChange: (value: string | string[]) => void;
 	onOpen?: () => void;
+	onSearchChange?: (query: string) => void;
 	onSelectOption?: (option: AppAdvancedDropdownOption) => void;
 };
 
@@ -67,4 +69,6 @@ export type AppLookupDropdownProps = {
 	searchPlaceholder: string;
 	showDescriptionTooltip?: boolean;
 	value: string;
+	onOpen?: () => void;
+	onSearchChange?: (query: string) => void;
 };

@@ -1,3 +1,4 @@
+import { formatPurchaseTypesFromSelection, parsePurchaseTypesToSelection } from "@/app/src/data/modules/party-management/PartyPurchaseTypeData";
 import {
   purchaseOrderControllerCreateV1,
   purchaseOrderControllerFindAllV1,
@@ -96,7 +97,8 @@ export function mapPurchaseOrderResponse(response: PurchaseOrderResponseDto): Pu
       partyId: response.partyId,
       vceCode: response.partyCode,
       vceName: response.partyName,
-      purchaseType: response.purchaseType,
+      purchaseType: formatPurchaseTypesFromSelection(parsePurchaseTypesToSelection(response.purchaseType)),
+      vatInclusiveMode: response.vatInclusiveMode === "VAT Ex" ? "VAT Ex" : "VAT Inc",
       transNo: response.transNo,
       documentDate: response.poDate.slice(0, 10),
       deliveryDate: response.dateNeeded?.slice(0, 10) ?? "",
@@ -154,7 +156,8 @@ function toPayload(values: PurchaseOrderFormValues, branchUnitId?: number | null
     dateNeeded: values.deliveryDate || null,
     partyId: values.partyId || null,
     partyCode: values.vceCode.trim(),
-    purchaseType: values.purchaseType,
+    purchaseType: parsePurchaseTypesToSelection(values.purchaseType),
+    vatInclusiveMode: values.vatInclusiveMode ?? "VAT Inc",
     address: values.address || null,
     emailAddress: values.emailAddress || null,
     contactNo: values.contactNo || null,
@@ -162,7 +165,7 @@ function toPayload(values: PurchaseOrderFormValues, branchUnitId?: number | null
     projectName: values.projectName || null,
     termId: values.termId || null,
     termsOfPayment: values.termsOfPayment || null,
-    prNo: values.prNo || null,
+    prNo: values.purchaseRequestId ? (values.items.find((item) => item.linePrNo)?.linePrNo || null) : null,
     currency: values.currency,
     exchangeRate: Number(values.exchangeRate) || 1,
     remarks: values.remarks || null,

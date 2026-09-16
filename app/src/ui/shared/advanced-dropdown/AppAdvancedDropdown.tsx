@@ -83,6 +83,7 @@ export function AppAdvancedDropdown({
 	name,
 	optionViewToggle = false,
 	options,
+	preserveOptionOrder = false,
 	placeholder = "--Select Option--",
 	readOnly = false,
 	removeSelectionOnSelectedOptionClick = true,
@@ -95,6 +96,7 @@ export function AppAdvancedDropdown({
 	value,
 	onChange,
 	onOpen,
+	onSearchChange,
 	onSelectOption,
 }: AppAdvancedDropdownProps) {
 	const generatedId = useId();
@@ -117,7 +119,10 @@ export function AppAdvancedDropdown({
 		() => Array.from(new Set(Array.isArray(value) ? value : value ? [value] : [])),
 		[value],
 	);
-	const uniqueOptions = useMemo(() => sortOptionsByName(deduplicateOptions(options)), [options]);
+	const uniqueOptions = useMemo(() => {
+		const deduplicated = deduplicateOptions(options);
+		return preserveOptionOrder ? deduplicated : sortOptionsByName(deduplicated);
+	}, [options, preserveOptionOrder]);
 	const flatOptions = useMemo(() => flattenOptions(uniqueOptions), [uniqueOptions]);
 	const selectedOptions = selectedValues
 		.map(
@@ -450,7 +455,7 @@ export function AppAdvancedDropdown({
 
 		if (selectionMode === AppAdvancedDropdownSelectionModeMultiple) {
 			if (selectedValueSet.has(option.value) && !removeSelectionOnSelectedOptionClick) {
-				setQuery("");
+				updateSearchQuery("");
 				onSelectOption?.(option);
 				return;
 			}
@@ -466,7 +471,7 @@ export function AppAdvancedDropdown({
 		}
 
 		onSelectOption?.(option);
-		setQuery("");
+		updateSearchQuery("");
 	}
 
 	function removeOption(optionValue: string) {
@@ -488,6 +493,11 @@ export function AppAdvancedDropdown({
 		}
 
 		onChange(selectionMode === AppAdvancedDropdownSelectionModeMultiple ? [] : "");
+	}
+
+	function updateSearchQuery(nextQuery: string) {
+		setQuery(nextQuery);
+		onSearchChange?.(nextQuery);
 	}
 
 	function keepMenuInteractionActive() {
@@ -544,7 +554,7 @@ export function AppAdvancedDropdown({
 									autoCorrect="off"
 									spellCheck={false}
 									value={query}
-									onChange={(event) => setQuery(event.target.value)}
+									onChange={(event) => updateSearchQuery(event.target.value)}
 									onKeyDown={handleComboboxKeyDown}
 									aria-controls={listboxId}
 									aria-activedescendant={activeOptionId}

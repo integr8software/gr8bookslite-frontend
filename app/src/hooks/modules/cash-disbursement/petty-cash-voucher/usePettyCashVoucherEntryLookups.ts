@@ -20,15 +20,38 @@ import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/Alphanumeri
 
 type UsePettyCashVoucherEntryLookupsOptions = {
   items: PettyCashVoucherItem[];
+  disbursementTypeSearch?: string;
+  responsibilityCenterSearch?: string;
+  supplierSearch?: string;
 };
 
-export function usePettyCashVoucherEntryLookups({ items }: UsePettyCashVoucherEntryLookupsOptions) {
+export function usePettyCashVoucherEntryLookups({
+  disbursementTypeSearch = "",
+  items,
+  responsibilityCenterSearch = "",
+  supplierSearch = "",
+}: UsePettyCashVoucherEntryLookupsOptions) {
+  const trimmedDisbursementTypeSearch = disbursementTypeSearch.trim();
+  const trimmedResponsibilityCenterSearch = responsibilityCenterSearch.trim();
+  const trimmedSupplierSearch = supplierSearch.trim();
   const partyRecords = usePartyManagementStore((state) => state.records);
-  const vendorLookupQuery = useVendorLookup();
+  const vendorLookupQuery = useVendorLookup(
+    {
+      detail: "complete",
+      ...(trimmedSupplierSearch ? { search: trimmedSupplierSearch } : {}),
+    },
+    { staleTime: trimmedSupplierSearch ? 0 : undefined },
+  );
   const taxCodesQuery = useAlphanumericTaxCodes();
   const taxDefaultAccountOptionsQuery = useTaxDefaultAccountOptionGroups();
-  const responsibilityCentersQuery = useResponsibilityCenterLookup();
-  const disbursementTypeLookup = useDisbursementTypeLookup();
+  const responsibilityCentersQuery = useResponsibilityCenterLookup(
+    trimmedResponsibilityCenterSearch ? { search: trimmedResponsibilityCenterSearch } : {},
+    { staleTime: trimmedResponsibilityCenterSearch ? 0 : undefined },
+  );
+  const disbursementTypeLookup = useDisbursementTypeLookup(
+    trimmedDisbursementTypeSearch ? { search: trimmedDisbursementTypeSearch } : {},
+    { staleTime: trimmedDisbursementTypeSearch ? 0 : undefined },
+  );
 
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
@@ -118,6 +141,19 @@ export function usePettyCashVoucherEntryLookups({ items }: UsePettyCashVoucherEn
     disbursementTypeOptions,
     ewtDefaultAccountOptions,
     ewtOptions,
+    handleDisbursementTypeLookupOpen: () => {
+      void disbursementTypeLookup.refetch();
+    },
+    handleResponsibilityCenterLookupOpen: () => {
+      void responsibilityCentersQuery.refetch();
+    },
+    handleSupplierLookupOpen: () => {
+      void vendorLookupQuery.refetch();
+    },
+    handleTaxLookupOpen: () => {
+      void taxCodesQuery.refetch();
+      void taxDefaultAccountOptionsQuery.refetch();
+    },
     responsibilityCenterOptions: responsibilityCentersQuery.data ?? [],
     supplierOptions,
     taxCodes,

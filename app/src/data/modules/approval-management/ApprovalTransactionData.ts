@@ -20,6 +20,12 @@ const ApprovalTransactionSourceRoutes: Record<string, string> = {
   APV: MODULE_ROUTE_MAP.APV,
   CV: MODULE_ROUTE_MAP.CV,
   DV: MODULE_ROUTE_MAP.DV,
+  PCV: MODULE_ROUTE_MAP.PCV,
+  PCR: MODULE_ROUTE_MAP.PCR,
+  RF: MODULE_ROUTE_MAP.RF,
+  RFR: MODULE_ROUTE_MAP.RFR,
+  ATS: MODULE_ROUTE_MAP.ATS,
+  CA: MODULE_ROUTE_MAP.CA,
 };
 
 export const ApprovalTransactionColumns: ColumnDef<ApprovalTransactionRow>[] = [

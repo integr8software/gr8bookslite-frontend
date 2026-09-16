@@ -7,7 +7,6 @@ import type {
   CollectionType,
   CollectionTypeMaintenanceKind,
   CollectionTypeStatusFilter,
-  CollectionTypeTypeFilter,
 } from "@/app/src/types/modules/financial-maintenance/collection-type/CollectionTypeTypes";
 
 export function useCollectionTypeListPage(kind: CollectionTypeMaintenanceKind = "collection") {
@@ -24,7 +23,6 @@ export function useCollectionTypeListPage(kind: CollectionTypeMaintenanceKind = 
     updateCollectionTypeStatus,
   } = useCollectionTypeStore(undefined, { kind });
   const [statusFilter, setStatusFilter] = useState<CollectionTypeStatusFilter>("Active");
-  const [typeFilter, setTypeFilter] = useState<CollectionTypeTypeFilter>("");
   const [searchTerm, setSearchTerm] = useState("");
   const [pendingStatusCollectionType, setPendingStatusCollectionType] = useState<CollectionType | null>(null);
 
@@ -33,10 +31,6 @@ export function useCollectionTypeListPage(kind: CollectionTypeMaintenanceKind = 
 
     return collectionTypes.filter((account) => {
       if (statusFilter && account.status !== statusFilter) {
-        return false;
-      }
-
-      if (typeFilter && account.type !== typeFilter) {
         return false;
       }
 
@@ -55,11 +49,10 @@ export function useCollectionTypeListPage(kind: CollectionTypeMaintenanceKind = 
         .toLowerCase()
         .includes(normalizedSearch);
     });
-  }, [collectionTypes, searchTerm, statusFilter, typeFilter]);
+  }, [collectionTypes, searchTerm, statusFilter]);
 
   function resetFilters() {
     setStatusFilter("Active");
-    setTypeFilter("");
     setSearchTerm("");
   }
 
@@ -98,9 +91,7 @@ export function useCollectionTypeListPage(kind: CollectionTypeMaintenanceKind = 
     setQuery: setSearchTerm,
     setSearchTerm,
     setStatusFilter: setStatusFilter as (value: CollectionTypeStatusFilter) => void,
-    setTypeFilter: setTypeFilter as (value: CollectionTypeTypeFilter) => void,
     statistics,
     statusFilter,
-    typeFilter,
   };
 }

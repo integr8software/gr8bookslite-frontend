@@ -14,14 +14,24 @@ import { ModuleDataEntryMoneyCell } from "@/app/src/ui/shared/module/module-data
 import { ModuleDataEntryReadonlyCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryReadonlyCell";
 
 export function createPettyCashVoucherItemColumns({
+  canAddDisbursementType,
+  canAddResponsibilityCenter,
+  canAddSupplier,
   columnLabels,
   columnWidths,
   disbursementTypeOptions,
   ewtOptions,
   isReadonly,
+  onDisbursementTypeLookupOpen,
+  onDisbursementTypeSearchChange,
   onOpenDisbursementTypeDrawer,
   onOpenResponsibilityCenterDrawer,
   onOpenSupplierDrawer,
+  onResponsibilityCenterLookupOpen,
+  onResponsibilityCenterSearchChange,
+  onSupplierLookupOpen,
+  onSupplierSearchChange,
+  onTaxLookupOpen,
   responsibilityCenterOptions,
   supplierOptions,
   taxCodes,
@@ -109,10 +119,12 @@ export function createPettyCashVoucherItemColumns({
           placeholder="Select Disbursement Type"
           searchPlaceholder="Search Disbursement Type"
           addAction={
-            !isReadonly && onOpenDisbursementTypeDrawer
+            !isReadonly && canAddDisbursementType && onOpenDisbursementTypeDrawer
               ? { label: "Add Disbursement Type", onClick: () => onOpenDisbursementTypeDrawer(row.id) }
               : undefined
           }
+          onOpen={onDisbursementTypeLookupOpen}
+          onSearchChange={onDisbursementTypeSearchChange}
           onChange={(value) =>
             updateItem(row.id, {
               disbursementType: value,
@@ -144,7 +156,13 @@ export function createPettyCashVoucherItemColumns({
           options={supplierOptions}
           placeholder="Select Supplier"
           searchPlaceholder="Search Supplier"
-          addAction={!isReadonly && onOpenSupplierDrawer ? { label: "Add Vendor", onClick: () => onOpenSupplierDrawer(row.id) } : undefined}
+          addAction={
+            !isReadonly && canAddSupplier && onOpenSupplierDrawer
+              ? { label: "Add Vendor", onClick: () => onOpenSupplierDrawer(row.id) }
+              : undefined
+          }
+          onOpen={onSupplierLookupOpen}
+          onSearchChange={onSupplierSearchChange}
           onChange={(value) => {
             const selectedSupplier = supplierOptions.find(
               (option) => option.value === value || option.name === value || option.label === value,
@@ -173,6 +191,7 @@ export function createPettyCashVoucherItemColumns({
           options={vatOptions}
           placeholder="Select VAT Type"
           searchPlaceholder="Search VAT Type"
+          onOpen={onTaxLookupOpen}
           onChange={(value) =>
             updateItem(row.id, {
               vatType: value,
@@ -198,6 +217,7 @@ export function createPettyCashVoucherItemColumns({
           optionViewToggle
           placeholder="Select ATC"
           searchPlaceholder="Search ATC name, code, rate, or description"
+          onOpen={onTaxLookupOpen}
           onChange={(value) =>
             updateItem(row.id, {
               ewtCode: value,
@@ -209,6 +229,7 @@ export function createPettyCashVoucherItemColumns({
     },
     ewtPercent: calculatedMoney("ewtPercent"),
     ewtAmount: calculatedMoney("ewtAmount"),
+    disburseAmount: calculatedMoney("disburseAmount"),
     responsibilityCenterCode: {
       header: columnLabels.responsibilityCenterCode,
       id: "responsibilityCenterCode",
@@ -231,10 +252,12 @@ export function createPettyCashVoucherItemColumns({
           placeholder="Select Responsibility Center"
           searchPlaceholder="Search Responsibility Center"
           addAction={
-            !isReadonly && onOpenResponsibilityCenterDrawer
+            !isReadonly && canAddResponsibilityCenter && onOpenResponsibilityCenterDrawer
               ? { label: "Add Responsibility Center", onClick: () => onOpenResponsibilityCenterDrawer(row.id) }
               : undefined
           }
+          onOpen={onResponsibilityCenterLookupOpen}
+          onSearchChange={onResponsibilityCenterSearchChange}
           onChange={(value) => {
             const selectedCenter = responsibilityCenterOptions.find((option) => option.value === value);
             updateItem(row.id, {
@@ -253,7 +276,6 @@ export function createPettyCashVoucherItemColumns({
       renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.supplierCode} />,
     },
     type: text("type"),
-    disburseAmount: calculatedMoney("disburseAmount"),
   };
 }
 

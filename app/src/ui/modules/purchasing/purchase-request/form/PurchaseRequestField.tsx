@@ -127,6 +127,7 @@ export function PurchaseRequestSupplierFields({
               name: option,
               value: option,
             }))}
+            preserveOptionOrder
             placeholder="--Select Purchase Type--"
             removeSelectionOnSelectedOptionClick
             selectionMode="multiple"

@@ -43,11 +43,9 @@ export function DisbursementTypeListPage() {
         permissions={page.permissions}
         searchTerm={page.searchTerm}
         statusFilter={page.statusFilter}
-        typeFilter={page.typeFilter}
         onRefresh={page.refreshDisbursementTypes}
         onSearchTermChange={page.setSearchTerm}
         onStatusFilterChange={page.setStatusFilter}
-        onTypeFilterChange={page.setTypeFilter}
         onEdit={(disbursementType) => setDrawerState({ mode: "edit", disbursementType })}
         onToggleStatus={page.setPendingStatusDisbursementType}
         onView={(disbursementType) => setDrawerState({ mode: "view", disbursementType })}

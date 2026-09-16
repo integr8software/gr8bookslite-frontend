@@ -22,7 +22,7 @@ export const PettyCashVoucherActionModes = {
 } as const satisfies Record<string, PettyCashVoucherActionMode>;
 export const PettyCashVoucherStorageKey = "cash-disbursement-petty-cash-voucher-records";
 export const PettyCashVoucherPaginationStorageKey = "cash-disbursement-petty-cash-voucher-table";
-export const PettyCashVoucherDetailTablePreferencesStorageKey = "gr8books:petty-cash-voucher:detail-table-preferences";
+export const PettyCashVoucherDetailTablePreferencesStorageKey = "gr8books:petty-cash-voucher:detail-table-preferences-v2";
 export const PettyCashVoucherAccountingTablePreferencesStorageKey = "gr8books:petty-cash-voucher:accounting-table-preferences";
 export const PettyCashVoucherCopyFromSources = ["Petty Cash Voucher"] as const;
 export const PettyCashVoucherColumnLabels = {
@@ -35,7 +35,6 @@ export const PettyCashVoucherColumnLabels = {
   currency: "Currency",
   exchangeRate: "Exchange Rate",
   amount: "Total Amount",
-  disburseAmount: "Total Disbursed",
   remarks: "Remarks",
   createdBy: "Created By",
   createdAt: "Date Created",
@@ -48,8 +47,8 @@ export const PettyCashVoucherDefaultVisibleColumnIds = [
   "transactionNo",
   "documentDate",
   "partyName",
+  "remarks",
   "amount",
-  "disburseAmount",
   "status",
   "actions",
 ] as const;
@@ -155,7 +154,7 @@ export const PettyCashVoucherItemColumnLabels: Record<PettyCashVoucherItemColumn
   responsibilityCenterCode: "Responsibility Center Code",
   responsibilityCenterName: "Responsibility Center",
   type: "Disbursement Type",
-  disburseAmount: "Total Disbursed",
+  disburseAmount: "Amount",
 };
 export const PettyCashVoucherItemColumnWidths: Record<PettyCashVoucherItemColumnId, number> = {
   disbursementType: 220,

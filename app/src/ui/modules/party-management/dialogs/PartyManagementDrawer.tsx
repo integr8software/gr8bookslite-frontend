@@ -27,7 +27,6 @@ import { usePartyManagementAccountOptions } from "@/app/src/hooks/modules/party-
 import { useChartsOfAccounts } from "@/app/src/hooks/modules/financial-maintenance/charts-of-accounts/useChartsOfAccounts";
 import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { usePaymentTypeLookup } from "@/app/src/hooks/modules/financial-maintenance/payment-type/usePaymentTypeLookup";
-import { useBankAccountLookup } from "@/app/src/hooks/modules/financial-maintenance/bank-masterfile/useBankAccountLookup";
 import { useTransactionNumberSetupStore } from "@/app/src/hooks/modules/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { usePartyTaxDefaultOptions } from "@/app/src/hooks/shared/tax/useTaxOptions";
@@ -117,7 +116,6 @@ export function PartyManagementDrawer({
   const taxDefaults = usePartyTaxDefaultOptions();
   const responsibilityCenterQuery = useResponsibilityCenterLookup();
   const paymentTypeQuery = usePaymentTypeLookup();
-  const bankAccountQuery = useBankAccountLookup();
 
   const responsibilityCenterOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     return (responsibilityCenterQuery.data ?? []).map((center) => ({
@@ -136,32 +134,6 @@ export function PartyManagementDrawer({
       description: type.description ? String(type.description) : undefined,
     }));
   }, [paymentTypeQuery.data]);
-
-  const bankOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    const banks = new Map<string, AppAdvancedDropdownOption>();
-
-    (bankAccountQuery.data ?? []).forEach((bank) => {
-      const bankName = (bank.bankName || bank.name || "").trim();
-      if (bankName && !banks.has(bankName)) {
-        banks.set(bankName, {
-          label: bankName,
-          name: bankName,
-          value: bankName,
-          description: bank.accountName ? `${bank.accountName}` : undefined,
-        });
-      }
-    });
-
-    if (values.defaultBank && !banks.has(values.defaultBank)) {
-      banks.set(values.defaultBank, {
-        label: values.defaultBank,
-        name: values.defaultBank,
-        value: values.defaultBank,
-      });
-    }
-
-    return Array.from(banks.values());
-  }, [bankAccountQuery.data, values.defaultBank]);
 
   const chartAccountById = useMemo(
     () => new Map(chartAccounts.flatAccounts.map(({ account }) => [account.id, account])),
@@ -550,15 +522,6 @@ export function PartyManagementDrawer({
     setErrors((current) => ({ ...current, defaultPaymentTypeId: undefined }));
   }
 
-  function selectBank(value: string | string[]) {
-    const bankName = getSingleSelectedValue(value);
-    setValues((current) => ({
-      ...current,
-      defaultBank: bankName,
-    }));
-    setErrors((current) => ({ ...current, defaultBank: undefined }));
-  }
-
   function validateBeforeSubmit() {
     const nextErrors = validatePartyInformationForm(effectiveValues);
 
@@ -591,8 +554,13 @@ export function PartyManagementDrawer({
       setIsTermDialogOpen(false);
       onCreateParty(savedRecord);
       onClose();
-    } catch {
-      // The mutation owns its error feedback. Keep the drawer open so the user can retry.
+    } catch (error) {
+      if (error instanceof Error) {
+        setErrors((current) => ({
+          ...current,
+          partyName: error.message,
+        }));
+      }
     }
   }
 
@@ -636,7 +604,6 @@ export function PartyManagementDrawer({
           termOptions={termDropdown.options}
           responsibilityCenterOptions={responsibilityCenterOptions}
           paymentTypeOptions={paymentTypeOptions}
-          bankOptions={bankOptions}
           values={effectiveValues}
           syncedAddressSources={syncedAddressSources}
           canAddAccountTitle={chartAccounts.permissions.canCreate}
@@ -655,7 +622,6 @@ export function PartyManagementDrawer({
           onSelectTerm={selectTerm}
           onSelectResponsibilityCenter={selectResponsibilityCenter}
           onSelectPaymentType={selectPaymentType}
-          onSelectBank={selectBank}
           onUpdateField={updateField}
         />
       </form>

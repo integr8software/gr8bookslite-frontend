@@ -62,8 +62,10 @@ export function CashAdvanceActionHeader({
   const statusDialogCopy = statusToConfirm
     ? getCashAdvanceStatusDialogCopy(statusToConfirm, recordLabel, record?.status)
     : null;
-  const isDraftEdit = mode === "edit" && record?.status === CashAdvanceStatuses.Draft;
-  const isSaveAction = mode === "add" || isDraftEdit;
+  const isDraftOrDisapprovedEdit =
+    mode === "edit" &&
+    (record?.status === CashAdvanceStatuses.Draft || record?.status === CashAdvanceStatuses.Disapproved);
+  const isSaveAction = mode === "add" || isDraftOrDisapprovedEdit;
   const title =
     mode === "add" ? (
       "Add Cash Advance"

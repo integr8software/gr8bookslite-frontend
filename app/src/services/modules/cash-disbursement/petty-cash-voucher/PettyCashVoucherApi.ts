@@ -28,7 +28,10 @@ import type {
   PettyCashVoucherStatus,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
-import { calculatePettyCashVoucherTotals } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
+import {
+  calculatePettyCashVoucherTotals,
+  getPettyCashVoucherParticularsWithRemarksFallback,
+} from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 
 type AuditUserSnapshot = {
   firstName?: string | null;
@@ -80,6 +83,8 @@ export type PettyCashVoucherCopyFromCandidate = {
     vatAmount: number;
     vatPercent: number;
     vatType?: string | null;
+    disbursementType?: string | null;
+    expenseType?: string | null;
   }>;
   disburseAmount: number;
   documentDate: string;
@@ -139,6 +144,7 @@ export const StatusToApi: Record<PettyCashVoucherStatus, string> = {
 
 export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDto): PettyCashVoucherRecord {
   const dtoExtras = dto as PettyCashVoucherResponseDto & PettyCashVoucherResponseExtras;
+  const remarks = (dto.remarks ?? "").trim();
   const items: PettyCashVoucherItem[] = (dto.details ?? []).map((d: PettyCashVoucherDetailDto & PettyCashVoucherDetailExtras, index: number) => {
     const disbursementType = d.expenseType ?? d.type ?? "";
     return {
@@ -150,7 +156,7 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
       supplierName: d.supplierNameSnapshot ?? "",
       orNo: d.orNo ?? "",
       tinNo: d.tinNo ?? "",
-      particulars: d.particulars ?? "",
+      particulars: getPettyCashVoucherParticularsWithRemarksFallback(d.particulars, remarks),
       remarks: d.remarks ?? "",
       amount: String(d.grossAmount ?? 0),
       netAmount: String(d.netAmount ?? 0),
@@ -182,7 +188,7 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
     accountTitle: dtoExtras.accountTitle ?? "",
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
-    remarks: dto.remarks ?? "",
+    remarks,
     items,
     attachments: [],
   };
@@ -201,9 +207,9 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
     accountTitle: dtoExtras.accountTitle ?? "",
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
-    amount: totals.grossAmount || (typeof dto.amount === "number" ? dto.amount : Number(dto.amount ?? 0)),
+    amount: totals.disburseAmount || (typeof dto.amount === "number" ? dto.amount : Number(dto.amount ?? 0)),
     disburseAmount: totals.disburseAmount || Number(dtoExtras.disburseAmount ?? dto.amount ?? 0),
-    remarks: dto.remarks ?? "",
+    remarks,
     status: StatusFromApi[dto.status] ?? PettyCashVoucherStatuses.Draft,
     createdBy: createdUser ? `${createdUser.firstName ?? ""} ${createdUser.lastName ?? ""}`.trim() : "",
     createdAt: dto.createdAt,
@@ -214,6 +220,7 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
 }
 
 export function mapPettyCashVoucherFormValuesToCreateDto(values: PettyCashVoucherFormValues): CreatePettyCashVoucherDto {
+  const remarks = values.remarks.trim();
   const items =
     values.status === PettyCashVoucherStatuses.Draft ? (values.items ?? []).filter(isPettyCashVoucherItemPopulated) : (values.items ?? []);
   const details = items.map((item, index) => ({
@@ -221,7 +228,7 @@ export function mapPettyCashVoucherFormValuesToCreateDto(values: PettyCashVouche
     itemDate: item.date || undefined,
     supplierCode: item.supplierCode,
     supplierName: item.supplierName,
-    particulars: item.particulars,
+    particulars: getPettyCashVoucherParticularsWithRemarksFallback(item.particulars, remarks),
     responsibilityCenterCode: item.responsibilityCenterCode,
     responsibilityCenter: item.responsibilityCenterName,
     grossAmount: parseMoneyNumberInput(item.grossAmount || item.amount),
@@ -236,7 +243,7 @@ export function mapPettyCashVoucherFormValuesToCreateDto(values: PettyCashVouche
     expenseType: item.disbursementType || item.expenseType || item.type || undefined,
   }));
 
-  const totalAmount = details.reduce((sum, d) => sum + (d.grossAmount || 0), 0);
+  const totalAmount = details.reduce((sum, d) => sum + (d.disburseAmount || 0), 0);
 
   return {
     transactionNo: values.transactionNo,
@@ -251,7 +258,7 @@ export function mapPettyCashVoucherFormValuesToCreateDto(values: PettyCashVouche
     currencyCode: values.currency || "PHP",
     exchangeRate: parseMoneyNumberInput(values.exchangeRate) || 1.0,
     amount: totalAmount,
-    remarks: values.remarks,
+    remarks,
     status: (values.status && values.status !== "Open"
       ? StatusToApi[values.status as PettyCashVoucherStatus]
       : "DRAFT") as CreatePettyCashVoucherDto["status"],

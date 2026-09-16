@@ -20,8 +20,6 @@ export function CollectionTypeTable({
   searchTerm: searchTermProp,
   query,
   statusFilter,
-  typeFilter,
-  showTypeTabs = true,
   title = "Collection Types",
   exportFileName = "collection-type",
   onEdit,
@@ -31,7 +29,6 @@ export function CollectionTypeTable({
   onSearchTermChange,
   onStatusFilterChange,
   onToggleStatus,
-  onTypeFilterChange,
   onView,
   onViewCollectionType,
 }: CollectionTypeTableProps) {
@@ -41,8 +38,7 @@ export function CollectionTypeTable({
   const handleSearchTermChange = onSearchTermChange ?? onQueryChange ?? (() => {});
   const handleEdit = onEdit ?? onEditCollectionType ?? (() => {});
   const handleView = onView ?? onViewCollectionType ?? (() => {});
-  const hasActiveFilters =
-    hasActiveFiltersProp ?? (searchTerm.trim().length > 0 || statusFilter !== "Active" || (typeFilter !== "" && typeFilter !== undefined));
+  const hasActiveFilters = hasActiveFiltersProp ?? (searchTerm.trim().length > 0 || statusFilter !== "Active");
 
   return (
     <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
@@ -68,14 +64,11 @@ export function CollectionTypeTable({
             searchTerm={searchTerm}
             statusFilter={statusFilter}
             table={table}
-            typeFilter={typeFilter}
-            showTypeTabs={showTypeTabs}
             title={title}
             exportFileName={exportFileName}
             onRefresh={onRefresh}
             onSearchTermChange={handleSearchTermChange}
             onStatusFilterChange={onStatusFilterChange}
-            onTypeFilterChange={onTypeFilterChange}
           />
         }
         renderRow={(row) => (

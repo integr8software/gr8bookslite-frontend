@@ -14,11 +14,17 @@ import {
 import { formatExchangeRateInput } from "@/app/src/utils/number.util";
 
 export function AdvancesToSuppliersDetailsFields({
+  canAddPartyName,
+  canAddProjectName,
+  canAddResponsibilityCenter,
   onOpenPartyDrawer,
   onOpenProjectDrawer,
   onOpenResponsibilityCenterDrawer,
   page,
 }: {
+  canAddPartyName: boolean;
+  canAddProjectName: boolean;
+  canAddResponsibilityCenter: boolean;
   onOpenPartyDrawer: () => void;
   onOpenProjectDrawer: () => void;
   onOpenResponsibilityCenterDrawer: () => void;
@@ -37,7 +43,9 @@ export function AdvancesToSuppliersDetailsFields({
               readOnly={page.isReadonly}
               placeholder={page.isLookupLoading ? "Loading Party Names" : "Select Party Name"}
               searchPlaceholder="Search Party Name"
-              addAction={!page.isReadonly ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
+              addAction={!page.isReadonly && canAddPartyName ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
+              onOpen={page.handlePartyLookupOpen}
+              onSearchChange={page.setPartySearch}
               onChange={(code, name) => {
                 const selectedParty = page.partyOptions.find((option) => option.value === code) as
                   { partyId?: string; partyCode?: string; partyName?: string } | undefined;
@@ -54,7 +62,13 @@ export function AdvancesToSuppliersDetailsFields({
               readOnly={page.isReadonly}
               placeholder={page.isLookupLoading ? "Loading Responsibility Centers" : "Select Responsibility Center"}
               searchPlaceholder="Search Responsibility Center"
-              addAction={!page.isReadonly ? { label: "Add Responsibility Center", onClick: onOpenResponsibilityCenterDrawer } : undefined}
+              addAction={
+                !page.isReadonly && canAddResponsibilityCenter
+                  ? { label: "Add Responsibility Center", onClick: onOpenResponsibilityCenterDrawer }
+                  : undefined
+              }
+              onOpen={page.handleResponsibilityCenterLookupOpen}
+              onSearchChange={page.setResponsibilityCenterSearch}
               onChange={(code, name) => {
                 page.updateField("responsibilityCenterCode", code);
                 page.updateField("responsibilityCenter", name);
@@ -68,7 +82,8 @@ export function AdvancesToSuppliersDetailsFields({
               readOnly={page.isReadonly}
               placeholder={page.isLookupLoading ? "Loading Project Names" : "Select Project Name"}
               searchPlaceholder="Search Project Name"
-              addAction={!page.isReadonly ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
+              addAction={!page.isReadonly && canAddProjectName ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
+              onOpen={page.handleProjectLookupOpen}
               onChange={(code, name) => {
                 page.updateField("projectCode", code);
                 page.updateField("projectName", name);
@@ -82,6 +97,8 @@ export function AdvancesToSuppliersDetailsFields({
               readOnly={page.isReadonly}
               placeholder={page.isLookupLoading ? "Loading Disbursement Types" : "Select Disbursement Type Title"}
               searchPlaceholder="Search Default Account"
+              onOpen={page.handleAccountLookupOpen}
+              onSearchChange={page.setAccountSearch}
               onChange={(code, name) => {
                 const selectedAccount = page.accountOptions.find((option) => option.value === code) as
                   { accountId?: string; accountCode?: string; accountTitle?: string } | undefined;

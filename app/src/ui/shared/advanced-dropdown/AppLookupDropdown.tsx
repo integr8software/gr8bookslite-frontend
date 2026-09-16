@@ -12,6 +12,8 @@ export function AppLookupDropdown({
 	searchPlaceholder,
 	showDescriptionTooltip = false,
 	value,
+	onOpen,
+	onSearchChange,
 }: AppLookupDropdownProps) {
 	return (
 		<AppAdvancedDropdown
@@ -30,6 +32,8 @@ export function AppLookupDropdown({
 			searchPlaceholder={searchPlaceholder}
 			showDescriptionTooltip={showDescriptionTooltip}
 			value={value}
+			onOpen={onOpen}
+			onSearchChange={onSearchChange}
 		/>
 	);
 }

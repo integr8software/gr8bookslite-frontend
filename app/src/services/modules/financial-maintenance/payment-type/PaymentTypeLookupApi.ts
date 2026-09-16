@@ -30,7 +30,6 @@ function mapPaymentTypeToLookupOption(item: PaymentTypeBackendResponse): Payment
     name: item.name,
     label: item.name,
     value: item.id,
-    description: item.classification ? `${item.classification}` : item.name,
     paymentTypeId: item.id,
   };
 }

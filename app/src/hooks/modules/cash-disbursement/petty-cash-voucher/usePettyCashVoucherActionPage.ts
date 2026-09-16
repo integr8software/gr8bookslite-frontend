@@ -122,6 +122,20 @@ export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherA
 
   function updateField<TKey extends keyof PettyCashVoucherFormValues>(field: TKey, value: PettyCashVoucherFormValues[TKey]) {
     if (isReadonly) return;
+    if (field === "remarks") {
+      const nextRemarks = String(value);
+      setValues((current) => ({
+        ...current,
+        remarks: nextRemarks,
+        items: current.items.map((item) =>
+          shouldPettyCashVoucherParticularsFollowRemarks(item.particulars, current.remarks)
+            ? { ...item, particulars: nextRemarks }
+            : item,
+        ),
+      }));
+      setErrors((current) => ({ ...current, remarks: undefined }));
+      return;
+    }
     setValues((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
@@ -160,11 +174,11 @@ export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherA
 
   function addItem() {
     if (isReadonly) return;
-    updateField("items", [...values.items, createBlankPettyCashVoucherItem()]);
+    updateField("items", [...values.items, createBlankPettyCashVoucherItem(values.remarks)]);
   }
 
   function addItems(count: number) {
-    updateItems([...values.items, ...Array.from({ length: count }, createBlankPettyCashVoucherItem)]);
+    updateItems([...values.items, ...Array.from({ length: count }, () => createBlankPettyCashVoucherItem(values.remarks))]);
   }
 
   function duplicateItem(rowId: string) {
@@ -178,7 +192,7 @@ export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherA
     const index = values.items.findIndex((i) => i.id === rowId);
     if (index === -1) return;
     const next = [...values.items];
-    next.splice(position === "above" ? index : index + 1, 0, createBlankPettyCashVoucherItem());
+    next.splice(position === "above" ? index : index + 1, 0, createBlankPettyCashVoucherItem(values.remarks));
     updateItems(next);
   }
 
@@ -195,7 +209,7 @@ export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherA
   function removeItem(rowId: string) {
     if (isReadonly) return;
     if (values.items.length <= 1) {
-      updateField("items", [createBlankPettyCashVoucherItem()]);
+      updateField("items", [createBlankPettyCashVoucherItem(values.remarks)]);
       return;
     }
     updateField(
@@ -330,8 +344,7 @@ export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherA
     submit,
     totals: {
       ...totals,
-      formattedAmount: formatPettyCashVoucherAmount(totals.amount),
-      formattedDisburseAmount: formatPettyCashVoucherAmount(totals.disburseAmount),
+      formattedAmount: formatPettyCashVoucherAmount(totals.disburseAmount),
       formattedEwtAmount: formatPettyCashVoucherAmount(totals.ewtAmount),
       formattedGrossAmount: formatPettyCashVoucherAmount(totals.grossAmount),
       formattedNetAmount: formatPettyCashVoucherAmount(totals.netAmount),
@@ -350,4 +363,10 @@ export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherA
     },
     values,
   };
+}
+
+function shouldPettyCashVoucherParticularsFollowRemarks(particulars: string, previousRemarks: string) {
+  const normalizedParticulars = particulars.trim();
+  const normalizedRemarks = previousRemarks.trim();
+  return normalizedParticulars === "" || (normalizedRemarks !== "" && normalizedParticulars === normalizedRemarks);
 }

@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
+import { formatPurchaseTypesFromSelection, parsePurchaseTypesToSelection } from "@/app/src/data/modules/party-management/PartyPurchaseTypeData";
 import { CalendarClock } from "lucide-react";
 import {
+  PurchaseOrderBooleanOptions,
   PurchaseOrderCurrencyOptions,
   PurchaseOrderStatusOptions,
   PurchaseOrderTypeOptions,
@@ -136,7 +138,7 @@ export function PurchaseOrderSupplierFields({
         <FieldShell controlId="purchase-order-remarks" label="Remarks">
           <AppLimitedTextarea
             id="purchase-order-remarks"
-            readOnly={sourceReadOnly}
+            readOnly={isReadonly}
             value={values.remarks ?? ""}
             onChange={(event) => onUpdateField("remarks", event.target.value)}
             className={`${PurchaseOrderFieldClassName} min-h-23 py-3`}
@@ -153,14 +155,31 @@ export function PurchaseOrderSupplierFields({
           value={values.vceCode}
           onChange={() => undefined}
         />
+        <FieldShell controlId="purchase-order-purchase-type" label="Purchase Type" isRequired>
+          <AppAdvancedDropdown
+            id="purchase-order-purchase-type"
+            readOnly={isReadonly}
+            selectionMode="multiple"
+            isSearchable={false}
+            removeSelectionOnSelectedOptionClick
+            showSelectionRemoveButton={false}
+            value={parsePurchaseTypesToSelection(values.purchaseType)}
+            options={PurchaseOrderTypeOptions.map((option) => ({ name: option, value: option }))}
+            placeholder="--Select Purchase Type--"
+            onChange={(selected) => onUpdateField("purchaseType", formatPurchaseTypesFromSelection(selected))}
+          />
+        </FieldShell>
         <SelectField
-          id="purchase-order-purchase-type"
-          label="Purchase Type"
-          isRequired
+          id="purchase-order-vat-inclusive"
+          label="VAT Inc"
           readOnly={isReadonly}
-          value={values.purchaseType}
-          options={PurchaseOrderTypeOptions}
-          onChange={(value) => onUpdateField("purchaseType", value)}
+          value={(values.vatInclusiveMode ?? "VAT Inc") === "VAT Inc" ? "True" : "False"}
+          options={PurchaseOrderBooleanOptions}
+          onChange={(value) => {
+            const nextMode = value === "False" ? "VAT Ex" : "VAT Inc";
+            onUpdateField("vatInclusiveMode", nextMode);
+            onUpdateVatInclusiveMode?.(nextMode);
+          }}
         />
         <CurrencyExchangeRateField
           isReadonly={isReadonly}
@@ -245,18 +264,6 @@ export function PurchaseOrderSupplierFields({
           value={values.status}
           options={PurchaseOrderStatusOptions}
           onChange={(value) => onUpdateField("status", value as PurchaseOrderStatus)}
-        />
-        <SelectField
-          id="purchase-order-vat-type"
-          label="VAT Type"
-          readOnly={isReadonly}
-          value={values.vatInclusiveMode ?? "VAT Inc"}
-          options={["VAT Inc", "VAT Ex"]}
-          onChange={(value) => {
-            const nextMode = value === "VAT Ex" ? "VAT Ex" : "VAT Inc";
-            onUpdateField("vatInclusiveMode", nextMode);
-            onUpdateVatInclusiveMode?.(nextMode);
-          }}
         />
       </div>
 

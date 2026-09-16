@@ -45,6 +45,7 @@ type PurchaseOrderEntrySectionProps = {
   itemDescriptionOptions: ItemRecord[];
   isReadonly: boolean;
   purchaseType: string;
+  vatInclusiveMode: "VAT Inc" | "VAT Ex";
   copyFromSource?: PurchaseOrderCopySource;
   rows: PurchaseOrderItem[];
   serviceDescriptionOptions: ServiceMaintenanceOptionResponseDto[];
@@ -60,6 +61,7 @@ export function PurchaseOrderEntrySection({
   onAccountingRowsChange,
   onRowsChange,
   purchaseType,
+  vatInclusiveMode,
   copyFromSource = "",
   rows,
   serviceDescriptionOptions,
@@ -178,7 +180,7 @@ export function PurchaseOrderEntrySection({
 
   function addRows(count: number) {
     const defaultVatable = rows.some((r) => r.vatable === "True") ? "True" : (rows[0]?.vatable ?? "False");
-    const defaultVatInc = defaultVatable === "True" ? "True" : (rows[0]?.vatInclusive ?? "False");
+    const defaultVatInc = vatInclusiveMode === "VAT Inc" ? "True" : "False";
     const defaultAtc = rows.find((r) => r.atcCode)?.atcCode ?? "";
     const defaultEwt = rows.find((r) => r.ewt)?.ewt ?? "";
 
@@ -197,12 +199,12 @@ export function PurchaseOrderEntrySection({
 
   function clearRows(action: ModuleDataEntryClearAction) {
     if (action === "all") {
-      onRowsChange([createBlankPurchaseOrderItem()]);
+      onRowsChange([createBlankPurchaseOrderItem({ vatInclusive: vatInclusiveMode === "VAT Inc" ? "True" : "False" })]);
       return;
     }
 
     const nextRows = rows.filter((row) => !shouldClearEntry(row, action));
-    onRowsChange(nextRows.length > 0 ? nextRows : [createBlankPurchaseOrderItem()]);
+    onRowsChange(nextRows.length > 0 ? nextRows : [createBlankPurchaseOrderItem({ vatInclusive: vatInclusiveMode === "VAT Inc" ? "True" : "False" })]);
   }
 
   function duplicateRow(rowId: string) {
@@ -227,7 +229,7 @@ export function PurchaseOrderEntrySection({
     const baseRow = rows[rowIndex];
     const newBlank = createBlankPurchaseOrderItem({
       vatable: baseRow?.vatable ?? "False",
-      vatInclusive: baseRow?.vatInclusive ?? "False",
+      vatInclusive: vatInclusiveMode === "VAT Inc" ? "True" : "False",
       atcCode: baseRow?.atcCode ?? "",
       ewt: baseRow?.ewt ?? "",
     });
@@ -254,7 +256,7 @@ export function PurchaseOrderEntrySection({
 
   function removeRow(rowId: string) {
     const nextRows = rows.filter((row) => row.id !== rowId);
-    onRowsChange(nextRows.length > 0 ? nextRows : [createBlankPurchaseOrderItem()]);
+    onRowsChange(nextRows.length > 0 ? nextRows : [createBlankPurchaseOrderItem({ vatInclusive: vatInclusiveMode === "VAT Inc" ? "True" : "False" })]);
   }
 
   return (

@@ -1,7 +1,11 @@
 import pdfMake from "pdfmake/build/pdfmake";
 import pdfFonts from "pdfmake/build/vfs_fonts";
 import type { TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
-import { calculatePettyCashReplenishmentTotals } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
+import {
+  calculatePettyCashReplenishmentTotals,
+  getPettyCashReplenishmentParticularsWithRemarksFallback,
+  getPettyCashReplenishmentReportParticulars,
+} from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
 import type { PettyCashReplenishmentFormValues } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import { formatCurrency } from "@/app/src/utils/currency.util";
 import { formatDate } from "@/app/src/utils/date.util";
@@ -27,8 +31,10 @@ function createPdfDefinition(values: PettyCashReplenishmentFormValues): TDocumen
     entry.ewtCode || "",
     { text: entry.ewtPercent || "0%", alignment: "right" },
     { text: formatCurrency(Number(entry.ewtAmount?.replace(/,/g, "")) || 0), alignment: "right" },
-    entry.particulars || entry.remarks || "",
+    getPettyCashReplenishmentParticularsWithRemarksFallback(entry.particulars || entry.remarks, values.remarks),
   ]);
+  const reportParticulars = getPettyCashReplenishmentReportParticulars(values);
+  const forRemarks = values.remarks.trim() || "-";
   return {
     pageSize: "A4",
     pageOrientation: "landscape",
@@ -42,6 +48,13 @@ function createPdfDefinition(values: PettyCashReplenishmentFormValues): TDocumen
           { text: [{ text: "Party: ", bold: true }, values.partyName] },
           { text: [{ text: "Document Date: ", bold: true }, formatDate(values.documentDate)] },
           { text: [{ text: "Total Amount: ", bold: true }, formatCurrency(totals.totalAmount)] },
+        ],
+        margin: [0, 0, 0, 16],
+      },
+      {
+        columns: [
+          { text: [{ text: "PARTICULARS: ", bold: true }, reportParticulars] },
+          { text: [{ text: "FOR: ", bold: true }, forRemarks] },
         ],
         margin: [0, 0, 0, 16],
       },
@@ -69,7 +82,7 @@ function createPdfDefinition(values: PettyCashReplenishmentFormValues): TDocumen
           ],
         },
       },
-      { text: [{ text: "Remarks: ", bold: true }, values.remarks], margin: [0, 16, 0, 0] },
+      { text: [{ text: "Remarks: ", bold: true }, forRemarks], margin: [0, 16, 0, 0] },
     ],
   };
 }

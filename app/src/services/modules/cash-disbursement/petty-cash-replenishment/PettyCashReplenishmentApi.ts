@@ -27,7 +27,11 @@ import type {
   PettyCashReplenishmentStatus,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
-import { calculatePettyCashReplenishmentTotals } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
+import {
+  calculatePettyCashReplenishmentTotals,
+  getPettyCashReplenishmentParticularsWithRemarksFallback,
+  normalizePettyCashReplenishmentCashAccountTitle,
+} from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
 
 type AuditUserSnapshot = {
   firstName?: string | null;
@@ -126,6 +130,7 @@ export const StatusToApi: Record<PettyCashReplenishmentStatus, string> = {
 
 export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishmentResponseDto): PettyCashReplenishmentRecord {
   const dtoExtras = dto as PettyCashReplenishmentResponseDto & PettyCashReplenishmentResponseExtras;
+  const remarks = (dto.remarks ?? "").trim();
   const entries: PettyCashReplenishmentEntry[] = (dto.details ?? []).map((d, index) => ({
     id: d.id ? String(d.id) : `entry-${index + 1}`,
     pettyCashDate: d.pettyCashDate ? d.pettyCashDate.split("T")[0] : "",
@@ -135,7 +140,7 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
     supplierCode: d.supplierCodeSnapshot ?? "",
     supplierName: d.supplierNameSnapshot ?? "",
     disbursementType: d.disbursementType ?? "",
-    particulars: d.particulars ?? "",
+    particulars: getPettyCashReplenishmentParticularsWithRemarksFallback(d.particulars, remarks),
     remarks: d.remarks ?? "",
     amount: String(d.amount ?? 0),
     netAmount: String(d.netAmount ?? 0),
@@ -162,10 +167,10 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
     projectCode: dto.projectCode ?? "",
     projectName: dto.projectName ?? "",
     accountCode: dto.accountCodeSnapshot ?? "",
-    accountTitle: dto.accountTitleSnapshot ?? "",
+    accountTitle: normalizePettyCashReplenishmentCashAccountTitle(dto.accountTitleSnapshot),
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
-    remarks: dto.remarks ?? "",
+    remarks,
     entries,
     attachments: [],
   };
@@ -181,12 +186,12 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
     partyCode: dto.partyCodeSnapshot ?? "",
     partyName: dto.partyNameSnapshot ?? "",
     accountCode: dto.accountCodeSnapshot ?? "",
-    accountTitle: dto.accountTitleSnapshot ?? "",
+    accountTitle: normalizePettyCashReplenishmentCashAccountTitle(dto.accountTitleSnapshot),
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
     amount: totals.totalAmount || (typeof dto.amount === "number" ? dto.amount : Number(dto.amount ?? 0)),
     disburseAmount: totals.disburseAmount || Number(dtoExtras.disburseAmount ?? dto.amount ?? 0),
-    remarks: dto.remarks ?? "",
+    remarks,
     status: StatusFromApi[dto.status] ?? PettyCashReplenishmentStatuses.Draft,
     createdBy: createdUser ? `${createdUser.firstName ?? ""} ${createdUser.lastName ?? ""}`.trim() : "",
     createdAt: dto.createdAt,
@@ -197,6 +202,7 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
 }
 
 export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCashReplenishmentFormValues): CreatePettyCashReplenishmentDto {
+  const remarks = values.remarks.trim();
   const entries =
     values.status === PettyCashReplenishmentStatuses.Draft
       ? (values.entries ?? []).filter(isPettyCashReplenishmentEntryPopulated)
@@ -210,7 +216,7 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
         supplierCode: detail.supplierCode || item.supplierCode,
         supplierName: detail.supplierName || item.supplierName || item.employee,
         disbursementType: detail.disbursementType || item.disbursementType,
-        particulars: detail.particulars || item.particulars,
+        particulars: getPettyCashReplenishmentParticularsWithRemarksFallback(detail.particulars || item.particulars, remarks),
         remarks: detail.remarks || item.remarks,
         amount: parseMoneyNumberInput(String(detail.amount ?? 0)),
         netAmount: parseMoneyNumberInput(String(detail.netAmount ?? detail.amount ?? 0)),
@@ -234,7 +240,7 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
         supplierCode: item.supplierCode,
         supplierName: item.supplierName || item.employee,
         disbursementType: item.disbursementType,
-        particulars: item.particulars,
+        particulars: getPettyCashReplenishmentParticularsWithRemarksFallback(item.particulars, remarks),
         remarks: item.remarks,
         amount: parseMoneyNumberInput(item.amount),
         netAmount: parseMoneyNumberInput(item.netAmount || item.amount),
@@ -260,7 +266,7 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
     partyCode: values.partyCode,
     partyName: values.partyName,
     accountCode: values.accountCode,
-    accountTitle: values.accountTitle,
+    accountTitle: normalizePettyCashReplenishmentCashAccountTitle(values.accountTitle),
     responsibilityCenterCode: values.responsibilityCenterCode,
     responsibilityCenter: values.responsibilityCenter,
     projectCode: values.projectCode,
@@ -268,7 +274,7 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
     currencyCode: values.currency || "PHP",
     exchangeRate: parseMoneyNumberInput(values.exchangeRate) || 1.0,
     amount: totalAmount,
-    remarks: values.remarks,
+    remarks,
     status: (values.status && values.status !== "Open"
       ? StatusToApi[values.status as PettyCashReplenishmentStatus]
       : "DRAFT") as CreatePettyCashReplenishmentDto["status"],

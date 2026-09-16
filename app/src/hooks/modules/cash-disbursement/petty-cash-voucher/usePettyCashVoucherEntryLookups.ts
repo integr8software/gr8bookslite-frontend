@@ -89,6 +89,29 @@ export function usePettyCashVoucherEntryLookups({
     return [...options, ...extraOptions];
   }, [disbursementTypeLookup.data, items]);
 
+  const responsibilityCenterOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const options = [...(responsibilityCentersQuery.data ?? [])];
+    const existingValues = new Set(
+      options.flatMap((option) => [option.value, option.label].filter(Boolean).map((value) => String(value).toLowerCase())),
+    );
+    const extraOptions: AppAdvancedDropdownOption[] = [];
+
+    items.forEach((item) => {
+      const value = item.responsibilityCenterCode || item.responsibilityCenterName;
+
+      if (value && !existingValues.has(value.toLowerCase())) {
+        existingValues.add(value.toLowerCase());
+        extraOptions.push({
+          label: item.responsibilityCenterCode || value,
+          name: item.responsibilityCenterName || value,
+          value,
+        });
+      }
+    });
+
+    return [...options, ...extraOptions];
+  }, [items, responsibilityCentersQuery.data]);
+
   const supplierOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     const options = new Map<string, AppAdvancedDropdownOption>();
 
@@ -104,6 +127,8 @@ export function usePettyCashVoucherEntryLookups({
       .forEach((record) => {
         if (!options.has(record.partyCodeNo)) {
           options.set(record.partyCodeNo, {
+            defaultResponsibilityCenterId: record.defaultResponsibilityCenterId,
+            defaultResponsibilityCenterName: record.defaultResponsibilityCenterName,
             defaultPurchaseEwtTaxSourceKey: record.defaultPurchaseEwtTaxSourceKey,
             defaultPurchaseInputVatTaxSourceKey: record.defaultPurchaseInputVatTaxSourceKey,
             ewtCode: getPartyDefaultEwtCode(record, taxCodes),
@@ -154,7 +179,7 @@ export function usePettyCashVoucherEntryLookups({
       void taxCodesQuery.refetch();
       void taxDefaultAccountOptionsQuery.refetch();
     },
-    responsibilityCenterOptions: responsibilityCentersQuery.data ?? [],
+    responsibilityCenterOptions,
     supplierOptions,
     taxCodes,
     vatDefaultAccountOptions,
@@ -166,6 +191,8 @@ function createSupplierOptionFromLookup(option: PartyLookupOption, code: string,
   return {
     defaultPurchaseEwtTaxSourceKey: option.defaultPurchaseEwtTaxSourceKey,
     defaultPurchaseInputVatTaxSourceKey: option.defaultPurchaseInputVatTaxSourceKey,
+    defaultResponsibilityCenterId: option.defaultResponsibilityCenterId,
+    defaultResponsibilityCenterName: option.defaultResponsibilityCenterName,
     ewtCode: option.ewtCode || getPartyDefaultEwtCode(option, taxCodes),
     label: option.label || code,
     name: option.name || code,

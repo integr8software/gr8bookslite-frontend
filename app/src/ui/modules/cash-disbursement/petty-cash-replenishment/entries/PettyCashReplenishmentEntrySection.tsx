@@ -3,6 +3,7 @@ import {
   PettyCashReplenishmentCashAccountCode,
   PettyCashReplenishmentCashAccountTitle,
   createPettyCashReplenishmentAccountingRows,
+  normalizePettyCashReplenishmentCashAccountTitle,
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
@@ -164,7 +165,7 @@ export function PettyCashReplenishmentEntrySection({
       if (code) {
         options.set(code, {
           label: code,
-          name: acc.accountTitle || acc.name || acc.description || code,
+          name: normalizePettyCashReplenishmentCashAccountTitle(acc.accountTitle || acc.name || acc.description || code),
           value: code,
         });
       }
@@ -241,7 +242,9 @@ export function PettyCashReplenishmentEntrySection({
         (a) => a.value === resolvedUpdates.accountCode || a.label === resolvedUpdates.accountCode,
       );
       if (acc) {
-        resolvedUpdates.accountTitle = acc.name ?? acc.description ?? resolvedUpdates.accountTitle;
+        resolvedUpdates.accountTitle = normalizePettyCashReplenishmentCashAccountTitle(
+          acc.name ?? acc.description ?? resolvedUpdates.accountTitle,
+        );
       }
     }
 

@@ -38,6 +38,7 @@ import {
   fetchPettyCashReplenishmentList,
   updatePettyCashReplenishmentStatusApi,
 } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
+import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 
 const columnHelper = createColumnHelper<PettyCashReplenishmentRecord>();
 
@@ -51,13 +52,14 @@ export function usePettyCashReplenishmentOverviewPage() {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => PettyCashReplenishmentDefaultColumnVisibility);
   const [lastSyncedAt, setLastSyncedAt] = useState(() => Date.now());
+  const debouncedQuery = useDebounce(query, 500);
 
   const amountFrom = parseAmount(amountRange.from);
   const amountTo = parseAmount(amountRange.to);
 
   const listQuery = useQuery({
     queryKey: PettyCashReplenishmentQueryKeys.list({
-      query,
+      query: debouncedQuery,
       statusFilter,
       startDate: dateRange.from || undefined,
       endDate: dateRange.to || undefined,
@@ -66,7 +68,7 @@ export function usePettyCashReplenishmentOverviewPage() {
     }),
     queryFn: async () => {
       const res = await fetchPettyCashReplenishmentList({
-        search: query || undefined,
+        search: debouncedQuery || undefined,
         status: statusFilter !== PettyCashReplenishmentAllStatusFilter ? statusFilter : undefined,
         startDate: dateRange.from || undefined,
         endDate: dateRange.to || undefined,

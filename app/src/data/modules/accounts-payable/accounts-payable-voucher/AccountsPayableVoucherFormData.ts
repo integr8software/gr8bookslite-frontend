@@ -78,6 +78,7 @@ export function mapPartyRecordToLookupParty(record: PartyInformationRecord): Acc
     status: "Active",
     termId: record.termId,
     termName: record.termName,
+    tin: record.tin,
   };
 }
 

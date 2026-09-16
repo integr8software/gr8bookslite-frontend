@@ -314,6 +314,18 @@ export function useAccountsPayableVoucherFormPage() {
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
+  function applyOcrValues(updater: (current: AccountsPayableVoucherFormValues) => AccountsPayableVoucherFormValues) {
+    if (isReadonly) {
+      return;
+    }
+
+    setValues((current) => {
+      const nextValues = updater(current);
+
+      return syncAccountsPayableVoucherWithGeneratedAccountingEntries(nextValues, taxAccountingContext);
+    });
+  }
+
   async function updateCurrencyFromExchangeRates(currencyCode: string) {
     const requestId = exchangeRateRequestIdRef.current + 1;
 
@@ -1000,6 +1012,7 @@ export function useAccountsPayableVoucherFormPage() {
     updateCurrency,
     updateExpenseLine,
     updateHeaderField,
+    applyOcrValues,
     baseCurrencyCode,
     currencyOptions,
     values: displayValues,

@@ -7,6 +7,7 @@ export function CashVoucherFileAttachmentFields({
   isReadonly,
   uploadTitle = "Attach Cash Voucher Files",
   onAttachmentsChange,
+  onOcrApply,
 }: CashVoucherFileAttachmentFieldsProps) {
   return (
     <TransactionFileAttachmentFields
@@ -15,7 +16,10 @@ export function CashVoucherFileAttachmentFields({
       inputName={inputName}
       isReadonly={isReadonly}
       uploadTitle={uploadTitle}
+      enableOcr={true}
+      moduleCode="CV"
       onAttachmentsChange={onAttachmentsChange}
+      onOcrApply={onOcrApply}
     />
   );
 }

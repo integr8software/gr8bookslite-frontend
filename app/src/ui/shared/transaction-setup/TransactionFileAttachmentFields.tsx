@@ -1,8 +1,28 @@
-import type { ChangeEvent } from "react";
-import { Download, FileText, Paperclip, Upload, X } from "lucide-react";
-import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
+"use client";
+
+import { useState, useRef, useEffect, type ChangeEvent } from "react";
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle,
+  Download,
+  FileText,
+  Loader2,
+  Paperclip,
+  RotateCw,
+  Sparkles,
+  Upload,
+  X,
+} from "lucide-react";
+import type {
+  TransactionAttachment,
+  TransactionAttachmentPurpose,
+} from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { formatFileSize } from "@/app/src/utils/file.util";
+import { extractOcrDocumentApi } from "@/app/src/services/ocr/OcrApi";
+import { OcrReviewDialog } from "@/app/src/ui/shared/transaction-setup/OcrReviewDialog";
+import toast from "react-hot-toast";
 
 type TransactionFileAttachmentFieldsProps<
   TAttachment extends TransactionAttachment = TransactionAttachment,
@@ -12,7 +32,10 @@ type TransactionFileAttachmentFieldsProps<
   inputName: string;
   isReadonly: boolean;
   uploadTitle: string;
+  enableOcr?: boolean;
+  moduleCode?: string;
   onAttachmentsChange: (attachments: TAttachment[]) => void;
+  onOcrApply?: (attachments: TAttachment[]) => void;
 };
 
 export function TransactionFileAttachmentFields<
@@ -23,8 +46,78 @@ export function TransactionFileAttachmentFields<
   inputName,
   isReadonly,
   uploadTitle,
+  enableOcr = false,
+  moduleCode = "",
   onAttachmentsChange,
+  onOcrApply,
 }: TransactionFileAttachmentFieldsProps<TAttachment>) {
+  const [uploadPurpose, setUploadPurpose] = useState<TransactionAttachmentPurpose>(
+    enableOcr ? "ocr" : "supporting",
+  );
+  const [selectedReviewAttachment, setSelectedReviewAttachment] =
+    useState<TransactionAttachment | null>(null);
+
+  const attachmentsRef = useRef<TAttachment[]>(attachments);
+  useEffect(() => {
+    attachmentsRef.current = attachments;
+  }, [attachments]);
+
+  function updateAttachments(newAttachments: TAttachment[]) {
+    attachmentsRef.current = newAttachments;
+    onAttachmentsChange(newAttachments);
+  }
+
+  async function processOcrScan(
+    attachmentToScan: TAttachment,
+    fileObj: File,
+  ) {
+    if (!moduleCode) {
+      return;
+    }
+
+    try {
+      const result = await extractOcrDocumentApi({
+        file: fileObj,
+        moduleCode,
+      });
+
+      const updated = attachmentsRef.current.map((att) => {
+        if (att.id !== attachmentToScan.id) return att;
+        return {
+          ...att,
+          status: (result.reviewRequired || result.status === "WARNING"
+            ? "needs_review"
+            : "scanned") as TAttachment["status"],
+          ocrResult: result,
+          overallConfidence: result.overallConfidence,
+          errorMessage: undefined,
+        };
+      }) as TAttachment[];
+
+      updateAttachments(updated);
+      toast.success(`Extracted information from ${attachmentToScan.name}`);
+
+      if (onOcrApply) {
+        onOcrApply(updated);
+      }
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "Failed to extract document via OCR.";
+
+      const updated = attachmentsRef.current.map((att) => {
+        if (att.id !== attachmentToScan.id) return att;
+        return {
+          ...att,
+          status: "failed" as TAttachment["status"],
+          errorMessage: message,
+        };
+      }) as TAttachment[];
+
+      updateAttachments(updated);
+      toast.error(`OCR failed for ${attachmentToScan.name}: ${message}`);
+    }
+  }
+
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const files = Array.from(input.files ?? []);
@@ -41,22 +134,107 @@ export function TransactionFileAttachmentFields<
         name: file.name,
         size: file.size,
         type: file.type,
+        purpose: enableOcr ? uploadPurpose : "supporting",
+        status: enableOcr && uploadPurpose === "ocr" ? "scanning" : undefined,
+        file,
       })),
     )) as TAttachment[];
 
-    onAttachmentsChange([...attachments, ...nextAttachments]);
+    const initialCombined = [...attachmentsRef.current, ...nextAttachments];
+    updateAttachments(initialCombined);
     input.value = "";
+
+    // If OCR is enabled and purpose is 'ocr', trigger scan for each new file concurrently
+    if (enableOcr && uploadPurpose === "ocr" && moduleCode) {
+      await Promise.all(
+        nextAttachments.map(async (newAtt) => {
+          if (newAtt.file) {
+            await processOcrScan(newAtt, newAtt.file);
+          }
+        }),
+      );
+    }
+  }
+
+  async function handleRetryOcr(attachment: TAttachment) {
+    if (!moduleCode) return;
+
+    let fileToScan = attachment.file;
+    if (!fileToScan && attachment.dataUrl) {
+      fileToScan = await dataUrlToFile(attachment.dataUrl, attachment.name, attachment.type);
+    }
+
+    if (!fileToScan) {
+      toast.error("Original file content unavailable for retry. Please re-upload.");
+      return;
+    }
+
+    // Set to scanning
+    const scanningList = attachmentsRef.current.map((att) =>
+      att.id === attachment.id ? { ...att, status: "scanning", errorMessage: undefined } : att,
+    ) as TAttachment[];
+    updateAttachments(scanningList);
+
+    await processOcrScan(attachment, fileToScan);
   }
 
   function handleRemoveAttachment(attachmentId: string) {
-    onAttachmentsChange(
-      attachments.filter((attachment) => attachment.id !== attachmentId),
-    );
+    const remaining = attachmentsRef.current.filter((attachment) => attachment.id !== attachmentId);
+    updateAttachments(remaining);
+    // If an OCR doc was removed, re-evaluate OCR mapping
+    if (enableOcr && onOcrApply) {
+      onOcrApply(remaining);
+    }
   }
 
   return (
     <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
       <div className="space-y-4">
+        {/* Purpose selection when OCR is enabled */}
+        {enableOcr && !isReadonly ? (
+          <div className="rounded-lg border border-darknavy/10 bg-offwhite/40 p-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <span className="text-xs font-bold text-darknavy uppercase tracking-wider">
+                Upload Purpose
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setUploadPurpose("ocr")}
+                  className={joinClasses(
+                    "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition",
+                    uploadPurpose === "ocr"
+                      ? "bg-skyblue text-white shadow-xs"
+                      : "border border-darknavy/10 bg-white text-darknavy/70 hover:bg-offwhite",
+                  )}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  OCR Document
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUploadPurpose("supporting")}
+                  className={joinClasses(
+                    "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition",
+                    uploadPurpose === "supporting"
+                      ? "bg-darknavy text-white shadow-xs"
+                      : "border border-darknavy/10 bg-white text-darknavy/70 hover:bg-offwhite",
+                  )}
+                >
+                  <Paperclip className="h-3.5 w-3.5" />
+                  Supporting Document
+                </button>
+              </div>
+            </div>
+            <p className="mt-1.5 text-xs text-darknavy/60">
+              {uploadPurpose === "ocr"
+                ? "Scans document via AWS Textract and maps fields to transaction entries according to company OCR policy."
+                : "Attaches document as transaction evidence only. Will NOT extract data or alter form fields."}
+            </p>
+          </div>
+        ) : null}
+
+        {/* Upload Zone */}
         <label
           htmlFor={inputId}
           className={joinClasses(
@@ -67,79 +245,205 @@ export function TransactionFileAttachmentFields<
           )}
         >
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-skyblue/10 text-skyblue">
-            <Upload className="h-5 w-5" aria-hidden="true" />
+            {enableOcr && uploadPurpose === "ocr" ? (
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Upload className="h-5 w-5" aria-hidden="true" />
+            )}
           </span>
-          <span className="text-sm font-semibold text-darknavy">{uploadTitle}</span>
+          <span className="text-sm font-semibold text-darknavy">
+            {enableOcr && uploadPurpose === "ocr"
+              ? "Upload Document for OCR Extraction"
+              : uploadTitle}
+          </span>
           <span className="text-xs text-darknavy/55">
-            Choose one or more supporting documents.
+            {enableOcr && uploadPurpose === "ocr"
+              ? "Select PDF, JPEG, or PNG invoice/receipt. Form entries will populate automatically."
+              : "Choose one or more supporting documents."}
           </span>
           <input
             id={inputId}
             name={inputName}
             type="file"
             multiple
+            accept={
+              enableOcr && uploadPurpose === "ocr"
+                ? "application/pdf,image/jpeg,image/png"
+                : undefined
+            }
             disabled={isReadonly}
             className="sr-only"
             onChange={handleFileChange}
           />
         </label>
 
+        {/* Attachments List */}
         <div className="rounded-lg border border-darknavy/10">
-          <div className="flex items-center gap-2 border-b border-darknavy/10 px-4 py-3 text-sm font-semibold text-darknavy">
-            <Paperclip className="h-4 w-4 text-skyblue" aria-hidden="true" />
-            Attachments
-            <span className="rounded-full border border-darknavy/10 px-2 py-0.5 text-xs font-medium text-darknavy/60">
-              {attachments.length}
-            </span>
+          <div className="flex items-center justify-between border-b border-darknavy/10 px-4 py-3 text-sm font-semibold text-darknavy">
+            <div className="flex items-center gap-2">
+              <Paperclip className="h-4 w-4 text-skyblue" aria-hidden="true" />
+              Attachments
+              <span className="rounded-full border border-darknavy/10 px-2 py-0.5 text-xs font-medium text-darknavy/60">
+                {attachments.length}
+              </span>
+            </div>
+            {enableOcr && attachments.some((a) => a.purpose === "ocr") ? (
+              <div className="flex items-center gap-2 text-xs font-normal text-darknavy/60">
+                <span>
+                  OCR Docs: {attachments.filter((a) => a.purpose === "ocr").length}
+                </span>
+                <span>•</span>
+                <span>
+                  Supporting: {attachments.filter((a) => a.purpose !== "ocr").length}
+                </span>
+              </div>
+            ) : null}
           </div>
 
           {attachments.length > 0 ? (
             <ul className="divide-y divide-darknavy/10">
-              {attachments.map((attachment) => (
-                <li
-                  key={attachment.id}
-                  className="flex items-center justify-between gap-3 px-4 py-3"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-offwhite text-darknavy/70">
-                      <FileText className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-darknavy">
-                        {attachment.name}
-                      </p>
-                      <p className="text-xs text-darknavy/55">
-                        {formatAttachmentSizeLabel(attachment)}
-                        {attachment.type ? ` - ${attachment.type}` : ""}
-                      </p>
+              {attachments.map((attachment) => {
+                const isOcr = attachment.purpose === "ocr";
+                const isScanning = attachment.status === "scanning";
+                const isFailed = attachment.status === "failed";
+                const isNeedsReview = attachment.status === "needs_review";
+                const isScanned = attachment.status === "scanned";
+
+                return (
+                  <li
+                    key={attachment.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-offwhite text-darknavy/70">
+                        {isOcr ? (
+                          <Sparkles className="h-4 w-4 text-skyblue" aria-hidden="true" />
+                        ) : (
+                          <FileText className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="truncate text-sm font-medium text-darknavy">
+                            {attachment.name}
+                          </p>
+                          {/* Purpose Badge */}
+                          <span
+                            className={joinClasses(
+                              "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                              isOcr
+                                ? "bg-sky-100 text-sky-800"
+                                : "bg-slate-100 text-slate-700",
+                            )}
+                          >
+                            {isOcr ? "OCR Document" : "Supporting"}
+                          </span>
+
+                          {/* Status Badge for OCR docs */}
+                          {isOcr ? (
+                            <>
+                              {isScanning ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                  Scanning...
+                                </span>
+                              ) : null}
+
+                              {isScanned ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                  <CheckCircle className="h-3 w-3" />
+                                  Scanned
+                                  {attachment.overallConfidence
+                                    ? ` (${attachment.overallConfidence.toFixed(0)}%)`
+                                    : ""}
+                                </span>
+                              ) : null}
+
+                              {isNeedsReview ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                                  <AlertTriangle className="h-3 w-3" />
+                                  Needs Review
+                                  {attachment.overallConfidence
+                                    ? ` (${attachment.overallConfidence.toFixed(0)}%)`
+                                    : ""}
+                                </span>
+                              ) : null}
+
+                              {isFailed ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">
+                                  <AlertCircle className="h-3 w-3" />
+                                  Extraction Failed
+                                </span>
+                              ) : null}
+                            </>
+                          ) : null}
+                        </div>
+
+                        <p className="text-xs text-darknavy/55">
+                          {formatAttachmentSizeLabel(attachment)}
+                          {attachment.type ? ` - ${attachment.type}` : ""}
+                        </p>
+                        {isFailed && attachment.errorMessage ? (
+                          <p className="text-xs text-red-600 mt-0.5">
+                            {attachment.errorMessage}
+                          </p>
+                        ) : null}
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
-                    {attachment.dataUrl ? (
-                      <a
-                        href={attachment.dataUrl}
-                        download={attachment.name}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-darknavy/10 text-darknavy/70 transition hover:bg-offwhite"
-                        aria-label={`Download ${attachment.name}`}
-                      >
-                        <Download className="h-4 w-4" aria-hidden="true" />
-                      </a>
-                    ) : null}
+                    <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
+                      {/* Review OCR Button */}
+                      {isOcr && attachment.ocrResult ? (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedReviewAttachment(attachment)}
+                          className="inline-flex items-center gap-1 rounded-md border border-darknavy/15 bg-white px-2.5 py-1 text-xs font-semibold text-darknavy transition hover:bg-offwhite"
+                        >
+                          <Sparkles className="h-3.5 w-3.5 text-skyblue" />
+                          Review OCR
+                        </button>
+                      ) : null}
 
-                    {!isReadonly ? (
-                      <button
-                        type="button"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-red-200 text-red-600 transition hover:bg-red-50"
-                        onClick={() => handleRemoveAttachment(attachment.id)}
-                        aria-label={`Remove ${attachment.name}`}
-                      >
-                        <X className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
+                      {/* Retry OCR Button */}
+                      {isOcr && isFailed && !isReadonly ? (
+                        <button
+                          type="button"
+                          onClick={() => handleRetryOcr(attachment)}
+                          className="inline-flex items-center gap-1 rounded-md border border-darknavy/15 bg-white px-2.5 py-1 text-xs font-semibold text-darknavy transition hover:bg-offwhite"
+                          aria-label={`Retry extraction for ${attachment.name}`}
+                        >
+                          <RotateCw className="h-3.5 w-3.5 text-skyblue" />
+                          Retry
+                        </button>
+                      ) : null}
+
+                      {/* Download Button */}
+                      {attachment.dataUrl ? (
+                        <a
+                          href={attachment.dataUrl}
+                          download={attachment.name}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-darknavy/10 text-darknavy/70 transition hover:bg-offwhite"
+                          aria-label={`Download ${attachment.name}`}
+                        >
+                          <Download className="h-4 w-4" aria-hidden="true" />
+                        </a>
+                      ) : null}
+
+                      {/* Remove Button */}
+                      {!isReadonly ? (
+                        <button
+                          type="button"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-red-200 text-red-600 transition hover:bg-red-50"
+                          onClick={() => handleRemoveAttachment(attachment.id)}
+                          aria-label={`Remove ${attachment.name}`}
+                        >
+                          <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="px-4 py-5 text-sm text-darknavy/55">
@@ -148,6 +452,13 @@ export function TransactionFileAttachmentFields<
           )}
         </div>
       </div>
+
+      {/* Review Dialog */}
+      <OcrReviewDialog
+        attachment={selectedReviewAttachment}
+        isOpen={Boolean(selectedReviewAttachment)}
+        onClose={() => setSelectedReviewAttachment(null)}
+      />
     </section>
   );
 }
@@ -168,4 +479,10 @@ function readFileAsDataUrl(file: File) {
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(file);
   });
+}
+
+async function dataUrlToFile(dataUrl: string, fileName: string, mimeType?: string): Promise<File> {
+  const res = await fetch(dataUrl);
+  const blob = await res.blob();
+  return new File([blob], fileName, { type: mimeType || blob.type });
 }

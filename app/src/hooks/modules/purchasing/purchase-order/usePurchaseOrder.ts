@@ -30,8 +30,8 @@ export function usePurchaseOrderStore<TSelected = PurchaseOrderStoreState>(
 			toast.success("Purchase order deleted successfully.");
 			queryClient.invalidateQueries({ queryKey: PurchaseOrderQueryKeys.orders() });
 		},
-		onError: (error: any) => {
-			toast.error(error?.message || "Failed to delete purchase order.");
+		onError: (error: unknown) => {
+			toast.error(error instanceof Error ? error.message : "Failed to delete purchase order.");
 		},
 	});
 	const state = useMemo<PurchaseOrderStoreState>(

@@ -83,7 +83,7 @@ export function usePurchaseOrderFormPage() {
   const initialValues = useMemo(() => createPurchaseOrderFormValues(existingOrder), [existingOrder]);
   const [values, setValues] = useState<PurchaseOrderFormValues>(initialValues);
   const numberSuggestionQuery = useQuery({
-    queryKey: ["purchasing", "purchase-order", "number-suggestion", companyId, activeBranchId],
+    queryKey: PurchaseOrderQueryKeys.numberSuggestion(companyId, activeBranchId),
     queryFn: () => fetchPurchaseOrderNumberSuggestion(activeBranchId),
     enabled: mode === "add" && Boolean(companyId),
     staleTime: 0,
@@ -94,7 +94,6 @@ export function usePurchaseOrderFormPage() {
     const scope = `${companyId}:${activeBranchId ?? "default"}`;
     if (mode !== "add" || !suggestion || appliedNumberScope.current === scope) return;
     appliedNumberScope.current = scope;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Apply the server number for the selected company and branch once.
     setValues((current) => ({ ...current, transNo: suggestion.transactionNo }));
   }, [activeBranchId, companyId, mode, numberSuggestionQuery.data]);
   const [errors, setErrors] = useState<PurchaseOrderFormErrors>({});

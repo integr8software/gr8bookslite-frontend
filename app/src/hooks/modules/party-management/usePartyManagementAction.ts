@@ -30,6 +30,7 @@ import { useTermDropdownOptions } from "@/app/src/hooks/modules/financial-mainte
 import { usePartyManagementAccountOptions } from "@/app/src/hooks/modules/party-management/usePartyManagementAccountOptions";
 import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { usePaymentTypeLookup } from "@/app/src/hooks/modules/financial-maintenance/payment-type/usePaymentTypeLookup";
+import { mapClassificationFromApi } from "@/app/src/services/modules/financial-maintenance/payment-type/PaymentTypeApi";
 import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/module/useModuleDraft";
 import { usePartyTaxDefaultOptions } from "@/app/src/hooks/shared/tax/useTaxOptions";
 import { useAddressOptions } from "@/app/src/hooks/shared/address/useAddressOptions";
@@ -150,11 +151,16 @@ export function usePartyManagementAction() {
     }));
   }, [responsibilityCenterQuery.data]);
   const paymentTypeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    return (paymentTypeQuery.data ?? []).map((type) => ({
-      label: (type.classification as string) || type.label || type.name,
-      name: type.name,
-      value: String(type.id ?? type.value ?? ""),
-    }));
+    return (paymentTypeQuery.data ?? []).map((type) => {
+      const typeClassification = type.classification
+        ? mapClassificationFromApi(type.classification as string)
+        : type.label;
+      return {
+        label: typeClassification || type.name,
+        name: type.name,
+        value: String(type.id ?? type.value ?? ""),
+      };
+    });
   }, [paymentTypeQuery.data]);
   const viewHref = existingRecord
     ? `${PartyManagementHref}/view/${existingRecord.id}`

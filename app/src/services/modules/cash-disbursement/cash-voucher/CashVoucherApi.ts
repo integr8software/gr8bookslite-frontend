@@ -274,7 +274,7 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
     projectCode: record.projectCode ?? record.costCenter ?? "",
     createdBy: record.createdBy ?? undefined,
     disbursementType: record.disbursementType ?? "",
-    exchangeRate: String((record as any).exchangeRate ?? "1.00"),
+    exchangeRate: String(record.fxRate ?? "1.00"),
     history: [],
     invoiceReferenceNo: record.invoiceReferenceNo ?? "",
     lineEntries: record.details.map((detail) => ({

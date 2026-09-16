@@ -347,7 +347,7 @@ export function applyCopyFromRecordToCashVoucherForm(
     paymentMethod: "Cash",
     disbursementType: record.templateValues.disbursementType,
     currency: record.templateValues.currency,
-    exchangeRate: (record.templateValues as any).exchangeRate || "1.00",
+    exchangeRate: record.templateValues.exchangeRate || "1.00",
     costCenter: record.templateValues.projectCode || record.templateValues.costCenter,
     projectCode: record.templateValues.projectCode || record.templateValues.costCenter,
     projectName: record.templateValues.projectName,

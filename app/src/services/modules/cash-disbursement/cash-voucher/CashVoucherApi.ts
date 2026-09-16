@@ -125,14 +125,14 @@ export async function createCashVoucherApi(payload: {
   projectName?: string;
   preparedBy?: string;
   currency?: string;
-  fxRate?: string | number;
+  exchangeRate?: string | number;
   amount?: string | number;
   remarks?: string;
   status?: CashVoucherStatus;
   details: CashVoucherLineEntry[];
 }): Promise<CashVoucherRecord> {
   const details = getCashVoucherPayloadDetails(payload.details, payload.status);
-  const journalEntries = getCashVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.fxRate);
+  const journalEntries = getCashVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate);
   const transformedPayload: CreateCashVoucherDto = {
     ...payload,
     amount: payload.amount === undefined ? undefined : Number(payload.amount),
@@ -164,7 +164,7 @@ export async function createCashVoucherApi(payload: {
       checkStatus: detail.checkStatus,
     })),
     ...(journalEntries ? { journalEntries } : {}),
-    fxRate: payload.fxRate === undefined ? undefined : Number(payload.fxRate),
+    exchangeRate: payload.exchangeRate === undefined ? undefined : Number(payload.exchangeRate),
     status: payload.status ? (mapCashVoucherStatusToApi(payload.status) as CreateCashVoucherDtoStatus) : undefined,
   };
 
@@ -193,7 +193,7 @@ export async function updateCashVoucherApi(
     projectName?: string;
     preparedBy?: string;
     currency?: string;
-    fxRate?: string | number;
+    exchangeRate?: string | number;
     amount?: string | number;
     remarks?: string;
     status?: CashVoucherStatus;
@@ -201,7 +201,7 @@ export async function updateCashVoucherApi(
   }>,
 ): Promise<CashVoucherRecord> {
   const details = payload.details ? getCashVoucherPayloadDetails(payload.details, payload.status) : undefined;
-  const journalEntries = details ? getCashVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.fxRate) : undefined;
+  const journalEntries = details ? getCashVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate) : undefined;
   const { details: _frontendDetails, ...payloadWithoutDetails } = payload;
   void _frontendDetails;
   const transformedPayload: UpdateCashVoucherDto = {
@@ -239,7 +239,7 @@ export async function updateCashVoucherApi(
           ...(journalEntries ? { journalEntries } : {}),
         }
       : {}),
-    fxRate: payload.fxRate === undefined ? undefined : Number(payload.fxRate),
+    exchangeRate: payload.exchangeRate === undefined ? undefined : Number(payload.exchangeRate),
     status: payload.status ? (mapCashVoucherStatusToApi(payload.status) as UpdateCashVoucherDtoStatus) : undefined,
   };
 
@@ -274,7 +274,7 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
     projectCode: record.projectCode ?? record.costCenter ?? "",
     createdBy: record.createdBy ?? undefined,
     disbursementType: record.disbursementType ?? "",
-    fxRate: String(record.fxRate ?? "1.00"),
+    exchangeRate: String((record as any).exchangeRate ?? "1.00"),
     history: [],
     invoiceReferenceNo: record.invoiceReferenceNo ?? "",
     lineEntries: record.details.map((detail) => ({
@@ -478,21 +478,21 @@ function getCashVoucherPayloadJournalEntries(
   details: CashVoucherLineEntry[],
   status?: CashVoucherStatus,
   currency?: string,
-  fxRate?: string | number,
+  exchangeRate?: string | number,
 ): CreateCashVoucherDto["journalEntries"] | undefined {
   if (status === "Draft" || status === "Open" || !status) {
     return undefined;
   }
 
   const currencyCode = cleanOptional(currency) ?? "PHP";
-  const exchangeRate = Number(fxRate ?? 1) || 1;
+  const effectiveExchangeRate = Number(exchangeRate ?? 1) || 1;
 
   return details.filter(cashVoucherLineEntryHasData).map((detail, index) => ({
     lineNumber: index + 1,
     accountCode: detail.accountCode,
     accountTitle: detail.accountName,
     currencyCode,
-    exchangeRate,
+    exchangeRate: effectiveExchangeRate,
     particulars: detail.particulars || detail.remarks || "",
     debit: Number(detail.debit || 0),
     credit: Number(detail.credit || 0),

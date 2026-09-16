@@ -143,11 +143,6 @@ export function usePettyCashReplenishmentOverviewPage() {
         size: PettyCashReplenishmentOverviewColumnWidths.amount,
         meta: { label: PettyCashReplenishmentColumnLabels.amount },
       }),
-      columnHelper.accessor("disburseAmount", {
-        header: PettyCashReplenishmentColumnLabels.disburseAmount,
-        size: PettyCashReplenishmentOverviewColumnWidths.disburseAmount,
-        meta: { label: PettyCashReplenishmentColumnLabels.disburseAmount },
-      }),
       columnHelper.accessor("remarks", {
         header: PettyCashReplenishmentColumnLabels.remarks,
         size: PettyCashReplenishmentOverviewColumnWidths.remarks,

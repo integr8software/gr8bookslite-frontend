@@ -181,8 +181,8 @@ export function DisbursementVoucherDetailsFields({
             currencyLabel="Currency"
             currencyControlId="disbursement-voucher-currency"
             currencyError={errors.currency}
-            exchangeRateControlId="disbursement-voucher-fx-rate"
-            exchangeRateError={errors.fxRate}
+            exchangeRateControlId="disbursement-voucher-exchange-rate"
+            exchangeRateError={errors.exchangeRate}
             currencyControl={
               <AppAdvancedDropdown
                 id="disbursement-voucher-currency"
@@ -199,13 +199,16 @@ export function DisbursementVoucherDetailsFields({
             }
             exchangeRateControl={
               <input
-                id="disbursement-voucher-fx-rate"
+                id="disbursement-voucher-exchange-rate"
                 type="text"
                 inputMode="decimal"
-                value={values.fxRate}
+                value={values.exchangeRate || ""}
                 readOnly={isReadonly}
                 disabled={isReadonly || isExchangeRateLoading}
-                onChange={(event) => onUpdateField("fxRate", formatExchangeRateInput(event.target.value))}
+                onChange={(event) => {
+                  const val = formatExchangeRateInput(event.target.value);
+                  onUpdateField("exchangeRate", val);
+                }}
                 className={`${TransactionFieldClassName} text-right tabular-nums${isReadonly || isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
                 placeholder="0.00"
               />

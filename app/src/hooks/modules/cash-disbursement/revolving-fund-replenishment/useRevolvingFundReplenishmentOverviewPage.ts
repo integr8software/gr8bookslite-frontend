@@ -143,11 +143,6 @@ export function useRevolvingFundReplenishmentOverviewPage() {
         size: RevolvingFundReplenishmentOverviewColumnWidths.amount,
         meta: { label: RevolvingFundReplenishmentColumnLabels.amount },
       }),
-      columnHelper.accessor("disburseAmount", {
-        header: RevolvingFundReplenishmentColumnLabels.disburseAmount,
-        size: RevolvingFundReplenishmentOverviewColumnWidths.disburseAmount,
-        meta: { label: RevolvingFundReplenishmentColumnLabels.disburseAmount },
-      }),
       columnHelper.accessor("remarks", {
         header: RevolvingFundReplenishmentColumnLabels.remarks,
         size: RevolvingFundReplenishmentOverviewColumnWidths.remarks,

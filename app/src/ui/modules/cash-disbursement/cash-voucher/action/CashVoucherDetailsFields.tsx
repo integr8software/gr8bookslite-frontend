@@ -131,8 +131,8 @@ export function CashVoucherDetailsFields({
             currencyLabel="Currency"
             currencyControlId="cash-voucher-currency"
             currencyError={errors.currency}
-            exchangeRateControlId="cash-voucher-fx-rate"
-            exchangeRateError={errors.fxRate}
+            exchangeRateControlId="cash-voucher-exchange-rate"
+            exchangeRateError={errors.exchangeRate}
             currencyControl={
               <AppAdvancedDropdown
                 id="cash-voucher-currency"
@@ -149,13 +149,16 @@ export function CashVoucherDetailsFields({
             }
             exchangeRateControl={
               <input
-                id="cash-voucher-fx-rate"
+                id="cash-voucher-exchange-rate"
                 type="text"
                 inputMode="decimal"
-                value={values.fxRate}
+                value={values.exchangeRate || ""}
                 readOnly={isReadonly}
                 disabled={isReadonly || isExchangeRateLoading}
-                onChange={(event) => onUpdateField("fxRate", formatExchangeRateInput(event.target.value))}
+                onChange={(event) => {
+                  const val = formatExchangeRateInput(event.target.value);
+                  onUpdateField("exchangeRate", val);
+                }}
                 className={`${TransactionFieldClassName} text-right tabular-nums${isReadonly || isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
                 placeholder="0.00"
               />

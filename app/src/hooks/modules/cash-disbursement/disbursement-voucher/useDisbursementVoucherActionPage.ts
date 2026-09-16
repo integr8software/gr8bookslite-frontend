@@ -132,6 +132,7 @@ import {
   getEditablePaymentVoucherCopyEntries,
   getPaymentVoucherCopiedDisburseAmount,
   getPaymentVoucherCopyRatio,
+  isPaymentVoucherCopiedApvEntry,
   PaymentVoucherCopyPrefixes,
   scalePaymentVoucherCopyAmount,
   validatePaymentVoucherCopySelection,
@@ -748,6 +749,14 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           return entry;
         }
 
+        if (isPaymentVoucherCopiedApvEntry(entry)) {
+          return {
+            ...entry,
+            partyCode,
+            partyName,
+          };
+        }
+
         return {
           ...applyPartyTaxDefaults(
             {
@@ -1270,84 +1279,42 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     const apvNos = selectedApvs.map((a) => a.transactionNo);
     const apvReferences = apvNos.map((transactionNo) => `APV:${transactionNo}`);
 
-    const copiedEntries: DisbursementLineEntry[] = selectedApvs.flatMap((apv: AccountsPayableVoucherCopyFromCandidate) => {
+    const copiedEntries: DisbursementLineEntry[] = selectedApvs.map((apv: AccountsPayableVoucherCopyFromCandidate) => {
       const payableAmount = Number(apv.availableAmount) || 0;
       const refId = `APV:${apv.transactionNo}`;
-      const sourceDetails = apv.details && apv.details.length > 0 ? apv.details : [];
+      const responsibilityCenter = apv.projectCode || apv.projectName || "";
+      const particulars = apv.remarks || "";
 
-      if (sourceDetails.length === 0) {
-        const responsibilityCenter = apv.projectCode || apv.projectName || "";
-        const particulars = `Payment for APV ${apv.transactionNo}`;
-
-        return [
-          createBlankDisbursementLineEntry({
-            accountCode: apv.creditAccountCode || "20101010",
-            accountName: apv.creditAccountTitle || "Accounts Payable",
-            credit: 0,
-            debit: payableAmount,
-            ewtCode: "",
-            particulars,
-            partyCode: apv.partyCode,
-            partyName: apv.partyName,
-            refId,
-            remarks: particulars,
-            responsibilityCenter,
-            status: BalancedEntryStatus,
-            taxDetails: {
-              ...createTaxDetails(payableAmount, "0%"),
-              refId,
-              responsibilityCenter,
-            },
-            taxRate: "0%",
-            vatType: "",
-          }),
-        ];
-      }
-
-      const ratio = getPaymentVoucherCopyRatio(apv);
-
-      return sourceDetails.map((detail) => {
-        const grossAmount = scalePaymentVoucherCopyAmount(detail.amount, ratio, roundHydratedDisbursementVoucherAmount);
-        const netAmount = scalePaymentVoucherCopyAmount(detail.netAmount, ratio, roundHydratedDisbursementVoucherAmount);
-        const vatAmount = scalePaymentVoucherCopyAmount(detail.vatAmount, ratio, roundHydratedDisbursementVoucherAmount);
-        const ewtAmount = scalePaymentVoucherCopyAmount(detail.ewtAmount, ratio, roundHydratedDisbursementVoucherAmount);
-        const disburseAmount = scalePaymentVoucherCopyAmount(detail.totalAmountDue, ratio, roundHydratedDisbursementVoucherAmount);
-        const responsibilityCenter = detail.responsibilityCenter || apv.projectCode || apv.projectName || "";
-        const particulars = detail.particulars || apv.remarks || `Payment for APV ${apv.transactionNo}`;
-        const vatCode = detail.vat || "";
-        const ewtCode = detail.ewt || "";
-
-        return createBlankDisbursementLineEntry({
-          accountCode: detail.expenseAccountCode,
-          accountName: detail.expenseType,
-          credit: 0,
-          debit: netAmount,
-          ewtCode,
-          particulars,
-          partyCode: detail.partyCode || apv.partyCode,
-          partyName: detail.partyName || apv.partyName,
+      return createBlankDisbursementLineEntry({
+        accountCode: apv.creditAccountCode || "20101010",
+        accountName: apv.creditAccountTitle || "Accounts Payable",
+        credit: 0,
+        debit: payableAmount,
+        ewtCode: "",
+        particulars,
+        partyCode: apv.partyCode,
+        partyName: apv.partyName,
+        refId,
+        remarks: particulars,
+        responsibilityCenter,
+        status: BalancedEntryStatus,
+        taxDetails: {
+          ...createTaxDetails(payableAmount, "0%"),
+          amount: payableAmount,
+          ewtAmount: 0,
+          ewtCode: "",
+          ewtPercent: 0,
+          grossAmount: payableAmount,
+          netAmount: payableAmount,
           refId,
-          remarks: particulars,
           responsibilityCenter,
-          status: BalancedEntryStatus,
-          taxDetails: {
-            ...createTaxDetails(grossAmount, "0%"),
-            amount: disburseAmount,
-            ewtAmount,
-            ewtCode,
-            ewtPercent: Number(detail.ewtPercent || 0),
-            grossAmount,
-            netAmount,
-            refId,
-            responsibilityCenter,
-            vatAmount,
-            vatCode,
-            vatPercent: Number(detail.vatPercent || 0),
-            vatType: vatCode,
-          },
-          taxRate: Number(detail.vatPercent || 0) > 0 ? `${Number(detail.vatPercent)}%` : "0%",
-          vatType: vatCode,
-        });
+          vatAmount: 0,
+          vatCode: "",
+          vatPercent: 0,
+          vatType: "",
+        },
+        taxRate: "0%",
+        vatType: "",
       });
     });
 
@@ -1356,8 +1323,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       selectedApvs
         .map((a) => a.remarks)
         .filter(Boolean)
-        .join("; ") ||
-      `Payment for APV ${apvNos.join(", ")}`;
+        .join("; ");
 
     setValues((current) => {
       const nextPartyCode = current.partyCode || firstApv.partyCode || "";

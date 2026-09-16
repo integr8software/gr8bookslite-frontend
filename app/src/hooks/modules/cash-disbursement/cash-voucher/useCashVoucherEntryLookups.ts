@@ -231,6 +231,7 @@ function createDisbursementTypeAccountOptions(options: DisbursementTypeLookupOpt
         accountName: disbursementTypeName,
         accountNumber: option.accountCode ?? "",
         accountType: "",
+        accountTitle: accountTitle || disbursementTypeName,
         description: accountTitle.toLowerCase() !== disbursementTypeName.toLowerCase() ? accountTitle : "",
         id: option.chartAccountId ?? option.id,
         normalBalance: option.accountNature === "CREDIT" ? "Credit" : "Debit",

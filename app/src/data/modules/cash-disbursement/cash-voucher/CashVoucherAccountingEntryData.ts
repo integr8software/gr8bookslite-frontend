@@ -59,6 +59,7 @@ export function normalizeCashVoucherLineEntryFields(entry: CashVoucherLineEntry)
 
   return {
     ...entry,
+    disbursementType: entry.disbursementType ?? "",
     ewtCode: entry.ewtCode ?? taxDetails.ewtCode ?? "",
     partyCode: entry.partyCode ?? "",
     partyName: entry.partyName ?? "",

@@ -24,6 +24,7 @@ import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from
 import { formatCurrency as formatCurrencyValue, roundCurrency } from "@/app/src/utils/currency.util";
 import { parseTaxPercent } from "@/app/src/utils/percentage.util";
 import { isGeneratedAccountingEntry } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
+import { isPaymentVoucherCopiedApvEntry } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherCopyFromData";
 
 export function createDisbursementVoucherPaymentTypeRecords(paymentTypes: PaymentTypeRecord[]) {
   return paymentTypes;
@@ -53,6 +54,7 @@ export function createBlankDisbursementLineEntry(overrides: Partial<Disbursement
   return {
     accountCode: "",
     accountName: "",
+    disbursementType: overrides.disbursementType ?? "",
     checkDate: "",
     checkNo: "",
     checkStatus: "",
@@ -451,7 +453,7 @@ export function applyMissingPartyTaxDefaultsToEntries(
   let changed = false;
 
   const nextEntries = entries.map((entry) => {
-    if (isGeneratedAccountingEntry(entry)) {
+    if (isGeneratedAccountingEntry(entry) || isPaymentVoucherCopiedApvEntry(entry)) {
       return entry;
     }
 

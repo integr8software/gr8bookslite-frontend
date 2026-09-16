@@ -130,7 +130,6 @@ export function createVoucherPaymentTypeOptions({
         (record.type === "Bank Transfer" || record.type === "Check" || record.type === "Debit Memo"),
     )
     .map((record) => ({
-      description: record.description,
       label: record.type,
       name: record.paymentType,
       value: record.paymentType,

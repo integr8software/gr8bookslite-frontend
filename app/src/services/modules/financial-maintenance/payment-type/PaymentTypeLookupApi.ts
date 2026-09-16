@@ -28,7 +28,7 @@ function mapPaymentTypeToLookupOption(item: PaymentTypeBackendResponse): Payment
   return {
     ...item,
     name: item.name,
-    label: item.name,
+    label: (item.classification as string) || item.name,
     value: item.id,
     paymentTypeId: item.id,
   };

@@ -128,10 +128,9 @@ export function PartyManagementDrawer({
 
   const paymentTypeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     return (paymentTypeQuery.data ?? []).map((type) => ({
-      label: type.label || type.name,
+      label: (type.classification as string) || type.label || type.name,
       name: type.name,
       value: String(type.id ?? type.value ?? ""),
-      description: type.description ? String(type.description) : undefined,
     }));
   }, [paymentTypeQuery.data]);
 

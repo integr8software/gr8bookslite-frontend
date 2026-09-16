@@ -15,12 +15,14 @@ type ChartAccountDropdownProps = Omit<
 	accounts: ModuleChartAccount[];
 	valueField?: "accountName" | "accountNumber" | "id";
 	value: string;
+	accountCode?: string;
 	onChange: (accountId: string) => void;
 	onSelectAccount?: (account: ModuleChartAccount | null) => void;
 };
 
 export function ChartAccountDropdown({
 	accounts,
+	accountCode,
 	emptyMessage = "No chart accounts found.",
 	placeholder = "--Select Account--",
 	searchPlaceholder = "Search account name or code",
@@ -39,12 +41,14 @@ export function ChartAccountDropdown({
 					[account.id, account],
 					[account.accountNumber, account],
 					[account.accountName, account],
+					...(account.accountTitle ? [[account.accountTitle, account] as const] : []),
+					...(account.description ? [[account.description, account] as const] : []),
 				]),
 			),
 		[flatAccounts],
 	);
 	const accountOptions = useMemo(() => createAccountOptions(flatAccounts), [flatAccounts]);
-	const selectedAccount = accountByValue.get(value);
+	const selectedAccount = accountByValue.get(value) ?? (accountCode ? accountByValue.get(accountCode) : undefined);
 	const normalizedValue = selectedAccount?.id ?? value;
 
 	function handleChange(nextValue: string | string[]) {

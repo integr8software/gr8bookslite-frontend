@@ -64,6 +64,7 @@ export function buildPaymentVoucherCopyFromRecords({
     ...buildCashDisbursementCopyRecordSet({
       candidates: accountsPayableVouchers,
       copiedReferences,
+      getAmount: (apv) => apv.availableAmount,
       getRemarks: (apv) => apv.remarks || apv.referenceNo || "",
       prefix: PaymentVoucherCopyPrefixes.AccountsPayableVoucher,
       source: "Accounts Payable Voucher",
@@ -257,4 +258,9 @@ function isPaymentVoucherCopyAlreadyAdded(candidate: PaymentVoucherCopyCandidate
     copiedReferences.has(candidate.transactionNo) ||
     copiedReferences.has(candidate.id)
   );
+}
+
+export function isPaymentVoucherCopiedApvEntry(entry: { refId?: string | null }): boolean {
+  const refId = entry.refId?.trim() ?? "";
+  return refId.startsWith("APV:") || refId.startsWith(`${PaymentVoucherCopyPrefixes.AccountsPayableVoucher}:`);
 }

@@ -108,6 +108,10 @@ export type DisbursementVoucherBankAccount = {
   branch: string;
   accountName: string;
   accountNo: string;
+  isDefault?: boolean;
+  seriesDigits?: string;
+  seriesEnd?: string;
+  seriesStart?: string;
 };
 
 export type DisbursementVoucherPaymentAccount = {
@@ -355,9 +359,10 @@ export type DisbursementVoucherDetailsFormProps = {
   currencyOptions: AppAdvancedDropdownOption[];
   isExchangeRateLoading: boolean;
   isReadonly: boolean;
-  partyOptions: AppAdvancedDropdownOption[];
-  paymentTypeRecords: AppPaymentTypeRecord[];
-  projectOptions: AppAdvancedDropdownOption[];
+  partyOptions?: AppAdvancedDropdownOption[];
+  paymentTypeOptions?: AppAdvancedDropdownOption[];
+  paymentTypeRecords?: AppPaymentTypeRecord[];
+  projectOptions?: AppAdvancedDropdownOption[];
   values: DisbursementVoucherFormValues;
   onOpenPartyNameDrawer: () => void;
   onOpenPaymentTypeDrawer: () => void;

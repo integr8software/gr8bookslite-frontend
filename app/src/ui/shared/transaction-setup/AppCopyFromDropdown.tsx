@@ -36,6 +36,7 @@ export function AppCopyFromDropdown({
   records,
   restrictToSameParty = false,
   selectionMode = "multiple",
+  showClearSelection = false,
   sources,
   onApply,
 }: {
@@ -45,6 +46,7 @@ export function AppCopyFromDropdown({
   records: AppCopyFromRecord[];
   restrictToSameParty?: boolean;
   selectionMode?: "multiple" | "single";
+  showClearSelection?: boolean;
   sources: string[];
   onApply: (recordIds: string[]) => void;
 }) {
@@ -306,6 +308,7 @@ export function AppCopyFromDropdown({
         lockedPartyName={lockedPartyName}
         pagination={pagination}
         selectionMode={selectionMode}
+        showClearSelection={showClearSelection}
         selectedIds={selectedIds}
         selectedTotalAmount={selectedTotalAmount}
         onApply={applySelection}
@@ -331,6 +334,7 @@ export function AppCopyFromSourceDialog({
   lockedPartyName,
   pagination,
   selectionMode,
+  showClearSelection,
   selectedIds,
   selectedTotalAmount,
   onApply,
@@ -351,6 +355,7 @@ export function AppCopyFromSourceDialog({
   lockedPartyName?: string;
   pagination: PaginationState;
   selectionMode: "multiple" | "single";
+  showClearSelection?: boolean;
   selectedIds: string[];
   selectedTotalAmount: number;
   onApply: () => void;
@@ -516,6 +521,16 @@ export function AppCopyFromSourceDialog({
               Clear selection to choose another party
             </button>
           ) : null}
+        </div>
+      ) : showClearSelection && onClearSelection && selectedIds.length > 0 ? (
+        <div className="flex justify-end border-b border-sky-100 bg-sky-50/80 px-5 py-2.5">
+          <button
+            type="button"
+            onClick={onClearSelection}
+            className="text-xs font-semibold text-skyblue hover:underline"
+          >
+            Clear selection
+          </button>
         </div>
       ) : null}
       <ModuleTable

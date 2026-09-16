@@ -17,6 +17,9 @@ export type PettyCashVoucherOpenResponsibilityCenterDrawerHandler = (rowId: stri
 export type PettyCashVoucherOpenSupplierDrawerHandler = (rowId: string) => void;
 export type PettyCashVoucherEntrySectionProps = {
   page: PettyCashVoucherActionPageState;
+  canAddDisbursementType: boolean;
+  canAddResponsibilityCenter: boolean;
+  canAddSupplier: boolean;
   onOpenDisbursementTypeDrawer?: PettyCashVoucherOpenDisbursementTypeDrawerHandler;
   onOpenResponsibilityCenterDrawer?: PettyCashVoucherOpenResponsibilityCenterDrawerHandler;
   onOpenSupplierDrawer?: PettyCashVoucherOpenSupplierDrawerHandler;
@@ -28,9 +31,19 @@ export type PettyCashVoucherItemColumnsParams = {
   disbursementTypeOptions: AppAdvancedDropdownOption[];
   ewtOptions: AppAdvancedDropdownOption[];
   isReadonly: boolean;
+  canAddDisbursementType: boolean;
+  canAddResponsibilityCenter: boolean;
+  canAddSupplier: boolean;
+  onDisbursementTypeLookupOpen?: () => void;
+  onDisbursementTypeSearchChange?: (search: string) => void;
   onOpenDisbursementTypeDrawer?: PettyCashVoucherOpenDisbursementTypeDrawerHandler;
   onOpenResponsibilityCenterDrawer?: PettyCashVoucherOpenResponsibilityCenterDrawerHandler;
   onOpenSupplierDrawer?: PettyCashVoucherOpenSupplierDrawerHandler;
+  onResponsibilityCenterLookupOpen?: () => void;
+  onResponsibilityCenterSearchChange?: (search: string) => void;
+  onSupplierLookupOpen?: () => void;
+  onSupplierSearchChange?: (search: string) => void;
+  onTaxLookupOpen?: () => void;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   supplierOptions: AppAdvancedDropdownOption[];
   taxCodes: AlphanumericTaxCode[];
@@ -43,6 +56,9 @@ export type PettyCashVoucherDetailEntryTableProps = {
   errors: PettyCashVoucherFormErrors;
   isReadonly: boolean;
   items: PettyCashVoucherItem[];
+  canAddDisbursementType: boolean;
+  canAddResponsibilityCenter: boolean;
+  canAddSupplier: boolean;
   onAddItems: (count: number) => void;
   onClearItems: () => void;
   onDuplicateItem: (rowId: string) => void;
@@ -54,7 +70,15 @@ export type PettyCashVoucherDetailEntryTableProps = {
   onOpenDisbursementTypeDrawer?: PettyCashVoucherOpenDisbursementTypeDrawerHandler;
   onOpenResponsibilityCenterDrawer?: PettyCashVoucherOpenResponsibilityCenterDrawerHandler;
   onOpenSupplierDrawer?: PettyCashVoucherOpenSupplierDrawerHandler;
+  onDisbursementTypeLookupOpen?: () => void;
+  onDisbursementTypeSearchChange?: (search: string) => void;
+  onResponsibilityCenterLookupOpen?: () => void;
+  onResponsibilityCenterSearchChange?: (search: string) => void;
+  onSupplierLookupOpen?: () => void;
+  onSupplierSearchChange?: (search: string) => void;
+  onTaxLookupOpen?: () => void;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
+  remarks: string;
   supplierOptions: AppAdvancedDropdownOption[];
   totals: PettyCashVoucherActionPageState["totals"];
   taxCodes: AlphanumericTaxCode[];

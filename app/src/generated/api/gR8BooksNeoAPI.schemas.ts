@@ -8187,151 +8187,235 @@ export interface UpdateJournalVoucherStatusDto {
 }
 
 export interface CreditMemoLineDto {
-  /** @minimum 1 */
+  /**
+     * Line number
+     * @minimum 1
+     */
   lineNumber: number;
   /**
+     * Account ID
      * @maxLength 40
      * @nullable
      */
   accountId?: string | null;
-  /** @maxLength 20 */
+  /**
+     * Account code
+     * @maxLength 20
+     */
   accountCode: string;
   /**
+     * Account title
      * @maxLength 250
      * @nullable
      */
   accountTitle?: string | null;
   /**
+     * Particulars
      * @maxLength 500
      * @nullable
      */
   particulars?: string | null;
   /**
+     * Party ID
      * @maxLength 40
      * @nullable
      */
   partyId?: string | null;
   /**
+     * Party code
      * @maxLength 80
      * @nullable
      */
   partyCode?: string | null;
   /**
+     * Party name
      * @maxLength 255
      * @nullable
      */
   partyName?: string | null;
   /**
+     * Responsibility center ID
      * @maxLength 40
      * @nullable
      */
   responsibilityCenterId?: string | null;
   /**
+     * Responsibility center name
      * @maxLength 150
      * @nullable
      */
   responsibilityCenter?: string | null;
   /**
+     * Reference number
      * @maxLength 120
      * @nullable
      */
   refNo?: string | null;
   /**
+     * VAT type
      * @maxLength 80
      * @nullable
      */
   vatType?: string | null;
   /**
+     * ATC code
      * @maxLength 80
      * @nullable
      */
   atcCode?: string | null;
-  /** @minimum 0 */
+  /**
+     * Debit amount
+     * @minimum 0
+     */
   debit: number;
-  /** @minimum 0 */
+  /**
+     * Credit amount
+     * @minimum 0
+     */
   credit: number;
 }
 
 export interface CreateCreditMemoDto {
-  /** @nullable */
-  projectId?: string | null;
-  /** @minimum 1 */
+  /**
+     * Branch unit ID
+     * @minimum 1
+     */
   branchUnitId?: number;
   /**
+     * Transaction number
      * @maxLength 80
      * @nullable
      */
   transactionNo?: string | null;
+  /** Document date (YYYY-MM-DD) */
   documentDate: string;
-  /** @maxLength 80 */
+  /**
+     * Party code
+     * @maxLength 80
+     */
   partyCode: string;
-  /** @maxLength 255 */
+  /**
+     * Party name
+     * @maxLength 255
+     */
   partyName: string;
   /**
+     * Responsibility center code
      * @maxLength 50
      * @nullable
      */
   rcCode?: string | null;
   /**
+     * Responsibility center name
      * @maxLength 150
      * @nullable
      */
   rcName?: string | null;
-  /** @maxLength 150 */
+  /**
+     * Project ID
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Credit memo type
+     * @maxLength 150
+     */
   creditMemoType: string;
-  /** @maxLength 10 */
+  /**
+     * Currency code
+     * @maxLength 10
+     */
   currencyCode: string;
-  /** @minimum 0.000001 */
+  /**
+     * Exchange rate
+     * @minimum 0.000001
+     */
   exchangeRate: number;
   /**
+     * Remarks
      * @maxLength 500
      * @nullable
      */
   remarks?: string | null;
-  /** @minItems 2 */
+  /**
+     * Accounting lines
+     * @minItems 2
+     */
   lines: CreditMemoLineDto[];
 }
 
 export interface UpdateCreditMemoDto {
-  /** @nullable */
-  projectId?: string | null;
-  /** @minimum 1 */
+  /**
+     * Branch unit ID
+     * @minimum 1
+     */
   branchUnitId?: number;
   /**
+     * Transaction number
      * @maxLength 80
      * @nullable
      */
   transactionNo?: string | null;
+  /** Document date (YYYY-MM-DD) */
   documentDate?: string;
-  /** @maxLength 80 */
+  /**
+     * Party code
+     * @maxLength 80
+     */
   partyCode?: string;
-  /** @maxLength 255 */
+  /**
+     * Party name
+     * @maxLength 255
+     */
   partyName?: string;
   /**
+     * Responsibility center code
      * @maxLength 50
      * @nullable
      */
   rcCode?: string | null;
   /**
+     * Responsibility center name
      * @maxLength 150
      * @nullable
      */
   rcName?: string | null;
-  /** @maxLength 150 */
+  /**
+     * Project ID
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Credit memo type
+     * @maxLength 150
+     */
   creditMemoType?: string;
-  /** @maxLength 10 */
+  /**
+     * Currency code
+     * @maxLength 10
+     */
   currencyCode?: string;
-  /** @minimum 0.000001 */
+  /**
+     * Exchange rate
+     * @minimum 0.000001
+     */
   exchangeRate?: number;
   /**
+     * Remarks
      * @maxLength 500
      * @nullable
      */
   remarks?: string | null;
-  /** @minItems 2 */
+  /**
+     * Accounting lines
+     * @minItems 2
+     */
   lines?: CreditMemoLineDto[];
 }
 
+/**
+ * New status for credit memo
+ */
 export type UpdateCreditMemoStatusDtoStatus = typeof UpdateCreditMemoStatusDtoStatus[keyof typeof UpdateCreditMemoStatusDtoStatus];
 
 
@@ -8344,8 +8428,10 @@ export const UpdateCreditMemoStatusDtoStatus = {
 } as const;
 
 export interface UpdateCreditMemoStatusDto {
+  /** New status for credit memo */
   status: UpdateCreditMemoStatusDtoStatus;
   /**
+     * Reason for status update
      * @maxLength 500
      * @nullable
      */
@@ -8353,151 +8439,235 @@ export interface UpdateCreditMemoStatusDto {
 }
 
 export interface DebitMemoLineDto {
-  /** @minimum 1 */
+  /**
+     * Line number
+     * @minimum 1
+     */
   lineNumber: number;
   /**
+     * Account ID
      * @maxLength 40
      * @nullable
      */
   accountId?: string | null;
-  /** @maxLength 20 */
+  /**
+     * Account code
+     * @maxLength 20
+     */
   accountCode: string;
   /**
+     * Account title
      * @maxLength 250
      * @nullable
      */
   accountTitle?: string | null;
   /**
+     * Particulars
      * @maxLength 500
      * @nullable
      */
   particulars?: string | null;
   /**
+     * Party ID
      * @maxLength 40
      * @nullable
      */
   partyId?: string | null;
   /**
+     * Party code
      * @maxLength 80
      * @nullable
      */
   partyCode?: string | null;
   /**
+     * Party name
      * @maxLength 255
      * @nullable
      */
   partyName?: string | null;
   /**
+     * Responsibility center ID
      * @maxLength 40
      * @nullable
      */
   responsibilityCenterId?: string | null;
   /**
+     * Responsibility center name
      * @maxLength 150
      * @nullable
      */
   responsibilityCenter?: string | null;
   /**
+     * Reference number
      * @maxLength 120
      * @nullable
      */
   refNo?: string | null;
   /**
+     * VAT type
      * @maxLength 80
      * @nullable
      */
   vatType?: string | null;
   /**
+     * ATC code
      * @maxLength 80
      * @nullable
      */
   atcCode?: string | null;
-  /** @minimum 0 */
+  /**
+     * Debit amount
+     * @minimum 0
+     */
   debit: number;
-  /** @minimum 0 */
+  /**
+     * Credit amount
+     * @minimum 0
+     */
   credit: number;
 }
 
 export interface CreateDebitMemoDto {
-  /** @nullable */
-  projectId?: string | null;
-  /** @minimum 1 */
+  /**
+     * Branch unit ID
+     * @minimum 1
+     */
   branchUnitId?: number;
   /**
+     * Transaction number
      * @maxLength 80
      * @nullable
      */
   transactionNo?: string | null;
+  /** Document date (YYYY-MM-DD) */
   documentDate: string;
-  /** @maxLength 80 */
+  /**
+     * Party code
+     * @maxLength 80
+     */
   partyCode: string;
-  /** @maxLength 255 */
+  /**
+     * Party name
+     * @maxLength 255
+     */
   partyName: string;
   /**
+     * Responsibility center code
      * @maxLength 50
      * @nullable
      */
   rcCode?: string | null;
   /**
+     * Responsibility center name
      * @maxLength 150
      * @nullable
      */
   rcName?: string | null;
-  /** @maxLength 150 */
+  /**
+     * Project ID
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Debit memo type
+     * @maxLength 150
+     */
   debitMemoType: string;
-  /** @maxLength 10 */
+  /**
+     * Currency code
+     * @maxLength 10
+     */
   currencyCode: string;
-  /** @minimum 0.000001 */
+  /**
+     * Exchange rate
+     * @minimum 0.000001
+     */
   exchangeRate: number;
   /**
+     * Remarks
      * @maxLength 500
      * @nullable
      */
   remarks?: string | null;
-  /** @minItems 2 */
+  /**
+     * Accounting lines
+     * @minItems 2
+     */
   lines: DebitMemoLineDto[];
 }
 
 export interface UpdateDebitMemoDto {
-  /** @nullable */
-  projectId?: string | null;
-  /** @minimum 1 */
+  /**
+     * Branch unit ID
+     * @minimum 1
+     */
   branchUnitId?: number;
   /**
+     * Transaction number
      * @maxLength 80
      * @nullable
      */
   transactionNo?: string | null;
+  /** Document date (YYYY-MM-DD) */
   documentDate?: string;
-  /** @maxLength 80 */
+  /**
+     * Party code
+     * @maxLength 80
+     */
   partyCode?: string;
-  /** @maxLength 255 */
+  /**
+     * Party name
+     * @maxLength 255
+     */
   partyName?: string;
   /**
+     * Responsibility center code
      * @maxLength 50
      * @nullable
      */
   rcCode?: string | null;
   /**
+     * Responsibility center name
      * @maxLength 150
      * @nullable
      */
   rcName?: string | null;
-  /** @maxLength 150 */
+  /**
+     * Project ID
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Debit memo type
+     * @maxLength 150
+     */
   debitMemoType?: string;
-  /** @maxLength 10 */
+  /**
+     * Currency code
+     * @maxLength 10
+     */
   currencyCode?: string;
-  /** @minimum 0.000001 */
+  /**
+     * Exchange rate
+     * @minimum 0.000001
+     */
   exchangeRate?: number;
   /**
+     * Remarks
      * @maxLength 500
      * @nullable
      */
   remarks?: string | null;
-  /** @minItems 2 */
+  /**
+     * Accounting lines
+     * @minItems 2
+     */
   lines?: DebitMemoLineDto[];
 }
 
+/**
+ * New status for debit memo
+ */
 export type UpdateDebitMemoStatusDtoStatus = typeof UpdateDebitMemoStatusDtoStatus[keyof typeof UpdateDebitMemoStatusDtoStatus];
 
 
@@ -8510,8 +8680,10 @@ export const UpdateDebitMemoStatusDtoStatus = {
 } as const;
 
 export interface UpdateDebitMemoStatusDto {
+  /** New status for debit memo */
   status: UpdateDebitMemoStatusDtoStatus;
   /**
+     * Reason for status update
      * @maxLength 500
      * @nullable
      */
@@ -15062,6 +15234,16 @@ export interface PettyCashVoucherCopyFromCandidateDetailDto {
      * @nullable
      */
   responsibilityCenter?: string | null;
+  /**
+     * Disbursement type name
+     * @nullable
+     */
+  disbursementType?: string | null;
+  /**
+     * Expense type name alias
+     * @nullable
+     */
+  expenseType?: string | null;
 }
 
 export interface PettyCashVoucherCopyFromCandidateDto {
@@ -15658,6 +15840,11 @@ export interface PettyCashReplenishmentCopyFromCandidateDetailDto {
   ewtAmount: number;
   /** Disburse amount for this line */
   disburseAmount: number;
+  /**
+     * Expense/disbursement type
+     * @nullable
+     */
+  disbursementType?: string | null;
   /**
      * Detail particulars
      * @nullable
@@ -16903,6 +17090,11 @@ export interface RevolvingFundReplenishmentCopyFromCandidateDetailDto {
   /** Disburse amount for this line */
   disburseAmount: number;
   /**
+     * Expense/disbursement type
+     * @nullable
+     */
+  disbursementType?: string | null;
+  /**
      * Detail particulars
      * @nullable
      */
@@ -17208,6 +17400,268 @@ export const UpdateRevolvingFundReplenishmentStatusDtoStatus = {
 export interface UpdateRevolvingFundReplenishmentStatusDto {
   /** Target Revolving Fund Replenishment status */
   status: UpdateRevolvingFundReplenishmentStatusDtoStatus;
+}
+
+export interface RequestForPaymentDetailDto {
+  id?: string;
+  /** @minimum 1 */
+  lineNumber?: number;
+  date?: string;
+  /** @maxLength 40 */
+  refType?: string;
+  /** @maxLength 120 */
+  refNumber?: string;
+  /** @maxLength 500 */
+  particulars?: string;
+  responsibilityCenterId?: string;
+  /** @maxLength 80 */
+  responsibilityCenterCode?: string;
+  /** @maxLength 150 */
+  responsibilityCenter?: string;
+  /** @minimum 0 */
+  amount?: number;
+  /** @maxLength 500 */
+  remarks?: string;
+}
+
+/**
+ * Status
+ */
+export type RequestForPaymentResponseDtoStatus = typeof RequestForPaymentResponseDtoStatus[keyof typeof RequestForPaymentResponseDtoStatus];
+
+
+export const RequestForPaymentResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface RequestForPaymentResponseDto {
+  /** ID */
+  id: string;
+  /** Company ID */
+  companyId: number;
+  /**
+     * Branch Unit ID
+     * @nullable
+     */
+  branchUnitId?: number | null;
+  /** Transaction Number */
+  transactionNo: string;
+  /** Document Date */
+  documentDate: string;
+  /** Date Needed */
+  dateNeeded: string;
+  /**
+     * Party ID
+     * @nullable
+     */
+  partyId?: string | null;
+  /** Party Code Snapshot */
+  partyCode: string;
+  /** Party Name Snapshot */
+  partyName: string;
+  /**
+     * Party TIN Snapshot
+     * @nullable
+     */
+  partyTin?: string | null;
+  /**
+     * Party Address Snapshot
+     * @nullable
+     */
+  partyAddress?: string | null;
+  /** Payment Method */
+  paymentMethod: string;
+  /**
+     * Bank ID
+     * @nullable
+     */
+  bankId?: string | null;
+  /**
+     * Bank Account Number Snapshot
+     * @nullable
+     */
+  bankAccountNo?: string | null;
+  /**
+     * Bank Name Snapshot
+     * @nullable
+     */
+  bankName?: string | null;
+  /**
+     * Responsibility Center ID
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * Responsibility Center Code Snapshot
+     * @nullable
+     */
+  responsibilityCenterCode?: string | null;
+  /**
+     * Responsibility Center Snapshot
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
+  /**
+     * Project Code
+     * @nullable
+     */
+  projectCode?: string | null;
+  /**
+     * Project Name
+     * @nullable
+     */
+  projectName?: string | null;
+  /** Currency Code */
+  currencyCode: string;
+  /** Exchange Rate */
+  exchangeRate: number;
+  /** Total Amount */
+  amount: number;
+  /**
+     * Remarks
+     * @nullable
+     */
+  remarks?: string | null;
+  /** Status */
+  status: RequestForPaymentResponseDtoStatus;
+  /** Created At */
+  createdAt: string;
+  /** Updated At */
+  updatedAt: string;
+  /** Request Details */
+  details?: RequestForPaymentDetailDto[];
+}
+
+export interface RequestForPaymentListResponseDto {
+  items: RequestForPaymentResponseDto[];
+  meta: NavigablePaginationMetaDto;
+}
+
+export type CreateRequestForPaymentDtoStatus = typeof CreateRequestForPaymentDtoStatus[keyof typeof CreateRequestForPaymentDtoStatus];
+
+
+export const CreateRequestForPaymentDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface CreateRequestForPaymentDto {
+  branchUnitId?: number;
+  /** @maxLength 80 */
+  transactionNo?: string;
+  documentDate: string;
+  dateNeeded: string;
+  partyId?: string;
+  /** @maxLength 80 */
+  partyCode?: string;
+  /** @maxLength 255 */
+  partyName?: string;
+  /** @maxLength 80 */
+  partyTin?: string;
+  /** @maxLength 500 */
+  partyAddress?: string;
+  /** @maxLength 40 */
+  paymentMethod: string;
+  bankId?: string;
+  /** @maxLength 80 */
+  bankAccountNo?: string;
+  /** @maxLength 255 */
+  bankName?: string;
+  responsibilityCenterId?: string;
+  /** @maxLength 80 */
+  responsibilityCenterCode?: string;
+  /** @maxLength 150 */
+  responsibilityCenter?: string;
+  /** @maxLength 80 */
+  projectCode?: string;
+  /** @maxLength 255 */
+  projectName?: string;
+  /** @maxLength 10 */
+  currencyCode?: string;
+  /** @minimum 0.000001 */
+  exchangeRate?: number;
+  /** @maxLength 500 */
+  remarks?: string;
+  status?: CreateRequestForPaymentDtoStatus;
+  details?: RequestForPaymentDetailDto[];
+}
+
+export type UpdateRequestForPaymentDtoStatus = typeof UpdateRequestForPaymentDtoStatus[keyof typeof UpdateRequestForPaymentDtoStatus];
+
+
+export const UpdateRequestForPaymentDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface UpdateRequestForPaymentDto {
+  branchUnitId?: number;
+  /** @maxLength 80 */
+  transactionNo?: string;
+  documentDate?: string;
+  dateNeeded?: string;
+  partyId?: string;
+  /** @maxLength 80 */
+  partyCode?: string;
+  /** @maxLength 255 */
+  partyName?: string;
+  /** @maxLength 80 */
+  partyTin?: string;
+  /** @maxLength 500 */
+  partyAddress?: string;
+  /** @maxLength 40 */
+  paymentMethod?: string;
+  bankId?: string;
+  /** @maxLength 80 */
+  bankAccountNo?: string;
+  /** @maxLength 255 */
+  bankName?: string;
+  responsibilityCenterId?: string;
+  /** @maxLength 80 */
+  responsibilityCenterCode?: string;
+  /** @maxLength 150 */
+  responsibilityCenter?: string;
+  /** @maxLength 80 */
+  projectCode?: string;
+  /** @maxLength 255 */
+  projectName?: string;
+  /** @maxLength 10 */
+  currencyCode?: string;
+  /** @minimum 0.000001 */
+  exchangeRate?: number;
+  /** @maxLength 500 */
+  remarks?: string;
+  status?: UpdateRequestForPaymentDtoStatus;
+  details?: RequestForPaymentDetailDto[];
+}
+
+export type UpdateRequestForPaymentStatusDtoStatus = typeof UpdateRequestForPaymentStatusDtoStatus[keyof typeof UpdateRequestForPaymentStatusDtoStatus];
+
+
+export const UpdateRequestForPaymentStatusDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface UpdateRequestForPaymentStatusDto {
+  status: UpdateRequestForPaymentStatusDtoStatus;
 }
 
 export interface PurchaseRequestEntryResponseDto {
@@ -20605,28 +21059,53 @@ export const JournalVoucherControllerFindOneV1SortDirection = {
 
 export type CreditMemoControllerFindAllV1Params = {
 /**
+ * Search keyword
  * @maxLength 120
  */
 search?: string;
 /**
+ * Branch unit ID
  * @minimum 1
  */
 branchUnitId?: number;
+/**
+ * Credit memo status
+ */
 status?: CreditMemoControllerFindAllV1Status;
+/**
+ * Document date from
+ */
 documentDateFrom?: string;
+/**
+ * Document date to
+ */
 documentDateTo?: string;
+/**
+ * Minimum amount
+ */
 amountFrom?: number;
+/**
+ * Maximum amount
+ */
 amountTo?: number;
 /**
+ * Page number
  * @minimum 1
  */
 page?: number;
 /**
+ * Page limit
  * @minimum 1
  * @maximum 500
  */
 limit?: number;
+/**
+ * Sort field
+ */
 sortBy?: CreditMemoControllerFindAllV1SortBy;
+/**
+ * Sort direction
+ */
 sortDirection?: CreditMemoControllerFindAllV1SortDirection;
 };
 
@@ -20664,28 +21143,53 @@ export const CreditMemoControllerFindAllV1SortDirection = {
 
 export type CreditMemoControllerSuggestTransactionNumberV1Params = {
 /**
+ * Search keyword
  * @maxLength 120
  */
 search?: string;
 /**
+ * Branch unit ID
  * @minimum 1
  */
 branchUnitId?: number;
+/**
+ * Credit memo status
+ */
 status?: CreditMemoControllerSuggestTransactionNumberV1Status;
+/**
+ * Document date from
+ */
 documentDateFrom?: string;
+/**
+ * Document date to
+ */
 documentDateTo?: string;
+/**
+ * Minimum amount
+ */
 amountFrom?: number;
+/**
+ * Maximum amount
+ */
 amountTo?: number;
 /**
+ * Page number
  * @minimum 1
  */
 page?: number;
 /**
+ * Page limit
  * @minimum 1
  * @maximum 500
  */
 limit?: number;
+/**
+ * Sort field
+ */
 sortBy?: CreditMemoControllerSuggestTransactionNumberV1SortBy;
+/**
+ * Sort direction
+ */
 sortDirection?: CreditMemoControllerSuggestTransactionNumberV1SortDirection;
 };
 
@@ -20723,28 +21227,53 @@ export const CreditMemoControllerSuggestTransactionNumberV1SortDirection = {
 
 export type CreditMemoControllerFindOneV1Params = {
 /**
+ * Search keyword
  * @maxLength 120
  */
 search?: string;
 /**
+ * Branch unit ID
  * @minimum 1
  */
 branchUnitId?: number;
+/**
+ * Credit memo status
+ */
 status?: CreditMemoControllerFindOneV1Status;
+/**
+ * Document date from
+ */
 documentDateFrom?: string;
+/**
+ * Document date to
+ */
 documentDateTo?: string;
+/**
+ * Minimum amount
+ */
 amountFrom?: number;
+/**
+ * Maximum amount
+ */
 amountTo?: number;
 /**
+ * Page number
  * @minimum 1
  */
 page?: number;
 /**
+ * Page limit
  * @minimum 1
  * @maximum 500
  */
 limit?: number;
+/**
+ * Sort field
+ */
 sortBy?: CreditMemoControllerFindOneV1SortBy;
+/**
+ * Sort direction
+ */
 sortDirection?: CreditMemoControllerFindOneV1SortDirection;
 };
 
@@ -20782,28 +21311,53 @@ export const CreditMemoControllerFindOneV1SortDirection = {
 
 export type DebitMemoControllerFindAllV1Params = {
 /**
+ * Search keyword
  * @maxLength 120
  */
 search?: string;
 /**
+ * Branch unit ID
  * @minimum 1
  */
 branchUnitId?: number;
+/**
+ * Debit memo status
+ */
 status?: DebitMemoControllerFindAllV1Status;
+/**
+ * Document date from
+ */
 documentDateFrom?: string;
+/**
+ * Document date to
+ */
 documentDateTo?: string;
+/**
+ * Minimum total amount
+ */
 amountFrom?: number;
+/**
+ * Maximum total amount
+ */
 amountTo?: number;
 /**
+ * Page number
  * @minimum 1
  */
 page?: number;
 /**
+ * Page limit
  * @minimum 1
  * @maximum 500
  */
 limit?: number;
+/**
+ * Sort field
+ */
 sortBy?: DebitMemoControllerFindAllV1SortBy;
+/**
+ * Sort direction
+ */
 sortDirection?: DebitMemoControllerFindAllV1SortDirection;
 };
 
@@ -20841,28 +21395,53 @@ export const DebitMemoControllerFindAllV1SortDirection = {
 
 export type DebitMemoControllerSuggestTransactionNumberV1Params = {
 /**
+ * Search keyword
  * @maxLength 120
  */
 search?: string;
 /**
+ * Branch unit ID
  * @minimum 1
  */
 branchUnitId?: number;
+/**
+ * Debit memo status
+ */
 status?: DebitMemoControllerSuggestTransactionNumberV1Status;
+/**
+ * Document date from
+ */
 documentDateFrom?: string;
+/**
+ * Document date to
+ */
 documentDateTo?: string;
+/**
+ * Minimum total amount
+ */
 amountFrom?: number;
+/**
+ * Maximum total amount
+ */
 amountTo?: number;
 /**
+ * Page number
  * @minimum 1
  */
 page?: number;
 /**
+ * Page limit
  * @minimum 1
  * @maximum 500
  */
 limit?: number;
+/**
+ * Sort field
+ */
 sortBy?: DebitMemoControllerSuggestTransactionNumberV1SortBy;
+/**
+ * Sort direction
+ */
 sortDirection?: DebitMemoControllerSuggestTransactionNumberV1SortDirection;
 };
 
@@ -20900,28 +21479,53 @@ export const DebitMemoControllerSuggestTransactionNumberV1SortDirection = {
 
 export type DebitMemoControllerFindOneV1Params = {
 /**
+ * Search keyword
  * @maxLength 120
  */
 search?: string;
 /**
+ * Branch unit ID
  * @minimum 1
  */
 branchUnitId?: number;
+/**
+ * Debit memo status
+ */
 status?: DebitMemoControllerFindOneV1Status;
+/**
+ * Document date from
+ */
 documentDateFrom?: string;
+/**
+ * Document date to
+ */
 documentDateTo?: string;
+/**
+ * Minimum total amount
+ */
 amountFrom?: number;
+/**
+ * Maximum total amount
+ */
 amountTo?: number;
 /**
+ * Page number
  * @minimum 1
  */
 page?: number;
 /**
+ * Page limit
  * @minimum 1
  * @maximum 500
  */
 limit?: number;
+/**
+ * Sort field
+ */
 sortBy?: DebitMemoControllerFindOneV1SortBy;
+/**
+ * Sort direction
+ */
 sortDirection?: DebitMemoControllerFindOneV1SortDirection;
 };
 
@@ -23549,6 +24153,40 @@ export type RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Target =
 export const RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Target = {
   'cash-voucher': 'cash-voucher',
   'disbursement-voucher': 'disbursement-voucher',
+} as const;
+
+export type RequestForPaymentControllerSuggestTransactionNumberV1Params = {
+branchUnitId?: number;
+};
+
+export type RequestForPaymentControllerFindAllV1Params = {
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ */
+limit?: number;
+search?: string;
+status?: RequestForPaymentControllerFindAllV1Status;
+startDate?: string;
+endDate?: string;
+amountFrom?: number;
+amountTo?: number;
+branchUnitId?: number;
+};
+
+export type RequestForPaymentControllerFindAllV1Status = typeof RequestForPaymentControllerFindAllV1Status[keyof typeof RequestForPaymentControllerFindAllV1Status];
+
+
+export const RequestForPaymentControllerFindAllV1Status = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
 } as const;
 
 export type PurchaseRequestControllerFindAllV1Params = {

@@ -100,14 +100,10 @@ export type PartyBankInformationTabProps = PartyTabCommonProps &
     ReturnType<typeof usePartyInformationTabs>,
     | "isReadonly"
     | "paymentTypeOptions"
-    | "bankOptions"
     | "canAddPaymentType"
-    | "canAddBank"
     | "onAddPaymentType"
-    | "onAddBank"
     | "onInputChange"
     | "onSelectPaymentType"
-    | "onSelectBank"
   >;
 
 export type PartyTaxInformationTabProps = PartyTabCommonProps &

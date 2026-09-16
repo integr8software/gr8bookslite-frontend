@@ -28,7 +28,10 @@ import type {
   RevolvingFundStatus,
 } from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
-import { calculateRevolvingFundTotals } from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundData";
+import {
+  calculateRevolvingFundTotals,
+  getRevolvingFundParticularsWithRemarksFallback,
+} from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundData";
 
 type AuditUserSnapshot = {
   firstName?: string | null;
@@ -36,6 +39,7 @@ type AuditUserSnapshot = {
 };
 
 type RevolvingFundResponseExtras = {
+  accountTitle?: string | null;
   createdByUser?: AuditUserSnapshot | null;
   disburseAmount?: number | string | null;
   updatedByUser?: AuditUserSnapshot | null;
@@ -79,6 +83,8 @@ export type RevolvingFundCopyFromCandidate = {
     vatAmount: number;
     vatPercent: number;
     vatType?: string | null;
+    disbursementType?: string | null;
+    expenseType?: string | null;
   }>;
   disburseAmount: number;
   documentDate: string;
@@ -138,29 +144,35 @@ export const StatusToApi: Record<RevolvingFundStatus, string> = {
 
 export function mapRevolvingFundRecordFromDto(dto: RevolvingFundResponseDto): RevolvingFundRecord {
   const dtoExtras = dto as RevolvingFundResponseDto & RevolvingFundResponseExtras;
-  const items: RevolvingFundItem[] = (dto.details ?? []).map((d: RevolvingFundDetailDto & RevolvingFundDetailExtras, index: number) => ({
-    id: d.id ? String(d.id) : `item-${index + 1}`,
-    date: d.itemDate ? d.itemDate.split("T")[0] : "",
-    supplierCode: d.supplierCodeSnapshot ?? "",
-    supplierName: d.supplierNameSnapshot ?? "",
-    orNo: d.orNo ?? "",
-    tinNo: d.tinNo ?? "",
-    particulars: d.particulars ?? "",
-    remarks: d.remarks ?? "",
-    amount: String(d.grossAmount ?? 0),
-    netAmount: String(d.netAmount ?? 0),
-    vatPercent: String(d.vatPercent ?? 0),
-    vatAmount: String(d.vatAmount ?? 0),
-    ewtCode: d.ewtCode ?? "",
-    ewtPercent: String(d.ewtPercent ?? 0),
-    ewtAmount: String(d.ewtAmount ?? 0),
-    disburseAmount: String(d.disburseAmount ?? d.grossAmount ?? 0),
-    type: d.type ?? "",
-    vatType: d.vatType ?? "",
-    grossAmount: String(d.grossAmount ?? 0),
-    responsibilityCenterCode: d.responsibilityCenterCodeSnapshot ?? "",
-    responsibilityCenterName: d.responsibilityCenterSnapshot ?? "",
-  }));
+  const remarks = (dto.remarks ?? "").trim();
+  const items: RevolvingFundItem[] = (dto.details ?? []).map((d: RevolvingFundDetailDto & RevolvingFundDetailExtras, index: number) => {
+    const disbursementType = d.expenseType ?? d.type ?? "";
+    return {
+      id: d.id ? String(d.id) : `item-${index + 1}`,
+      disbursementType,
+      expenseType: disbursementType,
+      date: d.itemDate || d.date ? String(d.itemDate || d.date).split("T")[0] : "",
+      supplierCode: d.supplierCodeSnapshot ?? "",
+      supplierName: d.supplierNameSnapshot ?? "",
+      orNo: d.orNo ?? "",
+      tinNo: d.tinNo ?? "",
+      particulars: getRevolvingFundParticularsWithRemarksFallback(d.particulars, remarks),
+      remarks: d.remarks ?? "",
+      amount: String(d.grossAmount ?? 0),
+      netAmount: String(d.netAmount ?? 0),
+      vatPercent: String(d.vatPercent ?? 0),
+      vatAmount: String(d.vatAmount ?? 0),
+      ewtCode: d.ewtCode ?? "",
+      ewtPercent: String(d.ewtPercent ?? 0),
+      ewtAmount: String(d.ewtAmount ?? 0),
+      disburseAmount: String(d.disburseAmount ?? d.grossAmount ?? 0),
+      type: disbursementType,
+      vatType: d.vatType ?? "",
+      grossAmount: String(d.grossAmount ?? 0),
+      responsibilityCenterCode: d.responsibilityCenterCodeSnapshot ?? "",
+      responsibilityCenterName: d.responsibilityCenterSnapshot ?? "",
+    };
+  });
 
   const formValues: RevolvingFundFormValues = {
     transactionNo: dto.transactionNo,
@@ -173,10 +185,10 @@ export function mapRevolvingFundRecordFromDto(dto: RevolvingFundResponseDto): Re
     projectCode: dto.projectCode ?? "",
     projectName: dto.projectName ?? "",
     accountCode: dto.accountCodeSnapshot ?? "",
-    accountTitle: dto.accountTitleSnapshot ?? "",
+    accountTitle: dtoExtras.accountTitle ?? "",
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
-    remarks: dto.remarks ?? "",
+    remarks,
     items,
     attachments: [],
   };
@@ -192,12 +204,12 @@ export function mapRevolvingFundRecordFromDto(dto: RevolvingFundResponseDto): Re
     partyCode: dto.partyCodeSnapshot ?? "",
     partyName: dto.partyNameSnapshot ?? "",
     accountCode: dto.accountCodeSnapshot ?? "",
-    accountTitle: dto.accountTitleSnapshot ?? "",
+    accountTitle: dtoExtras.accountTitle ?? "",
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
-    amount: totals.grossAmount || (typeof dto.amount === "number" ? dto.amount : Number(dto.amount ?? 0)),
+    amount: totals.disburseAmount || (typeof dto.amount === "number" ? dto.amount : Number(dto.amount ?? 0)),
     disburseAmount: totals.disburseAmount || Number(dtoExtras.disburseAmount ?? dto.amount ?? 0),
-    remarks: dto.remarks ?? "",
+    remarks,
     status: StatusFromApi[dto.status] ?? RevolvingFundStatuses.Draft,
     createdBy: createdUser ? `${createdUser.firstName ?? ""} ${createdUser.lastName ?? ""}`.trim() : "",
     createdAt: dto.createdAt,
@@ -208,6 +220,7 @@ export function mapRevolvingFundRecordFromDto(dto: RevolvingFundResponseDto): Re
 }
 
 export function mapRevolvingFundFormValuesToCreateDto(values: RevolvingFundFormValues): CreateRevolvingFundDto {
+  const remarks = values.remarks.trim();
   const items =
     values.status === RevolvingFundStatuses.Draft ? (values.items ?? []).filter(isRevolvingFundItemPopulated) : (values.items ?? []);
   const details = items.map((item, index) => ({
@@ -215,10 +228,10 @@ export function mapRevolvingFundFormValuesToCreateDto(values: RevolvingFundFormV
     itemDate: item.date || undefined,
     supplierCode: item.supplierCode,
     supplierName: item.supplierName,
-    particulars: item.particulars,
+    particulars: getRevolvingFundParticularsWithRemarksFallback(item.particulars, remarks),
     responsibilityCenterCode: item.responsibilityCenterCode,
     responsibilityCenter: item.responsibilityCenterName,
-    grossAmount: parseMoneyNumberInput(item.grossAmount),
+    grossAmount: parseMoneyNumberInput(item.grossAmount || item.amount),
     vatType: item.vatType,
     vatPercent: parseMoneyNumberInput(item.vatPercent),
     vatAmount: parseMoneyNumberInput(item.vatAmount),
@@ -227,9 +240,10 @@ export function mapRevolvingFundFormValuesToCreateDto(values: RevolvingFundFormV
     ewtPercent: parseMoneyNumberInput(item.ewtPercent),
     ewtAmount: parseMoneyNumberInput(item.ewtAmount),
     disburseAmount: parseMoneyNumberInput(item.disburseAmount),
+    expenseType: item.disbursementType || item.expenseType || item.type || undefined,
   }));
 
-  const totalAmount = details.reduce((sum, d) => sum + (d.grossAmount || 0), 0);
+  const totalAmount = details.reduce((sum, d) => sum + (d.disburseAmount || 0), 0);
 
   return {
     transactionNo: values.transactionNo,
@@ -245,7 +259,7 @@ export function mapRevolvingFundFormValuesToCreateDto(values: RevolvingFundFormV
     currencyCode: values.currency || "PHP",
     exchangeRate: parseMoneyNumberInput(values.exchangeRate) || 1.0,
     amount: totalAmount,
-    remarks: values.remarks,
+    remarks,
     status: (values.status && values.status !== "Open"
       ? StatusToApi[values.status as RevolvingFundStatus]
       : "DRAFT") as CreateRevolvingFundDto["status"],
@@ -253,96 +267,95 @@ export function mapRevolvingFundFormValuesToCreateDto(values: RevolvingFundFormV
   };
 }
 
-function isRevolvingFundItemPopulated(item: RevolvingFundItem) {
-  return Boolean(
-    item.supplierCode.trim() ||
-    item.supplierName.trim() ||
-    item.particulars.trim() ||
-    item.amount.trim() ||
-    item.grossAmount.trim() ||
-    item.disburseAmount.trim(),
-  );
-}
-
 export function mapRevolvingFundFormValuesToUpdateDto(values: RevolvingFundFormValues): UpdateRevolvingFundDto {
-  return mapRevolvingFundFormValuesToCreateDto(values) as UpdateRevolvingFundDto;
+  const createDto = mapRevolvingFundFormValuesToCreateDto(values);
+  return {
+    ...createDto,
+  };
 }
 
-export async function fetchRevolvingFundList(params?: FetchRevolvingFundListParams): Promise<MappedRevolvingFundListResponse> {
-  const queryParams: RevolvingFundQueryParams = {
-    page: params?.page,
-    limit: params?.limit,
-    search: params?.search,
-    partyCode: params?.partyCode,
-    startDate: params?.startDate,
-    endDate: params?.endDate,
-    amountFrom: params?.amountFrom,
-    amountTo: params?.amountTo,
-    branchUnitId: params?.branchUnitId,
-    sortBy: params?.sortBy,
-    sortOrder: params?.sortOrder,
+export async function fetchRevolvingFundList(params: FetchRevolvingFundListParams = {}): Promise<MappedRevolvingFundListResponse> {
+  const query: RevolvingFundQueryParams = {
+    page: params.page,
+    limit: params.limit,
+    search: params.search,
+    partyCode: params.partyCode,
+    startDate: params.startDate,
+    endDate: params.endDate,
+    amountFrom: params.amountFrom,
+    amountTo: params.amountTo,
+    branchUnitId: params.branchUnitId,
+    sortBy: params.sortBy,
+    sortOrder: params.sortOrder,
   };
 
-  if (params?.status && params.status !== "all" && params.status !== "All") {
-    queryParams.status = (StatusToApi[params.status as RevolvingFundStatus] ?? params.status) as RevolvingFundQueryParams["status"];
+  if (params.status && params.status !== "all" && params.status !== "All") {
+    query.status = (StatusToApi[params.status as RevolvingFundStatus] ?? params.status) as RevolvingFundQueryParams["status"];
   }
 
-  const response = (await revolvingFundControllerFindAllV1(queryParams)) as RevolvingFundListResponseDto;
+  const response = await revolvingFundControllerFindAllV1(query);
+  const items = (response.items ?? []).map(mapRevolvingFundRecordFromDto);
+
   return {
-    data: (response?.items ?? []).map(mapRevolvingFundRecordFromDto),
-    meta: response?.meta ?? { page: 1, limit: 50, total: 0, totalPages: 1 },
+    ...response,
+    data: items,
   };
-}
-
-export async function fetchRevolvingFundCopyFromCandidates(params?: {
-  branchUnitId?: number | null;
-  limit?: number;
-  page?: number;
-  partyCode?: string | null;
-}) {
-  const response = await ApiClient.get<{ records: RevolvingFundCopyFromCandidate[] }>(
-    "/cash-disbursement/revolving-fund/copy-from/candidates",
-    {
-      params: cleanCopyFromQueryParams({
-        branchUnitId: params?.branchUnitId,
-        limit: params?.limit ?? 100,
-        page: params?.page ?? 1,
-        partyCode: params?.partyCode,
-      }),
-    },
-  );
-
-  return response.data.records;
 }
 
 export async function fetchRevolvingFundById(id: string): Promise<RevolvingFundRecord> {
-  const response = (await revolvingFundControllerFindOneV1(id)) as RevolvingFundResponseDto;
+  const response = await revolvingFundControllerFindOneV1(id);
   return mapRevolvingFundRecordFromDto(response);
+}
+
+export async function createRevolvingFundApi(values: RevolvingFundFormValues): Promise<RevolvingFundRecord> {
+  const dto = mapRevolvingFundFormValuesToCreateDto(values);
+  const response = await revolvingFundControllerCreateV1(dto);
+  return mapRevolvingFundRecordFromDto(response);
+}
+
+export async function updateRevolvingFundApi(id: string, values: RevolvingFundFormValues): Promise<RevolvingFundRecord> {
+  const dto = mapRevolvingFundFormValuesToUpdateDto(values);
+  const response = await revolvingFundControllerUpdateV1(id, dto);
+  return mapRevolvingFundRecordFromDto(response);
+}
+
+export async function updateRevolvingFundStatusApi(id: string, status: RevolvingFundStatus): Promise<RevolvingFundRecord> {
+  const apiStatus = StatusToApi[status];
+  const response = await revolvingFundControllerUpdateStatusV1(id, {
+    status: apiStatus as UpdateRevolvingFundStatusDtoStatus,
+  });
+  return mapRevolvingFundRecordFromDto(response);
+}
+
+export async function deleteRevolvingFundApi(id: string): Promise<void> {
+  await revolvingFundControllerRemoveV1(id);
 }
 
 export async function fetchNextRevolvingFundNo(branchUnitId?: number): Promise<string> {
   return fetchTransactionNumber(revolvingFundControllerSuggestTransactionNumberV1, { branchUnitId });
 }
 
-export async function createRevolvingFundApi(values: RevolvingFundFormValues): Promise<RevolvingFundRecord> {
-  const payload = mapRevolvingFundFormValuesToCreateDto(values);
-  const response = (await revolvingFundControllerCreateV1(payload)) as RevolvingFundResponseDto;
-  return mapRevolvingFundRecordFromDto(response);
+export async function fetchRevolvingFundCopyFromCandidates(params: {
+  branchUnitId?: number;
+  partyCode?: string;
+  search?: string;
+} = {}): Promise<RevolvingFundCopyFromCandidate[]> {
+  const response = await ApiClient.get<RevolvingFundCopyFromCandidate[] | { records: RevolvingFundCopyFromCandidate[] }>(
+    "/cash-disbursement/revolving-fund/copy-from/candidates",
+    {
+      params: cleanCopyFromQueryParams(params),
+    },
+  );
+  return Array.isArray(response.data) ? response.data : response.data.records ?? [];
 }
 
-export async function updateRevolvingFundApi(id: string, values: RevolvingFundFormValues): Promise<RevolvingFundRecord> {
-  const payload = mapRevolvingFundFormValuesToUpdateDto(values);
-  const response = (await revolvingFundControllerUpdateV1(id, payload)) as RevolvingFundResponseDto;
-  return mapRevolvingFundRecordFromDto(response);
-}
-
-export async function updateRevolvingFundStatusApi(id: string, status: RevolvingFundStatus): Promise<RevolvingFundRecord> {
-  const apiStatus = StatusToApi[status] as UpdateRevolvingFundStatusDtoStatus;
-  const response = (await revolvingFundControllerUpdateStatusV1(id, { status: apiStatus })) as RevolvingFundResponseDto;
-  return mapRevolvingFundRecordFromDto(response);
-}
-
-export async function deleteRevolvingFundApi(id: string): Promise<{ success: boolean; message: string }> {
-  await revolvingFundControllerRemoveV1(id);
-  return { success: true, message: "Deleted successfully" };
+function isRevolvingFundItemPopulated(item: RevolvingFundItem) {
+  return (
+    Boolean(item.disbursementType?.trim()) ||
+    Boolean(item.particulars?.trim()) ||
+    Boolean(item.supplierName?.trim()) ||
+    Boolean(item.supplierCode?.trim()) ||
+    Boolean(item.amount?.trim()) ||
+    Boolean(item.responsibilityCenterCode?.trim())
+  );
 }

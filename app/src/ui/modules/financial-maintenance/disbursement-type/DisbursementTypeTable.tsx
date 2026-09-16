@@ -20,8 +20,6 @@ export function DisbursementTypeTable({
   searchTerm: searchTermProp,
   query,
   statusFilter,
-  typeFilter,
-  showTypeTabs = true,
   title = "Disbursement Types",
   exportFileName = "disbursement-type",
   onEdit,
@@ -31,7 +29,6 @@ export function DisbursementTypeTable({
   onSearchTermChange,
   onStatusFilterChange,
   onToggleStatus,
-  onTypeFilterChange,
   onView,
   onViewDisbursementType,
 }: DisbursementTypeTableProps) {
@@ -41,8 +38,7 @@ export function DisbursementTypeTable({
   const handleSearchTermChange = onSearchTermChange ?? onQueryChange ?? (() => {});
   const handleEdit = onEdit ?? onEditDisbursementType ?? (() => {});
   const handleView = onView ?? onViewDisbursementType ?? (() => {});
-  const hasActiveFilters =
-    hasActiveFiltersProp ?? (searchTerm.trim().length > 0 || statusFilter !== "Active" || (typeFilter !== "" && typeFilter !== undefined));
+  const hasActiveFilters = hasActiveFiltersProp ?? (searchTerm.trim().length > 0 || statusFilter !== "Active");
 
   return (
     <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
@@ -68,14 +64,11 @@ export function DisbursementTypeTable({
             searchTerm={searchTerm}
             statusFilter={statusFilter}
             table={table}
-            typeFilter={typeFilter}
-            showTypeTabs={showTypeTabs}
             title={title}
             exportFileName={exportFileName}
             onRefresh={onRefresh}
             onSearchTermChange={handleSearchTermChange}
             onStatusFilterChange={onStatusFilterChange}
-            onTypeFilterChange={onTypeFilterChange}
           />
         }
         renderRow={(row) => (

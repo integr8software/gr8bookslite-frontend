@@ -13,6 +13,8 @@ export function ModuleDataEntryDropdownCell({
   menuMinWidth,
   name,
   onChange,
+  onOpen,
+  onSearchChange,
   optionViewToggle = false,
   options,
   placeholder = "",
@@ -29,6 +31,8 @@ export function ModuleDataEntryDropdownCell({
   menuMinWidth?: number;
   name: string;
   onChange?: (value: string) => void;
+  onOpen?: () => void;
+  onSearchChange?: (search: string) => void;
   optionViewToggle?: boolean;
   options: AppAdvancedDropdownOption[];
   placeholder?: string;
@@ -57,6 +61,8 @@ export function ModuleDataEntryDropdownCell({
         addAction={addAction}
         menuMinWidth={menuMinWidth}
         className={`${moduleDataEntryDropdownClassName} ${statusClass} ${className ?? ""}`}
+        onOpen={onOpen}
+        onSearchChange={onSearchChange}
         onChange={(nextValue) => onChange?.(String(nextValue ?? ""))}
       />
     </div>

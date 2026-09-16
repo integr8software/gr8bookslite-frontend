@@ -9,16 +9,12 @@ export function PartyBankInformationTab({
   errors,
   isReadonly,
   paymentTypeOptions,
-  bankOptions,
   values,
   canAddPaymentType,
-  canAddBank,
   onAddPaymentType,
-  onAddBank,
   onInputChange,
   onUpdateField,
   onSelectPaymentType,
-  onSelectBank,
   isDetailsDisabled,
 }: PartyBankInformationTabProps) {
   return (
@@ -52,27 +48,14 @@ export function PartyBankInformationTab({
           />
         </Field>
         <Field label="Default Bank" error={errors.defaultBank}>
-          <AppAdvancedDropdown
-            addAction={
-              canAddBank && onAddBank
-                ? {
-                    disabled: isDetailsDisabled,
-                    label: "Add Bank",
-                    onClick: onAddBank,
-                  }
-                : undefined
-            }
-            disabled={isDetailsDisabled}
-            emptyMessage="No matching bank found."
-            options={bankOptions ?? []}
-            placeholder="--Select Bank--"
-            searchPlaceholder="Search Bank"
+          <input
+            name="defaultBank"
             value={values.defaultBank}
-            onChange={
-              onSelectBank ??
-              ((val) =>
-                onUpdateField("defaultBank", getSingleSelectedValue(val)))
-            }
+            onChange={onInputChange}
+            readOnly={isReadonly}
+            disabled={isDetailsDisabled}
+            className={PartyManagementFieldClassName}
+            placeholder="Enter Bank Name"
           />
         </Field>
         <Field
@@ -86,7 +69,7 @@ export function PartyBankInformationTab({
             readOnly={isReadonly}
             disabled={isDetailsDisabled}
             className={PartyManagementFieldClassName}
-            placeholder="Enter bank account no."
+            placeholder="Enter Bank Account No."
           />
         </Field>
       </div>

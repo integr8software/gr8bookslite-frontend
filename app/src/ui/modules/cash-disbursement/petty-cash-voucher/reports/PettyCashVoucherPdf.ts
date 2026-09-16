@@ -1,7 +1,10 @@
 import pdfMake from "pdfmake/build/pdfmake";
 import pdfFonts from "pdfmake/build/vfs_fonts";
 import type { TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
-import { calculatePettyCashVoucherTotals } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
+import {
+  calculatePettyCashVoucherTotals,
+  getPettyCashVoucherReportParticulars,
+} from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import type { PettyCashVoucherFormValues } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { formatCurrency } from "@/app/src/utils/currency.util";
 import { formatDate } from "@/app/src/utils/date.util";
@@ -25,7 +28,7 @@ function createPettyCashVoucherPdfDefinition(values: PettyCashVoucherFormValues)
     { text: item.ewtPercent, alignment: "right" },
     { text: formatCurrency(Number(item.ewtAmount.replace(/,/g, "")) || 0), alignment: "right" },
     { text: formatCurrency(Number(item.netAmount.replace(/,/g, "")) || 0), alignment: "right" },
-    item.particulars || item.remarks || "",
+    item.particulars.trim() || values.remarks.trim() || "-",
   ]);
   return {
     pageSize: "A4",
@@ -43,6 +46,8 @@ function createPettyCashVoucherPdfDefinition(values: PettyCashVoucherFormValues)
         ],
         margin: [0, 0, 0, 16],
       },
+      { text: [{ text: "PARTICULARS: ", bold: true }, getPettyCashVoucherReportParticulars(values)], margin: [0, 0, 0, 6] },
+      { text: [{ text: "FOR: ", bold: true }, values.remarks.trim() || "-"], margin: [0, 0, 0, 16] },
       {
         table: {
           headerRows: 1,
@@ -65,7 +70,6 @@ function createPettyCashVoucherPdfDefinition(values: PettyCashVoucherFormValues)
           ],
         },
       },
-      { text: [{ text: "Remarks: ", bold: true }, values.remarks], margin: [0, 16, 0, 0] },
     ],
   };
 }

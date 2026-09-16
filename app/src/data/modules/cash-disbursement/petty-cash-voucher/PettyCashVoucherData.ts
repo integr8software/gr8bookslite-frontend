@@ -15,7 +15,7 @@ import { todayDateValue } from "@/app/src/utils/date.util";
 const PettyCashVoucherCashAccountCode = "1010101001";
 const PettyCashVoucherCashAccountTitle = "Cash";
 
-export function createBlankPettyCashVoucherItem(): PettyCashVoucherItem {
+export function createBlankPettyCashVoucherItem(particulars = ""): PettyCashVoucherItem {
   return {
     id: `pcf-item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     disbursementType: "",
@@ -24,7 +24,7 @@ export function createBlankPettyCashVoucherItem(): PettyCashVoucherItem {
     supplierName: "",
     orNo: "",
     tinNo: "",
-    particulars: "",
+    particulars: particulars.trim(),
     remarks: "",
     amount: "",
     netAmount: "",
@@ -49,16 +49,19 @@ export function createPettyCashVoucherFormValues(
   taxCodes: AlphanumericTaxCode[] = [],
 ): PettyCashVoucherFormValues {
   if (record?.formValues) {
+    const remarks = record.formValues.remarks.trim();
     const rawItems = record.formValues.items?.length
-      ? record.formValues.items.map((item) => normalizePettyCashVoucherItem(item, taxCodes))
-      : [createBlankPettyCashVoucherItem()];
+      ? record.formValues.items.map((item) => normalizePettyCashVoucherItem(item, taxCodes, remarks))
+      : [createBlankPettyCashVoucherItem(remarks)];
     return {
       ...record.formValues,
+      remarks,
       items: rawItems,
       attachments: record.formValues.attachments.map((item) => ({ ...item })),
     };
   }
   if (record) {
+    const remarks = record.remarks.trim();
     const amount = formatMoneyNumberDisplayValue(String(record.amount));
     return {
       transactionNo: record.transactionNo,
@@ -74,12 +77,12 @@ export function createPettyCashVoucherFormValues(
       accountTitle: record.accountTitle || PettyCashVoucherCashAccountTitle,
       projectCode: record.projectCode ?? "",
       projectName: record.projectName ?? "",
-      remarks: record.remarks,
+      remarks,
       items: record.items?.length
-        ? record.items.map((item) => normalizePettyCashVoucherItem(item, taxCodes))
+        ? record.items.map((item) => normalizePettyCashVoucherItem(item, taxCodes, remarks))
         : [
             {
-              ...createBlankPettyCashVoucherItem(),
+              ...createBlankPettyCashVoucherItem(remarks),
               date: record.documentDate,
               supplierCode: "",
               supplierName: "",
@@ -280,10 +283,16 @@ export function createPettyCashVoucherRecord(
   existing?: PettyCashVoucherRecord,
 ): PettyCashVoucherRecord {
   const now = new Date().toISOString();
+  const remarks = values.remarks.trim();
+  const items = values.items.map((item) => ({
+    ...item,
+    particulars: getPettyCashVoucherParticularsWithRemarksFallback(item.particulars, remarks),
+  }));
   const nextValues = {
     ...values,
+    remarks,
     status,
-    items: values.items.map((item) => ({ ...item })),
+    items,
     attachments: values.attachments.map((item) => ({ ...item })),
   };
   return {
@@ -300,15 +309,15 @@ export function createPettyCashVoucherRecord(
     projectName: values.projectName,
     currency: values.currency,
     exchangeRate: values.exchangeRate,
-    amount: calculatePettyCashVoucherTotals(values.items).amount,
+    amount: calculatePettyCashVoucherTotals(values.items).disburseAmount,
     disburseAmount: calculatePettyCashVoucherTotals(values.items).disburseAmount,
-    remarks: values.remarks,
+    remarks,
     status,
     createdBy: existing?.createdBy ?? "Current User",
     createdAt: existing?.createdAt ?? now,
     updatedBy: "Current User",
     updatedAt: now,
-    items: values.items.map((item) => ({ ...item })),
+    items,
     attachments: values.attachments.map((item) => ({ ...item })),
     formValues: nextValues,
   };
@@ -316,6 +325,17 @@ export function createPettyCashVoucherRecord(
 
 export function formatPettyCashVoucherAmount(value: number) {
   return formatMoneyNumberDisplayValue(value.toFixed(2));
+}
+
+export function getPettyCashVoucherParticularsWithRemarksFallback(
+  particulars: string | null | undefined,
+  remarks: string,
+) {
+  return particulars?.trim() || remarks.trim();
+}
+
+export function getPettyCashVoucherReportParticulars(values: PettyCashVoucherFormValues) {
+  return values.items.find((item) => item.particulars.trim())?.particulars.trim() || values.remarks.trim() || "-";
 }
 
 function getPettyCashVoucherVatPercent(vatType: string, taxCodes: AlphanumericTaxCode[]) {
@@ -332,12 +352,17 @@ function roundPettyCashTaxAmount(value: number) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
-function normalizePettyCashVoucherItem(item: Partial<PettyCashVoucherItem>, taxCodes: AlphanumericTaxCode[] = []): PettyCashVoucherItem {
+function normalizePettyCashVoucherItem(
+  item: Partial<PettyCashVoucherItem>,
+  taxCodes: AlphanumericTaxCode[] = [],
+  remarks = "",
+): PettyCashVoucherItem {
   const amount = item.amount ?? item.grossAmount ?? "";
 
   return {
-    ...createBlankPettyCashVoucherItem(),
+    ...createBlankPettyCashVoucherItem(remarks),
     ...item,
+    particulars: getPettyCashVoucherParticularsWithRemarksFallback(item.particulars, remarks),
     amount,
     ...calculatePettyCashVoucherItemTaxFields(amount, item.vatType ?? "", item.ewtCode ?? "", taxCodes),
   };

@@ -28,7 +28,7 @@ export function PettyCashVoucherTableToolbar({
             label="Search petty cash vouchers"
             value={page.query}
             onChange={page.setQuery}
-            placeholder="Search by Fund No., Party, or Account"
+            placeholder="Search by voucher no. or remarks"
           />
         </div>
         <DateRangePicker label="Date Range" value={page.dateRange} onChange={page.setDateRange} />

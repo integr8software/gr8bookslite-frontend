@@ -54,6 +54,7 @@ export type PettyCashReplenishmentCopyFromCandidate = {
   details: Array<{
     amount: number;
     disburseAmount: number;
+    disbursementType?: string | null;
     ewtAmount: number;
     ewtCode?: string | null;
     ewtPercent: number;
@@ -129,6 +130,8 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
     id: d.id ? String(d.id) : `entry-${index + 1}`,
     pettyCashDate: d.pettyCashDate ? d.pettyCashDate.split("T")[0] : "",
     pettyCashNo: d.pettyCashNo ?? "",
+    employeeCode: d.supplierCodeSnapshot ?? "",
+    employee: d.supplierNameSnapshot ?? d.supplierName ?? "",
     supplierCode: d.supplierCodeSnapshot ?? "",
     supplierName: d.supplierNameSnapshot ?? "",
     disbursementType: d.disbursementType ?? "",
@@ -143,6 +146,7 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
     ewtPercent: String(d.ewtPercent ?? 0),
     ewtAmount: String(d.ewtAmount ?? 0),
     disburseAmount: String(d.disburseAmount ?? d.amount ?? 0),
+    responsibilityCenter: d.responsibilityCenterSnapshot ?? "",
     responsibilityCenterName: d.responsibilityCenterSnapshot ?? "",
     responsibilityCenterCode: d.responsibilityCenterCodeSnapshot ?? "",
   }));
@@ -197,28 +201,57 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
     values.status === PettyCashReplenishmentStatuses.Draft
       ? (values.entries ?? []).filter(isPettyCashReplenishmentEntryPopulated)
       : (values.entries ?? []);
-  const details = entries.map((item, index) => ({
-    lineNumber: index + 1,
-    pettyCashDate: item.pettyCashDate || undefined,
-    pettyCashNo: item.pettyCashNo,
-    supplierCode: item.supplierCode,
-    supplierName: item.supplierName,
-    disbursementType: item.disbursementType,
-    particulars: item.particulars,
-    remarks: item.remarks,
-    amount: parseMoneyNumberInput(item.amount),
-    netAmount: parseMoneyNumberInput(item.netAmount),
-    vatType: item.vatType,
-    vatPercent: parseMoneyNumberInput(item.vatPercent),
-    vatAmount: parseMoneyNumberInput(item.vatAmount),
-    ewtCode: item.ewtCode,
-    ewtPercent: parseMoneyNumberInput(item.ewtPercent),
-    ewtAmount: parseMoneyNumberInput(item.ewtAmount),
-    disburseAmount: parseMoneyNumberInput(item.disburseAmount),
-    responsibilityCenterCode: item.responsibilityCenterCode,
-    responsibilityCenter: item.responsibilityCenterName,
-  }));
+  const rawDetails = entries.flatMap((item, entryIndex) => {
+    if (item.voucherDetails && item.voucherDetails.length > 0) {
+      return item.voucherDetails.map((detail, dIndex) => ({
+        lineNumber: entryIndex * 100 + dIndex + 1,
+        pettyCashDate: detail.date || item.pettyCashDate || undefined,
+        pettyCashNo: item.pettyCashNo,
+        supplierCode: detail.supplierCode || item.supplierCode,
+        supplierName: detail.supplierName || item.supplierName || item.employee,
+        disbursementType: detail.disbursementType || item.disbursementType,
+        particulars: detail.particulars || item.particulars,
+        remarks: detail.remarks || item.remarks,
+        amount: parseMoneyNumberInput(String(detail.amount ?? 0)),
+        netAmount: parseMoneyNumberInput(String(detail.netAmount ?? detail.amount ?? 0)),
+        vatType: detail.vatType || "",
+        vatPercent: parseMoneyNumberInput(String(detail.vatPercent ?? 0)),
+        vatAmount: parseMoneyNumberInput(String(detail.vatAmount ?? 0)),
+        ewtCode: detail.ewtCode || "",
+        ewtPercent: parseMoneyNumberInput(String(detail.ewtPercent ?? 0)),
+        ewtAmount: parseMoneyNumberInput(String(detail.ewtAmount ?? 0)),
+        disburseAmount: parseMoneyNumberInput(String(detail.disburseAmount ?? detail.amount ?? 0)),
+        responsibilityCenterCode: detail.responsibilityCenterCode || item.responsibilityCenterCode,
+        responsibilityCenter: detail.responsibilityCenterName || item.responsibilityCenterName,
+      }));
+    }
 
+    return [
+      {
+        lineNumber: entryIndex + 1,
+        pettyCashDate: item.pettyCashDate || undefined,
+        pettyCashNo: item.pettyCashNo,
+        supplierCode: item.supplierCode,
+        supplierName: item.supplierName || item.employee,
+        disbursementType: item.disbursementType,
+        particulars: item.particulars,
+        remarks: item.remarks,
+        amount: parseMoneyNumberInput(item.amount),
+        netAmount: parseMoneyNumberInput(item.netAmount || item.amount),
+        vatType: item.vatType,
+        vatPercent: parseMoneyNumberInput(item.vatPercent),
+        vatAmount: parseMoneyNumberInput(item.vatAmount),
+        ewtCode: item.ewtCode,
+        ewtPercent: parseMoneyNumberInput(item.ewtPercent),
+        ewtAmount: parseMoneyNumberInput(item.ewtAmount),
+        disburseAmount: parseMoneyNumberInput(item.disburseAmount || item.amount),
+        responsibilityCenterCode: item.responsibilityCenterCode,
+        responsibilityCenter: item.responsibilityCenterName,
+      },
+    ];
+  });
+
+  const details = rawDetails.map((detail, idx) => ({ ...detail, lineNumber: idx + 1 }));
   const totalAmount = details.reduce((sum, d) => sum + (d.amount || 0), 0);
 
   return {
@@ -246,11 +279,9 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
 function isPettyCashReplenishmentEntryPopulated(item: PettyCashReplenishmentEntry) {
   return Boolean(
     item.pettyCashNo.trim() ||
-    item.supplierCode.trim() ||
-    item.supplierName.trim() ||
-    item.particulars.trim() ||
-    item.amount.trim() ||
-    item.disburseAmount.trim(),
+    item.employee?.trim() ||
+    item.supplierName?.trim() ||
+    item.amount.trim(),
   );
 }
 

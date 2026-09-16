@@ -15,7 +15,7 @@ import type { ModuleTableExportColumn } from "@/app/src/ui/shared/module/module-
 export const DisbursementTypeHref = getModuleRoute("DTM");
 
 export const DisbursementTypeParentLabel = "Accounting master data";
-export const DisbursementTypeTitle = "Disbursement Type Maintenance";
+export const DisbursementTypeTitle = "Expense/Disbursement Type Maintenance";
 export const DisbursementTypeDescription = "Maintain reusable account templates that automatically create linked Chart of Accounts records.";
 
 export const DisbursementTypeDrawerFormId = "disbursement-type-drawer-form";
@@ -84,11 +84,6 @@ export const DisbursementTypeTypeLabels: Record<DisbursementTypeType, string> = 
   FIXED_ASSET: "Fixed Asset",
 };
 
-export const DisbursementTypeTypeFilterOptions = [
-  { value: "", label: "All Accounts" },
-  ...DisbursementTypeTypeOptions,
-] as const satisfies readonly { value: "" | DisbursementTypeType; label: string }[];
-
 export const DisbursementTypeStatuses = {
   Active: "Active",
   Inactive: "Inactive",
@@ -122,7 +117,7 @@ export const DisbursementTypeImportColumnHeaders: DisbursementTypeImportColumnHe
   {
     className: "z-40 px-3",
     id: "disbursementTypeName",
-    label: "Disbursement Type Name",
+    label: "Expense/Disbursement Type Name",
     stickyLeft: DisbursementTypeImportSelectionColumnWidth,
   },
   { className: "px-3", id: "description", label: "Description" },
@@ -137,15 +132,15 @@ export const DisbursementTypeImportMaxFileSizeBytes = AppMaxFileUploadSizeBytes;
 
 export const DisbursementTypeActionCopy = {
   add: {
-    title: "Add Disbursement Type",
+    title: "Add Expense/Disbursement Type",
     description: "Create a reusable template and generate its linked Chart of Accounts records.",
   },
   edit: {
-    title: "Edit Disbursement Type",
+    title: "Edit Expense/Disbursement Type",
     description: "Update the template and keep generated Chart of Accounts titles synchronized.",
   },
   view: {
-    title: "View Disbursement Type",
+    title: "View Expense/Disbursement Type",
     description: "Review the generated accounts linked to this template.",
   },
 } as const;

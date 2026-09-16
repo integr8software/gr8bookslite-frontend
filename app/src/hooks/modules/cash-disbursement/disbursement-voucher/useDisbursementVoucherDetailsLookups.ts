@@ -7,6 +7,7 @@ import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial
 import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
 import { usePaymentTypeStore } from "@/app/src/hooks/modules/financial-maintenance/payment-type/usePaymentType";
 import { createDisbursementVoucherPaymentTypeRecords } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
+import type { PaymentTypeRecord as AppPaymentTypeRecord } from "@/app/src/types/modules/financial-maintenance/payment-type/PaymentTypeTypes";
 import type { DisbursementVoucherPartyDropdownOption } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 
@@ -14,12 +15,23 @@ export type DisbursementVoucherLookupValues = {
   costCenter?: string;
   partyCode?: string;
   partyName?: string;
+  paymentMethod?: string;
   projectCode?: string;
   projectName?: string;
 };
 
-export function useDisbursementVoucherDetailsLookups(values: DisbursementVoucherLookupValues = {}) {
-  const partyQuery = usePartyLookup();
+export function useDisbursementVoucherDetailsLookups(
+  values: DisbursementVoucherLookupValues = {},
+  partySearch = "",
+) {
+  const normalizedPartySearch = partySearch.trim();
+  const partyQuery = usePartyLookup(
+    {
+      detail: "complete",
+      ...(normalizedPartySearch ? { search: normalizedPartySearch } : {}),
+    },
+    normalizedPartySearch ? { staleTime: 0 } : undefined,
+  );
   const rcQuery = useResponsibilityCenterLookup();
   const projectQuery = useProjectMaintenanceLookup();
   const paymentTypeStore = usePaymentTypeStore();
@@ -72,13 +84,73 @@ export function useDisbursementVoucherDetailsLookups(values: DisbursementVoucher
     [paymentTypeStore.paymentTypes],
   );
 
+  const paymentTypeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    return createVoucherPaymentTypeOptions({
+      currentPaymentType: values.paymentMethod,
+      paymentTypeRecords: paymentTypeStore.paymentTypes,
+    });
+  }, [paymentTypeStore.paymentTypes, values.paymentMethod]);
+
   return {
+    handlePartyLookupOpen: () => {
+      void partyQuery.refetch();
+    },
+    handlePaymentTypeLookupOpen: () => {
+      paymentTypeStore.refreshPaymentTypes();
+    },
+    handleProjectLookupOpen: () => {
+      void projectQuery.refetch();
+    },
+    handleResponsibilityCenterLookupOpen: () => {
+      void rcQuery.refetch();
+    },
     isPartyLookupLoading: partyQuery.isLoading,
+    isPaymentTypeLookupLoading: paymentTypeStore.isLoading,
     isProjectLookupLoading: projectQuery.isLoading,
     isResponsibilityCenterLookupLoading: rcQuery.isLoading,
     partyOptions,
+    paymentTypeOptions,
     paymentTypeRecords,
     projectOptions,
     responsibilityCenterOptions,
   };
+}
+
+export function createVoucherPaymentTypeOptions({
+  currentPaymentType,
+  paymentTypeRecords,
+}: {
+  currentPaymentType?: string;
+  paymentTypeRecords: AppPaymentTypeRecord[];
+}): AppAdvancedDropdownOption[] {
+  const options: AppAdvancedDropdownOption[] = paymentTypeRecords
+    .filter(
+      (record) =>
+        record.status === "Active" &&
+        (record.type === "Bank Transfer" || record.type === "Check" || record.type === "Debit Memo"),
+    )
+    .map((record) => ({
+      description: record.description,
+      label: record.type,
+      name: record.paymentType,
+      value: record.paymentType,
+    }));
+
+  const trimmedCurrent = (currentPaymentType ?? "").trim();
+  if (
+    trimmedCurrent &&
+    !options.some(
+      (opt) =>
+        opt.value.toLowerCase() === trimmedCurrent.toLowerCase() ||
+        opt.name.toLowerCase() === trimmedCurrent.toLowerCase(),
+    )
+  ) {
+    options.unshift({
+      label: trimmedCurrent,
+      name: trimmedCurrent,
+      value: trimmedCurrent,
+    });
+  }
+
+  return options;
 }

@@ -32,14 +32,16 @@ export function validatePettyCashReplenishmentForm(values: PettyCashReplenishmen
   } else if (
     values.entries.some(
       (entry) =>
-        !entry.pettyCashNo.trim() || !entry.supplierCode.trim() || !entry.supplierName.trim() || (parseAmount(entry.amount) ?? 0) <= 0,
+        !entry.pettyCashNo.trim() ||
+        !(entry.employee?.trim() || entry.supplierName?.trim()) ||
+        (parseAmount(entry.amount) ?? 0) <= 0,
     )
   ) {
     errors.entries = "Each entry needs a Petty Cash Voucher, Employee, and Amount greater than zero.";
   }
   const voucherNumbers = values.entries
     .map((entry) => entry.pettyCashNo.trim().toLowerCase())
-    .filter((pettyCashNo) => pettyCashNo.startsWith("pcv:"));
+    .filter(Boolean);
   if (new Set(voucherNumbers).size !== voucherNumbers.length) {
     errors.entries = "Petty Cash Voucher Numbers must be unique.";
   }

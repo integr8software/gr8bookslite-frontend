@@ -38,7 +38,10 @@ export const CashAdvanceStatuses = {
   Posted: "Posted",
 } as const satisfies Record<string, CashAdvanceStatus>;
 
-export const EditableCashAdvanceStatuses: readonly CashAdvanceStatus[] = [CashAdvanceStatuses.Draft];
+export const EditableCashAdvanceStatuses: readonly CashAdvanceStatus[] = [
+  CashAdvanceStatuses.Draft,
+  CashAdvanceStatuses.Disapproved,
+];
 
 export function canEditCashAdvanceStatus(status: CashAdvanceStatus) {
   return EditableCashAdvanceStatuses.includes(status);

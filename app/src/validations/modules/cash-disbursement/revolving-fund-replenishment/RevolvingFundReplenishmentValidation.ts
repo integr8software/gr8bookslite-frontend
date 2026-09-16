@@ -16,8 +16,6 @@ const schema = z.object({
   documentDate: z.string().min(1, "Select an RFR Date."),
   partyCode: z.string().trim().min(1, "Party Code is required."),
   partyName: z.string().trim().min(1, "Party Name is required."),
-  accountCode: z.string().trim().min(1, "Default Account Code is required."),
-  accountTitle: z.string().trim().min(1, "Default Account Title is required."),
 });
 
 export function validateRevolvingFundReplenishmentForm(values: RevolvingFundReplenishmentFormValues): RevolvingFundReplenishmentFormErrors {
@@ -38,16 +36,15 @@ export function validateRevolvingFundReplenishmentForm(values: RevolvingFundRepl
     values.entries.some(
       (entry) =>
         !entry.revolvingFundNo.trim() ||
-        !entry.supplierCode.trim() ||
-        !entry.supplierName.trim() ||
+        !(entry.employee?.trim() || entry.supplierName?.trim()) ||
         (parseAmount(entry.amount) ?? 0) <= 0,
     )
   ) {
-    errors.entries = "Each entry needs a Revolving Fund Voucher, Supplier, and Amount greater than zero.";
+    errors.entries = "Each entry needs a Revolving Fund Voucher, Employee, and Amount greater than zero.";
   }
   const voucherNumbers = values.entries.map((entry) => entry.revolvingFundNo.trim().toLowerCase()).filter(Boolean);
   if (new Set(voucherNumbers).size !== voucherNumbers.length) {
-    errors.entries = "Petty Cash Numbers must be unique.";
+    errors.entries = "Revolving Fund Voucher Numbers must be unique.";
   }
   return errors;
 }

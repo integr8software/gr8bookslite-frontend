@@ -90,11 +90,15 @@ How to qualify:
 - Keep one-off UI-only text local if it is truly component-specific.
 - Reuse route and module values from the existing module catalog when available.
 - Reuse status options and defaults in schemas, initial values, table filters, and mock factories.
+- **Do not use inline type imports** such as `options?: import("@/app/src/...").AppAdvancedDropdownOption[];` or `title?: import("react").ReactNode;`. Always use top-level `import type { ... } from "...";`.
+- **Do not overengineer scanner false positives**: Automated QA scanners may treat the import path string in `import("...")` as a repeated business literal and recommend extracting the path string into a constant. Do not follow this recommendation—the correct fix is to import the type cleanly at the top of the file, not to create a constant for the import string.
 
 Specific error examples:
 
 - Error: `The literal "Active" appears multiple times and may need a shared constant.`
-  Fix: define feature status options and a default status constant in `...Constants.ts`.
+  Fix: define feature status options and a default status constant in `...Constants.ts`, or import module/maintenance status constants if referencing external entities.
+- Error: `The literal "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes" is introduced 10 times by this PR in this file.`
+  Fix: do NOT extract the import path into a constant (do not overengineer). Avoid inline `import("...").Type` and import the type at the top of the file: `import type { AppAdvancedDropdownOption } from "@/app/src/types/...";`.
 - Error: `The literals "VAT" and "EWT" appear repeatedly across entry mapping code.`
   Fix: export tax-type constants from the shared feature constants file or define module-local constants when the values are only reused in one file.
 - Error: `The query key "cash-disbursement" is declared directly in a UI file.`
@@ -107,13 +111,22 @@ Specific error examples:
 ### Hardcoded Status Value Detected
 
 Checkings:
-Review status handling for raw strings embedded in data, validation, filters, initial values, or UI logic. Status options and defaults should be defined once in the feature constants file and reused anywhere the module needs the same status vocabulary.
+Review status handling for raw strings embedded in data, validation, filters, initial values, or UI logic. Status options and defaults should be defined once in the feature constants file and reused anywhere the module needs the same status vocabulary. When filtering, comparing, or referencing statuses from another module or maintenance domain (e.g. Party, Responsibility Center, Disbursement Type, Account, etc.), do NOT manually input or hardcode string literals like `"Active"` or `"Inactive"`.
 
 How to qualify:
 
 - Define status options in the feature constants file.
 - Use a named default status constant for initial values and mock factories.
 - Reuse status options in Zod schemas instead of repeating enum strings.
+- When referencing or filtering entity statuses from related modules or maintenance domains (e.g., `partyStore`, `responsibilityCenterStore`, `disbursementTypeStore`), import the status constant or enum object from that module's constants rather than typing `"Active"` manually:
+  - Pattern: `= Module.Status` or `<Module>Statuses.<Status>` (e.g., `ResponsibilityCenterStatuses.Active`, `DisbursementTypeStatuses.Active`, `PartyInformationStatuses.Active`).
+
+Specific error examples:
+
+- Error: `The status value "Active" appears 4 times in status-related logic.`
+  Fix: instead of manually typing `"Active"` in checks like `if (record.status !== "Active")` or `.filter(center => center.status === "Active")`, import the status object from the module/maintenance constants (e.g. `ResponsibilityCenterStatuses.Active`, `PartyInformationStatuses.Active`, `DisbursementTypeStatuses.Active`).
+- Error: `Hardcoded status string "Draft" used directly in voucher submission logic.`
+  Fix: import and use `CashVoucherStatuses.Draft` from the feature constants file.
 
 ### UI Component May Contain Mixed Responsibilities
 
@@ -436,20 +449,21 @@ This module has mixed responsibilities and has API issues. Please refactor.
 Before finishing a module change:
 
 1. Search changed files for repeated strings that are business concepts.
-2. Move repeated literals to the feature constants file, or to a shared domain constants file when sibling modules reuse the same value.
-3. Replace hardcoded query-key arrays with feature query-key factories.
-4. Replace manual API request, response, parameter, and permission shapes with generated Orval DTOs, generated function parameters, and generated runtime enums.
-5. Keep mock records and pure mappers in the feature data file.
-6. Keep form schemas and cross-field rules in the feature validation file.
-7. Keep shared React controls reusable under `app/src/ui/shared/...`.
-8. Keep API functions in services and server-state orchestration in hooks.
-9. Name hook functions and hook files with the `use...` pattern, and keep their internal structure readable.
-10. Refactor files by responsibility before they become hard to scan; do not use 1000 lines as a target size.
-11. Run Prettier with the project configuration (`"printWidth": 140`) so readable one-line code stays compact.
-12. Reuse existing helpers in `app/src/utils` before creating module-local normalization, formatting, parsing, or comparison functions.
-13. Render loading, error, empty, permission-denied, and mutation-pending states when a feature reads or writes server data.
-14. Sweep reported files with `rg` for the exact flagged literals, inline `useQuery`, inline `queryKey`, manual DTO names, and raw permission strings before handing off.
-15. Run:
+2. Move repeated literals to the feature constants file, or to a shared domain constants file when sibling modules reuse the same value. (Note: Do not overengineer scanner warnings for import paths; avoid inline `import("...").Type` and import types with standard `import type` at the top of the file).
+3. Replace hardcoded status strings (such as `"Active"` or `"Inactive"`) with imported status constants from the relevant module/maintenance constants (`<Module>Statuses.<Status>`).
+4. Replace hardcoded query-key arrays with feature query-key factories.
+5. Replace manual API request, response, parameter, and permission shapes with generated Orval DTOs, generated function parameters, and generated runtime enums.
+6. Keep mock records and pure mappers in the feature data file.
+7. Keep form schemas and cross-field rules in the feature validation file.
+8. Keep shared React controls reusable under `app/src/ui/shared/...`.
+9. Keep API functions in services and server-state orchestration in hooks.
+10. Name hook functions and hook files with the `use...` pattern, and keep their internal structure readable.
+11. Refactor files by responsibility before they become hard to scan; do not use 1000 lines as a target size.
+12. Run Prettier with the project configuration (`"printWidth": 140`) so readable one-line code stays compact.
+13. Reuse existing helpers in `app/src/utils` before creating module-local normalization, formatting, parsing, or comparison functions.
+14. Render loading, error, empty, permission-denied, and mutation-pending states when a feature reads or writes server data.
+15. Sweep reported files with `rg` for the exact flagged literals, inline `useQuery`, inline `queryKey`, manual DTO names, and raw permission strings before handing off.
+16. Run:
 
 ```bash
 npm run lint

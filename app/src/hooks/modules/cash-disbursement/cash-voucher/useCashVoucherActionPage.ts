@@ -38,6 +38,9 @@ import {
   validateCashVoucherDetails,
   validateCashVoucherEntries,
 } from "@/app/src/validations/modules/cash-disbursement/cash-voucher/CashVoucherValidation";
+import { DisbursementTypeStatuses } from "@/app/src/constants/modules/financial-maintenance/disbursement-type/DisbursementTypeConstants";
+import { PartyInformationStatuses } from "@/app/src/constants/modules/party-management/PartyManagementConstants";
+import { ResponsibilityCenterStatuses } from "@/app/src/constants/modules/financial-maintenance/responsibility-center/ResponsibilityCenterConstants";
 import { useDisbursementTypeStore } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementType";
 import { useCashVoucherDefaultAccounts } from "@/app/src/hooks/modules/cash-disbursement/cash-voucher/useCashVoucherDefaultAccounts";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
@@ -205,7 +208,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
     const optionsByCode = new Map<string, CashVoucherPartyDropdownOption>();
 
     partyStore.records.forEach((record) => {
-      if (record.status !== "Active") {
+      if (record.status !== PartyInformationStatuses.Active) {
         return;
       }
 
@@ -233,7 +236,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
   }, [partyStore.records]);
   const responsibilityCenterOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     return responsibilityCenterStore.centers
-      .filter((center) => center.status === "Active")
+      .filter((center) => center.status === ResponsibilityCenterStatuses.Active)
       .map((center) => ({
         description: center.typeName || center.category || "",
         label: center.code,
@@ -2064,7 +2067,7 @@ function findReplenishmentDetailExpenseAccount(
   const matchedType = normalizedType
     ? defaultAccounts.find(
         (account) =>
-          account.status === "Active" &&
+          account.status === DisbursementTypeStatuses.Active &&
           account.type === "EXPENSE" &&
           [account.disbursementTypeName, account.description].some((value) => value?.trim().toLowerCase() === normalizedType),
       )

@@ -238,7 +238,7 @@ export function PurchaseOrderSupplierFields({
           id="purchase-order-trans-no"
           label="PO No."
           isRequired
-          readOnly={sourceReadOnly}
+          readOnly={isReadonly}
           value={values.transNo}
           onChange={(value) => onUpdateField("transNo", value)}
         />

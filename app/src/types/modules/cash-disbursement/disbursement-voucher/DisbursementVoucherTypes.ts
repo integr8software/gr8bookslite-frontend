@@ -19,6 +19,7 @@ export type DisbursementVoucherTableColumnKey =
   | "paymentType"
   | "remarks"
   | "currency"
+  | "exchangeRate"
   | "amount"
   | "disburseAmount"
   | "status"
@@ -135,6 +136,7 @@ export type DisbursementTransactionRecord = {
   paymentDueDate: string;
   amount: number;
   currency: VoucherCurrency;
+  exchangeRate?: string | number;
   paymentMethod: DisbursementPaymentMethod;
   disbursementType: DisbursementType;
   status: DisbursementVoucherStatus;
@@ -204,7 +206,7 @@ export type DisbursementVoucherRecord = {
   paymentMethod: DisbursementPaymentMethod;
   disbursementType: DisbursementType;
   currency: VoucherCurrency;
-  fxRate: string;
+  exchangeRate?: string | number;
   costCenter: string;
   projectCode?: string | null;
   projectName?: string;
@@ -258,7 +260,7 @@ export type DisbursementVoucherFormValues = {
   paymentMethod: DisbursementPaymentMethod | "";
   disbursementType: DisbursementType | "";
   currency: VoucherCurrency;
-  fxRate: string;
+  exchangeRate: string;
   costCenter: string;
   projectCode: string;
   projectName: string;

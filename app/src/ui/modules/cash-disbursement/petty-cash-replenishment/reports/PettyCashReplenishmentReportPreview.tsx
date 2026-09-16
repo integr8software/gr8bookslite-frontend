@@ -1,3 +1,7 @@
+import {
+  getPettyCashReplenishmentParticularsWithRemarksFallback,
+  getPettyCashReplenishmentReportParticulars,
+} from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
 import type { PettyCashReplenishmentActionPageState } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import { ReportPreviewDrawer } from "@/app/src/ui/shared/reports/Reports";
 import { formatCurrency } from "@/app/src/utils/currency.util";
@@ -14,6 +18,9 @@ export function PettyCashReplenishmentReportPreview({
   onGeneratePdf: () => void;
   page: PettyCashReplenishmentActionPageState;
 }) {
+  const reportParticulars = getPettyCashReplenishmentReportParticulars(page.values);
+  const forRemarks = page.values.remarks.trim() || "-";
+
   return (
     <ReportPreviewDrawer
       isOpen={isOpen}
@@ -41,6 +48,16 @@ export function PettyCashReplenishmentReportPreview({
           <div>
             <dt className="text-xs font-semibold uppercase text-darknavy/45">Total Amount</dt>
             <dd className="mt-1 font-semibold">{formatCurrency(page.totals.totalAmount)}</dd>
+          </div>
+        </dl>
+        <dl className="mt-5 grid grid-cols-2 gap-4">
+          <div>
+            <dt className="text-xs font-semibold uppercase text-darknavy/45">Particulars</dt>
+            <dd className="mt-1 whitespace-pre-line font-semibold">{reportParticulars}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold uppercase text-darknavy/45">For</dt>
+            <dd className="mt-1 whitespace-pre-line font-semibold">{forRemarks}</dd>
           </div>
         </dl>
         <div className="mt-8 overflow-hidden rounded-md border border-darknavy/10">
@@ -77,13 +94,15 @@ export function PettyCashReplenishmentReportPreview({
                   <td className="px-3 py-2">{entry.ewtCode || ""}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{entry.ewtPercent || "0%"}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(entry.ewtAmount?.replace(/,/g, "")) || 0)}</td>
-                  <td className="px-3 py-2">{entry.particulars || entry.remarks || ""}</td>
+                  <td className="px-3 py-2">
+                    {getPettyCashReplenishmentParticularsWithRemarksFallback(entry.particulars || entry.remarks, page.values.remarks)}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="mt-8 text-sm text-darknavy/60">Remarks: {page.values.remarks}</p>
+        <p className="mt-8 whitespace-pre-line text-sm text-darknavy/60">Remarks: {forRemarks}</p>
       </article>
     </ReportPreviewDrawer>
   );

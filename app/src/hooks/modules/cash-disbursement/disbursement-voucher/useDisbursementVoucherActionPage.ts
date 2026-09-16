@@ -505,7 +505,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         paymentMethod: existingVoucher.paymentMethod || "",
         disbursementType: existingVoucher.disbursementType || "Vendor Payment",
         currency: existingVoucher.currency || "PHP",
-        fxRate: String(existingVoucher.fxRate ?? "1.00"),
+        exchangeRate: String(existingVoucher.exchangeRate ?? "1.00"),
         costCenter: existingVoucher.projectCode || existingVoucher.costCenter || "",
         projectCode: existingVoucher.projectCode || existingVoucher.costCenter || "",
         projectName: existingVoucher.projectName || "",
@@ -608,12 +608,12 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     setValues((current) => ({
       ...current,
       currency: transactionCurrency.baseCurrencyCode,
-      fxRate: "1.00",
+      exchangeRate: "1.00",
     }));
     setInitialValues((current) => ({
       ...current,
       currency: transactionCurrency.baseCurrencyCode,
-      fxRate: "1.00",
+      exchangeRate: "1.00",
     }));
   }, [mode, transactionCurrency.baseCurrencyCode, transactionCurrency.isBaseCurrencyResolved]);
 
@@ -685,16 +685,17 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
 
     hasEditedCurrencyRef.current = true;
     updateField("currency", currencyCode);
-    setErrors((current) => ({ ...current, currency: undefined, fxRate: undefined }));
+    setErrors((current) => ({ ...current, currency: undefined, exchangeRate: undefined }));
 
     try {
       const exchangeRate = await transactionCurrency.loadExchangeRate(currencyCode);
 
       if (exchangeRate != null) {
-        updateField("fxRate", formatLoadedExchangeRate(exchangeRate));
+        const formatted = formatLoadedExchangeRate(exchangeRate);
+        updateField("exchangeRate", formatted);
       }
     } catch {
-      setErrors((current) => ({ ...current, fxRate: "Could not load the exchange rate." }));
+      setErrors((current) => ({ ...current, exchangeRate: "Could not load the exchange rate." }));
       toast.error("Could not load the exchange rate for the selected currency.");
     }
   }
@@ -1070,7 +1071,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         projectName: pendingSubmitValues.projectName,
         preparedBy: pendingSubmitValues.preparedBy,
         currency: pendingSubmitValues.currency,
-        fxRate: pendingSubmitValues.fxRate,
+        exchangeRate: pendingSubmitValues.exchangeRate,
         amount: pendingSubmitValues.amount,
         remarks: pendingSubmitValues.remarks,
         status: pendingSubmitValues.status,
@@ -1281,7 +1282,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
 
     const copiedEntries: DisbursementLineEntry[] = selectedApvs.map((apv: AccountsPayableVoucherCopyFromCandidate) => {
       const payableAmount = Number(apv.availableAmount) || 0;
-      const grossAmount = Number(apv.availableGrossAmount) || payableAmount;
       const refId = `APV:${apv.transactionNo}`;
       const responsibilityCenter = apv.projectCode || apv.projectName || "";
       const particulars = apv.remarks || `Payment for APV ${apv.transactionNo}`;
@@ -1332,7 +1332,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       const nextProjectCode = current.projectCode || firstApv.projectCode || "";
       const nextProjectName = current.projectName || firstApv.projectName || "";
       const nextCurrency = (firstApv.currency as VoucherCurrency) || current.currency || "PHP";
-      const nextFxRate = String(firstApv.exchangeRate || current.fxRate || "1.00");
+      const nextExchangeRate = String(firstApv.exchangeRate || current.exchangeRate || "1.00");
       const nextVoucherRefNo = mergeUniqueTextValues(current.voucherReferenceNo, apvReferences);
 
       const existingEditableEntries = getEditablePaymentVoucherCopyEntries(current.lineEntries, isGeneratedAccountingEntry);
@@ -1345,7 +1345,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         amount: nextAmount.toFixed(2),
         costCenter: nextProjectCode || current.costCenter,
         currency: nextCurrency,
-        fxRate: nextFxRate,
+        exchangeRate: nextExchangeRate,
         lineEntries: automaticEntries,
         partyCode: nextPartyCode,
         partyName: nextPartyName,
@@ -1428,7 +1428,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         ...current,
         amount: nextAmount.toFixed(2),
         currency: (firstRecord.currency || current.currency) as VoucherCurrency,
-        fxRate: String(firstRecord.exchangeRate || current.fxRate || "1.00"),
+        exchangeRate: String(firstRecord.exchangeRate || current.exchangeRate || "1.00"),
         lineEntries: automaticEntries,
         partyCode: firstRecord.partyCode || current.partyCode,
         partyName: firstRecord.partyName || current.partyName,
@@ -1535,7 +1535,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         amount: nextAmount.toFixed(2),
         costCenter: current.projectCode || firstPcr.projectCode || firstPcr.projectName || current.costCenter,
         currency: (firstPcr.currency as VoucherCurrency) || current.currency || "PHP",
-        fxRate: String(firstPcr.exchangeRate || current.fxRate || "1.00"),
+        exchangeRate: String(firstPcr.exchangeRate || current.exchangeRate || "1.00"),
         lineEntries: automaticEntries,
         partyCode: current.partyCode || firstPcr.partyCode || "",
         partyName: current.partyName || firstPcr.partyName || "",
@@ -1658,7 +1658,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         amount: nextAmount.toFixed(2),
         costCenter: current.projectCode || firstRfr.projectCode || firstRfr.projectName || current.costCenter,
         currency: (firstRfr.currency as VoucherCurrency) || current.currency || "PHP",
-        fxRate: String(firstRfr.exchangeRate || current.fxRate || "1.00"),
+        exchangeRate: String(firstRfr.exchangeRate || current.exchangeRate || "1.00"),
         lineEntries: automaticEntries,
         partyCode: current.partyCode || firstRfr.partyCode || "",
         partyName: current.partyName || firstRfr.partyName || "",
@@ -1743,7 +1743,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         amount: nextAmount.toFixed(2),
         costCenter: current.projectCode || firstAdvance.projectCode || firstAdvance.projectName || current.costCenter,
         currency: firstAdvance.currency || current.currency || "PHP",
-        fxRate: String(firstAdvance.exchangeRate || current.fxRate || "1.00"),
+        exchangeRate: String(firstAdvance.exchangeRate || current.exchangeRate || "1.00"),
         lineEntries: automaticEntries,
         partyCode: current.partyCode || firstAdvance.partyCode || "",
         partyName: current.partyName || firstAdvance.partyName || "",
@@ -1828,7 +1828,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         amount: nextAmount.toFixed(2),
         costCenter: current.projectCode || firstAts.projectCode || firstAts.projectName || current.costCenter,
         currency: (firstAts.currency as VoucherCurrency) || current.currency || "PHP",
-        fxRate: String(firstAts.exchangeRate || current.fxRate || "1.00"),
+        exchangeRate: String(firstAts.exchangeRate || current.exchangeRate || "1.00"),
         lineEntries: automaticEntries,
         partyCode: current.partyCode || firstAts.partyCode || "",
         partyName: current.partyName || firstAts.partyName || "",

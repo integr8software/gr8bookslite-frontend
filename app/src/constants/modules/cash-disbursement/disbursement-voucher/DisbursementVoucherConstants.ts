@@ -194,14 +194,14 @@ export const DisbursementVoucherTableColumns = [
     size: TransactionOverviewColumnWidths.currency,
   },
   {
-    key: "amount",
-    label: "Amount",
+    key: "exchangeRate",
+    label: "Exchange Rate",
     className: "",
-    size: TransactionOverviewColumnWidths.amount,
+    size: TransactionOverviewColumnWidths.exchangeRate,
   },
   {
-    key: "disburseAmount",
-    label: "Total Disbursed",
+    key: "amount",
+    label: "Total Amount",
     className: "",
     size: TransactionOverviewColumnWidths.amount,
   },
@@ -254,6 +254,7 @@ export const DisbursementVoucherDefaultColumnOrder = DisbursementVoucherTableCol
 
 export const DisbursementVoucherDefaultColumnVisibility: VisibilityState = {
   currency: false,
+  exchangeRate: false,
   createdBy: false,
   createdAt: false,
   partyCode: false,

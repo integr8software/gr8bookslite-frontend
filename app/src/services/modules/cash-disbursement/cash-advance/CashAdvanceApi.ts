@@ -256,7 +256,7 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
     accountTitle: String(record.accountTitle ?? ""),
     costCenter: String(record.costCenter ?? ""),
     currency: String(record.currency ?? formValues?.currency ?? "PHP"),
-    exchangeRate: (record.exchangeRate as string | number | undefined) ?? formValues?.exchangeRate ?? (record.fxRate as string | number | undefined) ?? "1.00",
+    exchangeRate: (record.exchangeRate as string | number | undefined) ?? formValues?.exchangeRate ?? "1.00",
     amount: typeof record.amount === "number" ? record.amount : Number(record.amount ?? 0),
     remarks: String(record.remarks ?? ""),
     formValues: formValues

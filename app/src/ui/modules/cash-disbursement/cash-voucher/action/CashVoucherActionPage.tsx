@@ -123,7 +123,7 @@ function CashVoucherDetailsSection({ voucherAction }: { voucherAction: CashVouch
     <>
       <CashVoucherDetailsFields
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}
-        canAddProjectName
+        canAddProjectName={voucherAction.projectStore.permissions.canCreate}
         currencyOptions={voucherAction.currencyOptions}
         errors={voucherAction.errors}
         isExchangeRateLoading={voucherAction.isExchangeRateLoading}

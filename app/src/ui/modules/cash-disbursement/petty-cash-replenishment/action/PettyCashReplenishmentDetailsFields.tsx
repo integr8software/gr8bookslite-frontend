@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { usePettyCashReplenishmentDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentDetailsLookups";
+import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import type { PettyCashReplenishmentActionPageState } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
@@ -14,13 +16,20 @@ import {
 import { formatExchangeRateInput } from "@/app/src/utils/number.util";
 
 export function PettyCashReplenishmentDetailsFields({
+  canAddPartyName,
   onOpenPartyDrawer,
   page,
 }: {
+  canAddPartyName?: boolean;
   onOpenPartyDrawer: () => void;
   page: PettyCashReplenishmentActionPageState;
 }) {
-  const { isPartyLookupLoading, partyOptions } = usePettyCashReplenishmentDetailsLookups(page.values);
+  const [partySearch, setPartySearch] = useState("");
+  const debouncedPartySearch = useDebounce(partySearch);
+  const { handlePartyLookupOpen, isPartyLookupLoading, partyOptions } = usePettyCashReplenishmentDetailsLookups(
+    page.values,
+    debouncedPartySearch,
+  );
 
   return (
     <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
@@ -35,7 +44,11 @@ export function PettyCashReplenishmentDetailsFields({
               placeholder="Select Party Name"
               searchPlaceholder="Search Party Name"
               emptyMessage={isPartyLookupLoading ? "Loading Party Name options..." : "No Party Name options found."}
-              addAction={!page.isReadonly ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
+              addAction={
+                !page.isReadonly && canAddPartyName ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined
+              }
+              onOpen={handlePartyLookupOpen}
+              onSearchChange={setPartySearch}
               onChange={(code, name) => {
                 page.updateField("partyCode", code);
                 page.updateField("partyName", name);

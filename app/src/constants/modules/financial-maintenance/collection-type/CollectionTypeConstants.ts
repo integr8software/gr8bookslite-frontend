@@ -85,11 +85,6 @@ export const CollectionTypeTypeLabels: Record<CollectionTypeType, string> = {
   FIXED_ASSET: "Fixed Asset",
 };
 
-export const CollectionTypeTypeFilterOptions = [
-  { value: "", label: "All Accounts" },
-  ...CollectionTypeTypeOptions,
-] as const satisfies readonly { value: "" | CollectionTypeType; label: string }[];
-
 export const CollectionTypeStatuses = {
   Active: "Active",
   Inactive: "Inactive",

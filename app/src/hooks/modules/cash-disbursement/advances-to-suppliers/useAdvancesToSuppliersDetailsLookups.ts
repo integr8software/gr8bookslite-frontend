@@ -23,10 +23,30 @@ export type AdvancesToSuppliersLookupValues = Pick<
   | "responsibilityCenterCode"
 >;
 
-export function useAdvancesToSuppliersDetailsLookups(values: AdvancesToSuppliersLookupValues) {
-  const partyQuery = usePartyLookup({ detail: "complete" });
-  const accountQuery = usePostingAccountLookup();
-  const responsibilityCenterQuery = useResponsibilityCenterLookup();
+export function useAdvancesToSuppliersDetailsLookups(
+  values: AdvancesToSuppliersLookupValues,
+  partySearch = "",
+  accountSearch = "",
+  responsibilityCenterSearch = "",
+) {
+  const trimmedPartySearch = partySearch.trim();
+  const trimmedAccountSearch = accountSearch.trim();
+  const trimmedResponsibilityCenterSearch = responsibilityCenterSearch.trim();
+  const partyQuery = usePartyLookup(
+    {
+      detail: "complete",
+      ...(trimmedPartySearch ? { search: trimmedPartySearch } : {}),
+    },
+    { staleTime: trimmedPartySearch ? 0 : undefined },
+  );
+  const accountQuery = usePostingAccountLookup(
+    trimmedAccountSearch ? { search: trimmedAccountSearch } : {},
+    { staleTime: trimmedAccountSearch ? 0 : undefined },
+  );
+  const responsibilityCenterQuery = useResponsibilityCenterLookup(
+    trimmedResponsibilityCenterSearch ? { search: trimmedResponsibilityCenterSearch } : {},
+    { staleTime: trimmedResponsibilityCenterSearch ? 0 : undefined },
+  );
   const projectQuery = useProjectMaintenanceLookup();
 
   const partyOptions = useMemo<PartyLookupOption[]>(() => {
@@ -124,6 +144,18 @@ export function useAdvancesToSuppliersDetailsLookups(values: AdvancesToSuppliers
 
   return {
     accountOptions,
+    handleAccountLookupOpen: () => {
+      void accountQuery.refetch();
+    },
+    handlePartyLookupOpen: () => {
+      void partyQuery.refetch();
+    },
+    handleProjectLookupOpen: () => {
+      void projectQuery.refetch();
+    },
+    handleResponsibilityCenterLookupOpen: () => {
+      void responsibilityCenterQuery.refetch();
+    },
     isAccountLookupLoading,
     isLookupLoading,
     isPartyLookupLoading,

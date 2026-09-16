@@ -7,7 +7,6 @@ import type {
   DisbursementType,
   DisbursementTypeMaintenanceKind,
   DisbursementTypeStatusFilter,
-  DisbursementTypeTypeFilter,
 } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
 
 export function useDisbursementTypeListPage(kind: DisbursementTypeMaintenanceKind = "disbursement") {
@@ -24,7 +23,6 @@ export function useDisbursementTypeListPage(kind: DisbursementTypeMaintenanceKin
     updateDisbursementTypeStatus,
   } = useDisbursementTypeStore(undefined, { kind });
   const [statusFilter, setStatusFilter] = useState<DisbursementTypeStatusFilter>("Active");
-  const [typeFilter, setTypeFilter] = useState<DisbursementTypeTypeFilter>("");
   const [searchTerm, setSearchTerm] = useState("");
   const [pendingStatusDisbursementType, setPendingStatusDisbursementType] = useState<DisbursementType | null>(null);
 
@@ -33,10 +31,6 @@ export function useDisbursementTypeListPage(kind: DisbursementTypeMaintenanceKin
 
     return disbursementTypes.filter((account) => {
       if (statusFilter && account.status !== statusFilter) {
-        return false;
-      }
-
-      if (typeFilter && account.type !== typeFilter) {
         return false;
       }
 
@@ -55,11 +49,10 @@ export function useDisbursementTypeListPage(kind: DisbursementTypeMaintenanceKin
         .toLowerCase()
         .includes(normalizedSearch);
     });
-  }, [disbursementTypes, searchTerm, statusFilter, typeFilter]);
+  }, [disbursementTypes, searchTerm, statusFilter]);
 
   function resetFilters() {
     setStatusFilter("Active");
-    setTypeFilter("");
     setSearchTerm("");
   }
 
@@ -98,9 +91,7 @@ export function useDisbursementTypeListPage(kind: DisbursementTypeMaintenanceKin
     setQuery: setSearchTerm,
     setSearchTerm,
     setStatusFilter: setStatusFilter as (value: DisbursementTypeStatusFilter) => void,
-    setTypeFilter: setTypeFilter as (value: DisbursementTypeTypeFilter) => void,
     statistics,
     statusFilter,
-    typeFilter,
   };
 }

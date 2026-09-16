@@ -225,7 +225,11 @@ export const PartyDefaultNationality = "Filipino";
 
 export const PartyManagementAllFilter = "All";
 export const PartyInformationActiveStatus = "Active";
-export const PartyInformationStatusOptions = [PartyInformationActiveStatus, "Inactive"] as const satisfies readonly PartyInformationStatus[];
+export const PartyInformationStatuses = {
+  Active: PartyInformationActiveStatus,
+  Inactive: "Inactive",
+} as const satisfies Record<string, PartyInformationStatus>;
+export const PartyInformationStatusOptions = [PartyInformationStatuses.Active, PartyInformationStatuses.Inactive] as const satisfies readonly PartyInformationStatus[];
 
 export const BIRAtcSourceUrl = "https://bir-cdn.bir.gov.ph/local/pdf/2307%20Jan%202018%20ENCS%20v3.pdf";
 

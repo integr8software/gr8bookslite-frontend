@@ -108,7 +108,6 @@ export type CollectionTypeStoreOptions = {
 };
 
 export type CollectionTypeStatusFilter = "" | CollectionTypeStatus;
-export type CollectionTypeTypeFilter = "" | CollectionTypeType;
 
 export type CollectionTypeTableColumnKey =
   "collectionTypeName" | "description" | "accountCode" | "accountName" | "status" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt";
@@ -172,17 +171,14 @@ export type CollectionTypeTableProps = {
   permissions: CollectionTypePermissions;
   searchTerm: string;
   statusFilter: CollectionTypeStatusFilter;
-  typeFilter: CollectionTypeTypeFilter;
   onEdit: (collectionType: CollectionType) => void;
   onRefresh: () => void;
   onSearchTermChange: (value: string) => void;
   onStatusFilterChange: (value: CollectionTypeStatusFilter) => void;
   onToggleStatus: (collectionType: CollectionType) => void;
-  onTypeFilterChange: (value: CollectionTypeTypeFilter) => void;
   onView: (collectionType: CollectionType) => void;
   // Compatibility props
   query?: string;
-  showTypeTabs?: boolean;
   title?: string;
   exportFileName?: string;
   onEditCollectionType?: (account: CollectionType) => void;
@@ -204,14 +200,11 @@ export type CollectionTypeTableFiltersProps = {
   searchTerm: string;
   statusFilter: CollectionTypeStatusFilter;
   table: Table<CollectionType>;
-  typeFilter: CollectionTypeTypeFilter;
   onRefresh: () => void;
   onSearchTermChange: (value: string) => void;
   onStatusFilterChange: (value: CollectionTypeStatusFilter) => void;
-  onTypeFilterChange: (value: CollectionTypeTypeFilter) => void;
   // Compatibility props
   query?: string;
-  showTypeTabs?: boolean;
   title?: string;
   exportFileName?: string;
   onQueryChange?: (value: string) => void;

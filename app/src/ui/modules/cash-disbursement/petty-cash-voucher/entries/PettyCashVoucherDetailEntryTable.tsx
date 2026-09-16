@@ -21,11 +21,21 @@ import { ModuleDataEntry } from "@/app/src/ui/shared/module/module-data-entry/Mo
 import type { ModuleDataEntryColumnOption } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 
 export function PettyCashVoucherDetailEntryTable({
+  canAddDisbursementType,
+  canAddResponsibilityCenter,
+  canAddSupplier,
   disbursementTypeOptions,
   ewtOptions,
+  onDisbursementTypeLookupOpen,
+  onDisbursementTypeSearchChange,
   onOpenDisbursementTypeDrawer,
   onOpenResponsibilityCenterDrawer,
   onOpenSupplierDrawer,
+  onResponsibilityCenterLookupOpen,
+  onResponsibilityCenterSearchChange,
+  onSupplierLookupOpen,
+  onSupplierSearchChange,
+  onTaxLookupOpen,
   errors,
   isReadonly,
   items,
@@ -38,6 +48,7 @@ export function PettyCashVoucherDetailEntryTable({
   onUpdateItem,
   onUpdateItems,
   responsibilityCenterOptions,
+  remarks,
   supplierOptions,
   taxCodes,
   totals,
@@ -67,14 +78,24 @@ export function PettyCashVoucherDetailEntryTable({
   const allColumns = useMemo(
     () =>
       createPettyCashVoucherItemColumns({
+        canAddDisbursementType,
+        canAddResponsibilityCenter,
+        canAddSupplier,
         columnLabels,
         columnWidths,
         disbursementTypeOptions,
         ewtOptions,
         isReadonly,
+        onDisbursementTypeLookupOpen,
+        onDisbursementTypeSearchChange,
         onOpenDisbursementTypeDrawer,
         onOpenResponsibilityCenterDrawer,
         onOpenSupplierDrawer,
+        onResponsibilityCenterLookupOpen,
+        onResponsibilityCenterSearchChange,
+        onSupplierLookupOpen,
+        onSupplierSearchChange,
+        onTaxLookupOpen,
         responsibilityCenterOptions,
         supplierOptions,
         taxCodes,
@@ -82,14 +103,24 @@ export function PettyCashVoucherDetailEntryTable({
         vatOptions,
       }),
     [
+      canAddDisbursementType,
+      canAddResponsibilityCenter,
+      canAddSupplier,
       columnLabels,
       columnWidths,
       disbursementTypeOptions,
       ewtOptions,
       isReadonly,
+      onDisbursementTypeLookupOpen,
+      onDisbursementTypeSearchChange,
       onOpenDisbursementTypeDrawer,
       onOpenResponsibilityCenterDrawer,
       onOpenSupplierDrawer,
+      onResponsibilityCenterLookupOpen,
+      onResponsibilityCenterSearchChange,
+      onSupplierLookupOpen,
+      onSupplierSearchChange,
+      onTaxLookupOpen,
       onUpdateItem,
       responsibilityCenterOptions,
       supplierOptions,
@@ -166,7 +197,7 @@ export function PettyCashVoucherDetailEntryTable({
       emptyRowLabel="entry"
       error={errors.items}
       footerDetails={
-        <span className="text-sm font-semibold text-darknavy">Total Amount: {formatPettyCashVoucherAmount(totals.amount)}</span>
+        <span className="text-sm font-semibold text-darknavy">Total Amount: {formatPettyCashVoucherAmount(totals.disburseAmount)}</span>
       }
       columns={columns}
       columnOptions={columnOptions}
@@ -176,7 +207,7 @@ export function PettyCashVoucherDetailEntryTable({
       isReadonly={isReadonly}
       onAddRows={onAddItems}
       onClearRow={(rowId) =>
-        onUpdateItems(items.map((row) => (row.id === rowId ? { ...createBlankPettyCashVoucherItem(), id: rowId } : row)))
+        onUpdateItems(items.map((row) => (row.id === rowId ? { ...createBlankPettyCashVoucherItem(remarks), id: rowId } : row)))
       }
       onClearRows={onClearItems}
       onDuplicateRow={onDuplicateItem}

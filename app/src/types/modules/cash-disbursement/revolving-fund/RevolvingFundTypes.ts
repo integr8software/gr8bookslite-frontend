@@ -1,6 +1,9 @@
+import type { ReactNode } from "react";
 import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
 import type { useRevolvingFundActionPage } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund/useRevolvingFundActionPage";
 import type { useRevolvingFundOverviewPage } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund/useRevolvingFundOverviewPage";
+import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
+import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 
 export type RevolvingFundStatus = "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled" | "Closed";
 export type RevolvingFundFormStatus = "Open" | RevolvingFundStatus;
@@ -9,20 +12,93 @@ export type RevolvingFundActionTab = "details" | "attachments";
 export type RevolvingFundConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "cancel";
 export type RevolvingFundActionPageState = ReturnType<typeof useRevolvingFundActionPage>;
 
+export type RevolvingFundOpenDisbursementTypeDrawerHandler = (rowId: string) => void;
 export type RevolvingFundOpenResponsibilityCenterDrawerHandler = (rowId: string) => void;
 export type RevolvingFundOpenSupplierDrawerHandler = (rowId: string) => void;
 export type RevolvingFundEntrySectionProps = {
   page: RevolvingFundActionPageState;
+  canAddDisbursementType: boolean;
+  canAddResponsibilityCenter: boolean;
+  canAddSupplier: boolean;
+  onOpenDisbursementTypeDrawer?: RevolvingFundOpenDisbursementTypeDrawerHandler;
   onOpenResponsibilityCenterDrawer?: RevolvingFundOpenResponsibilityCenterDrawerHandler;
   onOpenSupplierDrawer?: RevolvingFundOpenSupplierDrawerHandler;
 };
-export type RevolvingFundDetailEntryTableProps = RevolvingFundEntrySectionProps;
-export type RevolvingFundAccountingEntryTableProps = { page: RevolvingFundActionPageState };
+export type RevolvingFundItemUpdater = (entryId: string, updates: Partial<RevolvingFundItem>) => void;
+export type RevolvingFundItemColumnsParams = {
+  columnLabels: Record<RevolvingFundItemColumnId, string>;
+  columnWidths: Record<RevolvingFundItemColumnId, number>;
+  disbursementTypeOptions: AppAdvancedDropdownOption[];
+  ewtOptions: AppAdvancedDropdownOption[];
+  isReadonly: boolean;
+  canAddDisbursementType: boolean;
+  canAddResponsibilityCenter: boolean;
+  canAddSupplier: boolean;
+  onDisbursementTypeLookupOpen?: () => void;
+  onDisbursementTypeSearchChange?: (search: string) => void;
+  onOpenDisbursementTypeDrawer?: RevolvingFundOpenDisbursementTypeDrawerHandler;
+  onOpenResponsibilityCenterDrawer?: RevolvingFundOpenResponsibilityCenterDrawerHandler;
+  onOpenSupplierDrawer?: RevolvingFundOpenSupplierDrawerHandler;
+  onResponsibilityCenterLookupOpen?: () => void;
+  onResponsibilityCenterSearchChange?: (search: string) => void;
+  onSupplierLookupOpen?: () => void;
+  onSupplierSearchChange?: (search: string) => void;
+  onTaxLookupOpen?: () => void;
+  responsibilityCenterOptions: AppAdvancedDropdownOption[];
+  supplierOptions: AppAdvancedDropdownOption[];
+  taxCodes: AlphanumericTaxCode[];
+  updateItem: RevolvingFundItemUpdater;
+  vatOptions: AppAdvancedDropdownOption[];
+};
+export type RevolvingFundDetailEntryTableProps = {
+  disbursementTypeOptions: AppAdvancedDropdownOption[];
+  ewtOptions: AppAdvancedDropdownOption[];
+  errors: RevolvingFundFormErrors;
+  isReadonly: boolean;
+  items: RevolvingFundItem[];
+  canAddDisbursementType: boolean;
+  canAddResponsibilityCenter: boolean;
+  canAddSupplier: boolean;
+  onAddItems: (count: number) => void;
+  onClearItems: () => void;
+  onDuplicateItem: (rowId: string) => void;
+  onInsertItem: (rowId: string, position: "above" | "below") => void;
+  onMoveItem: (fromRowId: string, toRowId: string) => void;
+  onRemoveItem: (rowId: string) => void;
+  onUpdateItems: (items: RevolvingFundItem[]) => void;
+  onUpdateItem: RevolvingFundItemUpdater;
+  onOpenDisbursementTypeDrawer?: RevolvingFundOpenDisbursementTypeDrawerHandler;
+  onOpenResponsibilityCenterDrawer?: RevolvingFundOpenResponsibilityCenterDrawerHandler;
+  onOpenSupplierDrawer?: RevolvingFundOpenSupplierDrawerHandler;
+  onDisbursementTypeLookupOpen?: () => void;
+  onDisbursementTypeSearchChange?: (search: string) => void;
+  onResponsibilityCenterLookupOpen?: () => void;
+  onResponsibilityCenterSearchChange?: (search: string) => void;
+  onSupplierLookupOpen?: () => void;
+  onSupplierSearchChange?: (search: string) => void;
+  onTaxLookupOpen?: () => void;
+  responsibilityCenterOptions: AppAdvancedDropdownOption[];
+  remarks: string;
+  supplierOptions: AppAdvancedDropdownOption[];
+  totals: RevolvingFundActionPageState["totals"];
+  taxCodes: AlphanumericTaxCode[];
+  title: ReactNode;
+  vatOptions: AppAdvancedDropdownOption[];
+};
+export type RevolvingFundAccountingEntryTableProps = {
+  rows: RevolvingFundAccountingEntry[];
+  title: ReactNode;
+  totalCredit: number;
+  totalDebit: number;
+  variance: number;
+};
 export type RevolvingFundOverviewPageState = ReturnType<typeof useRevolvingFundOverviewPage>;
 export type RevolvingFundEntryTab = "items" | "accounting";
 
 export type RevolvingFundItem = {
   id: string;
+  disbursementType: string;
+  expenseType?: string;
   date: string;
   supplierCode: string;
   supplierName: string;
@@ -45,7 +121,10 @@ export type RevolvingFundItem = {
   responsibilityCenterName: string;
 };
 
-export type RevolvingFundItemColumnId = Exclude<keyof RevolvingFundItem, "id" | "remarks">;
+export type RevolvingFundItemColumnId = Exclude<
+  keyof RevolvingFundItem,
+  "id" | "remarks" | "expenseType" | "orNo" | "tinNo" | "grossAmount"
+>;
 
 export type RevolvingFundFormValues = {
   transactionNo: string;

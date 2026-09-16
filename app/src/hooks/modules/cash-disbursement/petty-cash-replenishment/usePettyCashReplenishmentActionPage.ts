@@ -41,7 +41,7 @@ import {
   buildCashDisbursementCopyRecordSet,
   findPaymentVoucherCopyCandidates,
   PaymentVoucherCopyPrefixes,
-  scalePaymentVoucherCopyAmount,
+  validatePaymentVoucherCopySelection,
 } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherCopyFromData";
 
 export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashReplenishmentActionMode; onSaved?: () => void }) {
@@ -115,6 +115,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   });
 
   const totals = useMemo(() => calculatePettyCashReplenishmentTotals(values.entries), [values.entries]);
+  const selectedPartyCode = values.partyCode.trim();
   const pettyCashVoucherCandidatesQuery = useQuery({
     queryKey: [
       ...PettyCashVoucherQueryKeys.all,
@@ -122,10 +123,12 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       "petty-cash-replenishment",
       activeCompanyId,
       activeBranchId,
+      selectedPartyCode,
     ],
     queryFn: () =>
       fetchPettyCashVoucherCopyFromCandidates({
         branchUnitId: activeBranchId,
+        partyCode: selectedPartyCode || undefined,
       }),
     enabled: activeCompanyId !== null && mode === PettyCashReplenishmentActionModes.Add,
   });
@@ -135,14 +138,14 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     [values.entries],
   );
   const copyFromRecords = useMemo(
-    () => [
-      ...buildCashDisbursementCopyRecordSet({
+    () =>
+      buildCashDisbursementCopyRecordSet({
         candidates: pettyCashVoucherCandidates,
         copiedReferences: copiedPettyCashReferences,
+        getAmount: (candidate) => candidate.availableAmount,
         prefix: PaymentVoucherCopyPrefixes.PettyCashVoucher,
         source: "Petty Cash Voucher",
-      }),
-    ],
+      }).sort((left, right) => left.sourceNo.localeCompare(right.sourceNo, undefined, { numeric: true, sensitivity: "base" })),
     [copiedPettyCashReferences, pettyCashVoucherCandidates],
   );
 
@@ -356,44 +359,59 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       return;
     }
 
-    const duplicateVoucher = selectedVouchers.some(
-      (record) => copiedPettyCashReferences.has(`PCV:${record.transactionNo}`) || copiedPettyCashReferences.has(record.transactionNo),
-    );
-    if (duplicateVoucher) {
-      toast.error("The selected Petty Cash record has already been added.");
+    const selectionError = validatePaymentVoucherCopySelection({
+      allowMixedParties: true,
+      copiedReferences: copiedPettyCashReferences,
+      duplicateMessage: "The selected Petty Cash record has already been added.",
+      mixedCurrencyMessage: (currency) => `All selected Petty Cash records must have the same Currency ("${currency}").`,
+      mixedPartyMessage: (partyName) => `All selected Petty Cash records must belong to the same Party ("${partyName}").`,
+      prefix: PaymentVoucherCopyPrefixes.PettyCashVoucher,
+      records: selectedSources,
+    });
+    if (selectionError) {
+      toast.error(selectionError);
       return;
     }
 
-    const firstCurrency = (selectedSources[0].currency || "PHP").trim().toUpperCase();
-    if (selectedSources.some((record) => (record.currency || "PHP").trim().toUpperCase() !== firstCurrency)) {
-      toast.error(`All selected Petty Cash records must have the same Currency ("${firstCurrency}").`);
-      return;
-    }
-
-    const copiedEntries = selectedVouchers.flatMap((record) => {
-      return record.details.map((detail) => {
-        const grossAmount = Number(detail.grossAmount || 0);
-        const availableGrossAmount = Number(detail.availableGrossAmount ?? detail.grossAmount ?? 0);
-        const ratio = grossAmount > 0 ? availableGrossAmount / grossAmount : 1;
-
-        return createCopiedPettyCashReplenishmentEntry({
-          amount: String(availableGrossAmount),
-          disburseAmount: String(detail.availableAmount ?? scalePaymentVoucherCopyAmount(detail.disburseAmount, ratio)),
-          ewtAmount: String(scalePaymentVoucherCopyAmount(detail.ewtAmount, ratio)),
+    const copiedEntries = selectedVouchers.map((record) => {
+      const availableAmount = Number(record.availableAmount ?? record.disburseAmount ?? record.amount ?? 0);
+      const voucherDetails = record.details?.map((detail) => {
+        const detailAmount = Number(detail.availableAmount ?? detail.disburseAmount ?? detail.grossAmount ?? (detail as { amount?: number | string }).amount ?? 0);
+        return {
+          amount: String(detailAmount),
+          date: detail.date || record.documentDate,
+          disbursementType: detail.disbursementType || detail.expenseType || "",
+          disburseAmount: String(Number(detail.disburseAmount ?? detail.availableAmount ?? detailAmount)),
+          ewtAmount: String(detail.ewtAmount ?? 0),
           ewtCode: detail.ewtCode || "",
-          ewtPercent: String(detail.ewtPercent || 0),
-          netAmount: String(scalePaymentVoucherCopyAmount(detail.netAmount, ratio)),
+          ewtPercent: String(detail.ewtPercent ?? 0),
+          netAmount: String(Number(detail.netAmount ?? detailAmount)),
           particulars: detail.particulars || detail.remarks || record.remarks || `Replenishment for ${record.transactionNo}`,
-          pettyCashDate: detail.date || record.documentDate,
-          pettyCashNo: `PCV:${record.transactionNo}`,
           responsibilityCenterCode: detail.responsibilityCenterCode || record.responsibilityCenterCode || "",
           responsibilityCenterName: detail.responsibilityCenter || record.responsibilityCenter || "",
           supplierCode: detail.supplierCode || record.partyCode || "",
           supplierName: detail.supplierName || record.partyName || "",
-          vatAmount: String(scalePaymentVoucherCopyAmount(detail.vatAmount, ratio)),
-          vatPercent: String(detail.vatPercent || 0),
+          vatAmount: String(detail.vatAmount ?? 0),
+          vatPercent: String(detail.vatPercent ?? 0),
           vatType: detail.vatType || "",
-        });
+        };
+      });
+
+      return createCopiedPettyCashReplenishmentEntry({
+        amount: String(availableAmount),
+        disburseAmount: String(availableAmount),
+        employeeCode: record.partyCode || "",
+        employee: record.partyName || "",
+        pettyCashDate: record.documentDate,
+        pettyCashNo: record.transactionNo,
+        particulars: record.remarks || `Replenishment for ${record.transactionNo}`,
+        remarks: record.remarks || "",
+        responsibilityCenter: record.responsibilityCenter || "",
+        responsibilityCenterCode: record.responsibilityCenterCode || "",
+        responsibilityCenterName: record.responsibilityCenter || "",
+        supplierCode: record.partyCode || "",
+        supplierName: record.partyName || "",
+        voucherDetails,
       });
     });
     const firstSource = selectedSources[0];
@@ -488,11 +506,10 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
 function isPettyCashReplenishmentEntryPopulated(entry: PettyCashReplenishmentEntry) {
   return Boolean(
     entry.pettyCashNo.trim() ||
-    entry.supplierCode.trim() ||
-    entry.supplierName.trim() ||
-    entry.particulars.trim() ||
-    entry.amount.trim() ||
-    entry.disburseAmount.trim(),
+    entry.employee?.trim() ||
+    entry.employeeCode?.trim() ||
+    entry.supplierName?.trim() ||
+    entry.amount.trim(),
   );
 }
 

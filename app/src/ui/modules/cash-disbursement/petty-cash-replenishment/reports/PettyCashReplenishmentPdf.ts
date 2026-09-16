@@ -15,18 +15,18 @@ export function openPettyCashReplenishmentPdf(values: PettyCashReplenishmentForm
 function createPdfDefinition(values: PettyCashReplenishmentFormValues): TDocumentDefinitions {
   const totals = calculatePettyCashReplenishmentTotals(values.entries);
   const rows: TableCell[][] = values.entries.map((entry) => [
-    formatDate(entry.pettyCashDate),
     entry.pettyCashNo,
-    entry.supplierCode,
-    entry.supplierName,
-    { text: formatCurrency(Number(entry.amount.replace(/,/g, "")) || 0), alignment: "right" },
-    { text: formatCurrency(Number(entry.netAmount.replace(/,/g, "")) || 0), alignment: "right" },
-    entry.vatType,
-    { text: entry.vatPercent, alignment: "right" },
-    { text: formatCurrency(Number(entry.vatAmount.replace(/,/g, "")) || 0), alignment: "right" },
-    entry.ewtCode,
-    { text: entry.ewtPercent, alignment: "right" },
-    { text: formatCurrency(Number(entry.ewtAmount.replace(/,/g, "")) || 0), alignment: "right" },
+    formatDate(entry.pettyCashDate),
+    entry.employeeCode || entry.supplierCode || "",
+    entry.employee || entry.supplierName || "",
+    { text: formatCurrency(Number(entry.amount?.replace(/,/g, "")) || 0), alignment: "right" },
+    { text: formatCurrency(Number(entry.netAmount?.replace(/,/g, "") ?? entry.amount?.replace(/,/g, "")) || 0), alignment: "right" },
+    entry.vatType || "",
+    { text: entry.vatPercent || "0%", alignment: "right" },
+    { text: formatCurrency(Number(entry.vatAmount?.replace(/,/g, "")) || 0), alignment: "right" },
+    entry.ewtCode || "",
+    { text: entry.ewtPercent || "0%", alignment: "right" },
+    { text: formatCurrency(Number(entry.ewtAmount?.replace(/,/g, "")) || 0), alignment: "right" },
     entry.particulars || entry.remarks || "",
   ]);
   return {
@@ -48,11 +48,11 @@ function createPdfDefinition(values: PettyCashReplenishmentFormValues): TDocumen
       {
         table: {
           headerRows: 1,
-          widths: [58, 68, 58, "*", 56, 56, 60, 36, 56, 54, 36, 56, "*"],
+          widths: [68, 58, 58, "*", 56, 56, 60, 36, 56, 54, 36, 56, "*"],
           body: [
             [
-              "Petty Cash Date",
-              "Petty Cash No.",
+              "Petty Cash Voucher No",
+              "Date",
               "Employee Code",
               "Employee Name",
               "Amount",

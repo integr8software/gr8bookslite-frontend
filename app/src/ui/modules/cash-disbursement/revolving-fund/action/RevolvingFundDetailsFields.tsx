@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { useRevolvingFundDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund/useRevolvingFundDetailsLookups";
+import { useModuleFieldVisibility } from "@/app/src/hooks/shared/field-management/useCurrentModuleFieldManagement";
+import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import type { RevolvingFundActionPageState } from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
@@ -14,26 +17,39 @@ import {
 import { formatExchangeRateInput } from "@/app/src/utils/number.util";
 
 export function RevolvingFundDetailsFields({
+  canAddPartyName,
+  canAddProjectName,
+  canAddResponsibilityCenter,
   onOpenPartyDrawer,
   onOpenProjectDrawer,
   onOpenResponsibilityCenterDrawer,
   page,
 }: {
+  canAddPartyName: boolean;
+  canAddProjectName: boolean;
+  canAddResponsibilityCenter: boolean;
   onOpenPartyDrawer: () => void;
   onOpenProjectDrawer: () => void;
   onOpenResponsibilityCenterDrawer: () => void;
   page: RevolvingFundActionPageState;
 }) {
+  const isRemarksVisible = useModuleFieldVisibility(["Remarks"]);
+  const isRemarksReadonly = page.isReadonly || ["Posted", "Cancelled", "Closed"].includes(page.values.status);
+  const [partySearch, setPartySearch] = useState("");
+  const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
+  const debouncedPartySearch = useDebounce(partySearch, 500);
+  const debouncedResponsibilityCenterSearch = useDebounce(responsibilityCenterSearch, 500);
   const {
-    accountOptions,
-    isAccountLookupLoading,
+    handlePartyLookupOpen,
+    handleProjectLookupOpen,
+    handleResponsibilityCenterLookupOpen,
     isPartyLookupLoading,
     isProjectLookupLoading,
     isResponsibilityCenterLookupLoading,
     partyOptions,
     projectOptions,
     responsibilityCenterOptions,
-  } = useRevolvingFundDetailsLookups(page.values);
+  } = useRevolvingFundDetailsLookups(page.values, debouncedPartySearch, debouncedResponsibilityCenterSearch);
 
   return (
     <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
@@ -48,7 +64,9 @@ export function RevolvingFundDetailsFields({
               placeholder="Select Party Name"
               searchPlaceholder="Search Party Name"
               emptyMessage={isPartyLookupLoading ? "Loading Party Name options..." : "No Party Name options found."}
-              addAction={!page.isReadonly ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
+              addAction={!page.isReadonly && canAddPartyName ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
+              onOpen={handlePartyLookupOpen}
+              onSearchChange={setPartySearch}
               onChange={(code, name) => {
                 page.updateField("partyCode", code);
                 page.updateField("partyName", name);
@@ -66,7 +84,13 @@ export function RevolvingFundDetailsFields({
               emptyMessage={
                 isResponsibilityCenterLookupLoading ? "Loading Responsibility Center options..." : "No Responsibility Center options found."
               }
-              addAction={!page.isReadonly ? { label: "Add Responsibility Center", onClick: onOpenResponsibilityCenterDrawer } : undefined}
+              addAction={
+                !page.isReadonly && canAddResponsibilityCenter
+                  ? { label: "Add Responsibility Center", onClick: onOpenResponsibilityCenterDrawer }
+                  : undefined
+              }
+              onOpen={handleResponsibilityCenterLookupOpen}
+              onSearchChange={setResponsibilityCenterSearch}
               onChange={(code, name) => {
                 page.updateField("responsibilityCenterCode", code);
                 page.updateField("responsibilityCenter", name);
@@ -82,7 +106,8 @@ export function RevolvingFundDetailsFields({
               placeholder="Select Project Name"
               searchPlaceholder="Search Project Name"
               emptyMessage={isProjectLookupLoading ? "Loading Project Name options..." : "No Project Name options found."}
-              addAction={!page.isReadonly ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
+              addAction={!page.isReadonly && canAddProjectName ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
+              onOpen={handleProjectLookupOpen}
               onChange={(code, name) => {
                 page.updateField("projectCode", code);
                 page.updateField("projectName", name);
@@ -90,31 +115,19 @@ export function RevolvingFundDetailsFields({
             />
           </TransactionField>
 
-          <TransactionField label="Default Account Title" error={page.errors.accountTitle} isRequired>
-            <AppLookupDropdown
-              value={page.values.accountCode}
-              options={accountOptions}
-              readOnly={page.isReadonly}
-              placeholder="Select Default Account"
-              searchPlaceholder="Search Account"
-              emptyMessage={isAccountLookupLoading ? "Loading Default Account options..." : "No Default Account options found."}
-              onChange={(code, name) => {
-                page.updateField("accountCode", code);
-                page.updateField("accountTitle", name);
-              }}
-            />
-          </TransactionField>
-
-          <TransactionField label="Remarks">
-            <AppLimitedTextarea
-              value={page.values.remarks}
-              readOnly={page.isReadonly}
-              onChange={(event) => page.updateField("remarks", event.target.value)}
-              className={`${TransactionFieldClassName} min-h-28 max-w-full resize py-3`}
-              counterMode="used"
-              placeholder="Optional Remarks"
-            />
-          </TransactionField>
+          {isRemarksVisible ? (
+            <TransactionField controlId="revolving-fund-remarks" label="Remarks" error={page.errors.remarks}>
+              <AppLimitedTextarea
+                id="revolving-fund-remarks"
+                name="remarks"
+                value={page.values.remarks}
+                readOnly={isRemarksReadonly}
+                maxLength={500}
+                onChange={(event) => page.updateField("remarks", event.target.value)}
+                className={`${TransactionFieldClassName} min-h-24 max-w-full resize-y py-3`}
+              />
+            </TransactionField>
+          ) : null}
         </div>
 
         {/* Column 2: Aligned Code & Financial Fields */}
@@ -128,6 +141,7 @@ export function RevolvingFundDetailsFields({
             onValueChange={(value) => page.updateField("partyCode", value)}
             placeholder="Party Code"
           />
+
           <TransactionTextField
             value={page.values.responsibilityCenterCode}
             isReadonly
@@ -135,6 +149,7 @@ export function RevolvingFundDetailsFields({
             onValueChange={(value) => page.updateField("responsibilityCenterCode", value)}
             placeholder="Responsibility Center Code"
           />
+
           <TransactionTextField
             value={page.values.projectCode}
             isReadonly
@@ -142,15 +157,7 @@ export function RevolvingFundDetailsFields({
             onValueChange={(value) => page.updateField("projectCode", value)}
             placeholder="Project Code"
           />
-          <TransactionTextField
-            value={page.values.accountCode}
-            isReadonly
-            isRequired
-            label="Default Account Code"
-            error={page.errors.accountCode}
-            onValueChange={(value) => page.updateField("accountCode", value)}
-            placeholder="Account Code"
-          />
+
           <CurrencyExchangeRateRow
             currencyLabel="Currency"
             currencyControlId="rf-currency"
@@ -198,6 +205,7 @@ export function RevolvingFundDetailsFields({
             onValueChange={(value) => page.updateField("transactionNo", value)}
             placeholder="Auto Generated RF Transaction Number"
           />
+
           <TransactionTextField
             value={page.values.documentDate}
             isReadonly={page.isReadonly}
@@ -207,6 +215,7 @@ export function RevolvingFundDetailsFields({
             type="date"
             onValueChange={(value) => page.updateField("documentDate", value)}
           />
+
           <TransactionTextField value={page.values.status} isReadonly label="Status" onValueChange={() => undefined} />
         </div>
       </div>

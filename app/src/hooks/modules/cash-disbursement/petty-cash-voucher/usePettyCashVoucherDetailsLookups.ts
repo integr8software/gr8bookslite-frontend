@@ -19,9 +19,24 @@ export type PettyCashVoucherLookupValues = Pick<
   | "responsibilityCenterCode"
 >;
 
-export function usePettyCashVoucherDetailsLookups(values: PettyCashVoucherLookupValues) {
-  const partyQuery = usePartyLookup();
-  const responsibilityCenterQuery = useResponsibilityCenterLookup();
+export function usePettyCashVoucherDetailsLookups(
+  values: PettyCashVoucherLookupValues,
+  partySearch = "",
+  responsibilityCenterSearch = "",
+) {
+  const trimmedPartySearch = partySearch.trim();
+  const trimmedResponsibilityCenterSearch = responsibilityCenterSearch.trim();
+  const partyQuery = usePartyLookup(
+    {
+      detail: "complete",
+      ...(trimmedPartySearch ? { search: trimmedPartySearch } : {}),
+    },
+    { staleTime: trimmedPartySearch ? 0 : undefined },
+  );
+  const responsibilityCenterQuery = useResponsibilityCenterLookup(
+    trimmedResponsibilityCenterSearch ? { search: trimmedResponsibilityCenterSearch } : {},
+    { staleTime: trimmedResponsibilityCenterSearch ? 0 : undefined },
+  );
   const projectQuery = useProjectMaintenanceLookup();
 
   const partyOptions = useMemo<PartyLookupOption[]>(() => {
@@ -70,6 +85,15 @@ export function usePettyCashVoucherDetailsLookups(values: PettyCashVoucherLookup
   );
 
   return {
+    handlePartyLookupOpen: () => {
+      void partyQuery.refetch();
+    },
+    handleProjectLookupOpen: () => {
+      void projectQuery.refetch();
+    },
+    handleResponsibilityCenterLookupOpen: () => {
+      void responsibilityCenterQuery.refetch();
+    },
     isPartyLookupLoading: partyQuery.isLoading,
     isProjectLookupLoading: projectQuery.isLoading,
     isResponsibilityCenterLookupLoading: responsibilityCenterQuery.isLoading,

@@ -43,11 +43,9 @@ export function CollectionTypeListPage() {
         permissions={page.permissions}
         searchTerm={page.searchTerm}
         statusFilter={page.statusFilter}
-        typeFilter={page.typeFilter}
         onRefresh={page.refreshCollectionTypes}
         onSearchTermChange={page.setSearchTerm}
         onStatusFilterChange={page.setStatusFilter}
-        onTypeFilterChange={page.setTypeFilter}
         onEdit={(collectionType) => setDrawerState({ mode: "edit", collectionType })}
         onToggleStatus={page.setPendingStatusCollectionType}
         onView={(collectionType) => setDrawerState({ mode: "view", collectionType })}

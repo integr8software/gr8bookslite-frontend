@@ -40,6 +40,8 @@ export function createCashVoucherAccountingEntryColumns({
   ewtOptions,
   isReadonly,
   onAddPartyName,
+  onAccountTitleLookupOpen,
+  onTaxLookupOpen,
   onUpdateEntry,
   onUpdateEntryFields,
   partyOptions,
@@ -71,6 +73,7 @@ export function createCashVoucherAccountingEntryColumns({
           className={moduleDataEntryDropdownClassName}
           placeholder="Select Account Title"
           searchPlaceholder="Search Account Title"
+          onOpen={onAccountTitleLookupOpen}
           onChange={() => undefined}
           onSelectAccount={(account) =>
             onUpdateEntryFields(entry.id, {
@@ -281,6 +284,7 @@ export function createCashVoucherAccountingEntryColumns({
           searchPlaceholder="Search VAT Type"
           readOnly={isReadonly}
           value={isGeneratedVatEntry(entry) ? (entry.vatType ?? entry.taxDetails?.vatCode ?? "") : ""}
+          onOpen={onTaxLookupOpen}
           onChange={(value) => onUpdateEntry(entry.id, "vatType", String(value ?? ""))}
         />
       ),
@@ -300,6 +304,7 @@ export function createCashVoucherAccountingEntryColumns({
           searchPlaceholder="Search tax name, code, rate, or description"
           readOnly={isReadonly}
           value={isGeneratedEwtEntry(entry) ? (entry.ewtCode ?? entry.taxDetails?.ewtCode ?? "") : ""}
+          onOpen={onTaxLookupOpen}
           onChange={(value) => onUpdateEntry(entry.id, "ewtCode", String(value ?? ""))}
         />
       ),
@@ -319,6 +324,9 @@ export function createCashVoucherExpenseEntryColumns({
   lineErrors = {},
   onAddExpenseType,
   onAddResponsibilityCenter,
+  onDisbursementTypeLookupOpen,
+  onResponsibilityCenterLookupOpen,
+  onTaxLookupOpen,
   responsibilityCenterOptions,
   taxCodes,
   updateExpenseEntryFields,
@@ -372,6 +380,7 @@ export function createCashVoucherExpenseEntryColumns({
             className={moduleDataEntryDropdownClassName}
             placeholder="Select Disbursement Type"
             searchPlaceholder="Search Disbursement Type"
+            onOpen={onDisbursementTypeLookupOpen}
             onChange={() => undefined}
             onSelectAccount={(account) =>
               updateExpenseEntryFields(entry.id, {
@@ -455,6 +464,7 @@ export function createCashVoucherExpenseEntryColumns({
             placeholder="Select VAT Code"
             searchPlaceholder="Search VAT Code"
             className={moduleDataEntryDropdownClassName}
+            onOpen={onTaxLookupOpen}
             onChange={(value) => {
               const nextVatCode = String(value ?? "");
               const nextTaxRate = getVatRateFromCode(nextVatCode, taxCodes);
@@ -512,6 +522,7 @@ export function createCashVoucherExpenseEntryColumns({
             placeholder="Select EWT Code"
             searchPlaceholder="Search tax name, code, rate, or description"
             className={moduleDataEntryDropdownClassName}
+            onOpen={onTaxLookupOpen}
             onChange={(value) => {
               const nextEwtCode = String(value ?? "");
               const nextEwtPercent = getEwtPercentFromCode(nextEwtCode, taxCodes);
@@ -593,6 +604,7 @@ export function createCashVoucherExpenseEntryColumns({
             searchPlaceholder="Search Responsibility Center"
             readOnly={isReadonly}
             value={entry.responsibilityCenter ?? ""}
+            onOpen={onResponsibilityCenterLookupOpen}
             onChange={(value) =>
               updateExpenseEntryFields(entry.id, {
                 responsibilityCenter: String(value ?? ""),

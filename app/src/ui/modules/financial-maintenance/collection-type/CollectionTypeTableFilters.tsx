@@ -1,14 +1,11 @@
 import {
   CollectionTypeExportColumns,
   CollectionTypeStatusOptions,
-  CollectionTypeTypeFilterOptions,
 } from "@/app/src/constants/modules/financial-maintenance/collection-type/CollectionTypeConstants";
 import type {
   CollectionTypeStatusFilter,
   CollectionTypeTableFiltersProps,
-  CollectionTypeTypeFilter,
 } from "@/app/src/types/modules/financial-maintenance/collection-type/CollectionTypeTypes";
-import { ModuleTabs, type ModuleTabItem } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
 import {
   ModuleTableColumnVisibilityButton,
   ModuleTableExportButton,
@@ -17,11 +14,6 @@ import {
   ModuleTableSearch,
   ModuleTableToolbar,
 } from "@/app/src/ui/shared/module/module-table/ModuleTableToolbar";
-
-const CollectionTypeTabs: readonly ModuleTabItem<CollectionTypeTypeFilter>[] = CollectionTypeTypeFilterOptions.map((option) => ({
-  id: option.value as CollectionTypeTypeFilter,
-  label: option.label,
-}));
 
 export function CollectionTypeTableFilters({
   exportAllRows,
@@ -33,32 +25,18 @@ export function CollectionTypeTableFilters({
   query,
   statusFilter,
   table,
-  typeFilter,
-  showTypeTabs = true,
   title = "Collection Types",
   exportFileName = "collection-type",
   onQueryChange,
   onRefresh,
   onSearchTermChange,
   onStatusFilterChange,
-  onTypeFilterChange,
 }: CollectionTypeTableFiltersProps) {
   const searchTerm = searchTermProp ?? query ?? "";
   const handleSearchTermChange = onSearchTermChange ?? onQueryChange ?? (() => {});
 
   return (
     <div>
-      {showTypeTabs ? (
-        <div className="border-b border-darknavy/10 px-3 py-2">
-          <ModuleTabs
-            activeTab={typeFilter}
-            ariaLabel="Collection type type tabs"
-            onTabChange={onTypeFilterChange}
-            tabs={CollectionTypeTabs}
-            variant="underline"
-          />
-        </div>
-      ) : null}
       <ModuleTableToolbar
         className="min-w-0 !grid-cols-1 !gap-2 rounded-none border-x-0 border-t-0 !p-3 shadow-none sm:!gap-2 sm:!p-3"
         data-spotlight-id="collection-type-filters"

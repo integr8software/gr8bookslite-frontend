@@ -1,4 +1,5 @@
 import type { RevolvingFundActionPageState } from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
+import { getRevolvingFundReportParticulars } from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundData";
 import { ReportPreviewDrawer } from "@/app/src/ui/shared/reports/Reports";
 import { formatCurrency } from "@/app/src/utils/currency.util";
 import { formatDate } from "@/app/src/utils/date.util";
@@ -43,6 +44,10 @@ export function RevolvingFundReportPreview({
             <dd className="mt-1 font-semibold">{formatCurrency(page.totals.grossAmount)}</dd>
           </div>
         </dl>
+        <div className="mt-5 grid gap-2 text-sm">
+          <p><span className="font-bold">PARTICULARS:</span> {getRevolvingFundReportParticulars(page.values)}</p>
+          <p><span className="font-bold">FOR:</span> {page.values.remarks.trim() || "-"}</p>
+        </div>
         <div className="mt-8 overflow-hidden rounded-md border border-darknavy/10">
           <table className="w-full text-sm">
             <thead className="bg-offwhite">
@@ -73,13 +78,12 @@ export function RevolvingFundReportPreview({
                   <td className="px-3 py-2 text-right tabular-nums">{item.ewtPercent}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(item.ewtAmount.replace(/,/g, "")) || 0)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(item.netAmount.replace(/,/g, "")) || 0)}</td>
-                  <td className="px-3 py-2">{item.particulars || item.remarks || ""}</td>
+                  <td className="px-3 py-2">{item.particulars.trim() || page.values.remarks.trim() || "-"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="mt-8 text-sm text-darknavy/60">Remarks: {page.values.remarks}</p>
       </article>
     </ReportPreviewDrawer>
   );

@@ -1,14 +1,11 @@
 import {
   DisbursementTypeExportColumns,
   DisbursementTypeStatusOptions,
-  DisbursementTypeTypeFilterOptions,
 } from "@/app/src/constants/modules/financial-maintenance/disbursement-type/DisbursementTypeConstants";
 import type {
   DisbursementTypeStatusFilter,
   DisbursementTypeTableFiltersProps,
-  DisbursementTypeTypeFilter,
 } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
-import { ModuleTabs, type ModuleTabItem } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
 import {
   ModuleTableColumnVisibilityButton,
   ModuleTableExportButton,
@@ -17,11 +14,6 @@ import {
   ModuleTableSearch,
   ModuleTableToolbar,
 } from "@/app/src/ui/shared/module/module-table/ModuleTableToolbar";
-
-const DisbursementTypeTabs: readonly ModuleTabItem<DisbursementTypeTypeFilter>[] = DisbursementTypeTypeFilterOptions.map((option) => ({
-  id: option.value as DisbursementTypeTypeFilter,
-  label: option.label,
-}));
 
 export function DisbursementTypeTableFilters({
   exportAllRows,
@@ -33,32 +25,18 @@ export function DisbursementTypeTableFilters({
   query,
   statusFilter,
   table,
-  typeFilter,
-  showTypeTabs = true,
   title = "Disbursement Types",
   exportFileName = "disbursement-type",
   onQueryChange,
   onRefresh,
   onSearchTermChange,
   onStatusFilterChange,
-  onTypeFilterChange,
 }: DisbursementTypeTableFiltersProps) {
   const searchTerm = searchTermProp ?? query ?? "";
   const handleSearchTermChange = onSearchTermChange ?? onQueryChange ?? (() => {});
 
   return (
     <div>
-      {showTypeTabs ? (
-        <div className="border-b border-darknavy/10 px-3 py-2">
-          <ModuleTabs
-            activeTab={typeFilter}
-            ariaLabel="Disbursement type type tabs"
-            onTabChange={onTypeFilterChange}
-            tabs={DisbursementTypeTabs}
-            variant="underline"
-          />
-        </div>
-      ) : null}
       <ModuleTableToolbar
         className="min-w-0 !grid-cols-1 !gap-2 rounded-none border-x-0 border-t-0 !p-3 shadow-none sm:!gap-2 sm:!p-3"
         data-spotlight-id="disbursement-type-filters"

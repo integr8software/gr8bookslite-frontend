@@ -111,7 +111,6 @@ export type DisbursementTypeStoreOptions = {
 };
 
 export type DisbursementTypeStatusFilter = "" | DisbursementTypeStatus;
-export type DisbursementTypeTypeFilter = "" | DisbursementTypeType;
 
 export type DisbursementTypeTableColumnKey =
   | "disbursementTypeName"
@@ -184,17 +183,14 @@ export type DisbursementTypeTableProps = {
   permissions: DisbursementTypePermissions;
   searchTerm: string;
   statusFilter: DisbursementTypeStatusFilter;
-  typeFilter: DisbursementTypeTypeFilter;
   onEdit: (disbursementType: DisbursementType) => void;
   onRefresh: () => void;
   onSearchTermChange: (value: string) => void;
   onStatusFilterChange: (value: DisbursementTypeStatusFilter) => void;
   onToggleStatus: (disbursementType: DisbursementType) => void;
-  onTypeFilterChange: (value: DisbursementTypeTypeFilter) => void;
   onView: (disbursementType: DisbursementType) => void;
   // Compatibility props
   query?: string;
-  showTypeTabs?: boolean;
   title?: string;
   exportFileName?: string;
   onEditDisbursementType?: (account: DisbursementType) => void;
@@ -216,14 +212,11 @@ export type DisbursementTypeTableFiltersProps = {
   searchTerm: string;
   statusFilter: DisbursementTypeStatusFilter;
   table: Table<DisbursementType>;
-  typeFilter: DisbursementTypeTypeFilter;
   onRefresh: () => void;
   onSearchTermChange: (value: string) => void;
   onStatusFilterChange: (value: DisbursementTypeStatusFilter) => void;
-  onTypeFilterChange: (value: DisbursementTypeTypeFilter) => void;
   // Compatibility props
   query?: string;
-  showTypeTabs?: boolean;
   title?: string;
   exportFileName?: string;
   onQueryChange?: (value: string) => void;

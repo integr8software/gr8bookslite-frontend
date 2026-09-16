@@ -9,7 +9,7 @@ export function DisbursementTypeFields({
   errors,
   hideTypeField = false,
   isReadonly,
-  nameLabel = "Disbursement Type Name",
+  nameLabel = "Expense/Disbursement Type Name",
   mode,
   onInputChange,
   values,
@@ -22,7 +22,7 @@ export function DisbursementTypeFields({
           value={values.disbursementTypeName}
           disabled={isReadonly}
           onChange={onInputChange}
-          placeholder="Enter disbursement type name"
+          placeholder="Enter Expense/Disbursement Type Name"
         />
       </FormField>
 

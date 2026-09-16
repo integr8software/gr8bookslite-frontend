@@ -1,6 +1,7 @@
 "use client";
 
 import { formatPurchaseTypesFromSelection, parsePurchaseTypesToSelection } from "@/app/src/data/modules/party-management/PartyPurchaseTypeData";
+import { isAxiosError } from "axios";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
@@ -33,7 +34,7 @@ import { getPartyDefaultEwtCode } from "@/app/src/data/shared/tax/PartyTaxDefaul
 import { getEwtPercentFromCode } from "@/app/src/data/shared/tax/TaxData";
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import { usePurchaseOrderStore } from "@/app/src/hooks/modules/purchasing/purchase-order/usePurchaseOrder";
-import { createPurchaseOrder, mapPurchaseOrderResponse, updatePurchaseOrder } from "@/app/src/services/modules/purchasing/purchase-order/PurchaseOrderApi";
+import { fetchPurchaseOrderNumberSuggestion, createPurchaseOrder, mapPurchaseOrderResponse, updatePurchaseOrder } from "@/app/src/services/modules/purchasing/purchase-order/PurchaseOrderApi";
 import { PurchaseOrderQueryKeys } from "@/app/src/services/modules/purchasing/purchase-order/PurchaseOrderQueryKeys";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -81,6 +82,21 @@ export function usePurchaseOrderFormPage() {
   const existingOrder = findPurchaseOrderByRouteId(orders, params.recordId);
   const initialValues = useMemo(() => createPurchaseOrderFormValues(existingOrder), [existingOrder]);
   const [values, setValues] = useState<PurchaseOrderFormValues>(initialValues);
+  const numberSuggestionQuery = useQuery({
+    queryKey: ["purchasing", "purchase-order", "number-suggestion", companyId, activeBranchId],
+    queryFn: () => fetchPurchaseOrderNumberSuggestion(activeBranchId),
+    enabled: mode === "add" && Boolean(companyId),
+    staleTime: 0,
+  });
+  const appliedNumberScope = useRef("");
+  useEffect(() => {
+    const suggestion = numberSuggestionQuery.data;
+    const scope = `${companyId}:${activeBranchId ?? "default"}`;
+    if (mode !== "add" || !suggestion || appliedNumberScope.current === scope) return;
+    appliedNumberScope.current = scope;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Apply the server number for the selected company and branch once.
+    setValues((current) => ({ ...current, transNo: suggestion.transactionNo }));
+  }, [activeBranchId, companyId, mode, numberSuggestionQuery.data]);
   const [errors, setErrors] = useState<PurchaseOrderFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
@@ -438,8 +454,9 @@ export function usePurchaseOrderFormPage() {
 
       draft.clearDraft();
       router.push(`${PurchaseOrderHref}/view/${nextOrder.id}`);
-    } catch {
-      toast.error("Could not save the purchase order. Please try again.");
+    } catch (error) {
+      const responseMessage: unknown = isAxiosError<{ message?: unknown }>(error) ? error.response?.data?.message : undefined;
+      toast.error(typeof responseMessage === "string" ? responseMessage : "Could not save the purchase order. Please try again.");
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();

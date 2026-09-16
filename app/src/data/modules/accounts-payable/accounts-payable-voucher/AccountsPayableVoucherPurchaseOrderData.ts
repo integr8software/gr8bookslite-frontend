@@ -1,11 +1,27 @@
 import { createAccountsPayableVoucherExpenseLine } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
-import { getPurchaseOrderItemNetAmount } from "@/app/src/data/modules/purchasing/purchase-order/PurchaseOrderData";
+import {
+  getPurchaseOrderItemAmounts,
+  getPurchaseOrderItemNetAmount,
+} from "@/app/src/data/modules/purchasing/purchase-order/PurchaseOrderData";
+import { getEwtPercentFromCode, parsePercentage } from "@/app/src/data/shared/tax/TaxData";
 import type { AccountsPayableVoucherLookupAccount } from "@/app/src/types/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import type { PurchaseOrderRecord } from "@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes";
+import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
+
+function resolveInputVatCode(taxCodes: AlphanumericTaxCode[] = []): string {
+  const match = taxCodes.find(
+    (tax) =>
+      tax.transactionType === "Purchases" &&
+      (tax.taxType === "INPUT VAT" || tax.taxType === "VAT" || (tax.taxType || "").includes("VAT")) &&
+      Number(tax.taxRate) === 12,
+  );
+  return match?.taxCode ?? "VAT-12";
+}
 
 export function createAccountsPayableVoucherPurchaseOrderLines(
   order: PurchaseOrderRecord,
   accounts: AccountsPayableVoucherLookupAccount[],
+  taxCodes: AlphanumericTaxCode[] = [],
 ) {
   const debitEntries = order.accountingEntries.filter(
     (entry) => entry.accountCode.trim() && Number(entry.debit) > 0 && Number(entry.credit) === 0,
@@ -24,16 +40,26 @@ export function createAccountsPayableVoucherPurchaseOrderLines(
         : namedAccounts.length === 1
           ? namedAccounts[0]
           : undefined;
-      const amount = getPurchaseOrderItemNetAmount(item);
+
+      const amounts = getPurchaseOrderItemAmounts(item);
+      const atcCode = (item.atcCode ?? "").trim();
+      const ewtPercent = (atcCode ? getEwtPercentFromCode(atcCode, taxCodes) : 0) || parsePercentage(item.ewt);
+      const isVatable = String(item.vatable ?? "").toLowerCase() === "true";
+      const vatCode = isVatable ? (item.vatType?.trim() || resolveInputVatCode(taxCodes)) : "";
+      const vatPercent = isVatable ? 12 : 0;
+      const totalAmountDue = Math.round((amounts.netAmount - amounts.ewtAmount) * 100) / 100;
 
       return createAccountsPayableVoucherExpenseLine(index + 1, {
-        amount,
+        amount: amounts.netAmount,
         currencyCode: order.currency,
+        ewt: atcCode,
+        ewtAmount: amounts.ewtAmount,
+        ewtPercent,
         exchangeRate: order.exchangeRate,
         expenseAccountId: account?.id,
         expenseAccountCode: account?.accountNumber ?? sourceEntry?.accountCode ?? "",
         expenseType: account?.accountName ?? sourceEntry?.accountTitle ?? "",
-        netAmount: amount,
+        netAmount: amounts.netOfVatAmount,
         particulars: item.itemName || order.remarks,
         partyCode: order.vceCode,
         partyId: order.partyId,
@@ -41,7 +67,10 @@ export function createAccountsPayableVoucherPurchaseOrderLines(
         referenceNo: order.transNo,
         responsibilityCenterId: item.responsibilityCenterId,
         responsibilityCenter: item.responsibilityCenter,
-        totalAmountDue: amount,
+        totalAmountDue,
+        vat: vatCode,
+        vatAmount: amounts.vatAmount,
+        vatPercent,
       });
     });
 }

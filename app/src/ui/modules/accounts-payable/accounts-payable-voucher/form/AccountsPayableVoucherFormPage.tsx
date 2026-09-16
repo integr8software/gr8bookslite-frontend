@@ -381,7 +381,11 @@ export function AccountsPayableVoucherFormPage() {
               >
                 <AppAdvancedDropdown
                   id="accounts-payable-voucher-terms"
-                  value={page.values.termId}
+                  value={
+                    page.values.termId ||
+                    termOptions.find((opt) => opt.name.trim().toLowerCase() === page.values.terms.trim().toLowerCase())?.value ||
+                    ""
+                  }
                   readOnly={page.isReadonly}
                   addAction={
                     !page.isReadonly && termsMaintenanceStore.permissions.canCreate

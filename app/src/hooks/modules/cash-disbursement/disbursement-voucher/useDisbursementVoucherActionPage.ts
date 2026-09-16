@@ -1281,9 +1281,10 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
 
     const copiedEntries: DisbursementLineEntry[] = selectedApvs.map((apv: AccountsPayableVoucherCopyFromCandidate) => {
       const payableAmount = Number(apv.availableAmount) || 0;
+      const grossAmount = Number(apv.availableGrossAmount) || payableAmount;
       const refId = `APV:${apv.transactionNo}`;
       const responsibilityCenter = apv.projectCode || apv.projectName || "";
-      const particulars = apv.remarks || "";
+      const particulars = apv.remarks || `Payment for APV ${apv.transactionNo}`;
 
       return createBlankDisbursementLineEntry({
         accountCode: apv.creditAccountCode || "20101010",

@@ -223,6 +223,7 @@ export function hasPartyTaxInformation(party?: Partial<PartyInformationRecord> |
 export function createBlankPurchaseOrderItem(defaults?: Partial<PurchaseOrderItem>): PurchaseOrderItem {
   return {
     ...emptyPurchaseOrderItem,
+    vatInclusive: "True",
     ...defaults,
     id: createPurchaseOrderId("item"),
   };
@@ -243,7 +244,6 @@ export function recalculatePurchaseOrderItem(item: PurchaseOrderItem): PurchaseO
     ...item,
     discountAmount: amounts.discountAmount,
     vatAmount: amounts.vatAmount,
-    ...(String(item.vatable ?? "").toLowerCase() !== "true" ? { vatInclusive: "False" } : {}),
   };
 }
 

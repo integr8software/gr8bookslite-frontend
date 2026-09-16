@@ -7,7 +7,7 @@ import { PurchaseOrderHref } from "@/app/src/constants/modules/purchasing/purcha
 import { usePurchaseOrderFormPage } from "@/app/src/hooks/modules/purchasing/purchase-order/usePurchaseOrderFormPage";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
-import { getDefaultPartyPurchaseType } from "@/app/src/data/modules/party-management/PartyPurchaseTypeData";
+import { formatPurchaseTypesFromSelection } from "@/app/src/data/modules/party-management/PartyPurchaseTypeData";
 import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import {
@@ -81,7 +81,7 @@ function PurchaseOrderActionPageInner() {
           page.updateField("termId", termId);
           page.updateField("termsOfPayment", termName);
           if (party?.purchaseType) {
-            page.updateField("purchaseType", getDefaultPartyPurchaseType(party.purchaseType));
+            page.updateField("purchaseType", formatPurchaseTypesFromSelection(party.purchaseType));
           }
 
           const partyAtcCode = party?.atcCode || getPartyDefaultEwtCode(party, taxCodes) || "";
@@ -107,7 +107,7 @@ function PurchaseOrderActionPageInner() {
             return recalculatePurchaseOrderItem({
               ...item,
               vatable: isVatable ? "True" : "False",
-              vatInclusive: isVatable ? nextVatInclusiveStr : "False",
+              vatInclusive: nextVatInclusiveStr,
               atcCode: itemAtcCode,
               ewt: itemEwt,
             });
@@ -142,6 +142,7 @@ function PurchaseOrderActionPageInner() {
         itemDescriptionOptions={page.itemDescriptionOptions}
         isReadonly={page.isReadonly}
         purchaseType={page.values.purchaseType}
+        vatInclusiveMode={page.values.vatInclusiveMode ?? "VAT Inc"}
         copyFromSource={page.values.copyFromSource}
         rows={page.values.items}
         serviceDescriptionOptions={page.serviceDescriptionOptions}

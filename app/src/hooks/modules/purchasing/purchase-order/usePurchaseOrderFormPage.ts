@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPurchaseTypesFromSelection, parsePurchaseTypesToSelection } from "@/app/src/data/modules/party-management/PartyPurchaseTypeData";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
@@ -209,7 +210,10 @@ export function usePurchaseOrderFormPage() {
         return {
           ...current,
           purchaseType: String(value),
-          items: current.items.map((item) => ({
+          items: current.items.map((item) => {
+            const selectedTypes = parsePurchaseTypesToSelection(String(value));
+            if (item.serviceMaintenanceId ? selectedTypes.includes("Services") : selectedTypes.some((type) => type === "Goods" || type === "Assets")) return item;
+            return ({
             ...item,
             itemId: "",
             serviceMaintenanceId: "",
@@ -217,7 +221,7 @@ export function usePurchaseOrderFormPage() {
             barcode: "",
             itemName: "",
             uom: "",
-          })),
+          }); }),
         };
       }
 
@@ -343,7 +347,7 @@ export function usePurchaseOrderFormPage() {
       return recalculatePurchaseOrderItem({
         ...item,
         vatable: isVatable ? "True" : "False",
-        vatInclusive: isVatable ? nextVatInclusiveStr : "False",
+        vatInclusive: nextVatInclusiveStr,
         atcCode: itemAtcCode,
         ewt: itemEwt,
       });
@@ -383,9 +387,13 @@ export function usePurchaseOrderFormPage() {
         contactNo: matchedParty?.contactNo || current.contactNo,
         deliveryDate: firstCanvassForm?.requiredBefore || current.deliveryDate,
         prNo: mergeUniqueTextValues(current.prNo, prNos),
-        purchaseRequestId: newPurchaseRequests.length === 1 ? newPurchaseRequests[0].id : "",
+        purchaseRequestId: new Set(finalItems.map((item) => item.linePrNo).filter(Boolean)).size === 1 ? (firstPurchaseRequest?.id ?? current.purchaseRequestId) : "",
         copyFromSource: newPurchaseRequests.length > 0 ? "Purchase Request" : "Canvass",
-        purchaseType: firstPurchaseRequest?.purchaseType || current.purchaseType,
+        purchaseType: formatPurchaseTypesFromSelection([
+          ...(current.items.some(purchaseOrderItemHasData) ? parsePurchaseTypesToSelection(current.purchaseType) : []),
+          ...newPurchaseRequests.flatMap((record) => parsePurchaseTypesToSelection(record.purchaseType)),
+          ...newCanvassForms.flatMap((record) => parsePurchaseTypesToSelection(record.purchaseType)),
+        ]),
         projectCode: firstPurchaseRequest?.projectCode || current.projectCode,
         projectName: firstPurchaseRequest?.projectName || current.projectName,
         termId: finalTermId,
@@ -482,7 +490,7 @@ function createPurchaseOrderItemFromPurchaseRequestItem(record: PurchaseRequestR
     lotNo: item.lotNo,
     prQuantity: Number(item.quantity) || 0,
     quantity: Number(item.quantity) || 0,
-    uom: item.uom || "PC",
+    uom: item.serviceMaintenanceId ? "" : item.uom || "PC",
     cost: Number(item.cost) || 0,
     responsibilityCenterId: item.responsibilityCenterId,
     responsibilityCenter: item.responsibilityCenter,

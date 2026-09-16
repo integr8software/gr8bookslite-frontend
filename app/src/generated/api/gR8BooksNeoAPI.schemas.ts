@@ -17620,7 +17620,7 @@ export interface PurchaseOrderResponseDto {
   partyId: string;
   partyCode: string;
   partyName: string;
-  purchaseType: string;
+  purchaseType: string[];
   transNo: string;
   poDate: string;
   /** @nullable */
@@ -17654,6 +17654,7 @@ export interface PurchaseOrderResponseDto {
   createdAt: string;
   /** @nullable */
   updatedAt?: string | null;
+  vatInclusiveMode: string;
 }
 
 export interface PurchaseOrderPaginationResponseDto {
@@ -17784,8 +17785,7 @@ export interface CreatePurchaseOrderDto {
      * @nullable
      */
   partyCode?: string | null;
-  /** @maxLength 20 */
-  purchaseType: string;
+  purchaseType: string[];
   /**
      * @maxLength 500
      * @nullable
@@ -17864,8 +17864,7 @@ export interface UpdatePurchaseOrderDto {
      * @nullable
      */
   partyCode?: string | null;
-  /** @maxLength 20 */
-  purchaseType?: string;
+  purchaseType?: string[];
   /**
      * @maxLength 500
      * @nullable

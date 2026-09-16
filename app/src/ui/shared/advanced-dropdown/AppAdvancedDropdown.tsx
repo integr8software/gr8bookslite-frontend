@@ -83,6 +83,7 @@ export function AppAdvancedDropdown({
 	name,
 	optionViewToggle = false,
 	options,
+	preserveOptionOrder = false,
 	placeholder = "--Select Option--",
 	readOnly = false,
 	removeSelectionOnSelectedOptionClick = true,
@@ -117,7 +118,10 @@ export function AppAdvancedDropdown({
 		() => Array.from(new Set(Array.isArray(value) ? value : value ? [value] : [])),
 		[value],
 	);
-	const uniqueOptions = useMemo(() => sortOptionsByName(deduplicateOptions(options)), [options]);
+	const uniqueOptions = useMemo(() => {
+		const deduplicated = deduplicateOptions(options);
+		return preserveOptionOrder ? deduplicated : sortOptionsByName(deduplicated);
+	}, [options, preserveOptionOrder]);
 	const flatOptions = useMemo(() => flattenOptions(uniqueOptions), [uniqueOptions]);
 	const selectedOptions = selectedValues
 		.map(

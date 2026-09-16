@@ -24,6 +24,7 @@ import { PurchaseRequestDetailsForm } from "@/app/src/ui/modules/purchasing/purc
 import { PurchaseRequestFormHeader } from "@/app/src/ui/modules/purchasing/purchase-request/form/PurchaseRequestPageHeader";
 import { PurchaseRequestEntrySection } from "@/app/src/ui/modules/purchasing/purchase-request/entries/PurchaseRequestEntrySection";
 import { PurchaseRequestPreviewDrawer } from "@/app/src/ui/modules/purchasing/purchase-request/reports/PurchaseRequestPreviewDrawer";
+import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 
 export function PurchaseRequestActionPage() {
   return (
@@ -41,6 +42,7 @@ function PurchaseRequestActionPageInner() {
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
   const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
+  const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const partyOptions = useMemo(() => createPartyOptions(partyStore.records), [partyStore.records]);
   const projectOptions = useMemo(
     () =>
@@ -78,9 +80,14 @@ function PurchaseRequestActionPageInner() {
     if (selectedParty) {
       page.updateField("vendorAddress", formatPartyAddress(getPurchaseRequestPartyAddress(selectedParty)));
       page.updateField("purchaseType", getDefaultPartyPurchaseType(selectedParty.purchaseType));
+      page.updateResponsibilityCenter(
+        selectedParty.defaultResponsibilityCenterId ?? "",
+        selectedParty.defaultResponsibilityCenterName ?? "",
+      );
     } else {
       page.updateField("vendorAddress", "");
       page.updateField("purchaseType", "");
+      page.updateResponsibilityCenter("", "");
     }
   }
 
@@ -109,7 +116,7 @@ function PurchaseRequestActionPageInner() {
         values={page.values}
         onCopyFromSource={page.copyFromSourceTransactions}
         onPreview={() => page.setShowPreview(true)}
-        onSubmit={page.handleSubmit}
+        onSubmit={() => setIsSaveDialogOpen(true)}
       />
 
       <div className="grid min-w-0 gap-5">
@@ -146,6 +153,21 @@ function PurchaseRequestActionPageInner() {
       </div>
 
       <PurchaseRequestPreviewDrawer isOpen={page.showPreview} record={page.previewRecord} onClose={() => page.setShowPreview(false)} />
+      <AppDialog
+        confirmLabel={page.mode === "edit" ? "Update" : "Save"}
+        description={page.mode === "edit" ? "Are you sure you want to save these purchase request changes?" : "Are you sure you want to save this purchase request?"}
+        iconTone="question"
+        isOpen={isSaveDialogOpen}
+        isPending={page.isSubmitting}
+        pendingLabel="Saving..."
+        title={page.mode === "edit" ? "Save changes?" : "Save purchase request?"}
+        tone="success"
+        onCancel={() => setIsSaveDialogOpen(false)}
+        onConfirm={async () => {
+          await page.handleSubmit();
+          setIsSaveDialogOpen(false);
+        }}
+      />
       <PartyManagementDrawer
         isOpen={!page.isReadonly && isPartyDrawerOpen}
         isPending={partyStore.isMutating}
@@ -158,6 +180,10 @@ function PurchaseRequestActionPageInner() {
           page.updateField("vceName", getPartyDisplayName(record));
           page.updateField("vendorAddress", formatPartyAddress(getPurchaseRequestPartyAddress(record)));
           page.updateField("purchaseType", getDefaultPartyPurchaseType(record.purchaseType));
+          page.updateResponsibilityCenter(
+            record.defaultResponsibilityCenterId ?? "",
+            record.defaultResponsibilityCenterName ?? "",
+          );
           setIsPartyDrawerOpen(false);
         }}
       />

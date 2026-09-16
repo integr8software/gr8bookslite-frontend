@@ -197,6 +197,48 @@ function PurchaseRequestLineCell({
 		);
 	}
 
+	if (usesItemMaintenance && (column.id === "itemCode" || column.id === "barcode")) {
+		const isBarcode = column.id === "barcode";
+		const options = itemDescriptionOptions
+			.filter((item) => !isBarcode || item.barcode.trim())
+			.map((item) => ({
+				label: `${item.code} · ${item.name}`,
+				name: isBarcode ? item.barcode : item.code,
+				value: item.id,
+			}));
+		const selectedItem = itemDescriptionOptions.find((item) => item.id === row.itemId);
+		const currentValue = isBarcode ? row.barcode : row.itemCode;
+		const selectedValue = selectedItem && currentValue && currentValue === (isBarcode ? selectedItem.barcode : selectedItem.code)
+			? selectedItem.id
+			: currentValue;
+		if (currentValue && !options.some((option) => option.value === selectedValue)) {
+			options.unshift({ label: row.description || currentValue, name: currentValue, value: selectedValue });
+		}
+		return (
+			<AppAdvancedDropdown
+				id={fieldId}
+				name={fieldName}
+				value={selectedValue}
+				readOnly={isReadonly}
+				options={options}
+				placeholder={isBarcode ? "Optional barcode" : "Select item code"}
+				searchPlaceholder={isBarcode ? "Search barcode or item" : "Search item code or item"}
+				className={EntryDropdownClassName}
+				onChange={(nextValue) => {
+					const item = itemDescriptionOptions.find((option) => option.id === String(nextValue));
+					onUpdateEntry(row.id, item ? getPurchaseRequestItemUpdates(item) : isBarcode ? {
+						barcode: "",
+					} : {
+						barcode: "",
+						itemCode: "",
+						itemId: "",
+						description: "",
+					});
+				}}
+			/>
+		);
+	}
+
 	if (["itemCode", "barcode", "uom"].includes(column.id)) {
 		return (
 			<input
@@ -359,6 +401,10 @@ function getPurchaseRequestItemAutoFillUpdates(
 		return { description };
 	}
 
+	return getPurchaseRequestItemUpdates(selectedItem);
+}
+
+function getPurchaseRequestItemUpdates(selectedItem: ItemRecord): Partial<PurchaseRequestItem> {
 	return {
 		barcode: selectedItem.barcode,
 		cost: selectedItem.costPrice,

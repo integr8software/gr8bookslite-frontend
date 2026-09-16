@@ -138,6 +138,8 @@ export function mapPurchaseOrderResponse(response: PurchaseOrderResponseDto): Pu
         vatAmount: item.vatAmount,
         vatable: item.vatable ? "True" : "False",
         vatInclusive: item.vatInclusive ? "True" : "False",
+        atcCode: (item as { atcCode?: string | null }).atcCode ?? "",
+        ewt: (item as { ewt?: string | null }).ewt ?? "",
         linePrNo: item.prNo ?? "",
         canvassNo: item.canvassNo ?? "",
         responsibilityCenter: item.responsibilityCenter ?? "",
@@ -194,6 +196,8 @@ function toPayload(values: PurchaseOrderFormValues, branchUnitId?: number | null
         vatAmount: amounts.vatAmount,
         vatable: item.vatable === "True",
         vatInclusive: item.vatInclusive === "True",
+        atcCode: item.atcCode || null,
+        ewt: item.ewt || null,
         prNo: item.linePrNo || null,
         canvassNo: item.canvassNo || null,
         responsibilityCenter: item.responsibilityCenter || null,
@@ -206,4 +210,11 @@ function mapStatus(status: PurchaseOrderResponseDto["status"]): PurchaseOrderSta
   return ({ DRAFT: "Draft", FOR_APPROVAL: "For Approval", POSTED: "Posted", DISAPPROVED: "Disapproved", CANCELLED: "Cancelled" } as const)[
     status
   ];
+}
+
+export async function fetchPurchaseOrderNumberSuggestion(branchUnitId?: number | null) {
+  const response = await ApiClient.get<{ transactionNo: string; inputMode: "AUTO" | "MANUAL"; branchUnitId: number }>(
+    "/purchasing/purchase-order/number-suggestion", { params: { branchUnitId: branchUnitId ?? undefined } },
+  );
+  return response.data;
 }

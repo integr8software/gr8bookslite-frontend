@@ -27,6 +27,7 @@ import { usePartyManagementAccountOptions } from "@/app/src/hooks/modules/party-
 import { useChartsOfAccounts } from "@/app/src/hooks/modules/financial-maintenance/charts-of-accounts/useChartsOfAccounts";
 import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { usePaymentTypeLookup } from "@/app/src/hooks/modules/financial-maintenance/payment-type/usePaymentTypeLookup";
+import { mapClassificationFromApi } from "@/app/src/services/modules/financial-maintenance/payment-type/PaymentTypeApi";
 import { useTransactionNumberSetupStore } from "@/app/src/hooks/modules/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { usePartyTaxDefaultOptions } from "@/app/src/hooks/shared/tax/useTaxOptions";
@@ -127,12 +128,16 @@ export function PartyManagementDrawer({
   }, [responsibilityCenterQuery.data]);
 
   const paymentTypeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    return (paymentTypeQuery.data ?? []).map((type) => ({
-      label: type.label || type.name,
-      name: type.name,
-      value: String(type.id ?? type.value ?? ""),
-      description: type.description ? String(type.description) : undefined,
-    }));
+    return (paymentTypeQuery.data ?? []).map((type) => {
+      const typeClassification = type.classification
+        ? mapClassificationFromApi(type.classification as string)
+        : type.label;
+      return {
+        label: typeClassification || type.name,
+        name: type.name,
+        value: String(type.id ?? type.value ?? ""),
+      };
+    });
   }, [paymentTypeQuery.data]);
 
   const chartAccountById = useMemo(

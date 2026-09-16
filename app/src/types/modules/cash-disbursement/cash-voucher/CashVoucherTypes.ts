@@ -147,6 +147,7 @@ export type CashVoucherLineEntry = {
   id: string;
   accountCode: string;
   accountName: string;
+  disbursementType?: string;
   checkDate?: string;
   checkNo?: string;
   checkStatus?: string;

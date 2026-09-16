@@ -1,6 +1,7 @@
 "use client";
 
 import { formatPurchaseTypesFromSelection, parsePurchaseTypesToSelection } from "@/app/src/data/modules/party-management/PartyPurchaseTypeData";
+import { isAxiosError } from "axios";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
@@ -33,7 +34,7 @@ import { getPartyDefaultEwtCode } from "@/app/src/data/shared/tax/PartyTaxDefaul
 import { getEwtPercentFromCode } from "@/app/src/data/shared/tax/TaxData";
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import { usePurchaseOrderStore } from "@/app/src/hooks/modules/purchasing/purchase-order/usePurchaseOrder";
-import { createPurchaseOrder, mapPurchaseOrderResponse, updatePurchaseOrder } from "@/app/src/services/modules/purchasing/purchase-order/PurchaseOrderApi";
+import { fetchPurchaseOrderNumberSuggestion, createPurchaseOrder, mapPurchaseOrderResponse, updatePurchaseOrder } from "@/app/src/services/modules/purchasing/purchase-order/PurchaseOrderApi";
 import { PurchaseOrderQueryKeys } from "@/app/src/services/modules/purchasing/purchase-order/PurchaseOrderQueryKeys";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -81,6 +82,20 @@ export function usePurchaseOrderFormPage() {
   const existingOrder = findPurchaseOrderByRouteId(orders, params.recordId);
   const initialValues = useMemo(() => createPurchaseOrderFormValues(existingOrder), [existingOrder]);
   const [values, setValues] = useState<PurchaseOrderFormValues>(initialValues);
+  const numberSuggestionQuery = useQuery({
+    queryKey: PurchaseOrderQueryKeys.numberSuggestion(companyId, activeBranchId),
+    queryFn: () => fetchPurchaseOrderNumberSuggestion(activeBranchId),
+    enabled: mode === "add" && Boolean(companyId),
+    staleTime: 0,
+  });
+  const appliedNumberScope = useRef("");
+  useEffect(() => {
+    const suggestion = numberSuggestionQuery.data;
+    const scope = `${companyId}:${activeBranchId ?? "default"}`;
+    if (mode !== "add" || !suggestion || appliedNumberScope.current === scope) return;
+    appliedNumberScope.current = scope;
+    setValues((current) => ({ ...current, transNo: suggestion.transactionNo }));
+  }, [activeBranchId, companyId, mode, numberSuggestionQuery.data]);
   const [errors, setErrors] = useState<PurchaseOrderFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
@@ -94,75 +109,71 @@ export function usePurchaseOrderFormPage() {
   const copyFromRecords = useMemo<AppCopyFromRecord[]>(
     () => {
       const currentPartyName = values.vceName.trim().toLowerCase();
-      const copiedPrNos = new Set(
-        values.items
-          .map((item) => item.linePrNo.trim())
-          .filter(Boolean),
-      );
-      const copiedCanvassNos = new Set(
-        values.items
-          .map((item) => item.canvassNo.trim())
-          .filter(Boolean),
-      );
+      const usedPrNos = new Set<string>();
+      const usedCanvassNos = new Set<string>();
 
-      const prRecords: AppCopyFromRecord[] = purchaseRequests.map((record) => {
-        const isAlreadyCopied = copiedPrNos.has(record.transNo.trim());
-        const isDifferentParty = Boolean(currentPartyName && record.vceName.trim().toLowerCase() !== currentPartyName);
+      // Collect PR and Canvass numbers already stated on the Purchase Orders list
+      orders
+        .filter((order) => order.id !== params.recordId && order.status !== "Cancelled")
+        .forEach((order) => {
+          if (order.prNo) {
+            order.prNo.split(/[;,]/).forEach((no) => {
+              const trimmed = no.trim().toLowerCase();
+              if (trimmed) usedPrNos.add(trimmed);
+            });
+          }
+          order.items?.forEach((item) => {
+            if (item.linePrNo?.trim()) usedPrNos.add(item.linePrNo.trim().toLowerCase());
+            if (item.canvassNo?.trim()) usedCanvassNos.add(item.canvassNo.trim().toLowerCase());
+          });
+        });
 
-        let disabled = false;
-        let disabledReason = "";
-        if (isAlreadyCopied) {
-          disabled = true;
-          disabledReason = "Already in entries";
-        } else if (isDifferentParty) {
-          disabled = true;
-          disabledReason = `Different party (${record.vceName})`;
-        }
-
-        return {
-          amount: formatPurchaseRequestCurrency(getPurchaseRequestTotal(record)),
-          documentDate: record.prDate,
-          id: record.id,
-          partyName: record.vceName,
-          remarks: record.remarks,
-          source: "Purchase Request",
-          sourceNo: record.transNo,
-          disabled,
-          disabledReason,
-        };
+      // Also collect PR and Canvass numbers from current form entries
+      values.items.forEach((item) => {
+        if (item.linePrNo?.trim()) usedPrNos.add(item.linePrNo.trim().toLowerCase());
+        if (item.canvassNo?.trim()) usedCanvassNos.add(item.canvassNo.trim().toLowerCase());
       });
 
-      const canvassRecords: AppCopyFromRecord[] = canvassForms.map((record) => {
-        const canvassSupplier = getCanvassSelectedSupplierName(record);
-        const isAlreadyCopied = copiedCanvassNos.has(record.transNo.trim());
-        const isDifferentParty = Boolean(currentPartyName && canvassSupplier.trim().toLowerCase() !== currentPartyName);
+      const prRecords: AppCopyFromRecord[] = purchaseRequests
+        .filter((record) => !usedPrNos.has(record.transNo.trim().toLowerCase()))
+        .map((record) => {
+          const isDifferentParty = Boolean(currentPartyName && record.vceName.trim().toLowerCase() !== currentPartyName);
 
-        let disabled = false;
-        let disabledReason = "";
-        if (isAlreadyCopied) {
-          disabled = true;
-          disabledReason = "Already in entries";
-        } else if (isDifferentParty) {
-          disabled = true;
-          disabledReason = `Different party (${canvassSupplier})`;
-        }
+          return {
+            amount: formatPurchaseRequestCurrency(getPurchaseRequestTotal(record)),
+            documentDate: record.prDate,
+            id: record.id,
+            partyName: record.vceName,
+            remarks: record.remarks,
+            source: "Purchase Request",
+            sourceNo: record.transNo,
+            disabled: isDifferentParty,
+            disabledReason: isDifferentParty ? `Different party (${record.vceName})` : "",
+          };
+        });
 
-        return {
-          amount: String(getCanvassFormTotal(record)),
-          documentDate: record.documentDate,
-          id: record.id,
-          partyName: canvassSupplier,
-          remarks: record.remarks,
-          source: "Canvass",
-          sourceNo: record.transNo,
-          disabled,
-          disabledReason,
-        };
-      });
+      const canvassRecords: AppCopyFromRecord[] = canvassForms
+        .filter((record) => !usedCanvassNos.has(record.transNo.trim().toLowerCase()))
+        .map((record) => {
+          const canvassSupplier = getCanvassSelectedSupplierName(record);
+          const isDifferentParty = Boolean(currentPartyName && canvassSupplier.trim().toLowerCase() !== currentPartyName);
+
+          return {
+            amount: String(getCanvassFormTotal(record)),
+            documentDate: record.documentDate,
+            id: record.id,
+            partyName: canvassSupplier,
+            remarks: record.remarks,
+            source: "Canvass",
+            sourceNo: record.transNo,
+            disabled: isDifferentParty,
+            disabledReason: isDifferentParty ? `Different party (${canvassSupplier})` : "",
+          };
+        });
 
       return [...prRecords, ...canvassRecords];
     },
-    [canvassForms, purchaseRequests, values.vceName, values.items],
+    [canvassForms, orders, params.recordId, purchaseRequests, values.items, values.vceName],
   );
   const previewRecord = useMemo(() => createPurchaseOrderRecord(values, params.recordId ?? "preview"), [params.recordId, values]);
   const draft = useModuleDraft({
@@ -438,8 +449,9 @@ export function usePurchaseOrderFormPage() {
 
       draft.clearDraft();
       router.push(`${PurchaseOrderHref}/view/${nextOrder.id}`);
-    } catch {
-      toast.error("Could not save the purchase order. Please try again.");
+    } catch (error) {
+      const responseMessage: unknown = isAxiosError<{ message?: unknown }>(error) ? error.response?.data?.message : undefined;
+      toast.error(typeof responseMessage === "string" ? responseMessage : "Could not save the purchase order. Please try again.");
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();

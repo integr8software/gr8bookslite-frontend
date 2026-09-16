@@ -128,7 +128,7 @@ export function createPurchaseOrderFormValues(record?: PurchaseOrderRecord): Pur
     vceCode: "",
     vceName: "",
     purchaseType: "Goods",
-    transNo: createNextPurchaseOrderTransNo(purchaseOrderSeedRecords),
+    transNo: "",
     documentDate: new Date().toISOString().slice(0, 10),
     prNo: "",
     purchaseRequestId: "",

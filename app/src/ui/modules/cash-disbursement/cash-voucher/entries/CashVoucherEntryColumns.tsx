@@ -9,6 +9,7 @@ import {
   isGeneratedEwtEntry,
   isGeneratedVatEntry,
 } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherAccountingEntryData";
+import { isPaymentVoucherCopiedApvEntry } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherCopyFromData";
 import type {
   CashVoucherAccountingEntryColumnsParams,
   CashVoucherEntryColumnId,
@@ -66,6 +67,7 @@ export function createCashVoucherAccountingEntryColumns({
       renderCell: (entry) => (
         <ChartAccountDropdown
           accounts={chartAccounts}
+          accountCode={entry.accountCode}
           value={entry.accountName}
           valueField="accountName"
           readOnly={isReadonly}
@@ -79,6 +81,7 @@ export function createCashVoucherAccountingEntryColumns({
             onUpdateEntryFields(entry.id, {
               accountCode: account?.accountNumber ?? "",
               accountName: account?.accountName ?? "",
+              ...(account ? {} : { disbursementType: "" }),
             })
           }
         />
@@ -208,6 +211,13 @@ export function createCashVoucherAccountingEntryColumns({
             value={dropdownValue}
             onChange={(value) => {
               const selectedParty = partyOptions.find((option) => option.value === value);
+              if (isPaymentVoucherCopiedApvEntry(entry)) {
+                onUpdateEntryFields(entry.id, {
+                  partyCode: selectedParty?.value.startsWith(AccountingPartyFallbackValuePrefix) ? "" : (selectedParty?.label ?? ""),
+                  partyName: selectedParty?.name ?? "",
+                });
+                return;
+              }
               const vatCode = getPartyDefaultVatCode(selectedParty, taxCodes);
               const ewtCode = getPartyDefaultEwtCode(selectedParty, taxCodes);
               const nextTaxRate = vatCode ? getVatRateFromCode(vatCode, taxCodes) : "0%";
@@ -364,8 +374,9 @@ export function createCashVoucherExpenseEntryColumns({
         return (
           <ChartAccountDropdown
             accounts={expenseAccounts}
+            accountCode={entry.accountCode}
             ariaInvalid={isInvalid}
-            value={entry.accountName}
+            value={entry.disbursementType || entry.accountName}
             valueField="accountName"
             readOnly={isReadonly}
             isClearable
@@ -385,7 +396,8 @@ export function createCashVoucherExpenseEntryColumns({
             onSelectAccount={(account) =>
               updateExpenseEntryFields(entry.id, {
                 accountCode: account?.accountNumber ?? "",
-                accountName: account?.accountName ?? "",
+                accountName: account?.accountTitle || account?.description || account?.accountName || "",
+                disbursementType: account?.accountName ?? "",
               })
             }
           />

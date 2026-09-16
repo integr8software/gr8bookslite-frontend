@@ -148,10 +148,16 @@ function mapSortKeyToApi(sortBy?: PaymentTypeSortKey) {
   return sortBy;
 }
 
-function mapClassificationFromApi(value: PaymentTypeResponseDtoClassification): PaymentTypeClassification {
+export function mapClassificationFromApi(value?: string | null): PaymentTypeClassification {
+  if (!value) {
+    return paymentTypeClassificationMappings[0].classification;
+  }
   return (
-    paymentTypeClassificationMappings.find((mapping) => mapping.api === value)?.classification ??
-    paymentTypeClassificationMappings[0].classification
+    paymentTypeClassificationMappings.find(
+      (mapping) =>
+        mapping.api === value ||
+        mapping.classification.toLowerCase() === value.toLowerCase(),
+    )?.classification ?? paymentTypeClassificationMappings[0].classification
   );
 }
 

@@ -45,6 +45,7 @@ export function createBlankCashVoucherLineEntry(overrides: Partial<CashVoucherLi
   return {
     accountCode: "",
     accountName: "",
+    disbursementType: overrides.disbursementType ?? "",
     ewtCode: "",
     checkDate: "",
     checkNo: "",

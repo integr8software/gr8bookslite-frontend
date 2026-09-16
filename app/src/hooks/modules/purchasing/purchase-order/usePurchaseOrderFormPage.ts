@@ -110,75 +110,71 @@ export function usePurchaseOrderFormPage() {
   const copyFromRecords = useMemo<AppCopyFromRecord[]>(
     () => {
       const currentPartyName = values.vceName.trim().toLowerCase();
-      const copiedPrNos = new Set(
-        values.items
-          .map((item) => item.linePrNo.trim())
-          .filter(Boolean),
-      );
-      const copiedCanvassNos = new Set(
-        values.items
-          .map((item) => item.canvassNo.trim())
-          .filter(Boolean),
-      );
+      const usedPrNos = new Set<string>();
+      const usedCanvassNos = new Set<string>();
 
-      const prRecords: AppCopyFromRecord[] = purchaseRequests.map((record) => {
-        const isAlreadyCopied = copiedPrNos.has(record.transNo.trim());
-        const isDifferentParty = Boolean(currentPartyName && record.vceName.trim().toLowerCase() !== currentPartyName);
+      // Collect PR and Canvass numbers already stated on the Purchase Orders list
+      orders
+        .filter((order) => order.id !== params.recordId && order.status !== "Cancelled")
+        .forEach((order) => {
+          if (order.prNo) {
+            order.prNo.split(/[;,]/).forEach((no) => {
+              const trimmed = no.trim().toLowerCase();
+              if (trimmed) usedPrNos.add(trimmed);
+            });
+          }
+          order.items?.forEach((item) => {
+            if (item.linePrNo?.trim()) usedPrNos.add(item.linePrNo.trim().toLowerCase());
+            if (item.canvassNo?.trim()) usedCanvassNos.add(item.canvassNo.trim().toLowerCase());
+          });
+        });
 
-        let disabled = false;
-        let disabledReason = "";
-        if (isAlreadyCopied) {
-          disabled = true;
-          disabledReason = "Already in entries";
-        } else if (isDifferentParty) {
-          disabled = true;
-          disabledReason = `Different party (${record.vceName})`;
-        }
-
-        return {
-          amount: formatPurchaseRequestCurrency(getPurchaseRequestTotal(record)),
-          documentDate: record.prDate,
-          id: record.id,
-          partyName: record.vceName,
-          remarks: record.remarks,
-          source: "Purchase Request",
-          sourceNo: record.transNo,
-          disabled,
-          disabledReason,
-        };
+      // Also collect PR and Canvass numbers from current form entries
+      values.items.forEach((item) => {
+        if (item.linePrNo?.trim()) usedPrNos.add(item.linePrNo.trim().toLowerCase());
+        if (item.canvassNo?.trim()) usedCanvassNos.add(item.canvassNo.trim().toLowerCase());
       });
 
-      const canvassRecords: AppCopyFromRecord[] = canvassForms.map((record) => {
-        const canvassSupplier = getCanvassSelectedSupplierName(record);
-        const isAlreadyCopied = copiedCanvassNos.has(record.transNo.trim());
-        const isDifferentParty = Boolean(currentPartyName && canvassSupplier.trim().toLowerCase() !== currentPartyName);
+      const prRecords: AppCopyFromRecord[] = purchaseRequests
+        .filter((record) => !usedPrNos.has(record.transNo.trim().toLowerCase()))
+        .map((record) => {
+          const isDifferentParty = Boolean(currentPartyName && record.vceName.trim().toLowerCase() !== currentPartyName);
 
-        let disabled = false;
-        let disabledReason = "";
-        if (isAlreadyCopied) {
-          disabled = true;
-          disabledReason = "Already in entries";
-        } else if (isDifferentParty) {
-          disabled = true;
-          disabledReason = `Different party (${canvassSupplier})`;
-        }
+          return {
+            amount: formatPurchaseRequestCurrency(getPurchaseRequestTotal(record)),
+            documentDate: record.prDate,
+            id: record.id,
+            partyName: record.vceName,
+            remarks: record.remarks,
+            source: "Purchase Request",
+            sourceNo: record.transNo,
+            disabled: isDifferentParty,
+            disabledReason: isDifferentParty ? `Different party (${record.vceName})` : "",
+          };
+        });
 
-        return {
-          amount: String(getCanvassFormTotal(record)),
-          documentDate: record.documentDate,
-          id: record.id,
-          partyName: canvassSupplier,
-          remarks: record.remarks,
-          source: "Canvass",
-          sourceNo: record.transNo,
-          disabled,
-          disabledReason,
-        };
-      });
+      const canvassRecords: AppCopyFromRecord[] = canvassForms
+        .filter((record) => !usedCanvassNos.has(record.transNo.trim().toLowerCase()))
+        .map((record) => {
+          const canvassSupplier = getCanvassSelectedSupplierName(record);
+          const isDifferentParty = Boolean(currentPartyName && canvassSupplier.trim().toLowerCase() !== currentPartyName);
+
+          return {
+            amount: String(getCanvassFormTotal(record)),
+            documentDate: record.documentDate,
+            id: record.id,
+            partyName: canvassSupplier,
+            remarks: record.remarks,
+            source: "Canvass",
+            sourceNo: record.transNo,
+            disabled: isDifferentParty,
+            disabledReason: isDifferentParty ? `Different party (${canvassSupplier})` : "",
+          };
+        });
 
       return [...prRecords, ...canvassRecords];
     },
-    [canvassForms, purchaseRequests, values.vceName, values.items],
+    [canvassForms, orders, params.recordId, purchaseRequests, values.items, values.vceName],
   );
   const previewRecord = useMemo(() => createPurchaseOrderRecord(values, params.recordId ?? "preview"), [params.recordId, values]);
   const draft = useModuleDraft({

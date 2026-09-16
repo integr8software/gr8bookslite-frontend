@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { deletePurchaseOrder, fetchPurchaseOrders } from "@/app/src/services/modules/purchasing/purchase-order/PurchaseOrderApi";
 import { PurchaseOrderQueryKeys } from "@/app/src/services/modules/purchasing/purchase-order/PurchaseOrderQueryKeys";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
 import type { PurchaseOrderRecord } from "@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes";
 
 type PurchaseOrderStoreState = {
@@ -23,7 +24,16 @@ export function usePurchaseOrderStore<TSelected = PurchaseOrderStoreState>(
 		queryFn: fetchPurchaseOrders,
 	});
 	const queryClient = useQueryClient();
-	const deleteMutation = useMutation({ mutationFn: deletePurchaseOrder, onSuccess: () => queryClient.invalidateQueries({ queryKey: PurchaseOrderQueryKeys.orders() }) });
+	const deleteMutation = useMutation({
+		mutationFn: deletePurchaseOrder,
+		onSuccess: () => {
+			toast.success("Purchase order deleted successfully.");
+			queryClient.invalidateQueries({ queryKey: PurchaseOrderQueryKeys.orders() });
+		},
+		onError: (error: any) => {
+			toast.error(error?.message || "Failed to delete purchase order.");
+		},
+	});
 	const state = useMemo<PurchaseOrderStoreState>(
 		() => ({
 			orders: ordersQuery.data ?? [],

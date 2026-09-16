@@ -342,12 +342,16 @@ function renderExpenseCell(
     case "vatPercent":
     case "ewtPercent":
       return <ExpenseDetailValue value={line[columnId]} suffix="%" />;
-    case "vat":
+    case "vat": {
+      const lineVatOptions =
+        line.vat && !vatOptions.some((opt) => opt.value.trim().toLowerCase() === line.vat.trim().toLowerCase())
+          ? [{ name: line.vat, value: line.vat }, ...vatOptions]
+          : vatOptions;
       return (
         <AppAdvancedDropdown
           value={line.vat}
           readOnly={isReadonly}
-          options={vatOptions}
+          options={lineVatOptions}
           placeholder="Select VAT"
           searchPlaceholder="Search VAT rate or description"
           className={entryDropdownClassName()}
@@ -360,12 +364,22 @@ function renderExpenseCell(
           }}
         />
       );
-    case "ewt":
+    }
+    case "ewt": {
+      const lineEwtOptions =
+        line.ewt &&
+        !ewtOptions.some(
+          (opt) =>
+            opt.value.trim().toLowerCase() === line.ewt.trim().toLowerCase() ||
+            opt.name.trim().toLowerCase().includes(line.ewt.trim().toLowerCase()),
+        )
+          ? [{ name: line.ewt, value: line.ewt }, ...ewtOptions]
+          : ewtOptions;
       return (
         <AppAdvancedDropdown
           value={line.ewt}
           readOnly={isReadonly}
-          options={ewtOptions}
+          options={lineEwtOptions}
           placeholder="Select EWT"
           searchPlaceholder="Search EWT code, rate, or description"
           className={entryDropdownClassName()}
@@ -377,6 +391,7 @@ function renderExpenseCell(
           }}
         />
       );
+    }
     case "partyName":
       return (
         <PartyDropdown

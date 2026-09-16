@@ -110,21 +110,6 @@ export function useAccountsPayableVoucherFormPage() {
   const taxCodesQuery = useTaxes(PurchaseTaxCodeQuery);
   const partyRecords = useMemo(() => partyOptionsQuery.data ?? [], [partyOptionsQuery.data]);
   const termRecords = useMemo(() => termOptionsQuery.data ?? [], [termOptionsQuery.data]);
-  const purchaseOrderCopyRecords = useMemo<AppCopyFromRecord[]>(
-    () =>
-      purchaseOrders
-        .filter((order) => order.status !== "Cancelled")
-        .map((order) => ({
-          amount: String(getPurchaseOrderTotals(order).netAmount),
-          documentDate: order.documentDate,
-          id: order.id,
-          partyName: order.vceName,
-          remarks: order.remarks || order.prNo,
-          source: "Purchase Order",
-          sourceNo: order.transNo,
-        })),
-    [purchaseOrders],
-  );
   const taxAccountingContext = useMemo(
     () => ({
       accountOptions: taxDefinitionOptions.accountOptions,
@@ -190,6 +175,59 @@ export function useAccountsPayableVoucherFormPage() {
   const journalVoucherCopyRecords = useMemo(
     () => buildJournalVoucherCopyFromRecords(journalVoucherCopyFromCandidatesQuery.data ?? []),
     [journalVoucherCopyFromCandidatesQuery.data],
+  );
+  const purchaseOrderCopyRecords = useMemo<AppCopyFromRecord[]>(
+    () => {
+      const usedPurchaseOrderNos = new Set<string>();
+
+      // Exclude purchase orders already referenced in existing active APVs
+      records
+        .filter((voucher) => voucher.id !== recordId && voucher.status !== "Cancelled")
+        .forEach((voucher) => {
+          if (voucher.referenceNo) {
+            voucher.referenceNo.split(/[;,]/).forEach((no) => {
+              const trimmed = no.trim().toLowerCase();
+              if (trimmed) usedPurchaseOrderNos.add(trimmed);
+            });
+          }
+          voucher.expenseLines?.forEach((line) => {
+            if (line.referenceNo?.trim()) {
+              usedPurchaseOrderNos.add(line.referenceNo.trim().toLowerCase());
+            }
+          });
+        });
+
+      // Also exclude purchase orders referenced in the current voucher form
+      if (values.referenceNo) {
+        values.referenceNo.split(/[;,]/).forEach((no) => {
+          const trimmed = no.trim().toLowerCase();
+          if (trimmed) usedPurchaseOrderNos.add(trimmed);
+        });
+      }
+      values.expenseLines?.forEach((line) => {
+        if (line.referenceNo?.trim()) {
+          usedPurchaseOrderNos.add(line.referenceNo.trim().toLowerCase());
+        }
+      });
+
+      return purchaseOrders
+        .filter(
+          (order) =>
+            order.status !== "Cancelled" &&
+            !usedPurchaseOrderNos.has(order.transNo.trim().toLowerCase()) &&
+            !usedPurchaseOrderNos.has(order.id.trim().toLowerCase()),
+        )
+        .map((order) => ({
+          amount: String(getPurchaseOrderTotals(order).netAmount),
+          documentDate: order.documentDate,
+          id: order.id,
+          partyName: order.vceName,
+          remarks: order.remarks || order.prNo,
+          source: "Purchase Order",
+          sourceNo: order.transNo,
+        }));
+    },
+    [purchaseOrders, records, recordId, values.referenceNo, values.expenseLines],
   );
   const copyFromRecords = useMemo(
     () => [...purchaseOrderCopyRecords, ...journalVoucherCopyRecords],
@@ -407,16 +445,26 @@ export function useAccountsPayableVoucherFormPage() {
       return;
     }
     const party = partyRecords.find((record) => record.id === order.partyId || record.partyCodeNo === order.vceCode);
+    const orderTermIdentifier = (order.termId || "").trim();
+    const orderTermName = (order.termsOfPayment || "").trim();
+    const partyTermIdentifier = (party?.termId || "").trim();
+    const partyTermName = (party?.termName || "").trim();
+
     const term =
-      termRecords.find((record) => record.id === order.termId) ??
-      termRecords.find((record) => record.name.trim().toLowerCase() === order.termsOfPayment.trim().toLowerCase()) ??
-      termRecords.find((record) => record.id === party?.termId);
+      (orderTermIdentifier ? termRecords.find((record) => record.id === orderTermIdentifier || record.name.trim().toLowerCase() === orderTermIdentifier.toLowerCase()) : undefined) ??
+      (orderTermName ? termRecords.find((record) => record.name.trim().toLowerCase() === orderTermName.toLowerCase() || record.id === orderTermName) : undefined) ??
+      (partyTermIdentifier ? termRecords.find((record) => record.id === partyTermIdentifier || record.name.trim().toLowerCase() === partyTermIdentifier.toLowerCase()) : undefined) ??
+      (partyTermName ? termRecords.find((record) => record.name.trim().toLowerCase() === partyTermName.toLowerCase()) : undefined) ??
+      (termRecords.find((record) => record.name.trim().toLowerCase() === "cod" || record.name.trim().toLowerCase().includes("cash") || record.period === 0) ?? termRecords[0]);
+
+    const resolvedTermId = term?.id || orderTermIdentifier || partyTermIdentifier || (termRecords[0]?.id ?? "");
+    const resolvedTermName = term?.name || orderTermName || partyTermName || (termRecords[0]?.name ?? "");
     const payableAccounts = [
       ...(payableOptions?.accountOptions.defaultPayableAccount ?? []),
       ...(payableOptions?.accountOptions.employeePayableAccount ?? []),
     ];
     const payableAccount = party?.defaultPayableAccount ? findModuleChartAccount(party.defaultPayableAccount, payableAccounts) : undefined;
-    const copiedExpenseLines = createAccountsPayableVoucherPurchaseOrderLines(order, expenseAccounts);
+    const copiedExpenseLines = createAccountsPayableVoucherPurchaseOrderLines(order, expenseAccounts, taxAccountingContext.taxCodes);
 
     hasEditedCurrencyRef.current = true;
     setValues((current) => {
@@ -438,7 +486,7 @@ export function useAccountsPayableVoucherFormPage() {
         projectName: order.projectName || current.projectName,
         referenceNo: order.transNo,
         remarks: order.remarks || current.remarks,
-        termId: term?.id || order.termId || party?.termId || "",
+        termId: resolvedTermId,
         dueDate: calculateAccountsPayableVoucherDueDate(
           current.documentDate,
           term
@@ -448,7 +496,7 @@ export function useAccountsPayableVoucherFormPage() {
               }
             : null,
         ),
-        terms: term?.name || order.termsOfPayment || party?.termName || current.terms,
+        terms: resolvedTermName,
       };
 
       return syncAccountsPayableVoucherWithGeneratedAccountingEntries(nextValues, taxAccountingContext);

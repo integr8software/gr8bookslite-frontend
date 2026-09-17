@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           ref: develop
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Checkout QA automation
         uses: actions/checkout@v5
@@ -133,6 +133,15 @@ jobs:
           Push-Location ".\qa-automation"
 
           try {
+            node ".\scripts\architecture\enrich-weekly-architecture.mjs" `
+              --kind frontend `
+              --repository-root "$env:GITHUB_WORKSPACE" `
+              --input "$env:REPORT_PATH"
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "Frontend weekly priority enrichment failed with exit code $LASTEXITCODE."
+            }
+
             node $generatorPath `
               $env:REPORT_PATH `
               $excelPath
@@ -264,6 +273,10 @@ jobs:
           | Blocker-class architecture findings | $architectureBlockers |
           | Architecture warnings | $architectureWarnings |
           | Architecture information | $architectureInfo |
+          | Critical priority | $($report.weeklyTriage.counts.critical) |
+          | High priority | $($report.weeklyTriage.counts.high) |
+          | Medium priority | $($report.weeklyTriage.counts.medium) |
+          | Low priority | $($report.weeklyTriage.counts.low) |
           | Other QA observations kept in artifact | $otherTotal |
           | Full detector findings | $fullFindingCount |
 
@@ -282,23 +295,35 @@ jobs:
 
           if ($architectureTotal -gt 0) {
             "" >> $env:GITHUB_STEP_SUMMARY
-            "## Architecture Findings" >> $env:GITHUB_STEP_SUMMARY
+            "## Priority Queue by Module" >> $env:GITHUB_STEP_SUMMARY
             "" >> $env:GITHUB_STEP_SUMMARY
 
-            $architectureFindings |
-              ForEach-Object {
-                $location = if ([string]::IsNullOrWhiteSpace([string]$_.file)) {
-                  ""
-                }
-                elseif ($null -ne $_.line) {
-                  " — ``$($_.file):$($_.line)``"
-                }
-                else {
-                  " — ``$($_.file)``"
+            foreach ($priority in @("CRITICAL", "HIGH", "MEDIUM")) {
+              $priorityFindings = @($architectureFindings | Where-Object { $_.priority -eq $priority })
+              if ($priorityFindings.Count -eq 0) { continue }
+
+              "### $priority" >> $env:GITHUB_STEP_SUMMARY
+
+              $priorityFindings |
+                Group-Object module |
+                Sort-Object Count -Descending |
+                Select-Object -First 15 |
+                ForEach-Object {
+                  $authors = @($_.Group.suggestedAssignee | Where-Object { $_ -and $_ -ne "Unknown" } | Sort-Object -Unique) -join ", "
+                  if ([string]::IsNullOrWhiteSpace($authors)) { $authors = "Unknown" }
+                  "- **$($_.Name)** — $($_.Count) finding(s) — suggested assignee(s): $authors" >> $env:GITHUB_STEP_SUMMARY
+
+                  $_.Group | Select-Object -First 3 | ForEach-Object {
+                    $location = if ($null -ne $_.line) { "$($_.file):$($_.line)" } else { $_.file }
+                    "  - ``$location`` — $($_.message)" >> $env:GITHUB_STEP_SUMMARY
+                  }
                 }
 
-                "- **$($_.severity.ToUpper())** ``$($_.ruleId)``$location — $($_.message)" >> $env:GITHUB_STEP_SUMMARY
-              }
+              "" >> $env:GITHUB_STEP_SUMMARY
+            }
+
+            "> Suggested assignee uses Git blame for the finding line and falls back to the last file change. Verify the commit context before assigning; it is not proof of fault." >> $env:GITHUB_STEP_SUMMARY
+            "> The complete prioritized list, commits, dates, and low-priority items are in the Excel/JSON artifact." >> $env:GITHUB_STEP_SUMMARY
           }
           else {
             "" >> $env:GITHUB_STEP_SUMMARY

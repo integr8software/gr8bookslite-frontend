@@ -55,7 +55,13 @@ export function useResponsibilityCenterFormPage({
     [store.centers, center?.id],
   );
   const typeOptions = useMemo(
-    () => store.types.filter((type) => type.classificationId === values.classificationId),
+    () => store.types
+      .filter((type) => type.classificationId === values.classificationId)
+      .map((type) => ({
+        ...type,
+        name: type.name === "Project" ? "Section" : type.name === "Warehouse" ? "Unit" : type.name,
+      }))
+      .filter((type, index, options) => options.findIndex((option) => option.name === type.name) === index),
     [store.types, values.classificationId],
   );
   const nameLabel = values.classificationId && values.financialType ? `${values.financialType} Name` : "Name";

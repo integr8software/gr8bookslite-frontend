@@ -125,7 +125,8 @@ export function createAccountsPayableVoucherFormValues(
     expenseLines: record.expenseLines.map((line) =>
       createAccountsPayableVoucherExpenseLine(line.lineNumber, {
         ...line,
-        particulars: getParticularsWithRemarksFallback(line.particulars, remarks),
+        expenseType: line.expenseType || line.particulars,
+        particulars: "",
       }),
     ),
     accountingEntries: record.accountingEntries.map((entry) => ({ ...entry })),
@@ -302,7 +303,7 @@ function normalizeAccountsPayableVoucherFormValues(values: AccountsPayableVouche
         expenseType: line.expenseType.trim(),
         partyCode: line.partyCode.trim(),
         partyName: line.partyName.trim(),
-        particulars: getParticularsWithRemarksFallback(line.particulars, syncedValues.remarks),
+        particulars: "",
         responsibilityCenter: line.responsibilityCenter.trim(),
         referenceNo: line.referenceNo.trim(),
       })),

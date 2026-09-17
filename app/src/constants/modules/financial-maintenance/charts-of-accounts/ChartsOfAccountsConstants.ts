@@ -93,19 +93,19 @@ export const ChartsOfAccountsTableColumns: Array<{
   size: number;
   sortable?: boolean;
 }> = [
-  { label: "Account Code", key: "accountNumber", className: "text-left", size: 140 },
-  { label: "Account Name", key: "accountName", className: "text-left", size: 500 },
+  { label: "Account Code", key: "accountNumber", className: "text-left", size: 150 },
+  { label: "Account Name", key: "accountName", className: "text-left", size: 450 },
   { label: "Parent", key: "parentPath", className: "text-left", size: 320 },
   { label: "Account Type", key: "accountType", className: "text-center", size: 140 },
   { label: "Account Level", key: "accountLevel", className: "text-center", size: 140 },
   { label: "Statement Section", key: "statementSection", className: "text-center", size: 160 },
-  { label: "Account Nature", key: "normalBalance", className: "text-center", size: 140 },
+  { label: "Account Nature", key: "normalBalance", className: "text-center", size: 150 },
   { label: "Report Alias", key: "reportAlias", className: "text-center", size: 200 },
   { label: "Created By", key: "createdBy", className: "text-left", size: 160 },
   { label: "Date Created", key: "createdAt", className: "text-left", size: 180 },
   { label: "Updated By", key: "updatedBy", className: "text-left", size: 160 },
   { label: "Date Modified", key: "updatedAt", className: "text-left", size: 180 },
-  { label: "Status", key: "status", className: "text-center", size: 100 },
+  { label: "Status", key: "status", className: "text-center", size: 110 },
   { label: "Actions", className: "text-center", size: 120 },
 ];
 

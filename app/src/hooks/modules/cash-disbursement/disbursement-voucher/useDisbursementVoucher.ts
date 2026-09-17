@@ -121,6 +121,7 @@ export function useDisbursementVoucherStore<TSelected = DisbursementVoucherStore
           paymentDueDate: voucher.paymentDueDate || voucher.voucherDate,
           amount: voucher.amount,
           currency: voucher.currency,
+          exchangeRate: voucher.exchangeRate ?? "1.00",
           paymentMethod: voucher.paymentMethod,
           disbursementType: voucher.disbursementType || "Vendor Payment",
           status: voucher.status,
@@ -203,6 +204,7 @@ export function useDisbursementVoucherPreviewTable(previewRows: DisbursementVouc
           row.transaction.purpose,
           row.voucher?.remarks,
           row.voucher?.currency ?? row.transaction.currency,
+          row.voucher?.exchangeRate ?? row.transaction.exchangeRate,
         ]
           .filter(Boolean)
           .join(" ");
@@ -398,7 +400,7 @@ function createDisbursementVoucherColumn(
     sortingFn:
       key === "documentDate" || key === "createdAt" || key === "updatedAt"
         ? "datetime"
-        : key === "amount" || key === "disburseAmount"
+        : key === "amount"
           ? "basic"
           : "alphanumeric",
     meta: { className, label: header },
@@ -421,10 +423,10 @@ function getDisbursementVoucherColumnValue(row: DisbursementVoucherPreviewRow, k
       return row.voucher?.remarks ?? row.transaction.purpose;
     case "currency":
       return row.voucher?.currency ?? row.transaction.currency;
+    case "exchangeRate":
+      return row.voucher?.exchangeRate ?? row.transaction.exchangeRate ?? "";
     case "amount":
       return row.voucher?.amount ?? row.transaction.amount;
-    case "disburseAmount":
-      return row.voucher?.disburseAmount ?? row.voucher?.amount ?? row.transaction.amount;
     case "status":
       return getDisbursementVoucherDisplayStatus(row.voucher?.status ?? row.transaction.status);
     case "createdBy":

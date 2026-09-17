@@ -37,6 +37,7 @@ type PaymentVoucherCopyRecordOptions<TCandidate extends PaymentVoucherCopyCandid
   prefix: string;
   source: string;
   getReferencePrefix?: (candidate: TCandidate) => string;
+  getAmount?: (candidate: TCandidate) => number | string | null | undefined;
   getRemarks?: (candidate: TCandidate) => string;
   getSource?: (candidate: TCandidate) => string;
   isAlreadyAdded?: (candidate: TCandidate) => boolean;
@@ -63,6 +64,7 @@ export function buildPaymentVoucherCopyFromRecords({
     ...buildCashDisbursementCopyRecordSet({
       candidates: accountsPayableVouchers,
       copiedReferences,
+      getAmount: (apv) => apv.availableAmount,
       getRemarks: (apv) => apv.remarks || apv.referenceNo || "",
       prefix: PaymentVoucherCopyPrefixes.AccountsPayableVoucher,
       source: "Accounts Payable Voucher",
@@ -119,6 +121,7 @@ export function findPaymentVoucherCopyCandidates<TCandidate extends PaymentVouch
 }
 
 export function validatePaymentVoucherCopySelection<TCandidate extends PaymentVoucherCopyCandidate>({
+  allowMixedParties = false,
   copiedReferences,
   duplicateMessage,
   getReferencePrefix,
@@ -127,6 +130,7 @@ export function validatePaymentVoucherCopySelection<TCandidate extends PaymentVo
   prefix,
   records,
 }: {
+  allowMixedParties?: boolean;
   copiedReferences: Set<string>;
   duplicateMessage: string;
   getReferencePrefix?: (candidate: TCandidate) => string;
@@ -143,10 +147,12 @@ export function validatePaymentVoucherCopySelection<TCandidate extends PaymentVo
     return duplicateMessage;
   }
 
-  const firstPartyCode = records[0].partyCode?.trim() || records[0].partyName?.trim() || "";
-  const hasMixedParties = records.some((record) => (record.partyCode?.trim() || record.partyName?.trim() || "") !== firstPartyCode);
-  if (hasMixedParties) {
-    return mixedPartyMessage(records[0].partyName || "");
+  if (!allowMixedParties) {
+    const firstPartyCode = records[0].partyCode?.trim() || records[0].partyName?.trim() || "";
+    const hasMixedParties = records.some((record) => (record.partyCode?.trim() || record.partyName?.trim() || "") !== firstPartyCode);
+    if (hasMixedParties) {
+      return mixedPartyMessage(records[0].partyName || "");
+    }
   }
 
   const firstCurrency = (records[0].currency || "PHP").trim().toUpperCase();
@@ -218,6 +224,7 @@ export function getEditablePaymentVoucherCopyEntries<TEntry extends { accountCod
 export function buildCashDisbursementCopyRecordSet<TCandidate extends PaymentVoucherCopyCandidate>({
   candidates,
   copiedReferences,
+  getAmount,
   getReferencePrefix,
   getRemarks,
   getSource,
@@ -232,7 +239,7 @@ export function buildCashDisbursementCopyRecordSet<TCandidate extends PaymentVou
       : isPaymentVoucherCopyAlreadyAdded(candidate, referencePrefix, copiedReferences);
 
     return {
-      amount: String(candidate.availableGrossAmount || 0),
+      amount: String(getAmount ? (getAmount(candidate) ?? 0) : candidate.availableGrossAmount || 0),
       disabled,
       disabledReason: disabled ? "Already added" : undefined,
       documentDate: candidate.documentDate,
@@ -251,4 +258,9 @@ function isPaymentVoucherCopyAlreadyAdded(candidate: PaymentVoucherCopyCandidate
     copiedReferences.has(candidate.transactionNo) ||
     copiedReferences.has(candidate.id)
   );
+}
+
+export function isPaymentVoucherCopiedApvEntry(entry: { refId?: string | null }): boolean {
+  const refId = entry.refId?.trim() ?? "";
+  return refId.startsWith("APV:") || refId.startsWith(`${PaymentVoucherCopyPrefixes.AccountsPayableVoucher}:`);
 }

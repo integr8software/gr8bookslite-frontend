@@ -15,6 +15,7 @@ export const MODULE_ROUTE_MAP = {
   COA: "/financial-maintenance/charts-of-accounts",
   BM: "/financial-maintenance/bank-masterfile",
   SM: "/financial-maintenance/services-maintenance",
+  CDM: "/financial-maintenance/credit-debit-maintenance",
   DTM: "/financial-maintenance/disbursement-type",
   CTM: "/financial-maintenance/collection-type",
   PM: "/party-management",
@@ -105,6 +106,7 @@ export const MODULE_ROUTE_MAP = {
   MM: "/system-administration/mail-maintenance",
   CRPT: "/system-administration/customized-reports",
   FM: "/system-administration/field-management",
+  OCRM: "/system-administration/ocr-maintenance",
 } as const;
 
 export const MainModuleCatalogHelperText: Record<string, string> = {
@@ -122,6 +124,7 @@ export const MainModuleCatalogHelperText: Record<string, string> = {
   "dashboard-overview": "View company activity, approvals, and performance.",
   "maintenance-charts-of-accounts": "Maintain account codes used by transactions and reports.",
   "maintenance-bank-masterfile": "Maintain company bank accounts and their linked Cash in Bank chart accounts.",
+  "maintenance-credit-debit-maintenance": "Maintain credit and debit memo types, purposes, and default accounts.",
   "maintenance-services-maintenance": "Maintain sellable services and their Service Revenues account setup.",
   "maintenance-disbursement-type": "Maintain disbursement classifications and their expense account setup.",
   "maintenance-collection-type": "Maintain collection classifications and their revenue account setup.",
@@ -231,6 +234,8 @@ export const MainModuleCatalogHelperText: Record<string, string> = {
   "maintenance-audit": "Review audit trail activity.",
   "transaction-number-setup": "Configure transaction numbering sequences.",
   "maintenance-mail": "Maintain mail server and notification settings.",
+  "system-administration-ocr-maintenance":
+    "Configure company-wide OCR extraction, confidence thresholds, and document review rules.",
 };
 
 export type ModuleCode = keyof typeof MODULE_ROUTE_MAP;
@@ -254,6 +259,7 @@ export const MainModuleCatalogSections: MainNavigationSection[] = [
     moduleItem("maintenance-collection-type", "Collection Type Maintenance", "CTM", "maintenance.defaultAccount"),
     moduleItem("maintenance-bank-masterfile", "Bank Masterfile", "BM", "maintenance.bankMasterfile"),
     moduleItem("maintenance-services-maintenance", "Services Maintenance", "SM", "maintenance.servicesMaintenance"),
+    moduleItem("maintenance-credit-debit-maintenance", "Credit & Debit Maintenance", "CDM", "maintenance.creditDebitMaintenance"),
     moduleItem("maintenance-payment-type", "Payment Type", "PT", "maintenance.paymentType"),
     moduleItem("maintenance-discount-maintenance", "Discount Maintenance", "DSM", "maintenance.discount"),
     moduleItem("maintenance-terms-maintenance", "Terms Maintenance", "TM", "maintenance.term"),
@@ -434,6 +440,12 @@ export const MainModuleCatalogSections: MainNavigationSection[] = [
         "system-administration-customized-reports",
         "Customize Report",
         "CRPT",
+        "settings",
+      ),
+      moduleItem(
+        "system-administration-ocr-maintenance",
+        "OCR Maintenance",
+        "OCRM",
         "settings",
       ),
       moduleItem("maintenance-mail", "Mail Maintenance", "MM", "maintenance.mail"),

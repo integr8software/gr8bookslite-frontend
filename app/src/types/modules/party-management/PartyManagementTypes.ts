@@ -13,6 +13,8 @@ export type PartyManagementAllFilter = "All";
 
 export type PartyType = "Vendor" | "Customer" | "Employee" | "Member";
 
+export type PartyPurchaseType = "Goods" | "Services" | "Assets";
+
 export type PartyEntityType = string;
 
 export type ApiPartyClassification = "INDIVIDUAL" | "NON_INDIVIDUAL";
@@ -68,6 +70,7 @@ export type PartyInformationRecord = {
   customerAdvanceAccount: string;
   defaultPayableAccount: string;
   vendorAdvanceAccount: string;
+  purchaseType?: PartyPurchaseType[];
   employeeAdvanceAccount: string;
   employeePayableAccount: string;
   cashAdvanceLimit?: string;
@@ -122,6 +125,7 @@ export type PartyInformationFormValues = {
   customerAdvanceAccount: string;
   defaultPayableAccount: string;
   vendorAdvanceAccount: string;
+  purchaseType: PartyPurchaseType[];
   employeeAdvanceAccount: string;
   employeePayableAccount: string;
   cashAdvanceLimit: string;
@@ -181,6 +185,7 @@ export type PartyInformationFormErrors = Partial<{
   customerAdvanceAccount: string;
   defaultPayableAccount: string;
   vendorAdvanceAccount: string;
+  purchaseType: string;
   employeeAdvanceAccount: string;
   employeePayableAccount: string;
   cashAdvanceLimit: string;
@@ -328,19 +333,16 @@ export type PartyInformationDetailsFieldsProps = {
   termOptions: PartyAddressDropdownOption[];
   responsibilityCenterOptions?: AppAdvancedDropdownOption[];
   paymentTypeOptions?: AppAdvancedDropdownOption[];
-  bankOptions?: AppAdvancedDropdownOption[];
   values: PartyInformationFormValues;
   syncedAddressSources?: Record<string, string>;
   canAddAccountTitle?: boolean;
   canAddTerm?: boolean;
   canAddResponsibilityCenter?: boolean;
   canAddPaymentType?: boolean;
-  canAddBank?: boolean;
   onAddAccountTitle?: (field: PartyAccountingAccountField) => void;
   onAddTerm?: () => void;
   onAddResponsibilityCenter?: () => void;
   onAddPaymentType?: () => void;
-  onAddBank?: () => void;
   onAddressInputChange: ChangeEventHandler<HTMLInputElement>;
   onCopyAddress: (sourceAddressId: string, targetAddressId: string) => void;
   onInputChange: ChangeEventHandler<HTMLInputElement | HTMLSelectElement>;
@@ -354,7 +356,6 @@ export type PartyInformationDetailsFieldsProps = {
   onSelectTerm: (value: string | string[]) => void;
   onSelectResponsibilityCenter?: (value: string | string[]) => void;
   onSelectPaymentType?: (value: string | string[]) => void;
-  onSelectBank?: (value: string | string[]) => void;
 };
 
 export type PartyAddressContainerProps = {

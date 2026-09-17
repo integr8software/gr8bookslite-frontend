@@ -16,7 +16,7 @@ import type {
 import { BankMasterfileDrawer } from "@/app/src/ui/modules/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
 import { DisbursementTypeDrawer } from "@/app/src/ui/modules/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import { PaymentTypeDrawer } from "@/app/src/ui/modules/financial-maintenance/payment-type/PaymentTypeDrawer";
-import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/PartyManagementDrawer";
+import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
 import { DisbursementVoucherActionHeader } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherActionHeader";
@@ -165,12 +165,13 @@ function DisbursementVoucherDetailsSection({ voucherAction }: { voucherAction: D
       <DisbursementVoucherDetailsFields
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}
         canAddPaymentType={voucherAction.paymentTypeStore.permissions.canCreate}
-        canAddProjectName
+        canAddProjectName={voucherAction.projectStore.permissions.canCreate}
         currencyOptions={voucherAction.currencyOptions}
         errors={voucherAction.errors}
         isExchangeRateLoading={voucherAction.isExchangeRateLoading}
         isReadonly={voucherAction.isReadonly}
         partyOptions={voucherAction.partyOptions}
+        paymentTypeOptions={voucherAction.paymentTypeOptions}
         paymentTypeRecords={voucherAction.paymentTypeRecords}
         projectOptions={voucherAction.projectOptions}
         values={values}

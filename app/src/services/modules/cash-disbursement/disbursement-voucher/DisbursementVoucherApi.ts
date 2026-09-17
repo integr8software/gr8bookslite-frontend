@@ -25,8 +25,6 @@ import type {
   DisbursementVoucherPaymentDetails,
   DisbursementAttachment,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
-import type { ModuleChartAccount } from "@/app/src/data/shared/accounts/ModuleChartAccountsData";
-import { ApiClient } from "@/app/src/services/shared/api/ApiClient";
 import { fetchDisbursementTypeOptions } from "@/app/src/services/modules/financial-maintenance/disbursement-type/DisbursementTypeApi";
 
 type ApiDisbursementVoucherStatus = CreateDisbursementVoucherDtoStatus | UpdateDisbursementVoucherDtoStatus | string;
@@ -90,14 +88,6 @@ export async function fetchDisbursementVoucherExpenseAccountOptions(): Promise<D
   return fetchDisbursementTypeOptions("disbursement");
 }
 
-export async function fetchDisbursementVoucherAccountTitleOptions(): Promise<ModuleChartAccount[]> {
-  const response = await ApiClient.get<CashDisbursementAccountTitleOptionsResponse>(
-    "/cash-disbursement/disbursement-voucher/account-title-options",
-  );
-
-  return (response.data.accounts ?? []).map(mapAccountTitleOption);
-}
-
 export async function createDisbursementVoucherApi(payload: {
   branchUnitId?: number;
   partyId?: string;
@@ -120,13 +110,14 @@ export async function createDisbursementVoucherApi(payload: {
   projectName?: string;
   preparedBy?: string;
   currency?: string;
-  fxRate?: string | number;
+  exchangeRate?: string | number;
   amount?: string | number;
   remarks?: string;
   status?: DisbursementVoucherStatus;
   details: DisbursementLineEntry[];
 }): Promise<DisbursementVoucherRecord> {
   const details = getDisbursementVoucherPayloadDetails(payload.details, payload.status);
+  const journalEntries = getDisbursementVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate);
   const { details: _frontendDetails, ...payloadWithoutDetails } = payload;
   void _frontendDetails;
   const transformedPayload: CreateDisbursementVoucherDto = {
@@ -159,7 +150,8 @@ export async function createDisbursementVoucherApi(payload: {
       checkNo: detail.checkNo,
       checkStatus: detail.checkStatus,
     })),
-    fxRate: payload.fxRate === undefined ? undefined : Number(payload.fxRate),
+    ...(journalEntries ? { journalEntries } : {}),
+    exchangeRate: payload.exchangeRate === undefined ? undefined : Number(payload.exchangeRate),
     status: payload.status ? (mapDisbursementVoucherStatusToApi(payload.status) as CreateDisbursementVoucherDtoStatus) : undefined,
   };
 
@@ -190,7 +182,7 @@ export async function updateDisbursementVoucherApi(
     projectName?: string;
     preparedBy?: string;
     currency?: string;
-    fxRate?: string | number;
+    exchangeRate?: string | number;
     amount?: string | number;
     remarks?: string;
     status?: DisbursementVoucherStatus;
@@ -198,6 +190,7 @@ export async function updateDisbursementVoucherApi(
   }>,
 ): Promise<DisbursementVoucherRecord> {
   const details = payload.details ? getDisbursementVoucherPayloadDetails(payload.details, payload.status) : undefined;
+  const journalEntries = details ? getDisbursementVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate) : undefined;
   const { details: _frontendDetails, ...payloadWithoutDetails } = payload;
   void _frontendDetails;
   const transformedPayload: UpdateDisbursementVoucherDto = {
@@ -232,9 +225,10 @@ export async function updateDisbursementVoucherApi(
             checkNo: detail.checkNo,
             checkStatus: detail.checkStatus,
           })),
+          ...(journalEntries ? { journalEntries } : {}),
         }
       : {}),
-    fxRate: payload.fxRate === undefined ? undefined : Number(payload.fxRate),
+    exchangeRate: payload.exchangeRate === undefined ? undefined : Number(payload.exchangeRate),
     status: payload.status ? (mapDisbursementVoucherStatusToApi(payload.status) as UpdateDisbursementVoucherDtoStatus) : undefined,
   };
 
@@ -315,7 +309,7 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
       },
       status: Number(detail.debit || 0) === Number(detail.credit || 0) ? "Balanced" : "Pending",
     })),
-    fxRate: String(record.fxRate ?? "1.00"),
+    exchangeRate: String(record.fxRate ?? "1.00"),
     amount: displayAmount,
     disburseAmount,
     costCenter: record.costCenter ?? "",
@@ -494,6 +488,37 @@ function getDisbursementVoucherPayloadDetails(details: DisbursementLineEntry[], 
   return details;
 }
 
+function getDisbursementVoucherPayloadJournalEntries(
+  details: DisbursementLineEntry[],
+  status?: DisbursementVoucherStatus,
+  currency?: string,
+  exchangeRate?: string | number,
+): CreateDisbursementVoucherDto["journalEntries"] | undefined {
+  if (status === "Draft" || status === "Open" || !status) {
+    return undefined;
+  }
+
+  const currencyCode = cleanOptional(currency) ?? "PHP";
+  const effectiveExchangeRate = Number(exchangeRate ?? 1) || 1;
+
+  return details.filter(disbursementVoucherLineEntryHasData).map((detail, index) => ({
+    lineNumber: index + 1,
+    accountCode: detail.accountCode,
+    accountTitle: detail.accountName,
+    currencyCode,
+    exchangeRate: effectiveExchangeRate,
+    particulars: detail.particulars || detail.remarks || "",
+    debit: Number(detail.debit || 0),
+    credit: Number(detail.credit || 0),
+    vatType: detail.taxDetails?.vatType ?? detail.vatType ?? "",
+    atcCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
+    partyCode: detail.partyCode ?? "",
+    partyName: detail.partyName ?? "",
+    responsibilityCenter: detail.responsibilityCenter ?? "",
+    refNo: detail.refId ?? "",
+  }));
+}
+
 function disbursementVoucherLineEntryHasData(detail: DisbursementLineEntry) {
   return (
     detail.accountCode.trim() !== "" ||
@@ -520,43 +545,3 @@ function cleanOptional(value?: string | null) {
   return trimmed ? trimmed : undefined;
 }
 
-type CashDisbursementAccountTitleOptionsResponse = {
-  accounts: CashDisbursementAccountTitleOption[];
-};
-
-type CashDisbursementAccountTitleOption = {
-  id: string;
-  accountCode: string;
-  accountTitle: string;
-  accountType?: string | null;
-  accountNature?: string | null;
-  status?: string | null;
-};
-
-function mapAccountTitleOption(account: CashDisbursementAccountTitleOption): ModuleChartAccount {
-  const accountType = mapChartAccountType(account.accountType);
-  const accountNature = account.accountNature ?? "DEBIT";
-
-  return {
-    accountCategory: accountNature,
-    accountName: account.accountTitle,
-    accountNumber: account.accountCode,
-    accountType,
-    description: account.accountTitle,
-    id: account.id,
-    normalBalance: accountNature === "CREDIT" ? "Credit" : "Debit",
-    statementGroup: accountType === "Expenses" ? "Income Statement" : "Balance Sheet",
-    statementSection: accountNature,
-    status: account.status === "INACTIVE" ? "Inactive" : "Active",
-  };
-}
-
-function mapChartAccountType(accountType?: string | null) {
-  if (accountType === "EXPENSE") return "Expenses";
-  if (accountType === "ASSET") return "Assets";
-  if (accountType === "LIABILITY") return "Liabilities";
-  if (accountType === "REVENUE") return "Revenues";
-  if (accountType === "EQUITY") return "Equity";
-
-  return accountType ?? "";
-}

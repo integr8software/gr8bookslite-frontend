@@ -9,6 +9,8 @@ import {
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { useAdvancesToSuppliersActionPage } from "@/app/src/hooks/modules/cash-disbursement/advances-to-suppliers/useAdvancesToSuppliersActionPage";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
+import { useProjectMaintenanceStore } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
+import { useResponsibilityCenterStore } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import type { AdvancesToSuppliersActionMode } from "@/app/src/types/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersTypes";
 import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 import { AdvancesToSuppliersActionHeader } from "@/app/src/ui/modules/cash-disbursement/advances-to-suppliers/action/AdvancesToSuppliersActionHeader";
@@ -17,7 +19,8 @@ import { AdvancesToSuppliersDetailsFields } from "@/app/src/ui/modules/cash-disb
 import { AdvancesToSuppliersNotFound } from "@/app/src/ui/modules/cash-disbursement/advances-to-suppliers/action/AdvancesToSuppliersNotFound";
 import { AdvancesToSuppliersReportPreview } from "@/app/src/ui/modules/cash-disbursement/advances-to-suppliers/reports/AdvancesToSuppliersReportPreview";
 import { openAdvancesToSuppliersPdf } from "@/app/src/ui/modules/cash-disbursement/advances-to-suppliers/reports/AdvancesToSuppliersPdf";
-import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/PartyManagementDrawer";
+import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
+import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
 
@@ -27,6 +30,8 @@ export function AdvancesToSuppliersActionPage({ mode }: { mode: AdvancesToSuppli
   const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
   const partyStore = usePartyManagementStore();
+  const projectStore = useProjectMaintenanceStore();
+  const responsibilityCenterStore = useResponsibilityCenterStore();
   const page = useAdvancesToSuppliersActionPage({
     mode,
     onSaved: () => router.push(AdvancesToSuppliersLink),
@@ -49,6 +54,9 @@ export function AdvancesToSuppliersActionPage({ mode }: { mode: AdvancesToSuppli
         />
         {page.activeTab === "details" ? (
           <AdvancesToSuppliersDetailsFields
+            canAddPartyName={partyStore.permissions.canCreate}
+            canAddProjectName={projectStore.permissions.canCreate}
+            canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
             page={page}
             onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
             onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
@@ -77,13 +85,13 @@ export function AdvancesToSuppliersActionPage({ mode }: { mode: AdvancesToSuppli
           setIsResponsibilityCenterDrawerOpen(false);
         }}
       />
-      <ResponsibilityCenterDrawer
+      <ProjectMaintenanceDrawer
         isOpen={!page.isReadonly && isProjectDrawerOpen}
         mode="add"
         onClose={() => setIsProjectDrawerOpen(false)}
-        onSaved={(center) => {
-          page.updateField("projectCode", center.code);
-          page.updateField("projectName", center.name);
+        onSaved={(project) => {
+          page.updateField("projectCode", project.projectCode);
+          page.updateField("projectName", project.projectName);
           setIsProjectDrawerOpen(false);
         }}
       />

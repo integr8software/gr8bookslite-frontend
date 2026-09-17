@@ -21,6 +21,7 @@ const PurchaseOrderItemSchema = z.object({
   id: z.string(),
   itemCategory: z.string(),
   itemCode: z.string(),
+  serviceMaintenanceId: z.string().optional(),
   itemName: requiredText("Enter an item name."),
   lotNo: z.string(),
   linePrNo: z.string(),
@@ -80,11 +81,11 @@ const PurchaseOrderFormSchema = z
   })
   .superRefine((values, context) => {
     values.items.forEach((item, index) => {
-      if (values.purchaseType.toLowerCase() !== "services" && !item.itemCode.trim()) {
+      if (values.purchaseType.toLowerCase() !== "services" && !item.serviceMaintenanceId && !item.itemCode.trim()) {
         context.addIssue({ code: "custom", message: "Enter an item code.", path: ["items", index, "itemCode"] });
       }
 
-      if (values.purchaseType.toLowerCase() !== "services" && !item.uom.trim()) {
+      if (values.purchaseType.toLowerCase() !== "services" && !item.serviceMaintenanceId && !item.uom.trim()) {
         context.addIssue({ code: "custom", message: "Select a UOM.", path: ["items", index, "uom"] });
       }
     });

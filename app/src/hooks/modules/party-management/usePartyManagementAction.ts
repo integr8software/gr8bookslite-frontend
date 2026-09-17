@@ -30,7 +30,7 @@ import { useTermDropdownOptions } from "@/app/src/hooks/modules/financial-mainte
 import { usePartyManagementAccountOptions } from "@/app/src/hooks/modules/party-management/usePartyManagementAccountOptions";
 import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { usePaymentTypeLookup } from "@/app/src/hooks/modules/financial-maintenance/payment-type/usePaymentTypeLookup";
-import { useBankAccountLookup } from "@/app/src/hooks/modules/financial-maintenance/bank-masterfile/useBankAccountLookup";
+import { mapClassificationFromApi } from "@/app/src/services/modules/financial-maintenance/payment-type/PaymentTypeApi";
 import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/module/useModuleDraft";
 import { usePartyTaxDefaultOptions } from "@/app/src/hooks/shared/tax/useTaxOptions";
 import { useAddressOptions } from "@/app/src/hooks/shared/address/useAddressOptions";
@@ -45,6 +45,7 @@ import type {
 import {
   PartyInformationRequiredFieldsToastMessage,
   validatePartyInformationForm,
+  validateTin,
 } from "@/app/src/validations/modules/party-management/PartyManagementValidation";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
@@ -73,7 +74,6 @@ export function usePartyManagementAction() {
   const termDropdown = useTermDropdownOptions();
   const responsibilityCenterQuery = useResponsibilityCenterLookup();
   const paymentTypeQuery = usePaymentTypeLookup();
-  const bankAccountQuery = useBankAccountLookup();
   const mode = getActionMode(pathname);
   const openedFromView =
     mode === "edit" &&
@@ -151,38 +151,17 @@ export function usePartyManagementAction() {
     }));
   }, [responsibilityCenterQuery.data]);
   const paymentTypeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    return (paymentTypeQuery.data ?? []).map((type) => ({
-      label: type.label || type.name,
-      name: type.name,
-      value: String(type.id ?? type.value ?? ""),
-      description: type.description ? String(type.description) : undefined,
-    }));
-  }, [paymentTypeQuery.data]);
-  const bankOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    const banks = new Map<string, AppAdvancedDropdownOption>();
-
-    (bankAccountQuery.data ?? []).forEach((bank) => {
-      const bankName = (bank.bankName || bank.name || "").trim();
-      if (bankName && !banks.has(bankName)) {
-        banks.set(bankName, {
-          label: bankName,
-          name: bankName,
-          value: bankName,
-          description: bank.accountName ? `${bank.accountName}` : undefined,
-        });
-      }
+    return (paymentTypeQuery.data ?? []).map((type) => {
+      const typeClassification = type.classification
+        ? mapClassificationFromApi(type.classification as string)
+        : type.label;
+      return {
+        label: typeClassification || type.name,
+        name: type.name,
+        value: String(type.id ?? type.value ?? ""),
+      };
     });
-
-    if (values.defaultBank && !banks.has(values.defaultBank)) {
-      banks.set(values.defaultBank, {
-        label: values.defaultBank,
-        name: values.defaultBank,
-        value: values.defaultBank,
-      });
-    }
-
-    return Array.from(banks.values());
-  }, [bankAccountQuery.data, values.defaultBank]);
+  }, [paymentTypeQuery.data]);
   const viewHref = existingRecord
     ? `${PartyManagementHref}/view/${existingRecord.id}`
     : PartyManagementHref;
@@ -257,7 +236,10 @@ export function usePartyManagementAction() {
           : {}),
       };
     });
-    setErrors((current) => ({ ...current, [field]: undefined }));
+    setErrors((current) => ({
+      ...current,
+      [field]: field === "tin" && typeof value === "string" ? validateTin(value) : undefined,
+    }));
   }
 
   function updateAddressField(field: keyof PartyAddress, value: string, addressId?: string) {
@@ -641,17 +623,27 @@ export function usePartyManagementAction() {
     return true;
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!validateBeforeSubmit()) {
       return;
     }
 
-    if (mode === "edit" && existingRecord) {
-      partyManagement.updateRecord(updatePartyInformationRecord(existingRecord, effectiveValues));
-    } else {
-      partyManagement.addRecord(createPartyInformationRecord(effectiveValues));
+    try {
+      if (mode === "edit" && existingRecord) {
+        await partyManagement.updateRecord(updatePartyInformationRecord(existingRecord, effectiveValues));
+      } else {
+        await partyManagement.addRecord(createPartyInformationRecord(effectiveValues));
+      }
+    } catch (error) {
+      if (error instanceof Error) {
+        setErrors((current) => ({
+          ...current,
+          partyName: error.message,
+        }));
+      }
+      return;
     }
 
     draft.clearDraft();
@@ -724,16 +716,6 @@ export function usePartyManagementAction() {
     setErrors((current) => ({ ...current, defaultPaymentTypeId: undefined }));
   }
 
-  function selectBank(value: string | string[]) {
-    const bankName = getSingleSelectedValue(value);
-
-    setValues((current) => ({
-      ...current,
-      defaultBank: bankName,
-    }));
-    setErrors((current) => ({ ...current, defaultBank: undefined }));
-  }
-
   function handleConfirmStatusChange() {
     if (!existingRecord) {
       return;
@@ -754,7 +736,6 @@ export function usePartyManagementAction() {
     accountOptionsRefetch: partyAccountOptions.refetch,
     responsibilityCenterOptions,
     paymentTypeOptions,
-    bankOptions,
     editHref,
     errors,
     existingRecord,
@@ -780,7 +761,6 @@ export function usePartyManagementAction() {
     refreshTermOptions: termDropdown.refetch,
     refreshResponsibilityCenters: responsibilityCenterQuery.refetch,
     refreshPaymentTypes: paymentTypeQuery.refetch,
-    refreshBankAccounts: bankAccountQuery.refetch,
     copyAddress,
     selectBarangay,
     selectAutocompleteAddress,
@@ -792,7 +772,6 @@ export function usePartyManagementAction() {
     setSelectedTerm: updateTermSelection,
     selectResponsibilityCenter,
     selectPaymentType,
-    selectBank,
     setIsStatusDialogOpen,
     syncedAddressSources,
     termOptions: termDropdown.options,

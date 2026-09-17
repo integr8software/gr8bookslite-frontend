@@ -1,3 +1,4 @@
+import { formatPurchaseTypesFromSelection, parsePurchaseTypesToSelection } from "@/app/src/data/modules/party-management/PartyPurchaseTypeData";
 import {
   purchaseOrderControllerCreateV1,
   purchaseOrderControllerFindAllV1,
@@ -96,7 +97,8 @@ export function mapPurchaseOrderResponse(response: PurchaseOrderResponseDto): Pu
       partyId: response.partyId,
       vceCode: response.partyCode,
       vceName: response.partyName,
-      purchaseType: response.purchaseType,
+      purchaseType: formatPurchaseTypesFromSelection(parsePurchaseTypesToSelection(response.purchaseType)),
+      vatInclusiveMode: response.vatInclusiveMode === "VAT Ex" ? "VAT Ex" : "VAT Inc",
       transNo: response.transNo,
       documentDate: response.poDate.slice(0, 10),
       deliveryDate: response.dateNeeded?.slice(0, 10) ?? "",
@@ -136,6 +138,8 @@ export function mapPurchaseOrderResponse(response: PurchaseOrderResponseDto): Pu
         vatAmount: item.vatAmount,
         vatable: item.vatable ? "True" : "False",
         vatInclusive: item.vatInclusive ? "True" : "False",
+        atcCode: (item as { atcCode?: string | null }).atcCode ?? "",
+        ewt: (item as { ewt?: string | null }).ewt ?? "",
         linePrNo: item.prNo ?? "",
         canvassNo: item.canvassNo ?? "",
         responsibilityCenter: item.responsibilityCenter ?? "",
@@ -154,7 +158,8 @@ function toPayload(values: PurchaseOrderFormValues, branchUnitId?: number | null
     dateNeeded: values.deliveryDate || null,
     partyId: values.partyId || null,
     partyCode: values.vceCode.trim(),
-    purchaseType: values.purchaseType,
+    purchaseType: parsePurchaseTypesToSelection(values.purchaseType),
+    vatInclusiveMode: values.vatInclusiveMode ?? "VAT Inc",
     address: values.address || null,
     emailAddress: values.emailAddress || null,
     contactNo: values.contactNo || null,
@@ -162,7 +167,7 @@ function toPayload(values: PurchaseOrderFormValues, branchUnitId?: number | null
     projectName: values.projectName || null,
     termId: values.termId || null,
     termsOfPayment: values.termsOfPayment || null,
-    prNo: values.prNo || null,
+    prNo: values.purchaseRequestId ? (values.items.find((item) => item.linePrNo)?.linePrNo || null) : null,
     currency: values.currency,
     exchangeRate: Number(values.exchangeRate) || 1,
     remarks: values.remarks || null,
@@ -191,6 +196,8 @@ function toPayload(values: PurchaseOrderFormValues, branchUnitId?: number | null
         vatAmount: amounts.vatAmount,
         vatable: item.vatable === "True",
         vatInclusive: item.vatInclusive === "True",
+        atcCode: item.atcCode || null,
+        ewt: item.ewt || null,
         prNo: item.linePrNo || null,
         canvassNo: item.canvassNo || null,
         responsibilityCenter: item.responsibilityCenter || null,
@@ -203,4 +210,11 @@ function mapStatus(status: PurchaseOrderResponseDto["status"]): PurchaseOrderSta
   return ({ DRAFT: "Draft", FOR_APPROVAL: "For Approval", POSTED: "Posted", DISAPPROVED: "Disapproved", CANCELLED: "Cancelled" } as const)[
     status
   ];
+}
+
+export async function fetchPurchaseOrderNumberSuggestion(branchUnitId?: number | null) {
+  const response = await ApiClient.get<{ transactionNo: string; inputMode: "AUTO" | "MANUAL"; branchUnitId: number }>(
+    "/purchasing/purchase-order/number-suggestion", { params: { branchUnitId: branchUnitId ?? undefined } },
+  );
+  return response.data;
 }

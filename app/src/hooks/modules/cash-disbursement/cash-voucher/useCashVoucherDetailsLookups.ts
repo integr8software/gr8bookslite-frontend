@@ -15,8 +15,18 @@ export type CashVoucherLookupValues = {
   projectName?: string;
 };
 
-export function useCashVoucherDetailsLookups(values: CashVoucherLookupValues | CashVoucherDetailsFormProps["values"] = {}) {
-  const partyQuery = usePartyLookup();
+export function useCashVoucherDetailsLookups(
+  values: CashVoucherLookupValues | CashVoucherDetailsFormProps["values"] = {},
+  partySearch = "",
+) {
+  const normalizedPartySearch = partySearch.trim();
+  const partyQuery = usePartyLookup(
+    {
+      detail: "complete",
+      ...(normalizedPartySearch ? { search: normalizedPartySearch } : {}),
+    },
+    normalizedPartySearch ? { staleTime: 0 } : undefined,
+  );
   const projectQuery = useProjectMaintenanceLookup();
 
   const partyOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
@@ -47,6 +57,12 @@ export function useCashVoucherDetailsLookups(values: CashVoucherLookupValues | C
   }, [projectQuery.data, values.costCenter, values.projectCode, values.projectName]);
 
   return {
+    handlePartyLookupOpen: () => {
+      void partyQuery.refetch();
+    },
+    handleProjectLookupOpen: () => {
+      void projectQuery.refetch();
+    },
     isPartyLookupLoading: partyQuery.isLoading,
     isProjectLookupLoading: projectQuery.isLoading,
     partyOptions,

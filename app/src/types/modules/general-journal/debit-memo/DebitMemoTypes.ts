@@ -30,8 +30,12 @@ export type DebitMemoRecord = {
   address: string;
   contactPerson: string;
   contactNo: string;
+  rcCode: string;
+  rcName: string;
   projectCode: string;
   projectName: string;
+  projectId?: string | null;
+  debitMemoType: string;
   currency: string;
   exchangeRate: number;
   amount: number;
@@ -39,6 +43,7 @@ export type DebitMemoRecord = {
   remarks: string;
   status: DebitMemoStatus;
   accountingEntries: DebitMemoAccountingEntry[];
+  branchUnitId?: number;
   createdAt: string;
   updatedAt: string;
 };

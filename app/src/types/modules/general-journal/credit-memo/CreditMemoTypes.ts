@@ -30,8 +30,12 @@ export type CreditMemoRecord = {
   address: string;
   contactPerson: string;
   contactNo: string;
+  rcCode: string;
+  rcName: string;
   projectCode: string;
   projectName: string;
+  projectId?: string | null;
+  creditMemoType: string;
   currency: string;
   exchangeRate: number;
   amount: number;
@@ -39,6 +43,7 @@ export type CreditMemoRecord = {
   remarks: string;
   status: CreditMemoStatus;
   accountingEntries: CreditMemoAccountingEntry[];
+  branchUnitId?: number;
   createdAt: string;
   updatedAt: string;
 };

@@ -324,7 +324,11 @@ export function useCashAdvanceActionForm(
       setInitialValues(refreshedValues);
       draft.clearDraft();
       toast.success(
-        mode === CashAdvanceActionModes.Edit ? "Cash Advance Updated." : "Cash Advance Saved.",
+        status === CashAdvanceStatuses.Draft
+          ? "Cash Advance Saved as Draft."
+          : mode === CashAdvanceActionModes.Edit
+            ? "Cash Advance Updated."
+            : "Cash Advance Saved.",
       );
       onSaved?.(nextRecord);
       return true;

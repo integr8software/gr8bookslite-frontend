@@ -74,16 +74,35 @@ export type DisbursementTypeFieldsProps = {
   onInputChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>;
   onOpenExpenseSubAccountDialog?: () => void;
   onExpenseAccountChange?: (value: string) => void;
-  onStatusChange: (value: DisbursementTypeStatus) => void;
+  onStatusChange?: (value: DisbursementTypeStatus) => void;
   values: DisbursementTypeFormValues;
 };
+
+export type DisbursementTypeAccountingSetupTabProps = {
+  accountOptions?: ModuleChartAccount[];
+  errors: DisbursementTypeFormErrors;
+  expenseParentOptions?: AppAdvancedDropdownOption[];
+  generatedAccounts?: GeneratedDisbursementType[];
+  isLoadingExpenseParentOptions?: boolean;
+  isReadonly: boolean;
+  mode: DisbursementTypeActionMode;
+  selectedDisbursementType?: DisbursementType;
+  values: DisbursementTypeFormValues;
+  onAccountSetupModeChange: (value: DisbursementTypeAccountSetupMode) => void;
+  onExpenseAccountChange: (value: string) => void;
+  onExpenseParentChange?: (value: string | string[]) => void;
+};
+
+import type { ModuleFormFieldProps } from "@/app/src/ui/shared/field-management/ModuleFormField";
+
+export type DisbursementTypeFormFieldProps = ModuleFormFieldProps;
 
 export type DisbursementTypeFormPageOptions = {
   existingDisbursementType?: DisbursementType;
   isOpen?: boolean;
   kind?: DisbursementTypeMaintenanceKind;
   mode: DisbursementTypeActionMode;
-  onSaved: () => void;
+  onSaved?: (savedRecord?: DisbursementType) => void;
 };
 
 export type DisbursementTypeStoreOptions = {
@@ -92,7 +111,6 @@ export type DisbursementTypeStoreOptions = {
 };
 
 export type DisbursementTypeStatusFilter = "" | DisbursementTypeStatus;
-export type DisbursementTypeTypeFilter = "" | DisbursementTypeType;
 
 export type DisbursementTypeTableColumnKey =
   | "disbursementTypeName"
@@ -141,41 +159,43 @@ export type DisbursementTypeListResult = {
   permissions: DisbursementTypePermissions;
 };
 
-export type DisbursementTypeDrawerState = {
-  mode: DisbursementTypeActionMode;
-  disbursementType?: DisbursementType;
-} | null;
+export type DrawerState = { mode: "add" | "edit" | "view"; disbursementType?: DisbursementType } | null;
+
+export type DisbursementTypeDrawerState = DrawerState;
 
 export type DisbursementTypeDrawerProps = {
   disbursementType?: DisbursementType;
   isOpen: boolean;
   kind?: DisbursementTypeMaintenanceKind;
   mode: DisbursementTypeActionMode;
-  permissions: DisbursementTypePermissions;
+  permissions?: DisbursementTypePermissions;
   onClose: () => void;
+  onSaved?: (record?: DisbursementType) => void;
 };
 
 export type DisbursementTypeTableProps = {
   disbursementTypes: DisbursementType[];
   filteredDisbursementTypes: DisbursementType[];
-  hasActiveFilters: boolean;
+  hasActiveFilters?: boolean;
   isLoading: boolean;
   isRefreshing: boolean;
   lastSyncedAt?: number | string | Date | null;
   permissions: DisbursementTypePermissions;
-  query: string;
+  searchTerm: string;
   statusFilter: DisbursementTypeStatusFilter;
-  typeFilter: DisbursementTypeTypeFilter;
-  showTypeTabs?: boolean;
+  onEdit: (disbursementType: DisbursementType) => void;
+  onRefresh: () => void;
+  onSearchTermChange: (value: string) => void;
+  onStatusFilterChange: (value: DisbursementTypeStatusFilter) => void;
+  onToggleStatus: (disbursementType: DisbursementType) => void;
+  onView: (disbursementType: DisbursementType) => void;
+  // Compatibility props
+  query?: string;
   title?: string;
   exportFileName?: string;
-  onEditDisbursementType: (account: DisbursementType) => void;
-  onQueryChange: (value: string) => void;
-  onRefresh: () => void;
-  onStatusFilterChange: (value: DisbursementTypeStatusFilter) => void;
-  onToggleStatus: (account: DisbursementType) => void;
-  onTypeFilterChange: (value: DisbursementTypeTypeFilter) => void;
-  onViewDisbursementType: (account: DisbursementType) => void;
+  onEditDisbursementType?: (account: DisbursementType) => void;
+  onQueryChange?: (value: string) => void;
+  onViewDisbursementType?: (account: DisbursementType) => void;
 };
 
 export type DisbursementTypeStatisticCardsProps = {
@@ -189,25 +209,28 @@ export type DisbursementTypeTableFiltersProps = {
   hasActiveFilters: boolean;
   isRefreshing: boolean;
   permissions: DisbursementTypePermissions;
-  query: string;
+  searchTerm: string;
   statusFilter: DisbursementTypeStatusFilter;
   table: Table<DisbursementType>;
-  typeFilter: DisbursementTypeTypeFilter;
-  showTypeTabs?: boolean;
+  onRefresh: () => void;
+  onSearchTermChange: (value: string) => void;
+  onStatusFilterChange: (value: DisbursementTypeStatusFilter) => void;
+  // Compatibility props
+  query?: string;
   title?: string;
   exportFileName?: string;
-  onQueryChange: (value: string) => void;
-  onRefresh: () => void;
-  onStatusFilterChange: (value: DisbursementTypeStatusFilter) => void;
-  onTypeFilterChange: (value: DisbursementTypeTypeFilter) => void;
+  onQueryChange?: (value: string) => void;
 };
 
 export type DisbursementTypeTableRowProps = {
   row: Row<DisbursementType>;
   permissions: DisbursementTypePermissions;
-  onEditDisbursementType: (account: DisbursementType) => void;
-  onToggleStatus: (account: DisbursementType) => void;
-  onViewDisbursementType: (account: DisbursementType) => void;
+  onEdit: (disbursementType: DisbursementType) => void;
+  onToggleStatus: (disbursementType: DisbursementType) => void;
+  onView: (disbursementType: DisbursementType) => void;
+  // Compatibility props
+  onEditDisbursementType?: (account: DisbursementType) => void;
+  onViewDisbursementType?: (account: DisbursementType) => void;
 };
 
 export type DisbursementTypeImportColumnId = "disbursementTypeName" | "description";
@@ -239,11 +262,11 @@ export type DisbursementTypeImportProgress = {
 export type DisbursementTypeImportMode = "all-rows" | "all-valid" | "selected-valid";
 
 export type DisbursementTypeImportDialogProps = {
-  description?: string;
   existingDisbursementTypes: DisbursementType[];
-  importLabel?: string;
   isOpen: boolean;
   onClose: () => void;
   onImportDisbursementTypes: (disbursementTypes: DisbursementTypeFormValues[]) => Promise<DisbursementType[]>;
+  description?: string;
+  importLabel?: string;
   title?: string;
 };

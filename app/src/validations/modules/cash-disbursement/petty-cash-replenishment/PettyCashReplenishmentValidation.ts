@@ -9,6 +9,7 @@ import { parseAmount } from "@/app/src/utils/number.util";
 const draftSchema = z.object({
   transactionNo: z.string().regex(/^PCR-\d{6}$/, "PCR No. is required."),
   documentDate: z.string().min(1, "Select a PCR Date."),
+  remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
 });
 
 const schema = z.object({
@@ -16,8 +17,7 @@ const schema = z.object({
   documentDate: z.string().min(1, "Select a PCR Date."),
   partyCode: z.string().trim().min(1, "Party Code is required."),
   partyName: z.string().trim().min(1, "Party Name is required."),
-  accountCode: z.string().trim().min(1, "Default Account Code is required."),
-  accountTitle: z.string().trim().min(1, "Default Account Title is required."),
+  remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
 });
 
 export function validatePettyCashReplenishmentForm(values: PettyCashReplenishmentFormValues): PettyCashReplenishmentFormErrors {
@@ -34,14 +34,16 @@ export function validatePettyCashReplenishmentForm(values: PettyCashReplenishmen
   } else if (
     values.entries.some(
       (entry) =>
-        !entry.pettyCashNo.trim() || !entry.supplierCode.trim() || !entry.supplierName.trim() || (parseAmount(entry.amount) ?? 0) <= 0,
+        !entry.pettyCashNo.trim() ||
+        !(entry.employee?.trim() || entry.supplierName?.trim()) ||
+        (parseAmount(entry.amount) ?? 0) <= 0,
     )
   ) {
-    errors.entries = "Each entry needs a Petty Cash Voucher, Supplier, and Amount greater than zero.";
+    errors.entries = "Each entry needs a Petty Cash Voucher, Employee, and Amount greater than zero.";
   }
   const voucherNumbers = values.entries
     .map((entry) => entry.pettyCashNo.trim().toLowerCase())
-    .filter((pettyCashNo) => pettyCashNo.startsWith("pcv:"));
+    .filter(Boolean);
   if (new Set(voucherNumbers).size !== voucherNumbers.length) {
     errors.entries = "Petty Cash Voucher Numbers must be unique.";
   }

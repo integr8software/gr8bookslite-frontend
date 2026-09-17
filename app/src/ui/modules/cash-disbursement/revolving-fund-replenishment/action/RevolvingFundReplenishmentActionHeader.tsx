@@ -78,8 +78,11 @@ export function RevolvingFundReplenishmentActionHeader({
             {page.mode === "add" ? (
               <AppCopyFromDropdown
                 enableSourceSearch
+                lockedPartyName={page.values.partyName}
                 records={page.copyFromRecords}
+                restrictToSameParty={false}
                 selectionMode="multiple"
+                showClearSelection
                 sources={["Revolving Fund"]}
                 onApply={page.copyFromRevolvingFund}
               />

@@ -9,15 +9,21 @@ import type {
 } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
 import { ModuleTableActionButton, ModuleTableActions } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
 import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { Badge } from "@/app/src/ui/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsControls";
 import { getColumnMetaClassName } from "@/app/src/ui/shared/module/module-table/utils";
 
 export function DisbursementTypeTableRow({
   row,
   permissions,
-  onEditDisbursementType,
+  onEdit,
   onToggleStatus,
+  onView,
+  onEditDisbursementType,
   onViewDisbursementType,
 }: DisbursementTypeTableRowProps) {
+  const handleEdit = onEdit ?? onEditDisbursementType ?? (() => {});
+  const handleView = onView ?? onViewDisbursementType ?? (() => {});
+
   return (
     <tr className="module-table-row">
       {row.getVisibleCells().map((cell) => (
@@ -26,9 +32,9 @@ export function DisbursementTypeTableRow({
             columnId={cell.column.id}
             disbursementType={row.original}
             permissions={permissions}
-            onEditDisbursementType={onEditDisbursementType}
+            onEdit={handleEdit}
             onToggleStatus={onToggleStatus}
-            onViewDisbursementType={onViewDisbursementType}
+            onView={handleView}
           />
         </DisbursementTypeTableCell>
       ))}
@@ -40,16 +46,16 @@ function DisbursementTypeCellContent({
   columnId,
   disbursementType,
   permissions,
-  onEditDisbursementType,
+  onEdit,
   onToggleStatus,
-  onViewDisbursementType,
+  onView,
 }: {
   columnId: string;
   disbursementType: DisbursementType;
   permissions: DisbursementTypePermissions;
-  onEditDisbursementType: (account: DisbursementType) => void;
+  onEdit: (account: DisbursementType) => void;
   onToggleStatus: (account: DisbursementType) => void;
-  onViewDisbursementType: (account: DisbursementType) => void;
+  onView: (account: DisbursementType) => void;
 }) {
   const nextStatus =
     disbursementType.status === DisbursementTypeStatuses.Active ? DisbursementTypeStatuses.Inactive : DisbursementTypeStatuses.Active;
@@ -109,13 +115,13 @@ function DisbursementTypeCellContent({
         <ModuleTableActions className="w-full !justify-center">
           <ModuleTableActionButton
             variant="view"
-            onClick={() => onViewDisbursementType(disbursementType)}
+            onClick={() => onView(disbursementType)}
             label={`View ${disbursementType.disbursementTypeName}`}
           />
           {permissions.canUpdate ? (
             <ModuleTableActionButton
               variant="edit"
-              onClick={() => onEditDisbursementType(disbursementType)}
+              onClick={() => onEdit(disbursementType)}
               label={`Edit ${disbursementType.disbursementTypeName}`}
             />
           ) : null}
@@ -139,8 +145,8 @@ function DisbursementTypeTableCell({ className = "text-left", children }: { clas
 
 function TypeBadge({ type }: { type: DisbursementType["type"] }) {
   return (
-    <span className="inline-flex rounded-full bg-[var(--skyblue)] px-2.5 py-1 text-xs font-semibold text-white">
+    <Badge variant={type === "EXPENSE" ? "rose" : "blue"}>
       {getDisbursementTypeTypeLabel(type)}
-    </span>
+    </Badge>
   );
 }

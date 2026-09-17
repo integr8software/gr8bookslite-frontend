@@ -9,6 +9,7 @@ import {
   isGeneratedEwtEntry,
   isGeneratedVatEntry,
 } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherAccountingEntryData";
+import { isPaymentVoucherCopiedApvEntry } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherCopyFromData";
 import type {
   CashVoucherAccountingEntryColumnsParams,
   CashVoucherEntryColumnId,
@@ -40,6 +41,8 @@ export function createCashVoucherAccountingEntryColumns({
   ewtOptions,
   isReadonly,
   onAddPartyName,
+  onAccountTitleLookupOpen,
+  onTaxLookupOpen,
   onUpdateEntry,
   onUpdateEntryFields,
   partyOptions,
@@ -64,6 +67,7 @@ export function createCashVoucherAccountingEntryColumns({
       renderCell: (entry) => (
         <ChartAccountDropdown
           accounts={chartAccounts}
+          accountCode={entry.accountCode}
           value={entry.accountName}
           valueField="accountName"
           readOnly={isReadonly}
@@ -71,11 +75,13 @@ export function createCashVoucherAccountingEntryColumns({
           className={moduleDataEntryDropdownClassName}
           placeholder="Select Account Title"
           searchPlaceholder="Search Account Title"
+          onOpen={onAccountTitleLookupOpen}
           onChange={() => undefined}
           onSelectAccount={(account) =>
             onUpdateEntryFields(entry.id, {
               accountCode: account?.accountNumber ?? "",
               accountName: account?.accountName ?? "",
+              ...(account ? {} : { disbursementType: "" }),
             })
           }
         />
@@ -205,6 +211,13 @@ export function createCashVoucherAccountingEntryColumns({
             value={dropdownValue}
             onChange={(value) => {
               const selectedParty = partyOptions.find((option) => option.value === value);
+              if (isPaymentVoucherCopiedApvEntry(entry)) {
+                onUpdateEntryFields(entry.id, {
+                  partyCode: selectedParty?.value.startsWith(AccountingPartyFallbackValuePrefix) ? "" : (selectedParty?.label ?? ""),
+                  partyName: selectedParty?.name ?? "",
+                });
+                return;
+              }
               const vatCode = getPartyDefaultVatCode(selectedParty, taxCodes);
               const ewtCode = getPartyDefaultEwtCode(selectedParty, taxCodes);
               const nextTaxRate = vatCode ? getVatRateFromCode(vatCode, taxCodes) : "0%";
@@ -281,6 +294,7 @@ export function createCashVoucherAccountingEntryColumns({
           searchPlaceholder="Search VAT Type"
           readOnly={isReadonly}
           value={isGeneratedVatEntry(entry) ? (entry.vatType ?? entry.taxDetails?.vatCode ?? "") : ""}
+          onOpen={onTaxLookupOpen}
           onChange={(value) => onUpdateEntry(entry.id, "vatType", String(value ?? ""))}
         />
       ),
@@ -300,6 +314,7 @@ export function createCashVoucherAccountingEntryColumns({
           searchPlaceholder="Search tax name, code, rate, or description"
           readOnly={isReadonly}
           value={isGeneratedEwtEntry(entry) ? (entry.ewtCode ?? entry.taxDetails?.ewtCode ?? "") : ""}
+          onOpen={onTaxLookupOpen}
           onChange={(value) => onUpdateEntry(entry.id, "ewtCode", String(value ?? ""))}
         />
       ),
@@ -319,6 +334,9 @@ export function createCashVoucherExpenseEntryColumns({
   lineErrors = {},
   onAddExpenseType,
   onAddResponsibilityCenter,
+  onDisbursementTypeLookupOpen,
+  onResponsibilityCenterLookupOpen,
+  onTaxLookupOpen,
   responsibilityCenterOptions,
   taxCodes,
   updateExpenseEntryFields,
@@ -356,8 +374,9 @@ export function createCashVoucherExpenseEntryColumns({
         return (
           <ChartAccountDropdown
             accounts={expenseAccounts}
+            accountCode={entry.accountCode}
             ariaInvalid={isInvalid}
-            value={entry.accountName}
+            value={entry.disbursementType || entry.accountName}
             valueField="accountName"
             readOnly={isReadonly}
             isClearable
@@ -372,11 +391,13 @@ export function createCashVoucherExpenseEntryColumns({
             className={moduleDataEntryDropdownClassName}
             placeholder="Select Disbursement Type"
             searchPlaceholder="Search Disbursement Type"
+            onOpen={onDisbursementTypeLookupOpen}
             onChange={() => undefined}
             onSelectAccount={(account) =>
               updateExpenseEntryFields(entry.id, {
                 accountCode: account?.accountNumber ?? "",
-                accountName: account?.accountName ?? "",
+                accountName: account?.accountTitle || account?.description || account?.accountName || "",
+                disbursementType: account?.accountName ?? "",
               })
             }
           />
@@ -455,6 +476,7 @@ export function createCashVoucherExpenseEntryColumns({
             placeholder="Select VAT Code"
             searchPlaceholder="Search VAT Code"
             className={moduleDataEntryDropdownClassName}
+            onOpen={onTaxLookupOpen}
             onChange={(value) => {
               const nextVatCode = String(value ?? "");
               const nextTaxRate = getVatRateFromCode(nextVatCode, taxCodes);
@@ -512,6 +534,7 @@ export function createCashVoucherExpenseEntryColumns({
             placeholder="Select EWT Code"
             searchPlaceholder="Search tax name, code, rate, or description"
             className={moduleDataEntryDropdownClassName}
+            onOpen={onTaxLookupOpen}
             onChange={(value) => {
               const nextEwtCode = String(value ?? "");
               const nextEwtPercent = getEwtPercentFromCode(nextEwtCode, taxCodes);
@@ -593,6 +616,7 @@ export function createCashVoucherExpenseEntryColumns({
             searchPlaceholder="Search Responsibility Center"
             readOnly={isReadonly}
             value={entry.responsibilityCenter ?? ""}
+            onOpen={onResponsibilityCenterLookupOpen}
             onChange={(value) =>
               updateExpenseEntryFields(entry.id, {
                 responsibilityCenter: String(value ?? ""),

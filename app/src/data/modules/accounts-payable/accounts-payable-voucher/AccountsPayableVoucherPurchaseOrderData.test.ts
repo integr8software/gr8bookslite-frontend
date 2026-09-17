@@ -109,12 +109,30 @@ test("editing a copied account or party clears the previous record ID", () => {
   assert.equal(normalizeExpenseLineUpdate(row, "partyCode", "SUP-002").partyId, undefined);
 });
 
-test("tax entries require configured accounts instead of using hardcoded sample accounts", () => {
-  const values = voucher();
-  values.expenseLines[0].vat = "VAT-12";
-  values.expenseLines[0].vatPercent = 12;
-  const result = syncAccountsPayableVoucherWithGeneratedAccountingEntries(values, context);
-  const taxEntry = result.accountingEntries.find((row) => row.id.startsWith("apv-entry-input-vat-"));
-  assert.equal(taxEntry?.accountCode, "");
-  assert.ok(validateAccountsPayableVoucherForm(result).accountingEntryErrors);
+test("copied PO items populate ATC, EWT, VAT, and computed amounts correctly", () => {
+  const order = purchaseOrder();
+  order.items = [
+    {
+      ...order.items[0],
+      cost: 1000,
+      quantity: 1,
+      atcCode: "WB 030",
+      ewt: "3%",
+      vatable: "True",
+      vatInclusive: "False",
+      vatAmount: 120,
+    },
+  ];
+
+  const lines = createAccountsPayableVoucherPurchaseOrderLines(order, [account]);
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].ewt, "WB 030");
+  assert.equal(lines[0].ewtPercent, 3);
+  assert.equal(lines[0].ewtAmount, 30);
+  assert.equal(lines[0].vat, "VAT-12");
+  assert.equal(lines[0].vatPercent, 12);
+  assert.equal(lines[0].vatAmount, 120);
+  assert.equal(lines[0].amount, 1120);
+  assert.equal(lines[0].netAmount, 1000);
+  assert.equal(lines[0].totalAmountDue, 1090);
 });

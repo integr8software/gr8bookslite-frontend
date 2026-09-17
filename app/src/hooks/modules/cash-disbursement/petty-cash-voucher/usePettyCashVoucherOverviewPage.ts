@@ -33,6 +33,7 @@ import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleS
 import { formatPartOfTotalPercentage } from "@/app/src/utils/percentage.util";
 import { TransactionOverviewColumnWidths } from "@/app/src/constants/shared/module/TransactionOverviewConstants";
 import { parseAmount } from "@/app/src/utils/number.util";
+import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import {
   deletePettyCashVoucherApi,
   fetchPettyCashVoucherList,
@@ -44,6 +45,7 @@ const columnHelper = createColumnHelper<PettyCashVoucherRecord>();
 export function usePettyCashVoucherOverviewPage() {
   const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
+  const debouncedQuery = useDebounce(query, 500);
   const [statusFilter, setStatusFilter] = useState<string>(PettyCashVoucherAllStatusFilter);
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
   const [amountRange, setAmountRange] = useState<AmountRangeValue>({ from: "", to: "" });
@@ -57,7 +59,7 @@ export function usePettyCashVoucherOverviewPage() {
 
   const fundQuery = useQuery({
     queryKey: PettyCashVoucherQueryKeys.list({
-      query,
+      query: debouncedQuery,
       statusFilter,
       startDate: dateRange.from || undefined,
       endDate: dateRange.to || undefined,
@@ -66,7 +68,7 @@ export function usePettyCashVoucherOverviewPage() {
     }),
     queryFn: async () => {
       const res = await fetchPettyCashVoucherList({
-        search: query || undefined,
+        search: debouncedQuery || undefined,
         status: statusFilter !== PettyCashVoucherAllStatusFilter ? statusFilter : undefined,
         startDate: dateRange.from || undefined,
         endDate: dateRange.to || undefined,
@@ -142,11 +144,6 @@ export function usePettyCashVoucherOverviewPage() {
         header: PettyCashVoucherColumnLabels.amount,
         size: TransactionOverviewColumnWidths.amount,
         meta: { label: PettyCashVoucherColumnLabels.amount },
-      }),
-      columnHelper.accessor("disburseAmount", {
-        header: PettyCashVoucherColumnLabels.disburseAmount,
-        size: TransactionOverviewColumnWidths.amount,
-        meta: { label: PettyCashVoucherColumnLabels.disburseAmount },
       }),
       columnHelper.accessor("remarks", {
         header: PettyCashVoucherColumnLabels.remarks,

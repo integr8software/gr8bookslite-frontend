@@ -23,6 +23,8 @@ export const RevolvingFundReplenishmentActionModes = {
 } as const satisfies Record<string, RevolvingFundReplenishmentActionMode>;
 export const RevolvingFundReplenishmentStorageKey = "cash-disbursement-revolving-fund-replenishment-records";
 export const RevolvingFundReplenishmentPaginationStorageKey = "cash-disbursement-revolving-fund-replenishment-table";
+export const RevolvingFundReplenishmentDetailTablePreferencesStorageKey = "gr8books:revolving-fund-replenishment:detail-table-preferences-v2";
+export const RevolvingFundReplenishmentAccountingTablePreferencesStorageKey = "gr8books:revolving-fund-replenishment:accounting-table-preferences";
 export const RevolvingFundReplenishmentConfirmationDialogTitles: Record<RevolvingFundReplenishmentConfirmationAction, string> = {
   save: "Save Revolving Fund Replenishment?",
   draft: "Save Revolving Fund Replenishment as Draft?",
@@ -47,7 +49,6 @@ export const RevolvingFundReplenishmentColumnLabels = {
   currency: "Currency",
   exchangeRate: "Exchange Rate",
   amount: "Total Amount",
-  disburseAmount: "Total Disbursed",
   remarks: "Remarks",
   createdBy: "Created By",
   createdAt: "Date Created",
@@ -66,7 +67,6 @@ export const RevolvingFundReplenishmentOverviewColumnWidths: Record<keyof typeof
   currency: TransactionOverviewColumnWidths.currency,
   exchangeRate: TransactionOverviewColumnWidths.exchangeRate,
   amount: TransactionOverviewColumnWidths.amount,
-  disburseAmount: TransactionOverviewColumnWidths.amount,
   remarks: TransactionOverviewColumnWidths.remarks,
   createdBy: TransactionOverviewColumnWidths.auditUser,
   createdAt: TransactionOverviewColumnWidths.auditDate,
@@ -80,7 +80,6 @@ export const RevolvingFundReplenishmentDefaultVisibleColumnIds = [
   "documentDate",
   "partyName",
   "amount",
-  "disburseAmount",
   "status",
   "actions",
 ] as const;
@@ -134,103 +133,112 @@ export const RevolvingFundReplenishmentActionTabs: {
   { id: "attachments", label: "File Attachments" },
 ];
 export const RevolvingFundReplenishmentEntryTabs: { id: RevolvingFundReplenishmentEntryTab; label: string }[] = [
-  { id: "vouchers", label: "Revolving Fund Entries" },
-  { id: "accounting", label: "Accounting Entries" },
+  { id: "accounting", label: "Revolving Fund Replenishment Report" },
+  { id: "summary", label: "Revolving Fund Voucher Summary" },
 ];
+export const RevolvingFundReplenishmentAccountingEntryView: RevolvingFundReplenishmentEntryTab = "accounting";
+export const RevolvingFundReplenishmentSummaryEntryView: RevolvingFundReplenishmentEntryTab = "summary";
+export const RevolvingFundReplenishmentVoucherEntryView: RevolvingFundReplenishmentEntryTab = "summary";
+
 export const RevolvingFundReplenishmentEntryColumnOrder: RevolvingFundReplenishmentEntryColumnId[] = [
-  "revolvingFundDate",
   "revolvingFundNo",
-  "supplierCode",
-  "supplierName",
+  "revolvingFundDate",
+  "employeeCode",
+  "employee",
   "amount",
-  "vatType",
-  "vatPercent",
-  "vatAmount",
-  "netAmount",
-  "ewtCode",
-  "ewtPercent",
-  "ewtAmount",
-  "disburseAmount",
   "responsibilityCenterCode",
-  "responsibilityCenterName",
-  "particulars",
+  "responsibilityCenter",
 ];
 export const RevolvingFundReplenishmentDefaultVisibleEntryColumnIds: RevolvingFundReplenishmentEntryColumnId[] = [
-  "revolvingFundDate",
   "revolvingFundNo",
-  "supplierName",
+  "revolvingFundDate",
+  "employeeCode",
+  "employee",
   "amount",
-  "disburseAmount",
+  "responsibilityCenterCode",
+  "responsibilityCenter",
 ];
 export const RevolvingFundReplenishmentEntryColumnLabels: Record<RevolvingFundReplenishmentEntryColumnId, string> = {
-  revolvingFundDate: "Revolving Fund Date",
-  revolvingFundNo: "Revolving Fund No.",
-  supplierCode: "Supplier Code",
-  supplierName: "Supplier Name",
-  amount: "Gross Amount",
-  netAmount: "Net of VAT",
-  vatType: "VAT Type",
-  vatPercent: "VAT %",
-  vatAmount: "VAT Amount",
-  ewtCode: "EWT Code",
-  ewtPercent: "EWT %",
-  ewtAmount: "EWT Amount",
-  disburseAmount: "Total Disbursed",
+  revolvingFundNo: "RF No.",
+  revolvingFundDate: "Date",
+  employeeCode: "Employee Code",
+  employee: "Employee Name",
+  amount: "Amount",
   responsibilityCenterCode: "Responsibility Center Code",
-  responsibilityCenterName: "Responsibility Center",
-  particulars: "Particulars",
+  responsibilityCenter: "Responsibility Center",
 };
 export const RevolvingFundReplenishmentEntryColumnWidths: Record<RevolvingFundReplenishmentEntryColumnId, number> = {
-  revolvingFundDate: 200,
-  revolvingFundNo: 200,
-  supplierCode: 190,
-  supplierName: 230,
-  amount: 185,
-  netAmount: 180,
-  vatType: 175,
-  vatPercent: 160,
-  vatAmount: 175,
-  ewtCode: 175,
-  ewtPercent: 160,
-  ewtAmount: 175,
-  disburseAmount: 165,
-  responsibilityCenterCode: 250,
-  responsibilityCenterName: 240,
-  particulars: 240,
+  revolvingFundNo: 180,
+  revolvingFundDate: 140,
+  employeeCode: 150,
+  employee: 240,
+  amount: 160,
+  responsibilityCenterCode: 180,
+  responsibilityCenter: 200,
 };
 export const RevolvingFundReplenishmentProtectedEntryColumnIds = new Set<RevolvingFundReplenishmentEntryColumnId>([
-  "supplierName",
+  "revolvingFundNo",
+  "employee",
   "amount",
 ]);
+
 export const RevolvingFundReplenishmentAccountingColumnOrder: RevolvingFundReplenishmentAccountingColumnId[] = [
+  "revolvingFundNo",
+  "date",
+  "supplierCode",
+  "supplierName",
+  "particulars",
   "accountCode",
   "accountTitle",
   "debit",
   "credit",
-  "partyCode",
-  "partyName",
-  "particulars",
+  "responsibilityCenterCode",
+  "responsibilityCenter",
 ];
+
+export const RevolvingFundReplenishmentDefaultVisibleAccountingColumnIds: RevolvingFundReplenishmentAccountingColumnId[] = [
+  "revolvingFundNo",
+  "date",
+  "supplierCode",
+  "supplierName",
+  "particulars",
+  "accountCode",
+  "accountTitle",
+  "debit",
+  "credit",
+  "responsibilityCenterCode",
+  "responsibilityCenter",
+];
+
 export const RevolvingFundReplenishmentAccountingColumnLabels: Record<RevolvingFundReplenishmentAccountingColumnId, string> = {
+  revolvingFundNo: "RF No.",
+  date: "Date",
+  supplierCode: "Supplier Code",
+  supplierName: "Supplier Name",
+  particulars: "Particular",
   accountCode: "Account Code",
   accountTitle: "Account Title",
   debit: "Debit",
   credit: "Credit",
-  partyCode: "Supplier Code",
-  partyName: "Supplier Name",
-  particulars: "Particulars",
+  responsibilityCenterCode: "Responsibility Center Code",
+  responsibilityCenter: "Responsibility Center",
 };
 export const RevolvingFundReplenishmentAccountingColumnWidths: Record<RevolvingFundReplenishmentAccountingColumnId, number> = {
-  accountCode: 175,
-  accountTitle: 240,
-  debit: 150,
-  credit: 150,
-  partyCode: 190,
-  partyName: 230,
-  particulars: 260,
+  revolvingFundNo: 170,
+  date: 140,
+  supplierCode: 150,
+  supplierName: 200,
+  particulars: 220,
+  accountCode: 150,
+  accountTitle: 220,
+  debit: 140,
+  credit: 140,
+  responsibilityCenterCode: 180,
+  responsibilityCenter: 200,
 };
 export const RevolvingFundReplenishmentProtectedAccountingColumnIds = new Set<RevolvingFundReplenishmentAccountingColumnId>([
-  "accountCode",
+  "revolvingFundNo",
+  "accountTitle",
   "debit",
   "credit",
 ]);

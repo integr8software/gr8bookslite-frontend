@@ -24,6 +24,7 @@ import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from
 import { formatCurrency as formatCurrencyValue, roundCurrency } from "@/app/src/utils/currency.util";
 import { parseTaxPercent } from "@/app/src/utils/percentage.util";
 import { isGeneratedAccountingEntry } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
+import { isPaymentVoucherCopiedApvEntry } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherCopyFromData";
 
 export function createDisbursementVoucherPaymentTypeRecords(paymentTypes: PaymentTypeRecord[]) {
   return paymentTypes;
@@ -53,6 +54,7 @@ export function createBlankDisbursementLineEntry(overrides: Partial<Disbursement
   return {
     accountCode: "",
     accountName: "",
+    disbursementType: overrides.disbursementType ?? "",
     checkDate: "",
     checkNo: "",
     checkStatus: "",
@@ -129,7 +131,7 @@ export function createDisbursementVoucherFormValues(
       paymentMethod: voucher.paymentMethod,
       disbursementType: voucher.disbursementType,
       currency: voucher.currency,
-      fxRate: voucher.fxRate,
+      exchangeRate: String(voucher.exchangeRate ?? "1.00"),
       costCenter: voucher.costCenter,
       projectCode: voucher.projectCode ?? voucher.costCenter,
       projectName: voucher.projectName ?? transaction?.projectName ?? transaction?.department ?? "",
@@ -158,7 +160,7 @@ export function createDisbursementVoucherFormValues(
     projectCode: transaction?.costCenter ?? "",
     currency: transaction?.currency ?? "PHP",
     disbursementType: transaction?.disbursementType ?? "",
-    fxRate: "1.00",
+    exchangeRate: "1.00",
     invoiceReferenceNo: "",
     lineEntries: transaction
       ? ensureDisbursementLineEntries(createAutoDisbursementLineEntries(transaction))
@@ -451,7 +453,7 @@ export function applyMissingPartyTaxDefaultsToEntries(
   let changed = false;
 
   const nextEntries = entries.map((entry) => {
-    if (isGeneratedAccountingEntry(entry)) {
+    if (isGeneratedAccountingEntry(entry) || isPaymentVoucherCopiedApvEntry(entry)) {
       return entry;
     }
 

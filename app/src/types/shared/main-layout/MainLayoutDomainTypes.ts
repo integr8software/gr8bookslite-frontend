@@ -40,6 +40,7 @@ export type MainAccessKey =
   | "maintenance.bankMasterfile"
   | "maintenance.defaultAccount"
   | "maintenance.servicesMaintenance"
+  | "maintenance.creditDebitMaintenance"
   | "maintenance.currency"
   | "maintenance.party"
   | "maintenance.project"

@@ -1,4 +1,5 @@
 import { ApiClient } from "@/app/src/services/shared/api/ApiClient";
+import { mapClassificationFromApi } from "@/app/src/services/modules/financial-maintenance/payment-type/PaymentTypeApi";
 import type {
   PaymentTypeLookupOption,
   PaymentTypeLookupQuery,
@@ -25,12 +26,14 @@ export async function fetchPaymentTypeLookupOptions(
 }
 
 function mapPaymentTypeToLookupOption(item: PaymentTypeBackendResponse): PaymentTypeLookupOption {
+  const classification = item.classification ? mapClassificationFromApi(item.classification) : undefined;
+
   return {
     ...item,
     name: item.name,
-    label: item.name,
+    label: classification || item.name,
+    classification,
     value: item.id,
-    description: item.classification ? `${item.classification}` : item.name,
     paymentTypeId: item.id,
   };
 }

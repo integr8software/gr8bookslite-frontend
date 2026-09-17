@@ -133,6 +133,30 @@ export function createProjectOptions(
   return options;
 }
 
+export function createCostCenterOptions(
+  responsibilityCenters: AccountsPayableVoucherLookupResponsibilityCenter[],
+  currentResponsibilityCenterId: string,
+  currentResponsibilityCenterName: string,
+): AppAdvancedDropdownOption[] {
+  const options = responsibilityCenters
+    .filter((center) => isActiveStatus(center.status) && center.financialType === "COST_CENTER")
+    .map((center) => ({
+      description: `${center.code} · ${center.typeName}`,
+      name: center.name,
+      value: center.id,
+    }));
+
+  if (currentResponsibilityCenterId.trim() && !options.some((option) => option.value === currentResponsibilityCenterId)) {
+    options.push({
+      description: "Current voucher value",
+      name: currentResponsibilityCenterName || currentResponsibilityCenterId,
+      value: currentResponsibilityCenterId,
+    });
+  }
+
+  return options;
+}
+
 export function createTermOptions(
   options: AppAdvancedDropdownOption[],
   currentTermId: string,
@@ -140,11 +164,23 @@ export function createTermOptions(
 ): AppAdvancedDropdownOption[] {
   const nextOptions = [...options];
 
-  if (currentTermId.trim() && !nextOptions.some((option) => option.value === currentTermId)) {
+  const matched =
+    (currentTermId.trim()
+      ? nextOptions.find(
+          (option) => option.value === currentTermId || option.name.trim().toLowerCase() === currentTermId.trim().toLowerCase(),
+        )
+      : undefined) ??
+    (currentTerms.trim()
+      ? nextOptions.find(
+          (option) => option.name.trim().toLowerCase() === currentTerms.trim().toLowerCase() || option.value === currentTerms.trim(),
+        )
+      : undefined);
+
+  if (!matched && (currentTermId.trim() || currentTerms.trim())) {
     nextOptions.push({
       description: "Current voucher value",
       name: currentTerms || currentTermId,
-      value: currentTermId,
+      value: currentTermId || currentTerms,
     });
   }
 

@@ -17,8 +17,8 @@ export const DisbursementTypeFormValidationSchema = z.object({
   disbursementTypeName: z
     .string()
     .trim()
-    .min(1, "Disbursement Type Name is required.")
-    .max(250, "Disbursement Type Name must be 250 characters or fewer."),
+    .min(1, "Expense/Disbursement Type Name is required.")
+    .max(250, "Expense/Disbursement Type Name must be 250 characters or fewer."),
   description: z.string().trim().max(500, "Description must be 500 characters or fewer."),
   status: z.enum(DisbursementTypeStatusOptions, {
     message: "Status is required.",

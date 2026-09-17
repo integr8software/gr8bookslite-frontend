@@ -1,6 +1,5 @@
 import type {
   DisbursementVoucherBankAccount,
-  DisbursementVoucherFormValues,
   DisbursementVoucherPaymentFieldsProps,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { PaymentTypeRecord as AppPaymentTypeRecord } from "@/app/src/types/modules/financial-maintenance/payment-type/PaymentTypeTypes";
@@ -40,11 +39,6 @@ export function DisbursementVoucherPaymentFields({
       return !(matchesBankName && matchesAccountNo);
     });
 
-    const toBankAccounts = bankAccounts.filter((bankAccount) => {
-      if (!values.paymentDetails.bankAccountCode) return true;
-      return bankAccount.accountCode !== values.paymentDetails.bankAccountCode && bankAccount.id !== values.paymentDetails.bankAccountCode;
-    });
-
     return (
       <div className="grid min-w-0 gap-4">
         <TransactionField
@@ -58,6 +52,8 @@ export function DisbursementVoucherPaymentFields({
             id="disbursement-voucher-from-bank"
             isReadonly={isReadonly}
             showAccountTitle
+            fallbackAccountNo={values.paymentDetails.bankAccountNo}
+            fallbackName={values.paymentDetails.bankName}
             addAction={
               !isReadonly && canAddBankAccount
                 ? {
@@ -76,21 +72,12 @@ export function DisbursementVoucherPaymentFields({
           isRequired
           label="To Bank"
         >
-          <ToBankDropdown
-            bankAccounts={toBankAccounts}
+          <input
             id="disbursement-voucher-to-bank"
-            isReadonly={isReadonly}
-            addAction={
-              !isReadonly && canAddBankAccount
-                ? {
-                    label: "Add Bank",
-                    onClick: onOpenBankAccountDrawer,
-                  }
-                : undefined
-            }
             value={values.paymentDetails.transferToBank ?? ""}
-            accountNo={values.paymentDetails.transferAccountNo ?? ""}
-            onChange={(nextDetails) => onUpdatePaymentDetails(nextDetails)}
+            readOnly={isReadonly}
+            onChange={(event) => onUpdatePaymentDetails({ transferToBank: event.target.value })}
+            className={TransactionFieldClassName}
           />
         </TransactionField>
         <TransactionField
@@ -117,12 +104,14 @@ export function DisbursementVoucherPaymentFields({
         controlId="disbursement-voucher-payment-bank"
         error={errors.bankAccountCode}
         isRequired
-        label="Bank"
+        label="From Bank"
       >
         <BankAccountDropdown
           bankAccounts={bankAccounts}
           id="disbursement-voucher-payment-bank"
           isReadonly={isReadonly}
+          fallbackAccountNo={values.paymentDetails.bankAccountNo}
+          fallbackName={values.paymentDetails.bankName}
           addAction={
             !isReadonly && canAddBankAccount
               ? {
@@ -172,6 +161,8 @@ export function DisbursementVoucherPaymentFields({
 function BankAccountDropdown({
   addAction,
   bankAccounts,
+  fallbackAccountNo,
+  fallbackName,
   id,
   isReadonly,
   onChange,
@@ -183,13 +174,20 @@ function BankAccountDropdown({
     onClick: () => void;
   };
   bankAccounts: DisbursementVoucherBankAccount[];
+  fallbackAccountNo?: string;
+  fallbackName?: string;
   id?: string;
   isReadonly: boolean;
   onChange: (accountCode: string) => void;
   showAccountTitle?: boolean;
   value: string;
 }) {
-  const options = createBankAccountOptions(bankAccounts, { showAccountTitle });
+  const options = createBankAccountOptions(bankAccounts, {
+    fallbackAccountNo,
+    fallbackName,
+    fallbackValue: value,
+    showAccountTitle,
+  });
 
   return (
     <AppAdvancedDropdown
@@ -205,109 +203,32 @@ function BankAccountDropdown({
   );
 }
 
-function ToBankDropdown({
-  addAction,
-  accountNo,
-  bankAccounts,
-  id,
-  isReadonly,
-  onChange,
-  value,
-}: {
-  addAction?: {
-    label: string;
-    onClick: () => void;
-  };
-  accountNo: string;
-  bankAccounts: DisbursementVoucherBankAccount[];
-  id?: string;
-  isReadonly: boolean;
-  onChange: (nextDetails: Partial<DisbursementVoucherFormValues["paymentDetails"]>) => void;
-  value: string;
-}) {
-  const options = createToBankOptions({
-    accountNo,
-    bankAccounts,
-    value,
-  });
-  const selectedBank = bankAccounts.find(
-    (bankAccount) => bankAccount.bankName === value && (!accountNo || bankAccount.accountNo === accountNo),
-  );
-  const selectedValue =
-    selectedBank?.id ?? options.find((option) => option.name === value && (!accountNo || option.label === accountNo))?.value ?? value;
-
-  return (
-    <AppAdvancedDropdown
-      addAction={addAction}
-      id={id}
-      value={selectedValue}
-      readOnly={isReadonly}
-      options={options}
-      placeholder={DisbursementVoucherBankSelectPlaceholder}
-      searchPlaceholder={DisbursementVoucherBankSearchPlaceholder}
-      onChange={(nextValue) => {
-        const selectedValue = String(nextValue);
-        const selectedBank = bankAccounts.find((bankAccount) => bankAccount.id === selectedValue);
-
-        onChange({
-          transferAccountName: selectedBank?.accountName ?? "",
-          transferAccountNo: selectedBank?.accountNo ?? "",
-          transferToBank: selectedBank?.bankName ?? selectedValue,
-        });
-      }}
-      onSelectOption={(option) => {
-        const selectedBank = bankAccounts.find((bankAccount) => bankAccount.id === option.value);
-
-        if (!selectedBank) {
-          return;
-        }
-
-        onChange({
-          transferAccountName: selectedBank.accountName,
-          transferAccountNo: selectedBank.accountNo,
-          transferToBank: selectedBank.bankName,
-        });
-      }}
-    />
-  );
-}
-
 function createBankAccountOptions(
   bankAccounts: DisbursementVoucherBankAccount[],
-  options: { showAccountTitle?: boolean } = {},
+  options: {
+    fallbackAccountNo?: string;
+    fallbackName?: string;
+    fallbackValue?: string;
+    showAccountTitle?: boolean;
+  } = {},
 ): AppAdvancedDropdownOption[] {
-  return bankAccounts.map((bankAccount) => ({
+  const list: AppAdvancedDropdownOption[] = bankAccounts.map((bankAccount) => ({
     description: options.showAccountTitle ? bankAccount.accountTitle : undefined,
     label: bankAccount.accountNo,
     name: formatBankBranchName(bankAccount),
     value: bankAccount.accountCode,
   }));
-}
 
-function createToBankOptions({
-  accountNo,
-  bankAccounts,
-  value,
-}: {
-  accountNo: string;
-  bankAccounts: DisbursementVoucherBankAccount[];
-  value: string;
-}): AppAdvancedDropdownOption[] {
-  const options = bankAccounts.map((bankAccount) => ({
-    label: bankAccount.accountNo,
-    name: formatBankBranchName(bankAccount),
-    value: bankAccount.id,
-  }));
-
-  if (value.trim() && !options.some((option) => option.name === value && (!accountNo || option.label === accountNo))) {
-    options.push({
-      label: accountNo,
-      name: value,
-      value,
+  if (options.fallbackValue && !list.some((opt) => opt.value === options.fallbackValue)) {
+    list.unshift({
+      description: options.fallbackAccountNo,
+      label: options.fallbackAccountNo || options.fallbackValue,
+      name: options.fallbackName || options.fallbackValue,
+      value: options.fallbackValue,
     });
   }
 
-  return options;
+  return list;
 }
 
 function formatBankBranchName(bankAccount: DisbursementVoucherBankAccount) {

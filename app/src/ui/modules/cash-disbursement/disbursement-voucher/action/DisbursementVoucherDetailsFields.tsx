@@ -1,7 +1,11 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { DisbursementVoucherDetailsFormProps } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
-import type { PaymentTypeRecord as AppPaymentTypeRecord } from "@/app/src/types/modules/financial-maintenance/payment-type/PaymentTypeTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
+import {
+  createVoucherPaymentTypeOptions,
+  useDisbursementVoucherDetailsLookups,
+} from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucherDetailsLookups";
+import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
@@ -28,37 +32,34 @@ export function DisbursementVoucherDetailsFields({
   onPartyChange,
   onPaymentTypeChange,
   onUpdateField,
-  partyOptions: maintenancePartyOptions,
-  paymentTypeRecords,
-  projectOptions: maintenanceProjectOptions,
+  paymentTypeOptions: propsPaymentTypeOptions,
+  paymentTypeRecords: propsPaymentTypeRecords,
   values,
 }: DisbursementVoucherDetailsFormProps) {
-  const partyOptions = useMemo<AppAdvancedDropdownOption[]>(
-    () =>
-      createVoucherPartyOptions({
-        currentPartyCode: values.partyCode,
-        currentPartyName: values.partyName,
-        options: maintenancePartyOptions,
-      }),
-    [maintenancePartyOptions, values.partyCode, values.partyName],
-  );
-
-  const projectOptions = useMemo<AppAdvancedDropdownOption[]>(
-    () =>
-      createVoucherProjectOptions({
-        currentProjectCode: values.projectCode || values.costCenter,
-        currentProjectName: values.projectName,
-        options: maintenanceProjectOptions,
-      }),
-    [maintenanceProjectOptions, values.costCenter, values.projectCode, values.projectName],
-  );
+  const [partySearch, setPartySearch] = useState("");
+  const debouncedPartySearch = useDebounce(partySearch, 500);
+  const {
+    handlePartyLookupOpen,
+    handlePaymentTypeLookupOpen,
+    handleProjectLookupOpen,
+    isPartyLookupLoading,
+    isPaymentTypeLookupLoading,
+    isProjectLookupLoading,
+    partyOptions,
+    paymentTypeOptions: lookupPaymentTypeOptions,
+    projectOptions,
+  } = useDisbursementVoucherDetailsLookups(values, debouncedPartySearch);
 
   const paymentTypeOptions = useMemo<AppAdvancedDropdownOption[]>(
     () =>
-      createVoucherPaymentTypeOptions({
-        paymentTypeRecords,
-      }),
-    [paymentTypeRecords],
+      propsPaymentTypeOptions ??
+      (propsPaymentTypeRecords
+        ? createVoucherPaymentTypeOptions({
+            currentPaymentType: values.paymentMethod,
+            paymentTypeRecords: propsPaymentTypeRecords,
+          })
+        : lookupPaymentTypeOptions),
+    [propsPaymentTypeOptions, propsPaymentTypeRecords, values.paymentMethod, lookupPaymentTypeOptions],
   );
 
   return (
@@ -73,6 +74,9 @@ export function DisbursementVoucherDetailsFields({
               readOnly={isReadonly}
               placeholder="Select Party Name"
               searchPlaceholder="Search Party Name"
+              emptyMessage={isPartyLookupLoading ? "Loading Party Name options..." : "No Party Name options found."}
+              onOpen={handlePartyLookupOpen}
+              onSearchChange={setPartySearch}
               addAction={
                 !isReadonly && canAddPartyName
                   ? {
@@ -97,6 +101,8 @@ export function DisbursementVoucherDetailsFields({
               readOnly={isReadonly}
               placeholder="Select Project Name"
               searchPlaceholder="Search Project Name"
+              emptyMessage={isProjectLookupLoading ? "Loading Project Name options..." : "No Project Name options found."}
+              onOpen={handleProjectLookupOpen}
               addAction={
                 !isReadonly && canAddProjectName
                   ? {
@@ -121,6 +127,8 @@ export function DisbursementVoucherDetailsFields({
               readOnly={isReadonly}
               placeholder="Select Payment Type"
               searchPlaceholder="Search Payment Type"
+              emptyMessage={isPaymentTypeLookupLoading ? "Loading Payment Type options..." : "No Payment Type options found."}
+              onOpen={handlePaymentTypeLookupOpen}
               addAction={
                 !isReadonly && canAddPaymentType
                   ? {
@@ -172,8 +180,8 @@ export function DisbursementVoucherDetailsFields({
             currencyLabel="Currency"
             currencyControlId="disbursement-voucher-currency"
             currencyError={errors.currency}
-            exchangeRateControlId="disbursement-voucher-fx-rate"
-            exchangeRateError={errors.fxRate}
+            exchangeRateControlId="disbursement-voucher-exchange-rate"
+            exchangeRateError={errors.exchangeRate}
             currencyControl={
               <AppAdvancedDropdown
                 id="disbursement-voucher-currency"
@@ -190,13 +198,16 @@ export function DisbursementVoucherDetailsFields({
             }
             exchangeRateControl={
               <input
-                id="disbursement-voucher-fx-rate"
+                id="disbursement-voucher-exchange-rate"
                 type="text"
                 inputMode="decimal"
-                value={values.fxRate}
+                value={values.exchangeRate || ""}
                 readOnly={isReadonly}
                 disabled={isReadonly || isExchangeRateLoading}
-                onChange={(event) => onUpdateField("fxRate", formatExchangeRateInput(event.target.value))}
+                onChange={(event) => {
+                  const val = formatExchangeRateInput(event.target.value);
+                  onUpdateField("exchangeRate", val);
+                }}
                 className={`${TransactionFieldClassName} text-right tabular-nums${isReadonly || isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
                 placeholder="0.00"
               />
@@ -233,84 +244,3 @@ export function DisbursementVoucherDetailsFields({
   );
 }
 
-function createVoucherPaymentTypeOptions({
-  paymentTypeRecords,
-}: {
-  paymentTypeRecords: AppPaymentTypeRecord[];
-}): AppAdvancedDropdownOption[] {
-  return paymentTypeRecords
-    .filter(
-      (record) =>
-        record.status === "Active" &&
-        (record.type === "Bank Transfer" || record.type === "Check" || record.type === "Debit Memo"),
-    )
-    .map((record) => ({
-      label: record.type,
-      name: record.paymentType,
-      value: record.paymentType,
-    }));
-}
-
-function createVoucherPartyOptions({
-  currentPartyCode,
-  currentPartyName,
-  options: sourceOptions,
-}: {
-  currentPartyCode: string;
-  currentPartyName: string;
-  options: AppAdvancedDropdownOption[];
-}): AppAdvancedDropdownOption[] {
-  const options: AppAdvancedDropdownOption[] = [...sourceOptions];
-
-  if (currentPartyCode.trim() || currentPartyName.trim()) {
-    const matchingOption = options.find(
-      (opt) =>
-        opt.value === currentPartyCode ||
-        (currentPartyCode && opt.label === currentPartyCode) ||
-        opt.name.toLowerCase() === currentPartyName.trim().toLowerCase(),
-    );
-
-    addUniqueDropdownOption(options, {
-      description: matchingOption?.description ?? "",
-      label: currentPartyCode || matchingOption?.label || "",
-      name: currentPartyName || matchingOption?.name || currentPartyCode,
-      value: currentPartyCode || currentPartyName,
-    });
-  }
-
-  return options;
-}
-
-function createVoucherProjectOptions({
-  currentProjectCode,
-  currentProjectName,
-  options: sourceOptions,
-}: {
-  currentProjectCode: string;
-  currentProjectName: string;
-  options: AppAdvancedDropdownOption[];
-}): AppAdvancedDropdownOption[] {
-  const options: AppAdvancedDropdownOption[] = [...sourceOptions];
-
-  if (currentProjectName.trim()) {
-    addUniqueDropdownOption(options, {
-      label: currentProjectCode && currentProjectCode !== currentProjectName ? currentProjectCode : undefined,
-      name: currentProjectName,
-      value: currentProjectName,
-    });
-  }
-
-  return options;
-}
-
-function addUniqueDropdownOption(options: AppAdvancedDropdownOption[], option: AppAdvancedDropdownOption) {
-  if (!option.value.trim()) {
-    return;
-  }
-
-  if (options.some((currentOption) => currentOption.value === option.value)) {
-    return;
-  }
-
-  options.push(option);
-}

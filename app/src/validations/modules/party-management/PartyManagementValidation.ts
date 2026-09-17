@@ -5,6 +5,7 @@ import {
   PartyClassificationOptions,
   PartyEntityTypeOptions,
   PartyInformationStatusOptions,
+  PartyPurchaseTypeOptions,
   PartyTypeOptions,
 } from "@/app/src/constants/modules/party-management/PartyManagementConstants";
 import { getPartyEntityTypeOption } from "@/app/src/data/modules/party-management/PartyManagementData";
@@ -13,7 +14,16 @@ import { isAtcCodeLike } from "@/app/src/data/shared/tax/AtcCode";
 import type { PartyInformationFormErrors, PartyInformationFormValues } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 
 const PhilippineContactNumberPattern = /^\+63 \d{3} \d{3} \d{4}$/;
-const PhilippineTinPattern = /^\d{3}-\d{3}-\d{3}-\d{3}$/;
+export const PhilippineTinPattern = /^\d{3}-\d{3}-\d{3}-\d{3}$/;
+export const PartyInformationInvalidTinMessage = "Enter a valid TIN in the format 000-000-000-000.";
+
+export function validateTin(value?: string | null): string | undefined {
+  const trimmed = value?.trim() ?? "";
+  if (!trimmed) {
+    return undefined;
+  }
+  return PhilippineTinPattern.test(trimmed) ? undefined : PartyInformationInvalidTinMessage;
+}
 
 export const PartyInformationRequiredFieldsToastMessage = "Please fill up the required party fields.";
 
@@ -72,6 +82,7 @@ export const PartyInformationFormSchema = z
     customerAdvanceAccount: z.string().trim(),
     defaultPayableAccount: z.string().trim(),
     vendorAdvanceAccount: z.string().trim(),
+    purchaseType: z.array(z.enum(PartyPurchaseTypeOptions)).default([]),
     employeeAdvanceAccount: z.string().trim(),
     employeePayableAccount: z.string().trim(),
     cashAdvanceLimit: z
@@ -99,7 +110,7 @@ export const PartyInformationFormSchema = z
       .string()
       .trim()
       .refine((value) => !value || PhilippineTinPattern.test(value), {
-        message: "Enter a valid TIN in the format 000-000-000-000.",
+        message: PartyInformationInvalidTinMessage,
       }),
     atcCode: z.string().trim(),
     defaultPurchaseInputVatTaxSourceKey: z.string().trim(),
@@ -446,6 +457,8 @@ export function validatePartyInformationForm(values: PartyInformationFormValues)
       errors.defaultPayableAccount = issue.message;
     } else if (field === "vendorAdvanceAccount" && !errors.vendorAdvanceAccount) {
       errors.vendorAdvanceAccount = issue.message;
+    } else if (field === "purchaseType" && !errors.purchaseType) {
+      errors.purchaseType = issue.message;
     } else if (field === "employeeAdvanceAccount" && !errors.employeeAdvanceAccount) {
       errors.employeeAdvanceAccount = issue.message;
     } else if (field === "employeePayableAccount" && !errors.employeePayableAccount) {

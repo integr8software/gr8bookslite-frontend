@@ -29,9 +29,7 @@ import type {
   CashVoucherRecord,
   CashVoucherStatus,
 } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
-import type { ModuleChartAccount } from "@/app/src/data/shared/accounts/ModuleChartAccountsData";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
-import { ApiClient } from "@/app/src/services/shared/api/ApiClient";
 
 type ApiCashVoucherStatus = CreateCashVoucherDtoStatus | UpdateCashVoucherDtoStatus | string;
 type ApiCashVoucherLineAmountSource = CashVoucherLineEntry & {
@@ -74,12 +72,6 @@ export async function fetchCashVoucherAccountOptions(): Promise<AppAdvancedDropd
   return fetchPostingAccountLookupOptions();
 }
 
-export async function fetchCashVoucherAccountTitleOptions(): Promise<ModuleChartAccount[]> {
-  const response = await ApiClient.get<CashDisbursementAccountTitleOptionsResponse>("/cash-disbursement/cash-voucher/account-title-options");
-
-  return (response.data.accounts ?? []).map(mapAccountTitleOption);
-}
-
 export async function fetchCashVoucherDefaultAccounts(): Promise<CashVoucherDefaultAccountsResponseDto> {
   return cashVoucherControllerGetDefaultAccountsV1();
 }
@@ -98,7 +90,8 @@ export async function fetchCashVoucherResponsibilityCenters(): Promise<{
       name: rc.name,
       label: rc.code,
       value: rc.name,
-      description: rc.code,
+      description: rc.typeName || rc.classificationName || "",
+      selectedDetails: rc.code,
     }));
 
   const projects = centers
@@ -132,13 +125,14 @@ export async function createCashVoucherApi(payload: {
   projectName?: string;
   preparedBy?: string;
   currency?: string;
-  fxRate?: string | number;
+  exchangeRate?: string | number;
   amount?: string | number;
   remarks?: string;
   status?: CashVoucherStatus;
   details: CashVoucherLineEntry[];
 }): Promise<CashVoucherRecord> {
   const details = getCashVoucherPayloadDetails(payload.details, payload.status);
+  const journalEntries = getCashVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate);
   const transformedPayload: CreateCashVoucherDto = {
     ...payload,
     amount: payload.amount === undefined ? undefined : Number(payload.amount),
@@ -169,7 +163,8 @@ export async function createCashVoucherApi(payload: {
       checkNo: detail.checkNo,
       checkStatus: detail.checkStatus,
     })),
-    fxRate: payload.fxRate === undefined ? undefined : Number(payload.fxRate),
+    ...(journalEntries ? { journalEntries } : {}),
+    exchangeRate: payload.exchangeRate === undefined ? undefined : Number(payload.exchangeRate),
     status: payload.status ? (mapCashVoucherStatusToApi(payload.status) as CreateCashVoucherDtoStatus) : undefined,
   };
 
@@ -198,7 +193,7 @@ export async function updateCashVoucherApi(
     projectName?: string;
     preparedBy?: string;
     currency?: string;
-    fxRate?: string | number;
+    exchangeRate?: string | number;
     amount?: string | number;
     remarks?: string;
     status?: CashVoucherStatus;
@@ -206,6 +201,7 @@ export async function updateCashVoucherApi(
   }>,
 ): Promise<CashVoucherRecord> {
   const details = payload.details ? getCashVoucherPayloadDetails(payload.details, payload.status) : undefined;
+  const journalEntries = details ? getCashVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate) : undefined;
   const { details: _frontendDetails, ...payloadWithoutDetails } = payload;
   void _frontendDetails;
   const transformedPayload: UpdateCashVoucherDto = {
@@ -240,9 +236,10 @@ export async function updateCashVoucherApi(
             checkNo: detail.checkNo,
             checkStatus: detail.checkStatus,
           })),
+          ...(journalEntries ? { journalEntries } : {}),
         }
       : {}),
-    fxRate: payload.fxRate === undefined ? undefined : Number(payload.fxRate),
+    exchangeRate: payload.exchangeRate === undefined ? undefined : Number(payload.exchangeRate),
     status: payload.status ? (mapCashVoucherStatusToApi(payload.status) as UpdateCashVoucherDtoStatus) : undefined,
   };
 
@@ -277,7 +274,7 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
     projectCode: record.projectCode ?? record.costCenter ?? "",
     createdBy: record.createdBy ?? undefined,
     disbursementType: record.disbursementType ?? "",
-    fxRate: String(record.fxRate ?? "1.00"),
+    exchangeRate: String(record.fxRate ?? "1.00"),
     history: [],
     invoiceReferenceNo: record.invoiceReferenceNo ?? "",
     lineEntries: record.details.map((detail) => ({
@@ -477,6 +474,37 @@ function getCashVoucherPayloadDetails(details: CashVoucherLineEntry[], status?: 
   return details;
 }
 
+function getCashVoucherPayloadJournalEntries(
+  details: CashVoucherLineEntry[],
+  status?: CashVoucherStatus,
+  currency?: string,
+  exchangeRate?: string | number,
+): CreateCashVoucherDto["journalEntries"] | undefined {
+  if (status === "Draft" || status === "Open" || !status) {
+    return undefined;
+  }
+
+  const currencyCode = cleanOptional(currency) ?? "PHP";
+  const effectiveExchangeRate = Number(exchangeRate ?? 1) || 1;
+
+  return details.filter(cashVoucherLineEntryHasData).map((detail, index) => ({
+    lineNumber: index + 1,
+    accountCode: detail.accountCode,
+    accountTitle: detail.accountName,
+    currencyCode,
+    exchangeRate: effectiveExchangeRate,
+    particulars: detail.particulars || detail.remarks || "",
+    debit: Number(detail.debit || 0),
+    credit: Number(detail.credit || 0),
+    vatType: detail.taxDetails?.vatType ?? detail.vatType ?? "",
+    atcCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
+    partyCode: detail.partyCode ?? "",
+    partyName: detail.partyName ?? "",
+    responsibilityCenter: detail.responsibilityCenter ?? "",
+    refNo: detail.refId ?? "",
+  }));
+}
+
 function cashVoucherLineEntryHasData(detail: CashVoucherLineEntry) {
   return (
     detail.accountCode.trim() !== "" ||
@@ -503,43 +531,3 @@ function cleanOptional(value?: string | null) {
   return trimmed ? trimmed : undefined;
 }
 
-type CashDisbursementAccountTitleOptionsResponse = {
-  accounts: CashDisbursementAccountTitleOption[];
-};
-
-type CashDisbursementAccountTitleOption = {
-  id: string;
-  accountCode: string;
-  accountTitle: string;
-  accountType?: string | null;
-  accountNature?: string | null;
-  status?: string | null;
-};
-
-function mapAccountTitleOption(account: CashDisbursementAccountTitleOption): ModuleChartAccount {
-  const accountType = mapChartAccountType(account.accountType);
-  const accountNature = account.accountNature ?? "DEBIT";
-
-  return {
-    accountCategory: accountNature,
-    accountName: account.accountTitle,
-    accountNumber: account.accountCode,
-    accountType,
-    description: account.accountTitle,
-    id: account.id,
-    normalBalance: accountNature === "CREDIT" ? "Credit" : "Debit",
-    statementGroup: accountType === "Expenses" ? "Income Statement" : "Balance Sheet",
-    statementSection: accountNature,
-    status: account.status === "INACTIVE" ? "Inactive" : "Active",
-  };
-}
-
-function mapChartAccountType(accountType?: string | null) {
-  if (accountType === "EXPENSE") return "Expenses";
-  if (accountType === "ASSET") return "Assets";
-  if (accountType === "LIABILITY") return "Liabilities";
-  if (accountType === "REVENUE") return "Revenues";
-  if (accountType === "EQUITY") return "Equity";
-
-  return accountType ?? "";
-}

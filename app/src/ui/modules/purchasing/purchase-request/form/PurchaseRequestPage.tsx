@@ -4,21 +4,27 @@ import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { PurchaseRequestHref } from "@/app/src/constants/modules/purchasing/purchase-request/PurchaseRequestConstants";
-import { createProjectResponsibilityCenterInitialValues } from "@/app/src/data/modules/financial-maintenance/responsibility-center/ResponsibilityCenterData";
+import { ResponsibilityCenterInitialFormValues } from "@/app/src/data/modules/financial-maintenance/responsibility-center/ResponsibilityCenterData";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
+import { getDefaultPartyPurchaseType } from "@/app/src/data/modules/party-management/PartyPurchaseTypeData";
+import { createProjectCodeLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
 import { useResponsibilityCenterStore } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
+import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
 import type { ResponsibilityCenter } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
 import type { PartyAddress, PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
+import type { ProjectMaintenance } from "@/app/src/types/modules/project-maintenance/ProjectMaintenanceTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import { usePurchaseRequestFormPage } from "@/app/src/hooks/modules/purchasing/purchase-request/usePurchaseRequestFormPage";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
+import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/PartyManagementDrawer";
+import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { PurchaseRequestDetailsForm } from "@/app/src/ui/modules/purchasing/purchase-request/form/PurchaseRequestFieldContent";
 import { PurchaseRequestFormHeader } from "@/app/src/ui/modules/purchasing/purchase-request/form/PurchaseRequestPageHeader";
 import { PurchaseRequestEntrySection } from "@/app/src/ui/modules/purchasing/purchase-request/entries/PurchaseRequestEntrySection";
 import { PurchaseRequestPreviewDrawer } from "@/app/src/ui/modules/purchasing/purchase-request/reports/PurchaseRequestPreviewDrawer";
+import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 
 export function PurchaseRequestActionPage() {
   return (
@@ -32,25 +38,33 @@ function PurchaseRequestActionPageInner() {
   const page = usePurchaseRequestFormPage();
   const partyStore = usePartyManagementStore();
   const responsibilityCenterStore = useResponsibilityCenterStore();
+  const projectOptionsQuery = useProjectMaintenanceLookup();
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
+  const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
+  const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const partyOptions = useMemo(() => createPartyOptions(partyStore.records), [partyStore.records]);
   const projectOptions = useMemo(
     () =>
-      createProjectOptions({
+      createProjectCodeLookupOptions({
         currentProjectCode: page.values.projectCode,
         currentProjectName: page.values.projectName,
+        options: projectOptionsQuery.data ?? [],
+      }),
+    [page.values.projectCode, page.values.projectName, projectOptionsQuery.data],
+  );
+  const responsibilityCenterOptions = useMemo(
+    () =>
+      createHeaderResponsibilityCenterOptions({
+        currentCenterId: page.values.responsibilityCenterId,
+        currentCenterName: page.values.responsibilityCenter || page.values.forDepartment,
         records: responsibilityCenterStore.centers,
       }),
-    [page.values.projectCode, page.values.projectName, responsibilityCenterStore.centers],
+    [page.values.responsibilityCenterId, page.values.responsibilityCenter, page.values.forDepartment, responsibilityCenterStore.centers],
   );
-  const projectInitialValues = useMemo(
-    () =>
-      createProjectResponsibilityCenterInitialValues(
-        responsibilityCenterStore.classifications,
-        responsibilityCenterStore.types,
-      ),
-    [responsibilityCenterStore.classifications, responsibilityCenterStore.types],
+  const responsibilityCenterInitialValues = useMemo(
+    () => ResponsibilityCenterInitialFormValues,
+    [],
   );
 
   if (page.needsRecord && !page.existingRequest) {
@@ -65,6 +79,15 @@ function PurchaseRequestActionPageInner() {
 
     if (selectedParty) {
       page.updateField("vendorAddress", formatPartyAddress(getPurchaseRequestPartyAddress(selectedParty)));
+      page.updateField("purchaseType", getDefaultPartyPurchaseType(selectedParty.purchaseType));
+      page.updateResponsibilityCenter(
+        selectedParty.defaultResponsibilityCenterId ?? "",
+        selectedParty.defaultResponsibilityCenterName ?? "",
+      );
+    } else {
+      page.updateField("vendorAddress", "");
+      page.updateField("purchaseType", "");
+      page.updateResponsibilityCenter("", "");
     }
   }
 
@@ -73,10 +96,15 @@ function PurchaseRequestActionPageInner() {
     page.updateField("projectName", projectName);
   }
 
-  function updateCreatedProject(project: ResponsibilityCenter) {
-    page.updateField("projectCode", project.code);
-    page.updateField("projectName", project.name);
+  function updateCreatedProject(project: ProjectMaintenance) {
+    page.updateField("projectCode", project.projectCode || project.projectName);
+    page.updateField("projectName", project.projectName);
     setIsProjectDrawerOpen(false);
+  }
+
+  function updateCreatedResponsibilityCenter(center: ResponsibilityCenter) {
+    page.updateResponsibilityCenter(center.id, center.name);
+    setIsResponsibilityCenterDrawerOpen(false);
   }
 
   return (
@@ -88,7 +116,7 @@ function PurchaseRequestActionPageInner() {
         values={page.values}
         onCopyFromSource={page.copyFromSourceTransactions}
         onPreview={() => page.setShowPreview(true)}
-        onSubmit={page.handleSubmit}
+        onSubmit={() => setIsSaveDialogOpen(true)}
       />
 
       <div className="grid min-w-0 gap-5">
@@ -96,15 +124,22 @@ function PurchaseRequestActionPageInner() {
           isReadonly={page.isReadonly}
           partyOptions={partyOptions}
           projectOptions={projectOptions}
+          responsibilityCenterOptions={responsibilityCenterOptions}
           values={page.values}
           onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
           onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
+          onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
           onSelectParty={updateSelectedParty}
           onSelectProject={updateSelectedProject}
+          onSelectResponsibilityCenter={page.updateResponsibilityCenter}
           onUpdateField={page.updateField}
         />
         <PurchaseRequestEntrySection
           accountingRows={page.values.accountingEntries}
+          defaultResponsibilityCenter={{
+            id: page.values.responsibilityCenterId,
+            name: page.values.responsibilityCenter,
+          }}
           error={page.errors.items}
           itemDescriptionOptions={page.itemDescriptionOptions}
           isReadonly={page.isReadonly}
@@ -118,6 +153,21 @@ function PurchaseRequestActionPageInner() {
       </div>
 
       <PurchaseRequestPreviewDrawer isOpen={page.showPreview} record={page.previewRecord} onClose={() => page.setShowPreview(false)} />
+      <AppDialog
+        confirmLabel={page.mode === "edit" ? "Update" : "Save"}
+        description={page.mode === "edit" ? "Are you sure you want to save these purchase request changes?" : "Are you sure you want to save this purchase request?"}
+        iconTone="question"
+        isOpen={isSaveDialogOpen}
+        isPending={page.isSubmitting}
+        pendingLabel="Saving..."
+        title={page.mode === "edit" ? "Save changes?" : "Save purchase request?"}
+        tone="success"
+        onCancel={() => setIsSaveDialogOpen(false)}
+        onConfirm={async () => {
+          await page.handleSubmit();
+          setIsSaveDialogOpen(false);
+        }}
+      />
       <PartyManagementDrawer
         isOpen={!page.isReadonly && isPartyDrawerOpen}
         isPending={partyStore.isMutating}
@@ -129,15 +179,26 @@ function PurchaseRequestActionPageInner() {
           page.updateField("vceCode", record.partyCodeNo);
           page.updateField("vceName", getPartyDisplayName(record));
           page.updateField("vendorAddress", formatPartyAddress(getPurchaseRequestPartyAddress(record)));
+          page.updateField("purchaseType", getDefaultPartyPurchaseType(record.purchaseType));
+          page.updateResponsibilityCenter(
+            record.defaultResponsibilityCenterId ?? "",
+            record.defaultResponsibilityCenterName ?? "",
+          );
           setIsPartyDrawerOpen(false);
         }}
       />
-      <ResponsibilityCenterDrawer
-        initialValues={projectInitialValues}
+      <ProjectMaintenanceDrawer
         isOpen={!page.isReadonly && isProjectDrawerOpen}
         mode="add"
         onClose={() => setIsProjectDrawerOpen(false)}
         onSaved={updateCreatedProject}
+      />
+      <ResponsibilityCenterDrawer
+        initialValues={responsibilityCenterInitialValues}
+        isOpen={!page.isReadonly && isResponsibilityCenterDrawerOpen}
+        mode="add"
+        onClose={() => setIsResponsibilityCenterDrawerOpen(false)}
+        onSaved={updateCreatedResponsibilityCenter}
       />
     </section>
   );
@@ -186,41 +247,6 @@ function createPartyOptions(records: PartyInformationRecord[]): AppAdvancedDropd
     }));
 }
 
-function createProjectOptions({
-  currentProjectCode,
-  currentProjectName,
-  records,
-}: {
-  currentProjectCode: string;
-  currentProjectName: string;
-  records: ResponsibilityCenter[];
-}): AppAdvancedDropdownOption[] {
-  const options: AppAdvancedDropdownOption[] = records
-    .filter((record) => record.status === "Active" && record.category === "Project" && record.code.trim())
-    .map((record) => ({
-      description: record.financialType,
-      label: record.code,
-      name: record.name,
-      selectedDetails: record.code,
-      value: record.code,
-    }));
-
-  if (
-    currentProjectCode.trim() &&
-    !options.some((option) => option.value === currentProjectCode)
-  ) {
-    options.unshift({
-      description: "Current Project",
-      label: currentProjectCode,
-      name: currentProjectName || currentProjectCode,
-      selectedDetails: currentProjectCode,
-      value: currentProjectCode,
-    });
-  }
-
-  return options;
-}
-
 function getPurchaseRequestPartyAddress(record: PartyInformationRecord) {
   return (
     record.addresses.find((address) => address.isDelivery) ??
@@ -235,15 +261,53 @@ function formatPartyAddress(address?: PartyAddress | null) {
     return "";
   }
 
-  return [
-    address.addressLine1,
-    address.addressLine2,
-    address.barangay,
-    address.cityMunicipality,
-    address.province,
-    address.region,
-  ]
+  return [address.addressLine1, address.addressLine2, address.barangay, address.cityMunicipality, address.province, address.region]
     .map((part) => part.trim())
     .filter(Boolean)
     .join(", ");
+}
+
+function createHeaderResponsibilityCenterOptions({
+  currentCenterId,
+  currentCenterName,
+  records,
+}: {
+  currentCenterId?: string;
+  currentCenterName?: string;
+  records: ResponsibilityCenter[];
+}): AppAdvancedDropdownOption[] {
+  const options: AppAdvancedDropdownOption[] = records
+    .filter((record) => record.status === "Active" && record.code.trim())
+    .map((record) => ({
+      description: `${record.category} · ${record.financialType}`,
+      label: record.code,
+      name: record.name,
+      selectedDetails: record.code,
+      value: record.id,
+    }));
+
+  if (currentCenterId && !options.some((option) => option.value === currentCenterId)) {
+    options.unshift({
+      description: "Current Responsibility Center",
+      label: currentCenterName || currentCenterId,
+      name: currentCenterName || currentCenterId,
+      selectedDetails: currentCenterId,
+      value: currentCenterId,
+    });
+  } else if (!currentCenterId && currentCenterName?.trim()) {
+    const matched = options.find(
+      (option) => option.name.trim().toLowerCase() === currentCenterName.trim().toLowerCase(),
+    );
+    if (!matched) {
+      options.unshift({
+        description: "Current Responsibility Center",
+        label: currentCenterName,
+        name: currentCenterName,
+        selectedDetails: currentCenterName,
+        value: currentCenterName,
+      });
+    }
+  }
+
+  return options;
 }

@@ -15,18 +15,18 @@ export function openRevolvingFundReplenishmentPdf(values: RevolvingFundReplenish
 function createPdfDefinition(values: RevolvingFundReplenishmentFormValues): TDocumentDefinitions {
   const totals = calculateRevolvingFundReplenishmentTotals(values.entries);
   const rows: TableCell[][] = values.entries.map((entry) => [
-    formatDate(entry.revolvingFundDate),
     entry.revolvingFundNo,
-    entry.supplierCode,
-    entry.supplierName,
-    { text: formatCurrency(Number(entry.amount.replace(/,/g, "")) || 0), alignment: "right" },
-    { text: formatCurrency(Number(entry.netAmount.replace(/,/g, "")) || 0), alignment: "right" },
-    entry.vatType,
-    { text: entry.vatPercent, alignment: "right" },
-    { text: formatCurrency(Number(entry.vatAmount.replace(/,/g, "")) || 0), alignment: "right" },
-    entry.ewtCode,
-    { text: entry.ewtPercent, alignment: "right" },
-    { text: formatCurrency(Number(entry.ewtAmount.replace(/,/g, "")) || 0), alignment: "right" },
+    formatDate(entry.revolvingFundDate),
+    entry.employeeCode || entry.supplierCode || "",
+    entry.employee || entry.supplierName || "",
+    { text: formatCurrency(Number(entry.amount?.replace(/,/g, "")) || 0), alignment: "right" },
+    { text: formatCurrency(Number(entry.netAmount?.replace(/,/g, "") ?? entry.amount?.replace(/,/g, "")) || 0), alignment: "right" },
+    entry.vatType || "",
+    { text: entry.vatPercent || "0%", alignment: "right" },
+    { text: formatCurrency(Number(entry.vatAmount?.replace(/,/g, "")) || 0), alignment: "right" },
+    entry.ewtCode || "",
+    { text: entry.ewtPercent || "0%", alignment: "right" },
+    { text: formatCurrency(Number(entry.ewtAmount?.replace(/,/g, "")) || 0), alignment: "right" },
     entry.particulars || entry.remarks || "",
   ]);
   return {
@@ -48,13 +48,13 @@ function createPdfDefinition(values: RevolvingFundReplenishmentFormValues): TDoc
       {
         table: {
           headerRows: 1,
-          widths: [58, 68, 58, "*", 56, 56, 60, 36, 56, 54, 36, 56, "*"],
+          widths: [68, 58, 58, "*", 56, 56, 60, 36, 56, 54, 36, 56, "*"],
           body: [
             [
-              "RF Date",
-              "RF No.",
-              "Supplier Code",
-              "Supplier Name",
+              "Revolving Fund Voucher No",
+              "Date",
+              "Employee Code",
+              "Employee Name",
               "Amount",
               "Net of VAT",
               "VAT Type",

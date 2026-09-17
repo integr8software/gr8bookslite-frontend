@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { DisbursementTypeStatuses } from "@/app/src/constants/modules/financial-maintenance/disbursement-type/DisbursementTypeConstants";
+import { useCallback, useState } from "react";
 import { useDisbursementTypeListPage } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementTypeListPage";
-import type { DisbursementTypeDrawerState } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
-import type { DisbursementTypeMaintenanceKind } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
+import { useMaintenanceAddDrawerSpotlight } from "@/app/src/hooks/modules/useMaintenanceAddDrawerSpotlight";
+import type { DrawerState } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { DisbursementTypeDrawer } from "@/app/src/ui/modules/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import { DisbursementTypeHeader } from "@/app/src/ui/modules/financial-maintenance/disbursement-type/DisbursementTypeHeader";
@@ -12,94 +11,74 @@ import { DisbursementTypeImportDialog } from "@/app/src/ui/modules/financial-mai
 import { DisbursementTypeStatisticCards } from "@/app/src/ui/modules/financial-maintenance/disbursement-type/DisbursementTypeStatisticCards";
 import { DisbursementTypeTable } from "@/app/src/ui/modules/financial-maintenance/disbursement-type/DisbursementTypeTable";
 
-export function DisbursementTypeListPage({
-  kind = "disbursement",
-  title = "Disbursement Types",
-  singularTitle = "Disbursement Type",
-  description = "Maintain reusable account templates that automatically create linked Chart of Accounts records.",
-}: {
-  kind?: DisbursementTypeMaintenanceKind;
-  title?: string;
-  singularTitle?: string;
-  description?: string;
-}) {
-  const page = useDisbursementTypeListPage(kind);
-  const [drawerState, setDrawerState] = useState<DisbursementTypeDrawerState>(null);
+export function DisbursementTypeListPage() {
+  const page = useDisbursementTypeListPage();
+  const [drawerState, setDrawerState] = useState<DrawerState>(null);
+  const [drawerVersion, setDrawerVersion] = useState(0);
   const [isImportOpen, setIsImportOpen] = useState(false);
-  const hasActiveFilters = page.query.trim().length > 0 || page.statusFilter !== DisbursementTypeStatuses.Active || page.typeFilter !== "";
+  const closeDrawer = useCallback(() => setDrawerState(null), []);
+  const openAddDrawer = useCallback(() => {
+    setDrawerVersion((version) => version + 1);
+    setDrawerState({ mode: "add" });
+  }, []);
+
+  useMaintenanceAddDrawerSpotlight(() => {
+    if (page.permissions.canCreate) {
+      openAddDrawer();
+    }
+  }, closeDrawer);
 
   return (
     <section className="grid gap-5">
-      <DisbursementTypeHeader
-        addLabel={`Add ${singularTitle}`}
-        description={description}
-        permissions={page.permissions}
-        title={title}
-        onAdd={() => setDrawerState({ mode: "add" })}
-        onImport={() => setIsImportOpen(true)}
-      />
+      <DisbursementTypeHeader onAdd={openAddDrawer} onImport={() => setIsImportOpen(true)} permissions={page.permissions} />
+
       <DisbursementTypeStatisticCards statistics={page.statistics} isLoading={page.isLoading} />
+
       <DisbursementTypeTable
         disbursementTypes={page.disbursementTypes}
         filteredDisbursementTypes={page.filteredDisbursementTypes}
-        hasActiveFilters={hasActiveFilters}
         isLoading={page.isLoading}
         isRefreshing={page.isRefreshing}
         lastSyncedAt={page.lastSyncedAt}
         permissions={page.permissions}
-        query={page.query}
+        searchTerm={page.searchTerm}
         statusFilter={page.statusFilter}
-        typeFilter={page.typeFilter}
-        onEditDisbursementType={(selected) => setDrawerState({ mode: "edit", disbursementType: selected })}
-        onQueryChange={page.setQuery}
         onRefresh={page.refreshDisbursementTypes}
+        onSearchTermChange={page.setSearchTerm}
         onStatusFilterChange={page.setStatusFilter}
-        onToggleStatus={page.setPendingStatusAccount}
-        onTypeFilterChange={page.setTypeFilter}
-        showTypeTabs={false}
-        title={title}
-        exportFileName="disbursement-type"
-        onViewDisbursementType={(selected) => setDrawerState({ mode: "view", disbursementType: selected })}
+        onEdit={(disbursementType) => setDrawerState({ mode: "edit", disbursementType })}
+        onToggleStatus={page.setPendingStatusDisbursementType}
+        onView={(disbursementType) => setDrawerState({ mode: "view", disbursementType })}
       />
+
       <DisbursementTypeDrawer
-        disbursementType={drawerState?.disbursementType}
+        key={`${drawerState?.mode ?? "closed"}-${drawerState?.disbursementType?.id ?? "new"}-${drawerVersion}`}
         isOpen={Boolean(drawerState)}
-        kind={kind}
         mode={drawerState?.mode ?? "add"}
-        permissions={page.permissions}
-        onClose={() => setDrawerState(null)}
+        onClose={closeDrawer}
+        disbursementType={drawerState?.disbursementType}
       />
       {page.permissions.canImport ? (
         <DisbursementTypeImportDialog
-          description={`Upload, validate, edit, and import ${singularTitle.toLowerCase()} records in queued batches.`}
           existingDisbursementTypes={page.disbursementTypes}
-          importLabel={`Import ${title}`}
           isOpen={isImportOpen}
-          title={`Import ${title}`}
           onClose={() => setIsImportOpen(false)}
-          onImportDisbursementTypes={(accounts) =>
-            page.addDisbursementTypes(
-              accounts.map((account) => ({
-                ...account,
-                type: kind === "collection" ? "COLLECTION" : kind === "disbursement" ? "EXPENSE" : account.type,
-              })),
-            )
-          }
+          onImportDisbursementTypes={page.addDisbursementTypes}
         />
       ) : null}
       <AppDialog
-        isOpen={Boolean(page.pendingStatusAccount)}
+        isOpen={Boolean(page.pendingStatusDisbursementType)}
         isPending={page.isMutating}
-        title={page.pendingStatusAccount?.status === "Active" ? `Inactivate ${singularTitle.toLowerCase()}?` : `Activate ${singularTitle.toLowerCase()}?`}
+        title={page.pendingStatusDisbursementType?.status === "Active" ? "Set disbursement type inactive?" : "Reactivate disbursement type?"}
         description={
-          page.pendingStatusAccount?.status === "Active"
-            ? `${page.pendingStatusAccount.disbursementTypeName} will no longer be available for new setup selection.`
-            : `${page.pendingStatusAccount?.disbursementTypeName ?? `This ${singularTitle.toLowerCase()}`} will be available again.`
+          page.pendingStatusDisbursementType?.status === "Active"
+            ? `${page.pendingStatusDisbursementType.disbursementTypeName} will remain in history and references, but will no longer be active for normal selection.`
+            : `${page.pendingStatusDisbursementType?.disbursementTypeName ?? "This disbursement type"} will be available for selection again.`
         }
-        confirmLabel={page.pendingStatusAccount?.status === "Active" ? "Inactivate" : "Activate"}
-        tone={page.pendingStatusAccount?.status === "Active" ? "deactivate" : "activate"}
-        onCancel={() => page.setPendingStatusAccount(null)}
-        onConfirm={page.confirmStatusChange}
+        confirmLabel={page.pendingStatusDisbursementType?.status === "Active" ? "Set Inactive" : "Reactivate"}
+        tone={page.pendingStatusDisbursementType?.status === "Active" ? "deactivate" : "activate"}
+        onCancel={() => page.setPendingStatusDisbursementType(null)}
+        onConfirm={page.confirmDisbursementTypeStatusChange}
       />
     </section>
   );

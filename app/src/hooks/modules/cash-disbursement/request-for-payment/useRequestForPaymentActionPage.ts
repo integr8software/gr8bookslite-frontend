@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
   RequestForPaymentPartyOptions,
@@ -11,15 +12,16 @@ import {
   calculateRequestForPaymentTotals,
   createBlankRequestForPaymentItem,
   createRequestForPaymentFormValues,
-  createRequestForPaymentRecord,
   formatRequestForPaymentAmount,
   RequestForPaymentCopyFromRecords,
 } from "@/app/src/data/modules/cash-disbursement/request-for-payment/RequestForPaymentData";
 import {
-  createNextRequestForPaymentNumber,
-  getRequestForPaymentRecords,
-  saveRequestForPaymentRecords,
-  upsertRequestForPaymentRecord,
+  createRequestForPaymentApi,
+  fetchNextRequestForPaymentNumber,
+  fetchRequestForPaymentById,
+  RequestForPaymentQueryKeys,
+  updateRequestForPaymentApi,
+  updateRequestForPaymentStatusApi,
 } from "@/app/src/services/modules/cash-disbursement/request-for-payment/RequestForPaymentService";
 import type {
   RequestForPaymentActionMode,
@@ -38,12 +40,17 @@ import { todayDateValue } from "@/app/src/utils/date.util";
 
 export function useRequestForPaymentActionPage(options: { mode: RequestForPaymentActionMode; onSaved?: () => void }) {
   const transactionCurrency = useTransactionCurrency();
+  const queryClient = useQueryClient();
   const params = useParams<{ recordId?: string }>();
   const { mode } = options;
-  const initialRecord = mode === "add" ? undefined : getRequestForPaymentRecords().find((record) => record.id === params.recordId);
-  const [record, setRecord] = useState(initialRecord);
+  const recordQuery = useQuery({
+    queryKey: RequestForPaymentQueryKeys.record(params.recordId),
+    queryFn: () => fetchRequestForPaymentById(params.recordId!),
+    enabled: mode !== "add" && Boolean(params.recordId),
+  });
+  const [record, setRecord] = useState(recordQuery.data);
   const [values, setValues] = useState<RequestForPaymentFormValues>(() =>
-    createRequestForPaymentFormValues(initialRecord, createNextRequestForPaymentNumber(), transactionCurrency.baseCurrencyCode),
+    createRequestForPaymentFormValues(undefined, "", transactionCurrency.baseCurrencyCode),
   );
   const [errors, setErrors] = useState<RequestForPaymentFormErrors>({});
   const [activeTab, setActiveTab] = useState<RequestForPaymentActionTab>("details");
@@ -52,7 +59,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   const isSubmittingRef = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isReadonly = mode === "view";
-  const [initialValues] = useState(values);
+  const [initialValues, setInitialValues] = useState(values);
   const isDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
 
   const draft = useModuleDraft({
@@ -65,6 +72,29 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   });
 
   const totals = useMemo(() => calculateRequestForPaymentTotals(values.items), [values.items]);
+
+  useEffect(() => {
+    if (!recordQuery.data) return;
+    const nextValues = createRequestForPaymentFormValues(recordQuery.data, recordQuery.data.transactionNo, recordQuery.data.currency);
+    queueMicrotask(() => {
+      setRecord(recordQuery.data);
+      setValues(nextValues);
+      setInitialValues(nextValues);
+    });
+  }, [recordQuery.data]);
+
+  useEffect(() => {
+    if (mode !== "add") return;
+    void fetchNextRequestForPaymentNumber()
+      .then((transactionNo) => {
+        setValues((current) => ({ ...current, transactionNo }));
+        setInitialValues((current) => ({ ...current, transactionNo }));
+        setErrors((current) => ({ ...current, transactionNo: undefined }));
+      })
+      .catch(() => {
+        toast.error("Unable to generate the RFP number. Check the backend connection and transaction number setup.");
+      });
+  }, [mode]);
 
   useEffect(() => {
     if (mode !== "add" || !transactionCurrency.isBaseCurrencyResolved || hasEditedCurrencyRef.current) {
@@ -154,12 +184,14 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     setIsSubmitting(true);
 
     try {
-      const savedRecord = createRequestForPaymentRecord(values, status, record);
-      const nextRecords = upsertRequestForPaymentRecord(savedRecord);
-      saveRequestForPaymentRecords(nextRecords);
+      const savedRecord = record
+        ? await updateRequestForPaymentApi(record.id, values, status)
+        : await createRequestForPaymentApi(values, status);
       setRecord(savedRecord);
       setValues(savedRecord.formValues ?? values);
+      setInitialValues(savedRecord.formValues ?? values);
       draft.discardDraft();
+      await queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
 
       toast.success(
         status === RequestForPaymentStatuses.draft
@@ -168,8 +200,29 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
       );
 
       options.onSaved?.();
+    } catch {
+      toast.error("Unable to save the Request for Payment.");
     } finally {
       releaseLock();
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+    }
+  }
+
+  async function updateStatus(status: RequestForPaymentStatus) {
+    if (!record || isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
+    try {
+      const savedRecord = await updateRequestForPaymentStatusApi(record.id, status);
+      setRecord(savedRecord);
+      setValues(savedRecord.formValues ?? values);
+      setInitialValues(savedRecord.formValues ?? values);
+      await queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
+      toast.success(`Request for Payment marked as ${status}.`);
+    } catch {
+      toast.error("Unable to update the Request for Payment status.");
+    } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
@@ -195,9 +248,10 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
       partyCode: matchedParty?.value ?? current.partyCode,
       partyName: copyRecord.partyName || current.partyName,
       remarks: copyRecord.remarks || current.remarks,
-      items: current.items.length === 1 && !current.items[0].particulars && !current.items[0].amount
-        ? newItems
-        : [...current.items, ...newItems],
+      items:
+        current.items.length === 1 && !current.items[0].particulars && !current.items[0].amount
+          ? newItems
+          : [...current.items, ...newItems],
     }));
 
     toast.success(`Copied details from ${copyRecord.sourceNo}.`);
@@ -215,7 +269,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     isExchangeRateLoading: transactionCurrency.isExchangeRateLoading,
     isPreviewOpen,
     isReadonly,
-    isRecordMissing: mode !== "add" && !record,
+    isRecordMissing: mode !== "add" && !recordQuery.isLoading && !record,
     isSubmitting,
     mode,
     record,
@@ -229,6 +283,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     updateCurrency,
     updateField,
     updateItem,
+    updateStatus,
     validate,
     values,
   };

@@ -19,6 +19,7 @@ export type DisbursementVoucherTableColumnKey =
   | "paymentType"
   | "remarks"
   | "currency"
+  | "exchangeRate"
   | "amount"
   | "disburseAmount"
   | "status"
@@ -108,6 +109,10 @@ export type DisbursementVoucherBankAccount = {
   branch: string;
   accountName: string;
   accountNo: string;
+  isDefault?: boolean;
+  seriesDigits?: string;
+  seriesEnd?: string;
+  seriesStart?: string;
 };
 
 export type DisbursementVoucherPaymentAccount = {
@@ -131,6 +136,7 @@ export type DisbursementTransactionRecord = {
   paymentDueDate: string;
   amount: number;
   currency: VoucherCurrency;
+  exchangeRate?: string | number;
   paymentMethod: DisbursementPaymentMethod;
   disbursementType: DisbursementType;
   status: DisbursementVoucherStatus;
@@ -146,6 +152,7 @@ export type DisbursementLineEntry = {
   id: string;
   accountCode: string;
   accountName: string;
+  disbursementType?: string;
   checkDate?: string;
   checkNo?: string;
   checkStatus?: string;
@@ -199,7 +206,7 @@ export type DisbursementVoucherRecord = {
   paymentMethod: DisbursementPaymentMethod;
   disbursementType: DisbursementType;
   currency: VoucherCurrency;
-  fxRate: string;
+  exchangeRate?: string | number;
   costCenter: string;
   projectCode?: string | null;
   projectName?: string;
@@ -253,7 +260,7 @@ export type DisbursementVoucherFormValues = {
   paymentMethod: DisbursementPaymentMethod | "";
   disbursementType: DisbursementType | "";
   currency: VoucherCurrency;
-  fxRate: string;
+  exchangeRate: string;
   costCenter: string;
   projectCode: string;
   projectName: string;
@@ -355,9 +362,10 @@ export type DisbursementVoucherDetailsFormProps = {
   currencyOptions: AppAdvancedDropdownOption[];
   isExchangeRateLoading: boolean;
   isReadonly: boolean;
-  partyOptions: AppAdvancedDropdownOption[];
-  paymentTypeRecords: AppPaymentTypeRecord[];
-  projectOptions: AppAdvancedDropdownOption[];
+  partyOptions?: AppAdvancedDropdownOption[];
+  paymentTypeOptions?: AppAdvancedDropdownOption[];
+  paymentTypeRecords?: AppPaymentTypeRecord[];
+  projectOptions?: AppAdvancedDropdownOption[];
   values: DisbursementVoucherFormValues;
   onOpenPartyNameDrawer: () => void;
   onOpenPaymentTypeDrawer: () => void;

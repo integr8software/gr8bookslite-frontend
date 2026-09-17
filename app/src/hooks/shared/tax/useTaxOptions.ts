@@ -37,7 +37,7 @@ export type TaxDefaultOptionFormatting = {
   sortByName?: boolean;
 };
 
-type TaxOptionFormattingSource = Pick<Tax, "taxExempt" | "taxRate" | "taxType">;
+type TaxOptionFormattingSource = Pick<Tax, "taxCode" | "taxDescription" | "taxExempt" | "taxRate" | "taxType">;
 type TaxOptionDisplaySource = Pick<Tax, "taxCode" | "taxDescription" | "taxExempt" | "taxRate" | "taxType"> & {
   displayCode?: string;
   natureOfIncome?: string | null;
@@ -186,7 +186,10 @@ function getPartyAtcClassifications(code: string): PartyClassification[] {
 }
 
 function getPartyAtcDescription(taxCode: TaxOptionDisplaySource) {
-  return taxCode.natureOfIncome?.trim() || taxCode.taxDescription.replace(/^[A-Z]{2}\s?\d{3}\s*\|\s*/, "").trim();
+  return (
+    taxCode.natureOfIncome?.trim() ||
+    taxCode.taxDescription.replace(/^[A-Z]{1,3}\s?\d{0,3}(?:\.\d+)?\s*\|\s*/, "").trim()
+  );
 }
 
 function getPartyAtcRowPriority(taxCode: Tax) {
@@ -238,7 +241,7 @@ export function createTaxDefaultOption(
   tax: Tax,
   formatting: TaxDefaultOptionFormatting = getDefaultTaxDefaultFormatting(tax),
 ): TaxDefaultOption {
-  const rate = formatPercentage(tax.taxRate);
+  const rate = formatTaxDefaultRate(tax);
   const description = getPartyAtcDescription(tax);
   const displayCode = tax.officialAtcCode || tax.taxCode;
   const codeRateName = formatTaxDefaultCodeRateName(displayCode, rate);
@@ -260,23 +263,25 @@ export function createTaxDefaultAccountDropdownOption(
   tax: TaxDefaultAccountOption,
   formatting: TaxDefaultOptionFormatting = getDefaultTaxDefaultFormatting(tax),
 ): TaxDefaultOption {
-  const rate = formatPercentage(tax.taxRate);
+  const rate = formatTaxDefaultRate(tax);
   const description = getPartyAtcDescription(tax);
   const displayCode = tax.displayCode || tax.taxCode;
   const codeRateName = formatTaxDefaultCodeRateName(displayCode, rate);
   const displayName = getPartyTaxDefaultDisplayName(tax, description);
   const showDescription = formatting.showDescription ?? true;
+  const isVatDefault = isVatDefaultTaxType(tax.taxType);
+  const optionName = getTaxDefaultOptionName(tax, displayName, codeRateName, rate, formatting);
 
   return {
     code: tax.sourceKey,
     defaultAccountCode: tax.defaultAccountCode,
     defaultAccountRole: tax.defaultAccountRole,
     defaultAccountTitle: tax.defaultAccountTitle,
-    description: showDescription ? displayName : "",
+    description: isVatDefault ? "" : showDescription ? displayName : "",
     disabled: tax.status === "INACTIVE",
-    label: tax.defaultAccountTitle ?? "",
-    name: getTaxDefaultOptionName(tax, displayName, codeRateName, rate, formatting),
-    selectedDetails: tax.defaultAccountTitle ?? codeRateName,
+    label: "",
+    name: optionName,
+    selectedDetails: codeRateName,
     value: tax.sourceKey,
   };
 }
@@ -376,15 +381,16 @@ function getTaxDefaultOptionName(
     return codeRateName;
   }
 
-  if ((formatting.includeRateInName ?? false) && !tax.taxExempt) {
-    return `${displayName} (${rate})`;
+  if (formatting.includeRateInName ?? false) {
+    return rate ? `${displayName} (${rate})` : displayName;
   }
 
   return displayName;
 }
 
 function formatTaxDefaultCodeRateName(displayCode: string, rate: string) {
-  return [displayCode, rate ? `(${rate})` : ""].filter(Boolean).join(" ");
+  const cleanDisplayCode = displayCode.replace(/\s*\(?\d+(?:\.\d+)?%\)?\s*$/u, "").trim();
+  return rate ? `${cleanDisplayCode} (${rate})` : cleanDisplayCode;
 }
 
 function shouldUseTitleOnlyTaxDefault(classificationKey: string) {
@@ -411,6 +417,14 @@ function getTaxDefaultSortModeForClassification(classificationKey: string): TaxD
 
 function isVatDefaultTaxType(taxType?: string) {
   return taxType === "INPUT VAT" || taxType === "OUTPUT VAT";
+}
+
+function formatTaxDefaultRate(tax: TaxOptionFormattingSource) {
+  return isVatExemptTaxDefault(tax) ? "" : formatPercentage(tax.taxRate);
+}
+
+function isVatExemptTaxDefault(tax: TaxOptionFormattingSource) {
+  return tax.taxExempt || (isVatDefaultTaxType(tax.taxType) && tax.taxDescription.trim().toUpperCase() === "VAT EXEMPT");
 }
 
 function getPartyTaxDefaultDisplayName(tax: TaxOptionDisplaySource, description: string) {

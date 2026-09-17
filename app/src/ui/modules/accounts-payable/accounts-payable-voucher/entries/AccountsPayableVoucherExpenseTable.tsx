@@ -6,6 +6,7 @@ import {
   AccountsPayableVoucherExpenseColumnWidths,
   AccountsPayableVoucherExpenseDefaultVisibleColumnIds,
   AccountsPayableVoucherExpenseProtectedColumnIds,
+  AccountsPayableVoucherExpenseReadonlyVisibleColumnIds,
   AccountsPayableVoucherPurchaseTransactionType,
 } from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import { formatAccountsPayableVoucherAmount } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
@@ -80,7 +81,7 @@ export function AccountsPayableVoucherExpenseTable({
   const [particularsEditorLineId, setParticularsEditorLineId] = useState<string | null>(null);
   const [columnOrder, setColumnOrder] = useState<AccountsPayableVoucherExpenseColumnId[]>([...AccountsPayableVoucherExpenseColumnIds]);
   const [visibleColumnIds, setVisibleColumnIds] = useState<AccountsPayableVoucherExpenseColumnId[]>([
-    ...AccountsPayableVoucherExpenseDefaultVisibleColumnIds,
+    ...(isReadonly ? AccountsPayableVoucherExpenseReadonlyVisibleColumnIds : AccountsPayableVoucherExpenseDefaultVisibleColumnIds),
   ]);
   const [columnLabels, setColumnLabels] = useState<Record<AccountsPayableVoucherExpenseColumnId, string>>({
     ...AccountsPayableVoucherExpenseColumnLabels,
@@ -204,7 +205,9 @@ export function AccountsPayableVoucherExpenseTable({
 
   function resetColumns() {
     setColumnOrder([...AccountsPayableVoucherExpenseColumnIds]);
-    setVisibleColumnIds([...AccountsPayableVoucherExpenseDefaultVisibleColumnIds]);
+    setVisibleColumnIds([
+      ...(isReadonly ? AccountsPayableVoucherExpenseReadonlyVisibleColumnIds : AccountsPayableVoucherExpenseDefaultVisibleColumnIds),
+    ]);
     setColumnLabels({ ...AccountsPayableVoucherExpenseColumnLabels });
     setColumnWidths({ ...AccountsPayableVoucherExpenseColumnWidths });
   }
@@ -339,12 +342,16 @@ function renderExpenseCell(
     case "vatPercent":
     case "ewtPercent":
       return <ExpenseDetailValue value={line[columnId]} suffix="%" />;
-    case "vat":
+    case "vat": {
+      const lineVatOptions =
+        line.vat && !vatOptions.some((opt) => opt.value.trim().toLowerCase() === line.vat.trim().toLowerCase())
+          ? [{ name: line.vat, value: line.vat }, ...vatOptions]
+          : vatOptions;
       return (
         <AppAdvancedDropdown
           value={line.vat}
           readOnly={isReadonly}
-          options={vatOptions}
+          options={lineVatOptions}
           placeholder="Select VAT"
           searchPlaceholder="Search VAT rate or description"
           className={entryDropdownClassName()}
@@ -357,12 +364,22 @@ function renderExpenseCell(
           }}
         />
       );
-    case "ewt":
+    }
+    case "ewt": {
+      const lineEwtOptions =
+        line.ewt &&
+        !ewtOptions.some(
+          (opt) =>
+            opt.value.trim().toLowerCase() === line.ewt.trim().toLowerCase() ||
+            opt.name.trim().toLowerCase().includes(line.ewt.trim().toLowerCase()),
+        )
+          ? [{ name: line.ewt, value: line.ewt }, ...ewtOptions]
+          : ewtOptions;
       return (
         <AppAdvancedDropdown
           value={line.ewt}
           readOnly={isReadonly}
-          options={ewtOptions}
+          options={lineEwtOptions}
           placeholder="Select EWT"
           searchPlaceholder="Search EWT code, rate, or description"
           className={entryDropdownClassName()}
@@ -374,6 +391,7 @@ function renderExpenseCell(
           }}
         />
       );
+    }
     case "partyName":
       return (
         <PartyDropdown

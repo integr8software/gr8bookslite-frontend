@@ -18,9 +18,8 @@ import { RevolvingFundReplenishmentEntrySection } from "@/app/src/ui/modules/cas
 import { RevolvingFundReplenishmentNotFound } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/action/RevolvingFundReplenishmentNotFound";
 import { RevolvingFundReplenishmentReportPreview } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/reports/RevolvingFundReplenishmentReportPreview";
 import { openRevolvingFundReplenishmentPdf } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/reports/RevolvingFundReplenishmentPdf";
-import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/PartyManagementDrawer";
+import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
-import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
 import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
 
 export function RevolvingFundReplenishmentActionPage({ mode }: { mode: RevolvingFundReplenishmentActionMode }) {
@@ -29,7 +28,7 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
   const [isSupplierDrawerOpen, setIsSupplierDrawerOpen] = useState(false);
   const [pendingSupplierEntryId, setPendingSupplierEntryId] = useState<string | null>(null);
   const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
-  const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
+  const [pendingResponsibilityCenterEntryId, setPendingResponsibilityCenterEntryId] = useState<string | null>(null);
   const partyStore = usePartyManagementStore();
   const page = useRevolvingFundReplenishmentActionPage({
     mode,
@@ -48,12 +47,17 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
   function handleCreateSupplier(record: PartyInformationRecord) {
     if (pendingSupplierEntryId) {
       page.updateEntry(pendingSupplierEntryId, {
+        employee: getPartyDisplayName(record),
         supplierCode: record.partyCodeNo,
         supplierName: getPartyDisplayName(record),
       });
     }
     setPendingSupplierEntryId(null);
     setIsSupplierDrawerOpen(false);
+  }
+  function handleOpenResponsibilityCenterDrawer(rowId: string) {
+    setPendingResponsibilityCenterEntryId(rowId);
+    setIsResponsibilityCenterDrawerOpen(true);
   }
   return (
     <>
@@ -68,12 +72,16 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
         {page.activeTab === "details" ? (
           <>
             <RevolvingFundReplenishmentDetailsFields
+              canAddPartyName={partyStore.permissions.canCreate}
               page={page}
               onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
-              onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
-              onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
             />
-            <RevolvingFundReplenishmentEntrySection page={page} onOpenSupplierDrawer={handleOpenSupplierDrawer} />
+            <RevolvingFundReplenishmentEntrySection
+              canAddSupplierName={partyStore.permissions.canCreate}
+              page={page}
+              onOpenSupplierDrawer={handleOpenSupplierDrawer}
+              onOpenResponsibilityCenterDrawer={handleOpenResponsibilityCenterDrawer}
+            />
           </>
         ) : (
           <RevolvingFundReplenishmentFileAttachmentFields page={page} />
@@ -93,7 +101,7 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
         isPending={partyStore.isMutating}
         records={partyStore.records}
         suggestedPartyType="Vendor"
-        title="Add Vendor"
+        title="Add Supplier"
         onAddRecord={partyStore.addRecord}
         onClose={() => {
           setPendingSupplierEntryId(null);
@@ -104,20 +112,19 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
       <ResponsibilityCenterDrawer
         isOpen={!page.isReadonly && isResponsibilityCenterDrawerOpen}
         mode="add"
-        onClose={() => setIsResponsibilityCenterDrawerOpen(false)}
-        onSaved={(center) => {
-          page.updateField("responsibilityCenterCode", center.code);
-          page.updateField("responsibilityCenter", center.name);
+        onClose={() => {
+          setPendingResponsibilityCenterEntryId(null);
           setIsResponsibilityCenterDrawerOpen(false);
         }}
-      />
-      <ProjectMaintenanceDrawer
-        isOpen={!page.isReadonly && isProjectDrawerOpen}
-        mode="add"
-        onClose={() => setIsProjectDrawerOpen(false)}
-        onSaved={(project) => {
-          page.updateField("projectCode", project.projectCode);
-          page.updateField("projectName", project.projectName);
+        onSaved={(center) => {
+          if (pendingResponsibilityCenterEntryId) {
+            page.updateEntry(pendingResponsibilityCenterEntryId, {
+              responsibilityCenterCode: center.code,
+              responsibilityCenterName: center.name,
+            });
+          }
+          setPendingResponsibilityCenterEntryId(null);
+          setIsResponsibilityCenterDrawerOpen(false);
         }}
       />
       <RevolvingFundReplenishmentReportPreview

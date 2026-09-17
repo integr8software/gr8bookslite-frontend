@@ -3,18 +3,14 @@
 import { useMemo } from "react";
 import { createProjectCodeLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
 import { usePartyLookup } from "@/app/src/hooks/modules/party-management/usePartyLookup";
-import { usePostingAccountLookup } from "@/app/src/hooks/modules/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
 import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
 import type { RevolvingFundFormValues } from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
 import type { PartyLookupOption } from "@/app/src/types/modules/party-management/PartyLookupTypes";
-import type { PostingAccountLookupOption } from "@/app/src/types/modules/financial-maintenance/charts-of-accounts/ChartOfAccountsLookupTypes";
 import type { ResponsibilityCenterLookupOption } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterLookupTypes";
 
 export type RevolvingFundLookupValues = Pick<
   RevolvingFundFormValues,
-  | "accountCode"
-  | "accountTitle"
   | "partyCode"
   | "partyName"
   | "projectCode"
@@ -23,10 +19,24 @@ export type RevolvingFundLookupValues = Pick<
   | "responsibilityCenterCode"
 >;
 
-export function useRevolvingFundDetailsLookups(values: RevolvingFundLookupValues) {
-  const partyQuery = usePartyLookup();
-  const accountQuery = usePostingAccountLookup();
-  const responsibilityCenterQuery = useResponsibilityCenterLookup();
+export function useRevolvingFundDetailsLookups(
+  values: RevolvingFundLookupValues,
+  partySearch = "",
+  responsibilityCenterSearch = "",
+) {
+  const trimmedPartySearch = partySearch.trim();
+  const trimmedResponsibilityCenterSearch = responsibilityCenterSearch.trim();
+  const partyQuery = usePartyLookup(
+    {
+      detail: "complete",
+      ...(trimmedPartySearch ? { search: trimmedPartySearch } : {}),
+    },
+    { staleTime: trimmedPartySearch ? 0 : undefined },
+  );
+  const responsibilityCenterQuery = useResponsibilityCenterLookup(
+    trimmedResponsibilityCenterSearch ? { search: trimmedResponsibilityCenterSearch } : {},
+    { staleTime: trimmedResponsibilityCenterSearch ? 0 : undefined },
+  );
   const projectQuery = useProjectMaintenanceLookup();
 
   const partyOptions = useMemo<PartyLookupOption[]>(() => {
@@ -39,27 +49,11 @@ export function useRevolvingFundDetailsLookups(values: RevolvingFundLookupValues
         name: values.partyName || values.partyCode,
         label: values.partyCode,
         value: values.partyCode,
-        description: values.partyName,
+        description: "",
       });
     }
     return options;
   }, [partyQuery.data, values.partyCode, values.partyName]);
-
-  const accountOptions = useMemo<PostingAccountLookupOption[]>(() => {
-    const options = [...(accountQuery.data ?? [])];
-    if (values.accountCode && !options.some((opt) => opt.value === values.accountCode || opt.label === values.accountCode)) {
-      options.unshift({
-        accountId: values.accountCode,
-        accountCode: values.accountCode,
-        accountTitle: values.accountTitle || values.accountCode,
-        name: values.accountTitle || values.accountCode,
-        label: values.accountCode,
-        value: values.accountCode,
-        description: values.accountTitle,
-      });
-    }
-    return options;
-  }, [accountQuery.data, values.accountCode, values.accountTitle]);
 
   const responsibilityCenterOptions = useMemo<ResponsibilityCenterLookupOption[]>(() => {
     const base = (responsibilityCenterQuery.data ?? []).filter((opt) => !opt.name?.toLowerCase().includes("project"));
@@ -74,7 +68,7 @@ export function useRevolvingFundDetailsLookups(values: RevolvingFundLookupValues
         name: values.responsibilityCenter || values.responsibilityCenterCode,
         label: values.responsibilityCenterCode,
         value: values.responsibilityCenterCode,
-        description: values.responsibilityCenter,
+        description: "",
       });
     }
     return options;
@@ -91,8 +85,15 @@ export function useRevolvingFundDetailsLookups(values: RevolvingFundLookupValues
   );
 
   return {
-    accountOptions,
-    isAccountLookupLoading: accountQuery.isLoading,
+    handlePartyLookupOpen: () => {
+      void partyQuery.refetch();
+    },
+    handleProjectLookupOpen: () => {
+      void projectQuery.refetch();
+    },
+    handleResponsibilityCenterLookupOpen: () => {
+      void responsibilityCenterQuery.refetch();
+    },
     isPartyLookupLoading: partyQuery.isLoading,
     isProjectLookupLoading: projectQuery.isLoading,
     isResponsibilityCenterLookupLoading: responsibilityCenterQuery.isLoading,

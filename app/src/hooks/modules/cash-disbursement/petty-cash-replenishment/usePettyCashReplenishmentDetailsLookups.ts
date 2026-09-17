@@ -1,33 +1,24 @@
 "use client";
 
 import { useMemo } from "react";
-import { createProjectCodeLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
 import { usePartyLookup } from "@/app/src/hooks/modules/party-management/usePartyLookup";
-import { usePostingAccountLookup } from "@/app/src/hooks/modules/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
-import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
-import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
 import type { PettyCashReplenishmentFormValues } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import type { PartyLookupOption } from "@/app/src/types/modules/party-management/PartyLookupTypes";
-import type { PostingAccountLookupOption } from "@/app/src/types/modules/financial-maintenance/charts-of-accounts/ChartOfAccountsLookupTypes";
-import type { ResponsibilityCenterLookupOption } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterLookupTypes";
 
 export type PettyCashReplenishmentLookupValues = Pick<
   PettyCashReplenishmentFormValues,
-  | "accountCode"
-  | "accountTitle"
-  | "partyCode"
-  | "partyName"
-  | "projectCode"
-  | "projectName"
-  | "responsibilityCenter"
-  | "responsibilityCenterCode"
+  "partyCode" | "partyName"
 >;
 
-export function usePettyCashReplenishmentDetailsLookups(values: PettyCashReplenishmentLookupValues) {
-  const partyQuery = usePartyLookup();
-  const accountQuery = usePostingAccountLookup();
-  const responsibilityCenterQuery = useResponsibilityCenterLookup();
-  const projectQuery = useProjectMaintenanceLookup();
+export function usePettyCashReplenishmentDetailsLookups(
+  values: PettyCashReplenishmentLookupValues,
+  search: string = "",
+) {
+  const trimmedSearch = search.trim();
+  const partyQuery = usePartyLookup(
+    { detail: "complete", search: trimmedSearch || undefined },
+    { staleTime: trimmedSearch ? 0 : undefined },
+  );
 
   const partyOptions = useMemo<PartyLookupOption[]>(() => {
     const options = [...(partyQuery.data ?? [])];
@@ -45,59 +36,12 @@ export function usePettyCashReplenishmentDetailsLookups(values: PettyCashRepleni
     return options;
   }, [partyQuery.data, values.partyCode, values.partyName]);
 
-  const accountOptions = useMemo<PostingAccountLookupOption[]>(() => {
-    const options = [...(accountQuery.data ?? [])];
-    if (values.accountCode && !options.some((opt) => opt.value === values.accountCode || opt.label === values.accountCode)) {
-      options.unshift({
-        accountId: values.accountCode,
-        accountCode: values.accountCode,
-        accountTitle: values.accountTitle || values.accountCode,
-        name: values.accountTitle || values.accountCode,
-        label: values.accountCode,
-        value: values.accountCode,
-        description: values.accountTitle,
-      });
-    }
-    return options;
-  }, [accountQuery.data, values.accountCode, values.accountTitle]);
-
-  const responsibilityCenterOptions = useMemo<ResponsibilityCenterLookupOption[]>(() => {
-    const base = (responsibilityCenterQuery.data ?? []).filter((opt) => !opt.name?.toLowerCase().includes("project"));
-    const options = [...base];
-    if (
-      values.responsibilityCenterCode &&
-      !options.some((opt) => opt.value === values.responsibilityCenterCode || opt.label === values.responsibilityCenterCode)
-    ) {
-      options.unshift({
-        centerId: values.responsibilityCenterCode,
-        code: values.responsibilityCenterCode,
-        name: values.responsibilityCenter || values.responsibilityCenterCode,
-        label: values.responsibilityCenterCode,
-        value: values.responsibilityCenterCode,
-        description: values.responsibilityCenter,
-      });
-    }
-    return options;
-  }, [responsibilityCenterQuery.data, values.responsibilityCenter, values.responsibilityCenterCode]);
-
-  const projectOptions = useMemo(
-    () =>
-      createProjectCodeLookupOptions({
-        currentProjectCode: values.projectCode,
-        currentProjectName: values.projectName,
-        options: projectQuery.data ?? [],
-      }),
-    [projectQuery.data, values.projectCode, values.projectName],
-  );
-
   return {
-    accountOptions,
-    isAccountLookupLoading: accountQuery.isLoading,
+    handlePartyLookupOpen: () => {
+      void partyQuery.refetch();
+    },
     isPartyLookupLoading: partyQuery.isLoading,
-    isProjectLookupLoading: projectQuery.isLoading,
-    isResponsibilityCenterLookupLoading: responsibilityCenterQuery.isLoading,
     partyOptions,
-    projectOptions,
-    responsibilityCenterOptions,
   };
 }
+

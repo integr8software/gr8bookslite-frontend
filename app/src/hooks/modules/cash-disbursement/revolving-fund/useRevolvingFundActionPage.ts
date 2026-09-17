@@ -24,6 +24,7 @@ import { validateRevolvingFundForm } from "@/app/src/validations/modules/cash-di
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@/app/src/hooks/shared/currency/useTransactionCurrency";
 import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/module/useModuleDraft";
 import { hasModuleDraftChanges } from "@/app/src/hooks/shared/module/useModuleDraftChanges";
+import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import {
   createRevolvingFundApi,
   fetchNextRevolvingFundNo,
@@ -48,9 +49,11 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
   });
 
   const record = recordQuery.data;
+  const taxCodesQuery = useAlphanumericTaxCodes();
+  const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
 
   const [values, setValues] = useState<RevolvingFundFormValues>(() =>
-    createRevolvingFundFormValues(record, "", transactionCurrency.baseCurrencyCode),
+    createRevolvingFundFormValues(record, "", transactionCurrency.baseCurrencyCode, taxCodes),
   );
   const [errors, setErrors] = useState<RevolvingFundFormErrors>({});
   const [activeTab, setActiveTab] = useState<RevolvingFundActionTab>("details");
@@ -75,13 +78,13 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
 
   useEffect(() => {
     if (record) {
-      const formVals = createRevolvingFundFormValues(record, record.transactionNo, record.currency || "PHP");
+      const formVals = createRevolvingFundFormValues(record, record.transactionNo, record.currency || "PHP", taxCodes);
       queueMicrotask(() => {
         setValues(formVals);
         setInitialValues(formVals);
       });
     }
-  }, [record]);
+  }, [record, taxCodes]);
 
   useEffect(() => {
     if (mode === RevolvingFundActionModes.Add) {
@@ -119,12 +122,26 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
 
   function updateField<TKey extends keyof RevolvingFundFormValues>(field: TKey, value: RevolvingFundFormValues[TKey]) {
     if (isReadonly) return;
+    if (field === "remarks") {
+      const nextRemarks = String(value);
+      setValues((current) => ({
+        ...current,
+        remarks: nextRemarks,
+        items: current.items.map((item) =>
+          shouldRevolvingFundParticularsFollowRemarks(item.particulars, current.remarks)
+            ? { ...item, particulars: nextRemarks }
+            : item,
+        ),
+      }));
+      setErrors((current) => ({ ...current, remarks: undefined }));
+      return;
+    }
     setValues((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
   function calculateItem(item: RevolvingFundItem): RevolvingFundItem {
-    const taxFields = calculateRevolvingFundItemTaxFields(item.amount, item.vatType, item.ewtCode);
+    const taxFields = calculateRevolvingFundItemTaxFields(item.amount, item.vatType, item.ewtCode, taxCodes);
     return { ...item, ...taxFields };
   }
 
@@ -157,11 +174,11 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
 
   function addItem() {
     if (isReadonly) return;
-    updateField("items", [...values.items, createBlankRevolvingFundItem()]);
+    updateField("items", [...values.items, createBlankRevolvingFundItem(values.remarks)]);
   }
 
   function addItems(count: number) {
-    updateItems([...values.items, ...Array.from({ length: count }, createBlankRevolvingFundItem)]);
+    updateItems([...values.items, ...Array.from({ length: count }, () => createBlankRevolvingFundItem(values.remarks))]);
   }
 
   function duplicateItem(rowId: string) {
@@ -175,7 +192,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     const index = values.items.findIndex((i) => i.id === rowId);
     if (index === -1) return;
     const next = [...values.items];
-    next.splice(position === "above" ? index : index + 1, 0, createBlankRevolvingFundItem());
+    next.splice(position === "above" ? index : index + 1, 0, createBlankRevolvingFundItem(values.remarks));
     updateItems(next);
   }
 
@@ -192,7 +209,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
   function removeItem(rowId: string) {
     if (isReadonly) return;
     if (values.items.length <= 1) {
-      updateField("items", [createBlankRevolvingFundItem()]);
+      updateField("items", [createBlankRevolvingFundItem(values.remarks)]);
       return;
     }
     updateField(
@@ -240,17 +257,18 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
   });
 
   async function submit(status?: RevolvingFundStatus) {
-    const nextValues = status ? { ...values, status } : values;
-    const nextErrors = nextValues.status === "Draft" ? {} : validateRevolvingFundForm(nextValues);
-    setErrors(nextErrors);
+    if (isReadonly) return false;
+    const valuesToValidate = status ? { ...values, status } : values;
+    const validationErrors = valuesToValidate.status === "Draft" ? {} : validateRevolvingFundForm(valuesToValidate);
+    setErrors(validationErrors);
 
-    if (Object.keys(nextErrors).length > 0) {
-      toast.error("Please Fill Up the Required Fields!");
+    if (Object.keys(validationErrors).length > 0) {
+      toast.error("Please fill in all required fields correctly.");
       return false;
     }
 
     try {
-      await saveMutation.mutateAsync(nextValues);
+      await saveMutation.mutateAsync(valuesToValidate);
       return true;
     } catch {
       return false;
@@ -267,7 +285,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
   }
 
   async function resetAddValuesWithNextTransactionNo() {
-    const nextValues = createRevolvingFundFormValues(undefined, "", transactionCurrency.baseCurrencyCode);
+    const nextValues = createRevolvingFundFormValues(undefined, "", transactionCurrency.baseCurrencyCode, taxCodes);
 
     try {
       const nextNo = await fetchNextRevolvingFundNo();
@@ -326,8 +344,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     submit,
     totals: {
       ...totals,
-      formattedAmount: formatRevolvingFundAmount(totals.amount),
-      formattedDisburseAmount: formatRevolvingFundAmount(totals.disburseAmount),
+      formattedAmount: formatRevolvingFundAmount(totals.disburseAmount),
       formattedEwtAmount: formatRevolvingFundAmount(totals.ewtAmount),
       formattedGrossAmount: formatRevolvingFundAmount(totals.grossAmount),
       formattedNetAmount: formatRevolvingFundAmount(totals.netAmount),
@@ -346,4 +363,10 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     },
     values,
   };
+}
+
+function shouldRevolvingFundParticularsFollowRemarks(particulars: string, previousRemarks: string) {
+  const normalizedParticulars = particulars.trim();
+  const normalizedRemarks = previousRemarks.trim();
+  return normalizedParticulars === "" || (normalizedRemarks !== "" && normalizedParticulars === normalizedRemarks);
 }

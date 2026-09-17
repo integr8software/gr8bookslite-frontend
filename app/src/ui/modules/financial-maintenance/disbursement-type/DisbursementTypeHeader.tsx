@@ -11,23 +11,17 @@ export function DisbursementTypeHeader({
   onAdd,
   onImport,
   permissions,
-  addLabel = "Add Disbursement Type",
-  description = DisbursementTypeDescription,
-  title = DisbursementTypeTitle,
 }: {
   onAdd: () => void;
   onImport: () => void;
   permissions: DisbursementTypePermissions;
-  addLabel?: string;
-  description?: string;
-  title?: string;
 }) {
   return (
     <ModuleHeader
       variant="panel"
       titleAs="h1"
-      title={title}
-      description={description}
+      title={DisbursementTypeTitle}
+      description={DisbursementTypeDescription}
       actionsClassName="w-full justify-start sm:ml-auto sm:w-auto sm:justify-end sm:self-start"
       eyebrow={
         <>
@@ -56,7 +50,7 @@ export function DisbursementTypeHeader({
               className={`${moduleHeaderActionClassNames.primary} order-1 lg:order-2`}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              {addLabel}
+              Add Expense/Disbursement Type
             </button>
           ) : null}
         </>

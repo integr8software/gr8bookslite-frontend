@@ -8,6 +8,7 @@ import type {
   PartyEntityType,
   PartyInformationStatus,
   PartyInformationTableRecord,
+  PartyPurchaseType,
   PartyType,
 } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 import { AppMaxFileUploadSizeBytes } from "@/app/src/constants/shared/app/AppConstants";
@@ -58,6 +59,8 @@ export const PartyImportHomeAddressRole = "home";
 export const PartyClassificationOptions = ["Individual", "Non-Individual"] as const satisfies readonly PartyClassification[];
 
 export const PartyTypeOptions = ["Vendor", "Customer", "Employee", "Member"] as const satisfies readonly PartyType[];
+
+export const PartyPurchaseTypeOptions = ["Goods", "Services", "Assets"] as const satisfies readonly PartyPurchaseType[];
 
 export const PartyEntityTypeOptions = [
   {
@@ -222,7 +225,11 @@ export const PartyDefaultNationality = "Filipino";
 
 export const PartyManagementAllFilter = "All";
 export const PartyInformationActiveStatus = "Active";
-export const PartyInformationStatusOptions = [PartyInformationActiveStatus, "Inactive"] as const satisfies readonly PartyInformationStatus[];
+export const PartyInformationStatuses = {
+  Active: PartyInformationActiveStatus,
+  Inactive: "Inactive",
+} as const satisfies Record<string, PartyInformationStatus>;
+export const PartyInformationStatusOptions = [PartyInformationStatuses.Active, PartyInformationStatuses.Inactive] as const satisfies readonly PartyInformationStatus[];
 
 export const BIRAtcSourceUrl = "https://bir-cdn.bir.gov.ph/local/pdf/2307%20Jan%202018%20ENCS%20v3.pdf";
 
@@ -328,6 +335,7 @@ export const PartyInformationExportColumns: ModuleTableExportColumn<PartyInforma
   { header: "Default Customer Advance Account", value: "customerAdvanceAccount" },
   { header: "Default Payable Account", value: "defaultPayableAccount" },
   { header: "Default Vendor Advance Account", value: "vendorAdvanceAccount" },
+  { header: "Purchase Type", value: "purchaseType" },
   { header: "Default Employee Advance Account", value: "employeeAdvanceAccount" },
   { header: "Default Employee Payable Account", value: "employeePayableAccount" },
   { header: "Cash Advance Limit", value: "cashAdvanceLimit" },

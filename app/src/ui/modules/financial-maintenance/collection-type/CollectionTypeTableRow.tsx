@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { formatDateTime } from "@/app/src/utils/date.util";
 import { CollectionTypeStatuses } from "@/app/src/constants/modules/financial-maintenance/collection-type/CollectionTypeConstants";
-import { getCollectionTypeTypeLabel } from "@/app/src/data/modules/financial-maintenance/collection-type/CollectionTypeData";
 import type {
   CollectionType,
   CollectionTypePermissions,
@@ -14,10 +13,15 @@ import { getColumnMetaClassName } from "@/app/src/ui/shared/module/module-table/
 export function CollectionTypeTableRow({
   row,
   permissions,
-  onEditCollectionType,
+  onEdit,
   onToggleStatus,
+  onView,
+  onEditCollectionType,
   onViewCollectionType,
 }: CollectionTypeTableRowProps) {
+  const handleEdit = onEdit ?? onEditCollectionType ?? (() => {});
+  const handleView = onView ?? onViewCollectionType ?? (() => {});
+
   return (
     <tr className="module-table-row">
       {row.getVisibleCells().map((cell) => (
@@ -26,9 +30,9 @@ export function CollectionTypeTableRow({
             columnId={cell.column.id}
             collectionType={row.original}
             permissions={permissions}
-            onEditCollectionType={onEditCollectionType}
+            onEdit={handleEdit}
             onToggleStatus={onToggleStatus}
-            onViewCollectionType={onViewCollectionType}
+            onView={handleView}
           />
         </CollectionTypeTableCell>
       ))}
@@ -40,18 +44,19 @@ function CollectionTypeCellContent({
   columnId,
   collectionType,
   permissions,
-  onEditCollectionType,
+  onEdit,
   onToggleStatus,
-  onViewCollectionType,
+  onView,
 }: {
   columnId: string;
   collectionType: CollectionType;
   permissions: CollectionTypePermissions;
-  onEditCollectionType: (account: CollectionType) => void;
+  onEdit: (account: CollectionType) => void;
   onToggleStatus: (account: CollectionType) => void;
-  onViewCollectionType: (account: CollectionType) => void;
+  onView: (account: CollectionType) => void;
 }) {
-  const nextStatus = collectionType.status === CollectionTypeStatuses.Active ? CollectionTypeStatuses.Inactive : CollectionTypeStatuses.Active;
+  const nextStatus =
+    collectionType.status === CollectionTypeStatuses.Active ? CollectionTypeStatuses.Inactive : CollectionTypeStatuses.Active;
   const statusActionLabel = collectionType.status === CollectionTypeStatuses.Active ? "Inactivate" : "Activate";
 
   switch (columnId) {
@@ -63,8 +68,6 @@ function CollectionTypeCellContent({
           {collectionType.description || "-"}
         </span>
       );
-    case "type":
-      return <TypeBadge type={collectionType.type} />;
     case "accountCode":
       return (
         <div className="grid gap-1.5">
@@ -108,13 +111,13 @@ function CollectionTypeCellContent({
         <ModuleTableActions className="w-full !justify-center">
           <ModuleTableActionButton
             variant="view"
-            onClick={() => onViewCollectionType(collectionType)}
+            onClick={() => onView(collectionType)}
             label={`View ${collectionType.collectionTypeName}`}
           />
           {permissions.canUpdate ? (
             <ModuleTableActionButton
               variant="edit"
-              onClick={() => onEditCollectionType(collectionType)}
+              onClick={() => onEdit(collectionType)}
               label={`Edit ${collectionType.collectionTypeName}`}
             />
           ) : null}
@@ -134,12 +137,4 @@ function CollectionTypeCellContent({
 
 function CollectionTypeTableCell({ className = "text-left", children }: { className?: string; children: ReactNode }) {
   return <td className={`px-4 py-4 align-middle text-sm text-darknavy ${className}`}>{children}</td>;
-}
-
-function TypeBadge({ type }: { type: CollectionType["type"] }) {
-  return (
-    <span className="inline-flex rounded-full bg-[var(--skyblue)] px-2.5 py-1 text-xs font-semibold text-white">
-      {getCollectionTypeTypeLabel(type)}
-    </span>
-  );
 }

@@ -3,12 +3,10 @@ import type { ServicesMaintenanceFieldsProps } from "@/app/src/types/modules/fin
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
 
-export { FormField };
-
 export function ServicesMaintenanceFields({ errors, isReadonly, values, onInputChange }: ServicesMaintenanceFieldsProps) {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <FormField label="Service Name" error={errors.serviceName} required className="lg:col-span-2">
+    <div className="grid gap-5">
+      <FormField label="Service Name" error={errors.serviceName} required>
         <input
           id="services-maintenance-service-name"
           name="serviceName"
@@ -18,7 +16,7 @@ export function ServicesMaintenanceFields({ errors, isReadonly, values, onInputC
           placeholder="Enter service name"
         />
       </FormField>
-      <FormField label="Type of Service" error={errors.serviceType} required className="lg:col-span-2">
+      <FormField label="Type of Service" error={errors.serviceType} required>
         <select
           id="services-maintenance-service-type"
           name="serviceType"
@@ -33,7 +31,7 @@ export function ServicesMaintenanceFields({ errors, isReadonly, values, onInputC
           ))}
         </select>
       </FormField>
-      <FormField label="Description" error={errors.description} className="lg:col-span-2">
+      <FormField label="Description" error={errors.description}>
         <AppLimitedTextarea
           id="services-maintenance-description"
           name="description"
@@ -41,7 +39,7 @@ export function ServicesMaintenanceFields({ errors, isReadonly, values, onInputC
           value={values.description}
           onChange={onInputChange}
           readOnly={isReadonly}
-          showCounter={false}
+          counterMode="used"
         />
       </FormField>
     </div>

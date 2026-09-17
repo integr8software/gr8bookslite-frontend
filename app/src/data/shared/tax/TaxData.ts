@@ -79,9 +79,13 @@ function formatTaxRate(taxRate: string | number | null | undefined) {
 function buildVatDisplayName(row: AlphanumericTaxCode) {
   const rawName = row.taxDescription || row.taxCode;
   const cleanName = stripTrailingTaxRate(rawName);
-  const rate = formatTaxRate(row.taxRate);
+  const rate = isVatExemptName(cleanName) ? "" : formatTaxRate(row.taxRate);
 
   return rate ? `${cleanName} (${rate})` : cleanName;
+}
+
+function isVatExemptName(value: string) {
+  return value.trim().toUpperCase() === "VAT EXEMPT";
 }
 
 function taxLookupValues(...values: Array<string | number | null | undefined>) {
@@ -275,9 +279,9 @@ export function createVatOptionsFromDefaultAccounts(taxOptions: TaxDefaultAccoun
   taxOptions.forEach((taxOption) => {
     if (options.has(taxOption.taxCode)) return;
 
-    const rate = formatTaxRate(taxOption.taxRate);
     const cleanName = stripTrailingTaxRate(taxOption.taxDescription);
-    const name = rate && !taxOption.taxExempt ? `${cleanName} (${rate})` : cleanName;
+    const rate = taxOption.taxExempt || isVatExemptName(cleanName) ? "" : formatTaxRate(taxOption.taxRate);
+    const name = rate ? `${cleanName} (${rate})` : cleanName;
 
     options.set(taxOption.taxCode, {
       accountCode: taxOption.defaultAccountCode ?? undefined,
@@ -285,10 +289,10 @@ export function createVatOptionsFromDefaultAccounts(taxOptions: TaxDefaultAccoun
       defaultAccountCode: taxOption.defaultAccountCode ?? undefined,
       defaultAccountRole: taxOption.defaultAccountRole ?? undefined,
       defaultAccountTitle: taxOption.defaultAccountTitle ?? undefined,
-      description: taxOption.defaultAccountTitle ?? "",
+      description: "",
       label: "",
       name,
-      selectedDetails: taxOption.defaultAccountTitle ?? "",
+      selectedDetails: "",
       sourceKey: taxOption.sourceKey,
       taxCode: taxOption.taxCode,
       value: taxOption.taxCode,
@@ -306,7 +310,7 @@ export function createEwtOptionsFromDefaultAccounts(taxOptions: TaxDefaultAccoun
     if (options.has(displayCode)) return;
 
     const rate = formatTaxRate(taxOption.taxRate);
-    const name = [displayCode, rate ? `(${rate})` : ""].filter(Boolean).join(" ");
+    const name = rate ? `${displayCode} (${rate})` : displayCode;
     const description =
       taxOption.natureOfIncome?.trim() ||
       taxOption.taxDescription.replace(/^[A-Z]{1,3}\s?\d{0,3}(?:\.\d+)?\s*\|\s*/, "").trim() ||
@@ -319,9 +323,9 @@ export function createEwtOptionsFromDefaultAccounts(taxOptions: TaxDefaultAccoun
       defaultAccountRole: taxOption.defaultAccountRole ?? undefined,
       defaultAccountTitle: taxOption.defaultAccountTitle ?? undefined,
       description,
-      label: taxOption.defaultAccountTitle ?? "",
+      label: "",
       name,
-      selectedDetails: taxOption.defaultAccountTitle ?? "",
+      selectedDetails: "",
       sourceKey: taxOption.sourceKey,
       taxCode: taxOption.taxCode,
       value: displayCode,

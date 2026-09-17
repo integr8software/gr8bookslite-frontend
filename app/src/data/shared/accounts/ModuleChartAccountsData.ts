@@ -8,6 +8,7 @@ export type ModuleChartAccount = {
 	normalBalance: "Debit" | "Credit";
 	accountCategory: string;
 	description: string;
+	accountTitle?: string;
 	status: "Active" | "Inactive";
 	children?: ModuleChartAccount[];
 };

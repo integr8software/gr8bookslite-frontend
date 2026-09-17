@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
+  PettyCashReplenishmentDetailTablePreferencesStorageKey,
   PettyCashReplenishmentEntryColumnOrder,
   PettyCashReplenishmentDefaultVisibleEntryColumnIds,
   PettyCashReplenishmentEntryColumnLabels,
@@ -10,171 +11,140 @@ import {
   createBlankPettyCashReplenishmentEntry,
   formatPettyCashReplenishmentAmount,
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
-import {
-  getPartyDefaultEwtCode,
-  getPartyDefaultVatCode,
-} from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
-import { createEwtOptions, createVatOptions } from "@/app/src/data/shared/tax/TaxData";
-import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
-import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
-import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
-import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
+import { useDataEntryTablePreferences } from "@/app/src/hooks/shared/module/useDataEntryTablePreferences";
 import type {
   PettyCashReplenishmentDetailEntryTableProps,
   PettyCashReplenishmentEntryColumnId,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
-import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import { createPettyCashReplenishmentLineColumns } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentEntryColumns";
 import { ModuleDataEntry } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
-import {
-  buildColumnOptions,
-  calculateFitColumnWidth,
-  reorderColumnIds,
-  toggleVisibleColumnId,
-} from "@/app/src/ui/shared/module/module-data-entry/entryTableState.util";
-import { clampColumnWidth } from "@/app/src/ui/shared/module/module-data-entry/utils";
+import type { ModuleDataEntryColumnOption } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 
 export function PettyCashReplenishmentDetailEntryTable({
-  onOpenSupplierDrawer,
+  canAddResponsibilityCenter,
+  employeeOptions = [],
+  onEmployeeLookupOpen,
+  onEmployeeSearchChange,
+  onOpenResponsibilityCenterDrawer,
+  onResponsibilityCenterLookupOpen,
+  onResponsibilityCenterSearchChange,
   page,
+  responsibilityCenterOptions = [],
+  title = "Petty Cash Voucher Summary",
 }: PettyCashReplenishmentDetailEntryTableProps) {
-  const [columnOrder, setColumnOrder] = useState<PettyCashReplenishmentEntryColumnId[]>([
-    ...PettyCashReplenishmentEntryColumnOrder,
-  ]);
-  const [visibleColumnIds, setVisibleColumnIds] = useState<PettyCashReplenishmentEntryColumnId[]>([
-    ...PettyCashReplenishmentDefaultVisibleEntryColumnIds,
-  ]);
-  const [columnWidths, setColumnWidths] = useState<Record<PettyCashReplenishmentEntryColumnId, number>>({
-    ...PettyCashReplenishmentEntryColumnWidths,
+  const {
+    columnOrder,
+    visibleColumnIds,
+    columnWidths,
+    columnLabels,
+    handleMoveColumn: moveColumn,
+    handleToggleColumnVisibility: toggleColumnVisibility,
+    handleUpdateColumnHeader: updateColumnHeader,
+    handleUpdateColumnWidth: updateColumnWidth,
+    handleFitColumnWidth: fitColumnWidth,
+    handleResetColumns,
+  } = useDataEntryTablePreferences<PettyCashReplenishmentEntryColumnId>({
+    storageKey: PettyCashReplenishmentDetailTablePreferencesStorageKey,
+    defaultColumnOrder: PettyCashReplenishmentEntryColumnOrder,
+    defaultVisibleColumnIds: PettyCashReplenishmentDefaultVisibleEntryColumnIds,
+    defaultColumnWidths: PettyCashReplenishmentEntryColumnWidths,
+    defaultColumnLabels: PettyCashReplenishmentEntryColumnLabels,
+    protectedColumnIds: PettyCashReplenishmentProtectedEntryColumnIds,
   });
-  const [columnLabels, setColumnLabels] = useState<Record<PettyCashReplenishmentEntryColumnId, string>>({
-    ...PettyCashReplenishmentEntryColumnLabels,
-  });
-  const partyRecords = usePartyManagementStore((state) => state.records);
-  const taxCodesQuery = useAlphanumericTaxCodes();
-  const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
-
-  const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
-  const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
-
-  const responsibilityCentersQuery = useResponsibilityCenterLookup();
-  const responsibilityCenterOptions = useMemo(
-    () => responsibilityCentersQuery.data ?? [],
-    [responsibilityCentersQuery.data],
-  );
-
-  const supplierOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    const vendorRecords = partyRecords.filter((r) => r.partyTypes.includes("Vendor"));
-    const options: AppAdvancedDropdownOption[] = vendorRecords.map((r) => ({
-      defaultPurchaseEwtTaxSourceKey: r.defaultPurchaseEwtTaxSourceKey,
-      defaultPurchaseInputVatTaxSourceKey: r.defaultPurchaseInputVatTaxSourceKey,
-      ewtCode: getPartyDefaultEwtCode(r, taxCodes),
-      label: r.partyCodeNo,
-      name: getPartyDisplayName(r),
-      vatCode: getPartyDefaultVatCode(r, taxCodes),
-      value: r.partyCodeNo,
-    }));
-
-    const existingCodes = new Set(options.map((opt) => opt.value));
-    const existingNames = new Set(options.map((opt) => opt.name.toLowerCase()));
-    const extraOptions: AppAdvancedDropdownOption[] = [];
-
-    page.values.entries.forEach((entry) => {
-      if (entry.supplierName && !existingNames.has(entry.supplierName.toLowerCase())) {
-        const code = entry.supplierCode || entry.supplierName;
-        if (!existingCodes.has(code)) {
-          existingCodes.add(code);
-          existingNames.add(entry.supplierName.toLowerCase());
-          extraOptions.push({
-            label: entry.supplierCode || code,
-            name: entry.supplierName,
-            value: code,
-          });
-        }
-      }
-    });
-
-    return [...options, ...extraOptions];
-  }, [partyRecords, page.values.entries, taxCodes]);
 
   const allColumns = useMemo(
     () =>
       createPettyCashReplenishmentLineColumns({
+        canAddResponsibilityCenter,
         columnLabels,
         columnWidths,
-        ewtOptions,
-        onOpenSupplierDrawer,
+        employeeOptions,
+        onEmployeeLookupOpen,
+        onEmployeeSearchChange,
+        onOpenResponsibilityCenterDrawer,
+        onResponsibilityCenterLookupOpen,
+        onResponsibilityCenterSearchChange,
         page,
         responsibilityCenterOptions,
-        supplierOptions,
-        taxCodes,
-        vatOptions,
       }),
-    [columnLabels, columnWidths, ewtOptions, onOpenSupplierDrawer, page, responsibilityCenterOptions, supplierOptions, taxCodes, vatOptions],
+    [
+      canAddResponsibilityCenter,
+      columnLabels,
+      columnWidths,
+      employeeOptions,
+      onEmployeeLookupOpen,
+      onEmployeeSearchChange,
+      onOpenResponsibilityCenterDrawer,
+      onResponsibilityCenterLookupOpen,
+      onResponsibilityCenterSearchChange,
+      page,
+      responsibilityCenterOptions,
+    ],
   );
 
   const columns = useMemo(
-    () => columnOrder.filter((id) => visibleColumnIds.includes(id)).map((id) => allColumns[id]),
-    [allColumns, columnOrder, visibleColumnIds],
+    () =>
+      columnOrder
+        .filter((id) => visibleColumnIds.includes(id))
+        .map((id) => {
+          const col = allColumns[id];
+          if (!col) return null;
+          return {
+            ...col,
+            header: columnLabels[id] || col.header,
+            width: columnWidths[id] ?? col.width,
+          };
+        })
+        .filter((col): col is NonNullable<typeof col> => col !== null),
+    [allColumns, columnLabels, columnOrder, columnWidths, visibleColumnIds],
   );
 
-  const columnOptions = useMemo(
+  const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
-      buildColumnOptions(
-        columnOrder,
-        columnLabels,
-        columnWidths,
-        visibleColumnIds,
-        PettyCashReplenishmentProtectedEntryColumnIds,
-      ),
+      columnOrder.map((columnId) => ({
+        id: columnId,
+        isHideable: !PettyCashReplenishmentProtectedEntryColumnIds.has(columnId),
+        isVisible: visibleColumnIds.includes(columnId),
+        label: columnLabels[columnId],
+        width: columnWidths[columnId],
+      })),
     [columnLabels, columnOrder, columnWidths, visibleColumnIds],
   );
 
   function handleMoveColumn(fromId: string, toId: string) {
     if (isLineColumnId(fromId) && isLineColumnId(toId)) {
-      setColumnOrder((order) => reorderColumnIds(order, fromId, toId));
+      moveColumn(fromId, toId);
     }
   }
 
   function handleToggleColumnVisibility(columnId: string, isVisible: boolean) {
-    if (isLineColumnId(columnId) && (!isVisible && PettyCashReplenishmentProtectedEntryColumnIds.has(columnId))) {
-      return;
-    }
     if (isLineColumnId(columnId)) {
-      setVisibleColumnIds((ids) => toggleVisibleColumnId(ids, columnOrder, columnId, isVisible));
+      toggleColumnVisibility(columnId, isVisible);
     }
   }
 
   function handleUpdateColumnHeader(columnId: string, header: string) {
     if (isLineColumnId(columnId)) {
-      setColumnLabels((labels: Record<PettyCashReplenishmentEntryColumnId, string>) => ({ ...labels, [columnId]: header }));
+      updateColumnHeader(columnId, header);
     }
   }
 
   function handleUpdateColumnWidth(columnId: string, width: number) {
     if (isLineColumnId(columnId)) {
-      setColumnWidths((widths: Record<PettyCashReplenishmentEntryColumnId, number>) => ({ ...widths, [columnId]: clampColumnWidth(width) }));
+      updateColumnWidth(columnId, width);
     }
   }
 
   function handleFitColumnWidth(columnId: string) {
     if (isLineColumnId(columnId)) {
-      const fitWidth = calculateFitColumnWidth(columnLabels[columnId], page.values.entries, columnId);
-      handleUpdateColumnWidth(columnId, fitWidth);
+      fitColumnWidth(columnId, page.values.entries);
     }
-  }
-
-  function handleResetColumns() {
-    setColumnOrder([...PettyCashReplenishmentEntryColumnOrder]);
-    setVisibleColumnIds([...PettyCashReplenishmentDefaultVisibleEntryColumnIds]);
-    setColumnWidths({ ...PettyCashReplenishmentEntryColumnWidths });
-    setColumnLabels({ ...PettyCashReplenishmentEntryColumnLabels });
   }
 
   return (
     <ModuleDataEntry
       addButtonLabel="Add Entry"
-      title="Petty Cash Voucher Entries"
+      title={title}
       emptyRowLabel="entry"
       error={page.errors.entries}
       footerDetails={
@@ -192,11 +162,11 @@ export function PettyCashReplenishmentDetailEntryTable({
       onClearRow={(rowId) =>
         page.updateEntries(
           page.values.entries.map((row) =>
-            row.id === rowId ? { ...createBlankPettyCashReplenishmentEntry(), id: rowId } : row,
+            row.id === rowId ? { ...createBlankPettyCashReplenishmentEntry(page.values.remarks), id: rowId } : row,
           ),
         )
       }
-      onClearRows={() => page.updateEntries([createBlankPettyCashReplenishmentEntry()])}
+      onClearRows={() => page.updateEntries([createBlankPettyCashReplenishmentEntry(page.values.remarks)])}
       onDuplicateRow={page.duplicateEntry}
       onInsertRow={page.insertEntry}
       onMoveRow={page.moveEntry}
@@ -211,10 +181,6 @@ export function PettyCashReplenishmentDetailEntryTable({
       summaryRowHeader="Totals"
       summaryCells={{
         amount: formatPettyCashReplenishmentAmount(page.totals.totalAmount),
-        netAmount: formatPettyCashReplenishmentAmount(page.totals.netAmount),
-        vatAmount: formatPettyCashReplenishmentAmount(page.totals.vatAmount),
-        ewtAmount: formatPettyCashReplenishmentAmount(page.totals.ewtAmount),
-        disburseAmount: formatPettyCashReplenishmentAmount(page.totals.disburseAmount),
       }}
     />
   );

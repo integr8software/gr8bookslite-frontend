@@ -1,3 +1,4 @@
+import { parsePurchaseTypesToSelection } from "@/app/src/data/modules/party-management/PartyPurchaseTypeData";
 import {
   PurchaseOrderBooleanOptions,
   PurchaseOrderUomOptions,
@@ -9,6 +10,9 @@ import type { ServiceMaintenanceOptionResponseDto } from "@/app/src/generated/ap
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { MoneyNumberField, parseMoneyNumberInput } from "@/app/src/ui/shared/money/MoneyNumberField";
 import type { ModuleDataEntryColumn } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
+import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
+import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
+import { getEwtPercentFromCode } from "@/app/src/data/shared/tax/TaxData";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 
 type PurchaseOrderLineColumnKind = "amount" | "date" | "select" | "text";
@@ -33,9 +37,13 @@ export function createPurchaseOrderLineColumns(
   purchaseType: string,
   serviceDescriptionOptions: ServiceMaintenanceOptionResponseDto[] = [],
   itemDescriptionOptions: ItemRecord[] = [],
+  atcOptions: AppAdvancedDropdownOption[] = [],
+  taxCodes: AlphanumericTaxCode[] = [],
 ): ModuleDataEntryColumn<PurchaseOrderItem>[] {
-  const isServices = purchaseType.toLowerCase() === "services";
-  const usesItemMaintenance = ["goods", "assets"].includes(purchaseType.toLowerCase());
+  const types = parsePurchaseTypesToSelection(purchaseType);
+  const isServices = types.length === 1 && types.includes("Services");
+  const usesItemMaintenance = types.includes("Goods") || types.includes("Assets");
+  const isMixed = usesItemMaintenance && types.includes("Services");
 
   return PurchaseOrderLineColumnConfigs.map((column) => ({
     header: column.header,
@@ -44,14 +52,17 @@ export function createPurchaseOrderLineColumns(
     widthClassName: column.widthClassName,
     renderCell: (row, _index, context) => (
       <PurchaseOrderLineCell
+        atcOptions={atcOptions}
         column={column}
         fieldId={context.fieldId}
         fieldName={context.fieldName}
+        isMixed={isMixed}
         isServices={isServices}
         isReadonly={isReadonly}
         itemDescriptionOptions={itemDescriptionOptions}
         row={row}
         serviceDescriptionOptions={serviceDescriptionOptions}
+        taxCodes={taxCodes}
         usesItemMaintenance={usesItemMaintenance}
         onUpdateEntry={onUpdateEntry}
       />
@@ -60,26 +71,32 @@ export function createPurchaseOrderLineColumns(
 }
 
 function PurchaseOrderLineCell({
+  atcOptions,
   column,
   fieldId,
   fieldName,
   isServices,
+  isMixed,
   isReadonly,
   itemDescriptionOptions,
   onUpdateEntry,
   row,
   serviceDescriptionOptions,
+  taxCodes,
   usesItemMaintenance,
 }: {
+  atcOptions: AppAdvancedDropdownOption[];
   column: PurchaseOrderLineColumnConfig;
   fieldId: string;
   fieldName: string;
   isServices: boolean;
+  isMixed: boolean;
   isReadonly: boolean;
   itemDescriptionOptions: ItemRecord[];
   onUpdateEntry: PurchaseOrderLineUpdater;
   row: PurchaseOrderItem;
   serviceDescriptionOptions: ServiceMaintenanceOptionResponseDto[];
+  taxCodes: AlphanumericTaxCode[];
   usesItemMaintenance: boolean;
 }) {
   const amounts = getPurchaseOrderItemAmounts(row);
@@ -111,6 +128,22 @@ function PurchaseOrderLineCell({
   }
 
   const value = String(row[column.id as keyof PurchaseOrderItem] ?? "");
+
+  if (isMixed && column.id === "itemName") {
+    const selectedValue = row.serviceMaintenanceId ? `service:${row.serviceMaintenanceId}` : row.itemId ? `item:${row.itemId}` : value;
+    const options = [
+      ...itemDescriptionOptions.map((item) => ({ name: item.name, description: "Item", value: `item:${item.id}` })),
+      ...serviceDescriptionOptions.map((service) => ({ name: service.serviceName || service.name, description: "Service", value: `service:${service.id}` })),
+    ];
+    if (selectedValue && !options.some((option) => option.value === selectedValue)) options.unshift({ name: value, description: "Current selection", value: selectedValue });
+    return <AppAdvancedDropdown id={fieldId} name={fieldName} value={selectedValue} readOnly={isReadonly} options={options} placeholder="" className={EntryDropdownClassName}
+      onChange={(nextValue) => {
+        const key = String(nextValue);
+        const service = serviceDescriptionOptions.find((item) => `service:${item.id}` === key);
+        const item = itemDescriptionOptions.find((item) => `item:${item.id}` === key);
+        onUpdateEntry(row.id, service ? getPurchaseOrderServiceUpdates([service], service.serviceName || service.name) : item ? getPurchaseOrderItemAutoFillUpdates([item], item.name) : { itemName: "", itemId: "", serviceMaintenanceId: "", itemCode: "", barcode: "", uom: "" });
+      }} />;
+  }
 
   if (usesItemMaintenance && column.id === "itemName") {
     return (
@@ -148,16 +181,52 @@ function PurchaseOrderLineCell({
     );
   }
 
-  if (column.kind === "select") {
-    const isVatInclusive = column.id === "vatInclusive";
-    const isVatInclusiveDisabled = isVatInclusive && String(row.vatable ?? "").toLowerCase() !== "true";
+  if (column.id === "atcCode") {
+    const formattedOptions =
+      value && !atcOptions.some((opt) => opt.value === value) ? [{ name: value, value }, ...atcOptions] : atcOptions;
 
     return (
       <AppAdvancedDropdown
         id={fieldId}
         name={fieldName}
         value={value}
-        readOnly={isReadonly || isVatInclusiveDisabled}
+        readOnly={isReadonly}
+        options={formattedOptions}
+        placeholder=""
+        isClearable
+        isSearchable
+        className={EntryDropdownClassName}
+        onChange={(nextValue) => {
+          const selectedAtc = String(nextValue ?? "");
+          const ratePercent = selectedAtc ? getEwtPercentFromCode(selectedAtc, taxCodes) : 0;
+          const ewtString = selectedAtc && ratePercent ? `${ratePercent}%` : "";
+          onUpdateEntry(row.id, {
+            atcCode: selectedAtc,
+            ewt: ewtString,
+
+          });
+        }}
+      />
+    );
+  }
+
+  if (column.id === "ewt") {
+    return (
+      <div className={entryCellDisplayClassName("justify-end tabular-nums")} title={`EWT rate: ${value || "0%"}`}>
+        {formatPurchaseOrderAmount(amounts.ewtAmount)}
+      </div>
+    );
+  }
+
+  if (column.kind === "select") {
+
+
+    return (
+      <AppAdvancedDropdown
+        id={fieldId}
+        name={fieldName}
+        value={value}
+        readOnly={isReadonly}
         options={(column.options ?? []).map((option) => ({
           name: option,
           value: option,
@@ -168,14 +237,6 @@ function PurchaseOrderLineCell({
         className={EntryDropdownClassName}
         onChange={(nextValue) => {
           const selectedValue = String(nextValue);
-
-          if (column.id === "vatable") {
-            onUpdateEntry(row.id, {
-              vatable: selectedValue,
-              ...(selectedValue.toLowerCase() !== "true" ? { vatInclusive: "False" } : {}),
-            });
-            return;
-          }
 
           onUpdateEntry(row.id, { [column.id]: selectedValue });
         }}
@@ -305,6 +366,8 @@ const PurchaseOrderLineColumnConfigs = [
   column("VAT Amount", "vatAmount", AmountColumnKind, 125, "w-[7.75rem]"),
   column("VATable", "vatable", SelectColumnKind, 110, "w-[6.875rem]", PurchaseOrderBooleanOptions),
   column("VATInc", "vatInclusive", SelectColumnKind, 110, "w-[6.875rem]", PurchaseOrderBooleanOptions),
+  column("ATC Code", "atcCode", SelectColumnKind, 140, "w-[8.75rem]"),
+  column("EWT Amount", "ewt", AmountColumnKind, 100, "w-[6.25rem]"),
   column("Net of VAT Amount", "netOfVatAmount", AmountColumnKind, 155, "w-[9.75rem]"),
   column("Net Amount", "netAmount", AmountColumnKind, 140, "w-[8.75rem]"),
   column("PR No", "linePrNo", TextColumnKind, 130, "w-[8.25rem]"),

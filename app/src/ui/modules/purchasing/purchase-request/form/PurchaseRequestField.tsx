@@ -1,5 +1,9 @@
 import {
+  PurchaseRequestAddResponsibilityCenterLabel,
   PurchaseRequestCurrencyOptions,
+  PurchaseRequestResponsibilityCenterLabel,
+  PurchaseRequestResponsibilityCenterPlaceholder,
+  PurchaseRequestResponsibilityCenterSearchPlaceholder,
   PurchaseRequestStatusOptions,
   PurchaseRequestTypeOptions,
 } from "@/app/src/constants/modules/purchasing/purchase-request/PurchaseRequestConstants";
@@ -9,6 +13,10 @@ import type {
   PurchaseRequestStatus,
 } from "@/app/src/types/modules/purchasing/purchase-request/PurchaseRequestTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
+import {
+  formatPurchaseTypesFromSelection,
+  parsePurchaseTypesToSelection,
+} from "@/app/src/data/modules/party-management/PartyPurchaseTypeData";
 import {
   PurchaseRequestDateField,
   PurchaseRequestFieldClassName,
@@ -26,11 +34,14 @@ type PurchaseRequestSupplierFieldsProps = {
   isReadonly: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   projectOptions: AppAdvancedDropdownOption[];
+  responsibilityCenterOptions: AppAdvancedDropdownOption[];
   values: PurchaseRequestFormValues;
   onOpenPartyDrawer: () => void;
   onOpenProjectDrawer: () => void;
+  onOpenResponsibilityCenterDrawer: () => void;
   onSelectParty: (partyCode: string, partyName: string) => void;
   onSelectProject: (projectCode: string, projectName: string) => void;
+  onSelectResponsibilityCenter: (centerId: string, centerName: string) => void;
   onUpdateField: PurchaseRequestFieldUpdater<PurchaseRequestFormValues>;
 };
 
@@ -38,11 +49,14 @@ export function PurchaseRequestSupplierFields({
   isReadonly,
   onOpenPartyDrawer,
   onOpenProjectDrawer,
+  onOpenResponsibilityCenterDrawer,
   onSelectParty,
   onSelectProject,
+  onSelectResponsibilityCenter,
   onUpdateField,
   partyOptions,
   projectOptions,
+  responsibilityCenterOptions,
   values,
 }: PurchaseRequestSupplierFieldsProps) {
   return (
@@ -103,15 +117,30 @@ export function PurchaseRequestSupplierFields({
           value={values.vceCode}
           onChange={(value) => onUpdateField("vceCode", value)}
         />
-        <PurchaseRequestSelectField
-          id="purchase-request-purchase-type"
-          label="Purchase Type"
-          isRequired
-          readOnly={isReadonly}
-          value={values.purchaseType}
-          options={PurchaseRequestTypeOptions}
-          onChange={(value) => onUpdateField("purchaseType", value)}
-        />
+        <PurchaseRequestFieldShell controlId="purchase-request-purchase-type" label="Purchase Type" isRequired>
+          <AppAdvancedDropdown
+            id="purchase-request-purchase-type"
+            disabled={isReadonly}
+            emptyMessage="No matching purchase type found."
+            isSearchable={false}
+            options={PurchaseRequestTypeOptions.map((option) => ({
+              name: option,
+              value: option,
+            }))}
+            preserveOptionOrder
+            placeholder="--Select Purchase Type--"
+            removeSelectionOnSelectedOptionClick
+            selectionMode="multiple"
+            showSelectionRemoveButton={false}
+            value={parsePurchaseTypesToSelection(values.purchaseType)}
+            onChange={(selected) =>
+              onUpdateField(
+                "purchaseType",
+                formatPurchaseTypesFromSelection(selected),
+              )
+            }
+          />
+        </PurchaseRequestFieldShell>
         <PurchaseRequestTextField
           id="purchase-request-project-code"
           label="Project Code"
@@ -147,13 +176,28 @@ export function PurchaseRequestSupplierFields({
             }
           />
         </PurchaseRequestFieldShell>
-        <PurchaseRequestTextField
-          id="purchase-request-for-department"
-          label="For Department"
-          readOnly={isReadonly}
-          value={values.forDepartment}
-          onChange={(value) => onUpdateField("forDepartment", value)}
-        />
+        <PurchaseRequestFieldShell
+          controlId="purchase-request-responsibility-center"
+          label={PurchaseRequestResponsibilityCenterLabel}
+        >
+          <AppLookupDropdown
+            id="purchase-request-responsibility-center"
+            value={values.responsibilityCenterId || values.responsibilityCenter}
+            readOnly={isReadonly}
+            options={responsibilityCenterOptions}
+            placeholder={PurchaseRequestResponsibilityCenterPlaceholder}
+            searchPlaceholder={PurchaseRequestResponsibilityCenterSearchPlaceholder}
+            addAction={
+              !isReadonly
+                ? {
+                    label: PurchaseRequestAddResponsibilityCenterLabel,
+                    onClick: onOpenResponsibilityCenterDrawer,
+                  }
+                : undefined
+            }
+            onChange={onSelectResponsibilityCenter}
+          />
+        </PurchaseRequestFieldShell>
       </div>
 
       <div className="grid min-w-0 content-start gap-4 2xl:col-start-3">

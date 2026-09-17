@@ -129,9 +129,8 @@ export type CashVoucherTransactionRecord = {
   transactionDate: string;
   paymentDueDate: string;
   amount: number;
-  disburseAmount?: number;
   currency: VoucherCurrency;
-  fxRate?: string;
+  exchangeRate?: string | number;
   paymentMethod: CashVoucherPaymentMethod;
   disbursementType: CashVoucherType;
   status: CashVoucherStatus;
@@ -147,6 +146,7 @@ export type CashVoucherLineEntry = {
   id: string;
   accountCode: string;
   accountName: string;
+  disbursementType?: string;
   checkDate?: string;
   checkNo?: string;
   checkStatus?: string;
@@ -200,7 +200,7 @@ export type CashVoucherRecord = {
   paymentMethod: CashVoucherPaymentMethod;
   disbursementType: CashVoucherType;
   currency: VoucherCurrency;
-  fxRate: string;
+  exchangeRate?: string | number;
   costCenter: string;
   projectCode?: string;
   projectName?: string;
@@ -254,7 +254,7 @@ export type CashVoucherFormValues = {
   paymentMethod: CashVoucherPaymentMethod | "";
   disbursementType: CashVoucherType | "";
   currency: VoucherCurrency;
-  fxRate: string;
+  exchangeRate: string;
   costCenter: string;
   projectCode: string;
   projectName: string;

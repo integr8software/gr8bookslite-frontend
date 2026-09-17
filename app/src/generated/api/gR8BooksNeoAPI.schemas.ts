@@ -2846,6 +2846,16 @@ export interface UpdateTermDto {
   status?: UpdateTermDtoStatus;
 }
 
+export type ProjectMaintenanceResponseDtoType = typeof ProjectMaintenanceResponseDtoType[keyof typeof ProjectMaintenanceResponseDtoType];
+
+
+export const ProjectMaintenanceResponseDtoType = {
+  DIVISION: 'DIVISION',
+  DEPARTMENT: 'DEPARTMENT',
+  SECTION: 'SECTION',
+  UNIT: 'UNIT',
+} as const;
+
 export type ProjectMaintenanceResponseDtoStatus = typeof ProjectMaintenanceResponseDtoStatus[keyof typeof ProjectMaintenanceResponseDtoStatus];
 
 
@@ -2859,6 +2869,7 @@ export interface ProjectMaintenanceResponseDto {
   /** @nullable */
   projectCode: string | null;
   projectName: string;
+  type: ProjectMaintenanceResponseDtoType;
   /** @nullable */
   description: string | null;
   status: ProjectMaintenanceResponseDtoStatus;
@@ -2898,6 +2909,16 @@ export interface ProjectMaintenanceListResponseDto {
   permissions: ProjectMaintenancePermissionsResponseDto;
 }
 
+export type ProjectMaintenanceOptionResponseDtoType = typeof ProjectMaintenanceOptionResponseDtoType[keyof typeof ProjectMaintenanceOptionResponseDtoType];
+
+
+export const ProjectMaintenanceOptionResponseDtoType = {
+  DIVISION: 'DIVISION',
+  DEPARTMENT: 'DEPARTMENT',
+  SECTION: 'SECTION',
+  UNIT: 'UNIT',
+} as const;
+
 export type ProjectMaintenanceOptionResponseDtoStatus = typeof ProjectMaintenanceOptionResponseDtoStatus[keyof typeof ProjectMaintenanceOptionResponseDtoStatus];
 
 
@@ -2911,6 +2932,7 @@ export interface ProjectMaintenanceOptionResponseDto {
   /** @nullable */
   projectCode: string | null;
   projectName: string;
+  type: ProjectMaintenanceOptionResponseDtoType;
   name: string;
   /** @nullable */
   description: string | null;
@@ -2921,10 +2943,24 @@ export interface ProjectMaintenanceOptionsResponseDto {
   projects: ProjectMaintenanceOptionResponseDto[];
 }
 
+export interface ProjectMaintenanceNextCodeResponseDto {
+  projectCode: string;
+}
+
 export interface ProjectMaintenanceContainerResponseDto {
   project: ProjectMaintenanceResponseDto;
   permissions: ProjectMaintenancePermissionsResponseDto;
 }
+
+export type CreateProjectMaintenanceDtoType = typeof CreateProjectMaintenanceDtoType[keyof typeof CreateProjectMaintenanceDtoType];
+
+
+export const CreateProjectMaintenanceDtoType = {
+  DIVISION: 'DIVISION',
+  DEPARTMENT: 'DEPARTMENT',
+  SECTION: 'SECTION',
+  UNIT: 'UNIT',
+} as const;
 
 export type CreateProjectMaintenanceDtoStatus = typeof CreateProjectMaintenanceDtoStatus[keyof typeof CreateProjectMaintenanceDtoStatus];
 
@@ -2939,6 +2975,7 @@ export interface CreateProjectMaintenanceDto {
   projectCode?: string;
   /** @maxLength 150 */
   projectName: string;
+  type: CreateProjectMaintenanceDtoType;
   /** @maxLength 500 */
   description?: string;
   status?: CreateProjectMaintenanceDtoStatus;
@@ -2948,6 +2985,16 @@ export interface SaveProjectMaintenanceResponseDto {
   message: string;
   project: ProjectMaintenanceResponseDto;
 }
+
+export type UpdateProjectMaintenanceDtoType = typeof UpdateProjectMaintenanceDtoType[keyof typeof UpdateProjectMaintenanceDtoType];
+
+
+export const UpdateProjectMaintenanceDtoType = {
+  DIVISION: 'DIVISION',
+  DEPARTMENT: 'DEPARTMENT',
+  SECTION: 'SECTION',
+  UNIT: 'UNIT',
+} as const;
 
 export type UpdateProjectMaintenanceDtoStatus = typeof UpdateProjectMaintenanceDtoStatus[keyof typeof UpdateProjectMaintenanceDtoStatus];
 
@@ -2962,6 +3009,7 @@ export interface UpdateProjectMaintenanceDto {
   projectCode?: string;
   /** @maxLength 150 */
   projectName?: string;
+  type?: UpdateProjectMaintenanceDtoType;
   /** @maxLength 500 */
   description?: string;
   status?: UpdateProjectMaintenanceDtoStatus;
@@ -3899,6 +3947,7 @@ export interface PartyResponseDto {
   customerAdvanceAccount: string;
   defaultPayableAccount: string;
   vendorAdvanceAccount: string;
+  purchaseType: string[];
   employeeAdvanceAccount: string;
   employeePayableAccount: string;
   cashAdvanceLimit: string;
@@ -4195,6 +4244,15 @@ export const CreatePartyDtoStatus = {
   INACTIVE: 'INACTIVE',
 } as const;
 
+export type CreatePartyDtoPurchaseTypeItem = typeof CreatePartyDtoPurchaseTypeItem[keyof typeof CreatePartyDtoPurchaseTypeItem];
+
+
+export const CreatePartyDtoPurchaseTypeItem = {
+  Goods: 'Goods',
+  Services: 'Services',
+  Assets: 'Assets',
+} as const;
+
 export interface CreatePartyDto {
   /** @minimum 1 */
   branchUnitId?: number;
@@ -4283,6 +4341,8 @@ export interface CreatePartyDto {
      * @nullable
      */
   vendorAdvanceAccount?: string | null;
+  /** @nullable */
+  purchaseType?: CreatePartyDtoPurchaseTypeItem[] | null;
   /**
      * @maxLength 80
      * @nullable
@@ -4424,6 +4484,15 @@ export const UpdatePartyDtoStatus = {
   INACTIVE: 'INACTIVE',
 } as const;
 
+export type UpdatePartyDtoPurchaseTypeItem = typeof UpdatePartyDtoPurchaseTypeItem[keyof typeof UpdatePartyDtoPurchaseTypeItem];
+
+
+export const UpdatePartyDtoPurchaseTypeItem = {
+  Goods: 'Goods',
+  Services: 'Services',
+  Assets: 'Assets',
+} as const;
+
 export interface UpdatePartyDto {
   /** @minimum 1 */
   branchUnitId?: number;
@@ -4512,6 +4581,8 @@ export interface UpdatePartyDto {
      * @nullable
      */
   vendorAdvanceAccount?: string | null;
+  /** @nullable */
+  purchaseType?: UpdatePartyDtoPurchaseTypeItem[] | null;
   /**
      * @maxLength 80
      * @nullable
@@ -4930,6 +5001,14 @@ export const DisbursementTypeResponseDtoStatus = {
   INACTIVE: 'INACTIVE',
 } as const;
 
+export type DisbursementTypeResponseDtoAccountSetupMode = typeof DisbursementTypeResponseDtoAccountSetupMode[keyof typeof DisbursementTypeResponseDtoAccountSetupMode];
+
+
+export const DisbursementTypeResponseDtoAccountSetupMode = {
+  AUTO: 'AUTO',
+  EXISTING: 'EXISTING',
+} as const;
+
 export interface DisbursementTypeResponseDto {
   id: string;
   companyId: number;
@@ -4937,6 +5016,7 @@ export interface DisbursementTypeResponseDto {
   defaultAccountName: string;
   description: string;
   status: DisbursementTypeResponseDtoStatus;
+  accountSetupMode: DisbursementTypeResponseDtoAccountSetupMode;
   /** @nullable */
   expenseParentCoaId: string | null;
   generatedAccounts: GeneratedDisbursementTypeResponseDto[];
@@ -5099,32 +5179,42 @@ export interface DisbursementTypeContainerResponseDto {
   permissions: DisbursementTypePermissionsResponseDto;
 }
 
-export type CreateDisbursementTypeTemplateDtoType = typeof CreateDisbursementTypeTemplateDtoType[keyof typeof CreateDisbursementTypeTemplateDtoType];
+export type CreateDisbursementTypeDtoType = typeof CreateDisbursementTypeDtoType[keyof typeof CreateDisbursementTypeDtoType];
 
 
-export const CreateDisbursementTypeTemplateDtoType = {
+export const CreateDisbursementTypeDtoType = {
   EXPENSE: 'EXPENSE',
   COLLECTION: 'COLLECTION',
   FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
-export type CreateDisbursementTypeTemplateDtoStatus = typeof CreateDisbursementTypeTemplateDtoStatus[keyof typeof CreateDisbursementTypeTemplateDtoStatus];
+export type CreateDisbursementTypeDtoStatus = typeof CreateDisbursementTypeDtoStatus[keyof typeof CreateDisbursementTypeDtoStatus];
 
 
-export const CreateDisbursementTypeTemplateDtoStatus = {
+export const CreateDisbursementTypeDtoStatus = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export interface CreateDisbursementTypeTemplateDto {
-  type: CreateDisbursementTypeTemplateDtoType;
+export type CreateDisbursementTypeDtoAccountSetupMode = typeof CreateDisbursementTypeDtoAccountSetupMode[keyof typeof CreateDisbursementTypeDtoAccountSetupMode];
+
+
+export const CreateDisbursementTypeDtoAccountSetupMode = {
+  AUTO: 'AUTO',
+  EXISTING: 'EXISTING',
+} as const;
+
+export interface CreateDisbursementTypeDto {
+  type: CreateDisbursementTypeDtoType;
   /** @maxLength 250 */
   defaultAccountName: string;
   /** @maxLength 500 */
   description?: string;
-  status?: CreateDisbursementTypeTemplateDtoStatus;
+  status?: CreateDisbursementTypeDtoStatus;
+  accountSetupMode: CreateDisbursementTypeDtoAccountSetupMode;
   expenseParentCoaId?: string;
-  expenseCoaId?: string;
+  /** @nullable */
+  expenseCoaId?: string | null;
 }
 
 export interface SaveDisbursementTypeResponseDto {
@@ -5132,44 +5222,54 @@ export interface SaveDisbursementTypeResponseDto {
   defaultAccount: DisbursementTypeResponseDto;
 }
 
-export type UpdateDisbursementTypeTemplateDtoType = typeof UpdateDisbursementTypeTemplateDtoType[keyof typeof UpdateDisbursementTypeTemplateDtoType];
+export type UpdateDisbursementTypeDtoType = typeof UpdateDisbursementTypeDtoType[keyof typeof UpdateDisbursementTypeDtoType];
 
 
-export const UpdateDisbursementTypeTemplateDtoType = {
+export const UpdateDisbursementTypeDtoType = {
   EXPENSE: 'EXPENSE',
   COLLECTION: 'COLLECTION',
   FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
-export type UpdateDisbursementTypeTemplateDtoStatus = typeof UpdateDisbursementTypeTemplateDtoStatus[keyof typeof UpdateDisbursementTypeTemplateDtoStatus];
+export type UpdateDisbursementTypeDtoStatus = typeof UpdateDisbursementTypeDtoStatus[keyof typeof UpdateDisbursementTypeDtoStatus];
 
 
-export const UpdateDisbursementTypeTemplateDtoStatus = {
+export const UpdateDisbursementTypeDtoStatus = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export interface UpdateDisbursementTypeTemplateDto {
-  type?: UpdateDisbursementTypeTemplateDtoType;
+export type UpdateDisbursementTypeDtoAccountSetupMode = typeof UpdateDisbursementTypeDtoAccountSetupMode[keyof typeof UpdateDisbursementTypeDtoAccountSetupMode];
+
+
+export const UpdateDisbursementTypeDtoAccountSetupMode = {
+  AUTO: 'AUTO',
+  EXISTING: 'EXISTING',
+} as const;
+
+export interface UpdateDisbursementTypeDto {
+  type?: UpdateDisbursementTypeDtoType;
   /** @maxLength 250 */
   defaultAccountName?: string;
   /** @maxLength 500 */
   description?: string;
-  status?: UpdateDisbursementTypeTemplateDtoStatus;
+  status?: UpdateDisbursementTypeDtoStatus;
+  accountSetupMode?: UpdateDisbursementTypeDtoAccountSetupMode;
   expenseParentCoaId?: string;
-  expenseCoaId?: string;
+  /** @nullable */
+  expenseCoaId?: string | null;
 }
 
-export type UpdateDisbursementTypeTemplateStatusDtoStatus = typeof UpdateDisbursementTypeTemplateStatusDtoStatus[keyof typeof UpdateDisbursementTypeTemplateStatusDtoStatus];
+export type UpdateStatusDisbursementTypeDtoStatus = typeof UpdateStatusDisbursementTypeDtoStatus[keyof typeof UpdateStatusDisbursementTypeDtoStatus];
 
 
-export const UpdateDisbursementTypeTemplateStatusDtoStatus = {
+export const UpdateStatusDisbursementTypeDtoStatus = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export interface UpdateDisbursementTypeTemplateStatusDto {
-  status: UpdateDisbursementTypeTemplateStatusDtoStatus;
+export interface UpdateStatusDisbursementTypeDto {
+  status: UpdateStatusDisbursementTypeDtoStatus;
 }
 
 export type GeneratedCollectionTypeResponseDtoRole = typeof GeneratedCollectionTypeResponseDtoRole[keyof typeof GeneratedCollectionTypeResponseDtoRole];
@@ -5244,6 +5344,14 @@ export const CollectionTypeResponseDtoStatus = {
   INACTIVE: 'INACTIVE',
 } as const;
 
+export type CollectionTypeResponseDtoAccountSetupMode = typeof CollectionTypeResponseDtoAccountSetupMode[keyof typeof CollectionTypeResponseDtoAccountSetupMode];
+
+
+export const CollectionTypeResponseDtoAccountSetupMode = {
+  AUTO: 'AUTO',
+  EXISTING: 'EXISTING',
+} as const;
+
 export interface CollectionTypeResponseDto {
   id: string;
   companyId: number;
@@ -5251,8 +5359,11 @@ export interface CollectionTypeResponseDto {
   defaultAccountName: string;
   description: string;
   status: CollectionTypeResponseDtoStatus;
+  accountSetupMode: CollectionTypeResponseDtoAccountSetupMode;
   /** @nullable */
   expenseParentCoaId: string | null;
+  /** @nullable */
+  revenueCoaId: string | null;
   generatedAccounts: GeneratedCollectionTypeResponseDto[];
   /** @nullable */
   createdBy: string | null;
@@ -5358,35 +5469,63 @@ export interface CollectionTypeOptionsResponseDto {
   options: CollectionTypeOptionResponseDto[];
 }
 
+export interface CollectionTypeAccountOptionResponseDto {
+  id: string;
+  accountNumber: string;
+  accountName: string;
+  accountType: string;
+  statementGroup: string;
+  statementSection: string;
+  normalBalance: string;
+  accountCategory: string;
+  description: string;
+  status: string;
+}
+
+export interface CollectionTypeAccountOptionsResponseDto {
+  accounts: CollectionTypeAccountOptionResponseDto[];
+}
+
 export interface CollectionTypeContainerResponseDto {
   defaultAccount: CollectionTypeResponseDto;
   permissions: CollectionTypePermissionsResponseDto;
 }
 
-export type CreateCollectionTypeTemplateDtoType = typeof CreateCollectionTypeTemplateDtoType[keyof typeof CreateCollectionTypeTemplateDtoType];
+export type CreateCollectionTypeDtoType = typeof CreateCollectionTypeDtoType[keyof typeof CreateCollectionTypeDtoType];
 
 
-export const CreateCollectionTypeTemplateDtoType = {
+export const CreateCollectionTypeDtoType = {
   EXPENSE: 'EXPENSE',
   COLLECTION: 'COLLECTION',
   FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
-export type CreateCollectionTypeTemplateDtoStatus = typeof CreateCollectionTypeTemplateDtoStatus[keyof typeof CreateCollectionTypeTemplateDtoStatus];
+export type CreateCollectionTypeDtoStatus = typeof CreateCollectionTypeDtoStatus[keyof typeof CreateCollectionTypeDtoStatus];
 
 
-export const CreateCollectionTypeTemplateDtoStatus = {
+export const CreateCollectionTypeDtoStatus = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export interface CreateCollectionTypeTemplateDto {
-  type: CreateCollectionTypeTemplateDtoType;
+export type CreateCollectionTypeDtoAccountSetupMode = typeof CreateCollectionTypeDtoAccountSetupMode[keyof typeof CreateCollectionTypeDtoAccountSetupMode];
+
+
+export const CreateCollectionTypeDtoAccountSetupMode = {
+  AUTO: 'AUTO',
+  EXISTING: 'EXISTING',
+} as const;
+
+export interface CreateCollectionTypeDto {
+  type: CreateCollectionTypeDtoType;
   /** @maxLength 250 */
   defaultAccountName: string;
   /** @maxLength 500 */
   description?: string;
-  status?: CreateCollectionTypeTemplateDtoStatus;
+  status?: CreateCollectionTypeDtoStatus;
+  accountSetupMode: CreateCollectionTypeDtoAccountSetupMode;
+  /** @nullable */
+  revenueCoaId?: string | null;
   expenseParentCoaId?: string;
 }
 
@@ -5395,43 +5534,54 @@ export interface SaveCollectionTypeResponseDto {
   defaultAccount: CollectionTypeResponseDto;
 }
 
-export type UpdateCollectionTypeTemplateDtoType = typeof UpdateCollectionTypeTemplateDtoType[keyof typeof UpdateCollectionTypeTemplateDtoType];
+export type UpdateCollectionTypeDtoType = typeof UpdateCollectionTypeDtoType[keyof typeof UpdateCollectionTypeDtoType];
 
 
-export const UpdateCollectionTypeTemplateDtoType = {
+export const UpdateCollectionTypeDtoType = {
   EXPENSE: 'EXPENSE',
   COLLECTION: 'COLLECTION',
   FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
-export type UpdateCollectionTypeTemplateDtoStatus = typeof UpdateCollectionTypeTemplateDtoStatus[keyof typeof UpdateCollectionTypeTemplateDtoStatus];
+export type UpdateCollectionTypeDtoStatus = typeof UpdateCollectionTypeDtoStatus[keyof typeof UpdateCollectionTypeDtoStatus];
 
 
-export const UpdateCollectionTypeTemplateDtoStatus = {
+export const UpdateCollectionTypeDtoStatus = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export interface UpdateCollectionTypeTemplateDto {
-  type?: UpdateCollectionTypeTemplateDtoType;
+export type UpdateCollectionTypeDtoAccountSetupMode = typeof UpdateCollectionTypeDtoAccountSetupMode[keyof typeof UpdateCollectionTypeDtoAccountSetupMode];
+
+
+export const UpdateCollectionTypeDtoAccountSetupMode = {
+  AUTO: 'AUTO',
+  EXISTING: 'EXISTING',
+} as const;
+
+export interface UpdateCollectionTypeDto {
+  type?: UpdateCollectionTypeDtoType;
   /** @maxLength 250 */
   defaultAccountName?: string;
   /** @maxLength 500 */
   description?: string;
-  status?: UpdateCollectionTypeTemplateDtoStatus;
+  status?: UpdateCollectionTypeDtoStatus;
+  accountSetupMode?: UpdateCollectionTypeDtoAccountSetupMode;
+  /** @nullable */
+  revenueCoaId?: string | null;
   expenseParentCoaId?: string;
 }
 
-export type UpdateCollectionTypeTemplateStatusDtoStatus = typeof UpdateCollectionTypeTemplateStatusDtoStatus[keyof typeof UpdateCollectionTypeTemplateStatusDtoStatus];
+export type UpdateStatusCollectionTypeDtoStatus = typeof UpdateStatusCollectionTypeDtoStatus[keyof typeof UpdateStatusCollectionTypeDtoStatus];
 
 
-export const UpdateCollectionTypeTemplateStatusDtoStatus = {
+export const UpdateStatusCollectionTypeDtoStatus = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export interface UpdateCollectionTypeTemplateStatusDto {
-  status: UpdateCollectionTypeTemplateStatusDtoStatus;
+export interface UpdateStatusCollectionTypeDto {
+  status: UpdateStatusCollectionTypeDtoStatus;
 }
 
 export type ServiceMaintenanceResponseDtoServiceType = typeof ServiceMaintenanceResponseDtoServiceType[keyof typeof ServiceMaintenanceResponseDtoServiceType];
@@ -5699,6 +5849,90 @@ export const UpdateServiceMaintenanceStatusDtoStatus = {
 
 export interface UpdateServiceMaintenanceStatusDto {
   status: UpdateServiceMaintenanceStatusDtoStatus;
+}
+
+export type CreditDebitMaintenanceRecordResponseDtoMemoKind = typeof CreditDebitMaintenanceRecordResponseDtoMemoKind[keyof typeof CreditDebitMaintenanceRecordResponseDtoMemoKind];
+
+
+export const CreditDebitMaintenanceRecordResponseDtoMemoKind = {
+  Credit: 'Credit',
+  Debit: 'Debit',
+} as const;
+
+export type CreditDebitMaintenanceRecordResponseDtoStatus = typeof CreditDebitMaintenanceRecordResponseDtoStatus[keyof typeof CreditDebitMaintenanceRecordResponseDtoStatus];
+
+
+export const CreditDebitMaintenanceRecordResponseDtoStatus = {
+  Active: 'Active',
+  Inactive: 'Inactive',
+} as const;
+
+export interface CreditDebitMaintenanceRecordResponseDto {
+  id: string;
+  memoKind: CreditDebitMaintenanceRecordResponseDtoMemoKind;
+  memoType: string;
+  purpose: string;
+  defaultAccount: string;
+  status: CreditDebitMaintenanceRecordResponseDtoStatus;
+}
+
+export interface CreditDebitMaintenancePermissionsResponseDto {
+  canView: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canExport: boolean;
+  canImport?: boolean;
+}
+
+export interface CreditDebitMaintenanceListResponseDto {
+  records: CreditDebitMaintenanceRecordResponseDto[];
+  permissions: CreditDebitMaintenancePermissionsResponseDto;
+}
+
+export interface CreditDebitMaintenanceContainerResponseDto {
+  record: CreditDebitMaintenanceRecordResponseDto;
+}
+
+export type SaveCreditDebitMaintenanceDtoStatus = typeof SaveCreditDebitMaintenanceDtoStatus[keyof typeof SaveCreditDebitMaintenanceDtoStatus];
+
+
+export const SaveCreditDebitMaintenanceDtoStatus = {
+  Active: 'Active',
+  Inactive: 'Inactive',
+} as const;
+
+export type SaveCreditDebitMaintenanceDtoMemoKind = typeof SaveCreditDebitMaintenanceDtoMemoKind[keyof typeof SaveCreditDebitMaintenanceDtoMemoKind];
+
+
+export const SaveCreditDebitMaintenanceDtoMemoKind = {
+  Credit: 'Credit',
+  Debit: 'Debit',
+} as const;
+
+export interface SaveCreditDebitMaintenanceDto {
+  status: SaveCreditDebitMaintenanceDtoStatus;
+  memoKind: SaveCreditDebitMaintenanceDtoMemoKind;
+  /** @maxLength 150 */
+  memoType: string;
+  /** @maxLength 500 */
+  purpose: string;
+  /**
+     * Default account title or suggested account alternatives.
+     * @maxLength 250
+     */
+  defaultAccount: string;
+}
+
+export type CreditDebitMaintenanceStatusDtoStatus = typeof CreditDebitMaintenanceStatusDtoStatus[keyof typeof CreditDebitMaintenanceStatusDtoStatus];
+
+
+export const CreditDebitMaintenanceStatusDtoStatus = {
+  Active: 'Active',
+  Inactive: 'Inactive',
+} as const;
+
+export interface CreditDebitMaintenanceStatusDto {
+  status: CreditDebitMaintenanceStatusDtoStatus;
 }
 
 export type ResponsibilityCenterResponseDtoCategory = typeof ResponsibilityCenterResponseDtoCategory[keyof typeof ResponsibilityCenterResponseDtoCategory];
@@ -7540,6 +7774,16 @@ export const CreateAccountsPayableVoucherDtoPayableType = {
 } as const;
 
 export interface CreateAccountsPayableVoucherDto {
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -7641,6 +7885,16 @@ export const UpdateAccountsPayableVoucherDtoPayableType = {
 } as const;
 
 export interface UpdateAccountsPayableVoucherDto {
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -7926,6 +8180,510 @@ export const UpdateJournalVoucherStatusDtoStatus = {
 export interface UpdateJournalVoucherStatusDto {
   status: UpdateJournalVoucherStatusDtoStatus;
   /**
+     * @maxLength 500
+     * @nullable
+     */
+  reason?: string | null;
+}
+
+export interface CreditMemoLineDto {
+  /**
+     * Line number
+     * @minimum 1
+     */
+  lineNumber: number;
+  /**
+     * Account ID
+     * @maxLength 40
+     * @nullable
+     */
+  accountId?: string | null;
+  /**
+     * Account code
+     * @maxLength 20
+     */
+  accountCode: string;
+  /**
+     * Account title
+     * @maxLength 250
+     * @nullable
+     */
+  accountTitle?: string | null;
+  /**
+     * Particulars
+     * @maxLength 500
+     * @nullable
+     */
+  particulars?: string | null;
+  /**
+     * Party ID
+     * @maxLength 40
+     * @nullable
+     */
+  partyId?: string | null;
+  /**
+     * Party code
+     * @maxLength 80
+     * @nullable
+     */
+  partyCode?: string | null;
+  /**
+     * Party name
+     * @maxLength 255
+     * @nullable
+     */
+  partyName?: string | null;
+  /**
+     * Responsibility center ID
+     * @maxLength 40
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * Responsibility center name
+     * @maxLength 150
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
+  /**
+     * Reference number
+     * @maxLength 120
+     * @nullable
+     */
+  refNo?: string | null;
+  /**
+     * VAT type
+     * @maxLength 80
+     * @nullable
+     */
+  vatType?: string | null;
+  /**
+     * ATC code
+     * @maxLength 80
+     * @nullable
+     */
+  atcCode?: string | null;
+  /**
+     * Debit amount
+     * @minimum 0
+     */
+  debit: number;
+  /**
+     * Credit amount
+     * @minimum 0
+     */
+  credit: number;
+}
+
+export interface CreateCreditMemoDto {
+  /**
+     * Branch unit ID
+     * @minimum 1
+     */
+  branchUnitId?: number;
+  /**
+     * Transaction number
+     * @maxLength 80
+     * @nullable
+     */
+  transactionNo?: string | null;
+  /** Document date (YYYY-MM-DD) */
+  documentDate: string;
+  /**
+     * Party code
+     * @maxLength 80
+     */
+  partyCode: string;
+  /**
+     * Party name
+     * @maxLength 255
+     */
+  partyName: string;
+  /**
+     * Responsibility center code
+     * @maxLength 50
+     * @nullable
+     */
+  rcCode?: string | null;
+  /**
+     * Responsibility center name
+     * @maxLength 150
+     * @nullable
+     */
+  rcName?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Credit memo type
+     * @maxLength 150
+     */
+  creditMemoType: string;
+  /**
+     * Currency code
+     * @maxLength 10
+     */
+  currencyCode: string;
+  /**
+     * Exchange rate
+     * @minimum 0.000001
+     */
+  exchangeRate: number;
+  /**
+     * Remarks
+     * @maxLength 500
+     * @nullable
+     */
+  remarks?: string | null;
+  /**
+     * Accounting lines
+     * @minItems 2
+     */
+  lines: CreditMemoLineDto[];
+}
+
+export interface UpdateCreditMemoDto {
+  /**
+     * Branch unit ID
+     * @minimum 1
+     */
+  branchUnitId?: number;
+  /**
+     * Transaction number
+     * @maxLength 80
+     * @nullable
+     */
+  transactionNo?: string | null;
+  /** Document date (YYYY-MM-DD) */
+  documentDate?: string;
+  /**
+     * Party code
+     * @maxLength 80
+     */
+  partyCode?: string;
+  /**
+     * Party name
+     * @maxLength 255
+     */
+  partyName?: string;
+  /**
+     * Responsibility center code
+     * @maxLength 50
+     * @nullable
+     */
+  rcCode?: string | null;
+  /**
+     * Responsibility center name
+     * @maxLength 150
+     * @nullable
+     */
+  rcName?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Credit memo type
+     * @maxLength 150
+     */
+  creditMemoType?: string;
+  /**
+     * Currency code
+     * @maxLength 10
+     */
+  currencyCode?: string;
+  /**
+     * Exchange rate
+     * @minimum 0.000001
+     */
+  exchangeRate?: number;
+  /**
+     * Remarks
+     * @maxLength 500
+     * @nullable
+     */
+  remarks?: string | null;
+  /**
+     * Accounting lines
+     * @minItems 2
+     */
+  lines?: CreditMemoLineDto[];
+}
+
+/**
+ * New status for credit memo
+ */
+export type UpdateCreditMemoStatusDtoStatus = typeof UpdateCreditMemoStatusDtoStatus[keyof typeof UpdateCreditMemoStatusDtoStatus];
+
+
+export const UpdateCreditMemoStatusDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface UpdateCreditMemoStatusDto {
+  /** New status for credit memo */
+  status: UpdateCreditMemoStatusDtoStatus;
+  /**
+     * Reason for status update
+     * @maxLength 500
+     * @nullable
+     */
+  reason?: string | null;
+}
+
+export interface DebitMemoLineDto {
+  /**
+     * Line number
+     * @minimum 1
+     */
+  lineNumber: number;
+  /**
+     * Account ID
+     * @maxLength 40
+     * @nullable
+     */
+  accountId?: string | null;
+  /**
+     * Account code
+     * @maxLength 20
+     */
+  accountCode: string;
+  /**
+     * Account title
+     * @maxLength 250
+     * @nullable
+     */
+  accountTitle?: string | null;
+  /**
+     * Particulars
+     * @maxLength 500
+     * @nullable
+     */
+  particulars?: string | null;
+  /**
+     * Party ID
+     * @maxLength 40
+     * @nullable
+     */
+  partyId?: string | null;
+  /**
+     * Party code
+     * @maxLength 80
+     * @nullable
+     */
+  partyCode?: string | null;
+  /**
+     * Party name
+     * @maxLength 255
+     * @nullable
+     */
+  partyName?: string | null;
+  /**
+     * Responsibility center ID
+     * @maxLength 40
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * Responsibility center name
+     * @maxLength 150
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
+  /**
+     * Reference number
+     * @maxLength 120
+     * @nullable
+     */
+  refNo?: string | null;
+  /**
+     * VAT type
+     * @maxLength 80
+     * @nullable
+     */
+  vatType?: string | null;
+  /**
+     * ATC code
+     * @maxLength 80
+     * @nullable
+     */
+  atcCode?: string | null;
+  /**
+     * Debit amount
+     * @minimum 0
+     */
+  debit: number;
+  /**
+     * Credit amount
+     * @minimum 0
+     */
+  credit: number;
+}
+
+export interface CreateDebitMemoDto {
+  /**
+     * Branch unit ID
+     * @minimum 1
+     */
+  branchUnitId?: number;
+  /**
+     * Transaction number
+     * @maxLength 80
+     * @nullable
+     */
+  transactionNo?: string | null;
+  /** Document date (YYYY-MM-DD) */
+  documentDate: string;
+  /**
+     * Party code
+     * @maxLength 80
+     */
+  partyCode: string;
+  /**
+     * Party name
+     * @maxLength 255
+     */
+  partyName: string;
+  /**
+     * Responsibility center code
+     * @maxLength 50
+     * @nullable
+     */
+  rcCode?: string | null;
+  /**
+     * Responsibility center name
+     * @maxLength 150
+     * @nullable
+     */
+  rcName?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Debit memo type
+     * @maxLength 150
+     */
+  debitMemoType: string;
+  /**
+     * Currency code
+     * @maxLength 10
+     */
+  currencyCode: string;
+  /**
+     * Exchange rate
+     * @minimum 0.000001
+     */
+  exchangeRate: number;
+  /**
+     * Remarks
+     * @maxLength 500
+     * @nullable
+     */
+  remarks?: string | null;
+  /**
+     * Accounting lines
+     * @minItems 2
+     */
+  lines: DebitMemoLineDto[];
+}
+
+export interface UpdateDebitMemoDto {
+  /**
+     * Branch unit ID
+     * @minimum 1
+     */
+  branchUnitId?: number;
+  /**
+     * Transaction number
+     * @maxLength 80
+     * @nullable
+     */
+  transactionNo?: string | null;
+  /** Document date (YYYY-MM-DD) */
+  documentDate?: string;
+  /**
+     * Party code
+     * @maxLength 80
+     */
+  partyCode?: string;
+  /**
+     * Party name
+     * @maxLength 255
+     */
+  partyName?: string;
+  /**
+     * Responsibility center code
+     * @maxLength 50
+     * @nullable
+     */
+  rcCode?: string | null;
+  /**
+     * Responsibility center name
+     * @maxLength 150
+     * @nullable
+     */
+  rcName?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Debit memo type
+     * @maxLength 150
+     */
+  debitMemoType?: string;
+  /**
+     * Currency code
+     * @maxLength 10
+     */
+  currencyCode?: string;
+  /**
+     * Exchange rate
+     * @minimum 0.000001
+     */
+  exchangeRate?: number;
+  /**
+     * Remarks
+     * @maxLength 500
+     * @nullable
+     */
+  remarks?: string | null;
+  /**
+     * Accounting lines
+     * @minItems 2
+     */
+  lines?: DebitMemoLineDto[];
+}
+
+/**
+ * New status for debit memo
+ */
+export type UpdateDebitMemoStatusDtoStatus = typeof UpdateDebitMemoStatusDtoStatus[keyof typeof UpdateDebitMemoStatusDtoStatus];
+
+
+export const UpdateDebitMemoStatusDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface UpdateDebitMemoStatusDto {
+  /** New status for debit memo */
+  status: UpdateDebitMemoStatusDtoStatus;
+  /**
+     * Reason for status update
      * @maxLength 500
      * @nullable
      */
@@ -14319,18 +15077,8 @@ export interface PettyCashVoucherResponseDto {
   accountId?: string | null;
   /** Account Code Snapshot */
   accountCodeSnapshot: string;
-  /**
-     * Account Title Snapshot
-     * @nullable
-     */
-  accountTitleSnapshot?: string | null;
   /** Default Account Code alias */
   accountCode?: string;
-  /**
-     * Default Account Title alias
-     * @nullable
-     */
-  accountTitle?: string | null;
   /**
      * Responsibility Center ID
      * @nullable
@@ -14486,6 +15234,16 @@ export interface PettyCashVoucherCopyFromCandidateDetailDto {
      * @nullable
      */
   responsibilityCenter?: string | null;
+  /**
+     * Disbursement type name
+     * @nullable
+     */
+  disbursementType?: string | null;
+  /**
+     * Expense type name alias
+     * @nullable
+     */
+  expenseType?: string | null;
 }
 
 export interface PettyCashVoucherCopyFromCandidateDto {
@@ -14525,11 +15283,6 @@ export interface PettyCashVoucherCopyFromCandidateDto {
      * @nullable
      */
   accountCode?: string | null;
-  /**
-     * Default account title
-     * @nullable
-     */
-  accountTitle?: string | null;
   /**
      * Responsibility center ID
      * @nullable
@@ -14644,11 +15397,6 @@ export interface CreatePettyCashVoucherDto {
      */
   accountCode?: string;
   /**
-     * Account Title Snapshot
-     * @maxLength 255
-     */
-  accountTitle?: string;
-  /**
      * Currency code
      * @maxLength 10
      */
@@ -14745,11 +15493,6 @@ export interface UpdatePettyCashVoucherDto {
      */
   accountCode?: string;
   /**
-     * Account Title Snapshot
-     * @maxLength 255
-     */
-  accountTitle?: string;
-  /**
      * Currency code
      * @maxLength 10
      */
@@ -14841,6 +15584,11 @@ export interface PettyCashReplenishmentDetailDto {
      * @maxLength 255
      */
   supplierName?: string;
+  /**
+     * Disbursement Type
+     * @maxLength 100
+     */
+  disbursementType?: string;
   /**
      * Particulars
      * @maxLength 500
@@ -15092,6 +15840,11 @@ export interface PettyCashReplenishmentCopyFromCandidateDetailDto {
   ewtAmount: number;
   /** Disburse amount for this line */
   disburseAmount: number;
+  /**
+     * Expense/disbursement type
+     * @nullable
+     */
+  disbursementType?: string | null;
   /**
      * Detail particulars
      * @nullable
@@ -16337,6 +17090,11 @@ export interface RevolvingFundReplenishmentCopyFromCandidateDetailDto {
   /** Disburse amount for this line */
   disburseAmount: number;
   /**
+     * Expense/disbursement type
+     * @nullable
+     */
+  disbursementType?: string | null;
+  /**
      * Detail particulars
      * @nullable
      */
@@ -16642,6 +17400,268 @@ export const UpdateRevolvingFundReplenishmentStatusDtoStatus = {
 export interface UpdateRevolvingFundReplenishmentStatusDto {
   /** Target Revolving Fund Replenishment status */
   status: UpdateRevolvingFundReplenishmentStatusDtoStatus;
+}
+
+export interface RequestForPaymentDetailDto {
+  id?: string;
+  /** @minimum 1 */
+  lineNumber?: number;
+  date?: string;
+  /** @maxLength 40 */
+  refType?: string;
+  /** @maxLength 120 */
+  refNumber?: string;
+  /** @maxLength 500 */
+  particulars?: string;
+  responsibilityCenterId?: string;
+  /** @maxLength 80 */
+  responsibilityCenterCode?: string;
+  /** @maxLength 150 */
+  responsibilityCenter?: string;
+  /** @minimum 0 */
+  amount?: number;
+  /** @maxLength 500 */
+  remarks?: string;
+}
+
+/**
+ * Status
+ */
+export type RequestForPaymentResponseDtoStatus = typeof RequestForPaymentResponseDtoStatus[keyof typeof RequestForPaymentResponseDtoStatus];
+
+
+export const RequestForPaymentResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface RequestForPaymentResponseDto {
+  /** ID */
+  id: string;
+  /** Company ID */
+  companyId: number;
+  /**
+     * Branch Unit ID
+     * @nullable
+     */
+  branchUnitId?: number | null;
+  /** Transaction Number */
+  transactionNo: string;
+  /** Document Date */
+  documentDate: string;
+  /** Date Needed */
+  dateNeeded: string;
+  /**
+     * Party ID
+     * @nullable
+     */
+  partyId?: string | null;
+  /** Party Code Snapshot */
+  partyCode: string;
+  /** Party Name Snapshot */
+  partyName: string;
+  /**
+     * Party TIN Snapshot
+     * @nullable
+     */
+  partyTin?: string | null;
+  /**
+     * Party Address Snapshot
+     * @nullable
+     */
+  partyAddress?: string | null;
+  /** Payment Method */
+  paymentMethod: string;
+  /**
+     * Bank ID
+     * @nullable
+     */
+  bankId?: string | null;
+  /**
+     * Bank Account Number Snapshot
+     * @nullable
+     */
+  bankAccountNo?: string | null;
+  /**
+     * Bank Name Snapshot
+     * @nullable
+     */
+  bankName?: string | null;
+  /**
+     * Responsibility Center ID
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * Responsibility Center Code Snapshot
+     * @nullable
+     */
+  responsibilityCenterCode?: string | null;
+  /**
+     * Responsibility Center Snapshot
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
+  /**
+     * Project Code
+     * @nullable
+     */
+  projectCode?: string | null;
+  /**
+     * Project Name
+     * @nullable
+     */
+  projectName?: string | null;
+  /** Currency Code */
+  currencyCode: string;
+  /** Exchange Rate */
+  exchangeRate: number;
+  /** Total Amount */
+  amount: number;
+  /**
+     * Remarks
+     * @nullable
+     */
+  remarks?: string | null;
+  /** Status */
+  status: RequestForPaymentResponseDtoStatus;
+  /** Created At */
+  createdAt: string;
+  /** Updated At */
+  updatedAt: string;
+  /** Request Details */
+  details?: RequestForPaymentDetailDto[];
+}
+
+export interface RequestForPaymentListResponseDto {
+  items: RequestForPaymentResponseDto[];
+  meta: NavigablePaginationMetaDto;
+}
+
+export type CreateRequestForPaymentDtoStatus = typeof CreateRequestForPaymentDtoStatus[keyof typeof CreateRequestForPaymentDtoStatus];
+
+
+export const CreateRequestForPaymentDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface CreateRequestForPaymentDto {
+  branchUnitId?: number;
+  /** @maxLength 80 */
+  transactionNo?: string;
+  documentDate: string;
+  dateNeeded: string;
+  partyId?: string;
+  /** @maxLength 80 */
+  partyCode?: string;
+  /** @maxLength 255 */
+  partyName?: string;
+  /** @maxLength 80 */
+  partyTin?: string;
+  /** @maxLength 500 */
+  partyAddress?: string;
+  /** @maxLength 40 */
+  paymentMethod: string;
+  bankId?: string;
+  /** @maxLength 80 */
+  bankAccountNo?: string;
+  /** @maxLength 255 */
+  bankName?: string;
+  responsibilityCenterId?: string;
+  /** @maxLength 80 */
+  responsibilityCenterCode?: string;
+  /** @maxLength 150 */
+  responsibilityCenter?: string;
+  /** @maxLength 80 */
+  projectCode?: string;
+  /** @maxLength 255 */
+  projectName?: string;
+  /** @maxLength 10 */
+  currencyCode?: string;
+  /** @minimum 0.000001 */
+  exchangeRate?: number;
+  /** @maxLength 500 */
+  remarks?: string;
+  status?: CreateRequestForPaymentDtoStatus;
+  details?: RequestForPaymentDetailDto[];
+}
+
+export type UpdateRequestForPaymentDtoStatus = typeof UpdateRequestForPaymentDtoStatus[keyof typeof UpdateRequestForPaymentDtoStatus];
+
+
+export const UpdateRequestForPaymentDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface UpdateRequestForPaymentDto {
+  branchUnitId?: number;
+  /** @maxLength 80 */
+  transactionNo?: string;
+  documentDate?: string;
+  dateNeeded?: string;
+  partyId?: string;
+  /** @maxLength 80 */
+  partyCode?: string;
+  /** @maxLength 255 */
+  partyName?: string;
+  /** @maxLength 80 */
+  partyTin?: string;
+  /** @maxLength 500 */
+  partyAddress?: string;
+  /** @maxLength 40 */
+  paymentMethod?: string;
+  bankId?: string;
+  /** @maxLength 80 */
+  bankAccountNo?: string;
+  /** @maxLength 255 */
+  bankName?: string;
+  responsibilityCenterId?: string;
+  /** @maxLength 80 */
+  responsibilityCenterCode?: string;
+  /** @maxLength 150 */
+  responsibilityCenter?: string;
+  /** @maxLength 80 */
+  projectCode?: string;
+  /** @maxLength 255 */
+  projectName?: string;
+  /** @maxLength 10 */
+  currencyCode?: string;
+  /** @minimum 0.000001 */
+  exchangeRate?: number;
+  /** @maxLength 500 */
+  remarks?: string;
+  status?: UpdateRequestForPaymentDtoStatus;
+  details?: RequestForPaymentDetailDto[];
+}
+
+export type UpdateRequestForPaymentStatusDtoStatus = typeof UpdateRequestForPaymentStatusDtoStatus[keyof typeof UpdateRequestForPaymentStatusDtoStatus];
+
+
+export const UpdateRequestForPaymentStatusDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface UpdateRequestForPaymentStatusDto {
+  status: UpdateRequestForPaymentStatusDtoStatus;
 }
 
 export interface PurchaseRequestEntryResponseDto {
@@ -17054,7 +18074,7 @@ export interface PurchaseOrderResponseDto {
   partyId: string;
   partyCode: string;
   partyName: string;
-  purchaseType: string;
+  purchaseType: string[];
   transNo: string;
   poDate: string;
   /** @nullable */
@@ -17088,6 +18108,7 @@ export interface PurchaseOrderResponseDto {
   createdAt: string;
   /** @nullable */
   updatedAt?: string | null;
+  vatInclusiveMode: string;
 }
 
 export interface PurchaseOrderPaginationResponseDto {
@@ -17175,6 +18196,16 @@ export interface PurchaseOrderItemDto {
   vatable?: boolean;
   vatInclusive?: boolean;
   /**
+     * @maxLength 50
+     * @nullable
+     */
+  atcCode?: string | null;
+  /**
+     * @maxLength 50
+     * @nullable
+     */
+  ewt?: string | null;
+  /**
      * @maxLength 80
      * @nullable
      */
@@ -17191,6 +18222,8 @@ export interface PurchaseOrderItemDto {
   responsibilityCenter?: string | null;
 }
 
+export type CreatePurchaseOrderDtoPaymentSchedulesItem = { [key: string]: unknown };
+
 export interface CreatePurchaseOrderDto {
   /** @minimum 1 */
   branchUnitId?: number;
@@ -17206,8 +18239,7 @@ export interface CreatePurchaseOrderDto {
      * @nullable
      */
   partyCode?: string | null;
-  /** @maxLength 20 */
-  purchaseType: string;
+  purchaseType: string[];
   /**
      * @maxLength 500
      * @nullable
@@ -17258,9 +18290,18 @@ export interface CreatePurchaseOrderDto {
      * @nullable
      */
   remarks?: string | null;
+  /**
+     * @maxLength 20
+     * @nullable
+     */
+  vatInclusiveMode?: string | null;
+  /** @nullable */
+  paymentSchedules?: CreatePurchaseOrderDtoPaymentSchedulesItem[] | null;
   /** @minItems 1 */
   items: PurchaseOrderItemDto[];
 }
+
+export type UpdatePurchaseOrderDtoPaymentSchedulesItem = { [key: string]: unknown };
 
 export interface UpdatePurchaseOrderDto {
   /** @minimum 1 */
@@ -17277,8 +18318,7 @@ export interface UpdatePurchaseOrderDto {
      * @nullable
      */
   partyCode?: string | null;
-  /** @maxLength 20 */
-  purchaseType?: string;
+  purchaseType?: string[];
   /**
      * @maxLength 500
      * @nullable
@@ -17329,6 +18369,13 @@ export interface UpdatePurchaseOrderDto {
      * @nullable
      */
   remarks?: string | null;
+  /**
+     * @maxLength 20
+     * @nullable
+     */
+  vatInclusiveMode?: string | null;
+  /** @nullable */
+  paymentSchedules?: UpdatePurchaseOrderDtoPaymentSchedulesItem[] | null;
   /** @minItems 1 */
   items?: PurchaseOrderItemDto[];
 }
@@ -18378,13 +19425,17 @@ export type DisbursementTypeControllerFindAllV1Params = {
  */
 search?: string;
 /**
- * Default account template type filter
+ * Default account type filter
  */
 type?: DisbursementTypeControllerFindAllV1Type;
 /**
  * Disbursement type status filter
  */
 status?: DisbursementTypeControllerFindAllV1Status;
+/**
+ * Account setup mode filter
+ */
+accountSetupMode?: DisbursementTypeControllerFindAllV1AccountSetupMode;
 /**
  * Page number
  * @minimum 1
@@ -18421,6 +19472,14 @@ export type DisbursementTypeControllerFindAllV1Status = typeof DisbursementTypeC
 export const DisbursementTypeControllerFindAllV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
+} as const;
+
+export type DisbursementTypeControllerFindAllV1AccountSetupMode = typeof DisbursementTypeControllerFindAllV1AccountSetupMode[keyof typeof DisbursementTypeControllerFindAllV1AccountSetupMode];
+
+
+export const DisbursementTypeControllerFindAllV1AccountSetupMode = {
+  AUTO: 'AUTO',
+  EXISTING: 'EXISTING',
 } as const;
 
 export type DisbursementTypeControllerFindAllV1SortBy = typeof DisbursementTypeControllerFindAllV1SortBy[keyof typeof DisbursementTypeControllerFindAllV1SortBy];
@@ -18470,13 +19529,17 @@ export type CollectionTypeControllerFindAllV1Params = {
  */
 search?: string;
 /**
- * Default account template type filter
+ * Default account type filter
  */
 type?: CollectionTypeControllerFindAllV1Type;
 /**
  * Collection type status filter
  */
 status?: CollectionTypeControllerFindAllV1Status;
+/**
+ * Account setup mode filter
+ */
+accountSetupMode?: CollectionTypeControllerFindAllV1AccountSetupMode;
 /**
  * Page number
  * @minimum 1
@@ -18513,6 +19576,14 @@ export type CollectionTypeControllerFindAllV1Status = typeof CollectionTypeContr
 export const CollectionTypeControllerFindAllV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
+} as const;
+
+export type CollectionTypeControllerFindAllV1AccountSetupMode = typeof CollectionTypeControllerFindAllV1AccountSetupMode[keyof typeof CollectionTypeControllerFindAllV1AccountSetupMode];
+
+
+export const CollectionTypeControllerFindAllV1AccountSetupMode = {
+  AUTO: 'AUTO',
+  EXISTING: 'EXISTING',
 } as const;
 
 export type CollectionTypeControllerFindAllV1SortBy = typeof CollectionTypeControllerFindAllV1SortBy[keyof typeof CollectionTypeControllerFindAllV1SortBy];
@@ -19982,6 +21053,510 @@ export type JournalVoucherControllerFindOneV1SortDirection = typeof JournalVouch
 
 
 export const JournalVoucherControllerFindOneV1SortDirection = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type CreditMemoControllerFindAllV1Params = {
+/**
+ * Search keyword
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * Branch unit ID
+ * @minimum 1
+ */
+branchUnitId?: number;
+/**
+ * Credit memo status
+ */
+status?: CreditMemoControllerFindAllV1Status;
+/**
+ * Document date from
+ */
+documentDateFrom?: string;
+/**
+ * Document date to
+ */
+documentDateTo?: string;
+/**
+ * Minimum amount
+ */
+amountFrom?: number;
+/**
+ * Maximum amount
+ */
+amountTo?: number;
+/**
+ * Page number
+ * @minimum 1
+ */
+page?: number;
+/**
+ * Page limit
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+/**
+ * Sort field
+ */
+sortBy?: CreditMemoControllerFindAllV1SortBy;
+/**
+ * Sort direction
+ */
+sortDirection?: CreditMemoControllerFindAllV1SortDirection;
+};
+
+export type CreditMemoControllerFindAllV1Status = typeof CreditMemoControllerFindAllV1Status[keyof typeof CreditMemoControllerFindAllV1Status];
+
+
+export const CreditMemoControllerFindAllV1Status = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type CreditMemoControllerFindAllV1SortBy = typeof CreditMemoControllerFindAllV1SortBy[keyof typeof CreditMemoControllerFindAllV1SortBy];
+
+
+export const CreditMemoControllerFindAllV1SortBy = {
+  transactionNo: 'transactionNo',
+  documentDate: 'documentDate',
+  partyNameSnapshot: 'partyNameSnapshot',
+  totalAmount: 'totalAmount',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type CreditMemoControllerFindAllV1SortDirection = typeof CreditMemoControllerFindAllV1SortDirection[keyof typeof CreditMemoControllerFindAllV1SortDirection];
+
+
+export const CreditMemoControllerFindAllV1SortDirection = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type CreditMemoControllerSuggestTransactionNumberV1Params = {
+/**
+ * Search keyword
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * Branch unit ID
+ * @minimum 1
+ */
+branchUnitId?: number;
+/**
+ * Credit memo status
+ */
+status?: CreditMemoControllerSuggestTransactionNumberV1Status;
+/**
+ * Document date from
+ */
+documentDateFrom?: string;
+/**
+ * Document date to
+ */
+documentDateTo?: string;
+/**
+ * Minimum amount
+ */
+amountFrom?: number;
+/**
+ * Maximum amount
+ */
+amountTo?: number;
+/**
+ * Page number
+ * @minimum 1
+ */
+page?: number;
+/**
+ * Page limit
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+/**
+ * Sort field
+ */
+sortBy?: CreditMemoControllerSuggestTransactionNumberV1SortBy;
+/**
+ * Sort direction
+ */
+sortDirection?: CreditMemoControllerSuggestTransactionNumberV1SortDirection;
+};
+
+export type CreditMemoControllerSuggestTransactionNumberV1Status = typeof CreditMemoControllerSuggestTransactionNumberV1Status[keyof typeof CreditMemoControllerSuggestTransactionNumberV1Status];
+
+
+export const CreditMemoControllerSuggestTransactionNumberV1Status = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type CreditMemoControllerSuggestTransactionNumberV1SortBy = typeof CreditMemoControllerSuggestTransactionNumberV1SortBy[keyof typeof CreditMemoControllerSuggestTransactionNumberV1SortBy];
+
+
+export const CreditMemoControllerSuggestTransactionNumberV1SortBy = {
+  transactionNo: 'transactionNo',
+  documentDate: 'documentDate',
+  partyNameSnapshot: 'partyNameSnapshot',
+  totalAmount: 'totalAmount',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type CreditMemoControllerSuggestTransactionNumberV1SortDirection = typeof CreditMemoControllerSuggestTransactionNumberV1SortDirection[keyof typeof CreditMemoControllerSuggestTransactionNumberV1SortDirection];
+
+
+export const CreditMemoControllerSuggestTransactionNumberV1SortDirection = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type CreditMemoControllerFindOneV1Params = {
+/**
+ * Search keyword
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * Branch unit ID
+ * @minimum 1
+ */
+branchUnitId?: number;
+/**
+ * Credit memo status
+ */
+status?: CreditMemoControllerFindOneV1Status;
+/**
+ * Document date from
+ */
+documentDateFrom?: string;
+/**
+ * Document date to
+ */
+documentDateTo?: string;
+/**
+ * Minimum amount
+ */
+amountFrom?: number;
+/**
+ * Maximum amount
+ */
+amountTo?: number;
+/**
+ * Page number
+ * @minimum 1
+ */
+page?: number;
+/**
+ * Page limit
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+/**
+ * Sort field
+ */
+sortBy?: CreditMemoControllerFindOneV1SortBy;
+/**
+ * Sort direction
+ */
+sortDirection?: CreditMemoControllerFindOneV1SortDirection;
+};
+
+export type CreditMemoControllerFindOneV1Status = typeof CreditMemoControllerFindOneV1Status[keyof typeof CreditMemoControllerFindOneV1Status];
+
+
+export const CreditMemoControllerFindOneV1Status = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type CreditMemoControllerFindOneV1SortBy = typeof CreditMemoControllerFindOneV1SortBy[keyof typeof CreditMemoControllerFindOneV1SortBy];
+
+
+export const CreditMemoControllerFindOneV1SortBy = {
+  transactionNo: 'transactionNo',
+  documentDate: 'documentDate',
+  partyNameSnapshot: 'partyNameSnapshot',
+  totalAmount: 'totalAmount',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type CreditMemoControllerFindOneV1SortDirection = typeof CreditMemoControllerFindOneV1SortDirection[keyof typeof CreditMemoControllerFindOneV1SortDirection];
+
+
+export const CreditMemoControllerFindOneV1SortDirection = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type DebitMemoControllerFindAllV1Params = {
+/**
+ * Search keyword
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * Branch unit ID
+ * @minimum 1
+ */
+branchUnitId?: number;
+/**
+ * Debit memo status
+ */
+status?: DebitMemoControllerFindAllV1Status;
+/**
+ * Document date from
+ */
+documentDateFrom?: string;
+/**
+ * Document date to
+ */
+documentDateTo?: string;
+/**
+ * Minimum total amount
+ */
+amountFrom?: number;
+/**
+ * Maximum total amount
+ */
+amountTo?: number;
+/**
+ * Page number
+ * @minimum 1
+ */
+page?: number;
+/**
+ * Page limit
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+/**
+ * Sort field
+ */
+sortBy?: DebitMemoControllerFindAllV1SortBy;
+/**
+ * Sort direction
+ */
+sortDirection?: DebitMemoControllerFindAllV1SortDirection;
+};
+
+export type DebitMemoControllerFindAllV1Status = typeof DebitMemoControllerFindAllV1Status[keyof typeof DebitMemoControllerFindAllV1Status];
+
+
+export const DebitMemoControllerFindAllV1Status = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type DebitMemoControllerFindAllV1SortBy = typeof DebitMemoControllerFindAllV1SortBy[keyof typeof DebitMemoControllerFindAllV1SortBy];
+
+
+export const DebitMemoControllerFindAllV1SortBy = {
+  transactionNo: 'transactionNo',
+  documentDate: 'documentDate',
+  partyNameSnapshot: 'partyNameSnapshot',
+  totalAmount: 'totalAmount',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type DebitMemoControllerFindAllV1SortDirection = typeof DebitMemoControllerFindAllV1SortDirection[keyof typeof DebitMemoControllerFindAllV1SortDirection];
+
+
+export const DebitMemoControllerFindAllV1SortDirection = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type DebitMemoControllerSuggestTransactionNumberV1Params = {
+/**
+ * Search keyword
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * Branch unit ID
+ * @minimum 1
+ */
+branchUnitId?: number;
+/**
+ * Debit memo status
+ */
+status?: DebitMemoControllerSuggestTransactionNumberV1Status;
+/**
+ * Document date from
+ */
+documentDateFrom?: string;
+/**
+ * Document date to
+ */
+documentDateTo?: string;
+/**
+ * Minimum total amount
+ */
+amountFrom?: number;
+/**
+ * Maximum total amount
+ */
+amountTo?: number;
+/**
+ * Page number
+ * @minimum 1
+ */
+page?: number;
+/**
+ * Page limit
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+/**
+ * Sort field
+ */
+sortBy?: DebitMemoControllerSuggestTransactionNumberV1SortBy;
+/**
+ * Sort direction
+ */
+sortDirection?: DebitMemoControllerSuggestTransactionNumberV1SortDirection;
+};
+
+export type DebitMemoControllerSuggestTransactionNumberV1Status = typeof DebitMemoControllerSuggestTransactionNumberV1Status[keyof typeof DebitMemoControllerSuggestTransactionNumberV1Status];
+
+
+export const DebitMemoControllerSuggestTransactionNumberV1Status = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type DebitMemoControllerSuggestTransactionNumberV1SortBy = typeof DebitMemoControllerSuggestTransactionNumberV1SortBy[keyof typeof DebitMemoControllerSuggestTransactionNumberV1SortBy];
+
+
+export const DebitMemoControllerSuggestTransactionNumberV1SortBy = {
+  transactionNo: 'transactionNo',
+  documentDate: 'documentDate',
+  partyNameSnapshot: 'partyNameSnapshot',
+  totalAmount: 'totalAmount',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type DebitMemoControllerSuggestTransactionNumberV1SortDirection = typeof DebitMemoControllerSuggestTransactionNumberV1SortDirection[keyof typeof DebitMemoControllerSuggestTransactionNumberV1SortDirection];
+
+
+export const DebitMemoControllerSuggestTransactionNumberV1SortDirection = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type DebitMemoControllerFindOneV1Params = {
+/**
+ * Search keyword
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * Branch unit ID
+ * @minimum 1
+ */
+branchUnitId?: number;
+/**
+ * Debit memo status
+ */
+status?: DebitMemoControllerFindOneV1Status;
+/**
+ * Document date from
+ */
+documentDateFrom?: string;
+/**
+ * Document date to
+ */
+documentDateTo?: string;
+/**
+ * Minimum total amount
+ */
+amountFrom?: number;
+/**
+ * Maximum total amount
+ */
+amountTo?: number;
+/**
+ * Page number
+ * @minimum 1
+ */
+page?: number;
+/**
+ * Page limit
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+/**
+ * Sort field
+ */
+sortBy?: DebitMemoControllerFindOneV1SortBy;
+/**
+ * Sort direction
+ */
+sortDirection?: DebitMemoControllerFindOneV1SortDirection;
+};
+
+export type DebitMemoControllerFindOneV1Status = typeof DebitMemoControllerFindOneV1Status[keyof typeof DebitMemoControllerFindOneV1Status];
+
+
+export const DebitMemoControllerFindOneV1Status = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type DebitMemoControllerFindOneV1SortBy = typeof DebitMemoControllerFindOneV1SortBy[keyof typeof DebitMemoControllerFindOneV1SortBy];
+
+
+export const DebitMemoControllerFindOneV1SortBy = {
+  transactionNo: 'transactionNo',
+  documentDate: 'documentDate',
+  partyNameSnapshot: 'partyNameSnapshot',
+  totalAmount: 'totalAmount',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type DebitMemoControllerFindOneV1SortDirection = typeof DebitMemoControllerFindOneV1SortDirection[keyof typeof DebitMemoControllerFindOneV1SortDirection];
+
+
+export const DebitMemoControllerFindOneV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
@@ -21702,57 +23277,6 @@ export const CashVoucherControllerSuggestTransactionNumberV1SortDirection = {
   desc: 'desc',
 } as const;
 
-export type CashVoucherControllerFindAccountTitleOptionsV1Params = {
-/**
- * @maxLength 120
- */
-search?: string;
-accountLevel?: CashVoucherControllerFindAccountTitleOptionsV1AccountLevel;
-status?: CashVoucherControllerFindAccountTitleOptionsV1Status;
-accountType?: CashVoucherControllerFindAccountTitleOptionsV1AccountType;
-accountNature?: CashVoucherControllerFindAccountTitleOptionsV1AccountNature;
-postingOnly?: boolean;
-parentAccountId?: string;
-};
-
-export type CashVoucherControllerFindAccountTitleOptionsV1AccountLevel = typeof CashVoucherControllerFindAccountTitleOptionsV1AccountLevel[keyof typeof CashVoucherControllerFindAccountTitleOptionsV1AccountLevel];
-
-
-export const CashVoucherControllerFindAccountTitleOptionsV1AccountLevel = {
-  SUB3: 'SUB3',
-  SUB1: 'SUB1',
-  SUB2: 'SUB2',
-  MAJOR: 'MAJOR',
-  SPECIFIC: 'SPECIFIC',
-} as const;
-
-export type CashVoucherControllerFindAccountTitleOptionsV1Status = typeof CashVoucherControllerFindAccountTitleOptionsV1Status[keyof typeof CashVoucherControllerFindAccountTitleOptionsV1Status];
-
-
-export const CashVoucherControllerFindAccountTitleOptionsV1Status = {
-  ACTIVE: 'ACTIVE',
-  INACTIVE: 'INACTIVE',
-} as const;
-
-export type CashVoucherControllerFindAccountTitleOptionsV1AccountType = typeof CashVoucherControllerFindAccountTitleOptionsV1AccountType[keyof typeof CashVoucherControllerFindAccountTitleOptionsV1AccountType];
-
-
-export const CashVoucherControllerFindAccountTitleOptionsV1AccountType = {
-  ASSET: 'ASSET',
-  EXPENSE: 'EXPENSE',
-  REVENUE: 'REVENUE',
-  LIABILITY: 'LIABILITY',
-  EQUITY: 'EQUITY',
-} as const;
-
-export type CashVoucherControllerFindAccountTitleOptionsV1AccountNature = typeof CashVoucherControllerFindAccountTitleOptionsV1AccountNature[keyof typeof CashVoucherControllerFindAccountTitleOptionsV1AccountNature];
-
-
-export const CashVoucherControllerFindAccountTitleOptionsV1AccountNature = {
-  DEBIT: 'DEBIT',
-  CREDIT: 'CREDIT',
-} as const;
-
 export type CashVoucherControllerFindOneV1Params = {
 /**
  * Page number
@@ -22049,57 +23573,6 @@ export type DisbursementVoucherControllerSuggestTransactionNumberV1SortDirection
 export const DisbursementVoucherControllerSuggestTransactionNumberV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
-} as const;
-
-export type DisbursementVoucherControllerFindAccountTitleOptionsV1Params = {
-/**
- * @maxLength 120
- */
-search?: string;
-accountLevel?: DisbursementVoucherControllerFindAccountTitleOptionsV1AccountLevel;
-status?: DisbursementVoucherControllerFindAccountTitleOptionsV1Status;
-accountType?: DisbursementVoucherControllerFindAccountTitleOptionsV1AccountType;
-accountNature?: DisbursementVoucherControllerFindAccountTitleOptionsV1AccountNature;
-postingOnly?: boolean;
-parentAccountId?: string;
-};
-
-export type DisbursementVoucherControllerFindAccountTitleOptionsV1AccountLevel = typeof DisbursementVoucherControllerFindAccountTitleOptionsV1AccountLevel[keyof typeof DisbursementVoucherControllerFindAccountTitleOptionsV1AccountLevel];
-
-
-export const DisbursementVoucherControllerFindAccountTitleOptionsV1AccountLevel = {
-  SUB3: 'SUB3',
-  SUB1: 'SUB1',
-  SUB2: 'SUB2',
-  MAJOR: 'MAJOR',
-  SPECIFIC: 'SPECIFIC',
-} as const;
-
-export type DisbursementVoucherControllerFindAccountTitleOptionsV1Status = typeof DisbursementVoucherControllerFindAccountTitleOptionsV1Status[keyof typeof DisbursementVoucherControllerFindAccountTitleOptionsV1Status];
-
-
-export const DisbursementVoucherControllerFindAccountTitleOptionsV1Status = {
-  ACTIVE: 'ACTIVE',
-  INACTIVE: 'INACTIVE',
-} as const;
-
-export type DisbursementVoucherControllerFindAccountTitleOptionsV1AccountType = typeof DisbursementVoucherControllerFindAccountTitleOptionsV1AccountType[keyof typeof DisbursementVoucherControllerFindAccountTitleOptionsV1AccountType];
-
-
-export const DisbursementVoucherControllerFindAccountTitleOptionsV1AccountType = {
-  ASSET: 'ASSET',
-  EXPENSE: 'EXPENSE',
-  REVENUE: 'REVENUE',
-  LIABILITY: 'LIABILITY',
-  EQUITY: 'EQUITY',
-} as const;
-
-export type DisbursementVoucherControllerFindAccountTitleOptionsV1AccountNature = typeof DisbursementVoucherControllerFindAccountTitleOptionsV1AccountNature[keyof typeof DisbursementVoucherControllerFindAccountTitleOptionsV1AccountNature];
-
-
-export const DisbursementVoucherControllerFindAccountTitleOptionsV1AccountNature = {
-  DEBIT: 'DEBIT',
-  CREDIT: 'CREDIT',
 } as const;
 
 export type DisbursementVoucherControllerFindOneV1Params = {
@@ -22680,6 +24153,40 @@ export type RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Target =
 export const RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Target = {
   'cash-voucher': 'cash-voucher',
   'disbursement-voucher': 'disbursement-voucher',
+} as const;
+
+export type RequestForPaymentControllerSuggestTransactionNumberV1Params = {
+branchUnitId?: number;
+};
+
+export type RequestForPaymentControllerFindAllV1Params = {
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ */
+limit?: number;
+search?: string;
+status?: RequestForPaymentControllerFindAllV1Status;
+startDate?: string;
+endDate?: string;
+amountFrom?: number;
+amountTo?: number;
+branchUnitId?: number;
+};
+
+export type RequestForPaymentControllerFindAllV1Status = typeof RequestForPaymentControllerFindAllV1Status[keyof typeof RequestForPaymentControllerFindAllV1Status];
+
+
+export const RequestForPaymentControllerFindAllV1Status = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
 } as const;
 
 export type PurchaseRequestControllerFindAllV1Params = {

@@ -79,7 +79,7 @@ function formatTaxRate(taxRate: string | number | null | undefined) {
 function buildVatDisplayName(row: AlphanumericTaxCode) {
   const rawName = row.taxDescription || row.taxCode;
   const cleanName = stripTrailingTaxRate(rawName);
-  const rate = formatTaxRate(row.taxRate);
+  const rate = row.taxExempt ? "" : formatTaxRate(row.taxRate);
 
   return rate ? `${cleanName} (${rate})` : cleanName;
 }
@@ -275,8 +275,8 @@ export function createVatOptionsFromDefaultAccounts(taxOptions: TaxDefaultAccoun
   taxOptions.forEach((taxOption) => {
     if (options.has(taxOption.taxCode)) return;
 
-    const rate = formatTaxRate(taxOption.taxRate);
     const cleanName = stripTrailingTaxRate(taxOption.taxDescription);
+    const rate = taxOption.taxExempt ? "" : formatTaxRate(taxOption.taxRate);
     const name = rate ? `${cleanName} (${rate})` : cleanName;
 
     options.set(taxOption.taxCode, {

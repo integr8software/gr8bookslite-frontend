@@ -12,6 +12,7 @@ import {
   createBlankPettyCashReplenishmentEntry,
   createPettyCashReplenishmentFormValues,
   formatPettyCashReplenishmentAmount,
+  normalizePettyCashReplenishmentCashAccountTitle,
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@/app/src/hooks/shared/currency/useTransactionCurrency";
 import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/module/useModuleDraft";
@@ -204,11 +205,11 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
 
   function addEntry() {
     if (isReadonly) return;
-    updateField("entries", [...values.entries, createBlankPettyCashReplenishmentEntry()]);
+    updateField("entries", [...values.entries, createBlankPettyCashReplenishmentEntry(values.remarks)]);
   }
 
   function addEntries(count: number) {
-    updateEntries([...values.entries, ...Array.from({ length: count }, createBlankPettyCashReplenishmentEntry)]);
+    updateEntries([...values.entries, ...Array.from({ length: count }, () => createBlankPettyCashReplenishmentEntry(values.remarks))]);
   }
 
   function duplicateEntry(rowId: string) {
@@ -222,7 +223,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     const index = values.entries.findIndex((e) => e.id === rowId);
     if (index === -1) return;
     const next = [...values.entries];
-    next.splice(position === "above" ? index : index + 1, 0, createBlankPettyCashReplenishmentEntry());
+    next.splice(position === "above" ? index : index + 1, 0, createBlankPettyCashReplenishmentEntry(values.remarks));
     updateEntries(next);
   }
 
@@ -239,7 +240,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   function removeEntry(rowId: string) {
     if (isReadonly) return;
     if (values.entries.length <= 1) {
-      updateField("entries", [createBlankPettyCashReplenishmentEntry()]);
+      updateField("entries", [createBlankPettyCashReplenishmentEntry(values.remarks)]);
       return;
     }
     updateField(
@@ -418,10 +419,15 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
 
     setValues((current) => {
       const existingEntries = current.entries.filter((entry) => isPettyCashReplenishmentEntryPopulated(entry));
+      const copiedRemarks = selectedSources
+        .map((record) => record.remarks)
+        .filter(Boolean)
+        .join("; ");
+
       return {
         ...current,
         accountCode: current.accountCode || firstSource.accountCode || "",
-        accountTitle: current.accountTitle || firstSource.accountTitle || "",
+        accountTitle: normalizePettyCashReplenishmentCashAccountTitle(current.accountTitle || firstSource.accountTitle),
         currency: firstSource.currency || current.currency || "PHP",
         entries: existingEntries.length > 0 ? [...existingEntries, ...copiedEntries] : copiedEntries,
         exchangeRate: String(firstSource.exchangeRate || current.exchangeRate || "1.00"),
@@ -429,12 +435,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
         partyName: current.partyName || firstSource.partyName || "",
         projectCode: current.projectCode || firstSource.projectCode || "",
         projectName: current.projectName || firstSource.projectName || "",
-        remarks:
-          current.remarks ||
-          selectedSources
-            .map((record) => record.remarks)
-            .filter(Boolean)
-            .join("; "),
+        remarks: copiedRemarks || current.remarks,
         responsibilityCenter: current.responsibilityCenter || firstSource.responsibilityCenter || "",
         responsibilityCenterCode: current.responsibilityCenterCode || firstSource.responsibilityCenterCode || "",
       };

@@ -12,6 +12,21 @@ export type PettyCashVoucherActionTab = "details" | "attachments";
 export type PettyCashVoucherConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "cancel";
 export type PettyCashVoucherActionPageState = ReturnType<typeof usePettyCashVoucherActionPage>;
 
+export type PettyCashVoucherPartyResponsibilityCenterSource = {
+  defaultResponsibilityCenterId?: string | null;
+  defaultResponsibilityCenterName?: string | null;
+  [key: string]: unknown;
+};
+
+export type PettyCashVoucherResponsibilityCenterSource = {
+  centerId?: unknown;
+  code?: unknown;
+  id?: unknown;
+  label?: unknown;
+  name?: unknown;
+  value?: unknown;
+};
+
 export type PettyCashVoucherOpenDisbursementTypeDrawerHandler = (rowId: string) => void;
 export type PettyCashVoucherOpenResponsibilityCenterDrawerHandler = (rowId: string) => void;
 export type PettyCashVoucherOpenSupplierDrawerHandler = (rowId: string) => void;

@@ -20,7 +20,17 @@ import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-
 export const PettyCashReplenishmentCashAccountCode = "1010101001";
 export const PettyCashReplenishmentCashAccountTitle = "Cash";
 
-export function createBlankPettyCashReplenishmentEntry(): PettyCashReplenishmentEntry {
+export function normalizePettyCashReplenishmentCashAccountTitle(accountTitle?: string | null) {
+  const title = accountTitle?.trim() ?? "";
+
+  if (!title || title.toLowerCase() === "cash on hand") {
+    return PettyCashReplenishmentCashAccountTitle;
+  }
+
+  return title;
+}
+
+export function createBlankPettyCashReplenishmentEntry(particulars = ""): PettyCashReplenishmentEntry {
   return {
     id: `pcfr-entry-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     pettyCashDate: todayDateValue(),
@@ -29,7 +39,7 @@ export function createBlankPettyCashReplenishmentEntry(): PettyCashReplenishment
     employee: "",
     supplierCode: "",
     supplierName: "",
-    particulars: "",
+    particulars: particulars.trim(),
     disbursementType: "",
     amount: "",
     netAmount: "",
@@ -54,13 +64,17 @@ export function createPettyCashReplenishmentFormValues(
   taxCodes: AlphanumericTaxCode[] = [],
 ): PettyCashReplenishmentFormValues {
   if (record?.formValues) {
+    const remarks = record.formValues.remarks.trim();
     return {
       ...record.formValues,
-      entries: record.formValues.entries.map((entry) => normalizePettyCashReplenishmentEntry(entry, taxCodes)),
+      accountTitle: normalizePettyCashReplenishmentCashAccountTitle(record.formValues.accountTitle),
+      remarks,
+      entries: record.formValues.entries.map((entry) => normalizePettyCashReplenishmentEntry(entry, taxCodes, remarks)),
       attachments: record.formValues.attachments.map((attachment) => ({ ...attachment })),
     };
   }
   if (record) {
+    const remarks = record.remarks.trim();
     const amount = formatPettyCashReplenishmentAmount(record.amount);
     return {
       transactionNo: record.transactionNo,
@@ -73,12 +87,12 @@ export function createPettyCashReplenishmentFormValues(
       projectCode: record.projectCode ?? "",
       projectName: record.projectName ?? "",
       accountCode: record.accountCode || PettyCashReplenishmentCashAccountCode,
-      accountTitle: record.accountTitle || PettyCashReplenishmentCashAccountTitle,
+      accountTitle: normalizePettyCashReplenishmentCashAccountTitle(record.accountTitle),
       currency: record.currency ?? baseCurrencyCode,
       exchangeRate: record.exchangeRate ?? "1.00",
-      remarks: record.remarks,
+      remarks,
       entries: record.entries?.length
-        ? record.entries.map((entry) => normalizePettyCashReplenishmentEntry(entry, taxCodes))
+        ? record.entries.map((entry) => normalizePettyCashReplenishmentEntry(entry, taxCodes, remarks))
         : [
             {
               ...createBlankPettyCashReplenishmentEntry(),
@@ -89,8 +103,8 @@ export function createPettyCashReplenishmentFormValues(
               supplierName: record.partyName,
               amount,
               ...calculatePettyCashReplenishmentEntryTaxFields(amount),
-              particulars: record.remarks,
-              remarks: record.remarks,
+              particulars: remarks,
+              remarks,
             },
           ],
       attachments: record.attachments?.map((attachment) => ({ ...attachment })) ?? [],
@@ -172,8 +186,8 @@ export function applyPettyCashVoucherToReplenishmentForm(
       employee: source.partyName || "",
       pettyCashDate: source.documentDate,
       pettyCashNo: source.transactionNo,
-      particulars: source.remarks,
-      remarks: source.remarks,
+      particulars: source.remarks || values.remarks,
+      remarks: source.remarks || values.remarks,
       responsibilityCenterCode: sourceValues?.responsibilityCenterCode ?? source.responsibilityCenterCode ?? "",
       responsibilityCenterName: sourceValues?.responsibilityCenter ?? source.responsibilityCenter ?? "",
       supplierCode: source.partyCode,
@@ -185,14 +199,14 @@ export function applyPettyCashVoucherToReplenishmentForm(
   return {
     ...values,
     accountCode: source.accountCode || PettyCashReplenishmentCashAccountCode,
-    accountTitle: source.accountTitle || PettyCashReplenishmentCashAccountTitle,
+    accountTitle: normalizePettyCashReplenishmentCashAccountTitle(source.accountTitle),
     currency: sourceValues?.currency ?? values.currency,
     exchangeRate: sourceValues?.exchangeRate ?? values.exchangeRate,
     partyCode: source.partyCode,
     partyName: source.partyName,
     projectCode: sourceValues?.projectCode ?? "",
     projectName: sourceValues?.projectName ?? "",
-    remarks: source.remarks,
+    remarks: source.remarks || values.remarks,
     responsibilityCenter: sourceValues?.responsibilityCenter ?? "",
     responsibilityCenterCode: sourceValues?.responsibilityCenterCode ?? "",
     entries,
@@ -205,10 +219,15 @@ export function createPettyCashReplenishmentRecord(
   existing?: PettyCashReplenishmentRecord,
 ): PettyCashReplenishmentRecord {
   const now = new Date().toISOString();
+  const remarks = values.remarks.trim();
   const nextValues = {
     ...values,
+    remarks,
     status,
-    entries: values.entries.map((entry) => ({ ...entry })),
+    entries: values.entries.map((entry) => ({
+      ...entry,
+      particulars: getPettyCashReplenishmentParticularsWithRemarksFallback(entry.particulars, remarks),
+    })),
     attachments: values.attachments.map((attachment) => ({ ...attachment })),
   };
   return {
@@ -218,7 +237,7 @@ export function createPettyCashReplenishmentRecord(
     partyCode: values.partyCode,
     partyName: values.partyName,
     accountCode: values.accountCode,
-    accountTitle: values.accountTitle,
+    accountTitle: normalizePettyCashReplenishmentCashAccountTitle(values.accountTitle),
     responsibilityCenter: values.responsibilityCenter,
     responsibilityCenterCode: values.responsibilityCenterCode,
     projectCode: values.projectCode,
@@ -227,16 +246,31 @@ export function createPettyCashReplenishmentRecord(
     exchangeRate: values.exchangeRate,
     amount: calculatePettyCashReplenishmentTotals(values.entries).totalAmount,
     disburseAmount: calculatePettyCashReplenishmentTotals(values.entries).disburseAmount,
-    remarks: values.remarks,
+    remarks,
     status,
     createdBy: existing?.createdBy ?? "Current User",
     createdAt: existing?.createdAt ?? now,
     updatedBy: "Current User",
     updatedAt: now,
-    entries: values.entries.map((entry) => ({ ...entry })),
+    entries: nextValues.entries.map((entry) => ({ ...entry })),
     attachments: values.attachments.map((attachment) => ({ ...attachment })),
     formValues: nextValues,
   };
+}
+
+export function getPettyCashReplenishmentParticularsWithRemarksFallback(
+  particulars: string | null | undefined,
+  remarks: string,
+) {
+  return particulars?.trim() || remarks.trim();
+}
+
+export function getPettyCashReplenishmentReportParticulars(values: PettyCashReplenishmentFormValues) {
+  return (
+    values.entries.find((entry) => entry.particulars?.trim())?.particulars?.trim() ||
+    values.remarks.trim() ||
+    "-"
+  );
 }
 
 export function formatPettyCashReplenishmentAmount(value: number) {
@@ -294,6 +328,7 @@ function normalizePettyCashReplenishmentEntry(
     totalAmount?: string;
   },
   taxCodes: AlphanumericTaxCode[] = [],
+  remarks = "",
 ): PettyCashReplenishmentEntry {
   const employee = entry.employee ?? entry.supplierName ?? entry.accountTitle ?? "";
   const amount = entry.amount ?? entry.totalAmount ?? "";
@@ -309,7 +344,7 @@ function normalizePettyCashReplenishmentEntry(
     amount,
     supplierCode: entry.supplierCode ?? entry.accountCode ?? "",
     supplierName: entry.supplierName ?? employee,
-    particulars: entry.particulars ?? entry.remarks ?? "",
+    particulars: getPettyCashReplenishmentParticularsWithRemarksFallback(entry.particulars ?? entry.remarks, remarks),
     responsibilityCenter: rc,
     responsibilityCenterCode: entry.responsibilityCenterCode ?? "",
     responsibilityCenterName: entry.responsibilityCenterName ?? rc,
@@ -340,9 +375,13 @@ export function createPettyCashReplenishmentAccountingRows(
   disbursementTypeOptions: AppAdvancedDropdownOption[] = [],
   vatDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
   ewtDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
-  defaultEmployeeCode = "",
-  defaultEmployeeName = "",
+  _defaultEmployeeCode = "",
+  _defaultEmployeeName = "",
 ): PettyCashReplenishmentAccountingEntry[] {
+  void _defaultEmployeeCode;
+  void _defaultEmployeeName;
+
+  const cashAccountTitle = normalizePettyCashReplenishmentCashAccountTitle(defaultAccountTitle);
   const accountingRows = entries.flatMap((entry, index) => {
     const voucherNo = entry.pettyCashNo || "";
     const voucherDate = entry.pettyCashDate || todayDateValue();
@@ -440,7 +479,7 @@ export function createPettyCashReplenishmentAccountingRows(
           supplierName: detailSupplier,
           particulars: detailParticulars || "Petty Cash Replenishment",
           accountCode: defaultAccountCode,
-          accountTitle: defaultAccountTitle || PettyCashReplenishmentCashAccountTitle,
+          accountTitle: cashAccountTitle,
           debit: "0.00",
           credit: disburseAmount.toFixed(2),
           responsibilityCenterCode: respCode,
@@ -542,7 +581,7 @@ export function createPettyCashReplenishmentAccountingRows(
       supplierName,
       particulars: commonParticulars || "Petty Cash Replenishment",
       accountCode: defaultAccountCode,
-      accountTitle: defaultAccountTitle || PettyCashReplenishmentCashAccountTitle,
+      accountTitle: cashAccountTitle,
       debit: "0.00",
       credit: disburseAmount.toFixed(2),
       responsibilityCenterCode: respCode,
@@ -563,7 +602,7 @@ export function createPettyCashReplenishmentAccountingRows(
         supplierName: firstEntry?.supplierName || "",
         particulars: firstEntry?.particulars || "",
         accountCode: defaultAccountCode || PettyCashReplenishmentCashAccountCode,
-        accountTitle: defaultAccountTitle || PettyCashReplenishmentCashAccountTitle,
+        accountTitle: cashAccountTitle,
         debit: "0.00",
         credit: "0.00",
         responsibilityCenterCode: firstEntry?.responsibilityCenterCode || "",

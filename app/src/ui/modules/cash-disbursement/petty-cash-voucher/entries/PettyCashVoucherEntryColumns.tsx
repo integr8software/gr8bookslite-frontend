@@ -1,4 +1,7 @@
-import { calculatePettyCashVoucherItemTaxFields } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
+import {
+  calculatePettyCashVoucherItemTaxFields,
+  getPettyCashVoucherPartyResponsibilityCenter,
+} from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import type {
   PettyCashVoucherAccountingColumnId,
   PettyCashVoucherAccountingEntry,
@@ -158,7 +161,7 @@ export function createPettyCashVoucherItemColumns({
           searchPlaceholder="Search Supplier"
           addAction={
             !isReadonly && canAddSupplier && onOpenSupplierDrawer
-              ? { label: "Add Vendor", onClick: () => onOpenSupplierDrawer(row.id) }
+              ? { label: "Add Supplier", onClick: () => onOpenSupplierDrawer(row.id) }
               : undefined
           }
           onOpen={onSupplierLookupOpen}
@@ -169,7 +172,10 @@ export function createPettyCashVoucherItemColumns({
             );
             const vatType = getDefaultVatType(selectedSupplier, row.vatType, vatOptions);
             const ewtCode = getDefaultEwtCode(selectedSupplier, row.ewtCode, ewtOptions);
+            const responsibilityCenter = getPettyCashVoucherPartyResponsibilityCenter(selectedSupplier, responsibilityCenterOptions);
             updateItem(row.id, {
+              responsibilityCenterCode: responsibilityCenter.responsibilityCenterCode || row.responsibilityCenterCode,
+              responsibilityCenterName: responsibilityCenter.responsibilityCenter || row.responsibilityCenterName,
               supplierCode: String(selectedSupplier?.label ?? selectedSupplier?.value ?? ""),
               supplierName: selectedSupplier?.name ?? String(value),
               vatType,

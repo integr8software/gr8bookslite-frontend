@@ -7,6 +7,7 @@ import {
   PettyCashVoucherLink,
 } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
+import { getPettyCashVoucherPartyResponsibilityCenter } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import { usePettyCashVoucherActionPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherActionPage";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import { useDisbursementTypeStore } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementType";
@@ -75,8 +76,14 @@ export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherAct
     setIsDisbursementTypeDrawerOpen(false);
   }
   function handleCreateParty(record: PartyInformationRecord) {
+    const responsibilityCenter = getPettyCashVoucherPartyResponsibilityCenter(record, responsibilityCenterStore.centers);
+
     page.updateField("partyCode", record.partyCodeNo);
     page.updateField("partyName", getPartyDisplayName(record));
+    if (responsibilityCenter.responsibilityCenterCode || responsibilityCenter.responsibilityCenter) {
+      page.updateField("responsibilityCenterCode", responsibilityCenter.responsibilityCenterCode);
+      page.updateField("responsibilityCenter", responsibilityCenter.responsibilityCenter);
+    }
     setIsPartyDrawerOpen(false);
   }
   function handleOpenSupplierDrawer(rowId: string) {
@@ -84,10 +91,22 @@ export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherAct
     setIsSupplierDrawerOpen(true);
   }
   function handleCreateSupplier(record: PartyInformationRecord) {
+    const responsibilityCenter = getPettyCashVoucherPartyResponsibilityCenter(record, responsibilityCenterStore.centers);
+
     if (pendingSupplierItemId) {
-      page.updateItem(pendingSupplierItemId, {
+      const supplierUpdates = {
         supplierCode: record.partyCodeNo,
         supplierName: getPartyDisplayName(record),
+      };
+
+      page.updateItem(pendingSupplierItemId, {
+        ...supplierUpdates,
+        ...(responsibilityCenter.responsibilityCenterCode || responsibilityCenter.responsibilityCenter
+          ? {
+              responsibilityCenterCode: responsibilityCenter.responsibilityCenterCode,
+              responsibilityCenterName: responsibilityCenter.responsibilityCenter,
+            }
+          : {}),
       });
     }
     setPendingSupplierItemId(null);
@@ -148,6 +167,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherAct
         isOpen={!page.isReadonly && isPartyDrawerOpen}
         isPending={partyStore.isMutating}
         records={partyStore.records}
+        suggestedPartyType="Employee"
         title="Add Custodian"
         onAddRecord={partyStore.addRecord}
         onClose={() => setIsPartyDrawerOpen(false)}
@@ -158,7 +178,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherAct
         isPending={partyStore.isMutating}
         records={partyStore.records}
         suggestedPartyType="Vendor"
-        title="Add Vendor"
+        title="Add Supplier"
         onAddRecord={partyStore.addRecord}
         onClose={() => {
           setPendingSupplierItemId(null);

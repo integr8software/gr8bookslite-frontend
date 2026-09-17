@@ -37,7 +37,7 @@ export type TaxDefaultOptionFormatting = {
   sortByName?: boolean;
 };
 
-type TaxOptionFormattingSource = Pick<Tax, "taxExempt" | "taxRate" | "taxType">;
+type TaxOptionFormattingSource = Pick<Tax, "taxCode" | "taxDescription" | "taxExempt" | "taxRate" | "taxType">;
 type TaxOptionDisplaySource = Pick<Tax, "taxCode" | "taxDescription" | "taxExempt" | "taxRate" | "taxType"> & {
   displayCode?: string;
   natureOfIncome?: string | null;

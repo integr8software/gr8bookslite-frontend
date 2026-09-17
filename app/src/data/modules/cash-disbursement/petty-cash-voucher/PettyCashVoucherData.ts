@@ -3,7 +3,9 @@ import type {
   PettyCashVoucherAccountingEntry,
   PettyCashVoucherFormValues,
   PettyCashVoucherItem,
+  PettyCashVoucherPartyResponsibilityCenterSource,
   PettyCashVoucherRecord,
+  PettyCashVoucherResponsibilityCenterSource,
   PettyCashVoucherStatus,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
@@ -221,6 +223,29 @@ export function createPettyCashVoucherAccountingRows(
   return accountingRows;
 }
 
+export function getPettyCashVoucherPartyResponsibilityCenter(
+  party: PettyCashVoucherPartyResponsibilityCenterSource | null | undefined,
+  centers: PettyCashVoucherResponsibilityCenterSource[] = [],
+): Pick<PettyCashVoucherFormValues, "responsibilityCenter" | "responsibilityCenterCode"> {
+  const defaultCenterId = String(party?.defaultResponsibilityCenterId ?? "").trim();
+  const defaultCenterName = String(party?.defaultResponsibilityCenterName ?? "").trim();
+
+  if (!defaultCenterId && !defaultCenterName) {
+    return { responsibilityCenter: "", responsibilityCenterCode: "" };
+  }
+
+  const matchedCenter = centers.find((center) =>
+    [center.id, center.centerId, center.code, center.value, center.label, center.name].some((value) =>
+      isPettyCashVoucherResponsibilityCenterMatch(value, defaultCenterId, defaultCenterName),
+    ),
+  );
+
+  return {
+    responsibilityCenter: String(matchedCenter?.name ?? defaultCenterName),
+    responsibilityCenterCode: String(matchedCenter?.code ?? matchedCenter?.label ?? matchedCenter?.value ?? defaultCenterId),
+  };
+}
+
 function getTaxDefaultAccount(options: AppAdvancedDropdownOption[], selectedCode: string) {
   const selected = selectedCode.trim().toLowerCase();
   const option = options.find((opt) => {
@@ -350,6 +375,18 @@ function getPettyCashVoucherVatPercent(vatType: string, taxCodes: AlphanumericTa
 
 function roundPettyCashTaxAmount(value: number) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function isPettyCashVoucherResponsibilityCenterMatch(value: unknown, defaultCenterId: string, defaultCenterName: string) {
+  const normalizedValue = String(value ?? "")
+    .trim()
+    .toLowerCase();
+
+  return Boolean(
+    normalizedValue &&
+      ((defaultCenterId && normalizedValue === defaultCenterId.toLowerCase()) ||
+        (defaultCenterName && normalizedValue === defaultCenterName.toLowerCase())),
+  );
 }
 
 function normalizePettyCashVoucherItem(

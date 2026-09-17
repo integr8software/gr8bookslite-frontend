@@ -162,11 +162,11 @@ export function PettyCashReplenishmentDetailEntryTable({
       onClearRow={(rowId) =>
         page.updateEntries(
           page.values.entries.map((row) =>
-            row.id === rowId ? { ...createBlankPettyCashReplenishmentEntry(), id: rowId } : row,
+            row.id === rowId ? { ...createBlankPettyCashReplenishmentEntry(page.values.remarks), id: rowId } : row,
           ),
         )
       }
-      onClearRows={() => page.updateEntries([createBlankPettyCashReplenishmentEntry()])}
+      onClearRows={() => page.updateEntries([createBlankPettyCashReplenishmentEntry(page.values.remarks)])}
       onDuplicateRow={page.duplicateEntry}
       onInsertRow={page.insertEntry}
       onMoveRow={page.moveEntry}

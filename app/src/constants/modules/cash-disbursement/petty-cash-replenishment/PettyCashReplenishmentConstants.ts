@@ -49,7 +49,6 @@ export const PettyCashReplenishmentColumnLabels = {
   currency: "Currency",
   exchangeRate: "Exchange Rate",
   amount: "Total Amount",
-  disburseAmount: "Total Disbursed",
   remarks: "Remarks",
   createdBy: "Created By",
   createdAt: "Date Created",
@@ -68,7 +67,6 @@ export const PettyCashReplenishmentOverviewColumnWidths: Record<keyof typeof Pet
   currency: TransactionOverviewColumnWidths.currency,
   exchangeRate: TransactionOverviewColumnWidths.exchangeRate,
   amount: TransactionOverviewColumnWidths.amount,
-  disburseAmount: TransactionOverviewColumnWidths.amount,
   remarks: TransactionOverviewColumnWidths.remarks,
   createdBy: TransactionOverviewColumnWidths.auditUser,
   createdAt: TransactionOverviewColumnWidths.auditDate,
@@ -82,7 +80,6 @@ export const PettyCashReplenishmentDefaultVisibleColumnIds = [
   "documentDate",
   "partyName",
   "amount",
-  "disburseAmount",
   "status",
   "actions",
 ] as const;

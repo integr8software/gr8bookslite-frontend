@@ -4,6 +4,7 @@ import { useState } from "react";
 import { usePettyCashVoucherDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherDetailsLookups";
 import { useModuleFieldVisibility } from "@/app/src/hooks/shared/field-management/useCurrentModuleFieldManagement";
 import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
+import { getPettyCashVoucherPartyResponsibilityCenter } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import type { PettyCashVoucherActionPageState } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
@@ -57,7 +58,7 @@ export function PettyCashVoucherDetailsFields({
         {/* Column 1: Name & Lookup Fields */}
         <div className="grid min-w-0 content-start gap-5">
           <TransactionField label="Party Name" error={page.errors.partyName} isRequired>
-            <AppLookupDropdown
+            <AppAdvancedDropdown
               value={page.values.partyCode}
               options={partyOptions}
               readOnly={page.isReadonly}
@@ -67,9 +68,17 @@ export function PettyCashVoucherDetailsFields({
               addAction={!page.isReadonly && canAddPartyName ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
               onOpen={handlePartyLookupOpen}
               onSearchChange={setPartySearch}
-              onChange={(code, name) => {
+              onChange={(value) => {
+                const code = String(value);
+                const selectedParty = partyOptions.find((option) => option.value === code || option.label === code);
+                const responsibilityCenter = getPettyCashVoucherPartyResponsibilityCenter(selectedParty, responsibilityCenterOptions);
+
                 page.updateField("partyCode", code);
-                page.updateField("partyName", name);
+                page.updateField("partyName", selectedParty?.name ?? "");
+                if (responsibilityCenter.responsibilityCenterCode || responsibilityCenter.responsibilityCenter) {
+                  page.updateField("responsibilityCenterCode", responsibilityCenter.responsibilityCenterCode);
+                  page.updateField("responsibilityCenter", responsibilityCenter.responsibilityCenter);
+                }
               }}
             />
           </TransactionField>

@@ -9,6 +9,7 @@ import { parseAmount } from "@/app/src/utils/number.util";
 const draftSchema = z.object({
   transactionNo: z.string().regex(/^PCR-\d{6}$/, "PCR No. is required."),
   documentDate: z.string().min(1, "Select a PCR Date."),
+  remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
 });
 
 const schema = z.object({
@@ -16,6 +17,7 @@ const schema = z.object({
   documentDate: z.string().min(1, "Select a PCR Date."),
   partyCode: z.string().trim().min(1, "Party Code is required."),
   partyName: z.string().trim().min(1, "Party Name is required."),
+  remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
 });
 
 export function validatePettyCashReplenishmentForm(values: PettyCashReplenishmentFormValues): PettyCashReplenishmentFormErrors {

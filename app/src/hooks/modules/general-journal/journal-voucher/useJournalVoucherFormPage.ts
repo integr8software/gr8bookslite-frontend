@@ -303,7 +303,7 @@ export function useJournalVoucherFormPage() {
       const nextValues = {
         ...current,
         currencyType: sourceRows[0]?.voucher.currency ?? current.currencyType,
-        currencyRate: Number(sourceRows[0]?.voucher.fxRate || current.currencyRate),
+        currencyRate: Number(sourceRows[0]?.voucher.exchangeRate || current.currencyRate),
         lines: renumberJournalVoucherLines([...current.lines.filter((line) => journalVoucherLineHasData(line)), ...copiedLines]),
         remarks: sourceRows[0]?.voucher.remarks || current.remarks || `Copied from ${JournalVoucherCopyFromSource}`,
       };

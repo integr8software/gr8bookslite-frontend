@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { usePettyCashReplenishmentDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentDetailsLookups";
+import { useModuleFieldVisibility } from "@/app/src/hooks/shared/field-management/useCurrentModuleFieldManagement";
 import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import type { PettyCashReplenishmentActionPageState } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
@@ -24,6 +25,8 @@ export function PettyCashReplenishmentDetailsFields({
   onOpenPartyDrawer: () => void;
   page: PettyCashReplenishmentActionPageState;
 }) {
+  const isRemarksVisible = useModuleFieldVisibility(["Remarks"]);
+  const isRemarksReadonly = page.isReadonly || ["Posted", "Cancelled", "Closed"].includes(page.values.status);
   const [partySearch, setPartySearch] = useState("");
   const debouncedPartySearch = useDebounce(partySearch);
   const { handlePartyLookupOpen, isPartyLookupLoading, partyOptions } = usePettyCashReplenishmentDetailsLookups(
@@ -56,16 +59,19 @@ export function PettyCashReplenishmentDetailsFields({
             />
           </TransactionField>
 
-          <TransactionField label="Remarks">
-            <AppLimitedTextarea
-              value={page.values.remarks}
-              readOnly={page.isReadonly}
-              onChange={(event) => page.updateField("remarks", event.target.value)}
-              className={`${TransactionFieldClassName} min-h-28 max-w-full resize py-3`}
-              counterMode="used"
-              placeholder="Optional Remarks"
-            />
-          </TransactionField>
+          {isRemarksVisible ? (
+            <TransactionField controlId="petty-cash-replenishment-remarks" label="Remarks" error={page.errors.remarks}>
+              <AppLimitedTextarea
+                id="petty-cash-replenishment-remarks"
+                name="remarks"
+                value={page.values.remarks}
+                readOnly={isRemarksReadonly}
+                maxLength={500}
+                onChange={(event) => page.updateField("remarks", event.target.value)}
+                className={`${TransactionFieldClassName} min-h-24 max-w-full resize-y py-3`}
+              />
+            </TransactionField>
+          ) : null}
         </div>
 
         {/* Column 2: Party Code & Currency Fields */}

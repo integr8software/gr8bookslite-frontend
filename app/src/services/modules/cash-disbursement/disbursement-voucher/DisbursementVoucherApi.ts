@@ -110,14 +110,14 @@ export async function createDisbursementVoucherApi(payload: {
   projectName?: string;
   preparedBy?: string;
   currency?: string;
-  fxRate?: string | number;
+  exchangeRate?: string | number;
   amount?: string | number;
   remarks?: string;
   status?: DisbursementVoucherStatus;
   details: DisbursementLineEntry[];
 }): Promise<DisbursementVoucherRecord> {
   const details = getDisbursementVoucherPayloadDetails(payload.details, payload.status);
-  const journalEntries = getDisbursementVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.fxRate);
+  const journalEntries = getDisbursementVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate);
   const { details: _frontendDetails, ...payloadWithoutDetails } = payload;
   void _frontendDetails;
   const transformedPayload: CreateDisbursementVoucherDto = {
@@ -151,7 +151,7 @@ export async function createDisbursementVoucherApi(payload: {
       checkStatus: detail.checkStatus,
     })),
     ...(journalEntries ? { journalEntries } : {}),
-    fxRate: payload.fxRate === undefined ? undefined : Number(payload.fxRate),
+    exchangeRate: payload.exchangeRate === undefined ? undefined : Number(payload.exchangeRate),
     status: payload.status ? (mapDisbursementVoucherStatusToApi(payload.status) as CreateDisbursementVoucherDtoStatus) : undefined,
   };
 
@@ -182,7 +182,7 @@ export async function updateDisbursementVoucherApi(
     projectName?: string;
     preparedBy?: string;
     currency?: string;
-    fxRate?: string | number;
+    exchangeRate?: string | number;
     amount?: string | number;
     remarks?: string;
     status?: DisbursementVoucherStatus;
@@ -190,7 +190,7 @@ export async function updateDisbursementVoucherApi(
   }>,
 ): Promise<DisbursementVoucherRecord> {
   const details = payload.details ? getDisbursementVoucherPayloadDetails(payload.details, payload.status) : undefined;
-  const journalEntries = details ? getDisbursementVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.fxRate) : undefined;
+  const journalEntries = details ? getDisbursementVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate) : undefined;
   const { details: _frontendDetails, ...payloadWithoutDetails } = payload;
   void _frontendDetails;
   const transformedPayload: UpdateDisbursementVoucherDto = {
@@ -228,7 +228,7 @@ export async function updateDisbursementVoucherApi(
           ...(journalEntries ? { journalEntries } : {}),
         }
       : {}),
-    fxRate: payload.fxRate === undefined ? undefined : Number(payload.fxRate),
+    exchangeRate: payload.exchangeRate === undefined ? undefined : Number(payload.exchangeRate),
     status: payload.status ? (mapDisbursementVoucherStatusToApi(payload.status) as UpdateDisbursementVoucherDtoStatus) : undefined,
   };
 
@@ -309,7 +309,7 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
       },
       status: Number(detail.debit || 0) === Number(detail.credit || 0) ? "Balanced" : "Pending",
     })),
-    fxRate: String(record.fxRate ?? "1.00"),
+    exchangeRate: String(record.fxRate ?? "1.00"),
     amount: displayAmount,
     disburseAmount,
     costCenter: record.costCenter ?? "",
@@ -492,21 +492,21 @@ function getDisbursementVoucherPayloadJournalEntries(
   details: DisbursementLineEntry[],
   status?: DisbursementVoucherStatus,
   currency?: string,
-  fxRate?: string | number,
+  exchangeRate?: string | number,
 ): CreateDisbursementVoucherDto["journalEntries"] | undefined {
   if (status === "Draft" || status === "Open" || !status) {
     return undefined;
   }
 
   const currencyCode = cleanOptional(currency) ?? "PHP";
-  const exchangeRate = Number(fxRate ?? 1) || 1;
+  const effectiveExchangeRate = Number(exchangeRate ?? 1) || 1;
 
   return details.filter(disbursementVoucherLineEntryHasData).map((detail, index) => ({
     lineNumber: index + 1,
     accountCode: detail.accountCode,
     accountTitle: detail.accountName,
     currencyCode,
-    exchangeRate,
+    exchangeRate: effectiveExchangeRate,
     particulars: detail.particulars || detail.remarks || "",
     debit: Number(detail.debit || 0),
     credit: Number(detail.credit || 0),

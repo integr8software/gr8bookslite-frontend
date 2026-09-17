@@ -16,11 +16,13 @@ export type ResponsibilityCenterCategory =
   | "Branch"
   | "Building"
   | "Project"
+  | "Section"
   | "Business Unit"
   | "Region"
   | "Salesman"
-  | "Warehouse"
+  | "Unit"
   | "Outlet"
+  | "Warehouse"
   | "Sales Territory"
   | "Fleet";
 

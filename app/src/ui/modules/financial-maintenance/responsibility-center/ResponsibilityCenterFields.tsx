@@ -24,39 +24,40 @@ export function ResponsibilityCenterFields({
     name: center.name,
     value: center.id,
   }));
+  const classificationDropdownOptions: AppAdvancedDropdownOption[] = classifications.map((classification) => ({
+    description: classification.code,
+    name: classification.name,
+    value: classification.id,
+  }));
+  const typeDropdownOptions: AppAdvancedDropdownOption[] = typeOptions.map((type) => ({
+    description: type.description ?? undefined,
+    name: type.name,
+    value: type.id,
+  }));
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <FormField label="Classification" error={errors.classificationId} required>
-        <select
+        <AppAdvancedDropdown
           name="classificationId"
+          options={classificationDropdownOptions}
+          placeholder="Select classification"
+          readOnly={isReadonly}
           value={values.classificationId}
-          onChange={onInputChange}
-          disabled={isReadonly}
-        >
-          <option value="">Select classification</option>
-          {classifications.map((classification) => (
-            <option key={classification.id} value={classification.id}>
-              {classification.name}
-            </option>
-          ))}
-        </select>
+          onChange={(value) => onFieldChange("classificationId", String(value))}
+        />
       </FormField>
 
       <FormField label="Type" error={errors.typeId} required>
-        <select
+        <AppAdvancedDropdown
           name="typeId"
+          disabled={!values.classificationId}
+          options={typeDropdownOptions}
+          placeholder="Select type"
+          readOnly={isReadonly}
           value={values.typeId}
-          onChange={onInputChange}
-          disabled={isReadonly || !values.classificationId}
-        >
-          <option value="">Select type</option>
-          {typeOptions.map((type) => (
-            <option key={type.id} value={type.id}>
-              {type.name}
-            </option>
-          ))}
-        </select>
+          onChange={(value) => onFieldChange("typeId", String(value))}
+        />
       </FormField>
 
       <FormField label={nameLabel} error={errors.name} required>

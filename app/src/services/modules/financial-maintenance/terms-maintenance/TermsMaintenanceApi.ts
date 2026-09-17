@@ -24,6 +24,8 @@ import type {
   TermsMaintenanceType,
 } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
 
+const DEFAULT_TERMS_MAINTENANCE_TYPE: TermsMaintenanceType = "CREDIT";
+
 export async function fetchTerms(): Promise<TermsMaintenanceListResult> {
   const response = await termsMaintenanceControllerFindAllV1();
 
@@ -69,7 +71,7 @@ function mapApiTerm(term: TermResponseDto): TermsMaintenance {
   return {
     id: term.id,
     name: term.name,
-    termType: (term.termType as TermsMaintenanceType) ?? "CREDIT",
+    termType: (term.termType as TermsMaintenanceType) ?? DEFAULT_TERMS_MAINTENANCE_TYPE,
     description: term.description ?? "",
     datemode: mapDateModeFromApi(term.dateMode),
     period: String(term.period),
@@ -85,7 +87,7 @@ function mapApiTermOption(term: TermLookupOptionResponseDto): TermsMaintenance {
   return {
     id: term.id,
     name: term.name,
-    termType: (term.termType as TermsMaintenanceType) ?? "CREDIT",
+    termType: (term.termType as TermsMaintenanceType) ?? DEFAULT_TERMS_MAINTENANCE_TYPE,
     description: "",
     datemode: mapDateModeFromApi(term.dateMode),
     period: String(term.period),
@@ -96,7 +98,7 @@ function mapApiTermOption(term: TermLookupOptionResponseDto): TermsMaintenance {
 function toApiTermPayload(term: TermsMaintenance | TermsMaintenanceFormValues): CreateTermDto {
   return {
     name: term.name.trim(),
-    termType: "CREDIT",
+    termType: DEFAULT_TERMS_MAINTENANCE_TYPE,
     description: term.description.trim(),
     dateMode: mapDateModeToApi(term.datemode),
     period: Number(term.period),

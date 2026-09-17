@@ -17,7 +17,9 @@ import {
   accountsPayableVoucherControllerUpdateStatusV1,
   accountsPayableVoucherControllerUpdateV1,
 } from "@/app/src/generated/api/accounts-payable-voucher/accounts-payable-voucher";
-import { fetchDisbursementTypeOptions } from "@/app/src/services/modules/financial-maintenance/disbursement-type/DisbursementTypeApi";
+import { fetchServicesMaintenance } from "@/app/src/services/modules/financial-maintenance/services-maintenance/ServicesMaintenanceApi";
+import { fetchItems } from "@/app/src/services/modules/item-management/items/ItemManagementApi";
+import { fetchItemCategories } from "@/app/src/services/modules/item-management/item-category/ItemCategoryApi";
 import type {
   AccountsPayableVoucherFormValues,
   AccountsPayableVoucherLookupAccount,
@@ -272,21 +274,125 @@ export async function fetchAccountsPayableVoucherResponsibilityCenterOptions() {
   return response.responsibilityCenters;
 }
 
-export async function fetchAccountsPayableVoucherExpenseTypeOptions() {
-  const options = await fetchDisbursementTypeOptions("disbursement");
+export async function fetchAccountsPayableVoucherExpenseTypeOptions(): Promise<AccountsPayableVoucherLookupAccount[]> {
+  const [servicesResult, itemsResult, categoriesResult, postingAccountsResult] = await Promise.allSettled([
+    fetchServicesMaintenance(),
+    fetchItems(),
+    fetchItemCategories(),
+    fetchAccountsPayableVoucherPostingAccountOptions(),
+  ]);
 
-  return options.map((option): AccountsPayableVoucherLookupAccount => ({
-    id: option.chartAccountId ?? option.id,
-    accountCategory: option.accountType ?? "Expenses",
-    accountName: option.accountTitle ?? option.defaultAccountName,
-    accountNumber: option.accountCode ?? "",
-    accountType: option.accountType ?? "Expenses",
-    description: option.description || option.defaultAccountName,
-    normalBalance: option.accountNature === "CREDIT" ? "Credit" : "Debit",
-    statementGroup: "Income Statement",
-    statementSection: option.accountType ?? "Expenses",
-    status: option.status === "ACTIVE" ? "Active" : "Inactive",
-  }));
+  const postingAccounts: AccountsPayableVoucherLookupAccount[] =
+    postingAccountsResult.status === "fulfilled" && Array.isArray(postingAccountsResult.value)
+      ? postingAccountsResult.value
+      : [];
+
+  const defaultPurchaseAccount =
+    postingAccounts.find((a) => a.accountName.toLowerCase().includes("purchase") || a.accountNumber.startsWith("5") || a.accountNumber.startsWith("6") || a.accountNumber.startsWith("1")) ??
+    postingAccounts[0];
+
+  const findPostingAccount = (query?: string | null): AccountsPayableVoucherLookupAccount | undefined => {
+    if (!query) return undefined;
+    const cleanQuery = query.trim().toLowerCase();
+    return postingAccounts.find(
+      (a) =>
+        a.accountNumber.toLowerCase() === cleanQuery ||
+        a.accountName.toLowerCase() === cleanQuery ||
+        a.id.toLowerCase() === cleanQuery,
+    );
+  };
+
+  const categoryMap = new Map<string, { coaCode: string; coaTitle: string; coaId?: string }>();
+  if (categoriesResult.status === "fulfilled") {
+    for (const cat of categoriesResult.value.records) {
+      const targetAccountNameOrCode =
+        cat.accountingSetup?.expenseAccount ||
+        cat.accountingSetup?.inventoryAccount ||
+        cat.accountingSetup?.costOfSalesAccount ||
+        "";
+      if (targetAccountNameOrCode) {
+        const matched = findPostingAccount(targetAccountNameOrCode);
+        const resolved = {
+          coaCode: matched?.accountNumber || (targetAccountNameOrCode.match(/^\d+$/) ? targetAccountNameOrCode : defaultPurchaseAccount?.accountNumber || ""),
+          coaTitle: matched?.accountName || targetAccountNameOrCode,
+          coaId: matched?.id || defaultPurchaseAccount?.id,
+        };
+        categoryMap.set(cat.id, resolved);
+        categoryMap.set(cat.name.toLowerCase(), resolved);
+      }
+    }
+  }
+
+  const serviceAccounts: AccountsPayableVoucherLookupAccount[] =
+    servicesResult.status === "fulfilled"
+      ? servicesResult.value.services
+          .filter((service) => (service.status as string) !== "Inactive" && (service.status as string) !== "INACTIVE")
+          .map((service): AccountsPayableVoucherLookupAccount => {
+            const matched =
+              findPostingAccount(service.revenueAccountCode) ??
+              findPostingAccount(service.revenueAccountTitle) ??
+              findPostingAccount(service.revenueCoaId) ??
+              defaultPurchaseAccount;
+
+            const coaCode = matched?.accountNumber || service.revenueAccountCode || defaultPurchaseAccount?.accountNumber || "";
+            const coaTitle = matched?.accountName || service.revenueAccountTitle || service.serviceName;
+            const coaId = matched?.id || service.revenueCoaId || service.id;
+
+            return {
+              id: coaId,
+              accountCategory: "Services",
+              accountName: service.serviceName,
+              accountNumber: coaCode,
+              accountType: service.serviceType || "Services",
+              description: coaTitle,
+              normalBalance: "Debit",
+              statementGroup: "Income Statement",
+              statementSection: "Services",
+              status: "Active",
+            };
+          })
+      : [];
+
+  const itemAccounts: AccountsPayableVoucherLookupAccount[] =
+    itemsResult.status === "fulfilled"
+      ? itemsResult.value
+          .filter((item) => (item.status as string) !== "Inactive" && (item.status as string) !== "INACTIVE")
+          .map((item): AccountsPayableVoucherLookupAccount => {
+            const categoryResolved =
+              categoryMap.get(item.primaryCategory) ||
+              categoryMap.get(item.category?.toLowerCase() ?? "");
+
+            const coaCode = categoryResolved?.coaCode || defaultPurchaseAccount?.accountNumber || "";
+            const coaTitle = categoryResolved?.coaTitle || defaultPurchaseAccount?.accountName || "Expense";
+            const coaId = categoryResolved?.coaId || defaultPurchaseAccount?.id || item.id;
+
+            return {
+              id: coaId,
+              accountCategory: "Items",
+              accountName: item.name,
+              accountNumber: coaCode,
+              accountType: "Items",
+              description: coaTitle,
+              normalBalance: "Debit",
+              statementGroup: "Income Statement",
+              statementSection: "Items",
+              status: "Active",
+            };
+          })
+      : [];
+
+  const seen = new Set<string>();
+  const combined: AccountsPayableVoucherLookupAccount[] = [];
+
+  for (const acc of [...serviceAccounts, ...itemAccounts]) {
+    const key = `${acc.accountNumber}-${acc.accountName}`.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      combined.push(acc);
+    }
+  }
+
+  return combined;
 }
 
 export async function fetchAccountsPayableVoucherPostingAccountOptions() {
@@ -497,9 +603,10 @@ export async function updateAccountsPayableVoucherStatus(input: {
 
 function mapApiAccountsPayableVoucher(voucher: ApiAccountsPayableVoucher): AccountsPayableVoucherRecord {
   const remarks = voucher.remarks ?? "";
+  const details = voucher.details ?? [];
 
   return {
-    accountingEntries: voucher.journalEntries.map((entry) => mapApiJournalEntry(entry, remarks)),
+    accountingEntries: voucher.journalEntries.map((entry) => mapApiJournalEntry(entry, remarks, details)),
     address: voucher.address ?? "",
     amount: toNumber(voucher.amount),
     branchUnitId: voucher.branchUnitId ?? undefined,
@@ -545,11 +652,11 @@ function mapApiAccountsPayableVoucherDetails(detail: ApiAccountsPayableVoucherDe
     exchangeRate: toExchangeRate(detail.exchangeRate),
     expenseAccountCode: detail.expenseAccountCode,
     expenseAccountId: detail.expenseAccountId ?? undefined,
-    expenseType: detail.expenseType,
+    expenseType: detail.expenseType || detail.particulars || "",
     id: detail.id,
     lineNumber: detail.lineNumber,
     netAmount: toNumber(detail.netAmount),
-    particulars: getParticularsWithRemarksFallback(detail.particulars, remarks),
+    particulars: "",
     partyCode: detail.partyCode ?? "",
     partyId: detail.partyId ?? undefined,
     partyName: detail.partyName ?? "",
@@ -563,11 +670,15 @@ function mapApiAccountsPayableVoucherDetails(detail: ApiAccountsPayableVoucherDe
   };
 }
 
-function mapApiJournalEntry(entry: ApiJournalEntry, remarks = "") {
+function mapApiJournalEntry(entry: ApiJournalEntry, remarks = "", details: ApiAccountsPayableVoucherDetails[] = []) {
+  const matchingDetail = details.find(
+    (detail) => detail.expenseAccountCode?.trim() && detail.expenseAccountCode.trim() === entry.accountCode?.trim(),
+  );
+
   return {
     accountCode: entry.accountCode,
     accountId: entry.accountId ?? undefined,
-    accountTitle: entry.accountTitle,
+    accountTitle: entry.accountTitle?.trim() || matchingDetail?.expenseType?.trim() || matchingDetail?.particulars?.trim() || "",
     atcCode: entry.atcCode ?? "",
     credit: toNumber(entry.credit),
     currencyCode: entry.currencyCode ?? undefined,

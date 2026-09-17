@@ -34,6 +34,7 @@ import {
   useAccountsPayableVoucherNumberSuggestion,
   useAccountsPayableVoucherPartyOptions,
   useAccountsPayableVoucherPayableAccountOptions,
+  useAccountsPayableVoucherPostingAccountOptions,
   useAccountsPayableVoucherRecord,
   useAccountsPayableVoucherStore,
   useAccountsPayableVoucherTermOptions,
@@ -104,19 +105,26 @@ export function useAccountsPayableVoucherFormPage() {
   const termOptionsQuery = useAccountsPayableVoucherTermOptions();
   const expenseTypeOptionsQuery = useAccountsPayableVoucherExpenseTypeOptions();
   const payableAccountOptionsQuery = useAccountsPayableVoucherPayableAccountOptions();
+  const postingAccountOptionsQuery = useAccountsPayableVoucherPostingAccountOptions();
   const taxDefinitionOptions = useTaxDefinitionOptions({
     transactionScope: "PURCHASE",
   });
   const taxCodesQuery = useTaxes(PurchaseTaxCodeQuery);
   const partyRecords = useMemo(() => partyOptionsQuery.data ?? [], [partyOptionsQuery.data]);
   const termRecords = useMemo(() => termOptionsQuery.data ?? [], [termOptionsQuery.data]);
+  const postingAccounts = useMemo(() => (postingAccountOptionsQuery.data ?? []) as unknown as import("@/app/src/data/shared/accounts/ModuleChartAccountsData").ModuleChartAccount[], [postingAccountOptionsQuery.data]);
+  const expenseTypeAccounts = useMemo(() => (expenseTypeOptionsQuery.data ?? []) as unknown as import("@/app/src/data/shared/accounts/ModuleChartAccountsData").ModuleChartAccount[], [expenseTypeOptionsQuery.data]);
   const taxAccountingContext = useMemo(
     () => ({
-      accountOptions: taxDefinitionOptions.accountOptions,
+      accountOptions: [
+        ...taxDefinitionOptions.accountOptions,
+        ...postingAccounts,
+        ...expenseTypeAccounts,
+      ],
       defaultAccountIds: taxDefinitionOptions.defaultAccountIds,
       taxCodes: taxCodesQuery.data ?? [],
     }),
-    [taxCodesQuery.data, taxDefinitionOptions.accountOptions, taxDefinitionOptions.defaultAccountIds],
+    [expenseTypeAccounts, postingAccounts, taxCodesQuery.data, taxDefinitionOptions.accountOptions, taxDefinitionOptions.defaultAccountIds],
   );
   const mode = getActionMode(pathname);
   const activeCompanyId = authProfileQuery.data?.activeCompanyId ?? null;
@@ -484,6 +492,8 @@ export function useAccountsPayableVoucherFormPage() {
         partyName: order.vceName || current.partyName,
         projectCode: order.projectCode || current.projectCode,
         projectName: order.projectName || current.projectName,
+        responsibilityCenter: copiedExpenseLines[0]?.responsibilityCenter || current.responsibilityCenter,
+        responsibilityCenterId: copiedExpenseLines[0]?.responsibilityCenterId || current.responsibilityCenterId,
         referenceNo: order.transNo,
         remarks: order.remarks || current.remarks,
         termId: resolvedTermId,
@@ -503,7 +513,7 @@ export function useAccountsPayableVoucherFormPage() {
     });
     setErrors({});
     if (copiedExpenseLines.some((line) => !line.expenseAccountCode)) {
-      toast("Purchase order copied. Select a payable type for rows without a matching account.");
+      toast("Purchase order copied. Select an expense type for rows without a matching account.");
     } else {
       toast.success("Purchase order details copied to the APV.");
     }

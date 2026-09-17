@@ -83,10 +83,10 @@ test("copied PO rows without journal entries resolve accounts and pass voucher v
   );
 });
 
-test("missing and ambiguous account matches stay empty instead of displaying an item as a payable type", () => {
+test("missing and ambiguous account matches set expenseType from item name and leave account code empty", () => {
   for (const accounts of [[], [account, { ...account, id: "other", accountNumber: "5002" }]]) {
     const rows = createAccountsPayableVoucherPurchaseOrderLines(purchaseOrder(), accounts);
-    assert.equal(rows[0].expenseType, "");
+    assert.equal(rows[0].expenseType, "Service Revenue");
     assert.equal(rows[0].expenseAccountCode, "");
     assert.equal(rows[0].particulars, "Service Revenue");
   }
@@ -135,4 +135,75 @@ test("copied PO items populate ATC, EWT, VAT, and computed amounts correctly", (
   assert.equal(lines[0].amount, 1120);
   assert.equal(lines[0].netAmount, 1000);
   assert.equal(lines[0].totalAmountDue, 1090);
+});
+
+test("single-party APV summarizes Input VAT into a single debit entry", () => {
+  const v = voucher();
+  v.expenseLines = [
+    {
+      ...v.expenseLines[0],
+      id: "line-1",
+      amount: 1120,
+      netAmount: 1000,
+      vat: "VAT-12",
+      vatPercent: 12,
+      vatAmount: 120,
+      partyName: "Supplier A",
+      partyCode: "SUP-001",
+    },
+    {
+      ...v.expenseLines[0],
+      id: "line-2",
+      amount: 2240,
+      netAmount: 2000,
+      vat: "VAT-12",
+      vatPercent: 12,
+      vatAmount: 240,
+      partyName: "Supplier A",
+      partyCode: "SUP-001",
+    },
+  ];
+
+  const result = syncAccountsPayableVoucherWithGeneratedAccountingEntries(v, context);
+  const vatEntries = result.accountingEntries.filter((e) => e.vatType === "Input VAT");
+  assert.equal(vatEntries.length, 1);
+  assert.equal(vatEntries[0].debit, 360);
+  assert.equal(vatEntries[0].credit, 0);
+  assert.equal(vatEntries[0].partyName, "Supplier A");
+});
+
+test("multi-party APV keeps separate Input VAT entries per party", () => {
+  const v = voucher();
+  v.expenseLines = [
+    {
+      ...v.expenseLines[0],
+      id: "line-1",
+      amount: 1120,
+      netAmount: 1000,
+      vat: "VAT-12",
+      vatPercent: 12,
+      vatAmount: 120,
+      partyName: "Supplier A",
+      partyCode: "SUP-001",
+    },
+    {
+      ...v.expenseLines[0],
+      id: "line-2",
+      amount: 2240,
+      netAmount: 2000,
+      vat: "VAT-12",
+      vatPercent: 12,
+      vatAmount: 240,
+      partyName: "Supplier B",
+      partyCode: "SUP-002",
+    },
+  ];
+
+  const result = syncAccountsPayableVoucherWithGeneratedAccountingEntries(v, context);
+  const vatEntries = result.accountingEntries.filter((e) => e.vatType === "Input VAT");
+  assert.equal(vatEntries.length, 2);
+  assert.equal(vatEntries[0].debit, 120);
+  assert.equal(vatEntries[0].partyName, "Supplier A");
+  assert.equal(vatEntries[1].debit, 240);
+  assert.equal(vatEntries[1].partyName, "Supplier B");
 });

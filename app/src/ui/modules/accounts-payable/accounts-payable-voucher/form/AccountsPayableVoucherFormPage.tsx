@@ -3,7 +3,7 @@
 import { AccountsPayableVoucherPurchaseTransactionType } from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import { calculateAccountsPayableVoucherDueDate } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
 import { createProjectNameLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
-import { useMemo, useState, type ChangeEventHandler, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ChangeEventHandler, type ReactNode } from "react";
 
 import {
   useAccountsPayableVoucherPartyOptions,
@@ -130,6 +130,30 @@ export function AccountsPayableVoucherFormPage() {
       ),
     [page.values.responsibilityCenter, page.values.responsibilityCenterId, responsibilityCenters],
   );
+
+  useEffect(() => {
+    if (page.mode !== "add") return;
+
+    if (!page.values.responsibilityCenterId && responsibilityCenters.length > 0) {
+      const activeCenter = responsibilityCenters.find((c) => c.status !== "Inactive") ?? responsibilityCenters[0];
+      if (activeCenter) {
+        page.updateHeaderField("responsibilityCenterId", activeCenter.id);
+        page.updateHeaderField("responsibilityCenter", activeCenter.name);
+      }
+    }
+  }, [page.mode, page.values.responsibilityCenterId, responsibilityCenters]);
+
+  useEffect(() => {
+    if (page.mode !== "add") return;
+
+    if (!page.values.projectName && projectRecords.length > 0) {
+      const activeProject = projectRecords.find((p) => p.status !== "Inactive") ?? projectRecords[0];
+      if (activeProject) {
+        page.updateHeaderField("projectCode", activeProject.projectCode || activeProject.projectName);
+        page.updateHeaderField("projectName", activeProject.projectName);
+      }
+    }
+  }, [page.mode, page.values.projectName, projectRecords]);
   if (page.needsRecord && page.isRecordLoading) {
     return (
       <section className="grid min-h-[22rem] place-items-center rounded-md border border-darknavy/10 bg-white p-8 text-center shadow-sm shadow-darknavy/5">

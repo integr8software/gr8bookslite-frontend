@@ -2,7 +2,6 @@ import {
   TermImportDefaultColumnIndexes,
   TermImportTemplateHeaders,
   TermsMaintenanceDatemodeOptions,
-  TermsMaintenanceTypeOptions,
 } from "@/app/src/constants/modules/financial-maintenance/terms-maintenance/TermsMaintenanceConstants";
 import {
   ModuleImportDefaultMaxFileSizeBytes,
@@ -16,7 +15,6 @@ import type {
   TermsMaintenance,
   TermsMaintenanceDatemode,
   TermsMaintenanceFormValues,
-  TermsMaintenanceType,
 } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
 import { downloadBlob } from "@/app/src/ui/shared/module/module-table/ModuleTableExportDownload";
 import { formatFileSize } from "@/app/src/utils/file.util";
@@ -127,10 +125,6 @@ export function getNextImportRowNumber(rows: TermImportPreviewRow[]) {
 }
 
 export function normalizeImportedCellValue(field: TermImportColumnId, value: string) {
-  if (field === "termType") {
-    return normalizeImportedTermType(value);
-  }
-
   if (field === "datemode") {
     return normalizeImportedDatemode(value);
   }
@@ -413,10 +407,6 @@ function normalizeTermImportHeader(value: string): TermImportColumnId | null {
     return "name";
   }
 
-  if (["termtype", "type", "paymenttype", "category"].includes(normalized)) {
-    return "termType";
-  }
-
   if (["datemode", "datebasis", "mode"].includes(normalized)) {
     return "datemode";
   }
@@ -426,41 +416,6 @@ function normalizeTermImportHeader(value: string): TermImportColumnId | null {
   }
 
   return null;
-}
-
-export function normalizeImportedTermType(value: string, name = "", period = ""): TermsMaintenanceType {
-  const normalized = value.trim().toUpperCase().replace(/[\s_-]+/g, "_");
-
-  if (normalized === "ADVANCE_PAYMENT" || normalized === "ADVANCE" || normalized.includes("ADVANCE")) {
-    return "ADVANCE_PAYMENT";
-  }
-  if (normalized === "CASH_ON_DELIVERY" || normalized === "COD" || normalized.includes("DELIVERY")) {
-    return "CASH_ON_DELIVERY";
-  }
-  if (normalized === "CASH" || normalized.includes("COUNTER")) {
-    return "CASH";
-  }
-  if (normalized === "CREDIT" || normalized === "BY_TERMS" || normalized.includes("TERM")) {
-    return "CREDIT";
-  }
-
-  // Assistive auto-detection if termType header was blank or missing
-  const periodNum = Number(period);
-  if (Number.isFinite(periodNum) && periodNum > 0) {
-    return "CREDIT";
-  }
-  const lowerName = name.toLowerCase();
-  if (lowerName.includes("delivery") || lowerName.includes("cod")) {
-    return "CASH_ON_DELIVERY";
-  }
-  if (lowerName.includes("advance")) {
-    return "ADVANCE_PAYMENT";
-  }
-  if (lowerName.includes("cash") || lowerName.includes("receipt")) {
-    return "CASH";
-  }
-
-  return "CREDIT";
 }
 
 function getImportedTermValue(row: string[], index?: number) {

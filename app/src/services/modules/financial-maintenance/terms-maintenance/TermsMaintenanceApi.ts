@@ -21,6 +21,7 @@ import type {
   TermsMaintenanceListResult,
   TermsMaintenanceLookupResult,
   TermsMaintenanceStatus,
+  TermsMaintenanceType,
 } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
 
 export async function fetchTerms(): Promise<TermsMaintenanceListResult> {
@@ -95,7 +96,7 @@ function mapApiTermOption(term: TermLookupOptionResponseDto): TermsMaintenance {
 function toApiTermPayload(term: TermsMaintenance | TermsMaintenanceFormValues): CreateTermDto {
   return {
     name: term.name.trim(),
-    termType: term.termType,
+    termType: "CREDIT",
     description: term.description.trim(),
     dateMode: mapDateModeToApi(term.datemode),
     period: Number(term.period),

@@ -28,9 +28,6 @@ export const TermsMaintenanceTablePaginationStorageKey = "maintenance:financial-
 
 export const TermsMaintenanceTypeLabel: Record<TermsMaintenanceType, string> = {
   CREDIT: "Credit Terms",
-  ADVANCE_PAYMENT: "Credit Terms",
-  CASH_ON_DELIVERY: "Credit Terms",
-  CASH: "Credit Terms",
 };
 
 export const TermsMaintenanceTypeOptions = [

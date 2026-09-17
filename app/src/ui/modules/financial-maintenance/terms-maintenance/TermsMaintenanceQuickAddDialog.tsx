@@ -8,6 +8,7 @@ import type {
   TermsMaintenance,
   TermsMaintenanceDatemode,
   TermsMaintenanceFormValues,
+  TermsMaintenanceType,
 } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";
 import { QuickAddDialog } from "@/app/src/ui/shared/module/QuickAddDialog";
@@ -19,9 +20,11 @@ type TermsMaintenanceQuickAddDialogProps = {
   onSaved: (term: TermsMaintenance) => void;
 };
 
+const DEFAULT_TERM_TYPE: TermsMaintenanceType = "CREDIT";
+
 const initialValues: TermsMaintenanceFormValues = {
   name: "",
-  termType: "CREDIT",
+  termType: DEFAULT_TERM_TYPE,
   description: "",
   datemode: "Day",
   period: "1",
@@ -46,8 +49,8 @@ export function TermsMaintenanceQuickAddDialog({ isOpen, onClose, onSaved }: Ter
     const normalizedValues = {
       ...values,
       name: values.name.trim(),
-      period: values.termType !== "CREDIT" ? "0" : normalizeWholeNumberText(values.period),
-      datemode: values.termType !== "CREDIT" ? ("Day" as const) : values.datemode,
+      period: values.termType !== DEFAULT_TERM_TYPE ? "0" : normalizeWholeNumberText(values.period),
+      datemode: values.termType !== DEFAULT_TERM_TYPE ? ("Day" as const) : values.datemode,
     };
     const nextErrors = validateTermsMaintenanceForm(normalizedValues);
     const nextError = nextErrors.termType ?? nextErrors.name ?? nextErrors.datemode ?? nextErrors.period ?? nextErrors.status ?? nextErrors.description;

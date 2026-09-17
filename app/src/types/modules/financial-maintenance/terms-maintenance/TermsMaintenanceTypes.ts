@@ -1,7 +1,7 @@
 import type { ChangeEventHandler } from "react";
 import type { Row, Table } from "@tanstack/react-table";
 
-export type TermsMaintenanceType = "CREDIT" | "ADVANCE_PAYMENT" | "CASH_ON_DELIVERY" | "CASH" ;
+export type TermsMaintenanceType = "CREDIT";
 
 export type TermsMaintenanceDatemode = "Day" | "Month" | "Year";
 

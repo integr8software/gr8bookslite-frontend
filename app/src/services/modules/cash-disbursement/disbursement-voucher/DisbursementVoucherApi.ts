@@ -309,7 +309,7 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
       },
       status: Number(detail.debit || 0) === Number(detail.credit || 0) ? "Balanced" : "Pending",
     })),
-    exchangeRate: String(record.fxRate ?? "1.00"),
+    exchangeRate: String(record.exchangeRate ?? "1.00"),
     amount: displayAmount,
     disburseAmount,
     costCenter: record.costCenter ?? "",

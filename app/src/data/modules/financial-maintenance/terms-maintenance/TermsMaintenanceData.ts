@@ -2,6 +2,7 @@ import {
   TermImportDefaultColumnIndexes,
   TermImportTemplateHeaders,
   TermsMaintenanceDatemodeOptions,
+  TermsMaintenanceTypeOptions,
 } from "@/app/src/constants/modules/financial-maintenance/terms-maintenance/TermsMaintenanceConstants";
 import {
   ModuleImportDefaultMaxFileSizeBytes,
@@ -15,6 +16,7 @@ import type {
   TermsMaintenance,
   TermsMaintenanceDatemode,
   TermsMaintenanceFormValues,
+  TermsMaintenanceType,
 } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
 import { downloadBlob } from "@/app/src/ui/shared/module/module-table/ModuleTableExportDownload";
 import { formatFileSize } from "@/app/src/utils/file.util";
@@ -22,8 +24,9 @@ import { isModuleImportOptionValue } from "@/app/src/utils/module-import.util";
 
 export const TermsMaintenanceInitialFormValues: TermsMaintenanceFormValues = {
   name: "",
+  termType: "CREDIT",
   description: "",
-  datemode: "Month",
+  datemode: "Day",
   period: "",
   status: "Active",
 };
@@ -33,6 +36,7 @@ export function createTermsMaintenanceFormValues(term: TermsMaintenance): TermsM
 
   return {
     name: term.name ?? legacyTerm.description ?? "",
+    termType: term.termType ?? "CREDIT",
     description: term.description ?? "",
     datemode: term.datemode,
     period: term.period,
@@ -44,6 +48,7 @@ export function createTermsMaintenanceFromForm(values: TermsMaintenanceFormValue
   return {
     id: `term-${Date.now()}`,
     name: values.name.trim(),
+    termType: values.termType,
     description: values.description.trim(),
     datemode: values.datemode,
     period: values.period.trim(),
@@ -55,6 +60,7 @@ export function updateTermsMaintenanceFromForm(term: TermsMaintenance, values: T
   return {
     ...term,
     name: values.name.trim(),
+    termType: values.termType,
     description: values.description.trim(),
     datemode: values.datemode,
     period: values.period.trim(),
@@ -75,8 +81,9 @@ export function createBlankImportRow(rowNumber: number): TermImportPreviewRow {
     rowNumber,
     term: {
       name: "",
+      termType: "CREDIT",
       description: "",
-      datemode: "Month",
+      datemode: "Day",
       period: "",
       status: "Active",
     },
@@ -120,6 +127,10 @@ export function getNextImportRowNumber(rows: TermImportPreviewRow[]) {
 }
 
 export function normalizeImportedCellValue(field: TermImportColumnId, value: string) {
+  if (field === "termType") {
+    return normalizeImportedTermType(value);
+  }
+
   if (field === "datemode") {
     return normalizeImportedDatemode(value);
   }
@@ -146,7 +157,7 @@ export async function downloadTermImportTemplate() {
         type: "list",
       };
     }
-    worksheet.columns = [{ width: 28 }, { width: 14 }, { width: 12 }];
+    worksheet.columns = [{ width: 28 }, { width: 16 }, { width: 14 }];
 
     const buffer = await workbook.xlsx.writeBuffer();
 
@@ -228,11 +239,14 @@ export function parseTermImportText(text: string, startRowNumber = 1): TermImpor
     .filter((row) => row.some((cell) => cell.trim() !== ""))
     .map((row, index) => {
       const rowNumber = startRowNumber + index;
+      const rawName = getImportedTermValue(row, indexes.name);
+      const rawPeriod = getImportedTermValue(row, indexes.period);
       const term = {
-        name: getImportedTermValue(row, indexes.name),
+        name: rawName,
+        termType: "CREDIT" as const,
         description: "",
         datemode: normalizeImportedDatemode(getImportedTermValue(row, indexes.datemode)),
-        period: getImportedTermValue(row, indexes.period),
+        period: rawPeriod,
         status: "Active" as const,
       };
 
@@ -275,18 +289,18 @@ export function validateTermImportRows(rows: TermImportPreviewRow[], existingTer
       cellErrors.name = [...(cellErrors.name ?? []), `Term already exists: ${existingTermName}.`];
     }
 
-    if (!row.term.datemode.trim()) {
-      cellErrors.datemode = ["Datemode is required. Choose a value from the list."];
-    } else if (!isModuleImportOptionValue(row.term.datemode, TermsMaintenanceDatemodeOptions)) {
-      cellErrors.datemode = ["Choose Day, Month, or Year from the list."];
-    }
+    if (row.term.termType === "CREDIT") {
+      if (!row.term.datemode.trim()) {
+        cellErrors.datemode = ["Datemode is required. Choose a value from the list."];
+      } else if (!isModuleImportOptionValue(row.term.datemode, TermsMaintenanceDatemodeOptions)) {
+        cellErrors.datemode = ["Choose Day, Month, or Year from the list."];
+      }
 
-    if (!row.term.period.trim() || !Number.isFinite(periodNumber) || periodNumber < 0) {
-      cellErrors.period = ["Period must be 0 or greater."];
-    } else if (!Number.isInteger(periodNumber)) {
-      cellErrors.period = ["Period must be a whole number."];
-    } else if (periodNumber === 0) {
-      cellWarnings.period = ["Period is 0. Import only if this term should not add time."];
+      if (!row.term.period.trim() || !Number.isFinite(periodNumber) || periodNumber < 1) {
+        cellErrors.period = ["Credit terms must have a period of 1 or greater."];
+      } else if (!Number.isInteger(periodNumber)) {
+        cellErrors.period = ["Period must be a whole number."];
+      }
     }
 
     if (normalizedName && (importedNameCounts.get(normalizedName) ?? 0) > 1) {
@@ -399,6 +413,10 @@ function normalizeTermImportHeader(value: string): TermImportColumnId | null {
     return "name";
   }
 
+  if (["termtype", "type", "paymenttype", "category"].includes(normalized)) {
+    return "termType";
+  }
+
   if (["datemode", "datebasis", "mode"].includes(normalized)) {
     return "datemode";
   }
@@ -408,6 +426,41 @@ function normalizeTermImportHeader(value: string): TermImportColumnId | null {
   }
 
   return null;
+}
+
+export function normalizeImportedTermType(value: string, name = "", period = ""): TermsMaintenanceType {
+  const normalized = value.trim().toUpperCase().replace(/[\s_-]+/g, "_");
+
+  if (normalized === "ADVANCE_PAYMENT" || normalized === "ADVANCE" || normalized.includes("ADVANCE")) {
+    return "ADVANCE_PAYMENT";
+  }
+  if (normalized === "CASH_ON_DELIVERY" || normalized === "COD" || normalized.includes("DELIVERY")) {
+    return "CASH_ON_DELIVERY";
+  }
+  if (normalized === "CASH" || normalized.includes("COUNTER")) {
+    return "CASH";
+  }
+  if (normalized === "CREDIT" || normalized === "BY_TERMS" || normalized.includes("TERM")) {
+    return "CREDIT";
+  }
+
+  // Assistive auto-detection if termType header was blank or missing
+  const periodNum = Number(period);
+  if (Number.isFinite(periodNum) && periodNum > 0) {
+    return "CREDIT";
+  }
+  const lowerName = name.toLowerCase();
+  if (lowerName.includes("delivery") || lowerName.includes("cod")) {
+    return "CASH_ON_DELIVERY";
+  }
+  if (lowerName.includes("advance")) {
+    return "ADVANCE_PAYMENT";
+  }
+  if (lowerName.includes("cash") || lowerName.includes("receipt")) {
+    return "CASH";
+  }
+
+  return "CREDIT";
 }
 
 function getImportedTermValue(row: string[], index?: number) {

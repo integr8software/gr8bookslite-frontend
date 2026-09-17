@@ -1,9 +1,13 @@
 import type { ChangeEventHandler } from "react";
 import type { Row, Table } from "@tanstack/react-table";
 
+export type TermsMaintenanceType = "CREDIT" | "ADVANCE_PAYMENT" | "CASH_ON_DELIVERY" | "CASH" ;
+
 export type TermsMaintenanceDatemode = "Day" | "Month" | "Year";
 
 export type TermsMaintenanceStatus = "Active" | "Inactive";
+
+export type TermsMaintenanceTypeFilter = "All" | TermsMaintenanceType;
 
 export type TermsMaintenanceDatemodeFilter = "All" | TermsMaintenanceDatemode;
 
@@ -12,6 +16,7 @@ export type TermsMaintenanceStatusFilter = "" | TermsMaintenanceStatus;
 export type TermsMaintenance = {
   id: string;
   name: string;
+  termType: TermsMaintenanceType;
   description: string;
   datemode: TermsMaintenanceDatemode;
   period: string;
@@ -24,6 +29,7 @@ export type TermsMaintenance = {
 
 export type TermsMaintenanceFormValues = {
   name: string;
+  termType: TermsMaintenanceType;
   description: string;
   datemode: TermsMaintenanceDatemode;
   period: string;
@@ -69,7 +75,16 @@ export type TermsMaintenanceFieldsProps = {
 };
 
 export type TermsMaintenanceTableColumnKey =
-  "name" | "description" | "datemode" | "period" | "status" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt";
+  | "name"
+  | "termType"
+  | "description"
+  | "datemode"
+  | "period"
+  | "status"
+  | "createdBy"
+  | "createdAt"
+  | "updatedBy"
+  | "updatedAt";
 
 export type TermsMaintenancePermissions = {
   canView: boolean;
@@ -83,9 +98,13 @@ export type TermsMaintenanceStatistics = {
   totalTerms: number;
   activeTerms: number;
   inactiveTerms: number;
-  dayTerms: number;
-  monthTerms: number;
-  yearTerms: number;
+  creditTerms: number;
+  cashTerms?: number;
+  codTerms?: number;
+  advancePaymentTerms?: number;
+  dayTerms?: number;
+  monthTerms?: number;
+  yearTerms?: number;
 };
 
 export type TermsMaintenanceListResult = {
@@ -105,6 +124,7 @@ export type TermsMaintenanceStatisticCardsProps = {
 
 export type TermsMaintenanceTableProps = {
   datemodeFilter: TermsMaintenanceDatemodeFilter;
+  typeFilter: TermsMaintenanceTypeFilter;
   filteredTerms: TermsMaintenance[];
   hasActiveFilters: boolean;
   isLoading: boolean;
@@ -115,6 +135,7 @@ export type TermsMaintenanceTableProps = {
   terms: TermsMaintenance[];
   permissions: TermsMaintenancePermissions;
   onDatemodeFilterChange: (value: TermsMaintenanceDatemodeFilter) => void;
+  onTypeFilterChange: (value: TermsMaintenanceTypeFilter) => void;
   onEditTerm: (term: TermsMaintenance) => void;
   onQueryChange: (value: string) => void;
   onRefresh: () => void;
@@ -133,6 +154,7 @@ export type TermsMaintenanceTableRowProps = {
 
 export type TermsMaintenanceTableFiltersProps = {
   datemodeFilter: TermsMaintenanceDatemodeFilter;
+  typeFilter: TermsMaintenanceTypeFilter;
   exportAllRows: TermsMaintenance[];
   exportFilteredRows: TermsMaintenance[];
   hasActiveFilters: boolean;
@@ -142,6 +164,7 @@ export type TermsMaintenanceTableFiltersProps = {
   statusFilter: TermsMaintenanceStatusFilter;
   table: Table<TermsMaintenance>;
   onDatemodeFilterChange: (value: TermsMaintenanceDatemodeFilter) => void;
+  onTypeFilterChange: (value: TermsMaintenanceTypeFilter) => void;
   onQueryChange: (value: string) => void;
   onRefresh: () => void;
   onStatusFilterChange: (value: TermsMaintenanceStatusFilter) => void;

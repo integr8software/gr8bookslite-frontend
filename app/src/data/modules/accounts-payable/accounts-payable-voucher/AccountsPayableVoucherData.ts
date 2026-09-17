@@ -309,9 +309,21 @@ function normalizeAccountsPayableVoucherFormValues(values: AccountsPayableVouche
   };
 }
 
-export function calculateAccountsPayableVoucherDueDate(documentDate: string, term?: Pick<TermsMaintenance, "datemode" | "period"> | null) {
+export function calculateAccountsPayableVoucherDueDate(
+  documentDate: string,
+  term?: Partial<Pick<TermsMaintenance, "termType" | "datemode" | "period">> | null,
+  options?: { deliveryDate?: string },
+) {
   if (!documentDate) {
     return "";
+  }
+
+  if (term?.termType === "CASH") {
+    return documentDate;
+  }
+
+  if (term?.termType === "CASH_ON_DELIVERY" && options?.deliveryDate) {
+    return options.deliveryDate;
   }
 
   const period = Number(term?.period ?? 0);

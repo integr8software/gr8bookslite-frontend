@@ -11,6 +11,7 @@ import { TermsMaintenanceTableRow } from "@/app/src/ui/modules/financial-mainten
 
 export function TermsMaintenanceTable({
   datemodeFilter,
+  typeFilter,
   filteredTerms,
   hasActiveFilters,
   isLoading,
@@ -21,6 +22,7 @@ export function TermsMaintenanceTable({
   terms,
   permissions,
   onDatemodeFilterChange,
+  onTypeFilterChange,
   onEditTerm,
   onQueryChange,
   onRefresh,
@@ -48,6 +50,7 @@ export function TermsMaintenanceTable({
         toolbar={
           <TermsMaintenanceTableFilters
             datemodeFilter={datemodeFilter}
+            typeFilter={typeFilter}
             exportAllRows={terms}
             exportFilteredRows={filteredTerms}
             hasActiveFilters={hasActiveFilters}
@@ -57,6 +60,7 @@ export function TermsMaintenanceTable({
             statusFilter={statusFilter}
             table={table}
             onDatemodeFilterChange={onDatemodeFilterChange}
+            onTypeFilterChange={onTypeFilterChange}
             onQueryChange={onQueryChange}
             onRefresh={onRefresh}
             onStatusFilterChange={onStatusFilterChange}

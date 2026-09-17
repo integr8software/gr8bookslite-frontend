@@ -6,6 +6,7 @@ import type {
   TermsMaintenance,
   TermsMaintenanceDatemode,
   TermsMaintenanceStatus,
+  TermsMaintenanceType,
 } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
 import { ModuleImportFixedColumnsWidth } from "@/app/src/constants/shared/module/ModuleImportConstants";
 import { getModuleRoute } from "@/app/src/data/shared/modules/ModuleCatalogData";
@@ -25,26 +26,37 @@ export const TermsMaintenanceDrawerFormId = "terms-maintenance-drawer-form";
 
 export const TermsMaintenanceTablePaginationStorageKey = "maintenance:financial-management:terms-maintenance";
 
+export const TermsMaintenanceTypeLabel: Record<TermsMaintenanceType, string> = {
+  CREDIT: "Credit Terms",
+  ADVANCE_PAYMENT: "Credit Terms",
+  CASH_ON_DELIVERY: "Credit Terms",
+  CASH: "Credit Terms",
+};
+
+export const TermsMaintenanceTypeOptions = [
+  "CREDIT",
+] as const satisfies readonly TermsMaintenanceType[];
+
 export const TermsMaintenanceTableColumns = [
   {
     key: "name",
     label: "Term Name",
-    className: "w-[20%]",
+    className: "w-[24%]",
   },
   {
     key: "description",
     label: "Description",
-    className: "w-[28%]",
+    className: "w-[26%]",
   },
   {
     key: "datemode",
     label: "Date Mode",
-    className: "w-[13%] text-center",
+    className: "w-[12%] text-center",
   },
   {
     key: "period",
     label: "Period",
-    className: "w-[11%] text-center",
+    className: "w-[10%] text-center",
   },
   {
     key: "createdBy",
@@ -96,7 +108,7 @@ export const TermsMaintenanceExportColumns: ModuleTableExportColumn<TermsMainten
           {
             header: column.label,
             id: column.key,
-            value: column.key,
+            value: (term: TermsMaintenance) => term[column.key],
           },
         ]
       : [],
@@ -143,9 +155,9 @@ export const TermImportFieldOrder: TermImportColumnId[] = ["name", "datemode", "
 export const TermImportSelectionColumnWidth = ModuleImportFixedColumnsWidth;
 
 export const TermImportDefaultColumnWidths: TermImportColumnWidths = {
-  name: 224,
-  datemode: 160,
-  period: 128,
+  name: 240,
+  datemode: 150,
+  period: 120,
 };
 
 export const TermImportColumnHeaders: TermImportColumnHeader[] = [

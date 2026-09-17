@@ -9,6 +9,8 @@ import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField"
 export function TermsMaintenanceFields({ errors, isReadonly, values, onInputChange, onStatusChange }: TermsMaintenanceFieldsProps) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      <input type="hidden" name="termType" value="CREDIT" />
+
       <FormField label="Term Name" error={errors.name} className="lg:col-span-2" required>
         <input
           name="name"
@@ -49,7 +51,11 @@ export function TermsMaintenanceFields({ errors, isReadonly, values, onInputChan
       <FormField
         label="Period"
         error={errors.period}
-        warning={values.period.trim() === "0" ? "Period is 0. Save only if this term should not add time." : undefined}
+        warning={
+          values.period.trim() === "0"
+            ? "Credit terms must have a period of 1 or greater."
+            : undefined
+        }
         required
       >
         <input

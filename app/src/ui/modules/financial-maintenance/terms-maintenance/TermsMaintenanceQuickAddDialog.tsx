@@ -21,9 +21,10 @@ type TermsMaintenanceQuickAddDialogProps = {
 
 const initialValues: TermsMaintenanceFormValues = {
   name: "",
+  termType: "CREDIT",
   description: "",
   datemode: "Day",
-  period: "0",
+  period: "1",
   status: "Active",
 };
 
@@ -45,10 +46,11 @@ export function TermsMaintenanceQuickAddDialog({ isOpen, onClose, onSaved }: Ter
     const normalizedValues = {
       ...values,
       name: values.name.trim(),
-      period: normalizeWholeNumberText(values.period),
+      period: values.termType !== "CREDIT" ? "0" : normalizeWholeNumberText(values.period),
+      datemode: values.termType !== "CREDIT" ? ("Day" as const) : values.datemode,
     };
     const nextErrors = validateTermsMaintenanceForm(normalizedValues);
-    const nextError = nextErrors.name ?? nextErrors.datemode ?? nextErrors.period ?? nextErrors.status ?? nextErrors.description;
+    const nextError = nextErrors.termType ?? nextErrors.name ?? nextErrors.datemode ?? nextErrors.period ?? nextErrors.status ?? nextErrors.description;
 
     if (nextError) {
       setValues(normalizedValues);

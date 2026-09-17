@@ -68,6 +68,7 @@ function mapApiTerm(term: TermResponseDto): TermsMaintenance {
   return {
     id: term.id,
     name: term.name,
+    termType: (term.termType as TermsMaintenanceType) ?? "CREDIT",
     description: term.description ?? "",
     datemode: mapDateModeFromApi(term.dateMode),
     period: String(term.period),
@@ -83,6 +84,7 @@ function mapApiTermOption(term: TermLookupOptionResponseDto): TermsMaintenance {
   return {
     id: term.id,
     name: term.name,
+    termType: (term.termType as TermsMaintenanceType) ?? "CREDIT",
     description: "",
     datemode: mapDateModeFromApi(term.dateMode),
     period: String(term.period),
@@ -93,6 +95,7 @@ function mapApiTermOption(term: TermLookupOptionResponseDto): TermsMaintenance {
 function toApiTermPayload(term: TermsMaintenance | TermsMaintenanceFormValues): CreateTermDto {
   return {
     name: term.name.trim(),
+    termType: term.termType,
     description: term.description.trim(),
     dateMode: mapDateModeToApi(term.datemode),
     period: Number(term.period),

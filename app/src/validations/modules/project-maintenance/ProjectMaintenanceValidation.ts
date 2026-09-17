@@ -1,7 +1,6 @@
 import { z } from "zod";
 import {
   ProjectMaintenanceStatusOptions,
-  ProjectMaintenanceTypeOptions,
 } from "@/app/src/constants/modules/project-maintenance/ProjectMaintenanceConstants";
 import type {
   ProjectMaintenanceFormErrors,
@@ -11,9 +10,13 @@ import type {
 const ProjectMaintenanceFormSchema = z.object({
   projectCode: z.string().trim().max(80, "Project code must be 80 characters or fewer."),
   projectName: z.string().trim().min(1, "Enter a project name.").max(150, "Project name must be 150 characters or fewer."),
-  type: z.enum(ProjectMaintenanceTypeOptions, {
-    message: "Select a type.",
-  }),
+  projectBudget: z
+    .string()
+    .trim()
+    .min(1, "Enter a project budget.")
+    .refine((value) => Number.isFinite(Number(value)) && Number(value) >= 0, "Enter a valid non-negative project budget.")
+    .refine((value) => /^\d+(\.\d{1,2})?$/.test(value), "Project budget can have up to 2 decimal places."),
+  address: z.string().trim().max(500, "Address must be 500 characters or fewer."),
   description: z.string().trim().max(500, "Description must be 500 characters or fewer."),
   status: z.enum(ProjectMaintenanceStatusOptions, {
     message: "Select a status.",

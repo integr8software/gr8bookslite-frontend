@@ -82,10 +82,12 @@ export function TermsMaintenanceFields({ errors, isReadonly, values, onInputChan
           trueOption={MaintenanceActiveStatusSwitchOption}
         />
       </FormField>
+      <FormField label="Downpayment" error={errors.downpayment} className="lg:col-span-1">
+        <input name="downpayment" inputMode="decimal" value={values.downpayment} onChange={onInputChange} readOnly={isReadonly} placeholder="12000" />
+      </FormField>
     </div>
   );
 }
-
 
 
 const blockedPeriodKeys = new Set(["e", "E", "+", "-", "."]);

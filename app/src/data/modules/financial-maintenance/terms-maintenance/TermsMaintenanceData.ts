@@ -27,6 +27,7 @@ export const TermsMaintenanceInitialFormValues: TermsMaintenanceFormValues = {
   datemode: "Day",
   period: "",
   status: "Active",
+  downpayment: "",
 };
 
 export function createTermsMaintenanceFormValues(term: TermsMaintenance): TermsMaintenanceFormValues {
@@ -39,6 +40,7 @@ export function createTermsMaintenanceFormValues(term: TermsMaintenance): TermsM
     datemode: term.datemode,
     period: term.period,
     status: term.status ?? "Active",
+    downpayment: String(term.downpayment ?? ""),
   };
 }
 
@@ -51,6 +53,7 @@ export function createTermsMaintenanceFromForm(values: TermsMaintenanceFormValue
     datemode: values.datemode,
     period: values.period.trim(),
     status: values.status,
+    downpayment: Number(values.downpayment) || 0,
   };
 }
 
@@ -63,6 +66,7 @@ export function updateTermsMaintenanceFromForm(term: TermsMaintenance, values: T
     datemode: values.datemode,
     period: values.period.trim(),
     status: values.status,
+    downpayment: Number(values.downpayment) || 0,
   };
 }
 

@@ -512,6 +512,7 @@ export type PurchaseOrderTermScheduleContext = {
   name?: string;
   datemode?: string;
   period?: string | number;
+  downpayment?: string | number;
 };
 
 export function addMonthsClamped(date: Date, monthCount: number) {
@@ -549,12 +550,13 @@ export function generateDefaultPaymentSchedule(
   let period = 0;
   const termStr = String(termNameOrDays ?? "").trim();
   const baseDate = parseLocalDate(poDate);
+  let matchedTerm: PurchaseOrderTermScheduleContext | undefined;
 
   if (typeof termNameOrDays === "number") {
     datemode = "day";
     period = termNameOrDays;
   } else if (termStr) {
-    const matchedTerm = availableTerms.find(
+    matchedTerm = availableTerms.find(
       (t) =>
         (t.id && t.id.toLowerCase() === termStr.toLowerCase()) ||
         (t.name && t.name.toLowerCase() === termStr.toLowerCase()) ||
@@ -597,6 +599,10 @@ export function generateDefaultPaymentSchedule(
       }
     }
   }
+
+  const originalTotalAmount = Math.max(0, totalAmount);
+  const downpayment = Math.min(originalTotalAmount, Math.max(0, Number(matchedTerm?.downpayment ?? 0)));
+  totalAmount = Math.max(0, totalAmount - downpayment);
 
   // Determine number of installments:
   // If term is in years (e.g. 1 year, Annual): 12 monthly payments per year!
@@ -652,12 +658,12 @@ export function generateDefaultPaymentSchedule(
     dueDate = formatDateString(dueObj);
   }
 
-  return [
+  const items = [
     {
       id: createPurchaseOrderId("sched"),
       installmentNo: 1,
       dueDate,
-      percentage: 100,
+      percentage: originalTotalAmount > 0 ? (totalAmount / originalTotalAmount) * 100 : 0,
       amount: roundPurchaseOrderMoney(totalAmount),
       remarks:
         datemode === "month" && period === 1
@@ -667,4 +673,5 @@ export function generateDefaultPaymentSchedule(
             : "Full payment due upon receipt",
     },
   ];
+  return items;
 }

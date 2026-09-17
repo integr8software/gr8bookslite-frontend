@@ -21,6 +21,7 @@ export type TermsMaintenance = {
   datemode: TermsMaintenanceDatemode;
   period: string;
   status: TermsMaintenanceStatus;
+  downpayment?: number;
   createdBy?: string;
   createdAt?: string;
   updatedBy?: string | null;
@@ -34,6 +35,7 @@ export type TermsMaintenanceFormValues = {
   datemode: TermsMaintenanceDatemode;
   period: string;
   status: TermsMaintenanceStatus;
+  downpayment?: string;
 };
 
 export type TermsMaintenanceFormErrors = Partial<Record<keyof TermsMaintenanceFormValues, string>>;

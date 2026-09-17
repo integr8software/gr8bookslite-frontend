@@ -2706,6 +2706,7 @@ export interface TermResponseDto {
   description: string | null;
   dateMode: TermResponseDtoDateMode;
   period: number;
+  downpayment: number;
   status: TermResponseDtoStatus;
   /** @nullable */
   createdBy: string | null;
@@ -2780,6 +2781,7 @@ export interface TermLookupOptionResponseDto {
   termType: TermLookupOptionResponseDtoTermType;
   dateMode: TermLookupOptionResponseDtoDateMode;
   period: number;
+  downpayment: number;
   status: TermLookupOptionResponseDtoStatus;
 }
 
@@ -2825,6 +2827,8 @@ export interface CreateTermDto {
   dateMode: CreateTermDtoDateMode;
   /** @minimum 0 */
   period: number;
+  /** @minimum 0 */
+  downpayment?: number;
   status?: CreateTermDtoStatus;
 }
 
@@ -24298,4 +24302,3 @@ page?: number;
  */
 limit?: number;
 };
-

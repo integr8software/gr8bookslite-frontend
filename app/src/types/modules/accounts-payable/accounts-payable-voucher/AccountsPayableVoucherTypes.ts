@@ -1,3 +1,5 @@
+import type { TermsMaintenanceType } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
+
 export type AccountsPayableVoucherStatus = "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled" | "Closed";
 
 export type AccountsPayableVoucherPayableType =
@@ -48,6 +50,7 @@ export type AccountsPayableVoucherLookupParty = {
 export type AccountsPayableVoucherLookupTerm = {
   id: string;
   name: string;
+  termType?: TermsMaintenanceType;
   dateMode: "DAY" | "MONTH" | "YEAR";
   period: number;
   status: string;

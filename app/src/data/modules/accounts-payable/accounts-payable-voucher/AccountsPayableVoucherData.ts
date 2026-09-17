@@ -309,7 +309,10 @@ function normalizeAccountsPayableVoucherFormValues(values: AccountsPayableVouche
   };
 }
 
-export function calculateAccountsPayableVoucherDueDate(documentDate: string, term?: Pick<TermsMaintenance, "datemode" | "period"> | null) {
+export function calculateAccountsPayableVoucherDueDate(
+  documentDate: string,
+  term?: Partial<Pick<TermsMaintenance, "termType" | "datemode" | "period">> | null,
+) {
   if (!documentDate) {
     return "";
   }

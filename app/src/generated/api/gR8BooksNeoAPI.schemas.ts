@@ -444,8 +444,6 @@ export interface OnboardingPlanResponseDto {
   code: string;
   name: string;
   /** @nullable */
-  address: string | null;
-  /** @nullable */
   description: string | null;
   trialDays: number;
   pricing: OnboardingPlanPricingResponseDto;
@@ -2676,6 +2674,13 @@ export interface UpdateChartAccountStatusDto {
   status: UpdateChartAccountStatusDtoStatus;
 }
 
+export type TermResponseDtoTermType = typeof TermResponseDtoTermType[keyof typeof TermResponseDtoTermType];
+
+
+export const TermResponseDtoTermType = {
+  CREDIT: 'CREDIT',
+} as const;
+
 export type TermResponseDtoDateMode = typeof TermResponseDtoDateMode[keyof typeof TermResponseDtoDateMode];
 
 
@@ -2696,6 +2701,7 @@ export const TermResponseDtoStatus = {
 export interface TermResponseDto {
   id: string;
   name: string;
+  termType: TermResponseDtoTermType;
   /** @nullable */
   description: string | null;
   dateMode: TermResponseDtoDateMode;
@@ -2713,6 +2719,10 @@ export interface TermsMaintenanceStatisticsResponseDto {
   totalTerms: number;
   activeTerms: number;
   inactiveTerms: number;
+  creditTerms: number;
+  cashTerms: number;
+  codTerms: number;
+  advancePaymentTerms: number;
   dayTerms: number;
   monthTerms: number;
   yearTerms: number;
@@ -2740,6 +2750,13 @@ export interface TermListResponseDto {
   permissions: TermsMaintenancePermissionsResponseDto;
 }
 
+export type TermLookupOptionResponseDtoTermType = typeof TermLookupOptionResponseDtoTermType[keyof typeof TermLookupOptionResponseDtoTermType];
+
+
+export const TermLookupOptionResponseDtoTermType = {
+  CREDIT: 'CREDIT',
+} as const;
+
 export type TermLookupOptionResponseDtoDateMode = typeof TermLookupOptionResponseDtoDateMode[keyof typeof TermLookupOptionResponseDtoDateMode];
 
 
@@ -2760,6 +2777,7 @@ export const TermLookupOptionResponseDtoStatus = {
 export interface TermLookupOptionResponseDto {
   id: string;
   name: string;
+  termType: TermLookupOptionResponseDtoTermType;
   dateMode: TermLookupOptionResponseDtoDateMode;
   period: number;
   status: TermLookupOptionResponseDtoStatus;
@@ -2773,6 +2791,13 @@ export interface TermContainerResponseDto {
   term: TermResponseDto;
   permissions: TermsMaintenancePermissionsResponseDto;
 }
+
+export type CreateTermDtoTermType = typeof CreateTermDtoTermType[keyof typeof CreateTermDtoTermType];
+
+
+export const CreateTermDtoTermType = {
+  CREDIT: 'CREDIT',
+} as const;
 
 export type CreateTermDtoDateMode = typeof CreateTermDtoDateMode[keyof typeof CreateTermDtoDateMode];
 
@@ -2794,6 +2819,7 @@ export const CreateTermDtoStatus = {
 export interface CreateTermDto {
   /** @maxLength 150 */
   name: string;
+  termType?: CreateTermDtoTermType;
   /** @maxLength 500 */
   description?: string;
   dateMode: CreateTermDtoDateMode;
@@ -2820,6 +2846,13 @@ export interface ImportTermsResponseDto {
   terms: TermResponseDto[];
 }
 
+export type UpdateTermDtoTermType = typeof UpdateTermDtoTermType[keyof typeof UpdateTermDtoTermType];
+
+
+export const UpdateTermDtoTermType = {
+  CREDIT: 'CREDIT',
+} as const;
+
 export type UpdateTermDtoDateMode = typeof UpdateTermDtoDateMode[keyof typeof UpdateTermDtoDateMode];
 
 
@@ -2840,6 +2873,7 @@ export const UpdateTermDtoStatus = {
 export interface UpdateTermDto {
   /** @maxLength 150 */
   name?: string;
+  termType?: UpdateTermDtoTermType;
   /** @maxLength 500 */
   description?: string;
   dateMode?: UpdateTermDtoDateMode;
@@ -2918,6 +2952,8 @@ export interface ProjectMaintenanceOptionResponseDto {
   projectName: string;
   name: string;
   /** @nullable */
+  address: string | null;
+  /** @nullable */
   description: string | null;
   status: ProjectMaintenanceOptionResponseDtoStatus;
 }
@@ -2948,7 +2984,10 @@ export interface CreateProjectMaintenanceDto {
   projectCode?: string;
   /** @maxLength 150 */
   projectName: string;
-  /** @minimum 0 */
+  /**
+     * @minimum 0
+     * @maximum 999999999999.99
+     */
   projectBudget: number;
   /** @maxLength 500 */
   address?: string;
@@ -2975,7 +3014,10 @@ export interface UpdateProjectMaintenanceDto {
   projectCode?: string;
   /** @maxLength 150 */
   projectName?: string;
-  /** @minimum 0 */
+  /**
+     * @minimum 0
+     * @maximum 999999999999.99
+     */
   projectBudget?: number;
   /** @maxLength 500 */
   address?: string;
@@ -13445,9 +13487,13 @@ export interface CashVoucherRecordResponseDto {
   /** Currency Code */
   currency: string;
   /** Exchange Rate */
-  fxRate: number;
-  /** Total Voucher Amount */
+  exchangeRate: number;
+  /** Total Voucher Amount (Disbursed) */
   amount: number;
+  /** Disbursed Amount */
+  disburseAmount?: number;
+  /** Gross Amount */
+  grossAmount?: number;
   /**
      * Remarks
      * @nullable
@@ -13828,11 +13874,6 @@ export interface CreateCashVoucherDto {
      * @minimum 0.000001
      */
   exchangeRate?: number;
-  /**
-     * FX Rate (alias for exchangeRate)
-     * @minimum 0.000001
-     */
-  fxRate?: number;
   /** Total Voucher Amount */
   amount?: number;
   /**
@@ -14019,11 +14060,6 @@ export interface UpdateCashVoucherDto {
      * @minimum 0.000001
      */
   exchangeRate?: number;
-  /**
-     * FX Rate (alias for exchangeRate)
-     * @minimum 0.000001
-     */
-  fxRate?: number;
   /** Total Voucher Amount */
   amount?: number;
   /**
@@ -14263,9 +14299,13 @@ export interface DisbursementVoucherRecordResponseDto {
   /** Currency Code */
   currency: string;
   /** Exchange Rate */
-  fxRate: number;
-  /** Total Voucher Amount */
+  exchangeRate: number;
+  /** Total Voucher Amount (Disbursed) */
   amount: number;
+  /** Disbursed Amount */
+  disburseAmount?: number;
+  /** Gross Amount */
+  grossAmount?: number;
   /**
      * Remarks
      * @nullable
@@ -14648,11 +14688,6 @@ export interface CreateDisbursementVoucherDto {
      * @minimum 0.000001
      */
   exchangeRate?: number;
-  /**
-     * FX Rate (alias for exchangeRate)
-     * @minimum 0.000001
-     */
-  fxRate?: number;
   /** Total Voucher Amount */
   amount?: number;
   /**
@@ -14857,11 +14892,6 @@ export interface UpdateDisbursementVoucherDto {
      * @minimum 0.000001
      */
   exchangeRate?: number;
-  /**
-     * FX Rate (alias for exchangeRate)
-     * @minimum 0.000001
-     */
-  fxRate?: number;
   /** Total Voucher Amount */
   amount?: number;
   /**
@@ -15725,6 +15755,8 @@ export interface PettyCashReplenishmentResponseDto {
   exchangeRate: number;
   /** Amount */
   amount: number;
+  /** Disburse Amount */
+  disburseAmount: number;
   /**
      * Remarks
      * @nullable
@@ -16340,6 +16372,8 @@ export interface RevolvingFundResponseDto {
   exchangeRate: number;
   /** Amount */
   amount: number;
+  /** Disburse Amount */
+  disburseAmount: number;
   /**
      * Remarks
      * @nullable
@@ -16974,6 +17008,8 @@ export interface RevolvingFundReplenishmentResponseDto {
   exchangeRate: number;
   /** Amount */
   amount: number;
+  /** Disburse Amount */
+  disburseAmount: number;
   /**
      * Remarks
      * @nullable
@@ -18015,6 +18051,10 @@ export interface PurchaseOrderEntryResponseDto {
   vatAmount: number;
   vatable: boolean;
   vatInclusive: boolean;
+  /** @nullable */
+  atcCode?: string | null;
+  /** @nullable */
+  ewt?: string | null;
   netOfVatAmount: number;
   netAmount: number;
   /** @nullable */
@@ -18044,6 +18084,7 @@ export interface PurchaseOrderResponseDto {
   partyCode: string;
   partyName: string;
   purchaseType: string[];
+  vatInclusiveMode: string;
   transNo: string;
   poDate: string;
   /** @nullable */
@@ -18077,7 +18118,6 @@ export interface PurchaseOrderResponseDto {
   createdAt: string;
   /** @nullable */
   updatedAt?: string | null;
-  vatInclusiveMode: string;
 }
 
 export interface PurchaseOrderPaginationResponseDto {
@@ -18191,6 +18231,15 @@ export interface PurchaseOrderItemDto {
   responsibilityCenter?: string | null;
 }
 
+export type CreatePurchaseOrderDtoPurchaseTypeItem = typeof CreatePurchaseOrderDtoPurchaseTypeItem[keyof typeof CreatePurchaseOrderDtoPurchaseTypeItem];
+
+
+export const CreatePurchaseOrderDtoPurchaseTypeItem = {
+  Goods: 'Goods',
+  Services: 'Services',
+  Assets: 'Assets',
+} as const;
+
 export type CreatePurchaseOrderDtoPaymentSchedulesItem = { [key: string]: unknown };
 
 export interface CreatePurchaseOrderDto {
@@ -18208,7 +18257,8 @@ export interface CreatePurchaseOrderDto {
      * @nullable
      */
   partyCode?: string | null;
-  purchaseType: string[];
+  /** @minItems 1 */
+  purchaseType: CreatePurchaseOrderDtoPurchaseTypeItem[];
   /**
      * @maxLength 500
      * @nullable
@@ -18270,6 +18320,15 @@ export interface CreatePurchaseOrderDto {
   items: PurchaseOrderItemDto[];
 }
 
+export type UpdatePurchaseOrderDtoPurchaseTypeItem = typeof UpdatePurchaseOrderDtoPurchaseTypeItem[keyof typeof UpdatePurchaseOrderDtoPurchaseTypeItem];
+
+
+export const UpdatePurchaseOrderDtoPurchaseTypeItem = {
+  Goods: 'Goods',
+  Services: 'Services',
+  Assets: 'Assets',
+} as const;
+
 export type UpdatePurchaseOrderDtoPaymentSchedulesItem = { [key: string]: unknown };
 
 export interface UpdatePurchaseOrderDto {
@@ -18287,7 +18346,8 @@ export interface UpdatePurchaseOrderDto {
      * @nullable
      */
   partyCode?: string | null;
-  purchaseType?: string[];
+  /** @minItems 1 */
+  purchaseType?: UpdatePurchaseOrderDtoPurchaseTypeItem[];
   /**
      * @maxLength 500
      * @nullable
@@ -18637,6 +18697,7 @@ export type TermsMaintenanceControllerFindAllV1Params = {
  * @maxLength 120
  */
 search?: string;
+termType?: string;
 dateMode?: TermsMaintenanceControllerFindAllV1DateMode;
 status?: TermsMaintenanceControllerFindAllV1Status;
 /**
@@ -18674,6 +18735,7 @@ export type TermsMaintenanceControllerFindAllV1SortBy = typeof TermsMaintenanceC
 
 export const TermsMaintenanceControllerFindAllV1SortBy = {
   name: 'name',
+  termType: 'termType',
   dateMode: 'dateMode',
   period: 'period',
   status: 'status',
@@ -18694,6 +18756,7 @@ export type TermsMaintenanceControllerFindOptionsV1Params = {
  * @maxLength 120
  */
 search?: string;
+termType?: string;
 dateMode?: TermsMaintenanceControllerFindOptionsV1DateMode;
 };
 
@@ -24218,3 +24281,21 @@ page?: number;
  */
 limit?: number;
 };
+
+export type PurchaseOrderControllerSuggestNumberV1Params = {
+/**
+ * @minimum 1
+ */
+branchUnitId?: number;
+search?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+};
+

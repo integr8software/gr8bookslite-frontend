@@ -5,6 +5,7 @@ export type AlphanumericTaxCode = {
   taxType: string;
   taxCode: string;
   taxDescription: string;
+  taxExempt?: boolean;
   taxRate: string;
   taxAlias: string | null;
   atc: string | null;

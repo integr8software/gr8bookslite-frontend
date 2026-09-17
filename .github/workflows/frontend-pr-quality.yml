@@ -60,8 +60,8 @@ jobs:
         uses: ./qa-automation/.github/actions/frontend-analysis
         with:
           repository-root: ${{ github.workspace }}
-          base-reference: ${{ github.event.pull_request.base.sha }}
-          head-reference: ${{ github.event.pull_request.head.sha }}
+          base-reference: ${{ github.event.pull_request.base.sha || github.sha }}
+          head-reference: ${{ github.event.pull_request.head.sha || github.sha }}
           maximum-findings-per-rule: "50"
           fail-on-blockers: "true"
           fail-on-warnings: "false"

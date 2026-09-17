@@ -3,7 +3,8 @@ import type { ProjectMaintenance, ProjectMaintenanceFormValues } from "@/app/src
 export const ProjectMaintenanceInitialFormValues: ProjectMaintenanceFormValues = {
   projectCode: "",
   projectName: "",
-  type: "Department",
+  projectBudget: "",
+  address: "",
   description: "",
   status: "Active",
 };
@@ -12,7 +13,8 @@ export function createProjectMaintenanceFormValues(project: ProjectMaintenance):
   return {
     projectCode: project.projectCode ?? "",
     projectName: project.projectName ?? "",
-    type: project.type ?? "Department",
+    projectBudget: String(project.projectBudget ?? 0),
+    address: project.address ?? "",
     description: project.description ?? "",
     status: project.status ?? "Active",
   };
@@ -23,7 +25,8 @@ export function updateProjectMaintenanceFromForm(project: ProjectMaintenance, va
     ...project,
     projectCode: values.projectCode.trim(),
     projectName: values.projectName.trim(),
-    type: values.type,
+    projectBudget: Number(values.projectBudget),
+    address: values.address.trim(),
     description: values.description.trim(),
     status: values.status,
   };

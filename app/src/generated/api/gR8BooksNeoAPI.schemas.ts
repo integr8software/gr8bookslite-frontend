@@ -444,6 +444,8 @@ export interface OnboardingPlanResponseDto {
   code: string;
   name: string;
   /** @nullable */
+  address: string | null;
+  /** @nullable */
   description: string | null;
   trialDays: number;
   pricing: OnboardingPlanPricingResponseDto;
@@ -2846,16 +2848,6 @@ export interface UpdateTermDto {
   status?: UpdateTermDtoStatus;
 }
 
-export type ProjectMaintenanceResponseDtoType = typeof ProjectMaintenanceResponseDtoType[keyof typeof ProjectMaintenanceResponseDtoType];
-
-
-export const ProjectMaintenanceResponseDtoType = {
-  DIVISION: 'DIVISION',
-  DEPARTMENT: 'DEPARTMENT',
-  SECTION: 'SECTION',
-  UNIT: 'UNIT',
-} as const;
-
 export type ProjectMaintenanceResponseDtoStatus = typeof ProjectMaintenanceResponseDtoStatus[keyof typeof ProjectMaintenanceResponseDtoStatus];
 
 
@@ -2869,7 +2861,9 @@ export interface ProjectMaintenanceResponseDto {
   /** @nullable */
   projectCode: string | null;
   projectName: string;
-  type: ProjectMaintenanceResponseDtoType;
+  projectBudget: number;
+  /** @nullable */
+  address: string | null;
   /** @nullable */
   description: string | null;
   status: ProjectMaintenanceResponseDtoStatus;
@@ -2909,16 +2903,6 @@ export interface ProjectMaintenanceListResponseDto {
   permissions: ProjectMaintenancePermissionsResponseDto;
 }
 
-export type ProjectMaintenanceOptionResponseDtoType = typeof ProjectMaintenanceOptionResponseDtoType[keyof typeof ProjectMaintenanceOptionResponseDtoType];
-
-
-export const ProjectMaintenanceOptionResponseDtoType = {
-  DIVISION: 'DIVISION',
-  DEPARTMENT: 'DEPARTMENT',
-  SECTION: 'SECTION',
-  UNIT: 'UNIT',
-} as const;
-
 export type ProjectMaintenanceOptionResponseDtoStatus = typeof ProjectMaintenanceOptionResponseDtoStatus[keyof typeof ProjectMaintenanceOptionResponseDtoStatus];
 
 
@@ -2932,7 +2916,6 @@ export interface ProjectMaintenanceOptionResponseDto {
   /** @nullable */
   projectCode: string | null;
   projectName: string;
-  type: ProjectMaintenanceOptionResponseDtoType;
   name: string;
   /** @nullable */
   description: string | null;
@@ -2952,16 +2935,6 @@ export interface ProjectMaintenanceContainerResponseDto {
   permissions: ProjectMaintenancePermissionsResponseDto;
 }
 
-export type CreateProjectMaintenanceDtoType = typeof CreateProjectMaintenanceDtoType[keyof typeof CreateProjectMaintenanceDtoType];
-
-
-export const CreateProjectMaintenanceDtoType = {
-  DIVISION: 'DIVISION',
-  DEPARTMENT: 'DEPARTMENT',
-  SECTION: 'SECTION',
-  UNIT: 'UNIT',
-} as const;
-
 export type CreateProjectMaintenanceDtoStatus = typeof CreateProjectMaintenanceDtoStatus[keyof typeof CreateProjectMaintenanceDtoStatus];
 
 
@@ -2975,7 +2948,10 @@ export interface CreateProjectMaintenanceDto {
   projectCode?: string;
   /** @maxLength 150 */
   projectName: string;
-  type: CreateProjectMaintenanceDtoType;
+  /** @minimum 0 */
+  projectBudget: number;
+  /** @maxLength 500 */
+  address?: string;
   /** @maxLength 500 */
   description?: string;
   status?: CreateProjectMaintenanceDtoStatus;
@@ -2985,16 +2961,6 @@ export interface SaveProjectMaintenanceResponseDto {
   message: string;
   project: ProjectMaintenanceResponseDto;
 }
-
-export type UpdateProjectMaintenanceDtoType = typeof UpdateProjectMaintenanceDtoType[keyof typeof UpdateProjectMaintenanceDtoType];
-
-
-export const UpdateProjectMaintenanceDtoType = {
-  DIVISION: 'DIVISION',
-  DEPARTMENT: 'DEPARTMENT',
-  SECTION: 'SECTION',
-  UNIT: 'UNIT',
-} as const;
 
 export type UpdateProjectMaintenanceDtoStatus = typeof UpdateProjectMaintenanceDtoStatus[keyof typeof UpdateProjectMaintenanceDtoStatus];
 
@@ -3009,7 +2975,10 @@ export interface UpdateProjectMaintenanceDto {
   projectCode?: string;
   /** @maxLength 150 */
   projectName?: string;
-  type?: UpdateProjectMaintenanceDtoType;
+  /** @minimum 0 */
+  projectBudget?: number;
+  /** @maxLength 500 */
+  address?: string;
   /** @maxLength 500 */
   description?: string;
   status?: UpdateProjectMaintenanceDtoStatus;
@@ -24249,4 +24218,3 @@ page?: number;
  */
 limit?: number;
 };
-

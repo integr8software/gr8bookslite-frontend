@@ -75,6 +75,7 @@ function mapApiTerm(term: TermResponseDto): TermsMaintenance {
     description: term.description ?? "",
     datemode: mapDateModeFromApi(term.dateMode),
     period: String(term.period),
+    downpayment: Number(term.downpayment ?? 0),
     status: mapStatusFromApi(term.status),
     createdBy: term.createdBy ?? "-",
     createdAt: term.createdAt,
@@ -91,6 +92,7 @@ function mapApiTermOption(term: TermLookupOptionResponseDto): TermsMaintenance {
     description: "",
     datemode: mapDateModeFromApi(term.dateMode),
     period: String(term.period),
+    downpayment: Number(term.downpayment ?? 0),
     status: mapStatusFromApi(term.status),
   };
 }
@@ -103,6 +105,7 @@ function toApiTermPayload(term: TermsMaintenance | TermsMaintenanceFormValues): 
     dateMode: mapDateModeToApi(term.datemode),
     period: Number(term.period),
     status: mapStatusToApi(term.status),
+    downpayment: Number(term.downpayment ?? 0),
   };
 }
 

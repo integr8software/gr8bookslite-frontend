@@ -273,6 +273,28 @@ export function getPettyCashReplenishmentReportParticulars(values: PettyCashRepl
   );
 }
 
+export function getPettyCashReplenishmentReportEntries(
+  entries: PettyCashReplenishmentEntry[],
+): PettyCashReplenishmentEntry[] {
+  return entries.flatMap((entry) =>
+    entry.voucherDetails?.length
+      ? entry.voucherDetails.map((detail, index) => ({
+          ...entry,
+          id: `${entry.id}-detail-${index}`,
+          pettyCashDate: detail.date || entry.pettyCashDate,
+          supplierName: detail.supplierName || "",
+          disbursementType: detail.disbursementType || "",
+          particulars: detail.particulars || detail.remarks || "",
+          remarks: detail.remarks || "",
+          amount: String(detail.amount ?? 0),
+          netAmount: String(detail.netAmount ?? detail.amount ?? 0),
+          vatAmount: String(detail.vatAmount ?? 0),
+          ewtAmount: String(detail.ewtAmount ?? 0),
+        }))
+      : [entry],
+  );
+}
+
 export function formatPettyCashReplenishmentAmount(value: number) {
   return formatMoneyNumberDisplayValue(value.toFixed(2));
 }

@@ -1491,8 +1491,14 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         ];
       }
 
-      return sourceDetails.map((detail) => {
+      return sourceDetails.flatMap((detail) => {
         const disburseAmount = scalePaymentVoucherCopyAmount(detail.disburseAmount, ratio, roundHydratedDisbursementVoucherAmount);
+        if (disburseAmount <= 0) return [];
+        const grossAmount = scalePaymentVoucherCopyAmount(detail.amount, ratio, roundHydratedDisbursementVoucherAmount);
+        const vatPercent = Number(detail.vatPercent || 0);
+        const ewtPercent = Number(detail.ewtPercent || 0);
+        const vatAmount = scalePaymentVoucherCopyAmount(detail.vatAmount, ratio, roundHydratedDisbursementVoucherAmount);
+        const ewtAmount = scalePaymentVoucherCopyAmount(detail.ewtAmount, ratio, roundHydratedDisbursementVoucherAmount);
         const responsibilityCenter = detail.responsibilityCenter || pcr.projectCode || pcr.projectName || "";
         const particulars = detail.particulars || pcr.remarks || `Payment for PCR ${pcr.transactionNo}`;
         const expenseAccount = findReplenishmentDetailExpenseAccount(defaultAccounts, detail.disbursementType);
@@ -1500,9 +1506,10 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         return createBlankDisbursementLineEntry({
           accountCode: expenseAccount.accountCode,
           accountName: expenseAccount.accountName,
+          disbursementType: detail.disbursementType || "",
           credit: 0,
           debit: disburseAmount,
-          ewtCode: "",
+          ewtCode: detail.ewtCode || "",
           particulars,
           partyCode: detail.supplierCode || pcr.partyCode,
           partyName: detail.supplierName || pcr.partyName,
@@ -1511,15 +1518,22 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           responsibilityCenter,
           status: BalancedEntryStatus,
           taxDetails: {
-            ...createTaxDetails(disburseAmount, "0%"),
+            ...createTaxDetails(grossAmount, `${vatPercent}%`),
             amount: disburseAmount,
-            grossAmount: disburseAmount,
-            netAmount: disburseAmount,
+            grossAmount,
+            netAmount: scalePaymentVoucherCopyAmount(detail.netAmount, ratio, roundHydratedDisbursementVoucherAmount),
+            vatCode: detail.vatType || "",
+            vatType: detail.vatType || "",
+            vatPercent,
+            vatAmount,
+            ewtCode: detail.ewtCode || "",
+            ewtPercent,
+            ewtAmount,
             refId,
             responsibilityCenter,
           },
-          taxRate: "0%",
-          vatType: "",
+          taxRate: `${vatPercent}%`,
+          vatType: detail.vatType || "",
         });
       });
     });

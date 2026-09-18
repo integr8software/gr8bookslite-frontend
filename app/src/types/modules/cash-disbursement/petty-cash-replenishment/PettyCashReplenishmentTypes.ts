@@ -39,7 +39,7 @@ export type PettyCashReplenishmentEntryTabsProps = {
   onTabChange: (tab: PettyCashReplenishmentEntryTab) => void;
 };
 export type PettyCashReplenishmentOverviewPageState = ReturnType<typeof usePettyCashReplenishmentOverviewPage>;
-export type PettyCashReplenishmentEntryTab = "accounting" | "summary";
+export type PettyCashReplenishmentEntryTab = "summary";
 
 export type PettyCashReplenishmentVoucherDetail = {
   date?: string;

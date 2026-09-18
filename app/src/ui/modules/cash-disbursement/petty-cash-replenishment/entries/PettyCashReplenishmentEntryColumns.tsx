@@ -14,13 +14,11 @@ import { ModuleDataEntryReadonlyCell } from "@/app/src/ui/shared/module/module-d
 import { ModuleDataEntryRemarksCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryRemarksCell";
 
 export function createPettyCashReplenishmentLineColumns({
-  canAddResponsibilityCenter,
   columnLabels,
   columnWidths,
   employeeOptions = [],
   onEmployeeLookupOpen,
   onEmployeeSearchChange,
-  onOpenResponsibilityCenterDrawer,
   onResponsibilityCenterLookupOpen,
   onResponsibilityCenterSearchChange,
   page,
@@ -130,15 +128,10 @@ export function createPettyCashReplenishmentLineColumns({
           id={context.fieldId}
           name={context.fieldName}
           value={row.responsibilityCenterCode || row.responsibilityCenter || row.responsibilityCenterName || ""}
-          readOnly={page.isReadonly}
+          readOnly={true}
           options={responsibilityCenterOptions}
           placeholder="Select Responsibility Center"
           searchPlaceholder="Search Responsibility Center"
-          addAction={
-            !page.isReadonly && canAddResponsibilityCenter && onOpenResponsibilityCenterDrawer
-              ? { label: "Add Responsibility Center", onClick: () => onOpenResponsibilityCenterDrawer(row.id) }
-              : undefined
-          }
           onOpen={onResponsibilityCenterLookupOpen}
           onSearchChange={onResponsibilityCenterSearchChange}
           onChange={(value) => {

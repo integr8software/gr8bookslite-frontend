@@ -219,10 +219,8 @@ export const PettyCashReplenishmentActionTabs: {
   { id: "attachments", label: "File Attachments" },
 ];
 export const PettyCashReplenishmentEntryTabs: { id: PettyCashReplenishmentEntryTab; label: string }[] = [
-  { id: "accounting", label: "Petty Cash Replenishment Report" },
-  { id: "summary", label: "Petty Cash Voucher Summary" },
+  { id: "summary", label: "Petty Cash Replenishment Summary" },
 ];
-export const PettyCashReplenishmentAccountingEntryView: PettyCashReplenishmentEntryTab = "accounting";
 export const PettyCashReplenishmentSummaryEntryView: PettyCashReplenishmentEntryTab = "summary";
 export const PettyCashReplenishmentVoucherEntryView: PettyCashReplenishmentEntryTab = "summary";
 

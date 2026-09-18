@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import {
   PettyCashReplenishmentActionTabs,
   PettyCashReplenishmentLink,
@@ -22,6 +23,10 @@ import { openPettyCashReplenishmentPdf } from "@/app/src/ui/modules/cash-disburs
 import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { ResolveFormSignatorySetup } from "@/app/src/services/modules/system-administration/form-signatory/FormSignatoryApi";
+import { FormSignatoryQueryKeys } from "@/app/src/services/modules/system-administration/form-signatory/FormSignatoryQueryKeys";
+import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
 
 export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashReplenishmentActionMode }) {
   const router = useRouter();
@@ -35,6 +40,17 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     mode,
     onSaved: () => router.push(PettyCashReplenishmentLink),
   });
+  const accessToken = useAppStore((state) => state.accessToken);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const companyQuery = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined);
+  const company = companyQuery.data;
+  const signatoryQuery = useQuery({
+    queryKey: FormSignatoryQueryKeys.resolve(activeBranchId, ["PCR"]),
+    queryFn: () => ResolveFormSignatorySetup(accessToken, activeBranchId!, ["PCR"]),
+    enabled: Boolean(accessToken && activeBranchId !== null),
+  });
+  const signatories = signatoryQuery.data?.rows ?? [];
   const hasApprovalSetup = useHasActiveApprovalWorkflow("PCR");
   if (page.isRecordMissing) return <PettyCashReplenishmentNotFound />;
   function handleCreateParty(record: PartyInformationRecord) {
@@ -132,8 +148,10 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
       <PettyCashReplenishmentReportPreview
         isOpen={page.isPreviewOpen}
         onClose={() => page.setIsPreviewOpen(false)}
-        onGeneratePdf={() => openPettyCashReplenishmentPdf(page.values)}
+        onGeneratePdf={() => openPettyCashReplenishmentPdf(page.values, signatories, company)}
         page={page}
+        signatories={signatories}
+        company={company}
       />
     </>
   );

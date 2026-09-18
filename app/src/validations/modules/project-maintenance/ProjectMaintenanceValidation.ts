@@ -13,9 +13,8 @@ const ProjectMaintenanceFormSchema = z.object({
   projectBudget: z
     .string()
     .trim()
-    .min(1, "Enter a project budget.")
-    .refine((value) => Number.isFinite(Number(value)) && Number(value) >= 0, "Enter a valid non-negative project budget.")
-    .refine((value) => /^\d+(\.\d{1,2})?$/.test(value), "Project budget can have up to 2 decimal places."),
+    .refine((value) => value === "" || (Number.isFinite(Number(value)) && Number(value) >= 0), "Enter a valid non-negative project budget.")
+    .refine((value) => value === "" || /^\d+(\.\d{1,2})?$/.test(value), "Project budget can have up to 2 decimal places."),
   address: z.string().trim().max(500, "Address must be 500 characters or fewer."),
   description: z.string().trim().max(500, "Description must be 500 characters or fewer."),
   status: z.enum(ProjectMaintenanceStatusOptions, {

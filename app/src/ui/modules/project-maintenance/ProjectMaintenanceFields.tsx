@@ -27,7 +27,7 @@ export function ProjectMaintenanceFields({
         />
       </FormField>
 
-      <FormField label="Project Budget" error={errors.projectBudget} required>
+      <FormField label="Project Budget" error={errors.projectBudget}>
         <input
           name="projectBudget"
           type="number"

@@ -15,6 +15,7 @@ import {
 import { ReceiptText } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import {
   PettyCashReplenishmentAllStatusFilter,
   PettyCashReplenishmentColumnLabels,
@@ -47,6 +48,7 @@ export function usePettyCashReplenishmentOverviewPage() {
   const queryClient = useQueryClient();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("PCR");
 
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
@@ -236,7 +238,7 @@ export function usePettyCashReplenishmentOverviewPage() {
       ...PettyCashReplenishmentRecordStatuses.map((status) => {
         const count = records.filter((item) => item.status === status).length;
         const tone =
-          status === PettyCashReplenishmentStatuses.Posted
+          status === PettyCashReplenishmentStatuses.Saved
             ? ("emerald" as const)
             : status === PettyCashReplenishmentStatuses.ForApproval
               ? ("amber" as const)
@@ -272,6 +274,7 @@ export function usePettyCashReplenishmentOverviewPage() {
     amountRange,
     dateRange,
     filteredRecords,
+    hasApprovalSetup,
     isLoading: listQuery.isLoading,
     isUpdatingStatus: updateStatusMutation.isPending || deleteMutation.isPending,
     lastSyncedAt: listQuery.dataUpdatedAt,

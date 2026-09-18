@@ -25,20 +25,6 @@ export const PettyCashReplenishmentStorageKey = "cash-disbursement-petty-cash-re
 export const PettyCashReplenishmentPaginationStorageKey = "cash-disbursement-petty-cash-replenishment-table";
 export const PettyCashReplenishmentDetailTablePreferencesStorageKey = "gr8books:petty-cash-replenishment:detail-table-preferences-v2";
 export const PettyCashReplenishmentAccountingTablePreferencesStorageKey = "gr8books:petty-cash-replenishment:accounting-table-preferences";
-export const PettyCashReplenishmentConfirmationDialogTitles: Record<PettyCashReplenishmentConfirmationAction, string> = {
-  save: "Save Petty Cash Replenishment?",
-  draft: "Save Petty Cash Replenishment as Draft?",
-  approve: "Approve Petty Cash Replenishment?",
-  disapprove: "Disapprove Petty Cash Replenishment?",
-  cancel: "Cancel Petty Cash Replenishment?",
-};
-export const PettyCashReplenishmentConfirmationDialogConfirmLabels: Record<PettyCashReplenishmentConfirmationAction, string> = {
-  save: "Save and Submit",
-  draft: "Save as Draft",
-  approve: "Approve",
-  disapprove: "Disapprove",
-  cancel: "Cancel",
-};
 export const PettyCashReplenishmentColumnLabels = {
   transactionNo: "Replenishment No.",
   documentDate: "Document Date",
@@ -95,10 +81,111 @@ export const PettyCashReplenishmentStatuses = {
   Draft: "Draft",
   ForApproval: "For Approval",
   Open: "Open",
-  Posted: "Posted",
+  Saved: "Saved",
 } as const satisfies Record<string, PettyCashReplenishmentFormStatus>;
+export const PettyCashReplenishmentConfirmationDialogTitles: Record<PettyCashReplenishmentConfirmationAction, string> = {
+  save: "Save Petty Cash Replenishment?",
+  draft: "Save Petty Cash Replenishment as Draft?",
+  approve: "Approve Petty Cash Replenishment?",
+  disapprove: "Disapprove Petty Cash Replenishment?",
+  undoApprove: "Undo Approved Petty Cash Replenishment?",
+  undoDisapprove: "Undo Disapproved Petty Cash Replenishment?",
+  returnDraft: "Return Petty Cash Replenishment to Draft?",
+  cancel: "Cancel Petty Cash Replenishment?",
+  uncancelDraft: "Uncancel Petty Cash Replenishment?",
+  uncancelForApproval: "Uncancel Petty Cash Replenishment?",
+  uncancelSaved: "Uncancel Petty Cash Replenishment?",
+  uncancelDisapproved: "Uncancel Petty Cash Replenishment?",
+};
+export const PettyCashReplenishmentConfirmationDialogConfirmLabels: Record<PettyCashReplenishmentConfirmationAction, string> = {
+  save: "Save and Submit",
+  draft: "Save as Draft",
+  approve: "Approve",
+  disapprove: "Disapprove",
+  undoApprove: "Undo Approved",
+  undoDisapprove: "Undo Disapproved",
+  returnDraft: "Return to Draft",
+  cancel: "Cancel",
+  uncancelDraft: "Uncancelled",
+  uncancelForApproval: "Uncancelled",
+  uncancelSaved: "Uncancelled",
+  uncancelDisapproved: "Uncancelled",
+};
+
+export function getPettyCashReplenishmentStatusDialogCopy(
+  action: Exclude<PettyCashReplenishmentConfirmationAction, "save" | "draft">,
+  recordLabel: string,
+  restoreStatus?: PettyCashReplenishmentStatus,
+) {
+  if (action === "approve") {
+    return {
+      confirmLabel: "Approve",
+      description: `This will approve ${recordLabel} and update its status to Saved.`,
+      iconTone: "approve" as const,
+      pendingLabel: "Approving...",
+      title: "Approve Petty Cash Replenishment?",
+      tone: "success" as const,
+    };
+  }
+
+  if (action === "disapprove") {
+    return {
+      confirmLabel: "Disapprove",
+      description: `This will mark ${recordLabel} as disapproved.`,
+      iconTone: "disapprove" as const,
+      pendingLabel: "Disapproving...",
+      title: "Disapprove Petty Cash Replenishment?",
+      tone: "danger" as const,
+    };
+  }
+
+  if (action === "undoApprove" || action === "undoDisapprove") {
+    const isUndoApproval = action === "undoApprove";
+    return {
+      confirmLabel: isUndoApproval ? "Undo Approved" : "Undo Disapproved",
+      description: `This will return ${recordLabel} to For Approval.`,
+      iconTone: "undo" as const,
+      pendingLabel: isUndoApproval ? "Undoing Approval..." : "Undoing Disapproval...",
+      title: isUndoApproval ? "Undo Approved Petty Cash Replenishment?" : "Undo Disapproved Petty Cash Replenishment?",
+      tone: "question" as const,
+    };
+  }
+
+  if (action === "returnDraft") {
+    return {
+      confirmLabel: "Return to Draft",
+      description: `This will return ${recordLabel} to Draft so it can be edited.`,
+      iconTone: "undo" as const,
+      pendingLabel: "Returning to Draft...",
+      title: "Return Petty Cash Replenishment to Draft?",
+      tone: "question" as const,
+    };
+  }
+
+  if (action.startsWith("uncancel")) {
+    const targetStatus = restoreStatus ?? PettyCashReplenishmentStatuses.Draft;
+    return {
+      confirmLabel: "Uncancelled",
+      description: `This will restore ${recordLabel} to ${targetStatus.toLowerCase()}.`,
+      iconTone: "undo" as const,
+      pendingLabel: "Restoring...",
+      title: "Uncancel Petty Cash Replenishment?",
+      tone: "question" as const,
+    };
+  }
+
+  return {
+    confirmLabel: "Cancel",
+    description: `This will mark ${recordLabel} as cancelled.`,
+    iconTone: "cancel" as const,
+    pendingLabel: "Cancelling...",
+    title: "Cancel Petty Cash Replenishment?",
+    tone: "warning" as const,
+  };
+}
+
 export const PettyCashReplenishmentRecordStatuses = [
-  PettyCashReplenishmentStatuses.Posted,
+  PettyCashReplenishmentStatuses.Saved,
   PettyCashReplenishmentStatuses.ForApproval,
   PettyCashReplenishmentStatuses.Draft,
   PettyCashReplenishmentStatuses.Disapproved,
@@ -116,7 +203,7 @@ export const PettyCashReplenishmentStatusFilterOptions = [
   { label: "All statuses", value: PettyCashReplenishmentAllStatusFilter },
   { label: "Draft", value: PettyCashReplenishmentStatuses.Draft },
   { label: "For Approval", value: PettyCashReplenishmentStatuses.ForApproval },
-  { label: "Posted", value: PettyCashReplenishmentStatuses.Posted },
+  { label: "Saved", value: PettyCashReplenishmentStatuses.Saved },
   { label: "Disapproved", value: PettyCashReplenishmentStatuses.Disapproved },
   { label: "Cancelled", value: PettyCashReplenishmentStatuses.Cancelled },
 ] as const;

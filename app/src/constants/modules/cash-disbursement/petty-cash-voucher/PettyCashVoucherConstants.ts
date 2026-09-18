@@ -188,9 +188,7 @@ export const PettyCashVoucherRecordStatuses = [
   PettyCashVoucherStatuses.Cancelled,
 ] as const satisfies readonly PettyCashVoucherStatus[];
 
-export const EditablePettyCashVoucherStatuses: readonly PettyCashVoucherStatus[] = [
-  PettyCashVoucherStatuses.Draft,
-];
+export const EditablePettyCashVoucherStatuses: readonly PettyCashVoucherStatus[] = [PettyCashVoucherStatuses.Draft];
 export const PettyCashVoucherAllStatusFilter = "all";
 
 export const PettyCashVoucherStatusFilterOptions = [

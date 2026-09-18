@@ -13,6 +13,7 @@ import type { PartyInformationRecord } from "@/app/src/types/modules/party-manag
 import { formatMoneyNumberDisplayValue, parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@/app/src/data/shared/tax/TaxData";
 import { resolvePartyDefaultEwtCode, resolvePartyDefaultVatType } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
+import type { PartyTaxDefaults } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 import { todayDateValue } from "@/app/src/utils/date.util";
 import { parseAmount } from "@/app/src/utils/number.util";
@@ -404,25 +405,39 @@ export function getPettyCashVoucherSupplierAutoFill(
   const vatOptions = options.vatOptions ?? [];
   const ewtOptions = options.ewtOptions ?? [];
   const responsibilityCenters = options.responsibilityCenters ?? [];
+  const partyRecord = supplier && isPartyInformationRecord(supplier) ? supplier : undefined;
+  const supplierOption = supplier && isAppAdvancedDropdownOption(supplier) ? supplier : undefined;
 
   const supplierCode = String(
-    (supplier as PartyInformationRecord)?.partyCodeNo ??
-      supplier?.label ??
-      supplier?.value ??
+    partyRecord?.partyCodeNo ??
+      supplierOption?.label ??
+      supplierOption?.value ??
       "",
   );
-  const supplierName =
-    (supplier as PartyInformationRecord)?.partyName ||
-    (typeof (supplier as PartyInformationRecord)?.tradeName === "string" && (supplier as PartyInformationRecord)?.tradeName) ||
-    supplier?.name ||
-    supplierCode;
+  const supplierName = partyRecord
+    ? partyRecord.partyName || partyRecord.tradeName || supplierCode
+    : supplierOption?.name || supplierOption?.label || supplierCode;
+  const taxDefaults: (AppAdvancedDropdownOption & PartyTaxDefaults) | undefined = supplier
+    ? {
+        name: partyRecord?.partyName ?? supplierOption?.name ?? supplierCode,
+        value: partyRecord?.partyCodeNo ?? supplierOption?.value ?? supplierCode,
+        vatType: partyRecord ? undefined : getOptionalString(supplierOption?.vatType),
+        vatCode: partyRecord ? undefined : getOptionalString(supplierOption?.vatCode),
+        ewtCode: partyRecord ? undefined : getOptionalString(supplierOption?.ewtCode),
+        atcCode: partyRecord?.atcCode ?? (partyRecord ? undefined : getOptionalString(supplierOption?.atcCode)),
+        defaultPurchaseInputVatTaxSourceKey:
+          partyRecord?.defaultPurchaseInputVatTaxSourceKey ?? getOptionalString(supplierOption?.defaultPurchaseInputVatTaxSourceKey),
+        defaultPurchaseEwtTaxSourceKey:
+          partyRecord?.defaultPurchaseEwtTaxSourceKey ?? getOptionalString(supplierOption?.defaultPurchaseEwtTaxSourceKey),
+      }
+    : undefined;
 
   const currentVatType = currentItem?.vatType ?? "";
   const currentEwtCode = currentItem?.ewtCode ?? "";
   const currentAmount = currentItem?.amount ?? "";
 
-  const vatType = resolvePartyDefaultVatType(supplier as any, currentVatType, vatOptions, taxCodes);
-  const ewtCode = resolvePartyDefaultEwtCode(supplier as any, currentEwtCode, ewtOptions, taxCodes);
+  const vatType = resolvePartyDefaultVatType(taxDefaults, currentVatType, vatOptions, taxCodes);
+  const ewtCode = resolvePartyDefaultEwtCode(taxDefaults, currentEwtCode, ewtOptions, taxCodes);
   const rc = getPettyCashVoucherPartyResponsibilityCenter(
     supplier as PettyCashVoucherPartyResponsibilityCenterSource,
     responsibilityCenters,
@@ -437,6 +452,22 @@ export function getPettyCashVoucherSupplierAutoFill(
     responsibilityCenterName: rc.responsibilityCenter || currentItem?.responsibilityCenterName || "",
     ...calculatePettyCashVoucherItemTaxFields(currentAmount, vatType, ewtCode, taxCodes),
   };
+}
+
+function isPartyInformationRecord(
+  supplier: AppAdvancedDropdownOption | PartyInformationRecord | undefined,
+): supplier is PartyInformationRecord {
+  return supplier !== undefined && "partyCodeNo" in supplier;
+}
+
+function isAppAdvancedDropdownOption(
+  supplier: AppAdvancedDropdownOption | PartyInformationRecord | undefined,
+): supplier is AppAdvancedDropdownOption {
+  return supplier !== undefined && "name" in supplier && "value" in supplier;
+}
+
+function getOptionalString(value: unknown) {
+  return typeof value === "string" ? value : undefined;
 }
 
 function getTaxDefaultAccount(options: AppAdvancedDropdownOption[], selectedCode: string) {

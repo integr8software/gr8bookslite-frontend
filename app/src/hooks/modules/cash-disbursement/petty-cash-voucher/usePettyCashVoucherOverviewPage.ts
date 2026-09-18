@@ -35,7 +35,7 @@ import { formatPartOfTotalPercentage } from "@/app/src/utils/percentage.util";
 import { TransactionOverviewColumnWidths } from "@/app/src/constants/shared/module/TransactionOverviewConstants";
 import { parseAmount } from "@/app/src/utils/number.util";
 import { normalizeLowercaseWhitespace } from "@/app/src/utils/string.util";
-import { usePettyCashVoucherApprovalSetup } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherApprovalSetup";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import {
   deletePettyCashVoucherApi,
   fetchPettyCashVoucherList,
@@ -48,7 +48,7 @@ export function usePettyCashVoucherOverviewPage() {
   const queryClient = useQueryClient();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-  const hasApprovalSetup = usePettyCashVoucherApprovalSetup();
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("PCV");
 
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);

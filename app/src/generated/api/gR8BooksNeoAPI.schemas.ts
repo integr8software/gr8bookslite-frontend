@@ -15659,7 +15659,7 @@ export type PettyCashReplenishmentResponseDtoStatus = typeof PettyCashReplenishm
 export const PettyCashReplenishmentResponseDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -15945,7 +15945,7 @@ export type CreatePettyCashReplenishmentDtoStatus = typeof CreatePettyCashReplen
 export const CreatePettyCashReplenishmentDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -16147,7 +16147,7 @@ export type UpdatePettyCashReplenishmentStatusDtoStatus = typeof UpdatePettyCash
 export const UpdatePettyCashReplenishmentStatusDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',

@@ -8,6 +8,7 @@ import {
 } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { usePettyCashReplenishmentActionPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentActionPage";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import type { PettyCashReplenishmentActionMode } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
@@ -34,6 +35,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     mode,
     onSaved: () => router.push(PettyCashReplenishmentLink),
   });
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("PCR");
   if (page.isRecordMissing) return <PettyCashReplenishmentNotFound />;
   function handleCreateParty(record: PartyInformationRecord) {
     page.updateField("partyCode", record.partyCodeNo);
@@ -62,7 +64,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
   return (
     <>
       <section className="grid gap-5">
-        <PettyCashReplenishmentActionHeader page={page} onPreview={() => page.setIsPreviewOpen(true)} />
+        <PettyCashReplenishmentActionHeader hasApprovalSetup={hasApprovalSetup} page={page} onPreview={() => page.setIsPreviewOpen(true)} />
         <ModuleTabs
           activeTab={page.activeTab}
           ariaLabel="Petty cash replenishment sections"

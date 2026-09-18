@@ -92,6 +92,10 @@ function PurchaseRequestActionPageInner() {
   }
 
   function updateSelectedProject(projectCode: string, projectName: string) {
+    const selectedProject = (projectOptionsQuery.data ?? []).find(
+      (project) => (project.projectCode || project.projectName).toLowerCase() === projectCode.toLowerCase(),
+    );
+    page.updateField("projectResponsibilityCenterId", selectedProject?.id ?? "");
     page.updateField("projectCode", projectCode);
     page.updateField("projectName", projectName);
   }
@@ -99,6 +103,7 @@ function PurchaseRequestActionPageInner() {
   function updateCreatedProject(project: ProjectMaintenance) {
     page.updateField("projectCode", project.projectCode || project.projectName);
     page.updateField("projectName", project.projectName);
+    page.updateField("projectResponsibilityCenterId", project.id);
     setIsProjectDrawerOpen(false);
   }
 

@@ -48,6 +48,7 @@ export type PurchaseRequestRecord = {
 	bomNo: string;
 	projectCode: string;
 	projectName: string;
+	projectResponsibilityCenterId: string;
 	vendorAddress: string;
 	remarks: string;
 	forDepartment: string;

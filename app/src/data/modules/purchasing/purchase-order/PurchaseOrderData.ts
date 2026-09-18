@@ -24,6 +24,7 @@ export const purchaseOrderSeedRecords: PurchaseOrderRecord[] = [
     exchangeRate: 1,
     address: "",
     contactNo: "",
+    contactPerson: "",
     emailAddress: "",
     deliveryDate: "2026-07-18",
     termsOfPayment: "Net 30",
@@ -32,6 +33,7 @@ export const purchaseOrderSeedRecords: PurchaseOrderRecord[] = [
     vatAmount: 0,
     projectCode: "",
     projectName: "",
+    projectResponsibilityCenterId: "",
     importationNo: "",
     partialPayment: false,
     accountingEntries: createPurchaseOrderAccountingEntries({
@@ -139,6 +141,7 @@ export function createPurchaseOrderFormValues(record?: PurchaseOrderRecord): Pur
     exchangeRate: 1,
     address: "",
     contactNo: "",
+    contactPerson: "",
     emailAddress: "",
     deliveryDate: new Date().toISOString().slice(0, 10),
     termId: "",
@@ -269,7 +272,7 @@ export function getPurchaseOrderItemAmounts(item: PurchaseOrderItem) {
   const ewtRate = Math.max(Number(String(item.ewt ?? "").replace("%", "").trim()) || 0, 0);
   const ewtAmount = roundPurchaseOrderMoney(netOfVatAmount * (ewtRate / 100));
 
-  return { discountAmount, ewtAmount, grossAfterDiscount, grossAmount, netAmount, netOfVatAmount, vatAmount };
+  return { discountAmount, ewtAmount, grossAfterDiscount, grossAmount, netAmount: roundPurchaseOrderMoney(netAmount - ewtAmount), netOfVatAmount, vatAmount };
 }
 
 export function getPurchaseOrderTotals(record: Pick<PurchaseOrderRecord, "items">) {
@@ -360,6 +363,7 @@ function normalizePurchaseOrderRecordDefaults(record: Partial<PurchaseOrderRecor
     exchangeRate: Number(record.exchangeRate) || 1,
     address: record.address ?? "",
     contactNo: record.contactNo ?? "",
+    contactPerson: record.contactPerson ?? "",
     emailAddress: record.emailAddress ?? "",
     deliveryDate: record.deliveryDate ?? new Date().toISOString().slice(0, 10),
     termId: record.termId ?? "",
@@ -370,6 +374,7 @@ function normalizePurchaseOrderRecordDefaults(record: Partial<PurchaseOrderRecor
     vatAmount: Number(record.vatAmount) || 0,
     projectCode: record.projectCode ?? "",
     projectName: record.projectName ?? "",
+    projectResponsibilityCenterId: record.projectResponsibilityCenterId ?? "",
     importationNo: record.importationNo ?? "",
     partialPayment: Boolean(record.partialPayment),
     accountingEntries:

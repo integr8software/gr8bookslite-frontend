@@ -1,5 +1,7 @@
 export const PettyCashReplenishmentQueryKeys = {
   all: ["petty-cash-replenishment"] as const,
+  records: (companyId?: number | null, branchUnitId?: number | null, query?: unknown) =>
+    [...PettyCashReplenishmentQueryKeys.all, "records", companyId, branchUnitId, query] as const,
   list: (filters?: unknown) => [...PettyCashReplenishmentQueryKeys.all, "list", filters] as const,
   record: (recordId?: string) => [...PettyCashReplenishmentQueryKeys.all, recordId] as const,
 };

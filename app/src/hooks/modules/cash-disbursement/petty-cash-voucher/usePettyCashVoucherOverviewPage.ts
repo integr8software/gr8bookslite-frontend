@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createColumnHelper,
@@ -14,6 +14,7 @@ import {
 } from "@tanstack/react-table";
 import { ReceiptText } from "lucide-react";
 import toast from "react-hot-toast";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import {
   PettyCashVoucherAllStatusFilter,
   PettyCashVoucherColumnLabels,
@@ -33,7 +34,8 @@ import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleS
 import { formatPartOfTotalPercentage } from "@/app/src/utils/percentage.util";
 import { TransactionOverviewColumnWidths } from "@/app/src/constants/shared/module/TransactionOverviewConstants";
 import { parseAmount } from "@/app/src/utils/number.util";
-import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
+import { normalizeLowercaseWhitespace } from "@/app/src/utils/string.util";
+import { usePettyCashVoucherApprovalSetup } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherApprovalSetup";
 import {
   deletePettyCashVoucherApi,
   fetchPettyCashVoucherList,
@@ -44,43 +46,40 @@ const columnHelper = createColumnHelper<PettyCashVoucherRecord>();
 
 export function usePettyCashVoucherOverviewPage() {
   const queryClient = useQueryClient();
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const hasApprovalSetup = usePettyCashVoucherApprovalSetup();
+
   const [query, setQuery] = useState("");
-  const debouncedQuery = useDebounce(query, 500);
+  const deferredQuery = useDeferredValue(query);
   const [statusFilter, setStatusFilter] = useState<string>(PettyCashVoucherAllStatusFilter);
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
   const [amountRange, setAmountRange] = useState<AmountRangeValue>({ from: "", to: "" });
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => PettyCashVoucherDefaultColumnVisibility);
-  const [lastSyncedAt, setLastSyncedAt] = useState(() => Date.now());
-
-  const amountFrom = parseAmount(amountRange.from);
-  const amountTo = parseAmount(amountRange.to);
 
   const fundQuery = useQuery({
-    queryKey: PettyCashVoucherQueryKeys.list({
-      query: debouncedQuery,
-      statusFilter,
-      startDate: dateRange.from || undefined,
-      endDate: dateRange.to || undefined,
-      amountFrom: amountFrom !== null ? amountFrom : undefined,
-      amountTo: amountTo !== null ? amountTo : undefined,
-    }),
+    queryKey: PettyCashVoucherQueryKeys.records(activeCompanyId, activeBranchId),
     queryFn: async () => {
-      const res = await fetchPettyCashVoucherList({
-        search: debouncedQuery || undefined,
-        status: statusFilter !== PettyCashVoucherAllStatusFilter ? statusFilter : undefined,
-        startDate: dateRange.from || undefined,
-        endDate: dateRange.to || undefined,
-        amountFrom: amountFrom !== null ? amountFrom : undefined,
-        amountTo: amountTo !== null ? amountTo : undefined,
-      });
-      setLastSyncedAt(Date.now());
-      return res;
+      try {
+        const res = await fetchPettyCashVoucherList({
+          branchUnitId: activeBranchId ?? undefined,
+          limit: 500,
+        });
+        return res.data ?? [];
+      } catch {
+        return [];
+      }
     },
+    enabled: activeCompanyId !== null,
   });
 
-  const records = useMemo(() => fundQuery.data?.data ?? [], [fundQuery.data?.data]);
+  const records = useMemo(() => fundQuery.data ?? [], [fundQuery.data]);
+
+  const refreshRecords = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
+  }, [queryClient]);
 
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: PettyCashVoucherStatus }) => {
@@ -185,9 +184,35 @@ export function usePettyCashVoucherOverviewPage() {
     [],
   );
 
+  const filteredRecords = useMemo(() => {
+    const needle = normalizeLowercaseWhitespace(deferredQuery);
+    return records.filter((record) => {
+      const searchableText = normalizeLowercaseWhitespace(
+        [
+          record.transactionNo,
+          record.partyCode,
+          record.partyName,
+          record.accountCode,
+          record.accountTitle,
+          record.remarks,
+          record.currency,
+          record.createdBy,
+          record.updatedBy,
+        ].join(" "),
+      );
+
+      const matchesQuery = !needle || searchableText.includes(needle);
+      const matchesStatus = statusFilter === PettyCashVoucherAllStatusFilter || record.status === statusFilter;
+      const matchesDate = isDateInRange(record.documentDate, dateRange);
+      const matchesAmount = isAmountInRange(record.amount, amountRange);
+
+      return matchesQuery && matchesStatus && matchesDate && matchesAmount;
+    });
+  }, [amountRange, dateRange, deferredQuery, records, statusFilter]);
+
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns the table state lifecycle.
   const table = useReactTable({
-    data: records,
+    data: filteredRecords,
     columns,
     initialState: { columnVisibility: PettyCashVoucherDefaultColumnVisibility },
     state: { columnVisibility, pagination, sorting },
@@ -214,7 +239,7 @@ export function usePettyCashVoucherOverviewPage() {
       ...PettyCashVoucherRecordStatuses.map((status) => {
         const count = records.filter((item) => item.status === status).length;
         const tone =
-          status === PettyCashVoucherStatuses.Posted
+          status === PettyCashVoucherStatuses.Saved
             ? ("emerald" as const)
             : status === PettyCashVoucherStatuses.ForApproval
               ? ("amber" as const)
@@ -246,17 +271,14 @@ export function usePettyCashVoucherOverviewPage() {
     deleteMutation.mutate(record.id);
   };
 
-  const refreshRecords = () => {
-    fundQuery.refetch();
-  };
-
   return {
     amountRange,
     dateRange,
-    filteredRecords: records,
+    filteredRecords,
     isLoading: fundQuery.isLoading,
+    hasApprovalSetup,
     isUpdatingStatus: updateStatusMutation.isPending || deleteMutation.isPending,
-    lastSyncedAt,
+    lastSyncedAt: fundQuery.dataUpdatedAt,
     onDeleteRecord,
     onUpdateStatus,
     updateStatus: onUpdateStatus,
@@ -271,4 +293,43 @@ export function usePettyCashVoucherOverviewPage() {
     statusFilter,
     table,
   };
+}
+
+function isAmountInRange(value: number, range: AmountRangeValue) {
+  const fromAmount = parseAmount(range.from);
+  const toAmount = parseAmount(range.to);
+
+  if (fromAmount !== null && value < fromAmount) {
+    return false;
+  }
+
+  if (toAmount !== null && value > toAmount) {
+    return false;
+  }
+
+  return true;
+}
+
+function isDateInRange(value: string, range: DateRangeValue) {
+  if (!range.from && !range.to) {
+    return true;
+  }
+
+  if (!value) {
+    return false;
+  }
+
+  const dateTime = new Date(value).setHours(0, 0, 0, 0);
+  const fromTime = range.from ? new Date(range.from).setHours(0, 0, 0, 0) : null;
+  const toTime = range.to ? new Date(range.to).setHours(0, 0, 0, 0) : null;
+
+  if (fromTime !== null && dateTime < fromTime) {
+    return false;
+  }
+
+  if (toTime !== null && dateTime > toTime) {
+    return false;
+  }
+
+  return true;
 }

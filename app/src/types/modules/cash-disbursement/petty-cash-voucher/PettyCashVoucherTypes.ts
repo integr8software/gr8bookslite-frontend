@@ -4,12 +4,13 @@ import type { usePettyCashVoucherActionPage } from "@/app/src/hooks/modules/cash
 import type { usePettyCashVoucherOverviewPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherOverviewPage";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
+import type { ModuleDataEntryClearAction } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 
-export type PettyCashVoucherStatus = "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled" | "Closed";
+export type PettyCashVoucherStatus = "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
 export type PettyCashVoucherFormStatus = "Open" | PettyCashVoucherStatus;
 export type PettyCashVoucherActionMode = "add" | "edit" | "view";
 export type PettyCashVoucherActionTab = "details" | "attachments";
-export type PettyCashVoucherConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "cancel";
+export type PettyCashVoucherConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "undoApprove" | "undoDisapprove" | "returnDraft" | "cancel" | "uncancelDraft" | "uncancelForApproval" | "uncancelSaved" | "uncancelDisapproved";
 export type PettyCashVoucherActionPageState = ReturnType<typeof usePettyCashVoucherActionPage>;
 
 export type PettyCashVoucherPartyResponsibilityCenterSource = {
@@ -41,6 +42,7 @@ export type PettyCashVoucherEntrySectionProps = {
 };
 export type PettyCashVoucherItemUpdater = (entryId: string, updates: Partial<PettyCashVoucherItem>) => void;
 export type PettyCashVoucherItemColumnsParams = {
+  hasItemErrors: boolean;
   columnLabels: Record<PettyCashVoucherItemColumnId, string>;
   columnWidths: Record<PettyCashVoucherItemColumnId, number>;
   disbursementTypeOptions: AppAdvancedDropdownOption[];
@@ -75,7 +77,7 @@ export type PettyCashVoucherDetailEntryTableProps = {
   canAddResponsibilityCenter: boolean;
   canAddSupplier: boolean;
   onAddItems: (count: number) => void;
-  onClearItems: () => void;
+  onClearItems: (action: ModuleDataEntryClearAction) => void;
   onDuplicateItem: (rowId: string) => void;
   onInsertItem: (rowId: string, position: "above" | "below") => void;
   onMoveItem: (fromRowId: string, toRowId: string) => void;
@@ -113,6 +115,8 @@ export type PettyCashVoucherEntryTab = "items" | "accounting";
 export type PettyCashVoucherItem = {
   id: string;
   disbursementType: string;
+  accountCode?: string;
+  accountTitle?: string;
   expenseType?: string;
   date: string;
   supplierCode: string;
@@ -138,7 +142,7 @@ export type PettyCashVoucherItem = {
 
 export type PettyCashVoucherItemColumnId = Exclude<
   keyof PettyCashVoucherItem,
-  "id" | "remarks" | "expenseType" | "orNo" | "tinNo" | "grossAmount"
+  "id" | "remarks" | "expenseType" | "orNo" | "tinNo" | "grossAmount" | "accountCode" | "accountTitle"
 >;
 
 export type PettyCashVoucherFormValues = {

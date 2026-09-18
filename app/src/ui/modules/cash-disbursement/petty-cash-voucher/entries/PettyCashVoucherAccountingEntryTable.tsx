@@ -7,7 +7,12 @@ import {
   PettyCashVoucherDefaultVisibleAccountingColumnIds,
   PettyCashVoucherProtectedAccountingColumnIds,
 } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
-import { formatPettyCashVoucherAmount } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
+import {
+  formatPettyCashVoucherAmount,
+  PettyCashVoucherCashAccountCode,
+  PettyCashVoucherCashAccountTitle,
+  sortPettyCashVoucherAccountingEntries,
+} from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import { useDataEntryTablePreferences } from "@/app/src/hooks/shared/module/useDataEntryTablePreferences";
 import type {
   PettyCashVoucherAccountingColumnId,
@@ -106,21 +111,23 @@ export function PettyCashVoucherAccountingEntryTable({
     }
   }
 
-  const effectiveRows =
-    rows.length > 0
-      ? rows
-      : [
-          {
-            id: "pcf-accounting-default-1",
-            accountCode: "",
-            accountTitle: "",
-            debit: "0.00",
-            credit: "0.00",
-            partyCode: "",
-            partyName: "",
-            particulars: "",
-          },
-        ];
+  const effectiveRows = useMemo(() => {
+    if (rows.length === 0) {
+      return [
+        {
+          id: "pcf-accounting-default-1",
+          accountCode: PettyCashVoucherCashAccountCode,
+          accountTitle: PettyCashVoucherCashAccountTitle,
+          debit: "0.00",
+          credit: "0.00",
+          partyCode: "",
+          partyName: "",
+          particulars: "",
+        },
+      ];
+    }
+    return sortPettyCashVoucherAccountingEntries(rows);
+  }, [rows]);
 
   return (
     <ModuleDataEntry

@@ -31,6 +31,8 @@ import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberDa
 import {
   calculatePettyCashVoucherTotals,
   getPettyCashVoucherParticularsWithRemarksFallback,
+  PettyCashVoucherCashAccountCode,
+  PettyCashVoucherCashAccountTitle,
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 
 type AuditUserSnapshot = {
@@ -126,8 +128,9 @@ type MappedPettyCashVoucherListResponse = Omit<PettyCashVoucherListResponseDto, 
 export const StatusFromApi: Record<string, PettyCashVoucherStatus> = {
   DRAFT: PettyCashVoucherStatuses.Draft,
   FOR_APPROVAL: "For Approval",
-  APPROVED: "Posted",
-  POSTED: "Posted",
+  APPROVED: PettyCashVoucherStatuses.Saved,
+  SAVED: PettyCashVoucherStatuses.Saved,
+  POSTED: PettyCashVoucherStatuses.Saved,
   DISAPPROVED: "Disapproved",
   CANCELLED: "Cancelled",
   CLOSED: "Closed",
@@ -136,7 +139,7 @@ export const StatusFromApi: Record<string, PettyCashVoucherStatus> = {
 export const StatusToApi: Record<PettyCashVoucherStatus, string> = {
   Draft: "DRAFT",
   "For Approval": "FOR_APPROVAL",
-  Posted: "POSTED",
+  Saved: "SAVED",
   Disapproved: "DISAPPROVED",
   Cancelled: "CANCELLED",
   Closed: "CLOSED",
@@ -184,8 +187,8 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
     responsibilityCenterCode: dto.responsibilityCenterCodeSnapshot ?? "",
     projectCode: dto.projectCode ?? "",
     projectName: dto.projectName ?? "",
-    accountCode: dto.accountCodeSnapshot ?? "",
-    accountTitle: dtoExtras.accountTitle ?? "",
+    accountCode: dto.accountCodeSnapshot || PettyCashVoucherCashAccountCode,
+    accountTitle: dtoExtras.accountTitle || PettyCashVoucherCashAccountTitle,
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
     remarks,
@@ -203,8 +206,8 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
     documentDate: dto.documentDate,
     partyCode: dto.partyCodeSnapshot ?? "",
     partyName: dto.partyNameSnapshot ?? "",
-    accountCode: dto.accountCodeSnapshot ?? "",
-    accountTitle: dtoExtras.accountTitle ?? "",
+    accountCode: dto.accountCodeSnapshot || PettyCashVoucherCashAccountCode,
+    accountTitle: dtoExtras.accountTitle || PettyCashVoucherCashAccountTitle,
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
     amount: totals.disburseAmount || (typeof dto.amount === "number" ? dto.amount : Number(dto.amount ?? 0)),

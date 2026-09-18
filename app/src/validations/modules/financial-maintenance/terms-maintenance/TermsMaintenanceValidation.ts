@@ -9,7 +9,7 @@ const TermsMaintenanceFormSchema = z.object({
   datemode: z.enum(TermsMaintenanceDatemodeOptions, { message: "Select a datemode." }),
   period: z.string().trim().min(1, "Enter a period.").refine((value) => /^\d+$/.test(value), "Enter a whole-number period of 0 or greater."),
   status: z.enum(TermsMaintenanceStatusOptions, { message: "Select a status." }),
-  downpayment: z.string().optional().refine((value) => !value || Number(value) >= 0, "Downpayment must be 0 or greater."),
+  downpayment: z.string().optional().refine((value) => !value || (Number(value) >= 0 && Number(value) <= 100), "Downpayment must be between 0 and 100%."),
 }).superRefine((data, context) => {
   if (data.termType === "CREDIT" && Number(data.period) < 1) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["period"], message: "Credit terms must have a period of 1 or greater." });

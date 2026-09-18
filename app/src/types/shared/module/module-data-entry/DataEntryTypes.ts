@@ -98,6 +98,7 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   onAutoColumnWidth?: (columnId: string) => void;
   onClearCell?: (rowId: string, columnId: string) => void;
   onClearRows?: (action: ModuleDataEntryClearAction) => void;
+  onClearSelectedRow?: (rowId: string | null) => void;
   onClearRow?: (rowId: string) => void;
   onDuplicateRow: (rowId: string) => void;
   onExport?: () => void;
@@ -131,6 +132,7 @@ export type ModuleDataEntryTableProps<TRow extends { id: string }> = {
   onAddRows: (count: number) => void;
   onAutoColumnWidth?: (columnId: string) => void;
   onClearCell?: (rowId: string, columnId: string) => void;
+  onSelectedRowChange?: (rowId: string | null) => void;
   onClearRow?: (rowId: string) => void;
   onDuplicateRow: (rowId: string) => void;
   onFitColumnWidth?: (columnId: string) => void;
@@ -157,6 +159,7 @@ export type ModuleDataEntryAddButtonProps = {
 export type ModuleDataEntryClearButtonProps = {
   align?: "left" | "right";
   isOpen: boolean;
+  onClearSelectedRow?: () => void;
   onClearRows: (action: ModuleDataEntryClearAction) => void;
   onOpenChange: (isOpen: boolean) => void;
 };

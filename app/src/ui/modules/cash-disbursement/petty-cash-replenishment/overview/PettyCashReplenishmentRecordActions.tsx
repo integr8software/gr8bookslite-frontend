@@ -22,51 +22,65 @@ import {
 } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
 
 export function PettyCashReplenishmentRecordActions({
+  hasApprovalSetup,
   onUpdateStatus,
   record,
 }: {
+  hasApprovalSetup: boolean;
   onUpdateStatus: PettyCashReplenishmentUpdateStatusHandler;
   record: PettyCashReplenishmentRecord;
 }) {
   const [status, setStatus] = useState<PettyCashReplenishmentStatus | null>(null);
-  const isPosted = record.status === PettyCashReplenishmentStatuses.Posted;
+  const [undoAction, setUndoAction] = useState<"Undo Approved" | "Undo Disapproved" | "Return to Draft" | null>(null);
+  const [statusBeforeCancellation, setStatusBeforeCancellation] = useState<PettyCashReplenishmentStatus | null>(null);
+  const isPosted = record.status === PettyCashReplenishmentStatuses.Saved;
   const isDisapproved = record.status === PettyCashReplenishmentStatuses.Disapproved;
   const isCancelled = record.status === PettyCashReplenishmentStatuses.Cancelled;
   const canEdit = canEditPettyCashReplenishment(record.status);
-  const items: ModuleActionMenuItem[] = [
-    {
+  const approvalItems: ModuleActionMenuItem[] = hasApprovalSetup ? [{
       type: "button",
       icon: isPosted ? Undo2 : ThumbsUp,
       label: isPosted ? "Undo Approved" : "Approve",
       disabled: record.status !== PettyCashReplenishmentStatuses.ForApproval && !isPosted,
-      onSelect: () =>
-        isPosted
-          ? onUpdateStatus(record, PettyCashReplenishmentStatuses.ForApproval)
-          : setStatus(PettyCashReplenishmentStatuses.Posted),
-    },
-    {
+      onSelect: () => {
+        setUndoAction(isPosted ? "Undo Approved" : null);
+        setStatus(isPosted ? PettyCashReplenishmentStatuses.ForApproval : PettyCashReplenishmentStatuses.Saved);
+      },
+    }, {
       type: "button",
-      icon: isDisapproved ? Undo2 : ThumbsDown,
-      label: isDisapproved ? "Undo Disapproved" : "Disapprove",
-      disabled: record.status !== PettyCashReplenishmentStatuses.ForApproval && !isDisapproved,
-      tone: isDisapproved ? "default" : "danger",
-      onSelect: () =>
-        isDisapproved
-          ? onUpdateStatus(record, PettyCashReplenishmentStatuses.ForApproval)
-          : setStatus(PettyCashReplenishmentStatuses.Disapproved),
-    },
-    {
+      icon: ThumbsDown,
+      label: "Disapprove",
+      disabled: record.status !== PettyCashReplenishmentStatuses.ForApproval,
+      tone: "danger",
+      onSelect: () => { setUndoAction(null); setStatus(PettyCashReplenishmentStatuses.Disapproved); },
+    }] : [];
+  const undoDisapprovedItems: ModuleActionMenuItem[] = hasApprovalSetup && isDisapproved ? [{
+    type: "button", icon: Undo2, label: "Undo Disapproved",
+    onSelect: () => { setUndoAction("Undo Disapproved"); setStatus(PettyCashReplenishmentStatuses.ForApproval); },
+  }] : [];
+  const returnToDraftItems: ModuleActionMenuItem[] = record.status === PettyCashReplenishmentStatuses.ForApproval || (isPosted && !hasApprovalSetup) ? [{
+    type: "button", icon: Undo2, label: "Return to Draft",
+    onSelect: () => { setUndoAction("Return to Draft"); setStatus(PettyCashReplenishmentStatuses.Draft); },
+  }] : [];
+  const cancelItems: ModuleActionMenuItem[] = isCancelled
+    ? statusBeforeCancellation
+      ? [{ type: "button", icon: Undo2, label: "Uncancelled", onSelect: () => setStatus(statusBeforeCancellation) }]
+      : hasApprovalSetup
+        ? [
+            { type: "button", icon: Undo2, label: "Uncancel to Draft", onSelect: () => setStatus(PettyCashReplenishmentStatuses.Draft) },
+            { type: "button", icon: Undo2, label: "Uncancel to For Approval", onSelect: () => setStatus(PettyCashReplenishmentStatuses.ForApproval) },
+          ]
+        : [{ type: "button", icon: Undo2, label: "Uncancelled", onSelect: () => setStatus(PettyCashReplenishmentStatuses.Saved) }]
+    : [{
       type: "button",
-      icon: isCancelled ? Undo2 : Ban,
-      label: isCancelled ? "Undo Cancelled" : "Cancel",
-      disabled: isPosted || isDisapproved,
-      tone: isCancelled ? "default" : "danger",
-      onSelect: () =>
-        isCancelled
-          ? onUpdateStatus(record, PettyCashReplenishmentStatuses.Draft)
-          : setStatus(PettyCashReplenishmentStatuses.Cancelled),
-    },
-  ];
+      icon: Ban, label: "Cancel",
+      disabled: hasApprovalSetup && (isPosted || isDisapproved),
+      tone: "danger",
+      onSelect: () => { setStatusBeforeCancellation(record.status); setUndoAction(null); setStatus(PettyCashReplenishmentStatuses.Cancelled); },
+    }];
+  const items: ModuleActionMenuItem[] = [...approvalItems, ...undoDisapprovedItems, ...returnToDraftItems, ...cancelItems];
+  const isUndo = undoAction !== null;
+  const isUncancel = isCancelled && status !== null && status !== PettyCashReplenishmentStatuses.Cancelled;
   return (
     <>
       <ModuleTableActions className="w-full !justify-center">
@@ -103,14 +117,16 @@ export function PettyCashReplenishmentRecordActions({
       {status ? (
         <AppDialog
           isOpen
-          title={`Mark as ${status}?`}
-          description={`This will update ${record.transactionNo} to ${status}.`}
-          confirmLabel={`Mark as ${status}`}
-          tone={status === PettyCashReplenishmentStatuses.Posted ? "success" : "danger"}
-          onCancel={() => setStatus(null)}
+          title={isUndo ? `${undoAction}?` : isUncancel ? "Uncancel Petty Cash Replenishment?" : status === PettyCashReplenishmentStatuses.Saved ? "Approve Petty Cash Replenishment?" : `Mark as ${status}?`}
+          description={isUndo ? `This will return ${record.transactionNo} to ${status}.` : isUncancel ? `This will restore ${record.transactionNo} to ${status?.toLowerCase()}.` : status === PettyCashReplenishmentStatuses.Saved ? `This will approve ${record.transactionNo} and update its status to Saved.` : `This will update ${record.transactionNo} to ${status}.`}
+          confirmLabel={isUndo ? undoAction : isUncancel ? "Uncancelled" : status === PettyCashReplenishmentStatuses.Saved ? "Approve Replenishment" : `Mark as ${status}`}
+          cancelLabel="Keep Current Status"
+          tone={status === PettyCashReplenishmentStatuses.Saved ? "success" : status === PettyCashReplenishmentStatuses.Cancelled ? "warning" : "question"}
+          onCancel={() => { setStatus(null); setUndoAction(null); }}
           onConfirm={() => {
             onUpdateStatus(record, status);
             setStatus(null);
+            setUndoAction(null);
           }}
         />
       ) : null}

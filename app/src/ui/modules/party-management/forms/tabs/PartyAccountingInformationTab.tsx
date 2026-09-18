@@ -259,6 +259,7 @@ function AccountFields({
           disabled={disabled}
           emptyMessage="No Active Terms Found."
           options={termOptions}
+          preserveOptionOrder
           placeholder="--Select Terms--"
           searchPlaceholder="Search Terms"
           value={values.termId}

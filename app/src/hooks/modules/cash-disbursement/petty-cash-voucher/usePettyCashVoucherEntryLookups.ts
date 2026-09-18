@@ -8,7 +8,7 @@ import {
   createVatOptionsFromDefaultAccounts,
 } from "@/app/src/data/shared/tax/TaxData";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
-import { useVendorLookup } from "@/app/src/hooks/modules/party-management/usePartyLookup";
+import { usePartyLookup } from "@/app/src/hooks/modules/party-management/usePartyLookup";
 import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import { useTaxDefaultAccountOptionGroups } from "@/app/src/hooks/shared/tax/useTaxOptions";
@@ -35,7 +35,7 @@ export function usePettyCashVoucherEntryLookups({
   const trimmedResponsibilityCenterSearch = responsibilityCenterSearch.trim();
   const trimmedSupplierSearch = supplierSearch.trim();
   const partyRecords = usePartyManagementStore((state) => state.records);
-  const vendorLookupQuery = useVendorLookup(
+  const partyLookupQuery = usePartyLookup(
     {
       detail: "complete",
       ...(trimmedSupplierSearch ? { search: trimmedSupplierSearch } : {}),
@@ -82,7 +82,15 @@ export function usePettyCashVoucherEntryLookups({
       const value = item.disbursementType || item.expenseType || item.type;
       if (value && !existingValues.has(value.toLowerCase())) {
         existingValues.add(value.toLowerCase());
-        extraOptions.push({ name: value, value });
+        const isSame = (item.accountTitle || "").trim().toLowerCase() === value.trim().toLowerCase();
+        extraOptions.push({
+          name: value,
+          value,
+          label: item.accountCode || "",
+          description: !isSame ? item.accountTitle || "" : "",
+          accountCode: item.accountCode || "",
+          accountTitle: item.accountTitle || "",
+        });
       }
     });
 
@@ -115,30 +123,28 @@ export function usePettyCashVoucherEntryLookups({
   const supplierOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     const options = new Map<string, AppAdvancedDropdownOption>();
 
-    (vendorLookupQuery.data ?? []).forEach((option) => {
+    (partyLookupQuery.data ?? []).forEach((option) => {
       const code = option.value || option.label;
       if (code) {
         options.set(code, createSupplierOptionFromLookup(option, code, taxCodes));
       }
     });
 
-    partyRecords
-      .filter((record) => record.partyTypes.includes("Vendor"))
-      .forEach((record) => {
-        if (!options.has(record.partyCodeNo)) {
-          options.set(record.partyCodeNo, {
-            defaultResponsibilityCenterId: record.defaultResponsibilityCenterId,
-            defaultResponsibilityCenterName: record.defaultResponsibilityCenterName,
-            defaultPurchaseEwtTaxSourceKey: record.defaultPurchaseEwtTaxSourceKey,
-            defaultPurchaseInputVatTaxSourceKey: record.defaultPurchaseInputVatTaxSourceKey,
-            ewtCode: getPartyDefaultEwtCode(record, taxCodes),
-            label: record.partyCodeNo,
-            name: getPartyDisplayName(record),
-            vatCode: getPartyDefaultVatCode(record, taxCodes),
-            value: record.partyCodeNo,
-          });
-        }
-      });
+    partyRecords.forEach((record) => {
+      if (!options.has(record.partyCodeNo)) {
+        options.set(record.partyCodeNo, {
+          defaultResponsibilityCenterId: record.defaultResponsibilityCenterId,
+          defaultResponsibilityCenterName: record.defaultResponsibilityCenterName,
+          defaultPurchaseEwtTaxSourceKey: record.defaultPurchaseEwtTaxSourceKey,
+          defaultPurchaseInputVatTaxSourceKey: record.defaultPurchaseInputVatTaxSourceKey,
+          ewtCode: getPartyDefaultEwtCode(record, taxCodes),
+          label: record.partyCodeNo,
+          name: getPartyDisplayName(record),
+          vatCode: getPartyDefaultVatCode(record, taxCodes),
+          value: record.partyCodeNo,
+        });
+      }
+    });
 
     const existingCodes = new Set(options.keys());
     const existingNames = new Set(Array.from(options.values()).map((option) => option.name.toLowerCase()));
@@ -160,7 +166,7 @@ export function usePettyCashVoucherEntryLookups({
     });
 
     return [...Array.from(options.values()), ...extraOptions];
-  }, [items, partyRecords, taxCodes, vendorLookupQuery.data]);
+  }, [items, partyLookupQuery.data, partyRecords, taxCodes]);
 
   return {
     disbursementTypeOptions,
@@ -173,7 +179,7 @@ export function usePettyCashVoucherEntryLookups({
       void responsibilityCentersQuery.refetch();
     },
     handleSupplierLookupOpen: () => {
-      void vendorLookupQuery.refetch();
+      void partyLookupQuery.refetch();
     },
     handleTaxLookupOpen: () => {
       void taxCodesQuery.refetch();
@@ -189,6 +195,7 @@ export function usePettyCashVoucherEntryLookups({
 
 function createSupplierOptionFromLookup(option: PartyLookupOption, code: string, taxCodes: AlphanumericTaxCode[]) {
   return {
+    ...option,
     defaultPurchaseEwtTaxSourceKey: option.defaultPurchaseEwtTaxSourceKey,
     defaultPurchaseInputVatTaxSourceKey: option.defaultPurchaseInputVatTaxSourceKey,
     defaultResponsibilityCenterId: option.defaultResponsibilityCenterId,

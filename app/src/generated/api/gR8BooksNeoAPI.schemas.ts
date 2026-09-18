@@ -18099,6 +18099,7 @@ export interface PurchaseOrderResponseDto {
   emailAddress?: string | null;
   /** @nullable */
   contactNo?: string | null;
+  contactPerson?: string | null;
   /** @nullable */
   projectResponsibilityCenterId?: string | null;
   /** @nullable */
@@ -18278,6 +18279,7 @@ export interface CreatePurchaseOrderDto {
      * @nullable
      */
   contactNo?: string | null;
+  contactPerson?: string | null;
   /** @nullable */
   projectResponsibilityCenterId?: string | null;
   /**
@@ -18367,6 +18369,7 @@ export interface UpdatePurchaseOrderDto {
      * @nullable
      */
   contactNo?: string | null;
+  contactPerson?: string | null;
   /** @nullable */
   projectResponsibilityCenterId?: string | null;
   /**

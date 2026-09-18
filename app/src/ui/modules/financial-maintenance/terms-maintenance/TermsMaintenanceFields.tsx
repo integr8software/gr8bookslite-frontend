@@ -83,7 +83,10 @@ export function TermsMaintenanceFields({ errors, isReadonly, values, onInputChan
         />
       </FormField>
       <FormField label="Downpayment" error={errors.downpayment} className="lg:col-span-1">
-        <input name="downpayment" inputMode="decimal" value={values.downpayment} onChange={onInputChange} readOnly={isReadonly} placeholder="12000" />
+        <div className="relative flex h-10 w-full items-center rounded-lg border border-darknavy/15 bg-white focus-within:border-skyblue focus-within:ring-2 focus-within:ring-skyblue/20">
+          <input name="downpayment" type="number" min="0" max="100" step="0.01" inputMode="decimal" value={values.downpayment} onChange={onInputChange} readOnly={isReadonly} placeholder="0" className="h-full w-full rounded-lg border-0 bg-transparent px-3 pr-8 text-sm outline-none focus:border-0 focus:ring-0" />
+          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-darknavy/60">%</span>
+        </div>
       </FormField>
     </div>
   );

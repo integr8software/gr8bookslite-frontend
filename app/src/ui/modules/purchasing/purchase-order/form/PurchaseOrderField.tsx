@@ -214,7 +214,7 @@ export function PurchaseOrderSupplierFields({
                   const nextSchedules = generateDefaultPaymentSchedule(
                     values.documentDate,
                     selectedId || selectedName,
-                    totals.netAmount,
+                    totals.grossAmount,
                     terms,
                   );
                   onUpdateField("paymentSchedules", nextSchedules);
@@ -282,7 +282,7 @@ export function PurchaseOrderSupplierFields({
         schedules={values.paymentSchedules ?? []}
         termId={values.termId}
         termsOfPayment={values.termsOfPayment}
-        totalAmount={totals.netAmount}
+        totalAmount={totals.grossAmount}
         onClose={() => setShowPaymentScheduleModal(false)}
         onSave={(schedules) => onUpdateField("paymentSchedules", schedules)}
       />

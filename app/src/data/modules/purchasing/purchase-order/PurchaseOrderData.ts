@@ -606,8 +606,17 @@ export function generateDefaultPaymentSchedule(
   }
 
   const originalTotalAmount = Math.max(0, totalAmount);
-  const downpayment = Math.min(originalTotalAmount, Math.max(0, Number(matchedTerm?.downpayment ?? 0)));
-  totalAmount = Math.max(0, totalAmount - downpayment);
+  const downpaymentPercentage = Math.min(100, Math.max(0, Number(matchedTerm?.downpayment ?? 0)));
+  const downpayment = roundPurchaseOrderMoney(originalTotalAmount * (downpaymentPercentage / 100));
+  totalAmount = Math.max(0, originalTotalAmount - downpayment);
+  const downpaymentItems: PaymentScheduleItem[] = downpayment > 0 ? [{
+    id: createPurchaseOrderId("sched"),
+    installmentNo: 1,
+    dueDate: formatDateString(baseDate),
+    percentage: downpaymentPercentage,
+    amount: downpayment,
+    remarks: `Downpayment (${downpaymentPercentage}% of total)`,
+  }] : [];
 
   // Determine number of installments:
   // If term is in years (e.g. 1 year, Annual): 12 monthly payments per year!
@@ -629,9 +638,9 @@ export function generateDefaultPaymentSchedule(
 
     for (let i = 1; i <= numInstallments; i++) {
       const isLast = i === numInstallments;
-      const pct = isLast
-        ? 100 - accumulatedPct
-        : basePct;
+      const pct = originalTotalAmount > 0
+        ? (isLast ? 100 - downpaymentPercentage - accumulatedPct : basePct * (totalAmount / originalTotalAmount))
+        : 0;
       accumulatedPct += pct;
 
       const instAmount = isLast
@@ -650,7 +659,7 @@ export function generateDefaultPaymentSchedule(
         remarks: `Installment ${i} of ${numInstallments}`,
       });
     }
-    return items;
+    return [...downpaymentItems, ...items.map((item, index) => ({ ...item, installmentNo: index + 1 + downpaymentItems.length }))];
   }
 
   // Single installment (Day mode, 1 Month, or COD)
@@ -678,5 +687,7 @@ export function generateDefaultPaymentSchedule(
             : "Full payment due upon receipt",
     },
   ];
-  return items;
+  return downpaymentItems.length > 0
+    ? [...downpaymentItems, { ...items[0], installmentNo: 2, remarks: "Balance payment after downpayment" }]
+    : items;
 }

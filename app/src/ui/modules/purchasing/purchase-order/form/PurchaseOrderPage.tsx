@@ -118,7 +118,7 @@ function PurchaseOrderActionPageInner() {
             const nextSchedules = generateDefaultPaymentSchedule(
               page.values.documentDate,
               termId || termName,
-              getPurchaseOrderTotals({ items: updatedItems }).netAmount,
+              getPurchaseOrderTotals({ items: updatedItems }).grossAmount,
               termDropdown.terms,
             );
             page.updateField("paymentSchedules", nextSchedules);

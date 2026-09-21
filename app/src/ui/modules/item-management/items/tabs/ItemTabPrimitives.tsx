@@ -54,6 +54,7 @@ export function ItemDecimalInput({
 }) {
   const [draftValue, setDraftValue] = useState(String(value));
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Keep the editable draft synchronized with the parent numeric value.
     setDraftValue(String(value));
   }, [value]);
   function handleChange(next: string) {

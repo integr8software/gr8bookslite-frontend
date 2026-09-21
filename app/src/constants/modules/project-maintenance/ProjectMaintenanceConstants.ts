@@ -2,7 +2,6 @@ import type { SortingState, VisibilityState } from "@tanstack/react-table";
 import type {
   ProjectMaintenance,
   ProjectMaintenanceStatus,
-  ProjectMaintenanceType,
 } from "@/app/src/types/modules/project-maintenance/ProjectMaintenanceTypes";
 import { getModuleRoute } from "@/app/src/data/shared/modules/ModuleCatalogData";
 import type { ModuleTableExportColumn } from "@/app/src/ui/shared/module/module-table/ModuleTableToolbar";
@@ -33,9 +32,14 @@ export const ProjectMaintenanceTableColumns = [
     className: "w-[22%]",
   },
   {
-    key: "type",
-    label: "Type",
+    key: "projectBudget",
+    label: "Project Budget",
     className: "w-[16%]",
+  },
+  {
+    key: "address",
+    label: "Address",
+    className: "w-[22%]",
   },
   {
     key: "description",
@@ -110,13 +114,6 @@ export const ProjectMaintenanceStatusOptions = [
   ProjectMaintenanceStatuses.Active,
   ProjectMaintenanceStatuses.Inactive,
 ] as const satisfies readonly ProjectMaintenanceStatus[];
-
-export const ProjectMaintenanceTypeOptions = [
-  "Division",
-  "Department",
-  "Section",
-  "Unit",
-] as const satisfies readonly ProjectMaintenanceType[];
 
 export const ProjectMaintenanceActionCopy = {
   add: {

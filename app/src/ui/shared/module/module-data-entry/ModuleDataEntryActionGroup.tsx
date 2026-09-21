@@ -37,6 +37,7 @@ export function ModuleDataEntryActionGroup({
   onAddRows,
   onAutoColumnWidth,
   onClearOpenChange,
+  onClearSelectedRow,
   onClearRows,
   onExport,
   onImport,
@@ -65,6 +66,7 @@ export function ModuleDataEntryActionGroup({
   onAddRows: (count: number) => void;
   onAutoColumnWidth?: (columnId: string) => void;
   onClearOpenChange: (isOpen: boolean) => void;
+  onClearSelectedRow?: () => void;
   onClearRows?: (action: ModuleDataEntryClearAction) => void;
   onExport?: () => void;
   onImport?: () => void;
@@ -120,6 +122,7 @@ export function ModuleDataEntryActionGroup({
         <ModuleDataEntryClearButton
           align={align}
           isOpen={isClearOpen}
+          onClearSelectedRow={onClearSelectedRow}
           onClearRows={onClearRows}
           onOpenChange={onClearOpenChange}
         />

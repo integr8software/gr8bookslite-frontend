@@ -420,11 +420,7 @@ function isVatDefaultTaxType(taxType?: string) {
 }
 
 function formatTaxDefaultRate(tax: TaxOptionFormattingSource) {
-  return isVatExemptTaxDefault(tax) ? "" : formatPercentage(tax.taxRate);
-}
-
-function isVatExemptTaxDefault(tax: TaxOptionFormattingSource) {
-  return tax.taxExempt || (isVatDefaultTaxType(tax.taxType) && tax.taxDescription.trim().toUpperCase() === "VAT EXEMPT");
+  return tax.taxExempt ? "" : formatPercentage(tax.taxRate);
 }
 
 function getPartyTaxDefaultDisplayName(tax: TaxOptionDisplaySource, description: string) {

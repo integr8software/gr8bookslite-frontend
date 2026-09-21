@@ -132,6 +132,7 @@ function ApplyTermsMaintenanceAssistantAction({
 function CreateAssistantTermInitialValues(action: AiAssistantTermsMaintenanceAction): TermsMaintenanceFormValues {
   return {
     name: action.prefill?.name ?? "",
+    termType: "CREDIT",
     description: action.prefill?.description ?? "",
     datemode: action.prefill?.datemode ?? "Month",
     period: action.prefill?.period ?? "",

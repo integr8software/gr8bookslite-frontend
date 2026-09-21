@@ -150,10 +150,10 @@ export const ResponsibilityCenterExportColumns: ModuleTableExportColumn<Responsi
 export const ResponsibilityCenterCategoryOptions: ResponsibilityCenterCategory[] = [
   "Department",
   "Branch",
-  "Project",
+  "Section",
   "Business Unit",
   "Salesman",
-  "Warehouse",
+  "Unit",
   "Division",
   "Region",
   "Corporate",
@@ -200,7 +200,7 @@ export const ResponsibilityCenterTypeDefinitions: ResponsibilityCenterTypeDefini
     reportExamples: ["Income Statement by Branch", "Profit and Loss per Branch"],
   },
   {
-    type: "Project",
+    type: "Section",
     origin: "User-defined",
     financialType: "Cost Center",
     sortOrder: 30,
@@ -224,7 +224,7 @@ export const ResponsibilityCenterTypeDefinitions: ResponsibilityCenterTypeDefini
     reportExamples: ["Sales by Salesman", "Commission Reports"],
   },
   {
-    type: "Warehouse",
+    type: "Unit",
     origin: "User-defined",
     financialType: "Cost Center",
     sortOrder: 100,

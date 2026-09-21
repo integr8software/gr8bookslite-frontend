@@ -8,6 +8,7 @@ import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge"
 import { ModuleTableActionButton, ModuleTableActions } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
 import { getColumnMetaClassName } from "@/app/src/ui/shared/module/module-table/utils";
 import { formatDateTime } from "@/app/src/utils/date.util";
+import { formatCurrency } from "@/app/src/utils/currency.util";
 
 export function ProjectMaintenanceTableRow({
   row,
@@ -58,8 +59,14 @@ function ProjectMaintenanceCellContent({
       return <span className="font-semibold text-darknavy/85">{project.projectCode}</span>;
     case "projectName":
       return <span className="font-medium text-darknavy">{project.projectName}</span>;
-    case "type":
-      return <span className="text-darknavy/75">{project.type}</span>;
+    case "projectBudget":
+      return <span className="text-darknavy/75">{formatCurrency(project.projectBudget)}</span>;
+    case "address":
+      return (
+        <span className="block truncate text-darknavy/75" title={project.address}>
+          {project.address}
+        </span>
+      );
     case "description":
       return (
         <span className="block truncate text-darknavy/75" title={project.description}>

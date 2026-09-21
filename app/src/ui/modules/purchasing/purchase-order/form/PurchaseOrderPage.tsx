@@ -65,6 +65,7 @@ function PurchaseOrderActionPageInner() {
       />
       <PurchaseOrderDetailsForm
         isReadonly={page.isReadonly}
+        isTransactionNumberReadonly={page.isTransactionNumberReadonly}
         partyOptions={partyOptions}
         values={page.values}
         onSelectParty={(partyCode) => {

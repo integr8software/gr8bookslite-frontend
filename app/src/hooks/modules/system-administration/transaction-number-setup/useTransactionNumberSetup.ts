@@ -4,8 +4,9 @@ import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
-  GetTransactionNumberSetupBootstrap,
-  UpdateTransactionNumberSetup,
+	GetTransactionNumberSetupBootstrap,
+	ResetTransactionNumberSetup,
+	UpdateTransactionNumberSetup,
 } from "@/app/src/services/modules/system-administration/transaction-number-setup/TransactionNumberSetupApi";
 import { TransactionNumberSetupQueryKeys } from "@/app/src/services/modules/system-administration/transaction-number-setup/TransactionNumberSetupQueryKeys";
 import type { TransactionNumberSetupBranchOption } from "@/app/src/data/modules/system-administration/transaction-number-setup/TransactionNumberSetupData";
@@ -16,8 +17,9 @@ type TransactionNumberSetupState = {
   isLoading: boolean;
   lastSyncedAt: number;
   isMutating: boolean;
-  setups: TransactionNumberSetupRecord[];
-  updateSetup: (setup: TransactionNumberSetupRecord) => void;
+	setups: TransactionNumberSetupRecord[];
+	updateSetup: (setup: TransactionNumberSetupRecord) => void;
+	resetSetup: (moduleId: number, startingNumber: number) => void;
 };
 
 const EmptyBootstrap: {
@@ -55,7 +57,7 @@ export function useTransactionNumberSetupStore<
     );
   }
 
-  const updateSetupMutation = useMutation({
+	const updateSetupMutation = useMutation({
     mutationFn: UpdateTransactionNumberSetup,
     onSuccess: (setup) => {
       setSetups((setups) =>
@@ -65,25 +67,40 @@ export function useTransactionNumberSetupStore<
       );
       toast.success("Module Transaction Number Setup updated.");
     },
-    onError: () => {
-      toast.error("Could not update the module transaction number setup.");
-    },
-  });
+		onError: (error: unknown) => {
+			toast.error(error instanceof Error ? error.message : "Could not update the module transaction number setup.");
+		},
+	});
+	const resetSetupMutation = useMutation({
+		mutationFn: ({ moduleId, startingNumber }: { moduleId: number; startingNumber: number }) =>
+			ResetTransactionNumberSetup(moduleId, startingNumber),
+		onSuccess: (setup) => {
+			setSetups((setups) =>
+				setups.map((current) => (current.id === setup.id ? setup : current)),
+			);
+			toast.success("Transaction number sequence reset.");
+		},
+		onError: (error: unknown) => {
+			toast.error(error instanceof Error ? error.message : "Could not reset the transaction number sequence.");
+		},
+	});
   const state = useMemo<TransactionNumberSetupState>(
     () => ({
       branchOptions,
       isLoading: setupsQuery.isLoading,
       lastSyncedAt: setupsQuery.dataUpdatedAt,
-      isMutating: updateSetupMutation.isPending,
-      setups,
-      updateSetup: (setup) => updateSetupMutation.mutate(setup),
+			isMutating: updateSetupMutation.isPending || resetSetupMutation.isPending,
+			setups,
+			updateSetup: (setup) => updateSetupMutation.mutate(setup),
+			resetSetup: (moduleId, startingNumber) => resetSetupMutation.mutate({ moduleId, startingNumber }),
     }),
     [
       branchOptions,
       setups,
       setupsQuery.dataUpdatedAt,
       setupsQuery.isLoading,
-      updateSetupMutation,
+			updateSetupMutation,
+			resetSetupMutation,
     ],
   );
 

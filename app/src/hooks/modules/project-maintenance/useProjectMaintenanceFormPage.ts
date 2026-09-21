@@ -182,7 +182,6 @@ export function useProjectMaintenanceFormPage(options: ProjectMaintenanceFormPag
     handleConfirmStatusChange,
     handleInputChange,
     handleStatusChange: (status: ProjectMaintenanceFormValues["status"]) => updateField("status", status),
-    handleTypeChange: (type: ProjectMaintenanceFormValues["type"]) => updateField("type", type),
     handleSubmit,
     isStatusDialogOpen,
     isSubmitting,

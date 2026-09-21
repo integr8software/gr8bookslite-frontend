@@ -2,7 +2,6 @@ import type { ChangeEventHandler } from "react";
 import type { Row, Table } from "@tanstack/react-table";
 
 export type ProjectMaintenanceStatus = "Active" | "Inactive";
-export type ProjectMaintenanceType = "Division" | "Department" | "Section" | "Unit";
 
 export type ProjectMaintenanceStatusFilter = "" | ProjectMaintenanceStatus;
 
@@ -10,7 +9,8 @@ export type ProjectMaintenance = {
   id: string;
   projectCode: string;
   projectName: string;
-  type: ProjectMaintenanceType;
+  projectBudget: number;
+  address: string;
   description: string;
   status: ProjectMaintenanceStatus;
   createdBy?: string;
@@ -24,10 +24,10 @@ export type ProjectMaintenanceLookupOption = {
   projectId: string;
   projectCode: string;
   projectName: string;
-  type: ProjectMaintenanceType;
   name: string;
   label: string;
   value: string;
+  address: string;
   description?: string;
   status: ProjectMaintenanceStatus;
 };
@@ -35,7 +35,8 @@ export type ProjectMaintenanceLookupOption = {
 export type ProjectMaintenanceFormValues = {
   projectCode: string;
   projectName: string;
-  type: ProjectMaintenanceType;
+  projectBudget: string;
+  address: string;
   description: string;
   status: ProjectMaintenanceStatus;
 };
@@ -77,11 +78,10 @@ export type ProjectMaintenanceFieldsProps = {
   values: ProjectMaintenanceFormValues;
   onInputChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>;
   onStatusChange: (value: ProjectMaintenanceFormValues["status"]) => void;
-  onTypeChange: (value: ProjectMaintenanceFormValues["type"]) => void;
 };
 
 export type ProjectMaintenanceTableColumnKey =
-  "projectCode" | "projectName" | "type" | "description" | "status" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt";
+  "projectCode" | "projectName" | "projectBudget" | "address" | "description" | "status" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt";
 
 export type ProjectMaintenancePermissions = {
   canView: boolean;

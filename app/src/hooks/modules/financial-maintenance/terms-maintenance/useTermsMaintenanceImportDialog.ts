@@ -243,7 +243,7 @@ export function useTermsMaintenanceImportDialog({
               ...row,
               term: {
                 ...row.term,
-                [field]: field === "datemode" ? normalizeImportedDatemode(value) : value,
+                [field]: normalizeImportedCellValue(field, value),
               },
             }
           : row,

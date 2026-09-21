@@ -58,6 +58,7 @@ export function ModuleDataEntryInputCell({
         name={name}
         type={type}
         value={displayValue}
+        aria-invalid={isInvalid || undefined}
         readOnly={readOnly}
         placeholder={placeholder}
         title={title ?? placeholder}

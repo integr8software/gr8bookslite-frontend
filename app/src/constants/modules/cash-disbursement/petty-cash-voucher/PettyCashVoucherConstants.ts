@@ -64,41 +64,138 @@ export const PettyCashVoucherStatuses = {
   Draft: "Draft",
   ForApproval: "For Approval",
   Open: "Open",
-  Posted: "Posted",
+  Saved: "Saved",
 } as const satisfies Record<string, PettyCashVoucherFormStatus>;
 export const PettyCashVoucherConfirmationDialogTitles: Record<PettyCashVoucherConfirmationAction, string> = {
   save: "Save Petty Cash Voucher?",
   draft: "Save Petty Cash Voucher as Draft?",
   approve: "Approve Petty Cash Voucher?",
   disapprove: "Disapprove Petty Cash Voucher?",
+  undoApprove: "Undo Approved Petty Cash Voucher?",
+  undoDisapprove: "Undo Disapproved Petty Cash Voucher?",
+  returnDraft: "Return Petty Cash Voucher to Draft?",
   cancel: "Cancel Petty Cash Voucher?",
+  uncancelDraft: "Uncancel Petty Cash Voucher?",
+  uncancelForApproval: "Uncancel Petty Cash Voucher?",
+  uncancelSaved: "Uncancel Petty Cash Voucher?",
+  uncancelDisapproved: "Uncancel Petty Cash Voucher?",
 };
 export const PettyCashVoucherConfirmationDialogConfirmLabels: Record<PettyCashVoucherConfirmationAction, string> = {
   save: "Save and Submit",
   draft: "Save as Draft",
   approve: "Approve",
   disapprove: "Disapprove",
+  undoApprove: "Undo Approved",
+  undoDisapprove: "Undo Disapproved",
+  returnDraft: "Return to Draft",
   cancel: "Cancel",
+  uncancelDraft: "Uncancelled",
+  uncancelForApproval: "Uncancelled",
+  uncancelSaved: "Uncancelled",
+  uncancelDisapproved: "Uncancelled",
 };
+
+export function getPettyCashVoucherStatusDialogCopy(
+  action: Exclude<PettyCashVoucherConfirmationAction, "save" | "draft">,
+  recordLabel: string,
+  restoreStatus?: PettyCashVoucherStatus,
+) {
+  if (action === "approve") {
+    return {
+      confirmLabel: "Approve Voucher",
+      description: `This will approve ${recordLabel} and update its status to Saved.`,
+      iconTone: "approve" as const,
+      pendingLabel: "Approving...",
+      title: "Approve Petty Cash Voucher?",
+      tone: "success" as const,
+    };
+  }
+
+  if (action === "disapprove") {
+    return {
+      confirmLabel: "Disapprove Voucher",
+      description: `This will mark ${recordLabel} as Disapproved.`,
+      iconTone: "disapprove" as const,
+      pendingLabel: "Disapproving...",
+      title: "Disapprove Petty Cash Voucher?",
+      tone: "danger" as const,
+    };
+  }
+
+  if (action === "undoApprove" || action === "undoDisapprove") {
+    const isUndoApproval = action === "undoApprove";
+    return {
+      confirmLabel: isUndoApproval ? "Undo Approved" : "Undo Disapproved",
+      description: isUndoApproval
+        ? `This will undo the approval of ${recordLabel} and return it to For Approval.`
+        : `This will undo the disapproval of ${recordLabel} and return it to For Approval.`,
+      iconTone: "undo" as const,
+      pendingLabel: isUndoApproval ? "Undoing Approval..." : "Undoing Disapproval...",
+      title: isUndoApproval ? "Undo Approved Petty Cash Voucher?" : "Undo Disapproved Petty Cash Voucher?",
+      tone: "question" as const,
+    };
+  }
+
+  if (action === "returnDraft") {
+    return {
+      confirmLabel: "Return to Draft",
+      description: `This will return ${recordLabel} to Draft so it can be edited.`,
+      iconTone: "undo" as const,
+      pendingLabel: "Returning to Draft...",
+      title: "Return Petty Cash Voucher to Draft?",
+      tone: "question" as const,
+    };
+  }
+
+  if (action.startsWith("uncancel")) {
+    const targetStatus = restoreStatus ?? PettyCashVoucherStatuses.ForApproval;
+    return {
+      confirmLabel: "Uncancelled",
+      description: `This will restore ${recordLabel} to ${targetStatus.toLowerCase()}.`,
+      iconTone: "undo" as const,
+      pendingLabel: "Restoring...",
+      title: "Uncancel Petty Cash Voucher?",
+      tone: "question" as const,
+    };
+  }
+
+  if (action === "cancel") {
+    return {
+      confirmLabel: "Mark as Cancelled",
+      description: `This will mark ${recordLabel} as Cancelled.`,
+      iconTone: "cancel" as const,
+      pendingLabel: "Cancelling...",
+      title: "Cancel Petty Cash Voucher?",
+      tone: "warning" as const,
+    };
+  }
+
+  return {
+    confirmLabel: "Undo Cancelled",
+    description: `This will undo the cancellation of ${recordLabel}.`,
+    iconTone: "undo" as const,
+    pendingLabel: "Undoing Cancellation...",
+    title: "Undo Cancelled Petty Cash Voucher?",
+    tone: "question" as const,
+  };
+}
+
 export const PettyCashVoucherRecordStatuses = [
-  PettyCashVoucherStatuses.Posted,
+  PettyCashVoucherStatuses.Saved,
   PettyCashVoucherStatuses.ForApproval,
   PettyCashVoucherStatuses.Draft,
   PettyCashVoucherStatuses.Disapproved,
   PettyCashVoucherStatuses.Cancelled,
 ] as const satisfies readonly PettyCashVoucherStatus[];
 
-export const EditablePettyCashVoucherStatuses: readonly PettyCashVoucherStatus[] = [
-  PettyCashVoucherStatuses.Draft,
-  PettyCashVoucherStatuses.Disapproved,
-];
+export const EditablePettyCashVoucherStatuses: readonly PettyCashVoucherStatus[] = [PettyCashVoucherStatuses.Draft];
 export const PettyCashVoucherAllStatusFilter = "all";
 
 export const PettyCashVoucherStatusFilterOptions = [
   { label: "All statuses", value: PettyCashVoucherAllStatusFilter },
   { label: "Draft", value: PettyCashVoucherStatuses.Draft },
   { label: "For Approval", value: PettyCashVoucherStatuses.ForApproval },
-  { label: "Posted", value: PettyCashVoucherStatuses.Posted },
+  { label: "Saved", value: PettyCashVoucherStatuses.Saved },
   { label: "Disapproved", value: PettyCashVoucherStatuses.Disapproved },
   { label: "Cancelled", value: PettyCashVoucherStatuses.Cancelled },
 ] as const;
@@ -108,7 +205,7 @@ export const PettyCashVoucherActionTabs: { id: PettyCashVoucherActionTab; label:
   { id: "attachments", label: "File Attachments" },
 ];
 export const PettyCashVoucherEntryTabs: { id: PettyCashVoucherEntryTab; label: string }[] = [
-  { id: "items", label: "Fund Details" },
+  { id: "items", label: "Petty Cash Details" },
   { id: "accounting", label: "Accounting Entries" },
 ];
 export const PettyCashVoucherAccountingEntryTab: PettyCashVoucherEntryTab = "accounting";
@@ -142,7 +239,7 @@ export const PettyCashVoucherItemColumnLabels: Record<PettyCashVoucherItemColumn
   particulars: "Particulars",
   amount: "Gross Amount",
   supplierCode: "Supplier Code",
-  supplierName: "Supplier Name",
+  supplierName: "Supplier/Payee Name",
   vatType: "VAT Type",
   vatPercent: "VAT %",
   netAmount: "Net of VAT",

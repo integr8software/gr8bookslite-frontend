@@ -19,6 +19,7 @@ import {
 
 export function TermsMaintenanceTableFilters({
   datemodeFilter,
+  typeFilter,
   exportAllRows,
   exportFilteredRows,
   hasActiveFilters,
@@ -28,6 +29,7 @@ export function TermsMaintenanceTableFilters({
   statusFilter,
   table,
   onDatemodeFilterChange,
+  onTypeFilterChange,
   onQueryChange,
   onRefresh,
   onStatusFilterChange,
@@ -39,14 +41,14 @@ export function TermsMaintenanceTableFilters({
     >
       <div
         data-spotlight-id="maintenance-table-filters"
-        className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:grid-cols-[minmax(13rem,1.35fr)_minmax(8rem,0.85fr)_minmax(7rem,0.7fr)_auto]"
+        className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,1.4fr)_minmax(8rem,0.8fr)_minmax(8rem,0.8fr)_auto]"
       >
-        <div className="col-span-1 sm:col-span-3 lg:col-span-1">
+        <div className="col-span-1 sm:col-span-2 lg:col-span-1">
           <ModuleTableSearch
             label="Search terms"
             value={query}
             onChange={onQueryChange}
-            placeholder="Search by name, datemode, period, or status"
+            placeholder="Search by name, datemode, or period"
           />
         </div>
         <ModuleTableFilterSelect

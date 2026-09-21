@@ -189,9 +189,10 @@ function getExportOptionOrder(optionId: string) {
 }
 
 export function ModuleDataEntryClearButton({
-	align = "left",
-	isOpen,
-	onClearRows,
+  align = "left",
+  isOpen,
+  onClearSelectedRow,
+  onClearRows,
 	onOpenChange,
 }: ModuleDataEntryClearButtonProps) {
 	const triggerRef = useRef<HTMLDivElement>(null);
@@ -271,7 +272,8 @@ export function ModuleDataEntryClearButton({
 			<button
 				type="button"
 				onClick={() => {
-					onClearRows("no-data");
+					if (onClearSelectedRow) onClearSelectedRow();
+					else onClearRows("no-data");
 					onOpenChange(false);
 				}}
 				className="inline-flex h-9 items-center justify-center rounded-l-md rounded-r-none border border-r-0 border-skyblue/20 bg-white px-3 text-xs font-semibold text-skyblue shadow-sm transition hover:border-skyblue/35 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"

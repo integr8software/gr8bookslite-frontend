@@ -132,6 +132,7 @@ export function PettyCashVoucherDetailsFields({
                 value={page.values.remarks}
                 readOnly={isRemarksReadonly}
                 maxLength={500}
+                placeholder={isRemarksReadonly ? "No description" : "Enter a description or notes if needed..."}
                 onChange={(event) => page.updateField("remarks", event.target.value)}
                 className={`${TransactionFieldClassName} min-h-24 max-w-full resize-y py-3`}
               />

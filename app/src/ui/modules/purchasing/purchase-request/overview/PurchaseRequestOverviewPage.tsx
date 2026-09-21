@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ClipboardList, Plus, Search } from "lucide-react";
+import { ClipboardList, FileCheck2, FileClock, FileX2, Plus, Search } from "lucide-react";
 import {
   PurchaseRequestHref,
   PurchaseRequestTablePaginationStorageKey,
@@ -11,9 +11,12 @@ import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import { ModuleTableSearch, ModuleTableToolbar } from "@/app/src/ui/shared/module/module-table/ModuleTableToolbar";
 import { PurchaseRequestRecordActions } from "@/app/src/ui/modules/purchasing/purchase-request/overview/PurchaseRequestRecordActions";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
 
 export function PurchaseRequestOverviewPage() {
   const { handleQueryChange, lastSyncedAt, query, table } = usePurchaseRequestListPage();
+  const rows = table.getPreFilteredRowModel().rows.map((row) => row.original);
+  const count = (status: string) => rows.filter((request) => request.status === status).length;
 
   return (
     <section className="grid gap-5">
@@ -34,6 +37,15 @@ export function PurchaseRequestOverviewPage() {
             New Request
           </Link>
         }
+      />
+
+      <ModuleStatisticCards
+        items={[
+          { label: "Total Requests", value: rows.length, icon: ClipboardList, tone: "violet" },
+          { label: "Draft", value: count("Draft"), icon: FileClock, tone: "blue" },
+          { label: "Posted", value: count("Posted"), icon: FileCheck2, tone: "emerald" },
+          { label: "Cancelled", value: count("Cancelled"), icon: FileX2, tone: "red" },
+        ]}
       />
 
       <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">

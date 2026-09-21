@@ -22,10 +22,12 @@ import { isModuleImportOptionValue } from "@/app/src/utils/module-import.util";
 
 export const TermsMaintenanceInitialFormValues: TermsMaintenanceFormValues = {
   name: "",
+  termType: "CREDIT",
   description: "",
-  datemode: "Month",
+  datemode: "Day",
   period: "",
   status: "Active",
+  downpayment: "",
 };
 
 export function createTermsMaintenanceFormValues(term: TermsMaintenance): TermsMaintenanceFormValues {
@@ -33,10 +35,12 @@ export function createTermsMaintenanceFormValues(term: TermsMaintenance): TermsM
 
   return {
     name: term.name ?? legacyTerm.description ?? "",
+    termType: term.termType ?? "CREDIT",
     description: term.description ?? "",
     datemode: term.datemode,
     period: term.period,
     status: term.status ?? "Active",
+    downpayment: String(term.downpayment ?? ""),
   };
 }
 
@@ -44,10 +48,12 @@ export function createTermsMaintenanceFromForm(values: TermsMaintenanceFormValue
   return {
     id: `term-${Date.now()}`,
     name: values.name.trim(),
+    termType: values.termType,
     description: values.description.trim(),
     datemode: values.datemode,
     period: values.period.trim(),
     status: values.status,
+    downpayment: Number(values.downpayment) || 0,
   };
 }
 
@@ -55,10 +61,12 @@ export function updateTermsMaintenanceFromForm(term: TermsMaintenance, values: T
   return {
     ...term,
     name: values.name.trim(),
+    termType: values.termType,
     description: values.description.trim(),
     datemode: values.datemode,
     period: values.period.trim(),
     status: values.status,
+    downpayment: Number(values.downpayment) || 0,
   };
 }
 
@@ -75,8 +83,9 @@ export function createBlankImportRow(rowNumber: number): TermImportPreviewRow {
     rowNumber,
     term: {
       name: "",
+      termType: "CREDIT",
       description: "",
-      datemode: "Month",
+      datemode: "Day",
       period: "",
       status: "Active",
     },
@@ -146,7 +155,7 @@ export async function downloadTermImportTemplate() {
         type: "list",
       };
     }
-    worksheet.columns = [{ width: 28 }, { width: 14 }, { width: 12 }];
+    worksheet.columns = [{ width: 28 }, { width: 16 }, { width: 14 }];
 
     const buffer = await workbook.xlsx.writeBuffer();
 
@@ -228,11 +237,14 @@ export function parseTermImportText(text: string, startRowNumber = 1): TermImpor
     .filter((row) => row.some((cell) => cell.trim() !== ""))
     .map((row, index) => {
       const rowNumber = startRowNumber + index;
+      const rawName = getImportedTermValue(row, indexes.name);
+      const rawPeriod = getImportedTermValue(row, indexes.period);
       const term = {
-        name: getImportedTermValue(row, indexes.name),
+        name: rawName,
+        termType: "CREDIT" as const,
         description: "",
         datemode: normalizeImportedDatemode(getImportedTermValue(row, indexes.datemode)),
-        period: getImportedTermValue(row, indexes.period),
+        period: rawPeriod,
         status: "Active" as const,
       };
 
@@ -275,18 +287,18 @@ export function validateTermImportRows(rows: TermImportPreviewRow[], existingTer
       cellErrors.name = [...(cellErrors.name ?? []), `Term already exists: ${existingTermName}.`];
     }
 
-    if (!row.term.datemode.trim()) {
-      cellErrors.datemode = ["Datemode is required. Choose a value from the list."];
-    } else if (!isModuleImportOptionValue(row.term.datemode, TermsMaintenanceDatemodeOptions)) {
-      cellErrors.datemode = ["Choose Day, Month, or Year from the list."];
-    }
+    if (row.term.termType === "CREDIT") {
+      if (!row.term.datemode.trim()) {
+        cellErrors.datemode = ["Datemode is required. Choose a value from the list."];
+      } else if (!isModuleImportOptionValue(row.term.datemode, TermsMaintenanceDatemodeOptions)) {
+        cellErrors.datemode = ["Choose Day, Month, or Year from the list."];
+      }
 
-    if (!row.term.period.trim() || !Number.isFinite(periodNumber) || periodNumber < 0) {
-      cellErrors.period = ["Period must be 0 or greater."];
-    } else if (!Number.isInteger(periodNumber)) {
-      cellErrors.period = ["Period must be a whole number."];
-    } else if (periodNumber === 0) {
-      cellWarnings.period = ["Period is 0. Import only if this term should not add time."];
+      if (!row.term.period.trim() || !Number.isFinite(periodNumber) || periodNumber < 1) {
+        cellErrors.period = ["Credit terms must have a period of 1 or greater."];
+      } else if (!Number.isInteger(periodNumber)) {
+        cellErrors.period = ["Period must be a whole number."];
+      }
     }
 
     if (normalizedName && (importedNameCounts.get(normalizedName) ?? 0) > 1) {

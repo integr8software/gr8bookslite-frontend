@@ -33,7 +33,11 @@ export function TermsMaintenanceListPage() {
     openDrawer,
     page,
   });
-  const hasActiveFilters = page.query.trim().length > 0 || page.datemodeFilter !== "All" || page.statusFilter !== "Active";
+  const hasActiveFilters =
+    page.query.trim().length > 0 ||
+    page.datemodeFilter !== "All" ||
+    page.typeFilter !== "All" ||
+    page.statusFilter !== "Active";
 
   return (
     <section className="grid gap-5">
@@ -42,6 +46,7 @@ export function TermsMaintenanceListPage() {
 
       <TermsMaintenanceTable
         datemodeFilter={page.datemodeFilter}
+        typeFilter={page.typeFilter}
         filteredTerms={page.filteredTerms}
         hasActiveFilters={hasActiveFilters}
         isLoading={page.isLoading}
@@ -52,6 +57,7 @@ export function TermsMaintenanceListPage() {
         terms={page.terms}
         permissions={page.permissions}
         onDatemodeFilterChange={page.setDatemodeFilter}
+        onTypeFilterChange={page.setTypeFilter}
         onEditTerm={(term) => setDrawerState({ mode: "edit", term })}
         onQueryChange={page.setQuery}
         onRefresh={page.refreshTerms}

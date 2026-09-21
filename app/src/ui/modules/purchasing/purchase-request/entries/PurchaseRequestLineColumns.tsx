@@ -560,7 +560,7 @@ const PurchaseRequestLineColumnConfigs = [
 	column("Qty", "quantity", AmountColumnKind, 150, "w-[9.5rem]"),
 	column("Lot No", "lotNo", TextColumnKind, 120, "w-[7.5rem]"),
 	column("Cost", "cost", AmountColumnKind, 160, "w-[10rem]"),
-	column("Res. Center", "responsibilityCenter", SelectColumnKind, 190, "w-[12rem]"),
+	column("Responsibility Center", "responsibilityCenter", SelectColumnKind, 190, "w-[12rem]"),
 ];
 
 function column(

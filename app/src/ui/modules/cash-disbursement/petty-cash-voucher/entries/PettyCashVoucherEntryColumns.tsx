@@ -1,6 +1,6 @@
 import {
   calculatePettyCashVoucherItemTaxFields,
-  getPettyCashVoucherPartyResponsibilityCenter,
+  getPettyCashVoucherSupplierAutoFill,
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import type {
   PettyCashVoucherAccountingColumnId,
@@ -15,6 +15,7 @@ import { ModuleDataEntryDropdownCell } from "@/app/src/ui/shared/module/module-d
 import { ModuleDataEntryInputCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryInputCell";
 import { ModuleDataEntryMoneyCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryMoneyCell";
 import { ModuleDataEntryReadonlyCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryReadonlyCell";
+import { parseAmount } from "@/app/src/utils/number.util";
 
 export function createPettyCashVoucherItemColumns({
   canAddDisbursementType,
@@ -24,6 +25,7 @@ export function createPettyCashVoucherItemColumns({
   columnWidths,
   disbursementTypeOptions,
   ewtOptions,
+  hasItemErrors,
   isReadonly,
   onDisbursementTypeLookupOpen,
   onDisbursementTypeSearchChange,
@@ -74,6 +76,8 @@ export function createPettyCashVoucherItemColumns({
         value={row[id]}
         readOnly={isReadonly}
         placeholder="0.00"
+        isInvalid={hasItemErrors && id === "amount" && (parseAmount(String(row[id])) ?? 0) <= 0}
+        title={hasItemErrors && id === "amount" && (parseAmount(String(row[id])) ?? 0) <= 0 ? "Amount must be greater than zero." : undefined}
         onChange={(value) => (onChange ? onChange(row, value) : updateItem(row.id, { [id]: value }))}
       />
     ),
@@ -121,6 +125,8 @@ export function createPettyCashVoucherItemColumns({
           options={disbursementTypeOptions}
           placeholder="Select Disbursement Type"
           searchPlaceholder="Search Disbursement Type"
+          isInvalid={hasItemErrors && !row.disbursementType.trim()}
+          title={hasItemErrors && !row.disbursementType.trim() ? "Disbursement Type is required." : undefined}
           addAction={
             !isReadonly && canAddDisbursementType && onOpenDisbursementTypeDrawer
               ? { label: "Add Disbursement Type", onClick: () => onOpenDisbursementTypeDrawer(row.id) }
@@ -128,13 +134,18 @@ export function createPettyCashVoucherItemColumns({
           }
           onOpen={onDisbursementTypeLookupOpen}
           onSearchChange={onDisbursementTypeSearchChange}
-          onChange={(value) =>
+          onChange={(value) => {
+            const selectedOption = disbursementTypeOptions.find(
+              (opt) => opt.value === value || opt.name === value || opt.label === value,
+            );
             updateItem(row.id, {
               disbursementType: value,
               expenseType: value,
               type: value,
-            })
-          }
+              accountCode: (selectedOption?.accountCode as string) || selectedOption?.label || row.accountCode || "",
+              accountTitle: (selectedOption?.accountTitle as string) || selectedOption?.description || row.accountTitle || "",
+            });
+          }}
         />
       ),
     },
@@ -157,11 +168,13 @@ export function createPettyCashVoucherItemColumns({
           value={row.supplierCode || row.supplierName}
           readOnly={isReadonly}
           options={supplierOptions}
-          placeholder="Select Supplier"
-          searchPlaceholder="Search Supplier"
+          placeholder="Select Supplier/Payee"
+          searchPlaceholder="Search Supplier/Payee"
+          isInvalid={hasItemErrors && !row.supplierName.trim()}
+          title={hasItemErrors && !row.supplierName.trim() ? "Supplier/Payee is required." : undefined}
           addAction={
             !isReadonly && canAddSupplier && onOpenSupplierDrawer
-              ? { label: "Add Supplier", onClick: () => onOpenSupplierDrawer(row.id) }
+              ? { label: "Add Supplier/Payee", onClick: () => onOpenSupplierDrawer(row.id) }
               : undefined
           }
           onOpen={onSupplierLookupOpen}
@@ -170,18 +183,13 @@ export function createPettyCashVoucherItemColumns({
             const selectedSupplier = supplierOptions.find(
               (option) => option.value === value || option.name === value || option.label === value,
             );
-            const vatType = getDefaultVatType(selectedSupplier, row.vatType, vatOptions);
-            const ewtCode = getDefaultEwtCode(selectedSupplier, row.ewtCode, ewtOptions);
-            const responsibilityCenter = getPettyCashVoucherPartyResponsibilityCenter(selectedSupplier, responsibilityCenterOptions);
-            updateItem(row.id, {
-              responsibilityCenterCode: responsibilityCenter.responsibilityCenterCode || row.responsibilityCenterCode,
-              responsibilityCenterName: responsibilityCenter.responsibilityCenter || row.responsibilityCenterName,
-              supplierCode: String(selectedSupplier?.label ?? selectedSupplier?.value ?? ""),
-              supplierName: selectedSupplier?.name ?? String(value),
-              vatType,
-              ewtCode,
-              ...calculatePettyCashVoucherItemTaxFields(row.amount, vatType, ewtCode, taxCodes),
+            const autoFill = getPettyCashVoucherSupplierAutoFill(selectedSupplier, row, {
+              responsibilityCenters: responsibilityCenterOptions,
+              vatOptions,
+              ewtOptions,
+              taxCodes,
             });
+            updateItem(row.id, autoFill);
           }}
         />
       ),
@@ -283,47 +291,6 @@ export function createPettyCashVoucherItemColumns({
     },
     type: text("type"),
   };
-}
-
-function getDefaultVatType(option: AppAdvancedDropdownOption | undefined, fallback: string, vatOptions: AppAdvancedDropdownOption[]) {
-  const taxOption = option as
-    | (AppAdvancedDropdownOption & {
-        defaultPurchaseInputVatTaxSourceKey?: string;
-        vatCode?: string;
-        vatType?: string;
-      })
-    | undefined;
-  const rawValue = taxOption?.vatType || taxOption?.vatCode || taxOption?.defaultPurchaseInputVatTaxSourceKey || "";
-  const normalized = rawValue.toLowerCase();
-  const matchedOption = vatOptions.find(
-    (vatOption) =>
-      vatOption.value.toLowerCase() === normalized ||
-      vatOption.name.toLowerCase() === normalized ||
-      (normalized.includes("12") && vatOption.value.toLowerCase().includes("12")) ||
-      (normalized.includes("zero") && vatOption.value.toLowerCase().includes("zero")) ||
-      (normalized.includes("exempt") && vatOption.value.toLowerCase().includes("exempt")),
-  );
-
-  return matchedOption?.value ?? fallback;
-}
-
-function getDefaultEwtCode(option: AppAdvancedDropdownOption | undefined, fallback: string, ewtOptions: AppAdvancedDropdownOption[]) {
-  const taxOption = option as
-    | (AppAdvancedDropdownOption & {
-        defaultPurchaseEwtTaxSourceKey?: string;
-        ewtCode?: string;
-      })
-    | undefined;
-  const rawValue = taxOption?.ewtCode || taxOption?.defaultPurchaseEwtTaxSourceKey || "";
-  const normalized = rawValue.toLowerCase();
-  const matchedOption = ewtOptions.find(
-    (ewtOption) =>
-      ewtOption.value.toLowerCase() === normalized ||
-      ewtOption.name.toLowerCase() === normalized ||
-      ewtOption.name.toLowerCase().startsWith(`${normalized} `),
-  );
-
-  return matchedOption?.value ?? fallback;
 }
 
 export function createPettyCashVoucherAccountingColumns(

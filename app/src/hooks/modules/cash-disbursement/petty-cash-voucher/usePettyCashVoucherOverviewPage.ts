@@ -89,8 +89,8 @@ export function usePettyCashVoucherOverviewPage() {
       queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
       toast.success(`Petty Cash Voucher marked as ${status}.`);
     },
-    onError: () => {
-      toast.error("Could not update the Petty Cash Voucher status.");
+    onError: (error: unknown) => {
+      toast.error(error instanceof Error ? error.message : "Could not update the Petty Cash Voucher status.");
     },
   });
 

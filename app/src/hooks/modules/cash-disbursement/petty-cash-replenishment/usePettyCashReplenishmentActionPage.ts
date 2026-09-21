@@ -302,8 +302,8 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       setInitialValues((current) => ({ ...current, status }));
       toast.success(`Petty Cash Replenishment status updated to ${status}.`);
     },
-    onError: () => {
-      toast.error("Failed to update Petty Cash Replenishment status.");
+    onError: (error: unknown) => {
+      toast.error(error instanceof Error ? error.message : "Failed to update Petty Cash Replenishment status.");
     },
   });
 

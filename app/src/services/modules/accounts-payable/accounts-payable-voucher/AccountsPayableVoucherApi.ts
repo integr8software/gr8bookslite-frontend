@@ -20,6 +20,7 @@ import {
 import { fetchServicesMaintenance } from "@/app/src/services/modules/financial-maintenance/services-maintenance/ServicesMaintenanceApi";
 import { fetchItems } from "@/app/src/services/modules/item-management/items/ItemManagementApi";
 import { fetchItemCategories } from "@/app/src/services/modules/item-management/item-category/ItemCategoryApi";
+import { ItemActiveStatus } from "@/app/src/constants/modules/item-management/items/ItemManagementConstants";
 import type {
   AccountsPayableVoucherFormValues,
   AccountsPayableVoucherLookupAccount,
@@ -348,7 +349,7 @@ export async function fetchAccountsPayableVoucherExpenseTypeOptions(): Promise<A
               normalBalance: "Debit",
               statementGroup: "Income Statement",
               statementSection: "Services",
-              status: "Active",
+              status: ItemActiveStatus,
             };
           })
       : [];
@@ -376,7 +377,7 @@ export async function fetchAccountsPayableVoucherExpenseTypeOptions(): Promise<A
               normalBalance: "Debit",
               statementGroup: "Income Statement",
               statementSection: "Items",
-              status: "Active",
+              status: ItemActiveStatus,
             };
           })
       : [];

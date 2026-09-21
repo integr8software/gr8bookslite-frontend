@@ -196,6 +196,8 @@ export function createAutomaticAccountingEntries(
     blankRemarksEntryIds?: string[];
     generatedRemarksOverrides?: Record<string, string>;
     isCashPayment?: boolean;
+    partyCode?: string;
+    partyName?: string;
     paymentMethod: string;
     cashAccount?: GeneratedAccountingAccount;
     inputVatAccount?: GeneratedAccountingAccount;
@@ -334,8 +336,8 @@ export function createAutomaticAccountingEntries(
 
     generatedEntries.push({
       ...createBlankDisbursementLineEntry(),
-      partyCode: expenseEntriesWithAmount[0]?.partyCode ?? "",
-      partyName: expenseEntriesWithAmount[0]?.partyName ?? "",
+      partyCode: options.partyCode ?? expenseEntriesWithAmount[0]?.partyCode ?? "",
+      partyName: options.partyName ?? expenseEntriesWithAmount[0]?.partyName ?? "",
       refId: expenseEntriesWithAmount[0]?.refId ?? "",
       responsibilityCenter: expenseEntriesWithAmount[0]?.responsibilityCenter ?? "",
       accountCode: creditAccount.accountCode,

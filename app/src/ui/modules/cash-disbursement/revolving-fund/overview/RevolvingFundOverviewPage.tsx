@@ -27,7 +27,7 @@ export function RevolvingFundOverviewPage() {
         variant="panel"
         title="Revolving Fund"
         titleAs="h1"
-        description="Manage revolving fund parties, balances, detailed transactions, and accounting entries."
+        description="Manage revolving fund fund parties, balances, detailed transactions, and accounting entries."
         eyebrow={
           <>
             <Home className="h-3.5 w-3.5" aria-hidden="true" />
@@ -49,7 +49,7 @@ export function RevolvingFundOverviewPage() {
       <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm" data-spotlight-id="maintenance-table">
         <ModuleTable
           variant="embedded"
-          emptyDescription="Adjust the filters or start a new revolving fund."
+          emptyDescription="Try another fund no., remarks, date range, amount range, or status."
           emptyTitle="No Revolving Fund Transactions Found"
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
           isLoading={page.isLoading}
@@ -73,7 +73,7 @@ export function RevolvingFundOverviewPage() {
                   )}
                 >
                   {renderRevolvingFundTableCell(cell.column.id, row.original, () => (
-                    <RevolvingFundRecordActions record={row.original} onUpdateStatus={page.updateStatus} />
+                    <RevolvingFundRecordActions hasApprovalSetup={page.hasApprovalSetup} record={row.original} onUpdateStatus={page.updateStatus} />
                   )) ?? flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}

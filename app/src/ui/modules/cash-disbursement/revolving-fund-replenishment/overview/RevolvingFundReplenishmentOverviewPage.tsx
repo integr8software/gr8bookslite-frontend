@@ -49,7 +49,7 @@ export function RevolvingFundReplenishmentOverviewPage() {
       <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm" data-spotlight-id="maintenance-table">
         <ModuleTable
           variant="embedded"
-          emptyDescription="Adjust the filters or start a new revolving fund replenishment."
+          emptyDescription="Try another replenishment no., remarks, date range, amount range, or status."
           emptyTitle="No Revolving Fund Replenishments Found"
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
           isLoading={page.isLoading}
@@ -73,7 +73,7 @@ export function RevolvingFundReplenishmentOverviewPage() {
                   )}
                 >
                   {renderRevolvingFundReplenishmentTableCell(cell.column.id, row.original, () => (
-                    <RevolvingFundReplenishmentRecordActions record={row.original} onUpdateStatus={page.updateStatus} />
+                    <RevolvingFundReplenishmentRecordActions hasApprovalSetup={page.hasApprovalSetup} record={row.original} onUpdateStatus={page.updateStatus} />
                   )) ?? flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}

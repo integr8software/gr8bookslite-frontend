@@ -3,22 +3,31 @@ import type {
   RevolvingFundAccountingEntry,
   RevolvingFundFormValues,
   RevolvingFundItem,
+  RevolvingFundPartyResponsibilityCenterSource,
   RevolvingFundRecord,
+  RevolvingFundResponsibilityCenterSource,
   RevolvingFundStatus,
 } from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
+import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 import { formatMoneyNumberDisplayValue, parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@/app/src/data/shared/tax/TaxData";
+import { resolvePartyDefaultEwtCode, resolvePartyDefaultVatType } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
+import type { PartyTaxDefaults } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 import { todayDateValue } from "@/app/src/utils/date.util";
+import { parseAmount } from "@/app/src/utils/number.util";
+import type { ModuleDataEntryClearAction } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 
-const RevolvingFundCashAccountCode = "1010101001";
-const RevolvingFundCashAccountTitle = "Cash";
+export const RevolvingFundCashAccountCode = "1010101001";
+export const RevolvingFundCashAccountTitle = "Cash";
 
 export function createBlankRevolvingFundItem(particulars = ""): RevolvingFundItem {
   return {
-    id: `rf-item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    id: `pcf-item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     disbursementType: "",
+    accountCode: "",
+    accountTitle: "",
     date: todayDateValue(),
     supplierCode: "",
     supplierName: "",
@@ -42,6 +51,55 @@ export function createBlankRevolvingFundItem(particulars = ""): RevolvingFundIte
   };
 }
 
+export function clearRevolvingFundItems(
+  items: RevolvingFundItem[],
+  action: ModuleDataEntryClearAction,
+  defaultParticulars = "",
+) {
+  const nextItems = action === "all"
+    ? []
+    : items.filter((item) => {
+        const hasData = hasRevolvingFundItemData(item, defaultParticulars);
+        if (action === "with-data") return !hasData;
+        if (action === "incomplete") return isRevolvingFundItemComplete(item);
+        return hasData;
+      });
+
+  return nextItems.length > 0 ? nextItems : [createBlankRevolvingFundItem(defaultParticulars)];
+}
+
+function hasRevolvingFundItemData(item: RevolvingFundItem, defaultParticulars: string) {
+  return [
+    item.disbursementType,
+    item.accountCode,
+    item.accountTitle,
+    item.date !== todayDateValue() ? item.date : "",
+    item.supplierCode,
+    item.supplierName,
+    item.orNo,
+    item.tinNo,
+    item.particulars?.trim() === defaultParticulars.trim() ? "" : item.particulars,
+    item.remarks,
+    item.amount,
+    item.netAmount,
+    item.vatPercent,
+    item.vatAmount,
+    item.ewtCode,
+    item.ewtPercent,
+    item.ewtAmount,
+    item.disburseAmount,
+    item.type,
+    item.vatType,
+    item.grossAmount,
+    item.responsibilityCenterCode,
+    item.responsibilityCenterName,
+  ].some((value) => Boolean(value?.trim()));
+}
+
+function isRevolvingFundItemComplete(item: RevolvingFundItem) {
+  return Boolean(item.disbursementType.trim() && item.supplierName.trim() && (parseAmount(item.amount) ?? 0) > 0);
+}
+
 export function createRevolvingFundFormValues(
   record?: RevolvingFundRecord,
   transactionNo = "",
@@ -55,6 +113,8 @@ export function createRevolvingFundFormValues(
       : [createBlankRevolvingFundItem(remarks)];
     return {
       ...record.formValues,
+      accountCode: record.formValues.accountCode || record.accountCode || RevolvingFundCashAccountCode,
+      accountTitle: record.formValues.accountTitle || record.accountTitle || RevolvingFundCashAccountTitle,
       remarks,
       items: rawItems,
       attachments: record.formValues.attachments.map((item) => ({ ...item })),
@@ -73,7 +133,7 @@ export function createRevolvingFundFormValues(
       responsibilityCenterCode: record.responsibilityCenterCode ?? "",
       currency: record.currency ?? baseCurrencyCode,
       exchangeRate: record.exchangeRate ?? "1.00",
-      accountCode: record.accountCode,
+      accountCode: record.accountCode || RevolvingFundCashAccountCode,
       accountTitle: record.accountTitle || RevolvingFundCashAccountTitle,
       projectCode: record.projectCode ?? "",
       projectName: record.projectName ?? "",
@@ -114,6 +174,91 @@ export function createRevolvingFundFormValues(
   };
 }
 
+export function isRevolvingFundDebitEntry(entry: RevolvingFundAccountingEntry): boolean {
+  const debit = parseMoneyNumberInput(entry.debit);
+  const credit = parseMoneyNumberInput(entry.credit);
+  if (debit > 0 && credit <= 0) {
+    return true;
+  }
+  if (credit > 0 && debit <= 0) {
+    return false;
+  }
+  if (debit !== credit) {
+    return debit > credit;
+  }
+  // When both debit and credit are 0.00
+  if (entry.id.includes("-cash") || entry.id.includes("-ewt")) {
+    return false;
+  }
+  return true;
+}
+
+export function sortRevolvingFundAccountingEntries(
+  rows: RevolvingFundAccountingEntry[],
+): RevolvingFundAccountingEntry[] {
+  const debits: RevolvingFundAccountingEntry[] = [];
+  const credits: RevolvingFundAccountingEntry[] = [];
+
+  for (const row of rows) {
+    if (isRevolvingFundDebitEntry(row)) {
+      debits.push(row);
+    } else {
+      credits.push(row);
+    }
+  }
+
+  return [...debits, ...credits];
+}
+
+export function combineRevolvingFundCashAccountingEntries(
+  rows: RevolvingFundAccountingEntry[],
+): RevolvingFundAccountingEntry[] {
+  const cashRows = rows.filter(
+    (row) => row.accountTitle === RevolvingFundCashAccountTitle,
+  );
+  const nonCashRows = rows.filter(
+    (row) => row.accountTitle !== RevolvingFundCashAccountTitle,
+  );
+
+  if (cashRows.length === 0) {
+    return rows;
+  }
+
+  if (cashRows.length === 1) {
+    return [...nonCashRows, cashRows[0]];
+  }
+
+  const combinedCashRow: RevolvingFundAccountingEntry = {
+    ...cashRows[0],
+    id: "pcf-accounting-cash",
+    credit: cashRows.reduce((total, row) => total + parseMoneyNumberInput(row.credit), 0).toFixed(2),
+    partyCode: "",
+    partyName: "",
+    particulars: "Disburse Revolving Fund Fund",
+  };
+  return [...nonCashRows, combinedCashRow];
+}
+
+export function getRevolvingFundGeneratedLineParticulars(
+  item: RevolvingFundItem,
+  headerRemarks = "",
+): string {
+  return item.particulars.trim() || headerRemarks.trim();
+}
+
+export function createRevolvingFundGeneratedTaxParticulars(
+  item: RevolvingFundItem,
+  headerRemarks = "",
+  fallbackAccountTitle = "",
+): string {
+  const typeName = item.disbursementType || item.expenseType || item.type || "";
+  return (
+    getRevolvingFundGeneratedLineParticulars(item, headerRemarks) ||
+    typeName.trim() ||
+    fallbackAccountTitle.trim()
+  );
+}
+
 export function createRevolvingFundAccountingRows(
   items: RevolvingFundItem[],
   defaultAccountCode = RevolvingFundCashAccountCode,
@@ -121,11 +266,19 @@ export function createRevolvingFundAccountingRows(
   disbursementTypeOptions: AppAdvancedDropdownOption[] = [],
   vatDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
   ewtDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
+  remarks = "",
 ): RevolvingFundAccountingEntry[] {
-  const accountingRows = items.flatMap((item, index) => {
+  const cashAccountCode = defaultAccountCode || RevolvingFundCashAccountCode;
+  const cashAccountTitle = defaultAccountTitle || RevolvingFundCashAccountTitle;
+
+  const debitRows: RevolvingFundAccountingEntry[] = [];
+  const creditRows: RevolvingFundAccountingEntry[] = [];
+
+  items.forEach((item, index) => {
     const grossAmount = parseMoneyNumberInput(item.grossAmount || item.amount);
-    if (grossAmount <= 0) {
-      return [];
+    const typeName = item.disbursementType || item.expenseType || item.type || "";
+    if (!typeName && grossAmount <= 0) {
+      return;
     }
 
     const netAmount = parseMoneyNumberInput(item.netAmount) || grossAmount;
@@ -133,25 +286,36 @@ export function createRevolvingFundAccountingRows(
     const ewtAmount = parseMoneyNumberInput(item.ewtAmount);
     const disburseAmount = parseMoneyNumberInput(item.disburseAmount) || Math.max(grossAmount - ewtAmount, 0);
 
-    const typeName = item.disbursementType || item.expenseType || item.type || "";
     const matchedOption = disbursementTypeOptions.find(
       (opt) =>
         opt.value?.toLowerCase() === typeName.toLowerCase() ||
         opt.name?.toLowerCase() === typeName.toLowerCase() ||
         opt.label?.toLowerCase() === typeName.toLowerCase(),
     );
-    const expenseAccountCode = matchedOption?.label || "";
-    const expenseAccountTitle = matchedOption?.name || typeName;
+    const expenseAccountCode =
+      item.accountCode ||
+      (matchedOption?.accountCode as string) ||
+      matchedOption?.label ||
+      "";
+    const expenseAccountTitle =
+      item.accountTitle ||
+      (matchedOption?.accountTitle as string) ||
+      (matchedOption?.description as string) ||
+      matchedOption?.name ||
+      typeName;
     const vatAccount = getTaxDefaultAccount(vatDefaultAccountOptions, item.vatType);
     const ewtAccount = getTaxDefaultAccount(ewtDefaultAccountOptions, item.ewtCode);
 
     const commonSupplierCode = item.supplierCode || "";
     const commonSupplierName = item.supplierName || "";
-    const commonParticulars = item.particulars || typeName;
+    const lineParticulars = getRevolvingFundGeneratedLineParticulars(item, remarks);
+    const expenseParticulars = lineParticulars || typeName;
+    const vatParticulars = createRevolvingFundGeneratedTaxParticulars(item, remarks, vatAccount.accountTitle);
+    const ewtParticulars = createRevolvingFundGeneratedTaxParticulars(item, remarks, ewtAccount.accountTitle);
+    const cashParticulars = lineParticulars || "Disburse Revolving Fund Fund";
 
-    const rows: RevolvingFundAccountingEntry[] = [];
-
-    rows.push({
+    // Debits
+    debitRows.push({
       id: `${item.id || index}-expense`,
       accountCode: expenseAccountCode,
       accountTitle: expenseAccountTitle,
@@ -159,11 +323,11 @@ export function createRevolvingFundAccountingRows(
       credit: "0.00",
       partyCode: commonSupplierCode,
       partyName: commonSupplierName,
-      particulars: commonParticulars,
+      particulars: expenseParticulars,
     });
 
     if (vatAmount > 0) {
-      rows.push({
+      debitRows.push({
         id: `${item.id || index}-vat`,
         accountCode: vatAccount.accountCode,
         accountTitle: vatAccount.accountTitle,
@@ -171,12 +335,13 @@ export function createRevolvingFundAccountingRows(
         credit: "0.00",
         partyCode: commonSupplierCode,
         partyName: commonSupplierName,
-        particulars: item.particulars || vatAccount.accountTitle,
+        particulars: vatParticulars,
       });
     }
 
+    // Credits
     if (ewtAmount > 0) {
-      rows.push({
+      creditRows.push({
         id: `${item.id || index}-ewt`,
         accountCode: ewtAccount.accountCode,
         accountTitle: ewtAccount.accountTitle,
@@ -184,41 +349,158 @@ export function createRevolvingFundAccountingRows(
         credit: ewtAmount.toFixed(2),
         partyCode: commonSupplierCode,
         partyName: commonSupplierName,
-        particulars: item.particulars || ewtAccount.accountTitle,
+        particulars: ewtParticulars,
       });
     }
 
-    rows.push({
+    creditRows.push({
       id: `${item.id || index}-cash`,
-      accountCode: defaultAccountCode,
-      accountTitle: defaultAccountTitle || RevolvingFundCashAccountTitle,
+      accountCode: cashAccountCode,
+      accountTitle: cashAccountTitle,
       debit: "0.00",
       credit: disburseAmount.toFixed(2),
       partyCode: commonSupplierCode,
       partyName: commonSupplierName,
-      particulars: commonParticulars,
+      particulars: cashParticulars,
     });
-
-    return rows;
   });
+
+  const accountingRows = [...debitRows, ...creditRows];
 
   if (accountingRows.length === 0) {
     const firstItem = items[0];
+    const defaultParticulars = firstItem ? getRevolvingFundGeneratedLineParticulars(firstItem, remarks) : remarks.trim();
     return [
       {
-        id: "rf-accounting-default-1",
-        accountCode: defaultAccountCode || RevolvingFundCashAccountCode,
-        accountTitle: defaultAccountTitle || RevolvingFundCashAccountTitle,
+        id: "pcf-accounting-default-1",
+        accountCode: cashAccountCode,
+        accountTitle: cashAccountTitle,
         debit: "0.00",
         credit: "0.00",
         partyCode: firstItem?.supplierCode || "",
         partyName: firstItem?.supplierName || "",
-        particulars: firstItem?.particulars || "",
+        particulars: defaultParticulars || "Disburse Revolving Fund Fund",
       },
     ];
   }
 
   return accountingRows;
+}
+
+export function getRevolvingFundPartyResponsibilityCenter(
+  party: RevolvingFundPartyResponsibilityCenterSource | null | undefined,
+  centers: RevolvingFundResponsibilityCenterSource[] = [],
+): Pick<RevolvingFundFormValues, "responsibilityCenter" | "responsibilityCenterCode"> {
+  const defaultCenterId = String(
+    party?.defaultResponsibilityCenterId ??
+      party?.responsibilityCenterCode ??
+      party?.responsibilityCenterId ??
+      "",
+  ).trim();
+  const defaultCenterName = String(
+    party?.defaultResponsibilityCenterName ??
+      party?.responsibilityCenterName ??
+      party?.responsibilityCenter ??
+      "",
+  ).trim();
+
+  if (!defaultCenterId && !defaultCenterName) {
+    return { responsibilityCenter: "", responsibilityCenterCode: "" };
+  }
+
+  const matchedCenter = centers.find((center) =>
+    [center.id, center.centerId, center.code, center.value, center.label, center.name].some((value) =>
+      isRevolvingFundResponsibilityCenterMatch(value, defaultCenterId, defaultCenterName),
+    ),
+  );
+
+  return {
+    responsibilityCenter: String(matchedCenter?.name ?? defaultCenterName),
+    responsibilityCenterCode: String(matchedCenter?.code ?? matchedCenter?.label ?? matchedCenter?.value ?? defaultCenterId),
+  };
+}
+
+export function getRevolvingFundSupplierAutoFill(
+  supplier: AppAdvancedDropdownOption | PartyInformationRecord | undefined,
+  currentItem: RevolvingFundItem | undefined,
+  options: {
+    responsibilityCenters?: RevolvingFundResponsibilityCenterSource[];
+    vatOptions?: AppAdvancedDropdownOption[];
+    ewtOptions?: AppAdvancedDropdownOption[];
+    taxCodes?: AlphanumericTaxCode[];
+  },
+) {
+  const taxCodes = options.taxCodes ?? [];
+  const vatOptions = options.vatOptions ?? [];
+  const ewtOptions = options.ewtOptions ?? [];
+  const responsibilityCenters = options.responsibilityCenters ?? [];
+  const partyRecord = supplier && isPartyInformationRecord(supplier) ? supplier : undefined;
+  const supplierOption = supplier && isAppAdvancedDropdownOption(supplier) ? supplier : undefined;
+
+  const supplierCode = String(
+    partyRecord?.partyCodeNo ??
+      supplierOption?.label ??
+      supplierOption?.value ??
+      "",
+  );
+  const supplierName = partyRecord
+    ? partyRecord.partyName || partyRecord.tradeName || supplierCode
+    : supplierOption?.name || supplierOption?.label || supplierCode;
+  const taxDefaults: (AppAdvancedDropdownOption & PartyTaxDefaults) | undefined = supplier
+    ? {
+        name: partyRecord?.partyName ?? supplierOption?.name ?? supplierCode,
+        value: partyRecord?.partyCodeNo ?? supplierOption?.value ?? supplierCode,
+        vatType: partyRecord ? undefined : getOptionalString(supplierOption?.vatType),
+        vatCode: partyRecord ? undefined : getOptionalString(supplierOption?.vatCode),
+        ewtCode: partyRecord ? undefined : getOptionalString(supplierOption?.ewtCode),
+        atcCode: partyRecord?.atcCode ?? (partyRecord ? undefined : getOptionalString(supplierOption?.atcCode)),
+        defaultPurchaseInputVatTaxSourceKey:
+          partyRecord?.defaultPurchaseInputVatTaxSourceKey ?? getOptionalString(supplierOption?.defaultPurchaseInputVatTaxSourceKey),
+        defaultPurchaseEwtTaxSourceKey:
+          partyRecord?.defaultPurchaseEwtTaxSourceKey ?? getOptionalString(supplierOption?.defaultPurchaseEwtTaxSourceKey),
+      }
+    : undefined;
+
+  const currentAmount = currentItem?.amount ?? "";
+
+  // Supplier selection owns these defaults. Do not carry a previous row's VAT/EWT
+  // into a party that has no corresponding default configured.
+  const vatType = resolvePartyDefaultVatType(taxDefaults, "", vatOptions, taxCodes);
+  const ewtCode = resolvePartyDefaultEwtCode(taxDefaults, "", ewtOptions, taxCodes);
+  const rc = getRevolvingFundPartyResponsibilityCenter(
+    supplier as RevolvingFundPartyResponsibilityCenterSource,
+    responsibilityCenters,
+  );
+
+  return {
+    supplierCode,
+    supplierName,
+    vatType,
+    ewtCode,
+    responsibilityCenterCode: supplier
+      ? rc.responsibilityCenterCode || currentItem?.responsibilityCenterCode || ""
+      : "",
+    responsibilityCenterName: supplier
+      ? rc.responsibilityCenter || currentItem?.responsibilityCenterName || ""
+      : "",
+    ...calculateRevolvingFundItemTaxFields(currentAmount, vatType, ewtCode, taxCodes),
+  };
+}
+
+function isPartyInformationRecord(
+  supplier: AppAdvancedDropdownOption | PartyInformationRecord | undefined,
+): supplier is PartyInformationRecord {
+  return supplier !== undefined && "partyCodeNo" in supplier;
+}
+
+function isAppAdvancedDropdownOption(
+  supplier: AppAdvancedDropdownOption | PartyInformationRecord | undefined,
+): supplier is AppAdvancedDropdownOption {
+  return supplier !== undefined && "name" in supplier && "value" in supplier;
+}
+
+function getOptionalString(value: unknown) {
+  return typeof value === "string" ? value : undefined;
 }
 
 function getTaxDefaultAccount(options: AppAdvancedDropdownOption[], selectedCode: string) {
@@ -296,7 +578,7 @@ export function createRevolvingFundRecord(
     attachments: values.attachments.map((item) => ({ ...item })),
   };
   return {
-    id: existing?.id ?? `rf-${values.transactionNo.toLowerCase()}`,
+    id: existing?.id ?? `pcf-${values.transactionNo.toLowerCase()}`,
     transactionNo: values.transactionNo,
     documentDate: values.documentDate,
     partyCode: values.partyCode,
@@ -309,6 +591,10 @@ export function createRevolvingFundRecord(
     projectName: values.projectName,
     currency: values.currency,
     exchangeRate: values.exchangeRate,
+    grossAmount: calculateRevolvingFundTotals(values.items).grossAmount,
+    vatAmount: calculateRevolvingFundTotals(values.items).vatAmount,
+    ewtAmount: calculateRevolvingFundTotals(values.items).ewtAmount,
+    cashReleased: calculateRevolvingFundTotals(values.items).disburseAmount,
     amount: calculateRevolvingFundTotals(values.items).disburseAmount,
     disburseAmount: calculateRevolvingFundTotals(values.items).disburseAmount,
     remarks,
@@ -350,6 +636,18 @@ function getRevolvingFundVatPercent(vatType: string, taxCodes: AlphanumericTaxCo
 
 function roundRevolvingFundTaxAmount(value: number) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function isRevolvingFundResponsibilityCenterMatch(value: unknown, defaultCenterId: string, defaultCenterName: string) {
+  const normalizedValue = String(value ?? "")
+    .trim()
+    .toLowerCase();
+
+  return Boolean(
+    normalizedValue &&
+      ((defaultCenterId && normalizedValue === defaultCenterId.toLowerCase()) ||
+        (defaultCenterName && normalizedValue === defaultCenterName.toLowerCase())),
+  );
 }
 
 function normalizeRevolvingFundItem(

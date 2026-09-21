@@ -6,14 +6,14 @@ import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
-  applyRevolvingFundVoucherToReplenishmentForm,
-  calculateRevolvingFundReplenishmentItemTaxFields,
+  applyRevolvingFundToReplenishmentForm,
   calculateRevolvingFundReplenishmentTotals,
+  createRevolvingFundReplenishmentAccountingRows,
   createBlankRevolvingFundReplenishmentEntry,
   createRevolvingFundReplenishmentFormValues,
   formatRevolvingFundReplenishmentAmount,
+  normalizeRevolvingFundReplenishmentCashAccountTitle,
 } from "@/app/src/data/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentData";
-import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@/app/src/hooks/shared/currency/useTransactionCurrency";
 import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/module/useModuleDraft";
 import { hasModuleDraftChanges } from "@/app/src/hooks/shared/module/useModuleDraftChanges";
@@ -37,12 +37,14 @@ import {
 import { RevolvingFundReplenishmentQueryKeys } from "@/app/src/services/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentQueryKeys";
 import { fetchRevolvingFundCopyFromCandidates } from "@/app/src/services/modules/cash-disbursement/revolving-fund/RevolvingFundApi";
 import { RevolvingFundQueryKeys } from "@/app/src/services/modules/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import {
   buildCashDisbursementCopyRecordSet,
   findPaymentVoucherCopyCandidates,
   PaymentVoucherCopyPrefixes,
   validatePaymentVoucherCopySelection,
 } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherCopyFromData";
+import { generateDocumentRangeRemarks } from "@/app/src/utils/document-range.util";
 
 export function useRevolvingFundReplenishmentActionPage(options: { mode: RevolvingFundReplenishmentActionMode; onSaved?: () => void }) {
   const router = useRouter();
@@ -115,6 +117,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   });
 
   const totals = useMemo(() => calculateRevolvingFundReplenishmentTotals(values.entries), [values.entries]);
+  const accountingEntries = useMemo(() => createRevolvingFundReplenishmentAccountingRows(values.entries), [values.entries]);
   const selectedPartyCode = values.partyCode.trim();
   const revolvingFundCandidatesQuery = useQuery({
     queryKey: [
@@ -127,7 +130,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     ],
     queryFn: () =>
       fetchRevolvingFundCopyFromCandidates({
-        branchUnitId: activeBranchId ?? undefined,
+        branchUnitId: activeBranchId,
         partyCode: selectedPartyCode || undefined,
       }),
     enabled: activeCompanyId !== null && mode === RevolvingFundReplenishmentActionModes.Add,
@@ -164,30 +167,31 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     }));
   }, [mode, transactionCurrency.baseCurrencyCode, transactionCurrency.isBaseCurrencyResolved]);
 
-  function updateField<TKey extends keyof RevolvingFundReplenishmentFormValues>(
-    field: TKey,
-    value: RevolvingFundReplenishmentFormValues[TKey],
-  ) {
+  function updateField<TKey extends keyof RevolvingFundReplenishmentFormValues>(field: TKey, value: RevolvingFundReplenishmentFormValues[TKey]) {
     if (isReadonly) return;
     setValues((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
   function calculateEntry(entry: RevolvingFundReplenishmentEntry): RevolvingFundReplenishmentEntry {
-    const taxFields = calculateRevolvingFundReplenishmentItemTaxFields(entry.amount, entry.vatType, entry.ewtCode, taxCodes);
-    return { ...entry, ...taxFields };
+    return entry;
   }
 
   function updateEntry(rowId: string, updates: Partial<RevolvingFundReplenishmentEntry>) {
     if (isReadonly) return;
-    updateField(
-      "entries",
-      values.entries.map((entry) => (entry.id === rowId ? calculateEntry({ ...entry, ...updates }) : entry)),
-    );
+    updateEntries(values.entries.map((entry) => (entry.id === rowId ? calculateEntry({ ...entry, ...updates }) : entry)));
   }
 
   function updateEntries(entries: RevolvingFundReplenishmentEntry[]) {
-    updateField("entries", entries);
+    if (isReadonly) return;
+    setValues((current) => ({
+      ...current,
+      entries,
+      ...(mode === RevolvingFundReplenishmentActionModes.Add
+        ? { remarks: generateDocumentRangeRemarks(entries.map((entry) => entry.revolvingFundNo)) }
+        : {}),
+    }));
+    setErrors((current) => ({ ...current, entries: undefined }));
   }
 
   async function updateCurrency(currencyCode: string) {
@@ -207,32 +211,32 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
 
   function addEntry() {
     if (isReadonly) return;
-    updateField("entries", [...values.entries, createBlankRevolvingFundReplenishmentEntry()]);
+    updateField("entries", [...values.entries, createBlankRevolvingFundReplenishmentEntry(values.remarks)]);
   }
 
   function addEntries(count: number) {
-    updateEntries([...values.entries, ...Array.from({ length: count }, createBlankRevolvingFundReplenishmentEntry)]);
+    updateEntries([...values.entries, ...Array.from({ length: count }, () => createBlankRevolvingFundReplenishmentEntry(values.remarks))]);
   }
 
   function duplicateEntry(rowId: string) {
-    const target = values.entries.find((i) => i.id === rowId);
+    const target = values.entries.find((e) => e.id === rowId);
     if (target) {
       updateEntries([...values.entries, { ...target, id: `entry-${Date.now()}` }]);
     }
   }
 
   function insertEntry(rowId: string, position: "above" | "below" = "below") {
-    const index = values.entries.findIndex((i) => i.id === rowId);
-    const targetIndex = index === -1 ? values.entries.length : position === "above" ? index : index + 1;
+    const index = values.entries.findIndex((e) => e.id === rowId);
+    if (index === -1) return;
     const next = [...values.entries];
-    next.splice(targetIndex, 0, createBlankRevolvingFundReplenishmentEntry());
+    next.splice(position === "above" ? index : index + 1, 0, createBlankRevolvingFundReplenishmentEntry(values.remarks));
     updateEntries(next);
   }
 
   function moveEntry(fromRowId: string, toRowId: string) {
-    const fromIndex = values.entries.findIndex((i) => i.id === fromRowId);
-    const toIndex = values.entries.findIndex((i) => i.id === toRowId);
-    if (fromIndex === -1 || toIndex === -1) return;
+    const fromIndex = values.entries.findIndex((e) => e.id === fromRowId);
+    const toIndex = values.entries.findIndex((e) => e.id === toRowId);
+    if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return;
     const next = [...values.entries];
     const [moved] = next.splice(fromIndex, 1);
     next.splice(toIndex, 0, moved);
@@ -242,13 +246,10 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   function removeEntry(rowId: string) {
     if (isReadonly) return;
     if (values.entries.length <= 1) {
-      updateField("entries", [createBlankRevolvingFundReplenishmentEntry()]);
+      updateEntries([createBlankRevolvingFundReplenishmentEntry(values.remarks)]);
       return;
     }
-    updateField(
-      "entries",
-      values.entries.filter((entry) => entry.id !== rowId),
-    );
+    updateEntries(values.entries.filter((entry) => entry.id !== rowId));
   }
 
   const saveMutation = useMutation({
@@ -261,9 +262,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.all });
       draft.clearDraft();
-      toast.success(
-        `Revolving Fund Replenishment ${mode === RevolvingFundReplenishmentActionModes.Add ? "created" : "updated"} successfully.`,
-      );
+      toast.success(`Revolving Fund Replenishment ${mode === RevolvingFundReplenishmentActionModes.Add ? "created" : "updated"} successfully.`);
       if (options.onSaved) {
         options.onSaved();
       } else {
@@ -273,22 +272,6 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     onError: (err: unknown) => {
       const msg = err instanceof Error ? err.message : "Failed to save Revolving Fund Replenishment.";
       toast.error(msg);
-    },
-  });
-
-  const updateStatusMutation = useMutation({
-    mutationFn: async (status: RevolvingFundReplenishmentStatus) => {
-      return await updateRevolvingFundReplenishmentStatusApi(params.recordId!, status);
-    },
-    onSuccess: (updatedRecord, status) => {
-      queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.all });
-      queryClient.setQueryData(RevolvingFundReplenishmentQueryKeys.record(params.recordId), updatedRecord);
-      setValues((cur) => ({ ...cur, status }));
-      setInitialValues((cur) => ({ ...cur, status }));
-      toast.success(`Revolving Fund Replenishment status updated to ${status}.`);
-    },
-    onError: () => {
-      toast.error("Could not update status.");
     },
   });
 
@@ -309,6 +292,22 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
       return false;
     }
   }
+
+  const updateStatusMutation = useMutation({
+    mutationFn: async (status: RevolvingFundReplenishmentStatus) => {
+      return await updateRevolvingFundReplenishmentStatusApi(params.recordId!, status);
+    },
+    onSuccess: (updatedRecord, status) => {
+      queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.all });
+      queryClient.setQueryData(RevolvingFundReplenishmentQueryKeys.record(params.recordId), updatedRecord);
+      setValues((current) => ({ ...current, status }));
+      setInitialValues((current) => ({ ...current, status }));
+      toast.success(`Revolving Fund Replenishment status updated to ${status}.`);
+    },
+    onError: (error: unknown) => {
+      toast.error(error instanceof Error ? error.message : "Failed to update Revolving Fund Replenishment status.");
+    },
+  });
 
   async function handleUpdateStatus(status: RevolvingFundReplenishmentStatus): Promise<boolean> {
     if (!params.recordId) return false;
@@ -353,8 +352,12 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
       return;
     }
 
-    const selectedFunds = findPaymentVoucherCopyCandidates(revolvingFundCandidates, PaymentVoucherCopyPrefixes.RevolvingFund, recordIds);
-    const selectedSources = selectedFunds;
+    const selectedVouchers = findPaymentVoucherCopyCandidates(
+      revolvingFundCandidates,
+      PaymentVoucherCopyPrefixes.RevolvingFund,
+      recordIds,
+    );
+    const selectedSources = selectedVouchers;
     if (selectedSources.length === 0) {
       toast.error("No valid Revolving Fund records selected.");
       return;
@@ -374,24 +377,26 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
       return;
     }
 
-    const copiedEntries = selectedFunds.map((record) => {
+    const copiedEntries = selectedVouchers.map((record) => {
       const availableAmount = Number(record.availableAmount ?? record.disburseAmount ?? record.amount ?? 0);
       const voucherDetails = record.details?.map((detail) => {
-        const detailAmount = Number(detail.availableAmount ?? detail.disburseAmount ?? detail.grossAmount ?? (detail as { amount?: number | string }).amount ?? 0);
+        const detailGrossAmount = Number(detail.availableGrossAmount ?? detail.grossAmount ?? (detail as { amount?: number | string }).amount ?? 0);
+        const detailCashReleased = Number(detail.availableAmount ?? detail.disburseAmount ?? detailGrossAmount);
+        const disbursementTypeName = detail.disbursementType || detail.expenseType || "";
         return {
-          amount: String(detailAmount),
+          amount: String(detailGrossAmount),
           date: detail.date || record.documentDate,
           disbursementType: detail.disbursementType || detail.expenseType || "",
-          disburseAmount: String(Number(detail.disburseAmount ?? detail.availableAmount ?? detailAmount)),
+          disburseAmount: String(detailCashReleased),
           ewtAmount: String(detail.ewtAmount ?? 0),
           ewtCode: detail.ewtCode || "",
           ewtPercent: String(detail.ewtPercent ?? 0),
-          netAmount: String(Number(detail.netAmount ?? detailAmount)),
-          particulars: detail.particulars || detail.remarks || record.remarks || `Replenishment for ${record.transactionNo}`,
+          netAmount: String(Number(detail.netAmount ?? detailGrossAmount)),
+          particulars: detail.particulars || detail.remarks || (disbursementTypeName ? `Replenishment for ${disbursementTypeName}` : record.remarks || `Replenishment for ${record.transactionNo}`),
           responsibilityCenterCode: detail.responsibilityCenterCode || record.responsibilityCenterCode || "",
           responsibilityCenterName: detail.responsibilityCenter || record.responsibilityCenter || "",
-          supplierCode: detail.supplierCode || record.partyCode || "",
-          supplierName: detail.supplierName || record.partyName || "",
+          supplierCode: detail.supplierCode || "",
+          supplierName: detail.supplierName || "",
           vatAmount: String(detail.vatAmount ?? 0),
           vatPercent: String(detail.vatPercent ?? 0),
           vatType: detail.vatType || "",
@@ -399,7 +404,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
       });
 
       return createCopiedRevolvingFundReplenishmentEntry({
-        amount: String(availableAmount),
+        amount: String(Number(record.availableGrossAmount ?? record.amount ?? 0)),
         disburseAmount: String(availableAmount),
         employeeCode: record.partyCode || "",
         employee: record.partyName || "",
@@ -419,46 +424,42 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
 
     setValues((current) => {
       const existingEntries = current.entries.filter((entry) => isRevolvingFundReplenishmentEntryPopulated(entry));
+      const nextEntries = existingEntries.length > 0 ? [...existingEntries, ...copiedEntries] : copiedEntries;
+
       return {
         ...current,
         accountCode: current.accountCode || firstSource.accountCode || "",
-        accountTitle: current.accountTitle || firstSource.accountTitle || "",
+        accountTitle: normalizeRevolvingFundReplenishmentCashAccountTitle(current.accountTitle || firstSource.accountTitle),
         currency: firstSource.currency || current.currency || "PHP",
-        entries: existingEntries.length > 0 ? [...existingEntries, ...copiedEntries] : copiedEntries,
+        entries: nextEntries,
         exchangeRate: String(firstSource.exchangeRate || current.exchangeRate || "1.00"),
-        partyCode: current.partyCode || firstSource.partyCode || "",
-        partyName: current.partyName || firstSource.partyName || "",
         projectCode: current.projectCode || firstSource.projectCode || "",
         projectName: current.projectName || firstSource.projectName || "",
-        remarks:
-          current.remarks ||
-          selectedSources
-            .map((record) => record.remarks)
-            .filter(Boolean)
-            .join("; "),
+        remarks: generateDocumentRangeRemarks(nextEntries.map((entry) => entry.revolvingFundNo)),
         responsibilityCenter: current.responsibilityCenter || firstSource.responsibilityCenter || "",
         responsibilityCenterCode: current.responsibilityCenterCode || firstSource.responsibilityCenterCode || "",
       };
     });
-    setErrors((current) => ({ ...current, entries: undefined, partyCode: undefined, partyName: undefined }));
+    setErrors((current) => ({ ...current, entries: undefined }));
     toast.success(`Copied ${selectedSources.length} Revolving Fund record${selectedSources.length > 1 ? "s" : ""}.`);
   }
 
   return {
     activeTab,
+    accountingEntries,
     duplicateEntry,
     insertEntry,
     moveEntry,
     addEntries,
     addEntry,
-    applyFundRecord: (voucher: Parameters<typeof applyRevolvingFundVoucherToReplenishmentForm>[1]) => {
-      const nextValues = applyRevolvingFundVoucherToReplenishmentForm(values, voucher);
+    applyVoucherRecord: (voucher: Parameters<typeof applyRevolvingFundToReplenishmentForm>[1]) => {
+      const nextValues = applyRevolvingFundToReplenishmentForm(values, voucher);
       setValues(nextValues);
     },
     closePreview: () => setIsPreviewOpen(false),
     copyFromRecords,
     revolvingFundCopyFromRecords: copyFromRecords,
-    copyFromRevolvingFund,
+    copyFromRevolvingFund: copyFromRevolvingFund,
     currencyOptions: transactionCurrency.currencyOptions,
     discardDraft,
     draft,

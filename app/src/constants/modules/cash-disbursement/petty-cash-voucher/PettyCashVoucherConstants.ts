@@ -47,7 +47,6 @@ export const PettyCashVoucherDefaultVisibleColumnIds = [
   "transactionNo",
   "documentDate",
   "partyName",
-  "remarks",
   "amount",
   "status",
   "actions",

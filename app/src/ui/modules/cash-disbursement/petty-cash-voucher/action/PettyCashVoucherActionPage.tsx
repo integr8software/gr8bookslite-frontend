@@ -109,6 +109,9 @@ export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherAct
     if (responsibilityCenter.responsibilityCenterCode || responsibilityCenter.responsibilityCenter) {
       page.updateField("responsibilityCenterCode", responsibilityCenter.responsibilityCenterCode);
       page.updateField("responsibilityCenter", responsibilityCenter.responsibilityCenter);
+    } else {
+      page.updateField("responsibilityCenterCode", "");
+      page.updateField("responsibilityCenter", "");
     }
     setIsPartyDrawerOpen(false);
   }

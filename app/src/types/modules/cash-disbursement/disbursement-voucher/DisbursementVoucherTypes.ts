@@ -52,8 +52,21 @@ export type DisbursementVoucherPartyDropdownOption = AppAdvancedDropdownOption &
   defaultPurchaseEwtTaxSourceKey?: string;
   defaultSalesOutputVatTaxSourceKey?: string;
   defaultSalesCwtTaxSourceKey?: string;
+  defaultPaymentTypeId?: string;
+  defaultPaymentTypeName?: string;
+  defaultBank?: string;
+  defaultBankAccountNo?: string;
   vatCode?: string;
   ewtCode?: string;
+};
+
+export type DisbursementVoucherLookupValues = {
+  costCenter?: string;
+  partyCode?: string;
+  partyName?: string;
+  paymentMethod?: string;
+  projectCode?: string;
+  projectName?: string;
 };
 
 export type DisbursementVoucherHistoryEntry = {

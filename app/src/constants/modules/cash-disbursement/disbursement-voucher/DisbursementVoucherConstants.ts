@@ -51,6 +51,9 @@ export const DisbursementVoucherTablePreferencesModuleKey = "cash-disbursement:d
 export const DisbursementVoucherTransactionStorageKey = "gr8books.disbursement-voucher.transactions";
 export const DisbursementVoucherRecordStorageKey = "gr8books.disbursement-voucher.vouchers";
 
+export const DisbursementVoucherCopyFromTarget = "disbursement-voucher";
+export const BalancedEntryStatus = "Balanced";
+
 export const DisbursementVoucherBankSelectPlaceholder = "--Select Bank--";
 export const DisbursementVoucherBankSearchPlaceholder = "Search bank";
 

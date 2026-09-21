@@ -60,7 +60,7 @@ export function createAccountsPayableVoucherPurchaseOrderLines(
         expenseAccountCode: account?.accountNumber ?? sourceEntry?.accountCode ?? "",
         expenseType: account?.accountName ?? sourceEntry?.accountTitle ?? item.itemName ?? "",
         netAmount: amounts.netOfVatAmount,
-        particulars: "",
+        particulars: account?.accountName ?? sourceEntry?.accountTitle ?? item.itemName ?? "",
         partyCode: order.vceCode,
         partyId: order.partyId,
         partyName: order.vceName,

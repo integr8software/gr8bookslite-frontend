@@ -472,7 +472,7 @@ export function createAccountsPayableVoucherGeneratedAccountingEntries(
         atcCode: "",
         credit: netEntryAmounts.credit,
         debit: netEntryAmounts.debit,
-        particulars: "",
+        particulars: getGeneratedLineParticulars(values, line),
         vatType: getExpenseVatType(line, taxAccountingContext),
       }),
     );
@@ -596,7 +596,7 @@ export function createGeneratedTaxParticulars(values: AccountsPayableVoucherForm
 }
 
 export function getGeneratedLineParticulars(values: AccountsPayableVoucherFormValues, line: AccountsPayableVoucherExpenseLine) {
-  return "";
+  return line.particulars.trim() || line.expenseType.trim() || values.remarks.trim();
 }
 
 export function getExpenseVatType(line: AccountsPayableVoucherExpenseLine, context: AccountsPayableVoucherTaxAccountingContext) {

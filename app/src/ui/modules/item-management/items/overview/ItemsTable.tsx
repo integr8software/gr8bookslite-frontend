@@ -7,18 +7,10 @@ import {
 } from "@/app/src/constants/modules/item-management/items/ItemManagementConstants";
 import type { ItemsTableProps } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
-import { ItemsTableRow } from "@/app/src/ui/modules/item-management/items/ItemsTableRow";
+import { ItemsTableRow } from "@/app/src/ui/modules/item-management/items/overview/ItemsTableRow";
 
-export function ItemsTable({
-  isLoading,
-  lastSyncedAt,
-  setPendingStatusItem,
-  table,
-  toolbar,
-}: ItemsTableProps) {
-  const tableMinWidthClassName = getItemsTableMinWidthClassName(
-    table.getVisibleLeafColumns().length,
-  );
+export function ItemsTable({ isLoading, lastSyncedAt, setPendingStatusItem, table, tableTitle, toolbar }: ItemsTableProps) {
+  const tableMinWidthClassName = getItemsTableMinWidthClassName(table.getVisibleLeafColumns().length);
 
   return (
     <ModuleTable
@@ -30,11 +22,9 @@ export function ItemsTable({
       paginationStorageKey={ItemsTablePaginationStorageKey}
       lastSyncedAt={lastSyncedAt}
       table={table}
-      tableTitle="Item Master Records"
+      tableTitle={tableTitle}
       toolbar={toolbar}
-      renderRow={({ id, original }) => (
-        <ItemsTableRow key={id} item={original} onStatusChange={setPendingStatusItem} />
-      )}
+      renderRow={({ id, original }) => <ItemsTableRow key={id} item={original} onStatusChange={setPendingStatusItem} />}
     />
   );
 }

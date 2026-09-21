@@ -266,16 +266,12 @@ export type ItemCategoryFormValues = ItemCategoryAccountingRequirements & {
 
 export type ItemFormErrors = Partial<Record<keyof ItemFormValues | "suppliers", string>>;
 
-export type ItemCategoryFormErrors = Partial<
-  Record<keyof ItemCategoryFormValues | keyof ItemCategoryAccountingSetup, string>
->;
+export type ItemCategoryFormErrors = Partial<Record<keyof ItemCategoryFormValues | keyof ItemCategoryAccountingSetup, string>>;
 
 export type ItemActionMode = "add" | "edit" | "view";
 
-export type ItemsTableProps = Pick<
-  ReturnType<typeof useItemsListPage>,
-  "isLoading" | "lastSyncedAt" | "setPendingStatusItem" | "table"
-> & {
+export type ItemsTableProps = Pick<ReturnType<typeof useItemsListPage>, "isLoading" | "lastSyncedAt" | "setPendingStatusItem" | "table"> & {
+  tableTitle?: string;
   toolbar?: ReactNode;
 };
 
@@ -284,18 +280,10 @@ export type ItemsTableRowProps = {
   onStatusChange: (item: ItemRecord) => void;
 };
 
-export type ItemTableColumnKey =
-  "code" | "skuCode" | "name" | "category" | "uom" | "costPrice" | "sellingPrice" | "status";
+export type ItemTableColumnKey = "code" | "skuCode" | "name" | "category" | "uom" | "costPrice" | "sellingPrice" | "status";
 
 export type ItemCategoryTableColumnKey =
-  | "name"
-  | "parentName"
-  | "accountingSetupStatus"
-  | "status"
-  | "createdBy"
-  | "createdAt"
-  | "updatedBy"
-  | "updatedAt";
+  "name" | "parentName" | "accountingSetupStatus" | "status" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt";
 
 export type ItemCategoryTableRowData = {
   id: string;

@@ -2,30 +2,21 @@
 
 import { Package } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import {
-  ItemInactiveStatus,
-  ItemsFormPageCopy,
-} from "@/app/src/constants/modules/item-management/items/ItemManagementConstants";
+import { ItemInactiveStatus, ItemsFormPageCopy } from "@/app/src/constants/modules/item-management/items/ItemManagementConstants";
 import { useItemsFormPage } from "@/app/src/hooks/modules/item-management/items/useItemsFormPage";
-import type {
-  ItemFormErrors,
-  ItemFormValues,
-} from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
+import type { ItemFormErrors, ItemFormValues } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { useAppDialogFormSubmit } from "@/app/src/hooks/shared/app/useAppDialogFormSubmit";
 import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
 import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
 import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
-import { ItemActionButtons } from "@/app/src/ui/modules/item-management/items/ItemActionButtons";
-import { ItemVariationsTable } from "@/app/src/ui/modules/item-management/items/ItemVariationsTable";
-import {
-  ItemInformationFields,
-  ItemInventoryFields,
-  ItemPricingTaxFields,
-} from "@/app/src/ui/modules/item-management/items/ItemFields";
-import { ItemNotFound } from "@/app/src/ui/modules/item-management/items/ItemNotFound";
-import { ItemPriceListsTable } from "@/app/src/ui/modules/item-management/items/ItemPriceListsTable";
-import { ItemSuppliersTable } from "@/app/src/ui/modules/item-management/items/ItemSuppliersTable";
+import { ItemActionButtons } from "@/app/src/ui/modules/item-management/items/form/ItemActionButtons";
+import { ItemNotFound } from "@/app/src/ui/modules/item-management/items/form/ItemNotFound";
+import { BasicInformation } from "@/app/src/ui/modules/item-management/items/tabs/BasicInformation";
+import { Inventory } from "@/app/src/ui/modules/item-management/items/tabs/Inventory";
+import { Pricing } from "@/app/src/ui/modules/item-management/items/tabs/Pricing";
+import { Suppliers } from "@/app/src/ui/modules/item-management/items/tabs/Suppliers";
+import { Variations } from "@/app/src/ui/modules/item-management/items/tabs/Variations";
 
 const ItemsFormId = "items-form";
 
@@ -41,6 +32,7 @@ type ItemFormTab = {
 export function ItemsFormPage() {
   const page = useItemsFormPage();
   const copy = ItemsFormPageCopy[page.mode];
+  const isBasicItem = page.itemType === "basic";
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<ItemFormTabId>("item-information");
   const {
@@ -74,7 +66,7 @@ export function ItemsFormPage() {
     onInputChange: page.handleInputChange,
     onRemoveTag: page.removeTag,
   };
-  const tabs: ItemFormTab[] = [
+  const allTabs: ItemFormTab[] = [
     {
       badge: countErrors(page.errors, [
         "code",
@@ -90,14 +82,14 @@ export function ItemsFormPage() {
         "description",
         "tags",
       ]),
-      content: <ItemInformationFields {...itemFieldsProps} />,
+      content: <BasicInformation {...itemFieldsProps} />,
       id: "item-information",
       label: "Basic Information",
     },
     {
       badge: countErrors(page.errors, ["variationAssignments"]),
       content: (
-        <ItemVariationsTable
+        <Variations
           assignments={page.values.variationAssignments}
           variations={page.variationRecords}
           isReadonly={page.isReadonly}
@@ -111,21 +103,10 @@ export function ItemsFormPage() {
       label: "Variations",
     },
     {
-      badge: countErrors(page.errors, [
-        "costPrice",
-        "sellingPrice",
-        "taxTreatment",
-        "priceListPrices",
-      ]),
+      badge: countErrors(page.errors, ["costPrice", "sellingPrice", "taxTreatment", "priceListPrices"]),
       content: (
         <div className="grid gap-5">
-          <ItemPricingTaxFields {...itemFieldsProps} />
-          <ItemPriceListsTable
-            isReadonly={page.isReadonly}
-            priceLists={page.priceLists}
-            values={page.values}
-            onUpdatePrice={page.updatePriceListPrice}
-          />
+          <Pricing {...itemFieldsProps} priceLists={page.priceLists} onUpdatePrice={page.updatePriceListPrice} />
         </div>
       ),
       id: "pricing-tax",
@@ -145,14 +126,14 @@ export function ItemsFormPage() {
         "minimumStock",
         "maximumStock",
       ]),
-      content: <ItemInventoryFields {...itemFieldsProps} />,
+      content: <Inventory {...itemFieldsProps} />,
       id: "inventory",
       label: "Inventory",
     },
     {
       badge: countErrors(page.errors, ["suppliers"]),
       content: (
-        <ItemSuppliersTable
+        <Suppliers
           error={page.errors.suppliers}
           isReadonly={page.isReadonly}
           supplierOptions={page.supplierOptions}
@@ -167,17 +148,17 @@ export function ItemsFormPage() {
       label: "Suppliers",
     },
   ];
+  const tabs = isBasicItem ? allTabs.filter((tab) => tab.id === "item-information" || tab.id === "pricing-tax") : allTabs;
   const activeTabContent = tabs.find((tab) => tab.id === activeTab)?.content;
 
   return (
     <>
-      <p className="text-sm text-darknavy/60">Save applies to Basic Information, Pricing, and Suppliers. Other tabs are not saved yet.</p>
       <form id={ItemsFormId} onSubmit={page.handleSubmit} className="grid gap-5">
         <ModuleHeader
           variant="panel"
           titleAs="h1"
-          title={page.mode === "view" && page.existingItem ? page.existingItem.name : copy.title}
-          description={copy.description}
+          title={page.mode === "view" && page.existingItem ? page.existingItem.name : isBasicItem ? "Add Basic Item" : copy.title}
+          description={isBasicItem ? "Create a basic item with the fields used by purchasing and sales transactions." : copy.description}
           actionsClassName="w-full sm:w-auto sm:justify-end"
           eyebrow={
             <>
@@ -242,9 +223,6 @@ export function ItemsFormPage() {
   );
 }
 
-function countErrors(
-  errors: ItemFormErrors,
-  fields: readonly (keyof ItemFormValues | "suppliers")[],
-) {
+function countErrors(errors: ItemFormErrors, fields: readonly (keyof ItemFormValues | "suppliers")[]) {
   return fields.reduce((count, field) => count + (errors[field] ? 1 : 0), 0);
 }

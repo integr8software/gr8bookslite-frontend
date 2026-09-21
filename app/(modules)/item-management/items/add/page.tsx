@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AppName } from "@/app/src/constants/shared/app/AppConstants";
-import { ItemsFormPage } from "@/app/src/ui/modules/item-management/items/ItemsFormPage";
+import { ItemsFormPage } from "@/app/src/ui/modules/item-management/items/form/ItemsFormPage";
 
 const PageTitle = "Add Item";
 

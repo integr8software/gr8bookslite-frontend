@@ -29,6 +29,7 @@ import type {
   PurchaseOrderContainerResponseDto,
   PurchaseOrderControllerFindAllV1Params,
   PurchaseOrderControllerFindCopyFromCandidatesV1Params,
+  PurchaseOrderControllerSuggestNumberV1Params,
   PurchaseOrderCopyFromCandidatesResponseDto,
   PurchaseOrderListResponseDto,
   UpdatePurchaseOrderDto
@@ -306,6 +307,99 @@ export const usePurchaseOrderControllerCreateV1 = <TError = unknown,
       return useMutation(getPurchaseOrderControllerCreateV1MutationOptions(options), queryClient);
     }
     /**
+ * @summary Suggest the next available purchase order number
+ */
+export const purchaseOrderControllerSuggestNumberV1 = (
+    params?: PurchaseOrderControllerSuggestNumberV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/purchasing/purchase-order/number-suggestion`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPurchaseOrderControllerSuggestNumberV1QueryKey = (params?: PurchaseOrderControllerSuggestNumberV1Params,) => {
+    return [
+    `/api/v1/purchasing/purchase-order/number-suggestion`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPurchaseOrderControllerSuggestNumberV1QueryOptions = <TData = Awaited<ReturnType<typeof purchaseOrderControllerSuggestNumberV1>>, TError = unknown>(params?: PurchaseOrderControllerSuggestNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseOrderControllerSuggestNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPurchaseOrderControllerSuggestNumberV1QueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof purchaseOrderControllerSuggestNumberV1>>> = ({ signal }) => purchaseOrderControllerSuggestNumberV1(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof purchaseOrderControllerSuggestNumberV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PurchaseOrderControllerSuggestNumberV1QueryResult = NonNullable<Awaited<ReturnType<typeof purchaseOrderControllerSuggestNumberV1>>>
+export type PurchaseOrderControllerSuggestNumberV1QueryError = unknown
+
+
+export function usePurchaseOrderControllerSuggestNumberV1<TData = Awaited<ReturnType<typeof purchaseOrderControllerSuggestNumberV1>>, TError = unknown>(
+ params: undefined |  PurchaseOrderControllerSuggestNumberV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseOrderControllerSuggestNumberV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof purchaseOrderControllerSuggestNumberV1>>,
+          TError,
+          Awaited<ReturnType<typeof purchaseOrderControllerSuggestNumberV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePurchaseOrderControllerSuggestNumberV1<TData = Awaited<ReturnType<typeof purchaseOrderControllerSuggestNumberV1>>, TError = unknown>(
+ params?: PurchaseOrderControllerSuggestNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseOrderControllerSuggestNumberV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof purchaseOrderControllerSuggestNumberV1>>,
+          TError,
+          Awaited<ReturnType<typeof purchaseOrderControllerSuggestNumberV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePurchaseOrderControllerSuggestNumberV1<TData = Awaited<ReturnType<typeof purchaseOrderControllerSuggestNumberV1>>, TError = unknown>(
+ params?: PurchaseOrderControllerSuggestNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseOrderControllerSuggestNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Suggest the next available purchase order number
+ */
+
+export function usePurchaseOrderControllerSuggestNumberV1<TData = Awaited<ReturnType<typeof purchaseOrderControllerSuggestNumberV1>>, TError = unknown>(
+ params?: PurchaseOrderControllerSuggestNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseOrderControllerSuggestNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPurchaseOrderControllerSuggestNumberV1QueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Get a purchase order
  */
 export const purchaseOrderControllerFindOneV1 = (

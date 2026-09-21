@@ -25,6 +25,7 @@ import { openCashVoucherPdf } from "@/app/src/ui/modules/cash-disbursement/cash-
 import { CashVoucherReportPreview } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/reports/CashVoucherReportPreview";
 import { AppSkeleton, AppSkeletonCard } from "@/app/src/ui/shared/app/AppSkeleton";
 import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { applyCashVoucherOcr } from "@/app/src/services/ocr/mappers/CashVoucherOcrMapper";
 
 export function CashVoucherActionPage({ mode }: { mode: CashVoucherActionMode }) {
   return (
@@ -111,6 +112,29 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
           attachments={voucherAction.values.attachments}
           isReadonly={voucherAction.isReadonly}
           onAttachmentsChange={(attachments) => voucherAction.updateField("attachments", attachments)}
+          onOcrApply={(attachments) => {
+            const mapped = applyCashVoucherOcr(
+              voucherAction.values,
+              attachments,
+              voucherAction.partyOptions,
+            );
+            if (mapped.partyCode !== voucherAction.values.partyCode) {
+              voucherAction.updateField("partyCode", mapped.partyCode);
+            }
+            if (mapped.partyName !== voucherAction.values.partyName) {
+              voucherAction.updateField("partyName", mapped.partyName);
+            }
+            if (mapped.voucherDate !== voucherAction.values.voucherDate) {
+              voucherAction.updateField("voucherDate", mapped.voucherDate);
+            }
+            if (mapped.amount !== voucherAction.values.amount) {
+              voucherAction.updateField("amount", mapped.amount);
+            }
+            if (mapped.remarks !== voucherAction.values.remarks) {
+              voucherAction.updateField("remarks", mapped.remarks);
+            }
+            voucherAction.updateField("lineEntries", mapped.lineEntries);
+          }}
         />
       )}
     </>

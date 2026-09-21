@@ -92,7 +92,7 @@ function mapApiTermOption(term: TermLookupOptionResponseDto): TermsMaintenance {
     description: "",
     datemode: mapDateModeFromApi(term.dateMode),
     period: String(term.period),
-    downpayment: Number(term.downpayment ?? 0),
+    downpayment: Number((term as unknown as { downpayment?: number }).downpayment ?? 0),
     status: mapStatusFromApi(term.status),
   };
 }

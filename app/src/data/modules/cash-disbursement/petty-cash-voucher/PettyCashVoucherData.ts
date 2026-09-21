@@ -432,12 +432,12 @@ export function getPettyCashVoucherSupplierAutoFill(
       }
     : undefined;
 
-  const currentVatType = currentItem?.vatType ?? "";
-  const currentEwtCode = currentItem?.ewtCode ?? "";
   const currentAmount = currentItem?.amount ?? "";
 
-  const vatType = resolvePartyDefaultVatType(taxDefaults, currentVatType, vatOptions, taxCodes);
-  const ewtCode = resolvePartyDefaultEwtCode(taxDefaults, currentEwtCode, ewtOptions, taxCodes);
+  // Supplier selection owns these defaults. Do not carry a previous row's VAT/EWT
+  // into a party that has no corresponding default configured.
+  const vatType = resolvePartyDefaultVatType(taxDefaults, "", vatOptions, taxCodes);
+  const ewtCode = resolvePartyDefaultEwtCode(taxDefaults, "", ewtOptions, taxCodes);
   const rc = getPettyCashVoucherPartyResponsibilityCenter(
     supplier as PettyCashVoucherPartyResponsibilityCenterSource,
     responsibilityCenters,
@@ -448,8 +448,12 @@ export function getPettyCashVoucherSupplierAutoFill(
     supplierName,
     vatType,
     ewtCode,
-    responsibilityCenterCode: rc.responsibilityCenterCode || currentItem?.responsibilityCenterCode || "",
-    responsibilityCenterName: rc.responsibilityCenter || currentItem?.responsibilityCenterName || "",
+    responsibilityCenterCode: supplier
+      ? rc.responsibilityCenterCode || currentItem?.responsibilityCenterCode || ""
+      : "",
+    responsibilityCenterName: supplier
+      ? rc.responsibilityCenter || currentItem?.responsibilityCenterName || ""
+      : "",
     ...calculatePettyCashVoucherItemTaxFields(currentAmount, vatType, ewtCode, taxCodes),
   };
 }

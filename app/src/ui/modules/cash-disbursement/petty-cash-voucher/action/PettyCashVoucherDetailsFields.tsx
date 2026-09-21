@@ -75,6 +75,11 @@ export function PettyCashVoucherDetailsFields({
 
                 page.updateField("partyCode", code);
                 page.updateField("partyName", selectedParty?.name ?? "");
+                if (!selectedParty) {
+                  page.updateField("responsibilityCenterCode", "");
+                  page.updateField("responsibilityCenter", "");
+                  return;
+                }
                 if (responsibilityCenter.responsibilityCenterCode || responsibilityCenter.responsibilityCenter) {
                   page.updateField("responsibilityCenterCode", responsibilityCenter.responsibilityCenterCode);
                   page.updateField("responsibilityCenter", responsibilityCenter.responsibilityCenter);

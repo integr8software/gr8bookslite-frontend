@@ -224,7 +224,9 @@ export function createVatOptions(taxCodes: AlphanumericTaxCode[], transactionTyp
           description: "",
           label: "",
           name,
+          sourceKey: row.sourceKey,
           selectedDetails: "",
+          taxCode: row.taxCode,
           value: row.taxCode,
         });
       }
@@ -261,7 +263,9 @@ export function createEwtOptions(taxCodes: AlphanumericTaxCode[], transactionTyp
       description,
       label: "",
       name: codeRateName,
+      sourceKey: row.sourceKey,
       selectedDetails: "",
+      taxCode: row.taxCode,
       value: displayCode,
     });
   });

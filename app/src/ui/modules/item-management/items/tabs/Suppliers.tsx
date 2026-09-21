@@ -1,26 +1,10 @@
-import {
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Clock3, GripVertical, Plus } from "lucide-react";
 import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { ItemSupplierAssignment } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
-import {
-  AppAdvancedDropdown,
-  type AppAdvancedDropdownOption,
-} from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
+import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
 import { ModuleTableActionButton } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
 
@@ -32,14 +16,10 @@ type ItemSuppliersTableProps = {
   onAddSupplier: () => void;
   onReorderSupplier: (supplierId: string, overSupplierId: string) => void;
   onRemoveSupplier: (supplierId: string) => void;
-  onUpdateSupplier: (
-    supplierId: string,
-    field: keyof ItemSupplierAssignment,
-    value: string | boolean,
-  ) => void;
+  onUpdateSupplier: (supplierId: string, field: keyof ItemSupplierAssignment, value: string | boolean) => void;
 };
 
-export function ItemSuppliersTable({
+export function Suppliers({
   error,
   isReadonly,
   onAddSupplier,
@@ -74,16 +54,10 @@ export function ItemSuppliersTable({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-semibold text-darknavy">Suppliers</h2>
-          <p className="mt-1 text-sm text-darknavy/55">
-            Maintain supplier order and the default supplier for this item.
-          </p>
+          <p className="mt-1 text-sm text-darknavy/55">Maintain supplier order and the default supplier for this item.</p>
         </div>
         {!isReadonly ? (
-          <button
-            type="button"
-            onClick={onAddSupplier}
-            className={moduleHeaderActionClassNames.secondary}
-          >
+          <button type="button" onClick={onAddSupplier} className={moduleHeaderActionClassNames.secondary}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add Supplier
           </button>
@@ -154,11 +128,7 @@ function SupplierRow({
   supplier: ItemSupplierAssignment;
   supplierOptions: AppAdvancedDropdownOption[];
   onRemoveSupplier: (supplierId: string) => void;
-  onUpdateSupplier: (
-    supplierId: string,
-    field: keyof ItemSupplierAssignment,
-    value: string | boolean,
-  ) => void;
+  onUpdateSupplier: (supplierId: string, field: keyof ItemSupplierAssignment, value: string | boolean) => void;
 }) {
   const { attributes, isDragging, listeners, setNodeRef, transform, transition } = useSortable({
     disabled: isReadonly || supplier.isDefault,
@@ -169,7 +139,16 @@ function SupplierRow({
     transition,
   };
   const rowSupplierOptions = useMemo(
-    () => createSupplierDropdownOptions([...supplierOptions, ...(supplier.supplierName && !supplierOptions.some((option) => option.value === supplier.supplier) ? [{ name: supplier.supplierName, value: supplier.supplier }] : [])], supplier.supplier),
+    () =>
+      createSupplierDropdownOptions(
+        [
+          ...supplierOptions,
+          ...(supplier.supplierName && !supplierOptions.some((option) => option.value === supplier.supplier)
+            ? [{ name: supplier.supplierName, value: supplier.supplier }]
+            : []),
+        ],
+        supplier.supplier,
+      ),
     [supplier.supplier, supplier.supplierName, supplierOptions],
   );
 
@@ -177,10 +156,7 @@ function SupplierRow({
     <tr
       ref={setNodeRef}
       style={style}
-      className={[
-        "transition-colors hover:bg-skyblue/[0.035]",
-        isDragging ? "relative z-10 bg-skyblue/8 shadow-sm" : "",
-      ]
+      className={["transition-colors hover:bg-skyblue/[0.035]", isDragging ? "relative z-10 bg-skyblue/8 shadow-sm" : ""]
         .filter(Boolean)
         .join(" ")}
     >
@@ -214,9 +190,7 @@ function SupplierRow({
       <td className="px-3 py-3">
         <input
           value={supplier.supplierItemCode}
-          onChange={(event) =>
-            onUpdateSupplier(supplier.id, "supplierItemCode", event.target.value)
-          }
+          onChange={(event) => onUpdateSupplier(supplier.id, "supplierItemCode", event.target.value)}
           readOnly={isReadonly}
           className={fieldClassName}
           placeholder="Supplier SKU"
@@ -249,11 +223,7 @@ function SupplierRow({
       <td className="px-3 py-3 text-center">
         <div className="flex justify-center gap-1">
           {!isReadonly ? (
-            <ModuleTableActionButton
-              variant="delete"
-              label="Remove supplier"
-              onClick={() => onRemoveSupplier(supplier.id)}
-            />
+            <ModuleTableActionButton variant="delete" label="Remove supplier" onClick={() => onRemoveSupplier(supplier.id)} />
           ) : null}
         </div>
       </td>
@@ -264,10 +234,7 @@ function SupplierRow({
 const fieldClassName =
   "min-h-10 w-full rounded-md border border-darknavy/15 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue focus:ring-2 focus:ring-skyblue/20 read-only:bg-offwhite/65";
 
-function createSupplierDropdownOptions(
-  options: AppAdvancedDropdownOption[],
-  currentSupplier: string,
-) {
+function createSupplierDropdownOptions(options: AppAdvancedDropdownOption[], currentSupplier: string) {
   const optionsByValue = new Map<string, AppAdvancedDropdownOption>();
 
   for (const option of options) {
@@ -286,15 +253,7 @@ function createSupplierDropdownOptions(
 
 const LeadTimeUnits = ["days", "weeks", "months"] as const;
 
-function LeadTimeInput({
-  readOnly,
-  value,
-  onValueChange,
-}: {
-  readOnly: boolean;
-  value: string;
-  onValueChange: (value: string) => void;
-}) {
+function LeadTimeInput({ readOnly, value, onValueChange }: { readOnly: boolean; value: string; onValueChange: (value: string) => void }) {
   const parsedValue = parseLeadTime(value);
 
   function updateLeadTime(quantity: string, unit = parsedValue.unit) {
@@ -323,9 +282,7 @@ function LeadTimeInput({
       />
       <select
         value={parsedValue.unit}
-        onChange={(event) =>
-          updateLeadTime(parsedValue.quantity, event.target.value as (typeof LeadTimeUnits)[number])
-        }
+        onChange={(event) => updateLeadTime(parsedValue.quantity, event.target.value as (typeof LeadTimeUnits)[number])}
         disabled={readOnly}
         className="w-20 border-l border-darknavy/10 bg-offwhite/70 px-2 text-xs font-semibold uppercase tracking-wide text-darknavy/65 outline-none transition hover:bg-skyblue/[0.06] disabled:cursor-default disabled:text-darknavy/45"
       >
@@ -343,8 +300,7 @@ function parseLeadTime(value: string): {
   quantity: string;
   unit: (typeof LeadTimeUnits)[number];
 } {
-  const [, quantity = "", unit = "days"] =
-    value.trim().match(/^(\d+(?:\.\d+)?)\s*(days?|weeks?|months?)?/i) ?? [];
+  const [, quantity = "", unit = "days"] = value.trim().match(/^(\d+(?:\.\d+)?)\s*(days?|weeks?|months?)?/i) ?? [];
   const normalizedUnit = unit.toLowerCase().replace(/s$/, "");
 
   if (normalizedUnit === "week") {

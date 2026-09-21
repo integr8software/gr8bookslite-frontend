@@ -1,13 +1,7 @@
 import { GripVertical, Plus } from "lucide-react";
 import { useState } from "react";
-import type {
-  ItemVariationAssignment,
-  ItemVariationRecord,
-} from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
-import {
-  AppAdvancedDropdown,
-  type AppAdvancedDropdownOption,
-} from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
+import type { ItemVariationAssignment, ItemVariationRecord } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
+import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { ItemActiveStatus } from "@/app/src/constants/modules/item-management/items/ItemManagementConstants";
 import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
 import { ModuleTableActionButton } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
@@ -24,19 +18,11 @@ type ItemVariationsTableProps = {
   isReadonly: boolean;
   onAddAssignment: () => void;
   onRemoveAssignment: (assignmentId: string) => void;
-  onReorderAssignment: (
-    assignmentId: string,
-    overAssignmentId: string,
-    position: DropIndicator["position"],
-  ) => void;
-  onUpdateAssignment: (
-    assignmentId: string,
-    field: keyof ItemVariationAssignment,
-    value: string,
-  ) => void;
+  onReorderAssignment: (assignmentId: string, overAssignmentId: string, position: DropIndicator["position"]) => void;
+  onUpdateAssignment: (assignmentId: string, field: keyof ItemVariationAssignment, value: string) => void;
 };
 
-export function ItemVariationsTable({
+export function Variations({
   assignments,
   variations,
   isReadonly,
@@ -75,8 +61,7 @@ export function ItemVariationsTable({
         <div>
           <h2 className="text-base font-semibold text-darknavy">Item Variations</h2>
           <p className="mt-1 text-sm text-darknavy/55">
-            Attach up to {MaxItemVariationAssignments} searchable variations used by variants, stock
-            classification, and item filtering.
+            Attach up to {MaxItemVariationAssignments} searchable variations used by variants, stock classification, and item filtering.
           </p>
         </div>
         {!isReadonly ? (
@@ -134,9 +119,7 @@ export function ItemVariationsTable({
                   setDraggedAssignmentId(null);
                   setDropIndicator(null);
                 }}
-                onDragOver={(position) =>
-                  setDropIndicator({ assignmentId: assignment.id, position })
-                }
+                onDragOver={(position) => setDropIndicator({ assignmentId: assignment.id, position })}
                 onDragStart={() => {
                   setDraggedAssignmentId(assignment.id);
                   setDropIndicator(null);
@@ -182,24 +165,13 @@ function ItemVariationRow({
   onDragStart: () => void;
   onDrop: () => void;
   onRemoveAssignment: (assignmentId: string) => void;
-  onUpdateAssignment: (
-    assignmentId: string,
-    field: keyof ItemVariationAssignment,
-    value: string,
-  ) => void;
+  onUpdateAssignment: (assignmentId: string, field: keyof ItemVariationAssignment, value: string) => void;
 }) {
-  const variation = variations.find(
-    (currentVariation) => currentVariation.id === assignment.variationId,
-  );
-  const selectableVariations = getSelectableVariations(
-    activeVariations,
-    assignments,
-    assignment.id,
-  );
+  const variation = variations.find((currentVariation) => currentVariation.id === assignment.variationId);
+  const selectableVariations = getSelectableVariations(activeVariations, assignments, assignment.id);
   const variationOptions = createVariationDropdownOptions(selectableVariations);
   const isDragging = draggedAssignmentId === assignment.id;
-  const indicatorPosition =
-    !isDragging && dropIndicator?.assignmentId === assignment.id ? dropIndicator.position : null;
+  const indicatorPosition = !isDragging && dropIndicator?.assignmentId === assignment.id ? dropIndicator.position : null;
 
   return (
     <tr
@@ -267,22 +239,14 @@ function ItemVariationRow({
       </td>
       <td className="px-3 py-3 text-center">
         {!isReadonly ? (
-          <ModuleTableActionButton
-            variant="delete"
-            label="Remove variation"
-            onClick={() => onRemoveAssignment(assignment.id)}
-          />
+          <ModuleTableActionButton variant="delete" label="Remove variation" onClick={() => onRemoveAssignment(assignment.id)} />
         ) : null}
       </td>
     </tr>
   );
 }
 
-function getSelectableVariations(
-  activeVariations: ItemVariationRecord[],
-  assignments: ItemVariationAssignment[],
-  assignmentId: string,
-) {
+function getSelectableVariations(activeVariations: ItemVariationRecord[], assignments: ItemVariationAssignment[], assignmentId: string) {
   const selectedVariationIds = new Set(
     assignments
       .filter((assignment) => assignment.id !== assignmentId)
@@ -293,9 +257,7 @@ function getSelectableVariations(
   return activeVariations.filter((variation) => !selectedVariationIds.has(variation.id));
 }
 
-function createVariationDropdownOptions(
-  variations: ItemVariationRecord[],
-): AppAdvancedDropdownOption[] {
+function createVariationDropdownOptions(variations: ItemVariationRecord[]): AppAdvancedDropdownOption[] {
   return variations.map((variation) => ({
     description: variation.usage,
     name: variation.name,
@@ -303,9 +265,7 @@ function createVariationDropdownOptions(
   }));
 }
 
-function createVariationValueDropdownOptions(
-  variation?: ItemVariationRecord,
-): AppAdvancedDropdownOption[] {
+function createVariationValueDropdownOptions(variation?: ItemVariationRecord): AppAdvancedDropdownOption[] {
   return (variation?.values ?? []).map((value) => ({
     name: value,
     value,

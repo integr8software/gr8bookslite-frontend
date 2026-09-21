@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AppName } from "@/app/src/constants/shared/app/AppConstants";
-import { ItemsListPage } from "@/app/src/ui/modules/item-management/items/ItemsListPage";
+import { ItemsListPage } from "@/app/src/ui/modules/item-management/items/overview/ItemsListPage";
 
 const PageTitle = "Items";
 

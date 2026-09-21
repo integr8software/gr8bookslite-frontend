@@ -1,5 +1,5 @@
 import type { ItemsTableRowProps } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
-import { ItemRecordActions } from "@/app/src/ui/modules/item-management/items/ItemRecordActions";
+import { ItemRecordActions } from "@/app/src/ui/modules/item-management/items/overview/ItemRecordActions";
 import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
 import { formatCurrency } from "@/app/src/utils/currency.util";
 

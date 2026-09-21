@@ -86,7 +86,6 @@ export function applyCashVoucherOcr(
             (item.quantity && item.unitPrice ? item.quantity * item.unitPrice : 0),
           partyCode: nextValues.partyCode,
           partyName: nextValues.partyName,
-          status: "Pending",
         }),
       );
     } else if (extractedTotal > 0) {
@@ -104,7 +103,6 @@ export function applyCashVoucherOcr(
             debit: extractedTotal,
             partyCode: nextValues.partyCode,
             partyName: nextValues.partyName,
-            status: "Pending",
           }),
         ];
       }
@@ -139,7 +137,6 @@ export function applyCashVoucherOcr(
       debit: isNaN(total) ? 0 : total,
       partyCode: matchedParty ? matchedParty.value : "",
       partyName: String(merchant),
-      status: "Pending",
     });
   });
 

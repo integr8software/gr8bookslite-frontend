@@ -96,7 +96,7 @@ export const SupportedOcrModules: readonly OcrSupportedModuleOption[] = [
     moduleCode: "CV",
     moduleName: "Cash Voucher",
     defaultDocumentType: "Official Receipt / Expense Invoice / Payment Slip",
-    category: "Cash Disbursement",
+    category: "Cash Management",
     defaultFieldRules: [
       { id: "cv-1", fieldKey: "merchantName", label: "Merchant / Payee Name", dataType: "text", extractionEnabled: true, required: true, confidenceThreshold: 85, autoFill: true },
       { id: "cv-2", fieldKey: "tin", label: "Payee TIN", dataType: "tin", extractionEnabled: true, required: false, confidenceThreshold: 90, autoFill: true },

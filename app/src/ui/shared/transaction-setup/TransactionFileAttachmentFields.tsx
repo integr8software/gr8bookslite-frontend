@@ -38,6 +38,9 @@ type TransactionFileAttachmentFieldsProps<
   onOcrApply?: (attachments: TAttachment[]) => void;
 };
 
+const PURPOSE_OCR: TransactionAttachmentPurpose = "ocr";
+const PURPOSE_SUPPORTING: TransactionAttachmentPurpose = "supporting";
+
 export function TransactionFileAttachmentFields<
   TAttachment extends TransactionAttachment = TransactionAttachment,
 >({
@@ -52,7 +55,7 @@ export function TransactionFileAttachmentFields<
   onOcrApply,
 }: TransactionFileAttachmentFieldsProps<TAttachment>) {
   const [uploadPurpose, setUploadPurpose] = useState<TransactionAttachmentPurpose>(
-    enableOcr ? "ocr" : "supporting",
+    enableOcr ? PURPOSE_OCR : PURPOSE_SUPPORTING,
   );
   const [selectedReviewAttachment, setSelectedReviewAttachment] =
     useState<TransactionAttachment | null>(null);
@@ -134,8 +137,8 @@ export function TransactionFileAttachmentFields<
         name: file.name,
         size: file.size,
         type: file.type,
-        purpose: enableOcr ? uploadPurpose : "supporting",
-        status: enableOcr && uploadPurpose === "ocr" ? "scanning" : undefined,
+        purpose: enableOcr ? uploadPurpose : PURPOSE_SUPPORTING,
+        status: enableOcr && uploadPurpose === PURPOSE_OCR ? "scanning" : undefined,
         file,
       })),
     )) as TAttachment[];
@@ -145,7 +148,7 @@ export function TransactionFileAttachmentFields<
     input.value = "";
 
     // If OCR is enabled and purpose is 'ocr', trigger scan for each new file concurrently
-    if (enableOcr && uploadPurpose === "ocr" && moduleCode) {
+    if (enableOcr && uploadPurpose === PURPOSE_OCR && moduleCode) {
       await Promise.all(
         nextAttachments.map(async (newAtt) => {
           if (newAtt.file) {
@@ -200,10 +203,10 @@ export function TransactionFileAttachmentFields<
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setUploadPurpose("ocr")}
+                  onClick={() => setUploadPurpose(PURPOSE_OCR)}
                   className={joinClasses(
                     "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition",
-                    uploadPurpose === "ocr"
+                    uploadPurpose === PURPOSE_OCR
                       ? "bg-skyblue text-white shadow-xs"
                       : "border border-darknavy/10 bg-white text-darknavy/70 hover:bg-offwhite",
                   )}
@@ -213,10 +216,10 @@ export function TransactionFileAttachmentFields<
                 </button>
                 <button
                   type="button"
-                  onClick={() => setUploadPurpose("supporting")}
+                  onClick={() => setUploadPurpose(PURPOSE_SUPPORTING)}
                   className={joinClasses(
                     "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition",
-                    uploadPurpose === "supporting"
+                    uploadPurpose === PURPOSE_SUPPORTING
                       ? "bg-darknavy text-white shadow-xs"
                       : "border border-darknavy/10 bg-white text-darknavy/70 hover:bg-offwhite",
                   )}
@@ -227,7 +230,7 @@ export function TransactionFileAttachmentFields<
               </div>
             </div>
             <p className="mt-1.5 text-xs text-darknavy/60">
-              {uploadPurpose === "ocr"
+              {uploadPurpose === PURPOSE_OCR
                 ? "Scans document via AWS Textract and maps fields to transaction entries according to company OCR policy."
                 : "Attaches document as transaction evidence only. Will NOT extract data or alter form fields."}
             </p>
@@ -245,19 +248,19 @@ export function TransactionFileAttachmentFields<
           )}
         >
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-skyblue/10 text-skyblue">
-            {enableOcr && uploadPurpose === "ocr" ? (
+            {enableOcr && uploadPurpose === PURPOSE_OCR ? (
               <Sparkles className="h-5 w-5" aria-hidden="true" />
             ) : (
               <Upload className="h-5 w-5" aria-hidden="true" />
             )}
           </span>
           <span className="text-sm font-semibold text-darknavy">
-            {enableOcr && uploadPurpose === "ocr"
+            {enableOcr && uploadPurpose === PURPOSE_OCR
               ? "Upload Document for OCR Extraction"
               : uploadTitle}
           </span>
           <span className="text-xs text-darknavy/55">
-            {enableOcr && uploadPurpose === "ocr"
+            {enableOcr && uploadPurpose === PURPOSE_OCR
               ? "Select PDF, JPEG, or PNG invoice/receipt. Form entries will populate automatically."
               : "Choose one or more supporting documents."}
           </span>
@@ -267,7 +270,7 @@ export function TransactionFileAttachmentFields<
             type="file"
             multiple
             accept={
-              enableOcr && uploadPurpose === "ocr"
+              enableOcr && uploadPurpose === PURPOSE_OCR
                 ? "application/pdf,image/jpeg,image/png"
                 : undefined
             }
@@ -287,14 +290,14 @@ export function TransactionFileAttachmentFields<
                 {attachments.length}
               </span>
             </div>
-            {enableOcr && attachments.some((a) => a.purpose === "ocr") ? (
+            {enableOcr && attachments.some((a) => a.purpose === PURPOSE_OCR) ? (
               <div className="flex items-center gap-2 text-xs font-normal text-darknavy/60">
                 <span>
-                  OCR Docs: {attachments.filter((a) => a.purpose === "ocr").length}
+                  OCR Docs: {attachments.filter((a) => a.purpose === PURPOSE_OCR).length}
                 </span>
                 <span>•</span>
                 <span>
-                  Supporting: {attachments.filter((a) => a.purpose !== "ocr").length}
+                  Supporting: {attachments.filter((a) => a.purpose !== PURPOSE_OCR).length}
                 </span>
               </div>
             ) : null}
@@ -303,7 +306,7 @@ export function TransactionFileAttachmentFields<
           {attachments.length > 0 ? (
             <ul className="divide-y divide-darknavy/10">
               {attachments.map((attachment) => {
-                const isOcr = attachment.purpose === "ocr";
+                const isOcr = attachment.purpose === PURPOSE_OCR;
                 const isScanning = attachment.status === "scanning";
                 const isFailed = attachment.status === "failed";
                 const isNeedsReview = attachment.status === "needs_review";
@@ -481,8 +484,15 @@ function readFileAsDataUrl(file: File) {
   });
 }
 
-async function dataUrlToFile(dataUrl: string, fileName: string, mimeType?: string): Promise<File> {
-  const res = await fetch(dataUrl);
-  const blob = await res.blob();
-  return new File([blob], fileName, { type: mimeType || blob.type });
+function dataUrlToFile(dataUrl: string, fileName: string, mimeType?: string): File {
+  const parts = dataUrl.split(",");
+  const mimeMatch = parts[0]?.match(/:(.*?);/);
+  const resolvedMime = mimeType || (mimeMatch ? mimeMatch[1] : "application/octet-stream");
+  const binaryString = atob(parts[1] || "");
+  const len = binaryString.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) {
+    bytes[i] = binaryString.charCodeAt(i);
+  }
+  return new File([bytes], fileName, { type: resolvedMime });
 }

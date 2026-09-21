@@ -268,7 +268,7 @@ function FilePreviewPane({
   }
 
   if (isImage) {
-    return <ImagePreviewViewer dataUrl={dataUrl} fileName={fileName} />;
+    return <ImagePreviewViewer key={dataUrl} dataUrl={dataUrl} fileName={fileName} />;
   }
 
   return (
@@ -344,15 +344,6 @@ function ImagePreviewViewer({
     }
   }, [zoom]);
 
-  useEffect(() => {
-    setDisplayDataUrl(dataUrl);
-    setRotation(0);
-    setZoom(1);
-    if (containerRef.current) {
-      containerRef.current.scrollLeft = 0;
-      containerRef.current.scrollTop = 0;
-    }
-  }, [dataUrl]);
 
   // Non-passive wheel listener for smooth focal-point zoom targeting cursor position
   useEffect(() => {

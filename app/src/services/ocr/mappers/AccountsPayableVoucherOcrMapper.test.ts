@@ -6,6 +6,13 @@ import type { AccountsPayableVoucherLookupParty } from "@/app/src/types/modules/
 import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
 import type { OcrExtractionResultDto } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrResultTypes";
 
+const TEST_INVOICE_NUM = "INV-2026-00456";
+const TEST_FILE_APEX = "apex_invoice.pdf";
+const TEST_FILE_INV2 = "inv_2.pdf";
+const TEST_ATT_ID_1 = "att-1";
+const TEST_PURPOSE_OCR = "ocr";
+const TEST_STATUS_SCANNED = "scanned";
+
 function createMockApvOcrResult(overrides: Partial<OcrExtractionResultDto> = {}): OcrExtractionResultDto {
   return {
     success: true,
@@ -42,7 +49,7 @@ function createMockApvOcrResult(overrides: Partial<OcrExtractionResultDto> = {})
       invoiceNumber: {
         fieldKey: "invoiceNumber",
         label: "Supplier Invoice Number",
-        value: "INV-2026-00456",
+        value: TEST_INVOICE_NUM,
         confidence: 98,
         meetsThreshold: true,
         autoFillEligible: true,
@@ -97,7 +104,7 @@ function createMockApvOcrResult(overrides: Partial<OcrExtractionResultDto> = {})
     },
     lineItems: [],
     metadata: {
-      fileName: "apex_invoice.pdf",
+      fileName: TEST_FILE_APEX,
       fileSizeBytes: 245000,
       mimeType: "application/pdf",
       extractedFieldCount: 7,
@@ -155,9 +162,9 @@ test("Single OCR Document Rule: matches existing party, populates header and def
   const initial = createAccountsPayableVoucherInitialFormValues();
   const attachments: TransactionAttachment[] = [
     {
-      id: "att-1",
-      name: "apex_invoice.pdf",
-      purpose: "ocr",
+      id: TEST_ATT_ID_1,
+      name: TEST_FILE_APEX,
+      purpose: TEST_PURPOSE_OCR,
       status: "needs_review",
       ocrResult: createMockApvOcrResult(),
     },
@@ -172,7 +179,7 @@ test("Single OCR Document Rule: matches existing party, populates header and def
   assert.equal(result.address, "123 Business Hub, Taguig City");
   assert.equal(result.contactPerson, "Jane Smith");
   // Header transaction info
-  assert.equal(result.referenceNo, "INV-2026-00456");
+  assert.equal(result.referenceNo, TEST_INVOICE_NUM);
   assert.equal(result.documentDate, "2026-09-10");
   assert.equal(result.amount, 11200);
   // Single expense line populated
@@ -186,10 +193,10 @@ test("Single OCR Document Rule with Line Items: maps extracted line items to exp
   const initial = createAccountsPayableVoucherInitialFormValues();
   const attachments: TransactionAttachment[] = [
     {
-      id: "att-1",
-      name: "apex_invoice.pdf",
-      purpose: "ocr",
-      status: "scanned",
+      id: TEST_ATT_ID_1,
+      name: TEST_FILE_APEX,
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
       ocrResult: createMockApvOcrResult({
         lineItems: [
           { lineNumber: 1, itemDescription: "Ergonomic Office Chair", totalAmount: 7000, confidence: 98 },
@@ -212,10 +219,10 @@ test("Multiple OCR Documents Rule: leaves header intact and creates an expense l
   const initial = createAccountsPayableVoucherInitialFormValues();
   const attachments: TransactionAttachment[] = [
     {
-      id: "att-1",
+      id: TEST_ATT_ID_1,
       name: "inv_1.pdf",
-      purpose: "ocr",
-      status: "scanned",
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
       ocrResult: createMockApvOcrResult({
         fields: {
           ...createMockApvOcrResult().fields,
@@ -229,9 +236,9 @@ test("Multiple OCR Documents Rule: leaves header intact and creates an expense l
     },
     {
       id: "att-2",
-      name: "inv_2.pdf",
-      purpose: "ocr",
-      status: "scanned",
+      name: TEST_FILE_INV2,
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
       ocrResult: createMockApvOcrResult({
         fields: {
           ...createMockApvOcrResult().fields,
@@ -266,10 +273,10 @@ test("Multiple OCR Documents Rule when 1 document finishes first and 2nd documen
   const initial = createAccountsPayableVoucherInitialFormValues();
   const attachmentsProgressive: TransactionAttachment[] = [
     {
-      id: "att-1",
+      id: TEST_ATT_ID_1,
       name: "inv_1.pdf",
-      purpose: "ocr",
-      status: "scanned",
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
       ocrResult: createMockApvOcrResult({
         fields: {
           ...createMockApvOcrResult().fields,
@@ -281,8 +288,8 @@ test("Multiple OCR Documents Rule when 1 document finishes first and 2nd documen
     },
     {
       id: "att-2",
-      name: "inv_2.pdf",
-      purpose: "ocr",
+      name: TEST_FILE_INV2,
+      purpose: TEST_PURPOSE_OCR,
       status: "scanning",
     },
   ];
@@ -302,9 +309,9 @@ test("Multiple OCR Documents Rule when 1 document finishes first and 2nd documen
     attachmentsProgressive[0],
     {
       id: "att-2",
-      name: "inv_2.pdf",
-      purpose: "ocr",
-      status: "scanned",
+      name: TEST_FILE_INV2,
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
       ocrResult: createMockApvOcrResult({
         fields: {
           ...createMockApvOcrResult().fields,
@@ -332,10 +339,10 @@ test("Supporting documents do NOT count toward OCR document count in APV", () =>
   const initial = createAccountsPayableVoucherInitialFormValues();
   const attachments: TransactionAttachment[] = [
     {
-      id: "att-1",
-      name: "apex_invoice.pdf",
-      purpose: "ocr",
-      status: "scanned",
+      id: TEST_ATT_ID_1,
+      name: TEST_FILE_APEX,
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
       ocrResult: createMockApvOcrResult(),
     },
     {
@@ -354,7 +361,7 @@ test("Supporting documents do NOT count toward OCR document count in APV", () =>
   const result = applyAccountsPayableVoucherOcr(initial, attachments, mockParties);
 
   assert.equal(result.partyName, "Apex Office Supplies Corp.");
-  assert.equal(result.referenceNo, "INV-2026-00456");
+  assert.equal(result.referenceNo, TEST_INVOICE_NUM);
   assert.equal(result.expenseLines.length, 1);
 });
 
@@ -366,10 +373,10 @@ test("Overwrite Protection in APV: does NOT overwrite user-filled fields", () =>
 
   const attachments: TransactionAttachment[] = [
     {
-      id: "att-1",
-      name: "apex_invoice.pdf",
-      purpose: "ocr",
-      status: "scanned",
+      id: TEST_ATT_ID_1,
+      name: TEST_FILE_APEX,
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
       ocrResult: createMockApvOcrResult(),
     },
   ];

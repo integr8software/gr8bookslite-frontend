@@ -5,6 +5,12 @@ import { createCashVoucherFormValues } from "@/app/src/data/modules/cash-disburs
 import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
 import type { OcrExtractionResultDto } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrResultTypes";
 
+const TEST_FILE_NBS = "nbs_receipt.pdf";
+const TEST_FILE_RECEIPT_2 = "receipt_2.pdf";
+const TEST_ATT_ID_1 = "att-1";
+const TEST_PURPOSE_OCR = "ocr";
+const TEST_STATUS_SCANNED = "scanned";
+
 function createMockOcrResult(overrides: Partial<OcrExtractionResultDto> = {}): OcrExtractionResultDto {
   return {
     success: true,
@@ -74,7 +80,7 @@ function createMockOcrResult(overrides: Partial<OcrExtractionResultDto> = {}): O
     },
     lineItems: [],
     metadata: {
-      fileName: "nbs_receipt.pdf",
+      fileName: TEST_FILE_NBS,
       fileSizeBytes: 120000,
       mimeType: "application/pdf",
       extractedFieldCount: 5,
@@ -90,10 +96,10 @@ test("Single OCR Document Rule: populates header fields and single entry row", (
   const initial = createCashVoucherFormValues();
   const attachments: TransactionAttachment[] = [
     {
-      id: "att-1",
-      name: "nbs_receipt.pdf",
-      purpose: "ocr",
-      status: "scanned",
+      id: TEST_ATT_ID_1,
+      name: TEST_FILE_NBS,
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
       ocrResult: createMockOcrResult(),
     },
   ];
@@ -112,10 +118,10 @@ test("Single OCR Document Rule with Line Items: maps extracted items into line e
   const initial = createCashVoucherFormValues();
   const attachments: TransactionAttachment[] = [
     {
-      id: "att-1",
-      name: "nbs_receipt.pdf",
-      purpose: "ocr",
-      status: "scanned",
+      id: TEST_ATT_ID_1,
+      name: TEST_FILE_NBS,
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
       ocrResult: createMockOcrResult({
         lineItems: [
           { lineNumber: 1, itemDescription: "Sign Pens 12pk", totalAmount: 450, confidence: 95 },
@@ -138,10 +144,10 @@ test("Multiple OCR Documents Rule: leaves header intact and appends a line entry
   const initial = createCashVoucherFormValues();
   const attachments: TransactionAttachment[] = [
     {
-      id: "att-1",
+      id: TEST_ATT_ID_1,
       name: "receipt_1.pdf",
-      purpose: "ocr",
-      status: "scanned",
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
       ocrResult: createMockOcrResult({
         fields: {
           ...createMockOcrResult().fields,
@@ -152,9 +158,9 @@ test("Multiple OCR Documents Rule: leaves header intact and appends a line entry
     },
     {
       id: "att-2",
-      name: "receipt_2.pdf",
-      purpose: "ocr",
-      status: "scanned",
+      name: TEST_FILE_RECEIPT_2,
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
       ocrResult: createMockOcrResult({
         fields: {
           ...createMockOcrResult().fields,
@@ -183,10 +189,10 @@ test("Multiple OCR Documents Rule when 1 document finishes first and 2nd documen
   const initial = createCashVoucherFormValues();
   const attachmentsProgressive: TransactionAttachment[] = [
     {
-      id: "att-1",
+      id: TEST_ATT_ID_1,
       name: "receipt_1.pdf",
-      purpose: "ocr",
-      status: "scanned",
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
       ocrResult: createMockOcrResult({
         fields: {
           ...createMockOcrResult().fields,
@@ -197,8 +203,8 @@ test("Multiple OCR Documents Rule when 1 document finishes first and 2nd documen
     },
     {
       id: "att-2",
-      name: "receipt_2.pdf",
-      purpose: "ocr",
+      name: TEST_FILE_RECEIPT_2,
+      purpose: TEST_PURPOSE_OCR,
       status: "scanning",
     },
   ];
@@ -217,9 +223,9 @@ test("Multiple OCR Documents Rule when 1 document finishes first and 2nd documen
     attachmentsProgressive[0],
     {
       id: "att-2",
-      name: "receipt_2.pdf",
-      purpose: "ocr",
-      status: "scanned",
+      name: TEST_FILE_RECEIPT_2,
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
       ocrResult: createMockOcrResult({
         fields: {
           ...createMockOcrResult().fields,
@@ -244,10 +250,10 @@ test("Supporting documents do NOT count toward OCR document rule", () => {
   const initial = createCashVoucherFormValues();
   const attachments: TransactionAttachment[] = [
     {
-      id: "att-1",
+      id: TEST_ATT_ID_1,
       name: "ocr_receipt.pdf",
-      purpose: "ocr",
-      status: "scanned",
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
       ocrResult: createMockOcrResult(),
     },
     {
@@ -277,10 +283,10 @@ test("Overwrite Protection: does NOT overwrite non-empty user entered fields", (
 
   const attachments: TransactionAttachment[] = [
     {
-      id: "att-1",
+      id: TEST_ATT_ID_1,
       name: "ocr_receipt.pdf",
-      purpose: "ocr",
-      status: "scanned",
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
       ocrResult: createMockOcrResult(),
     },
   ];

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import type {
@@ -8,74 +8,85 @@ import type {
   OcrMaintenanceStatistics,
   OcrModuleConfigRecord,
 } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrMaintenanceTypes";
+import { calculateOcrStatistics } from "@/app/src/data/modules/system-administration/ocr-maintenance/OcrMaintenanceData";
 import {
-  calculateOcrStatistics,
-  loadOcrRecordsFromStorage,
-  saveOcrRecordsToStorage,
-} from "@/app/src/data/modules/system-administration/ocr-maintenance/OcrMaintenanceData";
-import { getInitialSeedOcrConfigs } from "@/app/src/data/modules/system-administration/ocr-maintenance/OcrMaintenanceMockData";
+  CreateOcrMaintenanceRecord,
+  DeleteOcrMaintenanceRecord,
+  GetOcrMaintenanceRecords,
+  ResetOcrMaintenanceDefaults,
+  UpdateOcrMaintenanceRecord,
+  UpdateOcrMaintenanceStatus,
+} from "@/app/src/services/modules/system-administration/ocr-maintenance/OcrMaintenanceApi";
 
 export function useOcrMaintenance() {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId) ?? 1;
   const activeCompanyName = useAppStore((state) => state.activeCompanyName) ?? "Active Company";
 
-  const [prevCompanyId, setPrevCompanyId] = useState(activeCompanyId);
-  const [records, setRecords] = useState<OcrModuleConfigRecord[]>(() =>
-    loadOcrRecordsFromStorage(activeCompanyId),
-  );
+  const [records, setRecords] = useState<OcrModuleConfigRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string>(() =>
     new Date().toISOString(),
   );
-  const isLoading = false;
 
-  // Adjust state during render when activeCompanyId changes (company switching)
-  if (prevCompanyId !== activeCompanyId) {
-    setPrevCompanyId(activeCompanyId);
-    setRecords(loadOcrRecordsFromStorage(activeCompanyId));
-    setLastSyncedAt(new Date().toISOString());
-  }
+  // Fetch when mounted and whenever activeCompanyId changes
+  useEffect(() => {
+    let isMounted = true;
 
-  const commitRecords = useCallback(
-    (newRecords: OcrModuleConfigRecord[]) => {
-      setRecords(newRecords);
-      saveOcrRecordsToStorage(activeCompanyId, newRecords);
-      setLastSyncedAt(new Date().toISOString());
-    },
-    [activeCompanyId],
-  );
+    void GetOcrMaintenanceRecords()
+      .then((data) => {
+        if (!isMounted) return;
+        setRecords(data);
+        setLastSyncedAt(new Date().toISOString());
+      })
+      .catch((error: unknown) => {
+        if (!isMounted) return;
+        console.error("Failed to load OCR configurations:", error);
+        toast.error("Failed to load OCR configurations from server.");
+      })
+      .finally(() => {
+        if (!isMounted) return;
+        setIsLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [activeCompanyId]);
 
   const refreshRecords = useCallback(async (): Promise<void> => {
     setIsRefreshing(true);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      const latest = loadOcrRecordsFromStorage(activeCompanyId);
-      setRecords(latest);
+      const data = await GetOcrMaintenanceRecords();
+      setRecords(data);
       setLastSyncedAt(new Date().toISOString());
       toast.success("OCR configurations refreshed.");
+    } catch (error: unknown) {
+      console.error("Failed to refresh OCR configurations:", error);
+      toast.error("Failed to refresh OCR configurations.");
     } finally {
       setIsRefreshing(false);
     }
-  }, [activeCompanyId]);
+  }, []);
 
   const createConfig = useCallback(
     async (values: OcrMaintenanceFormValues): Promise<OcrModuleConfigRecord> => {
-      const now = new Date().toISOString();
-      const newRecord: OcrModuleConfigRecord = {
-        id: `ocr-cfg-${Date.now()}`,
-        companyId: activeCompanyId,
-        ...values,
-        createdAt: now,
-        updatedAt: now,
-        updatedBy: "Administrator",
-      };
-
-      const next = [newRecord, ...records];
-      commitRecords(next);
-      toast.success(`OCR configuration for ${values.moduleName} created successfully.`);
-      return newRecord;
+      try {
+        const created = await CreateOcrMaintenanceRecord(values);
+        setRecords((prev) => [created, ...prev.filter((r) => r.id !== created.id)]);
+        setLastSyncedAt(new Date().toISOString());
+        toast.success(`OCR configuration for ${values.moduleName} created successfully.`);
+        return created;
+      } catch (error: unknown) {
+        const message =
+          error instanceof Error
+            ? error.message
+            : `Failed to create OCR configuration for ${values.moduleName}.`;
+        toast.error(message);
+        throw error;
+      }
     },
-    [activeCompanyId, commitRecords, records],
+    [],
   );
 
   const updateConfig = useCallback(
@@ -83,25 +94,22 @@ export function useOcrMaintenance() {
       id: string,
       values: OcrMaintenanceFormValues,
     ): Promise<OcrModuleConfigRecord> => {
-      const now = new Date().toISOString();
-      const existing = records.find((r) => r.id === id);
-      if (!existing) {
-        throw new Error("Configuration record not found");
+      try {
+        const updated = await UpdateOcrMaintenanceRecord(id, values);
+        setRecords((prev) => prev.map((r) => (r.id === id ? updated : r)));
+        setLastSyncedAt(new Date().toISOString());
+        toast.success(`OCR configuration for ${values.moduleName} updated successfully.`);
+        return updated;
+      } catch (error: unknown) {
+        const message =
+          error instanceof Error
+            ? error.message
+            : `Failed to update OCR configuration for ${values.moduleName}.`;
+        toast.error(message);
+        throw error;
       }
-
-      const updated: OcrModuleConfigRecord = {
-        ...existing,
-        ...values,
-        updatedAt: now,
-        updatedBy: "Administrator",
-      };
-
-      const next = records.map((r) => (r.id === id ? updated : r));
-      commitRecords(next);
-      toast.success(`OCR configuration for ${values.moduleName} updated successfully.`);
-      return updated;
     },
-    [commitRecords, records],
+    [],
   );
 
   const toggleStatus = useCallback(
@@ -110,24 +118,24 @@ export function useOcrMaintenance() {
       if (!target) return;
 
       const nextStatus = target.status === "Active" ? "Inactive" : "Active";
-      const now = new Date().toISOString();
-      const updated: OcrModuleConfigRecord = {
-        ...target,
-        status: nextStatus,
-        updatedAt: now,
-        updatedBy: "Administrator",
-      };
-
-      const next = records.map((r) => (r.id === id ? updated : r));
-      commitRecords(next);
-
-      toast.success(
-        nextStatus === "Active"
-          ? `${target.moduleName} OCR configuration activated.`
-          : `${target.moduleName} OCR configuration deactivated.`,
-      );
+      try {
+        const updated = await UpdateOcrMaintenanceStatus(id, nextStatus);
+        setRecords((prev) => prev.map((r) => (r.id === id ? updated : r)));
+        setLastSyncedAt(new Date().toISOString());
+        toast.success(
+          nextStatus === "Active"
+            ? `${target.moduleName} OCR configuration activated.`
+            : `${target.moduleName} OCR configuration deactivated.`,
+        );
+      } catch (error: unknown) {
+        const message =
+          error instanceof Error
+            ? error.message
+            : `Failed to update status for ${target.moduleName}.`;
+        toast.error(message);
+      }
     },
-    [commitRecords, records],
+    [records],
   );
 
   const deleteConfig = useCallback(
@@ -135,18 +143,36 @@ export function useOcrMaintenance() {
       const target = records.find((r) => r.id === id);
       if (!target) return;
 
-      const next = records.filter((r) => r.id !== id);
-      commitRecords(next);
-      toast.success(`OCR configuration for ${target.moduleName} removed.`);
+      try {
+        await DeleteOcrMaintenanceRecord(id);
+        setRecords((prev) => prev.filter((r) => r.id !== id));
+        setLastSyncedAt(new Date().toISOString());
+        toast.success(`OCR configuration for ${target.moduleName} removed.`);
+      } catch (error: unknown) {
+        const message =
+          error instanceof Error
+            ? error.message
+            : `Failed to remove OCR configuration for ${target.moduleName}.`;
+        toast.error(message);
+      }
     },
-    [commitRecords, records],
+    [records],
   );
 
-  const resetToDefaults = useCallback(() => {
-    const defaults = getInitialSeedOcrConfigs(activeCompanyId);
-    commitRecords(defaults);
-    toast.success("OCR configurations reset to system defaults.");
-  }, [activeCompanyId, commitRecords]);
+  const resetToDefaults = useCallback(async () => {
+    try {
+      const defaults = await ResetOcrMaintenanceDefaults();
+      setRecords(defaults);
+      setLastSyncedAt(new Date().toISOString());
+      toast.success("OCR configurations reset to system defaults.");
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Failed to reset OCR configurations to system defaults.";
+      toast.error(message);
+    }
+  }, []);
 
   const statistics: OcrMaintenanceStatistics = useMemo(
     () => calculateOcrStatistics(records),

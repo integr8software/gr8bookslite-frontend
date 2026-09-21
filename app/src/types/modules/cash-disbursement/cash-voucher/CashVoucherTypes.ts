@@ -190,6 +190,7 @@ export type CashVoucherFileAttachmentFieldsProps = {
   inputName?: string;
   uploadTitle?: string;
   onAttachmentsChange: (attachments: CashVoucherAttachment[]) => void;
+  onOcrApply?: (attachments: CashVoucherAttachment[]) => void;
 };
 
 export type CashVoucherRecord = {

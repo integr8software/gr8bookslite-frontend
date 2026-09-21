@@ -23,6 +23,7 @@ import type {
   OcrDocumentCategory,
   OcrModuleConfigRecord,
 } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrMaintenanceTypes";
+import { calculateFieldConfidenceStats } from "@/app/src/data/modules/system-administration/ocr-maintenance/OcrMaintenanceData";
 
 const DEFAULT_FILTER_VALUE = "All";
 const DEFAULT_CATEGORY_FILTER_VALUE = "All Categories";
@@ -141,7 +142,11 @@ export function useOcrMaintenanceListPage() {
       if (col.key === "defaultConfidenceThreshold") {
         return {
           id: "defaultConfidenceThreshold",
-          accessorKey: "defaultConfidenceThreshold",
+          accessorFn: (row) =>
+            calculateFieldConfidenceStats(
+              row.fieldRules,
+              row.defaultConfidenceThreshold,
+            ).average,
           header: col.label,
           sortingFn: "basic",
           meta: { className: col.className, label: col.label },

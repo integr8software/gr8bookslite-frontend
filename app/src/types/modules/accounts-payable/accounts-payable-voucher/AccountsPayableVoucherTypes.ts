@@ -1,3 +1,4 @@
+import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
 import type { TermsMaintenanceType } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
 
 export type AccountsPayableVoucherStatus = "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled" | "Closed";
@@ -45,6 +46,7 @@ export type AccountsPayableVoucherLookupParty = {
   contactPerson: string;
   email: string;
   contactNo: string;
+  tin?: string;
 };
 
 export type AccountsPayableVoucherLookupTerm = {
@@ -169,6 +171,7 @@ export type AccountsPayableVoucherRecord = {
   status: AccountsPayableVoucherStatus;
   expenseLines: AccountsPayableVoucherExpenseLine[];
   accountingEntries: AccountsPayableVoucherAccountingEntry[];
+  attachments?: TransactionAttachment[];
   createdAt: string;
   updatedAt: string;
 };

@@ -32,6 +32,7 @@ export function createAccountsPayableVoucherInitialFormValues(baseCurrencyCode =
     status: "For Approval",
     expenseLines: [createAccountsPayableVoucherExpenseLine(1)],
     accountingEntries: [createAccountsPayableVoucherAccountingEntry(1), createAccountsPayableVoucherAccountingEntry(2)],
+    attachments: [],
   };
 }
 
@@ -129,6 +130,7 @@ export function createAccountsPayableVoucherFormValues(
       }),
     ),
     accountingEntries: record.accountingEntries.map((entry) => ({ ...entry })),
+    attachments: record.attachments ?? [],
   });
 }
 

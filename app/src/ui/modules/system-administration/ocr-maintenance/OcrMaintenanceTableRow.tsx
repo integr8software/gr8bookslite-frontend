@@ -3,6 +3,7 @@
 import { FileText } from "lucide-react";
 import type { OcrModuleConfigRecord } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrMaintenanceTypes";
 import { formatDateTime } from "@/app/src/utils/date.util";
+import { calculateFieldConfidenceStats } from "@/app/src/data/modules/system-administration/ocr-maintenance/OcrMaintenanceData";
 import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
 import { OcrMaintenanceRecordActions } from "@/app/src/ui/modules/system-administration/ocr-maintenance/OcrMaintenanceRecordActions";
 
@@ -15,6 +16,10 @@ export function OcrMaintenanceTableRow({
 }) {
   const activeFieldsCount = record.fieldRules.filter((f) => f.extractionEnabled).length;
   const totalFieldsCount = record.fieldRules.length;
+  const confidenceStats = calculateFieldConfidenceStats(
+    record.fieldRules,
+    record.defaultConfidenceThreshold,
+  );
 
   const reviewPolicyBadgeStyle =
     record.reviewPolicy === "Always Require Review"
@@ -74,23 +79,23 @@ export function OcrMaintenanceTableRow({
         </span>
       </td>
 
-      {/* Default Confidence Threshold */}
+      {/* Confidence Threshold (Average of Active Fields) */}
       <td className="px-4 py-4 align-middle text-center">
         <div className="flex items-center justify-center gap-2.5">
           <div className="h-2 w-20 overflow-hidden rounded-full bg-darknavy/10">
             <div
               className={`h-full rounded-full transition-all ${
-                record.defaultConfidenceThreshold >= 90
+                confidenceStats.average >= 90
                   ? "bg-emerald-500"
-                  : record.defaultConfidenceThreshold >= 80
+                  : confidenceStats.average >= 80
                     ? "bg-skyblue"
                     : "bg-amber-500"
               }`}
-              style={{ width: `${record.defaultConfidenceThreshold}%` }}
+              style={{ width: `${confidenceStats.average}%` }}
             />
           </div>
           <span className="text-sm font-semibold text-darknavy">
-            {record.defaultConfidenceThreshold}%
+            {confidenceStats.average}%
           </span>
         </div>
       </td>

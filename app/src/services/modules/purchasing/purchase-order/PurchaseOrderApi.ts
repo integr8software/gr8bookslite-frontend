@@ -215,10 +215,3 @@ function mapStatus(status: PurchaseOrderResponseDto["status"]): PurchaseOrderSta
     status
   ];
 }
-
-export async function fetchPurchaseOrderNumberSuggestion(branchUnitId?: number | null) {
-  const response = await ApiClient.get<{ transactionNo: string; inputMode: "AUTO" | "MANUAL"; branchUnitId: number }>(
-    "/purchasing/purchase-order/number-suggestion", { params: { branchUnitId: branchUnitId ?? undefined } },
-  );
-  return response.data;
-}

@@ -190,6 +190,7 @@ export function applyPettyCashVoucherToReplenishmentForm(
       vatAmount: formatPettyCashReplenishmentAmount(totals.vatAmount),
       ewtAmount: formatPettyCashReplenishmentAmount(totals.ewtAmount),
       disburseAmount: formatPettyCashReplenishmentAmount(totals.disburseAmount),
+      employeeCode: source.partyCode || "",
       employee: source.partyName || "",
       pettyCashDate: source.documentDate,
       pettyCashNo: source.transactionNo,
@@ -209,8 +210,6 @@ export function applyPettyCashVoucherToReplenishmentForm(
     accountTitle: normalizePettyCashReplenishmentCashAccountTitle(source.accountTitle),
     currency: sourceValues?.currency ?? values.currency,
     exchangeRate: sourceValues?.exchangeRate ?? values.exchangeRate,
-    partyCode: source.partyCode,
-    partyName: source.partyName,
     projectCode: sourceValues?.projectCode ?? "",
     projectName: sourceValues?.projectName ?? "",
     remarks: source.remarks || values.remarks,
@@ -289,7 +288,7 @@ export function getPettyCashReplenishmentReportEntries(
           ...entry,
           id: `${entry.id}-detail-${index}`,
           pettyCashDate: detail.date || entry.pettyCashDate,
-          supplierName: detail.supplierName || "",
+          supplierName: detail.supplierName || entry.supplierName || entry.employee || "",
           disbursementType: detail.disbursementType || "",
           particulars: detail.particulars || detail.remarks || "",
           remarks: detail.remarks || "",
@@ -463,8 +462,10 @@ export function createPettyCashReplenishmentAccountingRows(
             opt.name?.toLowerCase() === typeName.toLowerCase() ||
             opt.label?.toLowerCase() === typeName.toLowerCase(),
         );
-        const expenseAccountCode = matchedOption?.label || "";
-        const expenseAccountTitle = matchedOption?.name || typeName || "Expense";
+        const expenseAccountCode = String(matchedOption?.accountCode || matchedOption?.label || "");
+        const expenseAccountTitle = String(
+          matchedOption?.accountTitle || matchedOption?.name || typeName || "Expense",
+        );
         const vatAccount = getTaxDefaultAccount(vatDefaultAccountOptions, String(detail.vatType ?? ""));
         const ewtAccount = getTaxDefaultAccount(ewtDefaultAccountOptions, String(detail.ewtCode ?? ""));
 
@@ -566,8 +567,10 @@ export function createPettyCashReplenishmentAccountingRows(
         opt.name?.toLowerCase() === typeName.toLowerCase() ||
         opt.label?.toLowerCase() === typeName.toLowerCase(),
     );
-    const expenseAccountCode = matchedOption?.label || "";
-    const expenseAccountTitle = matchedOption?.name || typeName || "Expense";
+    const expenseAccountCode = String(matchedOption?.accountCode || matchedOption?.label || "");
+    const expenseAccountTitle = String(
+      matchedOption?.accountTitle || matchedOption?.name || typeName || "Expense",
+    );
     const vatAccount = getTaxDefaultAccount(vatDefaultAccountOptions, entry.vatType || "");
     const ewtAccount = getTaxDefaultAccount(ewtDefaultAccountOptions, entry.ewtCode || "");
 

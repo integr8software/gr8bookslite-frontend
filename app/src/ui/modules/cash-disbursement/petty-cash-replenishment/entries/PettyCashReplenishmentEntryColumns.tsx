@@ -57,7 +57,16 @@ export function createPettyCashReplenishmentLineColumns({
       id: "employeeCode",
       width: columnWidths.employeeCode,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.employeeCode ?? row.supplierCode ?? ""} />,
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryInputCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.employeeCode ?? row.supplierCode ?? ""}
+          readOnly={page.isReadonly}
+          placeholder="Party Code"
+          onChange={(value) => page.updateEntry(row.id, { employeeCode: value })}
+        />
+      ),
     },
     employee: {
       header: columnLabels.employee,
@@ -109,40 +118,21 @@ export function createPettyCashReplenishmentLineColumns({
         />
       ),
     },
-    netAmount: {
-      header: columnLabels.netAmount,
-      id: "netAmount",
-      width: columnWidths.netAmount,
-      widthClassName: "w-auto",
-      renderCell: (row, _index, context) => <ModuleDataEntryMoneyCell id={context.fieldId} name={context.fieldName} value={row.netAmount ?? "0.00"} readOnly placeholder="0.00" onChange={() => undefined} />,
-    },
-    vatAmount: {
-      header: columnLabels.vatAmount,
-      id: "vatAmount",
-      width: columnWidths.vatAmount,
-      widthClassName: "w-auto",
-      renderCell: (row, _index, context) => <ModuleDataEntryMoneyCell id={context.fieldId} name={context.fieldName} value={row.vatAmount ?? "0.00"} readOnly placeholder="0.00" onChange={() => undefined} />,
-    },
-    ewtAmount: {
-      header: columnLabels.ewtAmount,
-      id: "ewtAmount",
-      width: columnWidths.ewtAmount,
-      widthClassName: "w-auto",
-      renderCell: (row, _index, context) => <ModuleDataEntryMoneyCell id={context.fieldId} name={context.fieldName} value={row.ewtAmount ?? "0.00"} readOnly placeholder="0.00" onChange={() => undefined} />,
-    },
-    cashReleased: {
-      header: columnLabels.cashReleased,
-      id: "cashReleased",
-      width: columnWidths.cashReleased,
-      widthClassName: "w-auto",
-      renderCell: (row, _index, context) => <ModuleDataEntryMoneyCell id={context.fieldId} name={context.fieldName} value={row.disburseAmount ?? "0.00"} readOnly placeholder="0.00" onChange={() => undefined} />,
-    },
     responsibilityCenterCode: {
       header: columnLabels.responsibilityCenterCode,
       id: "responsibilityCenterCode",
       width: columnWidths.responsibilityCenterCode,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.responsibilityCenterCode ?? ""} />,
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryInputCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.responsibilityCenterCode ?? ""}
+          readOnly={page.isReadonly}
+          placeholder="Responsibility Code"
+          onChange={(value) => page.updateEntry(row.id, { responsibilityCenterCode: value })}
+        />
+      ),
     },
     responsibilityCenter: {
       header: columnLabels.responsibilityCenter,
@@ -154,7 +144,7 @@ export function createPettyCashReplenishmentLineColumns({
           id={context.fieldId}
           name={context.fieldName}
           value={row.responsibilityCenterCode || row.responsibilityCenter || row.responsibilityCenterName || ""}
-          readOnly={true}
+          readOnly={page.isReadonly}
           options={responsibilityCenterOptions}
           placeholder="Select Responsibility Center"
           searchPlaceholder="Search Responsibility Center"
@@ -179,21 +169,15 @@ export function createPettyCashReplenishmentLineColumns({
 }
 
 export function createPettyCashReplenishmentAccountingColumns({
-  accountOptions = [],
   canAddResponsibilityCenter,
-  canAddSupplierName,
   columnLabels,
   columnWidths,
   isReadonly = false,
   onOpenResponsibilityCenterDrawer,
-  onOpenSupplierDrawer,
   onResponsibilityCenterLookupOpen,
   onResponsibilityCenterSearchChange,
-  onSupplierLookupOpen,
-  onSupplierSearchChange,
   onUpdateEntry,
   responsibilityCenterOptions = [],
-  supplierOptions = [],
 }: PettyCashReplenishmentAccountingEntryColumnsParams): Record<
   PettyCashReplenishmentAccountingColumnId,
   ModuleDataEntryColumn<PettyCashReplenishmentAccountingEntry>
@@ -244,35 +228,7 @@ export function createPettyCashReplenishmentAccountingColumns({
       id: "supplierName",
       width: columnWidths.supplierName,
       widthClassName: "w-auto",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryDropdownCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={row.supplierCode || row.supplierName || ""}
-          readOnly={isReadonly}
-          options={supplierOptions}
-          placeholder="Select Supplier Name"
-          searchPlaceholder="Search Supplier Name"
-          addAction={
-            !isReadonly && canAddSupplierName && onOpenSupplierDrawer
-              ? { label: "Add Supplier Name", onClick: () => onOpenSupplierDrawer(row.id) }
-              : undefined
-          }
-          onOpen={onSupplierLookupOpen}
-          onSearchChange={onSupplierSearchChange}
-          onChange={(value) => {
-            const selectedSupplier = supplierOptions.find(
-              (option) => option.value === value || option.name === value || option.label === value,
-            );
-            const supplierName = selectedSupplier?.name ?? String(value);
-            const supplierCode = String(selectedSupplier?.label ?? selectedSupplier?.value ?? "");
-            onUpdateEntry?.(row.id, {
-              supplierName,
-              supplierCode,
-            });
-          }}
-        />
-      ),
+      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.supplierName} />,
     },
     particulars: {
       header: columnLabels.particulars,
@@ -296,34 +252,23 @@ export function createPettyCashReplenishmentAccountingColumns({
       id: "accountCode",
       width: columnWidths.accountCode,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.accountCode} />,
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryInputCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.accountCode ?? ""}
+          readOnly={isReadonly}
+          placeholder="Account Code"
+          onChange={(value) => onUpdateEntry?.(row.id, { accountCode: value })}
+        />
+      ),
     },
     accountTitle: {
       header: columnLabels.accountTitle,
       id: "accountTitle",
       width: columnWidths.accountTitle,
       widthClassName: "w-auto",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryDropdownCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={row.accountCode || ""}
-          readOnly={isReadonly}
-          options={accountOptions}
-          optionViewToggle
-          placeholder="Select Account Title"
-          searchPlaceholder="Search Account Code or Title"
-          onChange={(value) => {
-            const selectedAccount = accountOptions.find((option) => option.value === value || option.label === value);
-            const accountCode = String(selectedAccount?.value ?? selectedAccount?.label ?? value);
-            const accountTitle = selectedAccount?.name ?? selectedAccount?.description ?? row.accountTitle;
-            onUpdateEntry?.(row.id, {
-              accountCode,
-              accountTitle,
-            });
-          }}
-        />
-      ),
+      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.accountTitle} />,
     },
     debit: {
       header: columnLabels.debit,
@@ -344,7 +289,16 @@ export function createPettyCashReplenishmentAccountingColumns({
       id: "responsibilityCenterCode",
       width: columnWidths.responsibilityCenterCode,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.responsibilityCenterCode} />,
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryInputCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.responsibilityCenterCode ?? ""}
+          readOnly={isReadonly}
+          placeholder="Responsibility Center Code"
+          onChange={(value) => onUpdateEntry?.(row.id, { responsibilityCenterCode: value })}
+        />
+      ),
     },
     responsibilityCenter: {
       header: columnLabels.responsibilityCenter,

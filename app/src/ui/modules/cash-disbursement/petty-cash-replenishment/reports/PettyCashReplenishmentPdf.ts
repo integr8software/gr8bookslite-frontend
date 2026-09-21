@@ -3,7 +3,6 @@ import pdfFonts from "pdfmake/build/vfs_fonts";
 import type { Content, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
 import {
   calculatePettyCashReplenishmentReportTotals,
-  getPettyCashReplenishmentReportEntryCashReleased,
   getPettyCashReplenishmentParticularsWithRemarksFallback,
   getPettyCashReplenishmentReportEntries,
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
@@ -39,7 +38,6 @@ function createPdfDefinition(
     { text: formatCurrency(Number(entry.netAmount?.replace(/,/g, "") ?? entry.amount?.replace(/,/g, "")) || 0), alignment: "right" },
     { text: formatCurrency(Number(entry.vatAmount?.replace(/,/g, "")) || 0), alignment: "right" },
     { text: formatCurrency(Number(entry.ewtAmount?.replace(/,/g, "")) || 0), alignment: "right" },
-    { text: formatCurrency(getPettyCashReplenishmentReportEntryCashReleased(entry)), alignment: "right" },
     getPettyCashReplenishmentParticularsWithRemarksFallback(entry.particulars || entry.remarks, values.remarks),
   ]);
   const totalRow: TableCell[] = [
@@ -48,7 +46,6 @@ function createPdfDefinition(
     { text: formatCurrency(totals.netAmount), alignment: "right", bold: true },
     { text: formatCurrency(totals.vatAmount), alignment: "right", bold: true },
     { text: formatCurrency(totals.ewtAmount), alignment: "right", bold: true },
-    { text: formatCurrency(totals.replenishmentAmount), alignment: "right", bold: true },
     "",
   ];
   const signatoryContent: Content[] = signatories.length
@@ -111,7 +108,7 @@ function createPdfDefinition(
       {
         table: {
           headerRows: 1,
-          widths: [60, 58, 110, 84, 62, 62, 58, 58, 62, "*"],
+          widths: [60, 58, 110, 84, 62, 62, 58, 58, "*"],
           body: [
             [
               "PCV Date",
@@ -122,7 +119,6 @@ function createPdfDefinition(
               "Net of VAT",
               "VAT Amount",
               "EWT Amount",
-              "Cash Released",
               "Particulars",
             ],
             ...rows,

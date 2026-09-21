@@ -77,11 +77,6 @@ export function AppCopyFromDropdown({
     [activeSource, availableSourceSet, records],
   );
   const filteredRecords = useMemo(() => filterCopyFromRecords(sourceRecords, filters), [filters, sourceRecords]);
-  const selectedRecords = useMemo(() => sourceRecords.filter((record) => selectedIds.includes(record.id)), [selectedIds, sourceRecords]);
-  const selectedTotalAmount = selectedRecords.reduce(
-    (total, record) => total + parseCopyFromAmount(displayMode === "petty-cash-voucher" ? record.cashReleased : record.amount),
-    0,
-  );
 
   // Compute disabled record IDs, their reasons, and current active party name
   const { activePartyDisplayName, disabledIds, disabledReasons } = useMemo(() => {
@@ -316,7 +311,6 @@ export function AppCopyFromDropdown({
         showClearSelection={showClearSelection}
         selectedIds={selectedIds}
         displayMode={displayMode}
-        selectedTotalAmount={selectedTotalAmount}
         onApply={applySelection}
         onClearSelection={() => setSelectedIds([])}
         onClose={closeDialog}
@@ -343,7 +337,6 @@ export function AppCopyFromSourceDialog({
   showClearSelection,
   selectedIds,
   displayMode,
-  selectedTotalAmount,
   onApply,
   onClearSelection,
   onClose,
@@ -364,7 +357,6 @@ export function AppCopyFromSourceDialog({
   selectionMode: "multiple" | "single";
   showClearSelection?: boolean;
   selectedIds: string[];
-  selectedTotalAmount: number;
   displayMode: "default" | "petty-cash-voucher";
   onApply: () => void;
   onClearSelection?: () => void;
@@ -461,12 +453,6 @@ export function AppCopyFromSourceDialog({
         size: 160,
         meta: { className: "text-right tabular-nums [&>div]:justify-end" },
       },
-      ...(displayMode === "petty-cash-voucher"
-        ? [
-            { accessorKey: "ewtAmount", header: "EWT Amount", size: 140, meta: { className: "text-right tabular-nums [&>div]:justify-end" } },
-            { accessorKey: "cashReleased", header: "Cash Released", size: 160, meta: { className: "text-right tabular-nums [&>div]:justify-end" } },
-          ]
-        : []),
       {
         accessorKey: "remarks",
         header: "Remarks",
@@ -510,7 +496,7 @@ export function AppCopyFromSourceDialog({
           ? "Select one source transaction to copy into this voucher."
           : "Select one or more source transactions to copy into this voucher."
       }
-      footer={<AppCopyFromFooter displayMode={displayMode} selectedCount={selectedIds.length} selectedTotalAmount={selectedTotalAmount} onApply={onApply} />}
+      footer={<AppCopyFromFooter displayMode={displayMode} selectedCount={selectedIds.length} onApply={onApply} />}
       footerClassName="px-5 py-4"
       isOpen={isOpen}
       normalClassName="h-[calc(100dvh-2rem)] max-h-[47rem] max-w-[96rem]"
@@ -622,8 +608,6 @@ export function AppCopyFromSourceDialog({
               <td>{formatCopyFromDate(original.documentDate)}</td>
               <td>{formatCopyFromText(original.partyName)}</td>
               <td className="text-right font-semibold tabular-nums text-darknavy">{formatCopyFromTableAmount(displayMode === "petty-cash-voucher" ? original.grossAmount : original.amount)}</td>
-              {displayMode === "petty-cash-voucher" ? <td className="text-right font-semibold tabular-nums text-darknavy">{formatCopyFromTableAmount(original.ewtAmount)}</td> : null}
-              {displayMode === "petty-cash-voucher" ? <td className="text-right font-semibold tabular-nums text-darknavy">{formatCopyFromTableAmount(original.cashReleased)}</td> : null}
               <td className="max-w-md text-darknavy/65">
                 <span className="line-clamp-2">{formatCopyFromText(original.remarks)}</span>
               </td>
@@ -633,7 +617,7 @@ export function AppCopyFromSourceDialog({
         rootClassName="flex min-h-0 flex-1 flex-col rounded-none border-0 shadow-none"
         scrollContainerClassName="min-h-0 flex-1 overflow-auto"
         table={table}
-        toolbar={<AppCopyFromFilters amountLabel={displayMode === "petty-cash-voucher" ? "Cash Released Range" : "Amount Range"} isRefreshing={isRefreshing} value={filters} onChange={onFiltersChange} onRefresh={refreshRecords} />}
+        toolbar={<AppCopyFromFilters amountLabel={displayMode === "petty-cash-voucher" ? "Gross Amount Range" : "Amount Range"} isRefreshing={isRefreshing} value={filters} onChange={onFiltersChange} onRefresh={refreshRecords} />}
         variant="embedded"
       />
     </ModuleResizableDialog>,
@@ -656,20 +640,16 @@ function AppCopyFromDialogActions({ lastRefreshedAt }: { lastRefreshedAt: Date }
 function AppCopyFromFooter({
   displayMode,
   selectedCount,
-  selectedTotalAmount,
   onApply,
 }: {
   displayMode: "default" | "petty-cash-voucher";
   selectedCount: number;
-  selectedTotalAmount: number;
   onApply: () => void;
 }) {
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="text-sm font-semibold text-darknavy/65">
         {selectedCount} {displayMode === "petty-cash-voucher" ? "PCVs" : "records"} selected
-        <span className="mx-2 text-darknavy/25">|</span>
-        Replenishment Amount: <span className="text-darknavy">{formatCopyFromAmount(selectedTotalAmount)}</span>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <button

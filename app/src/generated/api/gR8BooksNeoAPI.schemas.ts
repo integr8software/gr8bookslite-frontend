@@ -15844,6 +15844,26 @@ export interface PettyCashReplenishmentDetailDto {
   /** Supplier / Party ID */
   partyId?: string;
   /**
+     * Custodian Code Snapshot
+     * @maxLength 80
+     */
+  custodianCodeSnapshot?: string;
+  /**
+     * Custodian Name Snapshot
+     * @maxLength 255
+     */
+  custodianNameSnapshot?: string;
+  /**
+     * Custodian Code alias
+     * @maxLength 80
+     */
+  custodianCode?: string;
+  /**
+     * Custodian Name alias
+     * @maxLength 255
+     */
+  custodianName?: string;
+  /**
      * Supplier Code Snapshot
      * @maxLength 80
      */
@@ -18752,6 +18772,7 @@ cityMunicipalityCode?: string;
  */
 limit?: number;
 };
+
 
 export type WorkspaceCompaniesControllerGetManagementSummaryV1Params = {
 includeUsers?: string;
@@ -24629,4 +24650,3 @@ page?: number;
  */
 limit?: number;
 };
-

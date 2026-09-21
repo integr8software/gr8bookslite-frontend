@@ -41,11 +41,5 @@ export function validatePettyCashReplenishmentForm(values: PettyCashReplenishmen
   ) {
     errors.entries = "Each entry needs a Petty Cash Voucher, Employee, and Amount greater than zero.";
   }
-  const voucherNumbers = values.entries
-    .map((entry) => entry.pettyCashNo.trim().toLowerCase())
-    .filter(Boolean);
-  if (new Set(voucherNumbers).size !== voucherNumbers.length) {
-    errors.entries = "Petty Cash Voucher Numbers must be unique.";
-  }
   return errors;
 }

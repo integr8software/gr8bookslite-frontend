@@ -8,6 +8,7 @@ import toast from "react-hot-toast";
 import {
   applyPettyCashVoucherToReplenishmentForm,
   calculatePettyCashReplenishmentTotals,
+  createPettyCashReplenishmentAccountingRows,
   createBlankPettyCashReplenishmentEntry,
   createPettyCashReplenishmentFormValues,
   formatPettyCashReplenishmentAmount,
@@ -116,6 +117,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   });
 
   const totals = useMemo(() => calculatePettyCashReplenishmentTotals(values.entries), [values.entries]);
+  const accountingEntries = useMemo(() => createPettyCashReplenishmentAccountingRows(values.entries), [values.entries]);
   const selectedPartyCode = values.partyCode.trim();
   const pettyCashVoucherCandidatesQuery = useQuery({
     queryKey: [
@@ -380,6 +382,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       const voucherDetails = record.details?.map((detail) => {
         const detailGrossAmount = Number(detail.availableGrossAmount ?? detail.grossAmount ?? (detail as { amount?: number | string }).amount ?? 0);
         const detailCashReleased = Number(detail.availableAmount ?? detail.disburseAmount ?? detailGrossAmount);
+        const disbursementTypeName = detail.disbursementType || detail.expenseType || "";
         return {
           amount: String(detailGrossAmount),
           date: detail.date || record.documentDate,
@@ -389,11 +392,11 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
           ewtCode: detail.ewtCode || "",
           ewtPercent: String(detail.ewtPercent ?? 0),
           netAmount: String(Number(detail.netAmount ?? detailGrossAmount)),
-          particulars: detail.particulars || detail.remarks || record.remarks || `Replenishment for ${record.transactionNo}`,
+          particulars: detail.particulars || detail.remarks || (disbursementTypeName ? `Replenishment for ${disbursementTypeName}` : record.remarks || `Replenishment for ${record.transactionNo}`),
           responsibilityCenterCode: detail.responsibilityCenterCode || record.responsibilityCenterCode || "",
           responsibilityCenterName: detail.responsibilityCenter || record.responsibilityCenter || "",
-          supplierCode: detail.supplierCode || record.partyCode || "",
-          supplierName: detail.supplierName || record.partyName || "",
+          supplierCode: detail.supplierCode || "",
+          supplierName: detail.supplierName || "",
           vatAmount: String(detail.vatAmount ?? 0),
           vatPercent: String(detail.vatPercent ?? 0),
           vatType: detail.vatType || "",
@@ -437,12 +440,13 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
         responsibilityCenterCode: current.responsibilityCenterCode || firstSource.responsibilityCenterCode || "",
       };
     });
-    setErrors((current) => ({ ...current, entries: undefined, partyCode: undefined, partyName: undefined }));
+    setErrors((current) => ({ ...current, entries: undefined }));
     toast.success(`Copied ${selectedSources.length} Petty Cash record${selectedSources.length > 1 ? "s" : ""}.`);
   }
 
   return {
     activeTab,
+    accountingEntries,
     duplicateEntry,
     insertEntry,
     moveEntry,

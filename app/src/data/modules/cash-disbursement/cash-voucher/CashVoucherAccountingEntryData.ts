@@ -207,9 +207,6 @@ export function createAutomaticAccountingEntries(
     return editableExpenseEntries;
   }
 
-  const referenceEntry = expenseEntriesWithAmount[0] ?? editableExpenseEntries[0];
-  const totalVatAmount = expenseEntriesWithAmount.reduce((sum, entry) => sum + Number(entry.taxDetails.vatAmount || 0), 0);
-  const totalEwtAmount = expenseEntriesWithAmount.reduce((sum, entry) => sum + Number(entry.taxDetails.ewtAmount || 0), 0);
   const totalCashVoucherAmount = expenseEntriesWithAmount.reduce((sum, entry) => sum + Number(entry.taxDetails.amount || 0), 0);
   const settlementAccountName = options.isCashPayment
     ? options.cashAccount?.accountName || options.paymentMethod.trim() || "Cash"
@@ -219,72 +216,76 @@ export function createAutomaticAccountingEntries(
     settlementAccountName,
     blankRemarksEntryIds,
   );
-  const commonFields = {
-    partyCode: referenceEntry?.partyCode ?? "",
-    partyName: referenceEntry?.partyName ?? "",
-    refId: referenceEntry?.refId ?? "",
-    responsibilityCenter: referenceEntry?.responsibilityCenter ?? "",
-  };
-  const generatedEntries: CashVoucherLineEntry[] = [];
+  const generatedEntries: CashVoucherLineEntry[] = expenseEntriesWithAmount.flatMap((expenseEntry) => {
+    const rowRemarks = createGeneratedAccountingRemarks([expenseEntry], settlementAccountName, blankRemarksEntryIds);
+    const commonFields = {
+      partyCode: expenseEntry.partyCode ?? "",
+      partyName: expenseEntry.partyName ?? "",
+      refId: expenseEntry.refId ?? "",
+      responsibilityCenter: expenseEntry.responsibilityCenter ?? "",
+    };
+    const rowEntries: CashVoucherLineEntry[] = [];
+    const vatAmount = Number(expenseEntry.taxDetails.vatAmount || 0);
 
-  if (hasNonZeroAccountingAmount(totalVatAmount)) {
-    const vatEntryAmounts = getSignedAccountingEntryAmounts(totalVatAmount, "debit");
-    const vatText = options.generatedRemarksOverrides?.["auto-input-vat-current"] ?? generatedRemarks.inputVat;
-    const vatReferenceEntry = expenseEntriesWithAmount.find((entry) => hasNonZeroAccountingAmount(entry.taxDetails.vatAmount));
-    const vatCode = vatReferenceEntry?.taxDetails.vatCode || vatReferenceEntry?.vatType || "";
-    const inputVatAccount = findGeneratedAccountingAccount(options.inputVatAccountsByTaxCode, vatCode) ?? options.inputVatAccount;
+    if (hasNonZeroAccountingAmount(vatAmount)) {
+      const vatCode = expenseEntry.taxDetails.vatCode || expenseEntry.vatType || "";
+      const inputVatAccount = findGeneratedAccountingAccount(options.inputVatAccountsByTaxCode, vatCode) ?? options.inputVatAccount;
+      const vatText = options.generatedRemarksOverrides?.["auto-input-vat-current"] ?? rowRemarks.inputVat;
 
-    generatedEntries.push({
-      ...createBlankCashVoucherLineEntry(),
-      ...commonFields,
-      accountCode: inputVatAccount?.accountCode ?? "",
-      accountName: inputVatAccount?.accountName ?? "",
-      debit: vatEntryAmounts.debit,
-      credit: vatEntryAmounts.credit,
-      id: "auto-input-vat-current",
-      particulars: vatText,
-      remarks: vatText,
-      taxDetails: {
-        ...createTaxDetails(totalVatAmount, "0%"),
+      rowEntries.push({
+        ...createBlankCashVoucherLineEntry(),
         ...commonFields,
-        vatCode,
-        vatPercent: vatReferenceEntry?.taxDetails.vatPercent ?? 0,
+        accountCode: inputVatAccount?.accountCode ?? "",
+        accountName: inputVatAccount?.accountName ?? "",
+        debit: getSignedAccountingEntryAmounts(vatAmount, "debit").debit,
+        credit: getSignedAccountingEntryAmounts(vatAmount, "debit").credit,
+        id: `auto-input-vat-${expenseEntry.id}`,
+        particulars: vatText,
+        remarks: vatText,
+        taxDetails: {
+          ...createTaxDetails(vatAmount, "0%"),
+          ...commonFields,
+          vatCode,
+          vatPercent: expenseEntry.taxDetails.vatPercent ?? 0,
+          vatType: vatCode,
+        },
+        taxRate: "0%",
         vatType: vatCode,
-      },
-      taxRate: "0%",
-      vatType: vatCode,
-      status: "Balanced",
-    });
-  }
+        status: "Balanced",
+      });
+    }
 
-  if (hasNonZeroAccountingAmount(totalEwtAmount)) {
-    const ewtEntryAmounts = getSignedAccountingEntryAmounts(totalEwtAmount, "credit");
-    const ewtText = options.generatedRemarksOverrides?.["auto-ewt-current"] ?? generatedRemarks.ewt;
-    const ewtCode = referenceEntry?.taxDetails.ewtCode ?? "";
-    const withholdingTaxAccount =
-      findGeneratedAccountingAccount(options.withholdingTaxAccountsByCode, ewtCode) ?? options.withholdingTaxAccount;
+    const ewtAmount = Number(expenseEntry.taxDetails.ewtAmount || 0);
+    if (hasNonZeroAccountingAmount(ewtAmount)) {
+      const ewtCode = expenseEntry.taxDetails.ewtCode ?? "";
+      const withholdingTaxAccount =
+        findGeneratedAccountingAccount(options.withholdingTaxAccountsByCode, ewtCode) ?? options.withholdingTaxAccount;
+      const ewtText = options.generatedRemarksOverrides?.["auto-ewt-current"] ?? rowRemarks.ewt;
 
-    generatedEntries.push({
-      ...createBlankCashVoucherLineEntry(),
-      ...commonFields,
-      accountCode: withholdingTaxAccount?.accountCode ?? "",
-      accountName: withholdingTaxAccount?.accountName ?? "",
-      ewtCode,
-      debit: ewtEntryAmounts.debit,
-      credit: ewtEntryAmounts.credit,
-      id: "auto-ewt-current",
-      particulars: ewtText,
-      remarks: ewtText,
-      taxDetails: {
-        ...createTaxDetails(totalEwtAmount, "0%"),
+      rowEntries.push({
+        ...createBlankCashVoucherLineEntry(),
         ...commonFields,
+        accountCode: withholdingTaxAccount?.accountCode ?? "",
+        accountName: withholdingTaxAccount?.accountName ?? "",
         ewtCode,
-      },
-      taxRate: "0%",
-      vatType: "EWT",
-      status: "Balanced",
-    });
-  }
+        debit: getSignedAccountingEntryAmounts(ewtAmount, "credit").debit,
+        credit: getSignedAccountingEntryAmounts(ewtAmount, "credit").credit,
+        id: `auto-ewt-${expenseEntry.id}`,
+        particulars: ewtText,
+        remarks: ewtText,
+        taxDetails: {
+          ...createTaxDetails(ewtAmount, "0%"),
+          ...commonFields,
+          ewtCode,
+        },
+        taxRate: "0%",
+        vatType: "EWT",
+        status: "Balanced",
+      });
+    }
+
+    return rowEntries;
+  });
 
   if (hasNonZeroAccountingAmount(totalCashVoucherAmount) && (options.isCashPayment || options.bankAccount)) {
     const creditAccount = options.isCashPayment
@@ -301,7 +302,10 @@ export function createAutomaticAccountingEntries(
 
     generatedEntries.push({
       ...createBlankCashVoucherLineEntry(),
-      ...commonFields,
+      partyCode: expenseEntriesWithAmount[0]?.partyCode ?? "",
+      partyName: expenseEntriesWithAmount[0]?.partyName ?? "",
+      refId: expenseEntriesWithAmount[0]?.refId ?? "",
+      responsibilityCenter: expenseEntriesWithAmount[0]?.responsibilityCenter ?? "",
       accountCode: creditAccount.accountCode,
       accountName: creditAccount.accountName,
       debit: paymentEntryAmounts.debit,
@@ -311,7 +315,6 @@ export function createAutomaticAccountingEntries(
       remarks: settlementText,
       taxDetails: {
         ...createTaxDetails(totalCashVoucherAmount, "0%"),
-        ...commonFields,
       },
       taxRate: "0%",
       vatType: "",

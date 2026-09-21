@@ -1,7 +1,6 @@
 import Image from "next/image";
 import {
   calculatePettyCashReplenishmentReportTotals,
-  getPettyCashReplenishmentReportEntryCashReleased,
   getPettyCashReplenishmentParticularsWithRemarksFallback,
   getPettyCashReplenishmentReportEntries,
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
@@ -70,10 +69,9 @@ export function PettyCashReplenishmentReportPreview({
               <col className="w-[13%]" />
               <col className="w-[9%]" />
               <col className="w-[9%]" />
-            <col className="w-[9%]" />
-            <col className="w-[9%]" />
-            <col className="w-[9%]" />
-            <col className="w-[14%]" />
+              <col className="w-[9%]" />
+              <col className="w-[9%]" />
+              <col className="w-[14%]" />
             </colgroup>
             <thead>
               <tr className="bg-offwhite">
@@ -85,7 +83,6 @@ export function PettyCashReplenishmentReportPreview({
                 <th className="border border-darknavy/70 px-2 py-2 text-right">Net of VAT</th>
                 <th className="border border-darknavy/70 px-2 py-2 text-right">VAT Amount</th>
                 <th className="border border-darknavy/70 px-2 py-2 text-right">EWT Amount</th>
-                <th className="border border-darknavy/70 px-2 py-2 text-right">Cash Released</th>
                 <th className="border border-darknavy/70 px-2 py-2 text-left">Particulars</th>
               </tr>
             </thead>
@@ -100,7 +97,6 @@ export function PettyCashReplenishmentReportPreview({
                   <td className="border border-darknavy/70 px-2 py-1 text-right tabular-nums">{formatCurrency(Number(entry.netAmount?.replace(/,/g, "") ?? entry.amount?.replace(/,/g, "")) || 0)}</td>
                   <td className="border border-darknavy/70 px-2 py-1 text-right tabular-nums">{formatCurrency(Number(entry.vatAmount?.replace(/,/g, "")) || 0)}</td>
                   <td className="border border-darknavy/70 px-2 py-1 text-right tabular-nums">{formatCurrency(Number(entry.ewtAmount?.replace(/,/g, "")) || 0)}</td>
-                  <td className="border border-darknavy/70 px-2 py-1 text-right tabular-nums">{formatCurrency(getPettyCashReplenishmentReportEntryCashReleased(entry))}</td>
                   <td className="border border-darknavy/70 px-2 py-1">{getPettyCashReplenishmentParticularsWithRemarksFallback(entry.particulars || entry.remarks, page.values.remarks)}</td>
                 </tr>
               ))}
@@ -110,7 +106,6 @@ export function PettyCashReplenishmentReportPreview({
                 <td className="border border-darknavy/70 px-2 py-1 text-right">{formatCurrency(reportTotals.netAmount)}</td>
                 <td className="border border-darknavy/70 px-2 py-1 text-right">{formatCurrency(reportTotals.vatAmount)}</td>
                 <td className="border border-darknavy/70 px-2 py-1 text-right">{formatCurrency(reportTotals.ewtAmount)}</td>
-                <td className="border border-darknavy/70 px-2 py-1 text-right">{formatCurrency(reportTotals.replenishmentAmount)}</td>
                 <td className="border border-darknavy/70 px-2 py-1" />
               </tr>
             </tbody>

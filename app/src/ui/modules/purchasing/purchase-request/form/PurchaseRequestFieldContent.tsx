@@ -7,6 +7,7 @@ import { PurchaseRequestSupplierFields } from "@/app/src/ui/modules/purchasing/p
 
 type PurchaseRequestDetailsFormProps = {
   isReadonly: boolean;
+  isTransactionNumberReadonly: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   projectOptions: AppAdvancedDropdownOption[];
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
@@ -22,6 +23,7 @@ type PurchaseRequestDetailsFormProps = {
 
 export function PurchaseRequestDetailsForm({
   isReadonly,
+  isTransactionNumberReadonly,
   onOpenPartyDrawer,
   onOpenProjectDrawer,
   onOpenResponsibilityCenterDrawer,
@@ -38,6 +40,7 @@ export function PurchaseRequestDetailsForm({
     <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
       <PurchaseRequestSupplierFields
         isReadonly={isReadonly}
+        isTransactionNumberReadonly={isTransactionNumberReadonly}
         partyOptions={partyOptions}
         projectOptions={projectOptions}
         responsibilityCenterOptions={responsibilityCenterOptions}

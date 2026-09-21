@@ -14,8 +14,8 @@ import { PurchaseRequestRecordActions } from "@/app/src/ui/modules/purchasing/pu
 import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
 
 export function PurchaseRequestOverviewPage() {
-  const { handleQueryChange, lastSyncedAt, query, table } = usePurchaseRequestListPage();
-  const rows = table.getPreFilteredRowModel().rows.map((row) => row.original);
+  const { filteredRequests, handleQueryChange, lastSyncedAt, query, table } = usePurchaseRequestListPage();
+  const rows = filteredRequests;
   const count = (status: string) => rows.filter((request) => request.status === status).length;
 
   return (

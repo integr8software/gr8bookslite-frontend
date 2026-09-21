@@ -2,6 +2,7 @@ import {
   type ChangeEvent as ReactChangeEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -83,6 +84,7 @@ const CustomizeReportElementTypes = {
 } as const;
 
 const CustomizeReportTableElementId = "items-table";
+const PurchaseRequestReportId = "purchasing-purchase-request";
 
 const CustomizeReportLineOrientations = {
   Horizontal: "horizontal",
@@ -142,6 +144,21 @@ export function useCustomizeReportDesigner() {
   function getCurrentLayout(): CustomizeReportLayout {
     return cloneLayout({ fields, lines, pageSetup, tableSetup, marginSetup });
   }
+
+  const getElementGroupId = useCallback(
+    (type: CustomizeReportElementType, id: string) => {
+      if (type === CustomizeReportElementTypes.Field) {
+        return fields.find((field) => field.id === id)?.groupId || null;
+      }
+
+      if (type === CustomizeReportElementTypes.Line) {
+        return lines.find((line) => line.id === id)?.groupId || null;
+      }
+
+      return null;
+    },
+    [fields, lines],
+  );
 
   function snapValue(value: number) {
     if (!snapToGrid) {
@@ -225,7 +242,7 @@ export function useCustomizeReportDesigner() {
     const storedLayout = window.localStorage.getItem(reportStorageKey) || legacyStoredLayout;
 
     async function restoreLayout() {
-      if (selectedReportId === "purchasing-purchase-request" && activeBranchId) {
+      if (selectedReportId === PurchaseRequestReportId && activeBranchId) {
         try {
           const savedReport = await GetCustomizedReportLayout("PR", activeBranchId);
 
@@ -333,7 +350,7 @@ export function useCustomizeReportDesigner() {
       .filter((groupId): groupId is string => Boolean(groupId));
 
     return [...new Set(groupIds)];
-  }, [fields, lines, selectedElements]);
+  }, [getElementGroupId, selectedElements]);
   const canGroupSelection = selectedElements.filter((element) => element.type !== CustomizeReportElementTypes.Table).length > 1;
   const canUngroupSelection = selectedGroupIds.length > 0;
 
@@ -835,18 +852,6 @@ export function useCustomizeReportDesigner() {
 
       return [...new Set([...currentKeys, ...nextElementKeys])];
     });
-  }
-
-  function getElementGroupId(type: CustomizeReportElementType, id: string) {
-    if (type === CustomizeReportElementTypes.Field) {
-      return fields.find((field) => field.id === id)?.groupId || null;
-    }
-
-    if (type === CustomizeReportElementTypes.Line) {
-      return lines.find((line) => line.id === id)?.groupId || null;
-    }
-
-    return null;
   }
 
   function getElementGroupSelectionKeys(type: CustomizeReportElementType, id: string) {
@@ -1413,12 +1418,12 @@ export function useCustomizeReportDesigner() {
       marginSetup,
     } satisfies CustomizeReportLayout;
 
-    if (selectedReport.id === "purchasing-purchase-request" && !activeBranchId) {
+    if (selectedReport.id === PurchaseRequestReportId && !activeBranchId) {
       toast.error("Select an active branch before saving the Purchase Request layout.");
       return;
     }
 
-    if (selectedReport.id === "purchasing-purchase-request" && activeBranchId) {
+    if (selectedReport.id === PurchaseRequestReportId && activeBranchId) {
       try {
         await SaveCustomizedReportLayout("PR", activeBranchId, layout);
         window.localStorage.setItem(getReportStorageKey(selectedReport.id), JSON.stringify(layout));

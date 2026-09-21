@@ -42,6 +42,9 @@ import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";
+import { ModuleTabs, type ModuleTabItem } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { TransactionFileAttachmentFields } from "@/app/src/ui/shared/transaction-setup/TransactionFileAttachmentFields";
+import { applyAccountsPayableVoucherOcr } from "@/app/src/services/ocr/mappers/AccountsPayableVoucherOcrMapper";
 
 const fieldClassName =
   "app-data-entry-field h-11 min-w-0 w-full rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue/45 focus:bg-white focus:ring-4 focus:ring-skyblue/15 disabled:cursor-not-allowed disabled:bg-white disabled:text-darknavy disabled:opacity-60";
@@ -87,6 +90,15 @@ export function AccountsPayableVoucherFormPage() {
   const [isProjectNameDialogOpen, setIsProjectNameDialogOpen] = useState(false);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const [isTermsDialogOpen, setIsTermsDialogOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"details" | "attachments">("details");
+
+  const actionTabs = useMemo<ModuleTabItem<"details" | "attachments">[]>(
+    () => [
+      { id: "details", label: "Details" },
+      { id: "attachments", label: "File Attachments" },
+    ],
+    [],
+  );
 
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const partyRecords = useMemo(() => partyOptionsQuery.data ?? [], [partyOptionsQuery.data]);
@@ -292,7 +304,16 @@ export function AccountsPayableVoucherFormPage() {
       <form onSubmit={page.handleSubmit} className="grid gap-5">
         <AccountsPayableVoucherHeaderPage page={page} onPreview={() => setIsReportPreviewOpen(true)} />
 
-        <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
+        <ModuleTabs
+          activeTab={activeTab}
+          ariaLabel="Accounts payable voucher sections"
+          tabs={actionTabs}
+          onTabChange={setActiveTab}
+        />
+
+        {activeTab === "details" ? (
+          <>
+            <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
           <div className="grid min-w-0 gap-x-8 gap-y-5 xl:grid-cols-2 2xl:grid-cols-3">
             <div className="grid min-w-0 gap-4">
               <FieldShell
@@ -554,6 +575,24 @@ export function AccountsPayableVoucherFormPage() {
           onAddPartyName={setPartyAddTarget}
           page={page}
         />
+          </>
+        ) : (
+          <TransactionFileAttachmentFields
+            attachments={page.values.attachments ?? []}
+            inputId="accounts-payable-voucher-file-attachments"
+            inputName="accountsPayableVoucherAttachments"
+            isReadonly={page.isReadonly}
+            uploadTitle="Attach Accounts Payable Voucher Files"
+            enableOcr={true}
+            moduleCode="APV"
+            onAttachmentsChange={(attachments) => page.updateHeaderField("attachments", attachments)}
+            onOcrApply={(attachments) => {
+              page.applyOcrValues((current) =>
+                applyAccountsPayableVoucherOcr(current, attachments, partyRecords),
+              );
+            }}
+          />
+        )}
       </form>
 
       <AppDialog

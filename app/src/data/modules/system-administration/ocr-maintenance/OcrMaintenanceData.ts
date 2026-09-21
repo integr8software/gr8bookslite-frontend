@@ -5,7 +5,6 @@ import type {
   OcrModuleConfigRecord,
 } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrMaintenanceTypes";
 import { SupportedOcrModules } from "@/app/src/constants/modules/system-administration/ocr-maintenance/OcrMaintenanceConstants";
-import { getInitialSeedOcrConfigs } from "@/app/src/data/modules/system-administration/ocr-maintenance/OcrMaintenanceMockData";
 
 export const DefaultOcrFormValues: OcrMaintenanceFormValues = {
   moduleCode: SupportedOcrModules[0].moduleCode,
@@ -43,6 +42,42 @@ export function getDefaultFieldRulesForModule(moduleCode: string): OcrFieldRule[
   return mod.defaultFieldRules.map((f) => ({ ...f }));
 }
 
+export type FieldConfidenceStats = {
+  average: number;
+  min: number;
+  max: number;
+  hasVariation: boolean;
+};
+
+export function calculateFieldConfidenceStats(
+  fieldRules: OcrFieldRule[],
+  defaultFallback = 85,
+): FieldConfidenceStats {
+  const activeRules = fieldRules.filter((r) => r.extractionEnabled);
+  const rulesToUse = activeRules.length > 0 ? activeRules : fieldRules;
+  if (rulesToUse.length === 0) {
+    return {
+      average: defaultFallback,
+      min: defaultFallback,
+      max: defaultFallback,
+      hasVariation: false,
+    };
+  }
+
+  const thresholds = rulesToUse.map((r) => r.confidenceThreshold);
+  const min = Math.min(...thresholds);
+  const max = Math.max(...thresholds);
+  const sum = thresholds.reduce((acc, val) => acc + val, 0);
+  const average = Math.round(sum / thresholds.length);
+
+  return {
+    average,
+    min,
+    max,
+    hasVariation: min !== max,
+  };
+}
+
 export function calculateOcrStatistics(
   records: OcrModuleConfigRecord[],
 ): OcrMaintenanceStatistics {
@@ -54,40 +89,4 @@ export function calculateOcrStatistics(
     ).length,
     activeConfigurationsCount: records.filter((r) => r.status === "Active").length,
   };
-}
-
-const OcrStoragePrefix = "gr8books_neo_ocr_config_company_";
-
-export function loadOcrRecordsFromStorage(companyId: number): OcrModuleConfigRecord[] {
-  if (typeof window === "undefined") {
-    return getInitialSeedOcrConfigs(companyId);
-  }
-
-  try {
-    const raw = localStorage.getItem(`${OcrStoragePrefix}${companyId}`);
-    if (!raw) {
-      const seeded = getInitialSeedOcrConfigs(companyId);
-      localStorage.setItem(`${OcrStoragePrefix}${companyId}`, JSON.stringify(seeded));
-      return seeded;
-    }
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed;
-    }
-    return getInitialSeedOcrConfigs(companyId);
-  } catch {
-    return getInitialSeedOcrConfigs(companyId);
-  }
-}
-
-export function saveOcrRecordsToStorage(
-  companyId: number,
-  records: OcrModuleConfigRecord[],
-): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(`${OcrStoragePrefix}${companyId}`, JSON.stringify(records));
-  } catch (error) {
-    console.error("Failed to save OCR configuration to localStorage:", error);
-  }
 }

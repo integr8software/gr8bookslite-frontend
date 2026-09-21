@@ -55,6 +55,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary List debit memos
+ */
 export const debitMemoControllerFindAllV1 = (
     params?: DebitMemoControllerFindAllV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -124,6 +127,9 @@ export function useDebitMemoControllerFindAllV1<TData = Awaited<ReturnType<typeo
  params?: DebitMemoControllerFindAllV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof debitMemoControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List debit memos
+ */
 
 export function useDebitMemoControllerFindAllV1<TData = Awaited<ReturnType<typeof debitMemoControllerFindAllV1>>, TError = unknown>(
  params?: DebitMemoControllerFindAllV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof debitMemoControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -142,6 +148,9 @@ export function useDebitMemoControllerFindAllV1<TData = Awaited<ReturnType<typeo
 
 
 
+/**
+ * @summary Create a debit memo
+ */
 export const debitMemoControllerCreateV1 = (
     createDebitMemoDto: CreateDebitMemoDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -189,7 +198,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DebitMemoControllerCreateV1MutationBody = CreateDebitMemoDto
     export type DebitMemoControllerCreateV1MutationError = unknown
 
-    export const useDebitMemoControllerCreateV1 = <TError = unknown,
+    /**
+ * @summary Create a debit memo
+ */
+export const useDebitMemoControllerCreateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof debitMemoControllerCreateV1>>, TError,{data: CreateDebitMemoDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof debitMemoControllerCreateV1>>,
@@ -199,7 +211,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getDebitMemoControllerCreateV1MutationOptions(options), queryClient);
     }
-    export const debitMemoControllerSuggestTransactionNumberV1 = (
+    /**
+ * @summary Suggest next debit memo transaction number
+ */
+export const debitMemoControllerSuggestTransactionNumberV1 = (
     params?: DebitMemoControllerSuggestTransactionNumberV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -268,6 +283,9 @@ export function useDebitMemoControllerSuggestTransactionNumberV1<TData = Awaited
  params?: DebitMemoControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof debitMemoControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Suggest next debit memo transaction number
+ */
 
 export function useDebitMemoControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof debitMemoControllerSuggestTransactionNumberV1>>, TError = unknown>(
  params?: DebitMemoControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof debitMemoControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -286,6 +304,9 @@ export function useDebitMemoControllerSuggestTransactionNumberV1<TData = Awaited
 
 
 
+/**
+ * @summary Get lookup options for debit memo
+ */
 export const debitMemoControllerFindLookupOptionsV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -354,6 +375,9 @@ export function useDebitMemoControllerFindLookupOptionsV1<TData = Awaited<Return
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof debitMemoControllerFindLookupOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get lookup options for debit memo
+ */
 
 export function useDebitMemoControllerFindLookupOptionsV1<TData = Awaited<ReturnType<typeof debitMemoControllerFindLookupOptionsV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof debitMemoControllerFindLookupOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -372,6 +396,9 @@ export function useDebitMemoControllerFindLookupOptionsV1<TData = Awaited<Return
 
 
 
+/**
+ * @summary Get debit memo by ID
+ */
 export const debitMemoControllerFindOneV1 = (
     id: string,
     params?: DebitMemoControllerFindOneV1Params,
@@ -447,6 +474,9 @@ export function useDebitMemoControllerFindOneV1<TData = Awaited<ReturnType<typeo
     params?: DebitMemoControllerFindOneV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof debitMemoControllerFindOneV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get debit memo by ID
+ */
 
 export function useDebitMemoControllerFindOneV1<TData = Awaited<ReturnType<typeof debitMemoControllerFindOneV1>>, TError = unknown>(
  id: string,
@@ -466,6 +496,9 @@ export function useDebitMemoControllerFindOneV1<TData = Awaited<ReturnType<typeo
 
 
 
+/**
+ * @summary Update a debit memo
+ */
 export const debitMemoControllerUpdateV1 = (
     id: string,
     updateDebitMemoDto: UpdateDebitMemoDto,
@@ -514,7 +547,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DebitMemoControllerUpdateV1MutationBody = UpdateDebitMemoDto
     export type DebitMemoControllerUpdateV1MutationError = unknown
 
-    export const useDebitMemoControllerUpdateV1 = <TError = unknown,
+    /**
+ * @summary Update a debit memo
+ */
+export const useDebitMemoControllerUpdateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof debitMemoControllerUpdateV1>>, TError,{id: string;data: UpdateDebitMemoDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof debitMemoControllerUpdateV1>>,
@@ -524,7 +560,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getDebitMemoControllerUpdateV1MutationOptions(options), queryClient);
     }
-    export const debitMemoControllerUpdateStatusV1 = (
+    /**
+ * @summary Update debit memo status
+ */
+export const debitMemoControllerUpdateStatusV1 = (
     id: string,
     updateDebitMemoStatusDto: UpdateDebitMemoStatusDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -572,7 +611,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DebitMemoControllerUpdateStatusV1MutationBody = UpdateDebitMemoStatusDto
     export type DebitMemoControllerUpdateStatusV1MutationError = unknown
 
-    export const useDebitMemoControllerUpdateStatusV1 = <TError = unknown,
+    /**
+ * @summary Update debit memo status
+ */
+export const useDebitMemoControllerUpdateStatusV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof debitMemoControllerUpdateStatusV1>>, TError,{id: string;data: UpdateDebitMemoStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof debitMemoControllerUpdateStatusV1>>,

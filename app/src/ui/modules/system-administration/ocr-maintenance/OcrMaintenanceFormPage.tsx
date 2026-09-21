@@ -103,15 +103,19 @@ export function OcrMaintenanceFormPage({
         errors={form.errors}
         mode={mode}
         onUpdateField={form.updateField}
+        onDefaultConfidenceChange={form.handleDefaultConfidenceChange}
+        onApplyDefaultToAllFields={form.applyDefaultThresholdToAllFields}
         onModuleChange={form.handleModuleChange}
       />
 
       <OcrMaintenanceFieldRulesTable
         fieldRules={form.values.fieldRules}
+        defaultConfidenceThreshold={form.values.defaultConfidenceThreshold}
         errors={form.errors}
         mode={mode}
         onUpdateRule={form.updateFieldRule}
         onToggleAll={form.toggleAllFieldExtraction}
+        onApplyDefaultThreshold={form.applyDefaultThresholdToAllFields}
       />
     </form>
   );

@@ -55,6 +55,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary List credit memos
+ */
 export const creditMemoControllerFindAllV1 = (
     params?: CreditMemoControllerFindAllV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -124,6 +127,9 @@ export function useCreditMemoControllerFindAllV1<TData = Awaited<ReturnType<type
  params?: CreditMemoControllerFindAllV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof creditMemoControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List credit memos
+ */
 
 export function useCreditMemoControllerFindAllV1<TData = Awaited<ReturnType<typeof creditMemoControllerFindAllV1>>, TError = unknown>(
  params?: CreditMemoControllerFindAllV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof creditMemoControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -142,6 +148,9 @@ export function useCreditMemoControllerFindAllV1<TData = Awaited<ReturnType<type
 
 
 
+/**
+ * @summary Create a credit memo
+ */
 export const creditMemoControllerCreateV1 = (
     createCreditMemoDto: CreateCreditMemoDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -189,7 +198,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreditMemoControllerCreateV1MutationBody = CreateCreditMemoDto
     export type CreditMemoControllerCreateV1MutationError = unknown
 
-    export const useCreditMemoControllerCreateV1 = <TError = unknown,
+    /**
+ * @summary Create a credit memo
+ */
+export const useCreditMemoControllerCreateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof creditMemoControllerCreateV1>>, TError,{data: CreateCreditMemoDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof creditMemoControllerCreateV1>>,
@@ -199,7 +211,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getCreditMemoControllerCreateV1MutationOptions(options), queryClient);
     }
-    export const creditMemoControllerSuggestTransactionNumberV1 = (
+    /**
+ * @summary Suggest next credit memo transaction number
+ */
+export const creditMemoControllerSuggestTransactionNumberV1 = (
     params?: CreditMemoControllerSuggestTransactionNumberV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -268,6 +283,9 @@ export function useCreditMemoControllerSuggestTransactionNumberV1<TData = Awaite
  params?: CreditMemoControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof creditMemoControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Suggest next credit memo transaction number
+ */
 
 export function useCreditMemoControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof creditMemoControllerSuggestTransactionNumberV1>>, TError = unknown>(
  params?: CreditMemoControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof creditMemoControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -286,6 +304,9 @@ export function useCreditMemoControllerSuggestTransactionNumberV1<TData = Awaite
 
 
 
+/**
+ * @summary Get lookup options for credit memo
+ */
 export const creditMemoControllerFindLookupOptionsV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -354,6 +375,9 @@ export function useCreditMemoControllerFindLookupOptionsV1<TData = Awaited<Retur
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof creditMemoControllerFindLookupOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get lookup options for credit memo
+ */
 
 export function useCreditMemoControllerFindLookupOptionsV1<TData = Awaited<ReturnType<typeof creditMemoControllerFindLookupOptionsV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof creditMemoControllerFindLookupOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -372,6 +396,9 @@ export function useCreditMemoControllerFindLookupOptionsV1<TData = Awaited<Retur
 
 
 
+/**
+ * @summary Get credit memo by ID
+ */
 export const creditMemoControllerFindOneV1 = (
     id: string,
     params?: CreditMemoControllerFindOneV1Params,
@@ -447,6 +474,9 @@ export function useCreditMemoControllerFindOneV1<TData = Awaited<ReturnType<type
     params?: CreditMemoControllerFindOneV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof creditMemoControllerFindOneV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get credit memo by ID
+ */
 
 export function useCreditMemoControllerFindOneV1<TData = Awaited<ReturnType<typeof creditMemoControllerFindOneV1>>, TError = unknown>(
  id: string,
@@ -466,6 +496,9 @@ export function useCreditMemoControllerFindOneV1<TData = Awaited<ReturnType<type
 
 
 
+/**
+ * @summary Update a credit memo
+ */
 export const creditMemoControllerUpdateV1 = (
     id: string,
     updateCreditMemoDto: UpdateCreditMemoDto,
@@ -514,7 +547,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreditMemoControllerUpdateV1MutationBody = UpdateCreditMemoDto
     export type CreditMemoControllerUpdateV1MutationError = unknown
 
-    export const useCreditMemoControllerUpdateV1 = <TError = unknown,
+    /**
+ * @summary Update a credit memo
+ */
+export const useCreditMemoControllerUpdateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof creditMemoControllerUpdateV1>>, TError,{id: string;data: UpdateCreditMemoDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof creditMemoControllerUpdateV1>>,
@@ -524,7 +560,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getCreditMemoControllerUpdateV1MutationOptions(options), queryClient);
     }
-    export const creditMemoControllerUpdateStatusV1 = (
+    /**
+ * @summary Update credit memo status
+ */
+export const creditMemoControllerUpdateStatusV1 = (
     id: string,
     updateCreditMemoStatusDto: UpdateCreditMemoStatusDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -572,7 +611,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreditMemoControllerUpdateStatusV1MutationBody = UpdateCreditMemoStatusDto
     export type CreditMemoControllerUpdateStatusV1MutationError = unknown
 
-    export const useCreditMemoControllerUpdateStatusV1 = <TError = unknown,
+    /**
+ * @summary Update credit memo status
+ */
+export const useCreditMemoControllerUpdateStatusV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof creditMemoControllerUpdateStatusV1>>, TError,{id: string;data: UpdateCreditMemoStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof creditMemoControllerUpdateStatusV1>>,

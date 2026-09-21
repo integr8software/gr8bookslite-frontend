@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckSquare, Square } from "lucide-react";
+import { CheckSquare, SlidersHorizontal, Square } from "lucide-react";
 import type {
   OcrFieldRule,
   OcrMaintenanceActionMode,
@@ -10,16 +10,20 @@ import { OcrMaintenanceFieldRuleRow } from "@/app/src/ui/modules/system-administ
 
 export function OcrMaintenanceFieldRulesTable({
   fieldRules,
+  defaultConfidenceThreshold,
   errors,
   mode,
   onUpdateRule,
   onToggleAll,
+  onApplyDefaultThreshold,
 }: {
   fieldRules: OcrFieldRule[];
+  defaultConfidenceThreshold?: number;
   errors: OcrMaintenanceFormErrors;
   mode: OcrMaintenanceActionMode;
   onUpdateRule: (ruleId: string, patch: Partial<OcrFieldRule>) => void;
   onToggleAll: (enable: boolean) => void;
+  onApplyDefaultThreshold?: () => void;
 }) {
   const isReadonly = mode === "view";
   const activeCount = fieldRules.filter((r) => r.extractionEnabled).length;
@@ -35,7 +39,18 @@ export function OcrMaintenanceFieldRulesTable({
         </div>
 
         {!isReadonly ? (
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {onApplyDefaultThreshold && typeof defaultConfidenceThreshold === "number" ? (
+              <button
+                type="button"
+                onClick={onApplyDefaultThreshold}
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-darknavy/15 bg-white px-3.5 text-sm font-semibold text-darknavy/75 shadow-sm transition hover:border-skyblue hover:bg-skyblue/5 hover:text-skyblue"
+                title={`Reset all field thresholds to match the default (${defaultConfidenceThreshold}%)`}
+              >
+                <SlidersHorizontal className="h-4 w-4 text-darknavy/50" aria-hidden="true" />
+                <span>Sync Default ({defaultConfidenceThreshold}%)</span>
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() => onToggleAll(true)}

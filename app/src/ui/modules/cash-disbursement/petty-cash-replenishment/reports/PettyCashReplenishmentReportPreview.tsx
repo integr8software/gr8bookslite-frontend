@@ -116,13 +116,6 @@ export function PettyCashReplenishmentReportPreview({
             </tbody>
           </table>
         </div>
-        <dl className="mt-4 ml-auto grid max-w-sm grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
-          <dt>Total Gross Expenses</dt><dd className="text-right tabular-nums">{formatCurrency(reportTotals.grossAmount)}</dd>
-          <dt>Total Net of VAT</dt><dd className="text-right tabular-nums">{formatCurrency(reportTotals.netAmount)}</dd>
-          <dt>Total VAT</dt><dd className="text-right tabular-nums">{formatCurrency(reportTotals.vatAmount)}</dd>
-          <dt>Total EWT</dt><dd className="text-right tabular-nums">{formatCurrency(reportTotals.ewtAmount)}</dd>
-          <dt className="font-bold">Replenishment Amount</dt><dd className="text-right font-bold tabular-nums">{formatCurrency(reportTotals.replenishmentAmount)}</dd>
-        </dl>
         {signatories.length > 0 && (
           <div className="mt-8 grid gap-4" style={{ gridTemplateColumns: `repeat(${signatories.length}, minmax(0, 1fr))` }}>
             {signatories.map((signatory) => (

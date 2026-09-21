@@ -66,6 +66,7 @@ function createPdfDefinition(
             width: "*" as const,
           } as Content)),
           columnGap: 12,
+          margin: [0, 24, 0, 0],
         },
       ]
     : [];
@@ -129,7 +130,6 @@ function createPdfDefinition(
           ],
         },
       },
-      { text: `Total Gross Expenses: ${formatCurrency(totals.grossAmount)}\nTotal Net of VAT: ${formatCurrency(totals.netAmount)}\nTotal VAT: ${formatCurrency(totals.vatAmount)}\nTotal EWT: ${formatCurrency(totals.ewtAmount)}\nReplenishment Amount: ${formatCurrency(totals.replenishmentAmount)}`, alignment: "right", bold: true, margin: [0, 8, 0, 0] },
       ...signatoryContent,
     ],
   };

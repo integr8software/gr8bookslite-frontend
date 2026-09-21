@@ -57,6 +57,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
 	onAutoColumnWidth,
 	onClearCell,
 	onClearRow,
+	onSelectedRowChange,
 	onDuplicateRow,
 	onFitColumnWidth,
 	onInsertRow,
@@ -80,6 +81,17 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
 	const [selection, setSelection] = useState<ModuleDataEntrySelection | null>(
 		null,
 	);
+	useEffect(() => {
+		const selectedRowId =
+			selection && (selection.type === "cell" || selection.type === "row")
+				? selection.rowId
+				: null;
+		onSelectedRowChange?.(
+			selectedRowId && rows.some((row) => row.id === selectedRowId)
+				? selectedRowId
+				: null,
+		);
+	}, [onSelectedRowChange, rows, selection]);
 	const tableRef = useRef<HTMLDivElement>(null);
 	const [containerWidth, setContainerWidth] = useState(0);
 	const rowMenuTriggerRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -91,7 +103,6 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
 	const canEditColumns =
 		(canEditRows || canConfigureColumnsWhenReadonly) &&
 		Boolean(onMoveColumn || onHideColumn || onRemoveColumn || onUpdateColumnHeader);
-	const hasClearRowAction = Boolean(onClearRow);
 	const shouldEnableVerticalScroll = rows.length > 8;
 	const displayColumns = useMemo(
 		() => createFullWidthColumns(columns, containerWidth),

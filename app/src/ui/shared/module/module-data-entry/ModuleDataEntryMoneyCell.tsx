@@ -47,6 +47,7 @@ export function ModuleDataEntryMoneyCell({
         name={name}
         title={title}
         value={displayValue}
+        aria-invalid={isInvalid || undefined}
         readOnly={readOnly}
         placeholder={placeholder}
         onValueChange={onChange ?? (() => undefined)}

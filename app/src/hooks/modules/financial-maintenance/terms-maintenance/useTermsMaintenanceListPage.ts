@@ -7,11 +7,14 @@ import type {
   TermsMaintenance,
   TermsMaintenanceDatemodeFilter,
   TermsMaintenanceStatusFilter,
+  TermsMaintenanceTypeFilter,
 } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
+import { TermsMaintenanceTypeLabel } from "@/app/src/constants/modules/financial-maintenance/terms-maintenance/TermsMaintenanceConstants";
 
 export function useTermsMaintenanceListPage() {
   const { addTerms, isLoading, isMutating, isRefreshing, lastSyncedAt, permissions, refreshTerms, statistics, terms, updateTerm } =
     useTermsMaintenanceStore();
+  const [typeFilter, setTypeFilter] = useState<TermsMaintenanceTypeFilter>("All");
   const [datemodeFilter, setDatemodeFilter] = useState<TermsMaintenanceDatemodeFilter>("All");
   const [statusFilter, setStatusFilter] = useState<TermsMaintenanceStatusFilter>("Active");
   const [query, setQuery] = useState("");
@@ -21,6 +24,10 @@ export function useTermsMaintenanceListPage() {
     const normalizedQuery = normalizeLowercaseText(query);
 
     return terms.filter((term) => {
+      if (typeFilter !== "All" && term.termType !== typeFilter) {
+        return false;
+      }
+
       if (datemodeFilter !== "All" && term.datemode !== datemodeFilter) {
         return false;
       }
@@ -33,11 +40,14 @@ export function useTermsMaintenanceListPage() {
         return true;
       }
 
-      return [term.name, term.description, term.datemode, term.period, term.status].join(" ").toLowerCase().includes(normalizedQuery);
+      const typeLabel = TermsMaintenanceTypeLabel[term.termType] ?? "";
+
+      return [term.name, typeLabel, term.description, term.datemode, term.period, term.status].join(" ").toLowerCase().includes(normalizedQuery);
     });
-  }, [datemodeFilter, query, statusFilter, terms]);
+  }, [datemodeFilter, query, statusFilter, terms, typeFilter]);
 
   function resetFilters() {
+    setTypeFilter("All");
     setDatemodeFilter("All");
     setStatusFilter("Active");
     setQuery("");
@@ -61,6 +71,7 @@ export function useTermsMaintenanceListPage() {
   return {
     confirmTermStatusChange,
     addTerms,
+    typeFilter,
     datemodeFilter,
     filteredTerms,
     isLoading,
@@ -72,6 +83,7 @@ export function useTermsMaintenanceListPage() {
     query,
     refreshTerms,
     resetFilters,
+    setTypeFilter,
     setDatemodeFilter,
     setPendingStatusTerm,
     setQuery,

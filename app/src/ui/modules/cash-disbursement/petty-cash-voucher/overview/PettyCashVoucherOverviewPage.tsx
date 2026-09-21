@@ -73,7 +73,7 @@ export function PettyCashVoucherOverviewPage() {
                   )}
                 >
                   {renderPettyCashVoucherTableCell(cell.column.id, row.original, () => (
-                    <PettyCashVoucherRecordActions record={row.original} onUpdateStatus={page.updateStatus} />
+                    <PettyCashVoucherRecordActions hasApprovalSetup={page.hasApprovalSetup} record={row.original} onUpdateStatus={page.updateStatus} />
                   )) ?? flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}

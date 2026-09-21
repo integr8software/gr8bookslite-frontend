@@ -68,6 +68,7 @@ export type PurchaseOrderRecord = {
   exchangeRate: number;
   address: string;
   contactNo: string;
+  contactPerson: string;
   emailAddress: string;
   deliveryDate: string;
   termId?: string;
@@ -78,6 +79,7 @@ export type PurchaseOrderRecord = {
   vatAmount: number;
   projectCode: string;
   projectName: string;
+  projectResponsibilityCenterId?: string;
   importationNo: string;
   partialPayment: boolean;
   accountingEntries: PurchaseOrderAccountingEntry[];

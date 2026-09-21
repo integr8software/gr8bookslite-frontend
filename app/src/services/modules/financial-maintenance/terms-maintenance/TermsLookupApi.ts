@@ -7,6 +7,7 @@ import type {
 type TermBackendResponse = {
   id: string;
   name: string;
+  termType?: string;
   dateMode?: string;
   period?: number;
   status?: string;
@@ -27,6 +28,7 @@ function mapTermToLookupOption(term: TermBackendResponse): TermLookupOption {
     name: term.name,
     label: term.name,
     value: term.id,
+    termType: term.termType as TermLookupOption["termType"],
     description: term.period !== undefined ? `${term.period} ${term.dateMode ?? ""}`.trim() : term.name,
     termId: term.id,
   };

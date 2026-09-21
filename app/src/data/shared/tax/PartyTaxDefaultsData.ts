@@ -51,7 +51,9 @@ export function getPartyDefaultVatCode(option: PartyTaxDefaults | undefined, tax
 
 export function getPartyDefaultEwtCode(option: PartyTaxDefaults | undefined, taxCodes: AlphanumericTaxCode[]) {
   return (
-    option?.ewtCode || findPartyTaxCodeBySourceKey(taxCodes, option?.defaultPurchaseEwtTaxSourceKey, ExpandedWithholdingTaxType)
+    option?.ewtCode ||
+    (option as { atcCode?: string })?.atcCode ||
+    findPartyTaxCodeBySourceKey(taxCodes, option?.defaultPurchaseEwtTaxSourceKey, ExpandedWithholdingTaxType)
   );
 }
 
@@ -84,7 +86,7 @@ export function resolvePartyDefaultVatType(
     );
   });
 
-  return matchedOption?.value ?? fallback;
+  return matchedOption?.value ?? (taxCode || fallback);
 }
 
 export function resolvePartyDefaultEwtCode(
@@ -113,7 +115,7 @@ export function resolvePartyDefaultEwtCode(
     );
   });
 
-  return matchedOption?.value ?? fallback;
+  return matchedOption?.value ?? (taxCode || fallback);
 }
 
 function normalizeTaxLookupValue(value: string) {

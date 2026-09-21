@@ -3,7 +3,10 @@ import type {
   TermsMaintenancePermissions,
   TermsMaintenanceTableRowProps,
 } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
-import { TermsMaintenanceStatuses } from "@/app/src/constants/modules/financial-maintenance/terms-maintenance/TermsMaintenanceConstants";
+import {
+  TermsMaintenanceStatuses,
+  TermsMaintenanceTypeLabel,
+} from "@/app/src/constants/modules/financial-maintenance/terms-maintenance/TermsMaintenanceConstants";
 import { formatDateTime } from "@/app/src/utils/date.util";
 import { ModuleTableActionButton, ModuleTableActions } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
 import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
@@ -49,6 +52,15 @@ function TermsMaintenanceCellContent({
   switch (columnId) {
     case "name":
       return <span className="font-medium text-darknavy">{term.name}</span>;
+    case "termType": {
+      const label = TermsMaintenanceTypeLabel[term.termType] ?? term.termType ?? "Credit Terms";
+
+      return (
+        <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+          {label}
+        </span>
+      );
+    }
     case "description":
       return (
         <span className="block truncate text-darknavy/75" title={term.description}>

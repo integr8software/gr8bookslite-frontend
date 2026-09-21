@@ -78,6 +78,7 @@ export function PettyCashVoucherDetailEntryTable({
   const allColumns = useMemo(
     () =>
       createPettyCashVoucherItemColumns({
+        hasItemErrors: Boolean(errors.items),
         canAddDisbursementType,
         canAddResponsibilityCenter,
         canAddSupplier,
@@ -106,6 +107,7 @@ export function PettyCashVoucherDetailEntryTable({
       canAddDisbursementType,
       canAddResponsibilityCenter,
       canAddSupplier,
+      errors.items,
       columnLabels,
       columnWidths,
       disbursementTypeOptions,
@@ -128,6 +130,10 @@ export function PettyCashVoucherDetailEntryTable({
       vatOptions,
     ],
   );
+
+  function clearItemRow(rowId: string) {
+    onUpdateItems(items.map((row) => (row.id === rowId ? { ...createBlankPettyCashVoucherItem(remarks), id: rowId } : row)));
+  }
 
   const columns = useMemo(
     () =>
@@ -188,7 +194,7 @@ export function PettyCashVoucherDetailEntryTable({
     }
   }
 
-  const effectiveItems = items.length > 0 ? items : [createBlankPettyCashVoucherItem()];
+  const effectiveItems = items.length > 0 ? items : [createBlankPettyCashVoucherItem(remarks)];
 
   return (
     <ModuleDataEntry
@@ -206,9 +212,10 @@ export function PettyCashVoucherDetailEntryTable({
       isDraggable={!isReadonly}
       isReadonly={isReadonly}
       onAddRows={onAddItems}
-      onClearRow={(rowId) =>
-        onUpdateItems(items.map((row) => (row.id === rowId ? { ...createBlankPettyCashVoucherItem(remarks), id: rowId } : row)))
-      }
+      onClearRow={clearItemRow}
+      onClearSelectedRow={(rowId) => {
+        if (rowId) clearItemRow(rowId);
+      }}
       onClearRows={onClearItems}
       onDuplicateRow={onDuplicateItem}
       onInsertRow={onInsertItem}

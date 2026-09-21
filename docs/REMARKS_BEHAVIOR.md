@@ -14,10 +14,11 @@ The **Remarks** (`remarks`) field serves as the central header-level narrative e
 Rather than functioning solely as an isolated memo, the Remarks field operates under a cohesive set of architectural behaviors across the transaction lifecycle:
 
 1. **Upstream Document Sourcing**: Automatically populated when copying from upstream source documents while preserving existing user entries when the source remarks are blank.
-2. **Line Item Fallback**: Automatically propagates as the default fallback `particulars` for grid lines (e.g., detail lines, expense lines, or accounting entries) when line-level narratives are omitted or reset.
-3. **General Ledger Synchronization**: Directly synchronizes to the underlying General Ledger journal entry header (`journalEntryHeader.remarks`) upon posting double-entry accounting transactions.
-4. **Official Document Printouts & PDF**: Feeds into the standard document print header `"FOR:"` section and serves as the primary fallback for the document's `"PARTICULARS:"` section.
-5. **Full Search Integration**: Fully indexed and searchable across both frontend client-side filters and backend database search queries.
+2. **Line Item Fallback**: Automatically propagates as the default fallback `particulars` for grid lines (e.g., detail lines or expense lines) when line-level narratives are omitted or reset.
+3. **Auto-Generated Accounting Entries Propagation**: Fuels the automated derivation of `particulars` across auto-generated accounting entry rows (expense rows, tax deductions such as Input VAT and EWT, and balancing liability/settlement entries), falling back to payable/expense account types and standard narrative actions when blank.
+4. **General Ledger Synchronization**: Directly synchronizes to the underlying General Ledger journal entry header (`journalEntryHeader.remarks`) upon posting double-entry accounting transactions.
+5. **Official Document Printouts & PDF**: Feeds into the standard document print header `"FOR:"` section and serves as the primary fallback for the document's `"PARTICULARS:"` section.
+6. **Full Search Integration**: Fully indexed and searchable across both frontend client-side filters and backend database search queries.
 
 ---
 
@@ -151,7 +152,102 @@ function getParticularsWithRemarksFallback(particulars: string | null | undefine
 }
 ```
 
-### 6.3 General Ledger Synchronization
+### 6.3 Auto-Generated Accounting Entries Multi-Tier Fallback
+
+In modules featuring automated double-entry accounting generation (e.g., Accounts Payable Voucher, Cash Voucher, Disbursement Voucher), switching to or generating the **Accounting Entries** tab executes a multi-tier fallback hierarchy to ensure every debit and credit entry receives an appropriate descriptive narrative.
+
+#### 6.3.1 Resolution Hierarchy by Accounting Entry Type
+
+| Accounting Entry Type | Target Line Example | Particulars Resolution Order | Default When Remarks & Line Are Blank |
+| :--- | :--- | :--- | :--- |
+| **Primary Expense / Debit Entry** | `Telephone and Communication` | 1. `line.particulars.trim()`<br>2. `values.remarks.trim()` | `""` *(Intentionally blank)* |
+| **Tax Line (Input VAT)** | `Input VAT` | 1. `line.particulars.trim()`<br>2. `values.remarks.trim()`<br>3. `line.expenseType.trim()` | Source Line `expenseType` / Payable Type *(e.g., `"Telephone and Communication"`)* |
+| **Tax Line (Withholding Tax / EWT)** | `Expanded Withholding Tax` | 1. `line.particulars.trim()`<br>2. `values.remarks.trim()`<br>3. `line.expenseType.trim()` | Source Line `expenseType` / Payable Type *(e.g., `"Telephone and Communication"`)* |
+| **Balancing / Payable Credit Entry** | `Due to Employees` / `Accounts Payable` | 1. `referenceEntry.particulars`<br>2. Module Default Action String | Module standard transaction narrative *(e.g., `"Record supplier payable"`)* |
+
+#### 6.3.2 Visual Walkthrough & UI Case Study (Accounts Payable Voucher)
+
+The following diagrams illustrate the dynamic propagation between the **Payable Details** data entry grid and the resulting **Accounting Entries** grid:
+
+##### 1. Payable Details Tab (Source Input)
+```
++-------------------------------------------------------------------------------------------------------------------------------+
+| [ Payable Details ]  [ Accounting Entries (4 Entries) ]                                                                      |
++-------------------------------------------------------------------------------------------------------------------------------+
+| No. | Particulars   | Payable Type               | Gross Amount | Net of VAT | VAT      | ATC         | EWT     | Actions |
+| 1   | [           ] | Telephone and Communi... v |    50,000.00 |  44,642.86 | 5,357.14 | WB 050 (3%) |   3.00% |   ...   |
++-------------------------------------------------------------------------------------------------------------------------------+
+| Totals:                                          |    50,000.00 |  44,642.86 | 5,357.14 |             |         |         |
++-------------------------------------------------------------------------------------------------------------------------------+
+```
+
+##### 2. Generated Accounting Entries Tab (Cascaded Output)
+```
++-------------------------------------------------------------------------------------------------------------------------------+
+| [ Payable Details ]  [ Accounting Entries (4 Entries) ]                                                                      |
++-------------------------------------------------------------------------------------------------------------------------------+
+| No. | Account Code | Account Title              | Debit     | Credit    | Particulars                  | Fallback Derivation |
+| 1   | 6010000020   | Telephone & Communication  | 44,642.86 |           |                              | (Blank / Unset)     |
+| 2   | 2010002011   | Input VAT                  |  5,357.14 |           | Telephone and Communication  | <- Line Payable Type|
+| 3   | 2010002002   | Expanded Withholding Tax   |           |  1,339.29 | Telephone and Communication  | <- Line Payable Type|
+| 4   | 2010004005   | Due to Employees           |           | 48,660.71 | Record supplier payable      | <- Module Action Text|
++-------------------------------------------------------------------------------------------------------------------------------+
+| Totals:                                         | 50,000.00 | 50,000.00 |                              | Balanced            |
++-------------------------------------------------------------------------------------------------------------------------------+
+```
+
+#### 6.3.3 Scenario Comparison Matrix
+
+| Scenario | Input `line.particulars` | Input Header `remarks` | Expense Entry Particulars | Input VAT Particulars | EWT Particulars | Balancing / Payable Particulars |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **A. Line Particulars Specified** | `"PLDT Fiber Acct #10293"` | *(Any or None)* | `"PLDT Fiber Acct #10293"` | `"PLDT Fiber Acct #10293"` | `"PLDT Fiber Acct #10293"` | `"PLDT Fiber Acct #10293"` |
+| **B. Header Remarks Only** | `""` *(Empty)* | `"Sept 2026 Telecom Expenses"` | `"Sept 2026 Telecom Expenses"` | `"Sept 2026 Telecom Expenses"` | `"Sept 2026 Telecom Expenses"` | `"Sept 2026 Telecom Expenses"` |
+| **C. Both Blank (Live Default)** | `""` *(Empty)* | `""` *(Empty)* | `""` *(Empty)* | `"Telephone and Communication"` *(Payable Type)* | `"Telephone and Communication"` *(Payable Type)* | `"Record supplier payable"` *(Module Action Default)* |
+
+#### 6.3.4 Technical Implementation Pattern
+
+```typescript
+// Helper: Resolve primary line particulars from line narrative or header remarks
+export function getGeneratedLineParticulars(
+  values: AccountsPayableVoucherFormValues,
+  line: AccountsPayableVoucherExpenseLine,
+): string {
+  return line.particulars.trim() || values.remarks.trim();
+}
+
+// Helper: Resolve tax entry particulars with fallback to line expense/payable type
+export function createGeneratedTaxParticulars(
+  values: AccountsPayableVoucherFormValues,
+  line: AccountsPayableVoucherExpenseLine,
+): string {
+  return getGeneratedLineParticulars(values, line) || line.expenseType.trim();
+}
+
+// Builder: Generate full accounting entries array
+export function createAccountsPayableVoucherGeneratedAccountingEntries(
+  values: AccountsPayableVoucherFormValues,
+  taxAccountingContext: AccountsPayableVoucherTaxAccountingContext,
+) {
+  // 1. Primary expense row adopts getGeneratedLineParticulars
+  // 2. Input VAT and EWT rows adopt createGeneratedTaxParticulars
+  // 3. Balancing credit entry adopts referenceEntry particulars or standard action narrative
+  const payableEntry = shouldCreateCreditEntry
+    ? createAccountsPayableVoucherAccountingEntry(debitEntries.length + 1, {
+        accountId: values.creditAccountId,
+        accountCode: values.creditAccountCode,
+        accountTitle: values.creditAccountTitle,
+        credit: payableEntryAmounts.credit,
+        debit: payableEntryAmounts.debit,
+        particulars: referenceEntry?.particulars || "Record supplier payable",
+        // ...
+      })
+    : null;
+
+  return renumberAccountsPayableVoucherAccountingEntries([...debitEntries, ...ewtEntries, ...(payableEntry ? [payableEntry] : [])]);
+}
+```
+
+### 6.4 General Ledger Synchronization
 - **Journal Entry Header**: When generating GL journal voucher entries upon saving or posting, the transaction's header `remarks` is written directly into `journalEntryHeader.remarks`:
   ```typescript
   await tx.journalEntryHeader.create({
@@ -252,6 +348,7 @@ When implementing this standard Remarks behavior in a new module, ensure the fol
 - [ ] **UI Component**: Use `AppLimitedTextarea` with `maxLength={500}`, wrapped in `FieldShell` with `useModuleFieldVisibility(["Remarks"])`.
 - [ ] **Copy-From Sourcing**: Implement the priority rule `remarks: source.remarks || current.remarks`.
 - [ ] **Line-Item Cascade**: Seed new/empty lines with `particulars: current.remarks`, and apply `getParticularsWithRemarksFallback` during hydration.
+- [ ] **Auto-Generated Accounting Entries**: Implement multi-tier particulars fallback (`line.particulars -> header.remarks -> line.expenseType` for tax lines; `referenceEntry.particulars -> module default narrative` for balancing/payable lines).
 - [ ] **GL Posting**: Mirror `remarks` into `journalEntryHeader.remarks` when generating accounting records.
 - [ ] **Print / PDF**: Bind `values.remarks || values.terms || "-"` to the `"FOR:"` row, and use `remarks` as the particulars report fallback.
 - [ ] **Overview Table**: Use 3-line clamping with `ModuleTooltip` and include `record.remarks` in search filters.

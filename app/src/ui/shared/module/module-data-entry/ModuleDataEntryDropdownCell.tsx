@@ -53,6 +53,7 @@ export function ModuleDataEntryDropdownCell({
         id={id}
         name={name}
         value={String(value ?? "")}
+        ariaInvalid={isInvalid}
         readOnly={readOnly}
         options={options}
         optionViewToggle={optionViewToggle}

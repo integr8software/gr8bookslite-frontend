@@ -24,6 +24,7 @@ export const purchaseOrderSeedRecords: PurchaseOrderRecord[] = [
     exchangeRate: 1,
     address: "",
     contactNo: "",
+    contactPerson: "",
     emailAddress: "",
     deliveryDate: "2026-07-18",
     termsOfPayment: "Net 30",
@@ -32,6 +33,7 @@ export const purchaseOrderSeedRecords: PurchaseOrderRecord[] = [
     vatAmount: 0,
     projectCode: "",
     projectName: "",
+    projectResponsibilityCenterId: "",
     importationNo: "",
     partialPayment: false,
     accountingEntries: createPurchaseOrderAccountingEntries({
@@ -139,6 +141,7 @@ export function createPurchaseOrderFormValues(record?: PurchaseOrderRecord): Pur
     exchangeRate: 1,
     address: "",
     contactNo: "",
+    contactPerson: "",
     emailAddress: "",
     deliveryDate: new Date().toISOString().slice(0, 10),
     termId: "",
@@ -269,7 +272,7 @@ export function getPurchaseOrderItemAmounts(item: PurchaseOrderItem) {
   const ewtRate = Math.max(Number(String(item.ewt ?? "").replace("%", "").trim()) || 0, 0);
   const ewtAmount = roundPurchaseOrderMoney(netOfVatAmount * (ewtRate / 100));
 
-  return { discountAmount, ewtAmount, grossAfterDiscount, grossAmount, netAmount, netOfVatAmount, vatAmount };
+  return { discountAmount, ewtAmount, grossAfterDiscount, grossAmount, netAmount: roundPurchaseOrderMoney(netAmount - ewtAmount), netOfVatAmount, vatAmount };
 }
 
 export function getPurchaseOrderTotals(record: Pick<PurchaseOrderRecord, "items">) {
@@ -360,6 +363,7 @@ function normalizePurchaseOrderRecordDefaults(record: Partial<PurchaseOrderRecor
     exchangeRate: Number(record.exchangeRate) || 1,
     address: record.address ?? "",
     contactNo: record.contactNo ?? "",
+    contactPerson: record.contactPerson ?? "",
     emailAddress: record.emailAddress ?? "",
     deliveryDate: record.deliveryDate ?? new Date().toISOString().slice(0, 10),
     termId: record.termId ?? "",
@@ -370,6 +374,7 @@ function normalizePurchaseOrderRecordDefaults(record: Partial<PurchaseOrderRecor
     vatAmount: Number(record.vatAmount) || 0,
     projectCode: record.projectCode ?? "",
     projectName: record.projectName ?? "",
+    projectResponsibilityCenterId: record.projectResponsibilityCenterId ?? "",
     importationNo: record.importationNo ?? "",
     partialPayment: Boolean(record.partialPayment),
     accountingEntries:
@@ -512,6 +517,7 @@ export type PurchaseOrderTermScheduleContext = {
   name?: string;
   datemode?: string;
   period?: string | number;
+  downpayment?: string | number;
 };
 
 export function addMonthsClamped(date: Date, monthCount: number) {
@@ -549,12 +555,13 @@ export function generateDefaultPaymentSchedule(
   let period = 0;
   const termStr = String(termNameOrDays ?? "").trim();
   const baseDate = parseLocalDate(poDate);
+  let matchedTerm: PurchaseOrderTermScheduleContext | undefined;
 
   if (typeof termNameOrDays === "number") {
     datemode = "day";
     period = termNameOrDays;
   } else if (termStr) {
-    const matchedTerm = availableTerms.find(
+    matchedTerm = availableTerms.find(
       (t) =>
         (t.id && t.id.toLowerCase() === termStr.toLowerCase()) ||
         (t.name && t.name.toLowerCase() === termStr.toLowerCase()) ||
@@ -598,6 +605,19 @@ export function generateDefaultPaymentSchedule(
     }
   }
 
+  const originalTotalAmount = Math.max(0, totalAmount);
+  const downpaymentPercentage = Math.min(100, Math.max(0, Number(matchedTerm?.downpayment ?? 0)));
+  const downpayment = roundPurchaseOrderMoney(originalTotalAmount * (downpaymentPercentage / 100));
+  totalAmount = Math.max(0, originalTotalAmount - downpayment);
+  const downpaymentItems: PaymentScheduleItem[] = downpayment > 0 ? [{
+    id: createPurchaseOrderId("sched"),
+    installmentNo: 1,
+    dueDate: formatDateString(baseDate),
+    percentage: downpaymentPercentage,
+    amount: downpayment,
+    remarks: `Downpayment (${downpaymentPercentage}% of total)`,
+  }] : [];
+
   // Determine number of installments:
   // If term is in years (e.g. 1 year, Annual): 12 monthly payments per year!
   let numInstallments = 1;
@@ -618,9 +638,9 @@ export function generateDefaultPaymentSchedule(
 
     for (let i = 1; i <= numInstallments; i++) {
       const isLast = i === numInstallments;
-      const pct = isLast
-        ? 100 - accumulatedPct
-        : basePct;
+      const pct = originalTotalAmount > 0
+        ? (isLast ? 100 - downpaymentPercentage - accumulatedPct : basePct * (totalAmount / originalTotalAmount))
+        : 0;
       accumulatedPct += pct;
 
       const instAmount = isLast
@@ -639,7 +659,7 @@ export function generateDefaultPaymentSchedule(
         remarks: `Installment ${i} of ${numInstallments}`,
       });
     }
-    return items;
+    return [...downpaymentItems, ...items.map((item, index) => ({ ...item, installmentNo: index + 1 + downpaymentItems.length }))];
   }
 
   // Single installment (Day mode, 1 Month, or COD)
@@ -652,12 +672,12 @@ export function generateDefaultPaymentSchedule(
     dueDate = formatDateString(dueObj);
   }
 
-  return [
+  const items = [
     {
       id: createPurchaseOrderId("sched"),
       installmentNo: 1,
       dueDate,
-      percentage: 100,
+      percentage: originalTotalAmount > 0 ? (totalAmount / originalTotalAmount) * 100 : 0,
       amount: roundPurchaseOrderMoney(totalAmount),
       remarks:
         datemode === "month" && period === 1
@@ -667,4 +687,7 @@ export function generateDefaultPaymentSchedule(
             : "Full payment due upon receipt",
     },
   ];
+  return downpaymentItems.length > 0
+    ? [...downpaymentItems, { ...items[0], installmentNo: 2, remarks: "Balance payment after downpayment" }]
+    : items;
 }

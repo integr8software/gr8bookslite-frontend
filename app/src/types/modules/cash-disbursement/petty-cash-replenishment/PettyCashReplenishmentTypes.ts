@@ -5,11 +5,11 @@ import type { TransactionAttachment } from "@/app/src/types/shared/transaction-s
 import type { usePettyCashReplenishmentActionPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentActionPage";
 import type { usePettyCashReplenishmentOverviewPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentOverviewPage";
 
-export type PettyCashReplenishmentStatus = "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled" | "Closed";
+export type PettyCashReplenishmentStatus = "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
 export type PettyCashReplenishmentFormStatus = "Open" | PettyCashReplenishmentStatus;
 export type PettyCashReplenishmentActionMode = "add" | "edit" | "view";
 export type PettyCashReplenishmentActionTab = "details" | "attachments";
-export type PettyCashReplenishmentConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "cancel";
+export type PettyCashReplenishmentConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "undoApprove" | "undoDisapprove" | "returnDraft" | "cancel" | "uncancelDraft" | "uncancelForApproval" | "uncancelSaved" | "uncancelDisapproved";
 export type PettyCashReplenishmentActionPageState = ReturnType<typeof usePettyCashReplenishmentActionPage>;
 export type PettyCashReplenishmentOpenSupplierDrawerHandler = (rowId: string) => void;
 export type PettyCashReplenishmentOpenResponsibilityCenterDrawerHandler = (rowId: string) => void;

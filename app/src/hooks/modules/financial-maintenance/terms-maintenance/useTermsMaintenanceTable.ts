@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   type ColumnDef,
   type PaginationState,
+  type SortingFn,
   getCoreRowModel,
   getPaginationRowModel,
   getSortedRowModel,
@@ -77,11 +78,23 @@ export function useTermsMaintenanceTable(terms: TermsMaintenance[]) {
   });
 }
 
+const naturalSortFn: SortingFn<TermsMaintenance> = (rowA, rowB, columnId) => {
+  const a = String(rowA.getValue(columnId) ?? "");
+  const b = String(rowB.getValue(columnId) ?? "");
+  return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+};
+
+const periodSortFn: SortingFn<TermsMaintenance> = (rowA, rowB) => {
+  const numA = Number(rowA.original.period) || 0;
+  const numB = Number(rowB.original.period) || 0;
+  return numA - numB;
+};
+
 function createTermsMaintenanceColumn(key: TermsMaintenanceTableColumnKey, header: string, className: string): ColumnDef<TermsMaintenance> {
   return {
     accessorKey: key,
     header,
-    sortingFn: "alphanumeric",
+    sortingFn: key === "period" ? periodSortFn : naturalSortFn,
     meta: { className, label: header },
   };
 }

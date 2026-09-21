@@ -47,6 +47,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   onAutoColumnWidth,
   onClearCell,
   onClearRows,
+  onClearSelectedRow,
   onClearRow,
   onDuplicateRow,
   onExport,
@@ -67,6 +68,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
 }: ModuleDataEntryProps<TRow>) {
   const [openAddMenu, setOpenAddMenu] = useState<"footer" | "header" | null>(null);
   const [openClearMenu, setOpenClearMenu] = useState<"footer" | "header" | null>(null);
+  const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const shouldScrollToBottomAfterAddRef = useRef(false);
   const canEditRows = !isReadonly;
@@ -149,6 +151,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
             setOpenAddMenu(null);
           }
         }}
+        onClearSelectedRow={() => onClearSelectedRow?.(selectedRowId)}
       />
     );
   }
@@ -192,6 +195,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         onAddRows={handleAddRows}
         onAutoColumnWidth={onAutoColumnWidth}
         onClearCell={onClearCell}
+        onSelectedRowChange={setSelectedRowId}
         onClearRow={onClearRow}
         onDuplicateRow={onDuplicateRow}
         onFitColumnWidth={onFitColumnWidth}

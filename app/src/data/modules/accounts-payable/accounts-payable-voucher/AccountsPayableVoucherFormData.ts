@@ -210,12 +210,13 @@ export function createLookupTermOptions(terms: AccountsPayableVoucherLookupTerm[
 
 export function mapLookupTermToMaintenanceTerm(
   term?: AccountsPayableVoucherLookupTerm,
-): Pick<TermsMaintenance, "datemode" | "period"> | null {
+): Pick<TermsMaintenance, "termType" | "datemode" | "period"> | null {
   if (!term) {
     return null;
   }
 
   return {
+    termType: term.termType ?? "CREDIT",
     datemode: mapLookupTermDateMode(term.dateMode),
     period: String(term.period),
   };

@@ -27,6 +27,7 @@ export function getModuleStatusBadgeClassName(status: string) {
   switch (status.trim().toLowerCase()) {
     case "active":
     case "approved":
+    case "saved":
     case "posted":
     case "paid":
     case "completed":
@@ -60,6 +61,7 @@ export function getModuleStatusMetricIconClassName(status: string) {
       return "module-status-metric-icon-warning bg-amber-50 text-amber-700";
     case "active":
     case "approved":
+    case "saved":
     case "posted":
     case "paid":
     case "completed":
@@ -83,6 +85,7 @@ export function getModuleStatusMetricIcon(status: string) {
   switch (status.trim().toLowerCase()) {
     case "active":
     case "approved":
+    case "saved":
     case "posted":
     case "paid":
     case "completed":

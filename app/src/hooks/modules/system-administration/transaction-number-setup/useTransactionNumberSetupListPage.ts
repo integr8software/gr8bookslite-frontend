@@ -9,9 +9,19 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
+  type ColumnDef,
+  type PaginationState,
+  type SortingState,
+  getCoreRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
 } from "@tanstack/react-table";
 import { TransactionNumberSetupTableColumns } from "@/app/src/constants/modules/system-administration/transaction-number-setup/TransactionNumberSetupConstants";
 import {
+  TransactionNumberSetupInitialFormValues,
+  createTransactionNumberSetupFormValues,
+  updateTransactionNumberSetupRecord,
   TransactionNumberSetupInitialFormValues,
   createTransactionNumberSetupFormValues,
   updateTransactionNumberSetupRecord,
@@ -23,14 +33,36 @@ import type {
   TransactionNumberSetupFormValues,
   TransactionNumberSetupRecord,
   TransactionNumberSetupTableColumnKey,
+  TransactionNumberSetupFormErrors,
+  TransactionNumberSetupFormValues,
+  TransactionNumberSetupRecord,
+  TransactionNumberSetupTableColumnKey,
 } from "@/app/src/types/modules/system-administration/transaction-number-setup/TransactionNumberSetupTypes";
 import { validateTransactionNumberSetupForm } from "@/app/src/validations/modules/system-administration/transaction-number-setup/TransactionNumberSetupValidation";
 import { useTransactionNumberSetupStore } from "@/app/src/hooks/modules/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { ValidateTransactionNumberStartingNumber } from "@/app/src/services/modules/system-administration/transaction-number-setup/TransactionNumberSetupApi";
+import { ValidateTransactionNumberStartingNumber } from "@/app/src/services/modules/system-administration/transaction-number-setup/TransactionNumberSetupApi";
 
+const NumberFields = new Set<keyof TransactionNumberSetupFormValues>(["padding", "startingNumber", "currentNumber"]);
 const NumberFields = new Set<keyof TransactionNumberSetupFormValues>(["padding", "startingNumber", "currentNumber"]);
 
 export function useTransactionNumberSetupListPage() {
+  const { isLoading, isMutating, lastSyncedAt, branchOptions, resetSetup, setups, updateSetup } = useTransactionNumberSetupStore();
+  const [query, setQuery] = useState("");
+  const [selectedSetupId, setSelectedSetupId] = useState<string | null>(() => setups[0]?.id ?? null);
+  const [values, setValues] = useState<TransactionNumberSetupFormValues>(() =>
+    setups[0] ? createTransactionNumberSetupFormValues(setups[0]) : TransactionNumberSetupInitialFormValues,
+  );
+  const [errors, setErrors] = useState<TransactionNumberSetupFormErrors>({});
+  const [scopeFilter, setScopeFilter] = useState<"all" | "any" | "branch">("any");
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 5,
+  });
+  const [sorting, setSorting] = useState<SortingState>([{ id: "moduleName", desc: false }]);
+  const branchNameById = useMemo(() => new Map(branchOptions.map((branch) => [branch.id, branch.name])), [branchOptions]);
+  const filteredSetups = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
   const { isLoading, isMutating, lastSyncedAt, branchOptions, resetSetup, setups, updateSetup } = useTransactionNumberSetupStore();
   const [query, setQuery] = useState("");
   const [selectedSetupId, setSelectedSetupId] = useState<string | null>(() => setups[0]?.id ?? null);
@@ -52,7 +84,14 @@ export function useTransactionNumberSetupListPage() {
       if (scopeFilter !== "any" && setup.scope !== scopeFilter) {
         return false;
       }
+    return setups.filter((setup) => {
+      if (scopeFilter !== "any" && setup.scope !== scopeFilter) {
+        return false;
+      }
 
+      if (!normalizedQuery) {
+        return true;
+      }
       if (!normalizedQuery) {
         return true;
       }
@@ -75,25 +114,25 @@ export function useTransactionNumberSetupListPage() {
   const nextNumberPreview =
     values.inputMode === "Manual"
       ? "Manual entry"
-		: values.padding !== "" && values.startingNumber !== "" && values.padding > 0
+      : values.prefix && values.padding !== "" && values.startingNumber !== "" && values.padding > 0
         ? formatTransactionNumber({
             currentNumber: values.startingNumber,
             padding: values.padding,
             prefix: values.prefix,
             suffix: values.suffix,
           })
-		: "Set digits";
+        : "Set prefix and digits";
   const actualNextNumberPreview =
     values.inputMode === "Manual"
       ? "Manual entry"
-		: values.padding !== "" && values.currentNumber !== "" && values.padding > 0
+      : values.prefix && values.padding !== "" && values.currentNumber !== "" && values.padding > 0
         ? formatTransactionNumber({
             currentNumber: values.currentNumber,
             padding: values.padding,
             prefix: values.prefix,
             suffix: values.suffix,
           })
-		: "Set digits";
+        : "Set prefix and digits";
   const columns = useMemo<ColumnDef<TransactionNumberSetupRecord>[]>(
     () =>
       TransactionNumberSetupTableColumns.map((column) => {
@@ -115,8 +154,17 @@ export function useTransactionNumberSetupListPage() {
       }),
     [branchNameById],
   );
+        return createTransactionNumberSetupColumn({
+          branchNameById,
+          className: column.className,
+          header: column.label,
+          key: column.key,
+        });
+      }),
+    [branchNameById],
+  );
 
-   
+  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.
   const table = useReactTable({
     data: filteredSetups,
     columns,

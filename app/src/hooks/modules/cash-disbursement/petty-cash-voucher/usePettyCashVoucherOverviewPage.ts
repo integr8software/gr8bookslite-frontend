@@ -204,7 +204,7 @@ export function usePettyCashVoucherOverviewPage() {
       const matchesQuery = !needle || searchableText.includes(needle);
       const matchesStatus = statusFilter === PettyCashVoucherAllStatusFilter || record.status === statusFilter;
       const matchesDate = isDateInRange(record.documentDate, dateRange);
-      const matchesAmount = isAmountInRange(record.amount, amountRange);
+      const matchesAmount = isAmountInRange(record.grossAmount, amountRange);
 
       return matchesQuery && matchesStatus && matchesDate && matchesAmount;
     });

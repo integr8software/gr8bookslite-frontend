@@ -320,6 +320,7 @@ export type CashVoucherFieldUpdater<TValues> = <TKey extends keyof TValues>(fiel
 export type CashVoucherActionHeaderProps = {
   copyFromRecords?: AppCopyFromRecord[];
   copyFromSources?: string[];
+  partyName?: string;
   hasDiscardableChanges: boolean;
   mode: CashVoucherActionMode;
   isSubmitting?: boolean;

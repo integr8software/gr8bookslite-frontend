@@ -92,7 +92,11 @@ export type PettyCashReplenishmentEntryColumnId =
   | "pettyCashDate"
   | "employeeCode"
   | "employee"
-  | "amount"
+  | "grossAmount"
+  | "netAmount"
+  | "vatAmount"
+  | "ewtAmount"
+  | "cashReleased"
   | "responsibilityCenterCode"
   | "responsibilityCenter";
 

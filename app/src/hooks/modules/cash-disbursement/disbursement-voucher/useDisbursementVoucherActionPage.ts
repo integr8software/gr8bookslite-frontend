@@ -10,9 +10,10 @@ import {
   createBlankDisbursementLineEntry,
   createTaxDetails,
   findPartyTaxCode,
-  getDisbursementVoucherDetailNumber,
   getDisbursementVoucherDetailString,
   getHydratedDisbursementVoucherGrossAmount,
+  getHydratedDisbursementVoucherEwtPercent,
+  getHydratedDisbursementVoucherVatPercent,
   roundHydratedDisbursementVoucherAmount,
   syncTaxDetailsAmount,
 } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
@@ -451,8 +452,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
 
     const mappedEntries: DisbursementLineEntry[] = rawDetails.map((d, index) => {
       const grossAmount = getHydratedDisbursementVoucherGrossAmount(d);
-      const vatPercent = getDisbursementVoucherDetailNumber(d, "vatPercent");
-      const ewtPercent = getDisbursementVoucherDetailNumber(d, "ewtPercent");
+      const vatPercent = getHydratedDisbursementVoucherVatPercent(d);
+      const ewtPercent = getHydratedDisbursementVoucherEwtPercent(d);
       const taxDetails = syncTaxDetailsAmount(
         {
           ...createTaxDetails(grossAmount, "0%"),
@@ -1495,10 +1496,29 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         const disburseAmount = scalePaymentVoucherCopyAmount(detail.disburseAmount, ratio, roundHydratedDisbursementVoucherAmount);
         if (disburseAmount <= 0) return [];
         const grossAmount = scalePaymentVoucherCopyAmount(detail.amount, ratio, roundHydratedDisbursementVoucherAmount);
-        const vatPercent = Number(detail.vatPercent || 0);
-        const ewtPercent = Number(detail.ewtPercent || 0);
-        const vatAmount = scalePaymentVoucherCopyAmount(detail.vatAmount, ratio, roundHydratedDisbursementVoucherAmount);
-        const ewtAmount = scalePaymentVoucherCopyAmount(detail.ewtAmount, ratio, roundHydratedDisbursementVoucherAmount);
+        const storedVatPercent = getHydratedDisbursementVoucherVatPercent({
+          vatPercent: detail.vatPercent,
+          vatType: detail.vatType,
+        });
+        const vatRate = detail.vatType ? getVatRateFromCode(detail.vatType, taxCodes) : "0%";
+        const vatPercent = storedVatPercent || getVatPercentFromRate(vatRate);
+        const storedEwtPercent = getHydratedDisbursementVoucherEwtPercent({
+          ewtPercent: detail.ewtPercent,
+          ewtCode: detail.ewtCode,
+        });
+        const ewtPercent = storedEwtPercent || (detail.ewtCode ? getEwtPercentFromCode(detail.ewtCode, taxCodes) : 0);
+        const copiedTaxDetails = syncTaxDetailsAmount(
+          {
+            ...createTaxDetails(grossAmount, `${vatPercent}%`),
+            vatCode: detail.vatType || "",
+            vatType: detail.vatType || "",
+            vatPercent,
+            ewtCode: detail.ewtCode || "",
+            ewtPercent,
+          },
+          grossAmount,
+          `${vatPercent}%`,
+        );
         const responsibilityCenter = detail.responsibilityCenter || pcr.projectCode || pcr.projectName || "";
         const particulars = detail.particulars || pcr.remarks || `Payment for PCR ${pcr.transactionNo}`;
         const expenseAccount = findReplenishmentDetailExpenseAccount(defaultAccounts, detail.disbursementType);
@@ -1518,17 +1538,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           responsibilityCenter,
           status: BalancedEntryStatus,
           taxDetails: {
-            ...createTaxDetails(grossAmount, `${vatPercent}%`),
+            ...copiedTaxDetails,
             amount: disburseAmount,
             grossAmount,
-            netAmount: scalePaymentVoucherCopyAmount(detail.netAmount, ratio, roundHydratedDisbursementVoucherAmount),
-            vatCode: detail.vatType || "",
-            vatType: detail.vatType || "",
-            vatPercent,
-            vatAmount,
-            ewtCode: detail.ewtCode || "",
-            ewtPercent,
-            ewtAmount,
             refId,
             responsibilityCenter,
           },

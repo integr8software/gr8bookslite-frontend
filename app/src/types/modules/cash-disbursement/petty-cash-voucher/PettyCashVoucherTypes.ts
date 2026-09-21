@@ -192,6 +192,10 @@ export type PettyCashVoucherRecord = {
   projectName?: string;
   currency?: string;
   exchangeRate?: string;
+  grossAmount: number;
+  vatAmount: number;
+  ewtAmount: number;
+  cashReleased: number;
   amount: number;
   disburseAmount: number;
   remarks: string;

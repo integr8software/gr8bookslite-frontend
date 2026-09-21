@@ -336,6 +336,7 @@ export type DisbursementVoucherFieldUpdater<TValues> = <TKey extends keyof TValu
 export type DisbursementVoucherActionHeaderProps = {
   copyFromRecords?: AppCopyFromRecord[];
   copyFromSources?: string[];
+  partyName?: string;
   hasDiscardableChanges: boolean;
   mode: DisbursementVoucherActionMode;
   isSubmitting?: boolean;

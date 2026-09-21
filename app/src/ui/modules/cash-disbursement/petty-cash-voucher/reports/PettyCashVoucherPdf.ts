@@ -42,7 +42,7 @@ function createPettyCashVoucherPdfDefinition(values: PettyCashVoucherFormValues)
         columns: [
           { text: [{ text: "Party: ", bold: true }, values.partyName] },
           { text: [{ text: "Document Date: ", bold: true }, formatDate(values.documentDate)] },
-          { text: [{ text: "Total Amount: ", bold: true }, formatCurrency(totals.grossAmount)] },
+          { text: [{ text: "Gross Amount: ", bold: true }, formatCurrency(totals.grossAmount)] },
         ],
         margin: [0, 0, 0, 16],
       },

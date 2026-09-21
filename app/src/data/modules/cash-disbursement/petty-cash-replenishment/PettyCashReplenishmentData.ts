@@ -166,6 +166,10 @@ export function applyPettyCashVoucherToReplenishmentForm(
   const voucherDetails = sourceValues?.items.length
     ? sourceValues.items.map((item) => ({
         amount: item.grossAmount || item.amount,
+        netAmount: item.netAmount,
+        vatAmount: item.vatAmount,
+        ewtAmount: item.ewtAmount,
+        disburseAmount: item.disburseAmount,
         date: item.date || source.documentDate,
         disbursementType: item.disbursementType || item.expenseType || item.type || "",
         ewtCode: item.ewtCode,
@@ -182,7 +186,10 @@ export function applyPettyCashVoucherToReplenishmentForm(
     {
       ...createBlankPettyCashReplenishmentEntry(),
       amount: totalAmount,
-      disburseAmount: totalAmount,
+      netAmount: formatPettyCashReplenishmentAmount(totals.netAmount),
+      vatAmount: formatPettyCashReplenishmentAmount(totals.vatAmount),
+      ewtAmount: formatPettyCashReplenishmentAmount(totals.ewtAmount),
+      disburseAmount: formatPettyCashReplenishmentAmount(totals.disburseAmount),
       employee: source.partyName || "",
       pettyCashDate: source.documentDate,
       pettyCashNo: source.transactionNo,
@@ -290,9 +297,35 @@ export function getPettyCashReplenishmentReportEntries(
           netAmount: String(detail.netAmount ?? detail.amount ?? 0),
           vatAmount: String(detail.vatAmount ?? 0),
           ewtAmount: String(detail.ewtAmount ?? 0),
+          disburseAmount: String(
+            detail.disburseAmount ??
+              Math.max(parseMoneyNumberInput(String(detail.amount ?? 0)) - parseMoneyNumberInput(String(detail.ewtAmount ?? 0)), 0),
+          ),
         }))
       : [entry],
   );
+}
+
+export function getPettyCashReplenishmentReportEntryTotalAmount(entry: PettyCashReplenishmentEntry) {
+  return getPettyCashReplenishmentReportEntryCashReleased(entry);
+}
+
+export function getPettyCashReplenishmentReportEntryCashReleased(entry: PettyCashReplenishmentEntry) {
+  return roundCurrency(
+    entry.disburseAmount?.trim()
+      ? parseMoneyNumberInput(entry.disburseAmount)
+      : parseMoneyNumberInput(entry.amount),
+  );
+}
+
+export function calculatePettyCashReplenishmentReportTotals(entries: PettyCashReplenishmentEntry[]) {
+  const totals = calculatePettyCashReplenishmentTotals(entries);
+
+  return {
+    ...totals,
+    grossAmount: roundCurrency(totals.totalAmount),
+    replenishmentAmount: roundCurrency(entries.reduce((total, entry) => total + getPettyCashReplenishmentReportEntryTotalAmount(entry), 0)),
+  };
 }
 
 export function formatPettyCashReplenishmentAmount(value: number) {
@@ -328,9 +361,11 @@ export const calculatePettyCashReplenishmentItemTaxFields = calculatePettyCashRe
 function getPettyCashReplenishmentSourceTotals(record: PettyCashVoucherRecord) {
   if (!record.formValues) {
     return {
-      netAmount: record.amount,
-      totalAmount: record.amount,
-      vatAmount: 0,
+      netAmount: record.grossAmount - record.vatAmount,
+      totalAmount: record.grossAmount,
+      vatAmount: record.vatAmount,
+      ewtAmount: record.ewtAmount,
+      disburseAmount: record.cashReleased,
     };
   }
 
@@ -340,6 +375,8 @@ function getPettyCashReplenishmentSourceTotals(record: PettyCashVoucherRecord) {
     netAmount: totals.netAmount,
     totalAmount: totals.grossAmount,
     vatAmount: totals.vatAmount,
+    ewtAmount: totals.ewtAmount,
+    disburseAmount: totals.disburseAmount,
   };
 }
 

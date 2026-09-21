@@ -202,9 +202,6 @@ export function PettyCashVoucherDetailEntryTable({
       title={title}
       emptyRowLabel="entry"
       error={errors.items}
-      footerDetails={
-        <span className="text-sm font-semibold text-darknavy">Total Amount: {formatPettyCashVoucherAmount(totals.disburseAmount)}</span>
-      }
       columns={columns}
       columnOptions={columnOptions}
       rows={effectiveItems}

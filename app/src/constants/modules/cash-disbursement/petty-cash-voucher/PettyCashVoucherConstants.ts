@@ -34,7 +34,7 @@ export const PettyCashVoucherColumnLabels = {
   accountTitle: "Default Account Title",
   currency: "Currency",
   exchangeRate: "Exchange Rate",
-  amount: "Total Amount",
+  amount: "Gross Amount",
   remarks: "Remarks",
   createdBy: "Created By",
   createdAt: "Date Created",

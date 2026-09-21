@@ -216,9 +216,16 @@ export function combinePettyCashVoucherCashAccountingEntries(
   const cashRows = rows.filter(
     (row) => row.accountTitle === PettyCashVoucherCashAccountTitle,
   );
+  const nonCashRows = rows.filter(
+    (row) => row.accountTitle !== PettyCashVoucherCashAccountTitle,
+  );
 
-  if (cashRows.length <= 1) {
+  if (cashRows.length === 0) {
     return rows;
+  }
+
+  if (cashRows.length === 1) {
+    return [...nonCashRows, cashRows[0]];
   }
 
   const combinedCashRow: PettyCashVoucherAccountingEntry = {
@@ -229,18 +236,7 @@ export function combinePettyCashVoucherCashAccountingEntries(
     partyName: "",
     particulars: "Disburse Petty Cash Fund",
   };
-  let inserted = false;
-
-  return rows.flatMap((row) => {
-    if (row.accountTitle !== PettyCashVoucherCashAccountTitle) {
-      return [row];
-    }
-    if (inserted) {
-      return [];
-    }
-    inserted = true;
-    return [combinedCashRow];
-  });
+  return [...nonCashRows, combinedCashRow];
 }
 
 export function getPettyCashVoucherGeneratedLineParticulars(
@@ -595,6 +591,10 @@ export function createPettyCashVoucherRecord(
     projectName: values.projectName,
     currency: values.currency,
     exchangeRate: values.exchangeRate,
+    grossAmount: calculatePettyCashVoucherTotals(values.items).grossAmount,
+    vatAmount: calculatePettyCashVoucherTotals(values.items).vatAmount,
+    ewtAmount: calculatePettyCashVoucherTotals(values.items).ewtAmount,
+    cashReleased: calculatePettyCashVoucherTotals(values.items).disburseAmount,
     amount: calculatePettyCashVoucherTotals(values.items).disburseAmount,
     disburseAmount: calculatePettyCashVoucherTotals(values.items).disburseAmount,
     remarks,

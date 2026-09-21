@@ -106,6 +106,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       <DisbursementVoucherActionHeader
         copyFromRecords={voucherAction.copyFromRecords}
         copyFromSources={DisbursementVoucherCopySources}
+        partyName={voucherAction.values.partyName}
         hasDiscardableChanges={voucherAction.hasDiscardableChanges}
         mode={voucherAction.isReadonly ? "view" : voucherAction.mode}
         isSubmitting={voucherAction.isSubmitting}

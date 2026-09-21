@@ -89,10 +89,10 @@ export function createPettyCashReplenishmentLineColumns({
         />
       ),
     },
-    amount: {
-      header: columnLabels.amount,
-      id: "amount",
-      width: columnWidths.amount,
+    grossAmount: {
+      header: columnLabels.grossAmount,
+      id: "grossAmount",
+      width: columnWidths.grossAmount,
       widthClassName: "w-auto",
       renderCell: (row, _index, context) => (
         <ModuleDataEntryMoneyCell
@@ -104,12 +104,38 @@ export function createPettyCashReplenishmentLineColumns({
           onChange={(value) => {
             page.updateEntry(row.id, {
               amount: value,
-              disburseAmount: value,
-              netAmount: value,
             });
           }}
         />
       ),
+    },
+    netAmount: {
+      header: columnLabels.netAmount,
+      id: "netAmount",
+      width: columnWidths.netAmount,
+      widthClassName: "w-auto",
+      renderCell: (row, _index, context) => <ModuleDataEntryMoneyCell id={context.fieldId} name={context.fieldName} value={row.netAmount ?? "0.00"} readOnly placeholder="0.00" onChange={() => undefined} />,
+    },
+    vatAmount: {
+      header: columnLabels.vatAmount,
+      id: "vatAmount",
+      width: columnWidths.vatAmount,
+      widthClassName: "w-auto",
+      renderCell: (row, _index, context) => <ModuleDataEntryMoneyCell id={context.fieldId} name={context.fieldName} value={row.vatAmount ?? "0.00"} readOnly placeholder="0.00" onChange={() => undefined} />,
+    },
+    ewtAmount: {
+      header: columnLabels.ewtAmount,
+      id: "ewtAmount",
+      width: columnWidths.ewtAmount,
+      widthClassName: "w-auto",
+      renderCell: (row, _index, context) => <ModuleDataEntryMoneyCell id={context.fieldId} name={context.fieldName} value={row.ewtAmount ?? "0.00"} readOnly placeholder="0.00" onChange={() => undefined} />,
+    },
+    cashReleased: {
+      header: columnLabels.cashReleased,
+      id: "cashReleased",
+      width: columnWidths.cashReleased,
+      widthClassName: "w-auto",
+      renderCell: (row, _index, context) => <ModuleDataEntryMoneyCell id={context.fieldId} name={context.fieldName} value={row.disburseAmount ?? "0.00"} readOnly placeholder="0.00" onChange={() => undefined} />,
     },
     responsibilityCenterCode: {
       header: columnLabels.responsibilityCenterCode,

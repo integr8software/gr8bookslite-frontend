@@ -7,7 +7,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
   applyPettyCashVoucherToReplenishmentForm,
-  calculatePettyCashReplenishmentItemTaxFields,
   calculatePettyCashReplenishmentTotals,
   createBlankPettyCashReplenishmentEntry,
   createPettyCashReplenishmentFormValues,
@@ -44,6 +43,7 @@ import {
   PaymentVoucherCopyPrefixes,
   validatePaymentVoucherCopySelection,
 } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherCopyFromData";
+import { generateDocumentRangeRemarks } from "@/app/src/utils/document-range.util";
 
 export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashReplenishmentActionMode; onSaved?: () => void }) {
   const router = useRouter();
@@ -172,20 +172,24 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   }
 
   function calculateEntry(entry: PettyCashReplenishmentEntry): PettyCashReplenishmentEntry {
-    const taxFields = calculatePettyCashReplenishmentItemTaxFields(entry.amount, entry.vatType, entry.ewtCode, taxCodes);
-    return { ...entry, ...taxFields };
+    return entry;
   }
 
   function updateEntry(rowId: string, updates: Partial<PettyCashReplenishmentEntry>) {
     if (isReadonly) return;
-    updateField(
-      "entries",
-      values.entries.map((entry) => (entry.id === rowId ? calculateEntry({ ...entry, ...updates }) : entry)),
-    );
+    updateEntries(values.entries.map((entry) => (entry.id === rowId ? calculateEntry({ ...entry, ...updates }) : entry)));
   }
 
   function updateEntries(entries: PettyCashReplenishmentEntry[]) {
-    updateField("entries", entries);
+    if (isReadonly) return;
+    setValues((current) => ({
+      ...current,
+      entries,
+      ...(mode === PettyCashReplenishmentActionModes.Add
+        ? { remarks: generateDocumentRangeRemarks(entries.map((entry) => entry.pettyCashNo)) }
+        : {}),
+    }));
+    setErrors((current) => ({ ...current, entries: undefined }));
   }
 
   async function updateCurrency(currencyCode: string) {
@@ -240,13 +244,10 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   function removeEntry(rowId: string) {
     if (isReadonly) return;
     if (values.entries.length <= 1) {
-      updateField("entries", [createBlankPettyCashReplenishmentEntry(values.remarks)]);
+      updateEntries([createBlankPettyCashReplenishmentEntry(values.remarks)]);
       return;
     }
-    updateField(
-      "entries",
-      values.entries.filter((entry) => entry.id !== rowId),
-    );
+    updateEntries(values.entries.filter((entry) => entry.id !== rowId));
   }
 
   const saveMutation = useMutation({
@@ -377,16 +378,17 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     const copiedEntries = selectedVouchers.map((record) => {
       const availableAmount = Number(record.availableAmount ?? record.disburseAmount ?? record.amount ?? 0);
       const voucherDetails = record.details?.map((detail) => {
-        const detailAmount = Number(detail.availableAmount ?? detail.disburseAmount ?? detail.grossAmount ?? (detail as { amount?: number | string }).amount ?? 0);
+        const detailGrossAmount = Number(detail.availableGrossAmount ?? detail.grossAmount ?? (detail as { amount?: number | string }).amount ?? 0);
+        const detailCashReleased = Number(detail.availableAmount ?? detail.disburseAmount ?? detailGrossAmount);
         return {
-          amount: String(detailAmount),
+          amount: String(detailGrossAmount),
           date: detail.date || record.documentDate,
           disbursementType: detail.disbursementType || detail.expenseType || "",
-          disburseAmount: String(Number(detail.disburseAmount ?? detail.availableAmount ?? detailAmount)),
+          disburseAmount: String(detailCashReleased),
           ewtAmount: String(detail.ewtAmount ?? 0),
           ewtCode: detail.ewtCode || "",
           ewtPercent: String(detail.ewtPercent ?? 0),
-          netAmount: String(Number(detail.netAmount ?? detailAmount)),
+          netAmount: String(Number(detail.netAmount ?? detailGrossAmount)),
           particulars: detail.particulars || detail.remarks || record.remarks || `Replenishment for ${record.transactionNo}`,
           responsibilityCenterCode: detail.responsibilityCenterCode || record.responsibilityCenterCode || "",
           responsibilityCenterName: detail.responsibilityCenter || record.responsibilityCenter || "",
@@ -399,7 +401,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       });
 
       return createCopiedPettyCashReplenishmentEntry({
-        amount: String(availableAmount),
+        amount: String(Number(record.availableGrossAmount ?? record.amount ?? 0)),
         disburseAmount: String(availableAmount),
         employeeCode: record.partyCode || "",
         employee: record.partyName || "",
@@ -419,23 +421,18 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
 
     setValues((current) => {
       const existingEntries = current.entries.filter((entry) => isPettyCashReplenishmentEntryPopulated(entry));
-      const copiedRemarks = selectedSources
-        .map((record) => record.remarks)
-        .filter(Boolean)
-        .join("; ");
+      const nextEntries = existingEntries.length > 0 ? [...existingEntries, ...copiedEntries] : copiedEntries;
 
       return {
         ...current,
         accountCode: current.accountCode || firstSource.accountCode || "",
         accountTitle: normalizePettyCashReplenishmentCashAccountTitle(current.accountTitle || firstSource.accountTitle),
         currency: firstSource.currency || current.currency || "PHP",
-        entries: existingEntries.length > 0 ? [...existingEntries, ...copiedEntries] : copiedEntries,
+        entries: nextEntries,
         exchangeRate: String(firstSource.exchangeRate || current.exchangeRate || "1.00"),
-        partyCode: current.partyCode || firstSource.partyCode || "",
-        partyName: current.partyName || firstSource.partyName || "",
         projectCode: current.projectCode || firstSource.projectCode || "",
         projectName: current.projectName || firstSource.projectName || "",
-        remarks: copiedRemarks || current.remarks,
+        remarks: generateDocumentRangeRemarks(nextEntries.map((entry) => entry.pettyCashNo)),
         responsibilityCenter: current.responsibilityCenter || firstSource.responsibilityCenter || "",
         responsibilityCenterCode: current.responsibilityCenterCode || firstSource.responsibilityCenterCode || "",
       };

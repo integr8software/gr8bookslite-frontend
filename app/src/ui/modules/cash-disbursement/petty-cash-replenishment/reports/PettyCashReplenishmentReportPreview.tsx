@@ -1,6 +1,7 @@
 import Image from "next/image";
 import {
-  calculatePettyCashReplenishmentTotals,
+  calculatePettyCashReplenishmentReportTotals,
+  getPettyCashReplenishmentReportEntryCashReleased,
   getPettyCashReplenishmentParticularsWithRemarksFallback,
   getPettyCashReplenishmentReportEntries,
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
@@ -27,7 +28,7 @@ export function PettyCashReplenishmentReportPreview({
   company?: WorkspaceCompanyRecord;
 }) {
   const reportEntries = getPettyCashReplenishmentReportEntries(page.values.entries);
-  const reportTotals = calculatePettyCashReplenishmentTotals(reportEntries);
+  const reportTotals = calculatePettyCashReplenishmentReportTotals(reportEntries);
 
   return (
     <ReportPreviewDrawer
@@ -69,48 +70,59 @@ export function PettyCashReplenishmentReportPreview({
               <col className="w-[13%]" />
               <col className="w-[9%]" />
               <col className="w-[9%]" />
-              <col className="w-[9%]" />
-              <col className="w-[9%]" />
-              <col className="w-[14%]" />
+            <col className="w-[9%]" />
+            <col className="w-[9%]" />
+            <col className="w-[9%]" />
+            <col className="w-[14%]" />
             </colgroup>
             <thead>
               <tr className="bg-offwhite">
-                <th className="border border-darknavy/70 px-2 py-2 text-left">PCV No.</th>
                 <th className="border border-darknavy/70 px-2 py-2 text-left">PCV Date</th>
+                <th className="border border-darknavy/70 px-2 py-2 text-left">PCV No.</th>
                 <th className="border border-darknavy/70 px-2 py-2 text-left">Supplier/Payee Name</th>
                 <th className="border border-darknavy/70 px-2 py-2 text-left">Disbursement Type</th>
-                <th className="border border-darknavy/70 px-2 py-2 text-right">Total Amount</th>
-                <th className="border border-darknavy/70 px-2 py-2 text-right">Net Amount</th>
+                <th className="border border-darknavy/70 px-2 py-2 text-right">Gross Amount</th>
+                <th className="border border-darknavy/70 px-2 py-2 text-right">Net of VAT</th>
                 <th className="border border-darknavy/70 px-2 py-2 text-right">VAT Amount</th>
                 <th className="border border-darknavy/70 px-2 py-2 text-right">EWT Amount</th>
+                <th className="border border-darknavy/70 px-2 py-2 text-right">Cash Released</th>
                 <th className="border border-darknavy/70 px-2 py-2 text-left">Particulars</th>
               </tr>
             </thead>
             <tbody>
               {reportEntries.map((entry) => (
                 <tr key={entry.id}>
-                  <td className="border border-darknavy/70 px-2 py-1">{entry.pettyCashNo}</td>
                   <td className="border border-darknavy/70 px-2 py-1">{formatDate(entry.pettyCashDate)}</td>
+                  <td className="border border-darknavy/70 px-2 py-1">{entry.pettyCashNo}</td>
                   <td className="border border-darknavy/70 px-2 py-1">{entry.supplierName || ""}</td>
                   <td className="border border-darknavy/70 px-2 py-1">{entry.disbursementType || ""}</td>
                   <td className="border border-darknavy/70 px-2 py-1 text-right tabular-nums">{formatCurrency(Number(entry.amount?.replace(/,/g, "")) || 0)}</td>
                   <td className="border border-darknavy/70 px-2 py-1 text-right tabular-nums">{formatCurrency(Number(entry.netAmount?.replace(/,/g, "") ?? entry.amount?.replace(/,/g, "")) || 0)}</td>
                   <td className="border border-darknavy/70 px-2 py-1 text-right tabular-nums">{formatCurrency(Number(entry.vatAmount?.replace(/,/g, "")) || 0)}</td>
                   <td className="border border-darknavy/70 px-2 py-1 text-right tabular-nums">{formatCurrency(Number(entry.ewtAmount?.replace(/,/g, "")) || 0)}</td>
+                  <td className="border border-darknavy/70 px-2 py-1 text-right tabular-nums">{formatCurrency(getPettyCashReplenishmentReportEntryCashReleased(entry))}</td>
                   <td className="border border-darknavy/70 px-2 py-1">{getPettyCashReplenishmentParticularsWithRemarksFallback(entry.particulars || entry.remarks, page.values.remarks)}</td>
                 </tr>
               ))}
               <tr className="font-bold">
                 <td className="border border-darknavy/70 px-2 py-1" colSpan={4} />
-                <td className="border border-darknavy/70 px-2 py-1 text-right">{formatCurrency(reportTotals.totalAmount)}</td>
+                <td className="border border-darknavy/70 px-2 py-1 text-right">{formatCurrency(reportTotals.grossAmount)}</td>
                 <td className="border border-darknavy/70 px-2 py-1 text-right">{formatCurrency(reportTotals.netAmount)}</td>
                 <td className="border border-darknavy/70 px-2 py-1 text-right">{formatCurrency(reportTotals.vatAmount)}</td>
                 <td className="border border-darknavy/70 px-2 py-1 text-right">{formatCurrency(reportTotals.ewtAmount)}</td>
+                <td className="border border-darknavy/70 px-2 py-1 text-right">{formatCurrency(reportTotals.replenishmentAmount)}</td>
                 <td className="border border-darknavy/70 px-2 py-1" />
               </tr>
             </tbody>
           </table>
         </div>
+        <dl className="mt-4 ml-auto grid max-w-sm grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
+          <dt>Total Gross Expenses</dt><dd className="text-right tabular-nums">{formatCurrency(reportTotals.grossAmount)}</dd>
+          <dt>Total Net of VAT</dt><dd className="text-right tabular-nums">{formatCurrency(reportTotals.netAmount)}</dd>
+          <dt>Total VAT</dt><dd className="text-right tabular-nums">{formatCurrency(reportTotals.vatAmount)}</dd>
+          <dt>Total EWT</dt><dd className="text-right tabular-nums">{formatCurrency(reportTotals.ewtAmount)}</dd>
+          <dt className="font-bold">Replenishment Amount</dt><dd className="text-right font-bold tabular-nums">{formatCurrency(reportTotals.replenishmentAmount)}</dd>
+        </dl>
         {signatories.length > 0 && (
           <div className="mt-8 grid gap-4" style={{ gridTemplateColumns: `repeat(${signatories.length}, minmax(0, 1fr))` }}>
             {signatories.map((signatory) => (

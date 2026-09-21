@@ -11,7 +11,7 @@ export function renderPettyCashVoucherTableCell(columnId: string, record: PettyC
     return <span className={joinClasses("font-semibold", moduleAccentClassNames.iconText)}>{record.transactionNo}</span>;
   }
   if (columnId === "amount") {
-    return <span className="font-semibold tabular-nums">{formatCurrency(record.amount)}</span>;
+    return <span className="font-semibold tabular-nums">{formatCurrency(record.grossAmount)}</span>;
   }
   if (columnId === "documentDate" || columnId === "createdAt" || columnId === "updatedAt") {
     return formatDate(record[columnId], { emptyValue: "" });

@@ -21,6 +21,9 @@ export const PaymentVoucherCopyPrefixes = {
 
 type PaymentVoucherCopyCandidate = {
   amount?: number | string | null;
+  grossAmount?: number | string | null;
+  ewtAmount?: number | string | null;
+  cashReleased?: number | string | null;
   availableGrossAmount?: number | string | null;
   currency?: string | null;
   documentDate?: string;
@@ -240,6 +243,9 @@ export function buildCashDisbursementCopyRecordSet<TCandidate extends PaymentVou
 
     return {
       amount: String(getAmount ? (getAmount(candidate) ?? 0) : candidate.availableGrossAmount || 0),
+      grossAmount: candidate.grossAmount ?? candidate.amount ?? 0,
+      ewtAmount: candidate.ewtAmount ?? 0,
+      cashReleased: candidate.cashReleased ?? getAmount?.(candidate) ?? candidate.amount ?? 0,
       disabled,
       disabledReason: disabled ? "Already added" : undefined,
       documentDate: candidate.documentDate,

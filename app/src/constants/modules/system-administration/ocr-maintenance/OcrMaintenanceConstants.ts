@@ -50,7 +50,6 @@ export const OcrTableColumns: Array<{
 }> = [
   { key: "moduleName", label: "Module & Document", className: "w-[22rem]" },
   { key: "category", label: "Category", className: "w-[12rem]" },
-  { key: "ocrEnabled", label: "OCR Status", className: "w-[11rem] text-center" },
   { key: "reviewPolicy", label: "Review Policy", className: "w-[15rem]" },
   { key: "defaultConfidenceThreshold", label: "Confidence", className: "w-[12rem] text-center" },
   { key: "configuredFields", label: "Fields", className: "w-[11rem] text-center" },
@@ -162,6 +161,20 @@ export const SupportedOcrModules: readonly OcrSupportedModuleOption[] = [
       { id: "si-4", fieldKey: "invoiceDate", label: "Invoice Date", dataType: "date", extractionEnabled: true, required: true, confidenceThreshold: 90, autoFill: true },
       { id: "si-5", fieldKey: "totalAmount", label: "Total Amount", dataType: "currency", extractionEnabled: true, required: true, confidenceThreshold: 98, autoFill: true },
       { id: "si-6", fieldKey: "lineItems", label: "Line Items", dataType: "table", extractionEnabled: true, required: true, confidenceThreshold: 90, autoFill: true },
+    ],
+  },
+  {
+    moduleCode: "PR",
+    moduleName: "Purchase Request",
+    defaultDocumentType: "Material Requisition / Price Quotation",
+    category: "Purchasing",
+    defaultFieldRules: [
+      { id: "pr-1", fieldKey: "supplierName", label: "Suggested Supplier / Vendor", dataType: "text", extractionEnabled: true, required: false, confidenceThreshold: 85, autoFill: true },
+      { id: "pr-2", fieldKey: "tin", label: "Supplier TIN", dataType: "tin", extractionEnabled: true, required: false, confidenceThreshold: 90, autoFill: true },
+      { id: "pr-3", fieldKey: "prDate", label: "Request / Quotation Date", dataType: "date", extractionEnabled: true, required: true, confidenceThreshold: 85, autoFill: true },
+      { id: "pr-4", fieldKey: "totalAmount", label: "Estimated Amount", dataType: "currency", extractionEnabled: true, required: false, confidenceThreshold: 90, autoFill: true },
+      { id: "pr-5", fieldKey: "lineItems", label: "Requested Line Items", dataType: "table", extractionEnabled: true, required: true, confidenceThreshold: 85, autoFill: true },
+      { id: "pr-6", fieldKey: "remarks", label: "Remarks / Notes", dataType: "text", extractionEnabled: true, required: false, confidenceThreshold: 75, autoFill: true },
     ],
   },
   {

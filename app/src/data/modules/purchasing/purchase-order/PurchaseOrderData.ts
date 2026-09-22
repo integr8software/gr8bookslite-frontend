@@ -156,6 +156,7 @@ export function createPurchaseOrderFormValues(record?: PurchaseOrderRecord): Pur
     partialPayment: false,
     accountingEntries: createPurchaseOrderAccountingEntries(),
     items: [createBlankPurchaseOrderItem()],
+    attachments: [],
   };
 }
 
@@ -391,6 +392,7 @@ function normalizePurchaseOrderRecordDefaults(record: Partial<PurchaseOrderRecor
         refNo: transNo,
       }),
     items: (record.items ?? [createBlankPurchaseOrderItem()]).map(normalizePurchaseOrderItemDefaults),
+    attachments: record.attachments ?? [],
   };
 }
 

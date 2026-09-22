@@ -34,7 +34,7 @@ import { getPartyDefaultEwtCode } from "@/app/src/data/shared/tax/PartyTaxDefaul
 import { getEwtPercentFromCode } from "@/app/src/data/shared/tax/TaxData";
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import { usePurchaseOrderStore } from "@/app/src/hooks/modules/purchasing/purchase-order/usePurchaseOrder";
-import { createPurchaseOrder, mapPurchaseOrderResponse, updatePurchaseOrder } from "@/app/src/services/modules/purchasing/purchase-order/PurchaseOrderApi";
+import { createPurchaseOrder, fetchPurchaseOrder, mapPurchaseOrderResponse, updatePurchaseOrder } from "@/app/src/services/modules/purchasing/purchase-order/PurchaseOrderApi";
 import { PurchaseOrderQueryKeys } from "@/app/src/services/modules/purchasing/purchase-order/PurchaseOrderQueryKeys";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -86,7 +86,14 @@ export function usePurchaseOrderFormPage() {
   const canvassForms = useMemo(() => loadCanvassForms(), []);
   const mode = getPurchaseOrderFormMode(pathname);
   const isReadonly = mode === "view";
-  const existingOrder = findPurchaseOrderByRouteId(orders, params.recordId);
+  const listOrder = findPurchaseOrderByRouteId(orders, params.recordId);
+  const detailQuery = useQuery({
+    queryKey: ["purchasing", "purchase-order", "record", params.recordId ?? ""],
+    queryFn: () => fetchPurchaseOrder(params.recordId as string),
+    enabled: Boolean(params.recordId) && (mode === "edit" || mode === "view") && !listOrder,
+    retry: false,
+  });
+  const existingOrder = listOrder ?? detailQuery.data;
   const initialValues = useMemo(() => createPurchaseOrderFormValues(existingOrder), [existingOrder]);
   const [values, setValues] = useState<PurchaseOrderFormValues>(initialValues);
   const purchaseOrderNumberSetup = useMemo(
@@ -470,6 +477,7 @@ export function usePurchaseOrderFormPage() {
     itemDescriptionOptions,
     isSubmitting,
     isReadonly,
+    isRecordLoading: detailQuery.isLoading || detailQuery.isFetching,
     isTransactionNumberReadonly,
     mode,
     needsRecord: mode === "edit" || mode === "view",

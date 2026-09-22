@@ -536,6 +536,28 @@ export function getHydratedDisbursementVoucherGrossAmount(detail: Record<string,
   return storedGrossAmount || debitAmount;
 }
 
+export function getDisbursementVoucherDisplayAmount(voucher: DisbursementVoucherRecord | undefined, fallbackAmount = 0) {
+  const cashEntry = voucher?.lineEntries?.find((entry) => {
+    const accountName = entry.accountName.trim().toLowerCase();
+
+    return (
+      entry.id.startsWith("auto-credit-") ||
+      accountName === "cash on hand" ||
+      accountName.startsWith("cash in bank")
+    );
+  });
+  const cashAmount = Number(cashEntry?.credit ?? 0);
+  const disburseAmount = Number(voucher?.disburseAmount ?? 0);
+
+  if (Number.isFinite(cashAmount) && cashAmount > 0) {
+    return roundCurrency(cashAmount);
+  }
+
+  return Number.isFinite(disburseAmount) && disburseAmount > 0
+    ? roundCurrency(disburseAmount)
+    : voucher?.amount ?? fallbackAmount;
+}
+
 export function getHydratedDisbursementVoucherVatPercent(detail: Record<string, unknown>) {
   const storedVatPercent = getDisbursementVoucherDetailNumber(detail, "vatPercent");
   if (storedVatPercent > 0) return storedVatPercent;

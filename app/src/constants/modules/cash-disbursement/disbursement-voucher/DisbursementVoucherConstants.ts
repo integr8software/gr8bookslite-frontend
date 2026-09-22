@@ -202,7 +202,7 @@ export const DisbursementVoucherTableColumns = [
   },
   {
     key: "amount",
-    label: "Total Amount",
+    label: "Amount",
     className: "",
     size: TransactionOverviewColumnWidths.amount,
   },

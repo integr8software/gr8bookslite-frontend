@@ -322,7 +322,27 @@ export function createAutomaticAccountingEntries(
     });
   }
 
-  return [...editableExpenseEntries, ...generatedEntries];
+  const orderedEntries: CashVoucherLineEntry[] = [];
+  const groupedGeneratedEntryIds = new Set<string>();
+
+  editableExpenseEntries.forEach((expenseEntry) => {
+    orderedEntries.push(expenseEntry);
+
+    const generatedVatEntry = generatedEntries.find((entry) => entry.id === `auto-input-vat-${expenseEntry.id}`);
+    if (generatedVatEntry) {
+      orderedEntries.push(generatedVatEntry);
+      groupedGeneratedEntryIds.add(generatedVatEntry.id);
+    }
+  });
+
+  const orderedEwtEntries = generatedEntries.filter((entry) => isGeneratedEwtEntry(entry));
+  orderedEwtEntries.forEach((entry) => groupedGeneratedEntryIds.add(entry.id));
+
+  return [
+    ...orderedEntries,
+    ...orderedEwtEntries,
+    ...generatedEntries.filter((entry) => !groupedGeneratedEntryIds.has(entry.id)),
+  ];
 }
 
 function findGeneratedAccountingAccount(

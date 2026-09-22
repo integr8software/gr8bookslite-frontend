@@ -356,7 +356,24 @@ export function createAutomaticAccountingEntries(
     });
   }
 
-  return [...editableExpenseEntries, ...generatedEntries];
+  const generatedDebitEntries = generatedEntries.filter(
+    (entry) => !isGeneratedEwtEntry(entry) && !isPaymentCreditEntry(entry),
+  );
+  const generatedCreditEntries = generatedEntries.filter(
+    (entry) => isGeneratedEwtEntry(entry) || isPaymentCreditEntry(entry),
+  );
+  const generatedVatEntryIds = new Set<string>();
+  const orderedDebitEntries = editableExpenseEntries.flatMap((expenseEntry) => {
+    const vatEntry = generatedDebitEntries.find((entry) => entry.id === `auto-input-vat-${expenseEntry.id}`);
+    if (!vatEntry) return [expenseEntry];
+
+    generatedVatEntryIds.add(vatEntry.id);
+    return [expenseEntry, vatEntry];
+  });
+
+  orderedDebitEntries.push(...generatedDebitEntries.filter((entry) => !generatedVatEntryIds.has(entry.id)));
+
+  return [...orderedDebitEntries, ...generatedCreditEntries];
 }
 
 function findGeneratedAccountingAccount(

@@ -440,14 +440,19 @@ export function createPettyCashReplenishmentAccountingRows(
   void _defaultEmployeeName;
 
   const cashAccountTitle = normalizePettyCashReplenishmentCashAccountTitle(defaultAccountTitle);
-  const accountingRows = entries.flatMap((entry, index) => {
+  const debitRows: PettyCashReplenishmentAccountingEntry[] = [];
+  const ewtRows: PettyCashReplenishmentAccountingEntry[] = [];
+  let cashCredit = 0;
+  let cashRow: PettyCashReplenishmentAccountingEntry | null = null;
+
+  entries.forEach((entry, index) => {
     const voucherNo = entry.pettyCashNo || "";
     const voucherDate = entry.pettyCashDate || todayDateValue();
 
     if (entry.voucherDetails && entry.voucherDetails.length > 0) {
-      return entry.voucherDetails.flatMap((detail, dIndex) => {
+      entry.voucherDetails.forEach((detail, dIndex) => {
         const grossAmount = parseMoneyNumberInput(String(detail.amount ?? 0));
-        if (grossAmount <= 0) return [];
+        if (grossAmount <= 0) return;
 
         const netAmount = parseMoneyNumberInput(String(detail.netAmount ?? grossAmount)) || grossAmount;
         const vatAmount = parseMoneyNumberInput(String(detail.vatAmount ?? 0));
@@ -476,10 +481,8 @@ export function createPettyCashReplenishmentAccountingRows(
         const respCode = detail.responsibilityCenterCode || entry.responsibilityCenterCode || "";
         const respName = detail.responsibilityCenterName || entry.responsibilityCenterName || "";
 
-        const rows: PettyCashReplenishmentAccountingEntry[] = [];
-
         // 1. Expense Debit
-        rows.push({
+        debitRows.push({
           id: `${entry.id || index}-${dIndex}-expense`,
           pettyCashNo: voucherNo,
           date: detailDate,
@@ -496,7 +499,7 @@ export function createPettyCashReplenishmentAccountingRows(
 
         // 2. Input VAT Debit
         if (vatAmount > 0) {
-          rows.push({
+          debitRows.push({
             id: `${entry.id || index}-${dIndex}-vat`,
             pettyCashNo: voucherNo,
             date: detailDate,
@@ -514,7 +517,7 @@ export function createPettyCashReplenishmentAccountingRows(
 
         // 3. EWT Credit
         if (ewtAmount > 0) {
-          rows.push({
+          ewtRows.push({
             id: `${entry.id || index}-${dIndex}-ewt`,
             pettyCashNo: voucherNo,
             date: detailDate,
@@ -530,29 +533,28 @@ export function createPettyCashReplenishmentAccountingRows(
           });
         }
 
-        // 4. Cash Credit
-        rows.push({
-          id: `${entry.id || index}-${dIndex}-cash`,
+        cashCredit += disburseAmount;
+        cashRow ??= {
+          id: "pcfr-accounting-cash",
           pettyCashNo: voucherNo,
           date: detailDate,
-          supplierCode: detailSupplierCode,
-          supplierName: detailSupplier,
-          particulars: detailParticulars || "Petty Cash Replenishment",
+          supplierCode: "",
+          supplierName: "",
+          particulars: "Petty Cash Replenishment",
           accountCode: defaultAccountCode,
           accountTitle: cashAccountTitle,
           debit: "0.00",
-          credit: disburseAmount.toFixed(2),
-          responsibilityCenterCode: respCode,
-          responsibilityCenter: respName,
-        });
-
-        return rows;
+          credit: "0.00",
+          responsibilityCenterCode: "",
+          responsibilityCenter: "",
+        };
       });
+      return;
     }
 
     const grossAmount = parseMoneyNumberInput(entry.amount);
     if (grossAmount <= 0) {
-      return [];
+      return;
     }
 
     const netAmount = parseMoneyNumberInput(entry.netAmount) || grossAmount;
@@ -580,10 +582,8 @@ export function createPettyCashReplenishmentAccountingRows(
     const respCode = entry.responsibilityCenterCode || "";
     const respName = entry.responsibilityCenterName || "";
 
-    const rows: PettyCashReplenishmentAccountingEntry[] = [];
-
     // 1. Expense Debit
-    rows.push({
+    debitRows.push({
       id: `${entry.id || index}-expense`,
       pettyCashNo: voucherNo,
       date: voucherDate,
@@ -600,7 +600,7 @@ export function createPettyCashReplenishmentAccountingRows(
 
     // 2. Input VAT Debit
     if (vatAmount > 0) {
-      rows.push({
+      debitRows.push({
         id: `${entry.id || index}-vat`,
         pettyCashNo: voucherNo,
         date: voucherDate,
@@ -618,7 +618,7 @@ export function createPettyCashReplenishmentAccountingRows(
 
     // 3. EWT Credit
     if (ewtAmount > 0) {
-      rows.push({
+      ewtRows.push({
         id: `${entry.id || index}-ewt`,
         pettyCashNo: voucherNo,
         date: voucherDate,
@@ -634,24 +634,29 @@ export function createPettyCashReplenishmentAccountingRows(
       });
     }
 
-    // 4. Cash Credit
-    rows.push({
-      id: `${entry.id || index}-cash`,
+    cashCredit += disburseAmount;
+    cashRow ??= {
+      id: "pcfr-accounting-cash",
       pettyCashNo: voucherNo,
       date: voucherDate,
-      supplierCode,
-      supplierName,
-      particulars: commonParticulars || "Petty Cash Replenishment",
+      supplierCode: "",
+      supplierName: "",
+      particulars: "Petty Cash Replenishment",
       accountCode: defaultAccountCode,
       accountTitle: cashAccountTitle,
       debit: "0.00",
-      credit: disburseAmount.toFixed(2),
-      responsibilityCenterCode: respCode,
-      responsibilityCenter: respName,
-    });
-
-    return rows;
+      credit: "0.00",
+      responsibilityCenterCode: "",
+      responsibilityCenter: "",
+    };
   });
+
+  const accountingRows = [...debitRows, ...ewtRows];
+  const finalCashRow = cashRow as PettyCashReplenishmentAccountingEntry | null;
+  if (finalCashRow) {
+    finalCashRow.credit = cashCredit.toFixed(2);
+    accountingRows.push(finalCashRow);
+  }
 
   if (accountingRows.length === 0) {
     const firstEntry = entries[0];

@@ -5,7 +5,6 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
-  applyMissingPartyTaxDefaultsToEntries,
   applyPartyTaxDefaults,
   createBlankDisbursementLineEntry,
   createTaxDetails,
@@ -190,7 +189,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const blankRemarksEntryIdsRef = useRef(new Set<string>());
   const generatedRemarksOverridesRef = useRef<Record<string, string>>({});
   const hasEditedCurrencyRef = useRef(false);
-  const hydratedPartyTaxDefaultsRecordIdRef = useRef("");
   const isSubmittingRef = useRef(false);
   const submitLockReleaseRef = useRef<null | (() => void)>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -545,48 +543,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       setInitialValues(nextValues);
     });
   }, [existingVoucher, mode, routeTransaction]);
-
-  useEffect(() => {
-    if (!existingVoucher || mode === DisbursementVoucherActionModes.Add || partyOptions.length === 0 || taxCodes.length === 0) {
-      return;
-    }
-
-    if (hydratedPartyTaxDefaultsRecordIdRef.current === existingVoucher.id) {
-      return;
-    }
-
-    const { changed, entries: nextEntries } = applyMissingPartyTaxDefaultsToEntries(values.lineEntries, partyOptions, taxCodes);
-
-    if (!changed) {
-      hydratedPartyTaxDefaultsRecordIdRef.current = existingVoucher.id;
-      return;
-    }
-
-    hydratedPartyTaxDefaultsRecordIdRef.current = existingVoucher.id;
-    setValues((current) => {
-      const bankAccount = bankAccounts.find((account) => account.accountCode === current.paymentDetails.bankAccountCode) ?? null;
-      return {
-        ...current,
-        lineEntries: createAutomaticAccountingEntries(nextEntries, {
-          bankAccount,
-          blankRemarksEntryIds: Array.from(blankRemarksEntryIdsRef.current),
-          generatedRemarksOverrides: generatedRemarksOverridesRef.current,
-          inputVatAccountsByTaxCode,
-          paymentMethod: current.paymentMethod,
-          withholdingTaxAccountsByCode,
-        }),
-      };
-    });
-  }, [
-    bankAccounts,
-    existingVoucher,
-    inputVatAccountsByTaxCode,
-    mode,
-    partyOptions,
-    taxCodes,
-    values.lineEntries,
-    withholdingTaxAccountsByCode,
-  ]);
 
   useEffect(() => {
     if (mode !== DisbursementVoucherActionModes.Add) return;

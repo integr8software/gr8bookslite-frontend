@@ -1,5 +1,6 @@
 export const PurchaseOrderQueryKeys = {
   orders: () => ["purchasing", "purchase-order", "orders"] as const,
+  record: (recordId?: string) => ["purchasing", "purchase-order", "record", recordId ?? ""] as const,
   copyFromCandidates: (
     target: "advances-to-suppliers",
     companyId?: number | null,

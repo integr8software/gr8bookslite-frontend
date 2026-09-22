@@ -23,6 +23,7 @@ import type { ModuleDataEntryColumnOption } from "@/app/src/types/shared/module/
 export function PettyCashReplenishmentDetailEntryTable({
   canAddResponsibilityCenter,
   employeeOptions = [],
+  isReadonly = false,
   onEmployeeLookupOpen,
   onEmployeeSearchChange,
   onOpenResponsibilityCenterDrawer,
@@ -64,7 +65,7 @@ export function PettyCashReplenishmentDetailEntryTable({
         onOpenResponsibilityCenterDrawer,
         onResponsibilityCenterLookupOpen,
         onResponsibilityCenterSearchChange,
-        page,
+        page: { ...page, isReadonly: isReadonly || page.isReadonly },
         responsibilityCenterOptions,
       }),
     [
@@ -79,6 +80,7 @@ export function PettyCashReplenishmentDetailEntryTable({
       onResponsibilityCenterSearchChange,
       page,
       responsibilityCenterOptions,
+      isReadonly,
     ],
   );
 
@@ -151,8 +153,8 @@ export function PettyCashReplenishmentDetailEntryTable({
       columnOptions={columnOptions}
       rows={page.values.entries}
       canConfigureColumnsWhenReadonly
-      isDraggable={!page.isReadonly}
-      isReadonly={page.isReadonly}
+      isDraggable={!isReadonly}
+      isReadonly={isReadonly}
       onAddRows={page.addEntries}
       onClearRow={(rowId) =>
         page.updateEntries(

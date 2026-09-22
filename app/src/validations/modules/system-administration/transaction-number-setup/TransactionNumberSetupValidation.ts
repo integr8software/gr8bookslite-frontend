@@ -27,14 +27,6 @@ export const TransactionNumberSetupFormSchema = z
 		status: z.enum(["Active", "Inactive"]),
 	})
 	.superRefine((values, context) => {
-		if (values.inputMode === "Auto" && !values.prefix.trim()) {
-			context.addIssue({
-				code: "custom",
-				message: "Enter a prefix.",
-				path: ["prefix"],
-			});
-		}
-
 		if (values.inputMode === "Auto") {
 			validateAutoNumberField({
 				context,

@@ -33,6 +33,7 @@ import { PurchaseOrderPaymentScheduleModal } from "@/app/src/ui/modules/purchasi
 
 export type PurchaseOrderSupplierFieldsProps = {
   isReadonly: boolean;
+  isTransactionNumberReadonly: boolean;
   isCopyLocked?: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   values: PurchaseOrderFormValues;
@@ -43,6 +44,7 @@ export type PurchaseOrderSupplierFieldsProps = {
 
 export function PurchaseOrderSupplierFields({
   isReadonly,
+  isTransactionNumberReadonly,
   isCopyLocked = false,
   partyOptions,
   onSelectParty,
@@ -245,7 +247,7 @@ export function PurchaseOrderSupplierFields({
           id="purchase-order-trans-no"
           label="PO No."
           isRequired
-          readOnly={isReadonly}
+          readOnly={isReadonly || isTransactionNumberReadonly}
           value={values.transNo}
           onChange={(value) => onUpdateField("transNo", value)}
         />

@@ -260,7 +260,7 @@ export function useMainLayout() {
     });
 
     setApprovalTransactions(transactions);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- approval notifications are synchronized from the approval transaction query result.
+     
     setNotifications((current) => {
       const notificationId = "pending-approval-transactions";
       const existing = current.find(
@@ -432,7 +432,7 @@ export function useMainLayout() {
   const currentBranch = accessibleBranches.find((branch) => branch.id === activeBranchId) ?? accessibleBranches[0] ?? null;
   const canManageBranches = displayUser.userRole === "Admin";
 
-  /* eslint-disable react-hooks/preserve-manual-memoization */
+   
   const navigationSections = useMemo(() => {
     const sourceSections =
       activeNavigationScope === MainNavigationScopes.Account
@@ -546,7 +546,7 @@ export function useMainLayout() {
     },
     [beginShellContextSwitch, clearShellContextSwitch],
   );
-  /* eslint-enable react-hooks/preserve-manual-memoization */
+   
 
   useEffect(() => {
     if (!switchingCompanyId) {
@@ -565,7 +565,7 @@ export function useMainLayout() {
       return;
     }
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- company switching should stay on the main loader until the target branch context is ready.
+     
     setSwitchingCompanyName(null);
     setSwitchingCompanyId(null);
     clearShellContextSwitch();
@@ -577,7 +577,7 @@ export function useMainLayout() {
     }
 
     if (switchingAdministrationScope === MainNavigationScopes.Workspace && isWorkspaceRoute) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- clear the transition only after the workspace route is active.
+       
       setSwitchingAdministrationScope(null);
       clearShellContextSwitch();
       return;
@@ -594,7 +594,7 @@ export function useMainLayout() {
       return;
     }
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- keep the layout company switcher synced with the loaded profile.
+     
     setActiveCompanyId(String(profileActiveCompanyId));
   }, [profileActiveCompanyId, switchingCompanyId]);
 
@@ -607,7 +607,7 @@ export function useMainLayout() {
       return;
     }
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- route context shortcuts should sync the topbar company when available.
+     
     setActiveCompanyId(routedCompanyId);
   }, [availableCompanies, routedCompanyId]);
 

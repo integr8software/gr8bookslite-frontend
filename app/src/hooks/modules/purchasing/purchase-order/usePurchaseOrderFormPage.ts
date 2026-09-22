@@ -82,6 +82,7 @@ export function usePurchaseOrderFormPage() {
   const existingOrder = findPurchaseOrderByRouteId(orders, params.recordId);
   const initialValues = useMemo(() => createPurchaseOrderFormValues(existingOrder), [existingOrder]);
   const [values, setValues] = useState<PurchaseOrderFormValues>(initialValues);
+  const [activeTab, setActiveTab] = useState<"details" | "attachments">("details");
   const numberSuggestionQuery = useQuery({
     queryKey: PurchaseOrderQueryKeys.numberSuggestion(companyId, activeBranchId),
     queryFn: () => fetchPurchaseOrderNumberSuggestion(activeBranchId),
@@ -458,7 +459,14 @@ export function usePurchaseOrderFormPage() {
     }
   }
 
+  function applyOcrValues(updater: (current: PurchaseOrderFormValues) => PurchaseOrderFormValues) {
+    if (isReadonly) return;
+    setValues((current) => updater(current));
+  }
+
   return {
+    activeTab,
+    applyOcrValues,
     errors,
     existingOrder,
     handleSubmit,
@@ -470,6 +478,7 @@ export function usePurchaseOrderFormPage() {
     previewRecord,
     copyFromRecords,
     recordId: params.recordId,
+    setActiveTab,
     setShowPreview,
     showPreview,
     serviceDescriptionOptions: serviceOptionsQuery.data ?? [],

@@ -23,10 +23,10 @@ export function OcrMaintenanceStatisticCards({
       tone: "blue",
     },
     {
-      label: "OCR Enabled",
-      value: statistics.ocrEnabledCount,
-      summary: "Active document scanning",
-      icon: ScanText,
+      label: "Active Configurations",
+      value: statistics.activeConfigurationsCount,
+      summary: "Usable in company transactions",
+      icon: CheckCircle2,
       tone: "emerald",
     },
     {
@@ -37,11 +37,11 @@ export function OcrMaintenanceStatisticCards({
       tone: "amber",
     },
     {
-      label: "Active Configurations",
-      value: statistics.activeConfigurationsCount,
-      summary: "Usable in company transactions",
-      icon: CheckCircle2,
-      tone: "violet",
+      label: "Inactive Configurations",
+      value: statistics.inactiveConfigurationsCount,
+      summary: "Paused document scanning",
+      icon: ScanText,
+      tone: "slate",
     },
   ];
 

@@ -69,7 +69,7 @@ export function AppPaymentTypeDialog({
       return;
     }
 
-    /* eslint-disable react-hooks/set-state-in-effect -- reset transient dialog state whenever this modal opens. */
+     
     setQuery("");
     setTypeFilter("");
     setStatusFilter("Active");
@@ -82,7 +82,7 @@ export function AppPaymentTypeDialog({
     setFormSubmitError("");
     setPageIndex(0);
     setPageSize(PaymentTypeDialogPageSizeOptions[0]);
-    /* eslint-enable react-hooks/set-state-in-effect */
+     
   }, [isOpen, records]);
 
   useEffect(() => {

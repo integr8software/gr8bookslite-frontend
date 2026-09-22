@@ -88,7 +88,7 @@ export function usePurchaseOrderFormPage() {
   const isReadonly = mode === "view";
   const listOrder = findPurchaseOrderByRouteId(orders, params.recordId);
   const detailQuery = useQuery({
-    queryKey: ["purchasing", "purchase-order", "record", params.recordId ?? ""],
+    queryKey: PurchaseOrderQueryKeys.record(params.recordId),
     queryFn: () => fetchPurchaseOrder(params.recordId as string),
     enabled: Boolean(params.recordId) && (mode === "edit" || mode === "view") && !listOrder,
     retry: false,

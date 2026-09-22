@@ -260,7 +260,7 @@ function DecimalInput({ readOnly, value, onChange }: { readOnly: boolean; value:
   const [draftValue, setDraftValue] = useState(String(value));
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Keep the editable draft synchronized when parent numeric value changes.
+     
     setDraftValue(String(value));
   }, [value]);
 

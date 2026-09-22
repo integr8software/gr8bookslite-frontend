@@ -127,7 +127,7 @@ export function useItemsFormPage() {
       return;
     }
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Tax definitions load asynchronously and legacy item values must be migrated to stable tax ids.
+     
     setValues((current) => {
       if (activeTaxes.some((tax) => tax.id === current.taxTreatment)) {
         return current;
@@ -151,7 +151,7 @@ export function useItemsFormPage() {
       return;
     }
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Category behavior is loaded asynchronously and is the source of truth for item behavior flags.
+     
     setValues((current) => applyCategoryBehavior(current, category.behaviors ?? []));
   }, [categoryRecords, values.primaryCategory]);
 

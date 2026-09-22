@@ -44,7 +44,6 @@ import {
   LineAmountInput,
   LineInput,
   moveColumnId,
-  ParticularsCell,
   ParticularsEditorDialog,
   PartyDropdown,
   ResponsibilityCenterDropdown,
@@ -98,7 +97,7 @@ export function AccountsPayableVoucherExpenseTable({
     () => mergeLookupAccountOptions(expenseTypeOptionsQuery.data ?? [], page.values.expenseLines.map(createExpenseLineLookupAccount)),
     [expenseTypeOptionsQuery.data, page.values.expenseLines],
   );
-  const expenseTypeEmptyMessage = getLookupAccountEmptyMessage(expenseTypeOptionsQuery, "No disbursement types found.");
+  const expenseTypeEmptyMessage = getLookupAccountEmptyMessage(expenseTypeOptionsQuery, "No expense types found.");
   const taxCodesQuery = useTaxes(PurchaseTaxCodeQuery);
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
@@ -313,15 +312,20 @@ function renderExpenseCell(
           isClearable
           className={entryDropdownClassName(lineErrors.expenseType || lineErrors.expenseAccountCode)}
           ariaInvalid={Boolean(lineErrors.expenseType || lineErrors.expenseAccountCode)}
-          placeholder="Select payable type"
-          searchPlaceholder="Search payable type"
+          placeholder="Select expense type"
+          searchPlaceholder="Search expense type"
           onChange={() => undefined}
           onSelectAccount={(account) => {
             page.updateExpenseLine(line.id, "expenseAccountId", getSelectableLookupAccountId(account));
             page.updateExpenseLine(line.id, "expenseAccountCode", account?.accountNumber ?? "");
             page.updateExpenseLine(line.id, "expenseType", account?.accountName ?? "");
+            page.updateExpenseLine(line.id, "particulars", "");
           }}
         />
+      );
+    case "particulars":
+      return (
+        <LineInput value="" onChange={() => undefined} readOnly />
       );
     case "amount":
       return (
@@ -407,16 +411,6 @@ function renderExpenseCell(
             page.updateExpenseLine(line.id, "partyName", partyName);
             applyExpenseLinePartyTaxDefaults(page, line.id, findPartyRecordByCode(partyRecords, partyCode), taxCodes);
           }}
-        />
-      );
-    case "particulars":
-      return (
-        <ParticularsCell
-          error={lineErrors.particulars}
-          isReadonly={isReadonly}
-          value={line.particulars}
-          onOpen={onOpenParticulars}
-          onUpdate={(value) => page.updateExpenseLine(line.id, "particulars", value)}
         />
       );
     case "responsibilityCenter":

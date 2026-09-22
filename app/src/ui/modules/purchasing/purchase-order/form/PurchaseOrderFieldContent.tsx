@@ -7,6 +7,7 @@ import { PurchaseOrderSupplierFields } from "@/app/src/ui/modules/purchasing/pur
 
 type PurchaseOrderDetailsFormProps = {
   isReadonly: boolean;
+  isTransactionNumberReadonly: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   values: PurchaseOrderFormValues;
   onSelectParty: (partyCode: string) => void;
@@ -16,6 +17,7 @@ type PurchaseOrderDetailsFormProps = {
 
 export function PurchaseOrderDetailsForm({
   isReadonly,
+  isTransactionNumberReadonly,
   partyOptions,
   onSelectParty,
   onUpdateField,
@@ -26,6 +28,7 @@ export function PurchaseOrderDetailsForm({
     <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
       <PurchaseOrderSupplierFields
         isReadonly={isReadonly}
+        isTransactionNumberReadonly={isTransactionNumberReadonly}
         isCopyLocked={Boolean(values.copyFromSource)}
         partyOptions={partyOptions}
         values={values}

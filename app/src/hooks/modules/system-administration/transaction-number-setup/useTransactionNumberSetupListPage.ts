@@ -9,19 +9,9 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
-  type ColumnDef,
-  type PaginationState,
-  type SortingState,
-  getCoreRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
 } from "@tanstack/react-table";
 import { TransactionNumberSetupTableColumns } from "@/app/src/constants/modules/system-administration/transaction-number-setup/TransactionNumberSetupConstants";
 import {
-  TransactionNumberSetupInitialFormValues,
-  createTransactionNumberSetupFormValues,
-  updateTransactionNumberSetupRecord,
   TransactionNumberSetupInitialFormValues,
   createTransactionNumberSetupFormValues,
   updateTransactionNumberSetupRecord,
@@ -33,17 +23,11 @@ import type {
   TransactionNumberSetupFormValues,
   TransactionNumberSetupRecord,
   TransactionNumberSetupTableColumnKey,
-  TransactionNumberSetupFormErrors,
-  TransactionNumberSetupFormValues,
-  TransactionNumberSetupRecord,
-  TransactionNumberSetupTableColumnKey,
 } from "@/app/src/types/modules/system-administration/transaction-number-setup/TransactionNumberSetupTypes";
 import { validateTransactionNumberSetupForm } from "@/app/src/validations/modules/system-administration/transaction-number-setup/TransactionNumberSetupValidation";
 import { useTransactionNumberSetupStore } from "@/app/src/hooks/modules/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { ValidateTransactionNumberStartingNumber } from "@/app/src/services/modules/system-administration/transaction-number-setup/TransactionNumberSetupApi";
-import { ValidateTransactionNumberStartingNumber } from "@/app/src/services/modules/system-administration/transaction-number-setup/TransactionNumberSetupApi";
 
-const NumberFields = new Set<keyof TransactionNumberSetupFormValues>(["padding", "startingNumber", "currentNumber"]);
 const NumberFields = new Set<keyof TransactionNumberSetupFormValues>(["padding", "startingNumber", "currentNumber"]);
 
 export function useTransactionNumberSetupListPage() {
@@ -63,35 +47,12 @@ export function useTransactionNumberSetupListPage() {
   const branchNameById = useMemo(() => new Map(branchOptions.map((branch) => [branch.id, branch.name])), [branchOptions]);
   const filteredSetups = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-  const { isLoading, isMutating, lastSyncedAt, branchOptions, resetSetup, setups, updateSetup } = useTransactionNumberSetupStore();
-  const [query, setQuery] = useState("");
-  const [selectedSetupId, setSelectedSetupId] = useState<string | null>(() => setups[0]?.id ?? null);
-  const [values, setValues] = useState<TransactionNumberSetupFormValues>(() =>
-    setups[0] ? createTransactionNumberSetupFormValues(setups[0]) : TransactionNumberSetupInitialFormValues,
-  );
-  const [errors, setErrors] = useState<TransactionNumberSetupFormErrors>({});
-  const [scopeFilter, setScopeFilter] = useState<"all" | "any" | "branch">("any");
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 5,
-  });
-  const [sorting, setSorting] = useState<SortingState>([{ id: "moduleName", desc: false }]);
-  const branchNameById = useMemo(() => new Map(branchOptions.map((branch) => [branch.id, branch.name])), [branchOptions]);
-  const filteredSetups = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
 
     return setups.filter((setup) => {
       if (scopeFilter !== "any" && setup.scope !== scopeFilter) {
         return false;
       }
-    return setups.filter((setup) => {
-      if (scopeFilter !== "any" && setup.scope !== scopeFilter) {
-        return false;
-      }
 
-      if (!normalizedQuery) {
-        return true;
-      }
       if (!normalizedQuery) {
         return true;
       }

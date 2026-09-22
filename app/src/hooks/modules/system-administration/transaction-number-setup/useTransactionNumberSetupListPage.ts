@@ -154,16 +154,6 @@ export function useTransactionNumberSetupListPage() {
       }),
     [branchNameById],
   );
-        return createTransactionNumberSetupColumn({
-          branchNameById,
-          className: column.className,
-          header: column.label,
-          key: column.key,
-        });
-      }),
-    [branchNameById],
-  );
-
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.
   const table = useReactTable({
     data: filteredSetups,

@@ -26,7 +26,7 @@ export function PettyCashReplenishmentDetailsFields({
   page: PettyCashReplenishmentActionPageState;
 }) {
   const isRemarksVisible = useModuleFieldVisibility(["Remarks"]);
-  const isRemarksReadonly = page.isReadonly || ["Posted", "Cancelled", "Closed"].includes(page.values.status);
+  const isRemarksReadonly = page.isReadonly || ["Saved", "Cancelled", "Closed"].includes(page.values.status);
   const [partySearch, setPartySearch] = useState("");
   const debouncedPartySearch = useDebounce(partySearch);
   const { handlePartyLookupOpen, isPartyLookupLoading, partyOptions } = usePettyCashReplenishmentDetailsLookups(

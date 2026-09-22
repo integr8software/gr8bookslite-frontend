@@ -9,6 +9,7 @@ import { parseAmount } from "@/app/src/utils/number.util";
 const draftSchema = z.object({
   transactionNo: z.string().regex(/^RFR-\d{6}$/, "RFR No. is required."),
   documentDate: z.string().min(1, "Select an RFR Date."),
+  remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
 });
 
 const schema = z.object({
@@ -16,6 +17,7 @@ const schema = z.object({
   documentDate: z.string().min(1, "Select an RFR Date."),
   partyCode: z.string().trim().min(1, "Party Code is required."),
   partyName: z.string().trim().min(1, "Party Name is required."),
+  remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
 });
 
 export function validateRevolvingFundReplenishmentForm(values: RevolvingFundReplenishmentFormValues): RevolvingFundReplenishmentFormErrors {
@@ -27,10 +29,7 @@ export function validateRevolvingFundReplenishmentForm(values: RevolvingFundRepl
     }
   }
   if (values.status === RevolvingFundReplenishmentStatuses.Draft) return errors;
-  if (
-    values.entries.length === 0 ||
-    values.entries.every((entry) => !entry.revolvingFundNo.trim() && (parseAmount(entry.amount) ?? 0) <= 0)
-  ) {
+  if (values.entries.length === 0 || values.entries.every((entry) => !entry.revolvingFundNo.trim() && (parseAmount(entry.amount) ?? 0) <= 0)) {
     errors.entries = "Add at least one revolving fund voucher entry.";
   } else if (
     values.entries.some(
@@ -41,10 +40,6 @@ export function validateRevolvingFundReplenishmentForm(values: RevolvingFundRepl
     )
   ) {
     errors.entries = "Each entry needs a Revolving Fund Voucher, Employee, and Amount greater than zero.";
-  }
-  const voucherNumbers = values.entries.map((entry) => entry.revolvingFundNo.trim().toLowerCase()).filter(Boolean);
-  if (new Set(voucherNumbers).size !== voucherNumbers.length) {
-    errors.entries = "Revolving Fund Voucher Numbers must be unique.";
   }
   return errors;
 }

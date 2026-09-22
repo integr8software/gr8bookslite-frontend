@@ -1,20 +1,28 @@
 "use client";
 
+import type { Row } from "@tanstack/react-table";
 import { FileText } from "lucide-react";
 import type { OcrModuleConfigRecord } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrMaintenanceTypes";
 import { formatDateTime } from "@/app/src/utils/date.util";
+import { calculateFieldConfidenceStats } from "@/app/src/data/modules/system-administration/ocr-maintenance/OcrMaintenanceData";
 import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
 import { OcrMaintenanceRecordActions } from "@/app/src/ui/modules/system-administration/ocr-maintenance/OcrMaintenanceRecordActions";
+import { getColumnMetaClassName } from "@/app/src/ui/shared/module/module-table/utils";
 
 export function OcrMaintenanceTableRow({
-  record,
+  row,
   onToggleStatus,
 }: {
-  record: OcrModuleConfigRecord;
+  row: Row<OcrModuleConfigRecord>;
   onToggleStatus: (record: OcrModuleConfigRecord) => void;
 }) {
+  const record = row.original;
   const activeFieldsCount = record.fieldRules.filter((f) => f.extractionEnabled).length;
   const totalFieldsCount = record.fieldRules.length;
+  const confidenceStats = calculateFieldConfidenceStats(
+    record.fieldRules,
+    record.defaultConfidenceThreshold,
+  );
 
   const reviewPolicyBadgeStyle =
     record.reviewPolicy === "Always Require Review"
@@ -25,8 +33,38 @@ export function OcrMaintenanceTableRow({
 
   return (
     <tr className="border-b border-darknavy/10 text-sm text-darknavy transition hover:bg-darknavy/[0.02]">
-      {/* Module & Document */}
-      <td className="px-5 py-4 align-middle">
+      {row.getVisibleCells().map((cell) => (
+        <td
+          key={cell.id}
+          className={`px-4 py-4 align-middle text-sm text-darknavy ${getColumnMetaClassName(cell.column.columnDef.meta)}`}
+        >
+          {renderOcrCellContent(
+            cell.column.id,
+            record,
+            activeFieldsCount,
+            totalFieldsCount,
+            confidenceStats,
+            reviewPolicyBadgeStyle,
+            onToggleStatus,
+          )}
+        </td>
+      ))}
+    </tr>
+  );
+}
+
+function renderOcrCellContent(
+  columnId: string,
+  record: OcrModuleConfigRecord,
+  activeFieldsCount: number,
+  totalFieldsCount: number,
+  confidenceStats: ReturnType<typeof calculateFieldConfidenceStats>,
+  reviewPolicyBadgeStyle: string,
+  onToggleStatus: (record: OcrModuleConfigRecord) => void,
+) {
+  switch (columnId) {
+    case "moduleName":
+      return (
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-darknavy/10 bg-darknavy/5 text-darknavy/70">
             <FileText className="h-4 w-4" aria-hidden="true" />
@@ -43,84 +81,73 @@ export function OcrMaintenanceTableRow({
             <p className="truncate text-xs text-darknavy/65">{record.documentType}</p>
           </div>
         </div>
-      </td>
+      );
 
-      {/* Category */}
-      <td className="px-4 py-4 align-middle">
+    case "category":
+      return (
         <span className="inline-flex rounded-full bg-skyblue/12 px-2.5 py-1 text-xs font-semibold text-darknavy">
           {record.category}
         </span>
-      </td>
+      );
 
-      {/* OCR Status */}
-      <td className="px-4 py-4 align-middle text-center">
-        {record.ocrEnabled ? (
-          <span className="inline-flex rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-            Enabled
-          </span>
-        ) : (
-          <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600">
-            Disabled
-          </span>
-        )}
-      </td>
-
-      {/* Review Policy */}
-      <td className="px-4 py-4 align-middle">
+    case "reviewPolicy":
+      return (
         <span
           className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${reviewPolicyBadgeStyle}`}
         >
           {record.reviewPolicy}
         </span>
-      </td>
+      );
 
-      {/* Default Confidence Threshold */}
-      <td className="px-4 py-4 align-middle text-center">
+    case "defaultConfidenceThreshold":
+      return (
         <div className="flex items-center justify-center gap-2.5">
           <div className="h-2 w-20 overflow-hidden rounded-full bg-darknavy/10">
             <div
               className={`h-full rounded-full transition-all ${
-                record.defaultConfidenceThreshold >= 90
+                confidenceStats.average >= 90
                   ? "bg-emerald-500"
-                  : record.defaultConfidenceThreshold >= 80
+                  : confidenceStats.average >= 80
                     ? "bg-skyblue"
                     : "bg-amber-500"
               }`}
-              style={{ width: `${record.defaultConfidenceThreshold}%` }}
+              style={{ width: `${confidenceStats.average}%` }}
             />
           </div>
           <span className="text-sm font-semibold text-darknavy">
-            {record.defaultConfidenceThreshold}%
+            {confidenceStats.average}%
           </span>
         </div>
-      </td>
+      );
 
-      {/* Configured Fields */}
-      <td className="px-4 py-4 align-middle text-center">
+    case "configuredFields":
+      return (
         <span className="text-sm text-darknavy/80">
           <strong className="font-semibold text-darknavy">{activeFieldsCount}</strong> /{" "}
           {totalFieldsCount} active
         </span>
-      </td>
+      );
 
-      {/* Status */}
-      <td className="px-4 py-4 align-middle text-center">
-        <ModuleStatusBadge status={record.status} />
-      </td>
+    case "status":
+      return <ModuleStatusBadge status={record.status} />;
 
-      {/* Last Updated */}
-      <td className="px-4 py-4 align-middle text-xs text-darknavy/70">
-        <p className="font-medium text-darknavy/85">{formatDateTime(record.updatedAt)}</p>
-        <p className="text-darknavy/50">{record.updatedBy}</p>
-      </td>
+    case "updatedAt":
+      return (
+        <div className="text-xs text-darknavy/70">
+          <p className="font-medium text-darknavy/85">{formatDateTime(record.updatedAt)}</p>
+          <p className="text-darknavy/50">{record.updatedBy}</p>
+        </div>
+      );
 
-      {/* Actions */}
-      <td className="px-4 py-4 align-middle text-center">
+    case "actions":
+      return (
         <OcrMaintenanceRecordActions
           record={record}
           onToggleStatus={onToggleStatus}
         />
-      </td>
-    </tr>
-  );
+      );
+
+    default:
+      return null;
+  }
 }

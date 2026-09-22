@@ -31,19 +31,17 @@ export async function fetchDisbursementTypeLookupOptions(
 export function mapDisbursementTypeToLookupOption(
   option: DisbursementTypeOptionResponseDto,
 ): DisbursementTypeLookupOption {
-  const description =
-    option.description?.trim() && option.description.trim().toLowerCase() !== option.defaultAccountName.trim().toLowerCase()
-      ? option.description.trim()
-      : option.accountTitle?.trim() && option.accountTitle.trim().toLowerCase() !== option.defaultAccountName.trim().toLowerCase()
-        ? option.accountTitle.trim()
-        : "";
+  const accountTitle = option.accountTitle?.trim() || "";
+  const isSameAsDisbursementType =
+    accountTitle.toLowerCase() === option.defaultAccountName.trim().toLowerCase();
+  const description = !isSameAsDisbursementType ? accountTitle : "";
 
   return {
     id: option.id,
     type: option.type,
     defaultAccountName: option.defaultAccountName,
     accountCode: option.accountCode ?? "",
-    accountTitle: option.accountTitle ?? "",
+    accountTitle,
     chartAccountId: option.chartAccountId,
     accountType: option.accountType,
     accountNature: option.accountNature,

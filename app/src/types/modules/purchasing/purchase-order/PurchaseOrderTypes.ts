@@ -1,5 +1,6 @@
 import type { PurchasingAccountingEntry } from "@/app/src/types/modules/purchasing/PurchasingAccountingTypes";
 import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup/AppCopyFromTypes";
+import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
 
 export type PurchaseOrderFieldUpdater<TValues> = <Key extends keyof TValues>(key: Key, value: TValues[Key]) => void;
 
@@ -49,6 +50,9 @@ export type PurchaseOrderItem = {
   prQuantity: number;
   linePrNo: string;
   canvassNo: string;
+  sourceDocumentId?: string;
+  sourceDocumentName?: string;
+  isOcrGenerated?: boolean;
 };
 
 export type PurchaseOrderRecord = {
@@ -68,6 +72,7 @@ export type PurchaseOrderRecord = {
   exchangeRate: number;
   address: string;
   contactNo: string;
+  contactPerson: string;
   emailAddress: string;
   deliveryDate: string;
   termId?: string;
@@ -78,10 +83,12 @@ export type PurchaseOrderRecord = {
   vatAmount: number;
   projectCode: string;
   projectName: string;
+  projectResponsibilityCenterId?: string;
   importationNo: string;
   partialPayment: boolean;
   accountingEntries: PurchaseOrderAccountingEntry[];
   items: PurchaseOrderItem[];
+  attachments?: TransactionAttachment[];
 };
 
 export type PurchaseOrderFormValues = Omit<PurchaseOrderRecord, "id">;

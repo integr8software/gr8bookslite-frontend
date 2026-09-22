@@ -1,45 +1,28 @@
 import { z } from "zod";
-import {
-  TermsMaintenanceDatemodeOptions,
-  TermsMaintenanceStatusOptions,
-} from "@/app/src/constants/modules/financial-maintenance/terms-maintenance/TermsMaintenanceConstants";
-import type {
-  TermsMaintenanceFormErrors,
-  TermsMaintenanceFormValues,
-} from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
+import { TermsMaintenanceDatemodeOptions, TermsMaintenanceStatusOptions, TermsMaintenanceTypeOptions } from "@/app/src/constants/modules/financial-maintenance/terms-maintenance/TermsMaintenanceConstants";
+import type { TermsMaintenanceFormErrors, TermsMaintenanceFormValues } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
 
 const TermsMaintenanceFormSchema = z.object({
   name: z.string().trim().min(1, "Enter a name.").max(150, "Name must be 150 characters or fewer."),
+  termType: z.enum(TermsMaintenanceTypeOptions, { message: "Select a term type." }),
   description: z.string().trim().max(500, "Description must be 500 characters or fewer."),
-  datemode: z.enum(TermsMaintenanceDatemodeOptions, {
-    message: "Select a datemode.",
-  }),
-  period: z
-    .string()
-    .trim()
-    .min(1, "Enter a period.")
-    .refine((value) => /^\d+$/.test(value), {
-      message: "Enter a whole-number period of 0 or greater.",
-    }),
-  status: z.enum(TermsMaintenanceStatusOptions, {
-    message: "Select a status.",
-  }),
+  datemode: z.enum(TermsMaintenanceDatemodeOptions, { message: "Select a datemode." }),
+  period: z.string().trim().min(1, "Enter a period.").refine((value) => /^\d+$/.test(value), "Enter a whole-number period of 0 or greater."),
+  status: z.enum(TermsMaintenanceStatusOptions, { message: "Select a status." }),
+  downpayment: z.string().optional().refine((value) => !value || (Number(value) >= 0 && Number(value) <= 100), "Downpayment must be between 0 and 100%."),
+}).superRefine((data, context) => {
+  if (data.termType === "CREDIT" && Number(data.period) < 1) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["period"], message: "Credit terms must have a period of 1 or greater." });
+  }
 });
 
 export function validateTermsMaintenanceForm(values: TermsMaintenanceFormValues): TermsMaintenanceFormErrors {
   const errors: TermsMaintenanceFormErrors = {};
   const result = TermsMaintenanceFormSchema.safeParse(values);
-
-  if (result.success) {
-    return errors;
-  }
-
+  if (result.success) return errors;
   for (const issue of result.error.issues) {
     const field = issue.path[0] as keyof TermsMaintenanceFormValues | undefined;
-    if (field && !errors[field]) {
-      errors[field] = issue.message;
-    }
+    if (field && !errors[field]) errors[field] = issue.message;
   }
-
   return errors;
 }

@@ -78,6 +78,7 @@ export function mapPartyRecordToLookupParty(record: PartyInformationRecord): Acc
     status: "Active",
     termId: record.termId,
     termName: record.termName,
+    tin: record.tin,
   };
 }
 
@@ -209,12 +210,13 @@ export function createLookupTermOptions(terms: AccountsPayableVoucherLookupTerm[
 
 export function mapLookupTermToMaintenanceTerm(
   term?: AccountsPayableVoucherLookupTerm,
-): Pick<TermsMaintenance, "datemode" | "period"> | null {
+): Pick<TermsMaintenance, "termType" | "datemode" | "period"> | null {
   if (!term) {
     return null;
   }
 
   return {
+    termType: term.termType ?? "CREDIT",
     datemode: mapLookupTermDateMode(term.dateMode),
     period: String(term.period),
   };

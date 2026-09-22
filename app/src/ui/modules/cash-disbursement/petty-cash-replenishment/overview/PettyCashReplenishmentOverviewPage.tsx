@@ -73,7 +73,7 @@ export function PettyCashReplenishmentOverviewPage() {
                   )}
                 >
                   {renderPettyCashReplenishmentTableCell(cell.column.id, row.original, () => (
-                    <PettyCashReplenishmentRecordActions record={row.original} onUpdateStatus={page.updateStatus} />
+                    <PettyCashReplenishmentRecordActions hasApprovalSetup={page.hasApprovalSetup} record={row.original} onUpdateStatus={page.updateStatus} />
                   )) ?? flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}

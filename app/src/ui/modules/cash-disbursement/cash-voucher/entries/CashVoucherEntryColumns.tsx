@@ -48,6 +48,7 @@ export function createCashVoucherAccountingEntryColumns({
   partyOptions,
   taxCodes,
   vatOptions,
+  responsibilityCenterOptions,
 }: CashVoucherAccountingEntryColumnsParams): Record<CashVoucherEntryColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>> {
   return {
     accountCode: {
@@ -270,7 +271,12 @@ export function createCashVoucherAccountingEntryColumns({
       id: "responsibilityCenterCode",
       width: columnWidths.responsibilityCenterCode,
       widthClassName: "w-[11rem]",
-      renderCell: (entry) => <ModuleDataEntryReadonlyCell value={entry.responsibilityCenter ?? ""} />,
+      renderCell: (entry) => {
+        const selectedCenter = responsibilityCenterOptions.find(
+          (option) => option.name === entry.responsibilityCenter || option.value === entry.responsibilityCenter || option.label === entry.responsibilityCenter,
+        );
+        return <ModuleDataEntryReadonlyCell value={selectedCenter?.label ?? entry.responsibilityCenter ?? ""} />;
+      },
     },
     responsibilityCenter: {
       header: columnLabels.responsibilityCenter,

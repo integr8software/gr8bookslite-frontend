@@ -5,7 +5,6 @@ import type {
   OcrModuleConfigRecord,
 } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrMaintenanceTypes";
 import { SupportedOcrModules } from "@/app/src/constants/modules/system-administration/ocr-maintenance/OcrMaintenanceConstants";
-import { getInitialSeedOcrConfigs } from "@/app/src/data/modules/system-administration/ocr-maintenance/OcrMaintenanceMockData";
 
 export const DefaultOcrFormValues: OcrMaintenanceFormValues = {
   moduleCode: SupportedOcrModules[0].moduleCode,
@@ -43,51 +42,62 @@ export function getDefaultFieldRulesForModule(moduleCode: string): OcrFieldRule[
   return mod.defaultFieldRules.map((f) => ({ ...f }));
 }
 
-export function calculateOcrStatistics(
-  records: OcrModuleConfigRecord[],
-): OcrMaintenanceStatistics {
+export type FieldConfidenceStats = {
+  average: number;
+  min: number;
+  max: number;
+  hasVariation: boolean;
+};
+
+export function calculateFieldConfidenceStats(
+  fieldRules: OcrFieldRule[],
+  defaultFallback = 85,
+): FieldConfidenceStats {
+  const activeRules = fieldRules.filter((r) => r.extractionEnabled);
+  const rulesToUse = activeRules.length > 0 ? activeRules : fieldRules;
+  if (rulesToUse.length === 0) {
+    return {
+      average: defaultFallback,
+      min: defaultFallback,
+      max: defaultFallback,
+      hasVariation: false,
+    };
+  }
+
+  const thresholds = rulesToUse.map((r) => r.confidenceThreshold);
+  const min = Math.min(...thresholds);
+  const max = Math.max(...thresholds);
+  const sum = thresholds.reduce((acc, val) => acc + val, 0);
+  const average = Math.round(sum / thresholds.length);
+
   return {
-    totalConfigurations: records.length,
-    ocrEnabledCount: records.filter((r) => r.ocrEnabled).length,
-    reviewRequiredCount: records.filter(
-      (r) => r.ocrEnabled && r.reviewPolicy === "Always Require Review",
-    ).length,
-    activeConfigurationsCount: records.filter((r) => r.status === "Active").length,
+    average,
+    min,
+    max,
+    hasVariation: min !== max,
   };
 }
 
-const OcrStoragePrefix = "gr8books_neo_ocr_config_company_";
-
-export function loadOcrRecordsFromStorage(companyId: number): OcrModuleConfigRecord[] {
-  if (typeof window === "undefined") {
-    return getInitialSeedOcrConfigs(companyId);
-  }
-
-  try {
-    const raw = localStorage.getItem(`${OcrStoragePrefix}${companyId}`);
-    if (!raw) {
-      const seeded = getInitialSeedOcrConfigs(companyId);
-      localStorage.setItem(`${OcrStoragePrefix}${companyId}`, JSON.stringify(seeded));
-      return seeded;
-    }
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed;
-    }
-    return getInitialSeedOcrConfigs(companyId);
-  } catch {
-    return getInitialSeedOcrConfigs(companyId);
-  }
+export function calculateOcrStatistics(
+  records: OcrModuleConfigRecord[],
+): OcrMaintenanceStatistics {
+  const activeCount = records.filter((r) => r.status === "Active").length;
+  return {
+    totalConfigurations: records.length,
+    activeConfigurationsCount: activeCount,
+    reviewRequiredCount: records.filter(
+      (r) => r.status === "Active" && r.reviewPolicy === "Always Require Review",
+    ).length,
+    inactiveConfigurationsCount: records.length - activeCount,
+    ocrEnabledCount: activeCount,
+  };
 }
 
-export function saveOcrRecordsToStorage(
-  companyId: number,
-  records: OcrModuleConfigRecord[],
-): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(`${OcrStoragePrefix}${companyId}`, JSON.stringify(records));
-  } catch (error) {
-    console.error("Failed to save OCR configuration to localStorage:", error);
-  }
+export function getOcrMaintenanceTableMinWidthClassName(visibleColumnCount: number) {
+  if (visibleColumnCount >= 8) return "min-w-[95rem]";
+  if (visibleColumnCount === 7) return "min-w-[82rem]";
+  if (visibleColumnCount === 6) return "min-w-[70rem]";
+  if (visibleColumnCount === 5) return "min-w-[58rem]";
+  if (visibleColumnCount === 4) return "min-w-[46rem]";
+  return "min-w-full";
 }

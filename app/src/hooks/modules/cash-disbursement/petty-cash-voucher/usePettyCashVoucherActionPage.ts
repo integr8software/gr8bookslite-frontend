@@ -1,6 +1,6 @@
 "use client";
 
-import { PettyCashVoucherActionModes } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
+import { PettyCashVoucherActionModes, PettyCashVoucherStatuses } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -147,14 +147,21 @@ export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherA
 
   function updateItem(rowId: string, updates: Partial<PettyCashVoucherItem>) {
     if (isReadonly) return;
-    updateField(
-      "items",
-      values.items.map((item) => (item.id === rowId ? calculateItem({ ...item, ...updates }) : item)),
-    );
+    updateItems(values.items.map((item) => (item.id === rowId ? calculateItem({ ...item, ...updates }) : item)));
   }
 
   function updateItems(items: PettyCashVoucherItem[]) {
-    updateField("items", items);
+    if (isReadonly) return;
+    setValues((current) => ({ ...current, items }));
+    setErrors((current) => {
+      if (!current.items) return current;
+      const itemError = validatePettyCashVoucherForm({
+        ...values,
+        items,
+        status: PettyCashVoucherStatuses.ForApproval,
+      }).items;
+      return { ...current, items: itemError };
+    });
   }
 
   async function updateCurrency(currencyCode: string) {
@@ -251,8 +258,8 @@ export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherA
       setValues((cur) => ({ ...cur, status }));
       toast.success(`Petty Cash Voucher marked as ${status}.`);
     },
-    onError: () => {
-      toast.error("Could not update status.");
+    onError: (error: unknown) => {
+      toast.error(error instanceof Error ? error.message : "Could not update status.");
     },
   });
 

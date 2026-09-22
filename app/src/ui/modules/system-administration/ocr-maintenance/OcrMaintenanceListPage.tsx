@@ -34,8 +34,6 @@ export function OcrMaintenanceListPage() {
         onQueryChange={page.setQuery}
         categoryFilter={page.categoryFilter}
         onCategoryFilterChange={page.setCategoryFilter}
-        ocrFilter={page.ocrFilter}
-        onOcrFilterChange={page.setOcrFilter}
         statusFilter={page.statusFilter}
         onStatusFilterChange={page.setStatusFilter}
         hasActiveFilters={page.hasActiveFilters}

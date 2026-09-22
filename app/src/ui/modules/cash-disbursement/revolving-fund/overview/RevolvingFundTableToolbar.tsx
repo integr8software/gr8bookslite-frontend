@@ -25,14 +25,14 @@ export function RevolvingFundTableToolbar({
       <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 2xl:grid-cols-[minmax(18rem,2fr)_minmax(14rem,1fr)_minmax(14rem,1fr)]">
         <div className="sm:col-span-2 2xl:col-span-1">
           <ModuleTableSearch
-            label="Search revolving funds"
+            label="Search revolving fund funds"
             value={page.query}
             onChange={page.setQuery}
             placeholder="Search by fund no. or remarks"
           />
         </div>
         <DateRangePicker label="Date Range" value={page.dateRange} onChange={page.setDateRange} />
-        <AmountRangePicker label="Total Amount" value={page.amountRange} onChange={page.setAmountRange} />
+        <AmountRangePicker label="Gross Amount" value={page.amountRange} onChange={page.setAmountRange} />
       </div>
       <div className="grid grid-cols-[2fr_1fr_1fr] gap-2 md:grid-cols-[minmax(0,1fr)_3.25rem_3.25rem] 2xl:w-[21.5rem]" data-spotlight-id="maintenance-table-options">
         <ModuleTableFilterSelect label="Status" value={page.statusFilter} options={RevolvingFundStatusFilterOptions} onChange={page.setStatusFilter} />

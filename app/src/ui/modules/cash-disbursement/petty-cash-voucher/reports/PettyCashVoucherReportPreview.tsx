@@ -40,7 +40,7 @@ export function PettyCashVoucherReportPreview({
             <dd className="mt-1 font-semibold">{formatDate(page.values.documentDate)}</dd>
           </div>
           <div>
-            <dt className="text-xs font-semibold uppercase text-darknavy/45">Total Amount</dt>
+            <dt className="text-xs font-semibold uppercase text-darknavy/45">Gross Amount</dt>
             <dd className="mt-1 font-semibold">{formatCurrency(page.totals.grossAmount)}</dd>
           </div>
         </dl>

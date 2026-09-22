@@ -75,9 +75,17 @@ export function PettyCashVoucherDetailsFields({
 
                 page.updateField("partyCode", code);
                 page.updateField("partyName", selectedParty?.name ?? "");
+                if (!selectedParty) {
+                  page.updateField("responsibilityCenterCode", "");
+                  page.updateField("responsibilityCenter", "");
+                  return;
+                }
                 if (responsibilityCenter.responsibilityCenterCode || responsibilityCenter.responsibilityCenter) {
                   page.updateField("responsibilityCenterCode", responsibilityCenter.responsibilityCenterCode);
                   page.updateField("responsibilityCenter", responsibilityCenter.responsibilityCenter);
+                } else {
+                  page.updateField("responsibilityCenterCode", "");
+                  page.updateField("responsibilityCenter", "");
                 }
               }}
             />
@@ -132,6 +140,7 @@ export function PettyCashVoucherDetailsFields({
                 value={page.values.remarks}
                 readOnly={isRemarksReadonly}
                 maxLength={500}
+                placeholder={isRemarksReadonly ? "No description" : "Enter a description or notes if needed..."}
                 onChange={(event) => page.updateField("remarks", event.target.value)}
                 className={`${TransactionFieldClassName} min-h-24 max-w-full resize-y py-3`}
               />

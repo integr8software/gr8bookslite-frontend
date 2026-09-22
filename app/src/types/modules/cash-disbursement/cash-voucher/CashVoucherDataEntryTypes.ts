@@ -97,6 +97,7 @@ export type CashVoucherAccountingEntryColumnsParams = {
   onUpdateEntry: CashVoucherEntryUpdater;
   onUpdateEntryFields: CashVoucherEntryFieldsUpdater;
   partyOptions: CashVoucherPartyDropdownOption[];
+  responsibilityCenterOptions: AppAdvancedDropdownOption[];
   taxCodes: AlphanumericTaxCode[];
   vatOptions?: AppAdvancedDropdownOption[];
 };

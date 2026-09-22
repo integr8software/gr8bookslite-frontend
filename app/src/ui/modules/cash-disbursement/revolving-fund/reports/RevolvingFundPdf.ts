@@ -36,13 +36,13 @@ function createRevolvingFundPdfDefinition(values: RevolvingFundFormValues): TDoc
     pageMargins: [32, 32, 32, 32],
     defaultStyle: { font: "Roboto", fontSize: 9 },
     content: [
-      { text: "REVOLVING FUND", alignment: "center", bold: true, fontSize: 18 },
+      { text: "REVOLVING FUND FUND", alignment: "center", bold: true, fontSize: 18 },
       { text: values.transactionNo, alignment: "center", margin: [0, 4, 0, 20] },
       {
         columns: [
           { text: [{ text: "Party: ", bold: true }, values.partyName] },
           { text: [{ text: "Document Date: ", bold: true }, formatDate(values.documentDate)] },
-          { text: [{ text: "Total Amount: ", bold: true }, formatCurrency(totals.grossAmount)] },
+          { text: [{ text: "Gross Amount: ", bold: true }, formatCurrency(totals.grossAmount)] },
         ],
         margin: [0, 0, 0, 16],
       },

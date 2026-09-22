@@ -10,6 +10,7 @@ import {
   PettyCashReplenishmentStatuses,
   canEditPettyCashReplenishment,
   getPettyCashReplenishmentEditLink,
+  getPettyCashReplenishmentStatusDialogCopy,
 } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import type {
   PettyCashReplenishmentActionPageState,
@@ -26,16 +27,25 @@ import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge"
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 
 export function PettyCashReplenishmentActionHeader({
+  hasApprovalSetup,
   onPreview,
   page,
 }: {
+  hasApprovalSetup: boolean;
   onPreview: () => void;
   page: PettyCashReplenishmentActionPageState;
 }) {
   const [confirmation, setConfirmation] = useState<PettyCashReplenishmentConfirmationAction | null>(null);
   const transactionNo = page.record?.transactionNo ?? page.values.transactionNo;
-  const isDraftEdit = page.mode === "edit" && page.record?.status === PettyCashReplenishmentStatuses.Draft;
-  const isSaveAction = page.mode === "add" || isDraftEdit;
+  const isSaveAction = page.mode === "add" || page.mode === "edit";
+  const statusDialogCopy =
+    confirmation && confirmation !== "save" && confirmation !== "draft"
+      ? getPettyCashReplenishmentStatusDialogCopy(
+          confirmation,
+          transactionNo,
+          confirmation.startsWith("uncancel") ? getUncancelStatus(confirmation) : undefined,
+        )
+      : null;
   const title =
     page.mode === "add" ? (
       "Add Petty Cash Replenishment"
@@ -78,6 +88,7 @@ export function PettyCashReplenishmentActionHeader({
             {page.mode === "add" ? (
               <AppCopyFromDropdown
                 enableSourceSearch
+                displayMode="petty-cash-voucher"
                 lockedPartyName={page.values.partyName}
                 records={page.pettyCashVoucherCopyFromRecords}
                 restrictToSameParty={false}
@@ -90,18 +101,22 @@ export function PettyCashReplenishmentActionHeader({
             {page.mode !== "add" ? <PettyCashReplenishmentActionHistory record={page.record} /> : null}
             {page.mode === "view" && page.record ? (
               <>
-                <PettyCashReplenishmentStatusActions record={page.record} onRequestConfirmation={setConfirmation} />
                 {canEditPettyCashReplenishment(page.record.status) ? (
                   <Link href={getPettyCashReplenishmentEditLink(page.record.id)} className={moduleHeaderActionClassNames.primary}>
                     <Edit3 className="h-4 w-4" aria-hidden="true" />
                     Edit
                   </Link>
                 ) : null}
+                <PettyCashReplenishmentStatusActions
+                  hasApprovalSetup={hasApprovalSetup}
+                  record={page.record}
+                  onRequestConfirmation={setConfirmation}
+                />
               </>
             ) : null}
             {page.mode !== "view" ? (
               <ModuleActionButton
-                disabled={page.isSubmitting}
+                disabled={page.isSubmitting || (page.mode === "edit" && page.isLoading)}
                 label={isSaveAction ? "Save" : "Update"}
                 onAction={() => {
                   if (page.validate(PettyCashReplenishmentStatuses.ForApproval)) {
@@ -131,39 +146,28 @@ export function PettyCashReplenishmentActionHeader({
         <AppDialog
           isOpen
           title={
-            confirmation === "save" && !isSaveAction
+            statusDialogCopy?.title ??
+            (confirmation === "save" && !isSaveAction
               ? "Update Petty Cash Replenishment?"
-              : PettyCashReplenishmentConfirmationDialogTitles[confirmation]
+              : PettyCashReplenishmentConfirmationDialogTitles[confirmation])
           }
           description={
-            confirmation === "save"
+            statusDialogCopy?.description ??
+            (confirmation === "save"
               ? !isSaveAction
                 ? `This will update ${transactionNo}.`
                 : `This will save and submit ${transactionNo}.`
-              : confirmation === "draft"
-                ? `This will save ${transactionNo} as draft.`
-                : confirmation === "approve"
-                  ? `This will approve ${transactionNo}.`
-                  : confirmation === "disapprove"
-                    ? `This will mark ${transactionNo} as disapproved.`
-                    : `This will mark ${transactionNo} as cancelled.`
+              : `This will save ${transactionNo} as draft.`)
           }
           confirmLabel={
-            confirmation === "save" && !isSaveAction ? "Update" : PettyCashReplenishmentConfirmationDialogConfirmLabels[confirmation]
+            statusDialogCopy?.confirmLabel ??
+            (confirmation === "save" && !isSaveAction ? "Update" : PettyCashReplenishmentConfirmationDialogConfirmLabels[confirmation])
           }
-          cancelLabel="Cancel"
-          iconTone={confirmation === "save" ? (isSaveAction ? "save" : "update") : confirmation === "draft" ? "save" : undefined}
+          cancelLabel={statusDialogCopy ? "Keep Current Status" : "Cancel"}
+          iconTone={statusDialogCopy?.iconTone ?? (confirmation === "save" ? (isSaveAction ? "save" : "update") : "save")}
           isPending={page.isSubmitting}
-          pendingLabel={confirmation === "save" && !isSaveAction ? "Updating..." : "Saving..."}
-          tone={
-            confirmation === "approve"
-              ? "success"
-              : confirmation === "disapprove"
-                ? "danger"
-                : confirmation === "cancel"
-                  ? "warning"
-                  : "default"
-          }
+          pendingLabel={statusDialogCopy?.pendingLabel ?? (confirmation === "save" && !isSaveAction ? "Updating..." : "Saving...")}
+          tone={statusDialogCopy?.tone ?? "default"}
           onCancel={() => setConfirmation(null)}
           onConfirm={async () => {
             let isSuccessful = false;
@@ -173,9 +177,15 @@ export function PettyCashReplenishmentActionHeader({
             } else if (confirmation === "draft") {
               isSuccessful = await page.save(PettyCashReplenishmentStatuses.Draft);
             } else if (confirmation === "approve") {
-              isSuccessful = await page.updateStatus(PettyCashReplenishmentStatuses.Posted);
+              isSuccessful = await page.updateStatus(PettyCashReplenishmentStatuses.Saved);
             } else if (confirmation === "disapprove") {
               isSuccessful = await page.updateStatus(PettyCashReplenishmentStatuses.Disapproved);
+            } else if (confirmation === "undoApprove" || confirmation === "undoDisapprove") {
+              isSuccessful = await page.updateStatus(PettyCashReplenishmentStatuses.ForApproval);
+            } else if (confirmation === "returnDraft") {
+              isSuccessful = await page.updateStatus(PettyCashReplenishmentStatuses.Draft);
+            } else if (confirmation.startsWith("uncancel")) {
+              isSuccessful = await page.updateStatus(getUncancelStatus(confirmation));
             } else {
               isSuccessful = await page.updateStatus(PettyCashReplenishmentStatuses.Cancelled);
             }
@@ -188,4 +198,11 @@ export function PettyCashReplenishmentActionHeader({
       ) : null}
     </>
   );
+}
+
+function getUncancelStatus(action: PettyCashReplenishmentConfirmationAction) {
+  if (action === "uncancelForApproval") return PettyCashReplenishmentStatuses.ForApproval;
+  if (action === "uncancelSaved") return PettyCashReplenishmentStatuses.Saved;
+  if (action === "uncancelDisapproved") return PettyCashReplenishmentStatuses.Disapproved;
+  return PettyCashReplenishmentStatuses.Draft;
 }

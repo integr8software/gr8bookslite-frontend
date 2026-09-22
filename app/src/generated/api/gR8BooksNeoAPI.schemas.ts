@@ -2674,6 +2674,13 @@ export interface UpdateChartAccountStatusDto {
   status: UpdateChartAccountStatusDtoStatus;
 }
 
+export type TermResponseDtoTermType = typeof TermResponseDtoTermType[keyof typeof TermResponseDtoTermType];
+
+
+export const TermResponseDtoTermType = {
+  CREDIT: 'CREDIT',
+} as const;
+
 export type TermResponseDtoDateMode = typeof TermResponseDtoDateMode[keyof typeof TermResponseDtoDateMode];
 
 
@@ -2694,10 +2701,12 @@ export const TermResponseDtoStatus = {
 export interface TermResponseDto {
   id: string;
   name: string;
+  termType: TermResponseDtoTermType;
   /** @nullable */
   description: string | null;
   dateMode: TermResponseDtoDateMode;
   period: number;
+  downpayment: number;
   status: TermResponseDtoStatus;
   /** @nullable */
   createdBy: string | null;
@@ -2711,6 +2720,10 @@ export interface TermsMaintenanceStatisticsResponseDto {
   totalTerms: number;
   activeTerms: number;
   inactiveTerms: number;
+  creditTerms: number;
+  cashTerms: number;
+  codTerms: number;
+  advancePaymentTerms: number;
   dayTerms: number;
   monthTerms: number;
   yearTerms: number;
@@ -2738,6 +2751,13 @@ export interface TermListResponseDto {
   permissions: TermsMaintenancePermissionsResponseDto;
 }
 
+export type TermLookupOptionResponseDtoTermType = typeof TermLookupOptionResponseDtoTermType[keyof typeof TermLookupOptionResponseDtoTermType];
+
+
+export const TermLookupOptionResponseDtoTermType = {
+  CREDIT: 'CREDIT',
+} as const;
+
 export type TermLookupOptionResponseDtoDateMode = typeof TermLookupOptionResponseDtoDateMode[keyof typeof TermLookupOptionResponseDtoDateMode];
 
 
@@ -2758,6 +2778,7 @@ export const TermLookupOptionResponseDtoStatus = {
 export interface TermLookupOptionResponseDto {
   id: string;
   name: string;
+  termType: TermLookupOptionResponseDtoTermType;
   dateMode: TermLookupOptionResponseDtoDateMode;
   period: number;
   status: TermLookupOptionResponseDtoStatus;
@@ -2771,6 +2792,13 @@ export interface TermContainerResponseDto {
   term: TermResponseDto;
   permissions: TermsMaintenancePermissionsResponseDto;
 }
+
+export type CreateTermDtoTermType = typeof CreateTermDtoTermType[keyof typeof CreateTermDtoTermType];
+
+
+export const CreateTermDtoTermType = {
+  CREDIT: 'CREDIT',
+} as const;
 
 export type CreateTermDtoDateMode = typeof CreateTermDtoDateMode[keyof typeof CreateTermDtoDateMode];
 
@@ -2792,11 +2820,18 @@ export const CreateTermDtoStatus = {
 export interface CreateTermDto {
   /** @maxLength 150 */
   name: string;
+  termType?: CreateTermDtoTermType;
   /** @maxLength 500 */
   description?: string;
   dateMode: CreateTermDtoDateMode;
   /** @minimum 0 */
   period: number;
+  /**
+     * Downpayment percentage.
+     * @minimum 0
+     * @maximum 100
+     */
+  downpayment?: number;
   status?: CreateTermDtoStatus;
 }
 
@@ -2818,6 +2853,13 @@ export interface ImportTermsResponseDto {
   terms: TermResponseDto[];
 }
 
+export type UpdateTermDtoTermType = typeof UpdateTermDtoTermType[keyof typeof UpdateTermDtoTermType];
+
+
+export const UpdateTermDtoTermType = {
+  CREDIT: 'CREDIT',
+} as const;
+
 export type UpdateTermDtoDateMode = typeof UpdateTermDtoDateMode[keyof typeof UpdateTermDtoDateMode];
 
 
@@ -2838,23 +2880,20 @@ export const UpdateTermDtoStatus = {
 export interface UpdateTermDto {
   /** @maxLength 150 */
   name?: string;
+  termType?: UpdateTermDtoTermType;
   /** @maxLength 500 */
   description?: string;
   dateMode?: UpdateTermDtoDateMode;
   /** @minimum 0 */
   period?: number;
+  /**
+     * Downpayment percentage.
+     * @minimum 0
+     * @maximum 100
+     */
+  downpayment?: number;
   status?: UpdateTermDtoStatus;
 }
-
-export type ProjectMaintenanceResponseDtoType = typeof ProjectMaintenanceResponseDtoType[keyof typeof ProjectMaintenanceResponseDtoType];
-
-
-export const ProjectMaintenanceResponseDtoType = {
-  DIVISION: 'DIVISION',
-  DEPARTMENT: 'DEPARTMENT',
-  SECTION: 'SECTION',
-  UNIT: 'UNIT',
-} as const;
 
 export type ProjectMaintenanceResponseDtoStatus = typeof ProjectMaintenanceResponseDtoStatus[keyof typeof ProjectMaintenanceResponseDtoStatus];
 
@@ -2869,7 +2908,9 @@ export interface ProjectMaintenanceResponseDto {
   /** @nullable */
   projectCode: string | null;
   projectName: string;
-  type: ProjectMaintenanceResponseDtoType;
+  projectBudget: number;
+  /** @nullable */
+  address: string | null;
   /** @nullable */
   description: string | null;
   status: ProjectMaintenanceResponseDtoStatus;
@@ -2909,16 +2950,6 @@ export interface ProjectMaintenanceListResponseDto {
   permissions: ProjectMaintenancePermissionsResponseDto;
 }
 
-export type ProjectMaintenanceOptionResponseDtoType = typeof ProjectMaintenanceOptionResponseDtoType[keyof typeof ProjectMaintenanceOptionResponseDtoType];
-
-
-export const ProjectMaintenanceOptionResponseDtoType = {
-  DIVISION: 'DIVISION',
-  DEPARTMENT: 'DEPARTMENT',
-  SECTION: 'SECTION',
-  UNIT: 'UNIT',
-} as const;
-
 export type ProjectMaintenanceOptionResponseDtoStatus = typeof ProjectMaintenanceOptionResponseDtoStatus[keyof typeof ProjectMaintenanceOptionResponseDtoStatus];
 
 
@@ -2932,8 +2963,9 @@ export interface ProjectMaintenanceOptionResponseDto {
   /** @nullable */
   projectCode: string | null;
   projectName: string;
-  type: ProjectMaintenanceOptionResponseDtoType;
   name: string;
+  /** @nullable */
+  address: string | null;
   /** @nullable */
   description: string | null;
   status: ProjectMaintenanceOptionResponseDtoStatus;
@@ -2952,16 +2984,6 @@ export interface ProjectMaintenanceContainerResponseDto {
   permissions: ProjectMaintenancePermissionsResponseDto;
 }
 
-export type CreateProjectMaintenanceDtoType = typeof CreateProjectMaintenanceDtoType[keyof typeof CreateProjectMaintenanceDtoType];
-
-
-export const CreateProjectMaintenanceDtoType = {
-  DIVISION: 'DIVISION',
-  DEPARTMENT: 'DEPARTMENT',
-  SECTION: 'SECTION',
-  UNIT: 'UNIT',
-} as const;
-
 export type CreateProjectMaintenanceDtoStatus = typeof CreateProjectMaintenanceDtoStatus[keyof typeof CreateProjectMaintenanceDtoStatus];
 
 
@@ -2975,7 +2997,13 @@ export interface CreateProjectMaintenanceDto {
   projectCode?: string;
   /** @maxLength 150 */
   projectName: string;
-  type: CreateProjectMaintenanceDtoType;
+  /**
+     * @minimum 0
+     * @maximum 999999999999.99
+     */
+  projectBudget?: number;
+  /** @maxLength 500 */
+  address?: string;
   /** @maxLength 500 */
   description?: string;
   status?: CreateProjectMaintenanceDtoStatus;
@@ -2985,16 +3013,6 @@ export interface SaveProjectMaintenanceResponseDto {
   message: string;
   project: ProjectMaintenanceResponseDto;
 }
-
-export type UpdateProjectMaintenanceDtoType = typeof UpdateProjectMaintenanceDtoType[keyof typeof UpdateProjectMaintenanceDtoType];
-
-
-export const UpdateProjectMaintenanceDtoType = {
-  DIVISION: 'DIVISION',
-  DEPARTMENT: 'DEPARTMENT',
-  SECTION: 'SECTION',
-  UNIT: 'UNIT',
-} as const;
 
 export type UpdateProjectMaintenanceDtoStatus = typeof UpdateProjectMaintenanceDtoStatus[keyof typeof UpdateProjectMaintenanceDtoStatus];
 
@@ -3009,7 +3027,13 @@ export interface UpdateProjectMaintenanceDto {
   projectCode?: string;
   /** @maxLength 150 */
   projectName?: string;
-  type?: UpdateProjectMaintenanceDtoType;
+  /**
+     * @minimum 0
+     * @maximum 999999999999.99
+     */
+  projectBudget?: number;
+  /** @maxLength 500 */
+  address?: string;
   /** @maxLength 500 */
   description?: string;
   status?: UpdateProjectMaintenanceDtoStatus;
@@ -7239,6 +7263,259 @@ export interface CreateModuleFieldDto {
   fieldType?: string;
   isVisible?: boolean;
   isRequired?: boolean;
+}
+
+export type OcrFieldRuleDtoDataType = typeof OcrFieldRuleDtoDataType[keyof typeof OcrFieldRuleDtoDataType];
+
+
+export const OcrFieldRuleDtoDataType = {
+  text: 'text',
+  currency: 'currency',
+  date: 'date',
+  tin: 'tin',
+  number: 'number',
+  table: 'table',
+} as const;
+
+export interface OcrFieldRuleDto {
+  /** Rule ID */
+  id: string;
+  /** System field key */
+  fieldKey: string;
+  /** Field display label */
+  label: string;
+  dataType: OcrFieldRuleDtoDataType;
+  /** Whether field extraction is enabled */
+  extractionEnabled: boolean;
+  /** Whether field is mandatory */
+  required: boolean;
+  /**
+     * Confidence threshold (50-100)
+     * @minimum 50
+     * @maximum 100
+     */
+  confidenceThreshold: number;
+  /** Whether to auto-fill form field */
+  autoFill: boolean;
+  /** Whether this field always triggers review */
+  alwaysReview?: boolean;
+}
+
+export type OcrModuleConfigResponseDtoReviewPolicy = typeof OcrModuleConfigResponseDtoReviewPolicy[keyof typeof OcrModuleConfigResponseDtoReviewPolicy];
+
+
+export const OcrModuleConfigResponseDtoReviewPolicy = {
+  Always_Require_Review: 'Always Require Review',
+  'Review_Low-Confidence_Fields': 'Review Low-Confidence Fields',
+  Standard_Review: 'Standard Review',
+} as const;
+
+export interface OcrModuleConfigResponseDto {
+  id: string;
+  companyId: number;
+  moduleCode: string;
+  moduleName: string;
+  documentType: string;
+  category: string;
+  ocrEnabled: boolean;
+  reviewPolicy: OcrModuleConfigResponseDtoReviewPolicy;
+  defaultConfidenceThreshold: number;
+  extractLineItems: boolean;
+  status: string;
+  fieldRules: OcrFieldRuleDto[];
+  createdAt: string;
+  updatedAt: string;
+  /** @nullable */
+  updatedBy?: string | null;
+}
+
+export interface OcrModuleConfigListResponseDto {
+  records: OcrModuleConfigResponseDto[];
+}
+
+export interface OcrModuleConfigContainerResponseDto {
+  record: OcrModuleConfigResponseDto;
+}
+
+export type SaveOcrModuleConfigDtoCategory = typeof SaveOcrModuleConfigDtoCategory[keyof typeof SaveOcrModuleConfigDtoCategory];
+
+
+export const SaveOcrModuleConfigDtoCategory = {
+  Accounts_Payable: 'Accounts Payable',
+  Inventory: 'Inventory',
+  Cash_Management: 'Cash Management',
+  Purchasing: 'Purchasing',
+  Sales: 'Sales',
+} as const;
+
+export type SaveOcrModuleConfigDtoReviewPolicy = typeof SaveOcrModuleConfigDtoReviewPolicy[keyof typeof SaveOcrModuleConfigDtoReviewPolicy];
+
+
+export const SaveOcrModuleConfigDtoReviewPolicy = {
+  Always_Require_Review: 'Always Require Review',
+  'Review_Low-Confidence_Fields': 'Review Low-Confidence Fields',
+  Standard_Review: 'Standard Review',
+} as const;
+
+export type SaveOcrModuleConfigDtoStatus = typeof SaveOcrModuleConfigDtoStatus[keyof typeof SaveOcrModuleConfigDtoStatus];
+
+
+export const SaveOcrModuleConfigDtoStatus = {
+  Active: 'Active',
+  Inactive: 'Inactive',
+} as const;
+
+export interface SaveOcrModuleConfigDto {
+  /** Module code */
+  moduleCode: string;
+  /** Module name */
+  moduleName: string;
+  /** Document type */
+  documentType: string;
+  category: SaveOcrModuleConfigDtoCategory;
+  /** Whether OCR is enabled for module */
+  ocrEnabled: boolean;
+  reviewPolicy: SaveOcrModuleConfigDtoReviewPolicy;
+  /**
+     * Default confidence threshold (50-100)
+     * @minimum 50
+     * @maximum 100
+     */
+  defaultConfidenceThreshold: number;
+  /** Whether to extract line items */
+  extractLineItems: boolean;
+  status: SaveOcrModuleConfigDtoStatus;
+  /** Configured field extraction rules */
+  fieldRules: OcrFieldRuleDto[];
+}
+
+export type UpdateOcrStatusDtoStatus = typeof UpdateOcrStatusDtoStatus[keyof typeof UpdateOcrStatusDtoStatus];
+
+
+export const UpdateOcrStatusDtoStatus = {
+  Active: 'Active',
+  Inactive: 'Inactive',
+} as const;
+
+export interface UpdateOcrStatusDto {
+  status: UpdateOcrStatusDtoStatus;
+}
+
+export interface AlternateCandidateDto {
+  /** Extracted candidate value */
+  value: string | number;
+  /** Confidence score (0-100) */
+  confidence: number;
+}
+
+export interface ExtractedFieldDto {
+  /** System field key */
+  fieldKey: string;
+  /** User-facing field label */
+  label: string;
+  /** Extracted normalized value */
+  value: string | number | null;
+  /** Confidence score (0-100) */
+  confidence: number;
+  /** Whether the field confidence meets or exceeds the configured threshold */
+  meetsThreshold: boolean;
+  /** Whether this field is eligible for automatic form field population */
+  autoFillEligible: boolean;
+  /** Configured confidence threshold for this field */
+  ruleThreshold: number;
+  /** Field data type */
+  dataType: string;
+  /** Whether this field is mandatory */
+  required: boolean;
+  /** Alternative candidate detections found in the document */
+  alternateCandidates?: AlternateCandidateDto[];
+}
+
+export interface ExtractedLineItemDto {
+  /** 1-based line sequence number */
+  lineNumber: number;
+  /** Item name or description */
+  itemDescription?: string;
+  /** Item quantity */
+  quantity?: number;
+  /** Item unit price */
+  unitPrice?: number;
+  /** Line total amount */
+  totalAmount?: number;
+  /** Confidence score of the line item (0-100) */
+  confidence: number;
+}
+
+export interface OcrExtractionMetadataDto {
+  /** Original uploaded file name */
+  fileName: string;
+  /** Uploaded file size in bytes */
+  fileSizeBytes: number;
+  /** Detected MIME type */
+  mimeType: string;
+  /** Document page count if known */
+  pageCount?: number;
+  /** Number of active fields successfully extracted */
+  extractedFieldCount: number;
+  /** Number of extracted fields below their confidence threshold */
+  lowConfidenceFieldCount: number;
+  /** Number of mandatory fields not found in the document */
+  missingRequiredFieldCount: number;
+  /** Whether image preprocessing was applied prior to OCR */
+  preprocessingApplied?: boolean;
+  /** List of image preprocessing operations executed */
+  preprocessingOperations?: string[];
+}
+
+/**
+ * Document extraction status
+ */
+export type OcrExtractionResultDtoStatus = typeof OcrExtractionResultDtoStatus[keyof typeof OcrExtractionResultDtoStatus];
+
+
+export const OcrExtractionResultDtoStatus = {
+  SUCCESS: 'SUCCESS',
+  WARNING: 'WARNING',
+  FAILED: 'FAILED',
+} as const;
+
+/**
+ * Extracted fields keyed by fieldKey
+ */
+export type OcrExtractionResultDtoFields = {[key: string]: ExtractedFieldDto};
+
+export interface OcrExtractionResultDto {
+  /** Extraction operation success status */
+  success: boolean;
+  /** Target module code */
+  moduleCode: string;
+  /** Company ID */
+  companyId: number;
+  /** Target document type */
+  documentType: string;
+  /** Average confidence percentage across extracted active fields */
+  overallConfidence: number;
+  /** Whether human review is required before recording/posting */
+  reviewRequired: boolean;
+  /** Review policy applied */
+  reviewPolicy: string;
+  /** Document extraction status */
+  status: OcrExtractionResultDtoStatus;
+  /** Extracted fields keyed by fieldKey */
+  fields: OcrExtractionResultDtoFields;
+  /** Extracted table line items */
+  lineItems: ExtractedLineItemDto[];
+  /** Extraction and file metadata */
+  metadata: OcrExtractionMetadataDto;
+  /** Informational warnings or policy notices */
+  warnings: string[];
+}
+
+export interface ExtractOcrUploadDto {
+  /** Document file (PDF, JPEG, or PNG) */
+  file: Blob;
+  /** Document module code (e.g. APV, GR, PCV, RFP, SI) */
+  moduleCode: string;
 }
 
 export type AiAssistantQueuedTranscriptionResponseDtoStatus = typeof AiAssistantQueuedTranscriptionResponseDtoStatus[keyof typeof AiAssistantQueuedTranscriptionResponseDtoStatus];
@@ -13476,9 +13753,13 @@ export interface CashVoucherRecordResponseDto {
   /** Currency Code */
   currency: string;
   /** Exchange Rate */
-  fxRate: number;
-  /** Total Voucher Amount */
+  exchangeRate: number;
+  /** Total Voucher Amount (Disbursed) */
   amount: number;
+  /** Disbursed Amount */
+  disburseAmount?: number;
+  /** Gross Amount */
+  grossAmount?: number;
   /**
      * Remarks
      * @nullable
@@ -13859,11 +14140,6 @@ export interface CreateCashVoucherDto {
      * @minimum 0.000001
      */
   exchangeRate?: number;
-  /**
-     * FX Rate (alias for exchangeRate)
-     * @minimum 0.000001
-     */
-  fxRate?: number;
   /** Total Voucher Amount */
   amount?: number;
   /**
@@ -14050,11 +14326,6 @@ export interface UpdateCashVoucherDto {
      * @minimum 0.000001
      */
   exchangeRate?: number;
-  /**
-     * FX Rate (alias for exchangeRate)
-     * @minimum 0.000001
-     */
-  fxRate?: number;
   /** Total Voucher Amount */
   amount?: number;
   /**
@@ -14294,9 +14565,13 @@ export interface DisbursementVoucherRecordResponseDto {
   /** Currency Code */
   currency: string;
   /** Exchange Rate */
-  fxRate: number;
-  /** Total Voucher Amount */
+  exchangeRate: number;
+  /** Total Voucher Amount (Disbursed) */
   amount: number;
+  /** Disbursed Amount */
+  disburseAmount?: number;
+  /** Gross Amount */
+  grossAmount?: number;
   /**
      * Remarks
      * @nullable
@@ -14679,11 +14954,6 @@ export interface CreateDisbursementVoucherDto {
      * @minimum 0.000001
      */
   exchangeRate?: number;
-  /**
-     * FX Rate (alias for exchangeRate)
-     * @minimum 0.000001
-     */
-  fxRate?: number;
   /** Total Voucher Amount */
   amount?: number;
   /**
@@ -14888,11 +15158,6 @@ export interface UpdateDisbursementVoucherDto {
      * @minimum 0.000001
      */
   exchangeRate?: number;
-  /**
-     * FX Rate (alias for exchangeRate)
-     * @minimum 0.000001
-     */
-  fxRate?: number;
   /** Total Voucher Amount */
   amount?: number;
   /**
@@ -15032,7 +15297,7 @@ export type PettyCashVoucherResponseDtoStatus = typeof PettyCashVoucherResponseD
 export const PettyCashVoucherResponseDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -15120,8 +15385,16 @@ export interface PettyCashVoucherResponseDto {
   currency?: string;
   /** Exchange Rate */
   exchangeRate: number;
-  /** Amount */
+  /** Cash Released (legacy amount field) */
   amount: number;
+  /** Total Gross Amount from voucher detail lines */
+  grossAmount: number;
+  /** Total VAT Amount from voucher detail lines */
+  vatAmount: number;
+  /** Total EWT Amount from voucher detail lines */
+  ewtAmount: number;
+  /** Cash Released: total gross amount less total EWT amount */
+  cashReleased: number;
   /**
      * Remarks
      * @nullable
@@ -15268,6 +15541,12 @@ export interface PettyCashVoucherCopyFromCandidateDto {
   exchangeRate: number;
   /** Original gross amount */
   amount: number;
+  /** Gross amount for display */
+  grossAmount: number;
+  /** EWT amount from the source PCV */
+  ewtAmount: number;
+  /** Cash released by the source PCV */
+  cashReleased: number;
   /** Gross amount already copied to active Petty Cash Replenishments */
   consumedGrossAmount: number;
   /** Remaining gross amount available to copy */
@@ -15337,7 +15616,7 @@ export type CreatePettyCashVoucherDtoStatus = typeof CreatePettyCashVoucherDtoSt
 export const CreatePettyCashVoucherDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -15411,7 +15690,7 @@ export interface CreatePettyCashVoucherDto {
      * @minimum 0
      */
   exchangeRate?: number;
-  /** Total Amount */
+  /** Cash Released (legacy amount field) */
   amount?: number;
   /**
      * Remarks
@@ -15433,7 +15712,7 @@ export type UpdatePettyCashVoucherDtoStatus = typeof UpdatePettyCashVoucherDtoSt
 export const UpdatePettyCashVoucherDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -15507,7 +15786,7 @@ export interface UpdatePettyCashVoucherDto {
      * @minimum 0
      */
   exchangeRate?: number;
-  /** Total Amount */
+  /** Cash Released (legacy amount field) */
   amount?: number;
   /**
      * Remarks
@@ -15529,7 +15808,7 @@ export type UpdatePettyCashVoucherStatusDtoStatus = typeof UpdatePettyCashVouche
 export const UpdatePettyCashVoucherStatusDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -15564,6 +15843,26 @@ export interface PettyCashReplenishmentDetailDto {
   voucherNo?: string;
   /** Supplier / Party ID */
   partyId?: string;
+  /**
+     * Custodian Code Snapshot
+     * @maxLength 80
+     */
+  custodianCodeSnapshot?: string;
+  /**
+     * Custodian Name Snapshot
+     * @maxLength 255
+     */
+  custodianNameSnapshot?: string;
+  /**
+     * Custodian Code alias
+     * @maxLength 80
+     */
+  custodianCode?: string;
+  /**
+     * Custodian Name alias
+     * @maxLength 255
+     */
+  custodianName?: string;
   /**
      * Supplier Code Snapshot
      * @maxLength 80
@@ -15601,7 +15900,7 @@ export interface PettyCashReplenishmentDetailDto {
   remarks?: string;
   /** Amount */
   amount?: number;
-  /** Net Amount */
+  /** Net of VAT */
   netAmount?: number;
   /**
      * VAT Type
@@ -15656,7 +15955,7 @@ export type PettyCashReplenishmentResponseDtoStatus = typeof PettyCashReplenishm
 export const PettyCashReplenishmentResponseDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -15756,6 +16055,8 @@ export interface PettyCashReplenishmentResponseDto {
   exchangeRate: number;
   /** Amount */
   amount: number;
+  /** Disburse Amount */
+  disburseAmount: number;
   /**
      * Remarks
      * @nullable
@@ -15940,7 +16241,7 @@ export type CreatePettyCashReplenishmentDtoStatus = typeof CreatePettyCashReplen
 export const CreatePettyCashReplenishmentDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -16019,7 +16320,7 @@ export interface CreatePettyCashReplenishmentDto {
      * @minimum 0
      */
   exchangeRate?: number;
-  /** Total Amount */
+  /** Replenishment amount (sum of cash released from linked PCVs) */
   amount?: number;
   /**
      * Remarks
@@ -16041,7 +16342,7 @@ export type UpdatePettyCashReplenishmentDtoStatus = typeof UpdatePettyCashReplen
 export const UpdatePettyCashReplenishmentDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -16120,7 +16421,7 @@ export interface UpdatePettyCashReplenishmentDto {
      * @minimum 0
      */
   exchangeRate?: number;
-  /** Total Amount */
+  /** Replenishment amount (sum of cash released from linked PCVs) */
   amount?: number;
   /**
      * Remarks
@@ -16142,7 +16443,7 @@ export type UpdatePettyCashReplenishmentStatusDtoStatus = typeof UpdatePettyCash
 export const UpdatePettyCashReplenishmentStatusDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -16371,6 +16672,8 @@ export interface RevolvingFundResponseDto {
   exchangeRate: number;
   /** Amount */
   amount: number;
+  /** Disburse Amount */
+  disburseAmount: number;
   /**
      * Remarks
      * @nullable
@@ -16483,6 +16786,16 @@ export interface RevolvingFundCopyFromCandidateDetailDto {
      * @nullable
      */
   responsibilityCenter?: string | null;
+  /**
+     * Disbursement type name
+     * @nullable
+     */
+  disbursementType?: string | null;
+  /**
+     * Expense type name alias
+     * @nullable
+     */
+  expenseType?: string | null;
 }
 
 export interface RevolvingFundCopyFromCandidateDto {
@@ -17005,6 +17318,8 @@ export interface RevolvingFundReplenishmentResponseDto {
   exchangeRate: number;
   /** Amount */
   amount: number;
+  /** Disburse Amount */
+  disburseAmount: number;
   /**
      * Remarks
      * @nullable
@@ -18046,6 +18361,10 @@ export interface PurchaseOrderEntryResponseDto {
   vatAmount: number;
   vatable: boolean;
   vatInclusive: boolean;
+  /** @nullable */
+  atcCode?: string | null;
+  /** @nullable */
+  ewt?: string | null;
   netOfVatAmount: number;
   netAmount: number;
   /** @nullable */
@@ -18075,6 +18394,7 @@ export interface PurchaseOrderResponseDto {
   partyCode: string;
   partyName: string;
   purchaseType: string[];
+  vatInclusiveMode: string;
   transNo: string;
   poDate: string;
   /** @nullable */
@@ -18085,6 +18405,8 @@ export interface PurchaseOrderResponseDto {
   emailAddress?: string | null;
   /** @nullable */
   contactNo?: string | null;
+  /** @nullable */
+  contactPerson?: string | null;
   /** @nullable */
   projectResponsibilityCenterId?: string | null;
   /** @nullable */
@@ -18108,7 +18430,6 @@ export interface PurchaseOrderResponseDto {
   createdAt: string;
   /** @nullable */
   updatedAt?: string | null;
-  vatInclusiveMode: string;
 }
 
 export interface PurchaseOrderPaginationResponseDto {
@@ -18222,6 +18543,15 @@ export interface PurchaseOrderItemDto {
   responsibilityCenter?: string | null;
 }
 
+export type CreatePurchaseOrderDtoPurchaseTypeItem = typeof CreatePurchaseOrderDtoPurchaseTypeItem[keyof typeof CreatePurchaseOrderDtoPurchaseTypeItem];
+
+
+export const CreatePurchaseOrderDtoPurchaseTypeItem = {
+  Goods: 'Goods',
+  Services: 'Services',
+  Assets: 'Assets',
+} as const;
+
 export type CreatePurchaseOrderDtoPaymentSchedulesItem = { [key: string]: unknown };
 
 export interface CreatePurchaseOrderDto {
@@ -18239,7 +18569,8 @@ export interface CreatePurchaseOrderDto {
      * @nullable
      */
   partyCode?: string | null;
-  purchaseType: string[];
+  /** @minItems 1 */
+  purchaseType: CreatePurchaseOrderDtoPurchaseTypeItem[];
   /**
      * @maxLength 500
      * @nullable
@@ -18255,6 +18586,11 @@ export interface CreatePurchaseOrderDto {
      * @nullable
      */
   contactNo?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  contactPerson?: string | null;
   /** @nullable */
   projectResponsibilityCenterId?: string | null;
   /**
@@ -18301,6 +18637,15 @@ export interface CreatePurchaseOrderDto {
   items: PurchaseOrderItemDto[];
 }
 
+export type UpdatePurchaseOrderDtoPurchaseTypeItem = typeof UpdatePurchaseOrderDtoPurchaseTypeItem[keyof typeof UpdatePurchaseOrderDtoPurchaseTypeItem];
+
+
+export const UpdatePurchaseOrderDtoPurchaseTypeItem = {
+  Goods: 'Goods',
+  Services: 'Services',
+  Assets: 'Assets',
+} as const;
+
 export type UpdatePurchaseOrderDtoPaymentSchedulesItem = { [key: string]: unknown };
 
 export interface UpdatePurchaseOrderDto {
@@ -18318,7 +18663,8 @@ export interface UpdatePurchaseOrderDto {
      * @nullable
      */
   partyCode?: string | null;
-  purchaseType?: string[];
+  /** @minItems 1 */
+  purchaseType?: UpdatePurchaseOrderDtoPurchaseTypeItem[];
   /**
      * @maxLength 500
      * @nullable
@@ -18334,6 +18680,11 @@ export interface UpdatePurchaseOrderDto {
      * @nullable
      */
   contactNo?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  contactPerson?: string | null;
   /** @nullable */
   projectResponsibilityCenterId?: string | null;
   /**
@@ -18431,6 +18782,7 @@ cityMunicipalityCode?: string;
  */
 limit?: number;
 };
+
 
 export type WorkspaceCompaniesControllerGetManagementSummaryV1Params = {
 includeUsers?: string;
@@ -18665,23 +19017,49 @@ export const ChartOfAccountsControllerFindNextCodeV1AccountLevel = {
 
 export type TermsMaintenanceControllerFindAllV1Params = {
 /**
+ * Search term name or description
  * @maxLength 120
  */
 search?: string;
+/**
+ * Term type filter
+ */
+termType?: TermsMaintenanceControllerFindAllV1TermType;
+/**
+ * Term date mode filter
+ */
 dateMode?: TermsMaintenanceControllerFindAllV1DateMode;
+/**
+ * Term status filter
+ */
 status?: TermsMaintenanceControllerFindAllV1Status;
 /**
+ * Page number
  * @minimum 1
  */
 page?: number;
 /**
+ * Items per page
  * @minimum 1
  * @maximum 500
  */
 limit?: number;
+/**
+ * Sort field
+ */
 sortBy?: TermsMaintenanceControllerFindAllV1SortBy;
+/**
+ * Sort direction
+ */
 sortDirection?: TermsMaintenanceControllerFindAllV1SortDirection;
 };
+
+export type TermsMaintenanceControllerFindAllV1TermType = typeof TermsMaintenanceControllerFindAllV1TermType[keyof typeof TermsMaintenanceControllerFindAllV1TermType];
+
+
+export const TermsMaintenanceControllerFindAllV1TermType = {
+  CREDIT: 'CREDIT',
+} as const;
 
 export type TermsMaintenanceControllerFindAllV1DateMode = typeof TermsMaintenanceControllerFindAllV1DateMode[keyof typeof TermsMaintenanceControllerFindAllV1DateMode];
 
@@ -18705,6 +19083,7 @@ export type TermsMaintenanceControllerFindAllV1SortBy = typeof TermsMaintenanceC
 
 export const TermsMaintenanceControllerFindAllV1SortBy = {
   name: 'name',
+  termType: 'termType',
   dateMode: 'dateMode',
   period: 'period',
   status: 'status',
@@ -18722,11 +19101,26 @@ export const TermsMaintenanceControllerFindAllV1SortDirection = {
 
 export type TermsMaintenanceControllerFindOptionsV1Params = {
 /**
+ * Search term name
  * @maxLength 120
  */
 search?: string;
+/**
+ * Term type filter
+ */
+termType?: TermsMaintenanceControllerFindOptionsV1TermType;
+/**
+ * Term date mode filter
+ */
 dateMode?: TermsMaintenanceControllerFindOptionsV1DateMode;
 };
+
+export type TermsMaintenanceControllerFindOptionsV1TermType = typeof TermsMaintenanceControllerFindOptionsV1TermType[keyof typeof TermsMaintenanceControllerFindOptionsV1TermType];
+
+
+export const TermsMaintenanceControllerFindOptionsV1TermType = {
+  CREDIT: 'CREDIT',
+} as const;
 
 export type TermsMaintenanceControllerFindOptionsV1DateMode = typeof TermsMaintenanceControllerFindOptionsV1DateMode[keyof typeof TermsMaintenanceControllerFindOptionsV1DateMode];
 
@@ -23740,7 +24134,7 @@ export type PettyCashVoucherControllerFindAllV1Status = typeof PettyCashVoucherC
 export const PettyCashVoucherControllerFindAllV1Status = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -23851,7 +24245,7 @@ export type PettyCashReplenishmentControllerFindAllV1Status = typeof PettyCashRe
 export const PettyCashReplenishmentControllerFindAllV1Status = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -24250,3 +24644,19 @@ page?: number;
 limit?: number;
 };
 
+export type PurchaseOrderControllerSuggestNumberV1Params = {
+/**
+ * @minimum 1
+ */
+branchUnitId?: number;
+search?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+};

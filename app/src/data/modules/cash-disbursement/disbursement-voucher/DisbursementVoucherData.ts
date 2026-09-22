@@ -485,9 +485,21 @@ export function applyMissingPartyTaxDefaultsToEntries(
 
     changed = true;
 
-    const nextTaxRate = nextVatCode ? getVatRateFromCode(nextVatCode, taxCodes) : entry.taxRate;
-    const nextVatPercent = nextVatCode ? getVatPercentFromRate(nextTaxRate) : (entry.taxDetails?.vatPercent ?? 0);
-    const nextEwtPercent = nextEwtCode ? getEwtPercentFromCode(nextEwtCode, taxCodes) : (entry.taxDetails?.ewtPercent ?? 0);
+    const currentVatPercent = getHydratedDisbursementVoucherVatPercent({
+      ...entry.taxDetails,
+      vatType: entry.taxDetails?.vatType || entry.vatType,
+    });
+    const currentEwtPercent = getHydratedDisbursementVoucherEwtPercent({
+      ...entry.taxDetails,
+      ewtCode: entry.taxDetails?.ewtCode || entry.ewtCode,
+    });
+    const nextTaxRate = currentVatCode
+      ? `${currentVatPercent}%`
+      : nextVatCode
+        ? getVatRateFromCode(nextVatCode, taxCodes)
+        : entry.taxRate;
+    const nextVatPercent = currentVatCode ? currentVatPercent : nextVatCode ? getVatPercentFromRate(nextTaxRate) : 0;
+    const nextEwtPercent = currentEwtCode ? currentEwtPercent : nextEwtCode ? getEwtPercentFromCode(nextEwtCode, taxCodes) : 0;
 
     return {
       ...applyPartyTaxDefaults(
@@ -511,7 +523,7 @@ export function applyMissingPartyTaxDefaultsToEntries(
 export function getHydratedDisbursementVoucherGrossAmount(detail: Record<string, unknown>) {
   const storedGrossAmount = getDisbursementVoucherDetailNumber(detail, "grossAmount");
   const debitAmount = getDisbursementVoucherDetailNumber(detail, "debit");
-  const vatPercent = getDisbursementVoucherDetailNumber(detail, "vatPercent");
+  const vatPercent = getHydratedDisbursementVoucherVatPercent(detail);
 
   if (storedGrossAmount > 0 && debitAmount > 0 && vatPercent > 0 && Math.abs(storedGrossAmount - debitAmount) <= 0.01) {
     const netRatio = 1 - vatPercent / 100;
@@ -522,6 +534,50 @@ export function getHydratedDisbursementVoucherGrossAmount(detail: Record<string,
   }
 
   return storedGrossAmount || debitAmount;
+}
+
+export function getDisbursementVoucherDisplayAmount(voucher: DisbursementVoucherRecord | undefined, fallbackAmount = 0) {
+  const cashEntry = voucher?.lineEntries?.find((entry) => {
+    const accountName = entry.accountName.trim().toLowerCase();
+
+    return (
+      entry.id.startsWith("auto-credit-") ||
+      accountName === "cash on hand" ||
+      accountName.startsWith("cash in bank")
+    );
+  });
+  const cashAmount = Number(cashEntry?.credit ?? 0);
+  const disburseAmount = Number(voucher?.disburseAmount ?? 0);
+
+  if (Number.isFinite(cashAmount) && cashAmount > 0) {
+    return roundCurrency(cashAmount);
+  }
+
+  return Number.isFinite(disburseAmount) && disburseAmount > 0
+    ? roundCurrency(disburseAmount)
+    : voucher?.amount ?? fallbackAmount;
+}
+
+export function getHydratedDisbursementVoucherVatPercent(detail: Record<string, unknown>) {
+  const storedVatPercent = getDisbursementVoucherDetailNumber(detail, "vatPercent");
+  if (storedVatPercent > 0) return storedVatPercent;
+
+  const vatType = getDisbursementVoucherDetailString(detail, "vatType");
+  const percentMatch = vatType.match(/\((\d+(?:\.\d+)?)%\)/);
+  const parsedVatPercent = percentMatch ? Number(percentMatch[1]) : 0;
+
+  return Number.isFinite(parsedVatPercent) ? parsedVatPercent : 0;
+}
+
+export function getHydratedDisbursementVoucherEwtPercent(detail: Record<string, unknown>) {
+  const storedEwtPercent = getDisbursementVoucherDetailNumber(detail, "ewtPercent");
+  if (storedEwtPercent > 0) return storedEwtPercent;
+
+  const ewtCode = getDisbursementVoucherDetailString(detail, "ewtCode");
+  const percentMatch = ewtCode.match(/\((\d+(?:\.\d+)?)%\)/);
+  const parsedEwtPercent = percentMatch ? Number(percentMatch[1]) : 0;
+
+  return Number.isFinite(parsedEwtPercent) ? parsedEwtPercent : 0;
 }
 
 export function getDisbursementVoucherDetailNumber(detail: Record<string, unknown>, key: string) {

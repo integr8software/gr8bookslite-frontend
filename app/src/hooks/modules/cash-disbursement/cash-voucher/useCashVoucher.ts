@@ -31,6 +31,7 @@ import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@
 import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@/app/src/utils/percentage.util";
 import {
+  getCashVoucherDisplayAmount,
   getCashVoucherDisplayStatus,
   sanitizeCashVoucherRecord,
 } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherData";
@@ -126,7 +127,7 @@ export function useCashVoucherStore<TSelected = CashVoucherStoreState>(selector?
         requestedBy: voucher.preparedBy || "",
         transactionDate: voucher.voucherDate,
         paymentDueDate: voucher.paymentDueDate || voucher.voucherDate,
-        amount: voucher.amount,
+        amount: getCashVoucherDisplayAmount(voucher, voucher.amount),
         currency: voucher.currency,
         exchangeRate: voucher.exchangeRate ?? "1.00",
         paymentMethod: "Cash",
@@ -224,7 +225,7 @@ export function useCashVoucherPreviewTable(previewRows: CashVoucherPreviewRow[])
           .join(" ");
         const rowStatus = getCashVoucherDisplayStatus(row.voucher?.status ?? row.transaction.status);
         const rowDate = row.voucher?.voucherDate ?? row.transaction.transactionDate;
-        const rowAmount = row.voucher?.amount ?? row.transaction.amount;
+        const rowAmount = getCashVoucherDisplayAmount(row.voucher, row.transaction.amount);
 
         return (
           normalizeLowercaseWhitespace(searchable).includes(normalizedQuery) &&
@@ -438,7 +439,7 @@ function getCashVoucherColumnValue(row: CashVoucherPreviewRow, key: CashVoucherT
     case "exchangeRate":
       return row.voucher?.exchangeRate ?? row.transaction.exchangeRate ?? "";
     case "amount":
-      return row.voucher?.amount ?? row.transaction.amount;
+      return getCashVoucherDisplayAmount(row.voucher, row.transaction.amount);
     case "status":
       return getCashVoucherDisplayStatus(row.voucher?.status ?? row.transaction.status);
     case "createdBy":

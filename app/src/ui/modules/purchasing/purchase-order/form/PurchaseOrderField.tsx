@@ -33,6 +33,7 @@ import { PurchaseOrderPaymentScheduleModal } from "@/app/src/ui/modules/purchasi
 
 export type PurchaseOrderSupplierFieldsProps = {
   isReadonly: boolean;
+  isTransactionNumberReadonly: boolean;
   isCopyLocked?: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   values: PurchaseOrderFormValues;
@@ -43,6 +44,7 @@ export type PurchaseOrderSupplierFieldsProps = {
 
 export function PurchaseOrderSupplierFields({
   isReadonly,
+  isTransactionNumberReadonly,
   isCopyLocked = false,
   partyOptions,
   onSelectParty,
@@ -122,6 +124,13 @@ export function PurchaseOrderSupplierFields({
           onChange={(value) => onUpdateField("emailAddress", value)}
         />
         <TextField
+          id="purchase-order-contact-person"
+          label="Contact Person"
+          readOnly={isReadonly}
+          value={values.contactPerson}
+          onChange={(value) => onUpdateField("contactPerson", value)}
+        />
+        <TextField
           id="purchase-order-contact-no"
           label="Contact No."
           readOnly={isReadonly}
@@ -131,9 +140,9 @@ export function PurchaseOrderSupplierFields({
         <TextField
           id="purchase-order-project-name"
           label="Project Name"
-          readOnly={sourceReadOnly}
+          readOnly
           value={values.projectName}
-          onChange={(value) => onUpdateField("projectName", value)}
+          onChange={() => undefined}
         />
         <FieldShell controlId="purchase-order-remarks" label="Remarks">
           <AppLimitedTextarea
@@ -207,7 +216,7 @@ export function PurchaseOrderSupplierFields({
                   const nextSchedules = generateDefaultPaymentSchedule(
                     values.documentDate,
                     selectedId || selectedName,
-                    totals.netAmount,
+                    totals.grossAmount,
                     terms,
                   );
                   onUpdateField("paymentSchedules", nextSchedules);
@@ -238,7 +247,7 @@ export function PurchaseOrderSupplierFields({
           id="purchase-order-trans-no"
           label="PO No."
           isRequired
-          readOnly={isReadonly}
+          readOnly={isReadonly || isTransactionNumberReadonly}
           value={values.transNo}
           onChange={(value) => onUpdateField("transNo", value)}
         />
@@ -275,7 +284,7 @@ export function PurchaseOrderSupplierFields({
         schedules={values.paymentSchedules ?? []}
         termId={values.termId}
         termsOfPayment={values.termsOfPayment}
-        totalAmount={totals.netAmount}
+        totalAmount={totals.grossAmount}
         onClose={() => setShowPaymentScheduleModal(false)}
         onSave={(schedules) => onUpdateField("paymentSchedules", schedules)}
       />

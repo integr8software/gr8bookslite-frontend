@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import {
-  createBlankPettyCashVoucherItem,
+  clearPettyCashVoucherItems,
   createPettyCashVoucherAccountingRows,
+  PettyCashVoucherCashAccountCode,
+  PettyCashVoucherCashAccountTitle,
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import { usePettyCashVoucherEntryLookups } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherEntryLookups";
@@ -58,16 +60,22 @@ export function PettyCashVoucherEntrySection({
     () =>
       createPettyCashVoucherAccountingRows(
         page.values.items,
-        page.values.accountCode,
-        page.values.accountTitle || "Cash",
+        page.values.accountCode || PettyCashVoucherCashAccountCode,
+        page.values.accountTitle || PettyCashVoucherCashAccountTitle,
         disbursementTypeOptions,
         vatDefaultAccountOptions,
         ewtDefaultAccountOptions,
+        page.values.remarks,
+        page.values.partyCode,
+        page.values.partyName,
       ),
     [
       page.values.accountCode,
       page.values.accountTitle,
       page.values.items,
+      page.values.partyCode,
+      page.values.partyName,
+      page.values.remarks,
       disbursementTypeOptions,
       ewtDefaultAccountOptions,
       vatDefaultAccountOptions,
@@ -111,7 +119,9 @@ export function PettyCashVoucherEntrySection({
       isReadonly={page.isReadonly}
       items={page.values.items}
       onAddItems={page.addItems}
-      onClearItems={() => page.updateItems([createBlankPettyCashVoucherItem(page.values.remarks)])}
+      onClearItems={(action) =>
+        page.updateItems(clearPettyCashVoucherItems(page.values.items, action, page.values.remarks))
+      }
       onDuplicateItem={page.duplicateItem}
       onInsertItem={page.insertItem}
       onMoveItem={page.moveItem}

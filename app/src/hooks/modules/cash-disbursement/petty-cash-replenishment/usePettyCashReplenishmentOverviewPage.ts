@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createColumnHelper,
@@ -14,6 +14,8 @@ import {
 } from "@tanstack/react-table";
 import { ReceiptText } from "lucide-react";
 import toast from "react-hot-toast";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import {
   PettyCashReplenishmentAllStatusFilter,
   PettyCashReplenishmentColumnLabels,
@@ -33,54 +35,51 @@ import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@
 import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@/app/src/utils/percentage.util";
 import { parseAmount } from "@/app/src/utils/number.util";
+import { normalizeLowercaseWhitespace } from "@/app/src/utils/string.util";
 import {
   deletePettyCashReplenishmentApi,
   fetchPettyCashReplenishmentList,
   updatePettyCashReplenishmentStatusApi,
 } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
-import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 
 const columnHelper = createColumnHelper<PettyCashReplenishmentRecord>();
 
 export function usePettyCashReplenishmentOverviewPage() {
   const queryClient = useQueryClient();
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("PCR");
+
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const [statusFilter, setStatusFilter] = useState<string>(PettyCashReplenishmentAllStatusFilter);
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
   const [amountRange, setAmountRange] = useState<AmountRangeValue>({ from: "", to: "" });
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => PettyCashReplenishmentDefaultColumnVisibility);
-  const [lastSyncedAt, setLastSyncedAt] = useState(() => Date.now());
-  const debouncedQuery = useDebounce(query, 500);
-
-  const amountFrom = parseAmount(amountRange.from);
-  const amountTo = parseAmount(amountRange.to);
 
   const listQuery = useQuery({
-    queryKey: PettyCashReplenishmentQueryKeys.list({
-      query: debouncedQuery,
-      statusFilter,
-      startDate: dateRange.from || undefined,
-      endDate: dateRange.to || undefined,
-      amountFrom: amountFrom !== null ? amountFrom : undefined,
-      amountTo: amountTo !== null ? amountTo : undefined,
-    }),
+    queryKey: PettyCashReplenishmentQueryKeys.records(activeCompanyId, activeBranchId),
     queryFn: async () => {
-      const res = await fetchPettyCashReplenishmentList({
-        search: debouncedQuery || undefined,
-        status: statusFilter !== PettyCashReplenishmentAllStatusFilter ? statusFilter : undefined,
-        startDate: dateRange.from || undefined,
-        endDate: dateRange.to || undefined,
-        amountFrom: amountFrom !== null ? amountFrom : undefined,
-        amountTo: amountTo !== null ? amountTo : undefined,
-      });
-      setLastSyncedAt(Date.now());
-      return res;
+      try {
+        const res = await fetchPettyCashReplenishmentList({
+          branchUnitId: activeBranchId ?? undefined,
+          limit: 500,
+        });
+        return res.data ?? [];
+      } catch {
+        return [];
+      }
     },
+    enabled: activeCompanyId !== null,
   });
 
-  const records = useMemo(() => listQuery.data?.data ?? [], [listQuery.data?.data]);
+  const records = useMemo(() => listQuery.data ?? [], [listQuery.data]);
+
+  const refreshRecords = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.all });
+  }, [queryClient]);
 
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: PettyCashReplenishmentStatus }) => {
@@ -90,8 +89,8 @@ export function usePettyCashReplenishmentOverviewPage() {
       queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.all });
       toast.success(`Petty Cash Replenishment marked as ${status}.`);
     },
-    onError: () => {
-      toast.error("Could not update the Petty Cash Replenishment status.");
+    onError: (error: unknown) => {
+      toast.error(error instanceof Error ? error.message : "Could not update the Petty Cash Replenishment status.");
     },
   });
 
@@ -185,9 +184,34 @@ export function usePettyCashReplenishmentOverviewPage() {
     [],
   );
 
+  const filteredRecords = useMemo(() => {
+    const needle = normalizeLowercaseWhitespace(deferredQuery);
+    return records.filter((record) => {
+      const searchableText = normalizeLowercaseWhitespace(
+        [
+          record.transactionNo,
+          record.partyCode,
+          record.partyName,
+          record.accountCode,
+          record.accountTitle,
+          record.remarks,
+          record.createdBy,
+          record.updatedBy,
+        ].join(" "),
+      );
+
+      const matchesQuery = !needle || searchableText.includes(needle);
+      const matchesStatus = statusFilter === PettyCashReplenishmentAllStatusFilter || record.status === statusFilter;
+      const matchesDate = isDateInRange(record.documentDate, dateRange);
+      const matchesAmount = isAmountInRange(record.amount, amountRange);
+
+      return matchesQuery && matchesStatus && matchesDate && matchesAmount;
+    });
+  }, [amountRange, dateRange, deferredQuery, records, statusFilter]);
+
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns the table state lifecycle.
   const table = useReactTable({
-    data: records,
+    data: filteredRecords,
     columns,
     initialState: { columnVisibility: PettyCashReplenishmentDefaultColumnVisibility },
     state: { columnVisibility, pagination, sorting },
@@ -214,7 +238,7 @@ export function usePettyCashReplenishmentOverviewPage() {
       ...PettyCashReplenishmentRecordStatuses.map((status) => {
         const count = records.filter((item) => item.status === status).length;
         const tone =
-          status === PettyCashReplenishmentStatuses.Posted
+          status === PettyCashReplenishmentStatuses.Saved
             ? ("emerald" as const)
             : status === PettyCashReplenishmentStatuses.ForApproval
               ? ("amber" as const)
@@ -246,17 +270,14 @@ export function usePettyCashReplenishmentOverviewPage() {
     deleteMutation.mutate(record.id);
   };
 
-  const refreshRecords = () => {
-    listQuery.refetch();
-  };
-
   return {
     amountRange,
     dateRange,
-    filteredRecords: records,
+    filteredRecords,
+    hasApprovalSetup,
     isLoading: listQuery.isLoading,
     isUpdatingStatus: updateStatusMutation.isPending || deleteMutation.isPending,
-    lastSyncedAt,
+    lastSyncedAt: listQuery.dataUpdatedAt,
     onDeleteRecord,
     onUpdateStatus,
     updateStatus: onUpdateStatus,
@@ -271,4 +292,43 @@ export function usePettyCashReplenishmentOverviewPage() {
     statusFilter,
     table,
   };
+}
+
+function isAmountInRange(value: number, range: AmountRangeValue) {
+  const fromAmount = parseAmount(range.from);
+  const toAmount = parseAmount(range.to);
+
+  if (fromAmount !== null && value < fromAmount) {
+    return false;
+  }
+
+  if (toAmount !== null && value > toAmount) {
+    return false;
+  }
+
+  return true;
+}
+
+function isDateInRange(value: string, range: DateRangeValue) {
+  if (!range.from && !range.to) {
+    return true;
+  }
+
+  if (!value) {
+    return false;
+  }
+
+  const dateTime = new Date(value).setHours(0, 0, 0, 0);
+  const fromTime = range.from ? new Date(range.from).setHours(0, 0, 0, 0) : null;
+  const toTime = range.to ? new Date(range.to).setHours(0, 0, 0, 0) : null;
+
+  if (fromTime !== null && dateTime < fromTime) {
+    return false;
+  }
+
+  if (toTime !== null && dateTime > toTime) {
+    return false;
+  }
+
+  return true;
 }

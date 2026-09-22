@@ -52,8 +52,21 @@ export type DisbursementVoucherPartyDropdownOption = AppAdvancedDropdownOption &
   defaultPurchaseEwtTaxSourceKey?: string;
   defaultSalesOutputVatTaxSourceKey?: string;
   defaultSalesCwtTaxSourceKey?: string;
+  defaultPaymentTypeId?: string;
+  defaultPaymentTypeName?: string;
+  defaultBank?: string;
+  defaultBankAccountNo?: string;
   vatCode?: string;
   ewtCode?: string;
+};
+
+export type DisbursementVoucherLookupValues = {
+  costCenter?: string;
+  partyCode?: string;
+  partyName?: string;
+  paymentMethod?: string;
+  projectCode?: string;
+  projectName?: string;
 };
 
 export type DisbursementVoucherHistoryEntry = {
@@ -336,6 +349,7 @@ export type DisbursementVoucherFieldUpdater<TValues> = <TKey extends keyof TValu
 export type DisbursementVoucherActionHeaderProps = {
   copyFromRecords?: AppCopyFromRecord[];
   copyFromSources?: string[];
+  partyName?: string;
   hasDiscardableChanges: boolean;
   mode: DisbursementVoucherActionMode;
   isSubmitting?: boolean;

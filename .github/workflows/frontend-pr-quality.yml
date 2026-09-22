@@ -60,8 +60,8 @@ jobs:
         uses: ./qa-automation/.github/actions/frontend-analysis
         with:
           repository-root: ${{ github.workspace }}
-          base-reference: ${{ github.event.pull_request.base.sha }}
-          head-reference: ${{ github.event.pull_request.head.sha }}
+          base-reference: ${{ github.event.pull_request.base.sha || github.sha }}
+          head-reference: ${{ github.event.pull_request.head.sha || github.sha }}
           maximum-findings-per-rule: "50"
           fail-on-blockers: "true"
           fail-on-warnings: "false"
@@ -150,8 +150,10 @@ jobs:
         env:
           DASHBOARD_AVAILABLE: ${{ steps.dashboard.outputs.available }}
           ANALYSIS_RESULT: ${{ needs.frontend-pr-quality.result }}
+          COPY_TEXT_PATH: ${{ runner.temp }}/frontend-pr-quality/Frontend-QA-Report.txt
         with:
           script: |
+            const fs = require("node:fs");
             const marker = "<!-- gr8books-frontend-pr-quality -->";
             const owner = context.repo.owner;
             const repo = context.repo.repo;
@@ -161,6 +163,29 @@ jobs:
               `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
 
             const passed = process.env.ANALYSIS_RESULT === "success";
+
+            let copySection = "";
+            if (fs.existsSync(process.env.COPY_TEXT_PATH)) {
+              const rawText = fs.readFileSync(process.env.COPY_TEXT_PATH, "utf8").trim();
+              if (rawText) {
+                const maxCommentText = 60000;
+                const clipped = rawText.length > maxCommentText
+                  ? `${rawText.slice(0, maxCommentText)}\n\n[Additional findings remain in the uploaded QA artifact.]`
+                  : rawText;
+                const fence = "````";
+                const safeText = clipped.replace(/````/g, "``` `");
+                copySection = [
+                  "<details>",
+                  "<summary><strong>📋 Copy all findings</strong></summary>",
+                  "",
+                  `${fence}text`,
+                  safeText,
+                  fence,
+                  "",
+                  "</details>"
+                ].join("\n");
+              }
+            }
 
             let dashboardSection = `
             > The frontend dashboard image was not generated. Open the workflow run for details.
@@ -179,6 +204,8 @@ jobs:
 
             const body = `${marker}
             ## ${passed ? "✅ Ready for Review" : "❌ QA Review Required"}
+
+            ${copySection}
 
             ${dashboardSection}
 

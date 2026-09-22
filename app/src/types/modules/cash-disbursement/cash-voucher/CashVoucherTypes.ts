@@ -190,6 +190,7 @@ export type CashVoucherFileAttachmentFieldsProps = {
   inputName?: string;
   uploadTitle?: string;
   onAttachmentsChange: (attachments: CashVoucherAttachment[]) => void;
+  onOcrApply?: (attachments: CashVoucherAttachment[]) => void;
 };
 
 export type CashVoucherRecord = {
@@ -320,6 +321,7 @@ export type CashVoucherFieldUpdater<TValues> = <TKey extends keyof TValues>(fiel
 export type CashVoucherActionHeaderProps = {
   copyFromRecords?: AppCopyFromRecord[];
   copyFromSources?: string[];
+  partyName?: string;
   hasDiscardableChanges: boolean;
   mode: CashVoucherActionMode;
   isSubmitting?: boolean;

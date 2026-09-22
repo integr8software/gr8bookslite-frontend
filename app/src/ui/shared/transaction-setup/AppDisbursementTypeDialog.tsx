@@ -99,7 +99,7 @@ export function AppDisbursementTypeDialog({
       return;
     }
 
-    /* eslint-disable react-hooks/set-state-in-effect -- reset transient dialog state whenever this modal opens. */
+     
     setQuery("");
     setTypeFilter("");
     setStatusFilter(DisbursementTypeStatuses.active);
@@ -112,7 +112,7 @@ export function AppDisbursementTypeDialog({
     setFormSubmitError("");
     setPageIndex(0);
     setPageSize(DefaultPageSizeOptions[0]);
-    /* eslint-enable react-hooks/set-state-in-effect */
+     
   }, [isOpen]);
 
   useEffect(() => {

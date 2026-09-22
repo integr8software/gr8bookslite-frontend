@@ -1,5 +1,6 @@
 import type { FormSignatoryRow } from "@/app/src/types/modules/system-administration/form-signatory/FormSignatoryTypes";
 import type { PurchasingAccountingEntry } from "@/app/src/types/modules/purchasing/PurchasingAccountingTypes";
+import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
 
 export type PurchaseRequestFieldUpdater<TValues> = <Key extends keyof TValues>(
 	key: Key,
@@ -27,6 +28,9 @@ export type PurchaseRequestItem = {
 	cost: number;
 	responsibilityCenterId: string;
 	responsibilityCenter: string;
+	sourceDocumentId?: string;
+	sourceDocumentName?: string;
+	isOcrGenerated?: boolean;
 };
 
 export type PurchaseRequestRecord = {
@@ -48,6 +52,7 @@ export type PurchaseRequestRecord = {
 	bomNo: string;
 	projectCode: string;
 	projectName: string;
+	projectResponsibilityCenterId: string;
 	vendorAddress: string;
 	remarks: string;
 	forDepartment: string;
@@ -63,6 +68,7 @@ export type PurchaseRequestRecord = {
 	approvedBySignatureImageUrl: string;
 	accountingEntries: PurchaseRequestAccountingEntry[];
 	items: PurchaseRequestItem[];
+	attachments?: TransactionAttachment[];
 };
 
 export type PurchaseRequestFormValues = Omit<PurchaseRequestRecord, "id">;

@@ -39,7 +39,7 @@ function createHistory(record?: RevolvingFundReplenishmentRecord): ModuleHistory
       actor: record.createdBy,
       createdAt: record.createdAt,
       description: `${record.transactionNo} was created.`,
-      id: `rfr-history-${record.id}-created`,
+      id: `pcfr-history-${record.id}-created`,
       status: RevolvingFundReplenishmentStatuses.Draft,
     },
   ];
@@ -49,7 +49,7 @@ function createHistory(record?: RevolvingFundReplenishmentRecord): ModuleHistory
       actor: record.updatedBy,
       createdAt: record.updatedAt,
       description: `${record.transactionNo} is currently ${record.status}.`,
-      id: `rfr-history-${record.id}-updated`,
+      id: `pcfr-history-${record.id}-updated`,
       status: record.status,
     });
   return history;

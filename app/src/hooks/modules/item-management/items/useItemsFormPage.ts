@@ -5,7 +5,7 @@ import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import {
   ItemActiveStatus,
@@ -44,17 +44,12 @@ import { useTaxDefinitionOptions } from "@/app/src/hooks/shared/tax/useTaxDefini
 import { formatTaxDefinitionPercentage } from "@/app/src/data/shared/tax/TaxDefinitionData";
 import { normalizeLowercaseWhitespace } from "@/app/src/utils/string.util";
 
-const NumberItemFormFields = new Set<keyof ItemFormValues>([
-  "costPrice",
-  "maximumStock",
-  "minimumStock",
-  "reorderLevel",
-  "sellingPrice",
-]);
+const NumberItemFormFields = new Set<keyof ItemFormValues>(["costPrice", "maximumStock", "minimumStock", "reorderLevel", "sellingPrice"]);
 
 export function useItemsFormPage() {
   const params = useParams<{ recordId?: string }>();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const store = useItemManagementStore();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
@@ -92,6 +87,7 @@ export function useItemsFormPage() {
     [categoryRecords],
   );
   const mode = getActionMode(pathname);
+  const itemType = searchParams.get("type") === "basic" ? "basic" : "master";
   const existingItem = items.find((item) => item.id === params.recordId);
   const isReadonly = mode === "view";
   const [values, setValues] = useState<ItemFormValues>(() =>
@@ -110,8 +106,7 @@ export function useItemsFormPage() {
     queryFn: fetchItemReferenceOptions,
     enabled: activeCompanyId !== null,
   });
-  const nextStatus: ItemStatus =
-    existingItem?.status === ItemActiveStatus ? ItemInactiveStatus : ItemActiveStatus;
+  const nextStatus: ItemStatus = existingItem?.status === ItemActiveStatus ? ItemInactiveStatus : ItemActiveStatus;
   const uomOptions = withSavedOption(referenceOptionsQuery.data?.units ?? [], existingItem?.unitOfMeasurementId, existingItem?.uom);
   const taxTreatmentOptions = useMemo(
     () =>
@@ -126,15 +121,13 @@ export function useItemsFormPage() {
   );
 
   useEffect(() => {
-    const activeTaxes = taxMaintenance.taxes.filter(
-      (tax) => tax.status === ItemActiveStatus,
-    );
+    const activeTaxes = taxMaintenance.taxes.filter((tax) => tax.status === ItemActiveStatus);
 
     if (activeTaxes.length === 0) {
       return;
     }
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Tax definitions load asynchronously and legacy item values must be migrated to stable tax ids.
+     
     setValues((current) => {
       if (activeTaxes.some((tax) => tax.id === current.taxTreatment)) {
         return current;
@@ -143,17 +136,11 @@ export function useItemsFormPage() {
       const matchingTax = activeTaxes.find(
         (tax) =>
           normalizeLowercaseWhitespace(tax.name) ===
-          normalizeLowercaseWhitespace(
-            LegacyItemTaxNameAliases[current.taxTreatment] ??
-              current.taxTreatment,
-          ),
+          normalizeLowercaseWhitespace(LegacyItemTaxNameAliases[current.taxTreatment] ?? current.taxTreatment),
       );
-      const taxTreatment =
-        matchingTax?.id ?? (mode === "add" ? activeTaxes[0].id : "");
+      const taxTreatment = matchingTax?.id ?? (mode === "add" ? activeTaxes[0].id : "");
 
-      return taxTreatment === current.taxTreatment
-        ? current
-        : { ...current, taxTreatment };
+      return taxTreatment === current.taxTreatment ? current : { ...current, taxTreatment };
     });
   }, [mode, taxMaintenance.taxes]);
 
@@ -164,14 +151,11 @@ export function useItemsFormPage() {
       return;
     }
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Category behavior is loaded asynchronously and is the source of truth for item behavior flags.
+     
     setValues((current) => applyCategoryBehavior(current, category.behaviors ?? []));
   }, [categoryRecords, values.primaryCategory]);
 
-  function updateField<TKey extends keyof ItemFormValues>(
-    field: TKey,
-    value: ItemFormValues[TKey],
-  ) {
+  function updateField<TKey extends keyof ItemFormValues>(field: TKey, value: ItemFormValues[TKey]) {
     if (isReadonly) {
       return;
     }
@@ -190,9 +174,7 @@ export function useItemsFormPage() {
     }));
   }
 
-  function handleInputChange(
-    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
-  ) {
+  function handleInputChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     const { name, type, value } = event.target;
 
     if (type === "checkbox" && "checked" in event.target) {
@@ -230,11 +212,7 @@ export function useItemsFormPage() {
     setErrors((current) => ({ ...current, suppliers: undefined }));
   }
 
-  function updateSupplier(
-    supplierId: string,
-    field: keyof ItemSupplierAssignment,
-    value: string | boolean,
-  ) {
+  function updateSupplier(supplierId: string, field: keyof ItemSupplierAssignment, value: string | boolean) {
     if (isReadonly) {
       return;
     }
@@ -244,9 +222,7 @@ export function useItemsFormPage() {
       suppliers: moveDefaultSupplierFirst(
         current.suppliers.map((supplier) => {
           if (supplier.id !== supplierId) {
-            return field === "isDefault" && value === true
-              ? { ...supplier, isDefault: false }
-              : supplier;
+            return field === "isDefault" && value === true ? { ...supplier, isDefault: false } : supplier;
           }
 
           if (field === "isDefault") {
@@ -270,9 +246,7 @@ export function useItemsFormPage() {
 
     setValues((current) => ({
       ...current,
-      suppliers: moveDefaultSupplierFirst(
-        ensureDefaultSupplier(current.suppliers.filter((supplier) => supplier.id !== supplierId)),
-      ),
+      suppliers: moveDefaultSupplierFirst(ensureDefaultSupplier(current.suppliers.filter((supplier) => supplier.id !== supplierId))),
     }));
     setErrors((current) => ({ ...current, suppliers: undefined }));
   }
@@ -336,11 +310,7 @@ export function useItemsFormPage() {
     }));
   }
 
-  function updateVariationAssignment(
-    assignmentId: string,
-    field: keyof ItemVariationAssignment,
-    value: string,
-  ) {
+  function updateVariationAssignment(assignmentId: string, field: keyof ItemVariationAssignment, value: string) {
     if (isReadonly) {
       return;
     }
@@ -356,8 +326,7 @@ export function useItemsFormPage() {
           if (
             value &&
             current.variationAssignments.some(
-              (currentAssignment) =>
-                currentAssignment.id !== assignmentId && currentAssignment.variationId === value,
+              (currentAssignment) => currentAssignment.id !== assignmentId && currentAssignment.variationId === value,
             )
           ) {
             return assignment;
@@ -382,29 +351,18 @@ export function useItemsFormPage() {
 
     setValues((current) => ({
       ...current,
-      variationAssignments: current.variationAssignments.filter(
-        (assignment) => assignment.id !== assignmentId,
-      ),
+      variationAssignments: current.variationAssignments.filter((assignment) => assignment.id !== assignmentId),
     }));
   }
 
-  function reorderVariationAssignment(
-    assignmentId: string,
-    overAssignmentId: string,
-    position: "after" | "before" = "before",
-  ) {
+  function reorderVariationAssignment(assignmentId: string, overAssignmentId: string, position: "after" | "before" = "before") {
     if (isReadonly) {
       return;
     }
 
     setValues((current) => ({
       ...current,
-      variationAssignments: reorderItemVariationAssignments(
-        current.variationAssignments,
-        assignmentId,
-        overAssignmentId,
-        position,
-      ),
+      variationAssignments: reorderItemVariationAssignments(current.variationAssignments, assignmentId, overAssignmentId, position),
     }));
   }
 
@@ -414,9 +372,7 @@ export function useItemsFormPage() {
     }
 
     setValues((current) => {
-      const existingPrice = current.priceListPrices.find(
-        (priceListPrice) => priceListPrice.priceListId === priceListId,
-      );
+      const existingPrice = current.priceListPrices.find((priceListPrice) => priceListPrice.priceListId === priceListId);
       const nextPrice: ItemPriceListAssignment = {
         id: existingPrice?.id ?? `item-price-list-${Date.now()}-${priceListId}`,
         priceListId,
@@ -426,9 +382,7 @@ export function useItemsFormPage() {
       return {
         ...current,
         priceListPrices: existingPrice
-          ? current.priceListPrices.map((priceListPrice) =>
-              priceListPrice.priceListId === priceListId ? nextPrice : priceListPrice,
-            )
+          ? current.priceListPrices.map((priceListPrice) => (priceListPrice.priceListId === priceListId ? nextPrice : priceListPrice))
           : [...current.priceListPrices, nextPrice],
       };
     });
@@ -454,7 +408,11 @@ export function useItemsFormPage() {
     }
 
     if (mode === "edit" && existingItem) {
-      try { await updateItem(updateItemRecord(existingItem, values)); } catch { return; }
+      try {
+        await updateItem(updateItemRecord(existingItem, values));
+      } catch {
+        return;
+      }
       router.push(`${ItemsHref}/view/${existingItem.id}`);
       return;
     }
@@ -464,7 +422,11 @@ export function useItemsFormPage() {
       return;
     }
 
-    try { await addItem(createItemRecord(values)); } catch { return; }
+    try {
+      await addItem(createItemRecord(values));
+    } catch {
+      return;
+    }
     router.push(ItemsHref);
   }
 
@@ -474,10 +436,14 @@ export function useItemsFormPage() {
       return;
     }
 
-    try { await updateItem({
-      ...existingItem,
-      status: nextStatus,
-    }); } catch { return; }
+    try {
+      await updateItem({
+        ...existingItem,
+        status: nextStatus,
+      });
+    } catch {
+      return;
+    }
     setValues((current) => ({ ...current, status: nextStatus }));
     setIsStatusDialogOpen(false);
   }
@@ -487,7 +453,11 @@ export function useItemsFormPage() {
     addTag,
     addSupplier,
     variationRecords: itemVariationOptionsQuery.data,
-    categoryOptions: withSavedOption(createCategorySetupOptions(setupRecords.category), existingItem?.primaryCategory, existingItem?.category),
+    categoryOptions: withSavedOption(
+      createCategorySetupOptions(setupRecords.category),
+      existingItem?.primaryCategory,
+      existingItem?.category,
+    ),
     errors,
     existingItem,
     handleConfirmStatusChange,
@@ -497,6 +467,7 @@ export function useItemsFormPage() {
     isLoading: store.isLoading,
     isReadonly,
     isStatusDialogOpen,
+    itemType,
     mode,
     needsRecord: mode === "edit" || mode === "view",
     nextStatus,
@@ -505,10 +476,16 @@ export function useItemsFormPage() {
     removeTag,
     removeSupplier,
     reorderVariationAssignment,
-    responsibilityCenterOptions: withSavedOption(referenceOptionsQuery.data?.centers ?? [], existingItem?.responsibilityCenterId, existingItem?.responsibilityCenter),
+    responsibilityCenterOptions: withSavedOption(
+      referenceOptionsQuery.data?.centers ?? [],
+      existingItem?.responsibilityCenterId,
+      existingItem?.responsibilityCenter,
+    ),
     setIsStatusDialogOpen,
     taxTreatmentOptions,
-    supplierOptions: vendorOptionsQuery.data.filter((supplier) => supplier.status === "Active").map((supplier) => ({ name: supplier.name, value: supplier.id })),
+    supplierOptions: vendorOptionsQuery.data
+      .filter((supplier) => supplier.status === "Active")
+      .map((supplier) => ({ name: supplier.name, value: supplier.id })),
     uomOptions,
     updateField,
     updateVariationAssignment,
@@ -629,10 +606,7 @@ const ItemBehaviorFlagMap = {
     service: false,
     trackInventory: true,
   },
-} as const satisfies Record<
-  ItemBehavior,
-  Pick<ItemFormValues, "asset" | "purchasable" | "sellable" | "service" | "trackInventory">
->;
+} as const satisfies Record<ItemBehavior, Pick<ItemFormValues, "asset" | "purchasable" | "sellable" | "service" | "trackInventory">>;
 
 function createEmptyVariationAssignment(): ItemVariationAssignment {
   return {
@@ -657,21 +631,13 @@ function reorderItemVariationAssignments(
   const currentIndex = assignments.findIndex((record) => record.id === recordId);
   const nextIndex = assignments.findIndex((record) => record.id === overRecordId);
 
-  if (
-    currentIndex === -1 ||
-    nextIndex === -1 ||
-    currentIndex === nextIndex ||
-    nextIndex < 0 ||
-    nextIndex >= assignments.length
-  ) {
+  if (currentIndex === -1 || nextIndex === -1 || currentIndex === nextIndex || nextIndex < 0 || nextIndex >= assignments.length) {
     return assignments;
   }
 
   const nextRecords = [...assignments];
   const [record] = nextRecords.splice(currentIndex, 1);
-  const adjustedOverIndex = nextRecords.findIndex(
-    (currentRecord) => currentRecord.id === overRecordId,
-  );
+  const adjustedOverIndex = nextRecords.findIndex((currentRecord) => currentRecord.id === overRecordId);
 
   if (adjustedOverIndex === -1) {
     return assignments;
@@ -682,11 +648,7 @@ function reorderItemVariationAssignments(
   return nextRecords;
 }
 
-function reorderSuppliers(
-  suppliers: ItemSupplierAssignment[],
-  recordId: string,
-  overRecordId: string,
-) {
+function reorderSuppliers(suppliers: ItemSupplierAssignment[], recordId: string, overRecordId: string) {
   const currentIndex = suppliers.findIndex((record) => record.id === recordId);
   const nextIndex = suppliers.findIndex((record) => record.id === overRecordId);
   const movedSupplier = suppliers[currentIndex];
@@ -781,9 +743,7 @@ function createCategorySetupOptions(records: ItemSetupRecord[]): ItemSetupOption
     .filter((record) => {
       const parentIds = record.parentIds ?? [];
 
-      return (
-        parentIds.length === 0 || parentIds.every((parentId) => !activeRecordIds.has(parentId))
-      );
+      return parentIds.length === 0 || parentIds.every((parentId) => !activeRecordIds.has(parentId));
     })
     .map((record) => createCategorySetupOption(record, recordsByParentId, new Set()));
 }
@@ -799,14 +759,11 @@ function createCategorySetupOption(
 
   const children = (recordsByParentId.get(record.id) ?? [])
     .filter((childRecord) => !nextVisitedIds.has(childRecord.id))
-    .map((childRecord) =>
-      createCategorySetupOption(childRecord, recordsByParentId, nextVisitedIds),
-    );
+    .map((childRecord) => createCategorySetupOption(childRecord, recordsByParentId, nextVisitedIds));
 
   return createSetupOption(record, {
     children,
-    description:
-      children.length > 0 ? `${record.description} Includes child categories.` : record.description,
+    description: children.length > 0 ? `${record.description} Includes child categories.` : record.description,
   });
 }
 
@@ -824,8 +781,6 @@ function createSetupOption(
     value: record.id,
   };
 }
-
-
 
 function createWarehouseOptions(warehouses: WarehouseRecord[]) {
   return warehouses
@@ -849,15 +804,14 @@ function createWarehouseDescription(warehouse: WarehouseRecord) {
   }
 
   if (warehouse.branchAvailabilityMode === "Specific Branches") {
-    return warehouse.availableBranches.length > 0
-      ? `Available to ${warehouse.availableBranches.join(", ")}`
-      : "No branch access selected";
+    return warehouse.availableBranches.length > 0 ? `Available to ${warehouse.availableBranches.join(", ")}` : "No branch access selected";
   }
 
   return `Available to ${warehouse.branchName}`;
 }
 
 function withSavedOption(options: ItemSetupOption[], id?: string, name?: string): ItemSetupOption[] {
-  const contains = (records: ItemSetupOption[]): boolean => records.some((option) => option.value === id || contains(option.children ?? []));
+  const contains = (records: ItemSetupOption[]): boolean =>
+    records.some((option) => option.value === id || contains(option.children ?? []));
   return id && !contains(options) ? [...options, { value: id, name: name || id }] : options;
 }

@@ -25,6 +25,14 @@ import { PurchaseRequestFormHeader } from "@/app/src/ui/modules/purchasing/purch
 import { PurchaseRequestEntrySection } from "@/app/src/ui/modules/purchasing/purchase-request/entries/PurchaseRequestEntrySection";
 import { PurchaseRequestPreviewDrawer } from "@/app/src/ui/modules/purchasing/purchase-request/reports/PurchaseRequestPreviewDrawer";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
+import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { PurchaseRequestFileAttachmentFields } from "@/app/src/ui/modules/purchasing/purchase-request/action/PurchaseRequestFileAttachmentFields";
+import { applyPurchaseRequestOcr } from "@/app/src/services/ocr/mappers/PurchaseRequestOcrMapper";
+
+const actionTabs = [
+  { id: "details", label: "Details" },
+  { id: "attachments", label: "File Attachments" },
+];
 
 export function PurchaseRequestActionPage() {
   return (
@@ -92,6 +100,10 @@ function PurchaseRequestActionPageInner() {
   }
 
   function updateSelectedProject(projectCode: string, projectName: string) {
+    const selectedProject = (projectOptionsQuery.data ?? []).find(
+      (project) => (project.projectCode || project.projectName).toLowerCase() === projectCode.toLowerCase(),
+    );
+    page.updateField("projectResponsibilityCenterId", selectedProject?.id ?? "");
     page.updateField("projectCode", projectCode);
     page.updateField("projectName", projectName);
   }
@@ -99,6 +111,7 @@ function PurchaseRequestActionPageInner() {
   function updateCreatedProject(project: ProjectMaintenance) {
     page.updateField("projectCode", project.projectCode || project.projectName);
     page.updateField("projectName", project.projectName);
+    page.updateField("projectResponsibilityCenterId", project.id);
     setIsProjectDrawerOpen(false);
   }
 
@@ -119,38 +132,59 @@ function PurchaseRequestActionPageInner() {
         onSubmit={() => setIsSaveDialogOpen(true)}
       />
 
-      <div className="grid min-w-0 gap-5">
-        <PurchaseRequestDetailsForm
+      <ModuleTabs
+        activeTab={page.activeTab}
+        ariaLabel="Purchase request sections"
+        tabs={actionTabs}
+        onTabChange={(tab) => page.setActiveTab(tab as "details" | "attachments")}
+      />
+
+      {page.activeTab === "details" ? (
+        <div className="grid min-w-0 gap-5">
+          <PurchaseRequestDetailsForm
+            isReadonly={page.isReadonly}
+            isTransactionNumberReadonly={page.isTransactionNumberReadonly}
+            partyOptions={partyOptions}
+            projectOptions={projectOptions}
+            responsibilityCenterOptions={responsibilityCenterOptions}
+            values={page.values}
+            onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
+            onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
+            onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
+            onSelectParty={updateSelectedParty}
+            onSelectProject={updateSelectedProject}
+            onSelectResponsibilityCenter={page.updateResponsibilityCenter}
+            onUpdateField={page.updateField}
+          />
+          <PurchaseRequestEntrySection
+            accountingRows={page.values.accountingEntries}
+            defaultResponsibilityCenter={{
+              id: page.values.responsibilityCenterId,
+              name: page.values.responsibilityCenter,
+            }}
+            error={page.errors.items}
+            itemDescriptionOptions={page.itemDescriptionOptions}
+            isReadonly={page.isReadonly}
+            purchaseType={page.values.purchaseType}
+            responsibilityCenters={responsibilityCenterStore.centers}
+            rows={page.values.items}
+            serviceDescriptionOptions={page.serviceDescriptionOptions}
+            onAccountingRowsChange={page.updateAccountingEntries}
+            onRowsChange={page.updateItems}
+          />
+        </div>
+      ) : (
+        <PurchaseRequestFileAttachmentFields
+          attachments={page.values.attachments}
           isReadonly={page.isReadonly}
-          partyOptions={partyOptions}
-          projectOptions={projectOptions}
-          responsibilityCenterOptions={responsibilityCenterOptions}
-          values={page.values}
-          onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
-          onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
-          onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
-          onSelectParty={updateSelectedParty}
-          onSelectProject={updateSelectedProject}
-          onSelectResponsibilityCenter={page.updateResponsibilityCenter}
-          onUpdateField={page.updateField}
-        />
-        <PurchaseRequestEntrySection
-          accountingRows={page.values.accountingEntries}
-          defaultResponsibilityCenter={{
-            id: page.values.responsibilityCenterId,
-            name: page.values.responsibilityCenter,
+          onAttachmentsChange={(attachments) => page.updateField("attachments", attachments)}
+          onOcrApply={(attachments) => {
+            page.applyOcrValues((current) =>
+              applyPurchaseRequestOcr(current, attachments, partyStore.records),
+            );
           }}
-          error={page.errors.items}
-          itemDescriptionOptions={page.itemDescriptionOptions}
-          isReadonly={page.isReadonly}
-          purchaseType={page.values.purchaseType}
-          responsibilityCenters={responsibilityCenterStore.centers}
-          rows={page.values.items}
-          serviceDescriptionOptions={page.serviceDescriptionOptions}
-          onAccountingRowsChange={page.updateAccountingEntries}
-          onRowsChange={page.updateItems}
         />
-      </div>
+      )}
 
       <PurchaseRequestPreviewDrawer isOpen={page.showPreview} record={page.previewRecord} onClose={() => page.setShowPreview(false)} />
       <AppDialog

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 import { useOcrMaintenance } from "@/app/src/hooks/modules/system-administration/ocr-maintenance/useOcrMaintenance";
 import {
   OcrMaintenanceHref,
@@ -80,6 +81,9 @@ export function useOcrMaintenanceFormPage({
     ) => {
       setValues((prev) => {
         const next = { ...prev, [field]: val };
+        if (field === "status") {
+          next.ocrEnabled = val === "Active";
+        }
         return next;
       });
       setErrors((prev) => {
@@ -143,6 +147,53 @@ export function useOcrMaintenanceFormPage({
     }));
   }, []);
 
+  const handleDefaultConfidenceChange = useCallback(
+    (newThreshold: number, syncAllFields = true) => {
+      setValues((prev) => ({
+        ...prev,
+        defaultConfidenceThreshold: newThreshold,
+        fieldRules: syncAllFields
+          ? prev.fieldRules.map((rule) => ({
+              ...rule,
+              confidenceThreshold: newThreshold,
+            }))
+          : prev.fieldRules,
+      }));
+      setErrors((prev) => {
+        if (!prev.defaultConfidenceThreshold) return prev;
+        const next = { ...prev };
+        delete next.defaultConfidenceThreshold;
+        return next;
+      });
+    },
+    [],
+  );
+
+  const applyDefaultThresholdToAllFields = useCallback(
+    (customThreshold?: number) => {
+      let thresholdToUse = 0;
+      setValues((prev) => {
+        thresholdToUse =
+          typeof customThreshold === "number"
+            ? customThreshold
+            : prev.defaultConfidenceThreshold;
+
+        return {
+          ...prev,
+          defaultConfidenceThreshold: thresholdToUse,
+          fieldRules: prev.fieldRules.map((rule) => ({
+            ...rule,
+            confidenceThreshold: thresholdToUse,
+          })),
+        };
+      });
+      toast.success(
+        `Applied ${thresholdToUse || customThreshold || values.defaultConfidenceThreshold}% confidence threshold to all fields.`,
+      );
+    },
+    [values.defaultConfidenceThreshold],
+  );
+
   const handleSubmit = useCallback(
     async (e?: React.FormEvent) => {
       if (e) e.preventDefault();
@@ -194,6 +245,8 @@ export function useOcrMaintenanceFormPage({
     handleModuleChange,
     updateFieldRule,
     toggleAllFieldExtraction,
+    handleDefaultConfidenceChange,
+    applyDefaultThresholdToAllFields,
     handleSubmit,
     handleCancel,
   };

@@ -7,14 +7,10 @@ import type {
 
 export const TransactionNumberSetupHref = "/system-administration/transaction-number-setup";
 
-export const TransactionNumberSetupPaginationStorageKey =
-  "system-administration.transaction-number-setup";
+export const TransactionNumberSetupPaginationStorageKey = "system-administration.transaction-number-setup";
 export const TransactionNumberAllScopesFilter = "any";
 
-export const TransactionNumberInputModeOptions = [
-  "Auto",
-  "Manual",
-] as const satisfies readonly TransactionNumberInputMode[];
+export const TransactionNumberInputModeOptions = ["Auto", "Manual"] as const satisfies readonly TransactionNumberInputMode[];
 
 export const TransactionNumberScopeOptions = [
   { label: "All branches", value: "all" },
@@ -33,9 +29,12 @@ export const TransactionNumberScopeFilterOptions = [
   value: TransactionNumberScope | typeof TransactionNumberAllScopesFilter;
 }>;
 
+export const TransactionNumberActiveStatus = "Active" as const;
+export const TransactionNumberInactiveStatus = "Inactive" as const;
+
 export const TransactionNumberStatusOptions = [
-  "Active",
-  "Inactive",
+  TransactionNumberActiveStatus,
+  TransactionNumberInactiveStatus,
 ] as const satisfies readonly TransactionNumberStatus[];
 
 export const TransactionNumberSetupTableColumns: Array<
@@ -55,7 +54,7 @@ export const TransactionNumberSetupTableColumns: Array<
   { key: "scope", label: "Mode", className: "w-[10rem]" },
   { key: "branchScope", label: "Branches", className: "w-[18rem]" },
   { key: "prefix", label: "Prefix", className: "w-[9rem]" },
-  { key: "currentNumber", label: "Current", className: "w-[9rem]" },
+  { key: "currentNumber", label: "Next Number", className: "w-[9rem]" },
   { key: "nextNumber", label: "Next Number", className: "w-[16rem]" },
   { key: "status", label: "Status", className: "w-[9rem]" },
   { id: "actions", label: "Actions", className: "w-[8rem]" },

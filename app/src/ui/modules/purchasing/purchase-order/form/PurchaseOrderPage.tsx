@@ -27,6 +27,14 @@ import { PurchaseOrderFormHeader } from "@/app/src/ui/modules/purchasing/purchas
 import { PurchaseOrderEntrySection } from "@/app/src/ui/modules/purchasing/purchase-order/entries/PurchaseOrderEntrySection";
 import { PurchaseOrderReportPreview } from "@/app/src/ui/modules/purchasing/purchase-order/reports/PurchaseOrderReportPreview";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { PurchaseOrderFileAttachmentFields } from "@/app/src/ui/modules/purchasing/purchase-order/action/PurchaseOrderFileAttachmentFields";
+import { applyPurchaseOrderOcr } from "@/app/src/services/ocr/mappers/PurchaseOrderOcrMapper";
+
+const actionTabs = [
+  { id: "details", label: "Details" },
+  { id: "attachments", label: "File Attachments" },
+];
 
 export function PurchaseOrderActionPage() {
   return (
@@ -47,7 +55,7 @@ function PurchaseOrderActionPageInner() {
     [page.values, partyStore.records],
   );
 
-  if (page.needsRecord && !page.existingOrder) {
+  if (page.needsRecord && !page.existingOrder && !page.isRecordLoading) {
     return <PurchaseOrderNotFound />;
   }
 
@@ -63,92 +71,116 @@ function PurchaseOrderActionPageInner() {
         onPreview={() => page.setShowPreview(true)}
         onSubmit={page.handleSubmit}
       />
-      <PurchaseOrderDetailsForm
-        isReadonly={page.isReadonly}
-        partyOptions={partyOptions}
-        values={page.values}
-        onSelectParty={(partyCode) => {
-          const party = partyStore.records.find((record) => record.partyCodeNo === partyCode);
-          const termName = party?.termName ?? "";
-          const termId = party?.termId ?? "";
 
-          page.updateField("partyId", party?.id ?? "");
-          page.updateField("vceCode", party?.partyCodeNo ?? "");
-          page.updateField("vceName", party ? getPartyDisplayName(party) : "");
-          page.updateField("address", party ? formatPartyAddress(getPurchaseOrderPartyAddress(party)) : "");
-          page.updateField("emailAddress", party?.email ?? "");
-          page.updateField("contactNo", party?.contactNo ?? "");
-          page.updateField("termId", termId);
-          page.updateField("termsOfPayment", termName);
-          if (party?.purchaseType) {
-            page.updateField("purchaseType", formatPurchaseTypesFromSelection(party.purchaseType));
-          }
+      <ModuleTabs
+        activeTab={page.activeTab}
+        ariaLabel="Purchase order sections"
+        tabs={actionTabs}
+        onTabChange={(tab) => page.setActiveTab(tab as "details" | "attachments")}
+      />
 
-          const partyAtcCode = party?.atcCode || getPartyDefaultEwtCode(party, taxCodes) || "";
-          const partyEwtRate = partyAtcCode ? getEwtPercentFromCode(partyAtcCode, taxCodes) : 0;
-          const partyEwtStr = partyAtcCode && partyEwtRate ? `${partyEwtRate}%` : "";
+      {page.activeTab === "details" ? (
+        <>
+          <PurchaseOrderDetailsForm
+            isReadonly={page.isReadonly}
+            isTransactionNumberReadonly={page.isTransactionNumberReadonly}
+            partyOptions={partyOptions}
+            values={page.values}
+            onSelectParty={(partyCode) => {
+              const party = partyStore.records.find((record) => record.partyCodeNo === partyCode);
+              const termName = party?.termName ?? "";
+              const termId = party?.termId ?? "";
 
-          // Check if party has tax information recorded (Input VAT, EWT, WVAT, FWT, or ATC Code)
-          const hasPartyTaxInfo = Boolean(
-            hasPartyTaxInformation(party) || partyAtcCode || partyEwtStr,
-          );
+              page.updateField("partyId", party?.id ?? "");
+              page.updateField("vceCode", party?.partyCodeNo ?? "");
+              page.updateField("vceName", party ? getPartyDisplayName(party) : "");
+              page.updateField("address", party ? formatPartyAddress(getPurchaseOrderPartyAddress(party)) : "");
+              page.updateField("emailAddress", party?.email ?? "");
+              page.updateField("contactNo", party?.contactNo ?? "");
+              page.updateField("termId", termId);
+              page.updateField("termsOfPayment", termName);
+              if (party?.purchaseType) {
+                page.updateField("purchaseType", formatPurchaseTypesFromSelection(party.purchaseType));
+              }
 
-          // If party has tax info, default to VAT Inc and VATable: True; only off if none recorded
-          const nextVatMode: "VAT Inc" | "VAT Ex" = hasPartyTaxInfo ? "VAT Inc" : "VAT Ex";
-          const nextVatInclusiveStr = nextVatMode === "VAT Inc" ? "True" : "False";
+              const partyAtcCode = party?.atcCode || getPartyDefaultEwtCode(party, taxCodes) || "";
+              const partyEwtRate = partyAtcCode ? getEwtPercentFromCode(partyAtcCode, taxCodes) : 0;
+              const partyEwtStr = partyAtcCode && partyEwtRate ? `${partyEwtRate}%` : "";
 
-          page.updateField("vatInclusiveMode", nextVatMode);
+              // Check if party has tax information recorded (Input VAT, EWT, WVAT, FWT, or ATC Code)
+              const hasPartyTaxInfo = Boolean(
+                hasPartyTaxInformation(party) || partyAtcCode || partyEwtStr,
+              );
 
-          const updatedItems = page.values.items.map((item) => {
-            const itemAtcCode = item.atcCode || partyAtcCode;
-            const itemEwt = item.ewt || partyEwtStr;
-            const isVatable = Boolean(hasPartyTaxInfo || itemAtcCode || itemEwt);
+              // If party has tax info, default to VAT Inc and VATable: True; only off if none recorded
+              const nextVatMode: "VAT Inc" | "VAT Ex" = hasPartyTaxInfo ? "VAT Inc" : "VAT Ex";
+              const nextVatInclusiveStr = nextVatMode === "VAT Inc" ? "True" : "False";
 
-            return recalculatePurchaseOrderItem({
-              ...item,
-              vatable: isVatable ? "True" : "False",
-              vatInclusive: nextVatInclusiveStr,
-              atcCode: itemAtcCode,
-              ewt: itemEwt,
-            });
-          });
-          page.updateItems(updatedItems);
+              page.updateField("vatInclusiveMode", nextVatMode);
 
-          if (termId || termName) {
-            const nextSchedules = generateDefaultPaymentSchedule(
-              page.values.documentDate,
-              termId || termName,
-              getPurchaseOrderTotals({ items: updatedItems }).netAmount,
-              termDropdown.terms,
+              const updatedItems = page.values.items.map((item) => {
+                const itemAtcCode = item.atcCode || partyAtcCode;
+                const itemEwt = item.ewt || partyEwtStr;
+                const isVatable = Boolean(hasPartyTaxInfo || itemAtcCode || itemEwt);
+
+                return recalculatePurchaseOrderItem({
+                  ...item,
+                  vatable: isVatable ? "True" : "False",
+                  vatInclusive: nextVatInclusiveStr,
+                  atcCode: itemAtcCode,
+                  ewt: itemEwt,
+                });
+              });
+              page.updateItems(updatedItems);
+
+              if (termId || termName) {
+                const nextSchedules = generateDefaultPaymentSchedule(
+                  page.values.documentDate,
+                  termId || termName,
+                  getPurchaseOrderTotals({ items: updatedItems }).grossAmount,
+                  termDropdown.terms,
+                );
+                page.updateField("paymentSchedules", nextSchedules);
+              }
+            }}
+            onUpdateField={page.updateField}
+            onUpdateVatInclusiveMode={(nextMode) => {
+              const nextVatIncStr = nextMode === "VAT Inc" ? "True" : "False";
+              const updatedItems = page.values.items.map((item) =>
+                recalculatePurchaseOrderItem({
+                  ...item,
+                  vatInclusive: nextVatIncStr,
+                }),
+              );
+              page.updateItems(updatedItems);
+            }}
+          />
+          <PurchaseOrderEntrySection
+            accountingRows={page.values.accountingEntries}
+            error={page.errors.items}
+            itemDescriptionOptions={page.itemDescriptionOptions}
+            isReadonly={page.isReadonly}
+            purchaseType={page.values.purchaseType}
+            vatInclusiveMode={page.values.vatInclusiveMode ?? "VAT Inc"}
+            copyFromSource={page.values.copyFromSource}
+            rows={page.values.items}
+            serviceDescriptionOptions={page.serviceDescriptionOptions}
+            onAccountingRowsChange={page.updateAccountingEntries}
+            onRowsChange={page.updateItems}
+          />
+        </>
+      ) : (
+        <PurchaseOrderFileAttachmentFields
+          attachments={page.values.attachments}
+          isReadonly={page.isReadonly}
+          onAttachmentsChange={(attachments) => page.updateField("attachments", attachments)}
+          onOcrApply={(attachments) => {
+            page.applyOcrValues((current) =>
+              applyPurchaseOrderOcr(current, attachments, partyStore.records),
             );
-            page.updateField("paymentSchedules", nextSchedules);
-          }
-        }}
-        onUpdateField={page.updateField}
-        onUpdateVatInclusiveMode={(nextMode) => {
-          const nextVatIncStr = nextMode === "VAT Inc" ? "True" : "False";
-          const updatedItems = page.values.items.map((item) =>
-            recalculatePurchaseOrderItem({
-              ...item,
-              vatInclusive: nextVatIncStr,
-            }),
-          );
-          page.updateItems(updatedItems);
-        }}
-      />
-      <PurchaseOrderEntrySection
-        accountingRows={page.values.accountingEntries}
-        error={page.errors.items}
-        itemDescriptionOptions={page.itemDescriptionOptions}
-        isReadonly={page.isReadonly}
-        purchaseType={page.values.purchaseType}
-        vatInclusiveMode={page.values.vatInclusiveMode ?? "VAT Inc"}
-        copyFromSource={page.values.copyFromSource}
-        rows={page.values.items}
-        serviceDescriptionOptions={page.serviceDescriptionOptions}
-        onAccountingRowsChange={page.updateAccountingEntries}
-        onRowsChange={page.updateItems}
-      />
+          }}
+        />
+      )}
       <PurchaseOrderReportPreview isOpen={page.showPreview} record={page.previewRecord} onClose={() => page.setShowPreview(false)} />
     </section>
   );

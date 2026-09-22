@@ -34,7 +34,7 @@ export const RevolvingFundColumnLabels = {
   accountTitle: "Default Account Title",
   currency: "Currency",
   exchangeRate: "Exchange Rate",
-  amount: "Total Amount",
+  amount: "Gross Amount",
   remarks: "Remarks",
   createdBy: "Created By",
   createdAt: "Date Created",
@@ -47,7 +47,6 @@ export const RevolvingFundDefaultVisibleColumnIds = [
   "transactionNo",
   "documentDate",
   "partyName",
-  "remarks",
   "amount",
   "status",
   "actions",
@@ -64,42 +63,138 @@ export const RevolvingFundStatuses = {
   Draft: "Draft",
   ForApproval: "For Approval",
   Open: "Open",
-  Posted: "Posted",
+  Saved: "Saved",
 } as const satisfies Record<string, RevolvingFundFormStatus>;
 export const RevolvingFundConfirmationDialogTitles: Record<RevolvingFundConfirmationAction, string> = {
   save: "Save Revolving Fund?",
   draft: "Save Revolving Fund as Draft?",
   approve: "Approve Revolving Fund?",
   disapprove: "Disapprove Revolving Fund?",
+  undoApprove: "Undo Approved Revolving Fund?",
+  undoDisapprove: "Undo Disapproved Revolving Fund?",
+  returnDraft: "Return Revolving Fund to Draft?",
   cancel: "Cancel Revolving Fund?",
+  uncancelDraft: "Uncancel Revolving Fund?",
+  uncancelForApproval: "Uncancel Revolving Fund?",
+  uncancelSaved: "Uncancel Revolving Fund?",
+  uncancelDisapproved: "Uncancel Revolving Fund?",
 };
 export const RevolvingFundConfirmationDialogConfirmLabels: Record<RevolvingFundConfirmationAction, string> = {
   save: "Save and Submit",
   draft: "Save as Draft",
   approve: "Approve",
   disapprove: "Disapprove",
+  undoApprove: "Undo Approved",
+  undoDisapprove: "Undo Disapproved",
+  returnDraft: "Return to Draft",
   cancel: "Cancel",
+  uncancelDraft: "Uncancelled",
+  uncancelForApproval: "Uncancelled",
+  uncancelSaved: "Uncancelled",
+  uncancelDisapproved: "Uncancelled",
 };
+
+export function getRevolvingFundStatusDialogCopy(
+  action: Exclude<RevolvingFundConfirmationAction, "save" | "draft">,
+  recordLabel: string,
+  restoreStatus?: RevolvingFundStatus,
+) {
+  if (action === "approve") {
+    return {
+      confirmLabel: "Approve Fund",
+      description: `This will approve ${recordLabel} and update its status to Saved.`,
+      iconTone: "approve" as const,
+      pendingLabel: "Approving...",
+      title: "Approve Revolving Fund?",
+      tone: "success" as const,
+    };
+  }
+
+  if (action === "disapprove") {
+    return {
+      confirmLabel: "Disapprove Fund",
+      description: `This will mark ${recordLabel} as Disapproved.`,
+      iconTone: "disapprove" as const,
+      pendingLabel: "Disapproving...",
+      title: "Disapprove Revolving Fund?",
+      tone: "danger" as const,
+    };
+  }
+
+  if (action === "undoApprove" || action === "undoDisapprove") {
+    const isUndoApproval = action === "undoApprove";
+    return {
+      confirmLabel: isUndoApproval ? "Undo Approved" : "Undo Disapproved",
+      description: isUndoApproval
+        ? `This will undo the approval of ${recordLabel} and return it to For Approval.`
+        : `This will undo the disapproval of ${recordLabel} and return it to For Approval.`,
+      iconTone: "undo" as const,
+      pendingLabel: isUndoApproval ? "Undoing Approval..." : "Undoing Disapproval...",
+      title: isUndoApproval ? "Undo Approved Revolving Fund?" : "Undo Disapproved Revolving Fund?",
+      tone: "question" as const,
+    };
+  }
+
+  if (action === "returnDraft") {
+    return {
+      confirmLabel: "Return to Draft",
+      description: `This will return ${recordLabel} to Draft so it can be edited.`,
+      iconTone: "undo" as const,
+      pendingLabel: "Returning to Draft...",
+      title: "Return Revolving Fund to Draft?",
+      tone: "question" as const,
+    };
+  }
+
+  if (action.startsWith("uncancel")) {
+    const targetStatus = restoreStatus ?? RevolvingFundStatuses.ForApproval;
+    return {
+      confirmLabel: "Uncancelled",
+      description: `This will restore ${recordLabel} to ${targetStatus.toLowerCase()}.`,
+      iconTone: "undo" as const,
+      pendingLabel: "Restoring...",
+      title: "Uncancel Revolving Fund?",
+      tone: "question" as const,
+    };
+  }
+
+  if (action === "cancel") {
+    return {
+      confirmLabel: "Mark as Cancelled",
+      description: `This will mark ${recordLabel} as Cancelled.`,
+      iconTone: "cancel" as const,
+      pendingLabel: "Cancelling...",
+      title: "Cancel Revolving Fund?",
+      tone: "warning" as const,
+    };
+  }
+
+  return {
+    confirmLabel: "Undo Cancelled",
+    description: `This will undo the cancellation of ${recordLabel}.`,
+    iconTone: "undo" as const,
+    pendingLabel: "Undoing Cancellation...",
+    title: "Undo Cancelled Revolving Fund?",
+    tone: "question" as const,
+  };
+}
+
 export const RevolvingFundRecordStatuses = [
-  RevolvingFundStatuses.Posted,
+  RevolvingFundStatuses.Saved,
   RevolvingFundStatuses.ForApproval,
   RevolvingFundStatuses.Draft,
   RevolvingFundStatuses.Disapproved,
   RevolvingFundStatuses.Cancelled,
 ] as const satisfies readonly RevolvingFundStatus[];
 
-export const EditableRevolvingFundStatuses: readonly RevolvingFundStatus[] = [
-  RevolvingFundStatuses.Draft,
-  RevolvingFundStatuses.Disapproved,
-];
-
+export const EditableRevolvingFundStatuses: readonly RevolvingFundStatus[] = [RevolvingFundStatuses.Draft];
 export const RevolvingFundAllStatusFilter = "all";
 
 export const RevolvingFundStatusFilterOptions = [
   { label: "All statuses", value: RevolvingFundAllStatusFilter },
   { label: "Draft", value: RevolvingFundStatuses.Draft },
   { label: "For Approval", value: RevolvingFundStatuses.ForApproval },
-  { label: "Posted", value: RevolvingFundStatuses.Posted },
+  { label: "Saved", value: RevolvingFundStatuses.Saved },
   { label: "Disapproved", value: RevolvingFundStatuses.Disapproved },
   { label: "Cancelled", value: RevolvingFundStatuses.Cancelled },
 ] as const;
@@ -109,7 +204,7 @@ export const RevolvingFundActionTabs: { id: RevolvingFundActionTab; label: strin
   { id: "attachments", label: "File Attachments" },
 ];
 export const RevolvingFundEntryTabs: { id: RevolvingFundEntryTab; label: string }[] = [
-  { id: "items", label: "Fund Details" },
+  { id: "items", label: "Revolving Fund Details" },
   { id: "accounting", label: "Accounting Entries" },
 ];
 export const RevolvingFundAccountingEntryTab: RevolvingFundEntryTab = "accounting";
@@ -143,7 +238,7 @@ export const RevolvingFundItemColumnLabels: Record<RevolvingFundItemColumnId, st
   particulars: "Particulars",
   amount: "Gross Amount",
   supplierCode: "Supplier Code",
-  supplierName: "Supplier Name",
+  supplierName: "Supplier/Payee Name",
   vatType: "VAT Type",
   vatPercent: "VAT %",
   netAmount: "Net of VAT",

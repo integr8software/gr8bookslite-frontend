@@ -9,18 +9,25 @@ import type {
   PettyCashVoucherStatus,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
+import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 import { formatMoneyNumberDisplayValue, parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@/app/src/data/shared/tax/TaxData";
+import { resolvePartyDefaultEwtCode, resolvePartyDefaultVatType } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
+import type { PartyTaxDefaults } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 import { todayDateValue } from "@/app/src/utils/date.util";
+import { parseAmount } from "@/app/src/utils/number.util";
+import type { ModuleDataEntryClearAction } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 
-const PettyCashVoucherCashAccountCode = "1010101001";
-const PettyCashVoucherCashAccountTitle = "Cash";
+export const PettyCashVoucherCashAccountCode = "1010101001";
+export const PettyCashVoucherCashAccountTitle = "Cash";
 
 export function createBlankPettyCashVoucherItem(particulars = ""): PettyCashVoucherItem {
   return {
     id: `pcf-item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     disbursementType: "",
+    accountCode: "",
+    accountTitle: "",
     date: todayDateValue(),
     supplierCode: "",
     supplierName: "",
@@ -44,6 +51,55 @@ export function createBlankPettyCashVoucherItem(particulars = ""): PettyCashVouc
   };
 }
 
+export function clearPettyCashVoucherItems(
+  items: PettyCashVoucherItem[],
+  action: ModuleDataEntryClearAction,
+  defaultParticulars = "",
+) {
+  const nextItems = action === "all"
+    ? []
+    : items.filter((item) => {
+        const hasData = hasPettyCashVoucherItemData(item, defaultParticulars);
+        if (action === "with-data") return !hasData;
+        if (action === "incomplete") return isPettyCashVoucherItemComplete(item);
+        return hasData;
+      });
+
+  return nextItems.length > 0 ? nextItems : [createBlankPettyCashVoucherItem(defaultParticulars)];
+}
+
+function hasPettyCashVoucherItemData(item: PettyCashVoucherItem, defaultParticulars: string) {
+  return [
+    item.disbursementType,
+    item.accountCode,
+    item.accountTitle,
+    item.date !== todayDateValue() ? item.date : "",
+    item.supplierCode,
+    item.supplierName,
+    item.orNo,
+    item.tinNo,
+    item.particulars?.trim() === defaultParticulars.trim() ? "" : item.particulars,
+    item.remarks,
+    item.amount,
+    item.netAmount,
+    item.vatPercent,
+    item.vatAmount,
+    item.ewtCode,
+    item.ewtPercent,
+    item.ewtAmount,
+    item.disburseAmount,
+    item.type,
+    item.vatType,
+    item.grossAmount,
+    item.responsibilityCenterCode,
+    item.responsibilityCenterName,
+  ].some((value) => Boolean(value?.trim()));
+}
+
+function isPettyCashVoucherItemComplete(item: PettyCashVoucherItem) {
+  return Boolean(item.disbursementType.trim() && item.supplierName.trim() && (parseAmount(item.amount) ?? 0) > 0);
+}
+
 export function createPettyCashVoucherFormValues(
   record?: PettyCashVoucherRecord,
   transactionNo = "",
@@ -57,6 +113,8 @@ export function createPettyCashVoucherFormValues(
       : [createBlankPettyCashVoucherItem(remarks)];
     return {
       ...record.formValues,
+      accountCode: record.formValues.accountCode || record.accountCode || PettyCashVoucherCashAccountCode,
+      accountTitle: record.formValues.accountTitle || record.accountTitle || PettyCashVoucherCashAccountTitle,
       remarks,
       items: rawItems,
       attachments: record.formValues.attachments.map((item) => ({ ...item })),
@@ -75,7 +133,7 @@ export function createPettyCashVoucherFormValues(
       responsibilityCenterCode: record.responsibilityCenterCode ?? "",
       currency: record.currency ?? baseCurrencyCode,
       exchangeRate: record.exchangeRate ?? "1.00",
-      accountCode: record.accountCode,
+      accountCode: record.accountCode || PettyCashVoucherCashAccountCode,
       accountTitle: record.accountTitle || PettyCashVoucherCashAccountTitle,
       projectCode: record.projectCode ?? "",
       projectName: record.projectName ?? "",
@@ -116,6 +174,91 @@ export function createPettyCashVoucherFormValues(
   };
 }
 
+export function isPettyCashVoucherDebitEntry(entry: PettyCashVoucherAccountingEntry): boolean {
+  const debit = parseMoneyNumberInput(entry.debit);
+  const credit = parseMoneyNumberInput(entry.credit);
+  if (debit > 0 && credit <= 0) {
+    return true;
+  }
+  if (credit > 0 && debit <= 0) {
+    return false;
+  }
+  if (debit !== credit) {
+    return debit > credit;
+  }
+  // When both debit and credit are 0.00
+  if (entry.id.includes("-cash") || entry.id.includes("-ewt")) {
+    return false;
+  }
+  return true;
+}
+
+export function sortPettyCashVoucherAccountingEntries(
+  rows: PettyCashVoucherAccountingEntry[],
+): PettyCashVoucherAccountingEntry[] {
+  const debits: PettyCashVoucherAccountingEntry[] = [];
+  const credits: PettyCashVoucherAccountingEntry[] = [];
+
+  for (const row of rows) {
+    if (isPettyCashVoucherDebitEntry(row)) {
+      debits.push(row);
+    } else {
+      credits.push(row);
+    }
+  }
+
+  return [...debits, ...credits];
+}
+
+export function combinePettyCashVoucherCashAccountingEntries(
+  rows: PettyCashVoucherAccountingEntry[],
+): PettyCashVoucherAccountingEntry[] {
+  const cashRows = rows.filter(
+    (row) => row.accountTitle === PettyCashVoucherCashAccountTitle,
+  );
+  const nonCashRows = rows.filter(
+    (row) => row.accountTitle !== PettyCashVoucherCashAccountTitle,
+  );
+
+  if (cashRows.length === 0) {
+    return rows;
+  }
+
+  if (cashRows.length === 1) {
+    return [...nonCashRows, cashRows[0]];
+  }
+
+  const combinedCashRow: PettyCashVoucherAccountingEntry = {
+    ...cashRows[0],
+    id: "pcf-accounting-cash",
+    credit: cashRows.reduce((total, row) => total + parseMoneyNumberInput(row.credit), 0).toFixed(2),
+    partyCode: "",
+    partyName: "",
+    particulars: "Disburse Petty Cash Fund",
+  };
+  return [...nonCashRows, combinedCashRow];
+}
+
+export function getPettyCashVoucherGeneratedLineParticulars(
+  item: PettyCashVoucherItem,
+  headerRemarks = "",
+): string {
+  return item.particulars.trim() || headerRemarks.trim();
+}
+
+export function createPettyCashVoucherGeneratedTaxParticulars(
+  item: PettyCashVoucherItem,
+  headerRemarks = "",
+  fallbackAccountTitle = "",
+): string {
+  const typeName = item.disbursementType || item.expenseType || item.type || "";
+  return (
+    getPettyCashVoucherGeneratedLineParticulars(item, headerRemarks) ||
+    typeName.trim() ||
+    fallbackAccountTitle.trim()
+  );
+}
+
 export function createPettyCashVoucherAccountingRows(
   items: PettyCashVoucherItem[],
   defaultAccountCode = PettyCashVoucherCashAccountCode,
@@ -123,11 +266,21 @@ export function createPettyCashVoucherAccountingRows(
   disbursementTypeOptions: AppAdvancedDropdownOption[] = [],
   vatDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
   ewtDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
+  remarks = "",
+  custodianCode = "",
+  custodianName = "",
 ): PettyCashVoucherAccountingEntry[] {
-  const accountingRows = items.flatMap((item, index) => {
+  const cashAccountCode = defaultAccountCode || PettyCashVoucherCashAccountCode;
+  const cashAccountTitle = defaultAccountTitle || PettyCashVoucherCashAccountTitle;
+
+  const debitRows: PettyCashVoucherAccountingEntry[] = [];
+  const creditRows: PettyCashVoucherAccountingEntry[] = [];
+
+  items.forEach((item, index) => {
     const grossAmount = parseMoneyNumberInput(item.grossAmount || item.amount);
-    if (grossAmount <= 0) {
-      return [];
+    const typeName = item.disbursementType || item.expenseType || item.type || "";
+    if (!typeName && grossAmount <= 0) {
+      return;
     }
 
     const netAmount = parseMoneyNumberInput(item.netAmount) || grossAmount;
@@ -135,25 +288,36 @@ export function createPettyCashVoucherAccountingRows(
     const ewtAmount = parseMoneyNumberInput(item.ewtAmount);
     const disburseAmount = parseMoneyNumberInput(item.disburseAmount) || Math.max(grossAmount - ewtAmount, 0);
 
-    const typeName = item.disbursementType || item.expenseType || item.type || "";
     const matchedOption = disbursementTypeOptions.find(
       (opt) =>
         opt.value?.toLowerCase() === typeName.toLowerCase() ||
         opt.name?.toLowerCase() === typeName.toLowerCase() ||
         opt.label?.toLowerCase() === typeName.toLowerCase(),
     );
-    const expenseAccountCode = matchedOption?.label || "";
-    const expenseAccountTitle = matchedOption?.name || typeName;
+    const expenseAccountCode =
+      item.accountCode ||
+      (matchedOption?.accountCode as string) ||
+      matchedOption?.label ||
+      "";
+    const expenseAccountTitle =
+      item.accountTitle ||
+      (matchedOption?.accountTitle as string) ||
+      (matchedOption?.description as string) ||
+      matchedOption?.name ||
+      typeName;
     const vatAccount = getTaxDefaultAccount(vatDefaultAccountOptions, item.vatType);
     const ewtAccount = getTaxDefaultAccount(ewtDefaultAccountOptions, item.ewtCode);
 
     const commonSupplierCode = item.supplierCode || "";
     const commonSupplierName = item.supplierName || "";
-    const commonParticulars = item.particulars || typeName;
+    const lineParticulars = getPettyCashVoucherGeneratedLineParticulars(item, remarks);
+    const expenseParticulars = lineParticulars || typeName;
+    const vatParticulars = createPettyCashVoucherGeneratedTaxParticulars(item, remarks, vatAccount.accountTitle);
+    const ewtParticulars = createPettyCashVoucherGeneratedTaxParticulars(item, remarks, ewtAccount.accountTitle);
+    const cashParticulars = lineParticulars || "Disburse Petty Cash Fund";
 
-    const rows: PettyCashVoucherAccountingEntry[] = [];
-
-    rows.push({
+    // Debits
+    debitRows.push({
       id: `${item.id || index}-expense`,
       accountCode: expenseAccountCode,
       accountTitle: expenseAccountTitle,
@@ -161,11 +325,11 @@ export function createPettyCashVoucherAccountingRows(
       credit: "0.00",
       partyCode: commonSupplierCode,
       partyName: commonSupplierName,
-      particulars: commonParticulars,
+      particulars: expenseParticulars,
     });
 
     if (vatAmount > 0) {
-      rows.push({
+      debitRows.push({
         id: `${item.id || index}-vat`,
         accountCode: vatAccount.accountCode,
         accountTitle: vatAccount.accountTitle,
@@ -173,12 +337,13 @@ export function createPettyCashVoucherAccountingRows(
         credit: "0.00",
         partyCode: commonSupplierCode,
         partyName: commonSupplierName,
-        particulars: item.particulars || vatAccount.accountTitle,
+        particulars: vatParticulars,
       });
     }
 
+    // Credits
     if (ewtAmount > 0) {
-      rows.push({
+      creditRows.push({
         id: `${item.id || index}-ewt`,
         accountCode: ewtAccount.accountCode,
         accountTitle: ewtAccount.accountTitle,
@@ -186,36 +351,37 @@ export function createPettyCashVoucherAccountingRows(
         credit: ewtAmount.toFixed(2),
         partyCode: commonSupplierCode,
         partyName: commonSupplierName,
-        particulars: item.particulars || ewtAccount.accountTitle,
+        particulars: ewtParticulars,
       });
     }
 
-    rows.push({
+    creditRows.push({
       id: `${item.id || index}-cash`,
-      accountCode: defaultAccountCode,
-      accountTitle: defaultAccountTitle || PettyCashVoucherCashAccountTitle,
+      accountCode: cashAccountCode,
+      accountTitle: cashAccountTitle,
       debit: "0.00",
       credit: disburseAmount.toFixed(2),
-      partyCode: commonSupplierCode,
-      partyName: commonSupplierName,
-      particulars: commonParticulars,
+      partyCode: custodianCode,
+      partyName: custodianName,
+      particulars: cashParticulars,
     });
-
-    return rows;
   });
+
+  const accountingRows = [...debitRows, ...creditRows];
 
   if (accountingRows.length === 0) {
     const firstItem = items[0];
+    const defaultParticulars = firstItem ? getPettyCashVoucherGeneratedLineParticulars(firstItem, remarks) : remarks.trim();
     return [
       {
         id: "pcf-accounting-default-1",
-        accountCode: defaultAccountCode || PettyCashVoucherCashAccountCode,
-        accountTitle: defaultAccountTitle || PettyCashVoucherCashAccountTitle,
+        accountCode: cashAccountCode,
+        accountTitle: cashAccountTitle,
         debit: "0.00",
         credit: "0.00",
-        partyCode: firstItem?.supplierCode || "",
-        partyName: firstItem?.supplierName || "",
-        particulars: firstItem?.particulars || "",
+        partyCode: custodianCode || firstItem?.supplierCode || "",
+        partyName: custodianName || firstItem?.supplierName || "",
+        particulars: defaultParticulars || "Disburse Petty Cash Fund",
       },
     ];
   }
@@ -227,8 +393,18 @@ export function getPettyCashVoucherPartyResponsibilityCenter(
   party: PettyCashVoucherPartyResponsibilityCenterSource | null | undefined,
   centers: PettyCashVoucherResponsibilityCenterSource[] = [],
 ): Pick<PettyCashVoucherFormValues, "responsibilityCenter" | "responsibilityCenterCode"> {
-  const defaultCenterId = String(party?.defaultResponsibilityCenterId ?? "").trim();
-  const defaultCenterName = String(party?.defaultResponsibilityCenterName ?? "").trim();
+  const defaultCenterId = String(
+    party?.defaultResponsibilityCenterId ??
+      party?.responsibilityCenterCode ??
+      party?.responsibilityCenterId ??
+      "",
+  ).trim();
+  const defaultCenterName = String(
+    party?.defaultResponsibilityCenterName ??
+      party?.responsibilityCenterName ??
+      party?.responsibilityCenter ??
+      "",
+  ).trim();
 
   if (!defaultCenterId && !defaultCenterName) {
     return { responsibilityCenter: "", responsibilityCenterCode: "" };
@@ -244,6 +420,89 @@ export function getPettyCashVoucherPartyResponsibilityCenter(
     responsibilityCenter: String(matchedCenter?.name ?? defaultCenterName),
     responsibilityCenterCode: String(matchedCenter?.code ?? matchedCenter?.label ?? matchedCenter?.value ?? defaultCenterId),
   };
+}
+
+export function getPettyCashVoucherSupplierAutoFill(
+  supplier: AppAdvancedDropdownOption | PartyInformationRecord | undefined,
+  currentItem: PettyCashVoucherItem | undefined,
+  options: {
+    responsibilityCenters?: PettyCashVoucherResponsibilityCenterSource[];
+    vatOptions?: AppAdvancedDropdownOption[];
+    ewtOptions?: AppAdvancedDropdownOption[];
+    taxCodes?: AlphanumericTaxCode[];
+  },
+) {
+  const taxCodes = options.taxCodes ?? [];
+  const vatOptions = options.vatOptions ?? [];
+  const ewtOptions = options.ewtOptions ?? [];
+  const responsibilityCenters = options.responsibilityCenters ?? [];
+  const partyRecord = supplier && isPartyInformationRecord(supplier) ? supplier : undefined;
+  const supplierOption = supplier && isAppAdvancedDropdownOption(supplier) ? supplier : undefined;
+
+  const supplierCode = String(
+    partyRecord?.partyCodeNo ??
+      supplierOption?.label ??
+      supplierOption?.value ??
+      "",
+  );
+  const supplierName = partyRecord
+    ? partyRecord.partyName || partyRecord.tradeName || supplierCode
+    : supplierOption?.name || supplierOption?.label || supplierCode;
+  const taxDefaults: (AppAdvancedDropdownOption & PartyTaxDefaults) | undefined = supplier
+    ? {
+        name: partyRecord?.partyName ?? supplierOption?.name ?? supplierCode,
+        value: partyRecord?.partyCodeNo ?? supplierOption?.value ?? supplierCode,
+        vatType: partyRecord ? undefined : getOptionalString(supplierOption?.vatType),
+        vatCode: partyRecord ? undefined : getOptionalString(supplierOption?.vatCode),
+        ewtCode: partyRecord ? undefined : getOptionalString(supplierOption?.ewtCode),
+        atcCode: partyRecord?.atcCode ?? (partyRecord ? undefined : getOptionalString(supplierOption?.atcCode)),
+        defaultPurchaseInputVatTaxSourceKey:
+          partyRecord?.defaultPurchaseInputVatTaxSourceKey ?? getOptionalString(supplierOption?.defaultPurchaseInputVatTaxSourceKey),
+        defaultPurchaseEwtTaxSourceKey:
+          partyRecord?.defaultPurchaseEwtTaxSourceKey ?? getOptionalString(supplierOption?.defaultPurchaseEwtTaxSourceKey),
+      }
+    : undefined;
+
+  const currentAmount = currentItem?.amount ?? "";
+
+  // Supplier selection owns these defaults. Do not carry a previous row's VAT/EWT
+  // into a party that has no corresponding default configured.
+  const vatType = resolvePartyDefaultVatType(taxDefaults, "", vatOptions, taxCodes);
+  const ewtCode = resolvePartyDefaultEwtCode(taxDefaults, "", ewtOptions, taxCodes);
+  const rc = getPettyCashVoucherPartyResponsibilityCenter(
+    supplier as PettyCashVoucherPartyResponsibilityCenterSource,
+    responsibilityCenters,
+  );
+
+  return {
+    supplierCode,
+    supplierName,
+    vatType,
+    ewtCode,
+    responsibilityCenterCode: supplier
+      ? rc.responsibilityCenterCode || currentItem?.responsibilityCenterCode || ""
+      : "",
+    responsibilityCenterName: supplier
+      ? rc.responsibilityCenter || currentItem?.responsibilityCenterName || ""
+      : "",
+    ...calculatePettyCashVoucherItemTaxFields(currentAmount, vatType, ewtCode, taxCodes),
+  };
+}
+
+function isPartyInformationRecord(
+  supplier: AppAdvancedDropdownOption | PartyInformationRecord | undefined,
+): supplier is PartyInformationRecord {
+  return supplier !== undefined && "partyCodeNo" in supplier;
+}
+
+function isAppAdvancedDropdownOption(
+  supplier: AppAdvancedDropdownOption | PartyInformationRecord | undefined,
+): supplier is AppAdvancedDropdownOption {
+  return supplier !== undefined && "name" in supplier && "value" in supplier;
+}
+
+function getOptionalString(value: unknown) {
+  return typeof value === "string" ? value : undefined;
 }
 
 function getTaxDefaultAccount(options: AppAdvancedDropdownOption[], selectedCode: string) {
@@ -334,6 +593,10 @@ export function createPettyCashVoucherRecord(
     projectName: values.projectName,
     currency: values.currency,
     exchangeRate: values.exchangeRate,
+    grossAmount: calculatePettyCashVoucherTotals(values.items).grossAmount,
+    vatAmount: calculatePettyCashVoucherTotals(values.items).vatAmount,
+    ewtAmount: calculatePettyCashVoucherTotals(values.items).ewtAmount,
+    cashReleased: calculatePettyCashVoucherTotals(values.items).disburseAmount,
     amount: calculatePettyCashVoucherTotals(values.items).disburseAmount,
     disburseAmount: calculatePettyCashVoucherTotals(values.items).disburseAmount,
     remarks,

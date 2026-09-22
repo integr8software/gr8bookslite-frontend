@@ -5,11 +5,11 @@ import type { TransactionAttachment } from "@/app/src/types/shared/transaction-s
 import type { useRevolvingFundReplenishmentActionPage } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund-replenishment/useRevolvingFundReplenishmentActionPage";
 import type { useRevolvingFundReplenishmentOverviewPage } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund-replenishment/useRevolvingFundReplenishmentOverviewPage";
 
-export type RevolvingFundReplenishmentStatus = "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled" | "Closed";
+export type RevolvingFundReplenishmentStatus = "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
 export type RevolvingFundReplenishmentFormStatus = "Open" | RevolvingFundReplenishmentStatus;
 export type RevolvingFundReplenishmentActionMode = "add" | "edit" | "view";
 export type RevolvingFundReplenishmentActionTab = "details" | "attachments";
-export type RevolvingFundReplenishmentConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "cancel";
+export type RevolvingFundReplenishmentConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "undoApprove" | "undoDisapprove" | "returnDraft" | "cancel" | "uncancelDraft" | "uncancelForApproval" | "uncancelSaved" | "uncancelDisapproved";
 export type RevolvingFundReplenishmentActionPageState = ReturnType<typeof useRevolvingFundReplenishmentActionPage>;
 export type RevolvingFundReplenishmentOpenSupplierDrawerHandler = (rowId: string) => void;
 export type RevolvingFundReplenishmentOpenResponsibilityCenterDrawerHandler = (rowId: string) => void;
@@ -39,7 +39,7 @@ export type RevolvingFundReplenishmentEntryTabsProps = {
   onTabChange: (tab: RevolvingFundReplenishmentEntryTab) => void;
 };
 export type RevolvingFundReplenishmentOverviewPageState = ReturnType<typeof useRevolvingFundReplenishmentOverviewPage>;
-export type RevolvingFundReplenishmentEntryTab = "accounting" | "summary";
+export type RevolvingFundReplenishmentEntryTab = "summary" | "accounting";
 
 export type RevolvingFundReplenishmentVoucherDetail = {
   date?: string;
@@ -92,7 +92,7 @@ export type RevolvingFundReplenishmentEntryColumnId =
   | "revolvingFundDate"
   | "employeeCode"
   | "employee"
-  | "amount"
+  | "grossAmount"
   | "responsibilityCenterCode"
   | "responsibilityCenter";
 

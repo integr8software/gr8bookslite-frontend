@@ -196,6 +196,8 @@ export function createAutomaticAccountingEntries(
     blankRemarksEntryIds?: string[];
     generatedRemarksOverrides?: Record<string, string>;
     isCashPayment?: boolean;
+    partyCode?: string;
+    partyName?: string;
     paymentMethod: string;
     cashAccount?: GeneratedAccountingAccount;
     inputVatAccount?: GeneratedAccountingAccount;
@@ -209,11 +211,11 @@ export function createAutomaticAccountingEntries(
   const editableExpenseEntries = entries
     .filter((entry) => !isGeneratedAccountingEntry(entry))
     .map((entry) => {
-      const normalizedEntry = normalizeDisbursementLineEntryFields({
-        ...entry,
-        credit: 0,
-      });
-      const netEntryAmounts = getSignedAccountingEntryAmounts(normalizedEntry.taxDetails.netAmount, "debit");
+      const normalizedEntry = normalizeDisbursementLineEntryFields(entry);
+      const isManualCredit = Number(entry.credit || 0) > 0 && Number(entry.debit || 0) === 0;
+      const netEntryAmounts = isManualCredit
+        ? { debit: 0, credit: Number(entry.credit || 0) }
+        : getSignedAccountingEntryAmounts(normalizedEntry.taxDetails.netAmount, "debit");
       const hasIntentionalBlankRemarks = blankRemarksEntryIds.has(entry.id) && (normalizedEntry.particulars === "" || normalizedEntry.remarks === "");
       const entryText = hasIntentionalBlankRemarks ? "" : normalizedEntry.particulars || normalizedEntry.remarks || normalizedEntry.accountName;
 
@@ -237,9 +239,10 @@ export function createAutomaticAccountingEntries(
     return editableExpenseEntries;
   }
 
-  const referenceEntry = expenseEntriesWithAmount[0] ?? editableExpenseEntries[0];
-  const totalVatAmount = expenseEntriesWithAmount.reduce((sum, entry) => sum + Number(entry.taxDetails.vatAmount || 0), 0);
-  const totalEwtAmount = expenseEntriesWithAmount.reduce((sum, entry) => sum + Number(entry.taxDetails.ewtAmount || 0), 0);
+  const existingVatEntry = entries.find(isGeneratedVatEntry);
+  const existingEwtEntry = entries.find(isGeneratedEwtEntry);
+  const existingCreditEntry = entries.find(isPaymentCreditEntry);
+
   const totalDisbursementAmount = expenseEntriesWithAmount.reduce((sum, entry) => sum + Number(entry.taxDetails.amount || 0), 0);
   const settlementAccountName = isCash
     ? options.cashAccount?.accountName || options.paymentMethod.trim() || "Cash"
@@ -249,72 +252,82 @@ export function createAutomaticAccountingEntries(
     settlementAccountName,
     blankRemarksEntryIds,
   );
-  const commonFields = {
-    partyCode: referenceEntry?.partyCode ?? "",
-    partyName: referenceEntry?.partyName ?? "",
-    refId: referenceEntry?.refId ?? "",
-    responsibilityCenter: referenceEntry?.responsibilityCenter ?? "",
-  };
-  const generatedEntries: DisbursementLineEntry[] = [];
+  const generatedEntries: DisbursementLineEntry[] = expenseEntriesWithAmount.flatMap((expenseEntry) => {
+    const rowRemarks = createGeneratedAccountingRemarks([expenseEntry], settlementAccountName, blankRemarksEntryIds);
+    const commonFields = {
+      partyCode: expenseEntry.partyCode ?? "",
+      partyName: expenseEntry.partyName ?? "",
+      refId: expenseEntry.refId ?? "",
+      responsibilityCenter: expenseEntry.responsibilityCenter ?? "",
+    };
+    const rowEntries: DisbursementLineEntry[] = [];
+    const vatAmount = Number(expenseEntry.taxDetails.vatAmount || 0);
 
-  if (hasNonZeroAccountingAmount(totalVatAmount)) {
-    const vatEntryAmounts = getSignedAccountingEntryAmounts(totalVatAmount, "debit");
-    const vatText = options.generatedRemarksOverrides?.["auto-input-vat-current"] ?? generatedRemarks.inputVat;
-    const vatReferenceEntry = expenseEntriesWithAmount.find((entry) => hasNonZeroAccountingAmount(entry.taxDetails.vatAmount));
-    const vatCode = vatReferenceEntry?.taxDetails.vatCode || vatReferenceEntry?.vatType || "";
-    const inputVatAccount = findGeneratedAccountingAccount(options.inputVatAccountsByTaxCode, vatCode) ?? options.inputVatAccount;
+    if (hasNonZeroAccountingAmount(vatAmount)) {
+      const vatCode = expenseEntry.taxDetails.vatCode || expenseEntry.vatType || "";
+      const existingRowVatEntry = entries.find((entry) => entry.id === `auto-input-vat-${expenseEntry.id}`) ?? existingVatEntry;
+      const inputVatAccount = findGeneratedAccountingAccount(options.inputVatAccountsByTaxCode, vatCode) ?? options.inputVatAccount;
+      const accountCode = inputVatAccount?.accountCode || existingRowVatEntry?.accountCode || "";
+      const accountName = inputVatAccount?.accountName || existingRowVatEntry?.accountName || (accountCode ? "Input VAT" : "");
+      const vatText = options.generatedRemarksOverrides?.["auto-input-vat-current"] ?? rowRemarks.inputVat;
 
-    generatedEntries.push({
-      ...createBlankDisbursementLineEntry(),
-      ...commonFields,
-      accountCode: inputVatAccount?.accountCode ?? "",
-      accountName: inputVatAccount?.accountName ?? "",
-      debit: vatEntryAmounts.debit,
-      credit: vatEntryAmounts.credit,
-      id: "auto-input-vat-current",
-      particulars: vatText,
-      remarks: vatText,
-      taxDetails: {
-        ...createTaxDetails(totalVatAmount, "0%"),
+      rowEntries.push({
+        ...createBlankDisbursementLineEntry(),
         ...commonFields,
-        vatCode,
-        vatPercent: vatReferenceEntry?.taxDetails.vatPercent ?? 0,
+        accountCode,
+        accountName,
+        debit: getSignedAccountingEntryAmounts(vatAmount, "debit").debit,
+        credit: getSignedAccountingEntryAmounts(vatAmount, "debit").credit,
+        id: `auto-input-vat-${expenseEntry.id}`,
+        particulars: vatText,
+        remarks: vatText,
+        taxDetails: {
+          ...createTaxDetails(vatAmount, "0%"),
+          ...commonFields,
+          vatCode,
+          vatPercent: expenseEntry.taxDetails.vatPercent ?? 0,
+          vatType: vatCode,
+        },
+        taxRate: "0%",
         vatType: vatCode,
-      },
-      taxRate: "0%",
-      vatType: vatCode,
-      status: "Balanced",
-    });
-  }
+        status: "Balanced",
+      });
+    }
 
-  if (hasNonZeroAccountingAmount(totalEwtAmount)) {
-    const ewtEntryAmounts = getSignedAccountingEntryAmounts(totalEwtAmount, "credit");
-    const ewtText = options.generatedRemarksOverrides?.["auto-ewt-current"] ?? generatedRemarks.ewt;
-    const ewtCode = referenceEntry?.taxDetails.ewtCode ?? "";
-    const withholdingTaxAccount =
-      findGeneratedAccountingAccount(options.withholdingTaxAccountsByCode, ewtCode) ?? options.withholdingTaxAccount;
+    const ewtAmount = Number(expenseEntry.taxDetails.ewtAmount || 0);
+    if (hasNonZeroAccountingAmount(ewtAmount)) {
+      const ewtCode = expenseEntry.taxDetails.ewtCode ?? "";
+      const withholdingTaxAccount =
+        findGeneratedAccountingAccount(options.withholdingTaxAccountsByCode, ewtCode) ?? options.withholdingTaxAccount;
+      const existingRowEwtEntry = entries.find((entry) => entry.id === `auto-ewt-${expenseEntry.id}`) ?? existingEwtEntry;
+      const accountCode = withholdingTaxAccount?.accountCode || existingRowEwtEntry?.accountCode || "";
+      const accountName = withholdingTaxAccount?.accountName || existingRowEwtEntry?.accountName || (accountCode ? "Expanded Withholding Tax" : "");
+      const ewtText = options.generatedRemarksOverrides?.["auto-ewt-current"] ?? rowRemarks.ewt;
 
-    generatedEntries.push({
-      ...createBlankDisbursementLineEntry(),
-      ...commonFields,
-      accountCode: withholdingTaxAccount?.accountCode ?? "",
-      accountName: withholdingTaxAccount?.accountName ?? "",
-      ewtCode,
-      debit: ewtEntryAmounts.debit,
-      credit: ewtEntryAmounts.credit,
-      id: "auto-ewt-current",
-      particulars: ewtText,
-      remarks: ewtText,
-      taxDetails: {
-        ...createTaxDetails(totalEwtAmount, "0%"),
+      rowEntries.push({
+        ...createBlankDisbursementLineEntry(),
         ...commonFields,
+        accountCode,
+        accountName,
         ewtCode,
-      },
-      taxRate: "0%",
-      vatType: "EWT",
-      status: "Balanced",
-    });
-  }
+        debit: getSignedAccountingEntryAmounts(ewtAmount, "credit").debit,
+        credit: getSignedAccountingEntryAmounts(ewtAmount, "credit").credit,
+        id: `auto-ewt-${expenseEntry.id}`,
+        particulars: ewtText,
+        remarks: ewtText,
+        taxDetails: {
+          ...createTaxDetails(ewtAmount, "0%"),
+          ...commonFields,
+          ewtCode,
+        },
+        taxRate: "0%",
+        vatType: "EWT",
+        status: "Balanced",
+      });
+    }
+
+    return rowEntries;
+  });
 
   if (hasNonZeroAccountingAmount(totalDisbursementAmount) && (isCash || options.bankAccount)) {
     const creditAccount = isCash
@@ -326,6 +339,8 @@ export function createAutomaticAccountingEntries(
           accountCode: options.bankAccount?.accountCode ?? "",
           accountName: options.bankAccount?.accountTitle ?? "",
         };
+    const accountCode = creditAccount.accountCode || existingCreditEntry?.accountCode || "";
+    const accountName = creditAccount.accountName || existingCreditEntry?.accountName || (isCash ? "Cash on Hand" : "Cash in Bank");
     const paymentEntryAmounts = getSignedAccountingEntryAmounts(totalDisbursementAmount, "credit");
     const settlementText = options.generatedRemarksOverrides?.["auto-payment-credit-current"] ??
       options.generatedRemarksOverrides?.["auto-credit-current"] ??
@@ -333,9 +348,12 @@ export function createAutomaticAccountingEntries(
 
     generatedEntries.push({
       ...createBlankDisbursementLineEntry(),
-      ...commonFields,
-      accountCode: creditAccount.accountCode,
-      accountName: creditAccount.accountName,
+      partyCode: options.partyCode ?? expenseEntriesWithAmount[0]?.partyCode ?? "",
+      partyName: options.partyName ?? expenseEntriesWithAmount[0]?.partyName ?? "",
+      refId: expenseEntriesWithAmount[0]?.refId ?? "",
+      responsibilityCenter: expenseEntriesWithAmount[0]?.responsibilityCenter ?? "",
+      accountCode,
+      accountName,
       debit: paymentEntryAmounts.debit,
       credit: paymentEntryAmounts.credit,
       id: "auto-credit-current",
@@ -343,7 +361,6 @@ export function createAutomaticAccountingEntries(
       remarks: settlementText,
       taxDetails: {
         ...createTaxDetails(totalDisbursementAmount, "0%"),
-        ...commonFields,
       },
       taxRate: "0%",
       vatType: "",
@@ -351,7 +368,24 @@ export function createAutomaticAccountingEntries(
     });
   }
 
-  return [...editableExpenseEntries, ...generatedEntries];
+  const generatedDebitEntries = generatedEntries.filter(
+    (entry) => !isGeneratedEwtEntry(entry) && !isPaymentCreditEntry(entry),
+  );
+  const generatedCreditEntries = generatedEntries.filter(
+    (entry) => isGeneratedEwtEntry(entry) || isPaymentCreditEntry(entry),
+  );
+  const generatedVatEntryIds = new Set<string>();
+  const orderedDebitEntries = editableExpenseEntries.flatMap((expenseEntry) => {
+    const vatEntry = generatedDebitEntries.find((entry) => entry.id === `auto-input-vat-${expenseEntry.id}`);
+    if (!vatEntry) return [expenseEntry];
+
+    generatedVatEntryIds.add(vatEntry.id);
+    return [expenseEntry, vatEntry];
+  });
+
+  orderedDebitEntries.push(...generatedDebitEntries.filter((entry) => !generatedVatEntryIds.has(entry.id)));
+
+  return [...orderedDebitEntries, ...generatedCreditEntries];
 }
 
 function findGeneratedAccountingAccount(

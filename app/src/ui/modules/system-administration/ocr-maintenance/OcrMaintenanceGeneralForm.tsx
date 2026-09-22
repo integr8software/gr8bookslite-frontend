@@ -1,5 +1,6 @@
 "use client";
 
+import { SlidersHorizontal } from "lucide-react";
 import {
   OcrCategories,
   OcrReviewPolicyOptions,
@@ -20,6 +21,8 @@ export function OcrMaintenanceGeneralForm({
   errors,
   mode,
   onUpdateField,
+  onDefaultConfidenceChange,
+  onApplyDefaultToAllFields,
   onModuleChange,
 }: {
   values: OcrMaintenanceFormValues;
@@ -29,6 +32,8 @@ export function OcrMaintenanceGeneralForm({
     field: K,
     val: OcrMaintenanceFormValues[K],
   ) => void;
+  onDefaultConfidenceChange?: (val: number, syncAllFields?: boolean) => void;
+  onApplyDefaultToAllFields?: (threshold?: number) => void;
   onModuleChange: (moduleCode: string) => void;
 }) {
   const isReadonly = mode === "view";
@@ -102,21 +107,6 @@ export function OcrMaintenanceGeneralForm({
           </select>
         </FormField>
 
-        {/* OCR Status (Enabled / Disabled) */}
-        <FormField
-          label="OCR Scanning Status"
-          helper="Master switch for OCR extraction on this document type."
-        >
-          <AppSwitch
-            value={values.ocrEnabled}
-            onChange={(val) => onUpdateField("ocrEnabled", val)}
-            disabled={isReadonly}
-            readOnly={isReadonly}
-            trueOption={{ label: "OCR Enabled", value: true }}
-            falseOption={{ label: "OCR Disabled", value: false }}
-          />
-        </FormField>
-
         {/* Review Policy */}
         <FormField
           label="Review Policy"
@@ -148,38 +138,62 @@ export function OcrMaintenanceGeneralForm({
             </span>
           }
           error={errors.defaultConfidenceThreshold}
-          helper="Baseline confidence percentage for all extracted fields."
+          helper="Master baseline percentage for all extracted fields."
         >
-          <div className="flex h-11 items-center gap-3 rounded-lg border border-darknavy/10 bg-white px-3 shadow-sm">
-            <input
-              type="range"
-              min={50}
-              max={100}
-              step={1}
-              disabled={isReadonly}
-              value={values.defaultConfidenceThreshold}
-              onChange={(e) =>
-                onUpdateField(
-                  "defaultConfidenceThreshold",
-                  parseInt(e.target.value, 10),
-                )
-              }
-              className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-darknavy/15 accent-skyblue disabled:opacity-50"
-            />
-            <input
-              type="number"
-              min={50}
-              max={100}
-              disabled={isReadonly}
-              value={values.defaultConfidenceThreshold}
-              onChange={(e) =>
-                onUpdateField(
-                  "defaultConfidenceThreshold",
-                  Math.min(100, Math.max(50, parseInt(e.target.value, 10) || 50)),
-                )
-              }
-              className="h-8 w-16 rounded border border-darknavy/15 px-1 text-center font-mono text-sm font-semibold text-darknavy focus:border-skyblue focus:outline-none disabled:bg-darknavy/5"
-            />
+          <div className="flex flex-col gap-2">
+            <div className="flex h-11 items-center gap-3 rounded-lg border border-darknavy/10 bg-white px-3 shadow-sm">
+              <input
+                type="range"
+                min={50}
+                max={100}
+                step={1}
+                disabled={isReadonly}
+                value={values.defaultConfidenceThreshold}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  if (onDefaultConfidenceChange) {
+                    onDefaultConfidenceChange(val, true);
+                  } else {
+                    onUpdateField("defaultConfidenceThreshold", val);
+                  }
+                }}
+                className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-darknavy/15 accent-skyblue disabled:opacity-50"
+              />
+              <input
+                type="number"
+                min={50}
+                max={100}
+                disabled={isReadonly}
+                value={values.defaultConfidenceThreshold}
+                onChange={(e) => {
+                  const val = Math.min(100, Math.max(50, parseInt(e.target.value, 10) || 50));
+                  if (onDefaultConfidenceChange) {
+                    onDefaultConfidenceChange(val, true);
+                  } else {
+                    onUpdateField("defaultConfidenceThreshold", val);
+                  }
+                }}
+                className="h-8 w-16 rounded border border-darknavy/15 px-1 text-center font-mono text-sm font-semibold text-darknavy focus:border-skyblue focus:outline-none disabled:bg-darknavy/5"
+              />
+            </div>
+            {!isReadonly ? (
+              <div className="flex items-center justify-between pt-0.5">
+                <span className="text-xs text-darknavy/50">
+                  Moving slider syncs all fields below
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onApplyDefaultToAllFields?.(values.defaultConfidenceThreshold)
+                  }
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-skyblue transition hover:underline"
+                  title="Re-apply this default percentage to all field rules below"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Apply to All Fields</span>
+                </button>
+              </div>
+            ) : null}
           </div>
         </FormField>
 
@@ -198,9 +212,9 @@ export function OcrMaintenanceGeneralForm({
           />
         </FormField>
 
-        {/* Configuration Status */}
+        {/* Status */}
         <FormField
-          label="Configuration Status"
+          label="Status"
           error={errors.status}
           helper="Inactive pauses scanning without deleting the configuration."
           required

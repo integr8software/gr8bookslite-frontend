@@ -1,6 +1,4 @@
-import { ProjectMaintenanceTypeOptions } from "@/app/src/constants/modules/project-maintenance/ProjectMaintenanceConstants";
 import type { ProjectMaintenanceFieldsProps } from "@/app/src/types/modules/project-maintenance/ProjectMaintenanceTypes";
-import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";
 import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
@@ -12,7 +10,6 @@ export function ProjectMaintenanceFields({
   values,
   onInputChange,
   onStatusChange,
-  onTypeChange,
 }: ProjectMaintenanceFieldsProps) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -30,13 +27,29 @@ export function ProjectMaintenanceFields({
         />
       </FormField>
 
-      <FormField label="Type" error={errors.type} required>
-        <AppAdvancedDropdown
-          value={values.type}
+      <FormField label="Project Budget" error={errors.projectBudget}>
+        <input
+          name="projectBudget"
+          type="number"
+          min="0"
+          step="0.01"
+          value={values.projectBudget}
+          onChange={onInputChange}
           readOnly={isReadonly}
-          options={ProjectMaintenanceTypeOptions.map((type) => ({ name: type, value: type }))}
-          placeholder="Select Type"
-          onChange={(value) => onTypeChange(String(value) as typeof values.type)}
+          placeholder="0.00"
+        />
+      </FormField>
+
+      <FormField label="Address" error={errors.address} className="lg:col-span-2">
+        <AppLimitedTextarea
+          name="address"
+          maxLength={500}
+          value={values.address}
+          onChange={onInputChange}
+          readOnly={isReadonly}
+          showCounter={false}
+          placeholder="Enter project address..."
+          className={isReadonly ? "placeholder:italic" : undefined}
         />
       </FormField>
 

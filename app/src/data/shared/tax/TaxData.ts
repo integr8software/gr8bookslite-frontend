@@ -79,13 +79,9 @@ function formatTaxRate(taxRate: string | number | null | undefined) {
 function buildVatDisplayName(row: AlphanumericTaxCode) {
   const rawName = row.taxDescription || row.taxCode;
   const cleanName = stripTrailingTaxRate(rawName);
-  const rate = isVatExemptName(cleanName) ? "" : formatTaxRate(row.taxRate);
+  const rate = row.taxExempt ? "" : formatTaxRate(row.taxRate);
 
   return rate ? `${cleanName} (${rate})` : cleanName;
-}
-
-function isVatExemptName(value: string) {
-  return value.trim().toUpperCase() === "VAT EXEMPT";
 }
 
 function taxLookupValues(...values: Array<string | number | null | undefined>) {
@@ -228,7 +224,9 @@ export function createVatOptions(taxCodes: AlphanumericTaxCode[], transactionTyp
           description: "",
           label: "",
           name,
+          sourceKey: row.sourceKey,
           selectedDetails: "",
+          taxCode: row.taxCode,
           value: row.taxCode,
         });
       }
@@ -265,7 +263,9 @@ export function createEwtOptions(taxCodes: AlphanumericTaxCode[], transactionTyp
       description,
       label: "",
       name: codeRateName,
+      sourceKey: row.sourceKey,
       selectedDetails: "",
+      taxCode: row.taxCode,
       value: displayCode,
     });
   });
@@ -280,7 +280,7 @@ export function createVatOptionsFromDefaultAccounts(taxOptions: TaxDefaultAccoun
     if (options.has(taxOption.taxCode)) return;
 
     const cleanName = stripTrailingTaxRate(taxOption.taxDescription);
-    const rate = taxOption.taxExempt || isVatExemptName(cleanName) ? "" : formatTaxRate(taxOption.taxRate);
+    const rate = taxOption.taxExempt ? "" : formatTaxRate(taxOption.taxRate);
     const name = rate ? `${cleanName} (${rate})` : cleanName;
 
     options.set(taxOption.taxCode, {

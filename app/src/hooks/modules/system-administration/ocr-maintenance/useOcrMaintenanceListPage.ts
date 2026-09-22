@@ -23,6 +23,7 @@ import type {
   OcrDocumentCategory,
   OcrModuleConfigRecord,
 } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrMaintenanceTypes";
+import { calculateFieldConfidenceStats } from "@/app/src/data/modules/system-administration/ocr-maintenance/OcrMaintenanceData";
 
 const DEFAULT_FILTER_VALUE = "All";
 const DEFAULT_CATEGORY_FILTER_VALUE = "All Categories";
@@ -46,7 +47,6 @@ export function useOcrMaintenanceListPage() {
   const [categoryFilter, setCategoryFilter] = useState<string>(
     DEFAULT_CATEGORY_FILTER_VALUE,
   );
-  const [ocrFilter, setOcrFilter] = useState<string>(DEFAULT_FILTER_VALUE);
   const [statusFilter, setStatusFilter] = useState<string>(DEFAULT_FILTER_VALUE);
 
   const [pendingStatusRecord, setPendingStatusRecord] =
@@ -78,13 +78,6 @@ export function useOcrMaintenanceListPage() {
         return false;
       }
 
-      if (ocrFilter === "Enabled" && !rec.ocrEnabled) {
-        return false;
-      }
-      if (ocrFilter === "Disabled" && rec.ocrEnabled) {
-        return false;
-      }
-
       if (statusFilter !== DEFAULT_FILTER_VALUE && rec.status !== statusFilter) {
         return false;
       }
@@ -102,7 +95,7 @@ export function useOcrMaintenanceListPage() {
         rec.status,
       ].some((val) => normalizeLowercaseText(val).includes(normalizedQuery));
     });
-  }, [records, query, categoryFilter, ocrFilter, statusFilter]);
+  }, [records, query, categoryFilter, statusFilter]);
 
   const columns = useMemo<ColumnDef<OcrModuleConfigRecord>[]>(() => {
     return OcrTableColumns.map((col) => {
@@ -125,23 +118,14 @@ export function useOcrMaintenanceListPage() {
           meta: { className: col.className, label: col.label },
         };
       }
-      if (col.key === "ocrEnabled") {
-        return {
-          id: "ocrEnabled",
-          accessorKey: "ocrEnabled",
-          header: col.label,
-          sortingFn: (rowA, rowB) => {
-            const a = rowA.original.ocrEnabled ? 1 : 0;
-            const b = rowB.original.ocrEnabled ? 1 : 0;
-            return a - b;
-          },
-          meta: { className: col.className, label: col.label },
-        };
-      }
       if (col.key === "defaultConfidenceThreshold") {
         return {
           id: "defaultConfidenceThreshold",
-          accessorKey: "defaultConfidenceThreshold",
+          accessorFn: (row) =>
+            calculateFieldConfidenceStats(
+              row.fieldRules,
+              row.defaultConfidenceThreshold,
+            ).average,
           header: col.label,
           sortingFn: "basic",
           meta: { className: col.className, label: col.label },
@@ -166,7 +150,6 @@ export function useOcrMaintenanceListPage() {
     });
   }, []);
 
-  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.
   const table = useReactTable({
     data: filteredRecords,
     columns,
@@ -216,13 +199,11 @@ export function useOcrMaintenanceListPage() {
   const hasActiveFilters =
     query.trim().length > 0 ||
     categoryFilter !== DEFAULT_CATEGORY_FILTER_VALUE ||
-    ocrFilter !== DEFAULT_FILTER_VALUE ||
     statusFilter !== DEFAULT_FILTER_VALUE;
 
   const resetFilters = () => {
     setQuery("");
     setCategoryFilter(DEFAULT_CATEGORY_FILTER_VALUE);
-    setOcrFilter(DEFAULT_FILTER_VALUE);
     setStatusFilter(DEFAULT_FILTER_VALUE);
   };
 
@@ -241,8 +222,6 @@ export function useOcrMaintenanceListPage() {
     setQuery,
     categoryFilter,
     setCategoryFilter,
-    ocrFilter,
-    setOcrFilter,
     statusFilter,
     setStatusFilter,
     hasActiveFilters,

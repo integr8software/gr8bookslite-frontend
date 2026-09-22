@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { RevolvingFundReplenishmentRecord } from "@/app/src/types/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
 import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
 import { joinClasses, moduleAccentClassNames } from "@/app/src/ui/shared/module/module-table/utils";
 import { formatCurrency } from "@/app/src/utils/currency.util";
 import { formatDate } from "@/app/src/utils/date.util";
@@ -21,6 +22,23 @@ export function renderRevolvingFundReplenishmentTableCell(
   }
   if (columnId === "status") {
     return <div className="flex w-full justify-center"><ModuleStatusBadge status={record.status} /></div>;
+  }
+  if (columnId === "remarks") {
+    const remarks = record.remarks.trim();
+    const content = <span className="line-clamp-3 whitespace-pre-line leading-5">{remarks || "-"}</span>;
+
+    return remarks ? (
+      <ModuleTooltip
+        align="start"
+        className="min-w-0 max-w-full"
+        contentClassName="max-w-sm whitespace-pre-line"
+        position="top"
+        title="Remarks"
+        description={remarks}
+      >
+        {content}
+      </ModuleTooltip>
+    ) : content;
   }
   if (columnId === "actions") return renderActions();
   return undefined;

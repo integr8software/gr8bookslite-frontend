@@ -112,8 +112,9 @@ type MappedPettyCashReplenishmentListResponse = Omit<PettyCashReplenishmentListR
 export const StatusFromApi: Record<string, PettyCashReplenishmentStatus> = {
   DRAFT: PettyCashReplenishmentStatuses.Draft,
   FOR_APPROVAL: "For Approval",
-  APPROVED: "Posted",
-  POSTED: "Posted",
+  APPROVED: PettyCashReplenishmentStatuses.Saved,
+  POSTED: PettyCashReplenishmentStatuses.Saved,
+  SAVED: PettyCashReplenishmentStatuses.Saved,
   DISAPPROVED: "Disapproved",
   CANCELLED: "Cancelled",
   CLOSED: "Closed",
@@ -122,7 +123,7 @@ export const StatusFromApi: Record<string, PettyCashReplenishmentStatus> = {
 export const StatusToApi: Record<PettyCashReplenishmentStatus, string> = {
   Draft: "DRAFT",
   "For Approval": "FOR_APPROVAL",
-  Posted: "POSTED",
+  Saved: "SAVED",
   Disapproved: "DISAPPROVED",
   Cancelled: "CANCELLED",
   Closed: "CLOSED",
@@ -131,39 +132,90 @@ export const StatusToApi: Record<PettyCashReplenishmentStatus, string> = {
 export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishmentResponseDto): PettyCashReplenishmentRecord {
   const dtoExtras = dto as PettyCashReplenishmentResponseDto & PettyCashReplenishmentResponseExtras;
   const remarks = (dto.remarks ?? "").trim();
-  const entries: PettyCashReplenishmentEntry[] = (dto.details ?? []).map((d, index) => ({
-    id: d.id ? String(d.id) : `entry-${index + 1}`,
-    pettyCashDate: d.pettyCashDate ? d.pettyCashDate.split("T")[0] : "",
-    pettyCashNo: d.pettyCashNo ?? "",
-    employeeCode: d.supplierCodeSnapshot ?? "",
-    employee: d.supplierNameSnapshot ?? d.supplierName ?? "",
-    supplierCode: d.supplierCodeSnapshot ?? "",
-    supplierName: d.supplierNameSnapshot ?? "",
-    disbursementType: d.disbursementType ?? "",
-    particulars: getPettyCashReplenishmentParticularsWithRemarksFallback(d.particulars, remarks),
-    remarks: d.remarks ?? "",
-    amount: String(d.amount ?? 0),
-    netAmount: String(d.netAmount ?? 0),
-    vatType: d.vatType ?? "",
-    vatPercent: String(d.vatPercent ?? 0),
-    vatAmount: String(d.vatAmount ?? 0),
-    ewtCode: d.ewtCode ?? "",
-    ewtPercent: String(d.ewtPercent ?? 0),
-    ewtAmount: String(d.ewtAmount ?? 0),
-    disburseAmount: String(d.disburseAmount ?? d.amount ?? 0),
-    responsibilityCenter: d.responsibilityCenterSnapshot ?? "",
-    responsibilityCenterName: d.responsibilityCenterSnapshot ?? "",
-    responsibilityCenterCode: d.responsibilityCenterCodeSnapshot ?? "",
-  }));
+  const entriesByPettyCashNo = new Map<string, PettyCashReplenishmentEntry>();
+
+  (dto.details ?? []).forEach((d, index) => {
+    const pettyCashNo = d.pettyCashNo ?? d.voucherNo ?? "";
+    const pettyCashDate = (d.pettyCashDate ?? d.date)?.split("T")[0] ?? "";
+    const amount = Number(d.amount ?? 0);
+    const netAmount = Number(d.netAmount ?? 0);
+    const vatAmount = Number(d.vatAmount ?? 0);
+    const ewtAmount = Number(d.ewtAmount ?? 0);
+    const disburseAmount = Number(d.disburseAmount ?? d.amount ?? 0);
+    const supplierCode = d.supplierCodeSnapshot ?? d.supplierCode ?? "";
+    const supplierName = d.supplierNameSnapshot ?? d.supplierName ?? "";
+    const responsibilityCenter = d.responsibilityCenterSnapshot ?? d.responsibilityCenter ?? "";
+    const responsibilityCenterCode = d.responsibilityCenterCodeSnapshot ?? d.responsibilityCenterCode ?? "";
+    const particulars = getPettyCashReplenishmentParticularsWithRemarksFallback(d.particulars, remarks);
+    const groupKey = pettyCashNo || `detail-${d.id ?? index + 1}`;
+    const voucherDetail = {
+      amount: String(amount),
+      date: pettyCashDate,
+      disbursementType: d.disbursementType ?? "",
+      disburseAmount: String(disburseAmount),
+      ewtAmount: String(ewtAmount),
+      ewtCode: d.ewtCode ?? "",
+      ewtPercent: String(d.ewtPercent ?? 0),
+      netAmount: String(netAmount),
+      particulars,
+      remarks: d.remarks ?? "",
+      responsibilityCenterCode,
+      responsibilityCenterName: responsibilityCenter,
+      supplierCode,
+      supplierName,
+      vatAmount: String(vatAmount),
+      vatPercent: String(d.vatPercent ?? 0),
+      vatType: d.vatType ?? "",
+    };
+    const existingEntry = entriesByPettyCashNo.get(groupKey);
+
+    if (existingEntry) {
+      existingEntry.amount = String(parseMoneyNumberInput(existingEntry.amount) + amount);
+      existingEntry.netAmount = String(parseMoneyNumberInput(existingEntry.netAmount) + netAmount);
+      existingEntry.vatAmount = String(parseMoneyNumberInput(existingEntry.vatAmount) + vatAmount);
+      existingEntry.ewtAmount = String(parseMoneyNumberInput(existingEntry.ewtAmount) + ewtAmount);
+      existingEntry.disburseAmount = String(parseMoneyNumberInput(existingEntry.disburseAmount) + disburseAmount);
+      existingEntry.voucherDetails?.push(voucherDetail);
+      return;
+    }
+
+    entriesByPettyCashNo.set(groupKey, {
+      id: d.id ? String(d.id) : `entry-${index + 1}`,
+      pettyCashDate,
+      pettyCashNo,
+      employeeCode: d.custodianCodeSnapshot ?? d.custodianCode ?? dto.partyCodeSnapshot ?? dto.partyCode ?? "",
+      employee: d.custodianNameSnapshot ?? d.custodianName ?? dto.partyNameSnapshot ?? dto.partyName ?? "",
+      supplierCode,
+      supplierName,
+      disbursementType: d.disbursementType ?? "",
+      particulars,
+      remarks: d.remarks ?? "",
+      amount: String(amount),
+      netAmount: String(netAmount),
+      vatType: d.vatType ?? "",
+      vatPercent: String(d.vatPercent ?? 0),
+      vatAmount: String(vatAmount),
+      ewtCode: d.ewtCode ?? "",
+      ewtPercent: String(d.ewtPercent ?? 0),
+      ewtAmount: String(ewtAmount),
+      disburseAmount: String(disburseAmount),
+      responsibilityCenter,
+      responsibilityCenterName: responsibilityCenter,
+      responsibilityCenterCode,
+      voucherDetails: [voucherDetail],
+    });
+  });
+
+  const entries = Array.from(entriesByPettyCashNo.values());
 
   const formValues: PettyCashReplenishmentFormValues = {
     transactionNo: dto.transactionNo,
     documentDate: dto.documentDate,
     status: StatusFromApi[dto.status] ?? PettyCashReplenishmentStatuses.Draft,
-    partyCode: dto.partyCodeSnapshot ?? "",
-    partyName: dto.partyNameSnapshot ?? "",
-    responsibilityCenter: dto.responsibilityCenterSnapshot ?? "",
-    responsibilityCenterCode: dto.responsibilityCenterCodeSnapshot ?? "",
+    partyCode: dto.partyCodeSnapshot ?? dto.partyCode ?? "",
+    partyName: dto.partyNameSnapshot ?? dto.partyName ?? "",
+    responsibilityCenter: dto.responsibilityCenterSnapshot ?? dto.responsibilityCenter ?? "",
+    responsibilityCenterCode: dto.responsibilityCenterCodeSnapshot ?? dto.responsibilityCenterCode ?? "",
     projectCode: dto.projectCode ?? "",
     projectName: dto.projectName ?? "",
     accountCode: dto.accountCodeSnapshot ?? "",
@@ -183,8 +235,8 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
     id: dto.id,
     transactionNo: dto.transactionNo,
     documentDate: dto.documentDate,
-    partyCode: dto.partyCodeSnapshot ?? "",
-    partyName: dto.partyNameSnapshot ?? "",
+    partyCode: dto.partyCodeSnapshot ?? dto.partyCode ?? "",
+    partyName: dto.partyNameSnapshot ?? dto.partyName ?? "",
     accountCode: dto.accountCodeSnapshot ?? "",
     accountTitle: normalizePettyCashReplenishmentCashAccountTitle(dto.accountTitleSnapshot),
     currency: dto.currencyCode,
@@ -213,8 +265,10 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
         lineNumber: entryIndex * 100 + dIndex + 1,
         pettyCashDate: detail.date || item.pettyCashDate || undefined,
         pettyCashNo: item.pettyCashNo,
+        custodianCode: item.employeeCode || values.partyCode,
+        custodianName: item.employee || values.partyName,
         supplierCode: detail.supplierCode || item.supplierCode,
-        supplierName: detail.supplierName || item.supplierName || item.employee,
+        supplierName: detail.supplierName || item.supplierName,
         disbursementType: detail.disbursementType || item.disbursementType,
         particulars: getPettyCashReplenishmentParticularsWithRemarksFallback(detail.particulars || item.particulars, remarks),
         remarks: detail.remarks || item.remarks,
@@ -228,7 +282,8 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
         ewtAmount: parseMoneyNumberInput(String(detail.ewtAmount ?? 0)),
         disburseAmount: parseMoneyNumberInput(String(detail.disburseAmount ?? detail.amount ?? 0)),
         responsibilityCenterCode: detail.responsibilityCenterCode || item.responsibilityCenterCode,
-        responsibilityCenter: detail.responsibilityCenterName || item.responsibilityCenterName,
+        responsibilityCenter:
+          detail.responsibilityCenterName || item.responsibilityCenterName || item.responsibilityCenter,
       }));
     }
 
@@ -237,8 +292,10 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
         lineNumber: entryIndex + 1,
         pettyCashDate: item.pettyCashDate || undefined,
         pettyCashNo: item.pettyCashNo,
+        custodianCode: item.employeeCode || values.partyCode,
+        custodianName: item.employee || values.partyName,
         supplierCode: item.supplierCode,
-        supplierName: item.supplierName || item.employee,
+        supplierName: item.supplierName,
         disbursementType: item.disbursementType,
         particulars: getPettyCashReplenishmentParticularsWithRemarksFallback(item.particulars, remarks),
         remarks: item.remarks,
@@ -252,7 +309,7 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
         ewtAmount: parseMoneyNumberInput(item.ewtAmount),
         disburseAmount: parseMoneyNumberInput(item.disburseAmount || item.amount),
         responsibilityCenterCode: item.responsibilityCenterCode,
-        responsibilityCenter: item.responsibilityCenterName,
+        responsibilityCenter: item.responsibilityCenterName || item.responsibilityCenter,
       },
     ];
   });

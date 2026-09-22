@@ -51,6 +51,9 @@ export const DisbursementVoucherTablePreferencesModuleKey = "cash-disbursement:d
 export const DisbursementVoucherTransactionStorageKey = "gr8books.disbursement-voucher.transactions";
 export const DisbursementVoucherRecordStorageKey = "gr8books.disbursement-voucher.vouchers";
 
+export const DisbursementVoucherCopyFromTarget = "disbursement-voucher";
+export const BalancedEntryStatus = "Balanced";
+
 export const DisbursementVoucherBankSelectPlaceholder = "--Select Bank--";
 export const DisbursementVoucherBankSearchPlaceholder = "Search bank";
 
@@ -58,9 +61,7 @@ export const DisbursementVoucherCopySources: DisbursementVoucherCopySource[] = [
   "Accounts Payable Voucher",
   "Advances to Suppliers",
   "Cash Advance",
-  "Petty Cash Voucher",
   "Petty Cash Replenishment",
-  "Revolving Fund",
   "Revolving Fund Replenishment",
   "Purchase Order",
   "Purchase Journal",
@@ -201,7 +202,7 @@ export const DisbursementVoucherTableColumns = [
   },
   {
     key: "amount",
-    label: "Total Amount",
+    label: "Amount",
     className: "",
     size: TransactionOverviewColumnWidths.amount,
   },

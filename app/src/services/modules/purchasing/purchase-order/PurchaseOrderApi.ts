@@ -2,6 +2,7 @@ import { formatPurchaseTypesFromSelection, parsePurchaseTypesToSelection } from 
 import {
   purchaseOrderControllerCreateV1,
   purchaseOrderControllerFindAllV1,
+  purchaseOrderControllerFindOneV1,
   purchaseOrderControllerRemoveV1,
   purchaseOrderControllerUpdateV1,
 } from "@/app/src/generated/api/purchase-order/purchase-order";
@@ -45,6 +46,11 @@ export type PurchaseOrderCopyFromCandidate = {
 export async function fetchPurchaseOrders(): Promise<PurchaseOrderRecord[]> {
   const response = await purchaseOrderControllerFindAllV1({ page: 1, limit: 100 });
   return response.purchaseOrders.map(mapPurchaseOrderResponse);
+}
+
+export async function fetchPurchaseOrder(id: string): Promise<PurchaseOrderRecord> {
+  const response = await purchaseOrderControllerFindOneV1(id);
+  return mapPurchaseOrderResponse(response.purchaseOrder);
 }
 
 export async function fetchPurchaseOrderCopyFromCandidates(
@@ -109,8 +115,10 @@ export function mapPurchaseOrderResponse(response: PurchaseOrderResponseDto): Pu
       address: response.address ?? "",
       emailAddress: response.emailAddress ?? "",
       contactNo: response.contactNo ?? "",
+      contactPerson: response.contactPerson ?? "",
       projectCode: response.projectCode ?? "",
       projectName: response.projectName ?? "",
+      projectResponsibilityCenterId: response.projectResponsibilityCenterId ?? "",
       termId: response.termId ?? "",
       termsOfPayment: response.termsOfPayment ?? "",
       remarks: response.remarks ?? "",
@@ -163,8 +171,10 @@ function toPayload(values: PurchaseOrderFormValues, branchUnitId?: number | null
     address: values.address || null,
     emailAddress: values.emailAddress || null,
     contactNo: values.contactNo || null,
+    contactPerson: values.contactPerson || null,
     projectCode: values.projectCode || null,
     projectName: values.projectName || null,
+    projectResponsibilityCenterId: values.projectResponsibilityCenterId || null,
     termId: values.termId || null,
     termsOfPayment: values.termsOfPayment || null,
     prNo: values.purchaseRequestId ? (values.items.find((item) => item.linePrNo)?.linePrNo || null) : null,
@@ -210,11 +220,4 @@ function mapStatus(status: PurchaseOrderResponseDto["status"]): PurchaseOrderSta
   return ({ DRAFT: "Draft", FOR_APPROVAL: "For Approval", POSTED: "Posted", DISAPPROVED: "Disapproved", CANCELLED: "Cancelled" } as const)[
     status
   ];
-}
-
-export async function fetchPurchaseOrderNumberSuggestion(branchUnitId?: number | null) {
-  const response = await ApiClient.get<{ transactionNo: string; inputMode: "AUTO" | "MANUAL"; branchUnitId: number }>(
-    "/purchasing/purchase-order/number-suggestion", { params: { branchUnitId: branchUnitId ?? undefined } },
-  );
-  return response.data;
 }

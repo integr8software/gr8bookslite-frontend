@@ -43,7 +43,7 @@ export const PurchaseRequestMaterialPlanRecords: Array<
   }
 > = [];
 
-export function createPurchaseRequestFormValues(record?: PurchaseRequestRecord, existingRecords?: PurchaseRequestRecord[]): PurchaseRequestFormValues {
+export function createPurchaseRequestFormValues(record?: PurchaseRequestRecord): PurchaseRequestFormValues {
   if (record) {
     const normalizedRecord = normalizePurchaseRequestRecordDefaults(record);
 
@@ -54,7 +54,7 @@ export function createPurchaseRequestFormValues(record?: PurchaseRequestRecord, 
     };
   }
 
-  const transNo = createNextTransNo(existingRecords ?? []);
+  const transNo = "";
 
   return {
     ...DefaultPurchaseRequestPrintHeader,
@@ -69,6 +69,7 @@ export function createPurchaseRequestFormValues(record?: PurchaseRequestRecord, 
     bomNo: "",
     projectCode: "",
     projectName: "",
+    projectResponsibilityCenterId: "",
     vendorAddress: "",
     remarks: "",
     forDepartment: "",
@@ -86,6 +87,7 @@ export function createPurchaseRequestFormValues(record?: PurchaseRequestRecord, 
       refNo: transNo,
     }),
     items: [{ ...emptyPurchaseRequestItem, id: createPurchaseRequestId("item") }],
+    attachments: [],
   };
 }
 
@@ -224,7 +226,7 @@ function createPurchaseRequestAccountingEntry(entry: Partial<PurchaseRequestAcco
 }
 
 function normalizePurchaseRequestRecordDefaults(record: Partial<PurchaseRequestRecord>): PurchaseRequestRecord {
-  const transNo = record.transNo ?? createNextTransNo([]);
+  const transNo = record.transNo ?? "";
 
   return {
     id: record.id ?? createPurchaseRequestId("pr"),
@@ -245,6 +247,7 @@ function normalizePurchaseRequestRecordDefaults(record: Partial<PurchaseRequestR
     bomNo: record.bomNo ?? "",
     projectCode: record.projectCode ?? "",
     projectName: record.projectName ?? "",
+    projectResponsibilityCenterId: record.projectResponsibilityCenterId ?? "",
     vendorAddress: record.vendorAddress ?? "",
     remarks: record.remarks ?? "",
     forDepartment: record.forDepartment ?? record.responsibilityCenter ?? "",
@@ -278,6 +281,7 @@ function normalizePurchaseRequestRecordDefaults(record: Partial<PurchaseRequestR
       quantity: Number(item.quantity) || 0,
       cost: Number(item.cost) || 0,
     })),
+    attachments: record.attachments ?? [],
   };
 }
 
@@ -292,17 +296,6 @@ function normalizePurchaseRequestStatus(status: unknown): PurchaseRequestStatus 
   if (value === "Approved" || value === "Closed") return "Posted";
 
   return "Draft";
-}
-
-export function createNextTransNo(records: PurchaseRequestRecord[]) {
-  const nextNumber =
-    records.reduce((highest, record) => {
-      const numeric = Number.parseInt(record.transNo, 10);
-
-      return Number.isFinite(numeric) ? Math.max(highest, numeric) : highest;
-    }, 291) + 1;
-
-  return nextNumber.toString().padStart(6, "0");
 }
 
 export function createPurchaseRequestId(prefix: string) {

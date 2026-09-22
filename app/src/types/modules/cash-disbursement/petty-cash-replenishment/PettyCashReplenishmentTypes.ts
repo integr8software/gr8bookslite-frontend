@@ -22,6 +22,7 @@ export type PettyCashReplenishmentEntrySectionProps = {
 };
 export type PettyCashReplenishmentDetailEntryTableProps = PettyCashReplenishmentEntrySectionProps & {
   title?: ReactNode;
+  isReadonly?: boolean;
   employeeOptions?: AppAdvancedDropdownOption[];
   onEmployeeLookupOpen?: () => void;
   onEmployeeSearchChange?: (search: string) => void;

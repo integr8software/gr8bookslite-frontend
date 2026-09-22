@@ -143,6 +143,7 @@ function PurchaseRequestActionPageInner() {
         <div className="grid min-w-0 gap-5">
           <PurchaseRequestDetailsForm
             isReadonly={page.isReadonly}
+            isTransactionNumberReadonly={page.isTransactionNumberReadonly}
             partyOptions={partyOptions}
             projectOptions={projectOptions}
             responsibilityCenterOptions={responsibilityCenterOptions}

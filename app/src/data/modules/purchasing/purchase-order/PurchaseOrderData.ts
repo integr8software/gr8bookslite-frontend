@@ -345,7 +345,7 @@ export function loadPurchaseOrders() {
 }
 
 function normalizePurchaseOrderRecordDefaults(record: Partial<PurchaseOrderRecord>): PurchaseOrderRecord {
-  const transNo = record.transNo ?? createNextPurchaseOrderTransNo(purchaseOrderSeedRecords);
+  const transNo = record.transNo ?? "";
 
   return {
     id: record.id ?? createPurchaseOrderId("po"),
@@ -458,17 +458,6 @@ export function savePurchaseOrders(records: PurchaseOrderRecord[]) {
   if (typeof window === "undefined") return;
 
   window.localStorage.setItem(PurchaseOrderStorageKey, JSON.stringify(records));
-}
-
-export function createNextPurchaseOrderTransNo(records: PurchaseOrderRecord[]) {
-  const nextNumber =
-    records.reduce((highest, record) => {
-      const numeric = Number.parseInt(record.transNo.replace(/\D/g, ""), 10);
-
-      return Number.isFinite(numeric) ? Math.max(highest, numeric) : highest;
-    }, 0) + 1;
-
-  return `PO-2026-${nextNumber.toString().padStart(4, "0")}`;
 }
 
 export function createPurchaseOrderId(prefix: string) {

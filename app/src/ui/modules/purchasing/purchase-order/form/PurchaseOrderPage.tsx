@@ -55,7 +55,7 @@ function PurchaseOrderActionPageInner() {
     [page.values, partyStore.records],
   );
 
-  if (page.needsRecord && !page.existingOrder) {
+  if (page.needsRecord && !page.existingOrder && !page.isRecordLoading) {
     return <PurchaseOrderNotFound />;
   }
 
@@ -83,6 +83,7 @@ function PurchaseOrderActionPageInner() {
         <>
           <PurchaseOrderDetailsForm
             isReadonly={page.isReadonly}
+            isTransactionNumberReadonly={page.isTransactionNumberReadonly}
             partyOptions={partyOptions}
             values={page.values}
             onSelectParty={(partyCode) => {

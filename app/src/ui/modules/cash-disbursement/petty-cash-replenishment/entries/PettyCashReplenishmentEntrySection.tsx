@@ -294,7 +294,7 @@ export function PettyCashReplenishmentEntrySection({
     return (
       <PettyCashReplenishmentAccountingEntryTable
         canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
-        isReadonly={page.isReadonly}
+        isReadonly
         onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
         onResponsibilityCenterLookupOpen={() => {
           void responsibilityCenterQuery.refetch();
@@ -314,6 +314,7 @@ export function PettyCashReplenishmentEntrySection({
         canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
         canAddSupplierName={canAddSupplierName}
         employeeOptions={employeeOptions}
+        isReadonly
         onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
         onOpenSupplierDrawer={onOpenSupplierDrawer}
         onResponsibilityCenterLookupOpen={() => {

@@ -225,7 +225,14 @@ export function combinePettyCashVoucherCashAccountingEntries(
   }
 
   if (cashRows.length === 1) {
-    return [...nonCashRows, cashRows[0]];
+    return [
+      ...nonCashRows,
+      {
+        ...cashRows[0],
+        partyCode: "",
+        partyName: "",
+      },
+    ];
   }
 
   const combinedCashRow: PettyCashVoucherAccountingEntry = {

@@ -29,7 +29,13 @@ export const TransactionNumberScopeFilterOptions = [
   value: TransactionNumberScope | typeof TransactionNumberAllScopesFilter;
 }>;
 
-export const TransactionNumberStatusOptions = ["Active", "Inactive"] as const satisfies readonly TransactionNumberStatus[];
+export const TransactionNumberActiveStatus = "Active" as const;
+export const TransactionNumberInactiveStatus = "Inactive" as const;
+
+export const TransactionNumberStatusOptions = [
+  TransactionNumberActiveStatus,
+  TransactionNumberInactiveStatus,
+] as const satisfies readonly TransactionNumberStatus[];
 
 export const TransactionNumberSetupTableColumns: Array<
   | {

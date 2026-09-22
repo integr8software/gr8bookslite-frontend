@@ -84,7 +84,10 @@ const CustomizeReportElementTypes = {
 } as const;
 
 const CustomizeReportTableElementId = "items-table";
-const PurchaseRequestReportId = "purchasing-purchase-request";
+const BackendReportModuleCodes: Partial<Record<string, string>> = {
+  "purchasing-purchase-request": "PR",
+  "purchasing-purchase-order": "PO",
+};
 
 const CustomizeReportLineOrientations = {
   Horizontal: "horizontal",
@@ -242,9 +245,11 @@ export function useCustomizeReportDesigner() {
     const storedLayout = window.localStorage.getItem(reportStorageKey) || legacyStoredLayout;
 
     async function restoreLayout() {
-      if (selectedReportId === PurchaseRequestReportId && activeBranchId) {
+      const backendModuleCode = BackendReportModuleCodes[selectedReportId];
+
+      if (backendModuleCode && activeBranchId) {
         try {
-          const savedReport = await GetCustomizedReportLayout("PR", activeBranchId);
+          const savedReport = await GetCustomizedReportLayout(backendModuleCode, activeBranchId);
 
           if (!isCancelled && isSavedLayout(savedReport.layout)) {
             restoreLayoutState(savedReport.layout);
@@ -1418,14 +1423,16 @@ export function useCustomizeReportDesigner() {
       marginSetup,
     } satisfies CustomizeReportLayout;
 
-    if (selectedReport.id === PurchaseRequestReportId && !activeBranchId) {
-      toast.error("Select an active branch before saving the Purchase Request layout.");
+    const backendModuleCode = BackendReportModuleCodes[selectedReport.id];
+
+    if (backendModuleCode && !activeBranchId) {
+      toast.error(`Select an active branch before saving the ${selectedReport.label} layout.`);
       return;
     }
 
-    if (selectedReport.id === PurchaseRequestReportId && activeBranchId) {
+    if (backendModuleCode && activeBranchId) {
       try {
-        await SaveCustomizedReportLayout("PR", activeBranchId, layout);
+        await SaveCustomizedReportLayout(backendModuleCode, activeBranchId, layout);
         window.localStorage.setItem(getReportStorageKey(selectedReport.id), JSON.stringify(layout));
         toast.success(`${selectedReport.label} layout saved to the database.`);
       } catch (error) {

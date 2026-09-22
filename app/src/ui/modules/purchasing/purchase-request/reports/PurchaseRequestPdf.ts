@@ -87,9 +87,14 @@ export function createPurchaseRequestCustomizeReportPreviewHtml(record: Purchase
     )
     .join("");
 
-  return template
+  const previewHtml = template
     .replace(itemsPattern, rows)
     .replace(/{{([^{}]+)}}/g, (_match, key: string) => escapeCustomizeReportValue(data[key.trim() as keyof typeof data]));
+
+  return previewHtml.replace(
+    "</head>",
+    "<style>.report-page { margin-inline: auto; }</style></head>",
+  );
 }
 
 function getPurchaseRequestCustomizeReportLayout() {

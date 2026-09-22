@@ -42,8 +42,12 @@ type AuditUserSnapshot = {
 
 type PettyCashVoucherResponseExtras = {
   accountTitle?: string | null;
+  cashReleased?: number | string | null;
   createdByUser?: AuditUserSnapshot | null;
   disburseAmount?: number | string | null;
+  ewtAmount?: number | string | null;
+  grossAmount?: number | string | null;
+  vatAmount?: number | string | null;
   updatedByUser?: AuditUserSnapshot | null;
 };
 
@@ -56,6 +60,9 @@ export type PettyCashVoucherCopyFromCandidate = {
   accountCode?: string | null;
   accountTitle?: string | null;
   amount: number;
+  grossAmount: number;
+  ewtAmount: number;
+  cashReleased: number;
   availableAmount: number;
   availableGrossAmount: number;
   consumedAmount: number;
@@ -210,6 +217,10 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
     accountTitle: dtoExtras.accountTitle || PettyCashVoucherCashAccountTitle,
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
+    grossAmount: Number(dtoExtras.grossAmount ?? totals.grossAmount),
+    vatAmount: Number(dtoExtras.vatAmount ?? totals.vatAmount),
+    ewtAmount: Number(dtoExtras.ewtAmount ?? totals.ewtAmount),
+    cashReleased: Number(dtoExtras.cashReleased ?? totals.disburseAmount),
     amount: totals.disburseAmount || (typeof dto.amount === "number" ? dto.amount : Number(dto.amount ?? 0)),
     disburseAmount: totals.disburseAmount || Number(dtoExtras.disburseAmount ?? dto.amount ?? 0),
     remarks,
@@ -246,7 +257,7 @@ export function mapPettyCashVoucherFormValuesToCreateDto(values: PettyCashVouche
     expenseType: item.disbursementType || item.expenseType || item.type || undefined,
   }));
 
-  const totalAmount = details.reduce((sum, d) => sum + (d.disburseAmount || 0), 0);
+  const cashReleased = details.reduce((sum, d) => sum + (d.disburseAmount || 0), 0);
 
   return {
     transactionNo: values.transactionNo,
@@ -260,7 +271,7 @@ export function mapPettyCashVoucherFormValuesToCreateDto(values: PettyCashVouche
     projectName: values.projectName,
     currencyCode: values.currency || "PHP",
     exchangeRate: parseMoneyNumberInput(values.exchangeRate) || 1.0,
-    amount: totalAmount,
+    amount: cashReleased,
     remarks,
     status: (values.status && values.status !== "Open"
       ? StatusToApi[values.status as PettyCashVoucherStatus]

@@ -65,6 +65,7 @@ export function DisbursementVoucherReportPreview({ isOpen, onClose, onGeneratePd
 function DisbursementVoucherReportDocument({ values }: { values: DisbursementVoucherFormValues }) {
   const totalDebit = values.lineEntries.reduce((total, entry) => total + entry.debit, 0);
   const totalCredit = values.lineEntries.reduce((total, entry) => total + entry.credit, 0);
+  const orderedLineEntries = [...values.lineEntries].sort(compareDisbursementEntrySide);
   const voucherAmount = Math.max(parseMoneyAmount(values.amount), totalDebit, totalCredit);
   const checkOrReferenceNo = values.paymentDetails.checkNo || values.paymentDetails.paymentReferenceNo || values.invoiceReferenceNo || "-";
 
@@ -124,7 +125,7 @@ function DisbursementVoucherReportDocument({ values }: { values: DisbursementVou
             </tr>
           </thead>
           <tbody>
-            {values.lineEntries.map((entry) => (
+            {orderedLineEntries.map((entry) => (
               <tr key={entry.id} className="align-top">
                 <ReportTableCell>{formatAccountLabel(entry.accountCode, entry.accountName)}</ReportTableCell>
                 <ReportTableCell>{entry.partyName || entry.partyCode || values.partyName || "-"}</ReportTableCell>
@@ -163,6 +164,15 @@ function DisbursementVoucherReportDocument({ values }: { values: DisbursementVou
       </div>
     </div>
   );
+}
+
+function compareDisbursementEntrySide(
+  first: DisbursementVoucherFormValues["lineEntries"][number],
+  second: DisbursementVoucherFormValues["lineEntries"][number],
+) {
+  const firstRank = first.debit > 0 ? 0 : first.credit > 0 ? 1 : 2;
+  const secondRank = second.debit > 0 ? 0 : second.credit > 0 ? 1 : 2;
+  return firstRank - secondRank;
 }
 
 function LabeledLine({ label, value }: { label: string; value: string }) {

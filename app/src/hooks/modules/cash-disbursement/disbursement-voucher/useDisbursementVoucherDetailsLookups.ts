@@ -8,17 +8,11 @@ import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-mai
 import { usePaymentTypeStore } from "@/app/src/hooks/modules/financial-maintenance/payment-type/usePaymentType";
 import { createDisbursementVoucherPaymentTypeRecords } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
 import type { PaymentTypeRecord as AppPaymentTypeRecord } from "@/app/src/types/modules/financial-maintenance/payment-type/PaymentTypeTypes";
-import type { DisbursementVoucherPartyDropdownOption } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
+import type {
+  DisbursementVoucherLookupValues,
+  DisbursementVoucherPartyDropdownOption,
+} from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
-
-export type DisbursementVoucherLookupValues = {
-  costCenter?: string;
-  partyCode?: string;
-  partyName?: string;
-  paymentMethod?: string;
-  projectCode?: string;
-  projectName?: string;
-};
 
 export function useDisbursementVoucherDetailsLookups(
   values: DisbursementVoucherLookupValues = {},
@@ -46,6 +40,10 @@ export function useDisbursementVoucherDetailsLookups(
       defaultPurchaseEwtTaxSourceKey: party.defaultPurchaseEwtTaxSourceKey,
       defaultSalesOutputVatTaxSourceKey: party.defaultSalesOutputVatTaxSourceKey,
       defaultSalesCwtTaxSourceKey: party.defaultSalesCwtTaxSourceKey,
+      defaultPaymentTypeId: party.defaultPaymentTypeId,
+      defaultPaymentTypeName: party.defaultPaymentTypeName,
+      defaultBank: party.defaultBank,
+      defaultBankAccountNo: party.defaultBankAccountNo,
     }));
 
     if (values.partyCode && !list.some((opt) => opt.value === values.partyCode)) {

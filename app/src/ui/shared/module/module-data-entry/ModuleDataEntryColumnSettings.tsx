@@ -25,28 +25,12 @@ export function ModuleDataEntryColumnSettingsButton({
 	const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
 	const visibleColumnCount = columns.filter((column) => column.isVisible).length;
 	const canToggleColumns = Boolean(onToggleColumnVisibility);
-	const hideableColumns = columns.filter((column) => column.isHideable !== false);
-	const visibleHideableColumns = hideableColumns.filter(
-		(column) => column.isVisible,
-	);
+	const canRestoreDefaultColumns = Boolean(onResetColumns);
 	const hiddenColumns = columns.filter((column) => !column.isVisible);
-	const isDefaultColumnsActive =
-		hideableColumns.length > 0 && visibleHideableColumns.length === 0;
 	const isShowAllColumnsActive = columns.length > 0 && hiddenColumns.length === 0;
 
 	function restoreDefaultColumns() {
-    if (onResetColumns) {
-      onResetColumns();
-      return;
-    }
-
-		if (!onToggleColumnVisibility) {
-			return;
-		}
-
-    visibleHideableColumns.forEach((column) => {
-      onToggleColumnVisibility(column.id, false);
-    });
+		onResetColumns?.();
   }
 
 	function handleShowAllColumns() {
@@ -191,14 +175,9 @@ export function ModuleDataEntryColumnSettingsButton({
 										</button>
 										<button
 											type="button"
-											disabled={!canToggleColumns}
+											disabled={!canRestoreDefaultColumns}
 											onClick={restoreDefaultColumns}
-											className={joinClasses(
-												"text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:text-darknavy/25",
-												isDefaultColumnsActive
-													? "text-darknavy/45"
-													: "text-darknavy/50 hover:text-coralpink",
-											)}
+											className="text-xs font-medium text-darknavy/50 transition hover:text-coralpink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:text-darknavy/25"
 											aria-label="Restore default columns"
 										>
 											{columnResetLabel}

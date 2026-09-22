@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRevolvingFundDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund/useRevolvingFundDetailsLookups";
 import { useModuleFieldVisibility } from "@/app/src/hooks/shared/field-management/useCurrentModuleFieldManagement";
 import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
+import { getRevolvingFundPartyResponsibilityCenter } from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundData";
 import type { RevolvingFundActionPageState } from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
@@ -57,7 +58,7 @@ export function RevolvingFundDetailsFields({
         {/* Column 1: Name & Lookup Fields */}
         <div className="grid min-w-0 content-start gap-5">
           <TransactionField label="Party Name" error={page.errors.partyName} isRequired>
-            <AppLookupDropdown
+            <AppAdvancedDropdown
               value={page.values.partyCode}
               options={partyOptions}
               readOnly={page.isReadonly}
@@ -67,9 +68,25 @@ export function RevolvingFundDetailsFields({
               addAction={!page.isReadonly && canAddPartyName ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
               onOpen={handlePartyLookupOpen}
               onSearchChange={setPartySearch}
-              onChange={(code, name) => {
+              onChange={(value) => {
+                const code = String(value);
+                const selectedParty = partyOptions.find((option) => option.value === code || option.label === code);
+                const responsibilityCenter = getRevolvingFundPartyResponsibilityCenter(selectedParty, responsibilityCenterOptions);
+
                 page.updateField("partyCode", code);
-                page.updateField("partyName", name);
+                page.updateField("partyName", selectedParty?.name ?? "");
+                if (!selectedParty) {
+                  page.updateField("responsibilityCenterCode", "");
+                  page.updateField("responsibilityCenter", "");
+                  return;
+                }
+                if (responsibilityCenter.responsibilityCenterCode || responsibilityCenter.responsibilityCenter) {
+                  page.updateField("responsibilityCenterCode", responsibilityCenter.responsibilityCenterCode);
+                  page.updateField("responsibilityCenter", responsibilityCenter.responsibilityCenter);
+                } else {
+                  page.updateField("responsibilityCenterCode", "");
+                  page.updateField("responsibilityCenter", "");
+                }
               }}
             />
           </TransactionField>
@@ -123,6 +140,7 @@ export function RevolvingFundDetailsFields({
                 value={page.values.remarks}
                 readOnly={isRemarksReadonly}
                 maxLength={500}
+                placeholder={isRemarksReadonly ? "No description" : "Enter a description or notes if needed..."}
                 onChange={(event) => page.updateField("remarks", event.target.value)}
                 className={`${TransactionFieldClassName} min-h-24 max-w-full resize-y py-3`}
               />
@@ -160,13 +178,13 @@ export function RevolvingFundDetailsFields({
 
           <CurrencyExchangeRateRow
             currencyLabel="Currency"
-            currencyControlId="rf-currency"
+            currencyControlId="pcf-currency"
             currencyError={page.errors.currency}
-            exchangeRateControlId="rf-exchange-rate"
+            exchangeRateControlId="pcf-exchange-rate"
             exchangeRateError={page.errors.exchangeRate}
             currencyControl={
               <AppAdvancedDropdown
-                id="rf-currency"
+                id="pcf-currency"
                 className="w-full min-w-0"
                 value={page.values.currency}
                 readOnly={page.isReadonly}
@@ -180,7 +198,7 @@ export function RevolvingFundDetailsFields({
             }
             exchangeRateControl={
               <input
-                id="rf-exchange-rate"
+                id="pcf-exchange-rate"
                 type="text"
                 inputMode="decimal"
                 value={page.values.exchangeRate}

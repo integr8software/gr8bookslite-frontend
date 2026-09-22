@@ -22,6 +22,9 @@ import { openPettyCashReplenishmentPdf } from "@/app/src/ui/modules/cash-disburs
 import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
+import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
 
 export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashReplenishmentActionMode }) {
   const router = useRouter();
@@ -35,6 +38,10 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     mode,
     onSaved: () => router.push(PettyCashReplenishmentLink),
   });
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const companyQuery = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined);
+  const company = companyQuery.data;
+  const { signatories } = useFormSignatories("PCR");
   const hasApprovalSetup = useHasActiveApprovalWorkflow("PCR");
   if (page.isRecordMissing) return <PettyCashReplenishmentNotFound />;
   function handleCreateParty(record: PartyInformationRecord) {
@@ -132,8 +139,10 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
       <PettyCashReplenishmentReportPreview
         isOpen={page.isPreviewOpen}
         onClose={() => page.setIsPreviewOpen(false)}
-        onGeneratePdf={() => openPettyCashReplenishmentPdf(page.values)}
+        onGeneratePdf={() => openPettyCashReplenishmentPdf(page.values, signatories, company)}
         page={page}
+        signatories={signatories}
+        company={company}
       />
     </>
   );

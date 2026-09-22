@@ -143,15 +143,27 @@ export function useDataEntryTablePreferences<TColumnId extends string>({
   );
 
   const handleResetColumns = useCallback(() => {
-    setColumnOrder(defaultColumnOrder);
-    setVisibleColumnIds(defaultVisibleColumnIds);
-    setColumnWidths(defaultColumnWidths);
-    setColumnLabels(defaultColumnLabels);
+    const nextColumnOrder = [...defaultColumnOrder];
+    const nextVisibleColumnIds = [...defaultVisibleColumnIds];
+    const nextColumnWidths = { ...defaultColumnWidths };
+    const nextColumnLabels = { ...defaultColumnLabels };
+
+    stateRef.current = {
+      columnOrder: nextColumnOrder,
+      visibleColumnIds: nextVisibleColumnIds,
+      columnWidths: nextColumnWidths,
+      columnLabels: nextColumnLabels,
+    };
+
+    setColumnOrder(nextColumnOrder);
+    setVisibleColumnIds(nextVisibleColumnIds);
+    setColumnWidths(nextColumnWidths);
+    setColumnLabels(nextColumnLabels);
     writeDataEntryPreferences(storageKey, {
-      columnOrder: defaultColumnOrder,
-      visibleColumnIds: defaultVisibleColumnIds,
-      columnWidths: defaultColumnWidths,
-      columnLabels: defaultColumnLabels,
+      columnOrder: nextColumnOrder,
+      visibleColumnIds: nextVisibleColumnIds,
+      columnWidths: nextColumnWidths,
+      columnLabels: nextColumnLabels,
     });
   }, [
     defaultColumnLabels,

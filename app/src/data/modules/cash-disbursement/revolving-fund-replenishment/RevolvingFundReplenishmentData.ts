@@ -4,7 +4,6 @@ import { formatMoneyNumberDisplayValue, parseMoneyNumberInput } from "@/app/src/
 import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@/app/src/data/shared/tax/TaxData";
 import type { RevolvingFundRecord } from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
 import type {
-  RevolvingFundReplenishmentAccountingEntry,
   RevolvingFundReplenishmentEntry,
   RevolvingFundReplenishmentFormValues,
   RevolvingFundReplenishmentRecord,
@@ -12,23 +11,35 @@ import type {
 } from "@/app/src/types/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup/AppCopyFromTypes";
-import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import { roundCurrency } from "@/app/src/utils/currency.util";
 import { todayDateValue } from "@/app/src/utils/date.util";
 
-export const RevolvingFundReplenishmentCashAccountCode = "1010102000";
-export const RevolvingFundReplenishmentCashAccountTitle = "Revolving Fund";
+import type { RevolvingFundReplenishmentAccountingEntry } from "@/app/src/types/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
+import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 
-export function createBlankRevolvingFundReplenishmentEntry(): RevolvingFundReplenishmentEntry {
+export const RevolvingFundReplenishmentCashAccountCode = "1010101001";
+export const RevolvingFundReplenishmentCashAccountTitle = "Cash";
+
+export function normalizeRevolvingFundReplenishmentCashAccountTitle(accountTitle?: string | null) {
+  const title = accountTitle?.trim() ?? "";
+
+  if (!title || title.toLowerCase() === "cash on hand") {
+    return RevolvingFundReplenishmentCashAccountTitle;
+  }
+
+  return title;
+}
+
+export function createBlankRevolvingFundReplenishmentEntry(particulars = ""): RevolvingFundReplenishmentEntry {
   return {
-    id: `rfr-entry-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    id: `pcfr-entry-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     revolvingFundDate: todayDateValue(),
     revolvingFundNo: "",
     employeeCode: "",
     employee: "",
     supplierCode: "",
     supplierName: "",
-    particulars: "",
+    particulars: particulars.trim(),
     disbursementType: "",
     amount: "",
     netAmount: "",
@@ -53,13 +64,17 @@ export function createRevolvingFundReplenishmentFormValues(
   taxCodes: AlphanumericTaxCode[] = [],
 ): RevolvingFundReplenishmentFormValues {
   if (record?.formValues) {
+    const remarks = record.formValues.remarks.trim();
     return {
       ...record.formValues,
-      entries: record.formValues.entries.map((entry) => normalizeRevolvingFundReplenishmentEntry(entry, taxCodes)),
+      accountTitle: normalizeRevolvingFundReplenishmentCashAccountTitle(record.formValues.accountTitle),
+      remarks,
+      entries: record.formValues.entries.map((entry) => normalizeRevolvingFundReplenishmentEntry(entry, taxCodes, remarks)),
       attachments: record.formValues.attachments.map((attachment) => ({ ...attachment })),
     };
   }
   if (record) {
+    const remarks = record.remarks.trim();
     const amount = formatRevolvingFundReplenishmentAmount(record.amount);
     return {
       transactionNo: record.transactionNo,
@@ -72,12 +87,12 @@ export function createRevolvingFundReplenishmentFormValues(
       projectCode: record.projectCode ?? "",
       projectName: record.projectName ?? "",
       accountCode: record.accountCode || RevolvingFundReplenishmentCashAccountCode,
-      accountTitle: record.accountTitle || RevolvingFundReplenishmentCashAccountTitle,
+      accountTitle: normalizeRevolvingFundReplenishmentCashAccountTitle(record.accountTitle),
       currency: record.currency ?? baseCurrencyCode,
       exchangeRate: record.exchangeRate ?? "1.00",
-      remarks: record.remarks,
+      remarks,
       entries: record.entries?.length
-        ? record.entries.map((entry) => normalizeRevolvingFundReplenishmentEntry(entry, taxCodes))
+        ? record.entries.map((entry) => normalizeRevolvingFundReplenishmentEntry(entry, taxCodes, remarks))
         : [
             {
               ...createBlankRevolvingFundReplenishmentEntry(),
@@ -88,8 +103,8 @@ export function createRevolvingFundReplenishmentFormValues(
               supplierName: record.partyName,
               amount,
               ...calculateRevolvingFundReplenishmentEntryTaxFields(amount),
-              particulars: record.remarks,
-              remarks: record.remarks,
+              particulars: remarks,
+              remarks,
             },
           ],
       attachments: record.attachments?.map((attachment) => ({ ...attachment })) ?? [],
@@ -140,7 +155,7 @@ export function createRevolvingFundReplenishmentCopyFromRecords(records: Revolvi
   }));
 }
 
-export function applyRevolvingFundVoucherToReplenishmentForm(
+export function applyRevolvingFundToReplenishmentForm(
   values: RevolvingFundReplenishmentFormValues,
   source: RevolvingFundRecord,
 ): RevolvingFundReplenishmentFormValues {
@@ -148,9 +163,13 @@ export function applyRevolvingFundVoucherToReplenishmentForm(
   const sourceValues = source.formValues;
 
   const totalAmount = formatRevolvingFundReplenishmentAmount(totals.totalAmount);
-  const voucherDetails = sourceValues?.items?.length
+  const voucherDetails = sourceValues?.items.length
     ? sourceValues.items.map((item) => ({
         amount: item.grossAmount || item.amount,
+        netAmount: item.netAmount,
+        vatAmount: item.vatAmount,
+        ewtAmount: item.ewtAmount,
+        disburseAmount: item.disburseAmount,
         date: item.date || source.documentDate,
         disbursementType: item.disbursementType || item.expenseType || item.type || "",
         ewtCode: item.ewtCode,
@@ -167,12 +186,16 @@ export function applyRevolvingFundVoucherToReplenishmentForm(
     {
       ...createBlankRevolvingFundReplenishmentEntry(),
       amount: totalAmount,
-      disburseAmount: totalAmount,
+      netAmount: formatRevolvingFundReplenishmentAmount(totals.netAmount),
+      vatAmount: formatRevolvingFundReplenishmentAmount(totals.vatAmount),
+      ewtAmount: formatRevolvingFundReplenishmentAmount(totals.ewtAmount),
+      disburseAmount: formatRevolvingFundReplenishmentAmount(totals.disburseAmount),
+      employeeCode: source.partyCode || "",
       employee: source.partyName || "",
       revolvingFundDate: source.documentDate,
       revolvingFundNo: source.transactionNo,
-      particulars: source.remarks,
-      remarks: source.remarks,
+      particulars: source.remarks || values.remarks,
+      remarks: source.remarks || values.remarks,
       responsibilityCenterCode: sourceValues?.responsibilityCenterCode ?? source.responsibilityCenterCode ?? "",
       responsibilityCenterName: sourceValues?.responsibilityCenter ?? source.responsibilityCenter ?? "",
       supplierCode: source.partyCode,
@@ -184,14 +207,12 @@ export function applyRevolvingFundVoucherToReplenishmentForm(
   return {
     ...values,
     accountCode: source.accountCode || RevolvingFundReplenishmentCashAccountCode,
-    accountTitle: source.accountTitle || RevolvingFundReplenishmentCashAccountTitle,
+    accountTitle: normalizeRevolvingFundReplenishmentCashAccountTitle(source.accountTitle),
     currency: sourceValues?.currency ?? values.currency,
     exchangeRate: sourceValues?.exchangeRate ?? values.exchangeRate,
-    partyCode: source.partyCode,
-    partyName: source.partyName,
     projectCode: sourceValues?.projectCode ?? "",
     projectName: sourceValues?.projectName ?? "",
-    remarks: source.remarks,
+    remarks: source.remarks || values.remarks,
     responsibilityCenter: sourceValues?.responsibilityCenter ?? "",
     responsibilityCenterCode: sourceValues?.responsibilityCenterCode ?? "",
     entries,
@@ -204,20 +225,25 @@ export function createRevolvingFundReplenishmentRecord(
   existing?: RevolvingFundReplenishmentRecord,
 ): RevolvingFundReplenishmentRecord {
   const now = new Date().toISOString();
+  const remarks = values.remarks.trim();
   const nextValues = {
     ...values,
+    remarks,
     status,
-    entries: values.entries.map((entry) => ({ ...entry })),
+    entries: values.entries.map((entry) => ({
+      ...entry,
+      particulars: getRevolvingFundReplenishmentParticularsWithRemarksFallback(entry.particulars, remarks),
+    })),
     attachments: values.attachments.map((attachment) => ({ ...attachment })),
   };
   return {
-    id: existing?.id ?? `rfr-${values.transactionNo.toLowerCase()}`,
+    id: existing?.id ?? `pcfr-${values.transactionNo.toLowerCase()}`,
     transactionNo: values.transactionNo,
     documentDate: values.documentDate,
     partyCode: values.partyCode,
     partyName: values.partyName,
     accountCode: values.accountCode,
-    accountTitle: values.accountTitle,
+    accountTitle: normalizeRevolvingFundReplenishmentCashAccountTitle(values.accountTitle),
     responsibilityCenter: values.responsibilityCenter,
     responsibilityCenterCode: values.responsibilityCenterCode,
     projectCode: values.projectCode,
@@ -226,15 +252,78 @@ export function createRevolvingFundReplenishmentRecord(
     exchangeRate: values.exchangeRate,
     amount: calculateRevolvingFundReplenishmentTotals(values.entries).totalAmount,
     disburseAmount: calculateRevolvingFundReplenishmentTotals(values.entries).disburseAmount,
-    remarks: values.remarks,
+    remarks,
     status,
     createdBy: existing?.createdBy ?? "Current User",
     createdAt: existing?.createdAt ?? now,
     updatedBy: "Current User",
     updatedAt: now,
-    entries: values.entries.map((entry) => ({ ...entry })),
+    entries: nextValues.entries.map((entry) => ({ ...entry })),
     attachments: values.attachments.map((attachment) => ({ ...attachment })),
     formValues: nextValues,
+  };
+}
+
+export function getRevolvingFundReplenishmentParticularsWithRemarksFallback(
+  particulars: string | null | undefined,
+  remarks: string,
+) {
+  return particulars?.trim() || remarks.trim();
+}
+
+export function getRevolvingFundReplenishmentReportParticulars(values: RevolvingFundReplenishmentFormValues) {
+  return (
+    values.entries.find((entry) => entry.particulars?.trim())?.particulars?.trim() ||
+    values.remarks.trim() ||
+    "-"
+  );
+}
+
+export function getRevolvingFundReplenishmentReportEntries(
+  entries: RevolvingFundReplenishmentEntry[],
+): RevolvingFundReplenishmentEntry[] {
+  return entries.flatMap((entry) =>
+    entry.voucherDetails?.length
+      ? entry.voucherDetails.map((detail, index) => ({
+          ...entry,
+          id: `${entry.id}-detail-${index}`,
+          revolvingFundDate: detail.date || entry.revolvingFundDate,
+          supplierName: detail.supplierName || entry.supplierName || entry.employee || "",
+          disbursementType: detail.disbursementType || "",
+          particulars: detail.particulars || detail.remarks || "",
+          remarks: detail.remarks || "",
+          amount: String(detail.amount ?? 0),
+          netAmount: String(detail.netAmount ?? detail.amount ?? 0),
+          vatAmount: String(detail.vatAmount ?? 0),
+          ewtAmount: String(detail.ewtAmount ?? 0),
+          disburseAmount: String(
+            detail.disburseAmount ??
+              Math.max(parseMoneyNumberInput(String(detail.amount ?? 0)) - parseMoneyNumberInput(String(detail.ewtAmount ?? 0)), 0),
+          ),
+        }))
+      : [entry],
+  );
+}
+
+export function getRevolvingFundReplenishmentReportEntryTotalAmount(entry: RevolvingFundReplenishmentEntry) {
+  return getRevolvingFundReplenishmentReportEntryCashReleased(entry);
+}
+
+export function getRevolvingFundReplenishmentReportEntryCashReleased(entry: RevolvingFundReplenishmentEntry) {
+  return roundCurrency(
+    entry.disburseAmount?.trim()
+      ? parseMoneyNumberInput(entry.disburseAmount)
+      : parseMoneyNumberInput(entry.amount),
+  );
+}
+
+export function calculateRevolvingFundReplenishmentReportTotals(entries: RevolvingFundReplenishmentEntry[]) {
+  const totals = calculateRevolvingFundReplenishmentTotals(entries);
+
+  return {
+    ...totals,
+    grossAmount: roundCurrency(totals.totalAmount),
+    replenishmentAmount: roundCurrency(entries.reduce((total, entry) => total + getRevolvingFundReplenishmentReportEntryTotalAmount(entry), 0)),
   };
 }
 
@@ -267,12 +356,15 @@ export function calculateRevolvingFundReplenishmentEntryTaxFields(
 
 export const calculateRevolvingFundReplenishmentItemTaxFields = calculateRevolvingFundReplenishmentEntryTaxFields;
 
+
 function getRevolvingFundReplenishmentSourceTotals(record: RevolvingFundRecord) {
-  if (!record.formValues?.items) {
+  if (!record.formValues) {
     return {
-      netAmount: record.amount,
-      totalAmount: record.amount,
-      vatAmount: 0,
+      netAmount: record.grossAmount - record.vatAmount,
+      totalAmount: record.grossAmount,
+      vatAmount: record.vatAmount,
+      ewtAmount: record.ewtAmount,
+      disburseAmount: record.cashReleased,
     };
   }
 
@@ -280,8 +372,10 @@ function getRevolvingFundReplenishmentSourceTotals(record: RevolvingFundRecord) 
 
   return {
     netAmount: totals.netAmount,
-    totalAmount: totals.grossAmount || totals.amount,
+    totalAmount: totals.grossAmount,
     vatAmount: totals.vatAmount,
+    ewtAmount: totals.ewtAmount,
+    disburseAmount: totals.disburseAmount,
   };
 }
 
@@ -292,6 +386,7 @@ function normalizeRevolvingFundReplenishmentEntry(
     totalAmount?: string;
   },
   taxCodes: AlphanumericTaxCode[] = [],
+  remarks = "",
 ): RevolvingFundReplenishmentEntry {
   const employee = entry.employee ?? entry.supplierName ?? entry.accountTitle ?? "";
   const amount = entry.amount ?? entry.totalAmount ?? "";
@@ -307,7 +402,7 @@ function normalizeRevolvingFundReplenishmentEntry(
     amount,
     supplierCode: entry.supplierCode ?? entry.accountCode ?? "",
     supplierName: entry.supplierName ?? employee,
-    particulars: entry.particulars ?? entry.remarks ?? "",
+    particulars: getRevolvingFundReplenishmentParticularsWithRemarksFallback(entry.particulars ?? entry.remarks, remarks),
     responsibilityCenter: rc,
     responsibilityCenterCode: entry.responsibilityCenterCode ?? "",
     responsibilityCenterName: entry.responsibilityCenterName ?? rc,
@@ -338,17 +433,26 @@ export function createRevolvingFundReplenishmentAccountingRows(
   disbursementTypeOptions: AppAdvancedDropdownOption[] = [],
   vatDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
   ewtDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
-  defaultEmployeeCode = "",
-  defaultEmployeeName = "",
+  _defaultEmployeeCode = "",
+  _defaultEmployeeName = "",
 ): RevolvingFundReplenishmentAccountingEntry[] {
-  const accountingRows = entries.flatMap((entry, index) => {
+  void _defaultEmployeeCode;
+  void _defaultEmployeeName;
+
+  const cashAccountTitle = normalizeRevolvingFundReplenishmentCashAccountTitle(defaultAccountTitle);
+  const debitRows: RevolvingFundReplenishmentAccountingEntry[] = [];
+  const ewtRows: RevolvingFundReplenishmentAccountingEntry[] = [];
+  let cashCredit = 0;
+  let cashRow: RevolvingFundReplenishmentAccountingEntry | null = null;
+
+  entries.forEach((entry, index) => {
     const voucherNo = entry.revolvingFundNo || "";
     const voucherDate = entry.revolvingFundDate || todayDateValue();
 
     if (entry.voucherDetails && entry.voucherDetails.length > 0) {
-      return entry.voucherDetails.flatMap((detail, dIndex) => {
+      entry.voucherDetails.forEach((detail, dIndex) => {
         const grossAmount = parseMoneyNumberInput(String(detail.amount ?? 0));
-        if (grossAmount <= 0) return [];
+        if (grossAmount <= 0) return;
 
         const netAmount = parseMoneyNumberInput(String(detail.netAmount ?? grossAmount)) || grossAmount;
         const vatAmount = parseMoneyNumberInput(String(detail.vatAmount ?? 0));
@@ -363,8 +467,10 @@ export function createRevolvingFundReplenishmentAccountingRows(
             opt.name?.toLowerCase() === typeName.toLowerCase() ||
             opt.label?.toLowerCase() === typeName.toLowerCase(),
         );
-        const expenseAccountCode = matchedOption?.label || "";
-        const expenseAccountTitle = matchedOption?.name || typeName || "Expense";
+        const expenseAccountCode = String(matchedOption?.accountCode || matchedOption?.label || "");
+        const expenseAccountTitle = String(
+          matchedOption?.accountTitle || matchedOption?.description || matchedOption?.name || typeName || "Expense",
+        );
         const vatAccount = getTaxDefaultAccount(vatDefaultAccountOptions, String(detail.vatType ?? ""));
         const ewtAccount = getTaxDefaultAccount(ewtDefaultAccountOptions, String(detail.ewtCode ?? ""));
 
@@ -375,10 +481,8 @@ export function createRevolvingFundReplenishmentAccountingRows(
         const respCode = detail.responsibilityCenterCode || entry.responsibilityCenterCode || "";
         const respName = detail.responsibilityCenterName || entry.responsibilityCenterName || "";
 
-        const rows: RevolvingFundReplenishmentAccountingEntry[] = [];
-
         // 1. Expense Debit
-        rows.push({
+        debitRows.push({
           id: `${entry.id || index}-${dIndex}-expense`,
           revolvingFundNo: voucherNo,
           date: detailDate,
@@ -395,7 +499,7 @@ export function createRevolvingFundReplenishmentAccountingRows(
 
         // 2. Input VAT Debit
         if (vatAmount > 0) {
-          rows.push({
+          debitRows.push({
             id: `${entry.id || index}-${dIndex}-vat`,
             revolvingFundNo: voucherNo,
             date: detailDate,
@@ -413,7 +517,7 @@ export function createRevolvingFundReplenishmentAccountingRows(
 
         // 3. EWT Credit
         if (ewtAmount > 0) {
-          rows.push({
+          ewtRows.push({
             id: `${entry.id || index}-${dIndex}-ewt`,
             revolvingFundNo: voucherNo,
             date: detailDate,
@@ -429,29 +533,28 @@ export function createRevolvingFundReplenishmentAccountingRows(
           });
         }
 
-        // 4. Cash Credit
-        rows.push({
-          id: `${entry.id || index}-${dIndex}-cash`,
+        cashCredit += disburseAmount;
+        cashRow ??= {
+          id: "rfr-accounting-cash",
           revolvingFundNo: voucherNo,
           date: detailDate,
-          supplierCode: detailSupplierCode,
-          supplierName: detailSupplier,
-          particulars: detailParticulars || "Revolving Fund Replenishment",
+          supplierCode: "",
+          supplierName: "",
+          particulars: "Revolving Fund Replenishment",
           accountCode: defaultAccountCode,
-          accountTitle: defaultAccountTitle || RevolvingFundReplenishmentCashAccountTitle,
+          accountTitle: cashAccountTitle,
           debit: "0.00",
-          credit: disburseAmount.toFixed(2),
-          responsibilityCenterCode: respCode,
-          responsibilityCenter: respName,
-        });
-
-        return rows;
+          credit: "0.00",
+          responsibilityCenterCode: "",
+          responsibilityCenter: "",
+        };
       });
+      return;
     }
 
     const grossAmount = parseMoneyNumberInput(entry.amount);
     if (grossAmount <= 0) {
-      return [];
+      return;
     }
 
     const netAmount = parseMoneyNumberInput(entry.netAmount) || grossAmount;
@@ -466,8 +569,10 @@ export function createRevolvingFundReplenishmentAccountingRows(
         opt.name?.toLowerCase() === typeName.toLowerCase() ||
         opt.label?.toLowerCase() === typeName.toLowerCase(),
     );
-    const expenseAccountCode = matchedOption?.label || "";
-    const expenseAccountTitle = matchedOption?.name || typeName || "Expense";
+    const expenseAccountCode = String(matchedOption?.accountCode || matchedOption?.label || "");
+    const expenseAccountTitle = String(
+      matchedOption?.accountTitle || matchedOption?.description || matchedOption?.name || typeName || "Expense",
+    );
     const vatAccount = getTaxDefaultAccount(vatDefaultAccountOptions, entry.vatType || "");
     const ewtAccount = getTaxDefaultAccount(ewtDefaultAccountOptions, entry.ewtCode || "");
 
@@ -477,10 +582,8 @@ export function createRevolvingFundReplenishmentAccountingRows(
     const respCode = entry.responsibilityCenterCode || "";
     const respName = entry.responsibilityCenterName || "";
 
-    const rows: RevolvingFundReplenishmentAccountingEntry[] = [];
-
     // 1. Expense Debit
-    rows.push({
+    debitRows.push({
       id: `${entry.id || index}-expense`,
       revolvingFundNo: voucherNo,
       date: voucherDate,
@@ -497,7 +600,7 @@ export function createRevolvingFundReplenishmentAccountingRows(
 
     // 2. Input VAT Debit
     if (vatAmount > 0) {
-      rows.push({
+      debitRows.push({
         id: `${entry.id || index}-vat`,
         revolvingFundNo: voucherNo,
         date: voucherDate,
@@ -515,7 +618,7 @@ export function createRevolvingFundReplenishmentAccountingRows(
 
     // 3. EWT Credit
     if (ewtAmount > 0) {
-      rows.push({
+      ewtRows.push({
         id: `${entry.id || index}-ewt`,
         revolvingFundNo: voucherNo,
         date: voucherDate,
@@ -531,37 +634,42 @@ export function createRevolvingFundReplenishmentAccountingRows(
       });
     }
 
-    // 4. Cash Credit
-    rows.push({
-      id: `${entry.id || index}-cash`,
+    cashCredit += disburseAmount;
+    cashRow ??= {
+      id: "rfr-accounting-cash",
       revolvingFundNo: voucherNo,
       date: voucherDate,
-      supplierCode,
-      supplierName,
-      particulars: commonParticulars || "Revolving Fund Replenishment",
+      supplierCode: "",
+      supplierName: "",
+      particulars: "Revolving Fund Replenishment",
       accountCode: defaultAccountCode,
-      accountTitle: defaultAccountTitle || RevolvingFundReplenishmentCashAccountTitle,
+      accountTitle: cashAccountTitle,
       debit: "0.00",
-      credit: disburseAmount.toFixed(2),
-      responsibilityCenterCode: respCode,
-      responsibilityCenter: respName,
-    });
-
-    return rows;
+      credit: "0.00",
+      responsibilityCenterCode: "",
+      responsibilityCenter: "",
+    };
   });
+
+  const accountingRows = [...debitRows, ...ewtRows];
+  const finalCashRow = cashRow as RevolvingFundReplenishmentAccountingEntry | null;
+  if (finalCashRow) {
+    finalCashRow.credit = cashCredit.toFixed(2);
+    accountingRows.push(finalCashRow);
+  }
 
   if (accountingRows.length === 0) {
     const firstEntry = entries[0];
     return [
       {
-        id: "rfr-accounting-default-1",
+        id: "pcfr-accounting-default-1",
         revolvingFundNo: firstEntry?.revolvingFundNo || "",
         date: firstEntry?.revolvingFundDate || todayDateValue(),
         supplierCode: firstEntry?.supplierCode || "",
         supplierName: firstEntry?.supplierName || "",
         particulars: firstEntry?.particulars || "",
         accountCode: defaultAccountCode || RevolvingFundReplenishmentCashAccountCode,
-        accountTitle: defaultAccountTitle || RevolvingFundReplenishmentCashAccountTitle,
+        accountTitle: cashAccountTitle,
         debit: "0.00",
         credit: "0.00",
         responsibilityCenterCode: firstEntry?.responsibilityCenterCode || "",

@@ -147,11 +147,6 @@ export function PettyCashReplenishmentDetailEntryTable({
       title={title}
       emptyRowLabel="entry"
       error={page.errors.entries}
-      footerDetails={
-        <span className="text-sm font-semibold text-darknavy">
-          Total Amount: {formatPettyCashReplenishmentAmount(page.totals.totalAmount)}
-        </span>
-      }
       columns={columns}
       columnOptions={columnOptions}
       rows={page.values.entries}
@@ -180,7 +175,7 @@ export function PettyCashReplenishmentDetailEntryTable({
       onUpdateColumnWidth={handleUpdateColumnWidth}
       summaryRowHeader="Totals"
       summaryCells={{
-        amount: formatPettyCashReplenishmentAmount(page.totals.totalAmount),
+        grossAmount: formatPettyCashReplenishmentAmount(page.totals.totalAmount),
       }}
     />
   );

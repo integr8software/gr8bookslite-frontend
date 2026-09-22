@@ -4,13 +4,29 @@ import type { useRevolvingFundActionPage } from "@/app/src/hooks/modules/cash-di
 import type { useRevolvingFundOverviewPage } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund/useRevolvingFundOverviewPage";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
+import type { ModuleDataEntryClearAction } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 
-export type RevolvingFundStatus = "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled" | "Closed";
+export type RevolvingFundStatus = "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
 export type RevolvingFundFormStatus = "Open" | RevolvingFundStatus;
 export type RevolvingFundActionMode = "add" | "edit" | "view";
 export type RevolvingFundActionTab = "details" | "attachments";
-export type RevolvingFundConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "cancel";
+export type RevolvingFundConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "undoApprove" | "undoDisapprove" | "returnDraft" | "cancel" | "uncancelDraft" | "uncancelForApproval" | "uncancelSaved" | "uncancelDisapproved";
 export type RevolvingFundActionPageState = ReturnType<typeof useRevolvingFundActionPage>;
+
+export type RevolvingFundPartyResponsibilityCenterSource = {
+  defaultResponsibilityCenterId?: string | null;
+  defaultResponsibilityCenterName?: string | null;
+  [key: string]: unknown;
+};
+
+export type RevolvingFundResponsibilityCenterSource = {
+  centerId?: unknown;
+  code?: unknown;
+  id?: unknown;
+  label?: unknown;
+  name?: unknown;
+  value?: unknown;
+};
 
 export type RevolvingFundOpenDisbursementTypeDrawerHandler = (rowId: string) => void;
 export type RevolvingFundOpenResponsibilityCenterDrawerHandler = (rowId: string) => void;
@@ -26,6 +42,7 @@ export type RevolvingFundEntrySectionProps = {
 };
 export type RevolvingFundItemUpdater = (entryId: string, updates: Partial<RevolvingFundItem>) => void;
 export type RevolvingFundItemColumnsParams = {
+  hasItemErrors: boolean;
   columnLabels: Record<RevolvingFundItemColumnId, string>;
   columnWidths: Record<RevolvingFundItemColumnId, number>;
   disbursementTypeOptions: AppAdvancedDropdownOption[];
@@ -60,7 +77,7 @@ export type RevolvingFundDetailEntryTableProps = {
   canAddResponsibilityCenter: boolean;
   canAddSupplier: boolean;
   onAddItems: (count: number) => void;
-  onClearItems: () => void;
+  onClearItems: (action: ModuleDataEntryClearAction) => void;
   onDuplicateItem: (rowId: string) => void;
   onInsertItem: (rowId: string, position: "above" | "below") => void;
   onMoveItem: (fromRowId: string, toRowId: string) => void;
@@ -98,6 +115,8 @@ export type RevolvingFundEntryTab = "items" | "accounting";
 export type RevolvingFundItem = {
   id: string;
   disbursementType: string;
+  accountCode?: string;
+  accountTitle?: string;
   expenseType?: string;
   date: string;
   supplierCode: string;
@@ -123,7 +142,7 @@ export type RevolvingFundItem = {
 
 export type RevolvingFundItemColumnId = Exclude<
   keyof RevolvingFundItem,
-  "id" | "remarks" | "expenseType" | "orNo" | "tinNo" | "grossAmount"
+  "id" | "remarks" | "expenseType" | "orNo" | "tinNo" | "grossAmount" | "accountCode" | "accountTitle"
 >;
 
 export type RevolvingFundFormValues = {
@@ -173,6 +192,10 @@ export type RevolvingFundRecord = {
   projectName?: string;
   currency?: string;
   exchangeRate?: string;
+  grossAmount: number;
+  vatAmount: number;
+  ewtAmount: number;
+  cashReleased: number;
   amount: number;
   disburseAmount: number;
   remarks: string;

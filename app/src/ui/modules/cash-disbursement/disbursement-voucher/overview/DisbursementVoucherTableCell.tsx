@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
-import { formatCurrency, getDisbursementVoucherDisplayStatus } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
+import {
+  formatCurrency,
+  getDisbursementVoucherDisplayAmount,
+  getDisbursementVoucherDisplayStatus,
+} from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
 import type { DisbursementVoucherPreviewRow } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
 import { formatDate } from "@/app/src/utils/date.util";
@@ -29,7 +33,7 @@ export function renderDisbursementVoucherTableCell(
     case "amount":
       return (
         <span className="font-semibold text-darknavy">
-          {formatCurrency(row.voucher?.amount ?? row.transaction.amount)}
+          {formatCurrency(getDisbursementVoucherDisplayAmount(row.voucher, row.transaction.amount))}
         </span>
       );
     case "status":

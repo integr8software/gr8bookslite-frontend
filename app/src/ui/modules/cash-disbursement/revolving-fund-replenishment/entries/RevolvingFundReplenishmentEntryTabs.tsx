@@ -1,5 +1,4 @@
 import {
-  RevolvingFundReplenishmentAccountingEntryView,
   RevolvingFundReplenishmentEntryTabs as RevolvingFundReplenishmentEntryTabsList,
   RevolvingFundReplenishmentSummaryEntryView,
   RevolvingFundReplenishmentVoucherEntryView,
@@ -8,7 +7,6 @@ import type { RevolvingFundReplenishmentEntryTabsProps } from "@/app/src/types/m
 import { ModuleEntryTabs } from "@/app/src/ui/shared/module/module-data-entry/ModuleEntryTabs";
 
 export {
-  RevolvingFundReplenishmentAccountingEntryView,
   RevolvingFundReplenishmentSummaryEntryView,
   RevolvingFundReplenishmentVoucherEntryView,
 };

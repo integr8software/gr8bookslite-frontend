@@ -109,6 +109,28 @@ export function sanitizeCashVoucherRecord(voucher: CashVoucherRecord): CashVouch
   };
 }
 
+export function getCashVoucherDisplayAmount(voucher: CashVoucherRecord | undefined, fallbackAmount = 0) {
+  const cashEntry = voucher?.lineEntries?.find((entry) => {
+    const accountName = entry.accountName.trim().toLowerCase();
+
+    return (
+      entry.id.startsWith("auto-credit-") ||
+      accountName === "cash on hand" ||
+      accountName.startsWith("cash in bank")
+    );
+  });
+  const cashAmount = Number(cashEntry?.credit ?? 0);
+  const disburseAmount = Number(voucher?.disburseAmount ?? 0);
+
+  if (Number.isFinite(cashAmount) && cashAmount > 0) {
+    return roundCurrency(cashAmount);
+  }
+
+  return Number.isFinite(disburseAmount) && disburseAmount > 0
+    ? roundCurrency(disburseAmount)
+    : voucher?.amount ?? fallbackAmount;
+}
+
 function normalizeGeneratedCashVoucherRemarks(entries: CashVoucherLineEntry[]) {
   const sourceEntry = entries.find((entry) => !isGeneratedCashVoucherLineEntry(entry));
   const sourceRemarks = (sourceEntry?.particulars || sourceEntry?.remarks || "").trim();

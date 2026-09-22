@@ -7,36 +7,27 @@ import {
   PettyCashReplenishmentDefaultVisibleAccountingColumnIds,
   PettyCashReplenishmentProtectedAccountingColumnIds,
 } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
-import { formatPettyCashReplenishmentAmount } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
 import { useDataEntryTablePreferences } from "@/app/src/hooks/shared/module/useDataEntryTablePreferences";
+import { createPettyCashReplenishmentAccountingColumns } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentEntryColumns";
 import type {
   PettyCashReplenishmentAccountingColumnId,
   PettyCashReplenishmentAccountingEntryTableProps,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
-import { createPettyCashReplenishmentAccountingColumns } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentEntryColumns";
 import { ModuleDataEntry } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
 import type { ModuleDataEntryColumnOption } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
-import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 
 export function PettyCashReplenishmentAccountingEntryTable({
-  accountOptions = [],
   canAddResponsibilityCenter,
-  canAddSupplierName,
   isReadonly = false,
   onOpenResponsibilityCenterDrawer,
-  onOpenSupplierDrawer,
   onResponsibilityCenterLookupOpen,
   onResponsibilityCenterSearchChange,
-  onSupplierLookupOpen,
-  onSupplierSearchChange,
   onUpdateEntry,
   responsibilityCenterOptions = [],
   rows,
-  supplierOptions = [],
-  title,
+  title = "Accounting Entries",
   totalCredit = 0,
   totalDebit = 0,
-  variance = 0,
 }: PettyCashReplenishmentAccountingEntryTableProps) {
   const {
     columnOrder,
@@ -61,38 +52,26 @@ export function PettyCashReplenishmentAccountingEntryTable({
   const allColumns = useMemo(
     () =>
       createPettyCashReplenishmentAccountingColumns({
-        accountOptions,
         canAddResponsibilityCenter,
-        canAddSupplierName,
         columnLabels,
         columnWidths,
         isReadonly,
         onOpenResponsibilityCenterDrawer,
-        onOpenSupplierDrawer,
         onResponsibilityCenterLookupOpen,
         onResponsibilityCenterSearchChange,
-        onSupplierLookupOpen,
-        onSupplierSearchChange,
         onUpdateEntry,
         responsibilityCenterOptions,
-        supplierOptions,
       }),
     [
-      accountOptions,
       canAddResponsibilityCenter,
-      canAddSupplierName,
       columnLabels,
       columnWidths,
       isReadonly,
       onOpenResponsibilityCenterDrawer,
-      onOpenSupplierDrawer,
       onResponsibilityCenterLookupOpen,
       onResponsibilityCenterSearchChange,
-      onSupplierLookupOpen,
-      onSupplierSearchChange,
       onUpdateEntry,
       responsibilityCenterOptions,
-      supplierOptions,
     ],
   );
 
@@ -101,15 +80,15 @@ export function PettyCashReplenishmentAccountingEntryTable({
       columnOrder
         .filter((columnId) => visibleColumnIds.includes(columnId))
         .map((columnId) => {
-          const col = allColumns[columnId];
-          if (!col) return null;
+          const column = allColumns[columnId];
+          if (!column) return null;
           return {
-            ...col,
-            header: columnLabels[columnId] || col.header,
-            width: columnWidths[columnId] ?? col.width,
+            ...column,
+            header: columnLabels[columnId] || column.header,
+            width: columnWidths[columnId] ?? column.width,
           };
         })
-        .filter((col): col is NonNullable<typeof col> => col !== null),
+        .filter((column): column is NonNullable<typeof column> => column !== null),
     [allColumns, columnLabels, columnOrder, columnWidths, visibleColumnIds],
   );
 
@@ -155,40 +134,13 @@ export function PettyCashReplenishmentAccountingEntryTable({
     }
   }
 
-  const effectiveRows =
-    rows.length > 0
-      ? rows
-      : [
-          {
-            id: "pcfr-accounting-default-1",
-            pettyCashNo: "",
-            date: "",
-            supplierCode: "",
-            supplierName: "",
-            particulars: "",
-            accountCode: "",
-            accountTitle: "",
-            debit: "0.00",
-            credit: "0.00",
-            responsibilityCenterCode: "",
-            responsibilityCenter: "",
-          },
-        ];
-
   return (
     <ModuleDataEntry
       title={title}
       emptyRowLabel="entry"
-      footerDetails={
-        <div className="flex items-center text-sm font-semibold">
-          <span className={joinClasses(variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>
-            Variance: {formatPettyCashReplenishmentAmount(variance)}
-          </span>
-        </div>
-      }
       columns={columns}
       columnOptions={columnOptions}
-      rows={effectiveRows}
+      rows={rows}
       canConfigureColumnsWhenReadonly
       isDraggable={false}
       isReadonly={isReadonly}
@@ -205,10 +157,7 @@ export function PettyCashReplenishmentAccountingEntryTable({
       onUpdateColumnHeader={handleUpdateColumnHeader}
       onUpdateColumnWidth={handleUpdateColumnWidth}
       summaryRowHeader="Totals"
-      summaryCells={{
-        debit: formatPettyCashReplenishmentAmount(totalDebit),
-        credit: formatPettyCashReplenishmentAmount(totalCredit),
-      }}
+      summaryCells={{ debit: totalDebit.toFixed(2), credit: totalCredit.toFixed(2) }}
     />
   );
 }

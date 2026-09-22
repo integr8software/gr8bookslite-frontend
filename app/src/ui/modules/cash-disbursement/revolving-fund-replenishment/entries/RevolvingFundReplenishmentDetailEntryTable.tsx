@@ -30,7 +30,7 @@ export function RevolvingFundReplenishmentDetailEntryTable({
   onResponsibilityCenterSearchChange,
   page,
   responsibilityCenterOptions = [],
-  title = "Revolving Fund Voucher Summary",
+  title = "Revolving Fund Summary",
 }: RevolvingFundReplenishmentDetailEntryTableProps) {
   const {
     columnOrder,
@@ -147,11 +147,6 @@ export function RevolvingFundReplenishmentDetailEntryTable({
       title={title}
       emptyRowLabel="entry"
       error={page.errors.entries}
-      footerDetails={
-        <span className="text-sm font-semibold text-darknavy">
-          Total Amount: {formatRevolvingFundReplenishmentAmount(page.totals.totalAmount)}
-        </span>
-      }
       columns={columns}
       columnOptions={columnOptions}
       rows={page.values.entries}
@@ -162,11 +157,11 @@ export function RevolvingFundReplenishmentDetailEntryTable({
       onClearRow={(rowId) =>
         page.updateEntries(
           page.values.entries.map((row) =>
-            row.id === rowId ? { ...createBlankRevolvingFundReplenishmentEntry(), id: rowId } : row,
+            row.id === rowId ? { ...createBlankRevolvingFundReplenishmentEntry(page.values.remarks), id: rowId } : row,
           ),
         )
       }
-      onClearRows={() => page.updateEntries([createBlankRevolvingFundReplenishmentEntry()])}
+      onClearRows={() => page.updateEntries([createBlankRevolvingFundReplenishmentEntry(page.values.remarks)])}
       onDuplicateRow={page.duplicateEntry}
       onInsertRow={page.insertEntry}
       onMoveRow={page.moveEntry}
@@ -180,7 +175,7 @@ export function RevolvingFundReplenishmentDetailEntryTable({
       onUpdateColumnWidth={handleUpdateColumnWidth}
       summaryRowHeader="Totals"
       summaryCells={{
-        amount: formatRevolvingFundReplenishmentAmount(page.totals.totalAmount),
+        grossAmount: formatRevolvingFundReplenishmentAmount(page.totals.totalAmount),
       }}
     />
   );

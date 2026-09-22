@@ -42,11 +42,13 @@ export function useTermDropdownOptions() {
 
   const options = useMemo(
     () =>
-      (termsQuery.data?.terms ?? []).map((term) => ({
-        description: formatTermDuration(term),
-        name: term.name,
-        value: term.id,
-      })),
+      (termsQuery.data?.terms ?? [])
+        .map((term) => ({
+          description: formatTermDuration(term),
+          name: term.name,
+          value: term.id,
+        }))
+        .sort((first, second) => first.name.localeCompare(second.name, undefined, { numeric: true, sensitivity: "base" })),
     [termsQuery.data],
   );
 

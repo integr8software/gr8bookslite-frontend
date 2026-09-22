@@ -29,6 +29,7 @@ import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@
 import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@/app/src/utils/percentage.util";
 import {
+  getDisbursementVoucherDisplayAmount,
   getDisbursementVoucherDisplayStatus,
   sanitizeDisbursementVoucherRecord,
 } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
@@ -119,7 +120,7 @@ export function useDisbursementVoucherStore<TSelected = DisbursementVoucherStore
           requestedBy: voucher.preparedBy || "",
           transactionDate: voucher.voucherDate,
           paymentDueDate: voucher.paymentDueDate || voucher.voucherDate,
-          amount: voucher.amount,
+          amount: getDisbursementVoucherDisplayAmount(voucher, voucher.amount),
           currency: voucher.currency,
           exchangeRate: voucher.exchangeRate ?? "1.00",
           paymentMethod: voucher.paymentMethod,
@@ -210,7 +211,7 @@ export function useDisbursementVoucherPreviewTable(previewRows: DisbursementVouc
           .join(" ");
         const rowStatus = getDisbursementVoucherDisplayStatus(row.voucher?.status ?? row.transaction.status);
         const rowDate = row.voucher?.voucherDate ?? row.transaction.transactionDate;
-        const rowAmount = row.voucher?.amount ?? row.transaction.amount;
+        const rowAmount = getDisbursementVoucherDisplayAmount(row.voucher, row.transaction.amount);
 
         return (
           normalizeLowercaseWhitespace(searchable).includes(normalizedQuery) &&
@@ -426,7 +427,7 @@ function getDisbursementVoucherColumnValue(row: DisbursementVoucherPreviewRow, k
     case "exchangeRate":
       return row.voucher?.exchangeRate ?? row.transaction.exchangeRate ?? "";
     case "amount":
-      return row.voucher?.amount ?? row.transaction.amount;
+      return getDisbursementVoucherDisplayAmount(row.voucher, row.transaction.amount);
     case "status":
       return getDisbursementVoucherDisplayStatus(row.voucher?.status ?? row.transaction.status);
     case "createdBy":

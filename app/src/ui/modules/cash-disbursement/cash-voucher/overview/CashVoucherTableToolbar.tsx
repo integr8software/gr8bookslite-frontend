@@ -18,7 +18,7 @@ export function CashVoucherTableToolbar({
           <ModuleTableSearch label="Search cash vouchers" value={previewTable.query} onChange={previewTable.setQuery} placeholder="Search by Voucher No., Payee, or Remarks" />
         </div>
         <DateRangePicker label="Date Range" value={previewTable.dateRange} onChange={previewTable.setDateRange} />
-        <AmountRangePicker label="Total Amount" value={previewTable.amountRange} onChange={previewTable.setAmountRange} />
+        <AmountRangePicker label="Amount" value={previewTable.amountRange} onChange={previewTable.setAmountRange} />
       </div>
       <div className="grid grid-cols-[2fr_1fr_1fr] gap-2 md:grid-cols-[minmax(0,1fr)_3.25rem_3.25rem] 2xl:w-[21.5rem]" data-spotlight-id="maintenance-table-options">
         <ModuleTableFilterSelect label="Status" value={previewTable.statusFilter} options={CashVoucherStatusFilterOptions} onChange={(value) => previewTable.setStatusFilter(value as (typeof previewTable.statusOptions)[number])} />

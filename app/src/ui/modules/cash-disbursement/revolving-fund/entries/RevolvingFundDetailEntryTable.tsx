@@ -78,6 +78,7 @@ export function RevolvingFundDetailEntryTable({
   const allColumns = useMemo(
     () =>
       createRevolvingFundItemColumns({
+        hasItemErrors: Boolean(errors.items),
         canAddDisbursementType,
         canAddResponsibilityCenter,
         canAddSupplier,
@@ -106,6 +107,7 @@ export function RevolvingFundDetailEntryTable({
       canAddDisbursementType,
       canAddResponsibilityCenter,
       canAddSupplier,
+      errors.items,
       columnLabels,
       columnWidths,
       disbursementTypeOptions,
@@ -128,6 +130,10 @@ export function RevolvingFundDetailEntryTable({
       vatOptions,
     ],
   );
+
+  function clearItemRow(rowId: string) {
+    onUpdateItems(items.map((row) => (row.id === rowId ? { ...createBlankRevolvingFundItem(remarks), id: rowId } : row)));
+  }
 
   const columns = useMemo(
     () =>
@@ -188,7 +194,7 @@ export function RevolvingFundDetailEntryTable({
     }
   }
 
-  const effectiveItems = items.length > 0 ? items : [createBlankRevolvingFundItem()];
+  const effectiveItems = items.length > 0 ? items : [createBlankRevolvingFundItem(remarks)];
 
   return (
     <ModuleDataEntry
@@ -196,9 +202,6 @@ export function RevolvingFundDetailEntryTable({
       title={title}
       emptyRowLabel="entry"
       error={errors.items}
-      footerDetails={
-        <span className="text-sm font-semibold text-darknavy">Total Amount: {formatRevolvingFundAmount(totals.disburseAmount)}</span>
-      }
       columns={columns}
       columnOptions={columnOptions}
       rows={effectiveItems}
@@ -206,9 +209,10 @@ export function RevolvingFundDetailEntryTable({
       isDraggable={!isReadonly}
       isReadonly={isReadonly}
       onAddRows={onAddItems}
-      onClearRow={(rowId) =>
-        onUpdateItems(items.map((row) => (row.id === rowId ? { ...createBlankRevolvingFundItem(remarks), id: rowId } : row)))
-      }
+      onClearRow={clearItemRow}
+      onClearSelectedRow={(rowId) => {
+        if (rowId) clearItemRow(rowId);
+      }}
       onClearRows={onClearItems}
       onDuplicateRow={onDuplicateItem}
       onInsertRow={onInsertItem}

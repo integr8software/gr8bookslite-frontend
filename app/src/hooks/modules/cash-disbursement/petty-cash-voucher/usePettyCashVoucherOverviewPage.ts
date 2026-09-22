@@ -89,8 +89,8 @@ export function usePettyCashVoucherOverviewPage() {
       queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
       toast.success(`Petty Cash Voucher marked as ${status}.`);
     },
-    onError: () => {
-      toast.error("Could not update the Petty Cash Voucher status.");
+    onError: (error: unknown) => {
+      toast.error(error instanceof Error ? error.message : "Could not update the Petty Cash Voucher status.");
     },
   });
 
@@ -204,7 +204,7 @@ export function usePettyCashVoucherOverviewPage() {
       const matchesQuery = !needle || searchableText.includes(needle);
       const matchesStatus = statusFilter === PettyCashVoucherAllStatusFilter || record.status === statusFilter;
       const matchesDate = isDateInRange(record.documentDate, dateRange);
-      const matchesAmount = isAmountInRange(record.amount, amountRange);
+      const matchesAmount = isAmountInRange(record.grossAmount, amountRange);
 
       return matchesQuery && matchesStatus && matchesDate && matchesAmount;
     });

@@ -53,8 +53,8 @@ export const FundDetailsEntryColumnLabels: Record<FundDetailsEntryColumnId, stri
   date: "Date",
   ewtCode: "ATC",
   ewtPercent: "ATC %",
-  ewtAmount: "EWT",
-  disburseAmount: "Amount",
+  ewtAmount: "EWT Amount",
+  disburseAmount: "Cash Released",
   responsibilityCenterCode: "Responsibility Center Code",
   responsibilityCenterName: "Responsibility Center",
 };

@@ -18,7 +18,7 @@ export function PettyCashReplenishmentTableToolbar({
           <ModuleTableSearch label="Search petty cash replenishments" value={page.query} onChange={page.setQuery} placeholder="Search by replenishment no. or remarks" />
         </div>
         <DateRangePicker label="Date Range" value={page.dateRange} onChange={page.setDateRange} />
-        <AmountRangePicker label="Total Amount" value={page.amountRange} onChange={page.setAmountRange} />
+        <AmountRangePicker label="Replenishment Amount Range" value={page.amountRange} onChange={page.setAmountRange} />
       </div>
       <div className="grid grid-cols-[2fr_1fr_1fr] gap-2 md:grid-cols-[minmax(0,1fr)_3.25rem_3.25rem] 2xl:w-[21.5rem]" data-spotlight-id="maintenance-table-options">
         <ModuleTableFilterSelect label="Status" value={page.statusFilter} options={PettyCashReplenishmentStatusFilterOptions} onChange={page.setStatusFilter} />

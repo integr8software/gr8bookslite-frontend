@@ -34,7 +34,7 @@ export const PettyCashVoucherColumnLabels = {
   accountTitle: "Default Account Title",
   currency: "Currency",
   exchangeRate: "Exchange Rate",
-  amount: "Total Amount",
+  amount: "Gross Amount",
   remarks: "Remarks",
   createdBy: "Created By",
   createdAt: "Date Created",
@@ -47,7 +47,6 @@ export const PettyCashVoucherDefaultVisibleColumnIds = [
   "transactionNo",
   "documentDate",
   "partyName",
-  "remarks",
   "amount",
   "status",
   "actions",
@@ -300,8 +299,8 @@ export const PettyCashVoucherAccountingColumnLabels: Record<PettyCashVoucherAcco
   accountTitle: "Account Title",
   debit: "Debit",
   credit: "Credit",
-  partyCode: "Supplier Code",
-  partyName: "Supplier Name",
+  partyCode: "Supplier/Payee Code",
+  partyName: "Supplier/Payee Name",
   particulars: "Particulars",
 };
 export const PettyCashVoucherAccountingColumnWidths: Record<PettyCashVoucherAccountingColumnId, number> = {

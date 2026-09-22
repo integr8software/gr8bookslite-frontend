@@ -1,8 +1,3 @@
-import {
-  getEwtPercentFromCode,
-  getVatPercentFromRate,
-  getVatRateFromCode,
-} from "@/app/src/data/shared/tax/TaxData";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 
@@ -66,24 +61,20 @@ export function resolvePartyDefaultVatType(
   const taxCode = getPartyDefaultVatCode(option, taxCodes);
   const rawValue = option?.vatType || taxCode || option?.defaultPurchaseInputVatTaxSourceKey || "";
   const normalized = normalizeTaxLookupValue(rawValue);
-  const taxRate = taxCode ? getVatRateFromCode(taxCode, taxCodes) : "";
-  const taxPercent = getVatPercentFromRate(taxRate);
-
+  if (!normalized) {
+    return fallback;
+  }
   const matchedOption = vatOptions.find((vatOption) => {
     const values = [
       vatOption.value,
       vatOption.name,
       vatOption.label ?? "",
       vatOption.selectedDetails ?? "",
+      String(vatOption.sourceKey ?? ""),
+      String(vatOption.taxCode ?? ""),
     ].map(normalizeTaxLookupValue);
 
-    return (
-      values.includes(normalized) ||
-      (taxPercent > 0 && values.some((value) => value.includes(String(taxPercent)))) ||
-      (normalized.includes("zero") && values.some((value) => value.includes("zero"))) ||
-      (normalized.includes("exempt") && values.some((value) => value.includes("exempt"))) ||
-      (normalized.includes("nonvat") && values.some((value) => value.includes("nonvat")))
-    );
+    return values.includes(normalized);
   });
 
   return matchedOption?.value ?? (taxCode || fallback);
@@ -98,21 +89,20 @@ export function resolvePartyDefaultEwtCode(
   const taxCode = getPartyDefaultEwtCode(option, taxCodes);
   const rawValue = taxCode || option?.defaultPurchaseEwtTaxSourceKey || "";
   const normalized = normalizeTaxLookupValue(rawValue);
-  const taxPercent = taxCode ? getEwtPercentFromCode(taxCode, taxCodes) : 0;
-
+  if (!normalized) {
+    return fallback;
+  }
   const matchedOption = ewtOptions.find((ewtOption) => {
     const values = [
       ewtOption.value,
       ewtOption.name,
       ewtOption.label ?? "",
       ewtOption.selectedDetails ?? "",
+      String(ewtOption.sourceKey ?? ""),
+      String(ewtOption.taxCode ?? ""),
     ].map(normalizeTaxLookupValue);
 
-    return (
-      values.includes(normalized) ||
-      values.some((value) => value.startsWith(normalized)) ||
-      (taxPercent > 0 && values.some((value) => value.includes(String(taxPercent))))
-    );
+    return values.includes(normalized);
   });
 
   return matchedOption?.value ?? (taxCode || fallback);

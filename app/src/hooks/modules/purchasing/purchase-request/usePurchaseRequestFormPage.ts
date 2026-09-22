@@ -117,7 +117,6 @@ export function usePurchaseRequestFormPage() {
       return;
     }
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Apply the configured transaction number after setup data resolves.
     setValues((current) => ({ ...current, transNo: transactionNumberPreview }));
   }, [isTransactionNumberReadonly, mode, transactionNumberPreview]);
 

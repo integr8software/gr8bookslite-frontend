@@ -6,6 +6,12 @@ import type { PartyInformationRecord } from "@/app/src/types/modules/party-manag
 import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
 import type { OcrExtractionResultDto } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrResultTypes";
 
+const TEST_ATTACHMENT_PURPOSE_OCR = "ocr";
+const TEST_ATTACHMENT_STATUS_SCANNED = "scanned";
+const TEST_DOC_PO_1 = "doc-po-1";
+const TEST_DOC_1 = "doc-1";
+const TEST_DOC_2 = "doc-2";
+
 const mockVendor = {
   id: "vendor-456",
   partyCodeNo: "VEND-001",
@@ -106,12 +112,12 @@ test("single OCR document with matched party maps PO header, items and runs calc
   const initial = createPurchaseOrderFormValues();
   const attachments: TransactionAttachment[] = [
     {
-      id: "doc-po-1",
+      id: TEST_DOC_PO_1,
       name: "quotation.pdf",
       size: 4096,
       type: "application/pdf",
-      purpose: "ocr",
-      status: "scanned",
+      purpose: TEST_ATTACHMENT_PURPOSE_OCR,
+      status: TEST_ATTACHMENT_STATUS_SCANNED,
       ocrResult: sampleSinglePoOcrResult,
     },
   ];
@@ -133,7 +139,7 @@ test("single OCR document with matched party maps PO header, items and runs calc
   // Master data safety: never set itemId or itemCode to arbitrary OCR text
   assert.equal(result.items[0].itemId, "");
   assert.equal(result.items[0].itemCode, "");
-  assert.equal(result.items[0].sourceDocumentId, "doc-po-1");
+  assert.equal(result.items[0].sourceDocumentId, TEST_DOC_PO_1);
   assert.equal(result.items[0].isOcrGenerated, true);
   // Calculation verification: VAT Inclusive calculations run
   assert.ok(result.items[0].vatAmount > 0);
@@ -170,8 +176,8 @@ test("master-data safety in PO: unmatched party leaves partyId and vceCode blank
       name: "quote.pdf",
       size: 1024,
       type: "application/pdf",
-      purpose: "ocr",
-      status: "scanned",
+      purpose: TEST_ATTACHMENT_PURPOSE_OCR,
+      status: TEST_ATTACHMENT_STATUS_SCANNED,
       ocrResult: ocrResultUnmatched,
     },
   ];
@@ -191,12 +197,12 @@ test("PO does not overwrite manually entered header values", () => {
 
   const attachments: TransactionAttachment[] = [
     {
-      id: "doc-po-1",
+      id: TEST_DOC_PO_1,
       name: "quotation.pdf",
       size: 4096,
       type: "application/pdf",
-      purpose: "ocr",
-      status: "scanned",
+      purpose: TEST_ATTACHMENT_PURPOSE_OCR,
+      status: TEST_ATTACHMENT_STATUS_SCANNED,
       ocrResult: sampleSinglePoOcrResult,
     },
   ];
@@ -229,7 +235,7 @@ test("PO low confidence fields (autoFillEligible === false) do not auto-fill", (
       name: "photo.jpg",
       size: 600,
       type: "image/jpeg",
-      purpose: "ocr",
+      purpose: TEST_ATTACHMENT_PURPOSE_OCR,
       status: "needs_review",
       ocrResult: lowConfidenceResult,
     },
@@ -264,21 +270,21 @@ test("PO Multiple OCR Documents Rule: header untouched, rows appended per docume
 
   const attachments: TransactionAttachment[] = [
     {
-      id: "doc-1",
+      id: TEST_DOC_1,
       name: "quote1.pdf",
       size: 1000,
       type: "application/pdf",
-      purpose: "ocr",
-      status: "scanned",
+      purpose: TEST_ATTACHMENT_PURPOSE_OCR,
+      status: TEST_ATTACHMENT_STATUS_SCANNED,
       ocrResult: doc1Result,
     },
     {
-      id: "doc-2",
+      id: TEST_DOC_2,
       name: "quote2.pdf",
       size: 2000,
       type: "application/pdf",
-      purpose: "ocr",
-      status: "scanned",
+      purpose: TEST_ATTACHMENT_PURPOSE_OCR,
+      status: TEST_ATTACHMENT_STATUS_SCANNED,
       ocrResult: doc2Result,
     },
   ];
@@ -293,9 +299,9 @@ test("PO Multiple OCR Documents Rule: header untouched, rows appended per docume
   // Detail rows from both documents
   assert.equal(result.items.length, 2);
   assert.equal(result.items[0].itemName, "PO Item 1 from Doc 1");
-  assert.equal(result.items[0].sourceDocumentId, "doc-1");
+  assert.equal(result.items[0].sourceDocumentId, TEST_DOC_1);
   assert.equal(result.items[1].itemName, "PO Item 2 from Doc 2");
-  assert.equal(result.items[1].sourceDocumentId, "doc-2");
+  assert.equal(result.items[1].sourceDocumentId, TEST_DOC_2);
 });
 
 test("PO Supporting Documents are ignored and excluded from OCR doc count", () => {
@@ -303,12 +309,12 @@ test("PO Supporting Documents are ignored and excluded from OCR doc count", () =
 
   const attachments: TransactionAttachment[] = [
     {
-      id: "doc-1",
+      id: TEST_DOC_1,
       name: "quote.pdf",
       size: 1024,
       type: "application/pdf",
-      purpose: "ocr",
-      status: "scanned",
+      purpose: TEST_ATTACHMENT_PURPOSE_OCR,
+      status: TEST_ATTACHMENT_STATUS_SCANNED,
       ocrResult: sampleSinglePoOcrResult,
     },
     {
@@ -344,12 +350,12 @@ test("PO removes only rows associated with deleted OCR doc and preserves manual 
 
   const attachments: TransactionAttachment[] = [
     {
-      id: "doc-1",
+      id: TEST_DOC_1,
       name: "quote.pdf",
       size: 1024,
       type: "application/pdf",
-      purpose: "ocr",
-      status: "scanned",
+      purpose: TEST_ATTACHMENT_PURPOSE_OCR,
+      status: TEST_ATTACHMENT_STATUS_SCANNED,
       ocrResult: sampleSinglePoOcrResult,
     },
   ];

@@ -106,7 +106,6 @@ export function usePurchaseOrderFormPage() {
   const transactionNumberPreview = getNextPurchaseTransactionNumberPreview(purchaseOrderNumberSetup);
   useEffect(() => {
     if (mode !== "add" || !isTransactionNumberReadonly || !transactionNumberPreview) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Apply the configured transaction number after setup data resolves.
     setValues((current) => ({ ...current, transNo: transactionNumberPreview }));
   }, [isTransactionNumberReadonly, mode, transactionNumberPreview]);
   const [errors, setErrors] = useState<PurchaseOrderFormErrors>({});

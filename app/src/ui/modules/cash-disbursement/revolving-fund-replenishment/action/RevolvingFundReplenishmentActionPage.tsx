@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
 import {
   RevolvingFundReplenishmentActionTabs,
   RevolvingFundReplenishmentLink,
@@ -24,8 +23,7 @@ import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dia
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
-import { ResolveFormSignatorySetup } from "@/app/src/services/modules/system-administration/form-signatory/FormSignatoryApi";
-import { FormSignatoryQueryKeys } from "@/app/src/services/modules/system-administration/form-signatory/FormSignatoryQueryKeys";
+import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
 
 export function RevolvingFundReplenishmentActionPage({ mode }: { mode: RevolvingFundReplenishmentActionMode }) {
@@ -40,17 +38,10 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
     mode,
     onSaved: () => router.push(RevolvingFundReplenishmentLink),
   });
-  const accessToken = useAppStore((state) => state.accessToken);
-  const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const companyQuery = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined);
   const company = companyQuery.data;
-  const signatoryQuery = useQuery({
-    queryKey: FormSignatoryQueryKeys.resolve(activeBranchId, ["RFR"]),
-    queryFn: () => ResolveFormSignatorySetup(accessToken, activeBranchId!, ["RFR"]),
-    enabled: Boolean(accessToken && activeBranchId !== null),
-  });
-  const signatories = signatoryQuery.data?.rows ?? [];
+  const { signatories } = useFormSignatories("RFR");
   const hasApprovalSetup = useHasActiveApprovalWorkflow("RFR");
   if (page.isRecordMissing) return <RevolvingFundReplenishmentNotFound />;
   function handleCreateParty(record: PartyInformationRecord) {
@@ -80,7 +71,11 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
   return (
     <>
       <section className="grid gap-5">
-        <RevolvingFundReplenishmentActionHeader hasApprovalSetup={hasApprovalSetup} page={page} onPreview={() => page.setIsPreviewOpen(true)} />
+        <RevolvingFundReplenishmentActionHeader
+          hasApprovalSetup={hasApprovalSetup}
+          page={page}
+          onPreview={() => page.setIsPreviewOpen(true)}
+        />
         <ModuleTabs
           activeTab={page.activeTab}
           ariaLabel="Revolving fund replenishment sections"

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, FileQuestion } from "lucide-react";
-import { BeginningBalanceUploaderHref } from "@/app/src/constants/modules/others/beginning-balance-uploader/BeginningBalanceUploaderConstants";
+import { BeginningBalanceUploaderLink } from "@/app/src/constants/modules/others/beginning-balance-uploader/BeginningBalanceUploaderConstants";
 import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
 
 export function BeginningBalanceUploaderNotFound() {
@@ -10,9 +10,16 @@ export function BeginningBalanceUploaderNotFound() {
         <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-skyblue/15 text-skyblue">
           <FileQuestion className="h-6 w-6" aria-hidden="true" />
         </span>
-        <h1 className="mt-4 text-xl font-semibold text-darknavy">Beginning balance not found</h1>
-        <p className="mt-2 text-sm text-darknavy/55">The requested record may have been removed.</p>
-        <Link href={BeginningBalanceUploaderHref} className={`${moduleHeaderActionClassNames.primary} mt-5`}>
+        <h1 className="mt-4 text-xl font-semibold text-darknavy">
+          Beginning Balance Not Found
+        </h1>
+        <p className="mt-2 text-sm text-darknavy/55">
+          The requested beginning balance record may have been removed or does not exist.
+        </p>
+        <Link
+          href={BeginningBalanceUploaderLink}
+          className={`${moduleHeaderActionClassNames.primary} mt-5 inline-flex`}
+        >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to List
         </Link>

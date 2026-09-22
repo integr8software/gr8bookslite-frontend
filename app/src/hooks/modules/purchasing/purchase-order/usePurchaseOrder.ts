@@ -9,46 +9,42 @@ import toast from "react-hot-toast";
 import type { PurchaseOrderRecord } from "@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes";
 
 type PurchaseOrderStoreState = {
-	orders: PurchaseOrderRecord[];
-	deleteOrder: (orderId: string) => void;
-	isLoading: boolean;
-	lastSyncedAt: number;
-	isMutating: boolean;
+  orders: PurchaseOrderRecord[];
+  deleteOrder: (orderId: string) => void;
+  isLoading: boolean;
+  lastSyncedAt: number;
+  isMutating: boolean;
 };
 
-export function usePurchaseOrderStore<TSelected = PurchaseOrderStoreState>(
-	selector?: (state: PurchaseOrderStoreState) => TSelected,
-) {
-	const ordersQuery = useQuery({
-		queryKey: PurchaseOrderQueryKeys.orders(),
-		queryFn: fetchPurchaseOrders,
-	});
-	const queryClient = useQueryClient();
-	const deleteMutation = useMutation({
-		mutationFn: deletePurchaseOrder,
-		onSuccess: () => {
-			toast.success("Purchase order deleted successfully.");
-			queryClient.invalidateQueries({ queryKey: PurchaseOrderQueryKeys.orders() });
-		},
-		onError: (error: unknown) => {
-			toast.error(error instanceof Error ? error.message : "Failed to delete purchase order.");
-		},
-	});
-	const state = useMemo<PurchaseOrderStoreState>(
-		() => ({
-			orders: ordersQuery.data ?? [],
-			deleteOrder: (orderId) => deleteMutation.mutate(orderId),
-			isLoading: ordersQuery.isLoading,
-			isMutating: deleteMutation.isPending,
-			lastSyncedAt: ordersQuery.dataUpdatedAt,
-		}),
-		[
-			ordersQuery.data,
-			ordersQuery.dataUpdatedAt,
-			ordersQuery.isLoading,
-			deleteMutation,
-		],
-	);
+export function usePurchaseOrderStore<TSelected = PurchaseOrderStoreState>(selector?: (state: PurchaseOrderStoreState) => TSelected) {
+  const ordersQuery = useQuery({
+    queryKey: PurchaseOrderQueryKeys.orders(),
+    queryFn: fetchPurchaseOrders,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchOnMount: "always",
+  });
+  const queryClient = useQueryClient();
+  const deleteMutation = useMutation({
+    mutationFn: deletePurchaseOrder,
+    onSuccess: () => {
+      toast.success("Purchase order deleted successfully.");
+      queryClient.invalidateQueries({ queryKey: PurchaseOrderQueryKeys.orders() });
+    },
+    onError: (error: unknown) => {
+      toast.error(error instanceof Error ? error.message : "Failed to delete purchase order.");
+    },
+  });
+  const state = useMemo<PurchaseOrderStoreState>(
+    () => ({
+      orders: ordersQuery.data ?? [],
+      deleteOrder: (orderId) => deleteMutation.mutate(orderId),
+      isLoading: ordersQuery.isLoading,
+      isMutating: deleteMutation.isPending,
+      lastSyncedAt: ordersQuery.dataUpdatedAt,
+    }),
+    [ordersQuery.data, ordersQuery.dataUpdatedAt, ordersQuery.isLoading, deleteMutation],
+  );
 
-	return selector ? selector(state) : (state as TSelected);
+  return selector ? selector(state) : (state as TSelected);
 }

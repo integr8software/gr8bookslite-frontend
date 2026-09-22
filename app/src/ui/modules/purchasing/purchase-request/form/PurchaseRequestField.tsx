@@ -32,6 +32,7 @@ import { MoneyNumberField } from "@/app/src/ui/shared/money/MoneyNumberField";
 
 type PurchaseRequestSupplierFieldsProps = {
   isReadonly: boolean;
+  isTransactionNumberReadonly: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   projectOptions: AppAdvancedDropdownOption[];
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
@@ -47,6 +48,7 @@ type PurchaseRequestSupplierFieldsProps = {
 
 export function PurchaseRequestSupplierFields({
   isReadonly,
+  isTransactionNumberReadonly,
   onOpenPartyDrawer,
   onOpenProjectDrawer,
   onOpenResponsibilityCenterDrawer,
@@ -205,7 +207,7 @@ export function PurchaseRequestSupplierFields({
           id="purchase-request-trans-no"
           label="PR No."
           isRequired
-          readOnly={isReadonly}
+          readOnly={isReadonly || isTransactionNumberReadonly}
           value={values.transNo}
           onChange={(value) => onUpdateField("transNo", value)}
         />

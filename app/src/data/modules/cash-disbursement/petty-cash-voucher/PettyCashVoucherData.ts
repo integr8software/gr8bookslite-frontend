@@ -267,6 +267,8 @@ export function createPettyCashVoucherAccountingRows(
   vatDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
   ewtDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
   remarks = "",
+  custodianCode = "",
+  custodianName = "",
 ): PettyCashVoucherAccountingEntry[] {
   const cashAccountCode = defaultAccountCode || PettyCashVoucherCashAccountCode;
   const cashAccountTitle = defaultAccountTitle || PettyCashVoucherCashAccountTitle;
@@ -359,8 +361,8 @@ export function createPettyCashVoucherAccountingRows(
       accountTitle: cashAccountTitle,
       debit: "0.00",
       credit: disburseAmount.toFixed(2),
-      partyCode: commonSupplierCode,
-      partyName: commonSupplierName,
+      partyCode: custodianCode,
+      partyName: custodianName,
       particulars: cashParticulars,
     });
   });
@@ -377,8 +379,8 @@ export function createPettyCashVoucherAccountingRows(
         accountTitle: cashAccountTitle,
         debit: "0.00",
         credit: "0.00",
-        partyCode: firstItem?.supplierCode || "",
-        partyName: firstItem?.supplierName || "",
+        partyCode: custodianCode || firstItem?.supplierCode || "",
+        partyName: custodianName || firstItem?.supplierName || "",
         particulars: defaultParticulars || "Disburse Petty Cash Fund",
       },
     ];

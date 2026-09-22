@@ -433,12 +433,9 @@ export function createPettyCashReplenishmentAccountingRows(
   disbursementTypeOptions: AppAdvancedDropdownOption[] = [],
   vatDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
   ewtDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
-  _defaultEmployeeCode = "",
-  _defaultEmployeeName = "",
+  custodianCode = "",
+  custodianName = "",
 ): PettyCashReplenishmentAccountingEntry[] {
-  void _defaultEmployeeCode;
-  void _defaultEmployeeName;
-
   const cashAccountTitle = normalizePettyCashReplenishmentCashAccountTitle(defaultAccountTitle);
   const debitRows: PettyCashReplenishmentAccountingEntry[] = [];
   const ewtRows: PettyCashReplenishmentAccountingEntry[] = [];
@@ -538,8 +535,8 @@ export function createPettyCashReplenishmentAccountingRows(
           id: "pcfr-accounting-cash",
           pettyCashNo: voucherNo,
           date: detailDate,
-          supplierCode: "",
-          supplierName: "",
+          supplierCode: custodianCode,
+          supplierName: custodianName,
           particulars: "Petty Cash Replenishment",
           accountCode: defaultAccountCode,
           accountTitle: cashAccountTitle,
@@ -639,8 +636,8 @@ export function createPettyCashReplenishmentAccountingRows(
       id: "pcfr-accounting-cash",
       pettyCashNo: voucherNo,
       date: voucherDate,
-      supplierCode: "",
-      supplierName: "",
+      supplierCode: custodianCode,
+      supplierName: custodianName,
       particulars: "Petty Cash Replenishment",
       accountCode: defaultAccountCode,
       accountTitle: cashAccountTitle,

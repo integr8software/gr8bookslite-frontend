@@ -299,8 +299,8 @@ export const PettyCashVoucherAccountingColumnLabels: Record<PettyCashVoucherAcco
   accountTitle: "Account Title",
   debit: "Debit",
   credit: "Credit",
-  partyCode: "Supplier Code",
-  partyName: "Supplier Name",
+  partyCode: "Supplier/Payee Code",
+  partyName: "Supplier/Payee Name",
   particulars: "Particulars",
 };
 export const PettyCashVoucherAccountingColumnWidths: Record<PettyCashVoucherAccountingColumnId, number> = {

@@ -210,15 +210,20 @@ export function sortRevolvingFundAccountingEntries(
   return [...debits, ...credits];
 }
 
+export function isRevolvingFundCashEntry(row: RevolvingFundAccountingEntry): boolean {
+  const normalizedTitle = row.accountTitle.trim().toLowerCase();
+  return (
+    row.accountCode === RevolvingFundCashAccountCode ||
+    normalizedTitle === RevolvingFundCashAccountTitle.toLowerCase() ||
+    normalizedTitle === "cash on hand"
+  );
+}
+
 export function combineRevolvingFundCashAccountingEntries(
   rows: RevolvingFundAccountingEntry[],
 ): RevolvingFundAccountingEntry[] {
-  const cashRows = rows.filter(
-    (row) => row.accountTitle === RevolvingFundCashAccountTitle,
-  );
-  const nonCashRows = rows.filter(
-    (row) => row.accountTitle !== RevolvingFundCashAccountTitle,
-  );
+  const cashRows = rows.filter(isRevolvingFundCashEntry);
+  const nonCashRows = rows.filter((row) => !isRevolvingFundCashEntry(row));
 
   if (cashRows.length === 0) {
     return rows;
@@ -234,7 +239,7 @@ export function combineRevolvingFundCashAccountingEntries(
     credit: cashRows.reduce((total, row) => total + parseMoneyNumberInput(row.credit), 0).toFixed(2),
     partyCode: "",
     partyName: "",
-    particulars: "Disburse Revolving Fund Fund",
+    particulars: "Disburse Revolving Fund",
   };
   return [...nonCashRows, combinedCashRow];
 }
@@ -312,7 +317,7 @@ export function createRevolvingFundAccountingRows(
     const expenseParticulars = lineParticulars || typeName;
     const vatParticulars = createRevolvingFundGeneratedTaxParticulars(item, remarks, vatAccount.accountTitle);
     const ewtParticulars = createRevolvingFundGeneratedTaxParticulars(item, remarks, ewtAccount.accountTitle);
-    const cashParticulars = lineParticulars || "Disburse Revolving Fund Fund";
+    const cashParticulars = lineParticulars || "Disburse Revolving Fund";
 
     // Debits
     debitRows.push({
@@ -379,7 +384,7 @@ export function createRevolvingFundAccountingRows(
         credit: "0.00",
         partyCode: firstItem?.supplierCode || "",
         partyName: firstItem?.supplierName || "",
-        particulars: defaultParticulars || "Disburse Revolving Fund Fund",
+        particulars: defaultParticulars || "Disburse Revolving Fund",
       },
     ];
   }

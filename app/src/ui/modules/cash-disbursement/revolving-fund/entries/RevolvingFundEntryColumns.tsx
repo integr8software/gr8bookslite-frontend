@@ -1,7 +1,7 @@
 import {
   calculateRevolvingFundItemTaxFields,
   getRevolvingFundSupplierAutoFill,
-  RevolvingFundCashAccountTitle,
+  isRevolvingFundCashEntry,
 } from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundData";
 import type {
   RevolvingFundAccountingColumnId,
@@ -306,7 +306,7 @@ export function createRevolvingFundAccountingColumns(
     renderCell: (row) => (
       <ModuleDataEntryReadonlyCell
         align={id === "debit" || id === "credit" ? "right" : "left"}
-        value={id === "accountCode" && row.accountTitle === RevolvingFundCashAccountTitle ? "" : row[id] ?? ""}
+        value={id === "accountCode" && isRevolvingFundCashEntry(row) ? "" : row[id] ?? ""}
       />
     ),
   });

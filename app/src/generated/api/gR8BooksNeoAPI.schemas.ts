@@ -16786,6 +16786,16 @@ export interface RevolvingFundCopyFromCandidateDetailDto {
      * @nullable
      */
   responsibilityCenter?: string | null;
+  /**
+     * Disbursement type name
+     * @nullable
+     */
+  disbursementType?: string | null;
+  /**
+     * Expense type name alias
+     * @nullable
+     */
+  expenseType?: string | null;
 }
 
 export interface RevolvingFundCopyFromCandidateDto {

@@ -356,6 +356,8 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
       revolvingFundCandidates,
       PaymentVoucherCopyPrefixes.RevolvingFund,
       recordIds,
+    ).sort((left, right) =>
+      left.transactionNo.localeCompare(right.transactionNo, undefined, { numeric: true, sensitivity: "base" }),
     );
     const selectedSources = selectedVouchers;
     if (selectedSources.length === 0) {
@@ -386,7 +388,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
         return {
           amount: String(detailGrossAmount),
           date: detail.date || record.documentDate,
-          disbursementType: detail.disbursementType || detail.expenseType || "",
+          disbursementType: disbursementTypeName,
           disburseAmount: String(detailCashReleased),
           ewtAmount: String(detail.ewtAmount ?? 0),
           ewtCode: detail.ewtCode || "",

@@ -135,20 +135,20 @@ export function useTransactionNumberSetupListPage() {
 		[branchNameById],
 	);
 
-	// eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.
-	const table = useReactTable({
-		data: filteredSetups,
-		columns,
-		state: {
-			pagination,
-			sorting,
-		},
-		onPaginationChange: setPagination,
-		onSortingChange: setSorting,
-		getCoreRowModel: getCoreRowModel(),
-		getPaginationRowModel: getPaginationRowModel(),
-		getSortedRowModel: getSortedRowModel(),
-	});
+   
+  const table = useReactTable({
+    data: filteredSetups,
+    columns,
+    state: {
+      pagination,
+      sorting,
+    },
+    onPaginationChange: setPagination,
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  });
 
 	useEffect(() => {
 		if (!selectedSetup && setups[0]) {

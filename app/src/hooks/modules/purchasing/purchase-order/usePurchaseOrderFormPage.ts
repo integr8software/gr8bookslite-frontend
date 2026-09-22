@@ -208,7 +208,7 @@ export function usePurchaseOrderFormPage() {
 
   useEffect(() => {
     if (existingOrder && (mode === "edit" || mode === "view")) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Hydrate route state after the purchase-order query resolves.
+       
       setValues(createPurchaseOrderFormValues(existingOrder));
     }
   }, [existingOrder, mode]);

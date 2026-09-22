@@ -7,6 +7,7 @@ import { OcrMaintenancePaginationStorageKey } from "@/app/src/constants/modules/
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import { OcrMaintenanceTableRow } from "@/app/src/ui/modules/system-administration/ocr-maintenance/OcrMaintenanceTableRow";
 import { OcrMaintenanceTableFilters } from "@/app/src/ui/modules/system-administration/ocr-maintenance/OcrMaintenanceTableFilters";
+import { getOcrMaintenanceTableMinWidthClassName } from "@/app/src/data/modules/system-administration/ocr-maintenance/OcrMaintenanceData";
 
 export function OcrMaintenanceTable({
   table,
@@ -18,8 +19,6 @@ export function OcrMaintenanceTable({
   onQueryChange,
   categoryFilter,
   onCategoryFilterChange,
-  ocrFilter,
-  onOcrFilterChange,
   statusFilter,
   onStatusFilterChange,
   hasActiveFilters,
@@ -35,14 +34,16 @@ export function OcrMaintenanceTable({
   onQueryChange: (q: string) => void;
   categoryFilter: string;
   onCategoryFilterChange: (cat: string) => void;
-  ocrFilter: string;
-  onOcrFilterChange: (ocr: string) => void;
   statusFilter: string;
   onStatusFilterChange: (st: string) => void;
   hasActiveFilters: boolean;
   onResetFilters: () => void;
   onToggleStatus: (record: OcrModuleConfigRecord) => void;
 }) {
+  const tableMinWidthClassName = getOcrMaintenanceTableMinWidthClassName(
+    table.getVisibleLeafColumns().length,
+  );
+
   return (
     <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
       <ModuleTable
@@ -53,7 +54,7 @@ export function OcrMaintenanceTable({
         isLoading={isLoading}
         isSyncing={isRefreshing}
         lastSyncedAt={lastSyncedAt}
-        minWidthClassName="min-w-[110rem] table-fixed"
+        minWidthClassName={`${tableMinWidthClassName} table-fixed`}
         paginationStorageKey={OcrMaintenancePaginationStorageKey}
         paginationLabel="configurations"
         table={table}
@@ -65,8 +66,6 @@ export function OcrMaintenanceTable({
             onQueryChange={onQueryChange}
             categoryFilter={categoryFilter}
             onCategoryFilterChange={onCategoryFilterChange}
-            ocrFilter={ocrFilter}
-            onOcrFilterChange={onOcrFilterChange}
             statusFilter={statusFilter}
             onStatusFilterChange={onStatusFilterChange}
             hasActiveFilters={hasActiveFilters}
@@ -75,10 +74,10 @@ export function OcrMaintenanceTable({
             onRefresh={onRefresh}
           />
         }
-        renderRow={({ id, original }) => (
+        renderRow={(row) => (
           <OcrMaintenanceTableRow
-            key={id}
-            record={original}
+            key={row.id}
+            row={row}
             onToggleStatus={onToggleStatus}
           />
         )}

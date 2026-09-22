@@ -87,6 +87,7 @@ export function createPurchaseRequestFormValues(record?: PurchaseRequestRecord):
       refNo: transNo,
     }),
     items: [{ ...emptyPurchaseRequestItem, id: createPurchaseRequestId("item") }],
+    attachments: [],
   };
 }
 
@@ -280,6 +281,7 @@ function normalizePurchaseRequestRecordDefaults(record: Partial<PurchaseRequestR
       quantity: Number(item.quantity) || 0,
       cost: Number(item.cost) || 0,
     })),
+    attachments: record.attachments ?? [],
   };
 }
 

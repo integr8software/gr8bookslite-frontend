@@ -69,9 +69,10 @@ export type OcrMaintenanceFormErrors = Partial<
 
 export type OcrMaintenanceStatistics = {
   totalConfigurations: number;
-  ocrEnabledCount: number;
-  reviewRequiredCount: number;
   activeConfigurationsCount: number;
+  reviewRequiredCount: number;
+  inactiveConfigurationsCount: number;
+  ocrEnabledCount?: number;
 };
 
 export type OcrMaintenanceActionMode = "add" | "edit" | "view";
@@ -80,7 +81,6 @@ export type OcrMaintenanceTableColumnKey =
   | "moduleName"
   | "documentType"
   | "category"
-  | "ocrEnabled"
   | "reviewPolicy"
   | "defaultConfidenceThreshold"
   | "configuredFields"

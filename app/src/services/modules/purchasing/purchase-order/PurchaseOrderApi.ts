@@ -2,6 +2,7 @@ import { formatPurchaseTypesFromSelection, parsePurchaseTypesToSelection } from 
 import {
   purchaseOrderControllerCreateV1,
   purchaseOrderControllerFindAllV1,
+  purchaseOrderControllerFindOneV1,
   purchaseOrderControllerRemoveV1,
   purchaseOrderControllerUpdateV1,
 } from "@/app/src/generated/api/purchase-order/purchase-order";
@@ -45,6 +46,11 @@ export type PurchaseOrderCopyFromCandidate = {
 export async function fetchPurchaseOrders(): Promise<PurchaseOrderRecord[]> {
   const response = await purchaseOrderControllerFindAllV1({ page: 1, limit: 100 });
   return response.purchaseOrders.map(mapPurchaseOrderResponse);
+}
+
+export async function fetchPurchaseOrder(id: string): Promise<PurchaseOrderRecord> {
+  const response = await purchaseOrderControllerFindOneV1(id);
+  return mapPurchaseOrderResponse(response.purchaseOrder);
 }
 
 export async function fetchPurchaseOrderCopyFromCandidates(

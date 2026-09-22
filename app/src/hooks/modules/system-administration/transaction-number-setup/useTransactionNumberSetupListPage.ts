@@ -75,25 +75,25 @@ export function useTransactionNumberSetupListPage() {
   const nextNumberPreview =
     values.inputMode === "Manual"
       ? "Manual entry"
-      : values.prefix && values.padding !== "" && values.startingNumber !== "" && values.padding > 0
+		: values.padding !== "" && values.startingNumber !== "" && values.padding > 0
         ? formatTransactionNumber({
             currentNumber: values.startingNumber,
             padding: values.padding,
             prefix: values.prefix,
             suffix: values.suffix,
           })
-        : "Set prefix and digits";
+		: "Set digits";
   const actualNextNumberPreview =
     values.inputMode === "Manual"
       ? "Manual entry"
-      : values.prefix && values.padding !== "" && values.currentNumber !== "" && values.padding > 0
+		: values.padding !== "" && values.currentNumber !== "" && values.padding > 0
         ? formatTransactionNumber({
             currentNumber: values.currentNumber,
             padding: values.padding,
             prefix: values.prefix,
             suffix: values.suffix,
           })
-        : "Set prefix and digits";
+		: "Set digits";
   const columns = useMemo<ColumnDef<TransactionNumberSetupRecord>[]>(
     () =>
       TransactionNumberSetupTableColumns.map((column) => {

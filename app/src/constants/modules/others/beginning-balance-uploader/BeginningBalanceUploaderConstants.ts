@@ -1,42 +1,192 @@
+import { getModuleRoute } from "@/app/src/data/shared/modules/ModuleCatalogData";
+import { TransactionOverviewColumnWidths } from "@/app/src/constants/shared/module/TransactionOverviewConstants";
+import type { VisibilityState } from "@tanstack/react-table";
 import type {
+  BeginningBalanceUploaderActionMode,
   BeginningBalanceUploaderColumn,
+  BeginningBalanceUploaderConfirmationAction,
+  BeginningBalanceUploaderDetailsTab,
+  BeginningBalanceUploaderEntryColumnId,
   BeginningBalanceUploaderField,
-} from "@/app/src/types/modules/beginning-balance-uploader/BeginningBalanceUploaderTypes";
+  BeginningBalanceUploaderOverviewColumnId,
+  BeginningBalanceUploaderStatus,
+} from "@/app/src/types/modules/others/beginning-balance-uploader/BeginningBalanceUploaderTypes";
+import type { ModuleTabItem } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
 
-export const BeginningBalanceUploaderHref = "/others/beginning-balance-uploader";
+export const BeginningBalanceUploaderLink = getModuleRoute("BBU");
+export const BeginningBalanceUploaderAddLink = `${BeginningBalanceUploaderLink}/add`;
+export const getBeginningBalanceUploaderEditLink = (recordId: string) =>
+  `${BeginningBalanceUploaderLink}/edit/${recordId}`;
+export const getBeginningBalanceUploaderViewLink = (recordId: string) =>
+  `${BeginningBalanceUploaderLink}/view/${recordId}`;
+
+// Backward compatibility alias
+export const BeginningBalanceUploaderHref = BeginningBalanceUploaderLink;
+
+export const BeginningBalanceUploaderActionModes = {
+  Add: "add",
+  Edit: "edit",
+  View: "view",
+} as const satisfies Record<string, BeginningBalanceUploaderActionMode>;
 
 export const BeginningBalanceUploaderTablePaginationStorageKey =
   "others.beginning-balance-uploader";
 
-export const BeginningBalanceUploaderRowBatchOptions = [
-  1,
-  2,
-  5,
-  10,
-  15,
-  20,
-  50,
-  100,
-  1000,
+export const BeginningBalanceUploaderStatuses = {
+  Cancelled: "Cancelled",
+  Disapproved: "Disapproved",
+  Draft: "Draft",
+  ForApproval: "For Approval",
+  Open: "Open",
+  Posted: "Posted",
+} as const satisfies Record<string, BeginningBalanceUploaderStatus>;
+
+export const EditableBeginningBalanceUploaderStatuses: readonly BeginningBalanceUploaderStatus[] = [
+  BeginningBalanceUploaderStatuses.Draft,
+  BeginningBalanceUploaderStatuses.ForApproval,
+  BeginningBalanceUploaderStatuses.Open,
+];
+
+export function canEditBeginningBalanceUploader(status: BeginningBalanceUploaderStatus) {
+  return EditableBeginningBalanceUploaderStatuses.includes(status);
+}
+
+export function canApproveBeginningBalanceUploader(status: BeginningBalanceUploaderStatus) {
+  return (
+    status === BeginningBalanceUploaderStatuses.ForApproval ||
+    status === BeginningBalanceUploaderStatuses.Posted
+  );
+}
+
+export function canDisapproveBeginningBalanceUploader(status: BeginningBalanceUploaderStatus) {
+  return (
+    status === BeginningBalanceUploaderStatuses.ForApproval ||
+    status === BeginningBalanceUploaderStatuses.Disapproved
+  );
+}
+
+export function canCancelBeginningBalanceUploader(status: BeginningBalanceUploaderStatus) {
+  return (
+    status === BeginningBalanceUploaderStatuses.Draft ||
+    status === BeginningBalanceUploaderStatuses.ForApproval ||
+    status === BeginningBalanceUploaderStatuses.Cancelled
+  );
+}
+
+export const BeginningBalanceUploaderAllStatusFilter = "ALL";
+
+export const BeginningBalanceUploaderStatusOptions: BeginningBalanceUploaderStatus[] = [
+  "Posted",
+  "For Approval",
+  "Draft",
+  "Disapproved",
+  "Cancelled",
+];
+
+export const BeginningBalanceUploaderStatusFilters = [
+  BeginningBalanceUploaderAllStatusFilter,
+  ...BeginningBalanceUploaderStatusOptions,
 ] as const;
+
+export const BeginningBalanceUploaderStatusFilterOptions = [
+  { label: "All", value: BeginningBalanceUploaderAllStatusFilter },
+  { label: "Posted", value: BeginningBalanceUploaderStatuses.Posted },
+  { label: "For Approval", value: BeginningBalanceUploaderStatuses.ForApproval },
+  { label: "Draft", value: BeginningBalanceUploaderStatuses.Draft },
+  { label: "Disapproved", value: BeginningBalanceUploaderStatuses.Disapproved },
+  { label: "Cancelled", value: BeginningBalanceUploaderStatuses.Cancelled },
+] as const;
+
+export const BeginningBalanceUploaderDetailsTabs: ModuleTabItem<BeginningBalanceUploaderDetailsTab>[] = [
+  { id: "details", label: "Beginning Balance Details" },
+  { id: "attachments", label: "File Attachments" },
+];
 
 export const BeginningBalanceUploaderCurrencyOptions = [
-  { name: "Philippine Peso (PHP)", value: "PHP" },
-  { name: "US Dollar (USD)", value: "USD" },
-  { name: "Euro (EUR)", value: "EUR" },
-  { name: "Japanese Yen (JPY)", value: "JPY" },
+  { label: "PHP - Philippine Peso", name: "Philippine Peso (PHP)", value: "PHP" },
+  { label: "USD - US Dollar", name: "US Dollar (USD)", value: "USD" },
+  { label: "EUR - Euro", name: "Euro (EUR)", value: "EUR" },
+  { label: "JPY - Japanese Yen", name: "Japanese Yen (JPY)", value: "JPY" },
 ] as const;
 
+export const BeginningBalanceUploaderAccountingColumnIds: readonly BeginningBalanceUploaderEntryColumnId[] = [
+  "accountCode",
+  "accountTitle",
+  "debit",
+  "credit",
+  "partyCode",
+  "partyName",
+  "particulars",
+  "vatType",
+  "atcCode",
+  "responsibilityCenter",
+  "refNo",
+] as const;
+
+export const BeginningBalanceUploaderAccountingProtectedColumnIds = new Set<BeginningBalanceUploaderEntryColumnId>([
+  "accountTitle",
+  "debit",
+  "credit",
+]);
+
+export const BeginningBalanceUploaderAccountingDefaultVisibleColumnIds: readonly BeginningBalanceUploaderEntryColumnId[] = [
+  "accountCode",
+  "accountTitle",
+  "debit",
+  "credit",
+  "partyCode",
+  "partyName",
+  "particulars",
+] as const;
+
+export const BeginningBalanceUploaderAccountingColumnLabels: Record<BeginningBalanceUploaderEntryColumnId, string> = {
+  accountCode: "Account Code",
+  accountTitle: "Account Title",
+  debit: "Debit",
+  credit: "Credit",
+  partyCode: "Party Code",
+  partyName: "Party Name",
+  particulars: "Particulars",
+  vatType: "VAT Type",
+  atcCode: "EWT Code",
+  responsibilityCenter: "Responsibility Center",
+  refNo: "Reference No",
+};
+
+export const BeginningBalanceUploaderAccountingColumnWidths: Record<BeginningBalanceUploaderEntryColumnId, number> = {
+  accountCode: 160,
+  accountTitle: 260,
+  debit: 160,
+  credit: 160,
+  partyCode: 150,
+  partyName: 220,
+  particulars: 320,
+  vatType: 150,
+  atcCode: 140,
+  responsibilityCenter: 220,
+  refNo: 160,
+};
+
+// Aliases for compatibility
+export const BeginningBalanceUploaderDefaultItemColumnIds = [
+  ...BeginningBalanceUploaderAccountingColumnIds,
+];
+export const BeginningBalanceUploaderProtectedItemColumnIds = [
+  ...BeginningBalanceUploaderAccountingProtectedColumnIds,
+];
+export const BeginningBalanceUploaderDefaultVisibleItemColumnIds = [
+  ...BeginningBalanceUploaderAccountingDefaultVisibleColumnIds,
+];
+export const BeginningBalanceUploaderItemColumnWidths = {
+  ...BeginningBalanceUploaderAccountingColumnWidths,
+};
+export const BeginningBalanceUploaderItemColumnLabels = {
+  ...BeginningBalanceUploaderAccountingColumnLabels,
+};
+
 export const BeginningBalanceUploaderColumns: BeginningBalanceUploaderColumn[] = [
-  { field: "accntCode", label: "Account Code", placeholder: "Auto-filled" },
-  {
-    field: "accntTitle",
-    label: "Account Title",
-    placeholder: "Select account title",
-  },
-  { field: "partyCode", label: "Party Code *", placeholder: "Auto-filled" },
-  { field: "partyName", label: "Party Name *", placeholder: "Select party name" },
-  { field: "particulars", label: "Particulars *", placeholder: "Opening balance" },
+  { field: "accountCode", label: "Account Code", placeholder: "Auto-filled" },
+  { field: "accountTitle", label: "Account Title", placeholder: "Select account title" },
   {
     field: "debit",
     label: "Debit",
@@ -51,43 +201,76 @@ export const BeginningBalanceUploaderColumns: BeginningBalanceUploaderColumn[] =
     align: "right",
     inputMode: "decimal",
   },
+  { field: "partyCode", label: "Party Code", placeholder: "Auto-filled" },
+  { field: "partyName", label: "Party Name", placeholder: "Select party name" },
+  { field: "particulars", label: "Particulars", placeholder: "Opening balance particulars" },
+  { field: "vatType", label: "VAT Type", placeholder: "Select VAT" },
+  { field: "atcCode", label: "EWT Code", placeholder: "Select EWT" },
+  { field: "responsibilityCenter", label: "Responsibility Center", placeholder: "Select responsibility center" },
+  { field: "refNo", label: "Reference No", placeholder: "Reference no." },
 ];
 
-export const BeginningBalanceUploaderFields =
-  BeginningBalanceUploaderColumns.map((column) => column.field);
+export const BeginningBalanceUploaderFields = BeginningBalanceUploaderColumns.map((c) => c.field);
+
+export function getBeginningBalanceUploaderColumnIndex(field: BeginningBalanceUploaderField) {
+  const targetField = field === "accntCode" ? "accountCode" : field === "accntTitle" ? "accountTitle" : field;
+  return BeginningBalanceUploaderColumns.findIndex((column) => column.field === targetField);
+}
+
+export const BeginningBalanceUploaderOverviewColumnWidths: Record<BeginningBalanceUploaderOverviewColumnId, number> = {
+  ...TransactionOverviewColumnWidths,
+  transactionNumber: 190,
+  documentDate: 150,
+  remarks: 280,
+  currencyType: 120,
+  amount: 170,
+  status: 130,
+  actions: TransactionOverviewColumnWidths.actions,
+};
+
+export const BeginningBalanceUploaderDefaultOverviewColumnOrder: BeginningBalanceUploaderOverviewColumnId[] = [
+  "transactionNumber",
+  "documentDate",
+  "remarks",
+  "amount",
+  "currencyType",
+  "status",
+  "actions",
+];
+
+export const BeginningBalanceUploaderDefaultOverviewColumnVisibility: VisibilityState = {
+  transactionNumber: true,
+  documentDate: true,
+  remarks: true,
+  currencyType: true,
+  amount: true,
+  status: true,
+  actions: true,
+};
+
+export const BeginningBalanceUploaderConfirmationDialogTitles: Record<
+  BeginningBalanceUploaderConfirmationAction,
+  string
+> = {
+  save: "Save Beginning Balance Uploader?",
+  draft: "Save Beginning Balance Uploader as Draft?",
+  approve: "Post Beginning Balance Uploader?",
+  cancel: "Cancel Beginning Balance Uploader?",
+};
+
+export const BeginningBalanceUploaderConfirmationDialogConfirmLabels: Record<
+  BeginningBalanceUploaderConfirmationAction,
+  string
+> = {
+  save: "Save and Submit",
+  draft: "Save as Draft",
+  approve: "Post",
+  cancel: "Cancel Upload",
+};
 
 export const BeginningBalanceUploaderPageCopy = {
   title: "Beginning Balance Uploader",
-  description:
-    "Enter opening transaction balances in a spreadsheet-style grid.",
-  entriesTitle: "Details",
-  entriesDescription:
-    "Select accounts and parties, or paste columns and rows copied from Excel.",
-  headerTitle: "Header",
+  description: "Prepare, review, and manage opening accounting balances before posting.",
+  entriesTitle: "Accounting Entries",
+  entriesDescription: "Select accounts and parties, or paste columns and rows copied from Excel.",
 } as const;
-
-export const BeginningBalanceUploaderActionCopy = {
-  add: {
-    title: "Add Beginning Balance",
-    description:
-      "Prepare the opening balance header and balanced accounting details before saving.",
-  },
-  edit: {
-    title: "Edit Beginning Balance",
-    description:
-      "Update the opening balance header and accounting details before saving.",
-  },
-  view: {
-    title: "View Beginning Balance",
-    description:
-      "Review the opening balance header, accounting details, and posting status.",
-  },
-} as const;
-
-export function getBeginningBalanceUploaderColumnIndex(
-  field: BeginningBalanceUploaderField,
-) {
-  return BeginningBalanceUploaderColumns.findIndex(
-    (column) => column.field === field,
-  );
-}

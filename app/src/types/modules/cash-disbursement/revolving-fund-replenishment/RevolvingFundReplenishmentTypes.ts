@@ -42,6 +42,11 @@ export type RevolvingFundReplenishmentOverviewPageState = ReturnType<typeof useR
 export type RevolvingFundReplenishmentEntryTab = "summary" | "accounting";
 
 export type RevolvingFundReplenishmentVoucherDetail = {
+  expenseTypeId?: string;
+  expenseAccountId?: string;
+  accountCodeSnapshot?: string;
+  accountTitleSnapshot?: string;
+  supplierPartyId?: string;
   date?: string;
   disbursementType?: string;
   particulars?: string;
@@ -63,6 +68,12 @@ export type RevolvingFundReplenishmentVoucherDetail = {
 
 export type RevolvingFundReplenishmentEntry = {
   id: string;
+  expenseTypeId?: string;
+  expenseAccountId?: string;
+  accountCodeSnapshot?: string;
+  accountTitleSnapshot?: string;
+  custodianPartyId?: string;
+  supplierPartyId?: string;
   revolvingFundNo: string;
   revolvingFundDate: string;
   employeeCode?: string;
@@ -181,9 +192,11 @@ export type RevolvingFundReplenishmentFormValues = {
   documentDate: string;
   status: RevolvingFundReplenishmentFormStatus;
   partyCode: string;
+  partyId?: string;
   partyName: string;
   responsibilityCenter: string;
   responsibilityCenterCode: string;
+  projectId?: string;
   projectCode: string;
   projectName: string;
   accountCode: string;

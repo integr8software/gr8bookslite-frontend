@@ -29,7 +29,7 @@ export function PettyCashReplenishmentDetailsFields({
   const isRemarksReadonly = page.isReadonly || ["Saved", "Cancelled", "Closed"].includes(page.values.status);
   const [partySearch, setPartySearch] = useState("");
   const debouncedPartySearch = useDebounce(partySearch);
-  const { handlePartyLookupOpen, isPartyLookupLoading, partyOptions } = usePettyCashReplenishmentDetailsLookups(
+  const { handlePartyLookupOpen, handleProjectLookupOpen, isPartyLookupLoading, isProjectLookupLoading, partyOptions, projectOptions } = usePettyCashReplenishmentDetailsLookups(
     page.values,
     debouncedPartySearch,
   );
@@ -59,6 +59,23 @@ export function PettyCashReplenishmentDetailsFields({
             />
           </TransactionField>
 
+          <TransactionField label="Project Name">
+            <AppLookupDropdown
+              value={page.values.projectCode}
+              options={projectOptions}
+              readOnly={page.isReadonly}
+              placeholder="Select Project Name"
+              searchPlaceholder="Search Project Name"
+              emptyMessage={isProjectLookupLoading ? "Loading projects..." : "No projects found."}
+              onOpen={handleProjectLookupOpen}
+              onChange={(code, name) => {
+                page.updateField("projectCode", code);
+                page.updateField("projectName", name);
+                page.updateField("projectId", String(projectOptions.find((option) => option.value === code)?.projectId ?? ""));
+              }}
+            />
+          </TransactionField>
+
           {isRemarksVisible ? (
             <TransactionField controlId="petty-cash-replenishment-remarks" label="Remarks" error={page.errors.remarks}>
               <AppLimitedTextarea
@@ -84,6 +101,14 @@ export function PettyCashReplenishmentDetailsFields({
             error={page.errors.partyCode}
             onValueChange={(value) => page.updateField("partyCode", value)}
             placeholder="Party Code"
+          />
+
+          <TransactionTextField
+            value={page.values.projectCode}
+            isReadonly
+            label="Project Code"
+            onValueChange={(value) => page.updateField("projectCode", value)}
+            placeholder="Project Code"
           />
 
           <CurrencyExchangeRateRow

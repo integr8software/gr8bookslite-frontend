@@ -43,6 +43,11 @@ export type PettyCashReplenishmentOverviewPageState = ReturnType<typeof usePetty
 export type PettyCashReplenishmentEntryTab = "summary" | "accounting";
 
 export type PettyCashReplenishmentVoucherDetail = {
+  expenseTypeId?: string;
+  expenseAccountId?: string;
+  accountCodeSnapshot?: string;
+  accountTitleSnapshot?: string;
+  supplierPartyId?: string;
   date?: string;
   disbursementType?: string;
   particulars?: string;
@@ -64,6 +69,12 @@ export type PettyCashReplenishmentVoucherDetail = {
 
 export type PettyCashReplenishmentEntry = {
   id: string;
+  expenseTypeId?: string;
+  expenseAccountId?: string;
+  accountCodeSnapshot?: string;
+  accountTitleSnapshot?: string;
+  custodianPartyId?: string;
+  supplierPartyId?: string;
   pettyCashNo: string;
   pettyCashDate: string;
   employeeCode?: string;
@@ -187,6 +198,7 @@ export type PettyCashReplenishmentFormValues = {
   responsibilityCenterCode: string;
   projectCode: string;
   projectName: string;
+  projectId: string;
   accountCode: string;
   accountTitle: string;
   currency: string;
@@ -208,6 +220,7 @@ export type PettyCashReplenishmentRecord = {
   responsibilityCenterCode?: string;
   projectCode?: string;
   projectName?: string;
+  projectId?: string;
   currency?: string;
   exchangeRate?: string;
   amount: number;

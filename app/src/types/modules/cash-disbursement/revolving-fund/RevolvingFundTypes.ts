@@ -115,16 +115,15 @@ export type RevolvingFundEntryTab = "items" | "accounting";
 export type RevolvingFundItem = {
   id: string;
   disbursementType: string;
+  expenseTypeId?: string;
+  partyId?: string;
   accountCode?: string;
   accountTitle?: string;
   expenseType?: string;
   date: string;
   supplierCode: string;
   supplierName: string;
-  orNo: string;
-  tinNo: string;
   particulars: string;
-  remarks?: string;
   amount: string;
   netAmount: string;
   vatPercent: string;
@@ -142,7 +141,7 @@ export type RevolvingFundItem = {
 
 export type RevolvingFundItemColumnId = Exclude<
   keyof RevolvingFundItem,
-  "id" | "remarks" | "expenseType" | "orNo" | "tinNo" | "grossAmount" | "accountCode" | "accountTitle"
+  "id" | "partyId" | "expenseTypeId" | "expenseType" | "grossAmount" | "accountCode" | "accountTitle"
 >;
 
 export type RevolvingFundFormValues = {
@@ -150,6 +149,7 @@ export type RevolvingFundFormValues = {
   documentDate: string;
   status: RevolvingFundFormStatus;
   partyCode: string;
+  partyId?: string;
   partyName: string;
   responsibilityCenter: string;
   responsibilityCenterCode: string;
@@ -157,6 +157,7 @@ export type RevolvingFundFormValues = {
   exchangeRate: string;
   accountCode: string;
   accountTitle: string;
+  projectId?: string;
   projectCode: string;
   projectName: string;
   remarks: string;

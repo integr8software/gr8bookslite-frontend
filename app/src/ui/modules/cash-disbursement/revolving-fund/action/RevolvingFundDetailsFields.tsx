@@ -74,6 +74,7 @@ export function RevolvingFundDetailsFields({
                 const responsibilityCenter = getRevolvingFundPartyResponsibilityCenter(selectedParty, responsibilityCenterOptions);
 
                 page.updateField("partyCode", code);
+                page.updateField("partyId", String(selectedParty?.partyId ?? ""));
                 page.updateField("partyName", selectedParty?.name ?? "");
                 if (!selectedParty) {
                   page.updateField("responsibilityCenterCode", "");
@@ -128,6 +129,7 @@ export function RevolvingFundDetailsFields({
               onChange={(code, name) => {
                 page.updateField("projectCode", code);
                 page.updateField("projectName", name);
+                page.updateField("projectId", String(projectOptions.find((option) => option.value === code)?.projectId ?? ""));
               }}
             />
           </TransactionField>

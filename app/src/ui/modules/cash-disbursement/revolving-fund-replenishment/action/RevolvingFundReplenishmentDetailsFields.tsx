@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { createProjectCodeLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
+import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
 import { useRevolvingFundReplenishmentDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund-replenishment/useRevolvingFundReplenishmentDetailsLookups";
 import { useModuleFieldVisibility } from "@/app/src/hooks/shared/field-management/useCurrentModuleFieldManagement";
 import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
@@ -29,6 +31,15 @@ export function RevolvingFundReplenishmentDetailsFields({
   const isRemarksReadonly = page.isReadonly || ["Saved", "Cancelled", "Closed"].includes(page.values.status);
   const [partySearch, setPartySearch] = useState("");
   const debouncedPartySearch = useDebounce(partySearch);
+  const projectQuery = useProjectMaintenanceLookup();
+  const projectOptions = createProjectCodeLookupOptions({
+    currentProjectCode: page.values.projectCode,
+    currentProjectName: page.values.projectName,
+    options: projectQuery.data ?? [],
+  }).map((option) => ({
+    ...option,
+    projectId: (projectQuery.data ?? []).find((project) => (project.projectCode || project.projectName) === option.value)?.projectId,
+  }));
   const { handlePartyLookupOpen, isPartyLookupLoading, partyOptions } = useRevolvingFundReplenishmentDetailsLookups(
     page.values,
     debouncedPartySearch,
@@ -54,7 +65,24 @@ export function RevolvingFundReplenishmentDetailsFields({
               onSearchChange={setPartySearch}
               onChange={(code, name) => {
                 page.updateField("partyCode", code);
+                page.updateField("partyId", String(partyOptions.find((option) => option.value === code)?.partyId ?? ""));
                 page.updateField("partyName", name);
+              }}
+            />
+          </TransactionField>
+
+          <TransactionField label="Project Name">
+            <AppLookupDropdown
+              value={page.values.projectCode}
+              options={projectOptions}
+              readOnly={page.isReadonly}
+              placeholder="Select Project Name"
+              searchPlaceholder="Search Project Name"
+              onOpen={() => { void projectQuery.refetch(); }}
+              onChange={(code, name) => {
+                page.updateField("projectCode", code);
+                page.updateField("projectName", name);
+                page.updateField("projectId", String(projectOptions.find((option) => option.value === code)?.projectId ?? ""));
               }}
             />
           </TransactionField>

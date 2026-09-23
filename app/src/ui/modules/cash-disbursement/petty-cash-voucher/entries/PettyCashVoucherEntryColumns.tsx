@@ -141,6 +141,7 @@ export function createPettyCashVoucherItemColumns({
             );
             updateItem(row.id, {
               disbursementType: value,
+              expenseTypeId: String(selectedOption?.id ?? ""),
               expenseType: value,
               type: value,
               accountCode: (selectedOption?.accountCode as string) || selectedOption?.label || row.accountCode || "",

@@ -128,6 +128,7 @@ export function PettyCashVoucherDetailsFields({
               onChange={(code, name) => {
                 page.updateField("projectCode", code);
                 page.updateField("projectName", name);
+                page.updateField("projectId", String(projectOptions.find((option) => option.value === code)?.projectId ?? ""));
               }}
             />
           </TransactionField>

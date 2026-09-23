@@ -30,6 +30,7 @@ import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberDa
 import {
   calculatePettyCashReplenishmentTotals,
   getPettyCashReplenishmentParticularsWithRemarksFallback,
+  PettyCashReplenishmentCashAccountCode,
   normalizePettyCashReplenishmentCashAccountTitle,
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
 
@@ -51,13 +52,12 @@ export type PettyCashReplenishmentCopyFromCandidate = {
   availableGrossAmount: number;
   consumedAmount: number;
   consumedGrossAmount: number;
-  creditAccountCode: string;
-  creditAccountId?: string | null;
-  creditAccountTitle: string;
   currency: string;
   details: Array<{
     amount: number;
-    disburseAmount: number;
+    netPayableAmount: number;
+    custodianPartyId?: string | null;
+    supplierPartyId?: string | null;
     disbursementType?: string | null;
     ewtAmount: number;
     ewtCode?: string | null;
@@ -84,6 +84,7 @@ export type PettyCashReplenishmentCopyFromCandidate = {
   partyName: string;
   projectCode?: string | null;
   projectName?: string | null;
+  projectId?: string | null;
   remarks?: string | null;
   source: "Petty Cash Replenishment";
   sourceNo: string;
@@ -141,9 +142,9 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
     const netAmount = Number(d.netAmount ?? 0);
     const vatAmount = Number(d.vatAmount ?? 0);
     const ewtAmount = Number(d.ewtAmount ?? 0);
-    const disburseAmount = Number(d.disburseAmount ?? d.amount ?? 0);
-    const supplierCode = d.supplierCodeSnapshot ?? d.supplierCode ?? "";
-    const supplierName = d.supplierNameSnapshot ?? d.supplierName ?? "";
+    const disburseAmount = Number(d.netPayableAmount ?? d.amount ?? 0);
+    const supplierCode = d.supplierCode ?? d.supplierCodeSnapshot ?? "";
+    const supplierName = d.supplierName ?? d.supplierNameSnapshot ?? "";
     const responsibilityCenter = d.responsibilityCenterSnapshot ?? d.responsibilityCenter ?? "";
     const responsibilityCenterCode = d.responsibilityCenterCodeSnapshot ?? d.responsibilityCenterCode ?? "";
     const particulars = getPettyCashReplenishmentParticularsWithRemarksFallback(d.particulars, remarks);
@@ -151,17 +152,21 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
     const voucherDetail = {
       amount: String(amount),
       date: pettyCashDate,
-      disbursementType: d.disbursementType ?? "",
+      disbursementType: d.expenseType ?? d.expenseTypeSnapshot ?? "",
+      expenseTypeId: d.expenseTypeId ?? "",
+      expenseAccountId: d.expenseAccountId ?? "",
+      accountCodeSnapshot: d.accountCodeSnapshot ?? "",
+      accountTitleSnapshot: d.accountTitleSnapshot ?? "",
       disburseAmount: String(disburseAmount),
       ewtAmount: String(ewtAmount),
       ewtCode: d.ewtCode ?? "",
       ewtPercent: String(d.ewtPercent ?? 0),
       netAmount: String(netAmount),
       particulars,
-      remarks: d.remarks ?? "",
       responsibilityCenterCode,
       responsibilityCenterName: responsibilityCenter,
       supplierCode,
+      supplierPartyId: d.supplierPartyId ?? "",
       supplierName,
       vatAmount: String(vatAmount),
       vatPercent: String(d.vatPercent ?? 0),
@@ -183,13 +188,19 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
       id: d.id ? String(d.id) : `entry-${index + 1}`,
       pettyCashDate,
       pettyCashNo,
-      employeeCode: d.custodianCodeSnapshot ?? d.custodianCode ?? dto.partyCodeSnapshot ?? dto.partyCode ?? "",
-      employee: d.custodianNameSnapshot ?? d.custodianName ?? dto.partyNameSnapshot ?? dto.partyName ?? "",
+      employeeCode: d.custodianCode ?? d.custodianCodeSnapshot ?? dto.partyCodeSnapshot ?? dto.partyCode ?? "",
+      custodianPartyId: d.custodianPartyId ?? "",
+      employee: d.custodianName ?? d.custodianNameSnapshot ?? dto.partyNameSnapshot ?? dto.partyName ?? "",
       supplierCode,
+      supplierPartyId: d.supplierPartyId ?? "",
       supplierName,
-      disbursementType: d.disbursementType ?? "",
+      disbursementType: d.expenseType ?? d.expenseTypeSnapshot ?? "",
+      expenseTypeId: d.expenseTypeId ?? "",
+      expenseAccountId: d.expenseAccountId ?? "",
+      accountCodeSnapshot: d.accountCodeSnapshot ?? "",
+      accountTitleSnapshot: d.accountTitleSnapshot ?? "",
       particulars,
-      remarks: d.remarks ?? "",
+      remarks: "",
       amount: String(amount),
       netAmount: String(netAmount),
       vatType: d.vatType ?? "",
@@ -218,8 +229,9 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
     responsibilityCenterCode: dto.responsibilityCenterCodeSnapshot ?? dto.responsibilityCenterCode ?? "",
     projectCode: dto.projectCode ?? "",
     projectName: dto.projectName ?? "",
-    accountCode: dto.accountCodeSnapshot ?? "",
-    accountTitle: normalizePettyCashReplenishmentCashAccountTitle(dto.accountTitleSnapshot),
+    projectId: dto.projectId ?? "",
+    accountCode: PettyCashReplenishmentCashAccountCode,
+    accountTitle: normalizePettyCashReplenishmentCashAccountTitle(),
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
     remarks,
@@ -237,8 +249,8 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
     documentDate: dto.documentDate,
     partyCode: dto.partyCodeSnapshot ?? dto.partyCode ?? "",
     partyName: dto.partyNameSnapshot ?? dto.partyName ?? "",
-    accountCode: dto.accountCodeSnapshot ?? "",
-    accountTitle: normalizePettyCashReplenishmentCashAccountTitle(dto.accountTitleSnapshot),
+    accountCode: PettyCashReplenishmentCashAccountCode,
+    accountTitle: normalizePettyCashReplenishmentCashAccountTitle(),
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
     amount: totals.totalAmount || (typeof dto.amount === "number" ? dto.amount : Number(dto.amount ?? 0)),
@@ -266,12 +278,15 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
         pettyCashDate: detail.date || item.pettyCashDate || undefined,
         pettyCashNo: item.pettyCashNo,
         custodianCode: item.employeeCode || values.partyCode,
+        custodianPartyId: item.custodianPartyId || undefined,
         custodianName: item.employee || values.partyName,
         supplierCode: detail.supplierCode || item.supplierCode,
+        supplierPartyId: detail.supplierPartyId || item.supplierPartyId || undefined,
         supplierName: detail.supplierName || item.supplierName,
-        disbursementType: detail.disbursementType || item.disbursementType,
+        expenseTypeId: detail.expenseTypeId || item.expenseTypeId || undefined,
+        expenseAccountId: detail.expenseAccountId || item.expenseAccountId || undefined,
+        expenseType: detail.disbursementType || item.disbursementType,
         particulars: getPettyCashReplenishmentParticularsWithRemarksFallback(detail.particulars || item.particulars, remarks),
-        remarks: detail.remarks || item.remarks,
         amount: parseMoneyNumberInput(String(detail.amount ?? 0)),
         netAmount: parseMoneyNumberInput(String(detail.netAmount ?? detail.amount ?? 0)),
         vatType: detail.vatType || "",
@@ -280,7 +295,7 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
         ewtCode: detail.ewtCode || "",
         ewtPercent: parseMoneyNumberInput(String(detail.ewtPercent ?? 0)),
         ewtAmount: parseMoneyNumberInput(String(detail.ewtAmount ?? 0)),
-        disburseAmount: parseMoneyNumberInput(String(detail.disburseAmount ?? detail.amount ?? 0)),
+        netPayableAmount: parseMoneyNumberInput(String(detail.disburseAmount ?? detail.amount ?? 0)),
         responsibilityCenterCode: detail.responsibilityCenterCode || item.responsibilityCenterCode,
         responsibilityCenter:
           detail.responsibilityCenterName || item.responsibilityCenterName || item.responsibilityCenter,
@@ -293,12 +308,15 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
         pettyCashDate: item.pettyCashDate || undefined,
         pettyCashNo: item.pettyCashNo,
         custodianCode: item.employeeCode || values.partyCode,
+        custodianPartyId: item.custodianPartyId || undefined,
         custodianName: item.employee || values.partyName,
         supplierCode: item.supplierCode,
+        supplierPartyId: item.supplierPartyId || undefined,
         supplierName: item.supplierName,
-        disbursementType: item.disbursementType,
+        expenseTypeId: item.expenseTypeId || undefined,
+        expenseAccountId: item.expenseAccountId || undefined,
+        expenseType: item.disbursementType,
         particulars: getPettyCashReplenishmentParticularsWithRemarksFallback(item.particulars, remarks),
-        remarks: item.remarks,
         amount: parseMoneyNumberInput(item.amount),
         netAmount: parseMoneyNumberInput(item.netAmount || item.amount),
         vatType: item.vatType,
@@ -307,7 +325,7 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
         ewtCode: item.ewtCode,
         ewtPercent: parseMoneyNumberInput(item.ewtPercent),
         ewtAmount: parseMoneyNumberInput(item.ewtAmount),
-        disburseAmount: parseMoneyNumberInput(item.disburseAmount || item.amount),
+        netPayableAmount: parseMoneyNumberInput(item.disburseAmount || item.amount),
         responsibilityCenterCode: item.responsibilityCenterCode,
         responsibilityCenter: item.responsibilityCenterName || item.responsibilityCenter,
       },
@@ -322,12 +340,9 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
     documentDate: values.documentDate,
     partyCode: values.partyCode,
     partyName: values.partyName,
-    accountCode: values.accountCode,
-    accountTitle: normalizePettyCashReplenishmentCashAccountTitle(values.accountTitle),
     responsibilityCenterCode: values.responsibilityCenterCode,
     responsibilityCenter: values.responsibilityCenter,
-    projectCode: values.projectCode,
-    projectName: values.projectName,
+    projectId: values.projectId,
     currencyCode: values.currency || "PHP",
     exchangeRate: parseMoneyNumberInput(values.exchangeRate) || 1.0,
     amount: totalAmount,

@@ -6,6 +6,8 @@ import type {
 
 export const PettyCashVoucherFundDetailsEntryView: PettyCashVoucherEntryView = "items";
 export const PettyCashVoucherAccountingEntryView: PettyCashVoucherEntryView = "accounting";
+export const PettyCashVoucherDetailTablePreferencesStorageKey = "gr8books:petty-cash-voucher:detail-table-preferences-v2";
+export const PettyCashVoucherAccountingTablePreferencesStorageKey = "gr8books:petty-cash-voucher:accounting-table-preferences";
 
 export const DefaultFundDetailsEntryColumnOrder: FundDetailsEntryColumnId[] = [
   "disbursementType",
@@ -54,7 +56,7 @@ export const FundDetailsEntryColumnLabels: Record<FundDetailsEntryColumnId, stri
   ewtCode: "ATC",
   ewtPercent: "ATC %",
   ewtAmount: "EWT Amount",
-  disburseAmount: "Cash Released",
+  disburseAmount: "Net Amount Payable",
   responsibilityCenterCode: "Responsibility Center Code",
   responsibilityCenterName: "Responsibility Center",
 };
@@ -122,6 +124,3 @@ export const DefaultPettyCashVoucherAccountingEntryColumnWidths: Record<PettyCas
   partyName: 230,
   particulars: 260,
 };
-
-export const PettyCashVoucherDetailTablePreferencesStorageKey = "gr8books:petty-cash-voucher:detail-table-preferences-v2";
-export const PettyCashVoucherAccountingTablePreferencesStorageKey = "gr8books:petty-cash-voucher:accounting-table-preferences";

@@ -57,7 +57,6 @@ type PettyCashVoucherDetailExtras = {
 
 type PettyCashVoucherQueryParams = NonNullable<Parameters<typeof pettyCashVoucherControllerFindAllV1>[0]>;
 export type PettyCashVoucherCopyFromCandidate = {
-  accountCode?: string | null;
   accountTitle?: string | null;
   amount: number;
   grossAmount: number;
@@ -83,17 +82,19 @@ export type PettyCashVoucherCopyFromCandidate = {
     lineNumber: number;
     netAmount: number;
     particulars?: string | null;
-    remarks?: string | null;
     responsibilityCenter?: string | null;
     responsibilityCenterCode?: string | null;
     responsibilityCenterId?: string | null;
     supplierCode?: string | null;
+    supplierPartyId?: string | null;
     supplierName?: string | null;
     vatAmount: number;
     vatPercent: number;
     vatType?: string | null;
     disbursementType?: string | null;
     expenseType?: string | null;
+    expenseTypeId?: string | null;
+    expenseAccountId?: string | null;
   }>;
   disburseAmount: number;
   documentDate: string;
@@ -103,6 +104,7 @@ export type PettyCashVoucherCopyFromCandidate = {
   partyId?: string | null;
   partyName: string;
   projectCode?: string | null;
+  projectId?: string | null;
   projectName?: string | null;
   remarks?: string | null;
   responsibilityCenter?: string | null;
@@ -159,15 +161,17 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
     const disbursementType = d.expenseType ?? d.type ?? "";
     return {
       id: d.id ? String(d.id) : `item-${index + 1}`,
+      partyId: d.partyId ?? "",
       disbursementType,
+      expenseTypeId: d.expenseTypeId ?? "",
       expenseType: disbursementType,
+      accountCode: d.accountCodeSnapshot ?? "",
+      accountTitle: d.accountTitleSnapshot ?? "",
       date: d.itemDate || d.date ? String(d.itemDate || d.date).split("T")[0] : "",
-      supplierCode: d.supplierCodeSnapshot ?? "",
-      supplierName: d.supplierNameSnapshot ?? "",
-      orNo: d.orNo ?? "",
-      tinNo: d.tinNo ?? "",
+      supplierCode: d.partyCodeSnapshot ?? "",
+      supplierName: d.partyNameSnapshot ?? "",
       particulars: getPettyCashVoucherParticularsWithRemarksFallback(d.particulars, remarks),
-      remarks: d.remarks ?? "",
+      remarks: "",
       amount: String(d.grossAmount ?? 0),
       netAmount: String(d.netAmount ?? 0),
       vatPercent: String(d.vatPercent ?? 0),
@@ -175,7 +179,7 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
       ewtCode: d.ewtCode ?? "",
       ewtPercent: String(d.ewtPercent ?? 0),
       ewtAmount: String(d.ewtAmount ?? 0),
-      disburseAmount: String(d.disburseAmount ?? d.grossAmount ?? 0),
+      disburseAmount: String(d.netPayableAmount ?? d.grossAmount ?? 0),
       type: disbursementType,
       vatType: d.vatType ?? "",
       grossAmount: String(d.grossAmount ?? 0),
@@ -194,7 +198,8 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
     responsibilityCenterCode: dto.responsibilityCenterCodeSnapshot ?? "",
     projectCode: dto.projectCode ?? "",
     projectName: dto.projectName ?? "",
-    accountCode: dto.accountCodeSnapshot || PettyCashVoucherCashAccountCode,
+    projectId: dto.projectId ?? "",
+    accountCode: PettyCashVoucherCashAccountCode,
     accountTitle: dtoExtras.accountTitle || PettyCashVoucherCashAccountTitle,
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
@@ -213,7 +218,8 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
     documentDate: dto.documentDate,
     partyCode: dto.partyCodeSnapshot ?? "",
     partyName: dto.partyNameSnapshot ?? "",
-    accountCode: dto.accountCodeSnapshot || PettyCashVoucherCashAccountCode,
+    partyId: dto.partyId ?? "",
+    accountCode: PettyCashVoucherCashAccountCode,
     accountTitle: dtoExtras.accountTitle || PettyCashVoucherCashAccountTitle,
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
@@ -239,6 +245,7 @@ export function mapPettyCashVoucherFormValuesToCreateDto(values: PettyCashVouche
     values.status === PettyCashVoucherStatuses.Draft ? (values.items ?? []).filter(isPettyCashVoucherItemPopulated) : (values.items ?? []);
   const details = items.map((item, index) => ({
     lineNumber: index + 1,
+    partyId: item.partyId || undefined,
     itemDate: item.date || undefined,
     supplierCode: item.supplierCode,
     supplierName: item.supplierName,
@@ -253,22 +260,23 @@ export function mapPettyCashVoucherFormValuesToCreateDto(values: PettyCashVouche
     ewtCode: item.ewtCode,
     ewtPercent: parseMoneyNumberInput(item.ewtPercent),
     ewtAmount: parseMoneyNumberInput(item.ewtAmount),
-    disburseAmount: parseMoneyNumberInput(item.disburseAmount),
+    netPayableAmount: parseMoneyNumberInput(item.disburseAmount),
     expenseType: item.disbursementType || item.expenseType || item.type || undefined,
+    expenseTypeId: item.expenseTypeId || undefined,
   }));
 
-  const cashReleased = details.reduce((sum, d) => sum + (d.disburseAmount || 0), 0);
+  const cashReleased = details.reduce((sum, d) => sum + (d.netPayableAmount || 0), 0);
 
   return {
     transactionNo: values.transactionNo,
     documentDate: values.documentDate,
     partyCode: values.partyCode,
     partyName: values.partyName,
-    accountCode: values.accountCode,
     responsibilityCenterCode: values.responsibilityCenterCode,
     responsibilityCenter: values.responsibilityCenter,
     projectCode: values.projectCode,
     projectName: values.projectName,
+    projectId: values.projectId || undefined,
     currencyCode: values.currency || "PHP",
     exchangeRate: parseMoneyNumberInput(values.exchangeRate) || 1.0,
     amount: cashReleased,

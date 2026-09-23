@@ -142,6 +142,7 @@ export function createRevolvingFundItemColumns({
             updateItem(row.id, {
               disbursementType: value,
               expenseType: value,
+              expenseTypeId: String(selectedOption?.id ?? ""),
               type: value,
               accountCode: (selectedOption?.accountCode as string) || selectedOption?.label || row.accountCode || "",
               accountTitle: (selectedOption?.accountTitle as string) || selectedOption?.description || row.accountTitle || "",

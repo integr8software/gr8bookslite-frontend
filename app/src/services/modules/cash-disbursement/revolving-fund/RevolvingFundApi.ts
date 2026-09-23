@@ -57,8 +57,6 @@ type RevolvingFundDetailExtras = {
 
 type RevolvingFundQueryParams = NonNullable<Parameters<typeof revolvingFundControllerFindAllV1>[0]>;
 export type RevolvingFundCopyFromCandidate = {
-  accountCode?: string | null;
-  accountTitle?: string | null;
   amount: number;
   grossAmount: number;
   ewtAmount: number;
@@ -88,12 +86,15 @@ export type RevolvingFundCopyFromCandidate = {
     responsibilityCenterCode?: string | null;
     responsibilityCenterId?: string | null;
     supplierCode?: string | null;
+    supplierPartyId?: string | null;
     supplierName?: string | null;
     vatAmount: number;
     vatPercent: number;
     vatType?: string | null;
     disbursementType?: string | null;
     expenseType?: string | null;
+    expenseTypeId?: string | null;
+    expenseAccountId?: string | null;
   }>;
   disburseAmount: number;
   documentDate: string;
@@ -103,6 +104,7 @@ export type RevolvingFundCopyFromCandidate = {
   partyId?: string | null;
   partyName: string;
   projectCode?: string | null;
+  projectId?: string | null;
   projectName?: string | null;
   remarks?: string | null;
   responsibilityCenter?: string | null;
@@ -162,12 +164,10 @@ export function mapRevolvingFundRecordFromDto(dto: RevolvingFundResponseDto): Re
       disbursementType,
       expenseType: disbursementType,
       date: d.itemDate || d.date ? String(d.itemDate || d.date).split("T")[0] : "",
-      supplierCode: d.supplierCodeSnapshot ?? "",
-      supplierName: d.supplierNameSnapshot ?? "",
-      orNo: d.orNo ?? "",
-      tinNo: d.tinNo ?? "",
+      supplierCode: d.partyCodeSnapshot ?? d.supplierCode ?? "",
+      partyId: d.partyId ?? "",
+      supplierName: d.partyNameSnapshot ?? d.supplierName ?? "",
       particulars: getRevolvingFundParticularsWithRemarksFallback(d.particulars, remarks),
-      remarks: d.remarks ?? "",
       amount: String(d.grossAmount ?? 0),
       netAmount: String(d.netAmount ?? 0),
       vatPercent: String(d.vatPercent ?? 0),
@@ -175,8 +175,9 @@ export function mapRevolvingFundRecordFromDto(dto: RevolvingFundResponseDto): Re
       ewtCode: d.ewtCode ?? "",
       ewtPercent: String(d.ewtPercent ?? 0),
       ewtAmount: String(d.ewtAmount ?? 0),
-      disburseAmount: String(d.disburseAmount ?? d.grossAmount ?? 0),
+      disburseAmount: String(d.netPayableAmount ?? d.grossAmount ?? 0),
       type: disbursementType,
+      expenseTypeId: d.expenseTypeId ?? "",
       vatType: d.vatType ?? "",
       grossAmount: String(d.grossAmount ?? 0),
       responsibilityCenterCode: d.responsibilityCenterCodeSnapshot ?? "",
@@ -189,12 +190,14 @@ export function mapRevolvingFundRecordFromDto(dto: RevolvingFundResponseDto): Re
     documentDate: dto.documentDate,
     status: StatusFromApi[dto.status] ?? RevolvingFundStatuses.Draft,
     partyCode: dto.partyCodeSnapshot ?? "",
+    partyId: dto.partyId ?? "",
     partyName: dto.partyNameSnapshot ?? "",
     responsibilityCenter: dto.responsibilityCenterSnapshot ?? "",
     responsibilityCenterCode: dto.responsibilityCenterCodeSnapshot ?? "",
+    projectId: dto.projectId ?? "",
     projectCode: dto.projectCode ?? "",
     projectName: dto.projectName ?? "",
-    accountCode: dto.accountCodeSnapshot || RevolvingFundCashAccountCode,
+    accountCode: RevolvingFundCashAccountCode,
     accountTitle: dtoExtras.accountTitle || RevolvingFundCashAccountTitle,
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
@@ -213,7 +216,7 @@ export function mapRevolvingFundRecordFromDto(dto: RevolvingFundResponseDto): Re
     documentDate: dto.documentDate,
     partyCode: dto.partyCodeSnapshot ?? "",
     partyName: dto.partyNameSnapshot ?? "",
-    accountCode: dto.accountCodeSnapshot || RevolvingFundCashAccountCode,
+    accountCode: RevolvingFundCashAccountCode,
     accountTitle: dtoExtras.accountTitle || RevolvingFundCashAccountTitle,
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
@@ -241,6 +244,7 @@ export function mapRevolvingFundFormValuesToCreateDto(values: RevolvingFundFormV
     lineNumber: index + 1,
     itemDate: item.date || undefined,
     supplierCode: item.supplierCode,
+    partyId: item.partyId || undefined,
     supplierName: item.supplierName,
     particulars: getRevolvingFundParticularsWithRemarksFallback(item.particulars, remarks),
     responsibilityCenterCode: item.responsibilityCenterCode,
@@ -253,22 +257,22 @@ export function mapRevolvingFundFormValuesToCreateDto(values: RevolvingFundFormV
     ewtCode: item.ewtCode,
     ewtPercent: parseMoneyNumberInput(item.ewtPercent),
     ewtAmount: parseMoneyNumberInput(item.ewtAmount),
-    disburseAmount: parseMoneyNumberInput(item.disburseAmount),
+    netPayableAmount: parseMoneyNumberInput(item.disburseAmount),
     expenseType: item.disbursementType || item.expenseType || item.type || undefined,
+    expenseTypeId: item.expenseTypeId || undefined,
   }));
 
-  const cashReleased = details.reduce((sum, d) => sum + (d.disburseAmount || 0), 0);
+  const cashReleased = details.reduce((sum, d) => sum + (d.netPayableAmount || 0), 0);
 
   return {
     transactionNo: values.transactionNo,
     documentDate: values.documentDate,
     partyCode: values.partyCode,
+    partyId: values.partyId || undefined,
     partyName: values.partyName,
-    accountCode: values.accountCode,
     responsibilityCenterCode: values.responsibilityCenterCode,
     responsibilityCenter: values.responsibilityCenter,
-    projectCode: values.projectCode,
-    projectName: values.projectName,
+    projectId: values.projectId || undefined,
     currencyCode: values.currency || "PHP",
     exchangeRate: parseMoneyNumberInput(values.exchangeRate) || 1.0,
     amount: cashReleased,

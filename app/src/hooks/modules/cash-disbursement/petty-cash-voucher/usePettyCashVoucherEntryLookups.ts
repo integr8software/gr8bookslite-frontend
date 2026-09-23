@@ -84,6 +84,7 @@ export function usePettyCashVoucherEntryLookups({
         existingValues.add(value.toLowerCase());
         const isSame = (item.accountTitle || "").trim().toLowerCase() === value.trim().toLowerCase();
         extraOptions.push({
+          id: item.expenseTypeId,
           name: value,
           value,
           label: item.accountCode || "",

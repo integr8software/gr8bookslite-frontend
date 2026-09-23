@@ -91,6 +91,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherAct
 
         page.updateItem(pendingDisbursementTypeItemId, {
           disbursementType: name,
+          expenseTypeId: String(record?.id ?? ""),
           expenseType: name,
           type: name,
           accountCode,
@@ -217,6 +218,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherAct
         onSaved={(project) => {
           page.updateField("projectCode", project.projectCode);
           page.updateField("projectName", project.projectName);
+          page.updateField("projectId", project.id);
         }}
       />
       <ResponsibilityCenterDrawer

@@ -64,7 +64,7 @@ export function createPettyCashReplenishmentLineColumns({
           value={row.employeeCode ?? row.supplierCode ?? ""}
           readOnly={page.isReadonly}
           placeholder="Party Code"
-          onChange={(value) => page.updateEntry(row.id, { employeeCode: value })}
+          onChange={(value) => page.updateEntry(row.id, { employeeCode: value, custodianPartyId: "" })}
         />
       ),
     },

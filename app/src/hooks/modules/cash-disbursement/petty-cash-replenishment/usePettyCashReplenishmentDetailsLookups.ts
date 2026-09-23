@@ -2,12 +2,14 @@
 
 import { useMemo } from "react";
 import { usePartyLookup } from "@/app/src/hooks/modules/party-management/usePartyLookup";
+import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
+import { createProjectCodeLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
 import type { PettyCashReplenishmentFormValues } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import type { PartyLookupOption } from "@/app/src/types/modules/party-management/PartyLookupTypes";
 
 export type PettyCashReplenishmentLookupValues = Pick<
   PettyCashReplenishmentFormValues,
-  "partyCode" | "partyName"
+  "partyCode" | "partyName" | "projectCode" | "projectName"
 >;
 
 export function usePettyCashReplenishmentDetailsLookups(
@@ -19,6 +21,7 @@ export function usePettyCashReplenishmentDetailsLookups(
     { detail: "complete", search: trimmedSearch || undefined },
     { staleTime: trimmedSearch ? 0 : undefined },
   );
+  const projectQuery = useProjectMaintenanceLookup();
 
   const partyOptions = useMemo<PartyLookupOption[]>(() => {
     const options = [...(partyQuery.data ?? [])];
@@ -36,12 +39,27 @@ export function usePettyCashReplenishmentDetailsLookups(
     return options;
   }, [partyQuery.data, values.partyCode, values.partyName]);
 
+  const projectOptions = useMemo(
+    () => createProjectCodeLookupOptions({
+      currentProjectCode: values.projectCode,
+      currentProjectName: values.projectName,
+      options: projectQuery.data ?? [],
+    }).map((option) => ({
+      ...option,
+      projectId: (projectQuery.data ?? []).find((project) => (project.projectCode || project.projectName) === option.value)?.projectId,
+    })),
+    [projectQuery.data, values.projectCode, values.projectName],
+  );
+
   return {
     handlePartyLookupOpen: () => {
       void partyQuery.refetch();
     },
     isPartyLookupLoading: partyQuery.isLoading,
     partyOptions,
+    projectOptions,
+    isProjectLookupLoading: projectQuery.isLoading,
+    handleProjectLookupOpen: () => { void projectQuery.refetch(); },
   };
 }
 

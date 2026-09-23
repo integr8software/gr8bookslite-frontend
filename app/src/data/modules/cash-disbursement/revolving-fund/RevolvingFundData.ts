@@ -31,10 +31,7 @@ export function createBlankRevolvingFundItem(particulars = ""): RevolvingFundIte
     date: todayDateValue(),
     supplierCode: "",
     supplierName: "",
-    orNo: "",
-    tinNo: "",
     particulars: particulars.trim(),
-    remarks: "",
     amount: "",
     netAmount: "",
     vatPercent: "",
@@ -76,10 +73,7 @@ function hasRevolvingFundItemData(item: RevolvingFundItem, defaultParticulars: s
     item.date !== todayDateValue() ? item.date : "",
     item.supplierCode,
     item.supplierName,
-    item.orNo,
-    item.tinNo,
     item.particulars?.trim() === defaultParticulars.trim() ? "" : item.particulars,
-    item.remarks,
     item.amount,
     item.netAmount,
     item.vatPercent,
@@ -478,6 +472,7 @@ export function getRevolvingFundSupplierAutoFill(
   );
 
   return {
+    partyId: String(partyRecord?.id ?? supplierOption?.partyId ?? ""),
     supplierCode,
     supplierName,
     vatType,

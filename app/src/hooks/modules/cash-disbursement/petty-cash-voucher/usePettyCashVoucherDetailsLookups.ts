@@ -80,7 +80,10 @@ export function usePettyCashVoucherDetailsLookups(
         currentProjectCode: values.projectCode,
         currentProjectName: values.projectName,
         options: projectQuery.data ?? [],
-      }),
+      }).map((option) => ({
+        ...option,
+        projectId: (projectQuery.data ?? []).find((project) => (project.projectCode || project.projectName) === option.value)?.projectId,
+      })),
     [projectQuery.data, values.projectCode, values.projectName],
   );
 

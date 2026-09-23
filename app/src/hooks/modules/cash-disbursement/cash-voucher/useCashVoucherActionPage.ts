@@ -1343,8 +1343,8 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
         const particulars = pcr.remarks || `Payment for PCR ${pcr.transactionNo}`;
         return [
           createBlankCashVoucherLineEntry({
-            accountCode: pcr.creditAccountCode || "1010101000",
-            accountName: pcr.creditAccountTitle || "Petty Cash Fund",
+            accountCode: "1010101000",
+            accountName: "Petty Cash Fund",
             credit: 0,
             debit: disburseAmount,
             particulars,
@@ -1362,7 +1362,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
       }
 
       return sourceDetails.flatMap((detail) => {
-        const disburseAmount = scalePaymentVoucherCopyAmount(detail.disburseAmount, ratio, roundHydratedCashVoucherAmount);
+        const disburseAmount = scalePaymentVoucherCopyAmount(detail.netPayableAmount, ratio, roundHydratedCashVoucherAmount);
         if (disburseAmount <= 0) return [];
         const grossAmount = scalePaymentVoucherCopyAmount(detail.amount, ratio, roundHydratedCashVoucherAmount);
         const storedVatPercent = Number(detail.vatPercent || 0);

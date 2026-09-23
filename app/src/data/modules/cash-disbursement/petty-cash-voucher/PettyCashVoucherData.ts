@@ -26,13 +26,13 @@ export function createBlankPettyCashVoucherItem(particulars = ""): PettyCashVouc
   return {
     id: `pcf-item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     disbursementType: "",
+    expenseTypeId: "",
     accountCode: "",
     accountTitle: "",
     date: todayDateValue(),
+    partyId: "",
     supplierCode: "",
     supplierName: "",
-    orNo: "",
-    tinNo: "",
     particulars: particulars.trim(),
     remarks: "",
     amount: "",
@@ -76,8 +76,6 @@ function hasPettyCashVoucherItemData(item: PettyCashVoucherItem, defaultParticul
     item.date !== todayDateValue() ? item.date : "",
     item.supplierCode,
     item.supplierName,
-    item.orNo,
-    item.tinNo,
     item.particulars?.trim() === defaultParticulars.trim() ? "" : item.particulars,
     item.remarks,
     item.amount,
@@ -137,6 +135,7 @@ export function createPettyCashVoucherFormValues(
       accountTitle: record.accountTitle || PettyCashVoucherCashAccountTitle,
       projectCode: record.projectCode ?? "",
       projectName: record.projectName ?? "",
+      projectId: record.projectId ?? "",
       remarks,
       items: record.items?.length
         ? record.items.map((item) => normalizePettyCashVoucherItem(item, taxCodes, remarks))
@@ -168,6 +167,7 @@ export function createPettyCashVoucherFormValues(
     accountTitle: PettyCashVoucherCashAccountTitle,
     projectCode: "",
     projectName: "",
+    projectId: "",
     remarks: "",
     items: [createBlankPettyCashVoucherItem()],
     attachments: [],
@@ -482,6 +482,7 @@ export function getPettyCashVoucherSupplierAutoFill(
   );
 
   return {
+    partyId: String(partyRecord?.id ?? supplierOption?.partyId ?? ""),
     supplierCode,
     supplierName,
     vatType,
@@ -598,6 +599,7 @@ export function createPettyCashVoucherRecord(
     responsibilityCenterCode: values.responsibilityCenterCode,
     projectCode: values.projectCode,
     projectName: values.projectName,
+    projectId: values.projectId,
     currency: values.currency,
     exchangeRate: values.exchangeRate,
     grossAmount: calculatePettyCashVoucherTotals(values.items).grossAmount,

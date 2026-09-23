@@ -115,14 +115,14 @@ export type PettyCashVoucherEntryTab = "items" | "accounting";
 export type PettyCashVoucherItem = {
   id: string;
   disbursementType: string;
+  expenseTypeId?: string;
   accountCode?: string;
   accountTitle?: string;
   expenseType?: string;
   date: string;
+  partyId?: string;
   supplierCode: string;
   supplierName: string;
-  orNo: string;
-  tinNo: string;
   particulars: string;
   remarks?: string;
   amount: string;
@@ -142,7 +142,7 @@ export type PettyCashVoucherItem = {
 
 export type PettyCashVoucherItemColumnId = Exclude<
   keyof PettyCashVoucherItem,
-  "id" | "remarks" | "expenseType" | "orNo" | "tinNo" | "grossAmount" | "accountCode" | "accountTitle"
+  "id" | "partyId" | "expenseTypeId" | "remarks" | "expenseType" | "grossAmount" | "accountCode" | "accountTitle"
 >;
 
 export type PettyCashVoucherFormValues = {
@@ -159,6 +159,7 @@ export type PettyCashVoucherFormValues = {
   accountTitle: string;
   projectCode: string;
   projectName: string;
+  projectId: string;
   remarks: string;
   items: PettyCashVoucherItem[];
   attachments: TransactionAttachment[];
@@ -180,6 +181,7 @@ export type PettyCashVoucherAccountingColumnId = Exclude<keyof PettyCashVoucherA
 
 export type PettyCashVoucherRecord = {
   id: string;
+  partyId?: string;
   transactionNo: string;
   documentDate: string;
   partyCode: string;
@@ -190,6 +192,7 @@ export type PettyCashVoucherRecord = {
   responsibilityCenterCode?: string;
   projectCode?: string;
   projectName?: string;
+  projectId?: string;
   currency?: string;
   exchangeRate?: string;
   grossAmount: number;

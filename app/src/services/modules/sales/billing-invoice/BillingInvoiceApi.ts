@@ -164,7 +164,11 @@ function mapBillingInvoiceWithDetails(invoice: BillingResponseDto): BillingInvoi
 }
 
 export async function fetchBillingInvoices(): Promise<BillingInvoiceRecord[]> {
-	const response = await billingControllerFindAllV1();
+	return fetchBillingInvoicesForBranch();
+}
+
+export async function fetchBillingInvoicesForBranch(branchUnitId?: number | null): Promise<BillingInvoiceRecord[]> {
+	const response = await billingControllerFindAllV1({ branchUnitId: branchUnitId ?? undefined, limit: 500, page: 1 });
 	return response.invoices.map(mapBillingInvoice);
 }
 

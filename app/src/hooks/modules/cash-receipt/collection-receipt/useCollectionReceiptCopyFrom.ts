@@ -1,0 +1,31 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { CollectionReceiptCopyFromRecord } from "@/app/src/types/modules/cash-receipt/collection-receipt/CollectionReceiptTypes";
+import { fetchCollectionReceiptCopyFromCandidates } from "@/app/src/services/modules/cash-receipt/collection-receipt/CollectionReceiptApi";
+
+export function useCollectionReceiptCopyFrom(branchUnitId?: number | null) {
+  const [records, setRecords] = useState<CollectionReceiptCopyFromRecord[]>([]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadBillingSources() {
+      const results = await Promise.allSettled([
+        fetchCollectionReceiptCopyFromCandidates("billing", branchUnitId),
+        fetchCollectionReceiptCopyFromCandidates("billing-invoice", branchUnitId),
+        fetchCollectionReceiptCopyFromCandidates("billing-statement", branchUnitId),
+      ]);
+      if (!isMounted) return;
+
+      setRecords(results.flatMap((result) => result.status === "fulfilled" ? result.value : []));
+    }
+
+    void loadBillingSources();
+    return () => {
+      isMounted = false;
+    };
+  }, [branchUnitId]);
+
+  return records;
+}

@@ -56,6 +56,7 @@ export function ItemsFormPage() {
     categoryOptions: page.categoryOptions,
     errors: page.errors,
     isReadonly: page.isReadonly,
+    isItemCodeReadonly: page.isItemCodeReadonly,
     responsibilityCenterOptions: page.responsibilityCenterOptions,
     taxTreatmentOptions: page.taxTreatmentOptions,
     uomOptions: page.uomOptions,
@@ -72,12 +73,14 @@ export function ItemsFormPage() {
         "code",
         "skuCode",
         "name",
+        "itemType",
         "model",
         "externalReferenceCode",
         "brand",
         "barcode",
         "primaryCategory",
         "uom",
+        "behavior",
         "responsibilityCenter",
         "description",
         "tags",
@@ -106,7 +109,7 @@ export function ItemsFormPage() {
       badge: countErrors(page.errors, ["costPrice", "sellingPrice", "taxTreatment", "priceListPrices"]),
       content: (
         <div className="grid gap-5">
-          <Pricing {...itemFieldsProps} priceLists={page.priceLists} onUpdatePrice={page.updatePriceListPrice} />
+          <Pricing {...itemFieldsProps} priceLists={page.priceLists} onUpdatePrice={page.updatePriceListPrice} onUpdateDiscount={page.updatePriceListDiscount} />
         </div>
       ),
       id: "pricing-tax",

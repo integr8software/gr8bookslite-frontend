@@ -707,6 +707,14 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
 		documentPrefix: "SVI",
 	},
 	{
+		id: "accounts-payable-accounts-payable-voucher",
+		label: "Accounts Payable Voucher",
+		moduleCode: "APV",
+		category: "Accounts Payable",
+		reportTitle: "Accounts Payable Voucher",
+		documentPrefix: "APV",
+	},
+	{
 		id: "purchasing-purchase-request",
 		label: "Purchase Request",
 		moduleCode: "PR",

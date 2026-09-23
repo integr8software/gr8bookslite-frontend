@@ -79,6 +79,7 @@ export const DefaultCustomizeReportModuleId = "cash-disbursement-disbursement-vo
 export const CustomizeReportModuleCategories = [
   "Cash Receipt",
   "Cash Disbursement",
+  "Accounts Payable",
   "Sales",
   "Purchasing",
   "Inventory",

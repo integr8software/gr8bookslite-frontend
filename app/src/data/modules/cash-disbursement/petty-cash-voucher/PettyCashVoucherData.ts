@@ -225,22 +225,13 @@ export function combinePettyCashVoucherCashAccountingEntries(
   }
 
   if (cashRows.length === 1) {
-    return [
-      ...nonCashRows,
-      {
-        ...cashRows[0],
-        partyCode: "",
-        partyName: "",
-      },
-    ];
+    return [...nonCashRows, cashRows[0]];
   }
 
   const combinedCashRow: PettyCashVoucherAccountingEntry = {
     ...cashRows[0],
     id: "pcf-accounting-cash",
     credit: cashRows.reduce((total, row) => total + parseMoneyNumberInput(row.credit), 0).toFixed(2),
-    partyCode: "",
-    partyName: "",
     particulars: "Disburse Petty Cash Fund",
   };
   return [...nonCashRows, combinedCashRow];
@@ -386,8 +377,8 @@ export function createPettyCashVoucherAccountingRows(
         accountTitle: cashAccountTitle,
         debit: "0.00",
         credit: "0.00",
-        partyCode: custodianCode || firstItem?.supplierCode || "",
-        partyName: custodianName || firstItem?.supplierName || "",
+        partyCode: custodianCode,
+        partyName: custodianName,
         particulars: defaultParticulars || "Disburse Petty Cash Fund",
       },
     ];

@@ -7243,6 +7243,11 @@ export interface SaveTransactionNumberSequenceResponseDto {
   sequence: TransactionNumberSequenceResponseDto;
 }
 
+export interface ResetTransactionNumberSequenceDto {
+  /** @minimum 0 */
+  startingNumber: number;
+}
+
 export interface UpdateModuleFieldDto {
   /** @minimum 1 */
   id: number;
@@ -7399,6 +7404,57 @@ export const UpdateOcrStatusDtoStatus = {
 
 export interface UpdateOcrStatusDto {
   status: UpdateOcrStatusDtoStatus;
+}
+
+export type CustomizedReportLayoutResponseDtoLayout = { [key: string]: unknown };
+
+export interface CustomizedReportLayoutResponseDto {
+  id: string;
+  companyId: number;
+  branchUnitId: number;
+  moduleCode: string;
+  layout: CustomizedReportLayoutResponseDtoLayout;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomizedReportLayoutContainerResponseDto {
+  report: CustomizedReportLayoutResponseDto;
+}
+
+export type SaveCustomizedReportLayoutDtoLayout = { [key: string]: unknown };
+
+export interface SaveCustomizedReportLayoutDto {
+  /**
+     * Branch where this report layout applies.
+     * @minimum 1
+     */
+  branchUnitId: number;
+  layout: SaveCustomizedReportLayoutDtoLayout;
+}
+
+export interface PreviewCustomizedReportDto {
+  /** Purchase Request ID. Required when moduleCode is PR. */
+  purchaseRequestId?: string;
+  /** Purchase Order ID. Required when moduleCode is PO. */
+  purchaseOrderId?: string;
+  /** Accounts Payable Voucher ID. Required when moduleCode is APV. */
+  accountsPayableVoucherId?: string;
+  /** @minimum 1 */
+  branchUnitId?: number;
+}
+
+/**
+ * Server-generated transaction data for the report renderer.
+ */
+export type CustomizedReportPreviewResponseDtoData = { [key: string]: unknown };
+
+export interface CustomizedReportPreviewResponseDto {
+  moduleCode: string;
+  layout: CustomizedReportLayoutResponseDto;
+  /** Server-generated transaction data for the report renderer. */
+  data: CustomizedReportPreviewResponseDtoData;
 }
 
 export interface AlternateCandidateDto {
@@ -11822,6 +11878,68 @@ export interface CollectionReceiptListResponseDto {
   permissions: CollectionReceiptPermissionsResponseDto;
 }
 
+export interface CollectionReceiptCopyFromCandidateDetailDto {
+  id: string;
+  lineNumber: number;
+  description: string;
+  /** @nullable */
+  particulars?: string | null;
+  amount: number;
+  grossAmount: number;
+  netAmount: number;
+  vatAmount: number;
+  ewtAmount: number;
+  /** @nullable */
+  responsibilityCenter?: string | null;
+}
+
+export type CollectionReceiptCopyFromCandidateDtoSource = typeof CollectionReceiptCopyFromCandidateDtoSource[keyof typeof CollectionReceiptCopyFromCandidateDtoSource];
+
+
+export const CollectionReceiptCopyFromCandidateDtoSource = {
+  Billing: 'Billing',
+  Billing_Invoice: 'Billing Invoice',
+  Billing_Statement: 'Billing Statement',
+} as const;
+
+export interface CollectionReceiptCopyFromCandidateDto {
+  id: string;
+  source: CollectionReceiptCopyFromCandidateDtoSource;
+  sourceNo: string;
+  transactionNo: string;
+  /** @nullable */
+  invoiceNo?: string | null;
+  documentDate: string;
+  branchUnitId: number;
+  /** @nullable */
+  partyId?: string | null;
+  partyCode: string;
+  partyName: string;
+  currency: string;
+  exchangeRate: number;
+  amount: number;
+  grossAmount: number;
+  /** @nullable */
+  remarks?: string | null;
+  details: CollectionReceiptCopyFromCandidateDetailDto[];
+}
+
+export interface PaginationMetaDto {
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 1 */
+  limit: number;
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 0 */
+  totalPages: number;
+}
+
+export interface CollectionReceiptCopyFromCandidatesResponseDto {
+  records: CollectionReceiptCopyFromCandidateDto[];
+  pagination: PaginationMetaDto;
+}
+
 export interface CollectionReceiptNumberSuggestionResponseDto {
   branchUnitId: number;
   inputMode: string;
@@ -13162,17 +13280,6 @@ export interface AdvanceToSupplierCopyFromCandidateDto {
   details: AdvanceToSupplierCopyFromCandidateDetailDto[];
 }
 
-export interface PaginationMetaDto {
-  /** @minimum 1 */
-  page: number;
-  /** @minimum 1 */
-  limit: number;
-  /** @minimum 0 */
-  total: number;
-  /** @minimum 0 */
-  totalPages: number;
-}
-
 export interface AdvanceToSupplierCopyFromCandidatesResponseDto {
   records: AdvanceToSupplierCopyFromCandidateDto[];
   /** Pagination metadata */
@@ -13887,7 +13994,7 @@ export interface CashVoucherDetailDto {
   credit?: number;
   /** Gross Amount */
   grossAmount?: number;
-  /** Amount excluding VAT (gross amount less VAT) */
+  /** Net Amount */
   netAmount?: number;
   /**
      * VAT Type / Label
@@ -14484,6 +14591,11 @@ export interface DisbursementVoucherRecordResponseDto {
   branchUnitId?: number | null;
   /** Voucher Sequence Number */
   voucherNo: string;
+  /**
+     * Temporary identifier used until approval
+     * @nullable
+     */
+  temporaryId?: string | null;
   /** Voucher Date (YYYY-MM-DD) */
   voucherDate: string;
   /**
@@ -15180,35 +15292,104 @@ export interface UpdateDisbursementVoucherStatusDto {
 }
 
 export interface PettyCashVoucherDetailDto {
+  /** Line ID */
   id?: string;
+  /**
+     * Line Number
+     * @minimum 1
+     */
   lineNumber?: number;
+  /** Receipt/Disbursement Date */
   date?: string;
+  /** Receipt/Disbursement Date alias */
   itemDate?: string;
+  /** Supplier / Party ID */
   partyId?: string;
+  /**
+     * Party Code Snapshot
+     * @maxLength 80
+     */
   partyCodeSnapshot?: string;
+  /**
+     * Party Name Snapshot
+     * @maxLength 255
+     */
   partyNameSnapshot?: string;
+  /**
+     * Supplier Code alias
+     * @maxLength 80
+     */
   supplierCode?: string;
+  /**
+     * Supplier Name alias
+     * @maxLength 255
+     */
   supplierName?: string;
+  /**
+     * Particulars
+     * @maxLength 500
+     */
   particulars?: string;
+  /** Gross Amount */
   grossAmount?: number;
+  /**
+     * VAT Type
+     * @maxLength 80
+     */
   vatType?: string;
+  /** VAT Percent */
   vatPercent?: number;
+  /** VAT Amount */
   vatAmount?: number;
+  /** Amount excluding VAT (gross amount less VAT) */
   netAmount?: number;
+  /**
+     * EWT Code
+     * @maxLength 80
+     */
   ewtCode?: string;
+  /** EWT Percent */
   ewtPercent?: number;
+  /** EWT Amount */
   ewtAmount?: number;
+  /** Net Amount Payable (gross amount less EWT/CWT) */
   netPayableAmount?: number;
+  /** Default expense type ID */
   expenseTypeId?: string;
+  /** Expense type name snapshot */
   expenseTypeSnapshot?: string;
+  /** Linked chart account ID */
   expenseAccountId?: string;
+  /** Account code snapshot */
   accountCodeSnapshot?: string;
+  /** Account title snapshot */
   accountTitleSnapshot?: string;
+  /**
+     * Expense type display name
+     * @maxLength 250
+     */
   expenseType?: string;
+  /** Responsibility Center ID */
   responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
   responsibilityCenterCodeSnapshot?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
   responsibilityCenterSnapshot?: string;
+  /**
+     * Responsibility Center Code alias
+     * @maxLength 80
+     */
   responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name alias
+     * @maxLength 150
+     */
   responsibilityCenter?: string;
 }
 
@@ -15228,47 +15409,125 @@ export const PettyCashVoucherResponseDtoStatus = {
 } as const;
 
 export interface PettyCashVoucherResponseDto {
+  /** ID */
   id: string;
+  /** Company ID */
   companyId: number;
+  /**
+     * Branch Unit ID
+     * @nullable
+     */
   branchUnitId?: number | null;
+  /** Transaction Number */
   transactionNo: string;
+  /** Document Date */
   documentDate: string;
+  /**
+     * Party ID
+     * @nullable
+     */
   partyId?: string | null;
+  /** Party Code Snapshot */
   partyCodeSnapshot: string;
+  /** Party Name Snapshot */
   partyNameSnapshot: string;
+  /** Party Code alias */
   partyCode?: string;
+  /** Party Name alias */
   partyName?: string;
+  /**
+     * Responsibility Center ID
+     * @nullable
+     */
   responsibilityCenterId?: string | null;
+  /**
+     * Responsibility Center Code Snapshot
+     * @nullable
+     */
   responsibilityCenterCodeSnapshot?: string | null;
+  /**
+     * Responsibility Center Snapshot
+     * @nullable
+     */
   responsibilityCenterSnapshot?: string | null;
+  /**
+     * Responsibility Center Code alias
+     * @nullable
+     */
   responsibilityCenterCode?: string | null;
+  /**
+     * Responsibility Center Name alias
+     * @nullable
+     */
   responsibilityCenter?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
   projectId?: string | null;
+  /**
+     * Project Code Snapshot
+     * @nullable
+     */
   projectCodeSnapshot?: string | null;
+  /**
+     * Project Name Snapshot
+     * @nullable
+     */
   projectNameSnapshot?: string | null;
+  /**
+     * Project Code
+     * @nullable
+     */
   projectCode?: string | null;
+  /**
+     * Project Name
+     * @nullable
+     */
   projectName?: string | null;
+  /** Currency Code */
   currencyCode: string;
+  /** Currency Code alias */
   currency?: string;
+  /** Exchange Rate */
   exchangeRate: number;
+  /** Cash Released (legacy amount field) */
   amount: number;
+  /** Total Gross Amount from voucher detail lines */
   grossAmount: number;
+  /** Total VAT Amount from voucher detail lines */
   vatAmount: number;
+  /** Total EWT Amount from voucher detail lines */
   ewtAmount: number;
+  /** Cash Released: total gross amount less total EWT amount */
   cashReleased: number;
+  /**
+     * Remarks
+     * @nullable
+     */
   remarks?: string | null;
+  /** Status */
   status: PettyCashVoucherResponseDtoStatus;
+  /** Fund Details */
   details?: PettyCashVoucherDetailDto[];
+  /** Created At */
   createdAt: string;
+  /** Updated At */
   updatedAt: string;
 }
 
 export interface PettyCashVoucherPaginationMetaDto {
+  /** Current page number */
   page: number;
+  /** Items per page */
   limit: number;
+  /** Total item count */
   total: number;
+  /** Total pages count */
   totalPages: number;
+  /** Has next page */
   hasNextPage: boolean;
+  /** Has previous page */
   hasPreviousPage: boolean;
 }
 
@@ -15278,68 +15537,190 @@ export interface PettyCashVoucherListResponseDto {
 }
 
 export interface PettyCashVoucherCopyFromCandidateDetailDto {
+  /** Petty Cash Voucher detail line ID */
   id: string;
+  /** Source line number */
   lineNumber: number;
+  /**
+     * Petty cash line date
+     * @nullable
+     */
   date?: string | null;
+  /**
+     * Supplier code snapshot
+     * @nullable
+     */
   supplierCode?: string | null;
+  /**
+     * Supplier Party ID
+     * @nullable
+     */
   supplierPartyId?: string | null;
+  /**
+     * Supplier name snapshot
+     * @nullable
+     */
   supplierName?: string | null;
+  /** Gross amount */
   grossAmount: number;
+  /** Gross amount already copied to active Petty Cash Replenishments for this detail line */
   consumedGrossAmount: number;
+  /** Remaining gross amount available to copy for this detail line */
   availableGrossAmount: number;
+  /** Net amount */
   netAmount: number;
+  /**
+     * VAT type/code
+     * @nullable
+     */
   vatType?: string | null;
+  /** VAT percent */
   vatPercent: number;
+  /** VAT amount */
   vatAmount: number;
+  /**
+     * EWT code
+     * @nullable
+     */
   ewtCode?: string | null;
+  /** EWT percent */
   ewtPercent: number;
+  /** EWT amount */
   ewtAmount: number;
+  /** Disburse amount */
   disburseAmount: number;
+  /** Disburse amount already copied to active Petty Cash Replenishments for this detail line */
   consumedAmount: number;
+  /** Remaining disburse amount available to copy for this detail line */
   availableAmount: number;
+  /**
+     * Particulars
+     * @nullable
+     */
   particulars?: string | null;
+  /**
+     * Responsibility center ID
+     * @nullable
+     */
   responsibilityCenterId?: string | null;
+  /**
+     * Responsibility center code
+     * @nullable
+     */
   responsibilityCenterCode?: string | null;
+  /**
+     * Responsibility center name
+     * @nullable
+     */
   responsibilityCenter?: string | null;
+  /**
+     * Disbursement type name
+     * @nullable
+     */
   disbursementType?: string | null;
+  /**
+     * Expense type name alias
+     * @nullable
+     */
   expenseType?: string | null;
+  /**
+     * Expense Type ID
+     * @nullable
+     */
   expenseTypeId?: string | null;
+  /**
+     * Expense Account ID
+     * @nullable
+     */
   expenseAccountId?: string | null;
 }
 
 export interface PettyCashVoucherCopyFromCandidateDto {
+  /** Petty Cash Voucher ID */
   id: string;
+  /** Petty Cash Voucher transaction number */
   transactionNo: string;
+  /** Document date in YYYY-MM-DD format */
   documentDate: string;
+  /**
+     * Party primary key ID
+     * @nullable
+     */
   partyId?: string | null;
+  /** Party code snapshot */
   partyCode: string;
+  /** Party name snapshot */
   partyName: string;
+  /** Currency code */
   currency: string;
+  /** Exchange rate */
   exchangeRate: number;
+  /** Original gross amount */
   amount: number;
+  /** Gross amount for display */
   grossAmount: number;
+  /** EWT amount from the source PCV */
   ewtAmount: number;
+  /** Cash released by the source PCV */
   cashReleased: number;
+  /** Gross amount already copied to active Petty Cash Replenishments */
   consumedGrossAmount: number;
+  /** Remaining gross amount available to copy */
   availableGrossAmount: number;
+  /** Original disburse amount */
   disburseAmount: number;
+  /** Disburse amount already copied to active Petty Cash Replenishments */
   consumedAmount: number;
+  /** Remaining disburse amount available to copy */
   availableAmount: number;
+  /**
+     * Responsibility center ID
+     * @nullable
+     */
   responsibilityCenterId?: string | null;
+  /**
+     * Responsibility center code
+     * @nullable
+     */
   responsibilityCenterCode?: string | null;
+  /**
+     * Responsibility center name
+     * @nullable
+     */
   responsibilityCenter?: string | null;
+  /**
+     * Project code
+     * @nullable
+     */
   projectCode?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
   projectId?: string | null;
+  /**
+     * Project name
+     * @nullable
+     */
   projectName?: string | null;
+  /**
+     * Remarks
+     * @nullable
+     */
   remarks?: string | null;
+  /** PCV detail lines to copy into Petty Cash Replenishment */
   details: PettyCashVoucherCopyFromCandidateDetailDto[];
+  /** Source module display name */
   source: string;
+  /** Source transaction number */
   sourceNo: string;
 }
 
 export interface PettyCashVoucherCopyFromCandidatesResponseDto {
+  /** Available PCV records */
   records: PettyCashVoucherCopyFromCandidateDto[];
-  pagination: string;
+  /** Pagination metadata */
+  pagination: PaginationMetaDto;
 }
 
 /**
@@ -15358,24 +15739,76 @@ export const CreatePettyCashVoucherDtoStatus = {
 } as const;
 
 export interface CreatePettyCashVoucherDto {
+  /** Branch Unit ID */
   branchUnitId?: number;
+  /**
+     * Transaction Number
+     * @maxLength 80
+     */
   transactionNo?: string;
+  /** Document Date */
   documentDate: string;
+  /** Party ID (Custodian / Employee) */
   partyId?: string;
+  /**
+     * Party Code
+     * @maxLength 80
+     */
   partyCode?: string;
+  /**
+     * Party Name (Custodian)
+     * @maxLength 255
+     */
   partyName?: string;
+  /** Responsibility Center ID */
   responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
   responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
   responsibilityCenter?: string;
+  /** Project ID */
   projectId?: string;
+  /**
+     * Project Code
+     * @maxLength 80
+     */
   projectCode?: string;
+  /**
+     * Project Name
+     * @maxLength 255
+     */
   projectName?: string;
+  /**
+     * Currency code
+     * @maxLength 10
+     */
   currencyCode?: string;
+  /**
+     * Currency alias
+     * @maxLength 10
+     */
   currency?: string;
+  /**
+     * Exchange Rate
+     * @minimum 0
+     */
   exchangeRate?: number;
+  /** Cash Released (legacy amount field) */
   amount?: number;
+  /**
+     * Remarks
+     * @maxLength 500
+     */
   remarks?: string;
+  /** Initial Status */
   status?: CreatePettyCashVoucherDtoStatus;
+  /** Petty Cash Voucher Details */
   details?: PettyCashVoucherDetailDto[];
 }
 
@@ -15395,24 +15828,76 @@ export const UpdatePettyCashVoucherDtoStatus = {
 } as const;
 
 export interface UpdatePettyCashVoucherDto {
+  /** Branch Unit ID */
   branchUnitId?: number;
+  /**
+     * Transaction Number
+     * @maxLength 80
+     */
   transactionNo?: string;
+  /** Document Date */
   documentDate?: string;
+  /** Party ID (Custodian / Employee) */
   partyId?: string;
+  /**
+     * Party Code
+     * @maxLength 80
+     */
   partyCode?: string;
+  /**
+     * Party Name (Custodian)
+     * @maxLength 255
+     */
   partyName?: string;
+  /** Responsibility Center ID */
   responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
   responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
   responsibilityCenter?: string;
+  /** Project ID */
   projectId?: string;
+  /**
+     * Project Code
+     * @maxLength 80
+     */
   projectCode?: string;
+  /**
+     * Project Name
+     * @maxLength 255
+     */
   projectName?: string;
+  /**
+     * Currency code
+     * @maxLength 10
+     */
   currencyCode?: string;
+  /**
+     * Currency alias
+     * @maxLength 10
+     */
   currency?: string;
+  /**
+     * Exchange Rate
+     * @minimum 0
+     */
   exchangeRate?: number;
+  /** Cash Released (legacy amount field) */
   amount?: number;
+  /**
+     * Remarks
+     * @maxLength 500
+     */
   remarks?: string;
+  /** Initial Status */
   status?: UpdatePettyCashVoucherDtoStatus;
+  /** Petty Cash Voucher Details */
   details?: PettyCashVoucherDetailDto[];
 }
 
@@ -15432,46 +15917,138 @@ export const UpdatePettyCashVoucherStatusDtoStatus = {
 } as const;
 
 export interface UpdatePettyCashVoucherStatusDto {
+  /** Target Petty Cash Voucher status */
   status: UpdatePettyCashVoucherStatusDtoStatus;
 }
 
 export interface PettyCashReplenishmentDetailDto {
+  /** Line ID */
   id?: string;
+  /**
+     * Line Number
+     * @minimum 1
+     */
   lineNumber?: number;
+  /** Petty Cash Date */
   pettyCashDate?: string;
+  /** Petty Cash Date alias */
   date?: string;
+  /**
+     * Petty Cash Voucher Number
+     * @maxLength 80
+     */
   pettyCashNo?: string;
+  /**
+     * Petty Cash Number alias
+     * @maxLength 80
+     */
   voucherNo?: string;
+  /** Custodian Party ID */
   custodianPartyId?: string;
+  /**
+     * PCV Custodian Code Snapshot
+     * @maxLength 80
+     */
   custodianCodeSnapshot?: string;
+  /**
+     * PCV Custodian Name Snapshot
+     * @maxLength 255
+     */
   custodianNameSnapshot?: string;
+  /**
+     * PCV Custodian Code alias
+     * @maxLength 80
+     */
   custodianCode?: string;
+  /**
+     * PCV Custodian Name alias
+     * @maxLength 255
+     */
   custodianName?: string;
+  /** Supplier Party ID */
   supplierPartyId?: string;
+  /**
+     * Supplier Code Snapshot
+     * @maxLength 80
+     */
   supplierCodeSnapshot?: string;
+  /**
+     * Supplier Name Snapshot
+     * @maxLength 255
+     */
   supplierNameSnapshot?: string;
+  /**
+     * Supplier Code alias
+     * @maxLength 80
+     */
   supplierCode?: string;
+  /**
+     * Supplier Name alias
+     * @maxLength 255
+     */
   supplierName?: string;
+  /** Expense Type ID */
   expenseTypeId?: string;
+  /** Expense Type Snapshot */
   expenseTypeSnapshot?: string;
+  /** Expense Account ID */
   expenseAccountId?: string;
+  /** Account Code Snapshot */
   accountCodeSnapshot?: string;
+  /** Account Title Snapshot */
   accountTitleSnapshot?: string;
+  /** Expense Type name alias */
   expenseType?: string;
+  /**
+     * Particulars
+     * @maxLength 500
+     */
   particulars?: string;
+  /** Gross amount before EWT/CWT */
   amount?: number;
+  /** Net of VAT */
   netAmount?: number;
+  /**
+     * VAT Type
+     * @maxLength 80
+     */
   vatType?: string;
+  /** VAT Percent */
   vatPercent?: number;
+  /** VAT Amount */
   vatAmount?: number;
+  /**
+     * EWT Code
+     * @maxLength 80
+     */
   ewtCode?: string;
+  /** EWT Percent */
   ewtPercent?: number;
+  /** EWT Amount */
   ewtAmount?: number;
+  /** Net Payable Amount (gross amount less EWT/CWT) */
   netPayableAmount?: number;
+  /** Responsibility Center ID */
   responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
   responsibilityCenterCodeSnapshot?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
   responsibilityCenterSnapshot?: string;
+  /**
+     * Responsibility Center Code alias
+     * @maxLength 80
+     */
   responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name alias
+     * @maxLength 150
+     */
   responsibilityCenter?: string;
 }
 
@@ -15491,44 +16068,119 @@ export const PettyCashReplenishmentResponseDtoStatus = {
 } as const;
 
 export interface PettyCashReplenishmentResponseDto {
+  /** ID */
   id: string;
+  /** Company ID */
   companyId: number;
+  /**
+     * Branch Unit ID
+     * @nullable
+     */
   branchUnitId?: number | null;
+  /** Transaction Number */
   transactionNo: string;
+  /** Document Date */
   documentDate: string;
+  /**
+     * Party ID
+     * @nullable
+     */
   partyId?: string | null;
+  /** Party Code Snapshot */
   partyCodeSnapshot: string;
+  /** Party Name Snapshot */
   partyNameSnapshot: string;
+  /** Party Code alias */
   partyCode?: string;
+  /** Party Name alias */
   partyName?: string;
+  /**
+     * Responsibility Center ID
+     * @nullable
+     */
   responsibilityCenterId?: string | null;
+  /**
+     * Responsibility Center Code Snapshot
+     * @nullable
+     */
   responsibilityCenterCodeSnapshot?: string | null;
+  /**
+     * Responsibility Center Snapshot
+     * @nullable
+     */
   responsibilityCenterSnapshot?: string | null;
+  /**
+     * Responsibility Center Code alias
+     * @nullable
+     */
   responsibilityCenterCode?: string | null;
+  /**
+     * Responsibility Center Name alias
+     * @nullable
+     */
   responsibilityCenter?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
   projectId?: string | null;
+  /**
+     * Project Code Snapshot
+     * @nullable
+     */
   projectCodeSnapshot?: string | null;
+  /**
+     * Project Name Snapshot
+     * @nullable
+     */
   projectNameSnapshot?: string | null;
+  /**
+     * Project Code
+     * @nullable
+     */
   projectCode?: string | null;
+  /**
+     * Project Name
+     * @nullable
+     */
   projectName?: string | null;
+  /** Currency Code */
   currencyCode: string;
+  /** Currency Code alias */
   currency?: string;
+  /** Exchange Rate */
   exchangeRate: number;
+  /** Amount */
   amount: number;
+  /** Disburse Amount */
   disburseAmount: number;
+  /**
+     * Remarks
+     * @nullable
+     */
   remarks?: string | null;
+  /** Status */
   status: PettyCashReplenishmentResponseDtoStatus;
+  /** Replenishment Details */
   details?: PettyCashReplenishmentDetailDto[];
+  /** Created At */
   createdAt: string;
+  /** Updated At */
   updatedAt: string;
 }
 
 export interface PettyCashReplenishmentPaginationMetaDto {
+  /** Current page number */
   page: number;
+  /** Items per page */
   limit: number;
+  /** Total item count */
   total: number;
+  /** Total pages count */
   totalPages: number;
+  /** Has next page */
   hasNextPage: boolean;
+  /** Has previous page */
   hasPreviousPage: boolean;
 }
 
@@ -15538,60 +16190,174 @@ export interface PettyCashReplenishmentListResponseDto {
 }
 
 export interface PettyCashReplenishmentCopyFromCandidateDetailDto {
+  /** Petty Cash Replenishment detail line ID */
   id: string;
+  /** Source line number */
   lineNumber: number;
+  /**
+     * Petty cash source date
+     * @nullable
+     */
   pettyCashDate?: string | null;
+  /**
+     * Petty cash source number
+     * @nullable
+     */
   pettyCashNo?: string | null;
+  /**
+     * Supplier code snapshot
+     * @nullable
+     */
   supplierCode?: string | null;
+  /**
+     * Custodian Party ID
+     * @nullable
+     */
   custodianPartyId?: string | null;
+  /**
+     * Supplier Party ID
+     * @nullable
+     */
   supplierPartyId?: string | null;
+  /**
+     * Supplier name snapshot
+     * @nullable
+     */
   supplierName?: string | null;
+  /** Gross amount */
   amount: number;
+  /** Net amount */
   netAmount: number;
+  /**
+     * VAT type/code
+     * @nullable
+     */
   vatType?: string | null;
+  /** VAT percent */
   vatPercent: number;
+  /** VAT amount */
   vatAmount: number;
+  /**
+     * EWT code
+     * @nullable
+     */
   ewtCode?: string | null;
+  /** EWT percent */
   ewtPercent: number;
+  /** EWT amount */
   ewtAmount: number;
+  /** Net payable amount for this line */
   netPayableAmount: number;
+  /**
+     * Expense/disbursement type
+     * @nullable
+     */
   disbursementType?: string | null;
+  /**
+     * Expense Type ID
+     * @nullable
+     */
   expenseTypeId?: string | null;
+  /**
+     * Expense Type Snapshot
+     * @nullable
+     */
   expenseTypeSnapshot?: string | null;
+  /**
+     * Expense Account ID
+     * @nullable
+     */
   expenseAccountId?: string | null;
+  /**
+     * Account Code Snapshot
+     * @nullable
+     */
   accountCodeSnapshot?: string | null;
+  /**
+     * Account Title Snapshot
+     * @nullable
+     */
   accountTitleSnapshot?: string | null;
+  /**
+     * Detail particulars
+     * @nullable
+     */
   particulars?: string | null;
+  /**
+     * Responsibility center ID
+     * @nullable
+     */
   responsibilityCenterId?: string | null;
+  /**
+     * Responsibility center snapshot
+     * @nullable
+     */
   responsibilityCenter?: string | null;
 }
 
 export interface PettyCashReplenishmentCopyFromCandidateDto {
+  /** Petty Cash Replenishment ID */
   id: string;
+  /** Petty Cash Replenishment transaction number */
   transactionNo: string;
+  /** Document date in YYYY-MM-DD format */
   documentDate: string;
+  /**
+     * Party primary key ID
+     * @nullable
+     */
   partyId?: string | null;
+  /** Party code snapshot */
   partyCode: string;
+  /** Party name snapshot */
   partyName: string;
+  /** Currency code */
   currency: string;
+  /** Exchange rate */
   exchangeRate: number;
+  /** Original gross amount */
   amount: number;
+  /** Disburse amount already copied to active Cash/Disbursement Vouchers */
   consumedAmount: number;
+  /** Remaining disburse amount available to copy */
   availableAmount: number;
+  /** Gross amount already copied to active Cash/Disbursement Vouchers */
   consumedGrossAmount: number;
+  /** Remaining gross amount available to copy */
   availableGrossAmount: number;
+  /**
+     * Project ID
+     * @nullable
+     */
   projectId?: string | null;
+  /**
+     * Project code
+     * @nullable
+     */
   projectCode?: string | null;
+  /**
+     * Project name
+     * @nullable
+     */
   projectName?: string | null;
+  /**
+     * Remarks
+     * @nullable
+     */
   remarks?: string | null;
+  /** PCR detail lines to copy into the target voucher */
   details: PettyCashReplenishmentCopyFromCandidateDetailDto[];
+  /** Source module display name */
   source: string;
+  /** Source transaction number */
   sourceNo: string;
 }
 
 export interface PettyCashReplenishmentCopyFromCandidatesResponseDto {
+  /** Available PCR records */
   records: PettyCashReplenishmentCopyFromCandidateDto[];
-  pagination: string;
+  /** Pagination metadata */
+  pagination: PaginationMetaDto;
 }
 
 /**
@@ -15610,22 +16376,66 @@ export const CreatePettyCashReplenishmentDtoStatus = {
 } as const;
 
 export interface CreatePettyCashReplenishmentDto {
+  /** Branch Unit ID */
   branchUnitId?: number;
+  /**
+     * Transaction Number
+     * @maxLength 80
+     */
   transactionNo?: string;
+  /** Document Date */
   documentDate: string;
+  /** Party ID (Custodian / Employee) */
   partyId?: string;
+  /**
+     * Party Code
+     * @maxLength 80
+     */
   partyCode?: string;
+  /**
+     * Party Name (Custodian)
+     * @maxLength 255
+     */
   partyName?: string;
+  /** Responsibility Center ID */
   responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
   responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
   responsibilityCenter?: string;
+  /** Project ID */
   projectId?: string;
+  /**
+     * Currency code
+     * @maxLength 10
+     */
   currencyCode?: string;
+  /**
+     * Currency alias
+     * @maxLength 10
+     */
   currency?: string;
+  /**
+     * Exchange Rate
+     * @minimum 0
+     */
   exchangeRate?: number;
+  /** Replenishment amount (sum of cash released from linked PCVs) */
   amount?: number;
+  /**
+     * Remarks
+     * @maxLength 500
+     */
   remarks?: string;
+  /** Initial Status */
   status?: CreatePettyCashReplenishmentDtoStatus;
+  /** Petty Cash Replenishment Details */
   details?: PettyCashReplenishmentDetailDto[];
 }
 
@@ -15645,22 +16455,66 @@ export const UpdatePettyCashReplenishmentDtoStatus = {
 } as const;
 
 export interface UpdatePettyCashReplenishmentDto {
+  /** Branch Unit ID */
   branchUnitId?: number;
+  /**
+     * Transaction Number
+     * @maxLength 80
+     */
   transactionNo?: string;
+  /** Document Date */
   documentDate?: string;
+  /** Party ID (Custodian / Employee) */
   partyId?: string;
+  /**
+     * Party Code
+     * @maxLength 80
+     */
   partyCode?: string;
+  /**
+     * Party Name (Custodian)
+     * @maxLength 255
+     */
   partyName?: string;
+  /** Responsibility Center ID */
   responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
   responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
   responsibilityCenter?: string;
+  /** Project ID */
   projectId?: string;
+  /**
+     * Currency code
+     * @maxLength 10
+     */
   currencyCode?: string;
+  /**
+     * Currency alias
+     * @maxLength 10
+     */
   currency?: string;
+  /**
+     * Exchange Rate
+     * @minimum 0
+     */
   exchangeRate?: number;
+  /** Replenishment amount (sum of cash released from linked PCVs) */
   amount?: number;
+  /**
+     * Remarks
+     * @maxLength 500
+     */
   remarks?: string;
+  /** Initial Status */
   status?: UpdatePettyCashReplenishmentDtoStatus;
+  /** Petty Cash Replenishment Details */
   details?: PettyCashReplenishmentDetailDto[];
 }
 
@@ -15680,39 +16534,106 @@ export const UpdatePettyCashReplenishmentStatusDtoStatus = {
 } as const;
 
 export interface UpdatePettyCashReplenishmentStatusDto {
+  /** Target Petty Cash Replenishment status */
   status: UpdatePettyCashReplenishmentStatusDtoStatus;
 }
 
 export interface RevolvingFundDetailDto {
+  /** Line ID */
   id?: string;
+  /**
+     * Line Number
+     * @minimum 1
+     */
   lineNumber?: number;
+  /** Receipt/Disbursement Date */
   date?: string;
+  /** Receipt/Disbursement Date alias */
   itemDate?: string;
+  /** Supplier / Party ID */
   partyId?: string;
+  /**
+     * Supplier Code Snapshot
+     * @maxLength 80
+     */
   partyCodeSnapshot?: string;
+  /**
+     * Supplier Name Snapshot
+     * @maxLength 255
+     */
   partyNameSnapshot?: string;
+  /**
+     * Supplier Code alias
+     * @maxLength 80
+     */
   supplierCode?: string;
+  /**
+     * Supplier Name alias
+     * @maxLength 255
+     */
   supplierName?: string;
+  /** Expense Type ID */
   expenseTypeId?: string;
+  /** Expense Account ID */
   expenseAccountId?: string;
+  /** Expense Type Snapshot */
   expenseTypeSnapshot?: string;
+  /** Account Code Snapshot */
   accountCodeSnapshot?: string;
+  /** Account Title Snapshot */
   accountTitleSnapshot?: string;
+  /** Expense Type alias */
   expenseType?: string;
+  /**
+     * Particulars
+     * @maxLength 500
+     */
   particulars?: string;
+  /** Gross Amount */
   grossAmount?: number;
+  /** Net Payable Amount */
   netPayableAmount?: number;
+  /** Net Amount */
   netAmount?: number;
+  /**
+     * VAT Type
+     * @maxLength 80
+     */
   vatType?: string;
+  /** VAT Percent */
   vatPercent?: number;
+  /** VAT Amount */
   vatAmount?: number;
+  /**
+     * EWT Code
+     * @maxLength 80
+     */
   ewtCode?: string;
+  /** EWT Percent */
   ewtPercent?: number;
+  /** EWT Amount */
   ewtAmount?: number;
+  /** Responsibility Center ID */
   responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
   responsibilityCenterCodeSnapshot?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
   responsibilityCenterSnapshot?: string;
+  /**
+     * Responsibility Center Code alias
+     * @maxLength 80
+     */
   responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name alias
+     * @maxLength 150
+     */
   responsibilityCenter?: string;
 }
 
@@ -15732,44 +16653,119 @@ export const RevolvingFundResponseDtoStatus = {
 } as const;
 
 export interface RevolvingFundResponseDto {
+  /** ID */
   id: string;
+  /** Company ID */
   companyId: number;
+  /**
+     * Branch Unit ID
+     * @nullable
+     */
   branchUnitId?: number | null;
+  /** Transaction Number */
   transactionNo: string;
+  /** Document Date */
   documentDate: string;
+  /**
+     * Party ID
+     * @nullable
+     */
   partyId?: string | null;
+  /** Party Code Snapshot */
   partyCodeSnapshot: string;
+  /** Party Name Snapshot */
   partyNameSnapshot: string;
+  /** Party Code alias */
   partyCode?: string;
+  /** Party Name alias */
   partyName?: string;
+  /**
+     * Responsibility Center ID
+     * @nullable
+     */
   responsibilityCenterId?: string | null;
+  /**
+     * Responsibility Center Code Snapshot
+     * @nullable
+     */
   responsibilityCenterCodeSnapshot?: string | null;
+  /**
+     * Responsibility Center Snapshot
+     * @nullable
+     */
   responsibilityCenterSnapshot?: string | null;
+  /**
+     * Responsibility Center Code alias
+     * @nullable
+     */
   responsibilityCenterCode?: string | null;
+  /**
+     * Responsibility Center Name alias
+     * @nullable
+     */
   responsibilityCenter?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
   projectId?: string | null;
+  /**
+     * Project Code Snapshot
+     * @nullable
+     */
   projectCodeSnapshot?: string | null;
+  /**
+     * Project Name Snapshot
+     * @nullable
+     */
   projectNameSnapshot?: string | null;
+  /**
+     * Project Code
+     * @nullable
+     */
   projectCode?: string | null;
+  /**
+     * Project Name
+     * @nullable
+     */
   projectName?: string | null;
+  /** Currency Code */
   currencyCode: string;
+  /** Currency Code alias */
   currency?: string;
+  /** Exchange Rate */
   exchangeRate: number;
+  /** Amount */
   amount: number;
+  /** Disburse Amount */
   disburseAmount: number;
+  /**
+     * Remarks
+     * @nullable
+     */
   remarks?: string | null;
+  /** Status */
   status: RevolvingFundResponseDtoStatus;
+  /** Fund Details */
   details?: RevolvingFundDetailDto[];
+  /** Created At */
   createdAt: string;
+  /** Updated At */
   updatedAt: string;
 }
 
 export interface RevolvingFundPaginationMetaDto {
+  /** Current page number */
   page: number;
+  /** Items per page */
   limit: number;
+  /** Total item count */
   total: number;
+  /** Total pages count */
   totalPages: number;
+  /** Has next page */
   hasNextPage: boolean;
+  /** Has previous page */
   hasPreviousPage: boolean;
 }
 
@@ -15779,66 +16775,189 @@ export interface RevolvingFundListResponseDto {
 }
 
 export interface RevolvingFundCopyFromCandidateDetailDto {
+  /** Revolving Fund detail line ID */
   id: string;
+  /** Source line number */
   lineNumber: number;
+  /**
+     * Revolving fund line date
+     * @nullable
+     */
   date?: string | null;
+  /**
+     * Supplier Party ID
+     * @nullable
+     */
   supplierPartyId?: string | null;
+  /**
+     * Supplier code snapshot
+     * @nullable
+     */
   supplierCode?: string | null;
+  /**
+     * Supplier name snapshot
+     * @nullable
+     */
   supplierName?: string | null;
+  /** Gross amount */
   grossAmount: number;
+  /** Gross amount already copied to active Revolving Fund Replenishments for this detail line */
   consumedGrossAmount: number;
+  /** Remaining gross amount available to copy for this detail line */
   availableGrossAmount: number;
+  /** Net amount */
   netAmount: number;
+  /**
+     * VAT type/code
+     * @nullable
+     */
   vatType?: string | null;
+  /** VAT percent */
   vatPercent: number;
+  /** VAT amount */
   vatAmount: number;
+  /**
+     * EWT code
+     * @nullable
+     */
   ewtCode?: string | null;
+  /** EWT percent */
   ewtPercent: number;
+  /** EWT amount */
   ewtAmount: number;
+  /** Disburse amount */
   disburseAmount: number;
+  /** Disburse amount already copied to active Revolving Fund Replenishments for this detail line */
   consumedAmount: number;
+  /** Remaining disburse amount available to copy for this detail line */
   availableAmount: number;
+  /**
+     * Particulars
+     * @nullable
+     */
   particulars?: string | null;
+  /**
+     * Remarks
+     * @nullable
+     */
   remarks?: string | null;
+  /**
+     * Responsibility center ID
+     * @nullable
+     */
   responsibilityCenterId?: string | null;
+  /**
+     * Responsibility center code
+     * @nullable
+     */
   responsibilityCenterCode?: string | null;
+  /**
+     * Responsibility center name
+     * @nullable
+     */
   responsibilityCenter?: string | null;
+  /**
+     * Disbursement type name
+     * @nullable
+     */
   disbursementType?: string | null;
+  /**
+     * Expense type name alias
+     * @nullable
+     */
   expenseType?: string | null;
+  /**
+     * Expense Type ID
+     * @nullable
+     */
   expenseTypeId?: string | null;
+  /**
+     * Expense Account ID
+     * @nullable
+     */
   expenseAccountId?: string | null;
 }
 
 export interface RevolvingFundCopyFromCandidateDto {
+  /** Revolving Fund ID */
   id: string;
+  /** Revolving Fund transaction number */
   transactionNo: string;
+  /** Document date in YYYY-MM-DD format */
   documentDate: string;
+  /**
+     * Party primary key ID
+     * @nullable
+     */
   partyId?: string | null;
+  /** Party code snapshot */
   partyCode: string;
+  /** Party name snapshot */
   partyName: string;
+  /** Currency code */
   currency: string;
+  /** Exchange rate */
   exchangeRate: number;
+  /** Original gross amount */
   amount: number;
+  /** Gross amount already copied to active Revolving Fund Replenishments */
   consumedGrossAmount: number;
+  /** Remaining gross amount available to copy */
   availableGrossAmount: number;
+  /** Original disburse amount */
   disburseAmount: number;
+  /** Disburse amount already copied to active Revolving Fund Replenishments */
   consumedAmount: number;
+  /** Remaining disburse amount available to copy */
   availableAmount: number;
+  /**
+     * Responsibility center ID
+     * @nullable
+     */
   responsibilityCenterId?: string | null;
+  /**
+     * Responsibility center code
+     * @nullable
+     */
   responsibilityCenterCode?: string | null;
+  /**
+     * Responsibility center name
+     * @nullable
+     */
   responsibilityCenter?: string | null;
+  /**
+     * Project code
+     * @nullable
+     */
   projectCode?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
   projectId?: string | null;
+  /**
+     * Project name
+     * @nullable
+     */
   projectName?: string | null;
+  /**
+     * Remarks
+     * @nullable
+     */
   remarks?: string | null;
+  /** RF detail lines to copy into Revolving Fund Replenishment */
   details: RevolvingFundCopyFromCandidateDetailDto[];
+  /** Source module display name */
   source: string;
+  /** Source transaction number */
   sourceNo: string;
 }
 
 export interface RevolvingFundCopyFromCandidatesResponseDto {
+  /** Available RF records */
   records: RevolvingFundCopyFromCandidateDto[];
-  pagination: string;
+  /** Pagination metadata */
+  pagination: PaginationMetaDto;
 }
 
 /**
@@ -15857,22 +16976,66 @@ export const CreateRevolvingFundDtoStatus = {
 } as const;
 
 export interface CreateRevolvingFundDto {
+  /** Branch Unit ID */
   branchUnitId?: number;
+  /**
+     * Transaction Number
+     * @maxLength 80
+     */
   transactionNo?: string;
+  /** Document Date */
   documentDate: string;
+  /** Party ID (Custodian / Employee) */
   partyId?: string;
+  /**
+     * Party Code
+     * @maxLength 80
+     */
   partyCode?: string;
+  /**
+     * Party Name (Custodian)
+     * @maxLength 255
+     */
   partyName?: string;
+  /** Responsibility Center ID */
   responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
   responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
   responsibilityCenter?: string;
+  /** Project ID */
   projectId?: string;
+  /**
+     * Currency code
+     * @maxLength 10
+     */
   currencyCode?: string;
+  /**
+     * Currency alias
+     * @maxLength 10
+     */
   currency?: string;
+  /**
+     * Exchange Rate
+     * @minimum 0
+     */
   exchangeRate?: number;
+  /** Total Amount */
   amount?: number;
+  /**
+     * Remarks
+     * @maxLength 500
+     */
   remarks?: string;
+  /** Initial Status */
   status?: CreateRevolvingFundDtoStatus;
+  /** Revolving Fund Details */
   details?: RevolvingFundDetailDto[];
 }
 
@@ -15892,22 +17055,66 @@ export const UpdateRevolvingFundDtoStatus = {
 } as const;
 
 export interface UpdateRevolvingFundDto {
+  /** Branch Unit ID */
   branchUnitId?: number;
+  /**
+     * Transaction Number
+     * @maxLength 80
+     */
   transactionNo?: string;
+  /** Document Date */
   documentDate?: string;
+  /** Party ID (Custodian / Employee) */
   partyId?: string;
+  /**
+     * Party Code
+     * @maxLength 80
+     */
   partyCode?: string;
+  /**
+     * Party Name (Custodian)
+     * @maxLength 255
+     */
   partyName?: string;
+  /** Responsibility Center ID */
   responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
   responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
   responsibilityCenter?: string;
+  /** Project ID */
   projectId?: string;
+  /**
+     * Currency code
+     * @maxLength 10
+     */
   currencyCode?: string;
+  /**
+     * Currency alias
+     * @maxLength 10
+     */
   currency?: string;
+  /**
+     * Exchange Rate
+     * @minimum 0
+     */
   exchangeRate?: number;
+  /** Total Amount */
   amount?: number;
+  /**
+     * Remarks
+     * @maxLength 500
+     */
   remarks?: string;
+  /** Initial Status */
   status?: UpdateRevolvingFundDtoStatus;
+  /** Revolving Fund Details */
   details?: RevolvingFundDetailDto[];
 }
 
@@ -15927,46 +17134,126 @@ export const UpdateRevolvingFundStatusDtoStatus = {
 } as const;
 
 export interface UpdateRevolvingFundStatusDto {
+  /** Target Revolving Fund status */
   status: UpdateRevolvingFundStatusDtoStatus;
 }
 
 export interface RevolvingFundReplenishmentDetailDto {
+  /** Line ID */
   id?: string;
+  /**
+     * Line Number
+     * @minimum 1
+     */
   lineNumber?: number;
+  /** Revolving Fund Date */
   revolvingFundDate?: string;
+  /** Revolving Fund Date alias */
   date?: string;
+  /**
+     * Revolving Fund Number / Voucher Number
+     * @maxLength 80
+     */
   revolvingFundNo?: string;
+  /**
+     * Revolving Fund Number alias
+     * @maxLength 80
+     */
   voucherNo?: string;
+  /** Custodian Party ID */
   custodianPartyId?: string;
+  /** Custodian Code Snapshot */
   custodianCodeSnapshot?: string;
+  /** Custodian Name Snapshot */
   custodianNameSnapshot?: string;
+  /** Custodian Code alias */
   custodianCode?: string;
+  /** Custodian Name alias */
   custodianName?: string;
+  /** Supplier Party ID */
   supplierPartyId?: string;
+  /**
+     * Supplier Code Snapshot
+     * @maxLength 80
+     */
   supplierCodeSnapshot?: string;
+  /**
+     * Supplier Name Snapshot
+     * @maxLength 255
+     */
   supplierNameSnapshot?: string;
+  /**
+     * Supplier Code alias
+     * @maxLength 80
+     */
   supplierCode?: string;
+  /**
+     * Supplier Name alias
+     * @maxLength 255
+     */
   supplierName?: string;
+  /** Expense Type ID */
   expenseTypeId?: string;
+  /** Expense Type Snapshot */
   expenseTypeSnapshot?: string;
+  /** Expense Account ID */
   expenseAccountId?: string;
+  /** Account Code Snapshot */
   accountCodeSnapshot?: string;
+  /** Account Title Snapshot */
   accountTitleSnapshot?: string;
+  /** Expense Type name alias */
   expenseType?: string;
+  /**
+     * Particulars
+     * @maxLength 500
+     */
   particulars?: string;
+  /** Net Amount */
   netAmount?: number;
+  /** Gross Amount */
   grossAmount?: number;
+  /** Net Payable Amount */
   netPayableAmount?: number;
+  /**
+     * VAT Type
+     * @maxLength 80
+     */
   vatType?: string;
+  /** VAT Percent */
   vatPercent?: number;
+  /** VAT Amount */
   vatAmount?: number;
+  /**
+     * EWT Code
+     * @maxLength 80
+     */
   ewtCode?: string;
+  /** EWT Percent */
   ewtPercent?: number;
+  /** EWT Amount */
   ewtAmount?: number;
+  /** Responsibility Center ID */
   responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
   responsibilityCenterCodeSnapshot?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
   responsibilityCenterSnapshot?: string;
+  /**
+     * Responsibility Center Code alias
+     * @maxLength 80
+     */
   responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name alias
+     * @maxLength 150
+     */
   responsibilityCenter?: string;
 }
 
@@ -15986,44 +17273,119 @@ export const RevolvingFundReplenishmentResponseDtoStatus = {
 } as const;
 
 export interface RevolvingFundReplenishmentResponseDto {
+  /** ID */
   id: string;
+  /** Company ID */
   companyId: number;
+  /**
+     * Branch Unit ID
+     * @nullable
+     */
   branchUnitId?: number | null;
+  /** Transaction Number */
   transactionNo: string;
+  /** Document Date */
   documentDate: string;
+  /**
+     * Party ID
+     * @nullable
+     */
   partyId?: string | null;
+  /** Party Code Snapshot */
   partyCodeSnapshot: string;
+  /** Party Name Snapshot */
   partyNameSnapshot: string;
+  /** Party Code alias */
   partyCode?: string;
+  /** Party Name alias */
   partyName?: string;
+  /**
+     * Responsibility Center ID
+     * @nullable
+     */
   responsibilityCenterId?: string | null;
+  /**
+     * Responsibility Center Code Snapshot
+     * @nullable
+     */
   responsibilityCenterCodeSnapshot?: string | null;
+  /**
+     * Responsibility Center Snapshot
+     * @nullable
+     */
   responsibilityCenterSnapshot?: string | null;
+  /**
+     * Responsibility Center Code alias
+     * @nullable
+     */
   responsibilityCenterCode?: string | null;
+  /**
+     * Responsibility Center Name alias
+     * @nullable
+     */
   responsibilityCenter?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
   projectId?: string | null;
+  /**
+     * Project Code Snapshot
+     * @nullable
+     */
   projectCodeSnapshot?: string | null;
+  /**
+     * Project Name Snapshot
+     * @nullable
+     */
   projectNameSnapshot?: string | null;
+  /**
+     * Project Code
+     * @nullable
+     */
   projectCode?: string | null;
+  /**
+     * Project Name
+     * @nullable
+     */
   projectName?: string | null;
+  /** Currency Code */
   currencyCode: string;
+  /** Currency Code alias */
   currency?: string;
+  /** Exchange Rate */
   exchangeRate: number;
+  /** Amount */
   amount: number;
+  /** Disburse Amount */
   disburseAmount: number;
+  /**
+     * Remarks
+     * @nullable
+     */
   remarks?: string | null;
+  /** Status */
   status: RevolvingFundReplenishmentResponseDtoStatus;
+  /** Replenishment Details */
   details?: RevolvingFundReplenishmentDetailDto[];
+  /** Created At */
   createdAt: string;
+  /** Updated At */
   updatedAt: string;
 }
 
 export interface RevolvingFundReplenishmentPaginationMetaDto {
+  /** Current page number */
   page: number;
+  /** Items per page */
   limit: number;
+  /** Total item count */
   total: number;
+  /** Total pages count */
   totalPages: number;
+  /** Has next page */
   hasNextPage: boolean;
+  /** Has previous page */
   hasPreviousPage: boolean;
 }
 
@@ -16033,58 +17395,164 @@ export interface RevolvingFundReplenishmentListResponseDto {
 }
 
 export interface RevolvingFundReplenishmentCopyFromCandidateDetailDto {
+  /** Revolving Fund Replenishment detail line ID */
   id: string;
+  /** Source line number */
   lineNumber: number;
+  /**
+     * Revolving fund source date
+     * @nullable
+     */
   revolvingFundDate?: string | null;
+  /**
+     * Revolving fund source number
+     * @nullable
+     */
   revolvingFundNo?: string | null;
+  /**
+     * Supplier code snapshot
+     * @nullable
+     */
   supplierCode?: string | null;
+  /**
+     * Supplier name snapshot
+     * @nullable
+     */
   supplierName?: string | null;
+  /** Gross amount */
   amount: number;
+  /** Net amount */
   netAmount: number;
+  /**
+     * VAT type/code
+     * @nullable
+     */
   vatType?: string | null;
+  /** VAT percent */
   vatPercent: number;
+  /** VAT amount */
   vatAmount: number;
+  /**
+     * EWT code
+     * @nullable
+     */
   ewtCode?: string | null;
+  /** EWT percent */
   ewtPercent: number;
+  /** EWT amount */
   ewtAmount: number;
+  /** Disburse amount for this line */
   disburseAmount: number;
+  /**
+     * Expense/disbursement type
+     * @nullable
+     */
   disbursementType?: string | null;
+  /**
+     * Expense Type ID
+     * @nullable
+     */
   expenseTypeId?: string | null;
+  /**
+     * Expense Type Snapshot
+     * @nullable
+     */
   expenseTypeSnapshot?: string | null;
+  /**
+     * Expense Account ID
+     * @nullable
+     */
   expenseAccountId?: string | null;
+  /**
+     * Account Code Snapshot
+     * @nullable
+     */
   accountCodeSnapshot?: string | null;
+  /**
+     * Account Title Snapshot
+     * @nullable
+     */
   accountTitleSnapshot?: string | null;
+  /**
+     * Detail particulars
+     * @nullable
+     */
   particulars?: string | null;
+  /**
+     * Responsibility center ID
+     * @nullable
+     */
   responsibilityCenterId?: string | null;
+  /**
+     * Responsibility center snapshot
+     * @nullable
+     */
   responsibilityCenter?: string | null;
 }
 
 export interface RevolvingFundReplenishmentCopyFromCandidateDto {
+  /** Revolving Fund Replenishment ID */
   id: string;
+  /** Revolving Fund Replenishment transaction number */
   transactionNo: string;
+  /** Document date in YYYY-MM-DD format */
   documentDate: string;
+  /**
+     * Party primary key ID
+     * @nullable
+     */
   partyId?: string | null;
+  /** Party code snapshot */
   partyCode: string;
+  /** Party name snapshot */
   partyName: string;
+  /** Currency code */
   currency: string;
+  /** Exchange rate */
   exchangeRate: number;
+  /** Original gross amount */
   amount: number;
+  /** Disburse amount already copied to active Cash/Disbursement Vouchers */
   consumedAmount: number;
+  /** Remaining disburse amount available to copy */
   availableAmount: number;
+  /** Gross amount already copied to active Cash/Disbursement Vouchers */
   consumedGrossAmount: number;
+  /** Remaining gross amount available to copy */
   availableGrossAmount: number;
+  /**
+     * Project ID
+     * @nullable
+     */
   projectId?: string | null;
+  /**
+     * Project code
+     * @nullable
+     */
   projectCode?: string | null;
+  /**
+     * Project name
+     * @nullable
+     */
   projectName?: string | null;
+  /**
+     * Remarks
+     * @nullable
+     */
   remarks?: string | null;
+  /** RFR detail lines to copy into the target voucher */
   details: RevolvingFundReplenishmentCopyFromCandidateDetailDto[];
+  /** Source module display name */
   source: string;
+  /** Source transaction number */
   sourceNo: string;
 }
 
 export interface RevolvingFundReplenishmentCopyFromCandidatesResponseDto {
+  /** Available RFR records */
   records: RevolvingFundReplenishmentCopyFromCandidateDto[];
-  pagination: string;
+  /** Pagination metadata */
+  pagination: PaginationMetaDto;
 }
 
 /**
@@ -16103,22 +17571,66 @@ export const CreateRevolvingFundReplenishmentDtoStatus = {
 } as const;
 
 export interface CreateRevolvingFundReplenishmentDto {
+  /** Branch Unit ID */
   branchUnitId?: number;
+  /**
+     * Transaction Number
+     * @maxLength 80
+     */
   transactionNo?: string;
+  /** Document Date */
   documentDate: string;
+  /** Party ID (Custodian / Employee) */
   partyId?: string;
+  /**
+     * Party Code
+     * @maxLength 80
+     */
   partyCode?: string;
+  /**
+     * Party Name (Custodian)
+     * @maxLength 255
+     */
   partyName?: string;
+  /** Responsibility Center ID */
   responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
   responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
   responsibilityCenter?: string;
+  /** Project ID */
   projectId?: string;
+  /**
+     * Currency code
+     * @maxLength 10
+     */
   currencyCode?: string;
+  /**
+     * Currency alias
+     * @maxLength 10
+     */
   currency?: string;
+  /**
+     * Exchange Rate
+     * @minimum 0
+     */
   exchangeRate?: number;
+  /** Total Amount */
   amount?: number;
+  /**
+     * Remarks
+     * @maxLength 500
+     */
   remarks?: string;
+  /** Initial Status */
   status?: CreateRevolvingFundReplenishmentDtoStatus;
+  /** Revolving Fund Replenishment Details */
   details?: RevolvingFundReplenishmentDetailDto[];
 }
 
@@ -16138,22 +17650,66 @@ export const UpdateRevolvingFundReplenishmentDtoStatus = {
 } as const;
 
 export interface UpdateRevolvingFundReplenishmentDto {
+  /** Branch Unit ID */
   branchUnitId?: number;
+  /**
+     * Transaction Number
+     * @maxLength 80
+     */
   transactionNo?: string;
+  /** Document Date */
   documentDate?: string;
+  /** Party ID (Custodian / Employee) */
   partyId?: string;
+  /**
+     * Party Code
+     * @maxLength 80
+     */
   partyCode?: string;
+  /**
+     * Party Name (Custodian)
+     * @maxLength 255
+     */
   partyName?: string;
+  /** Responsibility Center ID */
   responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
   responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
   responsibilityCenter?: string;
+  /** Project ID */
   projectId?: string;
+  /**
+     * Currency code
+     * @maxLength 10
+     */
   currencyCode?: string;
+  /**
+     * Currency alias
+     * @maxLength 10
+     */
   currency?: string;
+  /**
+     * Exchange Rate
+     * @minimum 0
+     */
   exchangeRate?: number;
+  /** Total Amount */
   amount?: number;
+  /**
+     * Remarks
+     * @maxLength 500
+     */
   remarks?: string;
+  /** Initial Status */
   status?: UpdateRevolvingFundReplenishmentDtoStatus;
+  /** Revolving Fund Replenishment Details */
   details?: RevolvingFundReplenishmentDetailDto[];
 }
 
@@ -16173,6 +17729,7 @@ export const UpdateRevolvingFundReplenishmentStatusDtoStatus = {
 } as const;
 
 export interface UpdateRevolvingFundReplenishmentStatusDto {
+  /** Target Revolving Fund Replenishment status */
   status: UpdateRevolvingFundReplenishmentStatusDtoStatus;
 }
 
@@ -16477,6 +18034,8 @@ export interface PurchaseRequestResponseDto {
   branchUnitId: number;
   branchName: string;
   transNo: string;
+  /** @nullable */
+  temporaryId?: string | null;
   prDate: string;
   partyId: string;
   partyCode: string;
@@ -16855,6 +18414,8 @@ export interface PurchaseOrderResponseDto {
   purchaseType: string[];
   vatInclusiveMode: string;
   transNo: string;
+  /** @nullable */
+  temporaryId?: string | null;
   poDate: string;
   /** @nullable */
   dateNeeded?: string | null;
@@ -17241,7 +18802,6 @@ cityMunicipalityCode?: string;
  */
 limit?: number;
 };
-
 
 export type WorkspaceCompaniesControllerGetManagementSummaryV1Params = {
 includeUsers?: string;
@@ -19420,6 +20980,14 @@ page?: number;
 limit?: number;
 };
 
+export type CustomizedReportsControllerFindLayoutV1Params = {
+/**
+ * Optional branch used to select the layout.
+ * @minimum 1
+ */
+branchUnitId?: number;
+};
+
 export type AccountsPayableVoucherControllerFindAllV1Params = {
 /**
  * @maxLength 120
@@ -21326,6 +22894,44 @@ export const CollectionReceiptControllerFindAllV1SortDirection = {
   desc: 'desc',
 } as const;
 
+export type CollectionReceiptControllerFindCopyFromCandidatesV1Params = {
+source: CollectionReceiptControllerFindCopyFromCandidatesV1Source;
+/**
+ * @minimum 1
+ */
+branchUnitId?: number;
+/**
+ * @maxLength 40
+ */
+partyId?: string;
+/**
+ * @maxLength 80
+ */
+partyCode?: string;
+/**
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+};
+
+export type CollectionReceiptControllerFindCopyFromCandidatesV1Source = typeof CollectionReceiptControllerFindCopyFromCandidatesV1Source[keyof typeof CollectionReceiptControllerFindCopyFromCandidatesV1Source];
+
+
+export const CollectionReceiptControllerFindCopyFromCandidatesV1Source = {
+  billing: 'billing',
+  'billing-invoice': 'billing-invoice',
+  'billing-statement': 'billing-statement',
+} as const;
+
 export type CollectionReceiptControllerSuggestTransactionNumberV1Params = {
 /**
  * @minimum 1
@@ -23119,3 +24725,4 @@ page?: number;
  */
 limit?: number;
 };
+

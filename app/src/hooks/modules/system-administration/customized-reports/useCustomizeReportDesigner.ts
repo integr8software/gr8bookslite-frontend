@@ -85,7 +85,8 @@ const CustomizeReportElementTypes = {
 
 const CustomizeReportTableElementId = "items-table";
 const BackendReportModuleCodes: Partial<Record<string, string>> = {
-  "purchasing-purchase-request": "PR",
+	"accounts-payable-accounts-payable-voucher": "APV",
+	"purchasing-purchase-request": "PR",
   "purchasing-purchase-order": "PO",
 };
 

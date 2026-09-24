@@ -13,5 +13,6 @@ export type BankAccountLookupOption = AppAdvancedDropdownOption & {
 
 export type BankAccountLookupQuery = {
   currencyCode?: string;
+  includeInactive?: boolean;
   search?: string;
 };

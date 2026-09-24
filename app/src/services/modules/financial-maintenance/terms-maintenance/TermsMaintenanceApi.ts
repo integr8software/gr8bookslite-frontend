@@ -76,6 +76,7 @@ function mapApiTerm(term: TermResponseDto): TermsMaintenance {
     datemode: mapDateModeFromApi(term.dateMode),
     period: String(term.period),
     downpayment: Number(term.downpayment ?? 0),
+    downpaymentType: term.downpaymentType === "AMOUNT" ? "AMOUNT" : "PERCENTAGE",
     status: mapStatusFromApi(term.status),
     createdBy: term.createdBy ?? "-",
     createdAt: term.createdAt,
@@ -93,6 +94,7 @@ function mapApiTermOption(term: TermLookupOptionResponseDto): TermsMaintenance {
     datemode: mapDateModeFromApi(term.dateMode),
     period: String(term.period),
     downpayment: Number((term as unknown as { downpayment?: number }).downpayment ?? 0),
+    downpaymentType: term.downpaymentType === "AMOUNT" ? "AMOUNT" : "PERCENTAGE",
     status: mapStatusFromApi(term.status),
   };
 }
@@ -106,6 +108,7 @@ function toApiTermPayload(term: TermsMaintenance | TermsMaintenanceFormValues): 
     period: Number(term.period),
     status: mapStatusToApi(term.status),
     downpayment: Number(term.downpayment ?? 0),
+    downpaymentType: term.downpaymentType ?? "PERCENTAGE",
   };
 }
 

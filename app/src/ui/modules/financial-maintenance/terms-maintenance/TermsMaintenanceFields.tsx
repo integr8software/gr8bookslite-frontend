@@ -1,10 +1,16 @@
-import type { ClipboardEventHandler, KeyboardEventHandler } from "react";
+import type { ChangeEvent, ClipboardEventHandler, KeyboardEventHandler } from "react";
 import { TermsMaintenanceDatemodeOptions } from "@/app/src/constants/modules/financial-maintenance/terms-maintenance/TermsMaintenanceConstants";
 import type { TermsMaintenanceFieldsProps } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";
 import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@/app/src/utils/status.util";
-import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
+import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
+import { FormField, ModuleInputDefaultClassName } from "@/app/src/ui/shared/field-management/ModuleFormField";
+
+const downpaymentTypeOptions: AppAdvancedDropdownOption[] = [
+  { name: "Percent (%)", value: "PERCENTAGE" },
+  { name: "Amount", value: "AMOUNT" },
+];
 
 export function TermsMaintenanceFields({ errors, isReadonly, values, onInputChange, onStatusChange }: TermsMaintenanceFieldsProps) {
   return (
@@ -12,13 +18,7 @@ export function TermsMaintenanceFields({ errors, isReadonly, values, onInputChan
       <input type="hidden" name="termType" value="CREDIT" />
 
       <FormField label="Term Name" error={errors.name} className="lg:col-span-2" required>
-        <input
-          name="name"
-          value={values.name}
-          onChange={onInputChange}
-          readOnly={isReadonly}
-          placeholder="Enter Term Name..."
-        />
+        <input name="name" value={values.name} onChange={onInputChange} readOnly={isReadonly} placeholder="Enter Term Name..." />
       </FormField>
 
       <FormField label="Description" error={errors.description} className="lg:col-span-2">
@@ -34,12 +34,7 @@ export function TermsMaintenanceFields({ errors, isReadonly, values, onInputChan
       </FormField>
 
       <FormField label="Datemode" error={errors.datemode} required>
-        <select
-          name="datemode"
-          value={values.datemode}
-          onChange={onInputChange}
-          disabled={isReadonly}
-        >
+        <select name="datemode" value={values.datemode} onChange={onInputChange} disabled={isReadonly}>
           {TermsMaintenanceDatemodeOptions.map((option) => (
             <option key={option} value={option}>
               {option}
@@ -51,11 +46,7 @@ export function TermsMaintenanceFields({ errors, isReadonly, values, onInputChan
       <FormField
         label="Period"
         error={errors.period}
-        warning={
-          values.period.trim() === "0"
-            ? "Credit terms must have a period of 1 or greater."
-            : undefined
-        }
+        warning={values.period.trim() === "0" ? "Credit terms must have a period of 1 or greater." : undefined}
         required
       >
         <input
@@ -83,15 +74,41 @@ export function TermsMaintenanceFields({ errors, isReadonly, values, onInputChan
         />
       </FormField>
       <FormField label="Downpayment" error={errors.downpayment} className="lg:col-span-1">
-        <div className="relative flex h-10 w-full items-center rounded-lg border border-darknavy/15 bg-white focus-within:border-skyblue focus-within:ring-2 focus-within:ring-skyblue/20">
-          <input name="downpayment" type="number" min="0" max="100" step="0.01" inputMode="decimal" value={values.downpayment} onChange={onInputChange} readOnly={isReadonly} placeholder="0" className="h-full w-full rounded-lg border-0 bg-transparent px-3 pr-8 text-sm outline-none focus:border-0 focus:ring-0" />
-          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-darknavy/60">%</span>
+        <div className="grid grid-cols-[minmax(0,1fr)_9rem] gap-2">
+          <input
+            className={ModuleInputDefaultClassName}
+            name="downpayment"
+            type="number"
+            min="0"
+            max={values.downpaymentType === "PERCENTAGE" ? 100 : undefined}
+            step="0.01"
+            inputMode="decimal"
+            value={values.downpayment}
+            onChange={onInputChange}
+            readOnly={isReadonly}
+            placeholder="0"
+          />
+          <AppAdvancedDropdown
+            className="w-full"
+            isClearable={false}
+            isSearchable={false}
+            options={downpaymentTypeOptions}
+            value={values.downpaymentType}
+            readOnly={isReadonly}
+            onChange={(nextValue) =>
+              onInputChange({
+                target: {
+                  name: "downpaymentType",
+                  value: Array.isArray(nextValue) ? (nextValue[0] ?? "") : nextValue,
+                },
+              } as unknown as ChangeEvent<HTMLSelectElement>)
+            }
+          />
         </div>
       </FormField>
     </div>
   );
 }
-
 
 const blockedPeriodKeys = new Set(["e", "E", "+", "-", "."]);
 

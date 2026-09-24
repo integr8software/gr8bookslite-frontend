@@ -7,6 +7,8 @@ export type TermLookupOption = AppAdvancedDropdownOption & {
   termType?: TermsMaintenanceType;
   dateMode?: string;
   period?: number;
+  downpayment?: number;
+  downpaymentType?: "PERCENTAGE" | "AMOUNT";
   status?: string;
   [key: string]: unknown;
 };

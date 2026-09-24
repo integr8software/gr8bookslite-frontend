@@ -6,6 +6,7 @@ export type TermsMaintenanceType = "CREDIT";
 export type TermsMaintenanceDatemode = "Day" | "Month" | "Year";
 
 export type TermsMaintenanceStatus = "Active" | "Inactive";
+export type TermsMaintenanceDownpaymentType = "PERCENTAGE" | "AMOUNT";
 
 export type TermsMaintenanceTypeFilter = "All" | TermsMaintenanceType;
 
@@ -22,6 +23,7 @@ export type TermsMaintenance = {
   period: string;
   status: TermsMaintenanceStatus;
   downpayment?: number;
+  downpaymentType?: TermsMaintenanceDownpaymentType;
   createdBy?: string;
   createdAt?: string;
   updatedBy?: string | null;
@@ -36,6 +38,7 @@ export type TermsMaintenanceFormValues = {
   period: string;
   status: TermsMaintenanceStatus;
   downpayment?: string;
+  downpaymentType: TermsMaintenanceDownpaymentType;
 };
 
 export type TermsMaintenanceFormErrors = Partial<Record<keyof TermsMaintenanceFormValues, string>>;
@@ -77,16 +80,7 @@ export type TermsMaintenanceFieldsProps = {
 };
 
 export type TermsMaintenanceTableColumnKey =
-  | "name"
-  | "termType"
-  | "description"
-  | "datemode"
-  | "period"
-  | "status"
-  | "createdBy"
-  | "createdAt"
-  | "updatedBy"
-  | "updatedAt";
+  "name" | "termType" | "description" | "datemode" | "period" | "status" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt";
 
 export type TermsMaintenancePermissions = {
   canView: boolean;

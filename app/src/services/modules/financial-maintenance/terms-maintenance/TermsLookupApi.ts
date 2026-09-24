@@ -1,8 +1,5 @@
 import { ApiClient } from "@/app/src/services/shared/api/ApiClient";
-import type {
-  TermLookupOption,
-  TermLookupQuery,
-} from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsLookupTypes";
+import type { TermLookupOption, TermLookupQuery } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsLookupTypes";
 
 type TermBackendResponse = {
   id: string;
@@ -10,6 +7,8 @@ type TermBackendResponse = {
   termType?: string;
   dateMode?: string;
   period?: number;
+  downpayment?: number;
+  downpaymentType?: "PERCENTAGE" | "AMOUNT";
   status?: string;
   [key: string]: unknown;
 };
@@ -31,5 +30,7 @@ function mapTermToLookupOption(term: TermBackendResponse): TermLookupOption {
     termType: term.termType as TermLookupOption["termType"],
     description: term.period !== undefined ? `${term.period} ${term.dateMode ?? ""}`.trim() : term.name,
     termId: term.id,
+    downpayment: Number(term.downpayment ?? 0),
+    downpaymentType: term.downpaymentType === "AMOUNT" ? "AMOUNT" : "PERCENTAGE",
   };
 }

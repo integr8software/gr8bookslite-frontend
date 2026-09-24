@@ -96,6 +96,8 @@ export type WorkspaceCompanyFormValues = {
   logoFile: File | null;
   logoName: string;
   logoUrl: string;
+  logoStoragePath?: string;
+  logoMimeType?: string;
   middleName: string;
   nonIndividualType: string;
   nonIndividualTypeOther: string;

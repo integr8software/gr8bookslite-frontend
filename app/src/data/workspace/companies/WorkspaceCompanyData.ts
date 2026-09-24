@@ -31,6 +31,8 @@ export const InitialWorkspaceCompanyFormValues: WorkspaceCompanyFormValues = {
 	logoFile: null,
 	logoName: "",
 	logoUrl: "",
+	logoStoragePath: "",
+	logoMimeType: "",
 	middleName: "",
 	nonIndividualType: "Corporation",
 	nonIndividualTypeOther: "",

@@ -29,6 +29,8 @@ const initialValues: TermsMaintenanceFormValues = {
   datemode: "Day",
   period: "1",
   status: "Active",
+  downpayment: "",
+  downpaymentType: "PERCENTAGE",
 };
 
 export function TermsMaintenanceQuickAddDialog({ isOpen, onClose, onSaved }: TermsMaintenanceQuickAddDialogProps) {

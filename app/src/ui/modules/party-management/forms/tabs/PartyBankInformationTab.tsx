@@ -1,9 +1,11 @@
 "use client";
 import { PartyManagementFieldClassName } from "@/app/src/constants/modules/party-management/PartyManagementConstants";
 import { getSingleSelectedValue } from "@/app/src/data/modules/party-management/PartyInformationTabsData";
+import { useBankAccountLookup } from "@/app/src/hooks/modules/financial-maintenance/bank-masterfile/useBankAccountLookup";
 import type { PartyBankInformationTabProps } from "@/app/src/types/modules/party-management/PartyInformationTabsTypes";
 import { Field } from "@/app/src/ui/modules/party-management/forms/PartyInformationField";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
+import { useMemo } from "react";
 
 export function PartyBankInformationTab({
   errors,
@@ -17,6 +19,22 @@ export function PartyBankInformationTab({
   onSelectPaymentType,
   isDetailsDisabled,
 }: PartyBankInformationTabProps) {
+  const bankLookup = useBankAccountLookup({ includeInactive: true });
+  const bankOptions = useMemo(() => {
+    const options = new Map<string, { name: string; value: string }>();
+
+    for (const bank of bankLookup.data ?? []) {
+      const bankName = bank.bankName.trim();
+      const normalizedBankName = bankName.toLocaleLowerCase();
+
+      if (bankName && !options.has(normalizedBankName)) {
+        options.set(normalizedBankName, { name: bankName, value: bankName });
+      }
+    }
+
+    return Array.from(options.values());
+  }, [bankLookup.data]);
+
   return (
     <div className="grid gap-5">
       <div className="grid gap-4 md:grid-cols-3">
@@ -48,14 +66,23 @@ export function PartyBankInformationTab({
           />
         </Field>
         <Field label="Default Bank" error={errors.defaultBank}>
-          <input
-            name="defaultBank"
-            value={values.defaultBank}
-            onChange={onInputChange}
-            readOnly={isReadonly}
+          <AppAdvancedDropdown
             disabled={isDetailsDisabled}
-            className={PartyManagementFieldClassName}
-            placeholder="Enter Bank Name"
+            emptyMessage={
+              bankLookup.isLoading
+                ? "Loading banks..."
+                : bankLookup.isError
+                  ? "Unable to load banks. Check your session and try again."
+                  : "No banks found in Bank Masterfile."
+            }
+            options={bankOptions}
+            placeholder="--Select Bank--"
+            readOnly={isReadonly}
+            searchPlaceholder="Search Bank"
+            value={values.defaultBank}
+            onChange={(value) =>
+              onUpdateField("defaultBank", getSingleSelectedValue(value))
+            }
           />
         </Field>
         <Field

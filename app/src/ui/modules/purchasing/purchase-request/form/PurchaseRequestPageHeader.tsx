@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, FileText, Save } from "lucide-react";
+import { ArrowLeft, FileText, Save, Trash2 } from "lucide-react";
 import {
   PurchaseRequestFormPageCopy,
   PurchaseRequestHref,
@@ -15,6 +15,7 @@ import {
 } from "@/app/src/ui/shared/module/ModuleHeader";
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
+import { ModuleActionButton } from "@/app/src/ui/shared/module/ModuleActionButton";
 
 type PurchaseRequestFormHeaderProps = {
   existingRequestId?: string;
@@ -24,6 +25,8 @@ type PurchaseRequestFormHeaderProps = {
   onCopyFromSource: (recordIds: string[]) => void;
   onPreview: () => void;
   onSubmit: () => void;
+  onSaveAsDraft: () => void;
+  onDiscardDraft: () => void;
 };
 
 export function PurchaseRequestFormHeader({
@@ -33,6 +36,8 @@ export function PurchaseRequestFormHeader({
   onCopyFromSource,
   onPreview,
   onSubmit,
+  onSaveAsDraft,
+  onDiscardDraft,
   values,
 }: PurchaseRequestFormHeaderProps) {
   return (
@@ -55,29 +60,40 @@ export function PurchaseRequestFormHeader({
           </Link>
           <ReportPreviewAction onPreview={onPreview} />
           {mode === "view" ? (
-            <Link
-              href={`${PurchaseRequestHref}/edit/${existingRequestId ?? ""}`}
-              className={moduleHeaderActionClassNames.primary}
-            >
-              <Save className="h-4 w-4" aria-hidden="true" />
-              Edit
-            </Link>
+            <>
+              {values.status === "Draft" ? (
+                <button type="button" onClick={onDiscardDraft} className={moduleHeaderActionClassNames.danger}>
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  Discard Draft
+                </button>
+              ) : null}
+              <Link
+                href={`${PurchaseRequestHref}/edit/${existingRequestId ?? ""}`}
+                className={moduleHeaderActionClassNames.primary}
+              >
+                <Save className="h-4 w-4" aria-hidden="true" />
+                Edit
+              </Link>
+            </>
           ) : (
             <>
+              {mode === "edit" && values.status === "Draft" ? (
+                <button type="button" onClick={onDiscardDraft} className={moduleHeaderActionClassNames.danger}>
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  Discard Draft
+                </button>
+              ) : null}
               <AppCopyFromDropdown
                 records={PurchaseRequestMaterialPlanRecords}
                 sources={["Material Plan", "Sales Order"]}
                 onApply={onCopyFromSource}
               />
-              <button
-                type="button"
+              <ModuleActionButton
                 disabled={isSubmitting}
-                onClick={onSubmit}
-                className={`${moduleHeaderActionClassNames.primary} disabled:cursor-not-allowed disabled:opacity-60`}
-              >
-                <Save className="h-4 w-4" aria-hidden="true" />
-                {isSubmitting ? "Saving..." : "Save"}
-              </button>
+                label={isSubmitting ? "Saving..." : "Save"}
+                onAction={onSubmit}
+                menuItems={[{ label: "Save as Draft", onSelect: onSaveAsDraft }]}
+              />
             </>
           )}
         </>

@@ -95,6 +95,10 @@ export function PurchaseRequestEntrySection({
       ),
     [isReadonly, itemDescriptionOptions, purchaseType, responsibilityCenters, serviceDescriptionOptions, updateEntry],
   );
+  const totalCost = useMemo(
+    () => rows.reduce((total, row) => total + (Number(row.quantity) || 0) * (Number(row.cost) || 0), 0),
+    [rows],
+  );
   const accountingColumns = useMemo(
     () => createPurchasingAccountingEntryColumns(isReadonly, updateAccountingEntry),
     [isReadonly, updateAccountingEntry],
@@ -285,6 +289,8 @@ export function PurchaseRequestEntrySection({
       isDraggable
       isReadonly={isReadonly}
       rows={rows}
+      summaryCells={{ cost: formatPurchaseRequestCurrency(totalCost) }}
+      summaryRowHeader="Totals"
       title="Purchase Request Details"
       onAddRows={addRows}
       onAutoColumnWidth={() => undefined}

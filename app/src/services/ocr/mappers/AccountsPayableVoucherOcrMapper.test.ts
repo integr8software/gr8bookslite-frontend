@@ -269,6 +269,57 @@ test("Multiple OCR Documents Rule: leaves header intact and creates an expense l
   assert.equal(result.amount, 8000);
 });
 
+test("Multiple OCR Documents Rule with Line Items: includes extracted item descriptions in particulars", () => {
+  const initial = createAccountsPayableVoucherInitialFormValues();
+  const attachments: TransactionAttachment[] = [
+    {
+      id: TEST_ATT_ID_1,
+      name: "receipt_1.pdf",
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
+      ocrResult: createMockApvOcrResult({
+        fields: {
+          ...createMockApvOcrResult().fields,
+          supplierName: { ...createMockApvOcrResult().fields.supplierName, value: "ZYX Mini Mart" },
+          invoiceNumber: { ...createMockApvOcrResult().fields.invoiceNumber, value: "000000000002" },
+          totalAmount: { ...createMockApvOcrResult().fields.totalAmount, value: 82.86 },
+        },
+        lineItems: [
+          { lineNumber: 1, itemDescription: "CASINO 70% TRICLOSAN 150ML", totalAmount: 116, confidence: 100 },
+        ],
+      }),
+    },
+    {
+      id: "att-2",
+      name: "receipt_2.pdf",
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
+      ocrResult: createMockApvOcrResult({
+        fields: {
+          ...createMockApvOcrResult().fields,
+          supplierName: { ...createMockApvOcrResult().fields.supplierName, value: "SMARTPETRO INC" },
+          invoiceNumber: { ...createMockApvOcrResult().fields.invoiceNumber, value: "0002883018" },
+          totalAmount: { ...createMockApvOcrResult().fields.totalAmount, value: 2300.45 },
+        },
+        lineItems: [
+          { lineNumber: 1, itemDescription: "Xtra Advance", totalAmount: 2300.45, confidence: 87 },
+        ],
+      }),
+    },
+  ];
+
+  const result = applyAccountsPayableVoucherOcr(initial, attachments, mockParties);
+
+  assert.equal(result.expenseLines.length, 2);
+  assert.ok(result.expenseLines[0].particulars.includes("CASINO 70% TRICLOSAN 150ML"));
+  assert.ok(result.expenseLines[0].particulars.includes("ZYX Mini Mart"));
+  assert.equal(result.expenseLines[0].amount, 82.86);
+
+  assert.ok(result.expenseLines[1].particulars.includes("Xtra Advance"));
+  assert.ok(result.expenseLines[1].particulars.includes("SMARTPETRO INC"));
+  assert.equal(result.expenseLines[1].amount, 2300.45);
+});
+
 test("Multiple OCR Documents Rule when 1 document finishes first and 2nd document is still scanning", () => {
   const initial = createAccountsPayableVoucherInitialFormValues();
   const attachmentsProgressive: TransactionAttachment[] = [

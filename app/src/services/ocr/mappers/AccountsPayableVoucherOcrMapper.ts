@@ -185,7 +185,16 @@ export function applyAccountsPayableVoucherOcr(
     const vatVal = fields.vatAmount?.value;
     const vat = typeof vatVal === "number" ? vatVal : parseFloat(String(vatVal || 0));
 
-    const particularsParts = [supplier ? String(supplier) : null, invNo ? `Inv: ${invNo}` : null].filter(Boolean);
+    const itemDescriptions = (doc.ocrResult?.lineItems || [])
+      .map((item) => item.itemDescription?.trim())
+      .filter(Boolean);
+    const itemsSummary = itemDescriptions.join(", ");
+
+    const particularsParts = [
+      itemsSummary || null,
+      supplier ? String(supplier) : null,
+      invNo ? `Inv: ${invNo}` : null,
+    ].filter(Boolean);
     const particulars = particularsParts.length > 0 ? particularsParts.join(" - ") : doc.name;
 
     const rawSupplier = String(supplier).trim();

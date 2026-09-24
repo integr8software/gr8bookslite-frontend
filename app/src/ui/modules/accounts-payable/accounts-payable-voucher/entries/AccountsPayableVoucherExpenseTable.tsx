@@ -44,6 +44,7 @@ import {
   LineAmountInput,
   LineInput,
   moveColumnId,
+  ParticularsCell,
   ParticularsEditorDialog,
   PartyDropdown,
   ResponsibilityCenterDropdown,
@@ -319,13 +320,18 @@ function renderExpenseCell(
             page.updateExpenseLine(line.id, "expenseAccountId", getSelectableLookupAccountId(account));
             page.updateExpenseLine(line.id, "expenseAccountCode", account?.accountNumber ?? "");
             page.updateExpenseLine(line.id, "expenseType", account?.accountName ?? "");
-            page.updateExpenseLine(line.id, "particulars", "");
           }}
         />
       );
     case "particulars":
       return (
-        <LineInput value="" onChange={() => undefined} readOnly />
+        <ParticularsCell
+          error={lineErrors.particulars}
+          isReadonly={isReadonly}
+          value={line.particulars}
+          onOpen={onOpenParticulars}
+          onUpdate={(value) => page.updateExpenseLine(line.id, "particulars", value)}
+        />
       );
     case "amount":
       return (

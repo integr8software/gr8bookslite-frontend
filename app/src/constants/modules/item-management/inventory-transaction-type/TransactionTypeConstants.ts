@@ -32,6 +32,7 @@ export const TransactionTypeStatusOptions = [
 ] as const satisfies readonly TransactionTypeStatus[];
 
 export const TransactionTypeDefaultStatus: TransactionTypeStatus = "Active";
+export const TransactionTypeActiveStatus = TransactionTypeDefaultStatus;
 
 export const TransactionTypeModuleOptions = [
 	{

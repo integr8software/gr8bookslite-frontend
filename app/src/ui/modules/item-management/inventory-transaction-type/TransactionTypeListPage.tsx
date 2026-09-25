@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { CheckCircle2, CirclePause, Network, Package } from "lucide-react";
 import {
 	TransactionTypeDescription,
+	TransactionTypeActiveStatus,
 	TransactionTypeParentLabel,
 	TransactionTypeTitle,
 } from "@/app/src/constants/modules/item-management/inventory-transaction-type/TransactionTypeConstants";
@@ -43,7 +44,7 @@ export function TransactionTypeListPage() {
 				label: "Active Types",
 				summary: "Available for GR/GI selection",
 				value: page.transactionTypes.filter(
-					(type) => type.status === "Active",
+					(type) => type.status === TransactionTypeActiveStatus,
 				).length,
 			},
 			{
@@ -113,22 +114,22 @@ export function TransactionTypeListPage() {
 				isOpen={Boolean(page.pendingStatusTransactionType)}
 				isPending={page.isMutating}
 				title={
-					page.pendingStatusTransactionType?.status === "Active"
+					page.pendingStatusTransactionType?.status === TransactionTypeActiveStatus
 						? "Deactivate inventory transaction type?"
 						: "Activate inventory transaction type?"
 				}
 				description={
-					page.pendingStatusTransactionType?.status === "Active"
+					page.pendingStatusTransactionType?.status === TransactionTypeActiveStatus
 						? `${page.pendingStatusTransactionType.name} will remain in history and references, but will no longer be active for normal selection.`
 						: `${page.pendingStatusTransactionType?.name ?? "This inventory transaction type"} will be available for selection again.`
 				}
 				confirmLabel={
-					page.pendingStatusTransactionType?.status === "Active"
+					page.pendingStatusTransactionType?.status === TransactionTypeActiveStatus
 						? "Deactivate"
 						: "Activate"
 				}
 				tone={
-					page.pendingStatusTransactionType?.status === "Active"
+					page.pendingStatusTransactionType?.status === TransactionTypeActiveStatus
 						? "deactivate"
 						: "activate"
 				}

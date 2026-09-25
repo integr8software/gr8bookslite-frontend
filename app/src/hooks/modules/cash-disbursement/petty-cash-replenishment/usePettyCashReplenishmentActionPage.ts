@@ -20,7 +20,6 @@ import { hasModuleDraftChanges } from "@/app/src/hooks/shared/module/useModuleDr
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import type {
   PettyCashReplenishmentActionMode,
-  PettyCashReplenishmentActionTab,
   PettyCashReplenishmentEntry,
   PettyCashReplenishmentFormErrors,
   PettyCashReplenishmentFormValues,
@@ -70,7 +69,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     createPettyCashReplenishmentFormValues(record, "", transactionCurrency.baseCurrencyCode, taxCodes),
   );
   const [errors, setErrors] = useState<PettyCashReplenishmentFormErrors>({});
-  const [activeTab, setActiveTab] = useState<PettyCashReplenishmentActionTab>("details");
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const hasEditedCurrencyRef = useRef(false);
   const [initialValues, setInitialValues] = useState(values);
@@ -394,7 +392,11 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
           ewtCode: detail.ewtCode || "",
           ewtPercent: String(detail.ewtPercent ?? 0),
           netAmount: String(Number(detail.netAmount ?? detailGrossAmount)),
-          particulars: detail.particulars || (disbursementTypeName ? `Replenishment for ${disbursementTypeName}` : record.remarks || `Replenishment for ${record.transactionNo}`),
+          particulars:
+            detail.particulars ||
+            (disbursementTypeName
+              ? `Replenishment for ${disbursementTypeName}`
+              : record.remarks || `Replenishment for ${record.transactionNo}`),
           responsibilityCenterCode: detail.responsibilityCenterCode || record.responsibilityCenterCode || "",
           responsibilityCenterName: detail.responsibilityCenter || record.responsibilityCenter || "",
           supplierCode: detail.supplierCode || "",
@@ -450,7 +452,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   }
 
   return {
-    activeTab,
     accountingEntries,
     duplicateEntry,
     insertEntry,
@@ -484,7 +485,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     removeEntry,
     save: submit,
     saveDraft: draft.saveDraft,
-    setActiveTab,
     setIsPreviewOpen,
     submit,
     totals: {
@@ -512,11 +512,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
 
 function isPettyCashReplenishmentEntryPopulated(entry: PettyCashReplenishmentEntry) {
   return Boolean(
-    entry.pettyCashNo.trim() ||
-    entry.employee?.trim() ||
-    entry.employeeCode?.trim() ||
-    entry.supplierName?.trim() ||
-    entry.amount.trim(),
+    entry.pettyCashNo.trim() || entry.employee?.trim() || entry.employeeCode?.trim() || entry.supplierName?.trim() || entry.amount.trim(),
   );
 }
 

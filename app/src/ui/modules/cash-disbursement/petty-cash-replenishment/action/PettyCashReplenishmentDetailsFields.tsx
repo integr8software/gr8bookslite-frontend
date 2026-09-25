@@ -8,12 +8,13 @@ import type { PettyCashReplenishmentActionPageState } from "@/app/src/types/modu
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
-import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
 import {
   TransactionField,
   TransactionFieldClassName,
+  TransactionReadOnlyFieldClassName,
   TransactionTextField,
 } from "@/app/src/ui/shared/transaction-setup/TransactionFormFields";
+import { TransactionSection } from "@/app/src/ui/shared/transaction-setup/TransactionSection";
 import { formatExchangeRateInput } from "@/app/src/utils/number.util";
 
 export function PettyCashReplenishmentDetailsFields({
@@ -29,16 +30,13 @@ export function PettyCashReplenishmentDetailsFields({
   const isRemarksReadonly = page.isReadonly || ["Saved", "Cancelled", "Closed"].includes(page.values.status);
   const [partySearch, setPartySearch] = useState("");
   const debouncedPartySearch = useDebounce(partySearch);
-  const { handlePartyLookupOpen, handleProjectLookupOpen, isPartyLookupLoading, isProjectLookupLoading, partyOptions, projectOptions } = usePettyCashReplenishmentDetailsLookups(
-    page.values,
-    debouncedPartySearch,
-  );
+  const { handlePartyLookupOpen, handleProjectLookupOpen, isPartyLookupLoading, isProjectLookupLoading, partyOptions, projectOptions } =
+    usePettyCashReplenishmentDetailsLookups(page.values, debouncedPartySearch);
 
   return (
-    <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
-      <div className="grid gap-5 xl:grid-cols-3">
-        {/* Column 1: Party Name & Remarks */}
-        <div className="grid min-w-0 content-start gap-5">
+    <div className="grid gap-3 xl:grid-cols-2">
+      <TransactionSection number={1} title="General Information">
+        <div className="grid min-w-0 gap-3 2xl:grid-cols-2">
           <TransactionField label="Party Name" error={page.errors.partyName} isRequired>
             <AppLookupDropdown
               value={page.values.partyCode}
@@ -47,9 +45,7 @@ export function PettyCashReplenishmentDetailsFields({
               placeholder="Select Party Name"
               searchPlaceholder="Search Party Name"
               emptyMessage={isPartyLookupLoading ? "Loading Party Name options..." : "No Party Name options found."}
-              addAction={
-                !page.isReadonly && canAddPartyName ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined
-              }
+              addAction={!page.isReadonly && canAddPartyName ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
               onOpen={handlePartyLookupOpen}
               onSearchChange={setPartySearch}
               onChange={(code, name) => {
@@ -59,6 +55,31 @@ export function PettyCashReplenishmentDetailsFields({
             />
           </TransactionField>
 
+          <TransactionTextField
+            value={page.values.partyCode}
+            isReadonly
+            isRequired
+            label="Party Code"
+            error={page.errors.partyCode}
+            onValueChange={(value) => page.updateField("partyCode", value)}
+            placeholder="Party Code"
+          />
+          <TransactionField label="Responsibility Center">
+            <input
+              value={page.values.responsibilityCenter}
+              readOnly
+              className={TransactionReadOnlyFieldClassName}
+              placeholder="Responsibility Center"
+            />
+          </TransactionField>
+          <TransactionField label="Responsibility Center Code">
+            <input
+              value={page.values.responsibilityCenterCode}
+              readOnly
+              className={TransactionReadOnlyFieldClassName}
+              placeholder="Responsibility Center Code"
+            />
+          </TransactionField>
           <TransactionField label="Project Name">
             <AppLookupDropdown
               value={page.values.projectCode}
@@ -76,6 +97,14 @@ export function PettyCashReplenishmentDetailsFields({
             />
           </TransactionField>
 
+          <TransactionTextField
+            value={page.values.projectCode}
+            isReadonly
+            label="Project Code"
+            onValueChange={(value) => page.updateField("projectCode", value)}
+            placeholder="Project Code"
+          />
+
           {isRemarksVisible ? (
             <TransactionField controlId="petty-cash-replenishment-remarks" label="Remarks" error={page.errors.remarks}>
               <AppLimitedTextarea
@@ -90,65 +119,9 @@ export function PettyCashReplenishmentDetailsFields({
             </TransactionField>
           ) : null}
         </div>
-
-        {/* Column 2: Party Code & Currency Fields */}
-        <div className="grid min-w-0 content-start gap-5">
-          <TransactionTextField
-            value={page.values.partyCode}
-            isReadonly
-            isRequired
-            label="Party Code"
-            error={page.errors.partyCode}
-            onValueChange={(value) => page.updateField("partyCode", value)}
-            placeholder="Party Code"
-          />
-
-          <TransactionTextField
-            value={page.values.projectCode}
-            isReadonly
-            label="Project Code"
-            onValueChange={(value) => page.updateField("projectCode", value)}
-            placeholder="Project Code"
-          />
-
-          <CurrencyExchangeRateRow
-            currencyLabel="Currency"
-            currencyControlId="pcr-currency"
-            currencyError={page.errors.currency}
-            exchangeRateControlId="pcr-exchange-rate"
-            exchangeRateError={page.errors.exchangeRate}
-            currencyControl={
-              <AppAdvancedDropdown
-                id="pcr-currency"
-                className="w-full min-w-0"
-                value={page.values.currency}
-                readOnly={page.isReadonly}
-                isClearable={false}
-                menuMinWidth={320}
-                options={page.currencyOptions}
-                placeholder="Currency"
-                searchPlaceholder="Search Currency"
-                onChange={(value) => page.updateCurrency(String(value))}
-              />
-            }
-            exchangeRateControl={
-              <input
-                id="pcr-exchange-rate"
-                type="text"
-                inputMode="decimal"
-                value={page.values.exchangeRate}
-                readOnly={page.isReadonly}
-                disabled={page.isReadonly || page.isExchangeRateLoading}
-                onChange={(event) => page.updateField("exchangeRate", formatExchangeRateInput(event.target.value))}
-                className={`${TransactionFieldClassName} text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
-                placeholder="0.00"
-              />
-            }
-          />
-        </div>
-
-        {/* Column 3: Transaction Identity & Status */}
-        <div className="grid min-w-0 content-start gap-5">
+      </TransactionSection>
+      <TransactionSection number={2} title="Voucher Information">
+        <div className="grid min-w-0 gap-3 2xl:grid-cols-2">
           <TransactionTextField
             value={page.values.transactionNo}
             isReadonly
@@ -167,9 +140,36 @@ export function PettyCashReplenishmentDetailsFields({
             type="date"
             onValueChange={(value) => page.updateField("documentDate", value)}
           />
+          <TransactionField label="Currency" error={page.errors.currency} isRequired>
+            <AppAdvancedDropdown
+              id="pcr-currency"
+              className="w-full min-w-0"
+              value={page.values.currency}
+              readOnly={page.isReadonly}
+              isClearable={false}
+              menuMinWidth={320}
+              options={page.currencyOptions}
+              placeholder="Currency"
+              searchPlaceholder="Search Currency"
+              onChange={(value) => page.updateCurrency(String(value))}
+            />
+          </TransactionField>
+          <TransactionField label="Exchange Rate" error={page.errors.exchangeRate}>
+            <input
+              id="pcr-exchange-rate"
+              type="text"
+              inputMode="decimal"
+              value={page.values.exchangeRate}
+              readOnly={page.isReadonly}
+              disabled={page.isReadonly || page.isExchangeRateLoading}
+              onChange={(event) => page.updateField("exchangeRate", formatExchangeRateInput(event.target.value))}
+              className={`${TransactionFieldClassName} text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
+              placeholder="0.00"
+            />
+          </TransactionField>
           <TransactionTextField value={page.values.status} isReadonly label="Status" onValueChange={() => undefined} />
         </div>
-      </div>
-    </section>
+      </TransactionSection>
+    </div>
   );
 }

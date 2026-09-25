@@ -6,10 +6,7 @@ import {
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
-import {
-  createEwtOptionsFromDefaultAccounts,
-  createVatOptionsFromDefaultAccounts,
-} from "@/app/src/data/shared/tax/TaxData";
+import { createEwtOptionsFromDefaultAccounts, createVatOptionsFromDefaultAccounts } from "@/app/src/data/shared/tax/TaxData";
 import { usePostingAccountLookup } from "@/app/src/hooks/modules/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
 import { useDisbursementTypeLookup } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementTypeLookup";
 import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
@@ -20,13 +17,10 @@ import { useTaxDefaultAccountOptionGroups } from "@/app/src/hooks/shared/tax/use
 import type {
   PettyCashReplenishmentAccountingEntry,
   PettyCashReplenishmentEntrySectionProps,
-  PettyCashReplenishmentEntryTab,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
-import { PettyCashReplenishmentSummaryEntryView } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { PettyCashReplenishmentDetailEntryTable } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentDetailEntryTable";
 import { PettyCashReplenishmentAccountingEntryTable } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentAccountingEntryTable";
-import { PettyCashReplenishmentEntryTabs } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentEntryTabs";
 
 export function PettyCashReplenishmentEntrySection({
   canAddSupplierName,
@@ -34,12 +28,7 @@ export function PettyCashReplenishmentEntrySection({
   onOpenSupplierDrawer,
   page,
 }: PettyCashReplenishmentEntrySectionProps) {
-  const [entryView, setEntryView] = useState<PettyCashReplenishmentEntryTab>(
-    PettyCashReplenishmentSummaryEntryView,
-  );
-  const [accountingOverrides, setAccountingOverrides] = useState<
-    Record<string, Partial<PettyCashReplenishmentAccountingEntry>>
-  >({});
+  const [accountingOverrides, setAccountingOverrides] = useState<Record<string, Partial<PettyCashReplenishmentAccountingEntry>>>({});
   const [supplierSearch, setSupplierSearch] = useState("");
   const debouncedSupplierSearch = useDebounce(supplierSearch);
   const trimmedSupplierSearch = debouncedSupplierSearch.trim();
@@ -231,10 +220,7 @@ export function PettyCashReplenishmentEntrySection({
     [accountingOverrides, baseAccountingRows],
   );
 
-  function handleUpdateAccountingEntry(
-    rowId: string,
-    updates: Partial<PettyCashReplenishmentAccountingEntry>,
-  ) {
+  function handleUpdateAccountingEntry(rowId: string, updates: Partial<PettyCashReplenishmentAccountingEntry>) {
     const resolvedUpdates = { ...updates };
 
     if (resolvedUpdates.accountCode !== undefined) {
@@ -254,11 +240,8 @@ export function PettyCashReplenishmentEntrySection({
           option.name === resolvedUpdates.responsibilityCenter,
       );
       if (center) {
-        resolvedUpdates.responsibilityCenterCode = String(
-          center.label ?? center.value ?? resolvedUpdates.responsibilityCenterCode,
-        );
-        resolvedUpdates.responsibilityCenter =
-          center.name ?? center.description ?? String(resolvedUpdates.responsibilityCenter);
+        resolvedUpdates.responsibilityCenterCode = String(center.label ?? center.value ?? resolvedUpdates.responsibilityCenterCode);
+        resolvedUpdates.responsibilityCenter = center.name ?? center.description ?? String(resolvedUpdates.responsibilityCenter);
       }
     }
 
@@ -283,34 +266,9 @@ export function PettyCashReplenishmentEntrySection({
     [accountingRows],
   );
 
-  const title = (
-    <PettyCashReplenishmentEntryTabs
-      activeTab={entryView}
-      onTabChange={setEntryView}
-    />
-  );
-
-  if (entryView === "accounting") {
-    return (
-      <PettyCashReplenishmentAccountingEntryTable
-        canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
-        isReadonly
-        onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
-        onResponsibilityCenterLookupOpen={() => {
-          void responsibilityCenterQuery.refetch();
-        }}
-        onUpdateEntry={handleUpdateAccountingEntry}
-        responsibilityCenterOptions={responsibilityCenterOptions}
-        rows={accountingRows}
-        title={title}
-        totalCredit={accountingTotals.credit}
-        totalDebit={accountingTotals.debit}
-      />
-    );
-  }
-
   return (
-    <PettyCashReplenishmentDetailEntryTable
+    <div className="grid gap-3">
+      <PettyCashReplenishmentDetailEntryTable
         canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
         canAddSupplierName={canAddSupplierName}
         employeeOptions={employeeOptions}
@@ -327,7 +285,22 @@ export function PettyCashReplenishmentEntrySection({
         page={page}
         responsibilityCenterOptions={responsibilityCenterOptions}
         supplierOptions={supplierOptions}
-        title={title}
+        title="Petty Cash Details"
       />
+      <PettyCashReplenishmentAccountingEntryTable
+        canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
+        isReadonly
+        onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
+        onResponsibilityCenterLookupOpen={() => {
+          void responsibilityCenterQuery.refetch();
+        }}
+        onUpdateEntry={handleUpdateAccountingEntry}
+        responsibilityCenterOptions={responsibilityCenterOptions}
+        rows={accountingRows}
+        title="Accounting Entries"
+        totalCredit={accountingTotals.credit}
+        totalDebit={accountingTotals.debit}
+      />
+    </div>
   );
 }

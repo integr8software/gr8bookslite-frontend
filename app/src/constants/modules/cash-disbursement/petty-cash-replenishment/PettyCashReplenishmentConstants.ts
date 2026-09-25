@@ -1,11 +1,9 @@
 import { getModuleRoute } from "@/app/src/data/shared/modules/ModuleCatalogData";
 import type {
   PettyCashReplenishmentActionMode,
-  PettyCashReplenishmentActionTab,
   PettyCashReplenishmentAccountingColumnId,
   PettyCashReplenishmentConfirmationAction,
   PettyCashReplenishmentEntryColumnId,
-  PettyCashReplenishmentEntryTab,
   PettyCashReplenishmentFormStatus,
   PettyCashReplenishmentStatus,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
@@ -24,7 +22,8 @@ export const PettyCashReplenishmentActionModes = {
 export const PettyCashReplenishmentStorageKey = "cash-disbursement-petty-cash-replenishment-records";
 export const PettyCashReplenishmentPaginationStorageKey = "cash-disbursement-petty-cash-replenishment-table";
 export const PettyCashReplenishmentDetailTablePreferencesStorageKey = "gr8books:petty-cash-replenishment:detail-table-preferences-v3";
-export const PettyCashReplenishmentAccountingTablePreferencesStorageKey = "gr8books:petty-cash-replenishment:accounting-table-preferences-v2";
+export const PettyCashReplenishmentAccountingTablePreferencesStorageKey =
+  "gr8books:petty-cash-replenishment:accounting-table-preferences-v2";
 export const PettyCashReplenishmentColumnLabels = {
   transactionNo: "Replenishment No.",
   documentDate: "Document Date",
@@ -211,20 +210,6 @@ export const PettyCashReplenishmentStatusFilters = [
   PettyCashReplenishmentAllStatusFilter,
   ...PettyCashReplenishmentRecordStatuses,
 ] as const;
-export const PettyCashReplenishmentActionTabs: {
-  id: PettyCashReplenishmentActionTab;
-  label: string;
-}[] = [
-  { id: "details", label: "Replenishment Details" },
-  { id: "attachments", label: "File Attachments" },
-];
-export const PettyCashReplenishmentEntryTabs: { id: PettyCashReplenishmentEntryTab; label: string }[] = [
-  { id: "summary", label: "Petty Cash Replenishment Summary" },
-  { id: "accounting", label: "Accounting Entries" },
-];
-export const PettyCashReplenishmentSummaryEntryView: PettyCashReplenishmentEntryTab = "summary";
-export const PettyCashReplenishmentVoucherEntryView: PettyCashReplenishmentEntryTab = "summary";
-
 export const PettyCashReplenishmentEntryColumnOrder: PettyCashReplenishmentEntryColumnId[] = [
   "pettyCashNo",
   "pettyCashDate",

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Edit3 } from "lucide-react";
+import { ArrowLeft, Ban, Edit3, Undo2 } from "lucide-react";
 import {
   PettyCashReplenishmentConfirmationDialogConfirmLabels,
   PettyCashReplenishmentConfirmationDialogTitles,
@@ -16,7 +16,6 @@ import type {
   PettyCashReplenishmentActionPageState,
   PettyCashReplenishmentConfirmationAction,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
-import { PettyCashReplenishmentActionHistory } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/action/PettyCashReplenishmentActionHistory";
 import { PettyCashReplenishmentStatusActions } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/action/PettyCashReplenishmentStatusActions";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
@@ -76,6 +75,15 @@ export function PettyCashReplenishmentActionHeader({
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back
             </Link>
+            {page.mode === "view" && page.record && page.record.status !== PettyCashReplenishmentStatuses.Cancelled ? (
+              <ModuleActionButton
+                variant="secondary"
+                icon={Ban}
+                label="Cancel"
+                disabled={page.isSubmitting}
+                onAction={() => setConfirmation("cancel")}
+              />
+            ) : null}
             {page.mode !== "view" ? (
               <ModuleDraftDiscardAction
                 hasChanges={page.hasDiscardableChanges}
@@ -98,7 +106,6 @@ export function PettyCashReplenishmentActionHeader({
                 onApply={page.copyFromPettyCashVoucher}
               />
             ) : null}
-            {page.mode !== "add" ? <PettyCashReplenishmentActionHistory record={page.record} /> : null}
             {page.mode === "view" && page.record ? (
               <>
                 {canEditPettyCashReplenishment(page.record.status) ? (
@@ -114,30 +121,35 @@ export function PettyCashReplenishmentActionHeader({
                 />
               </>
             ) : null}
-            {page.mode !== "view" ? (
+            {page.mode === "view" && page.record?.status === PettyCashReplenishmentStatuses.ForApproval ? (
               <ModuleActionButton
-                disabled={page.isSubmitting || (page.mode === "edit" && page.isLoading)}
-                label={isSaveAction ? "Save" : "Update"}
-                onAction={() => {
-                  if (page.validate(PettyCashReplenishmentStatuses.ForApproval)) {
-                    setConfirmation("save");
-                  }
-                }}
-                menuItems={
-                  isSaveAction
-                    ? [
-                        {
-                          label: "Save As Draft",
-                          onSelect: () => {
-                            if (page.validate(PettyCashReplenishmentStatuses.Draft)) {
-                              setConfirmation("draft");
-                            }
-                          },
-                        },
-                      ]
-                    : []
-                }
+                variant="secondary"
+                icon={Undo2}
+                label="Return to Draft"
+                disabled={page.isSubmitting}
+                onAction={() => setConfirmation("returnDraft")}
               />
+            ) : null}
+            {page.mode !== "view" ? (
+              <>
+                {page.mode === "add" ? (
+                  <ModuleActionButton
+                    variant="secondary"
+                    label="Save As Draft"
+                    disabled={page.isSubmitting}
+                    onAction={() => {
+                      if (page.validate(PettyCashReplenishmentStatuses.Draft)) setConfirmation("draft");
+                    }}
+                  />
+                ) : null}
+                <ModuleActionButton
+                  disabled={page.isSubmitting || (page.mode === "edit" && page.isLoading)}
+                  label={isSaveAction ? "Save" : "Update"}
+                  onAction={() => {
+                    if (page.validate(PettyCashReplenishmentStatuses.ForApproval)) setConfirmation("save");
+                  }}
+                />
+              </>
             ) : null}
           </>
         }

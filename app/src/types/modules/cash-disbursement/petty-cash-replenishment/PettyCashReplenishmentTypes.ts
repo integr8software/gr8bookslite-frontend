@@ -8,8 +8,19 @@ import type { usePettyCashReplenishmentOverviewPage } from "@/app/src/hooks/modu
 export type PettyCashReplenishmentStatus = "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
 export type PettyCashReplenishmentFormStatus = "Open" | PettyCashReplenishmentStatus;
 export type PettyCashReplenishmentActionMode = "add" | "edit" | "view";
-export type PettyCashReplenishmentActionTab = "details" | "attachments";
-export type PettyCashReplenishmentConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "undoApprove" | "undoDisapprove" | "returnDraft" | "cancel" | "uncancelDraft" | "uncancelForApproval" | "uncancelSaved" | "uncancelDisapproved";
+export type PettyCashReplenishmentConfirmationAction =
+  | "save"
+  | "draft"
+  | "approve"
+  | "disapprove"
+  | "undoApprove"
+  | "undoDisapprove"
+  | "returnDraft"
+  | "cancel"
+  | "uncancelDraft"
+  | "uncancelForApproval"
+  | "uncancelSaved"
+  | "uncancelDisapproved";
 export type PettyCashReplenishmentActionPageState = ReturnType<typeof usePettyCashReplenishmentActionPage>;
 export type PettyCashReplenishmentOpenSupplierDrawerHandler = (rowId: string) => void;
 export type PettyCashReplenishmentOpenResponsibilityCenterDrawerHandler = (rowId: string) => void;
@@ -35,12 +46,7 @@ export type PettyCashReplenishmentDetailEntryTableProps = PettyCashReplenishment
   onResponsibilityCenterLookupOpen?: () => void;
   onResponsibilityCenterSearchChange?: (search: string) => void;
 };
-export type PettyCashReplenishmentEntryTabsProps = {
-  activeTab: PettyCashReplenishmentEntryTab;
-  onTabChange: (tab: PettyCashReplenishmentEntryTab) => void;
-};
 export type PettyCashReplenishmentOverviewPageState = ReturnType<typeof usePettyCashReplenishmentOverviewPage>;
-export type PettyCashReplenishmentEntryTab = "summary" | "accounting";
 
 export type PettyCashReplenishmentVoucherDetail = {
   expenseTypeId?: string;
@@ -100,13 +106,7 @@ export type PettyCashReplenishmentEntry = {
 };
 
 export type PettyCashReplenishmentEntryColumnId =
-  | "pettyCashNo"
-  | "pettyCashDate"
-  | "employeeCode"
-  | "employee"
-  | "grossAmount"
-  | "responsibilityCenterCode"
-  | "responsibilityCenter";
+  "pettyCashNo" | "pettyCashDate" | "employeeCode" | "employee" | "grossAmount" | "responsibilityCenterCode" | "responsibilityCenter";
 
 export type PettyCashReplenishmentAccountingEntry = {
   id: string;

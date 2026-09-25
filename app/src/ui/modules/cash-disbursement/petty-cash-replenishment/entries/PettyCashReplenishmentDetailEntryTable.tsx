@@ -31,7 +31,7 @@ export function PettyCashReplenishmentDetailEntryTable({
   onResponsibilityCenterSearchChange,
   page,
   responsibilityCenterOptions = [],
-  title = "Petty Cash Voucher Summary",
+  title = "Petty Cash Details",
 }: PettyCashReplenishmentDetailEntryTableProps) {
   const {
     columnOrder,
@@ -145,6 +145,7 @@ export function PettyCashReplenishmentDetailEntryTable({
 
   return (
     <ModuleDataEntry
+      sectionNumber={3}
       addButtonLabel="Add Entry"
       title={title}
       emptyRowLabel="entry"

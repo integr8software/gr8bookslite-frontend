@@ -5,7 +5,7 @@ import type {
   PettyCashVoucherConfirmationAction,
   PettyCashVoucherRecord,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
-import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/ModuleActionMenu";
+import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 
 export function PettyCashVoucherStatusActions({
   hasApprovalSetup,

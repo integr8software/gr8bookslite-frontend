@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { CheckCircle2, CirclePause, FileCog, ReceiptText } from "lucide-react";
 import type { CollectionTypeStatisticCardsProps } from "@/app/src/types/modules/financial-maintenance/collection-type/CollectionTypeTypes";
-import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function CollectionTypeStatisticCards({ isLoading, statistics }: CollectionTypeStatisticCardsProps) {
   const statisticCards = useMemo<ModuleStatisticCardItem[]>(

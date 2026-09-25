@@ -22,7 +22,7 @@ import {
 } from "@/app/src/data/modules/item-management/unit-of-measurement/UnitOfMeasurementData";
 import { useUnitOfMeasurementImportDialog } from "@/app/src/hooks/modules/item-management/unit-of-measurement/useUnitOfMeasurementImportDialog";
 import type { UnitOfMeasurementImportDialogProps } from "@/app/src/types/modules/item-management/unit-of-measurement/UnitOfMeasurementTypes";
-import { ModuleImportDialog } from "@/app/src/ui/shared/module/ModuleImportDialog";
+import { ModuleImportDialog } from "@/app/src/ui/shared/module/dialogs/ModuleImportDialog";
 import {
 	ModuleImportFooter,
 	ModuleImportEmptyDropzone,
@@ -31,8 +31,8 @@ import {
 	ModuleImportProgressPanel,
 	ModuleImportRowNumberHeader,
 	ModuleImportSelectionHeader,
-} from "@/app/src/ui/shared/module/ModuleImportControls";
-import { ModuleImportResizableColumnHeader } from "@/app/src/ui/shared/module/ModuleImportResizableColumnHeader";
+} from "@/app/src/ui/shared/module/imports/ModuleImportControls";
+import { ModuleImportResizableColumnHeader } from "@/app/src/ui/shared/module/imports/ModuleImportResizableColumnHeader";
 import { UnitOfMeasurementImportPreviewTableRow } from "@/app/src/ui/modules/item-management/unit-of-measurement/UnitOfMeasurementImportPreviewTableRow";
 
 export function UnitOfMeasurementImportDialog({

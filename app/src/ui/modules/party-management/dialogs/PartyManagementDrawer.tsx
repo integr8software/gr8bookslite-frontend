@@ -53,7 +53,7 @@ import {
   validatePartyInformationForm,
   validateTin,
 } from "@/app/src/validations/modules/party-management/PartyManagementValidation";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { PartyInformationDetailsFields } from "@/app/src/ui/modules/party-management/forms/PartyInformationDetailsFields";
 import { ChartAccountQuickAddDialog } from "@/app/src/ui/modules/financial-maintenance/charts-of-accounts/ChartAccountQuickAddDialog";
 import { TermsMaintenanceQuickAddDialog } from "@/app/src/ui/modules/financial-maintenance/terms-maintenance/TermsMaintenanceQuickAddDialog";

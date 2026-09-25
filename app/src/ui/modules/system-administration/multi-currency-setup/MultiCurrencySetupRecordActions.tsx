@@ -1,6 +1,6 @@
 import { Pencil, RefreshCcw, Trash2 } from "lucide-react";
 import type { MultiCurrencySetupTableRecord } from "@/app/src/types/modules/system-administration/multi-currency-setup/MultiCurrencySetupTypes";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import {
 	ModuleTableActionButton,
 	ModuleTableActions,

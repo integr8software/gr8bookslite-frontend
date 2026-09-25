@@ -3,7 +3,7 @@ import { ArrowLeft, Edit3, Save, Trash2, X } from "lucide-react";
 import { BranchManagementHref } from "@/app/src/constants/modules/system-administration/branch-manager/BranchManagementConstants";
 import type { MainBranch } from "@/app/src/types/shared/main-layout/MainLayoutDomainTypes";
 import type { BranchActionMode } from "@/app/src/types/workspace/branch-manager/BranchActionTypes";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 type BranchManagementActionActionsProps = {
 	branch?: MainBranch;

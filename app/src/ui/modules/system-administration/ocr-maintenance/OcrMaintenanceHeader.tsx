@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, ScanLine } from "lucide-react";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 
 export function OcrMaintenanceHeader({

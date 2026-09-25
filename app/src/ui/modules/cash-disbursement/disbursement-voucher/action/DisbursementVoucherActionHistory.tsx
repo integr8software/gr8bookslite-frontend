@@ -7,7 +7,7 @@ import type {
   DisbursementVoucherHistoryEntry,
   DisbursementVoucherRecord,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
-import { ModuleHistoryDialog } from "@/app/src/ui/shared/module/ModuleHistoryDialog";
+import { ModuleHistoryDialog } from "@/app/src/ui/shared/module/dialogs/ModuleHistoryDialog";
 
 export function DisbursementVoucherActionHistory({
   transaction,

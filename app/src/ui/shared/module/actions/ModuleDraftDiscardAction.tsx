@@ -6,7 +6,7 @@ import { FileX2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useModuleDiscardPreference } from "@/app/src/hooks/shared/module/useModuleDiscardPreference";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function ModuleDraftDiscardAction({
   href,

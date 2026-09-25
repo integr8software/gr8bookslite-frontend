@@ -2,7 +2,7 @@
 
 import { Ban, WalletCards } from "lucide-react";
 import type { WorkspaceBillingCompanyAccount } from "@/app/src/types/workspace/billing-and-subscription/WorkspaceBillingSubscriptionTypes";
-import { ModuleActionMenu } from "@/app/src/ui/shared/module/ModuleActionMenu";
+import { ModuleActionMenu } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 
 type WorkspaceBillingSubscriptionRecordActionsProps = {
 	account: WorkspaceBillingCompanyAccount;

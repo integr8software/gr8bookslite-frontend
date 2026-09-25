@@ -4,7 +4,7 @@ import type { PartyManagementStatisticCardsProps } from "@/app/src/types/modules
 import {
   ModuleStatisticCards,
   type ModuleStatisticCardItem,
-} from "@/app/src/ui/shared/module/ModuleStatisticCards";
+} from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import {
   Building2,
   CheckCircle2,

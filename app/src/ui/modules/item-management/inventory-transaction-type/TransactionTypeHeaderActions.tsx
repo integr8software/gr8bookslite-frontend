@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function TransactionTypeHeaderActions({ onAdd }: { onAdd: () => void }) {
 	return (

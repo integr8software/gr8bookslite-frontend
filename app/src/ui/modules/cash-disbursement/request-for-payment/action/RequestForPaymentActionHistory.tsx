@@ -5,7 +5,7 @@ import { History } from "lucide-react";
 import { RequestForPaymentStatuses } from "@/app/src/constants/modules/cash-disbursement/request-for-payment/RequestForPaymentConstants";
 import type { RequestForPaymentRecord } from "@/app/src/types/modules/cash-disbursement/request-for-payment/RequestForPaymentTypes";
 import type { ModuleHistoryEntry } from "@/app/src/types/shared/module/ModuleHistoryTypes";
-import { ModuleHistoryDialog } from "@/app/src/ui/shared/module/ModuleHistoryDialog";
+import { ModuleHistoryDialog } from "@/app/src/ui/shared/module/dialogs/ModuleHistoryDialog";
 
 export function RequestForPaymentActionHistory({ record }: { record?: RequestForPaymentRecord }) {
   const [isOpen, setIsOpen] = useState(false);

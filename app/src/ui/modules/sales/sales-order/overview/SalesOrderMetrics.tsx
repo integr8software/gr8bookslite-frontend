@@ -1,7 +1,7 @@
 import { CheckCircle2, Clock3, FileText, PackageCheck } from "lucide-react";
 import { getSalesQuotationTotal } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
 import type { SalesOrderRecord } from "@/app/src/types/modules/sales/sales-order/SalesOrderTypes";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function SalesOrderMetrics({ records }: { records: SalesOrderRecord[] }) {
   const count = (status: SalesOrderRecord["status"]) => records.filter((record) => record.status === status).length;

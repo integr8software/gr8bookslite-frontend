@@ -80,7 +80,6 @@ export function usePurchaseRequestFormPage() {
     return applyAssistantPurchaseRequestPrefill(initialValues, assistantPrefill);
   });
   const [values, setValues] = useState<PurchaseRequestFormValues>(initialValues);
-  const [activeTab, setActiveTab] = useState<"details" | "attachments">("details");
   const [errors, setErrors] = useState<PurchaseRequestFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
@@ -404,7 +403,6 @@ export function usePurchaseRequestFormPage() {
   }
 
   return {
-    activeTab,
     addItem,
     applyOcrValues,
     copyFromSourceTransactions,
@@ -421,7 +419,6 @@ export function usePurchaseRequestFormPage() {
     previewRecord,
     removeItem,
     serviceDescriptionOptions: serviceOptionsQuery.data ?? [],
-    setActiveTab,
     setShowPreview,
     showPreview,
     updateField,

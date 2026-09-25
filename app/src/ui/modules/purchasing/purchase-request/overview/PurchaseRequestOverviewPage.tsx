@@ -7,11 +7,11 @@ import {
   PurchaseRequestTablePaginationStorageKey,
 } from "@/app/src/constants/modules/purchasing/purchase-request/PurchaseRequestConstants";
 import { usePurchaseRequestListPage } from "@/app/src/hooks/modules/purchasing/purchase-request/usePurchaseRequestListPage";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import { ModuleTableSearch, ModuleTableToolbar } from "@/app/src/ui/shared/module/module-table/ModuleTableToolbar";
 import { PurchaseRequestRecordActions } from "@/app/src/ui/modules/purchasing/purchase-request/overview/PurchaseRequestRecordActions";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function PurchaseRequestOverviewPage() {
   const { filteredRequests, handleQueryChange, lastSyncedAt, query, table } = usePurchaseRequestListPage();

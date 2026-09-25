@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, Printer, Save } from "lucide-react";
 import { SalesQuotationHref } from "@/app/src/constants/modules/sales/sales-quotation/SalesQuotationConstants";
 import type { useSalesQuotationActionPage } from "@/app/src/hooks/modules/sales/sales-quotation/useSalesQuotationActionPage";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 type SalesQuotationActionHeaderProps = {
   page: ReturnType<typeof useSalesQuotationActionPage>;

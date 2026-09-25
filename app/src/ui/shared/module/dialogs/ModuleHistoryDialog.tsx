@@ -1,7 +1,7 @@
 "use client";
 
 import { Ban, CalendarClock, CheckCircle2, Clock3, History, PackageCheck, UserRound, XCircle } from "lucide-react";
-import { ModuleResizableDialog } from "@/app/src/ui/shared/module/ModuleResizableDialog";
+import { ModuleResizableDialog } from "@/app/src/ui/shared/module/dialogs/ModuleResizableDialog";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import type { ModuleHistoryEntry } from "@/app/src/types/shared/module/ModuleHistoryTypes";
 

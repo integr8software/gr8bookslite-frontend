@@ -6,7 +6,7 @@ import {
 	getMasterAddOnViewHref,
 } from "@/app/src/constants/master/add-ons/MasterAddOnConstants";
 import type { MasterAddOnRecord } from "@/app/src/types/master/add-ons/MasterAddOnTypes";
-import { ModuleActionMenu } from "@/app/src/ui/shared/module/ModuleActionMenu";
+import { ModuleActionMenu } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 
 type MasterAddOnRecordActionsProps = {
 	record: MasterAddOnRecord;

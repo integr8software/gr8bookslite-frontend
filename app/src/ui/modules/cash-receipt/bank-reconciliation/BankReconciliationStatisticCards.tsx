@@ -11,7 +11,7 @@ import type {
   BankReconciliationStatistics,
   BankReconciliationStatusFilter,
 } from "@/app/src/types/modules/cash-receipt/bank-reconciliation/BankReconciliationTypes";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@/app/src/utils/percentage.util";
 
 type BankReconciliationStatisticCardsProps = {

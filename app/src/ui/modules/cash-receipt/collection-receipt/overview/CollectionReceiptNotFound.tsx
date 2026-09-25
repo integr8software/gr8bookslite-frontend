@@ -1,5 +1,5 @@
 import { CollectionReceiptHref } from "@/app/src/constants/modules/cash-receipt/collection-receipt/CollectionReceiptConstants";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 
 export function CollectionReceiptNotFound() {
   return (

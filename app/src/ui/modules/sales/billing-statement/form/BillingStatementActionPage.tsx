@@ -9,7 +9,7 @@ import {
   BillingStatementHref,
 } from "@/app/src/constants/modules/sales/billing-statement/BillingStatementConstants";
 import { useBillingStatementFormPage } from "@/app/src/hooks/modules/sales/billing-statement/useBillingStatementFormPage";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import {
   BillingStatementDetailsForm,
   type BillingStatementDetailsSection,

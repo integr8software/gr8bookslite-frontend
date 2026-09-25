@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { RequestForPaymentRecord } from "@/app/src/types/modules/cash-disbursement/request-for-payment/RequestForPaymentTypes";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import { joinClasses, moduleAccentClassNames } from "@/app/src/ui/shared/module/module-table/utils";
 import { formatCurrency } from "@/app/src/utils/currency.util";
 import { formatDate } from "@/app/src/utils/date.util";

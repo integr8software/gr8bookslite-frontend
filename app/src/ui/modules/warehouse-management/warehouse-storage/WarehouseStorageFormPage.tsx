@@ -11,11 +11,11 @@ import {
 import { useWarehouseStorageFormPage } from "@/app/src/hooks/modules/warehouse-management/warehouse-storage/useWarehouseStorageFormPage";
 import type { WarehouseModuleFormValues } from "@/app/src/types/modules/warehouse-management/warehouses/WarehouseModuleTypes";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function WarehouseStorageFormPage() {
 	const page = useWarehouseStorageFormPage();

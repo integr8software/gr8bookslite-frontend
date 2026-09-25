@@ -8,11 +8,11 @@ import type {
 import {
   ModuleActionMenu,
   type ModuleActionMenuItem,
-} from "@/app/src/ui/shared/module/ModuleActionMenu";
+} from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 type CashSalesInvoiceFormHeaderProps = {
   mode: CashSalesInvoiceActionMode;

@@ -17,7 +17,7 @@ import type {
 	SalesQuotationServicesFormValues,
 	SalesQuotationServicesRecord,
 } from "@/app/src/types/modules/sales/sales-quotation-services/SalesQuotationServicesTypes";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { SalesQuotationServicesDetailsForm } from "@/app/src/ui/modules/sales/sales-quotation-services/SalesQuotationServicesDetailsForm";
 import { SalesQuotationServicesEntries } from "@/app/src/ui/modules/sales/sales-quotation-services/SalesQuotationServicesEntries";
 import { useSalesQuotationServicesListPage } from "@/app/src/hooks/modules/sales/sales-quotation-services/useSalesQuotationServicesListPage";

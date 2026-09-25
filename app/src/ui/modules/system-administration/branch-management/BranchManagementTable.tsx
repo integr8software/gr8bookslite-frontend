@@ -7,7 +7,7 @@ import {
 	ModuleTableActionLink,
 	ModuleTableActions,
 } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
-import { ModuleTableSyncStatus } from "@/app/src/ui/shared/module/ModuleTableSyncStatus";
+import { ModuleTableSyncStatus } from "@/app/src/ui/shared/module/data-display/ModuleTableSyncStatus";
 
 type BranchManagementTableProps = {
 	branches: MainBranch[];

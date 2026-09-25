@@ -7,7 +7,7 @@ import type {
 	SalesJournalRecord,
 	SalesJournalStatus,
 } from "@/app/src/types/modules/sales/sales-journal/SalesJournalTypes";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function SalesJournalMetrics({
 	records,

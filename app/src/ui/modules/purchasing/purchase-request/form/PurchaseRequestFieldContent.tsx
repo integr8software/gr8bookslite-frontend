@@ -37,8 +37,7 @@ export function PurchaseRequestDetailsForm({
   values,
 }: PurchaseRequestDetailsFormProps) {
   return (
-    <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
-      <PurchaseRequestSupplierFields
+    <PurchaseRequestSupplierFields
         isReadonly={isReadonly}
         isTransactionNumberReadonly={isTransactionNumberReadonly}
         partyOptions={partyOptions}
@@ -52,7 +51,6 @@ export function PurchaseRequestDetailsForm({
         onSelectProject={onSelectProject}
         onSelectResponsibilityCenter={onSelectResponsibilityCenter}
         onUpdateField={onUpdateField}
-      />
-    </section>
+    />
   );
 }

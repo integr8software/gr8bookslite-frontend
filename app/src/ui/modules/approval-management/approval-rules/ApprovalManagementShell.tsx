@@ -2,7 +2,7 @@
 
 import { ShieldCheck } from "lucide-react";
 import { useApprovalManagementListPage } from "@/app/src/hooks/modules/approval-management/useApprovalManagementListPage";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ApprovalManagementSidepanel } from "@/app/src/ui/modules/approval-management/approval-rules/sidepanel/ApprovalManagementSidepanel";
 import { ApprovalManagementEditor } from "@/app/src/ui/modules/approval-management/approval-rules/workflow-details/ApprovalManagementEditor";
 

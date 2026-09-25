@@ -9,11 +9,11 @@ import {
 } from "@/app/src/constants/modules/item-management/inventory-transaction-type/TransactionTypeConstants";
 import { useTransactionTypeListPage } from "@/app/src/hooks/modules/item-management/inventory-transaction-type/useTransactionTypeListPage";
 import { useMaintenanceAddDrawerSpotlight } from "@/app/src/hooks/modules/useMaintenanceAddDrawerSpotlight";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import {
 	ModuleStatisticCards,
 	type ModuleStatisticCardItem,
-} from "@/app/src/ui/shared/module/ModuleStatisticCards";
+} from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { TransactionTypeHeaderActions } from "@/app/src/ui/modules/item-management/inventory-transaction-type/TransactionTypeHeaderActions";
 import { TransactionTypeTable } from "@/app/src/ui/modules/item-management/inventory-transaction-type/TransactionTypeTable";

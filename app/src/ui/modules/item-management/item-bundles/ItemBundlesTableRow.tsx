@@ -2,7 +2,7 @@ import { formatCurrency } from "@/app/src/utils/currency.util";
 import { formatItemBundleComponents } from "@/app/src/data/modules/item-management/item-bundles/ItemBundlesData";
 import { ItemBundlesHref } from "@/app/src/constants/modules/item-management/item-bundles/ItemBundlesConstants";
 import type { ItemBundleListRecord } from "@/app/src/types/modules/item-management/item-bundles/ItemBundlesTypes";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import {
 	ModuleTableActionButton,
 	ModuleTableActionLink,

@@ -30,8 +30,8 @@ import {
 } from "@/app/src/validations/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsValidation";
 import { ChartsOfAccountsForm } from "@/app/src/ui/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsForm";
 import { Button } from "@/app/src/ui/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsControls";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
-import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
+import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { AnimatedPendingLabel, AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 
 export function ChartsOfAccountsDrawer({

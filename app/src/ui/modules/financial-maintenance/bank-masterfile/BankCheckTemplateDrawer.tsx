@@ -9,7 +9,7 @@ import { useBankCheckTemplateDrawer } from "@/app/src/hooks/modules/financial-ma
 import type { BankMasterfile } from "@/app/src/types/modules/financial-maintenance/bank-masterfile/BankMasterfileTypes";
 import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";
 import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 
 export function BankCheckTemplateDrawer({ bank, isOpen, onClose }: { bank?: BankMasterfile; isOpen: boolean; onClose: () => void }) {
   const page = useBankCheckTemplateDrawer(bank?.id);

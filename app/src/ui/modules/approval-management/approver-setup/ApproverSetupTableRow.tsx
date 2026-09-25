@@ -7,7 +7,7 @@ import {
 } from "@/app/src/constants/modules/system-administration/user-management/approver-setup/ApproverSetupConstants";
 import { getApproverCoverageSignal } from "@/app/src/hooks/modules/system-administration/user-management/approver-setup/useApproverSetupPage";
 import type { ApproverSetupRecord } from "@/app/src/types/modules/system-administration/user-management/approver-setup/ApproverSetupTypes";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import {
   ModuleTableActionButton,
   ModuleTableActions,

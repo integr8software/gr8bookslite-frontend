@@ -11,7 +11,7 @@ import type {
   TermsMaintenanceType,
 } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";
-import { QuickAddDialog } from "@/app/src/ui/shared/module/QuickAddDialog";
+import { QuickAddDialog } from "@/app/src/ui/shared/module/dialogs/QuickAddDialog";
 import { validateTermsMaintenanceForm } from "@/app/src/validations/modules/financial-maintenance/terms-maintenance/TermsMaintenanceValidation";
 
 type TermsMaintenanceQuickAddDialogProps = {

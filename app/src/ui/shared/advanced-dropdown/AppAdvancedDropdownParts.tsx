@@ -10,7 +10,7 @@ import type {
 	AppAdvancedDropdownOption,
 	AppAdvancedDropdownOptionView,
 } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import {
 	getOptionClassName,
 	getOptionIndentStyle,

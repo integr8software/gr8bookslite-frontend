@@ -8,7 +8,7 @@ import type { useSalesJournalFormPage } from "@/app/src/hooks/modules/sales/sale
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 type SalesJournalFormHeaderProps = {
 	page: ReturnType<typeof useSalesJournalFormPage>;

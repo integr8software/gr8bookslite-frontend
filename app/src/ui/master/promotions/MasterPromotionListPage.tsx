@@ -7,7 +7,7 @@ import { useMasterPromotionListPage } from "@/app/src/hooks/master/promotions/us
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { MasterPromotionTable } from "@/app/src/ui/master/promotions/MasterPromotionTable";

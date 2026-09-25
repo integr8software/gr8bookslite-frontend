@@ -17,8 +17,8 @@ import { useMasterPlanAndPackagesQuery } from "@/app/src/hooks/master/plan-and-p
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 import { MasterPlanAndPackageStatusBadge } from "@/app/src/ui/master/plan-and-packages/MasterPlanAndPackageBadges";
 import type { MasterPlanAndPackageDetailsPageProps } from "@/app/src/types/master/plan-and-packages/MasterPlanAndPackageTypes";
 

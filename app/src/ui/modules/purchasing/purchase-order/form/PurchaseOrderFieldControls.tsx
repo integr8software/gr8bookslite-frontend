@@ -29,6 +29,7 @@ export function FieldShell({
 }
 
 export function TextField({
+  className,
   id,
   isRequired = false,
   label,
@@ -36,6 +37,7 @@ export function TextField({
   readOnly,
   value,
 }: {
+  className?: string;
   id: string;
   isRequired?: boolean;
   label: string;
@@ -50,7 +52,7 @@ export function TextField({
         value={value ?? ""}
         readOnly={readOnly}
         onChange={(event) => onChange(event.target.value)}
-        className={PurchaseOrderFieldClassName}
+        className={`${PurchaseOrderFieldClassName} ${className ?? ""}`}
       />
     </FieldShell>
   );

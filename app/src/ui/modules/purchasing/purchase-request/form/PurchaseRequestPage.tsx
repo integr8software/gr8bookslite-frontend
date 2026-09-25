@@ -79,6 +79,8 @@ function PurchaseRequestActionPageInner() {
   }
 
   function updateSelectedParty(partyCode: string, partyName: string) {
+    if (page.isReadonly || page.hasCopiedFromSource) return;
+
     const selectedParty = partyStore.records.find((record) => record.partyCodeNo === partyCode);
 
     page.updateField("vceCode", partyCode);
@@ -99,6 +101,8 @@ function PurchaseRequestActionPageInner() {
   }
 
   function updateSelectedProject(projectCode: string, projectName: string) {
+    if (page.isReadonly || page.hasCopiedFromSource) return;
+
     const selectedProject = (projectOptionsQuery.data ?? []).find(
       (project) => (project.projectCode || project.projectName).toLowerCase() === projectCode.toLowerCase(),
     );
@@ -141,6 +145,7 @@ function PurchaseRequestActionPageInner() {
 
       <PurchaseRequestDetailsForm
         isReadonly={page.isReadonly}
+        isCopyLocked={page.hasCopiedFromSource}
         isTransactionNumberReadonly={page.isTransactionNumberReadonly}
         partyOptions={partyOptions}
         projectOptions={projectOptions}
@@ -155,9 +160,9 @@ function PurchaseRequestActionPageInner() {
         onUpdateField={page.updateField}
       />
 
-      <ModuleReferenceTable rows={[]} number={3} />
+      <ModuleReferenceTable rows={[]} number={3} collapsible defaultCollapsed />
 
-      <ModuleSection number={4} title="Purchase Request Details" flush>
+      <ModuleSection number={4} title="Purchase Request Details" flush collapsible defaultCollapsed>
         <PurchaseRequestEntrySection
           tab="details"
           accountingRows={page.values.accountingEntries}
@@ -174,29 +179,10 @@ function PurchaseRequestActionPageInner() {
         />
       </ModuleSection>
 
-      <ModuleSection number={5} title="Accounting Entries" flush>
-        <PurchaseRequestEntrySection
-          tab="accounting"
-          accountingRows={page.values.accountingEntries}
-          defaultResponsibilityCenter={{ id: page.values.responsibilityCenterId, name: page.values.responsibilityCenter }}
-          error={page.errors.items}
-          itemDescriptionOptions={page.itemDescriptionOptions}
-          isReadonly={page.isReadonly}
-          purchaseType={page.values.purchaseType}
-          responsibilityCenters={responsibilityCenterStore.centers}
-          rows={page.values.items}
-          serviceDescriptionOptions={page.serviceDescriptionOptions}
-          onAccountingRowsChange={page.updateAccountingEntries}
-          onRowsChange={page.updateItems}
-        />
-      </ModuleSection>
-
-      <ModuleSection number={6} title="Attachments, Approval & Audit" flush>
+      <ModuleSection number={5} title="Attachments, Approval & Audit" flush>
         <ModuleApprovalAuditPanel
           currentApprover="-"
           approvalLevel="-"
-          remarks={page.values.remarks}
-          onRemarksChange={(remarks) => page.updateField("remarks", remarks)}
           approvalHistory={[
             { label: page.values.status, detail: "Current transaction status", active: true },
             ...(page.values.status === "For Approval" ? [{ label: "Pending approval" }] : []),

@@ -22,16 +22,17 @@ import {
   PurchaseRequestFieldClassName,
   PurchaseRequestFieldShell,
   PurchaseRequestSelectField,
+  PurchaseRequestTextareaClassName,
   PurchaseRequestTextField,
 } from "@/app/src/ui/modules/purchasing/purchase-request/form/PurchaseRequestFieldControls";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
-import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
 import { MoneyNumberField } from "@/app/src/ui/shared/money/MoneyNumberField";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 type PurchaseRequestSupplierFieldsProps = {
   isReadonly: boolean;
+  isCopyLocked?: boolean;
   isTransactionNumberReadonly: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   projectOptions: AppAdvancedDropdownOption[];
@@ -48,6 +49,7 @@ type PurchaseRequestSupplierFieldsProps = {
 
 export function PurchaseRequestSupplierFields({
   isReadonly,
+  isCopyLocked = false,
   isTransactionNumberReadonly,
   onOpenPartyDrawer,
   onOpenProjectDrawer,
@@ -61,26 +63,29 @@ export function PurchaseRequestSupplierFields({
   responsibilityCenterOptions,
   values,
 }: PurchaseRequestSupplierFieldsProps) {
+  const sourceReadOnly = isReadonly || isCopyLocked;
+
   return (
     <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-      <ModuleSection number={1} title="Supplier Information">
+      <ModuleSection number={1} title="Supplier Information" collapsible defaultCollapsed>
       <div className="grid min-w-0 gap-4">
         <PurchaseRequestFieldShell controlId="purchase-request-vce-name" label="Party Name" isRequired>
           <AppLookupDropdown
             id="purchase-request-vce-name"
             value={values.vceCode}
-            readOnly={isReadonly}
+            readOnly={sourceReadOnly}
             options={partyOptions}
             placeholder="Select Party Name"
             searchPlaceholder="Search Party Name"
-            addAction={!isReadonly ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
+            showSelectedDetails
+            addAction={!sourceReadOnly ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
             onChange={onSelectParty}
           />
         </PurchaseRequestFieldShell>
         <PurchaseRequestFieldShell controlId="purchase-request-vendor-address" label="Address">
           <textarea
             id="purchase-request-vendor-address"
-            readOnly={isReadonly}
+            readOnly={sourceReadOnly}
             value={values.vendorAddress ?? ""}
             onChange={(event) => onUpdateField("vendorAddress", event.target.value)}
             className={`${PurchaseRequestFieldClassName} min-h-20 py-3`}
@@ -90,28 +95,32 @@ export function PurchaseRequestSupplierFields({
           <AppLookupDropdown
             id="purchase-request-project-name"
             value={values.projectCode}
-            readOnly={isReadonly}
+            readOnly={sourceReadOnly}
             options={projectOptions}
             placeholder="Select Project Name"
             searchPlaceholder="Search Project Name"
-            addAction={!isReadonly ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
+            showSelectedDetails
+            addAction={!sourceReadOnly ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
             onChange={onSelectProject}
+          />
+        </PurchaseRequestFieldShell>
+        <PurchaseRequestFieldShell controlId="purchase-request-remarks" label="Remarks">
+          <textarea
+            id="purchase-request-remarks"
+            value={values.remarks ?? ""}
+            readOnly={isReadonly}
+            maxLength={250}
+            placeholder="Enter remarks (optional)..."
+            onChange={(event) => onUpdateField("remarks", event.target.value)}
+            className={PurchaseRequestTextareaClassName}
           />
         </PurchaseRequestFieldShell>
       </div>
       </ModuleSection>
 
-      <ModuleSection number={2} title="Request Information">
+      <ModuleSection number={2} title="Request Information" collapsible defaultCollapsed>
       <div className="grid min-w-0 gap-4 md:grid-cols-2">
       <div className="grid min-w-0 content-start gap-4">
-        <PurchaseRequestTextField
-          id="purchase-request-vce-code"
-          label="Party Code"
-          isRequired
-          readOnly={isReadonly}
-          value={values.vceCode}
-          onChange={(value) => onUpdateField("vceCode", value)}
-        />
         <PurchaseRequestFieldShell controlId="purchase-request-purchase-type" label="Purchase Type" isRequired>
           <AppAdvancedDropdown
             id="purchase-request-purchase-type"
@@ -136,39 +145,27 @@ export function PurchaseRequestSupplierFields({
             }
           />
         </PurchaseRequestFieldShell>
-        <PurchaseRequestTextField
-          id="purchase-request-project-code"
-          label="Project Code"
-          readOnly
-          value={values.projectCode}
-          onChange={(value) => onUpdateField("projectCode", value)}
-        />
         <PurchaseRequestFieldShell controlId="purchase-request-currency" label="Currency">
-          <CurrencyExchangeRateRow
-            exchangeRateControlId="purchase-request-exchange-rate"
-            currencyControl={
-              <AppAdvancedDropdown
-                id="purchase-request-currency"
-                className="w-full min-w-0"
-                value={values.currency ?? ""}
-                readOnly={isReadonly}
-                options={PurchaseRequestCurrencyOptions.map((option) => ({
-                  name: option,
-                  value: option,
-                }))}
-                placeholder="PHP"
-                onChange={(value) => onUpdateField("currency", String(value))}
-              />
-            }
-            exchangeRateControl={
-              <MoneyNumberField
-                id="purchase-request-exchange-rate"
-                value={String(values.exchangeRate ?? "")}
-                readOnly={isReadonly}
-                onValueChange={(value) => onUpdateField("exchangeRate", Number(value) || 0)}
-                className={`${PurchaseRequestFieldClassName} text-right tabular-nums`}
-              />
-            }
+          <AppAdvancedDropdown
+            id="purchase-request-currency"
+            className="w-full min-w-0"
+            value={values.currency ?? ""}
+            readOnly={isReadonly}
+            options={PurchaseRequestCurrencyOptions.map((option) => ({
+              name: option,
+              value: option,
+            }))}
+            placeholder="PHP"
+            onChange={(value) => onUpdateField("currency", String(value))}
+          />
+        </PurchaseRequestFieldShell>
+        <PurchaseRequestFieldShell controlId="purchase-request-exchange-rate" label="Exchange Rate">
+          <MoneyNumberField
+            id="purchase-request-exchange-rate"
+            value={String(values.exchangeRate ?? "")}
+            readOnly={isReadonly}
+            onValueChange={(value) => onUpdateField("exchangeRate", Number(value) || 0)}
+            className={`${PurchaseRequestFieldClassName} text-right tabular-nums`}
           />
         </PurchaseRequestFieldShell>
         <PurchaseRequestFieldShell

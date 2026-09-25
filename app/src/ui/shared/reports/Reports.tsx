@@ -3,9 +3,9 @@
 import type { ReactNode } from "react";
 import { ChevronDown, FileText, Printer } from "lucide-react";
 import type { VoucherReportPreviewFormat } from "@/app/src/types/shared/reports/ReportTypes";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleActionButton } from "@/app/src/ui/shared/module/ModuleActionButton";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleActionButton } from "@/app/src/ui/shared/module/actions/ModuleActionButton";
 
 type ReportPreviewActionProps = {
 	label?: string;

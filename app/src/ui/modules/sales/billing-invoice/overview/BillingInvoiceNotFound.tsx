@@ -1,6 +1,6 @@
 import { FileQuestion } from "lucide-react";
 import { BillingInvoiceHref } from "@/app/src/constants/modules/sales/billing-invoice/BillingInvoiceConstants";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 
 export function BillingInvoiceNotFound() {
 	return (

@@ -13,7 +13,7 @@ import type {
 } from "@/app/src/types/modules/warehouse-management/warehouse-storage/WarehouseStorageTypes";
 import type { WarehouseModuleFormValues } from "@/app/src/types/modules/warehouse-management/warehouses/WarehouseModuleTypes";
 import type { WarehouseRecord } from "@/app/src/types/modules/warehouse-management/warehouses/WarehouseTypes";
-import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";
 import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@/app/src/utils/status.util";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";

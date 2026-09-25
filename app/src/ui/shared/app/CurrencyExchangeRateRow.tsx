@@ -45,7 +45,7 @@ export function CurrencyExchangeRateRow({
   }
 
   return (
-    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_5.5rem] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_max-content_6.5rem]">
+    <div className="grid min-w-0 grid-cols-1 items-start gap-2 sm:grid-cols-[minmax(10rem,1fr)_max-content_minmax(7rem,0.8fr)]">
       <div className="min-w-0">
         {currencyControl}
         {currencyError ? <span className="mt-1.5 block text-xs font-semibold text-coralpink">{currencyError}</span> : null}

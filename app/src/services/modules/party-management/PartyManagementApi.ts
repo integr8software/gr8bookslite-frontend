@@ -224,6 +224,7 @@ function mapApiParty(party: PartyResponseDto): PartyInformationRecord {
     defaultResponsibilityCenterName: party.defaultResponsibilityCenterName ?? "",
     defaultPaymentTypeId: party.defaultPaymentTypeId ?? "",
     defaultPaymentTypeName: party.defaultPaymentTypeName ?? "",
+    defaultBankAccountId: party.defaultBankAccountId ?? "",
     defaultBank: party.defaultBank ?? "",
     defaultBankAccountNo: party.defaultBankAccountNo ?? "",
     tin: party.tin ?? "",
@@ -302,8 +303,7 @@ function toApiPartyPayload(record: PartyInformationRecord, options: { branchUnit
     termId: normalizeOptionalText(record.termId),
     defaultResponsibilityCenterId: normalizeOptionalText(record.defaultResponsibilityCenterId),
     defaultPaymentTypeId: normalizeOptionalText(record.defaultPaymentTypeId),
-    defaultBank: normalizeOptionalText(record.defaultBank),
-    defaultBankAccountNo: normalizeOptionalText(record.defaultBankAccountNo),
+    defaultBankAccountId: normalizeOptionalText(record.defaultBankAccountId),
     tin: normalizeOptionalText(record.tin),
     atcCode: normalizeOptionalText(record.atcCode),
     defaultPurchaseInputVatTaxSourceKey: record.partyTypes.includes(VendorPartyType)

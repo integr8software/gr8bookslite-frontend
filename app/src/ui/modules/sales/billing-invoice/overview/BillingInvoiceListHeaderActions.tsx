@@ -4,8 +4,8 @@ import { BillingInvoiceHref } from "@/app/src/constants/modules/sales/billing-in
 import {
 	ModuleActionMenu,
 	type ModuleActionMenuItem,
-} from "@/app/src/ui/shared/module/ModuleActionMenu";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function BillingInvoiceListHeaderActions() {
 	return (

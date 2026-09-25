@@ -11,7 +11,7 @@ import {
 import {
   ModuleSummaryCards,
   type ModuleSummaryCardItem,
-} from "@/app/src/ui/shared/module/ModuleSummaryCards";
+} from "@/app/src/ui/shared/module/data-display/ModuleSummaryCards";
 import { formatAmount } from "@/app/src/utils/currency.util";
 
 export type TransactionSummaryCardsProps = {

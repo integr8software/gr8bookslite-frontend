@@ -22,7 +22,7 @@ import { ServicesMaintenanceFields } from "@/app/src/ui/modules/financial-mainte
 import type { AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";
 import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
-import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { getAccountLevelLabel } from "@/app/src/utils/accounts.util";
 import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@/app/src/utils/status.util";
 

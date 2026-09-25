@@ -231,6 +231,7 @@ export function AccountsPayableVoucherAccountingTable({
   return (
     <>
       <ModuleDataEntry
+        isSquare
         columns={columns}
         columnResetLabel="Default"
         columnOptions={columnOptions}

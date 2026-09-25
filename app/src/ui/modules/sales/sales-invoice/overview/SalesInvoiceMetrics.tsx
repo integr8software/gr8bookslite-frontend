@@ -5,7 +5,7 @@ import {
 } from "@/app/src/data/modules/sales/sales-invoice/SalesInvoiceStatusData";
 import { formatSalesInvoicePercentage } from "@/app/src/data/modules/sales/sales-invoice/SalesInvoiceFormatters";
 import type { SalesInvoiceRecord } from "@/app/src/types/modules/sales/sales-invoice/SalesInvoiceTypes";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function SalesInvoiceMetrics({
 	records,

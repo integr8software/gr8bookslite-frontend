@@ -22,7 +22,7 @@ import { UserRoleNotFound } from "@/app/src/ui/modules/system-administration/use
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 
 export function UserRoleFormPage() {

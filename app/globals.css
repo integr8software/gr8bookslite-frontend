@@ -1277,12 +1277,14 @@ button {
   background-color: #f8fafc;
 }
 
-.module-table-scrollbar-hidden {
+.module-table-scrollbar-hidden,
+.main-sidebar-navigation-scrollbar-hidden {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-.module-table-scrollbar-hidden::-webkit-scrollbar {
+.module-table-scrollbar-hidden::-webkit-scrollbar,
+.main-sidebar-navigation-scrollbar-hidden::-webkit-scrollbar {
   display: none;
 }
 

@@ -36,9 +36,9 @@ import {
 	MasterInvoiceTransactionTypeBadge,
 } from "@/app/src/ui/master/invoices/MasterInvoiceBadges";
 import { MasterInvoiceTable } from "@/app/src/ui/master/invoices/MasterInvoiceTable";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
 
 export function MasterInvoiceSubscriberPage({

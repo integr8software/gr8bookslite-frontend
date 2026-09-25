@@ -5,7 +5,7 @@ import { History } from "lucide-react";
 import { PettyCashVoucherStatuses } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import type { PettyCashVoucherRecord } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import type { ModuleHistoryEntry } from "@/app/src/types/shared/module/ModuleHistoryTypes";
-import { ModuleHistoryDialog } from "@/app/src/ui/shared/module/ModuleHistoryDialog";
+import { ModuleHistoryDialog } from "@/app/src/ui/shared/module/dialogs/ModuleHistoryDialog";
 
 export function PettyCashVoucherActionHistory({ record }: { record?: PettyCashVoucherRecord }) {
   const [isOpen, setIsOpen] = useState(false);

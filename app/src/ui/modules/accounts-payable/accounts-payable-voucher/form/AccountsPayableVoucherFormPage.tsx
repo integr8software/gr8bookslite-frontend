@@ -39,9 +39,10 @@ import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@/app/src/u
 import { ChartAccountDropdown } from "@/app/src/ui/shared/advanced-dropdown/ChartAccountDropdown";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
-import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";
-import { ModuleTabs, type ModuleTabItem } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
+import { ModuleReferenceTable, type ModuleReferenceRow } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 import { TransactionFileAttachmentFields } from "@/app/src/ui/shared/transaction-setup/TransactionFileAttachmentFields";
 import { applyAccountsPayableVoucherOcr } from "@/app/src/services/ocr/mappers/AccountsPayableVoucherOcrMapper";
 
@@ -89,16 +90,6 @@ export function AccountsPayableVoucherFormPage() {
   const [isProjectNameDialogOpen, setIsProjectNameDialogOpen] = useState(false);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const [isTermsDialogOpen, setIsTermsDialogOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"details" | "attachments">("details");
-
-  const actionTabs = useMemo<ModuleTabItem<"details" | "attachments">[]>(
-    () => [
-      { id: "details", label: "Details" },
-      { id: "attachments", label: "File Attachments" },
-    ],
-    [],
-  );
-
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const partyRecords = useMemo(() => partyOptionsQuery.data ?? [], [partyOptionsQuery.data]);
   const projectRecords = useMemo(() => projectOptionsQuery.data ?? [], [projectOptionsQuery.data]);
@@ -141,15 +132,41 @@ export function AccountsPayableVoucherFormPage() {
       ),
     [page.values.responsibilityCenter, page.values.responsibilityCenterId, responsibilityCenters],
   );
+  const referenceRows = useMemo<ModuleReferenceRow[]>(() => {
+    const references = new Set<string>();
+    page.values.referenceNo
+      ?.split(/[;,]/)
+      .map((value) => value.trim())
+      .filter(Boolean)
+      .forEach((value) => references.add(value));
+    page.values.expenseLines.forEach((line) => {
+      if (line.referenceNo?.trim()) references.add(line.referenceNo.trim());
+    });
+    return Array.from(references).map((referenceNo) => ({
+      moduleRefNo: referenceNo,
+      sourceModule: "Linked transaction",
+    }));
+  }, [page.values.expenseLines, page.values.referenceNo]);
 
   useEffect(() => {
     if (page.mode !== "add") return;
 
-    if (!page.values.responsibilityCenterId && responsibilityCenters.length > 0) {
-      const activeCenter = responsibilityCenters.find((c) => c.status !== "Inactive") ?? responsibilityCenters[0];
+    const selectedCenter = responsibilityCenters.find(
+      (center) => center.id === page.values.responsibilityCenterId &&
+        center.status.toUpperCase() === "ACTIVE" &&
+        center.financialType === "COST_CENTER",
+    );
+
+    if (!selectedCenter) {
+      const activeCenter = responsibilityCenters.find(
+        (center) => center.status.toUpperCase() === "ACTIVE" && center.financialType === "COST_CENTER",
+      );
       if (activeCenter) {
         page.updateHeaderField("responsibilityCenterId", activeCenter.id);
         page.updateHeaderField("responsibilityCenter", activeCenter.name);
+      } else {
+        page.updateHeaderField("responsibilityCenterId", undefined);
+        page.updateHeaderField("responsibilityCenter", "");
       }
     }
   }, [page.mode, page.values.responsibilityCenterId, responsibilityCenters]);
@@ -327,17 +344,8 @@ export function AccountsPayableVoucherFormPage() {
       <form onSubmit={page.handleSubmit} className="grid gap-5">
         <AccountsPayableVoucherHeaderPage page={page} onPreview={() => setIsReportPreviewOpen(true)} />
 
-        <ModuleTabs
-          activeTab={activeTab}
-          ariaLabel="Accounts payable voucher sections"
-          tabs={actionTabs}
-          onTabChange={setActiveTab}
-        />
-
-        {activeTab === "details" ? (
-          <>
-            <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
-          <div className="grid min-w-0 gap-x-8 gap-y-5 xl:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid gap-4 xl:grid-cols-2">
+          <ModuleSection number={1} title="Supplier Information">
             <div className="grid min-w-0 gap-4">
               <FieldShell
                 controlId="accounts-payable-voucher-party"
@@ -415,7 +423,10 @@ export function AccountsPayableVoucherFormPage() {
                 onChange={page.handleInputChange}
               />
             </div>
+          </ModuleSection>
 
+          <ModuleSection number={2} title="Invoice Information">
+            <div className="grid min-w-0 gap-4 md:grid-cols-2">
             <div className="grid min-w-0 content-start gap-4">
               <FieldShell
                 controlId="accounts-payable-voucher-terms"
@@ -460,37 +471,30 @@ export function AccountsPayableVoucherFormPage() {
               />
 
               <FieldShell controlId="accounts-payable-voucher-currency" label="Currency" error={page.errors.currency} isRequired>
-                <CurrencyExchangeRateRow
-                  exchangeRateControlId="accounts-payable-voucher-exchange-rate"
-                  currencyControl={
-                    <AppAdvancedDropdown
-                      id="accounts-payable-voucher-currency"
-                      className="w-full min-w-0"
-                      value={page.values.currency}
-                      readOnly={page.isReadonly}
-                      isClearable={false}
-                      options={page.currencyOptions}
-                      placeholder="Currency"
-                      searchPlaceholder="Search currency"
-                      onChange={(value) => page.updateCurrency(String(value))}
-                    />
-                  }
-                  exchangeRateControl={
-                    <div className="min-w-0">
-                      <input
-                        id="accounts-payable-voucher-exchange-rate"
-                        className={fieldClassName}
-                        disabled={page.isReadonly || page.isExchangeRateLoading}
-                        min="0"
-                        name="exchangeRate"
-                        onChange={page.handleInputChange}
-                        step="0.000001"
-                        type="number"
-                        value={String(page.values.exchangeRate)}
-                      />
-                      {page.errors.exchangeRate ? <span className={errorClassName}>{page.errors.exchangeRate}</span> : null}
-                    </div>
-                  }
+                <AppAdvancedDropdown
+                  id="accounts-payable-voucher-currency"
+                  className="w-full min-w-0"
+                  value={page.values.currency}
+                  readOnly={page.isReadonly}
+                  isClearable={false}
+                  options={page.currencyOptions}
+                  placeholder="Currency"
+                  searchPlaceholder="Search currency"
+                  onChange={(value) => page.updateCurrency(String(value))}
+                />
+              </FieldShell>
+
+              <FieldShell controlId="accounts-payable-voucher-exchange-rate" label="Exchange Rate" error={page.errors.exchangeRate}>
+                <input
+                  id="accounts-payable-voucher-exchange-rate"
+                  className={fieldClassName}
+                  disabled={page.isReadonly || page.isExchangeRateLoading}
+                  min="0"
+                  name="exchangeRate"
+                  onChange={page.handleInputChange}
+                  step="0.000001"
+                  type="number"
+                  value={String(page.values.exchangeRate)}
                 />
               </FieldShell>
 
@@ -590,32 +594,70 @@ export function AccountsPayableVoucherFormPage() {
                 onChange={page.handleInputChange}
               />
             </div>
-          </div>
-        </section>
+            </div>
+          </ModuleSection>
+        </div>
+
+        <ModuleReferenceTable rows={referenceRows} />
 
         <AccountsPayableVoucherDataEntryTables
           canAddPartyName={partyStore.permissions.canCreate}
           onAddPartyName={setPartyAddTarget}
           page={page}
         />
-          </>
-        ) : (
-          <TransactionFileAttachmentFields
-            attachments={page.values.attachments ?? []}
-            inputId="accounts-payable-voucher-file-attachments"
-            inputName="accountsPayableVoucherAttachments"
-            isReadonly={page.isReadonly}
-            uploadTitle="Attach Accounts Payable Voucher Files"
-            enableOcr={true}
-            moduleCode="APV"
-            onAttachmentsChange={(attachments) => page.updateHeaderField("attachments", attachments)}
-            onOcrApply={(attachments) => {
-              page.applyOcrValues((current) =>
-                applyAccountsPayableVoucherOcr(current, attachments, partyRecords),
-              );
-            }}
+
+        <ModuleSection number={6} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel
+            currentApprover={page.values.status === "For Approval" ? "Pending approver" : "-"}
+            approvalLevel="Level 1 - Department Head"
+            remarks={page.values.remarks}
+            onRemarksChange={(remarks) => page.updateHeaderField("remarks", remarks)}
+            approvalHistory={[
+              {
+                label: page.values.status === "For Approval" ? "Submitted for Approval" : page.values.status,
+                detail: "Current transaction status",
+                active: true,
+              },
+              {
+                label: "Pending approval",
+                detail: "Level 1 - Department Head",
+              },
+            ]}
+            auditTrail={[
+              {
+                label: "Record created",
+                detail: "Accounts Payable Voucher",
+                completed: true,
+              },
+              ...(page.values.status === "For Approval"
+                ? [
+                    {
+                      label: "Submitted for approval",
+                      detail: "Current transaction status",
+                      active: true,
+                    },
+                  ]
+                : []),
+            ]}
+            attachments={
+              <TransactionFileAttachmentFields
+                attachments={page.values.attachments ?? []}
+                inputId="accounts-payable-voucher-file-attachments"
+                inputName="accountsPayableVoucherAttachments"
+                isReadonly={page.isReadonly}
+                uploadTitle="Attach Accounts Payable Voucher Files"
+                enableOcr={true}
+                moduleCode="APV"
+                onAttachmentsChange={(attachments) => page.updateHeaderField("attachments", attachments)}
+                onOcrApply={(attachments) => {
+                  page.applyOcrValues((current) =>
+                    applyAccountsPayableVoucherOcr(current, attachments, partyRecords),
+                  );
+                }}
+              />
+            }
           />
-        )}
+        </ModuleSection>
       </form>
 
       <AppDialog

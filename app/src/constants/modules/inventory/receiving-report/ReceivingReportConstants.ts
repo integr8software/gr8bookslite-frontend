@@ -1,5 +1,5 @@
 import { Ban, CheckCircle2, Clock3, Download, PackageCheck, Upload, XCircle } from "lucide-react";
-import type { ModuleActionMenuItem } from "@/app/src/ui/shared/module/ModuleActionMenu";
+import type { ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 import type {
   ReceivingReportAccountingColumnConfig,
   ReceivingReportAccountingEntryField,

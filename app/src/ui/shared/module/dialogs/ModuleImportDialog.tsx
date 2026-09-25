@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ModuleResizableDialog } from "@/app/src/ui/shared/module/ModuleResizableDialog";
+import { ModuleResizableDialog } from "@/app/src/ui/shared/module/dialogs/ModuleResizableDialog";
 
 type ModuleImportDialogProps = {
 	actions?: ReactNode;

@@ -12,7 +12,7 @@ import type {
   BankMasterfile,
   BankMasterfileDrawerProps,
 } from "@/app/src/types/modules/financial-maintenance/bank-masterfile/BankMasterfileTypes";
-import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { BankMasterfileFields } from "@/app/src/ui/modules/financial-maintenance/bank-masterfile/BankMasterfileFields";
 
 export function BankMasterfileDrawer({ bank, isOpen, mode, onClose }: BankMasterfileDrawerProps) {

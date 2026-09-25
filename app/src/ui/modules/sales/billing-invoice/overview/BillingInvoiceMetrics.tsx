@@ -5,7 +5,7 @@ import {
 	isBillingInvoiceActiveStatus,
 } from "@/app/src/data/modules/sales/billing-invoice/BillingInvoiceData";
 import type { BillingInvoiceRecord } from "@/app/src/types/modules/sales/billing-invoice/BillingInvoiceTypes";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function BillingInvoiceMetrics({
 	records,

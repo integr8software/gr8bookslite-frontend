@@ -40,6 +40,7 @@ import {
 } from "@/app/src/ui/modules/purchasing/shared/PurchasingAccountingEntryColumns";
 
 type PurchaseOrderEntrySectionProps = {
+	tab?: PurchasingEntryTab;
   accountingRows: PurchaseOrderAccountingEntry[];
   error?: string;
   itemDescriptionOptions: ItemRecord[];
@@ -54,6 +55,7 @@ type PurchaseOrderEntrySectionProps = {
 };
 
 export function PurchaseOrderEntrySection({
+	tab = "details",
   accountingRows,
   error,
   itemDescriptionOptions,
@@ -66,7 +68,7 @@ export function PurchaseOrderEntrySection({
   rows,
   serviceDescriptionOptions,
 }: PurchaseOrderEntrySectionProps) {
-  const [activeTab] = useState<PurchasingEntryTab>("details");
+  const activeTab = tab;
   const [lineColumnIdsByPurchaseType, setLineColumnIdsByPurchaseType] = useState<Record<string, string[]>>({});
   const purchaseTypeKey = purchaseType.toLowerCase();
   const sourceHiddenColumnId = copyFromSource === "Purchase Request" ? "canvassNo" : copyFromSource === "Canvass" ? "linePrNo" : "";
@@ -139,6 +141,7 @@ export function PurchaseOrderEntrySection({
   if (activeTab === "accounting") {
     return (
       <ModuleDataEntry
+        isSquare
         columns={visibleAccountingColumns}
         columnOptions={createAccountingColumnOptions(accountingColumns, visibleAccountingColumnIds)}
         description=""
@@ -262,6 +265,7 @@ export function PurchaseOrderEntrySection({
   return (
     <section className="grid gap-3">
       <ModuleDataEntry
+        isSquare
         columns={columns}
         columnOptions={columnOptions}
         description=""

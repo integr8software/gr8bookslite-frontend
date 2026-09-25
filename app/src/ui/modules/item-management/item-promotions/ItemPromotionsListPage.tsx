@@ -6,7 +6,7 @@ import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ItemPromotionsHref } from "@/app/src/constants/modules/item-management/item-promotions/ItemPromotionsConstants";
 import { useItemPromotionsListPage } from "@/app/src/hooks/modules/item-management/item-promotions/useItemPromotionsListPage";
 import { ItemPromotionsStatisticCards } from "@/app/src/ui/modules/item-management/item-promotions/ItemPromotionsStatisticCards";

@@ -5,7 +5,7 @@ import { History } from "lucide-react";
 import { CashAdvanceStatuses } from "@/app/src/constants/modules/cash-disbursement/cash-advance/CashAdvanceConstants";
 import type { CashAdvanceRecord, CashAdvanceStatus } from "@/app/src/types/modules/cash-disbursement/cash-advance/CashAdvanceTypes";
 import type { ModuleHistoryEntry } from "@/app/src/types/shared/module/ModuleHistoryTypes";
-import { ModuleHistoryDialog } from "@/app/src/ui/shared/module/ModuleHistoryDialog";
+import { ModuleHistoryDialog } from "@/app/src/ui/shared/module/dialogs/ModuleHistoryDialog";
 
 export function CashAdvanceActionHistory({ record }: { record?: CashAdvanceRecord | null }) {
   const [isOpen, setIsOpen] = useState(false);

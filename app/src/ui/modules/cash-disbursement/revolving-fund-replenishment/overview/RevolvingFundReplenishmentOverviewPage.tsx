@@ -13,8 +13,8 @@ import {
 import { useRevolvingFundReplenishmentOverviewPage } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund-replenishment/useRevolvingFundReplenishmentOverviewPage";
 import { RevolvingFundReplenishmentRecordActions } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/overview/RevolvingFundReplenishmentRecordActions";
 import { renderRevolvingFundReplenishmentTableCell } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/overview/RevolvingFundReplenishmentTableCell";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import { getColumnMetaClassName, joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { RevolvingFundReplenishmentTableToolbar } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/overview/RevolvingFundReplenishmentTableToolbar";

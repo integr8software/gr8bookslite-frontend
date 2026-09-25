@@ -8,7 +8,7 @@ import type { MasterSubscriberManagementStatus } from "@/app/src/types/master/su
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 
 type MasterSubscriberManagementFormPageProps = {

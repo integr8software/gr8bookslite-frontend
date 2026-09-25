@@ -11,7 +11,7 @@ import { formatMasterSubscriptionCurrency } from "@/app/src/data/master/subscrip
 import { useMasterSubscriptionsPage } from "@/app/src/hooks/master/subscriptions/useMasterSubscriptionsPage";
 import {
 	ModuleHeader,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { MasterSubscriptionCompanyTable } from "@/app/src/ui/master/subscriptions/MasterSubscriptionCompanyTable";
 

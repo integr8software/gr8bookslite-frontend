@@ -22,7 +22,7 @@ import {
 } from "@/app/src/data/modules/financial-maintenance/collection-type/CollectionTypeData";
 import { useCollectionTypeImportDialog } from "@/app/src/hooks/modules/financial-maintenance/collection-type/useCollectionTypeImportDialog";
 import type { CollectionTypeImportDialogProps } from "@/app/src/types/modules/financial-maintenance/collection-type/CollectionTypeTypes";
-import { ModuleImportDialog } from "@/app/src/ui/shared/module/ModuleImportDialog";
+import { ModuleImportDialog } from "@/app/src/ui/shared/module/dialogs/ModuleImportDialog";
 import {
   ModuleImportEmptyDropzone,
   ModuleImportFooter,
@@ -31,8 +31,8 @@ import {
   ModuleImportProgressPanel,
   ModuleImportRowNumberHeader,
   ModuleImportSelectionHeader,
-} from "@/app/src/ui/shared/module/ModuleImportControls";
-import { ModuleImportResizableColumnHeader } from "@/app/src/ui/shared/module/ModuleImportResizableColumnHeader";
+} from "@/app/src/ui/shared/module/imports/ModuleImportControls";
+import { ModuleImportResizableColumnHeader } from "@/app/src/ui/shared/module/imports/ModuleImportResizableColumnHeader";
 import { CollectionTypeImportPreviewTableRow } from "@/app/src/ui/modules/financial-maintenance/collection-type/CollectionTypeImportPreviewTableRow";
 
 export function CollectionTypeImportDialog({

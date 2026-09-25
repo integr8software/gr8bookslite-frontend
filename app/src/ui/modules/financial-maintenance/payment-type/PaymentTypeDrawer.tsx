@@ -10,7 +10,7 @@ import type {
   PaymentTypeDrawerProps,
 } from "@/app/src/types/modules/financial-maintenance/payment-type/PaymentTypeTypes";
 import { PaymentTypeFields } from "@/app/src/ui/modules/financial-maintenance/payment-type/PaymentTypeFields";
-import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 
 const PaymentTypeActionCopy = {
   add: {

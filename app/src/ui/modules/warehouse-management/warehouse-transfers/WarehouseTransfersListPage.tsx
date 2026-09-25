@@ -13,7 +13,7 @@ import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { WarehouseTransferTable } from "@/app/src/ui/modules/warehouse-management/warehouse-transfers/WarehouseTransferTable";
 import { WarehouseTransfersScopeSwitcher } from "@/app/src/ui/modules/warehouse-management/warehouse-transfers/WarehouseTransfersScopeSwitcher";
 

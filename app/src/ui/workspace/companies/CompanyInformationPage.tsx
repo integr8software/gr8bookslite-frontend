@@ -18,8 +18,8 @@ import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 import {
 	WorkspaceManagementCompanyAvatar,
 	WorkspaceManagementPlanBadge,

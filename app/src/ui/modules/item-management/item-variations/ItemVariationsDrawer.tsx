@@ -16,8 +16,8 @@ import type {
   ItemVariationRecord,
   ItemVariationsListPageState,
 } from "@/app/src/types/modules/item-management/item-variations/ItemVariationsTypes";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { validateItemVariationsForm } from "@/app/src/validations/modules/item-management/item-variations/ItemVariationsValidation";
 import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";
 import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@/app/src/utils/status.util";

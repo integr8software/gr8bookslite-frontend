@@ -8,7 +8,7 @@ import {
   ModuleImportSelectionColumnWidth,
 } from "@/app/src/constants/shared/module/ModuleImportConstants";
 import { useBankMasterfileImportDialog } from "@/app/src/hooks/modules/financial-maintenance/bank-masterfile/useBankMasterfileImportDialog";
-import { ModuleImportDialog } from "@/app/src/ui/shared/module/ModuleImportDialog";
+import { ModuleImportDialog } from "@/app/src/ui/shared/module/dialogs/ModuleImportDialog";
 import {
   ModuleImportFooter,
   ModuleImportEmptyDropzone,
@@ -17,8 +17,8 @@ import {
   ModuleImportProgressPanel,
   ModuleImportRowNumberHeader,
   ModuleImportSelectionHeader,
-} from "@/app/src/ui/shared/module/ModuleImportControls";
-import { ModuleImportResizableColumnHeader } from "@/app/src/ui/shared/module/ModuleImportResizableColumnHeader";
+} from "@/app/src/ui/shared/module/imports/ModuleImportControls";
+import { ModuleImportResizableColumnHeader } from "@/app/src/ui/shared/module/imports/ModuleImportResizableColumnHeader";
 
 import { BankImportTemplateHeaders } from "@/app/src/constants/modules/financial-maintenance/bank-masterfile/BankMasterfileConstants";
 import type { BankMasterfileImportDialogProps } from "@/app/src/types/modules/financial-maintenance/bank-masterfile/BankMasterfileTypes";

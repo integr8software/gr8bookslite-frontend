@@ -2,8 +2,8 @@
 
 import { BadgePercent, CheckCircle2, Tags, Ticket, Users } from "lucide-react";
 import { useWorkspaceVouchersAndCouponsPage } from "@/app/src/hooks/workspace/vouchers-and-coupons/useWorkspaceVouchersAndCouponsPage";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { WorkspaceVouchersAndCouponsTable } from "@/app/src/ui/workspace/vouchers-and-coupons/WorkspaceVouchersAndCouponsTable";
 import { WorkspaceVouchersAndCouponsSpotlightTutorial } from "@/app/src/ui/workspace/vouchers-and-coupons/WorkspaceVouchersAndCouponsSpotlightTutorial";
 

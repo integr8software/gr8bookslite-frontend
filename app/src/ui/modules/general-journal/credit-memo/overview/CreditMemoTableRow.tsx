@@ -15,7 +15,7 @@ import type {
   CreditMemoRecord,
   CreditMemoStatus,
 } from "@/app/src/types/modules/general-journal/credit-memo/CreditMemoTypes";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import {
   getColumnMetaClassName,
   joinClasses,

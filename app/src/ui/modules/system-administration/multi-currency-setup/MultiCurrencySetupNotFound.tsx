@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AlertCircle, ArrowLeft } from "lucide-react";
 import { MultiCurrencySetupHref } from "@/app/src/constants/modules/system-administration/multi-currency-setup/MultiCurrencySetupConstants";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function MultiCurrencySetupNotFound() {
 	return (

@@ -4,7 +4,7 @@ import { Settings } from "lucide-react";
 import { MultiCurrencySetupActionCopy } from "@/app/src/constants/modules/system-administration/multi-currency-setup/MultiCurrencySetupConstants";
 import { useMultiCurrencySetupFormPage } from "@/app/src/hooks/modules/system-administration/multi-currency-setup/useMultiCurrencySetupFormPage";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { MultiCurrencySetupActionButtons } from "@/app/src/ui/modules/system-administration/multi-currency-setup/MultiCurrencySetupActionButtons";
 import { MultiCurrencySetupFields } from "@/app/src/ui/modules/system-administration/multi-currency-setup/MultiCurrencySetupFields";
 import { MultiCurrencySetupNotFound } from "@/app/src/ui/modules/system-administration/multi-currency-setup/MultiCurrencySetupNotFound";

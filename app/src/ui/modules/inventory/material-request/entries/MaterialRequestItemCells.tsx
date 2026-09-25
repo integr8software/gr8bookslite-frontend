@@ -14,7 +14,7 @@ import type {
 	MaterialRequestNumberValue,
 } from "@/app/src/types/modules/inventory/material-request/MaterialRequestTypes";
 import type { ModuleDataEntryCellContext } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import { cellControlClassName } from "@/app/src/ui/modules/inventory/material-request/entries/MaterialRequestItemEntryStyles";
 
 export function renderItemCell({

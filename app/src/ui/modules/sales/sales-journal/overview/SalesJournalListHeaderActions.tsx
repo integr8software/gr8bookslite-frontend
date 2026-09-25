@@ -4,8 +4,8 @@ import { SalesJournalHref } from "@/app/src/constants/modules/sales/sales-journa
 import {
 	ModuleActionMenu,
 	type ModuleActionMenuItem,
-} from "@/app/src/ui/shared/module/ModuleActionMenu";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function SalesJournalListHeaderActions() {
 	return (

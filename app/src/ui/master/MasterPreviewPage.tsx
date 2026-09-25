@@ -1,5 +1,5 @@
 import { ModulePreviewPages } from "@/app/src/data/shared/modules/ModulePreviewData";
-import { ModulePreviewPage } from "@/app/src/ui/shared/module/ModulePreviewPage";
+import { ModulePreviewPage } from "@/app/src/ui/shared/module/layout/ModulePreviewPage";
 
 type MasterPreviewPageProps = {
 	pageKey: keyof typeof ModulePreviewPages;

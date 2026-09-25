@@ -5,7 +5,7 @@ import type {
 	MultiCurrencySetupActionMode,
 	MultiCurrencySetupRecord,
 } from "@/app/src/types/modules/system-administration/multi-currency-setup/MultiCurrencySetupTypes";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 type MultiCurrencySetupActionButtonsProps = {
 	isReadonly: boolean;

@@ -3,7 +3,7 @@ import {
   DisbursementVoucherLink,
   DisbursementVoucherNotFoundCopy,
 } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 
 export function DisbursementVoucherNotFound() {
   return (

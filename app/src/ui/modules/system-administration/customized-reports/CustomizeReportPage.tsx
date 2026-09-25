@@ -23,6 +23,7 @@ export function CustomizeReportPage() {
     fields,
     gridSize,
     handleAddLine,
+    handleAccentColorChange,
     handleAddStaticText,
     handleAddTableColumn,
     handleApplyPresetTemplate,
@@ -38,6 +39,7 @@ export function CustomizeReportPage() {
     handleLayerSelectedElement,
     handleLinePointerDown,
     handleLogoUpload,
+    handleLogoFileDrop,
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,
@@ -112,9 +114,11 @@ export function CustomizeReportPage() {
       <CustomizeReportDesignerHeader
         canRedo={canRedo}
         canUndo={canUndo}
+        accentColor={tableSetup.headerBackgroundColor || "#174d7d"}
         isRendering={isRendering}
         onOpenPageSetup={() => setIsPageSetupDialogOpen(true)}
         onOpenTools={() => setIsToolsDialogOpen(true)}
+        onAccentColorChange={handleAccentColorChange}
         onPresetTemplateApply={handleApplyPresetTemplate}
         onPreviewPdf={handlePreviewPdf}
         onRedoLayout={handleRedoLayout}
@@ -151,9 +155,7 @@ export function CustomizeReportPage() {
       />
       <section
         className={`grid gap-4 ${
-          isElementsPanelOpen
-            ? "xl:grid-cols-[240px_minmax(0,1fr)_290px]"
-            : "xl:grid-cols-[48px_minmax(0,1fr)_290px]"
+          isElementsPanelOpen ? "xl:grid-cols-[240px_minmax(0,1fr)_290px]" : "xl:grid-cols-[48px_minmax(0,1fr)_290px]"
         }`}
       >
         <CustomizeReportElementsPanel
@@ -181,6 +183,7 @@ export function CustomizeReportPage() {
           onFieldInlineEditStart={handleFieldInlineEditStart}
           onFieldInlineTextChange={updateFieldInlineText}
           onFieldPointerDown={handlePointerDown}
+          onLogoFileDrop={handleLogoFileDrop}
           onLinePointerDown={handleLinePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -190,6 +193,7 @@ export function CustomizeReportPage() {
           onZoomChange={setZoom}
           pageSetup={pageSetup}
           reportData={reportData}
+          isPurchaseRequestReport={selectedReport?.id === "purchasing-purchase-request"}
           selectedElementSet={selectedElementSet}
           selectedElementType={selectedElementType}
           selectedFieldId={selectedFieldId}
@@ -229,4 +233,3 @@ export function CustomizeReportPage() {
     </main>
   );
 }
-

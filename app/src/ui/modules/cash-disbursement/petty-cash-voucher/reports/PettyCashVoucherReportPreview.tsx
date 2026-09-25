@@ -1,90 +1,147 @@
-import type { PettyCashVoucherActionPageState } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
+import Image from "next/image";
+import toast from "react-hot-toast";
+import { formatAccountsPayableVoucherAmountInWords } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherReportData";
+import { createPettyCashVoucherCustomizedReportData } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherCustomizedReportData";
 import { getPettyCashVoucherReportParticulars } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useCurrentCustomizedReportLayout } from "@/app/src/hooks/modules/system-administration/customized-reports/useCurrentCustomizedReportLayout";
+import { createCustomizedReportPreviewHtml, openCustomizedReportPdf } from "@/app/src/services/modules/system-administration/customized-reports/CustomizeReportRuntime";
+import type { PettyCashVoucherActionPageState } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
+import type { FormSignatoryRow } from "@/app/src/types/modules/system-administration/form-signatory/FormSignatoryTypes";
+import type { WorkspaceCompanyRecord } from "@/app/src/types/workspace/WorkspaceCompanyTypes";
 import { ReportPreviewDrawer } from "@/app/src/ui/shared/reports/Reports";
 import { formatCurrency } from "@/app/src/utils/currency.util";
 import { formatDate } from "@/app/src/utils/date.util";
 
+const money = (value: string | number, currency: string) => formatCurrency(Number(String(value).replace(/,/g, "")) || 0, currency);
+
 export function PettyCashVoucherReportPreview({
-  isOpen,
-  onClose,
-  onGeneratePdf,
-  page,
+  isOpen, onClose, onGeneratePdf, page, signatories, company,
 }: {
   isOpen: boolean;
   onClose: () => void;
   onGeneratePdf: () => void;
   page: PettyCashVoucherActionPageState;
+  signatories: FormSignatoryRow[];
+  company?: WorkspaceCompanyRecord;
 }) {
+  const { values, totals } = page;
+  const currency = values.currency || "PHP";
+  const signatorySlots = ["Prepared by", "Checked by", "Approved by"];
+  const branchUnitId = useAppStore((state) => state.activeBranchId);
+  const companyId = useAppStore((state) => state.activeCompanyId);
+  const currentLayout = useCurrentCustomizedReportLayout("PCV", isOpen, branchUnitId, companyId);
+  if (currentLayout.status !== "unconfigured") {
+    const data = createPettyCashVoucherCustomizedReportData(values, company, signatories);
+    return (
+      <ReportPreviewDrawer isOpen={isOpen} eyebrow="Cash disbursement" title="Petty Cash Voucher Preview"
+        description="Review the saved Customized Reports layout." onClose={onClose}
+        onGeneratePdf={currentLayout.status === "saved" ? () => {
+          void openCustomizedReportPdf(currentLayout.layout, data, `PCV-${values.transactionNo || "draft"}`)
+            .catch(() => toast.error("Unable to generate the customized voucher PDF."));
+        } : undefined}>
+        {currentLayout.status === "saved"
+          ? <iframe title={`Customized voucher preview for ${values.transactionNo || "draft"}`}
+              srcDoc={createCustomizedReportPreviewHtml(currentLayout.layout, data)}
+              className="h-[760px] w-full rounded-lg border border-darknavy/10 bg-slate-100" />
+          : <p className="p-6 text-sm text-darknavy">{currentLayout.status === "loading"
+            ? "Loading the current report layout…"
+            : "Unable to load the current report layout. Reopen the preview to try again."}</p>}
+      </ReportPreviewDrawer>
+    );
+  }
   return (
-    <ReportPreviewDrawer
-      isOpen={isOpen}
-      eyebrow="Cash disbursement"
-      title="Petty Cash Voucher Preview"
-      description="Review the voucher details and entries before printing."
-      onClose={onClose}
-      onGeneratePdf={onGeneratePdf}
-    >
-      <article className="mx-auto min-w-[82rem] max-w-7xl bg-white p-12 text-darknavy shadow-sm">
-        <div className="text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-darknavy/55">Gr8Books</p>
-          <h1 className="mt-2 text-2xl font-bold">Petty Cash Voucher</h1>
-          <p className="mt-1 text-sm text-darknavy/60">{page.values.transactionNo}</p>
+    <ReportPreviewDrawer isOpen={isOpen} eyebrow="Cash disbursement" title="Petty Cash Voucher Preview"
+      description="No saved layout exists for this branch. Showing the standard report." onClose={onClose} onGeneratePdf={onGeneratePdf}>
+      <article className="mx-auto w-[720px] bg-white p-7 text-[10px] text-darknavy shadow-sm">
+        <header className="grid grid-cols-[150px_1fr] items-center gap-5 border-b border-darknavy/40 pb-3">
+          <div>{company?.logoUrl
+            ? <Image src={company.logoUrl} width={145} height={55} unoptimized alt={`${company.name} logo`} className="max-h-14 w-auto object-contain" />
+            : <span className="text-xl font-bold text-skyblue">{company?.name || "Company"}</span>}</div>
+          <div className="text-right leading-4">
+            <div className="text-sm font-bold uppercase">{company?.name || "Company name"}</div>
+            {company?.address && <div>{company.address}</div>}
+            {company?.tin && <div>VAT REG TIN: {company.tin}</div>}
+            {company?.contactNumber && <div>Tel: {company.contactNumber}</div>}
+          </div>
+        </header>
+        <div className="mt-5 flex items-start justify-between gap-6">
+          <h1 className="border-b-2 border-skyblue pb-2 text-2xl font-extrabold uppercase tracking-wide">Petty Cash Voucher</h1>
+          <dl className="grid min-w-72 grid-cols-[90px_1fr] gap-x-3 gap-y-1 rounded border border-skyblue/30 bg-skyblue/10 p-3">
+            <dt className="font-semibold">PCV No.</dt><dd className="font-bold">{values.transactionNo || "—"}</dd>
+            <dt className="font-semibold">PCV Date</dt><dd>{formatDate(values.documentDate)}</dd>
+            <dt className="font-semibold">Status</dt><dd>{values.status}</dd>
+            <dt className="font-semibold">Reference</dt><dd>{getPettyCashVoucherReportParticulars(values)}</dd>
+          </dl>
         </div>
-        <dl className="mt-10 grid grid-cols-3 gap-4 border-y border-darknavy/10 py-5">
-          <div>
-            <dt className="text-xs font-semibold uppercase text-darknavy/45">Party</dt>
-            <dd className="mt-1 font-semibold">{page.values.partyName}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-semibold uppercase text-darknavy/45">Document Date</dt>
-            <dd className="mt-1 font-semibold">{formatDate(page.values.documentDate)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-semibold uppercase text-darknavy/45">Gross Amount</dt>
-            <dd className="mt-1 font-semibold">{formatCurrency(page.totals.grossAmount)}</dd>
-          </div>
-        </dl>
-        <div className="mt-5 grid gap-2 text-sm">
-          <p><span className="font-bold">PARTICULARS:</span> {getPettyCashVoucherReportParticulars(page.values)}</p>
-          <p><span className="font-bold">FOR:</span> {page.values.remarks.trim() || "-"}</p>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <section className="overflow-hidden rounded border border-skyblue/30">
+            <h2 className="bg-skyblue/15 px-3 py-2 font-bold uppercase">Payee / claimant information</h2>
+            <InfoRow label="Name" value={values.partyName} />
+            <InfoRow label="Responsibility Center" value={values.responsibilityCenter} />
+            <InfoRow label="Project" value={values.projectName} />
+            <InfoRow label="Particulars" value={getPettyCashVoucherReportParticulars(values)} />
+            <InfoRow label="Remarks" value={values.remarks} />
+          </section>
+          <section className="overflow-hidden rounded border border-skyblue/30 self-start">
+            <h2 className="bg-skyblue/15 px-3 py-2 font-bold uppercase">Petty cash fund information</h2>
+            <InfoRow label="Petty Cash Fund" value={values.accountTitle || values.accountCode} />
+            <InfoRow label="Currency" value={currency} />
+            <InfoRow label="Exchange Rate" value={values.exchangeRate} />
+          </section>
         </div>
-        <div className="mt-8 overflow-hidden rounded-md border border-darknavy/10">
-          <table className="w-full text-sm">
-            <thead className="bg-offwhite">
-              <tr>
-                <th className="px-3 py-2 text-left">Date</th>
-                <th className="px-3 py-2 text-left">Supplier Name</th>
-                <th className="px-3 py-2 text-right">Gross Amount</th>
-                <th className="px-3 py-2 text-left">VAT Type</th>
-                <th className="px-3 py-2 text-right">VAT Rate</th>
-                <th className="px-3 py-2 text-right">VAT Amount</th>
-                <th className="px-3 py-2 text-left">EWT Code</th>
-                <th className="px-3 py-2 text-right">EWT Rate</th>
-                <th className="px-3 py-2 text-right">EWT Amount</th>
-                <th className="px-3 py-2 text-right">Net of VAT</th>
-                <th className="px-3 py-2 text-left">Particulars</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.values.items.map((item) => (
-                <tr key={item.id} className="border-t border-darknavy/10">
-                  <td className="px-3 py-2">{formatDate(item.date)}</td>
-                  <td className="px-3 py-2">{item.supplierName}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(item.grossAmount.replace(/,/g, "")) || 0)}</td>
-                  <td className="px-3 py-2">{item.vatType}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{item.vatPercent}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(item.vatAmount.replace(/,/g, "")) || 0)}</td>
-                  <td className="px-3 py-2">{item.ewtCode}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{item.ewtPercent}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(item.ewtAmount.replace(/,/g, "")) || 0)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(item.netAmount.replace(/,/g, "")) || 0)}</td>
-                  <td className="px-3 py-2">{item.particulars.trim() || page.values.remarks.trim() || "-"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <table className="mt-5 w-full table-fixed border-collapse text-[8px]">
+          <thead className="bg-skyblue/15"><tr>
+            {["#", "Date", "Supplier / Payee", "Particulars", "Gross Amount", "VAT Type", "VAT Rate", "VAT Amount", "EWT Code", "EWT Rate", "EWT Amount", "Net of VAT"].map((label) =>
+              <th key={label} className="border border-skyblue/30 px-1 py-2 text-left font-bold">{label}</th>)}
+          </tr></thead>
+          <tbody>
+            {values.items.map((item, index) => <tr key={item.id}>
+              <Cell>{index + 1}</Cell><Cell>{formatDate(item.date)}</Cell><Cell>{item.supplierName}</Cell>
+              <Cell>{item.particulars.trim() || values.remarks.trim() || "—"}</Cell>
+              <Cell numeric>{money(item.grossAmount, currency)}</Cell><Cell>{item.vatType}</Cell><Cell numeric>{item.vatPercent}</Cell>
+              <Cell numeric>{money(item.vatAmount, currency)}</Cell><Cell>{item.ewtCode}</Cell><Cell numeric>{item.ewtPercent}</Cell>
+              <Cell numeric>{money(item.ewtAmount, currency)}</Cell><Cell numeric>{money(item.netAmount, currency)}</Cell>
+            </tr>)}
+            <tr className="bg-skyblue/10 font-bold"><td className="border border-skyblue/30 px-1 py-2 text-right" colSpan={4}>TOTAL</td>
+              <Cell numeric>{formatCurrency(totals.grossAmount, currency)}</Cell><Cell /><Cell />
+              <Cell numeric>{formatCurrency(totals.vatAmount, currency)}</Cell><Cell /><Cell />
+              <Cell numeric>{formatCurrency(totals.ewtAmount, currency)}</Cell><Cell numeric>{formatCurrency(totals.netAmount, currency)}</Cell>
+            </tr>
+          </tbody>
+        </table>
+        <div className="mt-5 grid grid-cols-[1fr_270px] items-start gap-8">
+          <div><div className="font-bold">Amount in Words:</div><div className="mt-1">{formatAccountsPayableVoucherAmountInWords(totals.grossAmount, currency)}</div></div>
+          <dl className="overflow-hidden rounded border border-skyblue/30">
+            <SummaryRow label="Gross Amount" value={formatCurrency(totals.grossAmount, currency)} />
+            <SummaryRow label="VAT Amount" value={formatCurrency(totals.vatAmount, currency)} />
+            <SummaryRow label="EWT Amount" value={formatCurrency(totals.ewtAmount, currency)} />
+            <SummaryRow label="Cash Released" value={formatCurrency(totals.disburseAmount, currency)} strong />
+          </dl>
+        </div>
+        <div className="mt-5 grid grid-cols-3 border border-skyblue/30">
+          {signatorySlots.map((label, index) => {
+            const signatory = signatories.find((row) => row.label.toLowerCase().startsWith(label.split(" ")[0].toLowerCase())) ?? signatories[index];
+            return <div key={label} className="min-h-24 border-r border-skyblue/30 p-3 last:border-r-0">
+              <div className="font-bold">{label}:</div>
+              <div className="mt-7 border-t border-darknavy/60 pt-1 font-semibold">{signatory?.name || ""}</div>
+              <div>{signatory?.position || ""}</div>
+            </div>;
+          })}
         </div>
       </article>
     </ReportPreviewDrawer>
   );
+}
+
+function InfoRow({ label, value }: { label: string; value?: string }) {
+  return <div className="grid grid-cols-[125px_1fr] border-t border-skyblue/20"><span className="border-r border-skyblue/20 px-3 py-1 font-semibold">{label}</span><span className="px-3 py-1">{value?.trim() || "—"}</span></div>;
+}
+
+function Cell({ children, numeric = false }: { children?: React.ReactNode; numeric?: boolean }) {
+  return <td className={`break-words border border-skyblue/30 px-1 py-2 ${numeric ? "text-right tabular-nums" : ""}`}>{children}</td>;
+}
+
+function SummaryRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  return <div className={`grid grid-cols-[1fr_auto] border-t border-skyblue/20 px-2 py-1 first:border-t-0 ${strong ? "bg-skyblue/15 text-sm font-bold" : ""}`}><dt>{label}</dt><dd className="tabular-nums">{value}</dd></div>;
 }

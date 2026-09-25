@@ -147,7 +147,6 @@ export function DisbursementVoucherDetailsFields({
               readOnly={isReadonly}
               onChange={(event) => onUpdateField("remarks", event.target.value)}
               className={`${TransactionFieldClassName} min-h-28 max-w-full resize py-3`}
-              counterMode="used"
               placeholder="Optional Remarks"
             />
           </TransactionField>

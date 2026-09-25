@@ -60,6 +60,7 @@ export function TransactionFileAttachmentFields<
   const [selectedReviewAttachment, setSelectedReviewAttachment] =
     useState<TransactionAttachment | null>(null);
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const attachmentsRef = useRef<TAttachment[]>(attachments);
   useEffect(() => {
     attachmentsRef.current = attachments;
@@ -238,10 +239,12 @@ export function TransactionFileAttachmentFields<
         ) : null}
 
         {/* Upload Zone */}
-        <label
-          htmlFor={inputId}
+        <button
+          type="button"
+          disabled={isReadonly}
+          onClick={() => fileInputRef.current?.click()}
           className={joinClasses(
-            "flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-darknavy/20 bg-offwhite/35 p-5 text-center transition",
+            "flex min-h-28 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-darknavy/20 bg-offwhite/35 p-5 text-center transition",
             isReadonly
               ? "cursor-not-allowed opacity-60"
               : "hover:border-skyblue/55 hover:bg-skyblue/5",
@@ -264,21 +267,22 @@ export function TransactionFileAttachmentFields<
               ? "Select PDF, JPEG, or PNG invoice/receipt. Form entries will populate automatically."
               : "Choose one or more supporting documents."}
           </span>
-          <input
-            id={inputId}
-            name={inputName}
-            type="file"
-            multiple
-            accept={
-              enableOcr && uploadPurpose === PURPOSE_OCR
-                ? "application/pdf,image/jpeg,image/png"
-                : undefined
-            }
-            disabled={isReadonly}
-            className="sr-only"
-            onChange={handleFileChange}
-          />
-        </label>
+        </button>
+        <input
+          ref={fileInputRef}
+          id={inputId}
+          name={inputName}
+          type="file"
+          multiple
+          accept={
+            enableOcr && uploadPurpose === PURPOSE_OCR
+              ? "application/pdf,image/jpeg,image/png"
+              : undefined
+          }
+          disabled={isReadonly}
+          hidden
+          onChange={handleFileChange}
+        />
 
         {/* Attachments List */}
         <div className="rounded-lg border border-darknavy/10">

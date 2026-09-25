@@ -8,6 +8,7 @@ import { ModuleDataEntryHeader } from "@/app/src/ui/shared/module/module-data-en
 import { ModuleDataEntryTable } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryTable";
 import { formatEntryCountLabel } from "@/app/src/ui/shared/module/module-data-entry/utils";
 import type { ModuleDataEntryProps } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
+import { TransactionSection } from "@/app/src/ui/shared/transaction-setup/TransactionSection";
 
 export type {
   ModuleDataEntryAddMenuAction,
@@ -32,6 +33,10 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   error,
   exportOptions = [],
   footerDetails,
+  hideDataEntryHeader = false,
+  showFooter = true,
+  showFooterActions = true,
+  transactionSection,
   summaryCells,
   summaryRowHeader,
   toolbarActions = [],
@@ -172,14 +177,16 @@ export function ModuleDataEntry<TRow extends { id: string }>({
     shouldScrollToBottomAfterAddRef.current = false;
   }, [rows.length]);
 
-  return (
-    <section className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5">
-      <ModuleDataEntryHeader
-        actions={renderActions("header")}
-        description={description}
-        entryCountLabel={entryCountLabel}
-        title={title}
-      />
+  const content = (
+    <div className={transactionSection ? "min-w-0 overflow-hidden" : "overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5"}>
+      {!hideDataEntryHeader ? (
+        <ModuleDataEntryHeader
+          actions={transactionSection ? undefined : renderActions("header")}
+          description={description}
+          entryCountLabel={entryCountLabel}
+          title={title}
+        />
+      ) : null}
       <ModuleDataEntryTable
         columns={columns}
         emptyRowLabel={emptyRowLabel}
@@ -215,12 +222,20 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         onUpdateColumnHeader={onUpdateColumnHeader}
         onUpdateColumnWidth={onUpdateColumnWidth}
       />
-      <ModuleDataEntryFooter
-        actions={renderActions("footer")}
-        details={footerDetails}
-        entryCountLabel={entryCountLabel}
-      />
+      {showFooter ? (
+        <ModuleDataEntryFooter
+          actions={showFooterActions ? renderActions("footer") : undefined}
+          details={footerDetails}
+          entryCountLabel={entryCountLabel}
+        />
+      ) : null}
       {error ? <ModuleDataEntryError error={error} /> : null}
-    </section>
+    </div>
   );
+
+  return transactionSection ? (
+    <TransactionSection number={transactionSection.number} title={transactionSection.title} actions={renderActions("header")}>
+      {content}
+    </TransactionSection>
+  ) : content;
 }

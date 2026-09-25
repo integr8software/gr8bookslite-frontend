@@ -80,6 +80,10 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   error?: string;
   exportOptions?: ModuleDataEntryExportOption[];
   footerDetails?: ReactNode;
+  hideDataEntryHeader?: boolean;
+  showFooter?: boolean;
+  showFooterActions?: boolean;
+  transactionSection?: { number: number; title: string };
   summaryCells?: Record<string, ReactNode>;
   summaryRowHeader?: ReactNode;
   toolbarActions?: ModuleDataEntryToolbarAction[];

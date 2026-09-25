@@ -109,14 +109,14 @@ export function ModuleTable<TData>({
     <div
       className={joinClasses(
         "isolate overflow-hidden bg-white",
-        variant === "standalone" && "rounded-lg border border-darknavy/10 shadow-sm shadow-darknavy/5",
+        variant === "standalone" && "rounded-sm border border-darknavy/10 shadow-sm shadow-darknavy/5",
         rootClassName,
       )}
     >
       <div
         className={joinClasses(
           stickyToolbarAndHeader &&
-            "sticky z-[60] -mx-px -mt-px w-[calc(100%+2px)] overflow-hidden rounded-t-lg border border-b-0 border-darknavy/10 bg-white",
+            "sticky z-[60] -mx-px -mt-px w-[calc(100%+2px)] overflow-hidden rounded-t-sm border border-b-0 border-darknavy/10 bg-white",
         )}
         style={stickyToolbarAndHeader ? { top: stickyTopOffset } : undefined}
       >

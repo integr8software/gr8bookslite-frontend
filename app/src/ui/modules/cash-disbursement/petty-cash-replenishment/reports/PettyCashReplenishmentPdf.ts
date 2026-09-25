@@ -1,6 +1,7 @@
 import pdfMake from "pdfmake/build/pdfmake";
 import pdfFonts from "pdfmake/build/vfs_fonts";
 import type { Content, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
+import { formatAccountsPayableVoucherAmountInWords } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherReportData";
 import {
   calculatePettyCashReplenishmentReportTotals,
   getPettyCashReplenishmentParticularsWithRemarksFallback,
@@ -41,11 +42,11 @@ function createPdfDefinition(
     getPettyCashReplenishmentParticularsWithRemarksFallback(entry.particulars || entry.remarks, values.remarks),
   ]);
   const totalRow: TableCell[] = [
-    { text: "", colSpan: 4 }, "", "", "",
-    { text: formatCurrency(totals.grossAmount), alignment: "right", bold: true },
-    { text: formatCurrency(totals.netAmount), alignment: "right", bold: true },
-    { text: formatCurrency(totals.vatAmount), alignment: "right", bold: true },
-    { text: formatCurrency(totals.ewtAmount), alignment: "right", bold: true },
+    { text: "TOTAL", colSpan: 4, alignment: "right", bold: true, fillColor: "#E8F3FF" }, "", "", "",
+    { text: formatCurrency(totals.grossAmount, values.currency), alignment: "right", bold: true, fillColor: "#E8F3FF" },
+    { text: formatCurrency(totals.netAmount, values.currency), alignment: "right", bold: true, fillColor: "#E8F3FF" },
+    { text: formatCurrency(totals.vatAmount, values.currency), alignment: "right", bold: true, fillColor: "#E8F3FF" },
+    { text: formatCurrency(totals.ewtAmount, values.currency), alignment: "right", bold: true, fillColor: "#E8F3FF" },
     "",
   ];
   const signatoryContent: Content[] = signatories.length
@@ -71,26 +72,27 @@ function createPdfDefinition(
     pageSize: "A4",
     pageOrientation: "landscape",
     pageMargins: [32, 32, 32, 32],
-    defaultStyle: { font: "Roboto", fontSize: 9 },
+    defaultStyle: { font: "Roboto", fontSize: 9, color: "#172342" },
     content: [
       {
         columns: [
           company?.logoUrl
             ? { image: company.logoUrl, fit: [64, 64], width: 72, alignment: "left" }
-            : { text: "", width: 72 },
+            : { text: company?.name || "Company", bold: true, fontSize: 15, color: "#1D4E88", width: 72 },
           {
             stack: [
-              { text: company?.name || "[COMPANY NAME]", alignment: "center", bold: true, fontSize: 12 },
-              { text: `VAT REG TIN: ${company?.tin || ""}`, alignment: "center" },
-              { text: company?.address || "[Address]", alignment: "center" },
-              { text: `Telephone No. ${company?.contactNumber || ""}`, alignment: "center" },
+              { text: company?.name || "Company name", alignment: "center", bold: true, fontSize: 12 },
+              { text: company?.address || "", alignment: "center" },
+              { text: company?.tin ? `VAT REG TIN: ${company.tin}` : "", alignment: "center" },
+              { text: company?.contactNumber ? `Telephone No. ${company.contactNumber}` : "", alignment: "center" },
             ],
           },
           { text: "", width: 72 },
         ],
         columnGap: 4,
       },
-      { text: "PETTY CASH REPLENISHMENT REPORT", alignment: "center", bold: true, fontSize: 15, margin: [0, 8, 0, 12] },
+      { canvas: [{ type: "line", x1: 0, y1: 0, x2: 770, y2: 0, lineColor: "#172342", lineWidth: 0.7 }] },
+      { text: "PETTY CASH REPLENISHMENT REPORT", alignment: "center", bold: true, fontSize: 17, margin: [0, 12, 0, 12] },
       {
         table: {
           widths: ["*", "*"] ,
@@ -99,10 +101,11 @@ function createPdfDefinition(
               { text: [{ text: "Custodian Name: ", bold: true }, values.partyName] },
               { text: [{ text: "Date: ", bold: true }, formatDate(values.documentDate)], alignment: "right" },
             ],
+            [{ text: [{ text: "Petty Cash Fund: ", bold: true }, values.accountTitle || values.accountCode || "—"], colSpan: 2 }, ""],
             [{ text: [{ text: "Remarks: ", bold: true }, values.remarks], colSpan: 2 }, ""],
           ],
         },
-        layout: { hLineColor: () => "#333333", vLineColor: () => "#333333", paddingLeft: () => 6, paddingRight: () => 6, paddingTop: () => 4, paddingBottom: () => 4 },
+        layout: { hLineColor: () => "#CBDDF0", vLineColor: () => "#CBDDF0", paddingLeft: () => 6, paddingRight: () => 6, paddingTop: () => 4, paddingBottom: () => 4 },
         margin: [0, 0, 0, 10],
       },
       {
@@ -120,11 +123,33 @@ function createPdfDefinition(
               "VAT Amount",
               "EWT Amount",
               "Particulars",
-            ],
+            ].map((text) => ({ text, bold: true, fillColor: "#E8F3FF" })),
             ...rows,
             totalRow,
           ],
         },
+        layout: { hLineColor: () => "#CBDDF0", vLineColor: () => "#CBDDF0" },
+      },
+      {
+        columns: [
+          { width: "*", stack: [
+            { text: "Amount in Words:", bold: true },
+            { text: formatAccountsPayableVoucherAmountInWords(totals.grossAmount, values.currency), margin: [0, 4, 0, 0] },
+          ] },
+          {
+            width: 230,
+            table: { widths: ["*", 86], body: [
+              ["Total Gross Amount", { text: formatCurrency(totals.grossAmount, values.currency), alignment: "right" }],
+              ["VAT Amount", { text: formatCurrency(totals.vatAmount, values.currency), alignment: "right" }],
+              ["EWT Amount", { text: formatCurrency(totals.ewtAmount, values.currency), alignment: "right" }],
+              [{ text: "Total Replenishment Amount", bold: true, fillColor: "#E8F3FF" },
+                { text: formatCurrency(totals.replenishmentAmount, values.currency), alignment: "right", bold: true, fillColor: "#E8F3FF" }],
+            ] },
+            layout: { hLineColor: () => "#CBDDF0", vLineColor: () => "#CBDDF0" },
+          },
+        ],
+        columnGap: 20,
+        margin: [0, 14, 0, 0],
       },
       ...signatoryContent,
     ],

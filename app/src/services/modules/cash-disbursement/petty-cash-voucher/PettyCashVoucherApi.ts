@@ -57,23 +57,16 @@ type PettyCashVoucherDetailExtras = {
 
 type PettyCashVoucherQueryParams = NonNullable<Parameters<typeof pettyCashVoucherControllerFindAllV1>[0]>;
 export type PettyCashVoucherCopyFromCandidate = {
-  accountTitle?: string | null;
-  amount: number;
   grossAmount: number;
   ewtAmount: number;
-  cashReleased: number;
   availableAmount: number;
   availableGrossAmount: number;
-  consumedAmount: number;
-  consumedGrossAmount: number;
   currency: string;
   details: Array<{
     date?: string | null;
     disburseAmount: number;
     availableAmount: number;
     availableGrossAmount: number;
-    consumedAmount: number;
-    consumedGrossAmount: number;
     ewtAmount: number;
     ewtCode?: string | null;
     ewtPercent: number;
@@ -92,11 +85,9 @@ export type PettyCashVoucherCopyFromCandidate = {
     vatPercent: number;
     vatType?: string | null;
     disbursementType?: string | null;
-    expenseType?: string | null;
     expenseTypeId?: string | null;
     expenseAccountId?: string | null;
   }>;
-  disburseAmount: number;
   documentDate: string;
   exchangeRate: number;
   id: string;
@@ -109,10 +100,11 @@ export type PettyCashVoucherCopyFromCandidate = {
   remarks?: string | null;
   responsibilityCenter?: string | null;
   responsibilityCenterCode?: string | null;
-  responsibilityCenterId?: string | null;
-  source: "Petty Cash Voucher";
-  sourceNo: string;
   transactionNo: string;
+};
+
+type PettyCashVoucherCopyFromSource = Omit<PettyCashVoucherCopyFromCandidate, "grossAmount" | "ewtAmount" | "availableAmount" | "availableGrossAmount" | "details"> & {
+  details: Array<Omit<PettyCashVoucherCopyFromCandidate["details"][number], "availableAmount" | "availableGrossAmount">>;
 };
 
 export type FetchPettyCashVoucherListParams = {
@@ -336,7 +328,10 @@ export async function fetchPettyCashVoucherCopyFromCandidates(params?: {
   page?: number;
   partyCode?: string | null;
 }) {
-  const response = await ApiClient.get<{ records: PettyCashVoucherCopyFromCandidate[] }>(
+  const response = await ApiClient.get<{
+    records: PettyCashVoucherCopyFromSource[];
+    consumedDetails: Array<{ pettyCashNo: string; supplierCode?: string | null; supplierName?: string | null; grossAmount: number; disburseAmount: number }>;
+  }>(
     "/cash-disbursement/petty-cash-voucher/copy-from/candidates",
     {
       params: cleanCopyFromQueryParams({
@@ -348,7 +343,43 @@ export async function fetchPettyCashVoucherCopyFromCandidates(params?: {
     },
   );
 
-  return response.data.records;
+  const { records, consumedDetails } = response.data;
+  const rounded = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+  const normalize = (value?: string | null) => (value ?? "").trim().toLowerCase();
+  const candidates = records.map((record) => {
+    const sourceReferences = new Set([record.id, record.transactionNo, `PCV:${record.transactionNo}`]);
+    const remaining = new Map<string, { gross: number; disburse: number }>();
+    for (const consumed of consumedDetails) {
+      if (!sourceReferences.has(consumed.pettyCashNo)) continue;
+      const key = `${normalize(consumed.supplierCode)}:${normalize(consumed.supplierName)}`;
+      const current = remaining.get(key) ?? { gross: 0, disburse: 0 };
+      remaining.set(key, { gross: current.gross + consumed.grossAmount, disburse: current.disburse + consumed.disburseAmount });
+    }
+    const allDetails = record.details.map((detail) => {
+      const key = `${normalize(detail.supplierCode)}:${normalize(detail.supplierName)}`;
+      const used = remaining.get(key) ?? { gross: 0, disburse: 0 };
+      const consumedGrossAmount = rounded(Math.min(Number(detail.grossAmount), used.gross));
+      const consumedAmount = rounded(Math.min(Number(detail.disburseAmount), used.disburse));
+      used.gross = rounded(used.gross - consumedGrossAmount);
+      used.disburse = rounded(used.disburse - consumedAmount);
+      remaining.set(key, used);
+      return {
+        ...detail,
+        availableGrossAmount: rounded(Number(detail.grossAmount) - consumedGrossAmount),
+        availableAmount: rounded(Number(detail.disburseAmount) - consumedAmount),
+      };
+    });
+    const details = allDetails.filter((detail) => detail.availableGrossAmount > 0 && detail.availableAmount > 0);
+    return {
+      ...record,
+      grossAmount: rounded(record.details.reduce((sum, detail) => sum + Number(detail.grossAmount), 0)),
+      ewtAmount: rounded(record.details.reduce((sum, detail) => sum + Number(detail.ewtAmount || 0), 0)),
+      availableAmount: rounded(details.reduce((sum, detail) => sum + detail.availableAmount, 0)),
+      availableGrossAmount: rounded(details.reduce((sum, detail) => sum + detail.availableGrossAmount, 0)),
+      details,
+    };
+  });
+  return candidates.filter((record) => record.availableGrossAmount > 0 && record.availableAmount > 0 && record.details.length > 0);
 }
 
 export async function fetchPettyCashVoucherById(id: string): Promise<PettyCashVoucherRecord> {

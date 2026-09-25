@@ -60,7 +60,7 @@ export function ModuleDataEntryTableHeader<TRow>({
 						isRowNumberColumnFixed && "left-0 z-50",
 					)}
 				>
-					No.
+					#
 				</th>
 				{columns.map((column) => (
 					<th

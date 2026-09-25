@@ -378,15 +378,15 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     }
 
     const copiedEntries = selectedVouchers.map((record) => {
-      const availableAmount = Number(record.availableAmount ?? record.disburseAmount ?? record.amount ?? 0);
+      const availableAmount = record.availableAmount;
       const voucherDetails = record.details?.map((detail) => {
-        const detailGrossAmount = Number(detail.availableGrossAmount ?? detail.grossAmount ?? (detail as { amount?: number | string }).amount ?? 0);
-        const detailCashReleased = Number(detail.availableAmount ?? detail.disburseAmount ?? detailGrossAmount);
-        const disbursementTypeName = detail.disbursementType || detail.expenseType || "";
+        const detailGrossAmount = detail.availableGrossAmount;
+        const detailCashReleased = detail.availableAmount;
+        const disbursementTypeName = detail.disbursementType || "";
         return {
           amount: String(detailGrossAmount),
           date: detail.date || record.documentDate,
-          disbursementType: detail.disbursementType || detail.expenseType || "",
+          disbursementType: detail.disbursementType || "",
           expenseTypeId: detail.expenseTypeId || "",
           expenseAccountId: detail.expenseAccountId || "",
           disburseAmount: String(detailCashReleased),
@@ -407,7 +407,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       });
 
       return createCopiedPettyCashReplenishmentEntry({
-        amount: String(Number(record.availableGrossAmount ?? record.amount ?? 0)),
+        amount: String(record.availableGrossAmount),
         disburseAmount: String(availableAmount),
         employeeCode: record.partyCode || "",
         custodianPartyId: record.partyId || "",
@@ -433,7 +433,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       return {
         ...current,
         accountCode: current.accountCode || "",
-        accountTitle: normalizePettyCashReplenishmentCashAccountTitle(current.accountTitle || firstSource.accountTitle),
+        accountTitle: normalizePettyCashReplenishmentCashAccountTitle(current.accountTitle),
         currency: firstSource.currency || current.currency || "PHP",
         entries: nextEntries,
         exchangeRate: String(firstSource.exchangeRate || current.exchangeRate || "1.00"),

@@ -1,6 +1,5 @@
 "use client";
 
-import { MoreVertical } from "lucide-react";
 import type { CSSProperties, RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ModuleDataEntryRowActions } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryRowActions";
@@ -115,29 +114,24 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 							}}
 							type="button"
 							disabled={!canEditRows}
-							onClick={() =>
-								onOpenMenuRowChange(openMenuRowId === row.id ? null : row.id)
-							}
-							className="absolute left-1.5 top-1/2 inline-flex h-7 w-6 -translate-y-1/2 items-center justify-center rounded-md bg-transparent text-darknavy/45 transition hover:bg-skyblue/10 hover:text-darknavy disabled:cursor-not-allowed disabled:opacity-30"
-							aria-label={`Open ${emptyRowLabel} ${index + 1} actions`}
+							onContextMenu={(event) => {
+								event.preventDefault();
+								onOpenMenuRowChange(row.id);
+							}}
+							className={joinClasses(
+								"inline-flex h-8 min-w-7 items-center justify-center rounded-md px-1 text-xs font-semibold text-darknavy/70 transition",
+								canEditRows && "cursor-context-menu hover:bg-skyblue/10 hover:text-darknavy",
+								canEditRows && isDraggable && "cursor-grab active:cursor-grabbing",
+								!canEditRows && "cursor-default",
+							)}
+							aria-label={`${emptyRowLabel} ${index + 1}; right-click for row actions`}
+							aria-haspopup="menu"
+							title={canEditRows ? "Right-click for row actions" : undefined}
+							draggable={canEditRows && isDraggable}
+							onDragStart={() => onStartRowDrag(row.id)}
 						>
-							<MoreVertical className="h-4 w-4" aria-hidden="true" />
+							{index + 1}
 						</button>
-						<div className="flex items-center justify-center">
-							<span
-								draggable={canEditRows && isDraggable}
-								onDragStart={() => onStartRowDrag(row.id)}
-								className={joinClasses(
-									"inline-flex h-8 min-w-7 items-center justify-center rounded-md px-1 text-xs font-semibold text-darknavy/70",
-									canEditRows &&
-										isDraggable &&
-										"cursor-grab hover:bg-skyblue/10 hover:text-darknavy active:cursor-grabbing",
-								)}
-								aria-label={`Drag ${emptyRowLabel} ${index + 1}`}
-							>
-								{index + 1}
-							</span>
-						</div>
 						{openMenuRowId === row.id && typeof document !== "undefined"
 							? createPortal(
 									<ModuleDataEntryRowActions

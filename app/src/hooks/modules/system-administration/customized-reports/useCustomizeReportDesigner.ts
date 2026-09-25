@@ -86,6 +86,14 @@ const CustomizeReportElementTypes = {
 const CustomizeReportTableElementId = "items-table";
 const BackendReportModuleCodes: Partial<Record<string, string>> = {
 	"accounts-payable-accounts-payable-voucher": "APV",
+	"cash-disbursement-cash-voucher": "CV",
+	"cash-disbursement-cash-advance": "CA",
+	"cash-disbursement-petty-cash-voucher": "PCV",
+	"cash-disbursement-petty-cash-replenishment": "PCR",
+	"cash-disbursement-revolving-fund": "RF",
+	"cash-disbursement-revolving-fund-replenishment": "RFR",
+	"cash-disbursement-request-for-payment": "RFP",
+	"cash-disbursement-advances-to-suppliers": "ATS",
 	"purchasing-purchase-request": "PR",
   "purchasing-purchase-order": "PO",
 };
@@ -252,7 +260,7 @@ export function useCustomizeReportDesigner() {
         try {
           const savedReport = await GetCustomizedReportLayout(backendModuleCode, activeBranchId);
 
-          if (!isCancelled && isSavedLayout(savedReport.layout)) {
+          if (!isCancelled && savedReport && isSavedLayout(savedReport.layout)) {
             restoreLayoutState(savedReport.layout);
             return;
           }

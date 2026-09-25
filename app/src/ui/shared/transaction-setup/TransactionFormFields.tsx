@@ -46,28 +46,30 @@ export function TransactionField({
 
   if (compact) {
     return (
-      <div className="grid min-w-0 gap-2">
+      <div className="grid min-w-0 gap-2 lg:grid-cols-[9rem_minmax(0,1fr)] lg:items-start">
         {controlId ? (
-          <label htmlFor={controlId} className="text-sm font-semibold text-darknavy">
+          <label htmlFor={controlId} className="text-sm font-semibold text-darknavy lg:pt-2">
             {labelContent}
           </label>
         ) : (
-          <span className="text-sm font-semibold text-darknavy">{labelContent}</span>
+          <span className="text-sm font-semibold text-darknavy lg:pt-2">{labelContent}</span>
         )}
-        {fieldControl}
-        {error ? <span className="text-xs font-medium text-coralpink">{error}</span> : null}
+        <div className="min-w-0">
+          {fieldControl}
+          {error ? <span className="text-xs font-medium text-coralpink">{error}</span> : null}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="grid min-w-0 gap-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start">
+    <div className="grid min-w-0 gap-2 lg:grid-cols-[9rem_minmax(0,1fr)] lg:items-start">
       {controlId ? (
-        <label htmlFor={controlId} className="pt-2 text-sm font-semibold text-darknavy">
+        <label htmlFor={controlId} className="text-sm font-semibold text-darknavy lg:pt-2">
           {labelContent}
         </label>
       ) : (
-        <span className="pt-2 text-sm font-semibold text-darknavy">{labelContent}</span>
+        <span className="text-sm font-semibold text-darknavy lg:pt-2">{labelContent}</span>
       )}
       <div className="min-w-0">
         {fieldControl}

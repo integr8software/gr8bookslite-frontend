@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
 import type { usePettyCashVoucherActionPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherActionPage";
 import type { usePettyCashVoucherOverviewPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherOverviewPage";
@@ -99,12 +98,10 @@ export type PettyCashVoucherDetailEntryTableProps = {
   supplierOptions: AppAdvancedDropdownOption[];
   totals: PettyCashVoucherActionPageState["totals"];
   taxCodes: AlphanumericTaxCode[];
-  title: ReactNode;
   vatOptions: AppAdvancedDropdownOption[];
 };
 export type PettyCashVoucherAccountingEntryTableProps = {
   rows: PettyCashVoucherAccountingEntry[];
-  title: ReactNode;
   totalCredit: number;
   totalDebit: number;
   variance: number;

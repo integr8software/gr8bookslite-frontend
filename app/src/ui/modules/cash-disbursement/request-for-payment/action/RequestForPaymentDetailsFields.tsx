@@ -105,7 +105,6 @@ export function RequestForPaymentDetailsFields({
               readOnly={page.isReadonly}
               onChange={(event) => page.updateField("remarks", event.target.value)}
               className={`${TransactionFieldClassName} min-h-28 max-w-full resize py-3`}
-              counterMode="used"
               placeholder="Optional remarks or purpose of payment request"
             />
           </TransactionField>

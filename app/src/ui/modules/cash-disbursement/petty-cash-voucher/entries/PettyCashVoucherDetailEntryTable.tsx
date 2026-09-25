@@ -52,7 +52,6 @@ export function PettyCashVoucherDetailEntryTable({
   supplierOptions,
   taxCodes,
   totals,
-  title,
   vatOptions,
 }: PettyCashVoucherDetailEntryTableProps) {
   const {
@@ -198,8 +197,12 @@ export function PettyCashVoucherDetailEntryTable({
 
   return (
     <ModuleDataEntry
+      transactionSection={{ number: 3, title: "Petty Cash Details" }}
+      hideDataEntryHeader
+      showFooter={false}
+      showFooterActions={false}
       addButtonLabel="Add Entry"
-      title={title}
+      title=""
       emptyRowLabel="entry"
       error={errors.items}
       columns={columns}

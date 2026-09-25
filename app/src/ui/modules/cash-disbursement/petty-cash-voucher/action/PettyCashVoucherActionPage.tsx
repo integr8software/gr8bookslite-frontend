@@ -2,10 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  PettyCashVoucherActionTabs,
-  PettyCashVoucherLink,
-} from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
+import { PettyCashVoucherLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import {
   getPettyCashVoucherPartyResponsibilityCenter,
@@ -28,7 +25,7 @@ import { DisbursementTypeDrawer } from "@/app/src/ui/modules/financial-maintenan
 import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
-import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { TransactionSection } from "@/app/src/ui/shared/transaction-setup/TransactionSection";
 import { PettyCashVoucherActionHeader } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherActionHeader";
 import { PettyCashVoucherDetailsFields } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherDetailsFields";
 import { PettyCashVoucherFileAttachmentFields } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherFileAttachmentFields";
@@ -38,6 +35,9 @@ import { PettyCashVoucherNotFound } from "@/app/src/ui/modules/cash-disbursement
 import { PettyCashVoucherReportPreview } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/reports/PettyCashVoucherReportPreview";
 import { openPettyCashVoucherPdf } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/reports/PettyCashVoucherPdf";
 import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
+import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
 
 export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherActionMode }) {
   const router = useRouter();
@@ -61,6 +61,9 @@ export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherAct
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
   const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
   const page = usePettyCashVoucherActionPage({ mode, onSaved: () => router.push(PettyCashVoucherLink) });
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
+  const { signatories } = useFormSignatories("PCV");
   if (page.isRecordMissing) return <PettyCashVoucherNotFound />;
 
   function handleOpenDisbursementTypeDrawer(rowId: string) {
@@ -155,38 +158,29 @@ export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherAct
 
   return (
     <>
-      <section className="grid gap-5">
+      <section className="grid gap-3">
         <PettyCashVoucherActionHeader hasApprovalSetup={hasApprovalSetup} page={page} onPreview={() => page.setIsPreviewOpen(true)} />
-        <ModuleTabs
-          activeTab={page.activeTab}
-          ariaLabel="Petty cash voucher sections"
-          tabs={PettyCashVoucherActionTabs}
-          onTabChange={page.setActiveTab}
+        <PettyCashVoucherDetailsFields
+          canAddPartyName={partyStore.permissions.canCreate}
+          canAddProjectName={projectStore.permissions.canCreate}
+          canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
+          page={page}
+          onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
+          onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
+          onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
         />
-        {page.activeTab === "details" ? (
-          <>
-            <PettyCashVoucherDetailsFields
-              canAddPartyName={partyStore.permissions.canCreate}
-              canAddProjectName={projectStore.permissions.canCreate}
-              canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
-              page={page}
-              onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
-              onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
-              onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
-            />
-            <PettyCashVoucherEntrySection
-              canAddDisbursementType={disbursementTypeStore.permissions.canCreate}
-              canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
-              canAddSupplier={partyStore.permissions.canCreate}
-              page={page}
-              onOpenDisbursementTypeDrawer={handleOpenDisbursementTypeDrawer}
-              onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer}
-              onOpenSupplierDrawer={handleOpenSupplierDrawer}
-            />
-          </>
-        ) : (
+        <PettyCashVoucherEntrySection
+          canAddDisbursementType={disbursementTypeStore.permissions.canCreate}
+          canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
+          canAddSupplier={partyStore.permissions.canCreate}
+          page={page}
+          onOpenDisbursementTypeDrawer={handleOpenDisbursementTypeDrawer}
+          onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer}
+          onOpenSupplierDrawer={handleOpenSupplierDrawer}
+        />
+        <TransactionSection number={5} title="Attachments">
           <PettyCashVoucherFileAttachmentFields page={page} />
-        )}
+        </TransactionSection>
       </section>
       <PartyManagementDrawer
         isOpen={!page.isReadonly && isPartyDrawerOpen}
@@ -254,8 +248,10 @@ export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherAct
       <PettyCashVoucherReportPreview
         isOpen={page.isPreviewOpen}
         onClose={() => page.setIsPreviewOpen(false)}
-        onGeneratePdf={() => openPettyCashVoucherPdf(page.values)}
+        onGeneratePdf={() => openPettyCashVoucherPdf(page.values, signatories, company)}
         page={page}
+        signatories={signatories}
+        company={company}
       />
     </>
   );

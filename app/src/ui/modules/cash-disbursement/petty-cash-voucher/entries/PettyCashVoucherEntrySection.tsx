@@ -8,17 +8,9 @@ import {
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import { usePettyCashVoucherEntryLookups } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherEntryLookups";
 import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
-import type {
-  PettyCashVoucherEntrySectionProps,
-  PettyCashVoucherEntryTab,
-} from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
+import type { PettyCashVoucherEntrySectionProps } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { PettyCashVoucherAccountingEntryTable } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/entries/PettyCashVoucherAccountingEntryTable";
 import { PettyCashVoucherDetailEntryTable } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/entries/PettyCashVoucherDetailEntryTable";
-import {
-  PettyCashVoucherAccountingEntryView,
-  PettyCashVoucherEntryTabs,
-  PettyCashVoucherItemEntryView,
-} from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/entries/PettyCashVoucherEntryTabs";
 
 export function PettyCashVoucherEntrySection({
   canAddDisbursementType,
@@ -29,7 +21,6 @@ export function PettyCashVoucherEntrySection({
   onOpenSupplierDrawer,
   page,
 }: PettyCashVoucherEntrySectionProps) {
-  const [entryView, setEntryView] = useState<PettyCashVoucherEntryTab>(PettyCashVoucherItemEntryView);
   const [disbursementTypeSearch, setDisbursementTypeSearch] = useState("");
   const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
   const [supplierSearch, setSupplierSearch] = useState("");
@@ -94,22 +85,9 @@ export function PettyCashVoucherEntrySection({
     [accountingRows],
   );
   const variance = Math.abs(accountingTotals.debit - accountingTotals.credit);
-  const title = <PettyCashVoucherEntryTabs activeTab={entryView} onTabChange={setEntryView} />;
-
-  if (entryView === PettyCashVoucherAccountingEntryView) {
-    return (
-      <PettyCashVoucherAccountingEntryTable
-        rows={accountingRows}
-        title={title}
-        totalCredit={accountingTotals.credit}
-        totalDebit={accountingTotals.debit}
-        variance={variance}
-      />
-    );
-  }
-
   return (
-    <PettyCashVoucherDetailEntryTable
+    <div className="grid gap-3">
+      <PettyCashVoucherDetailEntryTable
       canAddDisbursementType={canAddDisbursementType}
       canAddResponsibilityCenter={canAddResponsibilityCenter}
       canAddSupplier={canAddSupplier}
@@ -133,7 +111,6 @@ export function PettyCashVoucherEntrySection({
       supplierOptions={supplierOptions}
       taxCodes={taxCodes}
       totals={page.totals}
-      title={title}
       vatOptions={vatOptions}
       onDisbursementTypeLookupOpen={handleDisbursementTypeLookupOpen}
       onOpenDisbursementTypeDrawer={onOpenDisbursementTypeDrawer}
@@ -146,5 +123,12 @@ export function PettyCashVoucherEntrySection({
       onResponsibilityCenterSearchChange={setResponsibilityCenterSearch}
       onTaxLookupOpen={handleTaxLookupOpen}
     />
+      <PettyCashVoucherAccountingEntryTable
+        rows={accountingRows}
+        totalCredit={accountingTotals.credit}
+        totalDebit={accountingTotals.debit}
+        variance={variance}
+      />
+    </div>
   );
 }

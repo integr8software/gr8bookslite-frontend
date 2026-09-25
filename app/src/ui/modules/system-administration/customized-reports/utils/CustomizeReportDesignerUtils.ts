@@ -338,6 +338,10 @@ export function getReportStorageKey(reportId: string) {
 export function getReportData(data: CustomizeReportSampleDataType, report: CustomizeReportModuleOption) {
   const isDisbursementVoucher = report.id === "cash-disbursement-disbursement-voucher";
   const isReceiptReport = ReceiptCustomizeReportModuleIds.includes(report.id as (typeof ReceiptCustomizeReportModuleIds)[number]);
+  const isPettyCash = ["PCV", "PCR", "RF", "RFR"].includes(report.moduleCode);
+  const isCashAdvance = report.moduleCode === "CA";
+  const isRequestForPayment = report.moduleCode === "RFP";
+  const isSupplierAdvance = report.moduleCode === "ATS";
 
   return {
     ...data,
@@ -349,11 +353,61 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
     businessStyle: isReceiptReport ? "Retail" : "",
     amountInWords: isReceiptReport ? "ONE THOUSAND PESOS ONLY" : data.amountInWords,
     purpose: isReceiptReport ? "invoice payment" : data.purpose,
-    totalAmount: formatCurrency(data.totalAmount),
+    remarks: isPettyCash ? "Sample petty cash expense" : "",
+    pettyCashFund: isPettyCash ? (report.moduleCode === "RF" || report.moduleCode === "RFR" ? "Revolving Fund - Main" : "Petty Cash Fund - Main") : "",
+    status: isPettyCash ? "Posted" : "",
+    employeeCode: isCashAdvance ? "EMP-00015" : "",
+    department: isCashAdvance ? "Sales and Marketing" : "",
+    position: isCashAdvance ? "Sales Executive" : "",
+    liquidationDate: isCashAdvance ? "October 7, 2026" : "",
+    projectCode: isCashAdvance ? "PRJ-2026-001" : "",
+    projectName: isCashAdvance ? "Client Meeting - Cebu" : "",
+    accountTitle: isCashAdvance ? "Cash Advance - Employees" : isSupplierAdvance ? "Advances to Suppliers" : "",
+    costCenter: isCashAdvance ? "Sales and Marketing" : "",
+    terms: isCashAdvance ? "Official receipts are required. Liquidate by the required date." : "",
+    receivedBy: isCashAdvance ? "Juan Dela Cruz" : "",
+    attachments: isCashAdvance ? "Itinerary / Quotation, Booking Confirmation" : "",
+    partyCode: isSupplierAdvance ? "SUP-0001" : "",
+    partyAddress: isRequestForPayment ? "123 Sample Street" : "",
+    partyTin: isRequestForPayment ? "000-000-000-000" : "",
+    paymentMethod: isRequestForPayment ? "Bank Transfer" : "",
+    dateNeeded: isRequestForPayment ? "October 7, 2026" : "",
+    poReference: isSupplierAdvance ? "PO-2026-0001" : "",
+    totalPoAmount: isSupplierAdvance ? "₱100,000.00" : "",
+    advancePaymentType: isSupplierAdvance ? "Percentage" : "",
+    advancePaymentPercentage: isSupplierAdvance ? "30%" : "",
+    totalAmount: isCashAdvance ? "₱17,500.00" : isSupplierAdvance ? "₱30,000.00" : formatCurrency(data.totalAmount),
     totalCredit: formatCurrency(data.totalCredit),
     items: data.items.map((item) => ({
       ...item,
-      amount: formatMoneyCellValue(item.amount),
+      ...(isPettyCash ? {
+        date: "09/22/2026",
+        pettyCashNo: report.moduleCode === "RFR" ? "RF-000001" : "PCV-000001",
+        supplierName: "Sample Payee",
+        disbursementType: "Expense",
+        particulars: "Sample petty cash expense",
+        grossAmount: "330.00",
+        netAmount: "294.64",
+        vatType: "V3",
+        vatAmount: "35.36",
+        ewtCode: "WC120",
+        ewtAmount: "5.89",
+      } : {}),
+      ...(isCashAdvance ? {
+        expenseCategory: "Travel Expense",
+        particulars: "Round trip airfare (MNL-Cebu-MNL)",
+        dateNeeded: "09/24/2026",
+        amount: "8,500.00",
+        remarks: "Client meeting",
+      } : {}),
+      ...(isRequestForPayment ? {
+        date: "09/24/2026",
+        refType: "PO",
+        refNumber: "PO-2026-0001",
+        particulars: "Supplier invoice payment",
+        costCenter: "Operations",
+      } : {}),
+      amount: isCashAdvance ? "8,500.00" : formatMoneyCellValue(item.amount),
       credit: formatMoneyCellValue(item.credit),
       debit: formatMoneyCellValue(item.debit),
       unitCost: formatMoneyCellValue(item.unitCost),

@@ -10,6 +10,7 @@ import type {
 	CustomizeReportSampleData as CustomizeReportSampleDataType,
 	CustomizeReportTableSetup,
 } from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportTypes";
+import { DefaultTableColumns } from "@/app/src/ui/modules/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
 
 export const CustomizeReportStorageKey =
 	"gr8booksneo.customizeReport.layout.v1";
@@ -625,11 +626,353 @@ export function getDefaultCustomizeReportLayout(reportId?: string | null): Custo
 	if (reportId && ReceiptCustomizeReportModuleIds.includes(reportId as (typeof ReceiptCustomizeReportModuleIds)[number])) {
 		return ReceiptCustomizeReportLayout;
 	}
+	if (reportId === "cash-disbursement-cash-voucher") {
+		return getCashVoucherCustomizeReportLayout();
+	}
+	if (reportId === "cash-disbursement-petty-cash-voucher") {
+		return getPettyCashVoucherCustomizeReportLayout();
+	}
+	if (reportId === "cash-disbursement-petty-cash-replenishment") {
+		return getPettyCashReplenishmentCustomizeReportLayout();
+	}
+	if (reportId === "cash-disbursement-revolving-fund") {
+		return getRevolvingFundCustomizeReportLayout();
+	}
+	if (reportId === "cash-disbursement-revolving-fund-replenishment") {
+		return getRevolvingFundReplenishmentCustomizeReportLayout();
+	}
+	if (reportId === "cash-disbursement-cash-advance") {
+		return getCashAdvanceCustomizeReportLayout();
+	}
+	if (reportId === "cash-disbursement-request-for-payment") {
+		return getRequestForPaymentCustomizeReportLayout();
+	}
+	if (reportId === "cash-disbursement-advances-to-suppliers") {
+		return getAdvancesToSuppliersCustomizeReportLayout();
+	}
 
 	return {
 		fields: CustomizeReportFields,
 		lines: CustomizeReportLines,
 		pageSetup: CustomizeReportDefaultPageSetup,
+	};
+}
+
+function getCashVoucherCustomizeReportLayout(): CustomizeReportLayout {
+	return {
+		fields: CustomizeReportFields.map((field) => ({ ...field })),
+		lines: CustomizeReportLines.map((line) => ({ ...line })),
+		pageSetup: { ...CustomizeReportDefaultPageSetup },
+	};
+}
+
+function getPettyCashVoucherCustomizeReportLayout(): CustomizeReportLayout {
+	return getFundVoucherCustomizeReportLayout("PCV No.", "Petty Cash Fund");
+}
+
+function getPettyCashReplenishmentCustomizeReportLayout(): CustomizeReportLayout {
+	return getFundReplenishmentCustomizeReportLayout("PCV Date", "PCV No.", "Petty Cash Fund");
+}
+
+function getRevolvingFundCustomizeReportLayout(): CustomizeReportLayout {
+	return getFundVoucherCustomizeReportLayout("RF No.", "Revolving Fund");
+}
+
+function getRevolvingFundReplenishmentCustomizeReportLayout(): CustomizeReportLayout {
+	return getFundReplenishmentCustomizeReportLayout("RF Date", "RF No.", "Revolving Fund");
+}
+
+function fundReportField(
+	id: string, label: string, binding: string, x: number, y: number, fieldWidth: number,
+	fontSize = 11, align: CustomizeReportField["align"] = "left", bold = false,
+): CustomizeReportField {
+	return {
+		id, label, binding, type: "text", x, y, width: fieldWidth, height: 24,
+		fontSize, align, bold, visible: true,
+	};
+}
+
+function fundReportHeader(width: number): CustomizeReportField[] {
+	return [
+		fundReportField("companyName", "Company Name", "companyName", 220, 25, width - 440, 18, "center", true),
+		fundReportField("companyAddress", "Company Address", "companyAddress", 175, 52, width - 350, 9, "center"),
+		fundReportField("vatRegTin", "VAT REG TIN", "vatRegTin", 220, 70, width - 440, 9, "center"),
+		fundReportField("telephoneNo", "Telephone No", "telephoneNo", 220, 88, width - 440, 9, "center"),
+		fundReportField("reportTitle", "Report Title", "reportTitle", 35, 126, width - 70, 22, "center", true),
+	];
+}
+
+function getFundVoucherCustomizeReportLayout(documentNoLabel: string, fundLabel: string): CustomizeReportLayout {
+	const pageSetup = { ...CustomizeReportDefaultPageSetup };
+	const width = pageSetup.width;
+	const fields: CustomizeReportField[] = [
+		...fundReportHeader(width),
+		fundReportField("documentNo", documentNoLabel, "documentNo", width - 245, 172, 205, 12, "right", true),
+		fundReportField("documentDate", "Date", "documentDate", width - 245, 198, 205, 10, "right"),
+		fundReportField("partyName", "Payee / Claimant", "partyName", 38, 172, 380, 12, "left", true),
+		fundReportField("pettyCashFund", fundLabel, "pettyCashFund", 38, 199, 380),
+		fundReportField("remarks", "Remarks", "remarks", 38, 225, width - 76),
+		fundReportField("amountInWords", "Amount in Words", "amountInWords", 38, 710, width - 360),
+		{ ...fundReportField("totalLabel", "Total Label", "", width - 295, 710, 90, 10, "right", true), value: "Cash Released:" },
+		fundReportField("totalAmount", "Cash Released", "totalAmount", width - 195, 710, 155, 13, "right", true),
+		fundReportField("preparedBy", "Prepared By", "preparedBy", 40, 820, 190, 11, "center"),
+		fundReportField("verifiedBy", "Checked By", "verifiedBy", Math.round(width / 2) - 95, 820, 190, 11, "center"),
+		fundReportField("approvedBy", "Approved By", "approvedBy", width - 230, 820, 190, 11, "center"),
+	];
+	const columns: CustomizeReportTableSetup["columns"] = [
+		{ key: "date", label: "Date", width: 65, visible: true, align: "left" },
+		{ key: "supplierName", label: "Supplier / Payee", width: 105, visible: true, align: "left" },
+		{ key: "particulars", label: "Particulars", width: 135, visible: true, align: "left" },
+		{ key: "grossAmount", label: "Gross", width: 70, visible: true, align: "right" },
+		{ key: "vatType", label: "VAT", width: 48, visible: true, align: "left" },
+		{ key: "vatAmount", label: "VAT Amount", width: 80, visible: true, align: "right" },
+		{ key: "ewtCode", label: "EWT", width: 55, visible: true, align: "left" },
+		{ key: "ewtAmount", label: "EWT Amount", width: 80, visible: true, align: "right" },
+		{ key: "netAmount", label: "Net of VAT", width: 80, visible: true, align: "right" },
+	];
+	return {
+		fields,
+		lines: [],
+		pageSetup,
+		tableSetup: {
+			x: 35, y: 285, width: width - 70, fontSize: 8,
+			previewRows: 4, rowHeight: 30, showBorders: true, showHeader: true,
+			borderSetup: { top: true, right: true, bottom: true, left: true, insideHorizontal: true, insideVertical: true },
+			columns,
+		},
+		marginSetup: { visible: true, top: 25, right: 25, bottom: 25, left: 25 },
+	};
+}
+
+function getFundReplenishmentCustomizeReportLayout(dateLabel: string, referenceLabel: string, fundLabel: string): CustomizeReportLayout {
+	const pageSetup = { ...CustomizeReportDefaultPageSetup, orientation: "landscape" as const, width: 1056, height: 816 };
+	const width = pageSetup.width;
+	const fields: CustomizeReportField[] = [
+		...fundReportHeader(width),
+		fundReportField("documentNo", "Replenishment No.", "documentNo", width - 245, 172, 205, 12, "right", true),
+		fundReportField("documentDate", "Date", "documentDate", width - 245, 198, 205, 10, "right"),
+		fundReportField("partyName", "Custodian Name", "partyName", 38, 172, 380, 12, "left", true),
+		fundReportField("pettyCashFund", fundLabel, "pettyCashFund", 38, 199, 380),
+		fundReportField("remarks", "Remarks", "remarks", 38, 225, width - 76),
+		fundReportField("amountInWords", "Amount in Words", "amountInWords", 38, 590, width - 360),
+		{ ...fundReportField("totalLabel", "Total Label", "", width - 295, 590, 90, 10, "right", true), value: "Total:" },
+		fundReportField("totalAmount", "Replenishment Amount", "totalAmount", width - 195, 590, 155, 13, "right", true),
+		fundReportField("preparedBy", "Prepared By", "preparedBy", 40, 685, 190, 11, "center"),
+		fundReportField("verifiedBy", "Checked By", "verifiedBy", Math.round(width / 2) - 95, 685, 190, 11, "center"),
+		fundReportField("approvedBy", "Approved By", "approvedBy", width - 230, 685, 190, 11, "center"),
+	];
+	const columns: CustomizeReportTableSetup["columns"] = [
+		{ key: "date", label: dateLabel, width: 90, visible: true, align: "left" },
+		{ key: "pettyCashNo", label: referenceLabel, width: 90, visible: true, align: "left" },
+		{ key: "supplierName", label: "Supplier / Payee", width: 150, visible: true, align: "left" },
+		{ key: "disbursementType", label: "Disbursement Type", width: 140, visible: true, align: "left" },
+		{ key: "grossAmount", label: "Gross", width: 90, visible: true, align: "right" },
+		{ key: "netAmount", label: "Net of VAT", width: 90, visible: true, align: "right" },
+		{ key: "vatAmount", label: "VAT Amount", width: 90, visible: true, align: "right" },
+		{ key: "ewtAmount", label: "EWT Amount", width: 90, visible: true, align: "right" },
+		{ key: "particulars", label: "Particulars", width: 140, visible: true, align: "left" },
+	];
+	return {
+		fields,
+		lines: [],
+		pageSetup,
+		tableSetup: {
+			x: 35, y: 285, width: width - 70, fontSize: 10,
+			previewRows: 4, rowHeight: 30, showBorders: true, showHeader: true,
+			borderSetup: { top: true, right: true, bottom: true, left: true, insideHorizontal: true, insideVertical: true },
+			columns,
+		},
+		marginSetup: { visible: true, top: 25, right: 25, bottom: 25, left: 25 },
+	};
+}
+
+function cashDisbursementField(
+	id: string, label: string, binding: string, x: number, y: number, width: number,
+	fontSize = 11, bold = false,
+): CustomizeReportField {
+	return { id, label, binding, type: "text", x, y, width, height: 22, fontSize, align: "left", bold, visible: true };
+}
+
+function cashDisbursementLabel(id: string, label: string, x: number, y: number, width: number, bold = false): CustomizeReportField {
+	return { ...cashDisbursementField(id, label, "", x, y, width, 10, bold), value: label };
+}
+
+function cashDisbursementHeader(title: string, width: number): CustomizeReportField[] {
+	return [
+		cashDisbursementField("companyName", "Company Name", "companyName", 190, 24, width - 380, 17, true),
+		cashDisbursementField("companyAddress", "Company Address", "companyAddress", 190, 49, width - 380, 9),
+		cashDisbursementField("vatRegTin", "VAT REG TIN", "vatRegTin", 190, 68, width - 380, 9),
+		cashDisbursementField("telephoneNo", "Telephone No", "telephoneNo", 190, 87, width - 380, 9),
+		{ ...cashDisbursementField("reportTitle", title, "reportTitle", 32, 124, width - 64, 22, true), height: 34 },
+	];
+}
+
+function cashDisbursementTable(
+	width: number, y: number, columns: CustomizeReportTableSetup["columns"],
+): CustomizeReportTableSetup {
+	const configuredColumns = DefaultTableColumns.map((defaultColumn) =>
+		columns.find((column) => column.key === defaultColumn.key) ?? { ...defaultColumn, visible: false },
+	);
+	const customColumns = columns.filter((column) => !DefaultTableColumns.some((defaultColumn) => defaultColumn.key === column.key));
+	return {
+		x: 32, y, width: width - 64, fontSize: 9, previewRows: 5, rowHeight: 30,
+		showBorders: true, showHeader: true,
+		borderSetup: { top: true, right: true, bottom: true, left: true, insideHorizontal: true, insideVertical: true },
+		columns: [...configuredColumns, ...customColumns],
+	};
+}
+
+function getCashAdvanceCustomizeReportLayout(): CustomizeReportLayout {
+	const width = 1056;
+	return {
+		pageSetup: { ...CustomizeReportDefaultPageSetup, orientation: "landscape", width, height: 816 },
+		fields: [
+			...cashDisbursementHeader("Cash Advance", width),
+			cashDisbursementLabel("employee-heading", "Employee Information", 36, 160, 275, true),
+			cashDisbursementLabel("project-heading", "Project / Account Information", 363, 160, 380, true),
+			cashDisbursementLabel("ca-no-label", "CA No.", 790, 162, 90, true),
+			cashDisbursementLabel("ca-date-label", "CA Date", 790, 190, 90),
+			cashDisbursementLabel("liquidation-label", "Required Liquidation", 790, 216, 120),
+			cashDisbursementLabel("status-label", "Status", 790, 242, 90),
+			cashDisbursementField("documentNo", "CA No.", "documentNo", 910, 162, 110, 14, true),
+			cashDisbursementField("documentDate", "CA Date", "documentDate", 910, 190, 110),
+			cashDisbursementField("liquidationDate", "Required Liquidation Date", "liquidationDate", 910, 216, 110),
+			cashDisbursementField("status", "Status", "status", 910, 242, 110),
+			cashDisbursementLabel("employee-code-label", "Employee Code", 36, 185, 115),
+			cashDisbursementLabel("employee-name-label", "Employee Name", 36, 211, 115),
+			cashDisbursementLabel("department-label", "Department", 36, 237, 115),
+			cashDisbursementLabel("position-label", "Position", 36, 263, 115),
+			cashDisbursementField("employeeCode", "Employee Code", "employeeCode", 155, 185, 160),
+			cashDisbursementField("partyName", "Employee Name", "partyName", 155, 211, 160),
+			cashDisbursementField("department", "Department", "department", 155, 237, 160),
+			cashDisbursementField("position", "Position", "position", 155, 263, 160),
+			cashDisbursementLabel("project-code-label", "Project Code", 363, 185, 110),
+			cashDisbursementLabel("project-name-label", "Project Name", 363, 211, 110),
+			cashDisbursementLabel("account-label", "Default Account", 363, 237, 110),
+			cashDisbursementLabel("center-label", "Cost Center", 363, 263, 110),
+			cashDisbursementLabel("purpose-label", "Purpose", 363, 289, 110),
+			cashDisbursementField("projectCode", "Project Code", "projectCode", 477, 185, 265),
+			cashDisbursementField("projectName", "Project Name", "projectName", 477, 211, 265),
+			cashDisbursementField("accountTitle", "Default Account", "accountTitle", 477, 237, 265),
+			cashDisbursementField("costCenter", "Cost Center", "costCenter", 477, 263, 265),
+			cashDisbursementField("purpose", "Purpose", "purpose", 477, 289, 265),
+			cashDisbursementLabel("details-heading", "Cash Advance Details", 36, 326, 300, true),
+			cashDisbursementLabel("terms-heading", "Terms and Conditions", 36, 560, 300, true),
+			cashDisbursementField("terms", "Terms and Conditions", "terms", 36, 585, 650, 10),
+			cashDisbursementLabel("total-label", "Total Cash Advance Amount", 750, 580, 200, true),
+			cashDisbursementField("totalAmount", "Total Cash Advance Amount", "totalAmount", 900, 580, 120, 17, true),
+			cashDisbursementLabel("requested-label", "Requested By", 36, 666, 210, true),
+			cashDisbursementLabel("checked-label", "Checked By", 293, 666, 210, true),
+			cashDisbursementLabel("approved-label", "Approved By", 550, 666, 210, true),
+			cashDisbursementLabel("received-label", "Received By", 807, 666, 210, true),
+			cashDisbursementField("preparedBy", "Requested By", "preparedBy", 36, 710, 210),
+			cashDisbursementField("verifiedBy", "Checked By", "verifiedBy", 293, 710, 210),
+			cashDisbursementField("approvedBy", "Approved By", "approvedBy", 550, 710, 210),
+			cashDisbursementField("receivedBy", "Received By", "receivedBy", 807, 710, 210),
+			cashDisbursementLabel("attachments-label", "Attachments", 36, 755, 120, true),
+			cashDisbursementField("attachments", "Attachments", "attachments", 160, 755, 700, 9),
+		],
+		lines: [{ id: "header-rule", label: "Header divider", x: 32, y: 113, length: width - 64, thickness: 1, orientation: "horizontal", color: "#3186ac", visible: true }],
+		tableSetup: cashDisbursementTable(width, 350, [
+			{ key: "expenseCategory", label: "Expense Category", width: 160, visible: true, align: "left" },
+			{ key: "particulars", label: "Description / Particulars", width: 320, visible: true, align: "left" },
+			{ key: "dateNeeded", label: "Date Needed", width: 120, visible: true, align: "center" },
+			{ key: "amount", label: "Amount", width: 140, visible: true, align: "right" },
+			{ key: "remarks", label: "Remarks", width: 220, visible: true, align: "left" },
+		]),
+		marginSetup: { visible: true, top: 24, right: 24, bottom: 24, left: 24 },
+	};
+}
+
+function getRequestForPaymentCustomizeReportLayout(): CustomizeReportLayout {
+	const width = CustomizeReportDefaultPageSetup.width;
+	return {
+		pageSetup: { ...CustomizeReportDefaultPageSetup },
+		fields: [
+			...cashDisbursementHeader("Request for Payment", width),
+			cashDisbursementLabel("rfp-number-label", "RFP No.", 515, 145, 240, true),
+			cashDisbursementLabel("rfp-date-label", "Request Date", 515, 174, 240),
+			cashDisbursementLabel("rfp-needed-label", "Date Needed", 515, 202, 240),
+			cashDisbursementLabel("rfp-status-label", "Status", 515, 230, 240),
+			cashDisbursementLabel("rfp-payee-label", "Payee", 36, 151, 440, true),
+			cashDisbursementLabel("rfp-address-label", "Address", 36, 184, 440),
+			cashDisbursementLabel("rfp-tin-label", "TIN", 36, 210, 440),
+			cashDisbursementLabel("rfp-method-label", "Payment Method", 36, 236, 440),
+			cashDisbursementLabel("rfp-project-label", "Project", 36, 262, 440),
+			cashDisbursementLabel("rfp-remarks-label", "Remarks", 36, 292, 440),
+			cashDisbursementField("documentNo", "RFP No.", "documentNo", 515, 166, 240, 13, true),
+			cashDisbursementField("documentDate", "Request Date", "documentDate", 515, 192, 240),
+			cashDisbursementField("dateNeeded", "Date Needed", "dateNeeded", 515, 218, 240),
+			cashDisbursementField("status", "Status", "status", 515, 244, 240),
+			cashDisbursementField("partyName", "Payee", "partyName", 36, 174, 440, 12, true),
+			cashDisbursementField("partyAddress", "Address", "partyAddress", 36, 200, 440),
+			cashDisbursementField("partyTin", "TIN", "partyTin", 36, 226, 440),
+			cashDisbursementField("paymentMethod", "Payment Method", "paymentMethod", 36, 252, 440),
+			cashDisbursementField("projectName", "Project", "projectName", 36, 278, 440),
+			cashDisbursementField("remarks", "Remarks", "remarks", 36, 305, 720),
+			cashDisbursementField("amountInWords", "Amount in Words", "amountInWords", 36, 730, 480),
+			cashDisbursementField("totalAmount", "Total Requested", "totalAmount", 540, 730, 215, 15, true),
+			cashDisbursementField("preparedBy", "Requested By", "preparedBy", 36, 830, 210),
+			cashDisbursementField("verifiedBy", "Checked By", "verifiedBy", 292, 830, 210),
+			cashDisbursementField("approvedBy", "Approved By", "approvedBy", 548, 830, 210),
+		],
+		lines: [],
+		tableSetup: cashDisbursementTable(width, 365, [
+			{ key: "date", label: "Date", width: 85, visible: true, align: "left" },
+			{ key: "refType", label: "Reference Type", width: 105, visible: true, align: "left" },
+			{ key: "refNumber", label: "Reference No.", width: 110, visible: true, align: "left" },
+			{ key: "particulars", label: "Particulars", width: 240, visible: true, align: "left" },
+			{ key: "costCenter", label: "Cost Center", width: 110, visible: true, align: "left" },
+			{ key: "amount", label: "Amount", width: 110, visible: true, align: "right" },
+		]),
+		marginSetup: { visible: true, top: 28, right: 28, bottom: 28, left: 28 },
+	};
+}
+
+function getAdvancesToSuppliersCustomizeReportLayout(): CustomizeReportLayout {
+	const width = CustomizeReportDefaultPageSetup.width;
+	return {
+		pageSetup: { ...CustomizeReportDefaultPageSetup },
+		fields: [
+			...cashDisbursementHeader("Advances to Suppliers", width),
+			cashDisbursementLabel("ats-number-label", "Advance No.", 515, 145, 240, true),
+			cashDisbursementLabel("ats-date-label", "Advance Date", 515, 174, 240),
+			cashDisbursementLabel("ats-status-label", "Status", 515, 202, 240),
+			cashDisbursementLabel("ats-supplier-label", "Supplier", 36, 151, 440, true),
+			cashDisbursementLabel("ats-code-label", "Supplier Code", 36, 184, 440),
+			cashDisbursementLabel("ats-project-label", "Project", 36, 210, 440),
+			cashDisbursementLabel("ats-center-label", "Cost Center", 36, 236, 440),
+			cashDisbursementLabel("ats-details-heading", "Advance Details", 36, 290, 440, true),
+			cashDisbursementLabel("ats-po-label", "Purchase Order Reference", 36, 302, 330),
+			cashDisbursementLabel("ats-po-amount-label", "Purchase Order Amount", 36, 328, 330),
+			cashDisbursementLabel("ats-type-label", "Advance Type", 36, 354, 330),
+			cashDisbursementLabel("ats-percent-label", "Advance Percentage", 36, 380, 330),
+			cashDisbursementLabel("ats-account-label", "Advance Account", 36, 406, 330),
+			cashDisbursementLabel("ats-remarks-label", "Remarks", 36, 432, 330),
+			cashDisbursementField("documentNo", "Advance No.", "documentNo", 515, 166, 240, 13, true),
+			cashDisbursementField("documentDate", "Advance Date", "documentDate", 515, 192, 240),
+			cashDisbursementField("status", "Status", "status", 515, 218, 240),
+			cashDisbursementField("partyName", "Supplier", "partyName", 36, 174, 440, 12, true),
+			cashDisbursementField("partyCode", "Supplier Code", "partyCode", 36, 200, 440),
+			cashDisbursementField("projectName", "Project", "projectName", 36, 226, 440),
+			cashDisbursementField("costCenter", "Cost Center", "costCenter", 36, 252, 440),
+			cashDisbursementField("poReference", "Purchase Order Reference", "poReference", 278, 317, 480),
+			cashDisbursementField("totalPoAmount", "Purchase Order Amount", "totalPoAmount", 278, 343, 480),
+			cashDisbursementField("advancePaymentType", "Advance Type", "advancePaymentType", 278, 369, 480),
+			cashDisbursementField("advancePaymentPercentage", "Advance Percentage", "advancePaymentPercentage", 278, 395, 480),
+			cashDisbursementField("accountTitle", "Advance Account", "accountTitle", 278, 421, 480),
+			cashDisbursementField("remarks", "Remarks", "remarks", 278, 447, 480),
+			cashDisbursementField("amountInWords", "Amount in Words", "amountInWords", 36, 565, 480),
+			cashDisbursementField("totalAmount", "Advance Payment Amount", "totalAmount", 540, 565, 215, 15, true),
+			cashDisbursementField("preparedBy", "Prepared By", "preparedBy", 36, 695, 210),
+			cashDisbursementField("verifiedBy", "Checked By", "verifiedBy", 292, 695, 210),
+			cashDisbursementField("approvedBy", "Approved By", "approvedBy", 548, 695, 210),
+		],
+		lines: [
+			{ id: "advance-separator", label: "Advance details separator", x: 36, y: 490, length: width - 72, thickness: 1, orientation: "horizontal", color: "#3186ac", visible: true },
+		],
+		tableSetup: { ...cashDisbursementTable(width, 900, []), previewRows: 0, rowHeight: 0, showBorders: false, showHeader: false },
+		marginSetup: { visible: true, top: 28, right: 28, bottom: 28, left: 28 },
 	};
 }
 
@@ -673,6 +1016,70 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
 		category: "Cash Disbursement",
 		reportTitle: "Disbursement Voucher",
 		documentPrefix: "DV",
+	},
+	{
+		id: "cash-disbursement-cash-voucher",
+		label: "Cash Voucher",
+		moduleCode: "CV",
+		category: "Cash Disbursement",
+		reportTitle: "Cash Voucher",
+		documentPrefix: "CV",
+	},
+	{
+		id: "cash-disbursement-cash-advance",
+		label: "Cash Advance",
+		moduleCode: "CA",
+		category: "Cash Disbursement",
+		reportTitle: "Cash Advance",
+		documentPrefix: "CA",
+	},
+	{
+		id: "cash-disbursement-petty-cash-voucher",
+		label: "Petty Cash Voucher",
+		moduleCode: "PCV",
+		category: "Cash Disbursement",
+		reportTitle: "Petty Cash Voucher",
+		documentPrefix: "PCV",
+	},
+	{
+		id: "cash-disbursement-petty-cash-replenishment",
+		label: "Petty Cash Replenishment",
+		moduleCode: "PCR",
+		category: "Cash Disbursement",
+		reportTitle: "Petty Cash Replenishment Report",
+		documentPrefix: "PCR",
+	},
+	{
+		id: "cash-disbursement-revolving-fund",
+		label: "Revolving Fund",
+		moduleCode: "RF",
+		category: "Cash Disbursement",
+		reportTitle: "Revolving Fund Voucher",
+		documentPrefix: "RF",
+	},
+	{
+		id: "cash-disbursement-revolving-fund-replenishment",
+		label: "Revolving Fund Replenishment",
+		moduleCode: "RFR",
+		category: "Cash Disbursement",
+		reportTitle: "Revolving Fund Replenishment Report",
+		documentPrefix: "RFR",
+	},
+	{
+		id: "cash-disbursement-request-for-payment",
+		label: "Request For Payment",
+		moduleCode: "RFP",
+		category: "Cash Disbursement",
+		reportTitle: "Request For Payment",
+		documentPrefix: "RFP",
+	},
+	{
+		id: "cash-disbursement-advances-to-suppliers",
+		label: "Advances To Suppliers",
+		moduleCode: "ATS",
+		category: "Cash Disbursement",
+		reportTitle: "Advances To Suppliers",
+		documentPrefix: "ATS",
 	},
 	{
 		id: "sales-sales-quotation",

@@ -7,15 +7,16 @@ import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import { getPettyCashVoucherPartyResponsibilityCenter } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import type { PettyCashVoucherActionPageState } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
-import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
 import {
   TransactionField,
   TransactionFieldClassName,
+  TransactionReadOnlyFieldClassName,
   TransactionTextField,
 } from "@/app/src/ui/shared/transaction-setup/TransactionFormFields";
 import { formatExchangeRateInput } from "@/app/src/utils/number.util";
+import { TransactionSection } from "@/app/src/ui/shared/transaction-setup/TransactionSection";
 
 export function PettyCashVoucherDetailsFields({
   canAddPartyName,
@@ -53,10 +54,9 @@ export function PettyCashVoucherDetailsFields({
   } = usePettyCashVoucherDetailsLookups(page.values, debouncedPartySearch, debouncedResponsibilityCenterSearch);
 
   return (
-    <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
-      <div className="grid gap-5 xl:grid-cols-3">
-        {/* Column 1: Name & Lookup Fields */}
-        <div className="grid min-w-0 content-start gap-5">
+    <div className="grid gap-3 xl:grid-cols-2">
+      <TransactionSection number={1} title="General Information">
+        <div className="grid min-w-0 gap-3 2xl:grid-cols-2">
           <TransactionField label="Party Name" error={page.errors.partyName} isRequired>
             <AppAdvancedDropdown
               value={page.values.partyCode}
@@ -90,7 +90,15 @@ export function PettyCashVoucherDetailsFields({
               }}
             />
           </TransactionField>
-
+          <TransactionTextField
+            value={page.values.partyCode}
+            isReadonly
+            isRequired
+            label="Party Code"
+            error={page.errors.partyCode}
+            onValueChange={(value) => page.updateField("partyCode", value)}
+            placeholder="Party Code"
+          />
           <TransactionField label="Responsibility Center">
             <AppLookupDropdown
               value={page.values.responsibilityCenterCode}
@@ -114,7 +122,13 @@ export function PettyCashVoucherDetailsFields({
               }}
             />
           </TransactionField>
-
+          <TransactionTextField
+            value={page.values.responsibilityCenterCode}
+            isReadonly
+            label="Responsibility Center Code"
+            onValueChange={(value) => page.updateField("responsibilityCenterCode", value)}
+            placeholder="Responsibility Center Code"
+          />
           <TransactionField label="Project Name">
             <AppLookupDropdown
               value={page.values.projectCode}
@@ -132,9 +146,17 @@ export function PettyCashVoucherDetailsFields({
               }}
             />
           </TransactionField>
-
-          {isRemarksVisible ? (
-            <TransactionField controlId="petty-cash-voucher-remarks" label="Remarks" error={page.errors.remarks}>
+          <TransactionTextField
+            value={page.values.projectCode}
+            isReadonly
+            label="Project Code"
+            onValueChange={(value) => page.updateField("projectCode", value)}
+            placeholder="Project Code"
+          />
+        </div>
+        {isRemarksVisible ? (
+          <div className="mt-3">
+            <TransactionField compact controlId="petty-cash-voucher-remarks" label="Remarks" error={page.errors.remarks}>
               <AppLimitedTextarea
                 id="petty-cash-voucher-remarks"
                 name="remarks"
@@ -143,47 +165,37 @@ export function PettyCashVoucherDetailsFields({
                 maxLength={500}
                 placeholder={isRemarksReadonly ? "No description" : "Enter a description or notes if needed..."}
                 onChange={(event) => page.updateField("remarks", event.target.value)}
-                className={`${TransactionFieldClassName} min-h-24 max-w-full resize-y py-3`}
+                className="resize-y"
               />
             </TransactionField>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
+      </TransactionSection>
 
-        {/* Column 2: Aligned Code & Financial Fields */}
-        <div className="grid min-w-0 content-start gap-5">
-          <TransactionTextField
-            value={page.values.partyCode}
-            isReadonly
-            isRequired
-            label="Party Code"
-            error={page.errors.partyCode}
-            onValueChange={(value) => page.updateField("partyCode", value)}
-            placeholder="Party Code"
-          />
-
-          <TransactionTextField
-            value={page.values.responsibilityCenterCode}
-            isReadonly
-            label="Responsibility Center Code"
-            onValueChange={(value) => page.updateField("responsibilityCenterCode", value)}
-            placeholder="Responsibility Center Code"
-          />
-
-          <TransactionTextField
-            value={page.values.projectCode}
-            isReadonly
-            label="Project Code"
-            onValueChange={(value) => page.updateField("projectCode", value)}
-            placeholder="Project Code"
-          />
-
-          <CurrencyExchangeRateRow
-            currencyLabel="Currency"
-            currencyControlId="pcf-currency"
-            currencyError={page.errors.currency}
-            exchangeRateControlId="pcf-exchange-rate"
-            exchangeRateError={page.errors.exchangeRate}
-            currencyControl={
+      <TransactionSection number={2} title="Voucher Information">
+        <div className="grid min-w-0 content-start gap-3">
+          <div className="grid gap-3 2xl:grid-cols-2">
+            <TransactionTextField
+              value={page.values.transactionNo}
+              isReadonly
+              isRequired
+              label="PCV No."
+              error={page.errors.transactionNo}
+              onValueChange={(value) => page.updateField("transactionNo", value)}
+              placeholder="Auto Generated PCV Transaction Number"
+            />
+            <TransactionTextField
+              value={page.values.documentDate}
+              isReadonly={page.isReadonly}
+              isRequired
+              label="PCV Date"
+              error={page.errors.documentDate}
+              type="date"
+              onValueChange={(value) => page.updateField("documentDate", value)}
+            />
+          </div>
+          <div className="grid gap-3 2xl:grid-cols-2">
+            <TransactionField controlId="pcf-currency" label="Currency" error={page.errors.currency} isRequired>
               <AppAdvancedDropdown
                 id="pcf-currency"
                 className="w-full min-w-0"
@@ -196,8 +208,8 @@ export function PettyCashVoucherDetailsFields({
                 searchPlaceholder="Search Currency"
                 onChange={(value) => page.updateCurrency(String(value))}
               />
-            }
-            exchangeRateControl={
+            </TransactionField>
+            <TransactionField controlId="pcf-exchange-rate" label="Exchange Rate" error={page.errors.exchangeRate}>
               <input
                 id="pcf-exchange-rate"
                 type="text"
@@ -209,35 +221,15 @@ export function PettyCashVoucherDetailsFields({
                 className={`${TransactionFieldClassName} text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
                 placeholder="0.00"
               />
-            }
-          />
+            </TransactionField>
+            <div className="2xl:col-span-2">
+              <TransactionField compact controlId="pcv-status" label="Status">
+                <input id="pcv-status" value={page.values.status} readOnly className={TransactionReadOnlyFieldClassName} />
+              </TransactionField>
+            </div>
+          </div>
         </div>
-
-        {/* Column 3: Transaction Identity & Status */}
-        <div className="grid min-w-0 content-start gap-5">
-          <TransactionTextField
-            value={page.values.transactionNo}
-            isReadonly
-            isRequired
-            label="PCV No."
-            error={page.errors.transactionNo}
-            onValueChange={(value) => page.updateField("transactionNo", value)}
-            placeholder="Auto Generated PCV Transaction Number"
-          />
-
-          <TransactionTextField
-            value={page.values.documentDate}
-            isReadonly={page.isReadonly}
-            isRequired
-            label="PCV Date"
-            error={page.errors.documentDate}
-            type="date"
-            onValueChange={(value) => page.updateField("documentDate", value)}
-          />
-
-          <TransactionTextField value={page.values.status} isReadonly label="Status" onValueChange={() => undefined} />
-        </div>
-      </div>
-    </section>
+      </TransactionSection>
+    </div>
   );
 }

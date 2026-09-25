@@ -1,5 +1,6 @@
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
+import type { PartyLookupOption } from "@/app/src/types/modules/party-management/PartyLookupTypes";
 
 const InputVatTaxType = "INPUT VAT";
 const ExpandedWithholdingTaxType = "EWT";
@@ -50,6 +51,22 @@ export function getPartyDefaultEwtCode(option: PartyTaxDefaults | undefined, tax
     (option as { atcCode?: string })?.atcCode ||
     findPartyTaxCodeBySourceKey(taxCodes, option?.defaultPurchaseEwtTaxSourceKey, ExpandedWithholdingTaxType)
   );
+}
+
+// Add resolved tax defaults to a party lookup option used as a supplier.
+export function createSupplierOptionFromLookup(option: PartyLookupOption, code: string, taxCodes: AlphanumericTaxCode[]) {
+  return {
+    ...option,
+    defaultPurchaseEwtTaxSourceKey: option.defaultPurchaseEwtTaxSourceKey,
+    defaultPurchaseInputVatTaxSourceKey: option.defaultPurchaseInputVatTaxSourceKey,
+    defaultResponsibilityCenterId: option.defaultResponsibilityCenterId,
+    defaultResponsibilityCenterName: option.defaultResponsibilityCenterName,
+    ewtCode: option.ewtCode || getPartyDefaultEwtCode(option, taxCodes),
+    label: option.label || code,
+    name: option.name || code,
+    vatCode: option.vatCode || getPartyDefaultVatCode(option, taxCodes),
+    value: code,
+  };
 }
 
 export function resolvePartyDefaultVatType(
@@ -109,5 +126,8 @@ export function resolvePartyDefaultEwtCode(
 }
 
 function normalizeTaxLookupValue(value: string) {
-  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
 }

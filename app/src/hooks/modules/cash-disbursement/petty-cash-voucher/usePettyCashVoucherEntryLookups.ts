@@ -1,6 +1,10 @@
 import { useMemo } from "react";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
-import { getPartyDefaultEwtCode, getPartyDefaultVatCode } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
+import {
+  createSupplierOptionFromLookup,
+  getPartyDefaultEwtCode,
+  getPartyDefaultVatCode,
+} from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
 import {
   createEwtOptions,
   createEwtOptionsFromDefaultAccounts,
@@ -13,28 +17,23 @@ import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import { useTaxDefaultAccountOptionGroups } from "@/app/src/hooks/shared/tax/useTaxOptions";
 import { useDisbursementTypeLookup } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementTypeLookup";
-import type { PettyCashVoucherItem } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
+import type { PettyCashVoucherEntryLookupsOptions } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import type { PartyLookupOption } from "@/app/src/types/modules/party-management/PartyLookupTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
-import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
-
-type UsePettyCashVoucherEntryLookupsOptions = {
-  items: PettyCashVoucherItem[];
-  disbursementTypeSearch?: string;
-  responsibilityCenterSearch?: string;
-  supplierSearch?: string;
-};
 
 export function usePettyCashVoucherEntryLookups({
   disbursementTypeSearch = "",
   items,
   responsibilityCenterSearch = "",
   supplierSearch = "",
-}: UsePettyCashVoucherEntryLookupsOptions) {
+}: PettyCashVoucherEntryLookupsOptions) {
+  // Normalize search text for lookup requests.
   const trimmedDisbursementTypeSearch = disbursementTypeSearch.trim();
   const trimmedResponsibilityCenterSearch = responsibilityCenterSearch.trim();
   const trimmedSupplierSearch = supplierSearch.trim();
   const partyRecords = usePartyManagementStore((state) => state.records);
+
+  // Load related parties, tax codes, responsibility centers, and disbursement types.
   const partyLookupQuery = usePartyLookup(
     {
       detail: "complete",
@@ -48,11 +47,11 @@ export function usePettyCashVoucherEntryLookups({
     trimmedResponsibilityCenterSearch ? { search: trimmedResponsibilityCenterSearch } : {},
     { staleTime: trimmedResponsibilityCenterSearch ? 0 : undefined },
   );
-  const disbursementTypeLookup = useDisbursementTypeLookup(
-    trimmedDisbursementTypeSearch ? { search: trimmedDisbursementTypeSearch } : {},
-    { staleTime: trimmedDisbursementTypeSearch ? 0 : undefined },
-  );
+  const disbursementTypeLookup = useDisbursementTypeLookup(trimmedDisbursementTypeSearch ? { search: trimmedDisbursementTypeSearch } : {}, {
+    staleTime: trimmedDisbursementTypeSearch ? 0 : undefined,
+  });
 
+  // Build tax and default-account choices from the loaded setup.
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
   const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
@@ -73,6 +72,7 @@ export function usePettyCashVoucherEntryLookups({
     [taxDefaultAccountOptionsQuery.data],
   );
 
+  // Include values already present on the form even when lookups omit inactive records.
   const disbursementTypeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     const options = disbursementTypeLookup.data ?? [];
     const existingValues = new Set(options.map((option) => option.value.toLowerCase()));
@@ -169,6 +169,7 @@ export function usePettyCashVoucherEntryLookups({
     return [...Array.from(options.values()), ...extraOptions];
   }, [items, partyLookupQuery.data, partyRecords, taxCodes]);
 
+  // Expose lookup choices and lightweight refetch handlers to the entry section.
   return {
     disbursementTypeOptions,
     ewtDefaultAccountOptions,
@@ -191,20 +192,5 @@ export function usePettyCashVoucherEntryLookups({
     taxCodes,
     vatDefaultAccountOptions,
     vatOptions,
-  };
-}
-
-function createSupplierOptionFromLookup(option: PartyLookupOption, code: string, taxCodes: AlphanumericTaxCode[]) {
-  return {
-    ...option,
-    defaultPurchaseEwtTaxSourceKey: option.defaultPurchaseEwtTaxSourceKey,
-    defaultPurchaseInputVatTaxSourceKey: option.defaultPurchaseInputVatTaxSourceKey,
-    defaultResponsibilityCenterId: option.defaultResponsibilityCenterId,
-    defaultResponsibilityCenterName: option.defaultResponsibilityCenterName,
-    ewtCode: option.ewtCode || getPartyDefaultEwtCode(option, taxCodes),
-    label: option.label || code,
-    name: option.name || code,
-    vatCode: option.vatCode || getPartyDefaultVatCode(option, taxCodes),
-    value: code,
   };
 }

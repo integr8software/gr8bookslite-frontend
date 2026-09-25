@@ -122,6 +122,15 @@ export type FetchPettyCashVoucherListParams = {
   sortOrder?: "asc" | "desc";
 };
 
+export type PettyCashVoucherAuditEvent = {
+  action: string;
+  label: string;
+  referenceNo: string;
+  actor: string;
+  createdAt: string;
+  remarks: string;
+};
+
 type MappedPettyCashVoucherListResponse = Omit<PettyCashVoucherListResponseDto, "items"> & {
   data: PettyCashVoucherRecord[];
 };
@@ -385,6 +394,11 @@ export async function fetchPettyCashVoucherCopyFromCandidates(params?: {
 export async function fetchPettyCashVoucherById(id: string): Promise<PettyCashVoucherRecord> {
   const response = (await pettyCashVoucherControllerFindOneV1(id)) as PettyCashVoucherResponseDto;
   return mapPettyCashVoucherRecordFromDto(response);
+}
+
+export async function fetchPettyCashVoucherAuditTrail(id: string): Promise<PettyCashVoucherAuditEvent[]> {
+  const response = await ApiClient.get<PettyCashVoucherAuditEvent[]>(`/cash-disbursement/petty-cash-voucher/${id}/audit-trail`);
+  return response.data;
 }
 
 export async function fetchNextPettyCashVoucherNo(branchUnitId?: number): Promise<string> {

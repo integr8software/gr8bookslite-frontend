@@ -1,5 +1,4 @@
 import type { ComponentPropsWithoutRef, ElementType, ReactNode } from "react";
-import { BadgeCheck } from "lucide-react";
 import {
 	joinClasses,
 	moduleAccentClassNames,
@@ -52,13 +51,6 @@ export function ModuleHeader<TTitleElement extends ElementType = "h2">({
 					)}
 				>
 					{title}
-					<BadgeCheck
-						className={joinClasses(
-							"ml-2 inline h-4 w-4 align-middle",
-							moduleAccentClassNames.iconText,
-						)}
-						aria-hidden="true"
-					/>
 				</Title>
 				{description ? (
 					<p

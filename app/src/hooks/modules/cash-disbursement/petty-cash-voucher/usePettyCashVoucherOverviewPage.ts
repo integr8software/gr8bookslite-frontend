@@ -17,8 +17,8 @@ import toast from "react-hot-toast";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import {
   PettyCashVoucherAllStatusFilter,
-  PettyCashVoucherColumnLabels,
   PettyCashVoucherDefaultColumnVisibility,
+  PettyCashVoucherListColumns,
   PettyCashVoucherRecordStatuses,
   PettyCashVoucherStatuses,
 } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
@@ -32,8 +32,7 @@ import type { DateRangeValue } from "@/app/src/ui/shared/date-range-picker/DateR
 import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@/app/src/ui/shared/module/ModuleStatusBadge";
 import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@/app/src/utils/percentage.util";
-import { TransactionOverviewColumnWidths } from "@/app/src/constants/shared/module/TransactionOverviewConstants";
-import { parseAmount } from "@/app/src/utils/number.util";
+import { isAmountInRange, isDateInRange } from "@/app/src/utils/range.util";
 import { normalizeLowercaseWhitespace } from "@/app/src/utils/string.util";
 import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import {
@@ -108,79 +107,26 @@ export function usePettyCashVoucherOverviewPage() {
   });
 
   const columns = useMemo(
-    () => [
-      columnHelper.accessor("transactionNo", {
-        header: PettyCashVoucherColumnLabels.transactionNo,
-        size: TransactionOverviewColumnWidths.transactionNumber,
-        meta: { label: PettyCashVoucherColumnLabels.transactionNo },
+    () =>
+      PettyCashVoucherListColumns.map((column) => {
+        if (column.id === "actions") {
+          return columnHelper.display({
+            id: column.id,
+            header: column.label,
+            size: column.width,
+            meta: { className: "text-center", label: column.label },
+          });
+        }
+
+        return columnHelper.accessor(column.id, {
+          header: column.label,
+          size: column.width,
+          meta: {
+            ...(column.id === "status" ? { className: "text-center" } : {}),
+            label: column.label,
+          },
+        });
       }),
-      columnHelper.accessor("documentDate", {
-        header: PettyCashVoucherColumnLabels.documentDate,
-        size: TransactionOverviewColumnWidths.documentDate,
-        meta: { label: PettyCashVoucherColumnLabels.documentDate },
-      }),
-      columnHelper.accessor("partyCode", {
-        header: PettyCashVoucherColumnLabels.partyCode,
-        size: TransactionOverviewColumnWidths.partyCode,
-        meta: { label: PettyCashVoucherColumnLabels.partyCode },
-      }),
-      columnHelper.accessor("partyName", {
-        header: PettyCashVoucherColumnLabels.partyName,
-        size: TransactionOverviewColumnWidths.partyName,
-        meta: { label: PettyCashVoucherColumnLabels.partyName },
-      }),
-      columnHelper.accessor("accountCode", {
-        header: PettyCashVoucherColumnLabels.accountCode,
-        size: TransactionOverviewColumnWidths.accountCode,
-        meta: { label: PettyCashVoucherColumnLabels.accountCode },
-      }),
-      columnHelper.accessor("accountTitle", {
-        header: PettyCashVoucherColumnLabels.accountTitle,
-        size: TransactionOverviewColumnWidths.accountTitle,
-        meta: { label: PettyCashVoucherColumnLabels.accountTitle },
-      }),
-      columnHelper.accessor("amount", {
-        header: PettyCashVoucherColumnLabels.amount,
-        size: TransactionOverviewColumnWidths.amount,
-        meta: { label: PettyCashVoucherColumnLabels.amount },
-      }),
-      columnHelper.accessor("remarks", {
-        header: PettyCashVoucherColumnLabels.remarks,
-        size: TransactionOverviewColumnWidths.remarks,
-        meta: { label: PettyCashVoucherColumnLabels.remarks },
-      }),
-      columnHelper.accessor("createdBy", {
-        header: PettyCashVoucherColumnLabels.createdBy,
-        size: TransactionOverviewColumnWidths.auditUser,
-        meta: { label: PettyCashVoucherColumnLabels.createdBy },
-      }),
-      columnHelper.accessor("createdAt", {
-        header: PettyCashVoucherColumnLabels.createdAt,
-        size: TransactionOverviewColumnWidths.auditDate,
-        meta: { label: PettyCashVoucherColumnLabels.createdAt },
-      }),
-      columnHelper.accessor("updatedBy", {
-        header: PettyCashVoucherColumnLabels.updatedBy,
-        size: TransactionOverviewColumnWidths.auditUser,
-        meta: { label: PettyCashVoucherColumnLabels.updatedBy },
-      }),
-      columnHelper.accessor("updatedAt", {
-        header: PettyCashVoucherColumnLabels.updatedAt,
-        size: TransactionOverviewColumnWidths.auditDate,
-        meta: { label: PettyCashVoucherColumnLabels.updatedAt },
-      }),
-      columnHelper.accessor("status", {
-        header: PettyCashVoucherColumnLabels.status,
-        size: TransactionOverviewColumnWidths.status,
-        meta: { className: "text-center", label: PettyCashVoucherColumnLabels.status },
-      }),
-      columnHelper.display({
-        id: "actions",
-        header: PettyCashVoucherColumnLabels.actions,
-        size: TransactionOverviewColumnWidths.actions,
-        meta: { className: "text-center", label: PettyCashVoucherColumnLabels.actions },
-      }),
-    ],
     [],
   );
 
@@ -293,43 +239,4 @@ export function usePettyCashVoucherOverviewPage() {
     statusFilter,
     table,
   };
-}
-
-function isAmountInRange(value: number, range: AmountRangeValue) {
-  const fromAmount = parseAmount(range.from);
-  const toAmount = parseAmount(range.to);
-
-  if (fromAmount !== null && value < fromAmount) {
-    return false;
-  }
-
-  if (toAmount !== null && value > toAmount) {
-    return false;
-  }
-
-  return true;
-}
-
-function isDateInRange(value: string, range: DateRangeValue) {
-  if (!range.from && !range.to) {
-    return true;
-  }
-
-  if (!value) {
-    return false;
-  }
-
-  const dateTime = new Date(value).setHours(0, 0, 0, 0);
-  const fromTime = range.from ? new Date(range.from).setHours(0, 0, 0, 0) : null;
-  const toTime = range.to ? new Date(range.to).setHours(0, 0, 0, 0) : null;
-
-  if (fromTime !== null && dateTime < fromTime) {
-    return false;
-  }
-
-  if (toTime !== null && dateTime > toTime) {
-    return false;
-  }
-
-  return true;
 }

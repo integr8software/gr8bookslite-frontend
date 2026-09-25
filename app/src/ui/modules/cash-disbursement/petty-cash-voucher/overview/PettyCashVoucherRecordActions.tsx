@@ -4,11 +4,13 @@ import { useState } from "react";
 import { Ban, Edit3, Eye, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
 import {
   PettyCashVoucherStatuses,
-  canEditPettyCashVoucher,
   getPettyCashVoucherEditLink,
-  getPettyCashVoucherStatusDialogCopy,
   getPettyCashVoucherViewLink,
 } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
+import {
+  canEditPettyCashVoucher,
+  getPettyCashVoucherStatusDialogCopy,
+} from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import type {
   PettyCashVoucherRecord,
   PettyCashVoucherStatus,
@@ -38,98 +40,115 @@ export function PettyCashVoucherRecordActions({
   const isDisapproved = record.status === PettyCashVoucherStatuses.Disapproved;
   const isCancelled = record.status === PettyCashVoucherStatuses.Cancelled;
   const canEdit = canEditPettyCashVoucher(record.status);
-  const dialogAction = undoAction === "Undo Approved"
-    ? "undoApprove"
-    : undoAction === "Undo Disapproved"
-      ? "undoDisapprove"
-      : undoAction === "Return to Draft"
-        ? "returnDraft"
-      : isCancelled && status && status !== PettyCashVoucherStatuses.Cancelled
-        ? `uncancel${status.replaceAll(" ", "")}` as "uncancelDraft" | "uncancelForApproval" | "uncancelSaved" | "uncancelDisapproved"
-        : status === PettyCashVoucherStatuses.Saved
-          ? "approve"
-          : status === PettyCashVoucherStatuses.Disapproved
-            ? "disapprove"
-            : status === PettyCashVoucherStatuses.Draft
-              ? "returnDraft"
-              : status === PettyCashVoucherStatuses.Cancelled
-                ? "cancel"
-                : null;
-  const statusDialogCopy = status && dialogAction
-    ? getPettyCashVoucherStatusDialogCopy(dialogAction, record.transactionNo, isCancelled ? status : undefined)
-    : null;
-  const approvalItems: ModuleActionMenuItem[] = hasApprovalSetup ? [
-    {
-      type: "button",
-      icon: isSaved ? Undo2 : ThumbsUp,
-      label: isSaved ? "Undo Approved" : "Approve",
-      disabled: record.status !== PettyCashVoucherStatuses.ForApproval && !isSaved,
-      onSelect: () => {
-        if (isSaved) {
-          setUndoAction("Undo Approved");
-          setStatus(PettyCashVoucherStatuses.ForApproval);
-        } else {
-          setUndoAction(null);
-          setStatus(PettyCashVoucherStatuses.Saved);
-        }
-      },
-    },
-    {
-      type: "button",
-      icon: ThumbsDown,
-      label: "Disapprove",
-      disabled: record.status !== PettyCashVoucherStatuses.ForApproval,
-      tone: "danger",
-      onSelect: () => {
-        setUndoAction(null);
-        setStatus(PettyCashVoucherStatuses.Disapproved);
-      },
-    },
-  ] : [];
-  const undoDisapprovedItems: ModuleActionMenuItem[] = hasApprovalSetup && isDisapproved
-    ? [{
-        type: "button",
-        icon: Undo2,
-        label: "Undo Disapproved",
-        onSelect: () => {
-          setUndoAction("Undo Disapproved");
-          setStatus(PettyCashVoucherStatuses.ForApproval);
-        },
-      }]
-    : [];
-  const returnToDraftItems: ModuleActionMenuItem[] =
-    record.status === PettyCashVoucherStatuses.ForApproval ||
-    (isSaved && !hasApprovalSetup)
-      ? [{
+  const dialogAction =
+    undoAction === "Undo Approved"
+      ? "undoApprove"
+      : undoAction === "Undo Disapproved"
+        ? "undoDisapprove"
+        : undoAction === "Return to Draft"
+          ? "returnDraft"
+          : isCancelled && status && status !== PettyCashVoucherStatuses.Cancelled
+            ? (`uncancel${status.replaceAll(" ", "")}` as "uncancelDraft" | "uncancelForApproval" | "uncancelSaved" | "uncancelDisapproved")
+            : status === PettyCashVoucherStatuses.Saved
+              ? "approve"
+              : status === PettyCashVoucherStatuses.Disapproved
+                ? "disapprove"
+                : status === PettyCashVoucherStatuses.Draft
+                  ? "returnDraft"
+                  : status === PettyCashVoucherStatuses.Cancelled
+                    ? "cancel"
+                    : null;
+  const statusDialogCopy =
+    status && dialogAction
+      ? getPettyCashVoucherStatusDialogCopy(dialogAction, record.transactionNo, isCancelled ? status : undefined)
+      : null;
+  const approvalItems: ModuleActionMenuItem[] = hasApprovalSetup
+    ? [
+        {
           type: "button",
-          icon: Undo2,
-          label: "Return to Draft",
+          icon: isSaved ? Undo2 : ThumbsUp,
+          label: isSaved ? "Undo Approved" : "Approve",
+          disabled: record.status !== PettyCashVoucherStatuses.ForApproval && !isSaved,
           onSelect: () => {
-            setUndoAction("Return to Draft");
-            setStatus(PettyCashVoucherStatuses.Draft);
+            if (isSaved) {
+              setUndoAction("Undo Approved");
+              setStatus(PettyCashVoucherStatuses.ForApproval);
+            } else {
+              setUndoAction(null);
+              setStatus(PettyCashVoucherStatuses.Saved);
+            }
           },
-        }]
+        },
+        {
+          type: "button",
+          icon: ThumbsDown,
+          label: "Disapprove",
+          disabled: record.status !== PettyCashVoucherStatuses.ForApproval,
+          tone: "danger",
+          onSelect: () => {
+            setUndoAction(null);
+            setStatus(PettyCashVoucherStatuses.Disapproved);
+          },
+        },
+      ]
+    : [];
+  const undoDisapprovedItems: ModuleActionMenuItem[] =
+    hasApprovalSetup && isDisapproved
+      ? [
+          {
+            type: "button",
+            icon: Undo2,
+            label: "Undo Disapproved",
+            onSelect: () => {
+              setUndoAction("Undo Disapproved");
+              setStatus(PettyCashVoucherStatuses.ForApproval);
+            },
+          },
+        ]
+      : [];
+  const returnToDraftItems: ModuleActionMenuItem[] =
+    record.status === PettyCashVoucherStatuses.ForApproval || (isSaved && !hasApprovalSetup)
+      ? [
+          {
+            type: "button",
+            icon: Undo2,
+            label: "Return to Draft",
+            onSelect: () => {
+              setUndoAction("Return to Draft");
+              setStatus(PettyCashVoucherStatuses.Draft);
+            },
+          },
+        ]
       : [];
   const cancelItems: ModuleActionMenuItem[] = isCancelled
     ? statusBeforeCancellation
-      ? [{
-          type: "button",
-          icon: Undo2,
-          label: "Uncancelled",
-          onSelect: () => setStatus(statusBeforeCancellation),
-        }]
-      : hasApprovalSetup
       ? [
-          { type: "button", icon: Undo2, label: "Uncancel to Draft", onSelect: () => setStatus(PettyCashVoucherStatuses.Draft) },
-          { type: "button", icon: Undo2, label: "Uncancel to For Approval", onSelect: () => setStatus(PettyCashVoucherStatuses.ForApproval) },
+          {
+            type: "button",
+            icon: Undo2,
+            label: "Uncancelled",
+            onSelect: () => setStatus(statusBeforeCancellation),
+          },
         ]
-      : [{ type: "button", icon: Undo2, label: "Uncancelled", onSelect: () => setStatus(PettyCashVoucherStatuses.Saved) }]
+      : hasApprovalSetup
+        ? [
+            { type: "button", icon: Undo2, label: "Uncancel to Draft", onSelect: () => setStatus(PettyCashVoucherStatuses.Draft) },
+            {
+              type: "button",
+              icon: Undo2,
+              label: "Uncancel to For Approval",
+              onSelect: () => setStatus(PettyCashVoucherStatuses.ForApproval),
+            },
+          ]
+        : [{ type: "button", icon: Undo2, label: "Uncancelled", onSelect: () => setStatus(PettyCashVoucherStatuses.Saved) }]
     : [
         {
           type: "button",
           icon: Ban,
           label: "Cancel",
-          disabled: hasApprovalSetup && (record.status === PettyCashVoucherStatuses.Saved || record.status === PettyCashVoucherStatuses.Disapproved),
+          disabled:
+            hasApprovalSetup &&
+            (record.status === PettyCashVoucherStatuses.Saved || record.status === PettyCashVoucherStatuses.Disapproved),
           tone: "danger",
           onSelect: () => {
             setStatusBeforeCancellation(record.status);
@@ -137,12 +156,7 @@ export function PettyCashVoucherRecordActions({
           },
         },
       ];
-  const items: ModuleActionMenuItem[] = [
-    ...approvalItems,
-    ...undoDisapprovedItems,
-    ...returnToDraftItems,
-    ...cancelItems,
-  ];
+  const items: ModuleActionMenuItem[] = [...approvalItems, ...undoDisapprovedItems, ...returnToDraftItems, ...cancelItems];
 
   return (
     <>

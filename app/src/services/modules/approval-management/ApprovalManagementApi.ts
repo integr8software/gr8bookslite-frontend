@@ -37,6 +37,14 @@ type ApprovalTransactionsResponse = {
   transactions: ApprovalTransactionApiRecord[];
 };
 
+export type ApprovalTransactionHistoryEvent = {
+  action: string;
+  label: string;
+  actor: string;
+  createdAt: string;
+  remarks: string;
+};
+
 type UpsertApprovalWorkflowPayload = {
   description: string;
   moduleCode: string;
@@ -106,6 +114,13 @@ export async function GetApprovalTransactions() {
   });
 
   return response.transactions;
+}
+
+export async function GetApprovalTransactionHistory({ moduleId, referenceId }: { moduleId: string; referenceId: string }) {
+  return OrvalApiClient<ApprovalTransactionHistoryEvent[]>({
+    method: "GET",
+    url: `/api/v1/system-administration/approval-management/transactions/${encodeURIComponent(moduleId)}/${encodeURIComponent(referenceId)}/history`,
+  });
 }
 
 export async function ApproveApprovalTransaction({

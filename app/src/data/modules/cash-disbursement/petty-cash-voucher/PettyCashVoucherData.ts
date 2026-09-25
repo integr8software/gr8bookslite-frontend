@@ -1,6 +1,10 @@
-import { PettyCashVoucherStatuses } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
+import {
+  EditablePettyCashVoucherStatuses,
+  PettyCashVoucherStatuses,
+} from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import type {
   PettyCashVoucherAccountingEntry,
+  PettyCashVoucherConfirmationAction,
   PettyCashVoucherFormValues,
   PettyCashVoucherItem,
   PettyCashVoucherPartyResponsibilityCenterSource,
@@ -51,19 +55,16 @@ export function createBlankPettyCashVoucherItem(particulars = ""): PettyCashVouc
   };
 }
 
-export function clearPettyCashVoucherItems(
-  items: PettyCashVoucherItem[],
-  action: ModuleDataEntryClearAction,
-  defaultParticulars = "",
-) {
-  const nextItems = action === "all"
-    ? []
-    : items.filter((item) => {
-        const hasData = hasPettyCashVoucherItemData(item, defaultParticulars);
-        if (action === "with-data") return !hasData;
-        if (action === "incomplete") return isPettyCashVoucherItemComplete(item);
-        return hasData;
-      });
+export function clearPettyCashVoucherItems(items: PettyCashVoucherItem[], action: ModuleDataEntryClearAction, defaultParticulars = "") {
+  const nextItems =
+    action === "all"
+      ? []
+      : items.filter((item) => {
+          const hasData = hasPettyCashVoucherItemData(item, defaultParticulars);
+          if (action === "with-data") return !hasData;
+          if (action === "incomplete") return isPettyCashVoucherItemComplete(item);
+          return hasData;
+        });
 
   return nextItems.length > 0 ? nextItems : [createBlankPettyCashVoucherItem(defaultParticulars)];
 }
@@ -193,9 +194,7 @@ export function isPettyCashVoucherDebitEntry(entry: PettyCashVoucherAccountingEn
   return true;
 }
 
-export function sortPettyCashVoucherAccountingEntries(
-  rows: PettyCashVoucherAccountingEntry[],
-): PettyCashVoucherAccountingEntry[] {
+export function sortPettyCashVoucherAccountingEntries(rows: PettyCashVoucherAccountingEntry[]): PettyCashVoucherAccountingEntry[] {
   const debits: PettyCashVoucherAccountingEntry[] = [];
   const credits: PettyCashVoucherAccountingEntry[] = [];
 
@@ -210,15 +209,9 @@ export function sortPettyCashVoucherAccountingEntries(
   return [...debits, ...credits];
 }
 
-export function combinePettyCashVoucherCashAccountingEntries(
-  rows: PettyCashVoucherAccountingEntry[],
-): PettyCashVoucherAccountingEntry[] {
-  const cashRows = rows.filter(
-    (row) => row.accountTitle === PettyCashVoucherCashAccountTitle,
-  );
-  const nonCashRows = rows.filter(
-    (row) => row.accountTitle !== PettyCashVoucherCashAccountTitle,
-  );
+export function combinePettyCashVoucherCashAccountingEntries(rows: PettyCashVoucherAccountingEntry[]): PettyCashVoucherAccountingEntry[] {
+  const cashRows = rows.filter((row) => row.accountTitle === PettyCashVoucherCashAccountTitle);
+  const nonCashRows = rows.filter((row) => row.accountTitle !== PettyCashVoucherCashAccountTitle);
 
   if (cashRows.length === 0) {
     return rows;
@@ -237,10 +230,7 @@ export function combinePettyCashVoucherCashAccountingEntries(
   return [...nonCashRows, combinedCashRow];
 }
 
-export function getPettyCashVoucherGeneratedLineParticulars(
-  item: PettyCashVoucherItem,
-  headerRemarks = "",
-): string {
+export function getPettyCashVoucherGeneratedLineParticulars(item: PettyCashVoucherItem, headerRemarks = ""): string {
   return item.particulars.trim() || headerRemarks.trim();
 }
 
@@ -250,11 +240,7 @@ export function createPettyCashVoucherGeneratedTaxParticulars(
   fallbackAccountTitle = "",
 ): string {
   const typeName = item.disbursementType || item.expenseType || item.type || "";
-  return (
-    getPettyCashVoucherGeneratedLineParticulars(item, headerRemarks) ||
-    typeName.trim() ||
-    fallbackAccountTitle.trim()
-  );
+  return getPettyCashVoucherGeneratedLineParticulars(item, headerRemarks) || typeName.trim() || fallbackAccountTitle.trim();
 }
 
 export function createPettyCashVoucherAccountingRows(
@@ -292,11 +278,7 @@ export function createPettyCashVoucherAccountingRows(
         opt.name?.toLowerCase() === typeName.toLowerCase() ||
         opt.label?.toLowerCase() === typeName.toLowerCase(),
     );
-    const expenseAccountCode =
-      item.accountCode ||
-      (matchedOption?.accountCode as string) ||
-      matchedOption?.label ||
-      "";
+    const expenseAccountCode = item.accountCode || (matchedOption?.accountCode as string) || matchedOption?.label || "";
     const expenseAccountTitle =
       item.accountTitle ||
       (matchedOption?.accountTitle as string) ||
@@ -392,16 +374,10 @@ export function getPettyCashVoucherPartyResponsibilityCenter(
   centers: PettyCashVoucherResponsibilityCenterSource[] = [],
 ): Pick<PettyCashVoucherFormValues, "responsibilityCenter" | "responsibilityCenterCode"> {
   const defaultCenterId = String(
-    party?.defaultResponsibilityCenterId ??
-      party?.responsibilityCenterCode ??
-      party?.responsibilityCenterId ??
-      "",
+    party?.defaultResponsibilityCenterId ?? party?.responsibilityCenterCode ?? party?.responsibilityCenterId ?? "",
   ).trim();
   const defaultCenterName = String(
-    party?.defaultResponsibilityCenterName ??
-      party?.responsibilityCenterName ??
-      party?.responsibilityCenter ??
-      "",
+    party?.defaultResponsibilityCenterName ?? party?.responsibilityCenterName ?? party?.responsibilityCenter ?? "",
   ).trim();
 
   if (!defaultCenterId && !defaultCenterName) {
@@ -437,12 +413,7 @@ export function getPettyCashVoucherSupplierAutoFill(
   const partyRecord = supplier && isPartyInformationRecord(supplier) ? supplier : undefined;
   const supplierOption = supplier && isAppAdvancedDropdownOption(supplier) ? supplier : undefined;
 
-  const supplierCode = String(
-    partyRecord?.partyCodeNo ??
-      supplierOption?.label ??
-      supplierOption?.value ??
-      "",
-  );
+  const supplierCode = String(partyRecord?.partyCodeNo ?? supplierOption?.label ?? supplierOption?.value ?? "");
   const supplierName = partyRecord
     ? partyRecord.partyName || partyRecord.tradeName || supplierCode
     : supplierOption?.name || supplierOption?.label || supplierCode;
@@ -478,12 +449,8 @@ export function getPettyCashVoucherSupplierAutoFill(
     supplierName,
     vatType,
     ewtCode,
-    responsibilityCenterCode: supplier
-      ? rc.responsibilityCenterCode || currentItem?.responsibilityCenterCode || ""
-      : "",
-    responsibilityCenterName: supplier
-      ? rc.responsibilityCenter || currentItem?.responsibilityCenterName || ""
-      : "",
+    responsibilityCenterCode: supplier ? rc.responsibilityCenterCode || currentItem?.responsibilityCenterCode || "" : "",
+    responsibilityCenterName: supplier ? rc.responsibilityCenter || currentItem?.responsibilityCenterName || "" : "",
     ...calculatePettyCashVoucherItemTaxFields(currentAmount, vatType, ewtCode, taxCodes),
   };
 }
@@ -615,15 +582,19 @@ export function formatPettyCashVoucherAmount(value: number) {
   return formatMoneyNumberDisplayValue(value.toFixed(2));
 }
 
-export function getPettyCashVoucherParticularsWithRemarksFallback(
-  particulars: string | null | undefined,
-  remarks: string,
-) {
+export function getPettyCashVoucherParticularsWithRemarksFallback(particulars: string | null | undefined, remarks: string) {
   return particulars?.trim() || remarks.trim();
 }
 
 export function getPettyCashVoucherReportParticulars(values: PettyCashVoucherFormValues) {
   return values.items.find((item) => item.particulars.trim())?.particulars.trim() || values.remarks.trim() || "-";
+}
+
+// Form field synchronization helpers
+export function shouldPettyCashVoucherParticularsFollowRemarks(particulars: string, previousRemarks: string) {
+  const normalizedParticulars = particulars.trim();
+  const normalizedRemarks = previousRemarks.trim();
+  return normalizedParticulars === "" || (normalizedRemarks !== "" && normalizedParticulars === normalizedRemarks);
 }
 
 function getPettyCashVoucherVatPercent(vatType: string, taxCodes: AlphanumericTaxCode[]) {
@@ -647,8 +618,8 @@ function isPettyCashVoucherResponsibilityCenterMatch(value: unknown, defaultCent
 
   return Boolean(
     normalizedValue &&
-      ((defaultCenterId && normalizedValue === defaultCenterId.toLowerCase()) ||
-        (defaultCenterName && normalizedValue === defaultCenterName.toLowerCase())),
+    ((defaultCenterId && normalizedValue === defaultCenterId.toLowerCase()) ||
+      (defaultCenterName && normalizedValue === defaultCenterName.toLowerCase())),
   );
 }
 
@@ -666,4 +637,110 @@ function normalizePettyCashVoucherItem(
     amount,
     ...calculatePettyCashVoucherItemTaxFields(amount, item.vatType ?? "", item.ewtCode ?? "", taxCodes),
   };
+}
+
+// Status and confirmation helpers
+const PettyCashVoucherUncancelActions: Partial<Record<PettyCashVoucherStatus, PettyCashVoucherConfirmationAction>> = {
+  Draft: "uncancelDraft",
+  [PettyCashVoucherStatuses.ForApproval]: "uncancelForApproval",
+  [PettyCashVoucherStatuses.Saved]: "uncancelSaved",
+  [PettyCashVoucherStatuses.Disapproved]: "uncancelDisapproved",
+};
+
+export function getPettyCashVoucherUncancelStatus(action: PettyCashVoucherConfirmationAction) {
+  return (Object.entries(PettyCashVoucherUncancelActions).find(([, value]) => value === action)?.[0] ??
+    PettyCashVoucherStatuses.Draft) as PettyCashVoucherStatus;
+}
+
+export function getPettyCashVoucherUncancelAction(status: PettyCashVoucherStatus) {
+  return PettyCashVoucherUncancelActions[status] ?? PettyCashVoucherUncancelActions.Draft;
+}
+
+export function getPettyCashVoucherStatusDialogCopy(
+  action: Exclude<PettyCashVoucherConfirmationAction, "save" | "draft">,
+  recordLabel: string,
+  restoreStatus?: PettyCashVoucherStatus,
+) {
+  if (action === "approve") {
+    return {
+      confirmLabel: "Approve Voucher",
+      description: `This will approve ${recordLabel} and update its status to Saved.`,
+      iconTone: "approve" as const,
+      pendingLabel: "Approving...",
+      title: "Approve Petty Cash Voucher?",
+      tone: "success" as const,
+    };
+  }
+
+  if (action === "disapprove") {
+    return {
+      confirmLabel: "Disapprove Voucher",
+      description: `This will mark ${recordLabel} as Disapproved.`,
+      iconTone: "disapprove" as const,
+      pendingLabel: "Disapproving...",
+      title: "Disapprove Petty Cash Voucher?",
+      tone: "danger" as const,
+    };
+  }
+
+  if (action === "undoApprove" || action === "undoDisapprove") {
+    const isUndoApproval = action === "undoApprove";
+    return {
+      confirmLabel: isUndoApproval ? "Undo Approved" : "Undo Disapproved",
+      description: isUndoApproval
+        ? `This will undo the approval of ${recordLabel} and return it to For Approval.`
+        : `This will undo the disapproval of ${recordLabel} and return it to For Approval.`,
+      iconTone: "undo" as const,
+      pendingLabel: isUndoApproval ? "Undoing Approval..." : "Undoing Disapproval...",
+      title: isUndoApproval ? "Undo Approved Petty Cash Voucher?" : "Undo Disapproved Petty Cash Voucher?",
+      tone: "question" as const,
+    };
+  }
+
+  if (action === "returnDraft") {
+    return {
+      confirmLabel: "Return to Draft",
+      description: `This will return ${recordLabel} to Draft so it can be edited.`,
+      iconTone: "undo" as const,
+      pendingLabel: "Returning to Draft...",
+      title: "Return Petty Cash Voucher to Draft?",
+      tone: "question" as const,
+    };
+  }
+
+  if (action.startsWith("uncancel")) {
+    const targetStatus = restoreStatus ?? PettyCashVoucherStatuses.ForApproval;
+    return {
+      confirmLabel: "Uncancelled",
+      description: `This will restore ${recordLabel} to ${targetStatus.toLowerCase()}.`,
+      iconTone: "undo" as const,
+      pendingLabel: "Restoring...",
+      title: "Uncancel Petty Cash Voucher?",
+      tone: "question" as const,
+    };
+  }
+
+  if (action === "cancel") {
+    return {
+      confirmLabel: "Mark as Cancelled",
+      description: `This will mark ${recordLabel} as Cancelled.`,
+      iconTone: "cancel" as const,
+      pendingLabel: "Cancelling...",
+      title: "Cancel Petty Cash Voucher?",
+      tone: "warning" as const,
+    };
+  }
+
+  return {
+    confirmLabel: "Undo Cancelled",
+    description: `This will undo the cancellation of ${recordLabel}.`,
+    iconTone: "undo" as const,
+    pendingLabel: "Undoing Cancellation...",
+    title: "Undo Cancelled Petty Cash Voucher?",
+    tone: "question" as const,
+  };
+}
+
+export function canEditPettyCashVoucher(status: PettyCashVoucherStatus) {
+  return EditablePettyCashVoucherStatuses.includes(status);
 }

@@ -8,7 +8,6 @@ import { ModuleDataEntryHeader } from "@/app/src/ui/shared/module/module-data-en
 import { ModuleDataEntryTable } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryTable";
 import { formatEntryCountLabel } from "@/app/src/ui/shared/module/module-data-entry/utils";
 import type { ModuleDataEntryProps } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
-import { TransactionSection } from "@/app/src/ui/shared/transaction-setup/TransactionSection";
 
 export type {
   ModuleDataEntryAddMenuAction,
@@ -34,9 +33,9 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   exportOptions = [],
   footerDetails,
   hideDataEntryHeader = false,
+  sectionNumber,
   showFooter = true,
   showFooterActions = true,
-  transactionSection,
   summaryCells,
   summaryRowHeader,
   toolbarActions = [],
@@ -178,12 +177,13 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   }, [rows.length]);
 
   const content = (
-    <div className={transactionSection ? "min-w-0 overflow-hidden" : "overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5"}>
+    <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5">
       {!hideDataEntryHeader ? (
         <ModuleDataEntryHeader
-          actions={transactionSection ? undefined : renderActions("header")}
+          actions={renderActions("header")}
           description={description}
           entryCountLabel={entryCountLabel}
+          sectionNumber={sectionNumber}
           title={title}
         />
       ) : null}
@@ -233,9 +233,5 @@ export function ModuleDataEntry<TRow extends { id: string }>({
     </div>
   );
 
-  return transactionSection ? (
-    <TransactionSection number={transactionSection.number} title={transactionSection.title} actions={renderActions("header")}>
-      {content}
-    </TransactionSection>
-  ) : content;
+  return content;
 }

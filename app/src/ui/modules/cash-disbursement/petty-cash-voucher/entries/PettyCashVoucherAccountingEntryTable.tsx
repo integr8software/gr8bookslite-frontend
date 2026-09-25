@@ -131,12 +131,14 @@ export function PettyCashVoucherAccountingEntryTable({
 
   return (
     <ModuleDataEntry
-      transactionSection={{ number: 4, title: "Accounting Entries" }}
-      hideDataEntryHeader
-      showFooter={false}
-      showFooterActions={false}
-      title=""
+      sectionNumber={4}
+      title="Accounting Entries"
       emptyRowLabel="entry"
+      footerDetails={
+        <span className={joinClasses("text-sm font-semibold", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>
+          Variance: {formatPettyCashVoucherAmount(variance)}
+        </span>
+      }
       columns={columns}
       columnOptions={columnOptions}
       rows={effectiveRows}
@@ -157,13 +159,9 @@ export function PettyCashVoucherAccountingEntryTable({
       onUpdateColumnWidth={handleUpdateColumnWidth}
       summaryRowHeader="Totals"
       summaryCells={{
-        accountTitle: (
-          <span className={joinClasses("block text-left", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>
-            Variance: {formatPettyCashVoucherAmount(variance)}
-          </span>
-        ),
         debit: formatPettyCashVoucherAmount(totalDebit),
         credit: formatPettyCashVoucherAmount(totalCredit),
+        particulars: variance < 0.001 ? "Balanced" : `Difference: ${formatPettyCashVoucherAmount(variance)}`,
       }}
     />
   );

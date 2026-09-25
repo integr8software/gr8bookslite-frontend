@@ -197,12 +197,9 @@ export function PettyCashVoucherDetailEntryTable({
 
   return (
     <ModuleDataEntry
-      transactionSection={{ number: 3, title: "Petty Cash Details" }}
-      hideDataEntryHeader
-      showFooter={false}
-      showFooterActions={false}
       addButtonLabel="Add Entry"
-      title=""
+      sectionNumber={3}
+      title="Petty Cash Details"
       emptyRowLabel="entry"
       error={errors.items}
       columns={columns}

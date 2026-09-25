@@ -1,17 +1,9 @@
 "use client";
 
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ButtonHTMLAttributes,
-} from "react";
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes } from "react";
 import { ChevronDown, Save, type LucideIcon } from "lucide-react";
-import {
-  joinClasses,
-  moduleAccentClassNames,
-} from "@/app/src/ui/shared/module/module-table/utils";
+import { joinClasses, moduleAccentClassNames } from "@/app/src/ui/shared/module/module-table/utils";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
 
 export type ModuleActionButtonMenuItem = {
   disabled?: boolean;
@@ -83,8 +75,11 @@ export function ModuleActionButton({
         disabled={disabled}
         onClick={onAction}
         className={joinClasses(
-          "inline-flex h-10 min-w-24 shrink-0 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed disabled:opacity-55",
-          getModuleActionButtonToneClassName(variant),
+          variant === "secondary"
+            ? moduleHeaderActionClassNames.secondary
+            : "inline-flex h-10 min-w-24 shrink-0 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-4",
+          "disabled:cursor-not-allowed disabled:opacity-55",
+          variant === "primary" ? getModuleActionButtonToneClassName(variant) : undefined,
           className,
         )}
       >
@@ -95,10 +90,7 @@ export function ModuleActionButton({
   }
 
   return (
-    <div
-      ref={containerRef}
-      className={joinClasses("relative inline-flex h-10 shrink-0", className)}
-    >
+    <div ref={containerRef} className={joinClasses("relative inline-flex h-10 shrink-0", className)}>
       <button
         type={type}
         disabled={disabled}
@@ -126,13 +118,7 @@ export function ModuleActionButton({
           getModuleActionButtonToneClassName(variant),
         )}
       >
-        <ChevronDown
-          className={joinClasses(
-            "h-4 w-4 transition-transform",
-            isOpen && "rotate-180",
-          )}
-          aria-hidden="true"
-        />
+        <ChevronDown className={joinClasses("h-4 w-4 transition-transform", isOpen && "rotate-180")} aria-hidden="true" />
       </button>
       {isOpen ? (
         <div
@@ -141,11 +127,7 @@ export function ModuleActionButton({
           className="absolute right-0 top-[calc(100%+0.375rem)] z-30 grid w-44 gap-1 rounded-lg border border-darknavy/10 bg-white p-1.5 text-left shadow-[0_18px_46px_rgba(33,39,56,0.18)]"
         >
           {menuItems.map((item) => (
-            <ModuleActionButtonMenuItemView
-              key={item.label}
-              item={item}
-              onClose={() => setIsOpen(false)}
-            />
+            <ModuleActionButtonMenuItemView key={item.label} item={item} onClose={() => setIsOpen(false)} />
           ))}
         </div>
       ) : null}
@@ -166,13 +148,7 @@ function getModuleActionButtonToneClassName(variant: "primary" | "secondary") {
   );
 }
 
-function ModuleActionButtonMenuItemView({
-  item,
-  onClose,
-}: {
-  item: ModuleActionButtonMenuItem;
-  onClose: () => void;
-}) {
+function ModuleActionButtonMenuItemView({ item, onClose }: { item: ModuleActionButtonMenuItem; onClose: () => void }) {
   const ItemIcon = item.icon;
 
   return (
@@ -190,12 +166,7 @@ function ModuleActionButtonMenuItemView({
         moduleAccentClassNames.focusRing,
       )}
     >
-      {ItemIcon ? (
-        <ItemIcon
-          className="h-4 w-4 shrink-0 text-darknavy/50"
-          aria-hidden="true"
-        />
-      ) : null}
+      {ItemIcon ? <ItemIcon className="h-4 w-4 shrink-0 text-darknavy/50" aria-hidden="true" /> : null}
       {item.label}
     </button>
   );

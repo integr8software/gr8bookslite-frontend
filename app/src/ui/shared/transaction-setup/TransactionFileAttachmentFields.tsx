@@ -197,11 +197,11 @@ export function TransactionFileAttachmentFields<
         {/* Purpose selection when OCR is enabled */}
         {enableOcr && !isReadonly ? (
           <div className="rounded-lg border border-darknavy/10 bg-offwhite/40 p-3">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <span className="text-xs font-bold text-darknavy uppercase tracking-wider">
+            <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+              <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-darknavy">
                 Upload Purpose
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setUploadPurpose(PURPOSE_OCR)}

@@ -6,7 +6,7 @@ import type {
 
 export const PettyCashVoucherFundDetailsEntryView: PettyCashVoucherEntryView = "items";
 export const PettyCashVoucherAccountingEntryView: PettyCashVoucherEntryView = "accounting";
-export const PettyCashVoucherDetailTablePreferencesStorageKey = "gr8books:petty-cash-voucher:detail-table-preferences-v2";
+export const PettyCashVoucherDetailTablePreferencesStorageKey = "gr8books:petty-cash-voucher:detail-table-preferences";
 export const PettyCashVoucherAccountingTablePreferencesStorageKey = "gr8books:petty-cash-voucher:accounting-table-preferences";
 
 export const DefaultFundDetailsEntryColumnOrder: FundDetailsEntryColumnId[] = [

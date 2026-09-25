@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, ShieldCheck } from "lucide-react";
 import toast from "react-hot-toast";
 import { UserRoleHref } from "@/app/src/constants/modules/user-management/UserManagementConstants";
@@ -11,12 +11,13 @@ import {
   type UserRoleRecord,
 } from "@/app/src/data/modules/system-administration/user-management/UserManagementData";
 import { useBranchUserRoleContext } from "@/app/src/hooks/modules/system-administration/user-management/user-role/useBranchUserRoleContext";
+import { useBranchUserRoles } from "@/app/src/hooks/modules/system-administration/user-management/user-role/useBranchUserRoles";
 import {
-  GetBranchRoles,
   UpdateBranchRoleStatus,
 } from "@/app/src/services/modules/system-administration/user-management/user-role/BranchUserRoleApi";
 import { UserRoleQueryKeys } from "@/app/src/services/modules/system-administration/user-management/user-role/UserRoleQueryKeys";
 import { UserListQueryKeys } from "@/app/src/services/modules/system-administration/user-management/users/UserListQueryKeys";
+import { UserRoleEmptyState } from "@/app/src/ui/modules/system-administration/user-management/user-role/UserRoleEmptyState";
 import { UserRoleList } from "@/app/src/ui/modules/system-administration/user-management/user-role/UserRoleList";
 import { UserRoleLoading } from "@/app/src/ui/modules/system-administration/user-management/user-role/UserRoleLoading";
 import { UserRoleSpotlightTutorial } from "@/app/src/ui/modules/system-administration/user-management/user-role/UserRoleSpotlightTutorial";
@@ -45,13 +46,7 @@ function UserRolePageInner() {
   } = useBranchUserRoleContext();
   const [pendingStatusRole, setPendingStatusRole] =
     useState<UserRoleRecord | null>(null);
-  const userRolesQuery = useQuery({
-    enabled: Boolean(accessToken && branchId),
-    queryKey: branchId
-      ? UserRoleQueryKeys.branchRoles(branchId)
-      : UserRoleQueryKeys.branchRoles(""),
-    queryFn: async () => GetBranchRoles(branchId ?? ""),
-  });
+  const userRolesQuery = useBranchUserRoles({ accessToken, branchId });
   const statusMutation = useMutation({
     mutationFn: async ({
       role,
@@ -147,6 +142,8 @@ function UserRolePageInner() {
       />
       {isLoading ? (
         <UserRoleLoading />
+      ) : userRoles.length === 0 ? (
+        <UserRoleEmptyState />
       ) : (
         <UserRoleList
           baseHref={UserRoleHref}

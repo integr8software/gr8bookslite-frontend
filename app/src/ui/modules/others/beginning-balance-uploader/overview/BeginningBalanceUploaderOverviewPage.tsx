@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FileSpreadsheet, Plus, Search } from "lucide-react";
 import {
   BeginningBalanceUploaderAddLink,
+  BeginningBalanceUploaderStatuses,
   BeginningBalanceUploaderTablePaginationStorageKey,
 } from "@/app/src/constants/modules/others/beginning-balance-uploader/BeginningBalanceUploaderConstants";
 import { useBeginningBalanceUploaderOverviewPage } from "@/app/src/hooks/modules/others/beginning-balance-uploader/useBeginningBalanceUploaderOverviewPage";
@@ -100,7 +101,7 @@ export function BeginningBalanceUploaderOverviewPage() {
         title={`${
           page.pendingStatusAction?.status === "Posted"
             ? "Post"
-            : page.pendingStatusAction?.status === "Cancelled"
+            : page.pendingStatusAction?.status === BeginningBalanceUploaderStatuses.Cancelled
               ? "Cancel"
               : page.pendingStatusAction?.status === "Disapproved"
                 ? "Disapprove"
@@ -114,7 +115,7 @@ export function BeginningBalanceUploaderOverviewPage() {
         confirmLabel={
           page.pendingStatusAction?.status === "Posted"
             ? "Post"
-            : page.pendingStatusAction?.status === "Cancelled"
+            : page.pendingStatusAction?.status === BeginningBalanceUploaderStatuses.Cancelled
               ? "Cancel Upload"
               : page.pendingStatusAction?.status === "Disapproved"
                 ? "Disapprove"
@@ -124,13 +125,13 @@ export function BeginningBalanceUploaderOverviewPage() {
         }
         cancelLabel="Cancel"
         tone={
-          page.pendingStatusAction?.status === "Cancelled" ||
+          page.pendingStatusAction?.status === BeginningBalanceUploaderStatuses.Cancelled ||
           page.pendingStatusAction?.status === "Disapproved"
             ? "danger"
             : "default"
         }
         iconTone={
-          page.pendingStatusAction?.status === "Cancelled"
+          page.pendingStatusAction?.status === BeginningBalanceUploaderStatuses.Cancelled
             ? "cancel"
             : page.pendingStatusAction?.status === "Disapproved"
               ? "disapprove"

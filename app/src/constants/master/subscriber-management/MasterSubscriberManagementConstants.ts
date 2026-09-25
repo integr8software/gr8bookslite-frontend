@@ -43,6 +43,8 @@ export const MasterSubscriberManagementBranchStatusOptions = [
 	"Pending Setup",
 ] as const satisfies readonly MasterSubscriberManagementBranchStatus[];
 
+export const MasterSubscriberManagementActiveBranchStatus: MasterSubscriberManagementBranchStatus = "Active";
+
 export const MasterSubscriberManagementBranchTypeOptions = [
 	"Head Office",
 	"Branch",

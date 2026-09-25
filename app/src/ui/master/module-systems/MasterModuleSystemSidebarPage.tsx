@@ -61,8 +61,8 @@ import { SidebarIconPicker } from "@/app/src/ui/master/module-systems/SidebarIco
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 import { ModuleSystemPageSkeleton } from "@/app/src/ui/master/module-systems/ModuleSystemPageSkeleton";
 import { joinClasses } from "@/app/src/ui/shared/main-layout/sidebar/utils";
 

@@ -3,7 +3,7 @@
 import { MoreHorizontal } from "lucide-react";
 import { useState } from "react";
 import { AppLimitedTextareaMaxLength } from "@/app/src/ui/shared/app/AppLimitedTextarea";
-import { ModuleTextareaDialog } from "@/app/src/ui/shared/module/ModuleTextareaDialog";
+import { ModuleTextareaDialog } from "@/app/src/ui/shared/module/dialogs/ModuleTextareaDialog";
 
 export function ModuleDataEntryRemarksCell({
   dialogTitle = "Remarks",

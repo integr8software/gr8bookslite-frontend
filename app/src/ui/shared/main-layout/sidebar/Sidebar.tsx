@@ -559,7 +559,7 @@ export function MainSidebar({
 
 				<div
 					ref={scrollContainerRef}
-					className="min-h-0 flex-1 scroll-smooth overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-4"
+					className="main-sidebar-navigation-scrollbar-hidden min-h-0 flex-1 scroll-smooth overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-4"
 				>
 					<DndContext
 						sensors={sensors}

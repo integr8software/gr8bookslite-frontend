@@ -4,7 +4,7 @@ import { getWarehouseAvailableBranchLabel } from "@/app/src/data/modules/warehou
 import type { WarehouseTableProps } from "@/app/src/types/modules/warehouse-management/warehouses/WarehouseTypes";
 import { WarehouseRecordActions } from "@/app/src/ui/modules/warehouse-management/warehouses/WarehouseRecordActions";
 import { ModuleTablePagination } from "@/app/src/ui/shared/module/module-table/ModuleTablePagination";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 
 export function WarehouseCardGrid({ isLoading, permissions, setPendingDeleteWarehouse, table, onEditWarehouse, onViewWarehouse }: WarehouseTableProps) {
   const rows = table.getRowModel().rows;

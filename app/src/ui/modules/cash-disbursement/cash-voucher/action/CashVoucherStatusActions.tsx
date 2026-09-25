@@ -11,8 +11,8 @@ import type {
   CashVoucherStatus,
 } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
 import type { VoucherReportPreviewFormat } from "@/app/src/types/shared/reports/ReportTypes";
-import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/ModuleActionMenu";
-import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
+import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { VoucherReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { CashVoucherActionHistory } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/action/CashVoucherActionHistory";
 

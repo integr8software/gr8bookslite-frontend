@@ -39,6 +39,7 @@ type PartyLookupBackendItem = {
   defaultResponsibilityCenterName?: string;
   defaultPaymentTypeId?: string;
   defaultPaymentTypeName?: string;
+  defaultBankAccountId?: string;
   defaultBank?: string;
   defaultBankAccountNo?: string;
   accountingAccounts?: {

@@ -1,6 +1,6 @@
 import { PackageSearch } from "lucide-react";
 import { ReceivingReportHref } from "@/app/src/constants/modules/inventory/receiving-report/ReceivingReportConstants";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 
 export function ReceivingReportNotFound() {
   return (

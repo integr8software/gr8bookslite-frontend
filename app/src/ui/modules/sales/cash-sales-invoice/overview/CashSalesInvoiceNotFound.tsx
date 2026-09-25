@@ -4,7 +4,7 @@ import { CashSalesInvoiceHref } from "@/app/src/constants/modules/sales/cash-sal
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function CashSalesInvoiceNotFound() {
   return (

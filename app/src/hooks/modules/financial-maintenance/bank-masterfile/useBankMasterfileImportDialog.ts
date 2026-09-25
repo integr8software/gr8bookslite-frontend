@@ -36,7 +36,7 @@ import {
   rowHasBankImportErrors,
   validateBankImportRows,
 } from "@/app/src/validations/modules/financial-maintenance/bank-masterfile/BankMasterfileValidation";
-import { clampImportColumnWidth } from "@/app/src/ui/shared/module/ModuleImportResizableColumnHeader";
+import { clampImportColumnWidth } from "@/app/src/ui/shared/module/imports/ModuleImportResizableColumnHeader";
 import { reorderModuleImportRows } from "@/app/src/utils/module-import.util";
 import { acquireModuleActionLock } from "@/app/src/hooks/shared/module/ModuleActionLock";
 

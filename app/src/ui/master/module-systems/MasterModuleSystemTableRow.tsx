@@ -16,7 +16,7 @@ import {
 } from "@/app/src/constants/master/module-systems/MasterModuleSystemConstants";
 import type { MasterModuleSystem } from "@/app/src/services/master/module-systems/MasterModuleSystemApi";
 import type { MasterModuleSystemTableRowProps } from "@/app/src/types/master/module-systems/MasterModuleSystemTypes";
-import { ModuleActionMenu } from "@/app/src/ui/shared/module/ModuleActionMenu";
+import { ModuleActionMenu } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 
 export function MasterModuleSystemTableRow({

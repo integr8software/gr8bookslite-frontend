@@ -11,7 +11,7 @@ import { CollectionTypeAccountingSetupTab } from "@/app/src/ui/modules/financial
 import { CollectionTypeFields } from "@/app/src/ui/modules/financial-maintenance/collection-type/CollectionTypeFields";
 import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";
 import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
-import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@/app/src/utils/status.util";
 
 const DefaultCollectionTypeDrawerPermissions = {

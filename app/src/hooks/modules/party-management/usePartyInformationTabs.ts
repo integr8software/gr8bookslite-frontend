@@ -119,8 +119,7 @@ export function usePartyInformationTabs({
   ]);
   const bankErrorCount = countErrors(errors, [
     "defaultPaymentTypeId",
-    "defaultBank",
-    "defaultBankAccountNo",
+    "defaultBankAccountId",
   ]);
   const taxErrorCount = countErrors(errors, [
     "tin",

@@ -7,8 +7,8 @@ import { useItemsFormPage } from "@/app/src/hooks/modules/item-management/items/
 import type { ItemFormErrors, ItemFormValues } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { useAppDialogFormSubmit } from "@/app/src/hooks/shared/app/useAppDialogFormSubmit";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
-import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
 import { ItemActionButtons } from "@/app/src/ui/modules/item-management/items/form/ItemActionButtons";
 import { ItemNotFound } from "@/app/src/ui/modules/item-management/items/form/ItemNotFound";

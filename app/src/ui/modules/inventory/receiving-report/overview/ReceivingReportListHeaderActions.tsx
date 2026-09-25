@@ -4,8 +4,8 @@ import {
   ReceivingReportHref,
   ReceivingReportOverflowItems,
 } from "@/app/src/constants/modules/inventory/receiving-report/ReceivingReportConstants";
-import { ModuleActionMenu } from "@/app/src/ui/shared/module/ModuleActionMenu";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleActionMenu } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function ReceivingReportListHeaderActions() {
   return (

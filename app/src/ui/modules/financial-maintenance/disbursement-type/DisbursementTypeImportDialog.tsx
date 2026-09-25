@@ -22,7 +22,7 @@ import {
 } from "@/app/src/data/modules/financial-maintenance/disbursement-type/DisbursementTypeMaintenanceData";
 import { useDisbursementTypeImportDialog } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementTypeImportDialog";
 import type { DisbursementTypeImportDialogProps } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
-import { ModuleImportDialog } from "@/app/src/ui/shared/module/ModuleImportDialog";
+import { ModuleImportDialog } from "@/app/src/ui/shared/module/dialogs/ModuleImportDialog";
 import {
   ModuleImportEmptyDropzone,
   ModuleImportFooter,
@@ -31,8 +31,8 @@ import {
   ModuleImportProgressPanel,
   ModuleImportRowNumberHeader,
   ModuleImportSelectionHeader,
-} from "@/app/src/ui/shared/module/ModuleImportControls";
-import { ModuleImportResizableColumnHeader } from "@/app/src/ui/shared/module/ModuleImportResizableColumnHeader";
+} from "@/app/src/ui/shared/module/imports/ModuleImportControls";
+import { ModuleImportResizableColumnHeader } from "@/app/src/ui/shared/module/imports/ModuleImportResizableColumnHeader";
 import { DisbursementTypeImportPreviewTableRow } from "@/app/src/ui/modules/financial-maintenance/disbursement-type/DisbursementTypeImportPreviewTableRow";
 
 export function DisbursementTypeImportDialog({

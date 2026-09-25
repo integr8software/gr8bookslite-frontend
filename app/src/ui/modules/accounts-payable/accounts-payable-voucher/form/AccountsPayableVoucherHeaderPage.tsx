@@ -3,7 +3,7 @@ import {
   AccountsPayableVoucherHref,
 } from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import type { useAccountsPayableVoucherFormPage } from "@/app/src/hooks/modules/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucherFormPage";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
 import { ArrowLeft, Ban, Save } from "lucide-react";
@@ -51,8 +51,10 @@ export function AccountsPayableVoucherHeaderPage({ onPreview, page }: AccountsPa
           {!page.isReadonly && page.mode !== "view" ? (
             <>
               <AppCopyFromDropdown
+                lockedPartyName={page.values.partyName || undefined}
                 records={page.purchaseOrderCopyRecords}
-                selectionMode="single"
+                restrictToSameParty
+                selectionMode="multiple"
                 sources={["Purchase Order"]}
                 onApply={page.copyFromPurchaseOrder}
               />

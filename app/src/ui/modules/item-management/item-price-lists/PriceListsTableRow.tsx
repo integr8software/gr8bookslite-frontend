@@ -4,7 +4,7 @@ import {
   ModuleTableActionButton,
   ModuleTableActions,
 } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 
 type PriceListsTableRowProps = {
   row: Row<PriceListRecord>;

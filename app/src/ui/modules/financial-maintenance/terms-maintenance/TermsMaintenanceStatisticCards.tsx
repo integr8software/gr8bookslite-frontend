@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { Banknote, CalendarDays, CheckCircle2, CirclePause, Coins, CreditCard } from "lucide-react";
 import type { TermsMaintenanceStatisticCardsProps } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
-import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function TermsMaintenanceStatisticCards({ isLoading, statistics }: TermsMaintenanceStatisticCardsProps) {
   const statisticCards = useMemo<ModuleStatisticCardItem[]>(

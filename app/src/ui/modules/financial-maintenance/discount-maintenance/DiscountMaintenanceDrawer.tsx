@@ -6,8 +6,8 @@ import {
 } from "@/app/src/constants/modules/financial-maintenance/discount-maintenance/DiscountMaintenanceConstants";
 import { useDiscountMaintenanceFormPage } from "@/app/src/hooks/modules/financial-maintenance/discount-maintenance/useDiscountMaintenanceFormPage";
 import type { DiscountMaintenanceDrawerProps } from "@/app/src/types/modules/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
-import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
+import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { DiscountMaintenanceFields } from "@/app/src/ui/modules/financial-maintenance/discount-maintenance/DiscountMaintenanceFields";
 
 export function DiscountMaintenanceDrawer({ discount, isOpen, mode, onClose }: DiscountMaintenanceDrawerProps) {

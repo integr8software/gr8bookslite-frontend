@@ -130,6 +130,7 @@ export function CanvassFormEntrySection({
 
 	return (
 		<ModuleDataEntry
+			isSquare
 			columns={columns}
 			columnOptions={columnOptions}
 			description=""

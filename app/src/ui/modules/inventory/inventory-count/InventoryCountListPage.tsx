@@ -36,12 +36,12 @@ import type {
 import {
 	ModuleActionMenu,
 	type ModuleActionMenuItem,
-} from "@/app/src/ui/shared/module/ModuleActionMenu";
+} from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import {
 	ModuleTableActionButton,
 	ModuleTableActionLink,

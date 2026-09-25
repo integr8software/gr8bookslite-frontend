@@ -11,9 +11,9 @@ import {
 import type { WorkspaceCompanyUserRecord } from "@/app/src/types/workspace/WorkspaceCompanyTypes";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { BillingNoticeDialog } from "@/app/src/ui/shared/app/BillingNoticeDialog";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { WorkspaceUserAssignmentsSection } from "@/app/src/ui/workspace/users-management/WorkspaceUserAssignmentsSection";
 import { WorkspaceUserDrawerSpotlightTutorial } from "@/app/src/ui/workspace/users-management/WorkspaceUserDrawerSpotlightTutorial";
 import { WorkspaceUserDetailsSection } from "@/app/src/ui/workspace/users-management/WorkspaceUserDetailsSection";

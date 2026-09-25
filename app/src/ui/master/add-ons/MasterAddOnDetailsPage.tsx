@@ -11,8 +11,8 @@ import { MasterAddOnMockRecords } from "@/app/src/data/master/add-ons/MasterAddO
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 import { MasterAddOnStatusBadge } from "@/app/src/ui/master/add-ons/MasterAddOnBadges";
 
 type MasterAddOnDetailsPageProps = {

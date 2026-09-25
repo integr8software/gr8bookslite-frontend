@@ -3,7 +3,7 @@
 import { Settings } from "lucide-react";
 import { DefaultWantedCurrencyCode } from "@/app/src/data/modules/system-administration/multi-currency-setup/MultiCurrencySetupData";
 import { useMultiCurrencySetupListPage } from "@/app/src/hooks/modules/system-administration/multi-currency-setup/useMultiCurrencySetupListPage";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import {
 	ModuleTableFilterSelect,
 	ModuleTableSearch,

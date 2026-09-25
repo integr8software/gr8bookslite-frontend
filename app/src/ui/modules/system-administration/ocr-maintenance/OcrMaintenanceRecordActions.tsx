@@ -3,7 +3,7 @@
 import { Edit3, Eye, ToggleLeft, ToggleRight } from "lucide-react";
 import { OcrMaintenanceHref } from "@/app/src/constants/modules/system-administration/ocr-maintenance/OcrMaintenanceConstants";
 import type { OcrModuleConfigRecord } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrMaintenanceTypes";
-import { ModuleActionMenu } from "@/app/src/ui/shared/module/ModuleActionMenu";
+import { ModuleActionMenu } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 
 export function OcrMaintenanceRecordActions({
   record,

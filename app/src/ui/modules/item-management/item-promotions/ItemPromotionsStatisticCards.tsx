@@ -1,5 +1,5 @@
 import { BadgePercent, CheckCircle2, CirclePause, Tag } from "lucide-react";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import type { ItemPromotionListRecord } from "@/app/src/types/modules/item-management/item-promotions/ItemPromotionsTypes";
 
 export function ItemPromotionsStatisticCards({

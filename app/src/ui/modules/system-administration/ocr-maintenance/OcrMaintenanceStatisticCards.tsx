@@ -4,7 +4,7 @@ import { CheckCircle2, FileSliders, ScanText, ShieldAlert } from "lucide-react";
 import {
   type ModuleStatisticCardItem,
   ModuleStatisticCards,
-} from "@/app/src/ui/shared/module/ModuleStatisticCards";
+} from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import type { OcrMaintenanceStatistics } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrMaintenanceTypes";
 
 export function OcrMaintenanceStatisticCards({

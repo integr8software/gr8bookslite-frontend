@@ -13,8 +13,8 @@ import {
 import { usePettyCashReplenishmentOverviewPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentOverviewPage";
 import { PettyCashReplenishmentRecordActions } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/overview/PettyCashReplenishmentRecordActions";
 import { renderPettyCashReplenishmentTableCell } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/overview/PettyCashReplenishmentTableCell";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import { getColumnMetaClassName, joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { PettyCashReplenishmentTableToolbar } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/overview/PettyCashReplenishmentTableToolbar";

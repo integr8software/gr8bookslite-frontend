@@ -26,15 +26,14 @@ import { PurchaseOrderDetailsForm } from "@/app/src/ui/modules/purchasing/purcha
 import { PurchaseOrderFormHeader } from "@/app/src/ui/modules/purchasing/purchase-order/form/PurchaseOrderPageHeader";
 import { PurchaseOrderEntrySection } from "@/app/src/ui/modules/purchasing/purchase-order/entries/PurchaseOrderEntrySection";
 import { PurchaseOrderReportPreview } from "@/app/src/ui/modules/purchasing/purchase-order/reports/PurchaseOrderReportPreview";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
+import { ModuleReferenceTable } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
+import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 import { PurchaseOrderFileAttachmentFields } from "@/app/src/ui/modules/purchasing/purchase-order/action/PurchaseOrderFileAttachmentFields";
 import { applyPurchaseOrderOcr } from "@/app/src/services/ocr/mappers/PurchaseOrderOcrMapper";
-
-const actionTabs = [
-  { id: "details", label: "Details" },
-  { id: "attachments", label: "File Attachments" },
-];
+import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
+import { createProjectCodeLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
 
 export function PurchaseOrderActionPage() {
   return (
@@ -47,6 +46,7 @@ export function PurchaseOrderActionPage() {
 function PurchaseOrderActionPageInner() {
   const page = usePurchaseOrderFormPage();
   const partyStore = usePartyManagementStore();
+  const projectOptionsQuery = useProjectMaintenanceLookup();
   const termDropdown = useTermDropdownOptions();
   const taxCodesQuery = useAlphanumericTaxCodes();
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
@@ -54,6 +54,27 @@ function PurchaseOrderActionPageInner() {
     () => createPartyOptions(partyStore.records, page.values),
     [page.values, partyStore.records],
   );
+  const projectOptions = useMemo(
+    () => createProjectCodeLookupOptions({
+      currentProjectCode: page.values.projectCode,
+      currentProjectName: page.values.projectName,
+      options: projectOptionsQuery.data ?? [],
+    }),
+    [page.values.projectCode, page.values.projectName, projectOptionsQuery.data],
+  );
+  const referenceRows = useMemo(() => {
+    const references = [
+      ...(page.values.prNo ? page.values.prNo.split(/[;,]/) : []),
+      ...page.values.items.flatMap((item) => [item.linePrNo, item.canvassNo]),
+    ];
+    return [...new Set(references.map((reference) => reference.trim()).filter(Boolean))].map((reference, index) => ({
+      moduleRefNo: reference,
+      sourceModule: reference.toLowerCase().startsWith("cf") ? "Canvass Form" : "Purchase Request",
+      otherRefNo: "-",
+      referenceDate: "-",
+      id: index,
+    }));
+  }, [page.values.items, page.values.prNo]);
 
   if (page.needsRecord && !page.existingOrder && !page.isRecordLoading) {
     return <PurchaseOrderNotFound />;
@@ -72,19 +93,11 @@ function PurchaseOrderActionPageInner() {
         onSubmit={page.handleSubmit}
       />
 
-      <ModuleTabs
-        activeTab={page.activeTab}
-        ariaLabel="Purchase order sections"
-        tabs={actionTabs}
-        onTabChange={(tab) => page.setActiveTab(tab as "details" | "attachments")}
-      />
-
-      {page.activeTab === "details" ? (
-        <>
-          <PurchaseOrderDetailsForm
+      <PurchaseOrderDetailsForm
             isReadonly={page.isReadonly}
             isTransactionNumberReadonly={page.isTransactionNumberReadonly}
             partyOptions={partyOptions}
+            projectOptions={projectOptions}
             values={page.values}
             onSelectParty={(partyCode) => {
               const party = partyStore.records.find((record) => record.partyCodeNo === partyCode);
@@ -143,6 +156,14 @@ function PurchaseOrderActionPageInner() {
                 page.updateField("paymentSchedules", nextSchedules);
               }
             }}
+            onSelectProject={(projectCode) => {
+              const selectedProject = (projectOptionsQuery.data ?? []).find(
+                (project) => (project.projectCode || project.projectName).toLowerCase() === projectCode.toLowerCase(),
+              );
+              page.updateField("projectResponsibilityCenterId", selectedProject?.id ?? "");
+              page.updateField("projectCode", selectedProject?.projectCode || projectCode);
+              page.updateField("projectName", selectedProject?.projectName ?? "");
+            }}
             onUpdateField={page.updateField}
             onUpdateVatInclusiveMode={(nextMode) => {
               const nextVatIncStr = nextMode === "VAT Inc" ? "True" : "False";
@@ -155,7 +176,12 @@ function PurchaseOrderActionPageInner() {
               page.updateItems(updatedItems);
             }}
           />
+
+      <ModuleReferenceTable rows={referenceRows} number={3} />
+
+      <ModuleSection number={4} title="Purchase Order Details" flush>
           <PurchaseOrderEntrySection
+            tab="details"
             accountingRows={page.values.accountingEntries}
             error={page.errors.items}
             itemDescriptionOptions={page.itemDescriptionOptions}
@@ -168,19 +194,46 @@ function PurchaseOrderActionPageInner() {
             onAccountingRowsChange={page.updateAccountingEntries}
             onRowsChange={page.updateItems}
           />
-        </>
-      ) : (
-        <PurchaseOrderFileAttachmentFields
-          attachments={page.values.attachments}
+      </ModuleSection>
+
+      <ModuleSection number={5} title="Accounting Entries" flush>
+        <PurchaseOrderEntrySection
+          tab="accounting"
+          accountingRows={page.values.accountingEntries}
+          error={page.errors.items}
+          itemDescriptionOptions={page.itemDescriptionOptions}
           isReadonly={page.isReadonly}
-          onAttachmentsChange={(attachments) => page.updateField("attachments", attachments)}
-          onOcrApply={(attachments) => {
-            page.applyOcrValues((current) =>
-              applyPurchaseOrderOcr(current, attachments, partyStore.records),
-            );
-          }}
+          purchaseType={page.values.purchaseType}
+          vatInclusiveMode={page.values.vatInclusiveMode ?? "VAT Inc"}
+          copyFromSource={page.values.copyFromSource}
+          rows={page.values.items}
+          serviceDescriptionOptions={page.serviceDescriptionOptions}
+          onAccountingRowsChange={page.updateAccountingEntries}
+          onRowsChange={page.updateItems}
         />
-      )}
+      </ModuleSection>
+
+      <ModuleSection number={6} title="Attachments, Approval & Audit" flush>
+        <ModuleApprovalAuditPanel
+          currentApprover="-"
+          approvalLevel="-"
+          remarks={page.values.remarks}
+          onRemarksChange={(remarks) => page.updateField("remarks", remarks)}
+          approvalHistory={[
+            { label: page.values.status, detail: "Current transaction status", active: true },
+            ...(page.values.status === "For Approval" ? [{ label: "Pending approval" }] : []),
+          ]}
+          auditTrail={[]}
+          attachments={
+            <PurchaseOrderFileAttachmentFields
+              attachments={page.values.attachments}
+              isReadonly={page.isReadonly}
+              onAttachmentsChange={(attachments) => page.updateField("attachments", attachments)}
+              onOcrApply={(attachments) => page.applyOcrValues((current) => applyPurchaseOrderOcr(current, attachments, partyStore.records))}
+            />
+          }
+        />
+      </ModuleSection>
       <PurchaseOrderReportPreview isOpen={page.showPreview} record={page.previewRecord} onClose={() => page.setShowPreview(false)} />
     </section>
   );

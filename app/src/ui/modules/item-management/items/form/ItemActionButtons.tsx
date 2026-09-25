@@ -9,7 +9,7 @@ import type {
   ItemRecord,
   ItemStatus,
 } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 
 type ItemActionButtonsProps = {

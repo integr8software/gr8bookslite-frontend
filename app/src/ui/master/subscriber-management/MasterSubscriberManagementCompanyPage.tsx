@@ -136,10 +136,10 @@ import {
 	ModuleTableToolbar,
 } from "@/app/src/ui/shared/module/module-table/ModuleTableToolbar";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
-import { ModuleActionMenu } from "@/app/src/ui/shared/module/ModuleActionMenu";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
-import { ModuleSearchCardList } from "@/app/src/ui/shared/module/ModuleSearchCardList";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleActionMenu } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
+import { ModuleSearchCardList } from "@/app/src/ui/shared/module/data-display/ModuleSearchCardList";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import {
 	DateRangePicker,
 	type DateRangeValue,

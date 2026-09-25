@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, FileQuestion } from "lucide-react";
 import { BeginningBalanceUploaderLink } from "@/app/src/constants/modules/others/beginning-balance-uploader/BeginningBalanceUploaderConstants";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function BeginningBalanceUploaderNotFound() {
   return (

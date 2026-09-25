@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BankReconciliationHref } from "@/app/src/constants/modules/cash-receipt/bank-reconciliation/BankReconciliationConstants";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function BankReconciliationNotFound() {
   return (

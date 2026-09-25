@@ -19,7 +19,7 @@ import {
   ModuleTableActionLink,
   ModuleTableActions,
 } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
-import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/ModuleActionMenu";
+import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 
 export function DisbursementVoucherRecordActions({

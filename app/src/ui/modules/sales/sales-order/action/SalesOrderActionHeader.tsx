@@ -3,7 +3,7 @@ import { ArrowLeft, FileText, Printer, Save } from "lucide-react";
 import { SalesOrderHref } from "@/app/src/constants/modules/sales/sales-order/SalesOrderConstants";
 import { getSalesQuotationTotal } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
 import type { useSalesOrderActionPage } from "@/app/src/hooks/modules/sales/sales-order/useSalesOrderActionPage";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
 
 type SalesOrderActionHeaderProps = {

@@ -12,10 +12,10 @@ import type {
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
-import { ModuleActionButton } from "@/app/src/ui/shared/module/ModuleActionButton";
+import { ModuleActionButton } from "@/app/src/ui/shared/module/actions/ModuleActionButton";
 
 type PurchaseRequestFormHeaderProps = {
   existingRequestId?: string;

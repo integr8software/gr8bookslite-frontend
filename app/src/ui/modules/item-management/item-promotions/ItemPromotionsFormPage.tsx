@@ -11,9 +11,9 @@ import {
 } from "@/app/src/constants/modules/item-management/item-promotions/ItemPromotionsConstants";
 import { useItemPromotionsFormPage } from "@/app/src/hooks/modules/item-management/item-promotions/useItemPromotionsFormPage";
 import type { ItemPromotionType } from "@/app/src/types/modules/item-management/item-promotions/ItemPromotionsTypes";
-import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { useAppDialogFormSubmit } from "@/app/src/hooks/shared/app/useAppDialogFormSubmit";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";

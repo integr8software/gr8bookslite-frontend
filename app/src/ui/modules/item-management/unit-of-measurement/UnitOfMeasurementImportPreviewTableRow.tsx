@@ -10,7 +10,7 @@ import {
 	ModuleImportEditableCell,
 	ModuleImportEditableSelect,
 	ModuleImportRowNumberCell,
-} from "@/app/src/ui/shared/module/ModuleImportControls";
+} from "@/app/src/ui/shared/module/imports/ModuleImportControls";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 
 export function UnitOfMeasurementImportPreviewTableRow({

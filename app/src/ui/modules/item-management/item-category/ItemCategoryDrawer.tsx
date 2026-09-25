@@ -7,8 +7,8 @@ import {
 	useItemCategoryFormPage,
 } from "@/app/src/hooks/modules/item-management/item-category/useItemCategoryPage";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
-import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
+import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { ItemCategoryFields } from "@/app/src/ui/modules/item-management/item-category/ItemCategoryFields";
 
 const FormId = "item-category-drawer-form";

@@ -25,6 +25,7 @@
     "@types/leaflet": "^1.9.22",
     "@types/pdfmake": "^0.3.3",
     "axios": "^1.16.0",
+    "bwip-js": "^4.11.4",
     "exceljs": "^4.4.0",
     "framer-motion": "^12.39.0",
     "leaflet": "^1.9.4",

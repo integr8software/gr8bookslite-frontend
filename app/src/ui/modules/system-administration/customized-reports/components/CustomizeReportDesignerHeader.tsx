@@ -1,15 +1,4 @@
-import {
-  FileText,
-  FileCog,
-  LayoutTemplate,
-  Redo2,
-  RefreshCcw,
-  Save,
-  SlidersHorizontal,
-  Undo2,
-  ZoomIn,
-  ZoomOut,
-} from "lucide-react";
+import { FileText, FileCog, LayoutTemplate, Redo2, RefreshCcw, Save, SlidersHorizontal, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import {
   CustomizeReportModuleCategories,
   MaxZoom,
@@ -28,6 +17,7 @@ import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
 import { clamp } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
 
 type CustomizeReportDesignerHeaderProps = {
+  accentColor: string;
   canRedo: boolean;
   canUndo: boolean;
   isRendering: boolean;
@@ -36,6 +26,7 @@ type CustomizeReportDesignerHeaderProps = {
   selectedReportId: string;
   zoom: number;
   onOpenTools: () => void;
+  onAccentColorChange: (color: string) => void;
   onOpenPageSetup: () => void;
   onPresetTemplateApply: () => void;
   onPreviewPdf: () => void;
@@ -49,10 +40,12 @@ type CustomizeReportDesignerHeaderProps = {
 };
 
 export function CustomizeReportDesignerHeader({
+  accentColor,
   canRedo,
   canUndo,
   isRendering,
   onOpenTools,
+  onAccentColorChange,
   onOpenPageSetup,
   onPresetTemplateApply,
   onPreviewPdf,
@@ -109,9 +102,7 @@ export function CustomizeReportDesignerHeader({
             >
               <ZoomOut className="h-4 w-4" />
             </button>
-            <span className="min-w-14 border-x border-slate-200 px-2 text-center text-sm font-semibold text-slate-700">
-              {zoom}%
-            </span>
+            <span className="min-w-14 border-x border-slate-200 px-2 text-center text-sm font-semibold text-slate-700">{zoom}%</span>
             <button
               className="flex h-9 w-9 items-center justify-center text-slate-600 transition hover:bg-slate-50 hover:text-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
               disabled={zoom >= MaxZoom}
@@ -138,19 +129,14 @@ export function CustomizeReportDesignerHeader({
             <Save className="h-4 w-4" />
             Save Layout
           </button>
-          <button
-            className={PrimaryButtonClassName}
-            disabled={isRendering}
-            onClick={onPreviewPdf}
-            type="button"
-          >
+          <button className={PrimaryButtonClassName} disabled={isRendering} onClick={onPreviewPdf} type="button">
             <FileText className="h-4 w-4" />
             {isRendering ? "Rendering..." : "Preview PDF"}
           </button>
         </div>
       </div>
 
-      <div className="grid gap-3 border-t border-slate-100 bg-slate-50/70 px-4 py-3 sm:grid-cols-2">
+      <div className="grid gap-3 border-t border-slate-100 bg-slate-50/70 px-4 py-3 sm:grid-cols-3">
         <label className="flex min-w-0 flex-col gap-1">
           <span className="text-xs font-semibold uppercase text-slate-500">Report Module</span>
           <select
@@ -160,13 +146,11 @@ export function CustomizeReportDesignerHeader({
           >
             {CustomizeReportModuleCategories.map((category) => (
               <optgroup key={category} label={category}>
-                {CustomizeReportModuleOptions.filter((report) => report.category === category).map(
-                  (report) => (
-                    <option key={report.id} value={report.id}>
-                      {report.label} ({report.moduleCode})
-                    </option>
-                  ),
-                )}
+                {CustomizeReportModuleOptions.filter((report) => report.category === category).map((report) => (
+                  <option key={report.id} value={report.id}>
+                    {report.label} ({report.moduleCode})
+                  </option>
+                ))}
               </optgroup>
             ))}
           </select>
@@ -197,6 +181,19 @@ export function CustomizeReportDesignerHeader({
               <LayoutTemplate className="h-4 w-4" />
               Apply
             </button>
+          </span>
+        </label>
+        <label className="flex min-w-0 flex-col gap-1">
+          <span className="text-xs font-semibold uppercase text-slate-500">Accent Color</span>
+          <span className="flex h-9 items-center gap-2 rounded-md border border-slate-200 bg-white px-2 shadow-sm">
+            <input
+              aria-label="Report accent color"
+              className="h-6 w-8 cursor-pointer rounded border-0 bg-transparent p-0"
+              onChange={(event) => onAccentColorChange(event.target.value)}
+              type="color"
+              value={accentColor}
+            />
+            <span className="font-mono text-xs uppercase text-slate-600">{accentColor}</span>
           </span>
         </label>
       </div>

@@ -4,24 +4,28 @@ import toast from "react-hot-toast";
 import {
   CustomizeReportModuleOptions,
   getDefaultCustomizeReportLayout,
+  getPurchaseRequestCustomizeReportTableSetup,
+  migratePurchaseRequestCustomizeReportFields,
 } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
 import { RenderCustomizeReportPdf } from "@/app/src/services/modules/system-administration/customized-reports/CustomizeReportPdfService";
 import type { Content, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
 import {
   formatPurchaseRequestDate,
   formatPurchaseRequestCurrency,
+  formatPurchaseRequestMoney,
   getPurchaseRequestItemAmount,
   getPurchaseRequestTotal,
 } from "@/app/src/data/modules/purchasing/purchase-request/PurchaseRequestData";
 import { FormatTinNumber } from "@/app/src/data/shared/tax/TaxData";
 import type { PurchaseRequestItem, PurchaseRequestRecord } from "@/app/src/types/modules/purchasing/purchase-request/PurchaseRequestTypes";
+import type { CustomizeReportLayout } from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportTypes";
 import { createReportPdfCompanyHeader } from "@/app/src/ui/shared/reports/ReportPdfCompanyHeader";
+import { createCustomizeReportCodeDataUrl } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
 import {
   buildReportTemplate,
   getMarginSetupWithDefaults,
   getPageSetupWithDefaults,
   getReportStorageKey,
-  getTableSetupWithDefaults,
   isSavedLayout,
 } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
 
@@ -47,12 +51,12 @@ export async function openPurchaseRequestCustomizedReportPdf(record: PurchaseReq
   const previewWindow = window.open("", "_blank");
 
   try {
-    const layout = getPurchaseRequestCustomizeReportLayout();
+    const layout = getPurchaseRequestCustomizeReportLayout(record.items.length);
     const pageSetup = getPageSetupWithDefaults(layout.pageSetup);
-    const template = buildReportTemplate(layout.fields, layout.lines, pageSetup, getTableSetupWithDefaults(layout.tableSetup));
+    const template = buildPurchaseRequestReportTemplate(layout);
     const pdfBlob = await RenderCustomizeReportPdf({
       template,
-      data: createPurchaseRequestCustomizeReportData(record),
+      data: createPurchaseRequestCustomizeReportData(record, getPurchaseRequestCodeFormat(layout)),
       fileName: `${report.documentPrefix}-${record.transNo}-custom-report`,
       page: {
         format: pageSetup.format,
@@ -75,10 +79,10 @@ export async function openPurchaseRequestCustomizedReportPdf(record: PurchaseReq
 }
 
 export function createPurchaseRequestCustomizeReportPreviewHtml(record: PurchaseRequestRecord) {
-  const layout = getPurchaseRequestCustomizeReportLayout();
+  const layout = getPurchaseRequestCustomizeReportLayout(record.items.length);
   const pageSetup = getPageSetupWithDefaults(layout.pageSetup);
-  const template = buildReportTemplate(layout.fields, layout.lines, pageSetup, getTableSetupWithDefaults(layout.tableSetup));
-  const data = createPurchaseRequestCustomizeReportData(record);
+  const template = buildPurchaseRequestReportTemplate(layout);
+  const data = createPurchaseRequestCustomizeReportData(record, getPurchaseRequestCodeFormat(layout));
   const itemsPattern = /{{#each items}}([\s\S]*?){{\/each}}/g;
   const itemTemplate = template.match(itemsPattern)?.[0]?.replace(/^{{#each items}}|{{\/each}}$/g, "") ?? "";
   const rows = data.items
@@ -91,14 +95,12 @@ export function createPurchaseRequestCustomizeReportPreviewHtml(record: Purchase
     .replace(itemsPattern, rows)
     .replace(/{{([^{}]+)}}/g, (_match, key: string) => escapeCustomizeReportValue(data[key.trim() as keyof typeof data]));
 
-  return previewHtml.replace(
-    "</head>",
-    "<style>.report-page { margin-inline: auto; }</style></head>",
-  );
+  return previewHtml.replace("</head>", "<style>.report-page { margin-inline: auto; }</style></head>");
 }
 
-function getPurchaseRequestCustomizeReportLayout() {
+function getPurchaseRequestCustomizeReportLayout(itemCount: number) {
   const reportId = "purchasing-purchase-request";
+  const defaultLayout = getDefaultCustomizeReportLayout(reportId);
   const storedLayout = window.localStorage.getItem(getReportStorageKey(reportId));
 
   if (storedLayout) {
@@ -106,42 +108,153 @@ function getPurchaseRequestCustomizeReportLayout() {
       const parsedLayout: unknown = JSON.parse(storedLayout);
 
       if (isSavedLayout(parsedLayout)) {
-        return {
+        const savedFieldIds = new Set(parsedLayout.fields.map((field) => field.id));
+        const newDefaultFields = defaultLayout.fields.filter((field) => field.id === "vatRegTin" && !savedFieldIds.has(field.id));
+        const savedLineIds = new Set(parsedLayout.lines.map((line) => line.id));
+        const newDefaultLines = defaultLayout.lines.filter(
+          (line) =>
+            (line.id === "pr-signature-outer-left" ||
+              line.id === "pr-signature-outer-right") &&
+            !savedLineIds.has(line.id),
+        );
+
+        return compactPurchaseRequestLayout({
           ...parsedLayout,
+          lines: [...parsedLayout.lines, ...newDefaultLines],
+          fields: migratePurchaseRequestCustomizeReportFields([
+            ...parsedLayout.fields.filter((field) => !isPurchaseRequestTableSummaryField(field.id)),
+            ...newDefaultFields,
+          ]),
           marginSetup: getMarginSetupWithDefaults(parsedLayout.marginSetup),
-        };
+        }, itemCount);
       }
     } catch {
       window.localStorage.removeItem(getReportStorageKey(reportId));
     }
   }
 
-  return getDefaultCustomizeReportLayout(reportId);
+  return compactPurchaseRequestLayout(
+    {
+      ...defaultLayout,
+      fields: migratePurchaseRequestCustomizeReportFields(
+        defaultLayout.fields.filter((field) => !isPurchaseRequestTableSummaryField(field.id)),
+      ),
+    },
+    itemCount,
+  );
 }
 
-function createPurchaseRequestCustomizeReportData(record: PurchaseRequestRecord) {
+function compactPurchaseRequestLayout(layout: CustomizeReportLayout, itemCount: number): CustomizeReportLayout {
+  const tableSetup = getPurchaseRequestCustomizeReportTableSetup(layout.tableSetup);
+  const reservedRows = Math.max(0, tableSetup.previewRows);
+  const postTableGap = 24;
+  const rowOffset = (itemCount - reservedRows) * tableSetup.rowHeight + postTableGap;
+
+  if (rowOffset === 0) {
+    return layout;
+  }
+
+  const reservedTableBottom = tableSetup.y + tableSetup.rowHeight * (reservedRows + (tableSetup.showHeader ? 1 : 0));
+
+  return {
+    ...layout,
+    tableSetup,
+    fields: layout.fields.map((field) => (field.y >= reservedTableBottom ? { ...field, y: field.y + rowOffset } : field)),
+    lines: layout.lines.map((line) => {
+      if (line.id.startsWith("pr-page-border-") || line.y < reservedTableBottom) {
+        return line;
+      }
+
+      return { ...line, y: line.y + rowOffset };
+    }),
+  };
+}
+
+function isPurchaseRequestTableSummaryField(fieldId: string) {
+  return ["pr-nothing-follows", "pr-total-label", "totalAmount"].includes(fieldId);
+}
+
+function getPurchaseRequestCodeFormat(layout: CustomizeReportLayout) {
+  return layout.fields.find((field) => field.id === "pr-barcode")?.codeFormat || "barcode";
+}
+
+function buildPurchaseRequestReportTemplate(layout: CustomizeReportLayout) {
+  const tableSetup = getPurchaseRequestCustomizeReportTableSetup(layout.tableSetup);
+  const template = buildReportTemplate(layout.fields, layout.lines, getPageSetupWithDefaults(layout.pageSetup), tableSetup);
+  const leftSummaryColumns = new Set(["lineNo", "itemCode", "description", "uom", "qty"]);
+  const visibleColumns = tableSetup.columns.filter((column) => column.visible);
+  const mergedColumnCount = visibleColumns.filter((column) => leftSummaryColumns.has(column.key)).length;
+  const summaryCells = [
+    `<td class="pr-table-summary-label" colspan="${Math.max(1, mergedColumnCount)}">*** Nothing Follows ***</td>`,
+    ...visibleColumns
+      .filter((column) => !leftSummaryColumns.has(column.key))
+      .map((column) => {
+        if (column.key === "unitCost") {
+          return '<td class="pr-table-total-label">TOTAL</td>';
+        }
+
+        if (column.key === "amount") {
+          return '<td class="pr-table-total-amount">{{tableTotalAmount}}</td>';
+        }
+
+        return "<td></td>";
+      }),
+  ].join("");
+
+  return template
+    .replace(
+      "</head>",
+      `<style>
+        .pr-table-summary-row td { height:${tableSetup.rowHeight}px; padding:0 8px; background:#eef3fb; border-top:1px solid #cbd5e1; border-bottom:1px solid #cbd5e1; font-weight:700; }
+        .pr-table-total-label { color:#12305f; text-align:right; }
+        .pr-table-total-amount { color:#12305f; font-size:13px; text-align:right; }
+      </style></head>`,
+    )
+    .replace("</tbody>", `</tbody><tfoot><tr class="pr-table-summary-row">${summaryCells}</tr></tfoot>`);
+}
+
+function createPurchaseRequestCustomizeReportData(record: PurchaseRequestRecord, codeFormat: "barcode" | "qrcode") {
   const totalAmount = getPurchaseRequestTotal(record);
 
   return {
     companyName: record.companyName,
     vatRegTin: FormatTinNumber(record.vatRegTin),
+    companyTinLine: record.vatRegTin ? `TIN: ${FormatTinNumber(record.vatRegTin)}` : "",
     companyAddress: record.companyAddress,
     telephoneNo: record.telephoneNo,
+    companyContactLine: [record.telephoneNo, record.companyWebsite].filter(Boolean).join("  |  "),
     reportTitle: "PURCHASE REQUEST",
+    logoImageUrl: record.logoImageUrl,
     documentNo: record.transNo,
-    documentDate: formatPurchaseRequestDate(record.prDate),
+    documentDate: formatPurchaseRequestLongDate(record.prDate),
+    status: record.status,
+    requestedBy: record.preparedBy,
+    department: record.responsibilityCenter || record.forDepartment,
+    project: record.projectName || record.projectCode || "—",
+    purchaseType: record.purchaseType,
+    supplier: record.vceName || record.vceCode,
+    requiredDate: "—",
+    currencyDetails: `${record.currency || "—"}      EXCHANGE RATE: ${record.exchangeRate.toFixed(4)}`,
     partyName: record.vceName || record.vceCode,
     purpose: record.forDepartment,
     warehouse: record.projectName,
     preparedBy: record.preparedBy,
+    preparedByRole: record.preparedByLabel,
+    reviewedBy: "—",
+    reviewedByRole: "",
     verifiedBy: "",
     approvedBy: record.approvedBy,
+    approvedByRole: record.approvedByLabel,
+    barcodeText: record.transNo,
+    referenceCodeImage: createCustomizeReportCodeDataUrl(codeFormat, record.transNo),
     totalAmount: formatPurchaseRequestCurrency(totalAmount),
+    tableTotalAmount: formatPurchaseRequestMoney(totalAmount, record.currency),
     totalCredit: "",
-    items: record.items.map((item) => ({
+    items: record.items.map((item, index) => ({
       // Keep the generic customized-report bindings populated so the
       // default layout also displays real Purchase Request lines.
       account: item.itemCode,
+      lineNo: String(index + 1),
       payee: record.vceName || record.vceCode,
       particulars: item.description,
       costCenter: item.responsibilityCenter || record.responsibilityCenter,
@@ -156,8 +269,23 @@ function createPurchaseRequestCustomizeReportData(record: PurchaseRequestRecord)
       unitCost: formatPurchaseRequestCurrency(item.cost),
       cost: formatPurchaseRequestCurrency(item.cost),
       amount: formatPurchaseRequestCurrency(getPurchaseRequestItemAmount(item)),
+      remarks: record.remarks,
     })),
   };
+}
+
+function formatPurchaseRequestLongDate(value: string) {
+  const [year, month, day] = value.split("-").map(Number);
+
+  if (!year || !month || !day) {
+    return formatPurchaseRequestDate(value);
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(year, month - 1, day));
 }
 
 function escapeCustomizeReportValue(value: unknown) {

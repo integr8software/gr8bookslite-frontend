@@ -1,6 +1,7 @@
 export type CustomizeReportAlign = "left" | "center" | "right";
 
 export type CustomizeReportFieldType = "text" | "currency" | "date" | "number" | "image";
+export type CustomizeReportCodeFormat = "barcode" | "qrcode";
 
 export type CustomizeReportField = {
   id: string;
@@ -9,6 +10,7 @@ export type CustomizeReportField = {
   value?: string;
   src?: string;
   type: CustomizeReportFieldType;
+  codeFormat?: CustomizeReportCodeFormat;
   x: number;
   y: number;
   width: number;
@@ -16,6 +18,7 @@ export type CustomizeReportField = {
   fontSize: number;
   fontFamily?: string;
   color?: string;
+  backgroundColor?: string;
   align: CustomizeReportAlign;
   bold: boolean;
   italic?: boolean;
@@ -44,18 +47,7 @@ export type CustomizeReportLine = {
 };
 
 export type CustomizeReportPaperFormat =
-  | "A3"
-  | "A4"
-  | "A5"
-  | "B4"
-  | "B5"
-  | "Executive"
-  | "Folio"
-  | "Legal"
-  | "Letter"
-  | "Statement"
-  | "Tabloid"
-  | "Custom";
+  "A3" | "A4" | "A5" | "B4" | "B5" | "Executive" | "Folio" | "Legal" | "Letter" | "Statement" | "Tabloid" | "Custom";
 
 export type CustomizeReportPageSetup = {
   format: CustomizeReportPaperFormat;
@@ -96,6 +88,8 @@ export type CustomizeReportTableSetup = {
   fontSize: number;
   fontFamily?: string;
   color?: string;
+  headerBackgroundColor?: string;
+  headerColor?: string;
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;

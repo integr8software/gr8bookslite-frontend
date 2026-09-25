@@ -38,6 +38,8 @@ export function CustomizeReportFieldInspector({
   pageSetup: CustomizeReportPageSetup;
   reportData: Record<string, unknown>;
 }) {
+  const isScannableCodeField = field.id === "pr-barcode";
+  const isVisualOnlyField = field.type === ImageFieldType || isScannableCodeField;
   const editableTextValue = field.value ?? getFieldPreviewValue(field, reportData);
 
   return (
@@ -91,7 +93,7 @@ export function CustomizeReportFieldInspector({
             }))
           }
         />
-        {field.type !== ImageFieldType ? (
+        {!isVisualOnlyField ? (
           <FieldNumberControl
             label="Font"
             value={field.fontSize}
@@ -105,7 +107,27 @@ export function CustomizeReportFieldInspector({
         ) : null}
       </div>
 
-      {field.type !== ImageFieldType ? (
+      {isScannableCodeField ? (
+        <label className="mt-4 block space-y-1">
+          <span className="text-xs font-semibold uppercase text-slate-500">Reference Code Format</span>
+          <select
+            className={InspectorNumberInputClassName}
+            onChange={(event) =>
+              onUpdate((currentField) => ({
+                ...currentField,
+                codeFormat: event.target.value === "qrcode" ? "qrcode" : "barcode",
+              }))
+            }
+            value={field.codeFormat || "barcode"}
+          >
+            <option value="barcode">Barcode (Code 128)</option>
+            <option value="qrcode">QR Code</option>
+          </select>
+          <span className="block text-[11px] text-slate-500">Encodes the PR number and generates a real scannable code.</span>
+        </label>
+      ) : null}
+
+      {!isVisualOnlyField ? (
         <div className="mt-4 space-y-3">
           <TextControl
             label="Label"
@@ -131,7 +153,7 @@ export function CustomizeReportFieldInspector({
         </div>
       ) : null}
 
-      {field.type !== ImageFieldType ? (
+      {!isVisualOnlyField ? (
         <div className="mt-4 space-y-3">
           <label className="space-y-1">
             <span className="text-xs font-semibold uppercase text-slate-500">Font Family</span>
@@ -169,7 +191,7 @@ export function CustomizeReportFieldInspector({
         </div>
       ) : null}
 
-      {field.type !== ImageFieldType ? (
+      {!isVisualOnlyField ? (
         <div className="mt-4">
           <p className="mb-2 text-xs font-semibold uppercase text-slate-500">Alignment</p>
           <div className="grid grid-cols-3 overflow-hidden rounded-md border border-slate-200">
@@ -208,7 +230,7 @@ export function CustomizeReportFieldInspector({
       ) : null}
 
       <div className="mt-4 grid grid-cols-2 gap-2">
-        {field.type !== ImageFieldType ? (
+        {!isVisualOnlyField ? (
           <>
             <button
               className={`${ToolbarButtonClassName} justify-center ${

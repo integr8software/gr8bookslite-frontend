@@ -3,6 +3,7 @@ import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAd
 
 export function AppLookupDropdown({
 	addAction,
+	className,
 	emptyMessage,
 	id,
 	onChange,
@@ -11,6 +12,7 @@ export function AppLookupDropdown({
 	readOnly = false,
 	searchPlaceholder,
 	showDescriptionTooltip = false,
+	showSelectedDetails = false,
 	value,
 	onOpen,
 	onSearchChange,
@@ -18,6 +20,7 @@ export function AppLookupDropdown({
 	return (
 		<AppAdvancedDropdown
 			addAction={addAction}
+			className={className}
 			id={id}
 			onChange={(nextValue) => {
 				const idOrCode = String(nextValue);
@@ -30,8 +33,9 @@ export function AppLookupDropdown({
 			placeholder={placeholder}
 			readOnly={readOnly}
 			searchPlaceholder={searchPlaceholder}
-			showDescriptionTooltip={showDescriptionTooltip}
-			value={value}
+		showDescriptionTooltip={showDescriptionTooltip}
+		showSelectedDetails={showSelectedDetails}
+		value={value}
 			onOpen={onOpen}
 			onSearchChange={onSearchChange}
 		/>

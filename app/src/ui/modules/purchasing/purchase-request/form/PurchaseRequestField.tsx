@@ -26,9 +26,9 @@ import {
 } from "@/app/src/ui/modules/purchasing/purchase-request/form/PurchaseRequestFieldControls";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
-import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
 import { MoneyNumberField } from "@/app/src/ui/shared/money/MoneyNumberField";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 type PurchaseRequestSupplierFieldsProps = {
   isReadonly: boolean;
@@ -62,7 +62,8 @@ export function PurchaseRequestSupplierFields({
   values,
 }: PurchaseRequestSupplierFieldsProps) {
   return (
-    <div className="grid min-w-0 gap-4 xl:grid-cols-2 2xl:grid-cols-3">
+    <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+      <ModuleSection number={1} title="Supplier Information">
       <div className="grid min-w-0 gap-4">
         <PurchaseRequestFieldShell controlId="purchase-request-vce-name" label="Party Name" isRequired>
           <AppLookupDropdown
@@ -97,20 +98,12 @@ export function PurchaseRequestSupplierFields({
             onChange={onSelectProject}
           />
         </PurchaseRequestFieldShell>
-        <PurchaseRequestFieldShell controlId="purchase-request-remarks" label="Remarks">
-          <AppLimitedTextarea
-            id="purchase-request-remarks"
-            readOnly={isReadonly}
-            value={values.remarks ?? ""}
-            onChange={(event) => onUpdateField("remarks", event.target.value)}
-            className={`${PurchaseRequestFieldClassName} min-h-20 py-3`}
-            counterMode="remaining"
-            maxLength={250}
-          />
-        </PurchaseRequestFieldShell>
       </div>
+      </ModuleSection>
 
-      <div className="grid min-w-0 content-start gap-4 2xl:col-start-2">
+      <ModuleSection number={2} title="Request Information">
+      <div className="grid min-w-0 gap-4 md:grid-cols-2">
+      <div className="grid min-w-0 content-start gap-4">
         <PurchaseRequestTextField
           id="purchase-request-vce-code"
           label="Party Code"
@@ -202,7 +195,7 @@ export function PurchaseRequestSupplierFields({
         </PurchaseRequestFieldShell>
       </div>
 
-      <div className="grid min-w-0 content-start gap-4 2xl:col-start-3">
+      <div className="grid min-w-0 content-start gap-4">
         <PurchaseRequestTextField
           id="purchase-request-trans-no"
           label="PR No."
@@ -227,6 +220,8 @@ export function PurchaseRequestSupplierFields({
           onChange={(value) => onUpdateField("status", value as PurchaseRequestStatus)}
         />
       </div>
+      </div>
+      </ModuleSection>
     </div>
   );
 }

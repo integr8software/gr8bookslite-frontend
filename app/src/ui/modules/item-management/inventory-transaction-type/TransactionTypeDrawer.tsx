@@ -7,8 +7,8 @@ import {
 } from "@/app/src/constants/modules/item-management/inventory-transaction-type/TransactionTypeConstants";
 import { useTransactionTypeActionPage } from "@/app/src/hooks/modules/item-management/inventory-transaction-type/useTransactionTypeActionPage";
 import type { TransactionTypeDrawerProps } from "@/app/src/types/modules/item-management/inventory-transaction-type/TransactionTypeTypes";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
-import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
+import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { TransactionTypeForm } from "@/app/src/ui/modules/item-management/inventory-transaction-type/TransactionTypeForm";
 
 export function TransactionTypeDrawer(props: TransactionTypeDrawerProps) {

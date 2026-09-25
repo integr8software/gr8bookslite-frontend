@@ -15,7 +15,7 @@ import type {
   DebitMemoRecord,
   DebitMemoStatus,
 } from "@/app/src/types/modules/general-journal/debit-memo/DebitMemoTypes";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import {
   getColumnMetaClassName,
   joinClasses,

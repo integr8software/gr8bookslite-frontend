@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { RequestForPaymentLink } from "@/app/src/constants/modules/cash-disbursement/request-for-payment/RequestForPaymentConstants";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function RequestForPaymentNotFound() {
   return (

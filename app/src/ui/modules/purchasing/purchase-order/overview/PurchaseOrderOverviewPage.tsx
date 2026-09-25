@@ -8,7 +8,7 @@ import {
 } from "@/app/src/constants/modules/purchasing/purchase-order/PurchaseOrderConstants";
 import { usePurchaseOrderListPage } from "@/app/src/hooks/modules/purchasing/purchase-order/usePurchaseOrderListPage";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import { ModuleTableSearch, ModuleTableToolbar } from "@/app/src/ui/shared/module/module-table/ModuleTableToolbar";
 import { PurchaseOrderRecordActions } from "@/app/src/ui/modules/purchasing/purchase-order/overview/PurchaseOrderRecordActions";

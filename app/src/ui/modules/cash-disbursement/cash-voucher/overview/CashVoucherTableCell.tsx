@@ -5,7 +5,7 @@ import {
   getCashVoucherDisplayStatus,
 } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherData";
 import type { CashVoucherPreviewRow } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import { formatDate } from "@/app/src/utils/date.util";
 
 export function renderCashVoucherTableCell(

@@ -1,6 +1,6 @@
 import { FileX2 } from "lucide-react";
 import { GoodsIssueHref } from "@/app/src/constants/modules/inventory/goods-issue/GoodsIssueConstants";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 
 export function GoodsIssueNotFound() {
 	return (

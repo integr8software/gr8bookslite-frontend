@@ -3987,6 +3987,7 @@ export interface PartyResponseDto {
   defaultResponsibilityCenterName: string;
   defaultPaymentTypeId: string;
   defaultPaymentTypeName: string;
+  defaultBankAccountId: string;
   defaultBank: string;
   defaultBankAccountNo: string;
   tin: string;
@@ -4169,6 +4170,7 @@ export interface PartyOptionResponseDto {
   defaultResponsibilityCenterName?: string;
   defaultPaymentTypeId?: string;
   defaultPaymentTypeName?: string;
+  defaultBankAccountId?: string;
   defaultBank?: string;
   defaultBankAccountNo?: string;
   tin?: string;
@@ -4393,16 +4395,8 @@ export interface CreatePartyDto {
   defaultResponsibilityCenterId?: string | null;
   /** @nullable */
   defaultPaymentTypeId?: string | null;
-  /**
-     * @maxLength 150
-     * @nullable
-     */
-  defaultBank?: string | null;
-  /**
-     * @maxLength 100
-     * @nullable
-     */
-  defaultBankAccountNo?: string | null;
+  /** @nullable */
+  defaultBankAccountId?: string | null;
   /**
      * @nullable
      * @pattern ^\d{3}-\d{3}-\d{3}-\d{3}$
@@ -4633,16 +4627,8 @@ export interface UpdatePartyDto {
   defaultResponsibilityCenterId?: string | null;
   /** @nullable */
   defaultPaymentTypeId?: string | null;
-  /**
-     * @maxLength 150
-     * @nullable
-     */
-  defaultBank?: string | null;
-  /**
-     * @maxLength 100
-     * @nullable
-     */
-  defaultBankAccountNo?: string | null;
+  /** @nullable */
+  defaultBankAccountId?: string | null;
   /**
      * @nullable
      * @pattern ^\d{3}-\d{3}-\d{3}-\d{3}$

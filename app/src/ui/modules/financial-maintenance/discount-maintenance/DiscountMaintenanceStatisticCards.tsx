@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { CheckCircle2, CirclePause, Percent, ShoppingCart, Tags, WalletCards } from "lucide-react";
 import type { DiscountMaintenanceStatisticCardsProps } from "@/app/src/types/modules/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
-import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function DiscountMaintenanceStatisticCards({ isLoading, statistics }: DiscountMaintenanceStatisticCardsProps) {
   const statisticCards = useMemo<ModuleStatisticCardItem[]>(

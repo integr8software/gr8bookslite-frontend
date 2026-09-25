@@ -6,7 +6,7 @@ import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ItemBundlesHref } from "@/app/src/constants/modules/item-management/item-bundles/ItemBundlesConstants";
 import { useItemBundlesListPage } from "@/app/src/hooks/modules/item-management/item-bundles/useItemBundlesListPage";
 import { ItemBundlesStatisticCards } from "@/app/src/ui/modules/item-management/item-bundles/ItemBundlesStatisticCards";

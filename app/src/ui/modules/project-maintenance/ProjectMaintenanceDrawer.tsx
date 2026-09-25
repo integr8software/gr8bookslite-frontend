@@ -8,7 +8,7 @@ import {
 import { useProjectMaintenanceFormPage } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenanceFormPage";
 import type { ProjectMaintenanceDrawerProps } from "@/app/src/types/modules/project-maintenance/ProjectMaintenanceTypes";
 import { ProjectMaintenanceFields } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceFields";
-import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 
 export function ProjectMaintenanceDrawer({ initialValues, isOpen, mode, onClose, onSaved, project }: ProjectMaintenanceDrawerProps) {
   const formKey = initialValues ? `${initialValues.projectName}-${initialValues.status}` : "new";

@@ -16,7 +16,7 @@ import type {
   AccountsPayableVoucherLookupResponsibilityCenter,
 } from "@/app/src/types/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
-import { ModuleTextareaDialog } from "@/app/src/ui/shared/module/ModuleTextareaDialog";
+import { ModuleTextareaDialog } from "@/app/src/ui/shared/module/dialogs/ModuleTextareaDialog";
 import { clampColumnWidth } from "@/app/src/ui/shared/module/module-data-entry/utils";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { MoneyNumberField, formatMoneyNumberInput, parseMoneyNumberInput } from "@/app/src/ui/shared/money/MoneyNumberField";

@@ -16,11 +16,11 @@ import type { useMaterialRequestFormPage } from "@/app/src/hooks/modules/invento
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import {
 	ModuleActionMenu,
 	type ModuleActionMenuItem,
-} from "@/app/src/ui/shared/module/ModuleActionMenu";
+} from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
 

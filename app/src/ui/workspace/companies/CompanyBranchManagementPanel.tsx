@@ -21,8 +21,8 @@ import type {
 	WorkspaceCompanyBranchRecord,
 } from "@/app/src/types/workspace/WorkspaceCompanyTypes";
 import { BillingNoticeDialog } from "@/app/src/ui/shared/app/BillingNoticeDialog";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { BranchDetailsFields } from "@/app/src/ui/modules/system-administration/branch-management/BranchDetailsFields";
 
 

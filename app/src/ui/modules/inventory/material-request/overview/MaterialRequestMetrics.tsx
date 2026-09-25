@@ -1,5 +1,5 @@
 import { CheckCircle2, ClipboardList, Clock3, PackageCheck, XCircle } from "lucide-react";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 type MaterialRequestMetricsProps = {
 	metrics: {

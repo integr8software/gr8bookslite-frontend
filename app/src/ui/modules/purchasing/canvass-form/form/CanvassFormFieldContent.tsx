@@ -9,8 +9,6 @@ type CanvassFormDetailsFormProps = {
 
 export function CanvassFormDetailsForm({ isReadonly, onUpdateField, values }: CanvassFormDetailsFormProps) {
   return (
-    <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
-      <CanvassFormRequestFields isReadonly={isReadonly} values={values} onUpdateField={onUpdateField} />
-    </section>
+    <CanvassFormRequestFields isReadonly={isReadonly} values={values} onUpdateField={onUpdateField} />
   );
 }

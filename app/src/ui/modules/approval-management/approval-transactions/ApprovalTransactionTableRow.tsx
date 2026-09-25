@@ -3,8 +3,8 @@ import { Eye, FileText, UserCheck } from "lucide-react";
 import { DoneStatus } from "@/app/src/constants/modules/approval-management/ApprovalTransactionConstants";
 import { getApprovalTransactionSourceHref } from "@/app/src/data/modules/approval-management/ApprovalTransactionData";
 import type { ApprovalTransactionRow } from "@/app/src/types/modules/approval-management/ApprovalTransactionTypes";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import {
   ModuleTableActionButton,
   ModuleTableActionLink,

@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { CheckCircle2, CirclePause, Folder } from "lucide-react";
 import type { ProjectMaintenanceStatisticCardsProps } from "@/app/src/types/modules/project-maintenance/ProjectMaintenanceTypes";
-import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function ProjectMaintenanceStatisticCards({ isLoading, statistics }: ProjectMaintenanceStatisticCardsProps) {
   const statisticCards = useMemo<ModuleStatisticCardItem[]>(

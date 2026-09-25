@@ -2,7 +2,7 @@
 import { CreditDebitMaintenanceFormId, CreditDebitMaintenanceTitle, CreditDebitMemoKindOptions } from "@/app/src/constants/modules/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceConstants";
 import { useCreditDebitMaintenanceForm } from "@/app/src/hooks/modules/financial-maintenance/credit-debit-maintenance/useCreditDebitMaintenanceForm";
 import type { CreditDebitMaintenanceDrawerState, CreditDebitMaintenanceFormValues, CreditDebitMaintenanceRecord, CreditDebitMemoKind } from "@/app/src/types/modules/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceTypes";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";

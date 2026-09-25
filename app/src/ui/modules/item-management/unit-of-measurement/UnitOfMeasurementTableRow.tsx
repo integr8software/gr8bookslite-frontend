@@ -5,7 +5,7 @@ import type {
 	UnitOfMeasurementStatus,
 	UnitOfMeasurementTableRowProps,
 } from "@/app/src/types/modules/item-management/unit-of-measurement/UnitOfMeasurementTypes";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import {
 	ModuleTableActionButton,
 	ModuleTableActions,

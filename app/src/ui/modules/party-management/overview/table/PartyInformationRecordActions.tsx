@@ -8,7 +8,7 @@ import type {
   PartyInformationStatus,
 } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import {
   ModuleTableActionButton,
   ModuleTableActionLink,

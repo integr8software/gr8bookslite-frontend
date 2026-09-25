@@ -9,7 +9,7 @@ import type {
   ProvisionalReceiptCopyFromRecord,
   ProvisionalReceiptFormValues,
 } from "@/app/src/types/modules/cash-receipt/provisional-receipt/ProvisionalReceiptTypes";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
 

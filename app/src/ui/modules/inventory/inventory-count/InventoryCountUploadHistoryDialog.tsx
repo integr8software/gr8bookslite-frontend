@@ -1,5 +1,5 @@
 import { History, X } from "lucide-react";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import type { InventoryCountUploadHistoryEntry } from "@/app/src/types/modules/inventory/inventory-count/InventoryCountTypes";
 import { TableCell, TableHeaderCell } from "./InventoryCountItemsTable";
 

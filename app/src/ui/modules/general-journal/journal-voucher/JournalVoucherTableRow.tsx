@@ -17,10 +17,10 @@ import type {
   JournalVoucherStatus,
 } from "@/app/src/types/modules/general-journal/journal-voucher/JournalVoucherTypes";
 import type { JournalVoucherPermissions } from "@/app/src/services/modules/general-journal/journal-voucher/JournalVoucherService";
-import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/ModuleActionMenu";
+import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 import { ModuleTableActions } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
 import { getColumnMetaClassName, joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 
 type JournalVoucherTableRowProps = {
   permissions: JournalVoucherPermissions;

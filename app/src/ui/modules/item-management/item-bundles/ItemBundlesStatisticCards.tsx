@@ -1,5 +1,5 @@
 import { CheckCircle2, CirclePause, Layers, Package } from "lucide-react";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import type { ItemBundleListRecord } from "@/app/src/types/modules/item-management/item-bundles/ItemBundlesTypes";
 
 export function ItemBundlesStatisticCards({

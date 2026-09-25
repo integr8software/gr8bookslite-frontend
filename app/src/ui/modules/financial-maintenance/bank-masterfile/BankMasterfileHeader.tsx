@@ -5,7 +5,7 @@ import {
   BankMasterfileTitle,
 } from "@/app/src/constants/modules/financial-maintenance/bank-masterfile/BankMasterfileConstants";
 import type { BankMasterfilePermissions } from "@/app/src/types/modules/financial-maintenance/bank-masterfile/BankMasterfileTypes";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function BankMasterfileHeader({
   onAdd,

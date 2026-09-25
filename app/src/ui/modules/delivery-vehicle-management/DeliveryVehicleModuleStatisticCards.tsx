@@ -9,7 +9,7 @@ import type {
 import {
   ModuleStatisticCards,
   type ModuleStatisticCardItem,
-} from "@/app/src/ui/shared/module/ModuleStatisticCards";
+} from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 type DeliveryVehicleModuleStatisticCardsProps = {
   config: DeliveryVehicleModuleConfig;

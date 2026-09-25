@@ -5,7 +5,7 @@ import { FileText } from "lucide-react";
 import type { OcrModuleConfigRecord } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrMaintenanceTypes";
 import { formatDateTime } from "@/app/src/utils/date.util";
 import { calculateFieldConfidenceStats } from "@/app/src/data/modules/system-administration/ocr-maintenance/OcrMaintenanceData";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import { OcrMaintenanceRecordActions } from "@/app/src/ui/modules/system-administration/ocr-maintenance/OcrMaintenanceRecordActions";
 import { getColumnMetaClassName } from "@/app/src/ui/shared/module/module-table/utils";
 

@@ -1,6 +1,6 @@
 import { FileX2 } from "lucide-react";
 import { PickListHref } from "@/app/src/constants/modules/inventory/pick-list/PickListConstants";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 
 export function PickListNotFound() {
 	return (

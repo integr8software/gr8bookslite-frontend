@@ -17,7 +17,7 @@ import {
   FinancialTypeBadge,
 } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterTableRow";
 import { getColumnMetaClassName, joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 
 export function ResponsibilityCenterTree({
   expandedIds,

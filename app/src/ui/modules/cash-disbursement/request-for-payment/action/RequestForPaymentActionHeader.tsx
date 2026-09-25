@@ -18,10 +18,10 @@ import type {
 import { RequestForPaymentActionHistory } from "@/app/src/ui/modules/cash-disbursement/request-for-payment/action/RequestForPaymentActionHistory";
 import { RequestForPaymentStatusActions } from "@/app/src/ui/modules/cash-disbursement/request-for-payment/action/RequestForPaymentStatusActions";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { ModuleActionButton } from "@/app/src/ui/shared/module/ModuleActionButton";
-import { ModuleDraftDiscardAction } from "@/app/src/ui/shared/module/ModuleDraftDiscardAction";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleActionButton } from "@/app/src/ui/shared/module/actions/ModuleActionButton";
+import { ModuleDraftDiscardAction } from "@/app/src/ui/shared/module/actions/ModuleDraftDiscardAction";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 
 export function RequestForPaymentActionHeader({ onPreview, page }: { onPreview: () => void; page: RequestForPaymentActionPageState }) {

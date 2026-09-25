@@ -5,7 +5,7 @@ import {
   CollectionTypeTitle,
 } from "@/app/src/constants/modules/financial-maintenance/collection-type/CollectionTypeConstants";
 import type { CollectionTypePermissions } from "@/app/src/types/modules/financial-maintenance/collection-type/CollectionTypeTypes";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function CollectionTypeHeader({
   onAdd,

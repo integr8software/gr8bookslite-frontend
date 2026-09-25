@@ -15,11 +15,11 @@ import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import {
 	type ModuleStatisticCardItem,
 	ModuleStatisticCards,
-} from "@/app/src/ui/shared/module/ModuleStatisticCards";
+} from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ItemCategoryDrawer } from "@/app/src/ui/modules/item-management/item-category/ItemCategoryDrawer";
 import { ItemCategoryTable } from "@/app/src/ui/modules/item-management/item-category/ItemCategoryTable";
 import { ItemCategoryConfigDescription } from "@/app/src/ui/modules/item-management/item-category/ItemCategoryText";

@@ -10,8 +10,8 @@ import { useBeginningBalanceUploaderOverviewPage } from "@/app/src/hooks/modules
 import { BeginningBalanceUploaderTableRow } from "@/app/src/ui/modules/others/beginning-balance-uploader/overview/BeginningBalanceUploaderTableRow";
 import { BeginningBalanceUploaderTableToolbar } from "@/app/src/ui/modules/others/beginning-balance-uploader/overview/BeginningBalanceUploaderTableToolbar";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 
 export function BeginningBalanceUploaderOverviewPage() {

@@ -17,8 +17,8 @@ import type {
   PurchaseOrderFormValues,
   PurchaseOrderStatus,
 } from "@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes";
-import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
+import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
 import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
 import { MoneyNumberField } from "@/app/src/ui/shared/money/MoneyNumberField";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
@@ -30,14 +30,17 @@ import {
   TextField,
 } from "@/app/src/ui/modules/purchasing/purchase-order/form/PurchaseOrderFieldControls";
 import { PurchaseOrderPaymentScheduleModal } from "@/app/src/ui/modules/purchasing/purchase-order/form/PurchaseOrderPaymentScheduleModal";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 export type PurchaseOrderSupplierFieldsProps = {
   isReadonly: boolean;
   isTransactionNumberReadonly: boolean;
   isCopyLocked?: boolean;
   partyOptions: AppAdvancedDropdownOption[];
+  projectOptions: AppAdvancedDropdownOption[];
   values: PurchaseOrderFormValues;
   onSelectParty: (partyCode: string) => void;
+  onSelectProject: (projectCode: string) => void;
   onUpdateField: PurchaseOrderFieldUpdater<PurchaseOrderFormValues>;
   onUpdateVatInclusiveMode?: (mode: "VAT Inc" | "VAT Ex") => void;
 };
@@ -47,7 +50,9 @@ export function PurchaseOrderSupplierFields({
   isTransactionNumberReadonly,
   isCopyLocked = false,
   partyOptions,
+  projectOptions,
   onSelectParty,
+  onSelectProject,
   onUpdateField,
   onUpdateVatInclusiveMode,
   values,
@@ -83,7 +88,8 @@ export function PurchaseOrderSupplierFields({
   }, [termOptions, values.termId, values.termsOfPayment]);
 
   return (
-    <div className="grid min-w-0 gap-5 xl:grid-cols-2 2xl:grid-cols-3">
+    <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+      <ModuleSection number={1} title="Supplier Information">
       <div className="grid min-w-0 content-start gap-4">
         {sourceReadOnly ? (
           <TextField
@@ -137,25 +143,21 @@ export function PurchaseOrderSupplierFields({
           value={values.contactNo}
           onChange={(value) => onUpdateField("contactNo", value)}
         />
-        <TextField
-          id="purchase-order-project-name"
-          label="Project Name"
-          readOnly
-          value={values.projectName}
-          onChange={() => undefined}
-        />
-        <FieldShell controlId="purchase-order-remarks" label="Remarks">
-          <AppLimitedTextarea
-            id="purchase-order-remarks"
-            readOnly={isReadonly}
-            value={values.remarks ?? ""}
-            onChange={(event) => onUpdateField("remarks", event.target.value)}
-            className={`${PurchaseOrderFieldClassName} min-h-23 py-3`}
-            counterMode="remaining"
-            maxLength={250}
+        <FieldShell controlId="purchase-order-project-name" label="Project Name">
+          <AppLookupDropdown
+            id="purchase-order-project-name"
+            value={values.projectCode}
+            readOnly={sourceReadOnly}
+            options={projectOptions}
+            placeholder="Select Project Name"
+            searchPlaceholder="Search Project Name"
+            onChange={onSelectProject}
           />
         </FieldShell>
       </div>
+      </ModuleSection>
+      <ModuleSection number={2} title="Purchase Order Information">
+      <div className="grid min-w-0 gap-4 md:grid-cols-2">
       <div className="grid min-w-0 content-start gap-4">
         <TextField
           id="purchase-order-party-code"
@@ -275,6 +277,8 @@ export function PurchaseOrderSupplierFields({
           onChange={(value) => onUpdateField("status", value as PurchaseOrderStatus)}
         />
       </div>
+      </div>
+      </ModuleSection>
 
       <PurchaseOrderPaymentScheduleModal
         availableTerms={terms}

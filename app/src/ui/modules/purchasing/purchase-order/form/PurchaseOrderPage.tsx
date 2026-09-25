@@ -157,6 +157,8 @@ function PurchaseOrderActionPageInner() {
               }
             }}
             onSelectProject={(projectCode) => {
+              if (page.isReadonly || page.values.copyFromSource) return;
+
               const selectedProject = (projectOptionsQuery.data ?? []).find(
                 (project) => (project.projectCode || project.projectName).toLowerCase() === projectCode.toLowerCase(),
               );
@@ -196,29 +198,10 @@ function PurchaseOrderActionPageInner() {
           />
       </ModuleSection>
 
-      <ModuleSection number={5} title="Accounting Entries" flush>
-        <PurchaseOrderEntrySection
-          tab="accounting"
-          accountingRows={page.values.accountingEntries}
-          error={page.errors.items}
-          itemDescriptionOptions={page.itemDescriptionOptions}
-          isReadonly={page.isReadonly}
-          purchaseType={page.values.purchaseType}
-          vatInclusiveMode={page.values.vatInclusiveMode ?? "VAT Inc"}
-          copyFromSource={page.values.copyFromSource}
-          rows={page.values.items}
-          serviceDescriptionOptions={page.serviceDescriptionOptions}
-          onAccountingRowsChange={page.updateAccountingEntries}
-          onRowsChange={page.updateItems}
-        />
-      </ModuleSection>
-
-      <ModuleSection number={6} title="Attachments, Approval & Audit" flush>
+      <ModuleSection number={5} title="Attachments, Approval & Audit" flush>
         <ModuleApprovalAuditPanel
           currentApprover="-"
           approvalLevel="-"
-          remarks={page.values.remarks}
-          onRemarksChange={(remarks) => page.updateField("remarks", remarks)}
           approvalHistory={[
             { label: page.values.status, detail: "Current transaction status", active: true },
             ...(page.values.status === "For Approval" ? [{ label: "Pending approval" }] : []),

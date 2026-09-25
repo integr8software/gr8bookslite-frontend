@@ -78,6 +78,7 @@ export function usePurchaseRequestFormPage() {
   const [values, setValues] = useState<PurchaseRequestFormValues>(initialValues);
   const [errors, setErrors] = useState<PurchaseRequestFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasCopiedFromSource, setHasCopiedFromSource] = useState(false);
   const isSubmittingRef = useRef(false);
   const [showPreview, setShowPreview] = useState(searchParams.get("preview") === "1");
   const loadedRequestIdRef = useRef<string | null>(null);
@@ -279,6 +280,8 @@ export function usePurchaseRequestFormPage() {
       return;
     }
 
+    setHasCopiedFromSource(true);
+
     const copiedItems = selectedRecords.flatMap((record) =>
       record.items.map((item) => ({
         ...emptyPurchaseRequestItem,
@@ -394,6 +397,7 @@ export function usePurchaseRequestFormPage() {
     copyFromSourceTransactions,
     errors,
     existingRequest,
+    hasCopiedFromSource,
     handleSubmit,
     handleDiscardDraft,
     itemDescriptionOptions,

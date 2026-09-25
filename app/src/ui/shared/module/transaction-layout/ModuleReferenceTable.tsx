@@ -13,6 +13,8 @@ type ModuleReferenceTableProps = {
 	rows: ModuleReferenceRow[];
 	number?: number | string;
 	title?: string;
+	collapsible?: boolean;
+	defaultCollapsed?: boolean;
 };
 
 const columns = [
@@ -27,9 +29,11 @@ export function ModuleReferenceTable({
 	rows,
 	number = 3,
 	title = "Reference Information",
+	collapsible = false,
+	defaultCollapsed = false,
 }: ModuleReferenceTableProps) {
 	return (
-		<ModuleSection number={number} title={title} flush>
+		<ModuleSection number={number} title={title} flush collapsible={collapsible} defaultCollapsed={defaultCollapsed}>
 			<div>
 				<div className="overflow-x-auto">
 					<table className="w-max min-w-full table-fixed border-separate border-spacing-0 text-left text-sm text-darknavy">

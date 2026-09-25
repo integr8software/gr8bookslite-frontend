@@ -28,6 +28,7 @@ export const TermsMaintenanceInitialFormValues: TermsMaintenanceFormValues = {
   period: "",
   status: "Active",
   downpayment: "",
+  downpaymentType: "PERCENTAGE",
 };
 
 export function createTermsMaintenanceFormValues(term: TermsMaintenance): TermsMaintenanceFormValues {
@@ -41,6 +42,7 @@ export function createTermsMaintenanceFormValues(term: TermsMaintenance): TermsM
     period: term.period,
     status: term.status ?? "Active",
     downpayment: String(term.downpayment ?? ""),
+    downpaymentType: term.downpaymentType ?? "PERCENTAGE",
   };
 }
 
@@ -54,6 +56,7 @@ export function createTermsMaintenanceFromForm(values: TermsMaintenanceFormValue
     period: values.period.trim(),
     status: values.status,
     downpayment: Number(values.downpayment) || 0,
+    downpaymentType: values.downpaymentType,
   };
 }
 
@@ -67,6 +70,7 @@ export function updateTermsMaintenanceFromForm(term: TermsMaintenance, values: T
     period: values.period.trim(),
     status: values.status,
     downpayment: Number(values.downpayment) || 0,
+    downpaymentType: values.downpaymentType,
   };
 }
 

@@ -14,6 +14,7 @@ export const ItemBasicInfoValidationSchema = z.object({
   code: z.string().trim().min(1, "Enter an item code.").max(50),
   skuCode: z.string().trim().max(100),
   name: z.string().trim().min(1, "Enter an item name.").max(150),
+  itemType: z.enum(["Goods", "Services", "Expenses", "Fixed Asset"], { message: "Select an item type." }),
   barcode: z.string().trim().max(100),
   primaryCategory: referenceId,
   uom: referenceId,
@@ -29,6 +30,7 @@ export const ItemBasicInfoValidationSchema = z.object({
   status: z.enum(ItemStatusOptions),
   costPrice: z.number().nonnegative("Cost must not be negative.").optional(),
   sellingPrice: z.number().nonnegative("Selling price must not be negative.").optional(),
+  discount: z.number().min(0).max(100).optional(),
   taxTreatment: z.string().trim().max(100).optional(),
 });
 

@@ -137,6 +137,8 @@ function CreateAssistantTermInitialValues(action: AiAssistantTermsMaintenanceAct
     datemode: action.prefill?.datemode ?? "Month",
     period: action.prefill?.period ?? "",
     status: action.prefill?.status ?? "Active",
+    downpayment: "",
+    downpaymentType: "PERCENTAGE",
   };
 }
 

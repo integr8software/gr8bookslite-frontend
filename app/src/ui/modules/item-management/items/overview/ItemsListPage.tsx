@@ -58,8 +58,8 @@ export function ItemsListPage() {
         ariaLabel="Item type"
         onTabChange={setActiveView}
         tabs={[
-          { id: "master", label: "Master Items" },
-          { id: "basic", label: "Basic Items" },
+          { id: "master", label: "Inventory Item Master" },
+          { id: "basic", label: "Item Master" },
         ]}
       />
 

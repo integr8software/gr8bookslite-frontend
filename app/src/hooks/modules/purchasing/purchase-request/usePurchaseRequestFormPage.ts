@@ -37,6 +37,7 @@ import { ServicesMaintenanceQueryKeys } from "@/app/src/services/modules/financi
 import { recordPurchaseRequestAuditLog } from "@/app/src/services/modules/purchasing/purchase-request/PurchaseRequestAuditLog";
 import {
   createPurchaseRequest,
+  discardPurchaseRequestDraft,
   mapPurchaseRequestResponse,
   updatePurchaseRequest,
 } from "@/app/src/services/modules/purchasing/purchase-request/PurchaseRequestApi";
@@ -301,7 +302,7 @@ export function usePurchaseRequestFormPage() {
     toast.success("Source transaction copied.");
   }
 
-  async function handleSubmit() {
+  async function handleSubmit(saveAsDraft = false) {
     if (isReadonly || isSubmittingRef.current) {
       return;
     }
@@ -314,7 +315,7 @@ export function usePurchaseRequestFormPage() {
 
     isSubmittingRef.current = true;
     setIsSubmitting(true);
-    const nextErrors = validatePurchaseRequestForm(values);
+    const nextErrors = saveAsDraft ? {} : validatePurchaseRequestForm(values);
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -328,8 +329,8 @@ export function usePurchaseRequestFormPage() {
     try {
       const response =
         mode === "edit" && params.recordId
-          ? await updatePurchaseRequest(params.recordId, values, activeBranchId)
-          : await createPurchaseRequest(values, activeBranchId);
+          ? await updatePurchaseRequest(params.recordId, values, activeBranchId, saveAsDraft)
+          : await createPurchaseRequest(values, activeBranchId, saveAsDraft);
       const nextRequest = mapPurchaseRequestResponse(response.purchaseRequest);
 
       await queryClient.invalidateQueries({
@@ -341,13 +342,13 @@ export function usePurchaseRequestFormPage() {
           branchId: activeBranchId,
           branchName: activeBranchName,
         });
-        toast.success("Purchase request updated.");
+        toast.success(saveAsDraft ? "Purchase request saved as draft." : "Purchase request updated.");
       } else {
         recordPurchaseRequestAuditLog("CREATE", nextRequest, {
           branchId: activeBranchId,
           branchName: activeBranchName,
         });
-        toast.success("Purchase request created.");
+        toast.success(saveAsDraft ? "Purchase request saved as draft." : "Purchase request created.");
       }
 
       draft.clearDraft();
@@ -357,6 +358,26 @@ export function usePurchaseRequestFormPage() {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();
+    }
+  }
+
+  async function handleDiscardDraft() {
+    const recordId = params.recordId;
+    if (!recordId || values.status !== "Draft" || isSubmittingRef.current) return;
+
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
+    try {
+      await discardPurchaseRequestDraft(recordId);
+      await queryClient.invalidateQueries({ queryKey: PurchaseRequestQueryKeys.requests() });
+      draft.clearDraft();
+      toast.success("Purchase request draft deleted.");
+      router.push(PurchaseRequestHref);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not discard the purchase request draft.");
+    } finally {
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
     }
   }
 
@@ -376,6 +397,7 @@ export function usePurchaseRequestFormPage() {
     errors,
     existingRequest,
     handleSubmit,
+    handleDiscardDraft,
     itemDescriptionOptions,
     isSubmitting,
     isReadonly,

@@ -51,6 +51,8 @@ function PurchaseRequestActionPageInner() {
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
   const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
+  const [saveAsDraft, setSaveAsDraft] = useState(false);
+  const [isDiscardDialogOpen, setIsDiscardDialogOpen] = useState(false);
   const partyOptions = useMemo(() => createPartyOptions(partyStore.records), [partyStore.records]);
   const projectOptions = useMemo(
     () =>
@@ -129,7 +131,15 @@ function PurchaseRequestActionPageInner() {
         values={page.values}
         onCopyFromSource={page.copyFromSourceTransactions}
         onPreview={() => page.setShowPreview(true)}
-        onSubmit={() => setIsSaveDialogOpen(true)}
+        onSubmit={() => {
+          setSaveAsDraft(false);
+          setIsSaveDialogOpen(true);
+        }}
+        onSaveAsDraft={() => {
+          setSaveAsDraft(true);
+          setIsSaveDialogOpen(true);
+        }}
+        onDiscardDraft={() => setIsDiscardDialogOpen(true)}
       />
 
       <ModuleTabs
@@ -188,18 +198,33 @@ function PurchaseRequestActionPageInner() {
 
       <PurchaseRequestPreviewDrawer isOpen={page.showPreview} record={page.previewRecord} onClose={() => page.setShowPreview(false)} />
       <AppDialog
-        confirmLabel={page.mode === "edit" ? "Update" : "Save"}
-        description={page.mode === "edit" ? "Are you sure you want to save these purchase request changes?" : "Are you sure you want to save this purchase request?"}
+        confirmLabel={saveAsDraft ? "Save as Draft" : page.mode === "edit" ? "Update" : "Save"}
+        description={saveAsDraft ? "Save this purchase request in Draft status?" : page.mode === "edit" ? "Are you sure you want to save these purchase request changes?" : "Are you sure you want to save this purchase request?"}
         iconTone="question"
         isOpen={isSaveDialogOpen}
         isPending={page.isSubmitting}
         pendingLabel="Saving..."
-        title={page.mode === "edit" ? "Save changes?" : "Save purchase request?"}
+        title={saveAsDraft ? "Save purchase request as draft?" : page.mode === "edit" ? "Save changes?" : "Save purchase request?"}
         tone="success"
         onCancel={() => setIsSaveDialogOpen(false)}
         onConfirm={async () => {
-          await page.handleSubmit();
+          await page.handleSubmit(saveAsDraft);
           setIsSaveDialogOpen(false);
+        }}
+      />
+      <AppDialog
+        confirmLabel="Discard Draft"
+        description="This permanently deletes the saved purchase request draft and its detail lines. This action cannot be undone."
+        iconTone="cancel"
+        isOpen={isDiscardDialogOpen}
+        isPending={page.isSubmitting}
+        pendingLabel="Discarding..."
+        title="Discard this purchase request draft?"
+        tone="danger"
+        onCancel={() => setIsDiscardDialogOpen(false)}
+        onConfirm={async () => {
+          await page.handleDiscardDraft();
+          setIsDiscardDialogOpen(false);
         }}
       />
       <PartyManagementDrawer

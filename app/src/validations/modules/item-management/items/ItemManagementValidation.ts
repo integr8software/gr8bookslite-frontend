@@ -30,6 +30,7 @@ export const ItemPriceListAssignmentValidationSchema = z.object({
   id: z.string(),
   priceListId: z.string().trim().min(1, "Select a price list."),
   price: z.number().nonnegative("Price must not be negative."),
+  discount: z.number().min(0).max(100).optional(),
 });
 
 export const ItemSupplierAssignmentValidationSchema = z.object({
@@ -46,6 +47,7 @@ export const ItemFormValidationSchema = z
     code: z.string().trim().min(1, "Enter an item code."),
     skuCode: z.string().trim().optional(),
     name: z.string().trim().min(1, "Enter an item name."),
+    itemType: z.enum(["Goods", "Services", "Expenses", "Fixed Asset"]),
     model: z.string().trim().optional(),
     externalReferenceCode: z.string().trim().optional(),
     brand: z.string().trim().optional(),

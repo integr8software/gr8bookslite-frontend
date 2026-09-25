@@ -19,8 +19,6 @@ export function SavePendingAdditionalCompanyManualCheckoutDraft(draft: PendingAd
       values: {
         ...draft.values,
         logoFile: null,
-        logoName: "",
-        logoUrl: "",
       },
     }),
   );

@@ -2707,6 +2707,7 @@ export interface TermResponseDto {
   dateMode: TermResponseDtoDateMode;
   period: number;
   downpayment: number;
+  downpaymentType: 'PERCENTAGE' | 'AMOUNT';
   status: TermResponseDtoStatus;
   /** @nullable */
   createdBy: string | null;
@@ -2781,6 +2782,8 @@ export interface TermLookupOptionResponseDto {
   termType: TermLookupOptionResponseDtoTermType;
   dateMode: TermLookupOptionResponseDtoDateMode;
   period: number;
+  downpayment: number;
+  downpaymentType: 'PERCENTAGE' | 'AMOUNT';
   status: TermLookupOptionResponseDtoStatus;
 }
 
@@ -2832,6 +2835,7 @@ export interface CreateTermDto {
      * @maximum 100
      */
   downpayment?: number;
+  downpaymentType?: 'PERCENTAGE' | 'AMOUNT';
   status?: CreateTermDtoStatus;
 }
 
@@ -2892,6 +2896,7 @@ export interface UpdateTermDto {
      * @maximum 100
      */
   downpayment?: number;
+  downpaymentType?: 'PERCENTAGE' | 'AMOUNT';
   status?: UpdateTermDtoStatus;
 }
 
@@ -18142,6 +18147,7 @@ export interface PurchaseRequestItemDto {
 }
 
 export interface CreatePurchaseRequestDto {
+  saveAsDraft?: boolean;
   /** @minimum 1 */
   branchUnitId?: number;
   /** @maxLength 80 */
@@ -18205,6 +18211,7 @@ export interface CreatePurchaseRequestDto {
 }
 
 export interface UpdatePurchaseRequestDto {
+  saveAsDraft?: boolean;
   /** @minimum 1 */
   branchUnitId?: number;
   /** @maxLength 80 */

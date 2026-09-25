@@ -1,4 +1,5 @@
 import type { ChangeEventHandler } from "react";
+import { ItemTypeOptions } from "@/app/src/constants/modules/item-management/items/ItemManagementConstants";
 import type { ItemFormErrors, ItemFormValues } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
@@ -11,6 +12,7 @@ export type BasicInformationProps = {
   categoryOptions: AppAdvancedDropdownOption[];
   errors: ItemFormErrors;
   isReadonly: boolean;
+  isItemCodeReadonly: boolean;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   uomOptions: AppAdvancedDropdownOption[];
   values: ItemFormValues;
@@ -24,6 +26,7 @@ export function BasicInformation({
   categoryOptions,
   errors,
   isReadonly,
+  isItemCodeReadonly,
   responsibilityCenterOptions,
   uomOptions,
   values,
@@ -39,10 +42,11 @@ export function BasicInformation({
           name="code"
           value={values.code}
           onChange={onInputChange}
-          readOnly={isReadonly}
+          readOnly={isItemCodeReadonly}
           className={itemFieldClassName}
-          placeholder="ITEM-000123"
+          placeholder="Generated automatically"
         />
+        <span className="mt-1 block text-xs text-darknavy/50">{isItemCodeReadonly ? "Generated from Item transaction number setup." : "Enter the item code."}</span>
       </ItemTabField>
       <ItemTabField label="SKU Code" error={errors.skuCode}>
         <input
@@ -62,6 +66,15 @@ export function BasicInformation({
           readOnly={isReadonly}
           className={itemFieldClassName}
           placeholder="Item name"
+        />
+      </ItemTabField>
+      <ItemTabField label="Item Type" error={errors.itemType} required>
+        <AppAdvancedDropdown
+          options={ItemTypeOptions.map((option) => ({ name: option, value: option }))}
+          placeholder="--Select Item Type--"
+          readOnly={isReadonly}
+          value={values.itemType}
+          onChange={(value) => onFieldChange("itemType", String(value) as ItemFormValues["itemType"])}
         />
       </ItemTabField>
       <ItemTabField label="Barcode" error={errors.barcode}>

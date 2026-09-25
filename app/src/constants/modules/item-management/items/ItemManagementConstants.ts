@@ -46,6 +46,8 @@ export const ItemBehaviorOptions = [
   "Consumable Item",
 ] as const satisfies readonly ItemBehavior[];
 
+export const ItemTypeOptions = ["Goods", "Services", "Expenses", "Fixed Asset"] as const;
+
 export const ItemCategoryPaginationStorageKey = "maintenance.items.item-category.classification";
 
 export const ItemCategoryUnassignedRecordId = "item-category-unassigned";
@@ -88,7 +90,7 @@ export const ItemsTableColumns: Array<
   { key: "name", label: "Item Name", className: "w-[18rem]" },
   { key: "category", label: "Category", className: "w-[14rem]" },
   { key: "uom", label: "UOM", className: "w-[8rem]" },
-  { key: "costPrice", label: "Cost", className: "w-[10rem]" },
+  { key: "costPrice", label: "Default Cost", className: "w-[10rem]" },
   { key: "sellingPrice", label: "Selling Price", className: "w-[10rem]" },
   { key: "status", label: "Status", className: "w-[9rem] text-center" },
   { id: "actions", label: "Actions", className: "w-[10rem] text-center" },

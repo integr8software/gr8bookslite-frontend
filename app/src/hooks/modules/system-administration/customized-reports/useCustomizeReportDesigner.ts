@@ -91,9 +91,10 @@ const CustomizeReportElementTypes = {
 } as const;
 
 const CustomizeReportTableElementId = "items-table";
+const PurchaseRequestReportId = "purchasing-purchase-request";
 const BackendReportModuleCodes: Partial<Record<string, string>> = {
   "accounts-payable-accounts-payable-voucher": "APV",
-  "purchasing-purchase-request": "PR",
+  [PurchaseRequestReportId]: "PR",
   "purchasing-purchase-order": "PO",
 };
 
@@ -202,7 +203,7 @@ export function useCustomizeReportDesigner() {
   function restoreLayoutSnapshot(layout: CustomizeReportLayout) {
     const nextLayout = cloneLayout(layout);
     const restoredFields =
-      selectedReportId === "purchasing-purchase-request"
+      selectedReportId === PurchaseRequestReportId
         ? migratePurchaseRequestCustomizeReportFields(
             nextLayout.fields.filter((field) => !["pr-nothing-follows", "pr-total-label", "totalAmount"].includes(field.id)),
           )
@@ -212,7 +213,7 @@ export function useCustomizeReportDesigner() {
     setLines(nextLayout.lines);
     setPageSetup(getPageSetupWithDefaults(nextLayout.pageSetup));
     setTableSetup(
-      selectedReportId === "purchasing-purchase-request"
+      selectedReportId === PurchaseRequestReportId
         ? getPurchaseRequestCustomizeReportTableSetup(nextLayout.tableSetup)
         : getTableSetupWithDefaults(nextLayout.tableSetup),
     );
@@ -323,18 +324,18 @@ export function useCustomizeReportDesigner() {
       }
 
       const layoutFields =
-        selectedReportId === "purchasing-purchase-request"
+        selectedReportId === PurchaseRequestReportId
           ? migratePurchaseRequestCustomizeReportFields(
               defaultLayout.fields.filter((field) => !["pr-nothing-follows", "pr-total-label", "totalAmount"].includes(field.id)),
             )
           : defaultLayout.fields;
       const layoutTableSetup =
-        selectedReportId === "purchasing-purchase-request"
+        selectedReportId === PurchaseRequestReportId
           ? getPurchaseRequestCustomizeReportTableSetup(defaultLayout.tableSetup)
           : getTableSetupWithDefaults(defaultLayout.tableSetup);
 
       const purchaseRequestBorderLines =
-        selectedReportId === "purchasing-purchase-request"
+        selectedReportId === PurchaseRequestReportId
           ? getDefaultCustomizeReportLayout(selectedReportId).lines.filter(
               (line) =>
                 line.id.startsWith("pr-page-border-") ||
@@ -387,7 +388,7 @@ export function useCustomizeReportDesigner() {
           }
 
           if (type === CustomizeReportElementTypes.Table) {
-            return { key, type, id, bounds: getTableBounds(tableSetup, selectedReportId === "purchasing-purchase-request") };
+            return { key, type, id, bounds: getTableBounds(tableSetup, selectedReportId === PurchaseRequestReportId) };
           }
 
           const line = lines.find((currentLine) => currentLine.id === id);
@@ -412,7 +413,7 @@ export function useCustomizeReportDesigner() {
   const reportData = useMemo(() => {
     const data = selectedReport ? getReportData(CustomizeReportSampleData, selectedReport) : CustomizeReportSampleData;
 
-    return selectedReport?.id === "purchasing-purchase-request"
+    return selectedReport?.id === PurchaseRequestReportId
       ? {
           ...data,
           companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
@@ -981,7 +982,7 @@ export function useCustomizeReportDesigner() {
         }
 
         if (type === CustomizeReportElementTypes.Table) {
-          const bounds = getTableBounds(tableSetup, selectedReportId === "purchasing-purchase-request");
+          const bounds = getTableBounds(tableSetup, selectedReportId === PurchaseRequestReportId);
 
           return {
             key,
@@ -1241,7 +1242,7 @@ export function useCustomizeReportDesigner() {
           width,
           height,
         },
-        getVisibleElementBounds(fields, lines, tableSetup, line.id, selectedReportId === "purchasing-purchase-request"),
+        getVisibleElementBounds(fields, lines, tableSetup, line.id, selectedReportId === PurchaseRequestReportId),
         pageSetup,
       );
 
@@ -1261,7 +1262,7 @@ export function useCustomizeReportDesigner() {
     }
 
     if (dragState.elementType === CustomizeReportElementTypes.Table) {
-      const tableBounds = getTableBounds(tableSetup, selectedReportId === "purchasing-purchase-request");
+      const tableBounds = getTableBounds(tableSetup, selectedReportId === PurchaseRequestReportId);
       const rawX = clamp(snapValue(dragState.originX + deltaX), 0, pageSetup.width - tableSetup.width);
       const rawY = clamp(snapValue(dragState.originY + deltaY), 0, pageSetup.height - tableBounds.height);
       const snappedPosition = getSnappedPosition(
@@ -1270,7 +1271,7 @@ export function useCustomizeReportDesigner() {
           x: rawX,
           y: rawY,
         },
-        getVisibleElementBounds(fields, lines, tableSetup, CustomizeReportTableElementId, selectedReportId === "purchasing-purchase-request"),
+        getVisibleElementBounds(fields, lines, tableSetup, CustomizeReportTableElementId, selectedReportId === PurchaseRequestReportId),
         pageSetup,
       );
 
@@ -1374,7 +1375,7 @@ export function useCustomizeReportDesigner() {
       .map((line) => getSelectedElementKey(CustomizeReportElementTypes.Line, line.id));
     const tableKey = getSelectedElementKey(CustomizeReportElementTypes.Table, CustomizeReportTableElementId);
     const tableKeys =
-      boundsIntersectSelection(getTableBounds(tableSetup, selectedReportId === "purchasing-purchase-request"), selectionRect) ? [tableKey] : [];
+      boundsIntersectSelection(getTableBounds(tableSetup, selectedReportId === PurchaseRequestReportId), selectionRect) ? [tableKey] : [];
     const nextKeys = [...fieldKeys, ...lineKeys, ...tableKeys];
 
     setSelectedElementKeys((currentKeys) => {

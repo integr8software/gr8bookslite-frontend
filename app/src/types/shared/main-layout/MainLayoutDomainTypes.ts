@@ -27,6 +27,7 @@ export type MainAccessKey =
   | "workspace.settings"
   | "workspace.admin.companySettings"
   | "dashboard"
+  | "reports"
   | "cashReceipt"
   | "cashDisbursement"
   | "accountsPayable"

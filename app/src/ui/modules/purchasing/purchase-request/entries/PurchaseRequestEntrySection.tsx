@@ -31,6 +31,7 @@ import {
 } from "@/app/src/ui/modules/purchasing/shared/PurchasingAccountingEntryColumns";
 
 type PurchaseRequestEntrySectionProps = {
+	tab?: PurchasingEntryTab;
   accountingRows: PurchaseRequestAccountingEntry[];
   defaultResponsibilityCenter?: { id: string; name: string };
   error?: string;
@@ -45,6 +46,7 @@ type PurchaseRequestEntrySectionProps = {
 };
 
 export function PurchaseRequestEntrySection({
+	tab = "details",
   accountingRows,
   defaultResponsibilityCenter,
   error,
@@ -57,7 +59,7 @@ export function PurchaseRequestEntrySection({
   onRowsChange,
   rows,
 }: PurchaseRequestEntrySectionProps) {
-  const [activeTab] = useState<PurchasingEntryTab>("details");
+  const activeTab = tab;
   const [visibleAccountingColumnIds, setVisibleAccountingColumnIds] = useState<
     PurchasingAccountingColumnId[]
   >([...PurchasingAccountingDefaultVisibleColumnIds]);
@@ -126,6 +128,7 @@ export function PurchaseRequestEntrySection({
   if (activeTab === "accounting") {
     return (
       <ModuleDataEntry
+        isSquare
         columns={visibleAccountingColumns}
         columnOptions={createAccountingColumnOptions(
           accountingColumns,
@@ -278,6 +281,7 @@ export function PurchaseRequestEntrySection({
 
   return (
     <ModuleDataEntry
+      isSquare
       columns={columns}
       columnOptions={columnOptions}
       description=""

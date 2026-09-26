@@ -8,8 +8,8 @@ import { AmountRangePicker, type AmountRangeValue } from "@/app/src/ui/shared/am
 import { DateRangePicker, type DateRangeValue } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
-import { ModuleResizableDialog } from "@/app/src/ui/shared/module/ModuleResizableDialog";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleResizableDialog } from "@/app/src/ui/shared/module/dialogs/ModuleResizableDialog";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup/AppCopyFromTypes";
 export type { AppCopyFromRecord };

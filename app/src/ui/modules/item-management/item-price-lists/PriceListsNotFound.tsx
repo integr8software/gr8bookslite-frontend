@@ -1,6 +1,6 @@
 import { BadgeDollarSign } from "lucide-react";
 import { PriceListsHref } from "@/app/src/constants/modules/item-management/item-price-lists/PriceListsConstants";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 
 export function PriceListsNotFound() {
   return (

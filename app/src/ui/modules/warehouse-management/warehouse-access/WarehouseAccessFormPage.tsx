@@ -15,7 +15,7 @@ import {
 } from "@/app/src/constants/modules/warehouse-management/warehouse-access/WarehouseAccessConstants";
 import { useWarehouseAccessFormPage } from "@/app/src/hooks/modules/warehouse-management/warehouse-access/useWarehouseAccessFormPage";
 import type { WarehouseAccessUserFilter } from "@/app/src/types/modules/warehouse-management/warehouse-access/WarehouseAccessTypes";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function WarehouseAccessFormPage() {
   const page = useWarehouseAccessFormPage();

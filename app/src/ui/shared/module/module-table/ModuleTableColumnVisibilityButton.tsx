@@ -12,7 +12,7 @@ import {
 import { createPortal } from "react-dom";
 import type { Table } from "@tanstack/react-table";
 import { Check, Columns3, GripVertical } from "lucide-react";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import { joinClasses, moduleAccentClassNames } from "@/app/src/ui/shared/module/module-table/utils";
 
 type ModuleTableColumnVisibilityButtonProps<TData> = ComponentPropsWithoutRef<"div"> & {

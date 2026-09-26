@@ -22,7 +22,7 @@ import type {
 import {
   ModuleActionMenu,
   type ModuleActionMenuItem,
-} from "@/app/src/ui/shared/module/ModuleActionMenu";
+} from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 import { ModuleTableActions } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
 
 type DebitMemoRecordActionsProps = {

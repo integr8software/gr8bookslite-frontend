@@ -19,7 +19,7 @@ import {
 	getPaymentMethodOptions,
 } from "@/app/src/ui/workspace/companies/CompanyDetailsFields";
 import { CompanyActionHeader } from "@/app/src/ui/workspace/companies/CompanyActionHeader";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 import { WorkspaceCompanySpotlightTutorial } from "@/app/src/ui/workspace/companies/WorkspaceCompanySpotlightTutorial";
 
 const CompanyFormId = "workspace-company-form";

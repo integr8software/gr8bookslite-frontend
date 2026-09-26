@@ -4,8 +4,8 @@ import type {
   BeginningBalanceUploaderConfirmationAction,
   BeginningBalanceUploaderRecord,
 } from "@/app/src/types/modules/others/beginning-balance-uploader/BeginningBalanceUploaderTypes";
-import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/ModuleActionMenu";
-import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
+import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function BeginningBalanceUploaderStatusActions({
   onRequestConfirmation,

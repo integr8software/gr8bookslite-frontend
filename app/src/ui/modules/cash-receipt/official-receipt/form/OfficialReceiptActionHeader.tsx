@@ -9,7 +9,7 @@ import type {
   OfficialReceiptCopyFromRecord,
   OfficialReceiptFormValues,
 } from "@/app/src/types/modules/cash-receipt/official-receipt/OfficialReceiptTypes";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
 

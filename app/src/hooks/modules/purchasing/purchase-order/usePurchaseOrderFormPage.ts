@@ -96,7 +96,6 @@ export function usePurchaseOrderFormPage() {
   const existingOrder = listOrder ?? detailQuery.data;
   const initialValues = useMemo(() => createPurchaseOrderFormValues(existingOrder), [existingOrder]);
   const [values, setValues] = useState<PurchaseOrderFormValues>(initialValues);
-  const [activeTab, setActiveTab] = useState<"details" | "attachments">("details");
   const purchaseOrderNumberSetup = useMemo(
     () => getPurchaseTransactionNumberSetup(transactionNumberSetup.setups, "PO", activeBranchId),
     [activeBranchId, transactionNumberSetup.setups],
@@ -476,7 +475,6 @@ export function usePurchaseOrderFormPage() {
   }
 
   return {
-    activeTab,
     applyOcrValues,
     errors,
     existingOrder,
@@ -491,7 +489,6 @@ export function usePurchaseOrderFormPage() {
     previewRecord,
     copyFromRecords,
     recordId: params.recordId,
-    setActiveTab,
     setShowPreview,
     showPreview,
     serviceDescriptionOptions: serviceOptionsQuery.data ?? [],

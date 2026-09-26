@@ -43,6 +43,9 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   canManageRowsWhenReadonly = false,
   isDraggable = false,
   isReadonly,
+  hideHeader = false,
+  hideFooter = false,
+  isSquare = false,
   isRowNumberColumnFixed = false,
   rows,
   title,
@@ -176,9 +179,9 @@ export function ModuleDataEntry<TRow extends { id: string }>({
     shouldScrollToBottomAfterAddRef.current = false;
   }, [rows.length]);
 
-  const content = (
-    <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5">
-      {!hideDataEntryHeader ? (
+  return (
+    <section className={`overflow-hidden ${isSquare ? "rounded-none" : "rounded-lg"} border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5`}>
+      {!hideDataEntryHeader && !hideHeader ? (
         <ModuleDataEntryHeader
           actions={renderActions("header")}
           description={description}
@@ -222,7 +225,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         onUpdateColumnHeader={onUpdateColumnHeader}
         onUpdateColumnWidth={onUpdateColumnWidth}
       />
-      {showFooter ? (
+      {showFooter && !hideFooter ? (
         <ModuleDataEntryFooter
           actions={showFooterActions ? renderActions("footer") : undefined}
           details={footerDetails}
@@ -230,8 +233,6 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         />
       ) : null}
       {error ? <ModuleDataEntryError error={error} /> : null}
-    </div>
+    </section>
   );
-
-  return content;
 }

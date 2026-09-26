@@ -60,6 +60,7 @@ export type AppAdvancedDropdownProps = {
 
 export type AppLookupDropdownProps = {
 	addAction?: AppAdvancedDropdownAddAction;
+	className?: string;
 	emptyMessage?: string;
 	id?: string;
 	onChange: (idOrCode: string, name: string) => void;
@@ -68,6 +69,7 @@ export type AppLookupDropdownProps = {
 	readOnly?: boolean;
 	searchPlaceholder: string;
 	showDescriptionTooltip?: boolean;
+	showSelectedDetails?: boolean;
 	value: string;
 	onOpen?: () => void;
 	onSearchChange?: (query: string) => void;

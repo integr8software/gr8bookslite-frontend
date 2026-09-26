@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SalesOrderHref } from "@/app/src/constants/modules/sales/sales-order/SalesOrderConstants";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function SalesOrderNotFound() {
   return (

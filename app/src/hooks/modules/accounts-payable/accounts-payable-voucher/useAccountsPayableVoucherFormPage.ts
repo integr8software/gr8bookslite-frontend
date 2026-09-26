@@ -218,24 +218,36 @@ export function useAccountsPayableVoucherFormPage() {
         }
       });
 
+      const currentPartyName = values.partyName.trim().toLowerCase();
+
       return purchaseOrders
-        .filter(
-          (order) =>
-            order.status !== "Cancelled" &&
-            !usedPurchaseOrderNos.has(order.transNo.trim().toLowerCase()) &&
-            !usedPurchaseOrderNos.has(order.id.trim().toLowerCase()),
-        )
-        .map((order) => ({
-          amount: String(getPurchaseOrderTotals(order).netAmount),
-          documentDate: order.documentDate,
-          id: order.id,
-          partyName: order.vceName,
-          remarks: order.remarks || order.prNo,
-          source: "Purchase Order",
-          sourceNo: order.transNo,
-        }));
+        .filter((order) => order.status !== "Cancelled")
+        .map((order) => {
+          const isAlreadyCopied =
+            usedPurchaseOrderNos.has(order.transNo.trim().toLowerCase()) ||
+            usedPurchaseOrderNos.has(order.id.trim().toLowerCase());
+          const isDifferentParty = Boolean(
+            currentPartyName && order.vceName.trim().toLowerCase() !== currentPartyName,
+          );
+
+          return {
+            amount: String(getPurchaseOrderTotals(order).netAmount),
+            documentDate: order.documentDate,
+            disabled: isAlreadyCopied || isDifferentParty,
+            disabledReason: isAlreadyCopied
+              ? "Already copied to an APV"
+              : isDifferentParty
+                ? `Different party (${order.vceName})`
+                : "",
+            id: order.id,
+            partyName: order.vceName,
+            remarks: order.remarks || order.prNo,
+            source: "Purchase Order",
+            sourceNo: order.transNo,
+          };
+        });
     },
-    [purchaseOrders, records, recordId, values.referenceNo, values.expenseLines],
+    [purchaseOrders, records, recordId, values.partyName, values.referenceNo, values.expenseLines],
   );
   const copyFromRecords = useMemo(
     () => [...purchaseOrderCopyRecords, ...journalVoucherCopyRecords],
@@ -444,10 +456,32 @@ export function useAccountsPayableVoucherFormPage() {
       return;
     }
 
-    const order = purchaseOrders.find((record) => recordIds.includes(record.id));
+    const selectedOrders = purchaseOrders.filter((record) => recordIds.includes(record.id));
 
-    if (!order) {
+    if (selectedOrders.length === 0) {
       toast.error("No purchase order was selected.");
+      return;
+    }
+
+    const selectedSourceRecords = purchaseOrderCopyRecords.filter((record) => recordIds.includes(record.id));
+    if (selectedSourceRecords.some((record) => record.disabled)) {
+      toast.error("One or more selected purchase orders are already copied or belong to a different party.");
+      return;
+    }
+
+    const selectedPartyNames = new Set(selectedOrders.map((order) => order.vceName.trim().toLowerCase()));
+    const isDifferentFromCurrentParty = selectedOrders.some(
+      (order) => values.partyName.trim() && order.vceName.trim().toLowerCase() !== values.partyName.trim().toLowerCase(),
+    );
+    if (selectedPartyNames.size > 1 || isDifferentFromCurrentParty) {
+      toast.error("Cannot copy purchase orders from different parties.");
+      return;
+    }
+
+    const order = selectedOrders[0];
+    const selectedCurrencies = new Set(selectedOrders.map((selectedOrder) => selectedOrder.currency.trim().toUpperCase()));
+    if (selectedCurrencies.size > 1) {
+      toast.error("Select purchase orders with the same currency.");
       return;
     }
 
@@ -484,7 +518,11 @@ export function useAccountsPayableVoucherFormPage() {
       ...(payableOptions?.accountOptions.employeePayableAccount ?? []),
     ];
     const payableAccount = party?.defaultPayableAccount ? findModuleChartAccount(party.defaultPayableAccount, payableAccounts) : undefined;
-    const copiedExpenseLines = createAccountsPayableVoucherPurchaseOrderLines(order, expenseAccounts, taxAccountingContext.taxCodes);
+    const copiedExpenseLines = selectedOrders
+      .flatMap((selectedOrder) =>
+        createAccountsPayableVoucherPurchaseOrderLines(selectedOrder, expenseAccounts, taxAccountingContext.taxCodes),
+      )
+      .map((line, index) => ({ ...line, lineNumber: index + 1 }));
 
     hasEditedCurrencyRef.current = true;
     setValues((current) => {
@@ -527,7 +565,7 @@ export function useAccountsPayableVoucherFormPage() {
     if (copiedExpenseLines.some((line) => !line.expenseAccountCode)) {
       toast("Purchase order copied. Select an expense type for rows without a matching account.");
     } else {
-      toast.success("Purchase order details copied to the APV.");
+      toast.success(`${selectedOrders.length} purchase order${selectedOrders.length === 1 ? "" : "s"} copied to the APV.`);
     }
   }
 

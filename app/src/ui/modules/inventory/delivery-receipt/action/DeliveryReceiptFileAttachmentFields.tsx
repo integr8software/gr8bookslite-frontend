@@ -1,5 +1,5 @@
 import type { DeliveryReceiptAttachment } from "@/app/src/types/modules/inventory/delivery-receipt/DeliveryReceiptTypes";
-import { ModuleFileAttachmentFields } from "@/app/src/ui/shared/module/ModuleFileAttachmentFields";
+import { ModuleFileAttachmentFields } from "@/app/src/ui/shared/module/attachments/ModuleFileAttachmentFields";
 
 type DeliveryReceiptFileAttachmentFieldsProps = {
 	attachments: DeliveryReceiptAttachment[];

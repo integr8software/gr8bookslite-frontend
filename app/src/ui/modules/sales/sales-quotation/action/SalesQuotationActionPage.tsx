@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { FileText } from "lucide-react";
 import { SalesQuotationActionPageCopy } from "@/app/src/constants/modules/sales/sales-quotation/SalesQuotationConstants";
 import { useSalesQuotationActionPage } from "@/app/src/hooks/modules/sales/sales-quotation/useSalesQuotationActionPage";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { SalesQuotationEntrySection } from "@/app/src/ui/modules/sales/sales-quotation/entries/SalesQuotationEntrySection";
 import { SalesQuotationNotFound } from "@/app/src/ui/modules/sales/sales-quotation/action/SalesQuotationNotFound";
 import { SalesQuotationReportPreview } from "@/app/src/ui/modules/sales/sales-quotation/reports/SalesQuotationReportPreview";

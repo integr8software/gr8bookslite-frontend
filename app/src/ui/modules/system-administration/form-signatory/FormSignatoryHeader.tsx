@@ -2,7 +2,7 @@ import { FileSignature, LoaderCircle, Plus, Save, X } from "lucide-react";
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 type FormSignatoryHeaderProps = {
 	isEditing: boolean;

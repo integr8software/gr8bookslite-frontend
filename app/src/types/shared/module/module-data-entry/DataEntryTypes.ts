@@ -94,6 +94,9 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   isRowNumberColumnFixed?: boolean;
   rows: TRow[];
   title: ReactNode;
+  hideHeader?: boolean;
+  hideFooter?: boolean;
+  isSquare?: boolean;
   addColumnOptions?: ModuleDataEntryAddColumnOption[];
   columnOptions?: ModuleDataEntryColumnOption[];
   getCellValue?: (row: TRow, columnId: string) => string;

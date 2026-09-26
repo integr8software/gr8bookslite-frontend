@@ -9,7 +9,7 @@ import {
 	AppDialog,
 } from "@/app/src/ui/shared/app/AppDialog";
 import { useAppDialogFormSubmit } from "@/app/src/hooks/shared/app/useAppDialogFormSubmit";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import {
 	joinClasses,
 	moduleAccentClassNames,

@@ -5,7 +5,7 @@ import { Edit3, Loader2, Save } from "lucide-react";
 import { OcrMaintenanceHref } from "@/app/src/constants/modules/system-administration/ocr-maintenance/OcrMaintenanceConstants";
 import { useOcrMaintenanceFormPage } from "@/app/src/hooks/modules/system-administration/ocr-maintenance/useOcrMaintenanceFormPage";
 import type { OcrMaintenanceActionMode } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrMaintenanceTypes";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { OcrMaintenanceGeneralForm } from "@/app/src/ui/modules/system-administration/ocr-maintenance/OcrMaintenanceGeneralForm";
 import { OcrMaintenanceFieldRulesTable } from "@/app/src/ui/modules/system-administration/ocr-maintenance/OcrMaintenanceFieldRulesTable";

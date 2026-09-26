@@ -12,8 +12,8 @@ import { formatMasterInvoiceCurrency } from "@/app/src/data/master/invoices/Mast
 import { useMasterInvoiceListPage } from "@/app/src/hooks/master/invoices/useMasterInvoiceListPage";
 import { MasterInvoiceAnalyticsChart } from "@/app/src/ui/master/invoices/MasterInvoiceAnalyticsChart";
 import { MasterInvoiceCompanyTable } from "@/app/src/ui/master/invoices/MasterInvoiceCompanyTable";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function MasterInvoiceListPage() {
 	const page = useMasterInvoiceListPage();

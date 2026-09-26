@@ -1,6 +1,6 @@
 import type { WarehouseTableRowProps } from "@/app/src/types/modules/warehouse-management/warehouses/WarehouseTypes";
 import { WarehouseRecordActions } from "@/app/src/ui/modules/warehouse-management/warehouses/WarehouseRecordActions";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import { formatDateTime } from "@/app/src/utils/date.util";
 
 export function WarehouseTableRow({ permissions, warehouse, visibleColumnIds, onDeleteWarehouse, onEditWarehouse, onViewWarehouse }: WarehouseTableRowProps) {

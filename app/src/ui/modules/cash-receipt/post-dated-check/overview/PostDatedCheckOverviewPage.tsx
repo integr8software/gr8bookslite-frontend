@@ -4,8 +4,8 @@ import { CalendarClock, Plus, Search } from "lucide-react";
 import { PostDatedCheckHref } from "@/app/src/constants/modules/cash-receipt/post-dated-check/PostDatedCheckConstants";
 import { usePostDatedCheckOverviewPage } from "@/app/src/hooks/modules/cash-receipt/post-dated-check/usePostDatedCheckOverviewPage";
 import type { PostDatedCheckRecord, PostDatedCheckStatus } from "@/app/src/types/modules/cash-receipt/post-dated-check/PostDatedCheckTypes";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { formatCurrency } from "@/app/src/utils/currency.util";
 
 export function PostDatedCheckOverviewPage() {

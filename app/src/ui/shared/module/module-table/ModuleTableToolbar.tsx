@@ -7,7 +7,7 @@ import {
 	useState,
 } from "react";
 import { RefreshCw, Search } from "lucide-react";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import { ModuleTableColumnVisibilityButton } from "@/app/src/ui/shared/module/module-table/ModuleTableColumnVisibilityButton";
 import {
 	joinClasses,

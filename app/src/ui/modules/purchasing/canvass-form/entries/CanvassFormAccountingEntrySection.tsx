@@ -58,6 +58,7 @@ export function CanvassFormAccountingEntrySection({
 
 	return (
 		<ModuleDataEntry
+			isSquare
 			columns={visibleAccountingColumns}
 			columnOptions={createAccountingColumnOptions(
 				accountingColumns,

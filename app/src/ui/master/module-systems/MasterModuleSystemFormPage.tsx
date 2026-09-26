@@ -13,9 +13,9 @@ import {
   useMasterModuleSystemFormPage,
   type MasterModuleSystemDraft,
 } from "@/app/src/hooks/master/module-systems/useMasterModuleSystemFormPage";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { AppSkeleton } from "@/app/src/ui/shared/app/AppSkeleton";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { ModuleSystemPageSkeleton } from "@/app/src/ui/master/module-systems/ModuleSystemPageSkeleton";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";

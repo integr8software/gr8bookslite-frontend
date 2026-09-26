@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { DebitMemoHref } from "@/app/src/constants/modules/general-journal/debit-memo/DebitMemoConstants";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function DebitMemoNotFound() {
   return (

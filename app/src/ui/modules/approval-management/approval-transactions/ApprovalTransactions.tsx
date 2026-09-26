@@ -3,7 +3,7 @@
 import { ClipboardCheck } from "lucide-react";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import { ApprovalTransactionPreview } from "./ApprovalTransactionPreview";
 import { ApprovalTransactionTableRow } from "./ApprovalTransactionTableRow";

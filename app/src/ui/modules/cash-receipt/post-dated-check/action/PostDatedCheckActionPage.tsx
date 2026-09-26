@@ -1,7 +1,7 @@
 "use client";
 
 import { usePostDatedCheckActionPage } from "@/app/src/hooks/modules/cash-receipt/post-dated-check/usePostDatedCheckActionPage";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 import { PostDatedCheckActionHeader } from "@/app/src/ui/modules/cash-receipt/post-dated-check/action/PostDatedCheckActionHeader";
 import { PostDatedCheckDetailsFields } from "@/app/src/ui/modules/cash-receipt/post-dated-check/action/PostDatedCheckDetailsFields";
 import { PostDatedCheckEntrySection } from "@/app/src/ui/modules/cash-receipt/post-dated-check/entries/PostDatedCheckEntrySection";

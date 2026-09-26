@@ -5,7 +5,7 @@ import type {
   RevolvingFundConfirmationAction,
   RevolvingFundRecord,
 } from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
-import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/ModuleActionMenu";
+import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 
 export function RevolvingFundStatusActions({
   hasApprovalSetup,

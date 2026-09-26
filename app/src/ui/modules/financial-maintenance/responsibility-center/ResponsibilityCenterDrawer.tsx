@@ -8,7 +8,7 @@ import {
 import { useResponsibilityCenterFormPage } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterFormPage";
 import type { ResponsibilityCenterDrawerProps } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
 import { ResponsibilityCenterFields } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterFields";
-import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 
 export function ResponsibilityCenterDrawer(props: ResponsibilityCenterDrawerProps) {
   return (

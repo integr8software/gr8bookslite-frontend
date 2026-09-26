@@ -18,7 +18,10 @@ import type {
   TransactionAttachment,
   TransactionAttachmentPurpose,
 } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
-import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
+import {
+  joinClasses,
+  moduleAccentClassNames,
+} from "@/app/src/ui/shared/module/module-table/utils";
 import { formatFileSize } from "@/app/src/utils/file.util";
 import { extractOcrDocumentApi } from "@/app/src/services/ocr/OcrApi";
 import { OcrReviewDialog } from "@/app/src/ui/shared/transaction-setup/OcrReviewDialog";
@@ -63,12 +66,17 @@ export function TransactionFileAttachmentFields<
   const fileInputRef = useRef<HTMLInputElement>(null);
   const attachmentsRef = useRef<TAttachment[]>(attachments);
   useEffect(() => {
-    attachmentsRef.current = attachments;
+    attachmentsRef.current = attachments.map((attachment) => {
+      const transientAttachment = attachmentsRef.current.find((current) => current.id === attachment.id);
+      return transientAttachment?.file
+        ? ({ ...transientAttachment, ...attachment, file: transientAttachment.file } as TAttachment)
+        : attachment;
+    });
   }, [attachments]);
 
   function updateAttachments(newAttachments: TAttachment[]) {
     attachmentsRef.current = newAttachments;
-    onAttachmentsChange(newAttachments);
+    onAttachmentsChange(newAttachments.map(toPersistedAttachment));
   }
 
   async function processOcrScan(
@@ -130,33 +138,39 @@ export function TransactionFileAttachmentFields<
       return;
     }
 
-    const nextAttachments = (await Promise.all(
-      files.map(async (file) => ({
-        dataUrl: await readFileAsDataUrl(file),
-        id: `${file.name}-${file.lastModified}-${file.size}-${Math.random().toString(36).slice(2, 8)}`,
-        lastModified: file.lastModified,
-        name: file.name,
-        size: file.size,
-        type: file.type,
-        purpose: enableOcr ? uploadPurpose : PURPOSE_SUPPORTING,
-        status: enableOcr && uploadPurpose === PURPOSE_OCR ? "scanning" : undefined,
-        file,
-      })),
-    )) as TAttachment[];
-
-    const initialCombined = [...attachmentsRef.current, ...nextAttachments];
-    updateAttachments(initialCombined);
     input.value = "";
 
-    // If OCR is enabled and purpose is 'ocr', trigger scan for each new file concurrently
-    if (enableOcr && uploadPurpose === PURPOSE_OCR && moduleCode) {
-      await Promise.all(
-        nextAttachments.map(async (newAtt) => {
-          if (newAtt.file) {
-            await processOcrScan(newAtt, newAtt.file);
-          }
-        }),
-      );
+    try {
+      const nextAttachments = (await Promise.all(
+        files.map(async (file) => ({
+          dataUrl: await readFileAsDataUrl(file),
+          id: `${file.name}-${file.lastModified}-${file.size}-${Math.random().toString(36).slice(2, 8)}`,
+          lastModified: file.lastModified,
+          name: file.name,
+          size: file.size,
+          type: file.type,
+          purpose: enableOcr ? uploadPurpose : PURPOSE_SUPPORTING,
+          status: enableOcr && uploadPurpose === PURPOSE_OCR ? "scanning" : undefined,
+          file,
+        })),
+      )) as TAttachment[];
+
+      const initialCombined = [...attachmentsRef.current, ...nextAttachments];
+      updateAttachments(initialCombined);
+
+      // If OCR is enabled and purpose is 'ocr', trigger scan for each new file concurrently
+      if (enableOcr && uploadPurpose === PURPOSE_OCR && moduleCode) {
+        await Promise.all(
+          nextAttachments.map(async (newAtt) => {
+            if (newAtt.file) {
+              await processOcrScan(newAtt, newAtt.file);
+            }
+          }),
+        );
+      }
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Unable to attach the selected file.";
+      toast.error(message);
     }
   }
 
@@ -192,7 +206,7 @@ export function TransactionFileAttachmentFields<
   }
 
   return (
-    <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
+    <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 font-sans shadow-sm shadow-darknavy/5 sm:p-5">
       <div className="space-y-4">
         {/* Purpose selection when OCR is enabled */}
         {enableOcr && !isReadonly ? (
@@ -208,7 +222,7 @@ export function TransactionFileAttachmentFields<
                   className={joinClasses(
                     "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition",
                     uploadPurpose === PURPOSE_OCR
-                      ? "bg-skyblue text-white shadow-xs"
+                      ? moduleAccentClassNames.button
                       : "border border-darknavy/10 bg-white text-darknavy/70 hover:bg-offwhite",
                   )}
                 >
@@ -221,7 +235,7 @@ export function TransactionFileAttachmentFields<
                   className={joinClasses(
                     "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition",
                     uploadPurpose === PURPOSE_SUPPORTING
-                      ? "bg-darknavy text-white shadow-xs"
+                      ? moduleAccentClassNames.button
                       : "border border-darknavy/10 bg-white text-darknavy/70 hover:bg-offwhite",
                   )}
                 >
@@ -360,9 +374,7 @@ export function TransactionFileAttachmentFields<
                                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
                                   <CheckCircle className="h-3 w-3" />
                                   Scanned
-                                  {attachment.overallConfidence
-                                    ? ` (${attachment.overallConfidence.toFixed(0)}%)`
-                                    : ""}
+                                  {formatConfidence(attachment.overallConfidence)}
                                 </span>
                               ) : null}
 
@@ -370,9 +382,7 @@ export function TransactionFileAttachmentFields<
                                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
                                   <AlertTriangle className="h-3 w-3" />
                                   Needs Review
-                                  {attachment.overallConfidence
-                                    ? ` (${attachment.overallConfidence.toFixed(0)}%)`
-                                    : ""}
+                                  {formatConfidence(attachment.overallConfidence)}
                                 </span>
                               ) : null}
 
@@ -470,12 +480,27 @@ export function TransactionFileAttachmentFields<
   );
 }
 
+function toPersistedAttachment<TAttachment extends TransactionAttachment>(attachment: TAttachment) {
+  const { file: _file, ...persistedAttachment } = attachment;
+  if (attachment.file) {
+    const { dataUrl: _dataUrl, ...metadataOnlyAttachment } = persistedAttachment;
+    return metadataOnlyAttachment as TAttachment;
+  }
+  return persistedAttachment as TAttachment;
+}
+
 function formatAttachmentSizeLabel(attachment: TransactionAttachment) {
   if (attachment.sizeLabel) {
     return attachment.sizeLabel;
   }
 
   return formatFileSize(attachment.size ?? 0);
+}
+
+function formatConfidence(value: number | undefined) {
+  return typeof value === "number" && Number.isFinite(value)
+    ? ` (${value.toFixed(0)}%)`
+    : "";
 }
 
 function readFileAsDataUrl(file: File) {

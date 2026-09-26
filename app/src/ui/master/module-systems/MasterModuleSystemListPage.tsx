@@ -8,7 +8,7 @@ import { AppSkeleton } from "@/app/src/ui/shared/app/AppSkeleton";
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { MasterModuleSystemTable } from "@/app/src/ui/master/module-systems/MasterModuleSystemTable";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 

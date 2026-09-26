@@ -21,7 +21,7 @@ import {
 	ModuleImportRowNumberColumnWidth,
 	ModuleImportSelectionColumnWidth,
 } from "@/app/src/constants/shared/module/ModuleImportConstants";
-import { ClickOrDragDropFile } from "@/app/src/ui/shared/module/ClickOrDragDropFile";
+import { ClickOrDragDropFile } from "@/app/src/ui/shared/module/attachments/ClickOrDragDropFile";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import {
 	getModuleImportOptionValue,

@@ -8,7 +8,7 @@ import {
   ModuleImportEditableCell,
   ModuleImportEditableSelect,
   ModuleImportRowNumberCell,
-} from "@/app/src/ui/shared/module/ModuleImportControls";
+} from "@/app/src/ui/shared/module/imports/ModuleImportControls";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { deliveryVehicleImportRowHasErrors } from "@/app/src/ui/modules/delivery-vehicle-management/import/DeliveryVehicleModuleImportUtils";
 

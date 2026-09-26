@@ -5,8 +5,8 @@ import { CreditDebitMaintenanceTitle, CreditDebitMaintenanceStorageKey, CreditDe
 import { useCreditDebitMaintenanceListPage } from "@/app/src/hooks/modules/financial-maintenance/credit-debit-maintenance/useCreditDebitMaintenanceListPage";
 import { CreditDebitMaintenanceDrawer } from "@/app/src/ui/modules/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceDrawer";
 import { CreditDebitMaintenanceTableRow } from "@/app/src/ui/modules/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceTableRow";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import { ModuleTableColumnVisibilityButton, ModuleTableExportButton, ModuleTableFilterSelect, ModuleTableResetButton, ModuleTableSearch, ModuleTableToolbar } from "@/app/src/ui/shared/module/module-table/ModuleTableToolbar";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";

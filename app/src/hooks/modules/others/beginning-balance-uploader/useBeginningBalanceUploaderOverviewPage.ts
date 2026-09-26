@@ -34,7 +34,7 @@ import type {
 } from "@/app/src/types/modules/others/beginning-balance-uploader/BeginningBalanceUploaderTypes";
 import type { AmountRangeValue } from "@/app/src/ui/shared/amount-range-picker/AmountRangePicker";
 import type { DateRangeValue } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
-import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { parseAmount } from "@/app/src/utils/number.util";
 
 const columnHelper = createColumnHelper<BeginningBalanceUploaderRecord>();

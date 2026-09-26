@@ -17,9 +17,8 @@ import type {
   PurchaseOrderFormValues,
   PurchaseOrderStatus,
 } from "@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes";
-import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
-import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
+import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
 import { MoneyNumberField } from "@/app/src/ui/shared/money/MoneyNumberField";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import {
@@ -30,14 +29,17 @@ import {
   TextField,
 } from "@/app/src/ui/modules/purchasing/purchase-order/form/PurchaseOrderFieldControls";
 import { PurchaseOrderPaymentScheduleModal } from "@/app/src/ui/modules/purchasing/purchase-order/form/PurchaseOrderPaymentScheduleModal";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 export type PurchaseOrderSupplierFieldsProps = {
   isReadonly: boolean;
   isTransactionNumberReadonly: boolean;
   isCopyLocked?: boolean;
   partyOptions: AppAdvancedDropdownOption[];
+  projectOptions: AppAdvancedDropdownOption[];
   values: PurchaseOrderFormValues;
   onSelectParty: (partyCode: string) => void;
+  onSelectProject: (projectCode: string) => void;
   onUpdateField: PurchaseOrderFieldUpdater<PurchaseOrderFormValues>;
   onUpdateVatInclusiveMode?: (mode: "VAT Inc" | "VAT Ex") => void;
 };
@@ -47,7 +49,9 @@ export function PurchaseOrderSupplierFields({
   isTransactionNumberReadonly,
   isCopyLocked = false,
   partyOptions,
+  projectOptions,
   onSelectParty,
+  onSelectProject,
   onUpdateField,
   onUpdateVatInclusiveMode,
   values,
@@ -83,7 +87,8 @@ export function PurchaseOrderSupplierFields({
   }, [termOptions, values.termId, values.termsOfPayment]);
 
   return (
-    <div className="grid min-w-0 gap-5 xl:grid-cols-2 2xl:grid-cols-3">
+    <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+      <ModuleSection number={1} title="Supplier Information">
       <div className="grid min-w-0 content-start gap-4">
         {sourceReadOnly ? (
           <TextField
@@ -137,33 +142,35 @@ export function PurchaseOrderSupplierFields({
           value={values.contactNo}
           onChange={(value) => onUpdateField("contactNo", value)}
         />
-        <TextField
-          id="purchase-order-project-name"
-          label="Project Name"
-          readOnly
-          value={values.projectName}
-          onChange={() => undefined}
-        />
+        <FieldShell controlId="purchase-order-project-name" label="Project Name">
+          <AppLookupDropdown
+            id="purchase-order-project-name"
+            className={sourceReadOnly ? "po-project-readonly" : undefined}
+            value={values.projectCode}
+            readOnly={isReadonly || Boolean(values.copyFromSource)}
+            options={projectOptions}
+            placeholder="Select Project Name"
+            searchPlaceholder="Search Project Name"
+            showSelectedDetails
+            onChange={onSelectProject}
+          />
+        </FieldShell>
         <FieldShell controlId="purchase-order-remarks" label="Remarks">
-          <AppLimitedTextarea
+          <textarea
             id="purchase-order-remarks"
-            readOnly={isReadonly}
             value={values.remarks ?? ""}
+            readOnly={isReadonly}
+            maxLength={500}
+            placeholder="Enter remarks (optional)..."
             onChange={(event) => onUpdateField("remarks", event.target.value)}
-            className={`${PurchaseOrderFieldClassName} min-h-23 py-3`}
-            counterMode="remaining"
-            maxLength={250}
+            className={`${PurchaseOrderFieldClassName} min-h-20 py-3`}
           />
         </FieldShell>
       </div>
+      </ModuleSection>
+      <ModuleSection number={2} title="Purchase Order Information">
+      <div className="grid min-w-0 gap-4 md:grid-cols-2">
       <div className="grid min-w-0 content-start gap-4">
-        <TextField
-          id="purchase-order-party-code"
-          label="Party Code"
-          readOnly
-          value={values.vceCode}
-          onChange={() => undefined}
-        />
         <FieldShell controlId="purchase-order-purchase-type" label="Purchase Type" isRequired>
           <AppAdvancedDropdown
             id="purchase-order-purchase-type"
@@ -234,13 +241,6 @@ export function PurchaseOrderSupplierFields({
             <span className="hidden sm:inline">Schedule</span>
           </button>
         </div>
-        <TextField
-          id="purchase-order-project-code"
-          label="Project Code"
-          readOnly={sourceReadOnly}
-          value={values.projectCode}
-          onChange={(value) => onUpdateField("projectCode", value)}
-        />
       </div>
       <div className="grid min-w-0 content-start gap-4">
         <TextField
@@ -275,6 +275,8 @@ export function PurchaseOrderSupplierFields({
           onChange={(value) => onUpdateField("status", value as PurchaseOrderStatus)}
         />
       </div>
+      </div>
+      </ModuleSection>
 
       <PurchaseOrderPaymentScheduleModal
         availableTerms={terms}
@@ -306,34 +308,31 @@ function CurrencyExchangeRateField({
   onExchangeRateChange: (value: number) => void;
 }) {
   return (
-    <FieldShell controlId="purchase-order-currency" label="Currency">
-      <CurrencyExchangeRateRow
-        exchangeRateControlId="purchase-order-exchange-rate"
-        currencyControl={
-          <AppAdvancedDropdown
-            id="purchase-order-currency"
-            className="w-full min-w-0"
-            value={currency ?? ""}
-            readOnly={isReadonly}
-            isClearable={false}
-            options={PurchaseOrderCurrencyOptions.map((option) => ({
-              name: option,
-              value: option,
-            }))}
-            placeholder="PHP"
-            onChange={(value) => onCurrencyChange(String(value))}
-          />
-        }
-        exchangeRateControl={
-          <MoneyNumberField
-            id="purchase-order-exchange-rate"
-            value={String(exchangeRate ?? "")}
-            readOnly={isReadonly}
-            onValueChange={(value) => onExchangeRateChange(Number(value) || 0)}
-            className={`${PurchaseOrderFieldClassName} text-right tabular-nums`}
-          />
-        }
-      />
-    </FieldShell>
+    <>
+      <FieldShell controlId="purchase-order-currency" label="Currency">
+        <AppAdvancedDropdown
+          id="purchase-order-currency"
+          className="w-full min-w-0"
+          value={currency ?? ""}
+          readOnly={isReadonly}
+          isClearable={false}
+          options={PurchaseOrderCurrencyOptions.map((option) => ({
+            name: option,
+            value: option,
+          }))}
+          placeholder="PHP"
+          onChange={(value) => onCurrencyChange(String(value))}
+        />
+      </FieldShell>
+      <FieldShell controlId="purchase-order-exchange-rate" label="Exchange Rate">
+        <MoneyNumberField
+          id="purchase-order-exchange-rate"
+          value={String(exchangeRate ?? "")}
+          readOnly={isReadonly}
+          onValueChange={(value) => onExchangeRateChange(Number(value) || 0)}
+          className={`${PurchaseOrderFieldClassName} text-right tabular-nums`}
+        />
+      </FieldShell>
+    </>
   );
 }

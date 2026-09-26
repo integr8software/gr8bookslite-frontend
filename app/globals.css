@@ -647,6 +647,11 @@ select.app-select-control:not(:disabled) {
   color: #212738;
 }
 
+.po-project-readonly .app-advanced-dropdown-control[aria-readonly="true"] {
+  background-color: var(--input-surface-readonly) !important;
+  color: var(--input-text-muted) !important;
+}
+
 .charts-of-accounts-readonly-dropdown .app-advanced-dropdown-control[aria-readonly="true"] {
   background-color: #ffffff !important;
   border-color: rgba(33, 39, 56, 0.1) !important;
@@ -1277,12 +1282,14 @@ button {
   background-color: #f8fafc;
 }
 
-.module-table-scrollbar-hidden {
+.module-table-scrollbar-hidden,
+.main-sidebar-navigation-scrollbar-hidden {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-.module-table-scrollbar-hidden::-webkit-scrollbar {
+.module-table-scrollbar-hidden::-webkit-scrollbar,
+.main-sidebar-navigation-scrollbar-hidden::-webkit-scrollbar {
   display: none;
 }
 

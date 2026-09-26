@@ -5,7 +5,7 @@ import {
   ProjectMaintenanceTitle,
 } from "@/app/src/constants/modules/project-maintenance/ProjectMaintenanceConstants";
 import type { ProjectMaintenancePermissions } from "@/app/src/types/modules/project-maintenance/ProjectMaintenanceTypes";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function ProjectMaintenanceHeader({
   onAdd,

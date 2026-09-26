@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { ModuleTableBody } from "@/app/src/ui/shared/module/module-table/ModuleTableBody";
 import { ModuleTableHeader } from "@/app/src/ui/shared/module/module-table/ModuleTableHeader";
 import { ModuleTablePagination } from "@/app/src/ui/shared/module/module-table/ModuleTablePagination";
-import { ModuleTableSyncStatus } from "@/app/src/ui/shared/module/ModuleTableSyncStatus";
+import { ModuleTableSyncStatus } from "@/app/src/ui/shared/module/data-display/ModuleTableSyncStatus";
 import type { ModuleTableProps } from "@/app/src/types/shared/module/module-table/ModuleTable.types";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { readModuleTableStoredPagination, writeModuleTableStoredPagination } from "@/app/src/data/shared/module/ModuleTablePaginationData";

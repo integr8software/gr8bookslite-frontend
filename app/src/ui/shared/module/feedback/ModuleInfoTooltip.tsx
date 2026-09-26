@@ -1,5 +1,5 @@
 import { HelpCircle } from "lucide-react";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 
 type ModuleInfoTooltipProps = {

@@ -17,7 +17,7 @@ import {
   canEditReceivingReportStatus,
 } from "@/app/src/hooks/modules/inventory/receiving-report/useReceivingReportListPage";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/ModuleActionMenu";
+import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 import {
   ModuleTableActionButton,
   ModuleTableActionLink,

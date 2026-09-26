@@ -19,7 +19,7 @@ import {
 } from "@/app/src/data/modules/financial-maintenance/payment-type/PaymentTypeData";
 import { usePaymentTypeImportDialog } from "@/app/src/hooks/modules/financial-maintenance/payment-type/usePaymentTypeImportDialog";
 import type { PaymentTypeImportDialogProps } from "@/app/src/types/modules/financial-maintenance/payment-type/PaymentTypeTypes";
-import { ModuleImportDialog } from "@/app/src/ui/shared/module/ModuleImportDialog";
+import { ModuleImportDialog } from "@/app/src/ui/shared/module/dialogs/ModuleImportDialog";
 import {
   ModuleImportFooter,
   ModuleImportEmptyDropzone,
@@ -28,8 +28,8 @@ import {
   ModuleImportProgressPanel,
   ModuleImportRowNumberHeader,
   ModuleImportSelectionHeader,
-} from "@/app/src/ui/shared/module/ModuleImportControls";
-import { ModuleImportResizableColumnHeader } from "@/app/src/ui/shared/module/ModuleImportResizableColumnHeader";
+} from "@/app/src/ui/shared/module/imports/ModuleImportControls";
+import { ModuleImportResizableColumnHeader } from "@/app/src/ui/shared/module/imports/ModuleImportResizableColumnHeader";
 import { PaymentTypeImportPreviewTableRow } from "@/app/src/ui/modules/financial-maintenance/payment-type/PaymentTypeImportPreviewTableRow";
 
 export function PaymentTypeImportDialog({ existingPaymentTypes, isOpen, onClose, onImportPaymentTypes }: PaymentTypeImportDialogProps) {

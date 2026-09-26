@@ -10,7 +10,7 @@ export function ModuleDataEntryFooter({
 	entryCountLabel: string;
 }) {
 	return (
-		<div className="relative z-50 grid shrink-0 gap-3 rounded-b-lg border-t border-darknavy/10 bg-offwhite/50 px-5 py-3 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+		<div className="relative z-50 grid shrink-0 gap-2 rounded-b-lg border-t border-darknavy/10 bg-offwhite/50 px-3 py-2 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
 			<div className="min-w-0">
 				<p className="text-sm font-medium text-darknavy/60">
 					{entryCountLabel}

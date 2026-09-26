@@ -543,10 +543,10 @@ export function AppAdvancedDropdown({
 			)}
 		>
 			{isSearchable || optionViewToggle ? (
-				<div className="border-b border-darknavy/10 p-2">
+				<div className="border-b border-darknavy/10 p-1">
 					<div className="flex items-center gap-2">
 						{isSearchable ? (
-							<div className="app-advanced-dropdown-search-control flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md border border-darknavy/10 px-2.5">
+							<div className="app-advanced-dropdown-search-control flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border border-darknavy/10 px-1.5">
 								<Search className="h-4 w-4 text-darknavy/35" aria-hidden="true" />
 								<input
 									autoCapitalize="none"
@@ -584,7 +584,7 @@ export function AppAdvancedDropdown({
 			) : null}
 			<div
 				className={joinClasses(
-					"min-h-0 overflow-y-auto overscroll-contain p-2",
+					"min-h-0 overflow-y-auto overscroll-contain p-1",
 					optionViewToggle && optionView === AppAdvancedDropdownOptionViewGrid
 						? "grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-1.5"
 						: "grid gap-1",
@@ -638,7 +638,7 @@ export function AppAdvancedDropdown({
 				onKeyDown={handleComboboxKeyDown}
 				className={joinClasses(
 					"app-advanced-dropdown-control app-disabled-control w-full rounded-lg border border-darknavy/10 text-sm outline-none transition",
-					isMultiple ? "min-h-11 px-2 py-1.5" : "h-11 px-3",
+					isMultiple ? "min-h-9 px-1.5 py-0.5" : "h-9 px-2",
 					disabled
 						? "pointer-events-none cursor-not-allowed bg-darknavy/[0.035] text-darknavy/35 shadow-none"
 						: readOnly

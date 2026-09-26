@@ -41,12 +41,12 @@ export function ModuleDataEntryRemarksCell({
           placeholder={placeholder}
           title={value || placeholder}
           onChange={(event) => onChange(event.target.value)}
-          className="h-10 w-full min-w-0 truncate border-0 bg-transparent px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:ring-2 focus:ring-inset focus:ring-skyblue/35 read-only:bg-darknavy/[0.03] read-only:text-darknavy"
+          className="h-8 w-full min-w-0 truncate border-0 bg-transparent px-1.5 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:ring-2 focus:ring-inset focus:ring-skyblue/35 read-only:bg-darknavy/[0.03] read-only:text-darknavy"
         />
         <button
           type="button"
           onClick={() => setIsEditorOpen(true)}
-          className="inline-flex h-10 items-center justify-center border-l border-darknavy/10 bg-white text-darknavy/65 transition hover:bg-skyblue/10 hover:text-darknavy focus:outline-none focus:ring-2 focus:ring-inset focus:ring-skyblue/35"
+          className="inline-flex h-8 items-center justify-center border-l border-darknavy/10 bg-white text-darknavy/65 transition hover:bg-skyblue/10 hover:text-darknavy focus:outline-none focus:ring-2 focus:ring-inset focus:ring-skyblue/35"
           aria-label={`Open ${dialogTitle.toLowerCase()}`}
           title={`Open ${dialogTitle}`}
         >

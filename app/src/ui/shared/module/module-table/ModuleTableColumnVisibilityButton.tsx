@@ -198,7 +198,7 @@ export function ModuleTableColumnVisibilityButton<TData>({
           disabled={columns.length === 0}
           onClick={() => setIsOpen((current) => !current)}
           className={joinClasses(
-            "inline-flex h-12 w-full items-center justify-center rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-semibold text-darknavy/70 shadow-sm shadow-darknavy/5 transition hover:text-darknavy focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white",
+			"inline-flex h-12 w-full items-center justify-center rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-semibold text-darknavy/70 shadow-sm shadow-darknavy/5 transition hover:text-darknavy focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white",
             moduleAccentClassNames.hoverBorder,
             moduleAccentClassNames.hoverSoftBackground,
             moduleAccentClassNames.focusRing,

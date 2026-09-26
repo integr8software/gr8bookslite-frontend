@@ -5,7 +5,7 @@ import { AppName } from "@/app/src/constants/shared/app/AppConstants";
 
 export function MainFooter() {
   return (
-    <footer className="mt-8 flex w-full flex-col gap-3 border-t border-darknavy/10 py-5 text-xs text-darknavy/55 sm:flex-row sm:items-center sm:justify-between">
+    <footer className="mt-auto flex w-full flex-col gap-3 border-t border-darknavy/10 py-5 text-xs text-darknavy/55 sm:flex-row sm:items-center sm:justify-between">
       <p>&copy; 2026 {AppName}. All rights reserved.</p>
       <nav
         aria-label="Legal links"

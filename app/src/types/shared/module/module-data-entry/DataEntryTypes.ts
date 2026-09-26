@@ -75,6 +75,8 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   addMenuActions?: ModuleDataEntryAddMenuAction[];
   columnResetLabel?: string;
   columns: ModuleDataEntryColumn<TRow>[];
+  collapsible?: boolean;
+  defaultCollapsed?: boolean;
   description?: string;
   emptyRowLabel?: string;
   error?: string;

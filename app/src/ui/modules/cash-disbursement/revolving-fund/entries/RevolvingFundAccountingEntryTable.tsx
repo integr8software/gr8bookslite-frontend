@@ -132,6 +132,7 @@ export function RevolvingFundAccountingEntryTable({
 
   return (
     <ModuleDataEntry
+      sectionNumber={4}
       title={title}
       emptyRowLabel="entry"
       footerDetails={

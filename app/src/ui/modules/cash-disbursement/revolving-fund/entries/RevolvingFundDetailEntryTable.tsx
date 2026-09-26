@@ -199,6 +199,7 @@ export function RevolvingFundDetailEntryTable({
   return (
     <ModuleDataEntry
       addButtonLabel="Add Entry"
+      sectionNumber={3}
       title={title}
       emptyRowLabel="entry"
       error={errors.items}

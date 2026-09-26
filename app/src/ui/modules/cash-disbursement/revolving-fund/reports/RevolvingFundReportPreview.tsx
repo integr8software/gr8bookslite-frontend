@@ -24,7 +24,7 @@ export function RevolvingFundReportPreview({
       onClose={onClose}
       onGeneratePdf={onGeneratePdf}
     >
-      <article className="mx-auto min-w-[82rem] max-w-7xl bg-white p-12 text-darknavy shadow-sm">
+      <article className="mx-auto w-[1120px] max-w-none rounded-lg border border-darknavy/10 bg-white p-8 text-darknavy shadow-lg shadow-darknavy/10 sm:p-10">
         <div className="text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-darknavy/55">Gr8Books</p>
           <h1 className="mt-2 text-2xl font-bold">Revolving Fund</h1>
@@ -45,12 +45,16 @@ export function RevolvingFundReportPreview({
           </div>
         </dl>
         <div className="mt-5 grid gap-2 text-sm">
-          <p><span className="font-bold">PARTICULARS:</span> {getRevolvingFundReportParticulars(page.values)}</p>
-          <p><span className="font-bold">FOR:</span> {page.values.remarks.trim() || "-"}</p>
+          <p>
+            <span className="font-bold">PARTICULARS:</span> {getRevolvingFundReportParticulars(page.values)}
+          </p>
+          <p>
+            <span className="font-bold">FOR:</span> {page.values.remarks.trim() || "-"}
+          </p>
         </div>
-        <div className="mt-8 overflow-hidden rounded-md border border-darknavy/10">
-          <table className="w-full text-sm">
-            <thead className="bg-offwhite">
+        <div className="mt-8 overflow-hidden rounded-md border border-skyblue/30">
+          <table className="w-full table-fixed text-xs">
+            <thead className="bg-skyblue/15">
               <tr>
                 <th className="px-3 py-2 text-left">Date</th>
                 <th className="px-3 py-2 text-left">Supplier Name</th>
@@ -67,7 +71,7 @@ export function RevolvingFundReportPreview({
             </thead>
             <tbody>
               {page.values.items.map((item) => (
-                <tr key={item.id} className="border-t border-darknavy/10">
+                <tr key={item.id} className="border-t border-darknavy/10 odd:bg-white even:bg-offwhite/45">
                   <td className="px-3 py-2">{formatDate(item.date)}</td>
                   <td className="px-3 py-2">{item.supplierName}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(item.grossAmount.replace(/,/g, "")) || 0)}</td>

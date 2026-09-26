@@ -23,8 +23,10 @@ export const RevolvingFundReplenishmentActionModes = {
 } as const satisfies Record<string, RevolvingFundReplenishmentActionMode>;
 export const RevolvingFundReplenishmentStorageKey = "cash-disbursement-revolving-fund-replenishment-records";
 export const RevolvingFundReplenishmentPaginationStorageKey = "cash-disbursement-revolving-fund-replenishment-table";
-export const RevolvingFundReplenishmentDetailTablePreferencesStorageKey = "gr8books:revolving-fund-replenishment:detail-table-preferences-v3";
-export const RevolvingFundReplenishmentAccountingTablePreferencesStorageKey = "gr8books:revolving-fund-replenishment:accounting-table-preferences-v2";
+export const RevolvingFundReplenishmentDetailTablePreferencesStorageKey =
+  "gr8books:revolving-fund-replenishment:detail-table-preferences-v3";
+export const RevolvingFundReplenishmentAccountingTablePreferencesStorageKey =
+  "gr8books:revolving-fund-replenishment:accounting-table-preferences-v2";
 export const RevolvingFundReplenishmentColumnLabels = {
   transactionNo: "Replenishment No.",
   documentDate: "Document Date",
@@ -72,7 +74,9 @@ export const RevolvingFundReplenishmentDefaultVisibleColumnIds = [
 export const RevolvingFundReplenishmentDefaultColumnVisibility = Object.fromEntries(
   Object.keys(RevolvingFundReplenishmentColumnLabels).map((columnId) => [
     columnId,
-    RevolvingFundReplenishmentDefaultVisibleColumnIds.includes(columnId as (typeof RevolvingFundReplenishmentDefaultVisibleColumnIds)[number]),
+    RevolvingFundReplenishmentDefaultVisibleColumnIds.includes(
+      columnId as (typeof RevolvingFundReplenishmentDefaultVisibleColumnIds)[number],
+    ),
   ]),
 );
 export const RevolvingFundReplenishmentStatuses = {
@@ -228,10 +232,8 @@ export const RevolvingFundReplenishmentVoucherEntryView: RevolvingFundReplenishm
 export const RevolvingFundReplenishmentEntryColumnOrder: RevolvingFundReplenishmentEntryColumnId[] = [
   "revolvingFundNo",
   "revolvingFundDate",
-  "employeeCode",
   "employee",
   "grossAmount",
-  "responsibilityCenterCode",
   "responsibilityCenter",
 ];
 export const RevolvingFundReplenishmentDefaultVisibleEntryColumnIds: RevolvingFundReplenishmentEntryColumnId[] = [
@@ -267,14 +269,11 @@ export const RevolvingFundReplenishmentProtectedEntryColumnIds = new Set<Revolvi
 export const RevolvingFundReplenishmentAccountingColumnOrder: RevolvingFundReplenishmentAccountingColumnId[] = [
   "revolvingFundNo",
   "date",
-  "supplierCode",
   "supplierName",
   "particulars",
-  "accountCode",
   "accountTitle",
   "debit",
   "credit",
-  "responsibilityCenterCode",
   "responsibilityCenter",
 ];
 

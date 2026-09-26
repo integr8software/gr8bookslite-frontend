@@ -136,6 +136,7 @@ export function RevolvingFundReplenishmentAccountingEntryTable({
 
   return (
     <ModuleDataEntry
+      sectionNumber={4}
       title={title}
       emptyRowLabel="entry"
       columns={columns}

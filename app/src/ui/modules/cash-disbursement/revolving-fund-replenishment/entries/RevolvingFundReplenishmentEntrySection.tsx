@@ -16,13 +16,10 @@ import { useTaxDefaultAccountOptionGroups } from "@/app/src/hooks/shared/tax/use
 import type {
   RevolvingFundReplenishmentAccountingEntry,
   RevolvingFundReplenishmentEntrySectionProps,
-  RevolvingFundReplenishmentEntryTab,
 } from "@/app/src/types/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
-import { RevolvingFundReplenishmentSummaryEntryView } from "@/app/src/constants/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
 import { RevolvingFundReplenishmentDetailEntryTable } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/entries/RevolvingFundReplenishmentDetailEntryTable";
 import { RevolvingFundReplenishmentAccountingEntryTable } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/entries/RevolvingFundReplenishmentAccountingEntryTable";
-import { RevolvingFundReplenishmentEntryTabs } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/entries/RevolvingFundReplenishmentEntryTabs";
 
 export function RevolvingFundReplenishmentEntrySection({
   canAddSupplierName,
@@ -30,7 +27,6 @@ export function RevolvingFundReplenishmentEntrySection({
   onOpenSupplierDrawer,
   page,
 }: RevolvingFundReplenishmentEntrySectionProps) {
-  const [entryView, setEntryView] = useState<RevolvingFundReplenishmentEntryTab>(RevolvingFundReplenishmentSummaryEntryView);
   const [accountingOverrides, setAccountingOverrides] = useState<Record<string, Partial<RevolvingFundReplenishmentAccountingEntry>>>({});
   const [supplierSearch, setSupplierSearch] = useState("");
   const trimmedSupplierSearch = supplierSearch.trim();
@@ -268,10 +264,26 @@ export function RevolvingFundReplenishmentEntrySection({
     [accountingRows],
   );
 
-  const title = <RevolvingFundReplenishmentEntryTabs activeTab={entryView} onTabChange={setEntryView} />;
-
-  if (entryView === "accounting") {
-    return (
+  return (
+    <div className="grid gap-3">
+      <RevolvingFundReplenishmentDetailEntryTable
+        canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
+        canAddSupplierName={canAddSupplierName}
+        employeeOptions={employeeOptions}
+        onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
+        onOpenSupplierDrawer={onOpenSupplierDrawer}
+        onResponsibilityCenterLookupOpen={() => {
+          void responsibilityCenterQuery.refetch();
+        }}
+        onSupplierLookupOpen={() => {
+          void supplierLookupQuery.refetch();
+        }}
+        onSupplierSearchChange={setSupplierSearch}
+        page={page}
+        responsibilityCenterOptions={responsibilityCenterOptions}
+        supplierOptions={supplierOptions}
+        title="Revolving Fund Replenishment Summary"
+      />
       <RevolvingFundReplenishmentAccountingEntryTable
         canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
         isReadonly={page.isReadonly}
@@ -282,31 +294,10 @@ export function RevolvingFundReplenishmentEntrySection({
         onUpdateEntry={handleUpdateAccountingEntry}
         responsibilityCenterOptions={responsibilityCenterOptions}
         rows={accountingRows}
-        title={title}
+        title="Accounting Entries"
         totalCredit={accountingTotals.credit}
         totalDebit={accountingTotals.debit}
       />
-    );
-  }
-
-  return (
-    <RevolvingFundReplenishmentDetailEntryTable
-      canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
-      canAddSupplierName={canAddSupplierName}
-      employeeOptions={employeeOptions}
-      onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
-      onOpenSupplierDrawer={onOpenSupplierDrawer}
-      onResponsibilityCenterLookupOpen={() => {
-        void responsibilityCenterQuery.refetch();
-      }}
-      onSupplierLookupOpen={() => {
-        void supplierLookupQuery.refetch();
-      }}
-      onSupplierSearchChange={setSupplierSearch}
-      page={page}
-      responsibilityCenterOptions={responsibilityCenterOptions}
-      supplierOptions={supplierOptions}
-      title={title}
-    />
+    </div>
   );
 }

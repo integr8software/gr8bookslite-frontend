@@ -2,15 +2,22 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { PettyCashReplenishmentLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { usePettyCashReplenishmentActionPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentActionPage";
+import { usePettyCashReplenishmentApprovalActions } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentApprovalActions";
+import { usePettyCashReplenishmentConfirmation } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentConfirmation";
 import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
-import type { PettyCashReplenishmentActionMode } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
+import type {
+  PettyCashReplenishmentActionMode,
+  PettyCashReplenishmentConfirmationAction,
+  PettyCashReplenishmentStatus,
+} from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 import { PettyCashReplenishmentActionHeader } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/action/PettyCashReplenishmentActionHeader";
-import { PettyCashReplenishmentActionHistory } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/action/PettyCashReplenishmentActionHistory";
+import { PettyCashReplenishmentApprovalDetail } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/action/PettyCashReplenishmentApprovalDetail";
 import { PettyCashReplenishmentFileAttachmentFields } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/action/PettyCashReplenishmentFileAttachmentFields";
 import { PettyCashReplenishmentDetailsFields } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/action/PettyCashReplenishmentDetailsFields";
 import { PettyCashReplenishmentEntrySection } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentEntrySection";
@@ -19,10 +26,17 @@ import { PettyCashReplenishmentReportPreview } from "@/app/src/ui/modules/cash-d
 import { openPettyCashReplenishmentPdf } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/reports/PettyCashReplenishmentPdf";
 import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
-import { TransactionSection } from "@/app/src/ui/shared/transaction-setup/TransactionSection";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
+import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
+import {
+  GetApprovalTransactionHistory,
+  GetApprovalTransactions,
+} from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
+import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
+import { fetchPettyCashReplenishmentAuditTrail } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
 
 export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashReplenishmentActionMode }) {
   const router = useRouter();
@@ -31,6 +45,8 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
   const [pendingSupplierEntryId, setPendingSupplierEntryId] = useState<string | null>(null);
   const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
   const [pendingResponsibilityCenterEntryId, setPendingResponsibilityCenterEntryId] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<PettyCashReplenishmentConfirmationAction | null>(null);
+  const [approvalRemarks, setApprovalRemarks] = useState("");
   const partyStore = usePartyManagementStore();
   const page = usePettyCashReplenishmentActionPage({
     mode,
@@ -41,6 +57,38 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
   const company = companyQuery.data;
   const { signatories } = useFormSignatories("PCR");
   const hasApprovalSetup = useHasActiveApprovalWorkflow("PCR");
+  const approvalActions = usePettyCashReplenishmentApprovalActions();
+  const approvalTransactionsQuery = useQuery({
+    queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId),
+    queryFn: GetApprovalTransactions,
+    enabled: activeCompanyId !== null && Boolean(page.record),
+    placeholderData: [],
+  });
+  const approvalTransaction = approvalTransactionsQuery.data?.find(
+    (transaction) =>
+      transaction.moduleScope === "PCR" &&
+      (transaction.referenceId === page.record?.id || transaction.referenceNo === page.record?.transactionNo),
+  );
+  const approvalHistoryQuery = useQuery({
+    queryKey: ["approval-management", "transaction-history", "PCR", page.record?.id],
+    queryFn: () => GetApprovalTransactionHistory({ moduleId: "PCR", referenceId: String(page.record?.id) }),
+    enabled: Boolean(page.record?.id),
+  });
+  const auditTrailQuery = useQuery({
+    queryKey: ["petty-cash-replenishment", "audit-trail", page.record?.id],
+    queryFn: () => fetchPettyCashReplenishmentAuditTrail(String(page.record?.id)),
+    enabled: Boolean(activeCompanyId && page.record?.id),
+  });
+  const confirmationActions = usePettyCashReplenishmentConfirmation({ approvalActions, approvalTransaction, page });
+
+  async function handleConfirmStatusAction() {
+    if (!confirmation) return;
+    const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
+    if (!isSuccessful) return;
+    if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
+    setConfirmation(null);
+  }
+
   if (page.isRecordMissing) return <PettyCashReplenishmentNotFound />;
   function handleCreateParty(record: PartyInformationRecord) {
     page.updateField("partyCode", record.partyCodeNo);
@@ -68,8 +116,16 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
   }
   return (
     <>
-      <section className="grid gap-3">
-        <PettyCashReplenishmentActionHeader hasApprovalSetup={hasApprovalSetup} page={page} onPreview={() => page.setIsPreviewOpen(true)} />
+      <section className="grid gap-5">
+        <PettyCashReplenishmentActionHeader
+          confirmation={confirmation}
+          hasApprovalSetup={hasApprovalSetup}
+          isApprovalActionPending={approvalActions.isPending}
+          page={page}
+          onConfirm={handleConfirmStatusAction}
+          onConfirmationChange={setConfirmation}
+          onPreview={() => page.setIsPreviewOpen(true)}
+        />
         <PettyCashReplenishmentDetailsFields
           canAddPartyName={partyStore.permissions.canCreate}
           page={page}
@@ -81,18 +137,63 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
           onOpenSupplierDrawer={handleOpenSupplierDrawer}
           onOpenResponsibilityCenterDrawer={handleOpenResponsibilityCenterDrawer}
         />
-        <TransactionSection number={5} title="Attachments & History">
-          <div className="grid min-w-0 gap-4 2xl:grid-cols-2">
-            <div className="rounded-md border border-darknavy/10 p-4">
-              <h3 className="mb-3 text-sm font-semibold text-darknavy">Attachments</h3>
-              <PettyCashReplenishmentFileAttachmentFields page={page} />
-            </div>
-            <div className="rounded-md border border-darknavy/10 p-4">
-              <h3 className="mb-3 text-sm font-semibold text-darknavy">History</h3>
-              <PettyCashReplenishmentActionHistory record={page.record} />
-            </div>
-          </div>
-        </TransactionSection>
+        <ModuleSection number={5} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel
+            attachments={<PettyCashReplenishmentFileAttachmentFields page={page} />}
+            approvalDetails={
+              <PettyCashReplenishmentApprovalDetail
+                hasApprovalSetup={hasApprovalSetup}
+                isActionPending={approvalActions.isPending}
+                onRequestConfirmation={(action, remarks) => {
+                  if (remarks !== undefined) setApprovalRemarks(remarks);
+                  setConfirmation(action);
+                }}
+                status={page.values.status as PettyCashReplenishmentStatus}
+                transaction={approvalTransaction}
+              />
+            }
+            approvalHistory={(() => {
+              const events = approvalHistoryQuery.data?.filter((event) => /Approved|Disapproved|Approval/i.test(event.label)) ?? [];
+              if (events.length) {
+                return events.map((event) => ({
+                  label: event.label,
+                  detail: `${event.actor} · ${new Date(event.createdAt).toLocaleString()}${event.remarks ? ` · ${event.remarks}` : ""}`,
+                }));
+              }
+              if (!approvalTransaction) {
+                return [{ label: "No approval history", detail: "This replenishment has not been submitted for approval." }];
+              }
+              return [
+                { label: "Submitted for approval", detail: new Date(approvalTransaction.requestedAt).toLocaleString(), completed: true },
+                ...approvalTransaction.approvers
+                  .slice()
+                  .sort((first, second) => first.sequence - second.sequence)
+                  .map((approver) => ({
+                    label: approver.status,
+                    detail: `Level ${approver.sequence} · ${approver.name}${approver.approvedAt ? ` · ${new Date(approver.approvedAt).toLocaleString()}` : ""}${approver.remarks ? ` · ${approver.remarks}` : ""}`,
+                    active: approver.userId === approvalTransaction.currentApproverId,
+                    completed: approver.status.toLowerCase() === "approved",
+                  })),
+              ];
+            })()}
+            auditTrail={
+              auditTrailQuery.data?.length
+                ? auditTrailQuery.data.map((event) => ({
+                    label: event.label,
+                    detail: `${event.actor} · ${new Date(event.createdAt).toLocaleString()}${event.remarks ? ` · ${event.remarks}` : ""}`,
+                  }))
+                : page.record
+                  ? [
+                      {
+                        label: "Created",
+                        detail: `${page.record.createdBy} · ${new Date(page.record.createdAt).toLocaleString()}`,
+                        completed: true,
+                      },
+                    ]
+                  : [{ label: "Not saved", detail: "Audit events will appear after this replenishment is saved." }]
+            }
+          />
+        </ModuleSection>
       </section>
       <PartyManagementDrawer
         isOpen={!page.isReadonly && isPartyDrawerOpen}

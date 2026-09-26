@@ -13,7 +13,7 @@ import {
   TransactionReadOnlyFieldClassName,
   TransactionTextField,
 } from "@/app/src/ui/shared/transaction-setup/TransactionFormFields";
-import { TransactionSection } from "@/app/src/ui/shared/transaction-setup/TransactionSection";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 import { formatExchangeRateInput } from "@/app/src/utils/number.util";
 
 export function PettyCashReplenishmentDetailsFields({
@@ -33,7 +33,7 @@ export function PettyCashReplenishmentDetailsFields({
 
   return (
     <div className="grid gap-3 xl:grid-cols-2">
-      <TransactionSection number={1} title="General Information">
+      <ModuleSection number={1} title="General Information">
         <div className="grid min-w-0 gap-3">
           <TransactionField label="Party Name" error={page.errors.partyName} isRequired>
             <AppLookupDropdown
@@ -92,8 +92,8 @@ export function PettyCashReplenishmentDetailsFields({
             </TransactionField>
           ) : null}
         </div>
-      </TransactionSection>
-      <TransactionSection number={2} title="Voucher Information">
+      </ModuleSection>
+      <ModuleSection number={2} title="Voucher Information">
         <div className="grid min-w-0 gap-3 2xl:grid-cols-2">
           <TransactionTextField
             value={page.values.transactionNo}
@@ -142,7 +142,7 @@ export function PettyCashReplenishmentDetailsFields({
           </TransactionField>
           <TransactionTextField value={page.values.status} isReadonly label="Status" onValueChange={() => undefined} />
         </div>
-      </TransactionSection>
+      </ModuleSection>
     </div>
   );
 }

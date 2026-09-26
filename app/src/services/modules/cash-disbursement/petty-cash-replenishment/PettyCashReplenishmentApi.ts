@@ -106,6 +106,15 @@ export type FetchPettyCashReplenishmentListParams = {
   sortOrder?: "asc" | "desc";
 };
 
+export type PettyCashReplenishmentAuditEvent = {
+  action: string;
+  label: string;
+  referenceNo: string;
+  actor: string;
+  createdAt: string;
+  remarks: string;
+};
+
 type MappedPettyCashReplenishmentListResponse = Omit<PettyCashReplenishmentListResponseDto, "items"> & {
   data: PettyCashReplenishmentRecord[];
 };
@@ -424,6 +433,13 @@ export async function fetchPettyCashReplenishmentCopyFromCandidates(params: {
 export async function fetchPettyCashReplenishmentById(id: string): Promise<PettyCashReplenishmentRecord> {
   const response = (await pettyCashReplenishmentControllerFindOneV1(id)) as PettyCashReplenishmentResponseDto;
   return mapPettyCashReplenishmentRecordFromDto(response);
+}
+
+export async function fetchPettyCashReplenishmentAuditTrail(id: string): Promise<PettyCashReplenishmentAuditEvent[]> {
+  const response = await ApiClient.get<PettyCashReplenishmentAuditEvent[]>(
+    `/cash-disbursement/petty-cash-replenishment/${id}/audit-trail`,
+  );
+  return response.data;
 }
 
 export async function fetchNextPettyCashReplenishmentNo(branchUnitId?: number): Promise<string> {

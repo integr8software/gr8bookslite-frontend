@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Edit3 } from "lucide-react";
+import { ArrowLeft, Edit3, FileText } from "lucide-react";
 import {
   RevolvingFundReplenishmentConfirmationDialogConfirmLabels,
   RevolvingFundReplenishmentConfirmationDialogTitles,
@@ -16,7 +16,6 @@ import type {
   RevolvingFundReplenishmentActionPageState,
   RevolvingFundReplenishmentConfirmationAction,
 } from "@/app/src/types/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
-import { RevolvingFundReplenishmentActionHistory } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/action/RevolvingFundReplenishmentActionHistory";
 import { RevolvingFundReplenishmentStatusActions } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/action/RevolvingFundReplenishmentStatusActions";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
@@ -37,7 +36,7 @@ export function RevolvingFundReplenishmentActionHeader({
 }) {
   const [confirmation, setConfirmation] = useState<RevolvingFundReplenishmentConfirmationAction | null>(null);
   const transactionNo = page.record?.transactionNo ?? page.values.transactionNo;
-  const isSaveAction = page.mode === "add" || page.mode === "edit";
+  const isSaveAction = page.mode === "add";
   const statusDialogCopy =
     confirmation && confirmation !== "save" && confirmation !== "draft"
       ? getRevolvingFundReplenishmentStatusDialogCopy(
@@ -69,6 +68,12 @@ export function RevolvingFundReplenishmentActionHeader({
             ? "Review replenishment details, entries, and supporting files."
             : "Prepare revolving fund voucher entries for replenishment."
         }
+        eyebrow={
+          <>
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+            Cash disbursement document
+          </>
+        }
         actionsClassName="items-center justify-end gap-2"
         actions={
           <>
@@ -98,7 +103,6 @@ export function RevolvingFundReplenishmentActionHeader({
                 onApply={page.copyFromRevolvingFund}
               />
             ) : null}
-            {page.mode !== "add" ? <RevolvingFundReplenishmentActionHistory record={page.record} /> : null}
             {page.mode === "view" && page.record ? (
               <>
                 {canEditRevolvingFundReplenishment(page.record.status) ? (

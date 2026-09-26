@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Edit3 } from "lucide-react";
+import { ArrowLeft, Edit3, FileText } from "lucide-react";
 import {
   RevolvingFundConfirmationDialogConfirmLabels,
   RevolvingFundConfirmationDialogTitles,
@@ -16,7 +16,6 @@ import type {
   RevolvingFundActionPageState,
   RevolvingFundConfirmationAction,
 } from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
-import { RevolvingFundActionHistory } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/action/RevolvingFundActionHistory";
 import { RevolvingFundStatusActions } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/action/RevolvingFundStatusActions";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { ModuleActionButton } from "@/app/src/ui/shared/module/actions/ModuleActionButton";
@@ -25,17 +24,26 @@ import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/
 import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 
-export function RevolvingFundActionHeader({ hasApprovalSetup, onPreview, page }: { hasApprovalSetup: boolean; onPreview: () => void; page: RevolvingFundActionPageState }) {
+export function RevolvingFundActionHeader({
+  hasApprovalSetup,
+  onPreview,
+  page,
+}: {
+  hasApprovalSetup: boolean;
+  onPreview: () => void;
+  page: RevolvingFundActionPageState;
+}) {
   const [confirmation, setConfirmation] = useState<RevolvingFundConfirmationAction | null>(null);
   const transactionNo = page.record?.transactionNo ?? page.values.transactionNo;
-  const isSaveAction = page.mode === "add" || page.mode === "edit";
-  const statusDialogCopy = confirmation && confirmation !== "save" && confirmation !== "draft"
-    ? getRevolvingFundStatusDialogCopy(
-        confirmation,
-        transactionNo,
-        confirmation.startsWith("uncancel") ? getUncancelStatus(confirmation) : undefined,
-      )
-    : null;
+  const isSaveAction = page.mode === "add";
+  const statusDialogCopy =
+    confirmation && confirmation !== "save" && confirmation !== "draft"
+      ? getRevolvingFundStatusDialogCopy(
+          confirmation,
+          transactionNo,
+          confirmation.startsWith("uncancel") ? getUncancelStatus(confirmation) : undefined,
+        )
+      : null;
   const title =
     page.mode === "add" ? (
       "Add Revolving Fund"
@@ -59,6 +67,12 @@ export function RevolvingFundActionHeader({ hasApprovalSetup, onPreview, page }:
             ? "Review the fund details, entries, and supporting files."
             : "Set up a custodian and revolving fund transactions."
         }
+        eyebrow={
+          <>
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+            Cash disbursement document
+          </>
+        }
         actionsClassName="items-center justify-end gap-2"
         actions={
           <>
@@ -75,7 +89,6 @@ export function RevolvingFundActionHeader({ hasApprovalSetup, onPreview, page }:
               />
             ) : null}
             <ReportPreviewAction onPreview={onPreview} />
-            {page.mode !== "add" ? <RevolvingFundActionHistory record={page.record} /> : null}
             {page.mode === "view" && page.record ? (
               <>
                 {canEditRevolvingFund(page.record.status) ? (
@@ -84,7 +97,11 @@ export function RevolvingFundActionHeader({ hasApprovalSetup, onPreview, page }:
                     Edit
                   </Link>
                 ) : null}
-                <RevolvingFundStatusActions hasApprovalSetup={hasApprovalSetup} record={page.record} onRequestConfirmation={setConfirmation} />
+                <RevolvingFundStatusActions
+                  hasApprovalSetup={hasApprovalSetup}
+                  record={page.record}
+                  onRequestConfirmation={setConfirmation}
+                />
               </>
             ) : null}
             {page.mode !== "view" ? (
@@ -118,21 +135,26 @@ export function RevolvingFundActionHeader({ hasApprovalSetup, onPreview, page }:
       {confirmation ? (
         <AppDialog
           isOpen
-          title={statusDialogCopy?.title ?? (confirmation === "save" && !isSaveAction ? "Update Revolving Fund?" : RevolvingFundConfirmationDialogTitles[confirmation])}
-          description={statusDialogCopy?.description ?? (
-            confirmation === "save"
-              ? !isSaveAction ? `This will update ${transactionNo}.` : `This will save and submit ${transactionNo}.`
-              : `This will save ${transactionNo} as draft.`
-          )}
-          confirmLabel={statusDialogCopy?.confirmLabel ?? (confirmation === "save" && !isSaveAction ? "Update" : RevolvingFundConfirmationDialogConfirmLabels[confirmation])}
+          title={
+            statusDialogCopy?.title ??
+            (confirmation === "save" && !isSaveAction ? "Update Revolving Fund?" : RevolvingFundConfirmationDialogTitles[confirmation])
+          }
+          description={
+            statusDialogCopy?.description ??
+            (confirmation === "save"
+              ? !isSaveAction
+                ? `This will update ${transactionNo}.`
+                : `This will save and submit ${transactionNo}.`
+              : `This will save ${transactionNo} as draft.`)
+          }
+          confirmLabel={
+            statusDialogCopy?.confirmLabel ??
+            (confirmation === "save" && !isSaveAction ? "Update" : RevolvingFundConfirmationDialogConfirmLabels[confirmation])
+          }
           cancelLabel={statusDialogCopy ? "Keep Current Status" : "Cancel"}
-          iconTone={
-            statusDialogCopy?.iconTone ?? (confirmation === "save" ? isSaveAction ? "save" : "update" : "save")
-          }
+          iconTone={statusDialogCopy?.iconTone ?? (confirmation === "save" ? (isSaveAction ? "save" : "update") : "save")}
           isPending={page.isSubmitting}
-          pendingLabel={
-            statusDialogCopy?.pendingLabel ?? (confirmation === "save" && !isSaveAction ? "Updating..." : "Saving...")
-          }
+          pendingLabel={statusDialogCopy?.pendingLabel ?? (confirmation === "save" && !isSaveAction ? "Updating..." : "Saving...")}
           tone={statusDialogCopy?.tone ?? "default"}
           onCancel={() => setConfirmation(null)}
           onConfirm={async () => {

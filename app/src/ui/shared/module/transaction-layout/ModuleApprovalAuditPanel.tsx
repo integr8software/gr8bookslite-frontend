@@ -34,7 +34,7 @@ export function ModuleApprovalAuditPanel({
 
   return (
     <div
-      className={`grid min-w-0 items-start gap-5 p-4 sm:p-5 ${hasAttachments ? "xl:grid-cols-[minmax(26rem,0.95fr)_minmax(0,1.65fr)]" : "xl:grid-cols-1"}`}
+      className={`grid min-w-0 items-start gap-5 p-4 sm:p-5 ${hasAttachments ? "min-[900px]:grid-cols-[minmax(20rem,0.95fr)_minmax(0,1.65fr)]" : "min-[900px]:grid-cols-1"}`}
     >
       {hasAttachments ? (
         <div className="min-w-0 self-start rounded-lg border border-slate-200 bg-white p-4">

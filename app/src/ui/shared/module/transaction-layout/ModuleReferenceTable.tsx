@@ -29,7 +29,7 @@ export function ModuleReferenceTable({
 	rows,
 	number = 3,
 	title = "Reference Information",
-	collapsible = false,
+	collapsible = true,
 	defaultCollapsed = false,
 }: ModuleReferenceTableProps) {
 	return (

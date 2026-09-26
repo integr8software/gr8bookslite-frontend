@@ -43,14 +43,7 @@ export const RevolvingFundColumnLabels = {
   status: "Status",
   actions: "Actions",
 } as const;
-export const RevolvingFundDefaultVisibleColumnIds = [
-  "transactionNo",
-  "documentDate",
-  "partyName",
-  "amount",
-  "status",
-  "actions",
-] as const;
+export const RevolvingFundDefaultVisibleColumnIds = ["transactionNo", "documentDate", "partyName", "amount", "status", "actions"] as const;
 export const RevolvingFundDefaultColumnVisibility = Object.fromEntries(
   Object.keys(RevolvingFundColumnLabels).map((columnId) => [
     columnId,
@@ -212,7 +205,6 @@ export const RevolvingFundDefaultItemColumnIds: RevolvingFundItemColumnId[] = [
   "disbursementType",
   "particulars",
   "amount",
-  "supplierCode",
   "supplierName",
   "vatType",
   "vatPercent",
@@ -223,7 +215,6 @@ export const RevolvingFundDefaultItemColumnIds: RevolvingFundItemColumnId[] = [
   "ewtPercent",
   "ewtAmount",
   "disburseAmount",
-  "responsibilityCenterCode",
   "responsibilityCenterName",
 ];
 export const RevolvingFundDefaultVisibleItemColumnIds: RevolvingFundItemColumnId[] = [
@@ -279,16 +270,13 @@ export const RevolvingFundProtectedItemColumnIds = new Set<RevolvingFundItemColu
   "disburseAmount",
 ]);
 export const RevolvingFundDefaultAccountingColumnIds: RevolvingFundAccountingColumnId[] = [
-  "accountCode",
   "accountTitle",
   "debit",
   "credit",
-  "partyCode",
   "partyName",
   "particulars",
 ];
 export const RevolvingFundDefaultVisibleAccountingColumnIds: RevolvingFundAccountingColumnId[] = [
-  "accountCode",
   "accountTitle",
   "debit",
   "credit",

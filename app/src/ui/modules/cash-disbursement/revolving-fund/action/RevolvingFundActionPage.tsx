@@ -2,10 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  RevolvingFundActionTabs,
-  RevolvingFundLink,
-} from "@/app/src/constants/modules/cash-disbursement/revolving-fund/RevolvingFundConstants";
+import { RevolvingFundLink } from "@/app/src/constants/modules/cash-disbursement/revolving-fund/RevolvingFundConstants";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import {
   getRevolvingFundPartyResponsibilityCenter,
@@ -28,16 +25,25 @@ import { DisbursementTypeDrawer } from "@/app/src/ui/modules/financial-maintenan
 import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
-import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
 import { RevolvingFundActionHeader } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/action/RevolvingFundActionHeader";
 import { RevolvingFundDetailsFields } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/action/RevolvingFundDetailsFields";
 import { RevolvingFundFileAttachmentFields } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/action/RevolvingFundFileAttachmentFields";
 import { RevolvingFundEntrySection } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/entries/RevolvingFundEntrySection";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RevolvingFundNotFound } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/action/RevolvingFundNotFound";
 import { RevolvingFundReportPreview } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/reports/RevolvingFundReportPreview";
 import { openRevolvingFundPdf } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/reports/RevolvingFundPdf";
 import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
+import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
+import {
+  GetApprovalTransactionHistory,
+  GetApprovalTransactions,
+} from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
+import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
+import type { ApprovalTransactionApiRecord } from "@/app/src/types/modules/approval-management/ApprovalTransactionTypes";
+import type { ModuleApprovalTimelineItem } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 
 export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMode }) {
   const router = useRouter();
@@ -57,10 +63,27 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   const projectStore = useProjectMaintenanceStore();
   const responsibilityCenterStore = useResponsibilityCenterStore();
   const taxCodesQuery = useAlphanumericTaxCodes();
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
   const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
   const page = useRevolvingFundActionPage({ mode, onSaved: () => router.push(RevolvingFundLink) });
+  const approvalTransactionsQuery = useQuery({
+    queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId),
+    queryFn: GetApprovalTransactions,
+    enabled: activeCompanyId !== null && Boolean(page.record),
+    placeholderData: [],
+  });
+  const approvalTransaction = approvalTransactionsQuery.data?.find(
+    (transaction) =>
+      transaction.moduleScope === "RF" &&
+      (transaction.referenceId === page.record?.id || transaction.referenceNo === page.record?.transactionNo),
+  );
+  const approvalHistoryQuery = useQuery({
+    queryKey: ["approval-management", "transaction-history", "RF", page.record?.id],
+    queryFn: () => GetApprovalTransactionHistory({ moduleId: "RF", referenceId: String(page.record?.id) }),
+    enabled: Boolean(page.record?.id),
+  });
   if (page.isRecordMissing) return <RevolvingFundNotFound />;
 
   function handleOpenDisbursementTypeDrawer(rowId: string) {
@@ -77,17 +100,9 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
         (record as unknown as { name?: string })?.name ||
         "";
       if (name) {
-        const expenseAccount =
-          record?.generatedAccounts?.find((account) => account.role === "EXPENSE") ??
-          record?.generatedAccounts?.[0];
-        const accountCode =
-          expenseAccount?.accountCode ||
-          (record as unknown as { accountCode?: string })?.accountCode ||
-          "";
-        const accountTitle =
-          expenseAccount?.accountTitle ||
-          (record as unknown as { accountTitle?: string })?.accountTitle ||
-          "";
+        const expenseAccount = record?.generatedAccounts?.find((account) => account.role === "EXPENSE") ?? record?.generatedAccounts?.[0];
+        const accountCode = expenseAccount?.accountCode || (record as unknown as { accountCode?: string })?.accountCode || "";
+        const accountTitle = expenseAccount?.accountTitle || (record as unknown as { accountTitle?: string })?.accountTitle || "";
 
         page.updateItem(pendingDisbursementTypeItemId, {
           disbursementType: name,
@@ -156,36 +171,43 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
     <>
       <section className="grid gap-5">
         <RevolvingFundActionHeader hasApprovalSetup={hasApprovalSetup} page={page} onPreview={() => page.setIsPreviewOpen(true)} />
-        <ModuleTabs
-          activeTab={page.activeTab}
-          ariaLabel="Revolving fund sections"
-          tabs={RevolvingFundActionTabs}
-          onTabChange={page.setActiveTab}
+        <RevolvingFundDetailsFields
+          canAddPartyName={partyStore.permissions.canCreate}
+          canAddProjectName={projectStore.permissions.canCreate}
+          canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
+          page={page}
+          onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
+          onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
+          onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
         />
-        {page.activeTab === "details" ? (
-          <>
-            <RevolvingFundDetailsFields
-              canAddPartyName={partyStore.permissions.canCreate}
-              canAddProjectName={projectStore.permissions.canCreate}
-              canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
-              page={page}
-              onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
-              onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
-              onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
-            />
-            <RevolvingFundEntrySection
-              canAddDisbursementType={disbursementTypeStore.permissions.canCreate}
-              canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
-              canAddSupplier={partyStore.permissions.canCreate}
-              page={page}
-              onOpenDisbursementTypeDrawer={handleOpenDisbursementTypeDrawer}
-              onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer}
-              onOpenSupplierDrawer={handleOpenSupplierDrawer}
-            />
-          </>
-        ) : (
-          <RevolvingFundFileAttachmentFields page={page} />
-        )}
+        <RevolvingFundEntrySection
+          canAddDisbursementType={disbursementTypeStore.permissions.canCreate}
+          canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
+          canAddSupplier={partyStore.permissions.canCreate}
+          page={page}
+          onOpenDisbursementTypeDrawer={handleOpenDisbursementTypeDrawer}
+          onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer}
+          onOpenSupplierDrawer={handleOpenSupplierDrawer}
+        />
+        <ModuleSection number={5} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel
+            attachments={<RevolvingFundFileAttachmentFields page={page} />}
+            currentApprover={
+              approvalTransaction?.approvers.find((approver) => approver.userId === approvalTransaction.currentApproverId)?.name ??
+              approvalTransaction?.blockerName ??
+              (approvalTransaction ? "Approval completed" : hasApprovalSetup ? "No pending approval" : "No approval workflow configured")
+            }
+            approvalLevel={(() => {
+              const approver = approvalTransaction?.approvers.find((item) => item.userId === approvalTransaction.currentApproverId);
+              return approver ? `Level ${approver.sequence} - ${approver.name}` : approvalTransaction ? "Completed" : "—";
+            })()}
+            remarks={
+              approvalTransaction?.approvers.find((approver) => approver.userId === approvalTransaction.currentApproverId)?.remarks ?? ""
+            }
+            approvalHistory={createApprovalHistory(approvalHistoryQuery.data, approvalTransaction)}
+            auditTrail={createAuditTrail(page.record, "fund")}
+          />
+        </ModuleSection>
       </section>
       <PartyManagementDrawer
         isOpen={!page.isReadonly && isPartyDrawerOpen}
@@ -257,4 +279,48 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
       />
     </>
   );
+}
+
+function createApprovalHistory(
+  events: Awaited<ReturnType<typeof GetApprovalTransactionHistory>> | undefined,
+  transaction?: ApprovalTransactionApiRecord,
+): ModuleApprovalTimelineItem[] {
+  const approvalEvents = events?.filter((event) => /Approved|Disapproved|Approval/i.test(event.label)) ?? [];
+  if (approvalEvents.length) {
+    return approvalEvents.map((event) => ({
+      label: event.label,
+      detail: `${event.actor} · ${new Date(event.createdAt).toLocaleString()}${event.remarks ? ` · ${event.remarks}` : ""}`,
+    }));
+  }
+  if (!transaction) return [{ label: "No approval history", detail: "This fund has not been submitted for approval." }];
+  return [
+    { label: "Submitted for approval", detail: new Date(transaction.requestedAt).toLocaleString(), completed: true },
+    ...transaction.approvers
+      .slice()
+      .sort((first, second) => first.sequence - second.sequence)
+      .map((approver) => ({
+        label: approver.status,
+        detail: `Level ${approver.sequence} · ${approver.name}${approver.approvedAt ? ` · ${new Date(approver.approvedAt).toLocaleString()}` : ""}${approver.remarks ? ` · ${approver.remarks}` : ""}`,
+        active: approver.userId === transaction.currentApproverId,
+        completed: approver.status.toLowerCase() === "approved",
+      })),
+  ];
+}
+
+function createAuditTrail(
+  record: { createdAt: string; createdBy: string; updatedAt: string; updatedBy: string } | null | undefined,
+  label: string,
+): ModuleApprovalTimelineItem[] {
+  if (!record) return [{ label: "Not saved", detail: `Audit events will appear after this ${label} is saved.` }];
+  const events: ModuleApprovalTimelineItem[] = [
+    { label: "Created", detail: `${record.createdBy || "System"} · ${new Date(record.createdAt).toLocaleString()}`, completed: true },
+  ];
+  if (record.updatedAt && record.updatedAt !== record.createdAt) {
+    events.push({
+      label: "Last updated",
+      detail: `${record.updatedBy || "System"} · ${new Date(record.updatedAt).toLocaleString()}`,
+      completed: true,
+    });
+  }
+  return events;
 }

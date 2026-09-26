@@ -72,7 +72,7 @@ function ModuleStatisticCard({ item }: { item: ModuleStatisticCardItem }) {
 	const Icon = item.icon;
 	const tone = item.tone ?? "blue";
 	const cardClassName = joinClasses(
-		"module-statistic-card rounded-lg border border-darknavy/10 bg-white p-5 text-left shadow-sm shadow-darknavy/5 transition",
+		"module-statistic-card rounded-lg border border-darknavy/10 bg-white p-4 text-left shadow-sm shadow-darknavy/5 transition",
 		moduleStatisticCardToneClassNames[tone],
 		item.className,
 		item.onClick &&
@@ -80,27 +80,27 @@ function ModuleStatisticCard({ item }: { item: ModuleStatisticCardItem }) {
 		item.isActive && "ring-2",
 	);
 	const content = (
-		<div className="flex items-center justify-between gap-4">
+		<div className="flex items-center justify-between gap-3">
 			<div className="min-w-0">
 				<div className="module-statistic-card-label truncate text-sm font-semibold text-darknavy">
 					{item.label}
 				</div>
 				<div
 					className={joinClasses(
-						"module-statistic-card-value mt-3 max-w-36 truncate font-semibold leading-none text-darknavy",
+						"module-statistic-card-value mt-2 max-w-36 truncate font-semibold leading-none text-darknavy",
 						getStatisticValueClassName(item.value),
 					)}
 				>
 					{item.value}
 				</div>
 				{item.summary ? (
-					<div className="module-statistic-card-summary mt-2 truncate text-xs font-medium text-darknavy/60">
+					<div className="module-statistic-card-summary mt-1.5 truncate text-xs font-medium text-darknavy/60">
 						{item.summary}
 					</div>
 				) : item.helper ? (
 					<div
 						className={joinClasses(
-							"module-statistic-card-summary mt-2 truncate text-xs font-medium text-darknavy/60",
+							"module-statistic-card-summary mt-1.5 truncate text-xs font-medium text-darknavy/60",
 							item.tone === "emerald" && "text-emerald-600",
 						)}
 					>
@@ -110,12 +110,12 @@ function ModuleStatisticCard({ item }: { item: ModuleStatisticCardItem }) {
 			</div>
 			<span
 				className={joinClasses(
-					"module-statistic-card-icon inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full",
+					"module-statistic-card-icon inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full",
 					item.iconClassName ??
 						moduleStatisticCardIconClassNames[tone],
 				)}
 			>
-				<Icon className="h-6 w-6" aria-hidden="true" />
+				<Icon className="h-5 w-5" aria-hidden="true" />
 			</span>
 		</div>
 	);
@@ -144,17 +144,17 @@ function ModuleStatisticCardSkeleton({ className }: { className?: string }) {
 	return (
 		<div
 			className={joinClasses(
-				"module-statistic-card rounded-lg border border-darknavy/10 bg-white p-5 shadow-sm shadow-darknavy/5",
+				"module-statistic-card rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5",
 				className,
 			)}
 		>
 			<div className="flex items-center justify-between gap-4">
 				<div className="min-w-0 flex-1">
 					<AppSkeleton className="h-4 w-24 rounded-md" />
-					<AppSkeleton className="mt-3 h-8 w-16 rounded-md" />
-					<AppSkeleton className="mt-2 h-3 w-32 rounded-md" />
+					<AppSkeleton className="mt-2 h-7 w-16 rounded-md" />
+					<AppSkeleton className="mt-1.5 h-3 w-32 rounded-md" />
 				</div>
-				<AppSkeleton className="h-14 w-14 shrink-0 rounded-full" />
+				<AppSkeleton className="h-11 w-11 shrink-0 rounded-full" />
 			</div>
 		</div>
 	);
@@ -172,14 +172,14 @@ function getStatisticValueClassName(value: ReactNode) {
 	}
 
 	if (digitCount > 5) {
-		return "text-xl";
+		return "text-lg";
 	}
 
 	if (digitCount > 3) {
-		return "text-2xl";
+		return "text-xl";
 	}
 
-	return "text-3xl";
+	return "text-2xl";
 }
 
 const moduleStatisticCardIconClassNames: Record<

@@ -29,7 +29,7 @@ export const PartyInformationRequiredFieldsToastMessage = "Please fill up the re
 
 const PartyInformationAddressSchema = z.object({
   id: z.string().trim().min(1),
-  addressName: z.string().trim().min(1, "Enter an address name."),
+  addressName: z.string().trim(),
   addressLine1: z.string().trim(),
   addressLine2: z.string().trim(),
   barangay: z.string().trim(),
@@ -76,7 +76,7 @@ export const PartyInformationFormSchema = z
         message: "Enter a valid member registration date.",
       }),
     address: z.any().optional(),
-    addresses: z.array(PartyInformationAddressSchema).min(1, "Add at least one address.").max(3, "Add only one address per address type."),
+    addresses: z.array(PartyInformationAddressSchema).max(3, "Add only one address per address type."),
     activeAddressId: z.string().trim(),
     defaultReceivableAccount: z.string().trim(),
     customerAdvanceAccount: z.string().trim(),
@@ -171,7 +171,7 @@ export const PartyInformationFormSchema = z
 
     const defaultAddressCount = values.addresses.filter((address) => address.isDefault).length;
 
-    if (defaultAddressCount !== 1) {
+    if (values.addresses.length > 0 && defaultAddressCount !== 1) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Set exactly one default address.",
@@ -322,14 +322,6 @@ export const PartyInformationFormSchema = z
         });
       }
 
-      if (role.enabled && selectedCount === 0) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: `Complete the ${role.label} address.`,
-          path: [AddressesField],
-        });
-      }
-
       if (!role.enabled && selectedCount > 0) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -339,63 +331,13 @@ export const PartyInformationFormSchema = z
       }
     });
 
-    values.addresses.forEach((address, index) => {
-      if (address.isForeign) {
-        if (!address.addressLine1.trim()) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: "Enter the complete foreign address.",
-            path: [AddressesField, index, "addressLine1"],
-          });
-        }
-
-        return;
-      }
-
-      if (!address.regionCode.trim()) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Select a region.",
-          path: [AddressesField, index, "regionCode"],
-        });
-      }
-
-      if (!address.provinceCode.trim()) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Select a province.",
-          path: [AddressesField, index, "provinceCode"],
-        });
-      }
-
-      if (!address.cityMunicipalityCode.trim()) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Select a city or municipality.",
-          path: [AddressesField, index, "cityMunicipalityCode"],
-        });
-      }
-
-      if (!address.barangayCode.trim()) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Select a barangay.",
-          path: [AddressesField, index, "barangayCode"],
-        });
-      }
-    });
   });
 
 export function validatePartyInformationForm(values: PartyInformationFormValues): PartyInformationFormErrors {
   const parsed = PartyInformationFormSchema.safeParse(values);
-
-  if (parsed.success) {
-    return {};
-  }
-
   const errors: PartyInformationFormErrors = {};
 
-  for (const issue of parsed.error.issues) {
+  for (const issue of parsed.success ? [] : parsed.error.issues) {
     const field = issue.path[issue.path.length - 1];
 
     if (field === "atcCode" && !errors.atcCode) {
@@ -469,7 +411,49 @@ export function validatePartyInformationForm(values: PartyInformationFormValues)
     }
   }
 
+  for (const address of values.partyTypes.length > 0 ? values.addresses : []) {
+    let field: "addressLine1" | "provinceCode" | "cityMunicipalityCode" | "barangayCode" | undefined;
+    let message: string | undefined;
+
+    if (address.isForeign) {
+      if (!address.addressLine1.trim()) {
+        field = "addressLine1";
+        message = "Enter the complete foreign address.";
+      }
+    } else if (!address.regionCode.trim() || !address.provinceCode.trim()) {
+      field = "provinceCode";
+      message = "Select a province.";
+    } else if (!address.cityMunicipalityCode.trim()) {
+      field = "cityMunicipalityCode";
+      message = "Select a city or municipality.";
+    } else if (!address.barangayCode.trim()) {
+      field = "barangayCode";
+      message = "Select a barangay.";
+    }
+
+    if (field && message) {
+      errors.addressFields ??= {};
+      errors.addressFields[address.id] = { [field]: message };
+    }
+  }
+
   return errors;
+}
+
+export function clearPartyAddressError(
+  errors: PartyInformationFormErrors,
+  addressId: string,
+): PartyInformationFormErrors {
+  if (!errors.addressFields?.[addressId]) {
+    return errors;
+  }
+
+  const addressFields = { ...errors.addressFields };
+  delete addressFields[addressId];
+  return {
+    ...errors,
+    addressFields: Object.keys(addressFields).length > 0 ? addressFields : undefined,
+  };
 }
 
 function isValidEmail(value: string) {

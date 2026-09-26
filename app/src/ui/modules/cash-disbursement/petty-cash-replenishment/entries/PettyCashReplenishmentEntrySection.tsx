@@ -12,7 +12,6 @@ import { useDisbursementTypeLookup } from "@/app/src/hooks/modules/financial-mai
 import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { useVendorLookup } from "@/app/src/hooks/modules/party-management/usePartyLookup";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
-import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import { useTaxDefaultAccountOptionGroups } from "@/app/src/hooks/shared/tax/useTaxOptions";
 import type {
   PettyCashReplenishmentAccountingEntry,
@@ -30,8 +29,7 @@ export function PettyCashReplenishmentEntrySection({
 }: PettyCashReplenishmentEntrySectionProps) {
   const [accountingOverrides, setAccountingOverrides] = useState<Record<string, Partial<PettyCashReplenishmentAccountingEntry>>>({});
   const [supplierSearch, setSupplierSearch] = useState("");
-  const debouncedSupplierSearch = useDebounce(supplierSearch);
-  const trimmedSupplierSearch = debouncedSupplierSearch.trim();
+  const trimmedSupplierSearch = supplierSearch.trim();
 
   const partyRecords = usePartyManagementStore((state) => state.records);
   const supplierLookupQuery = useVendorLookup(

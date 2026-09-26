@@ -106,7 +106,7 @@ export type PettyCashReplenishmentEntry = {
 };
 
 export type PettyCashReplenishmentEntryColumnId =
-  "pettyCashNo" | "pettyCashDate" | "employeeCode" | "employee" | "grossAmount" | "responsibilityCenterCode" | "responsibilityCenter";
+  "pettyCashNo" | "pettyCashDate" | "employee" | "grossAmount" | "responsibilityCenter";
 
 export type PettyCashReplenishmentAccountingEntry = {
   id: string;
@@ -124,7 +124,7 @@ export type PettyCashReplenishmentAccountingEntry = {
   remarks?: string;
 };
 
-export type PettyCashReplenishmentAccountingColumnId = Exclude<keyof PettyCashReplenishmentAccountingEntry, "id" | "remarks">;
+export type PettyCashReplenishmentAccountingColumnId = Exclude<keyof PettyCashReplenishmentAccountingEntry, "id" | "remarks" | "supplierCode" | "responsibilityCenterCode">;
 
 export type PettyCashReplenishmentDetailEntryColumnsParams = {
   columnLabels: Record<PettyCashReplenishmentEntryColumnId, string>;

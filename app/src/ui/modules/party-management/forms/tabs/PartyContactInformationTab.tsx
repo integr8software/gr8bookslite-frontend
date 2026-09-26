@@ -299,7 +299,7 @@ function AddressSection({
       <AddressFields
         address={address}
         disabled={areAddressFieldsDisabled}
-        errors={errors}
+        errors={errors.addressFields?.[address.id] ?? {}}
         options={options}
         sectionKey={sectionKey}
         onAddressInputChange={onAddressInputChange}
@@ -345,7 +345,7 @@ function AddressFields({
 }: {
   address: PartyAddress;
   disabled: boolean;
-  errors: PartyInformationFormErrors;
+  errors: NonNullable<PartyInformationFormErrors["addressFields"]>[string];
   options: PartyAddressOptionSet;
   sectionKey: string;
   onAddressInputChange: ChangeEventHandler<HTMLInputElement>;
@@ -398,7 +398,6 @@ function AddressFields({
           disabled={disabled}
           id={`party-address-autocomplete-${sectionKey}-${address.id}`}
           placeholder="Search or enter full address"
-          required
           syncDetailsOnQueryChange
           value={address}
           action={
@@ -464,6 +463,7 @@ function AddressFields({
                 address.provinceCode,
               )}
               label="Province"
+              required
               id={getAddressControlId(sectionKey, address.id, "provinceCode")}
               options={options.provinceOptions}
               placeholder={
@@ -471,7 +471,6 @@ function AddressFields({
                   ? "Loading provinces"
                   : "--Select Province--"
               }
-              required
               value={address.provinceCode}
               onChange={(value) => onSelectProvince(value, address.id)}
               onSelectOption={(option) =>
@@ -489,6 +488,7 @@ function AddressFields({
                 address.cityMunicipalityCode,
               )}
               label="City/Municipality"
+              required
               id={getAddressControlId(
                 sectionKey,
                 address.id,
@@ -502,7 +502,6 @@ function AddressFields({
                     ? "Loading cities"
                     : "--Select City--"
               }
-              required
               value={address.cityMunicipalityCode}
               onChange={(value) => onSelectCityMunicipality(value, address.id)}
               onSelectOption={(option) =>
@@ -520,6 +519,7 @@ function AddressFields({
                 address.barangayCode,
               )}
               label="Barangay"
+              required
               id={getAddressControlId(sectionKey, address.id, "barangayCode")}
               options={options.barangayOptions}
               placeholder={
@@ -529,7 +529,6 @@ function AddressFields({
                     ? "Loading barangays"
                     : "--Select Barangay--"
               }
-              required
               value={address.barangayCode}
               onChange={(value) => onSelectBarangay(value, address.id)}
               onSelectOption={(option) =>

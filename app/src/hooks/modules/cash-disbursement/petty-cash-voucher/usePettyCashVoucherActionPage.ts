@@ -1,12 +1,12 @@
 "use client";
 
 import {
-  PettyCashVoucherActionModes,
+  PettyCashVoucherFormModes,
   PettyCashVoucherStatuses,
 } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import { canEditPettyCashVoucher } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
@@ -18,7 +18,7 @@ import {
   shouldPettyCashVoucherParticularsFollowRemarks,
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import type {
-  PettyCashVoucherActionMode,
+  PettyCashVoucherFormMode,
   PettyCashVoucherFormErrors,
   PettyCashVoucherFormValues,
   PettyCashVoucherItem,
@@ -38,23 +38,24 @@ import {
 } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
 import { PettyCashVoucherQueryKeys } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
 
-export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherActionMode; onSaved?: () => void }) {
+export function usePettyCashVoucherActionPage(options: { onSaved?: () => void } = {}) {
   const router = useRouter();
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const transactionCurrency = useTransactionCurrency();
   const params = useParams<{ recordId?: string }>();
-  const { mode } = options;
+  const mode = getPettyCashVoucherFormMode(pathname);
 
   const recordQuery = useQuery({
     queryKey: PettyCashVoucherQueryKeys.record(params.recordId),
     queryFn: () => fetchPettyCashVoucherById(params.recordId!),
-    enabled: Boolean(params.recordId) && mode !== PettyCashVoucherActionModes.Add,
+    enabled: Boolean(params.recordId) && mode !== PettyCashVoucherFormModes.Add,
   });
 
   const record = recordQuery.data;
   const isReadonly =
-    mode === PettyCashVoucherActionModes.View ||
-    (mode === PettyCashVoucherActionModes.Edit && (!record || !canEditPettyCashVoucher(record.status)));
+    mode === PettyCashVoucherFormModes.View ||
+    (mode === PettyCashVoucherFormModes.Edit && (!record || !canEditPettyCashVoucher(record.status)));
   const taxCodesQuery = useAlphanumericTaxCodes();
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
 
@@ -66,7 +67,7 @@ export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherA
   const hasEditedCurrencyRef = useRef(false);
   const [initialValues, setInitialValues] = useState(values);
   const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
-  const isDirty = mode === PettyCashVoucherActionModes.Add ? hasModuleDraftChanges(values, initialValues, ["transactionNo"]) : rawIsDirty;
+  const isDirty = mode === PettyCashVoucherFormModes.Add ? hasModuleDraftChanges(values, initialValues, ["transactionNo"]) : rawIsDirty;
 
   async function refreshNextTransactionNo() {
     try {
@@ -92,7 +93,7 @@ export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherA
   }, [record, taxCodes]);
 
   useEffect(() => {
-    if (mode === PettyCashVoucherActionModes.Add) {
+    if (mode === PettyCashVoucherFormModes.Add) {
       queueMicrotask(() => void refreshNextTransactionNo());
     }
   }, [mode]);
@@ -109,7 +110,7 @@ export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherA
   const totals = useMemo(() => calculatePettyCashVoucherTotals(values.items), [values.items]);
 
   useEffect(() => {
-    if (mode !== PettyCashVoucherActionModes.Add || !transactionCurrency.isBaseCurrencyResolved || hasEditedCurrencyRef.current) {
+    if (mode !== PettyCashVoucherFormModes.Add || !transactionCurrency.isBaseCurrencyResolved || hasEditedCurrencyRef.current) {
       return;
     }
 
@@ -230,7 +231,7 @@ export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherA
 
   const saveMutation = useMutation({
     mutationFn: async (submitValues: PettyCashVoucherFormValues) => {
-      if (mode === PettyCashVoucherActionModes.Add) {
+      if (mode === PettyCashVoucherFormModes.Add) {
         return await createPettyCashVoucherApi(submitValues);
       }
       return await updatePettyCashVoucherApi(params.recordId!, submitValues);
@@ -238,7 +239,7 @@ export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherA
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
       draft.clearDraft();
-      toast.success(`Petty Cash Voucher ${mode === PettyCashVoucherActionModes.Add ? "created" : "updated"} successfully.`);
+      toast.success(`Petty Cash Voucher ${mode === PettyCashVoucherFormModes.Add ? "created" : "updated"} successfully.`);
       if (options.onSaved) {
         options.onSaved();
       } else {
@@ -314,7 +315,7 @@ export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherA
   function discardDraft() {
     draft.clearDraft();
 
-    if (mode === PettyCashVoucherActionModes.Add) {
+    if (mode === PettyCashVoucherFormModes.Add) {
       void resetAddValuesWithNextTransactionNo();
       return;
     }
@@ -339,7 +340,7 @@ export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherA
     isLoading: recordQuery.isLoading,
     isPreviewOpen,
     isReadonly,
-    isRecordMissing: mode !== PettyCashVoucherActionModes.Add && !recordQuery.isLoading && !record,
+    isRecordMissing: mode !== PettyCashVoucherFormModes.Add && !recordQuery.isLoading && !record,
     isSubmitting: saveMutation.isPending || updateStatusMutation.isPending,
     mode,
     moveItem,
@@ -371,4 +372,10 @@ export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherA
     },
     values,
   };
+}
+
+function getPettyCashVoucherFormMode(pathname: string): PettyCashVoucherFormMode {
+  if (/\/view(?:\/|$)/.test(pathname)) return PettyCashVoucherFormModes.View;
+  if (/\/edit(?:\/|$)/.test(pathname)) return PettyCashVoucherFormModes.Edit;
+  return PettyCashVoucherFormModes.Add;
 }

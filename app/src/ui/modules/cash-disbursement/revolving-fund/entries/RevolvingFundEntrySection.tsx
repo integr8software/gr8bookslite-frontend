@@ -7,7 +7,6 @@ import {
 } from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundData";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import { useRevolvingFundEntryLookups } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund/useRevolvingFundEntryLookups";
-import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import type {
   RevolvingFundEntrySectionProps,
   RevolvingFundEntryTab,
@@ -33,9 +32,6 @@ export function RevolvingFundEntrySection({
   const [disbursementTypeSearch, setDisbursementTypeSearch] = useState("");
   const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
   const [supplierSearch, setSupplierSearch] = useState("");
-  const debouncedDisbursementTypeSearch = useDebounce(disbursementTypeSearch, 500);
-  const debouncedResponsibilityCenterSearch = useDebounce(responsibilityCenterSearch, 500);
-  const debouncedSupplierSearch = useDebounce(supplierSearch, 500);
   const {
     disbursementTypeOptions,
     ewtDefaultAccountOptions,
@@ -50,10 +46,10 @@ export function RevolvingFundEntrySection({
     vatDefaultAccountOptions,
     vatOptions,
   } = useRevolvingFundEntryLookups({
-    disbursementTypeSearch: debouncedDisbursementTypeSearch,
+    disbursementTypeSearch,
     items: page.values.items,
-    responsibilityCenterSearch: debouncedResponsibilityCenterSearch,
-    supplierSearch: debouncedSupplierSearch,
+    responsibilityCenterSearch,
+    supplierSearch,
   });
 
   const accountingRows = useMemo(
@@ -115,9 +111,7 @@ export function RevolvingFundEntrySection({
       isReadonly={page.isReadonly}
       items={page.values.items}
       onAddItems={page.addItems}
-      onClearItems={(action) =>
-        page.updateItems(clearRevolvingFundItems(page.values.items, action, page.values.remarks))
-      }
+      onClearItems={(action) => page.updateItems(clearRevolvingFundItems(page.values.items, action, page.values.remarks))}
       onDuplicateItem={page.duplicateItem}
       onInsertItem={page.insertItem}
       onMoveItem={page.moveItem}

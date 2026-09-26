@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { usePettyCashReplenishmentDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentDetailsLookups";
 import { useModuleFieldVisibility } from "@/app/src/hooks/shared/field-management/useCurrentModuleFieldManagement";
-import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import type { PettyCashReplenishmentActionPageState } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
@@ -29,14 +28,13 @@ export function PettyCashReplenishmentDetailsFields({
   const isRemarksVisible = useModuleFieldVisibility(["Remarks"]);
   const isRemarksReadonly = page.isReadonly || ["Saved", "Cancelled", "Closed"].includes(page.values.status);
   const [partySearch, setPartySearch] = useState("");
-  const debouncedPartySearch = useDebounce(partySearch);
   const { handlePartyLookupOpen, handleProjectLookupOpen, isPartyLookupLoading, isProjectLookupLoading, partyOptions, projectOptions } =
-    usePettyCashReplenishmentDetailsLookups(page.values, debouncedPartySearch);
+    usePettyCashReplenishmentDetailsLookups(page.values, partySearch);
 
   return (
     <div className="grid gap-3 xl:grid-cols-2">
       <TransactionSection number={1} title="General Information">
-        <div className="grid min-w-0 gap-3 2xl:grid-cols-2">
+        <div className="grid min-w-0 gap-3">
           <TransactionField label="Party Name" error={page.errors.partyName} isRequired>
             <AppLookupDropdown
               value={page.values.partyCode}
@@ -55,29 +53,12 @@ export function PettyCashReplenishmentDetailsFields({
             />
           </TransactionField>
 
-          <TransactionTextField
-            value={page.values.partyCode}
-            isReadonly
-            isRequired
-            label="Party Code"
-            error={page.errors.partyCode}
-            onValueChange={(value) => page.updateField("partyCode", value)}
-            placeholder="Party Code"
-          />
           <TransactionField label="Responsibility Center">
             <input
               value={page.values.responsibilityCenter}
               readOnly
               className={TransactionReadOnlyFieldClassName}
               placeholder="Responsibility Center"
-            />
-          </TransactionField>
-          <TransactionField label="Responsibility Center Code">
-            <input
-              value={page.values.responsibilityCenterCode}
-              readOnly
-              className={TransactionReadOnlyFieldClassName}
-              placeholder="Responsibility Center Code"
             />
           </TransactionField>
           <TransactionField label="Project Name">
@@ -96,14 +77,6 @@ export function PettyCashReplenishmentDetailsFields({
               }}
             />
           </TransactionField>
-
-          <TransactionTextField
-            value={page.values.projectCode}
-            isReadonly
-            label="Project Code"
-            onValueChange={(value) => page.updateField("projectCode", value)}
-            placeholder="Project Code"
-          />
 
           {isRemarksVisible ? (
             <TransactionField controlId="petty-cash-replenishment-remarks" label="Remarks" error={page.errors.remarks}>

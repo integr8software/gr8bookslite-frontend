@@ -7,7 +7,6 @@ import {
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import { usePettyCashVoucherEntryLookups } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherEntryLookups";
-import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import type { PettyCashVoucherEntrySectionProps } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { PettyCashVoucherAccountingEntryTable } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/entries/PettyCashVoucherAccountingEntryTable";
 import { PettyCashVoucherDetailEntryTable } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/entries/PettyCashVoucherDetailEntryTable";
@@ -24,9 +23,6 @@ export function PettyCashVoucherEntrySection({
   const [disbursementTypeSearch, setDisbursementTypeSearch] = useState("");
   const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
   const [supplierSearch, setSupplierSearch] = useState("");
-  const debouncedDisbursementTypeSearch = useDebounce(disbursementTypeSearch, 500);
-  const debouncedResponsibilityCenterSearch = useDebounce(responsibilityCenterSearch, 500);
-  const debouncedSupplierSearch = useDebounce(supplierSearch, 500);
   const {
     disbursementTypeOptions,
     ewtDefaultAccountOptions,
@@ -41,10 +37,10 @@ export function PettyCashVoucherEntrySection({
     vatDefaultAccountOptions,
     vatOptions,
   } = usePettyCashVoucherEntryLookups({
-    disbursementTypeSearch: debouncedDisbursementTypeSearch,
+    disbursementTypeSearch,
     items: page.values.items,
-    responsibilityCenterSearch: debouncedResponsibilityCenterSearch,
-    supplierSearch: debouncedSupplierSearch,
+    responsibilityCenterSearch,
+    supplierSearch,
   });
 
   const accountingRows = useMemo(
@@ -88,41 +84,39 @@ export function PettyCashVoucherEntrySection({
   return (
     <div className="grid gap-3">
       <PettyCashVoucherDetailEntryTable
-      canAddDisbursementType={canAddDisbursementType}
-      canAddResponsibilityCenter={canAddResponsibilityCenter}
-      canAddSupplier={canAddSupplier}
-      disbursementTypeOptions={disbursementTypeOptions}
-      errors={page.errors}
-      ewtOptions={ewtOptions}
-      isReadonly={page.isReadonly}
-      items={page.values.items}
-      onAddItems={page.addItems}
-      onClearItems={(action) =>
-        page.updateItems(clearPettyCashVoucherItems(page.values.items, action, page.values.remarks))
-      }
-      onDuplicateItem={page.duplicateItem}
-      onInsertItem={page.insertItem}
-      onMoveItem={page.moveItem}
-      onRemoveItem={page.removeItem}
-      onUpdateItem={page.updateItem}
-      onUpdateItems={page.updateItems}
-      responsibilityCenterOptions={responsibilityCenterOptions}
-      remarks={page.values.remarks}
-      supplierOptions={supplierOptions}
-      taxCodes={taxCodes}
-      totals={page.totals}
-      vatOptions={vatOptions}
-      onDisbursementTypeLookupOpen={handleDisbursementTypeLookupOpen}
-      onOpenDisbursementTypeDrawer={onOpenDisbursementTypeDrawer}
-      onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
-      onOpenSupplierDrawer={onOpenSupplierDrawer}
-      onResponsibilityCenterLookupOpen={handleResponsibilityCenterLookupOpen}
-      onSupplierLookupOpen={handleSupplierLookupOpen}
-      onSupplierSearchChange={setSupplierSearch}
-      onDisbursementTypeSearchChange={setDisbursementTypeSearch}
-      onResponsibilityCenterSearchChange={setResponsibilityCenterSearch}
-      onTaxLookupOpen={handleTaxLookupOpen}
-    />
+        canAddDisbursementType={canAddDisbursementType}
+        canAddResponsibilityCenter={canAddResponsibilityCenter}
+        canAddSupplier={canAddSupplier}
+        disbursementTypeOptions={disbursementTypeOptions}
+        errors={page.errors}
+        ewtOptions={ewtOptions}
+        isReadonly={page.isReadonly}
+        items={page.values.items}
+        onAddItems={page.addItems}
+        onClearItems={(action) => page.updateItems(clearPettyCashVoucherItems(page.values.items, action, page.values.remarks))}
+        onDuplicateItem={page.duplicateItem}
+        onInsertItem={page.insertItem}
+        onMoveItem={page.moveItem}
+        onRemoveItem={page.removeItem}
+        onUpdateItem={page.updateItem}
+        onUpdateItems={page.updateItems}
+        responsibilityCenterOptions={responsibilityCenterOptions}
+        remarks={page.values.remarks}
+        supplierOptions={supplierOptions}
+        taxCodes={taxCodes}
+        totals={page.totals}
+        vatOptions={vatOptions}
+        onDisbursementTypeLookupOpen={handleDisbursementTypeLookupOpen}
+        onOpenDisbursementTypeDrawer={onOpenDisbursementTypeDrawer}
+        onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
+        onOpenSupplierDrawer={onOpenSupplierDrawer}
+        onResponsibilityCenterLookupOpen={handleResponsibilityCenterLookupOpen}
+        onSupplierLookupOpen={handleSupplierLookupOpen}
+        onSupplierSearchChange={setSupplierSearch}
+        onDisbursementTypeSearchChange={setDisbursementTypeSearch}
+        onResponsibilityCenterSearchChange={setResponsibilityCenterSearch}
+        onTaxLookupOpen={handleTaxLookupOpen}
+      />
       <PettyCashVoucherAccountingEntryTable
         rows={accountingRows}
         totalCredit={accountingTotals.credit}

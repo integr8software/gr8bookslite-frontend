@@ -1,6 +1,6 @@
 import { getModuleRoute } from "@/app/src/data/shared/modules/ModuleCatalogData";
 import type {
-  PettyCashVoucherActionMode,
+  PettyCashVoucherFormMode,
   PettyCashVoucherAccountingColumnId,
   PettyCashVoucherConfirmationAction,
   PettyCashVoucherConfirmationDialogConfig,
@@ -26,11 +26,11 @@ export const PettyCashVoucherDetailTablePreferencesStorageKey = "gr8books:petty-
 export const PettyCashVoucherAccountingTablePreferencesStorageKey = "gr8books:petty-cash-voucher:accounting-table-preferences";
 
 // Form modes and record statuses
-export const PettyCashVoucherActionModes = {
+export const PettyCashVoucherFormModes = {
   Add: "add",
   Edit: "edit",
   View: "view",
-} as const satisfies Record<string, PettyCashVoucherActionMode>;
+} as const satisfies Record<string, PettyCashVoucherFormMode>;
 
 // Record status values and filter options
 export const PettyCashVoucherStatuses = {
@@ -41,6 +41,21 @@ export const PettyCashVoucherStatuses = {
   Open: "Open",
   Saved: "Saved",
 } as const satisfies Record<string, PettyCashVoucherFormStatus>;
+
+export const PettyCashVoucherFormPageCopy = {
+  add: {
+    title: "Add Petty Cash Voucher",
+    description: "Enter voucher details and disbursement lines before submitting.",
+  },
+  edit: {
+    title: "Edit Petty Cash Voucher",
+    description: "Update voucher details, disbursement lines, and supporting files.",
+  },
+  view: {
+    title: "View Petty Cash Voucher",
+    description: "Review voucher details, disbursement lines, approval, and supporting files.",
+  },
+} as const;
 
 export const PettyCashVoucherRecordStatuses = [
   PettyCashVoucherStatuses.Saved,
@@ -68,19 +83,19 @@ export const PettyCashVoucherStatusFilters = [PettyCashVoucherAllStatusFilter, .
 
 // Confirmation dialog copy
 export const PettyCashVoucherConfirmationDialogCopy: Record<PettyCashVoucherConfirmationAction, PettyCashVoucherConfirmationDialogConfig> = {
-  save: { title: "Save Petty Cash Voucher?", confirmLabel: "Save and Submit" },
-  draft: { title: "Save Petty Cash Voucher as Draft?", confirmLabel: "Save as Draft" },
-  approve: { title: "Approve Petty Cash Voucher?", confirmLabel: "Approve" },
-  disapprove: { title: "Disapprove Petty Cash Voucher?", confirmLabel: "Disapprove" },
-  undoApprove: { title: "Undo Approved Petty Cash Voucher?", confirmLabel: "Undo Approved" },
-  undoDisapprove: { title: "Undo Disapproved Petty Cash Voucher?", confirmLabel: "Undo Disapproved" },
-  returnDraft: { title: "Return Petty Cash Voucher to Draft?", confirmLabel: "Return to Draft" },
-  cancel: { title: "Cancel Petty Cash Voucher?", confirmLabel: "Cancel" },
-  uncancelDraft: { title: "Uncancel Petty Cash Voucher?", confirmLabel: "Uncancel" },
-  uncancelForApproval: { title: "Uncancel Petty Cash Voucher?", confirmLabel: "Uncancel" },
-  uncancelSaved: { title: "Uncancel Petty Cash Voucher?", confirmLabel: "Uncancel" },
-  uncancelDisapproved: { title: "Uncancel Petty Cash Voucher?", confirmLabel: "Uncancel" },
-};
+    save: { title: "Save Petty Cash Voucher?", confirmLabel: "Save and Submit" },
+    draft: { title: "Save Petty Cash Voucher as Draft?", confirmLabel: "Save as Draft" },
+    approve: { title: "Approve Petty Cash Voucher?", confirmLabel: "Approve" },
+    disapprove: { title: "Disapprove Petty Cash Voucher?", confirmLabel: "Disapprove" },
+    undoApprove: { title: "Undo Approved Petty Cash Voucher?", confirmLabel: "Undo Approved" },
+    undoDisapprove: { title: "Undo Disapproved Petty Cash Voucher?", confirmLabel: "Undo Disapproved" },
+    returnDraft: { title: "Return Petty Cash Voucher to Draft?", confirmLabel: "Return to Draft" },
+    cancel: { title: "Cancel Petty Cash Voucher?", confirmLabel: "Cancel" },
+    uncancelDraft: { title: "Uncancel Petty Cash Voucher?", confirmLabel: "Uncancel" },
+    uncancelForApproval: { title: "Uncancel Petty Cash Voucher?", confirmLabel: "Uncancel" },
+    uncancelSaved: { title: "Uncancel Petty Cash Voucher?", confirmLabel: "Uncancel" },
+    uncancelDisapproved: { title: "Uncancel Petty Cash Voucher?", confirmLabel: "Uncancel" },
+  };
 
 // List page columns
 export const PettyCashVoucherListColumns = [

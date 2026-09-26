@@ -23,7 +23,7 @@ export type PettyCashVoucherEntryColumnConfig<TId extends string> = {
   protected: boolean;
 };
 export type PettyCashVoucherFormStatus = "Open" | PettyCashVoucherStatus;
-export type PettyCashVoucherActionMode = "add" | "edit" | "view";
+export type PettyCashVoucherFormMode = "add" | "edit" | "view";
 export type PettyCashVoucherConfirmationAction =
   | "save"
   | "draft"

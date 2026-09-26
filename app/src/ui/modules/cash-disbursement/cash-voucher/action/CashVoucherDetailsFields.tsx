@@ -3,7 +3,6 @@
 import { useState } from "react";
 import type { CashVoucherDetailsFormProps } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
 import { useCashVoucherDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/cash-voucher/useCashVoucherDetailsLookups";
-import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
@@ -30,9 +29,8 @@ export function CashVoucherDetailsFields({
   values,
 }: CashVoucherDetailsFormProps) {
   const [partySearch, setPartySearch] = useState("");
-  const debouncedPartySearch = useDebounce(partySearch, 500);
   const { handlePartyLookupOpen, handleProjectLookupOpen, isPartyLookupLoading, isProjectLookupLoading, partyOptions, projectOptions } =
-    useCashVoucherDetailsLookups(values, debouncedPartySearch);
+    useCashVoucherDetailsLookups(values, partySearch);
 
   return (
     <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
@@ -200,4 +198,3 @@ export function CashVoucherDetailsFields({
     </section>
   );
 }
-

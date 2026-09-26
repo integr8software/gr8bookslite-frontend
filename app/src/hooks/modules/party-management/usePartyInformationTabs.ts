@@ -110,6 +110,7 @@ export function usePartyInformationTabs({
     "contactNo",
     "landline",
     "addresses",
+    "addressFields",
     "addressLine1",
     "addressLine2",
     "regionCode",

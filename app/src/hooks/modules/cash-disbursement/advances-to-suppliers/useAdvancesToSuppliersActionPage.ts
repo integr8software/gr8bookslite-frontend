@@ -19,7 +19,6 @@ import { formatLoadedExchangeRate, useTransactionCurrency } from "@/app/src/hook
 import { acquireModuleActionLock } from "@/app/src/hooks/shared/module/ModuleActionLock";
 import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/module/useModuleDraft";
 import { hasModuleDraftChanges } from "@/app/src/hooks/shared/module/useModuleDraftChanges";
-import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import { useAdvancesToSuppliersDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/advances-to-suppliers/useAdvancesToSuppliersDetailsLookups";
 import {
   createAdvancesToSuppliersApi,
@@ -68,9 +67,6 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
   const [accountSearch, setAccountSearch] = useState("");
   const [partySearch, setPartySearch] = useState("");
   const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
-  const debouncedAccountSearch = useDebounce(accountSearch, 500);
-  const debouncedPartySearch = useDebounce(partySearch, 500);
-  const debouncedResponsibilityCenterSearch = useDebounce(responsibilityCenterSearch, 500);
   const {
     accountOptions,
     handleAccountLookupOpen,
@@ -81,12 +77,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     partyOptions,
     projectOptions,
     responsibilityCenterOptions,
-  } = useAdvancesToSuppliersDetailsLookups(
-    values,
-    debouncedPartySearch,
-    debouncedAccountSearch,
-    debouncedResponsibilityCenterSearch,
-  );
+  } = useAdvancesToSuppliersDetailsLookups(values, partySearch, accountSearch, responsibilityCenterSearch);
   const isReadonly = mode === AdvancesToSuppliersActionModes.View;
   const [initialValues, setInitialValues] = useState(values);
   const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
@@ -257,11 +248,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
   function copyFromPurchaseOrder(recordIds: string[]) {
     if (isReadonly) return;
 
-    const order = findPaymentVoucherCopyCandidates(
-      purchaseOrderCopyCandidates,
-      PaymentVoucherCopyPrefixes.PurchaseOrder,
-      recordIds,
-    )[0];
+    const order = findPaymentVoucherCopyCandidates(purchaseOrderCopyCandidates, PaymentVoucherCopyPrefixes.PurchaseOrder, recordIds)[0];
 
     if (!order) {
       toast.error("No purchase order was selected.");

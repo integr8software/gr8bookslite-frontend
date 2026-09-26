@@ -78,7 +78,9 @@ export function createPettyCashVoucherItemColumns({
         readOnly={isReadonly}
         placeholder="0.00"
         isInvalid={hasItemErrors && id === "amount" && (parseAmount(String(row[id])) ?? 0) <= 0}
-        title={hasItemErrors && id === "amount" && (parseAmount(String(row[id])) ?? 0) <= 0 ? "Amount must be greater than zero." : undefined}
+        title={
+          hasItemErrors && id === "amount" && (parseAmount(String(row[id])) ?? 0) <= 0 ? "Amount must be greater than zero." : undefined
+        }
         onChange={(value) => (onChange ? onChange(row, value) : updateItem(row.id, { [id]: value }))}
       />
     ),
@@ -136,9 +138,7 @@ export function createPettyCashVoucherItemColumns({
           onOpen={onDisbursementTypeLookupOpen}
           onSearchChange={onDisbursementTypeSearchChange}
           onChange={(value) => {
-            const selectedOption = disbursementTypeOptions.find(
-              (opt) => opt.value === value || opt.name === value || opt.label === value,
-            );
+            const selectedOption = disbursementTypeOptions.find((opt) => opt.value === value || opt.name === value || opt.label === value);
             updateItem(row.id, {
               disbursementType: value,
               expenseTypeId: String(selectedOption?.id ?? ""),
@@ -196,6 +196,13 @@ export function createPettyCashVoucherItemColumns({
         />
       ),
     },
+    supplierCode: {
+      header: columnLabels.supplierCode,
+      id: "supplierCode",
+      width: columnWidths.supplierCode,
+      widthClassName: "w-auto",
+      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.supplierCode} />,
+    },
     vatType: {
       ...dropdown("vatType", vatOptions),
       renderCell: (row, _index, context) => (
@@ -246,13 +253,6 @@ export function createPettyCashVoucherItemColumns({
     ewtPercent: calculatedMoney("ewtPercent"),
     ewtAmount: calculatedMoney("ewtAmount"),
     disburseAmount: calculatedMoney("disburseAmount"),
-    responsibilityCenterCode: {
-      header: columnLabels.responsibilityCenterCode,
-      id: "responsibilityCenterCode",
-      width: columnWidths.responsibilityCenterCode,
-      widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.responsibilityCenterCode} />,
-    },
     responsibilityCenterName: {
       header: columnLabels.responsibilityCenterName,
       id: "responsibilityCenterName",
@@ -284,12 +284,12 @@ export function createPettyCashVoucherItemColumns({
         />
       ),
     },
-    supplierCode: {
-      header: columnLabels.supplierCode,
-      id: "supplierCode",
-      width: columnWidths.supplierCode,
+    responsibilityCenterCode: {
+      header: columnLabels.responsibilityCenterCode,
+      id: "responsibilityCenterCode",
+      width: columnWidths.responsibilityCenterCode,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.supplierCode} />,
+      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.responsibilityCenterCode} />,
     },
     type: text("type"),
   };
@@ -307,7 +307,7 @@ export function createPettyCashVoucherAccountingColumns(
     renderCell: (row) => (
       <ModuleDataEntryReadonlyCell
         align={id === "debit" || id === "credit" ? "right" : "left"}
-        value={id === "accountCode" && row.accountTitle === PettyCashVoucherCashAccountTitle ? "" : row[id] ?? ""}
+        value={id === "accountCode" && row.accountTitle === PettyCashVoucherCashAccountTitle ? "" : (row[id] ?? "")}
       />
     ),
   });

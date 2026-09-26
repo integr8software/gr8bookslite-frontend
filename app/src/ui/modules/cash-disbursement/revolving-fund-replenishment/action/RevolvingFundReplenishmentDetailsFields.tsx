@@ -5,7 +5,6 @@ import { createProjectCodeLookupOptions } from "@/app/src/data/modules/project-m
 import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
 import { useRevolvingFundReplenishmentDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund-replenishment/useRevolvingFundReplenishmentDetailsLookups";
 import { useModuleFieldVisibility } from "@/app/src/hooks/shared/field-management/useCurrentModuleFieldManagement";
-import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import type { RevolvingFundReplenishmentActionPageState } from "@/app/src/types/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
@@ -30,7 +29,6 @@ export function RevolvingFundReplenishmentDetailsFields({
   const isRemarksVisible = useModuleFieldVisibility(["Remarks"]);
   const isRemarksReadonly = page.isReadonly || ["Saved", "Cancelled", "Closed"].includes(page.values.status);
   const [partySearch, setPartySearch] = useState("");
-  const debouncedPartySearch = useDebounce(partySearch);
   const projectQuery = useProjectMaintenanceLookup();
   const projectOptions = createProjectCodeLookupOptions({
     currentProjectCode: page.values.projectCode,
@@ -42,7 +40,7 @@ export function RevolvingFundReplenishmentDetailsFields({
   }));
   const { handlePartyLookupOpen, isPartyLookupLoading, partyOptions } = useRevolvingFundReplenishmentDetailsLookups(
     page.values,
-    debouncedPartySearch,
+    partySearch,
   );
 
   return (
@@ -58,9 +56,7 @@ export function RevolvingFundReplenishmentDetailsFields({
               placeholder="Select Party Name"
               searchPlaceholder="Search Party Name"
               emptyMessage={isPartyLookupLoading ? "Loading Party Name options..." : "No Party Name options found."}
-              addAction={
-                !page.isReadonly && canAddPartyName ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined
-              }
+              addAction={!page.isReadonly && canAddPartyName ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
               onOpen={handlePartyLookupOpen}
               onSearchChange={setPartySearch}
               onChange={(code, name) => {
@@ -78,7 +74,9 @@ export function RevolvingFundReplenishmentDetailsFields({
               readOnly={page.isReadonly}
               placeholder="Select Project Name"
               searchPlaceholder="Search Project Name"
-              onOpen={() => { void projectQuery.refetch(); }}
+              onOpen={() => {
+                void projectQuery.refetch();
+              }}
               onChange={(code, name) => {
                 page.updateField("projectCode", code);
                 page.updateField("projectName", name);

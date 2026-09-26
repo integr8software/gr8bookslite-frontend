@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Ban, Edit3, Undo2 } from "lucide-react";
+import { ArrowLeft, Ban, Edit3, FileText, Undo2 } from "lucide-react";
 import {
   getPettyCashVoucherEditLink,
   PettyCashVoucherConfirmationDialogCopy,
+  PettyCashVoucherFormPageCopy,
   PettyCashVoucherLink,
   PettyCashVoucherStatuses,
 } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
@@ -42,11 +43,11 @@ export function PettyCashVoucherActionHeader({
       : null;
   const title =
     page.mode === "add" ? (
-      "Add Petty Cash Voucher"
+      PettyCashVoucherFormPageCopy.add.title
     ) : (
       <span className="inline-flex flex-wrap items-center gap-2">
         <span>
-          {page.mode === "view" ? "View" : "Edit"} Petty Cash Voucher | {transactionNo}
+          {PettyCashVoucherFormPageCopy[page.mode].title} | {transactionNo}
         </span>
         <ModuleStatusBadge status={page.values.status} />
       </span>
@@ -80,10 +81,12 @@ export function PettyCashVoucherActionHeader({
         variant="panel"
         title={title}
         titleAs="h1"
-        description={
-          page.mode === "view"
-            ? "Review the voucher details, entries, and supporting files."
-            : "Set up a custodian and petty cash transactions."
+        description={PettyCashVoucherFormPageCopy[page.mode].description}
+        eyebrow={
+          <>
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+            Cash disbursement document
+          </>
         }
         actionsClassName="items-center justify-end gap-2"
         actions={
@@ -126,25 +129,25 @@ export function PettyCashVoucherActionHeader({
               </Link>
             ) : null}
             {page.mode !== "view" ? (
-              <>
-                {page.mode === "add" ? (
-                  <ModuleActionButton
-                    variant="secondary"
-                    label="Save As Draft"
-                    disabled={page.isSubmitting}
-                    onAction={() => {
-                      if (page.validate(PettyCashVoucherStatuses.Draft)) onConfirmationChange("draft");
-                    }}
-                  />
-                ) : null}
-                <ModuleActionButton
-                  disabled={page.isSubmitting}
-                  label={isSaveAction ? "Save" : "Update"}
-                  onAction={() => {
-                    if (page.validate(PettyCashVoucherStatuses.ForApproval)) onConfirmationChange("save");
-                  }}
-                />
-              </>
+              <ModuleActionButton
+                disabled={page.isSubmitting}
+                label={isSaveAction ? "Save" : "Update"}
+                onAction={() => {
+                  if (page.validate(PettyCashVoucherStatuses.ForApproval)) onConfirmationChange("save");
+                }}
+                menuItems={
+                  page.mode === "add"
+                    ? [
+                        {
+                          label: "Save As Draft",
+                          onSelect: () => {
+                            if (page.validate(PettyCashVoucherStatuses.Draft)) onConfirmationChange("draft");
+                          },
+                        },
+                      ]
+                    : []
+                }
+              />
             ) : null}
           </>
         }

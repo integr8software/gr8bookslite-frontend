@@ -167,6 +167,7 @@ export type PartyInformationFormErrors = Partial<{
   memberRegistrationDate: string;
   lastName: string;
   addresses: string;
+  addressFields: Record<string, Partial<Record<"addressLine1" | "addressLine2" | "provinceCode" | "cityMunicipalityCode" | "barangayCode", string>>>;
   addressLine1: string;
   addressLine2: string;
   regionCode: string;

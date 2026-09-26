@@ -213,10 +213,8 @@ export const PettyCashReplenishmentStatusFilters = [
 export const PettyCashReplenishmentEntryColumnOrder: PettyCashReplenishmentEntryColumnId[] = [
   "pettyCashNo",
   "pettyCashDate",
-  "employeeCode",
   "employee",
   "grossAmount",
-  "responsibilityCenterCode",
   "responsibilityCenter",
 ];
 export const PettyCashReplenishmentDefaultVisibleEntryColumnIds: PettyCashReplenishmentEntryColumnId[] = [
@@ -228,19 +226,15 @@ export const PettyCashReplenishmentDefaultVisibleEntryColumnIds: PettyCashReplen
 export const PettyCashReplenishmentEntryColumnLabels: Record<PettyCashReplenishmentEntryColumnId, string> = {
   pettyCashNo: "PCV No.",
   pettyCashDate: "PCV Date",
-  employeeCode: "Party Code",
   employee: "Party Name",
   grossAmount: "Amount",
-  responsibilityCenterCode: "Responsibility Code",
   responsibilityCenter: "Responsibility Name",
 };
 export const PettyCashReplenishmentEntryColumnWidths: Record<PettyCashReplenishmentEntryColumnId, number> = {
   pettyCashNo: 180,
   pettyCashDate: 140,
-  employeeCode: 150,
   employee: 240,
   grossAmount: 160,
-  responsibilityCenterCode: 180,
   responsibilityCenter: 200,
 };
 export const PettyCashReplenishmentProtectedEntryColumnIds = new Set<PettyCashReplenishmentEntryColumnId>([
@@ -252,14 +246,12 @@ export const PettyCashReplenishmentProtectedEntryColumnIds = new Set<PettyCashRe
 export const PettyCashReplenishmentAccountingColumnOrder: PettyCashReplenishmentAccountingColumnId[] = [
   "pettyCashNo",
   "date",
-  "supplierCode",
   "supplierName",
   "particulars",
   "accountCode",
   "accountTitle",
   "debit",
   "credit",
-  "responsibilityCenterCode",
   "responsibilityCenter",
 ];
 
@@ -276,27 +268,23 @@ export const PettyCashReplenishmentDefaultVisibleAccountingColumnIds: PettyCashR
 export const PettyCashReplenishmentAccountingColumnLabels: Record<PettyCashReplenishmentAccountingColumnId, string> = {
   pettyCashNo: "PCV No.",
   date: "PCV Date",
-  supplierCode: "Supplier/Payee Code",
   supplierName: "Supplier/Payee Name",
   particulars: "Particulars",
   accountCode: "Account Code",
   accountTitle: "Account Title",
   debit: "Debit",
   credit: "Credit",
-  responsibilityCenterCode: "Responsibility Center Code",
   responsibilityCenter: "Responsibility Center Name",
 };
 export const PettyCashReplenishmentAccountingColumnWidths: Record<PettyCashReplenishmentAccountingColumnId, number> = {
   pettyCashNo: 170,
   date: 140,
-  supplierCode: 150,
   supplierName: 200,
   particulars: 220,
   accountCode: 150,
   accountTitle: 220,
   debit: 140,
   credit: 140,
-  responsibilityCenterCode: 180,
   responsibilityCenter: 200,
 };
 export const PettyCashReplenishmentProtectedAccountingColumnIds = new Set<PettyCashReplenishmentAccountingColumnId>([

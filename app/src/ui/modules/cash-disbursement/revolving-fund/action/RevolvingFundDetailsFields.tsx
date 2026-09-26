@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRevolvingFundDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund/useRevolvingFundDetailsLookups";
 import { useModuleFieldVisibility } from "@/app/src/hooks/shared/field-management/useCurrentModuleFieldManagement";
-import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import { getRevolvingFundPartyResponsibilityCenter } from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundData";
 import type { RevolvingFundActionPageState } from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
@@ -38,8 +37,6 @@ export function RevolvingFundDetailsFields({
   const isRemarksReadonly = page.isReadonly || ["Posted", "Cancelled", "Closed"].includes(page.values.status);
   const [partySearch, setPartySearch] = useState("");
   const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
-  const debouncedPartySearch = useDebounce(partySearch, 500);
-  const debouncedResponsibilityCenterSearch = useDebounce(responsibilityCenterSearch, 500);
   const {
     handlePartyLookupOpen,
     handleProjectLookupOpen,
@@ -50,7 +47,7 @@ export function RevolvingFundDetailsFields({
     partyOptions,
     projectOptions,
     responsibilityCenterOptions,
-  } = useRevolvingFundDetailsLookups(page.values, debouncedPartySearch, debouncedResponsibilityCenterSearch);
+  } = useRevolvingFundDetailsLookups(page.values, partySearch, responsibilityCenterSearch);
 
   return (
     <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">

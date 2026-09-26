@@ -14,7 +14,6 @@ export const DefaultFundDetailsEntryColumnOrder: FundDetailsEntryColumnId[] = [
   "particulars",
   "amount",
   "supplierName",
-  "supplierCode",
   "vatType",
   "vatPercent",
   "netAmount",
@@ -24,7 +23,6 @@ export const DefaultFundDetailsEntryColumnOrder: FundDetailsEntryColumnId[] = [
   "ewtPercent",
   "ewtAmount",
   "disburseAmount",
-  "responsibilityCenterCode",
   "responsibilityCenterName",
 ];
 
@@ -47,7 +45,6 @@ export const FundDetailsEntryColumnLabels: Record<FundDetailsEntryColumnId, stri
   particulars: "Particulars",
   amount: "Gross Amount",
   supplierName: "Supplier Name",
-  supplierCode: "Supplier Code",
   vatType: "VAT Type",
   vatPercent: "VAT %",
   netAmount: "Net of VAT",
@@ -57,7 +54,6 @@ export const FundDetailsEntryColumnLabels: Record<FundDetailsEntryColumnId, stri
   ewtPercent: "ATC %",
   ewtAmount: "EWT Amount",
   disburseAmount: "Net Amount Payable",
-  responsibilityCenterCode: "Responsibility Center Code",
   responsibilityCenterName: "Responsibility Center",
 };
 
@@ -66,7 +62,6 @@ export const DefaultFundDetailsEntryColumnWidths: Record<FundDetailsEntryColumnI
   particulars: 240,
   amount: 170,
   supplierName: 230,
-  supplierCode: 190,
   vatType: 175,
   vatPercent: 120,
   netAmount: 160,
@@ -76,7 +71,6 @@ export const DefaultFundDetailsEntryColumnWidths: Record<FundDetailsEntryColumnI
   ewtPercent: 120,
   ewtAmount: 160,
   disburseAmount: 165,
-  responsibilityCenterCode: 220,
   responsibilityCenterName: 240,
 };
 
@@ -85,7 +79,6 @@ export const DefaultPettyCashVoucherAccountingEntryColumnOrder: PettyCashVoucher
   "accountTitle",
   "debit",
   "credit",
-  "partyCode",
   "partyName",
   "particulars",
 ];
@@ -110,7 +103,6 @@ export const PettyCashVoucherAccountingColumnLabels: Record<PettyCashVoucherAcco
   accountTitle: "Account Title",
   debit: "Debit",
   credit: "Credit",
-  partyCode: "Supplier Code",
   partyName: "Supplier Name",
   particulars: "Particulars",
 };
@@ -120,7 +112,6 @@ export const DefaultPettyCashVoucherAccountingEntryColumnWidths: Record<PettyCas
   accountTitle: 240,
   debit: 150,
   credit: 150,
-  partyCode: 190,
   partyName: 230,
   particulars: 260,
 };

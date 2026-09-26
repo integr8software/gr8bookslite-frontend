@@ -107,9 +107,9 @@ const moduleHeaderVariantClassNames = {
 };
 
 const moduleHeaderTitleClassNames = {
-	card: "text-xl font-semibold leading-tight text-darknavy sm:text-2xl",
-	panel: "text-xl font-semibold leading-tight text-darknavy sm:text-2xl",
-	plain: "text-xl font-semibold leading-tight text-darknavy sm:text-2xl",
+	card: "text-lg font-semibold leading-tight text-darknavy sm:text-xl",
+	panel: "text-lg font-semibold leading-tight text-darknavy sm:text-xl",
+	plain: "text-lg font-semibold leading-tight text-darknavy sm:text-xl",
 };
 
 const moduleHeaderDescriptionClassNames = {

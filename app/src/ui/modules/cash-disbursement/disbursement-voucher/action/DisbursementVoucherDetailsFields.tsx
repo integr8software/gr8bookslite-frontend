@@ -5,7 +5,6 @@ import {
   createVoucherPaymentTypeOptions,
   useDisbursementVoucherDetailsLookups,
 } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucherDetailsLookups";
-import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
@@ -37,7 +36,6 @@ export function DisbursementVoucherDetailsFields({
   values,
 }: DisbursementVoucherDetailsFormProps) {
   const [partySearch, setPartySearch] = useState("");
-  const debouncedPartySearch = useDebounce(partySearch, 500);
   const {
     handlePartyLookupOpen,
     handlePaymentTypeLookupOpen,
@@ -48,7 +46,7 @@ export function DisbursementVoucherDetailsFields({
     partyOptions,
     paymentTypeOptions: lookupPaymentTypeOptions,
     projectOptions,
-  } = useDisbursementVoucherDetailsLookups(values, debouncedPartySearch);
+  } = useDisbursementVoucherDetailsLookups(values, partySearch);
 
   const paymentTypeOptions = useMemo<AppAdvancedDropdownOption[]>(
     () =>
@@ -242,4 +240,3 @@ export function DisbursementVoucherDetailsFields({
     </section>
   );
 }
-

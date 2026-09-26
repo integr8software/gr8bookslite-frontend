@@ -55,7 +55,7 @@ export function SidebarCategorySection({
         {...(isDraggable ? { ...attributes, ...listeners } : {})}
         data-main-sidebar-active-ancestor={hasActiveItem ? "true" : undefined}
         className={joinClasses(
-          "flex min-h-8 select-none items-center gap-2 rounded-md px-3 text-xs font-semibold uppercase tracking-[0.16em]",
+          "flex min-h-7 select-none items-center gap-2 rounded-md px-2 text-xs font-semibold uppercase tracking-[0.14em]",
           isDraggable && "cursor-pointer active:cursor-grabbing",
           hasActiveItem ? "bg-skyblue/8 text-darknavy" : "text-darknavy/42",
         )}
@@ -141,7 +141,7 @@ export function SidebarSection({
           onClick={onNavigateFromSidebar(directItem.href)}
           data-main-sidebar-active-item={isDirectActive ? "true" : undefined}
           className={joinClasses(
-            "group relative flex min-h-10 w-full select-none items-center gap-2 rounded-md px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35",
+            "group relative flex min-h-9 w-full select-none items-center gap-2 rounded-md px-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35",
             isDraggable && "cursor-pointer active:cursor-grabbing",
             isDirectActive ? "bg-skyblue/14 text-darknavy hover:bg-skyblue/18" : "text-darknavy hover:bg-darknavy/5",
           )}
@@ -172,7 +172,7 @@ export function SidebarSection({
         aria-expanded={isExpanded}
         data-main-sidebar-active-ancestor={hasActiveItem ? "true" : undefined}
         className={joinClasses(
-          "flex min-h-10 w-full select-none items-center gap-2 rounded-md px-3 text-left text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-darknavy/25",
+          "flex min-h-9 w-full select-none items-center gap-2 rounded-md px-2 text-left text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-darknavy/25",
           isDraggable && "cursor-pointer active:cursor-grabbing",
           hasActiveItem ? "bg-skyblue/10 text-darknavy hover:bg-skyblue/14" : "text-darknavy hover:bg-darknavy/5 hover:text-darknavy",
         )}
@@ -199,7 +199,7 @@ export function SidebarSection({
       >
         <div className="min-h-0 overflow-hidden">
           <SortableContext items={section.items.map((item) => item.key)} strategy={verticalListSortingStrategy}>
-            <div className="mt-1 space-y-1">
+            <div className="mt-0.5 space-y-0.5">
               {visibleSectionItems.map((item) => (
                 <SidebarItem
                   key={item.key}
@@ -277,7 +277,7 @@ export function SidebarItem({
   const hasActiveChild = hasChildren && childItems.some((childItem) => itemMatchesActiveHref(childItem, activeHref));
   const isAncestorActive = hasChildren && !isExactActive && (isDescendantActive || hasActiveChild);
   const isActive = hasChildren ? isExactActive || isDescendantActive || hasActiveChild : isExactActive;
-  const paddingClass = depth < 0 ? "px-3" : depth === 0 ? "pl-8 pr-3" : depth === 1 ? "pl-11 pr-3" : "pl-14 pr-3";
+  const paddingClass = depth < 0 ? "px-2" : depth === 0 ? "pl-7 pr-2" : depth === 1 ? "pl-10 pr-2" : "pl-13 pr-2";
   const [childVisibleCount, hasMoreChildItems, setChildSentinel] = useIncrementalVisibleCount(
     childItems.length,
     Math.max(NestedInitialCount, getVisibleCountToActiveItem(childItems, activeHref)),
@@ -305,7 +305,7 @@ export function SidebarItem({
           data-main-sidebar-active-item={isExactActive ? "true" : undefined}
           data-main-sidebar-active-ancestor={isAncestorActive ? "true" : undefined}
           className={joinClasses(
-            "group relative flex min-h-9 w-full select-none items-center gap-2 rounded-md py-2 text-left text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35",
+            "group relative flex min-h-8 w-full select-none items-center gap-2 rounded-md py-1.5 text-left text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35",
             paddingClass,
             isDraggable && "cursor-pointer active:cursor-grabbing",
             isAncestorActive
@@ -339,7 +339,7 @@ export function SidebarItem({
         >
           <div className="min-h-0 overflow-hidden">
             <SortableContext items={childItems.map((child) => child.key)} strategy={verticalListSortingStrategy}>
-              <div className="mt-1 space-y-1">
+              <div className="mt-0.5 space-y-0.5">
                 {visibleChildItems.map((childItem) => (
                   <SidebarItem
                     key={childItem.key}
@@ -378,7 +378,7 @@ export function SidebarItem({
         onClick={onNavigateFromSidebar(item.href)}
         data-main-sidebar-active-item={isActive ? "true" : undefined}
         className={joinClasses(
-          "group relative flex min-h-9 w-full select-none items-center gap-2 rounded-md py-2 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35",
+          "group relative flex min-h-8 w-full select-none items-center gap-2 rounded-md py-1.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35",
           paddingClass,
           depth < 0 && "font-semibold",
           isDraggable && "cursor-pointer active:cursor-grabbing",

@@ -8,7 +8,6 @@ import { MainFooter } from "./MainFooter";
 import { MainHelpModalLoading } from "./MainHelpModalLoading";
 import { MainPageHeader } from "./MainPageHeader";
 import { MainNavigationProgress } from "./NavigationProgress";
-import { MainNotificationsPanel } from "./notifications-panel/NotificationsPanel";
 import { MainSidebar } from "./sidebar/Sidebar";
 import { MainTopbar } from "./main-topbar/MainTopbar";
 import { NoBranchAccess } from "./NoBranchAccess";
@@ -130,7 +129,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
   }
 
   return (
-    <div className="flex max-w-full flex-col overflow-hidden bg-white text-darknavy">
+    <div className="flex h-screen max-w-full flex-col overflow-hidden bg-white text-darknavy">
       <MainActivityLogger breadcrumbs={breadcrumbs} currentBranch={currentBranch} />
       <MainNavigationProgress />
 
@@ -177,7 +176,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
         onToggleSidebar={toggleSidebar}
       />
 
-      <div className="relative flex min-h-0 flex-1 max-w-full">
+		<div className="relative flex min-h-0 flex-1 max-w-full pt-[3.25rem]">
         <button
           type="button"
           aria-label="Close sidebar overlay"
@@ -211,10 +210,9 @@ function MainLayoutContent({ children }: MainLayoutProps) {
 
         <main
           className={joinClasses(
-            "flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden bg-offwhite px-3 py-4 motion-reduce:transition-none sm:px-5 lg:px-6",
+			"flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden bg-offwhite px-2.5 py-3 motion-reduce:transition-none sm:px-4 lg:px-5",
             isSidebarTransitionEnabled && "transition-[margin] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]",
-            (isSidebarOpen || !isSidebarTransitionEnabled) && "lg:ml-78",
-            isNotificationsOpen && "xl:mr-88",
+            (isSidebarOpen || !isSidebarTransitionEnabled) && "lg:ml-74",
           )}
         >
           <MainPageHeader breadcrumbs={breadcrumbs} />
@@ -222,31 +220,6 @@ function MainLayoutContent({ children }: MainLayoutProps) {
           <MainFooter />
         </main>
 
-        <aside
-          data-main-notifications-root
-          className={joinClasses(
-            "fixed bottom-0 right-0 top-16 z-20 hidden overflow-hidden border-l border-darknavy/10 bg-white transition-[width,opacity,transform,border-color] duration-200 ease-out will-change-[width,opacity,transform] motion-reduce:transition-none xl:block",
-            isNotificationsOpen ? "w-88 translate-x-0 opacity-100" : "pointer-events-none w-0 translate-x-3 border-transparent opacity-0",
-          )}
-        >
-          <div
-            className={joinClasses(
-              "h-full w-88 transition-opacity duration-150 ease-out motion-reduce:transition-none",
-              isNotificationsOpen ? "opacity-100" : "opacity-0",
-            )}
-          >
-            <MainNotificationsPanel
-              notifications={visibleNotifications}
-              tab={notificationTab}
-              unreadCount={unreadNotificationCount}
-              onClose={closeNotifications}
-              onMarkAsRead={markNotificationAsRead}
-              onMarkAllAsRead={markAllNotificationsAsRead}
-              onTabChange={setNotificationTab}
-              className="h-full border-0 shadow-none"
-            />
-          </div>
-        </aside>
       </div>
 
       {isHelpOpen ? (

@@ -64,7 +64,7 @@ export function AccountMenu({
 			)}
 
 			{isOpen ? (
-				<div className="fixed right-3 top-16 z-60 w-[min(18rem,calc(100vw-1.5rem))] overflow-hidden rounded-lg border border-darknavy/10 bg-white p-1 shadow-[0_24px_70px_rgba(33,39,56,0.18)] sm:right-4 lg:right-6">
+				<div className="fixed right-3 top-[3.25rem] z-60 w-[min(18rem,calc(100vw-1.5rem))] overflow-hidden rounded-lg border border-darknavy/10 bg-white p-1 shadow-[0_24px_70px_rgba(33,39,56,0.18)] sm:right-4 lg:right-6">
 					<AccountDetails
 						currentUser={currentUser}
 						userDescriptor={userDescriptor}

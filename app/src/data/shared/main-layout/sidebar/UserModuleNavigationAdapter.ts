@@ -54,19 +54,6 @@ export function MapUserModulesToNavigation(items: AuthUserModuleItem[]): MainNav
         .filter((child) => !isHiddenModuleItem(child))
         .map(mapItem);
 
-      if (
-        (item.key.includes("system-administration") || item.label.toLowerCase() === "system administration") &&
-        !children.some((child) => child.key.includes("ocr-maintenance") || child.href?.includes("ocr-maintenance"))
-      ) {
-        children.push({
-          key: "system-administration-ocr-maintenance",
-          label: "OCR Maintenance",
-          href: "/system-administration/ocr-maintenance",
-          accessKey: "settings",
-          iconName: "settings",
-        });
-      }
-
       return [
         {
           key: item.key,
@@ -93,24 +80,6 @@ export function MapUserModulesToNavigation(items: AuthUserModuleItem[]): MainNav
       },
     ];
   });
-
-  const hasOcr = sections.some((s) =>
-    s.items.some((child) => child.key.includes("ocr-maintenance") || child.href?.includes("ocr-maintenance")),
-  );
-  if (!hasOcr) {
-    const sysAdminSection = sections.find(
-      (s) => s.key.includes("system-administration") || s.title.toLowerCase() === "system administration",
-    );
-    if (sysAdminSection) {
-      sysAdminSection.items.push({
-        key: "system-administration-ocr-maintenance",
-        label: "OCR Maintenance",
-        href: "/system-administration/ocr-maintenance",
-        accessKey: "settings",
-        iconName: "settings",
-      });
-    }
-  }
 
   return sections;
 }

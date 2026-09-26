@@ -172,6 +172,7 @@ export function useMainLayout() {
   });
   const [notificationTab, setNotificationTab] = useState<MainNotificationTab>("all");
   const [manualExpandedKeys, setManualExpandedKeys] = useState<string[]>(DefaultExpandedKeys);
+  const [manuallyCollapsedKeys, setManuallyCollapsedKeys] = useState<string[]>([]);
   const [sidebarNavigationPath, setSidebarNavigationPath] = useState<string | null>(null);
   const [queryState, setQueryState] = useState({
     pathname,
@@ -448,25 +449,23 @@ export function useMainLayout() {
   }, [activeNavigationScope, companyNavigationSections, displayUser, subscription]);
   const activeExpandedKeys = useMemo(() => getActiveExpandedKeys(navigationSections, pathname), [navigationSections, pathname]);
   const shouldAutoRevealActiveRoute = sidebarNavigationPath !== pathname;
+
+  useEffect(() => {
+    setManuallyCollapsedKeys((current) => {
+      const next = current.filter((key) => !activeExpandedKeys.includes(key));
+      return next.length === current.length ? current : next;
+    });
+  }, [activeExpandedKeys]);
+
   const expandedKeys = useMemo(
-    () => Array.from(new Set([...manualExpandedKeys, ...activeExpandedKeys])),
-    [activeExpandedKeys, manualExpandedKeys],
+    () => Array.from(new Set([...manualExpandedKeys, ...activeExpandedKeys])).filter(
+      (key) => !manuallyCollapsedKeys.includes(key),
+    ),
+    [activeExpandedKeys, manuallyCollapsedKeys, manualExpandedKeys],
   );
 
   const availableSearchItems = useMemo(() => {
-    const items = flattenSections(navigationSections);
-    if (!items.some((item) => item.href.includes("/system-administration/ocr-maintenance"))) {
-      items.push({
-        key: "system-administration-ocr-maintenance",
-        label: "OCR Maintenance",
-        href: "/system-administration/ocr-maintenance",
-        section: "System Administration",
-        trail: ["System Administration", "OCR Maintenance"],
-        accessKey: "settings",
-        productKey: "core",
-      });
-    }
-    return items;
+    return flattenSections(navigationSections);
   }, [navigationSections]);
   const activeSearchContext = useMemo(() => getActiveSearchContext(availableSearchItems, pathname), [availableSearchItems, pathname]);
   const searchResults = useMemo(() => {
@@ -792,7 +791,14 @@ export function useMainLayout() {
   }
 
   function toggleExpandedKey(key: string) {
-    setManualExpandedKeys((current) => (current.includes(key) ? current.filter((expandedKey) => expandedKey !== key) : [...current, key]));
+    if (expandedKeys.includes(key)) {
+      setManualExpandedKeys((current) => current.filter((expandedKey) => expandedKey !== key));
+      setManuallyCollapsedKeys((current) => (current.includes(key) ? current : [...current, key]));
+      return;
+    }
+
+    setManuallyCollapsedKeys((current) => current.filter((collapsedKey) => collapsedKey !== key));
+    setManualExpandedKeys((current) => (current.includes(key) ? current : [...current, key]));
   }
 
   function markSidebarNavigation(href: string) {

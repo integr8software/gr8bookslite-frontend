@@ -1282,15 +1282,37 @@ button {
   background-color: #f8fafc;
 }
 
-.module-table-scrollbar-hidden,
-.main-sidebar-navigation-scrollbar-hidden {
+.module-table-scrollbar-hidden {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-.module-table-scrollbar-hidden::-webkit-scrollbar,
-.main-sidebar-navigation-scrollbar-hidden::-webkit-scrollbar {
+.module-table-scrollbar-hidden::-webkit-scrollbar {
   display: none;
+}
+
+.main-sidebar-navigation-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--darknavy) 28%, transparent) transparent;
+}
+
+.main-sidebar-navigation-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.main-sidebar-navigation-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.main-sidebar-navigation-scrollbar::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  background-color: color-mix(in srgb, var(--darknavy) 28%, transparent);
+}
+
+.main-sidebar-navigation-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--darknavy) 42%, transparent);
 }
 
 .module-table-header th {

@@ -39,11 +39,18 @@ export function MainHelpModal({
     [normalizedQuery],
   );
   const relatedArticles = useMemo(
-    () =>
-      currentArticle.relatedKeys
+    () => {
+      const seenKeys = new Set<string>();
+
+      return currentArticle.relatedKeys
         .map((key) => articles.find((article) => article.key === key))
         .filter((article): article is ModuleHelpArticle => Boolean(article))
-        .filter(matchesQuery),
+        .filter((article) => {
+          if (seenKeys.has(article.key)) return false;
+          seenKeys.add(article.key);
+          return matchesQuery(article);
+        });
+    },
     [articles, currentArticle.relatedKeys, matchesQuery],
   );
   const remainingArticles = useMemo(

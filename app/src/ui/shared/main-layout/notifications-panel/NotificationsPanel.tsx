@@ -48,12 +48,12 @@ export function MainNotificationsPanel({
 	return (
 		<section
 			className={joinClasses(
-				"flex h-full min-h-0 flex-col overflow-hidden border border-darknavy/10 bg-white shadow-[0_24px_70px_rgba(33,39,56,0.16)] xl:border-y-0 xl:border-r xl:border-l-darknavy/10 xl:shadow-none",
+				"flex h-full min-h-0 flex-col overflow-hidden border border-darknavy/10 bg-white shadow-[0_24px_70px_rgba(33,39,56,0.16)]",
 				className,
 			)}
 			aria-label="Notifications"
 		>
-			<div className="flex items-center justify-between gap-3 border-b border-darknavy/10 px-4 py-4">
+			<div className="flex items-center justify-between gap-2 border-b border-darknavy/10 px-4 py-3">
 				<div className="flex min-w-0 items-center gap-2">
 					<Bell
 						className="h-4 w-4 shrink-0 text-darknavy/60"
@@ -69,31 +69,32 @@ export function MainNotificationsPanel({
 					) : null}
 				</div>
 
-				{onClose ? (
+				<div className="flex shrink-0 items-center gap-1">
 					<button
 						type="button"
-						onClick={onClose}
-						aria-label="Close notifications"
-						className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-darknavy/55 transition hover:bg-darknavy/5 hover:text-darknavy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
+						onClick={onMarkAllAsRead}
+						disabled={unreadCount === 0}
+						aria-label="Mark all notifications as read"
+						className="flex h-7 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-darknavy/65 transition hover:bg-skyblue/10 hover:text-darknavy disabled:cursor-not-allowed disabled:text-darknavy/30 disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
 					>
-						<X className="h-4 w-4" aria-hidden="true" />
+						<CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+						<span className="hidden sm:inline">Mark all as read</span>
 					</button>
-				) : null}
+
+					{onClose ? (
+						<button
+							type="button"
+							onClick={onClose}
+							aria-label="Close notifications"
+							className="flex h-7 w-7 items-center justify-center rounded-md text-darknavy/55 transition hover:bg-darknavy/5 hover:text-darknavy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
+						>
+							<X className="h-4 w-4" aria-hidden="true" />
+						</button>
+					) : null}
+				</div>
 			</div>
 
 			<NotificationTabs activeTab={tab} onTabChange={onTabChange} />
-
-			<div className="border-b border-darknavy/10 px-3 py-2">
-				<button
-					type="button"
-					onClick={onMarkAllAsRead}
-					disabled={unreadCount === 0}
-					className="flex min-h-9 w-full items-center justify-center gap-2 rounded-md text-sm font-semibold text-darknavy transition hover:bg-skyblue/10 disabled:cursor-not-allowed disabled:text-darknavy/35 disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
-				>
-					<CheckCheck className="h-4 w-4" aria-hidden="true" />
-					<span>Mark all as read</span>
-				</button>
-			</div>
 
 			<NotificationList
 				hasMoreNotifications={hasMoreNotifications}

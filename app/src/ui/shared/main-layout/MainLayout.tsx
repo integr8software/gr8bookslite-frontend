@@ -98,6 +98,17 @@ function MainLayoutContent({ children }: MainLayoutProps) {
   const shouldShowBranchContent = activeNavigationScope !== "company" || hasBranchAccess || isCompanyBranchAccessLoading;
   const isAdministrationScope = activeNavigationScope !== "company";
   const isSuperAdminSidebarIdentity = currentUser.userRole === "Super Admin";
+  const hasCompanySwitcher =
+    !isSuperAdminSidebarIdentity &&
+    (canAccessMaster || canAccessWorkspace || canSwitchCompany);
+  const hasBranchControls =
+    activeNavigationScope === "company" &&
+    (branchDropdownItems.length > 0 || isProfileLoading || isTopbarContextLoading);
+  const mobileTopbarOffsetClassName = hasCompanySwitcher && hasBranchControls
+    ? "pt-[9.8125rem] sm:pt-[6.8125rem] md:pt-[3.25rem]"
+    : hasCompanySwitcher || hasBranchControls
+      ? "pt-[6.8125rem] md:pt-[3.25rem]"
+      : "pt-[3.25rem]";
   let administrationSidebarName = "Workspace";
   let administrationSidebarType = "Company Administration";
 
@@ -176,7 +187,12 @@ function MainLayoutContent({ children }: MainLayoutProps) {
         onToggleSidebar={toggleSidebar}
       />
 
-		<div className="relative flex min-h-0 flex-1 max-w-full pt-[3.25rem]">
+      <div
+        className={joinClasses(
+          "relative flex min-h-0 max-w-full flex-1",
+          mobileTopbarOffsetClassName,
+        )}
+      >
         <button
           type="button"
           aria-label="Close sidebar overlay"
@@ -210,12 +226,14 @@ function MainLayoutContent({ children }: MainLayoutProps) {
 
         <main
           className={joinClasses(
-			"flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden bg-offwhite px-2.5 py-3 motion-reduce:transition-none sm:px-4 lg:px-5",
+			"flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden bg-offwhite px-2.5 pt-0 pb-3 motion-reduce:transition-none sm:px-4 lg:px-5",
             isSidebarTransitionEnabled && "transition-[margin] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]",
             (isSidebarOpen || !isSidebarTransitionEnabled) && "lg:ml-74",
           )}
         >
-          <MainPageHeader breadcrumbs={breadcrumbs} />
+          <div className="sticky top-0 z-30 -mx-2.5 bg-offwhite px-2.5 pt-3 sm:-mx-4 sm:px-4 lg:-mx-5 lg:px-5">
+            <MainPageHeader breadcrumbs={breadcrumbs} />
+          </div>
           <div className="min-w-0 w-full">{shouldShowBranchContent ? children : <NoBranchAccess companyName={currentCompany.name} />}</div>
           <MainFooter />
         </main>

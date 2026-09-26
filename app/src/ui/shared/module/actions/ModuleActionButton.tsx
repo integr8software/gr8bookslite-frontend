@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes } from "react";
 import { ChevronDown, Save, type LucideIcon } from "lucide-react";
 import { joinClasses, moduleAccentClassNames } from "@/app/src/ui/shared/module/module-table/utils";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export type ModuleActionButtonMenuItem = {
   disabled?: boolean;

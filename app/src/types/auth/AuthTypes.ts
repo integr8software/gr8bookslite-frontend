@@ -112,7 +112,7 @@ export type AuthUserModuleItem = {
   iconName?: string | null;
   sortOrder?: number;
   moduleId?: number | null;
-  moduleCode?: string | null;
+  moduleCode: string | null;
   legacyRoute?: string | null;
   href?: string | null;
   route?: string | null;

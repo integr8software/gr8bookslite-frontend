@@ -264,7 +264,7 @@ export type ModuleCode = keyof typeof MODULE_ROUTE_MAP;
 export function getModuleRoute(moduleCode?: string | null): string {
   if (!moduleCode) return MODULE_ROUTE_FALLBACK;
 
-  return MODULE_ROUTE_MAP[moduleCode as ModuleCode] ?? MODULE_ROUTE_FALLBACK;
+  return MODULE_ROUTE_MAP[moduleCode.trim().toUpperCase() as ModuleCode] ?? MODULE_ROUTE_FALLBACK;
 }
 
 const CrudActions: MainModuleAction[] = ["view", "add", "edit"];

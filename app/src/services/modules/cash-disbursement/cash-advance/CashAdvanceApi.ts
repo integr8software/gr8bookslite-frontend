@@ -8,7 +8,7 @@ import {
   cashAdvanceControllerSuggestTransactionNumberV1,
   cashAdvanceControllerUpdateStatusV1,
   cashAdvanceControllerUpdateV1,
-} from "@/app/src/generated/api/cash-advance/cash-advance";
+} from "@/app/src/generated/api/cash-advances/cash-advances";
 import type {
   CashAdvanceControllerFindAllV1Params,
   CashAdvanceControllerFindCopyFromCandidatesV1Params,

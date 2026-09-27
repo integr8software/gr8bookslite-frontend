@@ -619,6 +619,98 @@ export const usePettyCashReplenishmentControllerRemoveV1 = <TError = unknown,
       return useMutation(getPettyCashReplenishmentControllerRemoveV1MutationOptions(options), queryClient);
     }
     /**
+ * @summary Get Petty Cash Replenishment audit trail
+ */
+export const pettyCashReplenishmentControllerFindAuditTrailV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/cash-disbursement/petty-cash-replenishment/${id}/audit-trail`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getPettyCashReplenishmentControllerFindAuditTrailV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/cash-disbursement/petty-cash-replenishment/${id}/audit-trail`
+    ] as const;
+    }
+
+
+export const getPettyCashReplenishmentControllerFindAuditTrailV1QueryOptions = <TData = Awaited<ReturnType<typeof pettyCashReplenishmentControllerFindAuditTrailV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashReplenishmentControllerFindAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPettyCashReplenishmentControllerFindAuditTrailV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof pettyCashReplenishmentControllerFindAuditTrailV1>>> = ({ signal }) => pettyCashReplenishmentControllerFindAuditTrailV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pettyCashReplenishmentControllerFindAuditTrailV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PettyCashReplenishmentControllerFindAuditTrailV1QueryResult = NonNullable<Awaited<ReturnType<typeof pettyCashReplenishmentControllerFindAuditTrailV1>>>
+export type PettyCashReplenishmentControllerFindAuditTrailV1QueryError = unknown
+
+
+export function usePettyCashReplenishmentControllerFindAuditTrailV1<TData = Awaited<ReturnType<typeof pettyCashReplenishmentControllerFindAuditTrailV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashReplenishmentControllerFindAuditTrailV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof pettyCashReplenishmentControllerFindAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof pettyCashReplenishmentControllerFindAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePettyCashReplenishmentControllerFindAuditTrailV1<TData = Awaited<ReturnType<typeof pettyCashReplenishmentControllerFindAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashReplenishmentControllerFindAuditTrailV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof pettyCashReplenishmentControllerFindAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof pettyCashReplenishmentControllerFindAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePettyCashReplenishmentControllerFindAuditTrailV1<TData = Awaited<ReturnType<typeof pettyCashReplenishmentControllerFindAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashReplenishmentControllerFindAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get Petty Cash Replenishment audit trail
+ */
+
+export function usePettyCashReplenishmentControllerFindAuditTrailV1<TData = Awaited<ReturnType<typeof pettyCashReplenishmentControllerFindAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashReplenishmentControllerFindAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPettyCashReplenishmentControllerFindAuditTrailV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Update status of a Petty Cash Replenishment
  */
 export const pettyCashReplenishmentControllerUpdateStatusV1 = (

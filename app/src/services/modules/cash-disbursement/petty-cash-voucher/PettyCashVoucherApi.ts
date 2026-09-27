@@ -159,12 +159,12 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
   const dtoExtras = dto as PettyCashVoucherResponseDto & PettyCashVoucherResponseExtras;
   const remarks = (dto.remarks ?? "").trim();
   const items: PettyCashVoucherItem[] = (dto.details ?? []).map((d: PettyCashVoucherDetailDto & PettyCashVoucherDetailExtras, index: number) => {
-    const disbursementType = d.expenseType ?? d.type ?? "";
+    const disbursementType = d.disbursementType ?? d.disbursementTypeSnapshot ?? d.type ?? "";
     return {
       id: d.id ? String(d.id) : `item-${index + 1}`,
       partyId: d.partyId ?? "",
       disbursementType,
-      expenseTypeId: d.expenseTypeId ?? "",
+      expenseTypeId: d.disbursementTypeId ?? "",
       expenseType: disbursementType,
       accountCode: d.accountCodeSnapshot ?? "",
       accountTitle: d.accountTitleSnapshot ?? "",
@@ -174,12 +174,12 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
       particulars: getPettyCashVoucherParticularsWithRemarksFallback(d.particulars, remarks),
       remarks: "",
       amount: String(d.grossAmount ?? 0),
-      netAmount: String(d.netAmount ?? 0),
+      netAmount: String(d.netOfVatAmount ?? 0),
       vatPercent: String(d.vatPercent ?? 0),
       vatAmount: String(d.vatAmount ?? 0),
-      ewtCode: d.ewtCode ?? "",
-      ewtPercent: String(d.ewtPercent ?? 0),
-      ewtAmount: String(d.ewtAmount ?? 0),
+      ewtCode: d.atcCode ?? "",
+      ewtPercent: String(d.atcRate ?? 0),
+      ewtAmount: String(d.atcAmount ?? 0),
       disburseAmount: String(d.netPayableAmount ?? d.grossAmount ?? 0),
       type: disbursementType,
       vatType: d.vatType ?? "",
@@ -257,13 +257,14 @@ export function mapPettyCashVoucherFormValuesToCreateDto(values: PettyCashVouche
     vatType: item.vatType,
     vatPercent: parseMoneyNumberInput(item.vatPercent),
     vatAmount: parseMoneyNumberInput(item.vatAmount),
-    netAmount: parseMoneyNumberInput(item.netAmount),
-    ewtCode: item.ewtCode,
-    ewtPercent: parseMoneyNumberInput(item.ewtPercent),
-    ewtAmount: parseMoneyNumberInput(item.ewtAmount),
+    netOfVatAmount: parseMoneyNumberInput(item.netAmount),
+    atcCode: item.ewtCode,
+    atcRate: parseMoneyNumberInput(item.ewtPercent),
+    atcAmount: parseMoneyNumberInput(item.ewtAmount),
     netPayableAmount: parseMoneyNumberInput(item.disburseAmount),
-    expenseType: item.disbursementType || item.expenseType || item.type || undefined,
-    expenseTypeId: item.expenseTypeId || undefined,
+    disbursementType: item.disbursementType || item.expenseType || item.type || undefined,
+    disbursementTypeId: item.expenseTypeId || undefined,
+    disbursementTypeSnapshot: item.disbursementType || item.expenseType || item.type || undefined,
   }));
 
   const cashReleased = details.reduce((sum, d) => sum + (d.netPayableAmount || 0), 0);

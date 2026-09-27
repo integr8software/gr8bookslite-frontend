@@ -1243,6 +1243,8 @@ export const CreateManualCheckoutSessionDtoPurpose = {
   ONBOARDING: 'ONBOARDING',
   ADDITIONAL_COMPANY: 'ADDITIONAL_COMPANY',
   RENEWAL: 'RENEWAL',
+  ADDITIONAL_USER: 'ADDITIONAL_USER',
+  ADDITIONAL_BRANCH: 'ADDITIONAL_BRANCH',
 } as const;
 
 export type CreateManualCheckoutSessionDtoBillingCycle = typeof CreateManualCheckoutSessionDtoBillingCycle[keyof typeof CreateManualCheckoutSessionDtoBillingCycle];
@@ -1291,6 +1293,8 @@ export const BillingPaymentAttemptResponseDtoPurpose = {
   ONBOARDING: 'ONBOARDING',
   RENEWAL: 'RENEWAL',
   ADDITIONAL_COMPANY: 'ADDITIONAL_COMPANY',
+  ADDITIONAL_USER: 'ADDITIONAL_USER',
+  ADDITIONAL_BRANCH: 'ADDITIONAL_BRANCH',
 } as const;
 
 export type BillingPaymentAttemptResponseDtoStatus = typeof BillingPaymentAttemptResponseDtoStatus[keyof typeof BillingPaymentAttemptResponseDtoStatus];
@@ -1888,6 +1892,13 @@ export interface UpdateWorkspaceCompanyDto {
   reportStartDate?: string;
   reportEndDate?: string;
   website?: string;
+}
+
+export type WorkspaceCompanyTemporaryLogoResponseDtoLogo = { [key: string]: unknown };
+
+export interface WorkspaceCompanyTemporaryLogoResponseDto {
+  message: string;
+  logo: WorkspaceCompanyTemporaryLogoResponseDtoLogo;
 }
 
 export type WorkspaceCompanyLogoUploadResponseDtoLogo = { [key: string]: unknown };
@@ -2690,6 +2701,14 @@ export const TermResponseDtoDateMode = {
   YEAR: 'YEAR',
 } as const;
 
+export type TermResponseDtoDownpaymentType = typeof TermResponseDtoDownpaymentType[keyof typeof TermResponseDtoDownpaymentType];
+
+
+export const TermResponseDtoDownpaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  AMOUNT: 'AMOUNT',
+} as const;
+
 export type TermResponseDtoStatus = typeof TermResponseDtoStatus[keyof typeof TermResponseDtoStatus];
 
 
@@ -2707,7 +2726,7 @@ export interface TermResponseDto {
   dateMode: TermResponseDtoDateMode;
   period: number;
   downpayment: number;
-  downpaymentType: 'PERCENTAGE' | 'AMOUNT';
+  downpaymentType: TermResponseDtoDownpaymentType;
   status: TermResponseDtoStatus;
   /** @nullable */
   createdBy: string | null;
@@ -2768,6 +2787,14 @@ export const TermLookupOptionResponseDtoDateMode = {
   YEAR: 'YEAR',
 } as const;
 
+export type TermLookupOptionResponseDtoDownpaymentType = typeof TermLookupOptionResponseDtoDownpaymentType[keyof typeof TermLookupOptionResponseDtoDownpaymentType];
+
+
+export const TermLookupOptionResponseDtoDownpaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  AMOUNT: 'AMOUNT',
+} as const;
+
 export type TermLookupOptionResponseDtoStatus = typeof TermLookupOptionResponseDtoStatus[keyof typeof TermLookupOptionResponseDtoStatus];
 
 
@@ -2783,7 +2810,7 @@ export interface TermLookupOptionResponseDto {
   dateMode: TermLookupOptionResponseDtoDateMode;
   period: number;
   downpayment: number;
-  downpaymentType: 'PERCENTAGE' | 'AMOUNT';
+  downpaymentType: TermLookupOptionResponseDtoDownpaymentType;
   status: TermLookupOptionResponseDtoStatus;
 }
 
@@ -2812,6 +2839,14 @@ export const CreateTermDtoDateMode = {
   YEAR: 'YEAR',
 } as const;
 
+export type CreateTermDtoDownpaymentType = typeof CreateTermDtoDownpaymentType[keyof typeof CreateTermDtoDownpaymentType];
+
+
+export const CreateTermDtoDownpaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  AMOUNT: 'AMOUNT',
+} as const;
+
 export type CreateTermDtoStatus = typeof CreateTermDtoStatus[keyof typeof CreateTermDtoStatus];
 
 
@@ -2829,13 +2864,13 @@ export interface CreateTermDto {
   dateMode: CreateTermDtoDateMode;
   /** @minimum 0 */
   period: number;
+  downpaymentType?: CreateTermDtoDownpaymentType;
   /**
-     * Downpayment percentage.
+     * Downpayment percentage or exact amount, based on downpaymentType.
      * @minimum 0
      * @maximum 100
      */
   downpayment?: number;
-  downpaymentType?: 'PERCENTAGE' | 'AMOUNT';
   status?: CreateTermDtoStatus;
 }
 
@@ -2873,6 +2908,14 @@ export const UpdateTermDtoDateMode = {
   YEAR: 'YEAR',
 } as const;
 
+export type UpdateTermDtoDownpaymentType = typeof UpdateTermDtoDownpaymentType[keyof typeof UpdateTermDtoDownpaymentType];
+
+
+export const UpdateTermDtoDownpaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  AMOUNT: 'AMOUNT',
+} as const;
+
 export type UpdateTermDtoStatus = typeof UpdateTermDtoStatus[keyof typeof UpdateTermDtoStatus];
 
 
@@ -2890,13 +2933,13 @@ export interface UpdateTermDto {
   dateMode?: UpdateTermDtoDateMode;
   /** @minimum 0 */
   period?: number;
+  downpaymentType?: UpdateTermDtoDownpaymentType;
   /**
-     * Downpayment percentage.
+     * Downpayment percentage or exact amount, based on downpaymentType.
      * @minimum 0
      * @maximum 100
      */
   downpayment?: number;
-  downpaymentType?: 'PERCENTAGE' | 'AMOUNT';
   status?: UpdateTermDtoStatus;
 }
 
@@ -7432,6 +7475,22 @@ export interface PreviewCustomizedReportDto {
   purchaseOrderId?: string;
   /** Accounts Payable Voucher ID. Required when moduleCode is APV. */
   accountsPayableVoucherId?: string;
+  /** Cash Voucher ID. Required when moduleCode is CV. */
+  cashVoucherId?: string;
+  /** Cash Advance ID. Required when moduleCode is CA. */
+  cashAdvanceId?: string;
+  /** Petty Cash Voucher ID. Required when moduleCode is PCV. */
+  pettyCashVoucherId?: string;
+  /** Petty Cash Replenishment ID. Required when moduleCode is PCR. */
+  pettyCashReplenishmentId?: string;
+  /** Revolving Fund ID. Required when moduleCode is RF. */
+  revolvingFundId?: string;
+  /** Revolving Fund Replenishment ID. Required when moduleCode is RFR. */
+  revolvingFundReplenishmentId?: string;
+  /** Request For Payment ID. Required when moduleCode is RFP. */
+  requestForPaymentId?: string;
+  /** Advances To Suppliers ID. Required when moduleCode is ATS. */
+  advancesToSuppliersId?: string;
   /** @minimum 1 */
   branchUnitId?: number;
 }
@@ -13169,11 +13228,23 @@ export const AdvanceToSupplierResponseDtoStatus = {
 export interface AdvanceToSupplierResponseDto {
   id: string;
   transactionNo: string;
+  /** @nullable */
+  temporaryTransactionNo?: string | null;
   documentDate: string;
   /** @nullable */
   partyId?: string | null;
   partyCode: string;
   partyName: string;
+  /** @nullable */
+  disbursementTypeId?: string | null;
+  /** @nullable */
+  expenseType?: string | null;
+  /** @nullable */
+  disbursementType?: string | null;
+  /** @nullable */
+  expenseAccountId?: string | null;
+  /** @nullable */
+  creditAccountId?: string | null;
   accountCode: string;
   /** @nullable */
   accountTitle?: string | null;
@@ -13309,7 +13380,15 @@ export interface CreateAdvanceToSupplierDto {
   partyCode?: string;
   /** Supplier party name */
   partyName?: string;
-  /** Chart account primary key ID */
+  /** Default expense type ID */
+  disbursementTypeId?: string;
+  /** Expense type name snapshot */
+  expenseType?: string;
+  /** Disbursement type alias */
+  disbursementType?: string;
+  /** Linked chart account ID */
+  expenseAccountId?: string;
+  /** Legacy credit account ID alias */
   creditAccountId?: string;
   /** Default account code */
   accountCode?: string;
@@ -13319,10 +13398,14 @@ export interface CreateAdvanceToSupplierDto {
   responsibilityCenter?: string;
   /** Responsibility center code */
   responsibilityCenterCode?: string;
+  /** Responsibility center ID */
+  responsibilityCenterId?: string;
   /** Project name */
   projectName?: string;
   /** Project code */
   projectCode?: string;
+  /** Project ID */
+  projectId?: string;
   /** Currency code */
   currency?: string;
   /** Exchange rate */
@@ -13340,6 +13423,8 @@ export interface CreateAdvanceToSupplierDto {
   documentDate: string;
   /** Custom ATS transaction number */
   transactionNo?: string;
+  /** Legacy alias for transactionNo */
+  transNo?: string;
   /** Remarks */
   remarks?: string;
   status?: CreateAdvanceToSupplierDtoStatus;
@@ -13377,7 +13462,15 @@ export interface UpdateAdvanceToSupplierDto {
   partyCode?: string;
   /** Supplier party name */
   partyName?: string;
-  /** Chart account primary key ID */
+  /** Default expense type ID */
+  disbursementTypeId?: string;
+  /** Expense type name snapshot */
+  expenseType?: string;
+  /** Disbursement type alias */
+  disbursementType?: string;
+  /** Linked chart account ID */
+  expenseAccountId?: string;
+  /** Legacy credit account ID alias */
   creditAccountId?: string;
   /** Default account code */
   accountCode?: string;
@@ -13387,10 +13480,14 @@ export interface UpdateAdvanceToSupplierDto {
   responsibilityCenter?: string;
   /** Responsibility center code */
   responsibilityCenterCode?: string;
+  /** Responsibility center ID */
+  responsibilityCenterId?: string;
   /** Project name */
   projectName?: string;
   /** Project code */
   projectCode?: string;
+  /** Project ID */
+  projectId?: string;
   /** Currency code */
   currency?: string;
   /** Exchange rate */
@@ -13408,6 +13505,8 @@ export interface UpdateAdvanceToSupplierDto {
   documentDate?: string;
   /** Custom ATS transaction number */
   transactionNo?: string;
+  /** Legacy alias for transactionNo */
+  transNo?: string;
   /** Remarks */
   remarks?: string;
   status?: UpdateAdvanceToSupplierDtoStatus;
@@ -13438,6 +13537,8 @@ export interface CashAdvanceItemDto {
   particulars?: string;
   remarks?: string;
   responsibilityCenter?: string;
+  /** Responsibility center ID */
+  responsibilityCenterId?: string;
   amount?: string;
 }
 
@@ -13472,16 +13573,36 @@ export interface CreateCashAdvanceDto {
      * @minimum 1
      */
   branchUnitId?: number;
+  /** Default expense type ID */
+  expenseTypeId?: string;
+  /** Expense type name snapshot */
+  expenseType?: string;
+  /** Disbursement type alias */
+  disbursementType?: string;
+  /** Linked chart account ID */
+  expenseAccountId?: string;
+  /** Legacy credit account ID alias */
+  creditAccountId?: string;
   accountCode?: string;
   accountTitle?: string;
   currency?: string;
   exchangeRate?: string;
   documentDate: string;
+  transactionNo?: string;
+  /** Legacy alias for transactionNo */
   transNo?: string;
   partyCode?: string;
   partyName?: string;
   projectName?: string;
   projectCode?: string;
+  /** Project ID */
+  projectId?: string;
+  /** Responsibility center ID */
+  responsibilityCenterId?: string;
+  /** Responsibility center name */
+  responsibilityCenter?: string;
+  /** Responsibility center code */
+  responsibilityCenterCode?: string;
   /** Legacy alias for Project Name */
   projectRef?: string;
   costCenter?: string;
@@ -13507,13 +13628,55 @@ export const CashAdvanceRecordResponseDtoStatus = {
 
 export interface CashAdvanceRecordResponseDto {
   id: string;
-  transNo: string;
+  transactionNo: string;
+  /** @nullable */
+  temporaryTransactionNo?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Responsibility center ID
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
   documentDate: string;
   partyCode: string;
   partyName: string;
   projectCode?: string;
   projectName?: string;
   projectRef?: string;
+  /**
+     * Default expense type ID
+     * @nullable
+     */
+  expenseTypeId?: string | null;
+  /**
+     * Expense type name snapshot
+     * @nullable
+     */
+  expenseTypeSnapshot?: string | null;
+  /**
+     * Expense type name
+     * @nullable
+     */
+  expenseType?: string | null;
+  /**
+     * Disbursement type name
+     * @nullable
+     */
+  disbursementType?: string | null;
+  /**
+     * Linked chart account ID
+     * @nullable
+     */
+  expenseAccountId?: string | null;
+  /**
+     * Legacy credit account ID alias
+     * @nullable
+     */
+  creditAccountId?: string | null;
   accountCode: string;
   accountTitle: string;
   costCenter: string;
@@ -13616,16 +13779,36 @@ export interface UpdateCashAdvanceDto {
      * @minimum 1
      */
   branchUnitId?: number;
+  /** Default expense type ID */
+  expenseTypeId?: string;
+  /** Expense type name snapshot */
+  expenseType?: string;
+  /** Disbursement type alias */
+  disbursementType?: string;
+  /** Linked chart account ID */
+  expenseAccountId?: string;
+  /** Legacy credit account ID alias */
+  creditAccountId?: string;
   accountCode?: string;
   accountTitle?: string;
   currency?: string;
   exchangeRate?: string;
   documentDate: string;
+  transactionNo?: string;
+  /** Legacy alias for transactionNo */
   transNo?: string;
   partyCode?: string;
   partyName?: string;
   projectName?: string;
   projectCode?: string;
+  /** Project ID */
+  projectId?: string;
+  /** Responsibility center ID */
+  responsibilityCenterId?: string;
+  /** Responsibility center name */
+  responsibilityCenter?: string;
+  /** Responsibility center code */
+  responsibilityCenterCode?: string;
   /** Legacy alias for Project Name */
   projectRef?: string;
   costCenter?: string;
@@ -13681,8 +13864,18 @@ export interface CashVoucherDetailResponseDto {
   credit: number;
   /** Gross Amount */
   grossAmount: number;
-  /** Net Amount */
-  netAmount: number;
+  /** Net of VAT Amount */
+  netOfVatAmount: number;
+  /**
+     * Input VAT Tax ID
+     * @nullable
+     */
+  vatTypeId?: number | null;
+  /**
+     * ATC Tax ID
+     * @nullable
+     */
+  atcId?: number | null;
   /**
      * VAT Type / Label
      * @nullable
@@ -13698,16 +13891,16 @@ export interface CashVoucherDetailResponseDto {
   /** VAT Amount */
   vatAmount: number;
   /**
-     * EWT Code
+     * ATC Code
      * @nullable
      */
-  ewtCode?: string | null;
-  /** EWT Percent */
-  ewtPercent: number;
-  /** EWT Amount */
-  ewtAmount: number;
-  /** Disburse Amount */
-  disburseAmount: number;
+  atcCode?: string | null;
+  /** ATC Rate */
+  atcRate: number;
+  /** ATC Amount */
+  atcAmount: number;
+  /** Net Payable Amount */
+  netPayableAmount: number;
   /**
      * Party ID
      * @nullable
@@ -13734,10 +13927,10 @@ export interface CashVoucherDetailResponseDto {
      */
   responsibilityCenter?: string | null;
   /**
-     * Reference ID / No
+     * ID of the source transaction record copied into this voucher
      * @nullable
      */
-  refId?: string | null;
+  referenceId?: string | null;
   /**
      * Check Date (YYYY-MM-DD)
      * @nullable
@@ -13780,15 +13973,20 @@ export interface CashVoucherRecordResponseDto {
   branchUnitId?: number | null;
   /** Voucher Sequence Number */
   voucherNo: string;
-  /** Voucher Date (YYYY-MM-DD) */
-  voucherDate: string;
+  /** Document Date (YYYY-MM-DD) */
+  documentDate: string;
   /**
      * Payment Due Date (YYYY-MM-DD)
      * @nullable
      */
   paymentDueDate?: string | null;
   /**
-     * Reference No
+     * Reference ID
+     * @nullable
+     */
+  referenceId?: string | null;
+  /**
+     * Reference No Snapshot
      * @nullable
      */
   referenceNo?: string | null;
@@ -13810,11 +14008,6 @@ export interface CashVoucherRecordResponseDto {
   /** Payment Method */
   paymentMethod: string;
   /**
-     * Disbursement Type
-     * @nullable
-     */
-  disbursementType?: string | null;
-  /**
      * Party Primary Key ID
      * @nullable
      */
@@ -13828,6 +14021,21 @@ export interface CashVoucherRecordResponseDto {
      * @nullable
      */
   creditAccountId?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Project Code Snapshot
+     * @nullable
+     */
+  projectCodeSnapshot?: string | null;
+  /**
+     * Project Name Snapshot
+     * @nullable
+     */
+  projectNameSnapshot?: string | null;
   /**
      * Cost Center / Project Code
      * @nullable
@@ -13855,7 +14063,7 @@ export interface CashVoucherRecordResponseDto {
   /** Total Voucher Amount (Disbursed) */
   amount: number;
   /** Disbursed Amount */
-  disburseAmount?: number;
+  netPayableAmount?: number;
   /** Gross Amount */
   grossAmount?: number;
   /**
@@ -13884,6 +14092,8 @@ export interface CashVoucherRecordResponseDto {
      * @nullable
      */
   updatedAt?: string | null;
+  /** @nullable */
+  temporaryTransactionNo?: string | null;
 }
 
 export interface CashVoucherPaginationMetaDto {
@@ -13951,6 +14161,17 @@ export interface CashVoucherDetailDto {
      */
   lineNumber: number;
   /**
+     * Disbursement Type ID
+     * @nullable
+     */
+  disbursementTypeId?: string | null;
+  /**
+     * Disbursement Type Snapshot
+     * @maxLength 250
+     * @nullable
+     */
+  disbursementTypeSnapshot?: string | null;
+  /**
      * Account ID
      * @nullable
      */
@@ -13973,26 +14194,20 @@ export interface CashVoucherDetailDto {
      * @nullable
      */
   particulars?: string | null;
-  /**
-     * Remarks
-     * @maxLength 500
-     * @nullable
-     */
-  remarks?: string | null;
   /** Debit Amount */
   debit?: number;
   /** Credit Amount */
   credit?: number;
   /** Gross Amount */
   grossAmount?: number;
-  /** Net Amount */
-  netAmount?: number;
+  /** Net of VAT Amount */
+  netOfVatAmount?: number;
   /**
      * VAT Type / Label
      * @maxLength 80
      * @nullable
      */
-  vatType?: string | null;
+  vatTypeId?: number | null;
   /**
      * VAT Code
      * @maxLength 80
@@ -14004,17 +14219,17 @@ export interface CashVoucherDetailDto {
   /** VAT Amount */
   vatAmount?: number;
   /**
-     * EWT Code
+     * ATC Code
      * @maxLength 80
      * @nullable
      */
-  ewtCode?: string | null;
-  /** EWT Percent */
-  ewtPercent?: number;
-  /** EWT Amount */
-  ewtAmount?: number;
-  /** Disburse Amount */
-  disburseAmount?: number;
+  atcId?: number | null;
+  /** ATC Rate */
+  atcRate?: number;
+  /** ATC Amount */
+  atcAmount?: number;
+  /** Net Payable Amount */
+  netPayableAmount?: number;
   /**
      * Party ID
      * @nullable
@@ -14044,11 +14259,11 @@ export interface CashVoucherDetailDto {
      */
   responsibilityCenter?: string | null;
   /**
-     * Reference ID / No
+     * ID of the source transaction record copied into this voucher
      * @maxLength 120
      * @nullable
      */
-  refId?: string | null;
+  referenceId?: string | null;
   /**
      * Check Date (YYYY-MM-DD)
      * @nullable
@@ -14066,6 +14281,10 @@ export interface CashVoucherDetailDto {
      * @nullable
      */
   checkStatus?: string | null;
+  /** @nullable */
+  vatType?: string | null;
+  /** @nullable */
+  atcCode?: string | null;
 }
 
 /**
@@ -14103,11 +14322,7 @@ export interface CreateCashVoucherDto {
   voucherNo?: string | null;
   /** Document Date in YYYY-MM-DD format */
   documentDate?: string;
-  /** Voucher Date (alias for documentDate) */
-  voucherDate?: string;
   /** Payment Due Date in YYYY-MM-DD format */
-  dueDate?: string;
-  /** Payment Due Date (alias for dueDate) */
   paymentDueDate?: string;
   /**
      * Party Primary Key ID
@@ -14162,7 +14377,19 @@ export interface CreateCashVoucherDto {
      */
   creditAccountTitle?: string;
   /**
-     * Reference No
+     * Reference No Snapshot
+     * @maxLength 120
+     * @nullable
+     */
+  referenceNoSnapshot?: string | null;
+  /**
+     * Source Reference ID
+     * @maxLength 40
+     * @nullable
+     */
+  referenceId?: string | null;
+  /**
+     * Reference No (legacy snapshot alias)
      * @maxLength 120
      * @nullable
      */
@@ -14192,11 +14419,23 @@ export interface CreateCashVoucherDto {
      */
   paymentMethod?: string | null;
   /**
-     * Disbursement Type
-     * @maxLength 100
+     * Project ID
+     * @maxLength 40
      * @nullable
      */
-  disbursementType?: string | null;
+  projectId?: string | null;
+  /**
+     * Project Code Snapshot
+     * @maxLength 80
+     * @nullable
+     */
+  projectCodeSnapshot?: string | null;
+  /**
+     * Project Name Snapshot
+     * @maxLength 255
+     * @nullable
+     */
+  projectNameSnapshot?: string | null;
   /**
      * Cost Center snapshot
      * @maxLength 80
@@ -14289,11 +14528,7 @@ export interface UpdateCashVoucherDto {
   voucherNo?: string | null;
   /** Document Date in YYYY-MM-DD format */
   documentDate?: string;
-  /** Voucher Date (alias for documentDate) */
-  voucherDate?: string;
   /** Payment Due Date in YYYY-MM-DD format */
-  dueDate?: string;
-  /** Payment Due Date (alias for dueDate) */
   paymentDueDate?: string;
   /**
      * Party Primary Key ID
@@ -14348,7 +14583,19 @@ export interface UpdateCashVoucherDto {
      */
   creditAccountTitle?: string;
   /**
-     * Reference No
+     * Reference No Snapshot
+     * @maxLength 120
+     * @nullable
+     */
+  referenceNoSnapshot?: string | null;
+  /**
+     * Source Reference ID
+     * @maxLength 40
+     * @nullable
+     */
+  referenceId?: string | null;
+  /**
+     * Reference No (legacy snapshot alias)
      * @maxLength 120
      * @nullable
      */
@@ -14378,11 +14625,23 @@ export interface UpdateCashVoucherDto {
      */
   paymentMethod?: string | null;
   /**
-     * Disbursement Type
-     * @maxLength 100
+     * Project ID
+     * @maxLength 40
      * @nullable
      */
-  disbursementType?: string | null;
+  projectId?: string | null;
+  /**
+     * Project Code Snapshot
+     * @maxLength 80
+     * @nullable
+     */
+  projectCodeSnapshot?: string | null;
+  /**
+     * Project Name Snapshot
+     * @maxLength 255
+     * @nullable
+     */
+  projectNameSnapshot?: string | null;
   /**
      * Cost Center snapshot
      * @maxLength 80
@@ -14475,8 +14734,18 @@ export interface DisbursementVoucherDetailResponseDto {
   credit: number;
   /** Gross Amount */
   grossAmount: number;
-  /** Net Amount */
-  netAmount: number;
+  /** Net of VAT Amount */
+  netOfVatAmount: number;
+  /**
+     * Input VAT Tax ID
+     * @nullable
+     */
+  vatTypeId?: number | null;
+  /**
+     * ATC Tax ID
+     * @nullable
+     */
+  atcId?: number | null;
   /**
      * VAT Type / Label
      * @nullable
@@ -14492,16 +14761,16 @@ export interface DisbursementVoucherDetailResponseDto {
   /** VAT Amount */
   vatAmount: number;
   /**
-     * EWT Code
+     * ATC Code
      * @nullable
      */
-  ewtCode?: string | null;
-  /** EWT Percent */
-  ewtPercent: number;
-  /** EWT Amount */
-  ewtAmount: number;
-  /** Disburse Amount */
-  disburseAmount: number;
+  atcCode?: string | null;
+  /** ATC Rate */
+  atcRate: number;
+  /** ATC Amount */
+  atcAmount: number;
+  /** Net Payable Amount */
+  netPayableAmount: number;
   /**
      * Party ID
      * @nullable
@@ -14528,10 +14797,10 @@ export interface DisbursementVoucherDetailResponseDto {
      */
   responsibilityCenter?: string | null;
   /**
-     * Reference ID / No
+     * ID of the source transaction record copied into this voucher
      * @nullable
      */
-  refId?: string | null;
+  referenceId?: string | null;
   /**
      * Check Date (YYYY-MM-DD)
      * @nullable
@@ -14586,16 +14855,21 @@ export interface DisbursementVoucherRecordResponseDto {
      * Temporary identifier used until approval
      * @nullable
      */
-  temporaryId?: string | null;
-  /** Voucher Date (YYYY-MM-DD) */
-  voucherDate: string;
+  temporaryTransactionNo?: string | null;
+  /** Document Date (YYYY-MM-DD) */
+  documentDate: string;
   /**
      * Payment Due Date (YYYY-MM-DD)
      * @nullable
      */
   paymentDueDate?: string | null;
   /**
-     * Reference No
+     * Reference ID
+     * @nullable
+     */
+  referenceId?: string | null;
+  /**
+     * Reference No Snapshot
      * @nullable
      */
   referenceNo?: string | null;
@@ -14616,11 +14890,6 @@ export interface DisbursementVoucherRecordResponseDto {
   invoiceReferenceNo?: string | null;
   /** Payment Method */
   paymentMethod: string;
-  /**
-     * Disbursement Type
-     * @nullable
-     */
-  disbursementType?: string | null;
   /**
      * Payment-specific bank, check, transfer, or payee fields
      * @nullable
@@ -14645,6 +14914,21 @@ export interface DisbursementVoucherRecordResponseDto {
      * @nullable
      */
   creditAccountId?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Project Code Snapshot
+     * @nullable
+     */
+  projectCodeSnapshot?: string | null;
+  /**
+     * Project Name Snapshot
+     * @nullable
+     */
+  projectNameSnapshot?: string | null;
   /**
      * Cost Center / Project Code
      * @nullable
@@ -14672,7 +14956,7 @@ export interface DisbursementVoucherRecordResponseDto {
   /** Total Voucher Amount (Disbursed) */
   amount: number;
   /** Disbursed Amount */
-  disburseAmount?: number;
+  netPayableAmount?: number;
   /** Gross Amount */
   grossAmount?: number;
   /**
@@ -14752,6 +15036,17 @@ export interface DisbursementVoucherDetailDto {
      */
   lineNumber: number;
   /**
+     * Disbursement Type ID
+     * @nullable
+     */
+  disbursementTypeId?: string | null;
+  /**
+     * Disbursement Type Snapshot
+     * @maxLength 250
+     * @nullable
+     */
+  disbursementTypeSnapshot?: string | null;
+  /**
      * Account ID
      * @nullable
      */
@@ -14774,26 +15069,20 @@ export interface DisbursementVoucherDetailDto {
      * @nullable
      */
   particulars?: string | null;
-  /**
-     * Remarks
-     * @maxLength 500
-     * @nullable
-     */
-  remarks?: string | null;
   /** Debit Amount */
   debit?: number;
   /** Credit Amount */
   credit?: number;
   /** Gross Amount */
   grossAmount?: number;
-  /** Net Amount */
-  netAmount?: number;
+  /** Net of VAT Amount */
+  netOfVatAmount?: number;
   /**
      * VAT Type / Label
      * @maxLength 80
      * @nullable
      */
-  vatType?: string | null;
+  vatTypeId?: number | null;
   /**
      * VAT Code
      * @maxLength 80
@@ -14805,17 +15094,17 @@ export interface DisbursementVoucherDetailDto {
   /** VAT Amount */
   vatAmount?: number;
   /**
-     * EWT Code
+     * ATC Code
      * @maxLength 80
      * @nullable
      */
-  ewtCode?: string | null;
-  /** EWT Percent */
-  ewtPercent?: number;
-  /** EWT Amount */
-  ewtAmount?: number;
-  /** Disburse Amount */
-  disburseAmount?: number;
+  atcId?: number | null;
+  /** ATC Rate */
+  atcRate?: number;
+  /** ATC Amount */
+  atcAmount?: number;
+  /** Net Payable Amount */
+  netPayableAmount?: number;
   /**
      * Party ID
      * @nullable
@@ -14845,11 +15134,11 @@ export interface DisbursementVoucherDetailDto {
      */
   responsibilityCenter?: string | null;
   /**
-     * Reference ID / No
+     * ID of the source transaction record copied into this voucher
      * @maxLength 120
      * @nullable
      */
-  refId?: string | null;
+  referenceId?: string | null;
   /**
      * Check Date (YYYY-MM-DD)
      * @nullable
@@ -14867,6 +15156,10 @@ export interface DisbursementVoucherDetailDto {
      * @nullable
      */
   checkStatus?: string | null;
+  /** @nullable */
+  vatType?: string | null;
+  /** @nullable */
+  atcCode?: string | null;
 }
 
 /**
@@ -14912,11 +15205,7 @@ export interface CreateDisbursementVoucherDto {
   voucherNo?: string | null;
   /** Document Date in YYYY-MM-DD format */
   documentDate?: string;
-  /** Voucher Date (alias for documentDate) */
-  voucherDate?: string;
   /** Payment Due Date in YYYY-MM-DD format */
-  dueDate?: string;
-  /** Payment Due Date (alias for dueDate) */
   paymentDueDate?: string;
   /**
      * Party Primary Key ID
@@ -14971,7 +15260,19 @@ export interface CreateDisbursementVoucherDto {
      */
   creditAccountTitle?: string;
   /**
-     * Reference No
+     * Reference No Snapshot
+     * @maxLength 120
+     * @nullable
+     */
+  referenceNoSnapshot?: string | null;
+  /**
+     * Source Reference ID
+     * @maxLength 40
+     * @nullable
+     */
+  referenceId?: string | null;
+  /**
+     * Reference No (legacy snapshot alias)
      * @maxLength 120
      * @nullable
      */
@@ -15011,11 +15312,23 @@ export interface CreateDisbursementVoucherDto {
      */
   attachments?: CreateDisbursementVoucherDtoAttachmentsItem[] | null;
   /**
-     * Disbursement Type
-     * @maxLength 100
+     * Project ID
+     * @maxLength 40
      * @nullable
      */
-  disbursementType?: string | null;
+  projectId?: string | null;
+  /**
+     * Project Code Snapshot
+     * @maxLength 80
+     * @nullable
+     */
+  projectCodeSnapshot?: string | null;
+  /**
+     * Project Name Snapshot
+     * @maxLength 255
+     * @nullable
+     */
+  projectNameSnapshot?: string | null;
   /**
      * Cost Center snapshot
      * @maxLength 80
@@ -15116,11 +15429,7 @@ export interface UpdateDisbursementVoucherDto {
   voucherNo?: string | null;
   /** Document Date in YYYY-MM-DD format */
   documentDate?: string;
-  /** Voucher Date (alias for documentDate) */
-  voucherDate?: string;
   /** Payment Due Date in YYYY-MM-DD format */
-  dueDate?: string;
-  /** Payment Due Date (alias for dueDate) */
   paymentDueDate?: string;
   /**
      * Party Primary Key ID
@@ -15175,7 +15484,19 @@ export interface UpdateDisbursementVoucherDto {
      */
   creditAccountTitle?: string;
   /**
-     * Reference No
+     * Reference No Snapshot
+     * @maxLength 120
+     * @nullable
+     */
+  referenceNoSnapshot?: string | null;
+  /**
+     * Source Reference ID
+     * @maxLength 40
+     * @nullable
+     */
+  referenceId?: string | null;
+  /**
+     * Reference No (legacy snapshot alias)
      * @maxLength 120
      * @nullable
      */
@@ -15215,11 +15536,23 @@ export interface UpdateDisbursementVoucherDto {
      */
   attachments?: UpdateDisbursementVoucherDtoAttachmentsItem[] | null;
   /**
-     * Disbursement Type
-     * @maxLength 100
+     * Project ID
+     * @maxLength 40
      * @nullable
      */
-  disbursementType?: string | null;
+  projectId?: string | null;
+  /**
+     * Project Code Snapshot
+     * @maxLength 80
+     * @nullable
+     */
+  projectCodeSnapshot?: string | null;
+  /**
+     * Project Name Snapshot
+     * @maxLength 255
+     * @nullable
+     */
+  projectNameSnapshot?: string | null;
   /**
      * Cost Center snapshot
      * @maxLength 80
@@ -15326,29 +15659,31 @@ export interface PettyCashVoucherDetailDto {
   /**
      * VAT Type
      * @maxLength 80
+     * @nullable
      */
-  vatType?: string;
+  vatTypeId?: number | null;
   /** VAT Percent */
   vatPercent?: number;
   /** VAT Amount */
   vatAmount?: number;
   /** Amount excluding VAT (gross amount less VAT) */
-  netAmount?: number;
+  netOfVatAmount?: number;
   /**
-     * EWT Code
+     * ATC Code
      * @maxLength 80
+     * @nullable
      */
-  ewtCode?: string;
-  /** EWT Percent */
-  ewtPercent?: number;
-  /** EWT Amount */
-  ewtAmount?: number;
-  /** Net Amount Payable (gross amount less EWT/CWT) */
+  atcId?: number | null;
+  /** ATC Percent */
+  atcRate?: number;
+  /** ATC Amount */
+  atcAmount?: number;
+  /** Net Amount Payable (gross amount less ATC/CWT) */
   netPayableAmount?: number;
   /** Default expense type ID */
-  expenseTypeId?: string;
+  disbursementTypeId?: string;
   /** Expense type name snapshot */
-  expenseTypeSnapshot?: string;
+  disbursementTypeSnapshot?: string;
   /** Linked chart account ID */
   expenseAccountId?: string;
   /** Account code snapshot */
@@ -15359,7 +15694,7 @@ export interface PettyCashVoucherDetailDto {
      * Expense type display name
      * @maxLength 250
      */
-  expenseType?: string;
+  disbursementType?: string;
   /** Responsibility Center ID */
   responsibilityCenterId?: string;
   /**
@@ -15382,6 +15717,8 @@ export interface PettyCashVoucherDetailDto {
      * @maxLength 150
      */
   responsibilityCenter?: string;
+  vatType?: string;
+  atcCode?: string;
 }
 
 /**
@@ -15411,6 +15748,11 @@ export interface PettyCashVoucherResponseDto {
   branchUnitId?: number | null;
   /** Transaction Number */
   transactionNo: string;
+  /**
+     * Temporary transaction number while in draft
+     * @nullable
+     */
+  temporaryTransactionNo?: string | null;
   /** Document Date */
   documentDate: string;
   /**
@@ -15488,9 +15830,9 @@ export interface PettyCashVoucherResponseDto {
   grossAmount: number;
   /** Total VAT Amount from voucher detail lines */
   vatAmount: number;
-  /** Total EWT Amount from voucher detail lines */
-  ewtAmount: number;
-  /** Cash Released: total gross amount less total EWT amount */
+  /** Total ATC Amount from voucher detail lines */
+  atcAmount: number;
+  /** Cash Released: total gross amount less total ATC amount */
   cashReleased: number;
   /**
      * Remarks
@@ -15525,193 +15867,6 @@ export interface PettyCashVoucherPaginationMetaDto {
 export interface PettyCashVoucherListResponseDto {
   items: PettyCashVoucherResponseDto[];
   meta: PettyCashVoucherPaginationMetaDto;
-}
-
-export interface PettyCashVoucherCopyFromCandidateDetailDto {
-  /** Petty Cash Voucher detail line ID */
-  id: string;
-  /** Source line number */
-  lineNumber: number;
-  /**
-     * Petty cash line date
-     * @nullable
-     */
-  date?: string | null;
-  /**
-     * Supplier code snapshot
-     * @nullable
-     */
-  supplierCode?: string | null;
-  /**
-     * Supplier Party ID
-     * @nullable
-     */
-  supplierPartyId?: string | null;
-  /**
-     * Supplier name snapshot
-     * @nullable
-     */
-  supplierName?: string | null;
-  /** Gross amount */
-  grossAmount: number;
-  /** Gross amount already copied to active Petty Cash Replenishments for this detail line */
-  consumedGrossAmount: number;
-  /** Remaining gross amount available to copy for this detail line */
-  availableGrossAmount: number;
-  /** Net amount */
-  netAmount: number;
-  /**
-     * VAT type/code
-     * @nullable
-     */
-  vatType?: string | null;
-  /** VAT percent */
-  vatPercent: number;
-  /** VAT amount */
-  vatAmount: number;
-  /**
-     * EWT code
-     * @nullable
-     */
-  ewtCode?: string | null;
-  /** EWT percent */
-  ewtPercent: number;
-  /** EWT amount */
-  ewtAmount: number;
-  /** Disburse amount */
-  disburseAmount: number;
-  /** Disburse amount already copied to active Petty Cash Replenishments for this detail line */
-  consumedAmount: number;
-  /** Remaining disburse amount available to copy for this detail line */
-  availableAmount: number;
-  /**
-     * Particulars
-     * @nullable
-     */
-  particulars?: string | null;
-  /**
-     * Responsibility center ID
-     * @nullable
-     */
-  responsibilityCenterId?: string | null;
-  /**
-     * Responsibility center code
-     * @nullable
-     */
-  responsibilityCenterCode?: string | null;
-  /**
-     * Responsibility center name
-     * @nullable
-     */
-  responsibilityCenter?: string | null;
-  /**
-     * Disbursement type name
-     * @nullable
-     */
-  disbursementType?: string | null;
-  /**
-     * Expense type name alias
-     * @nullable
-     */
-  expenseType?: string | null;
-  /**
-     * Expense Type ID
-     * @nullable
-     */
-  expenseTypeId?: string | null;
-  /**
-     * Expense Account ID
-     * @nullable
-     */
-  expenseAccountId?: string | null;
-}
-
-export interface PettyCashVoucherCopyFromCandidateDto {
-  /** Petty Cash Voucher ID */
-  id: string;
-  /** Petty Cash Voucher transaction number */
-  transactionNo: string;
-  /** Document date in YYYY-MM-DD format */
-  documentDate: string;
-  /**
-     * Party primary key ID
-     * @nullable
-     */
-  partyId?: string | null;
-  /** Party code snapshot */
-  partyCode: string;
-  /** Party name snapshot */
-  partyName: string;
-  /** Currency code */
-  currency: string;
-  /** Exchange rate */
-  exchangeRate: number;
-  /** Original gross amount */
-  amount: number;
-  /** Gross amount for display */
-  grossAmount: number;
-  /** EWT amount from the source PCV */
-  ewtAmount: number;
-  /** Cash released by the source PCV */
-  cashReleased: number;
-  /** Gross amount already copied to active Petty Cash Replenishments */
-  consumedGrossAmount: number;
-  /** Remaining gross amount available to copy */
-  availableGrossAmount: number;
-  /** Original disburse amount */
-  disburseAmount: number;
-  /** Disburse amount already copied to active Petty Cash Replenishments */
-  consumedAmount: number;
-  /** Remaining disburse amount available to copy */
-  availableAmount: number;
-  /**
-     * Responsibility center ID
-     * @nullable
-     */
-  responsibilityCenterId?: string | null;
-  /**
-     * Responsibility center code
-     * @nullable
-     */
-  responsibilityCenterCode?: string | null;
-  /**
-     * Responsibility center name
-     * @nullable
-     */
-  responsibilityCenter?: string | null;
-  /**
-     * Project code
-     * @nullable
-     */
-  projectCode?: string | null;
-  /**
-     * Project ID
-     * @nullable
-     */
-  projectId?: string | null;
-  /**
-     * Project name
-     * @nullable
-     */
-  projectName?: string | null;
-  /**
-     * Remarks
-     * @nullable
-     */
-  remarks?: string | null;
-  /** PCV detail lines to copy into Petty Cash Replenishment */
-  details: PettyCashVoucherCopyFromCandidateDetailDto[];
-  /** Source module display name */
-  source: string;
-  /** Source transaction number */
-  sourceNo: string;
-}
-
-export interface PettyCashVoucherCopyFromCandidatesResponseDto {
-  /** Available PCV records */
-  records: PettyCashVoucherCopyFromCandidateDto[];
-  /** Pagination metadata */
-  pagination: PaginationMetaDto;
 }
 
 /**
@@ -16002,8 +16157,9 @@ export interface PettyCashReplenishmentDetailDto {
   /**
      * VAT Type
      * @maxLength 80
+     * @nullable
      */
-  vatType?: string;
+  vatTypeId?: number | null;
   /** VAT Percent */
   vatPercent?: number;
   /** VAT Amount */
@@ -16011,8 +16167,9 @@ export interface PettyCashReplenishmentDetailDto {
   /**
      * EWT Code
      * @maxLength 80
+     * @nullable
      */
-  ewtCode?: string;
+  ewtId?: number | null;
   /** EWT Percent */
   ewtPercent?: number;
   /** EWT Amount */
@@ -16041,6 +16198,8 @@ export interface PettyCashReplenishmentDetailDto {
      * @maxLength 150
      */
   responsibilityCenter?: string;
+  vatType?: string;
+  ewtCode?: string;
 }
 
 /**
@@ -16070,6 +16229,8 @@ export interface PettyCashReplenishmentResponseDto {
   branchUnitId?: number | null;
   /** Transaction Number */
   transactionNo: string;
+  /** @nullable */
+  temporaryTransactionNo?: string | null;
   /** Document Date */
   documentDate: string;
   /**
@@ -16589,8 +16750,9 @@ export interface RevolvingFundDetailDto {
   /**
      * VAT Type
      * @maxLength 80
+     * @nullable
      */
-  vatType?: string;
+  vatTypeId?: number | null;
   /** VAT Percent */
   vatPercent?: number;
   /** VAT Amount */
@@ -16598,8 +16760,9 @@ export interface RevolvingFundDetailDto {
   /**
      * EWT Code
      * @maxLength 80
+     * @nullable
      */
-  ewtCode?: string;
+  ewtId?: number | null;
   /** EWT Percent */
   ewtPercent?: number;
   /** EWT Amount */
@@ -16626,6 +16789,8 @@ export interface RevolvingFundDetailDto {
      * @maxLength 150
      */
   responsibilityCenter?: string;
+  vatType?: string;
+  ewtCode?: string;
 }
 
 /**
@@ -16655,6 +16820,8 @@ export interface RevolvingFundResponseDto {
   branchUnitId?: number | null;
   /** Transaction Number */
   transactionNo: string;
+  /** @nullable */
+  temporaryTransactionNo?: string | null;
   /** Document Date */
   documentDate: string;
   /**
@@ -17209,8 +17376,9 @@ export interface RevolvingFundReplenishmentDetailDto {
   /**
      * VAT Type
      * @maxLength 80
+     * @nullable
      */
-  vatType?: string;
+  vatTypeId?: number | null;
   /** VAT Percent */
   vatPercent?: number;
   /** VAT Amount */
@@ -17218,8 +17386,9 @@ export interface RevolvingFundReplenishmentDetailDto {
   /**
      * EWT Code
      * @maxLength 80
+     * @nullable
      */
-  ewtCode?: string;
+  ewtId?: number | null;
   /** EWT Percent */
   ewtPercent?: number;
   /** EWT Amount */
@@ -17246,6 +17415,8 @@ export interface RevolvingFundReplenishmentDetailDto {
      * @maxLength 150
      */
   responsibilityCenter?: string;
+  vatType?: string;
+  ewtCode?: string;
 }
 
 /**
@@ -17275,6 +17446,8 @@ export interface RevolvingFundReplenishmentResponseDto {
   branchUnitId?: number | null;
   /** Transaction Number */
   transactionNo: string;
+  /** @nullable */
+  temporaryTransactionNo?: string | null;
   /** Document Date */
   documentDate: string;
   /**
@@ -17773,6 +17946,11 @@ export interface RequestForPaymentResponseDto {
   branchUnitId?: number | null;
   /** Transaction Number */
   transactionNo: string;
+  /**
+     * Temporary Transaction Number
+     * @nullable
+     */
+  temporaryTransactionNo?: string | null;
   /** Document Date */
   documentDate: string;
   /** Date Needed */
@@ -17905,6 +18083,7 @@ export interface CreateRequestForPaymentDto {
   responsibilityCenter?: string;
   /** @maxLength 80 */
   projectCode?: string;
+  projectId?: string;
   /** @maxLength 255 */
   projectName?: string;
   /** @maxLength 10 */
@@ -17958,6 +18137,7 @@ export interface UpdateRequestForPaymentDto {
   responsibilityCenter?: string;
   /** @maxLength 80 */
   projectCode?: string;
+  projectId?: string;
   /** @maxLength 255 */
   projectName?: string;
   /** @maxLength 10 */
@@ -18133,6 +18313,7 @@ export interface PurchaseRequestItemDto {
 }
 
 export interface CreatePurchaseRequestDto {
+  /** Keep the purchase request in Draft status. */
   saveAsDraft?: boolean;
   /** @minimum 1 */
   branchUnitId?: number;
@@ -18197,6 +18378,7 @@ export interface CreatePurchaseRequestDto {
 }
 
 export interface UpdatePurchaseRequestDto {
+  /** Keep the purchase request in Draft status. */
   saveAsDraft?: boolean;
   /** @minimum 1 */
   branchUnitId?: number;
@@ -19722,6 +19904,10 @@ export const PartyMaintenanceControllerFindOptionsV1IncludeDetails = {
 
 export type BankMasterfileControllerFindAllV1Params = {
 /**
+ * Include inactive bank accounts in the results.
+ */
+includeInactive?: boolean;
+/**
  * @maxLength 120
  */
 search?: string;
@@ -19773,6 +19959,10 @@ export const BankMasterfileControllerFindAllV1SortDirection = {
 } as const;
 
 export type BankMasterfileControllerFindOptionsV1Params = {
+/**
+ * Include inactive bank accounts in the results.
+ */
+includeInactive?: boolean;
 /**
  * @maxLength 120
  */
@@ -23602,7 +23792,6 @@ export type CashVoucherControllerFindAllV1SortBy = typeof CashVoucherControllerF
 
 
 export const CashVoucherControllerFindAllV1SortBy = {
-  voucherDate: 'voucherDate',
   documentDate: 'documentDate',
   transactionNo: 'transactionNo',
   voucherNo: 'voucherNo',
@@ -23700,7 +23889,6 @@ export type CashVoucherControllerSuggestTransactionNumberV1SortBy = typeof CashV
 
 
 export const CashVoucherControllerSuggestTransactionNumberV1SortBy = {
-  voucherDate: 'voucherDate',
   documentDate: 'documentDate',
   transactionNo: 'transactionNo',
   voucherNo: 'voucherNo',
@@ -23798,7 +23986,6 @@ export type CashVoucherControllerFindOneV1SortBy = typeof CashVoucherControllerF
 
 
 export const CashVoucherControllerFindOneV1SortBy = {
-  voucherDate: 'voucherDate',
   documentDate: 'documentDate',
   transactionNo: 'transactionNo',
   voucherNo: 'voucherNo',
@@ -23900,7 +24087,6 @@ export type DisbursementVoucherControllerFindAllV1SortBy = typeof DisbursementVo
 
 
 export const DisbursementVoucherControllerFindAllV1SortBy = {
-  voucherDate: 'voucherDate',
   documentDate: 'documentDate',
   transactionNo: 'transactionNo',
   voucherNo: 'voucherNo',
@@ -23998,7 +24184,6 @@ export type DisbursementVoucherControllerSuggestTransactionNumberV1SortBy = type
 
 
 export const DisbursementVoucherControllerSuggestTransactionNumberV1SortBy = {
-  voucherDate: 'voucherDate',
   documentDate: 'documentDate',
   transactionNo: 'transactionNo',
   voucherNo: 'voucherNo',
@@ -24096,7 +24281,6 @@ export type DisbursementVoucherControllerFindOneV1SortBy = typeof DisbursementVo
 
 
 export const DisbursementVoucherControllerFindOneV1SortBy = {
-  voucherDate: 'voucherDate',
   documentDate: 'documentDate',
   transactionNo: 'transactionNo',
   voucherNo: 'voucherNo',

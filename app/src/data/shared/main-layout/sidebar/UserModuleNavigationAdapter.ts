@@ -118,8 +118,8 @@ function mapItem(item: AuthUserModuleItem): MainNavigationItem {
   }
 
   const firstLink = findFirstLink(item);
-  const moduleHref =
-    item.itemType === "LINK" ? getModuleRoute(item.moduleCode) : firstLink ? getModuleRoute(firstLink.moduleCode) : MODULE_ROUTE_FALLBACK;
+  const link = item.itemType === "LINK" ? item : firstLink;
+  const moduleHref = link ? getModuleRoute(link.moduleCode) : MODULE_ROUTE_FALLBACK;
   return {
     key: item.key,
     label: item.label,

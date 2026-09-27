@@ -216,6 +216,7 @@ export type DisbursementVoucherRecord = {
   transactionId: string;
   voucherNo: string;
   voucherDate: string;
+  temporaryTransactionNo?: string | null;
   paymentMethod: DisbursementPaymentMethod;
   disbursementType: DisbursementType;
   currency: VoucherCurrency;

@@ -198,6 +198,7 @@ export type CashVoucherRecord = {
   transactionId: string;
   voucherNo: string;
   voucherDate: string;
+  temporaryTransactionNo?: string | null;
   paymentMethod: CashVoucherPaymentMethod;
   disbursementType: CashVoucherType;
   currency: VoucherCurrency;

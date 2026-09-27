@@ -1,7 +1,23 @@
 "use client";
 
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
-import { ApiClient } from "@/app/src/services/shared/api/ApiClient";
+import {
+  requestForPaymentControllerCreateV1,
+  requestForPaymentControllerFindAllV1,
+  requestForPaymentControllerFindOneV1,
+  requestForPaymentControllerRemoveV1,
+  requestForPaymentControllerSuggestTransactionNumberV1,
+  requestForPaymentControllerUpdateStatusV1,
+  requestForPaymentControllerUpdateV1,
+} from "@/app/src/generated/api/request-for-payment/request-for-payment";
+import type {
+  CreateRequestForPaymentDto,
+  RequestForPaymentControllerFindAllV1Params,
+  RequestForPaymentControllerFindAllV1Status,
+  RequestForPaymentResponseDto,
+  UpdateRequestForPaymentDto,
+  UpdateRequestForPaymentStatusDtoStatus,
+} from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 import type {
   RequestForPaymentFormValues,
   RequestForPaymentItem,
@@ -9,44 +25,12 @@ import type {
   RequestForPaymentStatus,
 } from "@/app/src/types/modules/cash-disbursement/request-for-payment/RequestForPaymentTypes";
 
-type ApiStatus = "DRAFT" | "FOR_APPROVAL" | "APPROVED" | "DISAPPROVED" | "CANCELLED" | "CLOSED";
-type DetailDto = {
-  id: string;
-  date?: string | null;
-  refType?: string | null;
-  refNumber?: string | null;
-  particulars?: string | null;
-  responsibilityCenterCode?: string | null;
-  responsibilityCenter?: string | null;
-  amount: number;
-  remarks?: string | null;
+type ApiStatus = RequestForPaymentResponseDto["status"];
+type RequestForPaymentListParams = Omit<RequestForPaymentControllerFindAllV1Params, "status" | "amountFrom" | "amountTo"> & {
+  status?: string;
+  amountFrom?: number | string;
+  amountTo?: number | string;
 };
-type RecordDto = {
-  id: string;
-  transactionNo: string;
-  documentDate: string;
-  dateNeeded: string;
-  partyCode: string;
-  partyName: string;
-  partyTin?: string | null;
-  partyAddress?: string | null;
-  paymentMethod: string;
-  bankAccountNo?: string | null;
-  bankName?: string | null;
-  responsibilityCenterCode?: string | null;
-  responsibilityCenter?: string | null;
-  projectCode?: string | null;
-  projectName?: string | null;
-  currencyCode: string;
-  exchangeRate: number;
-  amount: number;
-  remarks?: string | null;
-  status: ApiStatus;
-  createdAt: string;
-  updatedAt: string;
-  details?: DetailDto[];
-};
-type ListDto = { items: RecordDto[]; meta: { page: number; limit: number; total: number; totalPages: number } };
 
 export const RequestForPaymentQueryKeys = {
   all: ["request-for-payment"] as const,
@@ -71,9 +55,9 @@ const statusToApi: Record<RequestForPaymentStatus, ApiStatus> = {
   Closed: "CLOSED",
 };
 
-function mapRecord(dto: RecordDto): RequestForPaymentRecord {
-  const items: RequestForPaymentItem[] = (dto.details ?? []).map((detail) => ({
-    id: detail.id,
+function mapRecord(dto: RequestForPaymentResponseDto): RequestForPaymentRecord {
+  const items: RequestForPaymentItem[] = (dto.details ?? []).map((detail, index) => ({
+    id: detail.id ?? `item-${index + 1}`,
     date: detail.date ?? "",
     refType: (detail.refType ?? "Manual") as RequestForPaymentItem["refType"],
     refNumber: detail.refNumber ?? "",
@@ -132,7 +116,7 @@ function mapRecord(dto: RecordDto): RequestForPaymentRecord {
   };
 }
 
-function toPayload(values: RequestForPaymentFormValues, status: RequestForPaymentStatus) {
+function toPayload(values: RequestForPaymentFormValues, status: RequestForPaymentStatus): CreateRequestForPaymentDto {
   return {
     transactionNo: values.transactionNo,
     documentDate: values.documentDate,
@@ -168,30 +152,43 @@ function toPayload(values: RequestForPaymentFormValues, status: RequestForPaymen
   };
 }
 
-export async function fetchRequestForPaymentList(params?: Record<string, unknown>) {
-  const response = await ApiClient.get<ListDto>("/cash-disbursement/request-for-payment", { params });
-  return { data: response.data.items.map(mapRecord), meta: response.data.meta };
+export async function fetchRequestForPaymentList(params?: RequestForPaymentListParams) {
+  const { status, amountFrom, amountTo, ...rest } = params ?? {};
+  const apiStatus = status && status !== "All"
+    ? status in statusToApi
+      ? statusToApi[status as RequestForPaymentStatus]
+      : (status.toUpperCase().replace(/\s+/g, "_") as RequestForPaymentControllerFindAllV1Status)
+    : undefined;
+  const response = await requestForPaymentControllerFindAllV1({
+    ...rest,
+    status: apiStatus,
+    amountFrom: amountFrom === undefined || amountFrom === "" ? undefined : Number(amountFrom),
+    amountTo: amountTo === undefined || amountTo === "" ? undefined : Number(amountTo),
+  });
+  return { data: response.items.map(mapRecord), meta: response.meta };
 }
 export async function fetchRequestForPaymentById(id: string) {
-  const response = await ApiClient.get<RecordDto>(`/cash-disbursement/request-for-payment/${id}`);
-  return mapRecord(response.data);
+  const response = await requestForPaymentControllerFindOneV1(id);
+  return mapRecord(response);
 }
 export async function fetchNextRequestForPaymentNumber() {
-  const response = await ApiClient.get<{ transactionNo: string }>("/cash-disbursement/request-for-payment/transaction-number");
-  return response.data.transactionNo;
+  const response = await requestForPaymentControllerSuggestTransactionNumberV1();
+  return response.transactionNo;
 }
 export async function createRequestForPaymentApi(values: RequestForPaymentFormValues, status: RequestForPaymentStatus) {
-  const response = await ApiClient.post<RecordDto>("/cash-disbursement/request-for-payment", toPayload(values, status));
-  return mapRecord(response.data);
+  const response = await requestForPaymentControllerCreateV1(toPayload(values, status));
+  return mapRecord(response);
 }
 export async function updateRequestForPaymentApi(id: string, values: RequestForPaymentFormValues, status: RequestForPaymentStatus) {
-  const response = await ApiClient.patch<RecordDto>(`/cash-disbursement/request-for-payment/${id}`, toPayload(values, status));
-  return mapRecord(response.data);
+  const response = await requestForPaymentControllerUpdateV1(id, toPayload(values, status) as UpdateRequestForPaymentDto);
+  return mapRecord(response);
 }
 export async function updateRequestForPaymentStatusApi(id: string, status: RequestForPaymentStatus) {
-  const response = await ApiClient.patch<RecordDto>(`/cash-disbursement/request-for-payment/${id}/status`, { status: statusToApi[status] });
-  return mapRecord(response.data);
+  const response = await requestForPaymentControllerUpdateStatusV1(id, {
+    status: statusToApi[status] as UpdateRequestForPaymentStatusDtoStatus,
+  });
+  return mapRecord(response);
 }
 export async function deleteRequestForPaymentApi(id: string) {
-  await ApiClient.delete(`/cash-disbursement/request-for-payment/${id}`);
+  await requestForPaymentControllerRemoveV1(id);
 }

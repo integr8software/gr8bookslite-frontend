@@ -16,6 +16,7 @@ const TEST_INVOICE_NUM = "INV-2026-00456";
 const TEST_FILE_APEX = "apex_invoice.pdf";
 const TEST_FILE_INV2 = "inv_2.pdf";
 const TEST_ATT_ID_1 = "att-1";
+const TEST_EXPECTED_ISO_DATE = "2026-09-17";
 const TEST_PURPOSE_OCR = TRANSACTION_ATTACHMENT_PURPOSE.OCR;
 const TEST_STATUS_SCANNED = TRANSACTION_ATTACHMENT_STATUS.SCANNED;
 
@@ -453,12 +454,12 @@ test("Overwrite Protection in APV: does NOT overwrite user-filled fields", () =>
 });
 
 test("Date normalization handles complex OCR date formats and produces ISO YYYY-MM-DD", () => {
-  assert.equal(normalizeDateToIso("09/17/2026 (Thu) 10:39:15 AM"), "2026-09-17");
+  assert.equal(normalizeDateToIso("09/17/2026 (Thu) 10:39:15 AM"), TEST_EXPECTED_ISO_DATE);
   assert.equal(normalizeDateToIso("08/24/2026 18:49:39"), "2026-08-24");
-  assert.equal(normalizeDateToIso("2026-09-17"), "2026-09-17");
+  assert.equal(normalizeDateToIso(TEST_EXPECTED_ISO_DATE), TEST_EXPECTED_ISO_DATE);
   assert.equal(normalizeDateToIso("24/08/2026"), "2026-08-24");
-  assert.equal(normalizeDateToIso("17-Sep-2026"), "2026-09-17");
-  assert.equal(normalizeDateToIso("September 17, 2026"), "2026-09-17");
+  assert.equal(normalizeDateToIso("17-Sep-2026"), TEST_EXPECTED_ISO_DATE);
+  assert.equal(normalizeDateToIso("September 17, 2026"), TEST_EXPECTED_ISO_DATE);
   assert.equal(normalizeDateToIso("invalid-date-string"), null);
 });
 
@@ -503,13 +504,13 @@ test("Single OCR Document Rule normalizes invoiceDate and dueDate to ISO YYYY-MM
   ];
 
   const result = applyAccountsPayableVoucherOcr(initial, attachments, mockParties);
-  assert.equal(result.documentDate, "2026-09-17");
+  assert.equal(result.documentDate, TEST_EXPECTED_ISO_DATE);
   assert.equal(result.dueDate, "2026-10-17");
 });
 
 test("formatAccountsPayableVoucherReportDate never throws RangeError on invalid or arbitrary date strings", () => {
   // Valid ISO
-  assert.equal(formatAccountsPayableVoucherReportDate("2026-09-17"), "09/17/2026");
+  assert.equal(formatAccountsPayableVoucherReportDate(TEST_EXPECTED_ISO_DATE), "09/17/2026");
   // Formatted date string with timestamp/day of week
   assert.equal(formatAccountsPayableVoucherReportDate("09/17/2026 (Thu) 10:39:15 AM"), "09/17/2026");
   // Empty

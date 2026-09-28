@@ -30,6 +30,7 @@ type TransactionFileAttachmentFieldsProps<TAttachment extends TransactionAttachm
   inputName: string;
   isReadonly: boolean;
   uploadTitle: string;
+  compact?: boolean;
   enableOcr?: boolean;
   moduleCode?: string;
   onAttachmentsChange: (attachments: TAttachment[]) => void;
@@ -47,6 +48,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
   inputName,
   isReadonly,
   uploadTitle,
+  compact = false,
   enableOcr = false,
   moduleCode = "",
   onAttachmentsChange,
@@ -232,11 +234,16 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
   }
 
   return (
-    <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 font-sans shadow-sm shadow-darknavy/5 sm:p-5">
-      <div className="space-y-4">
+    <section
+      className={joinClasses(
+        "min-w-0 font-sans",
+        compact ? "" : "rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5",
+      )}
+    >
+      <div className={compact ? "space-y-3" : "space-y-4"}>
         {/* Purpose selection when OCR is enabled */}
         {enableOcr && !isReadonly ? (
-          <div className="rounded-lg border border-darknavy/10 bg-offwhite/40 p-3">
+          <div className={joinClasses("rounded-lg bg-offwhite/40", compact ? "p-2" : "border border-darknavy/10 p-3")}>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <span className="text-xs font-bold text-darknavy uppercase tracking-wider">Upload Purpose</span>
               <div className="flex items-center gap-2">
@@ -283,7 +290,8 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           className={joinClasses(
-            "flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-5 text-center transition",
+            "flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-darknavy/20 bg-offwhite/35 text-center transition",
+            compact ? "min-h-20 gap-1 p-3" : "min-h-28 gap-2 p-5",
             isReadonly
               ? "cursor-not-allowed border-darknavy/20 bg-offwhite/35 opacity-60"
               : isDraggingFiles
@@ -291,17 +299,22 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
                 : "border-darknavy/20 bg-offwhite/35 hover:border-skyblue/55 hover:bg-skyblue/5",
           )}
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-skyblue/10 text-skyblue">
+          <span
+            className={joinClasses(
+              "flex items-center justify-center rounded-full bg-skyblue/10 text-skyblue",
+              compact ? "h-7 w-7" : "h-10 w-10",
+            )}
+          >
             {enableOcr && uploadPurpose === PURPOSE_OCR ? (
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
+              <Sparkles className={compact ? "h-4 w-4" : "h-5 w-5"} aria-hidden="true" />
             ) : (
-              <Upload className="h-5 w-5" aria-hidden="true" />
+              <Upload className={compact ? "h-4 w-4" : "h-5 w-5"} aria-hidden="true" />
             )}
           </span>
-          <span className="text-sm font-semibold text-darknavy">
+          <span className={joinClasses("font-semibold text-darknavy", compact ? "text-xs" : "text-sm")}>
             {enableOcr && uploadPurpose === PURPOSE_OCR ? "Upload Document for OCR Extraction" : uploadTitle}
           </span>
-          <span className="text-xs text-darknavy/55">
+          <span className={joinClasses("text-darknavy/55", compact ? "text-[10px]" : "text-xs")}>
             {isDraggingFiles
               ? "Drop files to add them"
               : enableOcr && uploadPurpose === PURPOSE_OCR
@@ -321,8 +334,13 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
         </label>
 
         {/* Attachments List */}
-        <div className="rounded-lg border border-darknavy/10">
-          <div className="flex items-center justify-between border-b border-darknavy/10 px-4 py-3 text-sm font-semibold text-darknavy">
+        <div className={compact ? "" : "rounded-lg border border-darknavy/10"}>
+          <div
+            className={joinClasses(
+              "flex items-center justify-between border-b border-darknavy/10 font-semibold text-darknavy",
+              compact ? "px-3 py-2 text-xs" : "px-4 py-3 text-sm",
+            )}
+          >
             <div className="flex items-center gap-2">
               <Paperclip className="h-4 w-4 text-skyblue" aria-hidden="true" />
               Attachments
@@ -472,7 +490,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
               })}
             </ul>
           ) : (
-            <p className="px-4 py-5 text-sm text-darknavy/55">No files attached yet.</p>
+            <p className={joinClasses("text-darknavy/55", compact ? "px-3 py-3 text-xs" : "px-4 py-5 text-sm")}>No files attached yet.</p>
           )}
         </div>
       </div>

@@ -16,7 +16,7 @@ export function AccountsPayableVoucherDataEntryTables({
 }: AccountsPayableVoucherDataEntryTablesProps) {
   return (
     <div className="grid gap-4">
-      <ModuleSection number={4} title="Payable Details" flush>
+      <ModuleSection number={4} title="Payable Details" flush collapsible>
         <AccountsPayableVoucherExpenseTable
           canAddPartyName={canAddPartyName}
           onAddPartyName={onAddPartyName}
@@ -24,7 +24,7 @@ export function AccountsPayableVoucherDataEntryTables({
           title="Payable Details"
         />
       </ModuleSection>
-      <ModuleSection number={5} title="Accounting Entries" flush>
+      <ModuleSection number={5} title="Accounting Entries" flush collapsible>
         <AccountsPayableVoucherAccountingTable
           canAddPartyName={canAddPartyName}
           onAddPartyName={onAddPartyName}

@@ -66,9 +66,9 @@ export function PurchaseRequestSupplierFields({
   const sourceReadOnly = isReadonly || isCopyLocked;
 
   return (
-    <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-      <ModuleSection number={1} title="Supplier Information" collapsible defaultCollapsed>
-      <div className="grid min-w-0 gap-4">
+    <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
+      <ModuleSection number={1} title="Supplier Information" collapsible>
+      <div className="transaction-compact-fields grid min-w-0 gap-2.5">
         <PurchaseRequestFieldShell controlId="purchase-request-vce-name" label="Party Name" isRequired>
           <AppLookupDropdown
             id="purchase-request-vce-name"
@@ -82,15 +82,13 @@ export function PurchaseRequestSupplierFields({
             onChange={onSelectParty}
           />
         </PurchaseRequestFieldShell>
-        <PurchaseRequestFieldShell controlId="purchase-request-vendor-address" label="Address">
-          <textarea
-            id="purchase-request-vendor-address"
-            readOnly={sourceReadOnly}
-            value={values.vendorAddress ?? ""}
-            onChange={(event) => onUpdateField("vendorAddress", event.target.value)}
-            className={`${PurchaseRequestFieldClassName} min-h-20 py-3`}
-          />
-        </PurchaseRequestFieldShell>
+        <PurchaseRequestTextField
+          id="purchase-request-vendor-address"
+          label="Address"
+          readOnly={sourceReadOnly}
+          value={values.vendorAddress ?? ""}
+          onChange={(value) => onUpdateField("vendorAddress", value)}
+        />
         <PurchaseRequestFieldShell controlId="purchase-request-project-name" label="Project Name">
           <AppLookupDropdown
             id="purchase-request-project-name"
@@ -118,9 +116,9 @@ export function PurchaseRequestSupplierFields({
       </div>
       </ModuleSection>
 
-      <ModuleSection number={2} title="Request Information" collapsible defaultCollapsed>
-      <div className="grid min-w-0 gap-4 md:grid-cols-2">
-      <div className="grid min-w-0 content-start gap-4">
+      <ModuleSection number={2} title="Request Information" collapsible>
+      <div className="transaction-compact-fields grid min-w-0 gap-2.5 md:grid-cols-2">
+      <div className="grid min-w-0 content-start gap-2.5">
         <PurchaseRequestFieldShell controlId="purchase-request-purchase-type" label="Purchase Type" isRequired>
           <AppAdvancedDropdown
             id="purchase-request-purchase-type"
@@ -192,7 +190,7 @@ export function PurchaseRequestSupplierFields({
         </PurchaseRequestFieldShell>
       </div>
 
-      <div className="grid min-w-0 content-start gap-4">
+      <div className="grid min-w-0 content-start gap-2.5">
         <PurchaseRequestTextField
           id="purchase-request-trans-no"
           label="PR No."

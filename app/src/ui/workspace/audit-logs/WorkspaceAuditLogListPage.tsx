@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { Activity, GitBranch, ListChecks } from "lucide-react";
 import { useWorkspaceAuditLogListPage } from "@/app/src/hooks/workspace/audit-logs/useWorkspaceAuditLogListPage";
 import type { WorkspaceAuditLogRecord } from "@/app/src/types/workspace/audit-logs/WorkspaceAuditLogTypes";
@@ -13,6 +14,16 @@ type WorkspaceAuditLogListPageProps = {
 };
 
 export function WorkspaceAuditLogListPage({
+	initialRecords,
+}: WorkspaceAuditLogListPageProps) {
+	return (
+		<Suspense fallback={<div className="min-h-48" />}>
+			<WorkspaceAuditLogListPageContent initialRecords={initialRecords} />
+		</Suspense>
+	);
+}
+
+function WorkspaceAuditLogListPageContent({
 	initialRecords,
 }: WorkspaceAuditLogListPageProps) {
 	const page = useWorkspaceAuditLogListPage({ initialRecords });

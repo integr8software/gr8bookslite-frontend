@@ -68,8 +68,8 @@ export function ModuleReferenceTable({
 								</tr>
 							)) : (
 								<tr>
-									<td className="app-theme-field-readonly w-[5rem] min-w-[5rem] border px-2 py-5 text-center text-xs font-semibold">—</td>
-									<td colSpan={columns.length} className="app-theme-field border px-3 py-5 text-center text-sm text-darknavy/45">No linked references</td>
+					<td className="app-theme-field-readonly w-[5rem] min-w-[5rem] border px-2 py-3 text-center text-xs font-semibold">—</td>
+					<td colSpan={columns.length} className="app-theme-field border px-3 py-3 text-center text-sm text-darknavy/45">No linked references</td>
 								</tr>
 							)}
 						</tbody>

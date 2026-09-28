@@ -13,6 +13,7 @@ import { createProjectCodeLookupOptions } from "@/app/src/data/modules/project-m
 import { useResponsibilityCenterStore } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import type { ResponsibilityCenter } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
 import type { PartyAddress, PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 import type { ProjectMaintenance } from "@/app/src/types/modules/project-maintenance/ProjectMaintenanceTypes";
@@ -34,6 +35,8 @@ import { PurchaseRequestFileAttachmentFields } from "@/app/src/ui/modules/purcha
 import { applyPurchaseRequestOcr } from "@/app/src/services/ocr/mappers/PurchaseRequestOcrMapper";
 import { fetchPurchaseRequestApprovalHistory, fetchPurchaseRequestAuditTrail, recordPurchaseRequestView, type PurchaseRequestApprovalHistory, type PurchaseRequestAuditEvent } from "@/app/src/services/modules/purchasing/purchase-request/PurchaseRequestApi";
 import { PurchaseRequestQueryKeys } from "@/app/src/services/modules/purchasing/purchase-request/PurchaseRequestQueryKeys";
+import { GetApprovalTransactions } from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
+import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
 import type { ModuleApprovalTimelineItem } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 
 export function PurchaseRequestActionPage() {
@@ -47,6 +50,7 @@ export function PurchaseRequestActionPage() {
 function PurchaseRequestActionPageInner() {
   const page = usePurchaseRequestFormPage();
   const queryClient = useQueryClient();
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const partyStore = usePartyManagementStore();
   const responsibilityCenterStore = useResponsibilityCenterStore();
   const projectOptionsQuery = useProjectMaintenanceLookup();
@@ -54,6 +58,12 @@ function PurchaseRequestActionPageInner() {
     queryKey: PurchaseRequestQueryKeys.approvalHistory(page.existingRequest?.id),
     queryFn: () => fetchPurchaseRequestApprovalHistory(page.existingRequest!.id),
     enabled: Boolean(page.existingRequest?.id) && page.mode !== "add",
+    retry: false,
+  });
+  const approvalTransactionsQuery = useQuery({
+    queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId),
+    queryFn: GetApprovalTransactions,
+    enabled: Boolean(page.existingRequest?.id) && page.mode !== "add" && activeCompanyId !== null,
     retry: false,
   });
   const auditTrailQuery = useQuery({
@@ -92,15 +102,34 @@ function PurchaseRequestActionPageInner() {
     () => ResponsibilityCenterInitialFormValues,
     [],
   );
-  const approvalHistory = useMemo(
-    () => buildPurchaseRequestApprovalTimeline({
-      history: approvalHistoryQuery.data,
-      isLoading: approvalHistoryQuery.isLoading,
-      isError: approvalHistoryQuery.isError,
-      hasRecord: Boolean(page.existingRequest?.id),
-    }),
-    [approvalHistoryQuery.data, approvalHistoryQuery.isError, approvalHistoryQuery.isLoading, page.existingRequest?.id],
-  );
+  const approvalHistory = useMemo(() => {
+      const approvalTransaction = (approvalTransactionsQuery.data ?? []).find(
+        (transaction) =>
+          transaction.referenceNo === page.values.transNo ||
+          transaction.referenceId === page.existingRequest?.id,
+      );
+
+      const history = approvalHistoryQuery.data;
+      const historyWithApprovers = history && history.approvers.length === 0 && approvalTransaction
+        ? {
+            ...history,
+            approvers: approvalTransaction.approvers.map((approver) => ({
+              name: approver.name,
+              sequence: approver.sequence,
+              status: approver.status,
+              approvedAt: approver.approvedAt ?? null,
+              remarks: approver.remarks ?? null,
+            })),
+          }
+        : history;
+
+      return buildPurchaseRequestApprovalTimeline({
+        history: historyWithApprovers,
+        isLoading: approvalHistoryQuery.isLoading,
+        isError: approvalHistoryQuery.isError,
+        hasRecord: Boolean(page.existingRequest?.id),
+      });
+    }, [approvalHistoryQuery.data, approvalHistoryQuery.isError, approvalHistoryQuery.isLoading, approvalTransactionsQuery.data, page.existingRequest?.id, page.values.transNo]);
   const auditTrail = useMemo(
     () => buildPurchaseRequestAuditTimeline({
       events: auditTrailQuery.data?.events ?? [],
@@ -417,6 +446,24 @@ function buildPurchaseRequestApprovalTimeline({
     events.push({ label: "Submit for approval", detail: "Waiting for the request to be submitted.", active: true });
   }
 
+  const assignedApprovers = history.approvers
+    .map((approver) => approver.name.trim())
+    .filter(Boolean);
+
+  if (assignedApprovers.length > 0) {
+    const hasPendingApprover = history.approvers.some((approver) => {
+      const status = approver.status.toUpperCase();
+      return status !== "APPROVED" && status !== "DISAPPROVED" && status !== "REJECTED";
+    });
+
+    events.push({
+      label: "Approval routing",
+      detail: `${assignedApprovers.length === 1 ? "Approver" : "Approvers"}: ${assignedApprovers.join(" → ")}`,
+      completed: history.status === "POSTED",
+      active: history.status === "FOR_APPROVAL" && hasPendingApprover,
+    });
+  }
+
   let activeApproverAssigned = false;
   for (const approver of history.approvers) {
     const status = approver.status.toUpperCase();
@@ -424,6 +471,8 @@ function buildPurchaseRequestApprovalTimeline({
     const isRejected = status === "DISAPPROVED" || status === "REJECTED";
     const isActive = !isApproved && !isRejected && history.status === "FOR_APPROVAL" && !activeApproverAssigned;
     if (isActive) activeApproverAssigned = true;
+
+    if (assignedApprovers.length > 0 && !isApproved && !isRejected) continue;
 
     events.push({
       label: `Approval ${approver.sequence} · ${approver.name}`,

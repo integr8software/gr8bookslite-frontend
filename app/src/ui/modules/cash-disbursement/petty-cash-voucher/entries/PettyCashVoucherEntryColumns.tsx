@@ -218,6 +218,18 @@ export function createPettyCashVoucherItemColumns({
           onChange={(value) =>
             updateItem(row.id, {
               vatType: value,
+              vatTypeId:
+                taxCodes.find((taxCode) => {
+                  const transactionType = taxCode.transactionType.trim().toLowerCase();
+                  return (
+                    taxCode.taxCode === value &&
+                    taxCode.taxType.toUpperCase() === "INPUT VAT" &&
+                    (!transactionType ||
+                      transactionType === "purchases" ||
+                      transactionType.includes("purchase") ||
+                      transactionType.includes("disbursement"))
+                  );
+                })?.id ?? "",
               ...calculatePettyCashVoucherItemTaxFields(row.amount, value, row.ewtCode, taxCodes),
             })
           }
@@ -244,6 +256,19 @@ export function createPettyCashVoucherItemColumns({
           onChange={(value) =>
             updateItem(row.id, {
               ewtCode: value,
+              ewtTaxId:
+                taxCodes.find((taxCode) => {
+                  const taxType = taxCode.taxType.trim().toUpperCase();
+                  const transactionType = taxCode.transactionType.trim().toLowerCase();
+                  return (
+                    (taxCode.officialAtcCode || taxCode.taxCode) === value &&
+                    (taxType === "EWT" || taxType === "CWT" || taxType.includes("WITHHOLDING") || taxType.includes("WT")) &&
+                    (!transactionType ||
+                      transactionType === "purchases" ||
+                      transactionType.includes("purchase") ||
+                      transactionType.includes("disbursement"))
+                  );
+                })?.id ?? "",
               ...calculatePettyCashVoucherItemTaxFields(row.amount, row.vatType, value, taxCodes),
             })
           }

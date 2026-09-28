@@ -61,7 +61,7 @@ export function ModuleSection({
 								{number}
 							</span>
 						) : null}
-						<h2 className="truncate text-base font-bold tracking-[-0.01em] text-darknavy sm:text-[1.05rem]">{title}</h2>
+						<h2 className="truncate text-base font-bold tracking-[-0.01em] text-darknavy">{title}</h2>
 					</button>
 				) : (
 					<div className="flex min-w-0 items-center gap-2">
@@ -76,7 +76,7 @@ export function ModuleSection({
 								{number}
 							</span>
 						) : null}
-						<h2 className="truncate text-base font-bold tracking-[-0.01em] text-darknavy sm:text-[1.05rem]">{title}</h2>
+						<h2 className="truncate text-base font-bold tracking-[-0.01em] text-darknavy">{title}</h2>
 					</div>
 				)}
 				{actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}

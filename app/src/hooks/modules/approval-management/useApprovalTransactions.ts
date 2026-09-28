@@ -27,6 +27,7 @@ import type {
   ApprovalTransactionRow,
 } from "@/app/src/types/modules/approval-management/ApprovalTransactionTypes";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { recordPettyCashVoucherAuditLog } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherAuditLog";
 
 type ApprovalTransactionAction = "approve" | "disapprove";
 type ApprovalTransactionActionVariables = Parameters<typeof ApproveApprovalTransaction>[0];
@@ -40,6 +41,8 @@ export type ApprovalTransactionActionDialogState = {
 export function useApprovalTransactions() {
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const [query, setQuery] = useState("");
   const [selectedModuleCode, setSelectedModuleCode] = useState(AllModulesFilter);
   const [selectedRuleId, setSelectedRuleId] = useState(AllRulesFilter);
@@ -134,6 +137,14 @@ export function useApprovalTransactions() {
     return useMutation({
       mutationFn,
       onSuccess: (updatedTransaction) => {
+        if (updatedTransaction.moduleScope === "PCV" && updatedTransaction.referenceId) {
+          recordPettyCashVoucherAuditLog(
+            "UPDATE",
+            { id: updatedTransaction.referenceId, transactionNo: updatedTransaction.referenceNo },
+            { branchId: activeBranchId, branchName: activeBranchName },
+            `Petty Cash Voucher ${updatedTransaction.referenceNo} was ${action === "approve" ? "approved" : "disapproved"}.`,
+          );
+        }
         void queryClient.invalidateQueries({
           queryKey: ["approval-management", "transaction-history", updatedTransaction.moduleScope, updatedTransaction.referenceId],
         });

@@ -110,6 +110,20 @@ export function formatDate(
 	}).format(date);
 }
 
+export function formatBusinessDate(value: string) {
+	const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+	if (isoDate) return `${isoDate[2]}/${isoDate[3]}/${isoDate[1]}`;
+
+	const date = new Date(value);
+	return Number.isNaN(date.getTime())
+		? value
+		: new Intl.DateTimeFormat("en-US", {
+				month: "2-digit",
+				day: "2-digit",
+				year: "numeric",
+			}).format(date);
+}
+
 export function formatDateTime(
 	value?: Date | string,
 	{

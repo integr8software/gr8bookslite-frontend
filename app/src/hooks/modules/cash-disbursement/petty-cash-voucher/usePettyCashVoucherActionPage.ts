@@ -29,6 +29,7 @@ import { formatLoadedExchangeRate, useTransactionCurrency } from "@/app/src/hook
 import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/module/useModuleDraft";
 import { hasModuleDraftChanges } from "@/app/src/hooks/shared/module/useModuleDraftChanges";
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import {
   createPettyCashVoucherApi,
   fetchNextPettyCashVoucherNo,
@@ -37,11 +38,16 @@ import {
   updatePettyCashVoucherStatusApi,
 } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
 import { PettyCashVoucherQueryKeys } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
+import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
+import { recordPettyCashVoucherAuditLog } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherAuditLog";
 
 export function usePettyCashVoucherActionPage(options: { onSaved?: () => void } = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const queryClient = useQueryClient();
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const transactionCurrency = useTransactionCurrency();
   const params = useParams<{ recordId?: string }>();
   const mode = getPettyCashVoucherFormMode(pathname);
@@ -232,13 +238,17 @@ export function usePettyCashVoucherActionPage(options: { onSaved?: () => void } 
   const saveMutation = useMutation({
     mutationFn: async (submitValues: PettyCashVoucherFormValues) => {
       if (mode === PettyCashVoucherFormModes.Add) {
-        return await createPettyCashVoucherApi(submitValues);
+        return await createPettyCashVoucherApi(submitValues, taxCodes);
       }
-      return await updatePettyCashVoucherApi(params.recordId!, submitValues);
+      return await updatePettyCashVoucherApi(params.recordId!, submitValues, taxCodes);
     },
-    onSuccess: () => {
+    onSuccess: (savedRecord) => {
       queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
       draft.clearDraft();
+      recordPettyCashVoucherAuditLog(mode === PettyCashVoucherFormModes.Add ? "CREATE" : "UPDATE", savedRecord, {
+        branchId: activeBranchId,
+        branchName: activeBranchName,
+      });
       toast.success(`Petty Cash Voucher ${mode === PettyCashVoucherFormModes.Add ? "created" : "updated"} successfully.`);
       if (options.onSaved) {
         options.onSaved();
@@ -258,6 +268,12 @@ export function usePettyCashVoucherActionPage(options: { onSaved?: () => void } 
     },
     onSuccess: (updatedRecord, status) => {
       queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
+      recordPettyCashVoucherAuditLog("UPDATE", updatedRecord, {
+        branchId: activeBranchId,
+        branchName: activeBranchName,
+      }, `Petty Cash Voucher ${updatedRecord.transactionNo} status changed to ${status}.`);
+      queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
+      queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "PCV", params.recordId] });
       queryClient.setQueryData(PettyCashVoucherQueryKeys.record(params.recordId), updatedRecord);
       setValues((cur) => ({ ...cur, status }));
       toast.success(`Petty Cash Voucher marked as ${status}.`);

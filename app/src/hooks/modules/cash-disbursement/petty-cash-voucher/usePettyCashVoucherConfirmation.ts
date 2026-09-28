@@ -36,9 +36,6 @@ export function usePettyCashVoucherConfirmation({ approvalActions, approvalTrans
 
 function getPettyCashVoucherConfirmationStatus(action: PettyCashVoucherConfirmationAction): PettyCashVoucherStatus | null {
   switch (action) {
-    case "undoApprove":
-    case "undoDisapprove":
-      return PettyCashVoucherStatuses.ForApproval;
     case "returnDraft":
     case "uncancelDraft":
       return PettyCashVoucherStatuses.Draft;

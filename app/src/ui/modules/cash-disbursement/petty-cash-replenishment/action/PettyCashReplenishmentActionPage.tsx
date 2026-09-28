@@ -10,6 +10,8 @@ import { usePettyCashReplenishmentApprovalActions } from "@/app/src/hooks/module
 import { usePettyCashReplenishmentConfirmation } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentConfirmation";
 import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
+import { useProjectMaintenanceStore } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
+import { useResponsibilityCenterStore } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import type {
   PettyCashReplenishmentActionMode,
   PettyCashReplenishmentConfirmationAction,
@@ -26,6 +28,7 @@ import { PettyCashReplenishmentReportPreview } from "@/app/src/ui/modules/cash-d
 import { openPettyCashReplenishmentPdf } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/reports/PettyCashReplenishmentPdf";
 import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
+import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
@@ -41,6 +44,7 @@ import { fetchPettyCashReplenishmentAuditTrail } from "@/app/src/services/module
 export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashReplenishmentActionMode }) {
   const router = useRouter();
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
+  const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
   const [isSupplierDrawerOpen, setIsSupplierDrawerOpen] = useState(false);
   const [pendingSupplierEntryId, setPendingSupplierEntryId] = useState<string | null>(null);
   const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
@@ -48,6 +52,8 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
   const [confirmation, setConfirmation] = useState<PettyCashReplenishmentConfirmationAction | null>(null);
   const [approvalRemarks, setApprovalRemarks] = useState("");
   const partyStore = usePartyManagementStore();
+  const projectStore = useProjectMaintenanceStore();
+  const responsibilityCenterStore = useResponsibilityCenterStore();
   const page = usePettyCashReplenishmentActionPage({
     mode,
     onSaved: () => router.push(PettyCashReplenishmentLink),
@@ -91,8 +97,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
 
   if (page.isRecordMissing) return <PettyCashReplenishmentNotFound />;
   function handleCreateParty(record: PartyInformationRecord) {
-    page.updateField("partyCode", record.partyCodeNo);
-    page.updateField("partyName", getPartyDisplayName(record));
+    page.selectParty(record.partyCodeNo, getPartyDisplayName(record), record);
     setIsPartyDrawerOpen(false);
   }
   function handleOpenSupplierDrawer(rowId: string) {
@@ -128,8 +133,15 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
         />
         <PettyCashReplenishmentDetailsFields
           canAddPartyName={partyStore.permissions.canCreate}
+          canAddProjectName={projectStore.permissions.canCreate}
+          canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
           page={page}
           onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
+          onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
+          onOpenResponsibilityCenterDrawer={() => {
+            setPendingResponsibilityCenterEntryId(null);
+            setIsResponsibilityCenterDrawerOpen(true);
+          }}
         />
         <PettyCashReplenishmentEntrySection
           canAddSupplierName={partyStore.permissions.canCreate}
@@ -230,9 +242,23 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
               responsibilityCenterCode: center.code,
               responsibilityCenterName: center.name,
             });
+          } else {
+            page.updateField("responsibilityCenterCode", center.code);
+            page.updateField("responsibilityCenter", center.name);
           }
           setPendingResponsibilityCenterEntryId(null);
           setIsResponsibilityCenterDrawerOpen(false);
+        }}
+      />
+      <ProjectMaintenanceDrawer
+        isOpen={!page.isReadonly && isProjectDrawerOpen}
+        mode="add"
+        onClose={() => setIsProjectDrawerOpen(false)}
+        onSaved={(project) => {
+          page.updateField("projectCode", project.projectCode);
+          page.updateField("projectName", project.projectName);
+          page.updateField("projectId", project.id);
+          setIsProjectDrawerOpen(false);
         }}
       />
       <PettyCashReplenishmentReportPreview

@@ -4,10 +4,12 @@ import type { Content, TableCell, TDocumentDefinitions } from "pdfmake/interface
 import { formatAccountsPayableVoucherAmountInWords } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherReportData";
 import { calculatePettyCashVoucherTotals, getPettyCashVoucherReportParticulars } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import type { PettyCashVoucherFormValues } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
+import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { FormSignatoryRow } from "@/app/src/types/modules/system-administration/form-signatory/FormSignatoryTypes";
 import type { WorkspaceCompanyRecord } from "@/app/src/types/workspace/WorkspaceCompanyTypes";
 import { formatCurrency } from "@/app/src/utils/currency.util";
 import { formatDate } from "@/app/src/utils/date.util";
+import { fetchImageAsDataUrl } from "@/app/src/utils/image.util";
 
 pdfMake.addVirtualFileSystem(pdfFonts);
 
@@ -15,28 +17,42 @@ const navy = "#172342";
 const paleBlue = "#E8F3FF";
 const line = "#CBDDF0";
 const money = (value: string | number, currency: string) => formatCurrency(Number(String(value).replace(/,/g, "")) || 0, currency);
-const valueCell = (text: string): TableCell => ({ text, margin: [3, 3, 3, 3] });
+const valueCell = (text: string): TableCell => ({ text: text || "", margin: [3, 3, 3, 3] });
 const labelCell = (text: string): TableCell => ({ text, bold: true, fillColor: paleBlue, margin: [3, 3, 3, 3] });
 
-export function openPettyCashVoucherPdf(values: PettyCashVoucherFormValues, signatories: FormSignatoryRow[] = [], company?: WorkspaceCompanyRecord) {
-  pdfMake.createPdf(createPettyCashVoucherPdfDefinition(values, signatories, company)).open();
+export async function openPettyCashVoucherPdf(
+  values: PettyCashVoucherFormValues,
+  signatories: FormSignatoryRow[] = [],
+  company?: WorkspaceCompanyRecord,
+  vatOptions: AppAdvancedDropdownOption[] = [],
+) {
+  const pdfWindow = window.open("", "_blank");
+  try {
+    const logoDataUrl = company?.logoUrl ? await fetchImageAsDataUrl(company.logoUrl) : undefined;
+    await pdfMake.createPdf(createPettyCashVoucherPdfDefinition(values, signatories, company, vatOptions, logoDataUrl)).open(pdfWindow);
+  } catch (error) {
+    pdfWindow?.close();
+    throw error;
+  }
 }
 
 function createPettyCashVoucherPdfDefinition(
   values: PettyCashVoucherFormValues,
   signatories: FormSignatoryRow[],
   company?: WorkspaceCompanyRecord,
+  vatOptions: AppAdvancedDropdownOption[] = [],
+  logoDataUrl?: string,
 ): TDocumentDefinitions {
   const currency = values.currency || "PHP";
   const totals = calculatePettyCashVoucherTotals(values.items);
   const info = (rows: [string, string][]): Content => ({
-    table: { widths: [95, "*"], body: rows.map(([label, value]) => [labelCell(label), valueCell(value || "—")]) },
+    table: { widths: [95, "*"], body: rows.map(([label, value]) => [labelCell(label), valueCell(value)]) },
     layout: { hLineColor: () => line, vLineColor: () => line },
   });
   const rows: TableCell[][] = values.items.map((item, index) => [
-    String(index + 1), formatDate(item.date), item.supplierName,
-    item.particulars.trim() || values.remarks.trim() || "—",
-    money(item.grossAmount, currency), item.vatType, item.vatPercent,
+    String(index + 1), formatDate(item.date), item.supplierName || "",
+    item.particulars.trim() || values.remarks.trim() || "",
+    money(item.grossAmount, currency), vatOptions.find((option) => option.value === item.vatType)?.name || item.vatType || "", item.vatPercent,
     money(item.vatAmount, currency), item.ewtCode, item.ewtPercent,
     money(item.ewtAmount, currency), money(item.netAmount, currency),
   ].map((text, column) => ({ text, alignment: column >= 4 && [4, 6, 7, 9, 10, 11].includes(column) ? "right" : "left" })));
@@ -65,7 +81,7 @@ function createPettyCashVoucherPdfDefinition(
     content: [
       {
         columns: [
-          company?.logoUrl ? { image: company.logoUrl, fit: [130, 48], width: 150 } : { text: company?.name || "Company", bold: true, fontSize: 17, color: "#1D4E88", width: 150 },
+          logoDataUrl ? { image: logoDataUrl, fit: [130, 48], width: 150 } : { text: company?.name || "Company", bold: true, fontSize: 17, color: "#1D4E88", width: 150 },
           { stack: [
             { text: company?.name || "Company name", bold: true, fontSize: 11, alignment: "right" },
             { text: company?.address || "", alignment: "right" },
@@ -101,9 +117,9 @@ function createPettyCashVoucherPdfDefinition(
       ], columnGap: 12, margin: [0, 0, 0, 15] },
       { table: {
         headerRows: 1,
-        widths: [14, 43, 65, "*", 48, 35, 30, 48, 39, 30, 48, 50],
+        widths: [10, 43, 90, "*", 48, 35, 30, 48, 39, 30, 48, 50],
         body: [
-          ["#", "Date", "Supplier / Payee", "Particulars", "Gross Amount", "VAT Type", "VAT Rate", "VAT Amount", "EWT Code", "EWT Rate", "EWT Amount", "Net of VAT"]
+          ["No.", "Date", "Supplier / Payee Name", "Particulars", "Gross Amount", "VAT Type", "VAT Rate", "VAT Amount", "EWT Code", "EWT Rate", "EWT Amount", "Net of VAT"]
             .map((text) => ({ text, bold: true, fillColor: paleBlue })),
           ...rows,
           [

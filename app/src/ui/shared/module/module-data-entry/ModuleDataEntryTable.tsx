@@ -93,6 +93,11 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
     (canEditRows || canConfigureColumnsWhenReadonly) && Boolean(onMoveColumn || onHideColumn || onRemoveColumn || onUpdateColumnHeader);
   const shouldEnableVerticalScroll = rows.length > 8;
   const displayColumns = useMemo(() => createFullWidthColumns(columns, containerWidth), [columns, containerWidth]);
+  const minimumTableWidth = 56 + displayColumns.reduce(
+    (width, column) => width + clampColumnWidth(getColumnDisplayWidth(column) ?? 160),
+    0,
+  );
+  const hasHorizontalOverflow = containerWidth > 0 && minimumTableWidth > containerWidth;
 
   const updateRowMenuPosition = useCallback((rowId: string) => {
     const trigger = rowMenuTriggerRefs.current.get(rowId);
@@ -466,6 +471,12 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (!canEditRows) {
+      setOpenMenuRowId(null);
+    }
+  }, [canEditRows]);
+
   useLayoutEffect(() => {
     if (!openMenuRowId) {
       return;
@@ -555,12 +566,15 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
         tableRef.current = node;
         scrollContainerRef.current = node;
       }}
-      className={shouldEnableVerticalScroll ? "max-h-[30rem] overflow-auto" : "overflow-x-auto overflow-y-hidden"}
+      className={`${shouldEnableVerticalScroll ? "max-h-[30rem] overflow-y-auto" : "overflow-y-hidden"} ${hasHorizontalOverflow ? "overflow-x-auto" : "overflow-x-hidden"}`}
       data-module-data-entry-table
       onKeyDown={handleGridKeyDown}
       onPaste={handleGridPaste}
     >
-      <table className="w-max min-w-full table-fixed border-separate border-spacing-0 text-left text-sm text-darknavy">
+      <table
+        className="table-fixed border-separate border-spacing-0 text-left text-sm text-darknavy"
+        style={{ width: Math.max(minimumTableWidth, containerWidth - 2) }}
+      >
         <ModuleDataEntryTableHeader
           canEditColumns={canEditColumns}
           columnDropTargetId={columnDropTargetId}
@@ -629,7 +643,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
         {summaryCells ? (
           <tfoot className="bg-offwhite/80 text-sm font-semibold text-darknavy">
             <tr>
-              <td className="sticky left-0 z-30 w-[5rem] min-w-[5rem] max-w-[5rem] border-t border-darknavy/10 bg-offwhite/90 px-1 py-1.5 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
+              <td className="sticky left-0 z-30 w-14 min-w-14 max-w-14 border-t border-darknavy/10 bg-offwhite/90 px-1 py-1.5 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
                 {summaryRowHeader}
               </td>
               {displayColumns.map((column) => (
@@ -657,46 +671,13 @@ function createFullWidthColumns<TRow>(
     return columns;
   }
 
-  const rowNumberColumnWidth = 80;
+  const rowNumberColumnWidth = 56;
   const tableEdgeAllowance = 2;
   const availableWidth = Math.max(0, containerWidth - rowNumberColumnWidth - tableEdgeAllowance);
   const columnWidths = columns.map((column) => clampColumnWidth(column.width ?? 160));
   const totalColumnWidth = columnWidths.reduce((totalWidth, width) => totalWidth + width, 0);
 
-  if (totalColumnWidth > availableWidth) {
-    const minimumColumnWidth = clampColumnWidth(0);
-    const shrinkCapacities = columnWidths.map((width) => width - minimumColumnWidth);
-    const totalShrinkCapacity = shrinkCapacities.reduce((total, capacity) => total + capacity, 0);
-    const requiredShrink = totalColumnWidth - availableWidth;
-
-    if (requiredShrink > totalShrinkCapacity) {
-      return columns;
-    }
-
-    let remainingShrink = requiredShrink;
-    const fittedWidths = columnWidths.map((width, index) => {
-      const proportionalShrink = Math.min(
-        shrinkCapacities[index],
-        Math.floor((requiredShrink * shrinkCapacities[index]) / totalShrinkCapacity),
-      );
-      remainingShrink -= proportionalShrink;
-      return width - proportionalShrink;
-    });
-
-    for (let index = 0; remainingShrink > 0 && index < fittedWidths.length; index = (index + 1) % fittedWidths.length) {
-      if (fittedWidths[index] > minimumColumnWidth) {
-        fittedWidths[index] -= 1;
-        remainingShrink -= 1;
-      }
-    }
-
-    return columns.map((column, index) => ({
-      ...column,
-      displayWidth: fittedWidths[index],
-    }));
-  }
-
-  if (totalColumnWidth === availableWidth) {
+  if (totalColumnWidth >= availableWidth) {
     return columns;
   }
 

@@ -3,14 +3,14 @@ import { MoneyNumberField } from "@/app/src/ui/shared/money/MoneyNumberField";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";
 
 export const TransactionFieldClassName = [
-  "app-data-entry-field h-11 min-w-0 w-full rounded-lg border border-darknavy/10 bg-white px-3",
+  "app-data-entry-field h-9 min-w-0 w-full rounded-lg border border-darknavy/10 bg-white px-3",
   "text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35",
   "focus:border-skyblue/45 focus:bg-white focus:ring-4 focus:ring-skyblue/15",
   "read-only:bg-white read-only:text-darknavy disabled:bg-white disabled:text-darknavy",
 ].join(" ");
 
 export const TransactionReadOnlyFieldClassName =
-  "app-data-entry-field transaction-readonly-placeholder h-11 min-w-0 w-full rounded-lg border border-darknavy/10 bg-darknavy/5 px-3 text-sm font-medium text-darknavy/60 outline-none placeholder:text-darknavy/35";
+	"app-data-entry-field transaction-readonly-placeholder h-9 min-w-0 w-full rounded-lg border border-darknavy/10 bg-darknavy/5 px-3 text-sm font-medium text-darknavy/60 outline-none placeholder:text-darknavy/35";
 
 export type TransactionFieldProps = {
   children: ReactNode;
@@ -80,6 +80,7 @@ export function TransactionField({
 }
 
 export type TransactionTextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "onChange" | "readOnly" | "value"> & {
+  compact?: boolean;
   error?: string;
   isMoney?: boolean;
   isReadonly?: boolean;
@@ -90,6 +91,7 @@ export type TransactionTextFieldProps = Omit<InputHTMLAttributes<HTMLInputElemen
 };
 
 export function TransactionTextField({
+  compact = false,
   error,
   isMoney = false,
   isReadonly = false,
@@ -112,7 +114,7 @@ export function TransactionTextField({
     .join(" ");
 
   return (
-    <TransactionField controlId={controlId} label={label} error={error} isRequired={isRequired}>
+    <TransactionField compact={compact} controlId={controlId} label={label} error={error} isRequired={isRequired}>
       {isMoney ? (
         <MoneyNumberField
           {...inputProps}

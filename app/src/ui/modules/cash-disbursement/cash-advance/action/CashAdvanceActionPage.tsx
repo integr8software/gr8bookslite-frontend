@@ -2,11 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import {
-  CashAdvanceDetailsTabs,
-  CashAdvanceLink,
-  CashAdvanceStatuses,
-} from "@/app/src/constants/modules/cash-disbursement/cash-advance/CashAdvanceConstants";
+import { CashAdvanceLink, CashAdvanceStatuses } from "@/app/src/constants/modules/cash-disbursement/cash-advance/CashAdvanceConstants";
 import {
   createCashAdvanceResponsibilityCenterDropdownOptions,
   createCashAdvanceResponsibilityCenterInitialValues,
@@ -17,7 +13,7 @@ import { getPartyDisplayName } from "@/app/src/data/modules/party-management/Par
 import { replaceCashAdvanceRow, useCashAdvanceActionForm } from "@/app/src/hooks/modules/cash-disbursement/cash-advance/useCashAdvance";
 import { useResponsibilityCenterStore } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
-import type { CashAdvanceActionMode, CashAdvanceDetailsTab } from "@/app/src/types/modules/cash-disbursement/cash-advance/CashAdvanceTypes";
+import type { CashAdvanceActionMode } from "@/app/src/types/modules/cash-disbursement/cash-advance/CashAdvanceTypes";
 import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 import { CashAdvanceNotFound } from "@/app/src/ui/modules/cash-disbursement/cash-advance/action/CashAdvanceNotFound";
 import { CashAdvanceDetailsFields } from "@/app/src/ui/modules/cash-disbursement/cash-advance/action/CashAdvanceDetailsFields";
@@ -30,7 +26,8 @@ import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maint
 import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
 import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { AppSkeleton, AppSkeletonCard } from "@/app/src/ui/shared/app/AppSkeleton";
-import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
+import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 
 export function CashAdvanceActionPage({ mode }: { mode: CashAdvanceActionMode }) {
   return (
@@ -44,7 +41,6 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   const params = useParams<{ recordId?: string }>();
   const router = useRouter();
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
-  const [activeDetailsTab, setActiveDetailsTab] = useState<CashAdvanceDetailsTab>("details");
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
   const [pendingAccountingPartyRowId, setPendingAccountingPartyRowId] = useState<string | null>(null);
@@ -111,65 +107,79 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           onUpdateStatus={form.updateEntryStatus}
           onValidate={form.validateEntry}
         />
-        <ModuleTabs
-          activeTab={activeDetailsTab}
-          ariaLabel="Cash advance details"
-          tabs={CashAdvanceDetailsTabs}
-          onTabChange={setActiveDetailsTab}
+        <CashAdvanceDetailsFields
+          currencyOptions={form.currencyOptions}
+          errors={form.errors}
+          isExchangeRateLoading={form.isExchangeRateLoading}
+          isReadonly={isReadonly}
+          projectOptions={projectOptions}
+          values={form.values}
+          onOpenPartyDrawer={() => {
+            setPendingItemPartyRowId(null);
+            setIsPartyDrawerOpen(true);
+          }}
+          onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
+          onUpdateCurrency={form.updateCurrency}
+          onUpdateField={form.updateField}
         />
-        {activeDetailsTab === "details" ? (
-          <CashAdvanceDetailsFields
-            currencyOptions={form.currencyOptions}
-            errors={form.errors}
-            isExchangeRateLoading={form.isExchangeRateLoading}
-            isReadonly={isReadonly}
-            projectOptions={projectOptions}
-            values={form.values}
-            onOpenPartyDrawer={() => {
-              setPendingItemPartyRowId(null);
-              setIsPartyDrawerOpen(true);
-            }}
-            onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
-            onUpdateCurrency={form.updateCurrency}
-            onUpdateField={form.updateField}
+        <CashAdvanceEntrySection
+          accountingRows={form.values.accountingEntries}
+          isReadonly={isReadonly}
+          rows={form.values.items}
+          onAddAccountingRows={form.addAccountingEntries}
+          onAddRows={form.addItems}
+          onAccountingRowsChange={form.updateAccountingEntries}
+          onOpenAccountingPartyDrawer={(rowId) => {
+            setPendingAccountingPartyRowId(rowId);
+            setIsPartyDrawerOpen(true);
+          }}
+          onOpenAccountingResponsibilityCenterDrawer={(rowId) => {
+            setPendingAccountingResponsibilityCenterRowId(rowId);
+            setPendingItemResponsibilityCenterRowId(null);
+            setIsResponsibilityCenterDrawerOpen(true);
+          }}
+          onOpenItemResponsibilityCenterDrawer={(rowId) => {
+            setPendingAccountingResponsibilityCenterRowId(null);
+            setPendingItemResponsibilityCenterRowId(rowId);
+            setIsResponsibilityCenterDrawerOpen(true);
+          }}
+          onOpenItemPartyDrawer={(rowId) => {
+            setPendingItemPartyRowId(rowId);
+            setIsPartyDrawerOpen(true);
+          }}
+          responsibilityCenterOptions={responsibilityCenterOptions}
+          onRowsChange={form.updateItems}
+        />
+        <ModuleSection number={4} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel
+            attachments={
+              <CashAdvanceFileAttachmentFields
+                attachments={form.values.attachments}
+                isReadonly={isReadonly}
+                onAttachmentsChange={(attachments) => form.updateField("attachments", attachments)}
+              />
+            }
+            currentApprover="No approval workflow configured"
+            approvalLevel="—"
+            approvalHistory={[
+              {
+                label: "No approval history",
+                detail: "This transaction has not been submitted for approval.",
+              },
+            ]}
+            auditTrail={
+              form.record
+                ? [
+                    {
+                      label: "Created",
+                      detail: `${form.record.createdBy} · ${new Date(form.record.createdAt).toLocaleString()}`,
+                      completed: true,
+                    },
+                  ]
+                : [{ label: "Not saved", detail: "Audit events will appear after this advance is saved." }]
+            }
           />
-        ) : (
-          <CashAdvanceFileAttachmentFields
-            attachments={form.values.attachments}
-            isReadonly={isReadonly}
-            onAttachmentsChange={(attachments) => form.updateField("attachments", attachments)}
-          />
-        )}
-        {activeDetailsTab === "details" ? (
-          <CashAdvanceEntrySection
-            accountingRows={form.values.accountingEntries}
-            isReadonly={isReadonly}
-            rows={form.values.items}
-            onAddAccountingRows={form.addAccountingEntries}
-            onAddRows={form.addItems}
-            onAccountingRowsChange={form.updateAccountingEntries}
-            onOpenAccountingPartyDrawer={(rowId) => {
-              setPendingAccountingPartyRowId(rowId);
-              setIsPartyDrawerOpen(true);
-            }}
-            onOpenAccountingResponsibilityCenterDrawer={(rowId) => {
-              setPendingAccountingResponsibilityCenterRowId(rowId);
-              setPendingItemResponsibilityCenterRowId(null);
-              setIsResponsibilityCenterDrawerOpen(true);
-            }}
-            onOpenItemResponsibilityCenterDrawer={(rowId) => {
-              setPendingAccountingResponsibilityCenterRowId(null);
-              setPendingItemResponsibilityCenterRowId(rowId);
-              setIsResponsibilityCenterDrawerOpen(true);
-            }}
-            onOpenItemPartyDrawer={(rowId) => {
-              setPendingItemPartyRowId(rowId);
-              setIsPartyDrawerOpen(true);
-            }}
-            responsibilityCenterOptions={responsibilityCenterOptions}
-            onRowsChange={form.updateItems}
-          />
-        ) : null}
+        </ModuleSection>
       </section>
       {!isReadonly && isPartyDrawerOpen ? (
         <PartyManagementDrawer

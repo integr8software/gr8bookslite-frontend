@@ -95,22 +95,25 @@ export function PettyCashVoucherActionHeader({
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back
             </Link>
-            <ReportPreviewAction onPreview={onPreview} />
-            {page.mode === "view" && page.record && page.record.status !== PettyCashVoucherStatuses.Cancelled ? (
-              <ModuleActionButton
-                variant="secondary"
-                icon={Ban}
-                label="Cancel"
-                disabled={page.isSubmitting}
-                onAction={() => onConfirmationChange("cancel")}
-              />
-            ) : null}
             {page.mode !== "view" ? (
               <ModuleDraftDiscardAction
                 hasChanges={page.hasDiscardableChanges}
                 href={PettyCashVoucherLink}
                 mode={page.mode}
                 onDiscard={page.discardDraft}
+              />
+            ) : null}
+            <ReportPreviewAction onPreview={onPreview} />
+            {page.mode === "view" &&
+            page.record &&
+            page.record.status !== PettyCashVoucherStatuses.Cancelled &&
+            page.record.status !== PettyCashVoucherStatuses.Saved ? (
+              <ModuleActionButton
+                variant="secondary"
+                icon={Ban}
+                label="Cancel"
+                disabled={page.isSubmitting}
+                onAction={() => onConfirmationChange("cancel")}
               />
             ) : null}
             {page.mode === "view" && page.record?.status === PettyCashVoucherStatuses.ForApproval ? (

@@ -9,7 +9,7 @@ export type ModuleDataEntryDisplayColumn<TRow> = ModuleDataEntryColumn<TRow> & {
 };
 
 export const moduleDataEntryRowHeaderClassName =
-	"app-theme-field-readonly w-[5rem] min-w-[5rem] border px-2 py-1 text-center text-xs font-semibold";
+	"app-theme-field-readonly w-14 min-w-14 border px-0.5 py-0 text-center text-xs font-semibold";
 
 export const moduleDataEntryCellClassName =
 	"app-theme-field border p-0 align-middle";

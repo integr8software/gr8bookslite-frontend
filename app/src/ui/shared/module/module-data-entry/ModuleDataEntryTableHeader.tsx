@@ -56,7 +56,7 @@ export function ModuleDataEntryTableHeader<TRow>({
 				<th
 					data-row-number-header
 					className={joinClasses(
-						"sticky top-0 z-40 w-[5rem] min-w-[5rem] border border-skyblue/70 bg-skyblue px-2 py-2 text-center shadow-sm",
+						"sticky top-0 z-40 w-14 min-w-14 border border-skyblue/70 bg-skyblue px-1 py-2 text-center shadow-sm",
 						isRowNumberColumnFixed && "left-0 z-50",
 					)}
 				>
@@ -89,6 +89,7 @@ export function ModuleDataEntryTableHeader<TRow>({
 						{canEditColumns ? (
 							<ModuleDataEntryColumnHeader
 								canRemove={columns.length > 1 && column.isRemovable !== false}
+								canHide={columns.length > 1 && column.isRemovable !== false && column.isHideable !== false}
 								column={column}
 								onMoveColumn={onMoveColumn}
 								onAutoColumnWidth={onAutoColumnWidth}

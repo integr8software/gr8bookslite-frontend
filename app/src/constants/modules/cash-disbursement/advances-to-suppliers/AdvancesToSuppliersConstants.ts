@@ -2,7 +2,6 @@ import { TransactionOverviewColumnWidths } from "@/app/src/constants/shared/modu
 import { getModuleRoute } from "@/app/src/data/shared/modules/ModuleCatalogData";
 import type {
   AdvancesToSuppliersActionMode,
-  AdvancesToSuppliersActionTab,
   AdvancesToSuppliersConfirmationAction,
   AdvancesToSuppliersFormStatus,
   AdvancesToSuppliersPaymentType,
@@ -29,7 +28,7 @@ export const AdvancesToSuppliersColumnLabels = {
   partyCode: "Party Code",
   partyName: "Party Name",
   accountCode: "Default Account Code",
-  accountTitle: "Default Account Title",
+  accountTitle: "Disbursement Type",
   currency: "Currency",
   exchangeRate: "Exchange Rate",
   amount: "Total Amount",
@@ -137,13 +136,6 @@ export const AdvancesToSuppliersConfirmationDialogConfirmLabels: Record<Advances
   cancel: "Cancel",
 };
 
-export const AdvancesToSuppliersActionTabs: {
-  id: AdvancesToSuppliersActionTab;
-  label: string;
-}[] = [
-  { id: "details", label: "Advances to Suppliers Details" },
-  { id: "attachments", label: "File Attachments" },
-];
 export function canEditAdvancesToSuppliers(status: AdvancesToSuppliersStatus) {
   return EditableAdvancesToSuppliersStatuses.includes(status);
 }

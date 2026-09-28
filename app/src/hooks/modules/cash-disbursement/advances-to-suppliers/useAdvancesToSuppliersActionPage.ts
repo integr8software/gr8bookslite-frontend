@@ -20,6 +20,7 @@ import { acquireModuleActionLock } from "@/app/src/hooks/shared/module/ModuleAct
 import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/module/useModuleDraft";
 import { hasModuleDraftChanges } from "@/app/src/hooks/shared/module/useModuleDraftChanges";
 import { useAdvancesToSuppliersDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/advances-to-suppliers/useAdvancesToSuppliersDetailsLookups";
+import { recordAdvancesToSuppliersAuditLog } from "@/app/src/services/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersAuditLog";
 import {
   createAdvancesToSuppliersApi,
   fetchAdvancesToSuppliersById,
@@ -38,7 +39,6 @@ import {
 import { formatCopyReference, normalizeReference } from "@/app/src/utils/reference.util";
 import type {
   AdvancesToSuppliersActionMode,
-  AdvancesToSuppliersActionTab,
   AdvancesToSuppliersFormErrors,
   AdvancesToSuppliersFormValues,
   AdvancesToSuppliersRecord,
@@ -52,13 +52,13 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
   const { mode } = options;
   const recordId = params.recordId;
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const [record, setRecord] = useState<AdvancesToSuppliersRecord | null>(null);
   const [values, setValues] = useState<AdvancesToSuppliersFormValues>(() =>
     createAdvancesToSuppliersFormValues(undefined, "", transactionCurrency.baseCurrencyCode),
   );
   const [errors, setErrors] = useState<AdvancesToSuppliersFormErrors>({});
-  const [activeTab, setActiveTab] = useState<AdvancesToSuppliersActionTab>("details");
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const hasEditedCurrencyRef = useRef(false);
   const isSubmittingRef = useRef(false);
@@ -334,6 +334,10 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
         status === AdvancesToSuppliersStatuses.ForApproval && savedRecord.id
           ? await submitAdvancesToSuppliersApprovalApi(savedRecord.id)
           : savedRecord;
+      recordAdvancesToSuppliersAuditLog(record ? "UPDATE" : "CREATE", nextRecord, {
+        branchId: activeBranchId,
+        branchName: activeBranchName,
+      });
       const nextValues = createAdvancesToSuppliersFormValues(nextRecord, "", transactionCurrency.baseCurrencyCode);
       setRecord(nextRecord);
       setValues(nextValues);
@@ -365,6 +369,10 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
         status === AdvancesToSuppliersStatuses.ForApproval
           ? await submitAdvancesToSuppliersApprovalApi(record.id)
           : await updateAdvancesToSuppliersStatusApi(record.id, status);
+      recordAdvancesToSuppliersAuditLog("UPDATE", nextRecord, {
+        branchId: activeBranchId,
+        branchName: activeBranchName,
+      }, `Advances to Suppliers ${nextRecord.transactionNo} was marked ${status}.`);
       const nextValues = createAdvancesToSuppliersFormValues(nextRecord, "", transactionCurrency.baseCurrencyCode);
       setRecord(nextRecord);
       setValues(nextValues);
@@ -392,6 +400,15 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
       return false;
     }
     return true;
+  }
+
+  async function refreshRecord() {
+    if (!record?.id) return;
+    const nextRecord = await fetchAdvancesToSuppliersById(record.id);
+    const nextValues = createAdvancesToSuppliersFormValues(nextRecord, "", transactionCurrency.baseCurrencyCode);
+    setRecord(nextRecord);
+    setValues(nextValues);
+    setInitialValues(nextValues);
   }
 
   async function resetAddValuesWithNextTransactionNo() {
@@ -426,7 +443,6 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     discardDraft,
     hasDiscardableChanges: isDirty,
     saveDraft: draft.saveDraft,
-    activeTab,
     accountOptions,
     currencyOptions: transactionCurrency.currencyOptions,
     errors,
@@ -446,10 +462,10 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     projectOptions,
     purchaseOrderCopyRecords,
     record,
+    refreshRecord,
     responsibilityCenterOptions,
     save,
     setAccountSearch,
-    setActiveTab,
     setIsPreviewOpen,
     setPartySearch,
     setResponsibilityCenterSearch,

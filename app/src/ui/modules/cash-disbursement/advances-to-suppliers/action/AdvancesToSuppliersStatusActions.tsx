@@ -1,4 +1,4 @@
-import { Ban, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Ban } from "lucide-react";
 import { AdvancesToSuppliersStatuses } from "@/app/src/constants/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersConstants";
 import type {
   AdvancesToSuppliersConfirmationAction,
@@ -46,23 +46,7 @@ function createAdvancesToSuppliersStatusActionItems({
 }) {
   const status = record?.status ?? AdvancesToSuppliersStatuses.Draft;
   const isCancelled = status === AdvancesToSuppliersStatuses.Cancelled;
-  const isPosted = status === AdvancesToSuppliersStatuses.Posted;
   const actions: ModuleActionMenuItem[] = [
-    {
-      disabled: isPosted || isCancelled,
-      icon: ThumbsUp,
-      label: "Approve",
-      onSelect: () => onRequestConfirmation("approve"),
-      type: "button",
-    },
-    {
-      disabled: status === AdvancesToSuppliersStatuses.Disapproved || isCancelled,
-      icon: ThumbsDown,
-      label: "Disapprove",
-      onSelect: () => onRequestConfirmation("disapprove"),
-      tone: "danger",
-      type: "button",
-    },
     {
       disabled: isCancelled,
       icon: Ban,

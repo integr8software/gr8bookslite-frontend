@@ -4,7 +4,7 @@ import { formatAccountsPayableVoucherAmountInWords } from "@/app/src/data/module
 import { createPettyCashReplenishmentCustomizedReportData } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentCustomizedReportData";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useCurrentCustomizedReportLayout } from "@/app/src/hooks/modules/system-administration/customized-reports/useCurrentCustomizedReportLayout";
-import { createCustomizedReportPreviewHtml, openCustomizedReportPdf } from "@/app/src/services/modules/system-administration/customized-reports/CustomizeReportRuntime";
+import { createCustomizedReportPreviewHtml, getCustomizedReportPreviewHeight, openCustomizedReportPdf } from "@/app/src/services/modules/system-administration/customized-reports/CustomizeReportRuntime";
 import {
   calculatePettyCashReplenishmentReportTotals,
   getPettyCashReplenishmentParticularsWithRemarksFallback,
@@ -49,7 +49,9 @@ export function PettyCashReplenishmentReportPreview({
         {currentLayout.status === "saved"
           ? <iframe title={`Customized replenishment preview for ${page.values.transactionNo || "draft"}`}
               srcDoc={createCustomizedReportPreviewHtml(currentLayout.layout, data)}
-              className="h-[760px] w-full rounded-lg border border-darknavy/10 bg-slate-100" />
+              height={getCustomizedReportPreviewHeight(currentLayout.layout, data.items.length)}
+              scrolling="no"
+              className="w-full rounded-lg border border-darknavy/10 bg-slate-100" />
           : <p className="p-6 text-sm text-darknavy">{currentLayout.status === "loading"
             ? "Loading the current report layout…"
             : "Unable to load the current report layout. Reopen the preview to try again."}</p>}

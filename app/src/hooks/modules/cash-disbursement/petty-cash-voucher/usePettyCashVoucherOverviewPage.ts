@@ -35,17 +35,20 @@ import { formatPartOfTotalPercentage } from "@/app/src/utils/percentage.util";
 import { isAmountInRange, isDateInRange } from "@/app/src/utils/range.util";
 import { normalizeLowercaseWhitespace } from "@/app/src/utils/string.util";
 import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
+import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
 import {
   deletePettyCashVoucherApi,
   fetchPettyCashVoucherList,
   updatePettyCashVoucherStatusApi,
 } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
+import { recordPettyCashVoucherAuditLog } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherAuditLog";
 
 const columnHelper = createColumnHelper<PettyCashVoucherRecord>();
 
 export function usePettyCashVoucherOverviewPage() {
   const queryClient = useQueryClient();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const hasApprovalSetup = useHasActiveApprovalWorkflow("PCV");
 
@@ -84,8 +87,15 @@ export function usePettyCashVoucherOverviewPage() {
     mutationFn: async ({ id, status }: { id: string; status: PettyCashVoucherStatus }) => {
       return await updatePettyCashVoucherStatusApi(id, status);
     },
-    onSuccess: (_, { status }) => {
-      queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
+    onSuccess: async (updatedRecord, { status }) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) }),
+      ]);
+      recordPettyCashVoucherAuditLog("UPDATE", updatedRecord, {
+        branchId: activeBranchId,
+        branchName: activeBranchName,
+      }, `Petty Cash Voucher ${updatedRecord.transactionNo} status changed to ${status}.`);
       toast.success(`Petty Cash Voucher marked as ${status}.`);
     },
     onError: (error: unknown) => {
@@ -97,8 +107,15 @@ export function usePettyCashVoucherOverviewPage() {
     mutationFn: async (id: string) => {
       return await deletePettyCashVoucherApi(id);
     },
-    onSuccess: () => {
+    onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
+      const deletedRecord = records.find((record) => record.id === id);
+      if (deletedRecord) {
+        recordPettyCashVoucherAuditLog("DELETE", deletedRecord, {
+          branchId: activeBranchId,
+          branchName: activeBranchName,
+        });
+      }
       toast.success("Petty Cash Voucher deleted successfully.");
     },
     onError: () => {

@@ -31,7 +31,7 @@ export function PettyCashReplenishmentDetailEntryTable({
   onResponsibilityCenterSearchChange,
   page,
   responsibilityCenterOptions = [],
-  title = "Petty Cash Details",
+  title = "Petty Cash Replenishment",
 }: PettyCashReplenishmentDetailEntryTableProps) {
   const {
     columnOrder,

@@ -93,7 +93,7 @@ export function CustomizeReportElementsPanel({
             {lines.map((line) => (
               <div
                 key={line.id}
-                className={`flex w-full items-center overflow-hidden rounded-md border text-sm transition ${
+                className={`flex w-full items-center overflow-hidden rounded-md border text-xs transition ${
                   selectedElementSet.has(getSelectedElementKey("line", line.id))
                     ? "border-orange-300 bg-orange-50 text-orange-700"
                     : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
@@ -102,10 +102,11 @@ export function CustomizeReportElementsPanel({
                 <button
                   className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left font-semibold"
                   onClick={(event) => onElementSelect(event, "line", line.id)}
+                  title={line.label}
                   type="button"
                 >
                   <Minus className="h-4 w-4 shrink-0" />
-                  <span className={line.visible ? "" : "text-slate-400"}>{line.label}</span>
+                  <span className={`block truncate leading-5 ${line.visible ? "" : "text-slate-400"}`}>{line.label}</span>
                 </button>
                 <button
                   className="flex h-9 w-9 shrink-0 items-center justify-center text-slate-400 transition hover:bg-slate-100 hover:text-orange-600"

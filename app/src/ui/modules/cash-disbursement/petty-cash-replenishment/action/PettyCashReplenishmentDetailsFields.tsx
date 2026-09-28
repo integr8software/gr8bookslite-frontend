@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { usePettyCashReplenishmentDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentDetailsLookups";
+import { formatPettyCashReplenishmentExchangeRate } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
 import { useModuleFieldVisibility } from "@/app/src/hooks/shared/field-management/useCurrentModuleFieldManagement";
 import type { PettyCashReplenishmentActionPageState } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
@@ -10,7 +11,6 @@ import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import {
   TransactionField,
   TransactionFieldClassName,
-  TransactionReadOnlyFieldClassName,
   TransactionTextField,
 } from "@/app/src/ui/shared/transaction-setup/TransactionFormFields";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
@@ -18,17 +18,25 @@ import { formatExchangeRateInput } from "@/app/src/utils/number.util";
 
 export function PettyCashReplenishmentDetailsFields({
   canAddPartyName,
+  canAddProjectName,
+  canAddResponsibilityCenter,
   onOpenPartyDrawer,
+  onOpenProjectDrawer,
+  onOpenResponsibilityCenterDrawer,
   page,
 }: {
   canAddPartyName?: boolean;
+  canAddProjectName?: boolean;
+  canAddResponsibilityCenter?: boolean;
   onOpenPartyDrawer: () => void;
+  onOpenProjectDrawer: () => void;
+  onOpenResponsibilityCenterDrawer: () => void;
   page: PettyCashReplenishmentActionPageState;
 }) {
   const isRemarksVisible = useModuleFieldVisibility(["Remarks"]);
   const isRemarksReadonly = page.isReadonly || ["Saved", "Cancelled", "Closed"].includes(page.values.status);
   const [partySearch, setPartySearch] = useState("");
-  const { handlePartyLookupOpen, handleProjectLookupOpen, isPartyLookupLoading, isProjectLookupLoading, partyOptions, projectOptions } =
+  const { handlePartyLookupOpen, handleProjectLookupOpen, handleResponsibilityCenterLookupOpen, isPartyLookupLoading, isProjectLookupLoading, isResponsibilityCenterLookupLoading, partyOptions, projectOptions, responsibilityCenterOptions } =
     usePettyCashReplenishmentDetailsLookups(page.values, partySearch);
 
   return (
@@ -47,18 +55,28 @@ export function PettyCashReplenishmentDetailsFields({
               onOpen={handlePartyLookupOpen}
               onSearchChange={setPartySearch}
               onChange={(code, name) => {
-                page.updateField("partyCode", code);
-                page.updateField("partyName", name);
+                const party = partyOptions.find((option) => option.value === code);
+                page.selectParty(code, name, party);
               }}
             />
           </TransactionField>
 
           <TransactionField label="Responsibility Center">
-            <input
-              value={page.values.responsibilityCenter}
-              readOnly
-              className={TransactionReadOnlyFieldClassName}
-              placeholder="Responsibility Center"
+            <AppAdvancedDropdown
+              value={page.values.responsibilityCenterCode}
+              options={responsibilityCenterOptions}
+              readOnly={page.isReadonly}
+              placeholder="Select Responsibility Center"
+              searchPlaceholder="Search Responsibility Center"
+              emptyMessage={isResponsibilityCenterLookupLoading ? "Loading Responsibility Centers..." : "No Responsibility Centers found."}
+              addAction={!page.isReadonly && canAddResponsibilityCenter ? { label: "Add Responsibility Center", onClick: onOpenResponsibilityCenterDrawer } : undefined}
+              onOpen={handleResponsibilityCenterLookupOpen}
+              onChange={(value) => {
+                const code = String(value);
+                const center = responsibilityCenterOptions.find((option) => option.value === code);
+                page.updateField("responsibilityCenterCode", code);
+                page.updateField("responsibilityCenter", center?.name ?? "");
+              }}
             />
           </TransactionField>
           <TransactionField label="Project Name">
@@ -69,6 +87,7 @@ export function PettyCashReplenishmentDetailsFields({
               placeholder="Select Project Name"
               searchPlaceholder="Search Project Name"
               emptyMessage={isProjectLookupLoading ? "Loading projects..." : "No projects found."}
+              addAction={!page.isReadonly && canAddProjectName ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
               onOpen={handleProjectLookupOpen}
               onChange={(code, name) => {
                 page.updateField("projectCode", code);
@@ -136,6 +155,7 @@ export function PettyCashReplenishmentDetailsFields({
               readOnly={page.isReadonly}
               disabled={page.isReadonly || page.isExchangeRateLoading}
               onChange={(event) => page.updateField("exchangeRate", formatExchangeRateInput(event.target.value))}
+              onBlur={() => page.updateField("exchangeRate", formatPettyCashReplenishmentExchangeRate(page.values.exchangeRate))}
               className={`${TransactionFieldClassName} text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
               placeholder="0.00"
             />

@@ -26,7 +26,7 @@ export function ModuleDataEntryHeader({
 }) {
 	const heading = (
 		<>
-			<div className="flex items-center gap-2 text-base font-bold tracking-[-0.01em] text-darknavy sm:text-[1.05rem]">
+			<div className="flex items-center gap-2 text-base font-bold tracking-[-0.01em] text-darknavy">
 				{sectionNumber !== undefined ? (
 					<span className="grid size-6 shrink-0 place-items-center rounded-full bg-skyblue text-center text-xs font-bold leading-none text-white">
 						{sectionNumber}
@@ -43,7 +43,7 @@ export function ModuleDataEntryHeader({
 	);
 
 	return (
-		<div className={joinClasses(
+		<header className={joinClasses(
 			"relative z-50 flex min-h-10 shrink-0 flex-col gap-2 border-b border-slate-200/90 bg-slate-50/75 px-3 py-1.5 sm:px-4 lg:flex-row lg:items-center lg:justify-between",
 			collapsible && "pr-10 sm:pr-10",
 		)}>
@@ -88,6 +88,6 @@ export function ModuleDataEntryHeader({
 					</ModuleTooltip>
 				</div>
 			) : null}
-		</div>
+		</header>
 	);
 }

@@ -1,15 +1,19 @@
 import { formatAccountsPayableVoucherAmountInWords } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherReportData";
 import { calculatePettyCashVoucherTotals, getPettyCashVoucherReportParticulars } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import type { PettyCashVoucherFormValues } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
+import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { FormSignatoryRow } from "@/app/src/types/modules/system-administration/form-signatory/FormSignatoryTypes";
 import type { WorkspaceCompanyRecord } from "@/app/src/types/workspace/WorkspaceCompanyTypes";
 import { formatCurrency } from "@/app/src/utils/currency.util";
-import { formatDate } from "@/app/src/utils/date.util";
+import { formatBusinessDate, formatDate } from "@/app/src/utils/date.util";
+
+const EmptyCompanyLogo = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
 
 export function createPettyCashVoucherCustomizedReportData(
   values: PettyCashVoucherFormValues,
   company?: WorkspaceCompanyRecord,
   signatories: FormSignatoryRow[] = [],
+  vatOptions: AppAdvancedDropdownOption[] = [],
 ) {
   const totals = calculatePettyCashVoucherTotals(values.items);
   const currency = values.currency || "PHP";
@@ -18,6 +22,7 @@ export function createPettyCashVoucherCustomizedReportData(
     signatories.find((row) => row.label.toLowerCase().startsWith(role))?.name || signatories[index]?.name || "";
   return {
     companyName: company?.name || "",
+    companyLogo: company?.logoUrl || EmptyCompanyLogo,
     companyAddress: company?.address || "",
     vatRegTin: company?.tin || "",
     telephoneNo: company?.contactNumber || "",
@@ -38,23 +43,27 @@ export function createPettyCashVoucherCustomizedReportData(
     preparedBy: signatory("prepared", 0),
     verifiedBy: signatory("checked", 1),
     approvedBy: signatory("approved", 2),
-    amountInWords: formatAccountsPayableVoucherAmountInWords(totals.grossAmount, currency),
+    amountInWords: totals.grossAmount <= 0 ? "Zero" : formatAccountsPayableVoucherAmountInWords(totals.grossAmount, currency),
+    generatedAt: new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Manila", month: "long", day: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true,
+    }).format(new Date()),
     totalAmount: formatCurrency(totals.grossAmount, currency),
     totalGrossAmount: formatCurrency(totals.grossAmount, currency),
-    totalNetAmount: formatCurrency(totals.netAmount, currency),
+    totalNetAmount: formatCurrency(totals.disburseAmount, currency),
     totalVatAmount: formatCurrency(totals.vatAmount, currency),
     totalEwtAmount: formatCurrency(totals.ewtAmount, currency),
     cashReleased: formatCurrency(totals.disburseAmount, currency),
     items: values.items.map((item, index) => ({
       lineNo: index + 1,
-      date: formatDate(item.date),
+      account: item.accountTitle || "",
+      date: formatBusinessDate(item.date),
       supplierName: item.supplierName,
       payee: item.supplierName || values.partyName,
       particulars: item.particulars.trim() || values.remarks.trim(),
       description: item.particulars.trim() || values.remarks.trim(),
       grossAmount: money(item.grossAmount),
       amount: money(item.grossAmount),
-      vatType: item.vatType,
+      vatType: vatOptions.find((option) => option.value === item.vatType)?.name || item.vatType,
       vatRate: item.vatPercent,
       vatAmount: money(item.vatAmount),
       ewtCode: item.ewtCode,

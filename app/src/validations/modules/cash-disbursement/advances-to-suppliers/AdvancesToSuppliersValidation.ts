@@ -16,8 +16,8 @@ const AdvancesToSuppliersSchema = z.object({
   documentDate: z.string().min(1, "ATS Date is required."),
   partyCode: z.string().min(1, "Party Code is required."),
   partyName: z.string().min(1, "Party Name is required."),
-  accountCode: z.string().min(1, "Default Account Code is required."),
-  accountTitle: z.string().min(1, "Default Account Title is required."),
+  disbursementType: z.string().min(1, "Disbursement Type is required."),
+  accountCode: z.string().min(1, "Selected Disbursement Type has no linked expense account."),
 });
 
 export function validateAdvancesToSuppliersForm(values: AdvancesToSuppliersFormValues): AdvancesToSuppliersFormErrors {

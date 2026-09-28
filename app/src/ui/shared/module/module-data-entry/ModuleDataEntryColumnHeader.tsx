@@ -25,6 +25,7 @@ import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import type { ModuleDataEntryColumn } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 
 export function ModuleDataEntryColumnHeader<TRow>({
+	canHide,
 	canRemove,
 	column,
 	onAutoColumnWidth,
@@ -36,6 +37,7 @@ export function ModuleDataEntryColumnHeader<TRow>({
 	onUpdateColumnHeader,
 	onUpdateColumnWidth,
 }: {
+	canHide: boolean;
 	canRemove: boolean;
 	column: ModuleDataEntryColumn<TRow>;
 	onAutoColumnWidth?: (columnId: string) => void;
@@ -57,7 +59,7 @@ export function ModuleDataEntryColumnHeader<TRow>({
 		onUpdateColumnHeader ||
 			(isAutoWidth && onUpdateColumnWidth) ||
 			onAutoColumnWidth ||
-			onHideColumn ||
+			(canHide && onHideColumn) ||
 			onRemoveColumn,
 	);
 
@@ -218,15 +220,14 @@ export function ModuleDataEntryColumnHeader<TRow>({
 									Auto Width
 								</button>
 							) : null}
-							{onHideColumn ? (
+							{onHideColumn && canHide ? (
 								<button
 									type="button"
-									disabled={!canRemove}
 									onClick={() => {
 										onHideColumn(column.id);
 										setIsMenuOpen(false);
 									}}
-									className="flex h-8 items-center gap-2 rounded px-2 text-xs font-semibold text-darknavy/70 transition hover:bg-skyblue/10 hover:text-darknavy disabled:cursor-not-allowed disabled:opacity-40"
+									className="flex h-8 items-center gap-2 rounded px-2 text-xs font-semibold text-darknavy/70 transition hover:bg-skyblue/10 hover:text-darknavy"
 								>
 									<EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
 									Hide

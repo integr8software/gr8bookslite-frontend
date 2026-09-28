@@ -131,6 +131,19 @@ export async function fetchAdvancesToSuppliersById(id: string): Promise<Advances
   return mapAdvancesToSuppliersRecordFromDto(unwrapAdvancesToSuppliersResponse(response));
 }
 
+export type AdvancesToSuppliersAuditEvent = {
+  action: string;
+  label: string;
+  actor: string;
+  createdAt: string;
+  remarks: string;
+};
+
+export async function fetchAdvancesToSuppliersAuditTrail(id: string): Promise<AdvancesToSuppliersAuditEvent[]> {
+  const response = await ApiClient.get<AdvancesToSuppliersAuditEvent[]>(`/cash-disbursement/advances-to-suppliers/${id}/audit-trail`);
+  return response.data;
+}
+
 export async function fetchNextAdvancesToSuppliersNumber(): Promise<string> {
   return fetchTransactionNumber(advancesToSuppliersControllerSuggestTransactionNumberV1);
 }
@@ -202,7 +215,9 @@ function mapFormValuesToCreateDto(values: AdvancesToSuppliersFormValues): Create
     partyId: values.partyId,
     partyCode: values.partyCode,
     partyName: values.partyName,
-    creditAccountId: values.accountId,
+    disbursementTypeId: values.disbursementTypeId || undefined,
+    disbursementType: values.disbursementType,
+    expenseAccountId: values.accountId || undefined,
     accountCode: values.accountCode,
     accountTitle: values.accountTitle,
     responsibilityCenter: values.responsibilityCenter,
@@ -240,6 +255,9 @@ function mapAdvancesToSuppliersRecordFromDto(dto: AdvanceToSupplierResponseDto):
     partyName: dto.partyName,
     accountCode: dto.accountCode,
     accountTitle: dto.accountTitle ?? "",
+    accountId: dto.expenseAccountId ?? undefined,
+    disbursementTypeId: dto.disbursementTypeId ?? undefined,
+    disbursementType: dto.disbursementType ?? dto.expenseType ?? "",
     responsibilityCenter: dto.responsibilityCenter ?? "",
     responsibilityCenterCode: dto.responsibilityCenterCode ?? "",
     projectCode: dto.projectCode ?? "",

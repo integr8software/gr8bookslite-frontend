@@ -16,9 +16,37 @@ import { todayDateValue } from "@/app/src/utils/date.util";
 
 import type { PettyCashReplenishmentAccountingEntry } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
+import type { ResponsibilityCenterLookupOption } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterLookupTypes";
 
 export const PettyCashReplenishmentCashAccountCode = "1010101001";
 export const PettyCashReplenishmentCashAccountTitle = "Cash";
+
+export function formatPettyCashReplenishmentExchangeRate(value: number | string | null | undefined) {
+  if (typeof value === "string" && !value.trim()) return "";
+  const rate = Number(value ?? 1);
+  if (!Number.isFinite(rate)) return String(value);
+  const [wholePart, decimalPart = ""] = rate.toFixed(6).split(".");
+  return `${wholePart}.${decimalPart.replace(/0+$/, "").padEnd(2, "0")}`;
+}
+
+export function getPettyCashReplenishmentPartyResponsibilityCenter(
+  party: { defaultResponsibilityCenterId?: string; defaultResponsibilityCenterName?: string } | null | undefined,
+  centers: ResponsibilityCenterLookupOption[],
+) {
+  const defaultId = party?.defaultResponsibilityCenterId?.trim() ?? "";
+  const defaultName = party?.defaultResponsibilityCenterName?.trim() ?? "";
+  const center = centers.find((option) =>
+    [option.centerId, option.code, option.name].some(
+      (value) =>
+        (defaultId && value?.toLowerCase() === defaultId.toLowerCase()) ||
+        (defaultName && value?.toLowerCase() === defaultName.toLowerCase()),
+    ),
+  );
+  return {
+    responsibilityCenterCode: center?.code ?? defaultId,
+    responsibilityCenter: center?.name ?? defaultName,
+  };
+}
 
 export function normalizePettyCashReplenishmentCashAccountTitle(accountTitle?: string | null) {
   const title = accountTitle?.trim() ?? "";
@@ -90,7 +118,7 @@ export function createPettyCashReplenishmentFormValues(
       accountCode: record.accountCode || PettyCashReplenishmentCashAccountCode,
       accountTitle: normalizePettyCashReplenishmentCashAccountTitle(record.accountTitle),
       currency: record.currency ?? baseCurrencyCode,
-      exchangeRate: record.exchangeRate ?? "1.00",
+      exchangeRate: formatPettyCashReplenishmentExchangeRate(record.exchangeRate),
       remarks,
       entries: record.entries?.length
         ? record.entries.map((entry) => normalizePettyCashReplenishmentEntry(entry, taxCodes, remarks))
@@ -214,7 +242,7 @@ export function applyPettyCashVoucherToReplenishmentForm(
     accountCode: source.accountCode || PettyCashReplenishmentCashAccountCode,
     accountTitle: normalizePettyCashReplenishmentCashAccountTitle(source.accountTitle),
     currency: sourceValues?.currency ?? values.currency,
-    exchangeRate: sourceValues?.exchangeRate ?? values.exchangeRate,
+    exchangeRate: formatPettyCashReplenishmentExchangeRate(sourceValues?.exchangeRate ?? values.exchangeRate),
     projectCode: sourceValues?.projectCode ?? "",
     projectName: sourceValues?.projectName ?? "",
     projectId: sourceValues?.projectId ?? "",

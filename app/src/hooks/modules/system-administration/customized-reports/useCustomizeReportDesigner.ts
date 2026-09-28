@@ -157,6 +157,123 @@ export function useCustomizeReportDesigner() {
     return cloneLayout({ fields, lines, pageSetup, tableSetup, marginSetup });
   }
 
+  function normalizeLayoutForSelectedReport(layout: CustomizeReportLayout): CustomizeReportLayout {
+    if (selectedReportId !== "cash-disbursement-petty-cash-voucher" || !layout.tableSetup) {
+      return layout;
+    }
+
+    const preferredColumnKeys = [
+      "lineNo",
+      "date",
+      "supplierName",
+      "account",
+      "particulars",
+      "grossAmount",
+      "vatType",
+      "vatRate",
+      "vatAmount",
+      "ewtCode",
+      "ewtRate",
+      "ewtAmount",
+      "netAmount",
+      "costCenter",
+    ];
+    const defaultColumns = getDefaultCustomizeReportLayout(selectedReportId).tableSetup?.columns || [];
+    const configuredColumns = layout.tableSetup.columns;
+    const orderedColumns = preferredColumnKeys.flatMap((key) => {
+      const defaultColumn = defaultColumns.find((column) => column.key === key);
+      const configuredColumn = configuredColumns.find((column) => column.key === key);
+      const column = configuredColumn || defaultColumn;
+      if (!column) return [];
+      return [{
+        ...defaultColumn,
+        ...column,
+        ...(key === "particulars" ? { visible: true } : {}),
+        ...(["account", "costCenter"].includes(key) ? { visible: false } : {}),
+      }];
+    });
+    const preferredColumnKeySet = new Set(preferredColumnKeys);
+    const fieldPositions: Record<string, { x: number; y: number; width?: number; height?: number }> = {
+      "pcv-no-label": { x: 548, y: 123, width: 42, height: 16 },
+      documentNo: { x: 594, y: 123, width: 188, height: 16 },
+      "pcv-date-label": { x: 548, y: 141, width: 42, height: 16 },
+      documentDate: { x: 594, y: 141, width: 188, height: 16 },
+      "status-label": { x: 548, y: 159, width: 42, height: 16 },
+      status: { x: 594, y: 159, width: 188, height: 16 },
+    };
+    const linePositions: Record<string, { x: number; y: number; length: number }> = {
+      "voucher-info-bottom": { x: 540, y: 176, length: 248 },
+      "voucher-info-left": { x: 540, y: 119, length: 58 },
+      "voucher-info-right": { x: 788, y: 119, length: 58 },
+      "signature-line-1": { x: 45, y: 674, length: 223 },
+      "signature-line-2": { x: 298, y: 674, length: 223 },
+      "signature-line-3": { x: 551, y: 674, length: 223 },
+      "signature-bottom": { x: 30, y: 712, length: 759 },
+      "signature-divider-left": { x: 30, y: 616, length: 96 },
+      "signature-divider-1": { x: 283, y: 616, length: 96 },
+      "signature-divider-2": { x: 536, y: 616, length: 96 },
+      "signature-divider-right": { x: 787, y: 616, length: 96 },
+    };
+    const signatureDividerIds = ["signature-divider-left", "signature-divider-1", "signature-divider-2", "signature-divider-right"];
+    const lines = layout.lines.map((line) => {
+      const position = linePositions[line.id];
+      const label = line.label === line.id
+        ? line.id.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ")
+        : line.label;
+      const isHeaderFill = line.id === "claimant-card-header-fill" || line.id === "fund-card-header-fill";
+      const isHeaderBorder = /^(claimant|fund)-card-header-(top|bottom|left|right)$/.test(line.id);
+      return {
+        ...line,
+        label,
+        ...(position || {}),
+        ...(isHeaderFill ? { zIndex: 0 } : {}),
+        ...(isHeaderBorder ? { zIndex: 2 } : {}),
+      };
+    });
+    for (const id of signatureDividerIds) {
+      if (!lines.some((line) => line.id === id)) {
+        const position = linePositions[id];
+        lines.push({
+          id,
+          label: id.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" "),
+          ...position,
+          orientation: "vertical",
+          color: "#b8e8f7",
+          thickness: 1,
+          visible: true,
+        });
+      }
+    }
+
+    return {
+      ...layout,
+      fields: layout.fields.map((field) => {
+        const position = fieldPositions[field.id] || fieldPositions[field.binding];
+        if (!position && field.binding !== "documentNo") return field;
+        return {
+          ...field,
+          ...(position || {}),
+          ...(field.binding === "documentNo" ? { bold: true } : {}),
+        };
+      }),
+      lines,
+      tableSetup: {
+        ...layout.tableSetup,
+        footerRow: layout.tableSetup.footerRow
+          ? { ...layout.tableSetup.footerRow, labelColSpan: 4, labelAlign: "right" }
+          : layout.tableSetup.footerRow,
+        columns: [
+          ...orderedColumns,
+          ...configuredColumns.filter(
+            (column) => !preferredColumnKeySet.has(column.key) && !["payee", "debit", "credit"].includes(column.key),
+          ),
+        ],
+        preserveColumnOrder: true,
+        excludedDefaultColumnKeys: [...new Set([...(layout.tableSetup.excludedDefaultColumnKeys || []), "payee", "debit", "credit"])],
+      },
+    };
+  }
+
   const getElementGroupId = useCallback(
     (type: CustomizeReportElementType, id: string) => {
       if (type === CustomizeReportElementTypes.Field) {
@@ -190,7 +307,7 @@ export function useCustomizeReportDesigner() {
   }
 
   function restoreLayoutSnapshot(layout: CustomizeReportLayout) {
-    const nextLayout = cloneLayout(layout);
+    const nextLayout = cloneLayout(normalizeLayoutForSelectedReport(layout));
 
     setFields(nextLayout.fields);
     setLines(nextLayout.lines);
@@ -302,16 +419,18 @@ export function useCustomizeReportDesigner() {
         return;
       }
 
-      setFields(defaultLayout.fields);
-      setLines(defaultLayout.lines);
-      setPageSetup(getPageSetupWithDefaults(defaultLayout.pageSetup));
-      setTableSetup(getTableSetupWithDefaults(defaultLayout.tableSetup));
-      setMarginSetup(getMarginSetupWithDefaults(defaultLayout.marginSetup));
-      setSelectedFieldId(defaultLayout.fields[0]?.id || CustomizeReportFields[0].id);
+      const nextLayout = normalizeLayoutForSelectedReport(defaultLayout);
+
+      setFields(nextLayout.fields);
+      setLines(nextLayout.lines);
+      setPageSetup(getPageSetupWithDefaults(nextLayout.pageSetup));
+      setTableSetup(getTableSetupWithDefaults(nextLayout.tableSetup));
+      setMarginSetup(getMarginSetupWithDefaults(nextLayout.marginSetup));
+      setSelectedFieldId(nextLayout.fields[0]?.id || CustomizeReportFields[0].id);
       setSelectedLineId(null);
       setSelectedElementType(CustomizeReportElementTypes.Field);
       setSelectedElementKeys(
-        defaultLayout.fields[0] ? [getSelectedElementKey(CustomizeReportElementTypes.Field, defaultLayout.fields[0].id)] : [],
+        nextLayout.fields[0] ? [getSelectedElementKey(CustomizeReportElementTypes.Field, nextLayout.fields[0].id)] : [],
       );
       setLayoutHistory({ past: [], future: [] });
     }

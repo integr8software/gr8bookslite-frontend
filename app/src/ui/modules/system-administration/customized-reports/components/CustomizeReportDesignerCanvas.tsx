@@ -34,6 +34,7 @@ import {
   getFieldPreviewValue,
   getSelectedElementKey,
   getTableBorderSetup,
+  normalizeCustomizeReportValue,
 } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
 
 type ResizeHandle = "nw" | "ne" | "sw" | "se";
@@ -223,6 +224,7 @@ export function CustomizeReportDesignerCanvas({
             onPointerUp={onPointerUp}
             onTableColumnChange={onTableColumnChange}
             onTablePointerDown={onTablePointerDown}
+            reportData={reportData}
             selectedElementSet={selectedElementSet}
             tableSetup={tableSetup}
           />
@@ -334,6 +336,7 @@ function ReportItemsPreview({
   onPointerUp,
   onTableColumnChange,
   onTablePointerDown,
+  reportData,
   selectedElementSet,
   tableSetup,
 }: {
@@ -352,6 +355,7 @@ function ReportItemsPreview({
     updater: (column: CustomizeReportTableColumn) => CustomizeReportTableColumn,
   ) => void;
   onTablePointerDown: (event: PointerEvent<HTMLDivElement>) => void;
+  reportData: Record<string, unknown>;
   selectedElementSet: Set<SelectedElementKey>;
   tableSetup: CustomizeReportTableSetup;
 }) {
@@ -359,7 +363,7 @@ function ReportItemsPreview({
   const isSelected = selectedElementSet.has(getSelectedElementKey("table", "items-table"));
   const previewRows = Array.from({ length: tableSetup.previewRows }, (_, index) => CustomizeReportSampleData.items[index] ?? null);
   const borderSetup = getTableBorderSetup(tableSetup);
-  const visibleRowCount = previewRows.length + (tableSetup.showHeader ? 1 : 0);
+  const visibleRowCount = previewRows.length + (tableSetup.showHeader ? 1 : 0) + (tableSetup.footerRow ? 1 : 0);
 
   return (
     <div
@@ -396,7 +400,7 @@ function ReportItemsPreview({
         }}
       >
         {tableSetup.showHeader ? (
-          <thead className="bg-slate-50">
+          <thead className="bg-slate-50" style={{ backgroundColor: tableSetup.headerBackgroundColor }}>
             <tr>
               {visibleColumns.map((column, columnIndex) => (
                 <TableHeaderCell
@@ -434,6 +438,7 @@ function ReportItemsPreview({
                     }),
                     width: column.width,
                     height: tableSetup.rowHeight,
+                    paddingInline: tableSetup.cellPaddingX ?? 8,
                     textAlign: column.align,
                   }}
                 >
@@ -443,6 +448,23 @@ function ReportItemsPreview({
             </tr>
           ))}
         </tbody>
+        {tableSetup.footerRow ? (
+          <tfoot>
+            <tr style={{ backgroundColor: tableSetup.footerRow.backgroundColor || "#e8f6fc", fontWeight: 700 }}>
+              {visibleColumns.map((column, index) => (
+                index === 0 ? (
+                  <td key={column.key} colSpan={Math.min(tableSetup.footerRow!.labelColSpan, visibleColumns.length)} className="border border-slate-300 px-2" style={{ width: column.width, paddingInline: tableSetup.cellPaddingX ?? 8, textAlign: tableSetup.footerRow!.labelAlign || "right" }}>
+                    {tableSetup.footerRow!.label}
+                  </td>
+                ) : index < tableSetup.footerRow!.labelColSpan ? null : (
+                  <td key={column.key} className="border border-slate-300 px-2" style={{ width: column.width, paddingInline: tableSetup.cellPaddingX ?? 8, textAlign: column.align }}>
+                    {String(reportData[tableSetup.footerRow!.cells[column.key]] ?? "")}
+                  </td>
+                )
+              ))}
+            </tr>
+          </tfoot>
+        ) : null}
       </table>
     </div>
   );
@@ -509,7 +531,8 @@ function TableHeaderCell({
         }),
         width: column.width,
         height: tableSetup.rowHeight,
-        textAlign: column.align,
+        paddingInline: tableSetup.cellPaddingX ?? 8,
+        textAlign: column.headerAlign || column.align,
       }}
       title="Double-click to edit column label"
     >
@@ -533,7 +556,7 @@ function TableHeaderCell({
           }}
           onPointerDown={(event) => event.stopPropagation()}
           style={{
-            textAlign: column.align,
+            textAlign: column.headerAlign || column.align,
           }}
           value={column.label}
         />
@@ -595,7 +618,7 @@ function getTableCellPreviewValue(
     return formatCurrency(value);
   }
 
-  return value ?? "";
+  return normalizeCustomizeReportValue(value);
 }
 
 function AlignmentGuides({ guides }: { guides: AlignmentGuide[] }) {

@@ -34,80 +34,55 @@ export function PettyCashVoucherRecordActions({
   record: PettyCashVoucherRecord;
 }) {
   const [status, setStatus] = useState<PettyCashVoucherStatus | null>(null);
-  const [undoAction, setUndoAction] = useState<"Undo Approved" | "Undo Disapproved" | "Return to Draft" | null>(null);
+  const [undoAction, setUndoAction] = useState<"Return to Draft" | null>(null);
   const [statusBeforeCancellation, setStatusBeforeCancellation] = useState<PettyCashVoucherStatus | null>(null);
   const isSaved = record.status === PettyCashVoucherStatuses.Saved;
   const isDisapproved = record.status === PettyCashVoucherStatuses.Disapproved;
   const isCancelled = record.status === PettyCashVoucherStatuses.Cancelled;
   const canEdit = canEditPettyCashVoucher(record.status);
-  const dialogAction =
-    undoAction === "Undo Approved"
-      ? "undoApprove"
-      : undoAction === "Undo Disapproved"
-        ? "undoDisapprove"
-        : undoAction === "Return to Draft"
-          ? "returnDraft"
-          : isCancelled && status && status !== PettyCashVoucherStatuses.Cancelled
-            ? (`uncancel${status.replaceAll(" ", "")}` as "uncancelDraft" | "uncancelForApproval" | "uncancelSaved" | "uncancelDisapproved")
-            : status === PettyCashVoucherStatuses.Saved
-              ? "approve"
-              : status === PettyCashVoucherStatuses.Disapproved
-                ? "disapprove"
-                : status === PettyCashVoucherStatuses.Draft
-                  ? "returnDraft"
-                  : status === PettyCashVoucherStatuses.Cancelled
-                    ? "cancel"
-                    : null;
+  const dialogAction = (() => {
+    if (undoAction === "Return to Draft") return "returnDraft";
+    if (isCancelled && status && status !== PettyCashVoucherStatuses.Cancelled) {
+      return `uncancel${status.replaceAll(" ", "")}` as "uncancelDraft" | "uncancelForApproval" | "uncancelSaved" | "uncancelDisapproved";
+    }
+    if (status === PettyCashVoucherStatuses.Saved && record.status === PettyCashVoucherStatuses.ForApproval) return "approve";
+    if (status === PettyCashVoucherStatuses.Disapproved && record.status === PettyCashVoucherStatuses.ForApproval) return "disapprove";
+    if (status === PettyCashVoucherStatuses.Draft) return "returnDraft";
+    if (status === PettyCashVoucherStatuses.Cancelled) return "cancel";
+    return null;
+  })();
   const statusDialogCopy =
     status && dialogAction
       ? getPettyCashVoucherStatusDialogCopy(dialogAction, record.transactionNo, isCancelled ? status : undefined)
       : null;
-  const approvalItems: ModuleActionMenuItem[] = hasApprovalSetup
-    ? [
+  const approvalItems: ModuleActionMenuItem[] =
+    hasApprovalSetup && record.status === PettyCashVoucherStatuses.ForApproval
+      ? [
         {
           type: "button",
-          icon: isSaved ? Undo2 : ThumbsUp,
-          label: isSaved ? "Undo Approved" : "Approve",
-          disabled: record.status !== PettyCashVoucherStatuses.ForApproval && !isSaved,
+          icon: ThumbsUp,
+          label: "Approve",
+          disabled: false,
           onSelect: () => {
-            if (isSaved) {
-              setUndoAction("Undo Approved");
-              setStatus(PettyCashVoucherStatuses.ForApproval);
-            } else {
-              setUndoAction(null);
-              setStatus(PettyCashVoucherStatuses.Saved);
-            }
+            setUndoAction(null);
+            setStatus(PettyCashVoucherStatuses.Saved);
           },
         },
         {
           type: "button",
           icon: ThumbsDown,
           label: "Disapprove",
-          disabled: record.status !== PettyCashVoucherStatuses.ForApproval,
+          disabled: false,
           tone: "danger",
           onSelect: () => {
             setUndoAction(null);
             setStatus(PettyCashVoucherStatuses.Disapproved);
           },
         },
-      ]
-    : [];
-  const undoDisapprovedItems: ModuleActionMenuItem[] =
-    hasApprovalSetup && isDisapproved
-      ? [
-          {
-            type: "button",
-            icon: Undo2,
-            label: "Undo Disapproved",
-            onSelect: () => {
-              setUndoAction("Undo Disapproved");
-              setStatus(PettyCashVoucherStatuses.ForApproval);
-            },
-          },
         ]
       : [];
   const returnToDraftItems: ModuleActionMenuItem[] =
-    record.status === PettyCashVoucherStatuses.ForApproval || (isSaved && !hasApprovalSetup)
+    record.status === PettyCashVoucherStatuses.ForApproval
       ? [
           {
             type: "button",
@@ -141,22 +116,21 @@ export function PettyCashVoucherRecordActions({
             },
           ]
         : [{ type: "button", icon: Undo2, label: "Uncancelled", onSelect: () => setStatus(PettyCashVoucherStatuses.Saved) }]
-    : [
-        {
-          type: "button",
-          icon: Ban,
-          label: "Cancel",
-          disabled:
-            hasApprovalSetup &&
-            (record.status === PettyCashVoucherStatuses.Saved || record.status === PettyCashVoucherStatuses.Disapproved),
-          tone: "danger",
-          onSelect: () => {
-            setStatusBeforeCancellation(record.status);
-            setStatus(PettyCashVoucherStatuses.Cancelled);
+    : isSaved || (hasApprovalSetup && isDisapproved)
+      ? []
+      : [
+          {
+            type: "button",
+            icon: Ban,
+            label: "Cancel",
+            tone: "danger",
+            onSelect: () => {
+              setStatusBeforeCancellation(record.status);
+              setStatus(PettyCashVoucherStatuses.Cancelled);
+            },
           },
-        },
-      ];
-  const items: ModuleActionMenuItem[] = [...approvalItems, ...undoDisapprovedItems, ...returnToDraftItems, ...cancelItems];
+        ];
+  const items: ModuleActionMenuItem[] = [...approvalItems, ...returnToDraftItems, ...cancelItems];
 
   return (
     <>
@@ -185,11 +159,13 @@ export function PettyCashVoucherRecordActions({
             variant="edit"
           />
         )}
-        <ModuleActionMenu
-          className="[&>button]:h-9 [&>button]:w-9"
-          items={items}
-          label={`More actions for petty cash voucher ${record.transactionNo}`}
-        />
+        {items.length > 0 ? (
+          <ModuleActionMenu
+            className="[&>button]:h-9 [&>button]:w-9"
+            items={items}
+            label={`More actions for petty cash voucher ${record.transactionNo}`}
+          />
+        ) : null}
       </ModuleTableActions>
       {status ? (
         <AppDialog

@@ -142,7 +142,8 @@ export function useAdvancesToSuppliersOverviewPage() {
         size: AdvancesToSuppliersOverviewColumnWidths.accountCode,
         meta: { label: AdvancesToSuppliersColumnLabels.accountCode },
       }),
-      columnHelper.accessor("accountTitle", {
+      columnHelper.accessor((record) => record.disbursementType, {
+        id: "accountTitle",
         header: AdvancesToSuppliersColumnLabels.accountTitle,
         size: AdvancesToSuppliersOverviewColumnWidths.accountTitle,
         meta: { label: AdvancesToSuppliersColumnLabels.accountTitle },

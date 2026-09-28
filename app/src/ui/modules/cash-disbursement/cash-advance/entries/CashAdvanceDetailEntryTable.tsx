@@ -107,6 +107,7 @@ export function CashAdvanceDetailEntryTable({
       columns={columns}
       columnOptions={columnOptions}
       emptyRowLabel="entry"
+      sectionNumber={3}
       footerDetails={
         <span className="text-sm font-semibold text-darknavy">
           Total Amount: {formatCashAdvanceAmount(totalAmount)}
@@ -117,7 +118,7 @@ export function CashAdvanceDetailEntryTable({
       rows={rows}
       summaryCells={{ amount: formatCashAdvanceAmount(totalAmount) }}
       summaryRowHeader="Totals"
-      title="Cash Advance Entries"
+      title="Cash Advances Entries"
       onAddRows={onAddRows}
       onClearRow={(rowId) =>
         onRowsChange(

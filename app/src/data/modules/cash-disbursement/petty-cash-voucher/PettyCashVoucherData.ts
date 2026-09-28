@@ -43,7 +43,9 @@ export function createBlankPettyCashVoucherItem(particulars = ""): PettyCashVouc
     netAmount: "",
     vatPercent: "",
     vatAmount: "",
+    vatTypeId: "",
     ewtCode: "",
+    ewtTaxId: "",
     ewtPercent: "",
     ewtAmount: "",
     disburseAmount: "",
@@ -438,6 +440,18 @@ export function getPettyCashVoucherSupplierAutoFill(
   // into a party that has no corresponding default configured.
   const vatType = resolvePartyDefaultVatType(taxDefaults, "", vatOptions, taxCodes);
   const ewtCode = resolvePartyDefaultEwtCode(taxDefaults, "", ewtOptions, taxCodes);
+  const vatTypeId = taxCodes.find(
+    (taxCode) =>
+      taxCode.taxCode === vatType &&
+      taxCode.taxType.toUpperCase() === "INPUT VAT" &&
+      isPettyCashVoucherTaxTransactionType(taxCode.transactionType),
+  )?.id ?? "";
+  const ewtTaxId = taxCodes.find(
+    (taxCode) =>
+      (taxCode.officialAtcCode || taxCode.taxCode) === ewtCode &&
+      isPettyCashVoucherWithholdingTaxType(taxCode.taxType) &&
+      isPettyCashVoucherTaxTransactionType(taxCode.transactionType),
+  )?.id ?? "";
   const rc = getPettyCashVoucherPartyResponsibilityCenter(
     supplier as PettyCashVoucherPartyResponsibilityCenterSource,
     responsibilityCenters,
@@ -448,7 +462,9 @@ export function getPettyCashVoucherSupplierAutoFill(
     supplierCode,
     supplierName,
     vatType,
+    vatTypeId,
     ewtCode,
+    ewtTaxId,
     responsibilityCenterCode: supplier ? rc.responsibilityCenterCode || currentItem?.responsibilityCenterCode || "" : "",
     responsibilityCenterName: supplier ? rc.responsibilityCenter || currentItem?.responsibilityCenterName || "" : "",
     ...calculatePettyCashVoucherItemTaxFields(currentAmount, vatType, ewtCode, taxCodes),
@@ -587,7 +603,7 @@ export function getPettyCashVoucherParticularsWithRemarksFallback(particulars: s
 }
 
 export function getPettyCashVoucherReportParticulars(values: PettyCashVoucherFormValues) {
-  return values.items.find((item) => item.particulars.trim())?.particulars.trim() || values.remarks.trim() || "-";
+  return values.items.find((item) => item.particulars.trim())?.particulars.trim() || values.remarks.trim() || "";
 }
 
 // Form field synchronization helpers
@@ -605,6 +621,16 @@ function getPettyCashVoucherVatPercent(vatType: string, taxCodes: AlphanumericTa
   const match = normalized.match(/(\d+(?:\.\d+)?)/);
   if (match) return Number.parseFloat(match[1]);
   return 0;
+}
+
+function isPettyCashVoucherTaxTransactionType(transactionType: string | null | undefined) {
+  const normalized = transactionType?.trim().toLowerCase() ?? "";
+  return !normalized || normalized === "purchases" || normalized.includes("purchase") || normalized.includes("disbursement");
+}
+
+function isPettyCashVoucherWithholdingTaxType(taxType: string | null | undefined) {
+  const normalized = taxType?.trim().toUpperCase() ?? "";
+  return normalized === "EWT" || normalized === "CWT" || normalized.includes("WITHHOLDING") || normalized.includes("WT");
 }
 
 function roundPettyCashTaxAmount(value: number) {
@@ -680,20 +706,6 @@ export function getPettyCashVoucherStatusDialogCopy(
       pendingLabel: "Disapproving...",
       title: "Disapprove Petty Cash Voucher?",
       tone: "danger" as const,
-    };
-  }
-
-  if (action === "undoApprove" || action === "undoDisapprove") {
-    const isUndoApproval = action === "undoApprove";
-    return {
-      confirmLabel: isUndoApproval ? "Undo Approved" : "Undo Disapproved",
-      description: isUndoApproval
-        ? `This will undo the approval of ${recordLabel} and return it to For Approval.`
-        : `This will undo the disapproval of ${recordLabel} and return it to For Approval.`,
-      iconTone: "undo" as const,
-      pendingLabel: isUndoApproval ? "Undoing Approval..." : "Undoing Disapproval...",
-      title: isUndoApproval ? "Undo Approved Petty Cash Voucher?" : "Undo Disapproved Petty Cash Voucher?",
-      tone: "question" as const,
     };
   }
 

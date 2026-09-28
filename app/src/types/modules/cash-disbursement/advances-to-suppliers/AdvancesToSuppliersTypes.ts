@@ -5,7 +5,6 @@ import type { useAdvancesToSuppliersOverviewPage } from "@/app/src/hooks/modules
 export type AdvancesToSuppliersStatus = "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled" | "Closed";
 export type AdvancesToSuppliersFormStatus = "Open" | AdvancesToSuppliersStatus;
 export type AdvancesToSuppliersActionMode = "add" | "edit" | "view";
-export type AdvancesToSuppliersActionTab = "details" | "attachments";
 export type AdvancesToSuppliersConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "cancel";
 export type AdvancesToSuppliersActionPageState = ReturnType<typeof useAdvancesToSuppliersActionPage>;
 export type AdvancesToSuppliersOverviewPageState = ReturnType<typeof useAdvancesToSuppliersOverviewPage>;
@@ -20,6 +19,8 @@ export type AdvancesToSuppliersFormValues = {
   partyCode: string;
   partyName: string;
   accountId?: string;
+  disbursementTypeId?: string;
+  disbursementType: string;
   responsibilityCenter: string;
   responsibilityCenterCode: string;
   projectCode: string;
@@ -46,6 +47,9 @@ export type AdvancesToSuppliersRecord = {
   partyName: string;
   accountCode: string;
   accountTitle: string;
+  accountId?: string;
+  disbursementTypeId?: string;
+  disbursementType: string;
   responsibilityCenter?: string;
   responsibilityCenterCode?: string;
   projectCode?: string;

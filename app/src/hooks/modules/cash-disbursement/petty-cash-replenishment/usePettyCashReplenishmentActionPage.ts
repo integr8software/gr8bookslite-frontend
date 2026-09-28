@@ -12,8 +12,11 @@ import {
   createBlankPettyCashReplenishmentEntry,
   createPettyCashReplenishmentFormValues,
   formatPettyCashReplenishmentAmount,
+  formatPettyCashReplenishmentExchangeRate,
   normalizePettyCashReplenishmentCashAccountTitle,
+  getPettyCashReplenishmentPartyResponsibilityCenter,
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
+import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@/app/src/hooks/shared/currency/useTransactionCurrency";
 import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/module/useModuleDraft";
 import { hasModuleDraftChanges } from "@/app/src/hooks/shared/module/useModuleDraftChanges";
@@ -49,6 +52,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   const router = useRouter();
   const queryClient = useQueryClient();
   const transactionCurrency = useTransactionCurrency();
+  const responsibilityCentersQuery = useResponsibilityCenterLookup();
   const params = useParams<{ recordId?: string }>();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
@@ -170,6 +174,33 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     setValues((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
+
+  function selectParty(
+    code: string,
+    name: string,
+    party?: { defaultResponsibilityCenterId?: string; defaultResponsibilityCenterName?: string },
+  ) {
+    if (isReadonly) return;
+    const center = getPettyCashReplenishmentPartyResponsibilityCenter(party, responsibilityCentersQuery.data ?? []);
+    setValues((current) => ({
+      ...current,
+      partyCode: code,
+      partyName: name,
+      ...center,
+    }));
+    setErrors((current) => ({ ...current, partyName: undefined }));
+  }
+
+  useEffect(() => {
+    const center = responsibilityCentersQuery.data?.find(
+      (option) =>
+        option.centerId === values.responsibilityCenterCode &&
+        (!values.responsibilityCenter || option.name === values.responsibilityCenter),
+    );
+    if (center && center.code !== values.responsibilityCenterCode && !isReadonly) {
+      setValues((current) => ({ ...current, responsibilityCenterCode: center.code, responsibilityCenter: center.name }));
+    }
+  }, [isReadonly, responsibilityCentersQuery.data, values.responsibilityCenter, values.responsibilityCenterCode]);
 
   function calculateEntry(entry: PettyCashReplenishmentEntry): PettyCashReplenishmentEntry {
     return entry;
@@ -438,7 +469,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
         accountTitle: normalizePettyCashReplenishmentCashAccountTitle(current.accountTitle),
         currency: firstSource.currency || current.currency || "PHP",
         entries: nextEntries,
-        exchangeRate: String(firstSource.exchangeRate || current.exchangeRate || "1.00"),
+        exchangeRate: formatPettyCashReplenishmentExchangeRate(firstSource.exchangeRate || current.exchangeRate || 1),
         projectCode: current.projectCode || firstSource.projectCode || "",
         projectName: current.projectName || firstSource.projectName || "",
         projectId: current.projectId || firstSource.projectId || "",
@@ -484,6 +515,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     record,
     removeEntry,
     save: submit,
+    selectParty,
     saveDraft: draft.saveDraft,
     setIsPreviewOpen,
     submit,

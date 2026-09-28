@@ -29,8 +29,6 @@ export type PettyCashVoucherConfirmationAction =
   | "draft"
   | "approve"
   | "disapprove"
-  | "undoApprove"
-  | "undoDisapprove"
   | "returnDraft"
   | "cancel"
   | "uncancelDraft"
@@ -212,7 +210,9 @@ export type PettyCashVoucherItem = {
   netAmount: string;
   vatPercent: string;
   vatAmount: string;
+  vatTypeId?: string;
   ewtCode: string;
+  ewtTaxId?: string;
   ewtPercent: string;
   ewtAmount: string;
   disburseAmount: string;
@@ -225,7 +225,16 @@ export type PettyCashVoucherItem = {
 
 export type PettyCashVoucherItemColumnId = Exclude<
   keyof PettyCashVoucherItem,
-  "id" | "partyId" | "expenseTypeId" | "remarks" | "expenseType" | "grossAmount" | "accountCode" | "accountTitle"
+  "id"
+  | "partyId"
+  | "expenseTypeId"
+  | "remarks"
+  | "expenseType"
+  | "grossAmount"
+  | "accountCode"
+  | "accountTitle"
+  | "vatTypeId"
+  | "ewtTaxId"
 >;
 
 export type PettyCashVoucherFormValues = {

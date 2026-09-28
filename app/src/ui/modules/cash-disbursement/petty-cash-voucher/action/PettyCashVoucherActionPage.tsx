@@ -39,6 +39,7 @@ import {
 } from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
 import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
 import { fetchPettyCashVoucherAuditTrail } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
+import { recordPettyCashVoucherAuditLog } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherAuditLog";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
@@ -58,6 +59,9 @@ export function PettyCashVoucherActionPage() {
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
   const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const page = usePettyCashVoucherActionPage({ onSaved: () => router.push(PettyCashVoucherLink) });
   const approvalActions = usePettyCashVoucherApprovalActions();
   const actionHandlers = usePettyCashVoucherActionHandlers({
@@ -72,10 +76,18 @@ export function PettyCashVoucherActionPage() {
     if (!confirmation) return;
     const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
     if (!isSuccessful) return;
+    if ((confirmation === "approve" || confirmation === "disapprove") && page.record) {
+      const decision = confirmation === "approve" ? "approved" : "disapproved";
+      recordPettyCashVoucherAuditLog(
+        "UPDATE",
+        page.record,
+        { branchId: activeBranchId, branchName: activeBranchName },
+        `Petty Cash Voucher ${page.record.transactionNo} was ${decision}.`,
+      );
+    }
     if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
     setConfirmation(null);
   }
-  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const approvalTransactionsQuery = useQuery({
     queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId),
     queryFn: GetApprovalTransactions,
@@ -246,10 +258,11 @@ export function PettyCashVoucherActionPage() {
       <PettyCashVoucherReportPreview
         isOpen={page.isPreviewOpen}
         onClose={() => page.setIsPreviewOpen(false)}
-        onGeneratePdf={() => openPettyCashVoucherPdf(page.values, signatories, company)}
+        onGeneratePdf={() => openPettyCashVoucherPdf(page.values, signatories, company, vatOptions)}
         page={page}
         signatories={signatories}
         company={company}
+        vatOptions={vatOptions}
       />
     </>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, Edit3, Eye, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { Ban, Edit3, Eye, Undo2 } from "lucide-react";
 import {
   getAdvancesToSuppliersEditLink,
   getAdvancesToSuppliersViewLink,
@@ -34,25 +34,6 @@ export function AdvancesToSuppliersRecordActions({
   const isCancelled = record.status === AdvancesToSuppliersStatuses.Cancelled;
   const canEdit = canEditAdvancesToSuppliers(record.status);
   const items: ModuleActionMenuItem[] = [
-    {
-      type: "button",
-      icon: isPosted ? Undo2 : ThumbsUp,
-      label: isPosted ? "Undo Approved" : "Approve",
-      disabled: record.status !== AdvancesToSuppliersStatuses.ForApproval && !isPosted,
-      onSelect: () =>
-        isPosted ? onUpdateStatus(record, AdvancesToSuppliersStatuses.ForApproval) : setStatus(AdvancesToSuppliersStatuses.Posted),
-    },
-    {
-      type: "button",
-      icon: isDisapproved ? Undo2 : ThumbsDown,
-      label: isDisapproved ? "Undo Disapproved" : "Disapprove",
-      disabled: record.status !== AdvancesToSuppliersStatuses.ForApproval && !isDisapproved,
-      tone: isDisapproved ? "default" : "danger",
-      onSelect: () =>
-        isDisapproved
-          ? onUpdateStatus(record, AdvancesToSuppliersStatuses.ForApproval)
-          : setStatus(AdvancesToSuppliersStatuses.Disapproved),
-    },
     {
       type: "button",
       icon: isCancelled ? Undo2 : Ban,
@@ -102,7 +83,7 @@ export function AdvancesToSuppliersRecordActions({
           title={`Mark as ${status}?`}
           description={`This will update ${record.transactionNo} to ${status}.`}
           confirmLabel={`Mark as ${status}`}
-          tone={status === AdvancesToSuppliersStatuses.Posted ? "success" : "danger"}
+      tone="danger"
           onCancel={() => setStatus(null)}
           onConfirm={() => {
             onUpdateStatus(record, status);

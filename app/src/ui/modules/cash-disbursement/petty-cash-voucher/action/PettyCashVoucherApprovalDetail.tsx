@@ -6,7 +6,7 @@ import type {
   PettyCashVoucherStatus,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
-import { ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { ThumbsDown, ThumbsUp } from "lucide-react";
 
 export function PettyCashVoucherApprovalDetail({
   hasApprovalSetup,
@@ -79,32 +79,6 @@ export function PettyCashVoucherApprovalDetail({
           >
             <ThumbsUp className="h-4 w-4" aria-hidden="true" />
             Approve
-          </button>
-        </div>
-      ) : null}
-      {hasApprovalSetup && status === PettyCashVoucherStatuses.Saved ? (
-        <div className="mt-4 flex justify-end">
-          <button
-            type="button"
-            disabled={isActionPending}
-            onClick={() => onRequestConfirmation("undoApprove")}
-            className="inline-flex h-9 min-w-40 items-center justify-center gap-2 rounded-md border border-darknavy/10 px-3 text-sm font-semibold text-darknavy transition hover:bg-darknavy/5 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Undo2 className="h-4 w-4" aria-hidden="true" />
-            Undo Approved
-          </button>
-        </div>
-      ) : null}
-      {hasApprovalSetup && status === PettyCashVoucherStatuses.Disapproved ? (
-        <div className="mt-4 flex justify-end">
-          <button
-            type="button"
-            disabled={isActionPending}
-            onClick={() => onRequestConfirmation("undoDisapprove")}
-            className="inline-flex h-9 min-w-40 items-center justify-center gap-2 rounded-md border border-darknavy/10 px-3 text-sm font-semibold text-darknavy transition hover:bg-darknavy/5 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Undo2 className="h-4 w-4" aria-hidden="true" />
-            Undo Disapproved
           </button>
         </div>
       ) : null}

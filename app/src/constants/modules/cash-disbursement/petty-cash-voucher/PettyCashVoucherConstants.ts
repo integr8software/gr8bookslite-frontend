@@ -67,7 +67,6 @@ export const PettyCashVoucherRecordStatuses = [
 
 export const EditablePettyCashVoucherStatuses: readonly PettyCashVoucherStatus[] = [
   PettyCashVoucherStatuses.Draft,
-  PettyCashVoucherStatuses.Saved,
 ];
 export const PettyCashVoucherAllStatusFilter = "all";
 export const PettyCashVoucherStatusFilterOptions = [
@@ -88,8 +87,6 @@ export const PettyCashVoucherConfirmationDialogCopy: Record<PettyCashVoucherConf
     draft: { title: "Save Petty Cash Voucher as Draft?", confirmLabel: "Save as Draft" },
     approve: { title: "Approve Petty Cash Voucher?", confirmLabel: "Approve" },
     disapprove: { title: "Disapprove Petty Cash Voucher?", confirmLabel: "Disapprove" },
-    undoApprove: { title: "Undo Approved Petty Cash Voucher?", confirmLabel: "Undo Approved" },
-    undoDisapprove: { title: "Undo Disapproved Petty Cash Voucher?", confirmLabel: "Undo Disapproved" },
     returnDraft: { title: "Return Petty Cash Voucher to Draft?", confirmLabel: "Return to Draft" },
     cancel: { title: "Cancel Petty Cash Voucher?", confirmLabel: "Cancel" },
     uncancelDraft: { title: "Uncancel Petty Cash Voucher?", confirmLabel: "Uncancel" },
@@ -116,7 +113,7 @@ export const PettyCashVoucherListColumns = [
   },
   { id: "partyCode", label: "Party Code", width: TransactionOverviewColumnWidths.partyCode, defaultVisible: false, protected: false },
   { id: "partyName", label: "Party Name", width: TransactionOverviewColumnWidths.partyName, defaultVisible: true, protected: false },
-  { id: "amount", label: "Gross Amount", width: TransactionOverviewColumnWidths.amount, defaultVisible: true, protected: false },
+  { id: "amount", label: "Amount", width: TransactionOverviewColumnWidths.amount, defaultVisible: true, protected: false },
   { id: "remarks", label: "Remarks", width: TransactionOverviewColumnWidths.remarks, defaultVisible: false, protected: false },
   { id: "createdBy", label: "Created By", width: TransactionOverviewColumnWidths.auditUser, defaultVisible: false, protected: false },
   { id: "createdAt", label: "Date Created", width: TransactionOverviewColumnWidths.auditDate, defaultVisible: false, protected: false },
@@ -141,7 +138,7 @@ export const PettyCashVoucherDefaultColumnVisibility = Object.fromEntries(
 // Petty cash detail entry table columns
 export const PettyCashVoucherDetailColumns = [
   { id: "disbursementType", label: "Disbursement Type", width: 220, defaultVisible: true, protected: true },
-  { id: "particulars", label: "Particulars", width: 240, defaultVisible: true, protected: true },
+  { id: "particulars", label: "Particulars", width: 240, defaultVisible: true, protected: false },
   { id: "amount", label: "Gross Amount", width: 170, defaultVisible: true, protected: true },
   { id: "supplierName", label: "Supplier/Payee Name", width: 230, defaultVisible: true, protected: true },
   { id: "vatType", label: "VAT Type", width: 175, defaultVisible: true, protected: false },

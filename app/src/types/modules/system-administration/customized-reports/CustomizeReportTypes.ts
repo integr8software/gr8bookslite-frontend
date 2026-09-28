@@ -78,6 +78,7 @@ export type CustomizeReportTableColumn = {
   width: number;
   visible: boolean;
   align: CustomizeReportAlign;
+  headerAlign?: CustomizeReportAlign;
 };
 
 export type CustomizeReportTableBorderSetup = {
@@ -99,6 +100,17 @@ export type CustomizeReportTableSetup = {
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
+  headerBackgroundColor?: string;
+  excludedDefaultColumnKeys?: string[];
+  preserveColumnOrder?: boolean;
+  cellPaddingX?: number;
+  footerRow?: {
+    label: string;
+    labelColSpan: number;
+    labelAlign?: CustomizeReportAlign;
+    cells: Record<string, string>;
+    backgroundColor?: string;
+  };
   previewRows: number;
   rowHeight: number;
   showBorders: boolean;

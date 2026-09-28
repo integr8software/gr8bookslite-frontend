@@ -106,7 +106,7 @@ export function PettyCashVoucherDetailsFields({
           </TransactionField>
         </div>
         <div className="mt-3">
-          <TransactionField compact controlId="petty-cash-voucher-remarks" label="Remarks" error={page.errors.remarks}>
+          <TransactionField controlId="petty-cash-voucher-remarks" label="Remarks" error={page.errors.remarks}>
             <AppLimitedTextarea
               id="petty-cash-voucher-remarks"
               name="remarks"
@@ -167,7 +167,7 @@ export function PettyCashVoucherDetailsFields({
               placeholder="0.00"
             />
           </TransactionField>
-          <TransactionField compact controlId="pcv-status" label="Status">
+          <TransactionField controlId="pcv-status" label="Status">
             <input id="pcv-status" value={page.values.status} readOnly className={TransactionReadOnlyFieldClassName} />
           </TransactionField>
         </div>

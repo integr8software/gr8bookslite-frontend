@@ -279,6 +279,5 @@ function getMetricTone(status: RequestForPaymentStatus) {
   if (status === RequestForPaymentStatuses.forApproval) return "amber" as const;
   if (status === RequestForPaymentStatuses.disapproved) return "red" as const;
   if (status === RequestForPaymentStatuses.cancelled) return "slate" as const;
-  if (status === RequestForPaymentStatuses.closed) return "violet" as const;
   return "blue" as const;
 }

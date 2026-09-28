@@ -4,9 +4,22 @@ import {
   buildReportTemplate,
   getPageSetupWithDefaults,
   getTableSetupWithDefaults,
+  normalizeCustomizeReportValue,
 } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
 
 type ReportData = Record<string, unknown> & { items: Array<Record<string, unknown>> };
+
+export function getCustomizedReportPreviewHeight(layout: CustomizeReportLayout, itemCount: number) {
+  const tableSetup = getTableSetupWithDefaults(layout.tableSetup);
+  const tableHeight = tableSetup.y + tableSetup.rowHeight * (
+    Math.max(1, itemCount) + (tableSetup.showHeader ? 1 : 0) + (tableSetup.footerRow ? 1 : 0)
+  );
+  const fieldHeight = layout.fields
+    .filter((field) => field.visible)
+    .reduce((height, field) => Math.max(height, field.y + field.height), 0);
+
+  return Math.ceil(Math.max(layout.pageSetup.height, tableHeight, fieldHeight) + 24);
+}
 
 function getTemplate(layout: CustomizeReportLayout) {
   const page = getPageSetupWithDefaults(layout.pageSetup);
@@ -17,7 +30,7 @@ function getTemplate(layout: CustomizeReportLayout) {
 }
 
 function escapeValue(value: unknown) {
-  return String(value ?? "")
+  return normalizeCustomizeReportValue(value)
     .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }

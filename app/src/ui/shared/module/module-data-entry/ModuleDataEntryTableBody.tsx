@@ -2,6 +2,7 @@
 
 import type { CSSProperties, RefObject } from "react";
 import { createPortal } from "react-dom";
+import { MoreVertical } from "lucide-react";
 import { ModuleDataEntryRowActions } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryRowActions";
 import {
 	createColumnWidthStyle,
@@ -86,7 +87,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 					}}
 					onDrop={() => onRowDrop(row.id)}
 					className={joinClasses(
-						"bg-white",
+						"group bg-white",
 						draggedRowId === row.id && "opacity-50",
 					)}
 				>
@@ -97,42 +98,55 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 							isRowSelected(selection, row.id) &&
 								"bg-skyblue/10 ring-2 ring-inset ring-skyblue/35",
 							isRowNumberColumnFixed &&
-								"sticky left-0 z-40 w-[5rem] min-w-[5rem] bg-offwhite shadow-[6px_0_12px_rgba(33,39,56,0.08)]",
+								"sticky left-0 z-40 w-14 min-w-14 bg-offwhite shadow-[6px_0_12px_rgba(33,39,56,0.08)]",
 							rowDropTargetId === row.id &&
 								(isDropAfter(draggedRowId, row.id, orderedRowIds)
 									? "border-b-4 border-b-skyblue"
 									: "border-t-4 border-t-skyblue"),
 						)}
 					>
-						<button
-							ref={(node) => {
-								if (node) {
-									rowMenuTriggerRefs.current.set(row.id, node);
-								} else {
-									rowMenuTriggerRefs.current.delete(row.id);
-								}
-							}}
-							type="button"
-							disabled={!canEditRows}
-							onContextMenu={(event) => {
-								event.preventDefault();
-								onOpenMenuRowChange(row.id);
-							}}
-							className={joinClasses(
-								"inline-flex h-8 min-w-7 items-center justify-center rounded-md px-1 text-xs font-semibold text-darknavy/70 transition",
-								canEditRows && "cursor-context-menu hover:bg-skyblue/10 hover:text-darknavy",
-								canEditRows && isDraggable && "cursor-grab active:cursor-grabbing",
-								!canEditRows && "cursor-default",
-							)}
-							aria-label={`${emptyRowLabel} ${index + 1}; right-click for row actions`}
-							aria-haspopup="menu"
-							title={canEditRows ? "Right-click for row actions" : undefined}
-							draggable={canEditRows && isDraggable}
-							onDragStart={() => onStartRowDrag(row.id)}
-						>
-							{index + 1}
-						</button>
-						{openMenuRowId === row.id && typeof document !== "undefined"
+						<div className="flex h-8 items-center gap-0.5">
+							{canEditRows ? (
+								<button
+									ref={(node) => {
+										if (node) {
+											rowMenuTriggerRefs.current.set(row.id, node);
+										} else {
+											rowMenuTriggerRefs.current.delete(row.id);
+										}
+									}}
+									type="button"
+									aria-label={`Open ${emptyRowLabel} ${index + 1} options`}
+									aria-haspopup="menu"
+									aria-expanded={openMenuRowId === row.id}
+									title={`Options for ${emptyRowLabel} ${index + 1}`}
+									onClick={() => onOpenMenuRowChange(openMenuRowId === row.id ? null : row.id)}
+									className="inline-flex size-5 shrink-0 items-center justify-center rounded text-darknavy/55 transition hover:bg-skyblue/10 hover:text-darknavy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/40"
+								>
+									<MoreVertical className="size-3.5" aria-hidden="true" />
+								</button>
+							) : null}
+							<button
+								type="button"
+								disabled={!canEditRows}
+								onContextMenu={(event) => {
+									event.preventDefault();
+									onOpenMenuRowChange(row.id);
+								}}
+								className={joinClasses(
+									"inline-flex h-8 min-w-0 flex-1 items-center justify-center rounded-md px-0.5 text-xs font-semibold text-darknavy/70 transition",
+									canEditRows && "cursor-context-menu hover:bg-skyblue/10 hover:text-darknavy",
+									canEditRows && isDraggable && "cursor-grab active:cursor-grabbing",
+									!canEditRows && "cursor-default",
+								)}
+								aria-label={`${emptyRowLabel} ${index + 1}`}
+								draggable={canEditRows && isDraggable}
+								onDragStart={() => onStartRowDrag(row.id)}
+							>
+								{index + 1}
+							</button>
+						</div>
+						{canEditRows && openMenuRowId === row.id && typeof document !== "undefined"
 							? createPortal(
 									<ModuleDataEntryRowActions
 										canRemove

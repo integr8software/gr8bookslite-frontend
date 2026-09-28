@@ -667,7 +667,133 @@ function getCashVoucherCustomizeReportLayout(): CustomizeReportLayout {
 }
 
 function getPettyCashVoucherCustomizeReportLayout(): CustomizeReportLayout {
-	return getFundVoucherCustomizeReportLayout("PCV No.", "Petty Cash Fund");
+	const pageSetup = { ...CustomizeReportDefaultPageSetup };
+	const width = pageSetup.width;
+	const blue = "#57c4e5";
+	const paleBlue = "#e8f6fc";
+	const borderBlue = "#b8e8f7";
+	const field = (
+		id: string, label: string, binding: string, x: number, y: number, fieldWidth: number,
+		fontSize = 9, align: CustomizeReportField["align"] = "left", bold = false, value?: string,
+	): CustomizeReportField => ({
+		id, label, binding, type: "text", x, y, width: fieldWidth, height: 20,
+		fontSize, align, bold, visible: true, color: "#17243b", ...(value !== undefined ? { value } : {}),
+	});
+	const label = (id: string, text: string, x: number, y: number, fieldWidth: number, fontSize = 8) =>
+		field(id, text, "", x, y, fieldWidth, fontSize, "left", true, text);
+	const bound = (id: string, text: string, binding: string, x: number, y: number, fieldWidth: number, fontSize = 8, bold = false, align: CustomizeReportField["align"] = "left") =>
+		field(id, text, binding, x, y, fieldWidth, fontSize, align, bold);
+	const line = (id: string, x: number, y: number, length: number, orientation: "horizontal" | "vertical", color = borderBlue, thickness = 1): CustomizeReportLine => ({
+		id, label: id.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" "), x, y, length, orientation, color, thickness, visible: true,
+	});
+	const border = (id: string, x: number, y: number, boxWidth: number, boxHeight: number): CustomizeReportLine[] => [
+		line(`${id}-top`, x, y, boxWidth, "horizontal"),
+		line(`${id}-bottom`, x, y + boxHeight, boxWidth, "horizontal"),
+		line(`${id}-left`, x, y, boxHeight, "vertical"),
+		line(`${id}-right`, x + boxWidth, y, boxHeight, "vertical"),
+	];
+	const fields: CustomizeReportField[] = [
+		{ id: "companyLogo", label: "Company Logo", binding: "companyLogo", type: "image", x: 30, y: 24, width: 90, height: 58, fontSize: 9, align: "left", bold: false, visible: true },
+		field("companyName", "Company Name", "companyName", 135, 23, width - 270, 14, "center", true),
+		field("companyAddress", "Company Address", "companyAddress", 135, 42, width - 270, 8, "center"),
+		field("vatRegTin", "VAT REG TIN", "vatRegTin", 135, 57, width - 270, 8, "center"),
+		field("telephoneNo", "Telephone No", "telephoneNo", 135, 72, width - 270, 8, "center"),
+		field("reportTitle", "Report Title", "reportTitle", 30, 125, 420, 21, "left", true),
+		{ ...label("pcv-no-label", "PCV No.", 548, 123, 42), height: 16 }, { ...bound("documentNo", "PCV No.", "documentNo", 594, 123, 188, 9, true), height: 16 },
+		{ ...label("pcv-date-label", "PCV Date", 548, 141, 42), height: 16 }, { ...bound("documentDate", "PCV Date", "documentDate", 594, 141, 188, 9), height: 16 },
+		{ ...label("status-label", "Status", 548, 159, 42), height: 16 }, { ...bound("status", "Status", "status", 594, 159, 188, 9), height: 16 },
+		label("payee-heading", "PAYEE / CLAIMANT INFORMATION", 32, 207, 340, 9),
+		label("payee-name-label", "Name", 38, 232, 108), bound("partyName", "Name", "partyName", 153, 232, 197),
+		label("responsibility-label", "Responsibility Center", 38, 254, 108), bound("responsibilityCenter", "Responsibility Center", "responsibilityCenter", 153, 254, 197),
+		label("project-label", "Project", 38, 276, 108), bound("projectName", "Project", "projectName", 153, 276, 197),
+		label("remarks-label", "Remarks", 38, 298, 108), bound("remarks", "Remarks", "remarks", 153, 298, 197),
+		label("fund-heading", "PETTY CASH FUND INFORMATION", 394, 207, 360, 9),
+		label("fund-label", "Petty Cash Fund", 400, 232, 116), bound("pettyCashFund", "Petty Cash Fund", "pettyCashFund", 520, 232, 250),
+		label("currency-label", "Currency", 400, 254, 116), bound("currency", "Currency", "currency", 520, 254, 250),
+		label("exchange-label", "Exchange Rate", 400, 276, 116), bound("exchangeRate", "Exchange Rate", "exchangeRate", 520, 276, 250),
+		label("amount-words-label", "Amount in Words:", 32, 487, 350, 9), bound("amountInWords", "Amount in Words", "amountInWords", 32, 504, 365, 9),
+		label("gross-label", "Gross Amount", 508, 487, 150), bound("totalGrossAmount", "Gross Amount", "totalGrossAmount", 658, 487, 120, 9, false, "right"),
+		label("less-vat-label", "Less: VAT Amount", 508, 510, 150), bound("totalVatAmount", "VAT Amount", "totalVatAmount", 658, 510, 120, 9, false, "right"),
+		label("less-ewt-label", "Less: EWT Amount", 508, 533, 150), bound("totalEwtAmount", "EWT Amount", "totalEwtAmount", 658, 533, 120, 9, false, "right"),
+		label("net-amount-label", "Net Amount", 508, 556, 150, 10), bound("totalNetAmount", "Net Amount", "totalNetAmount", 658, 556, 120, 10, true, "right"),
+		label("prepared-label", "Prepared by:", 40, 626, 220, 8), bound("preparedBy", "Prepared by", "preparedBy", 40, 681, 220, 8),
+		label("checked-label", "Checked by:", 293, 626, 220, 8), bound("verifiedBy", "Checked by", "verifiedBy", 293, 681, 220, 8),
+		label("approved-label", "Approved by:", 546, 626, 220, 8), bound("approvedBy", "Approved by", "approvedBy", 546, 681, 220, 8),
+		label("notes-heading", "Notes:", 38, 762, 450, 8),
+		{
+			...field("notes", "Notes", "", 38, 778, 455, 7, "left", false,
+				"1. Original receipts must be attached to this voucher.\n2. Claims are subject to company policies and approval.\n3. This is a system generated document. No signature is required if electronically approved."),
+			height: 42,
+		},
+		field("generated-from", "Generated From", "", 520, 787, 268, 9, "right", false, "Generated from Gr8Books Neo"),
+		bound("generated-at", "Generated At", "generatedAt", 520, 802, 268, 9, false, "right"),
+	];
+	const columns: CustomizeReportTableSetup["columns"] = [
+		{ key: "lineNo", label: "#", width: 24, visible: true, align: "center", headerAlign: "center" },
+		{ key: "date", label: "Date", width: 48, visible: true, align: "center", headerAlign: "center" },
+		{ key: "supplierName", label: "Supplier/Payee Name", width: 86, visible: true, align: "left", headerAlign: "center" },
+		{ key: "account", label: "Account", width: 58, visible: false, align: "left", headerAlign: "center" },
+		{ key: "particulars", label: "Particulars", width: 72, visible: true, align: "left", headerAlign: "center" },
+		{ key: "grossAmount", label: "Gross Amount", width: 60, visible: true, align: "right", headerAlign: "center" },
+		{ key: "vatType", label: "VAT Type", width: 44, visible: true, align: "center", headerAlign: "center" },
+		{ key: "vatRate", label: "VAT Rate", width: 38, visible: true, align: "right", headerAlign: "center" },
+		{ key: "vatAmount", label: "VAT Amount", width: 55, visible: true, align: "right", headerAlign: "center" },
+		{ key: "ewtCode", label: "EWT Code", width: 48, visible: true, align: "center", headerAlign: "center" },
+		{ key: "ewtRate", label: "EWT Rate", width: 38, visible: true, align: "right", headerAlign: "center" },
+		{ key: "ewtAmount", label: "EWT Amount", width: 55, visible: true, align: "right", headerAlign: "center" },
+		{ key: "netAmount", label: "Net of VAT", width: 60, visible: true, align: "right", headerAlign: "center" },
+		{ key: "costCenter", label: "Cost Center", width: 70, visible: false, align: "left", headerAlign: "center" },
+	];
+	return {
+		fields,
+		lines: [
+			line("company-divider", 30, 104, width - 60, "horizontal", "#64748b"),
+			line("report-title-underline", 30, 154, 414, "horizontal", blue, 2),
+			line("voucher-info-top", 540, 119, 248, "horizontal"),
+			line("voucher-info-bottom", 540, 176, 248, "horizontal"),
+			line("voucher-info-left", 540, 119, 58, "vertical"),
+			line("voucher-info-right", 788, 119, 58, "vertical"),
+			...border("claimant-card", 30, 204, 350, 110),
+			{ ...line("claimant-card-header-fill", 30, 204, 350, "horizontal", paleBlue, 22), zIndex: 0 },
+			...border("claimant-card-header", 30, 204, 350, 22).map((headerLine) => ({ ...headerLine, zIndex: 2 })),
+			...border("fund-card", 392, 204, 396, 88),
+			{ ...line("fund-card-header-fill", 392, 204, 396, "horizontal", paleBlue, 22), zIndex: 0 },
+			...border("fund-card-header", 392, 204, 396, 22).map((headerLine) => ({ ...headerLine, zIndex: 2 })),
+			line("claimant-row-1", 30, 248, 350, "horizontal"), line("claimant-row-2", 30, 270, 350, "horizontal"),
+			line("claimant-row-3", 30, 292, 350, "horizontal"), line("claimant-label-divider", 148, 226, 88, "vertical"),
+			line("fund-row-1", 392, 248, 396, "horizontal"), line("fund-row-2", 392, 270, 396, "horizontal"),
+			line("fund-label-divider", 514, 226, 66, "vertical"),
+			...border("summary-box", 502, 480, 286, 94),
+			line("summary-vat", 502, 503, 286, "horizontal"), line("summary-ewt", 502, 526, 286, "horizontal"),
+			line("summary-net", 502, 549, 286, "horizontal", borderBlue, 1),
+			line("summary-net-fill", 502, 550, 286, "horizontal", paleBlue, 23),
+			line("signature-top", 30, 616, width - 60, "horizontal"),
+			line("signature-line-1", 45, 674, 223, "horizontal", "#64748b"),
+			line("signature-line-2", 298, 674, 223, "horizontal", "#64748b"),
+			line("signature-line-3", 551, 674, 223, "horizontal", "#64748b"),
+			line("signature-divider-left", 30, 616, 96, "vertical"),
+			line("signature-divider-1", 283, 616, 96, "vertical"),
+			line("signature-divider-2", 536, 616, 96, "vertical"),
+			line("signature-divider-right", 787, 616, 96, "vertical"),
+			line("signature-bottom", 30, 712, 758, "horizontal"),
+			...border("notes-box", 30, 752, 470, 75),
+		],
+		pageSetup,
+		tableSetup: {
+			x: 30, y: 328, width: width - 60, fontSize: 7, previewRows: 2, rowHeight: 30,
+			showBorders: true, showHeader: true, headerBackgroundColor: paleBlue,
+				excludedDefaultColumnKeys: ["payee", "debit", "credit"],
+			preserveColumnOrder: true,
+			cellPaddingX: 2,
+			footerRow: {
+				label: "TOTAL", labelColSpan: 4, labelAlign: "right", backgroundColor: paleBlue,
+				cells: { grossAmount: "totalGrossAmount", vatAmount: "totalVatAmount", ewtAmount: "totalEwtAmount", netAmount: "totalNetAmount" },
+			},
+			borderSetup: { top: true, right: true, bottom: true, left: true, insideHorizontal: true, insideVertical: true },
+			columns,
+		},
+		marginSetup: { visible: true, top: 24, right: 24, bottom: 24, left: 24 },
+	};
 }
 
 function getPettyCashReplenishmentCustomizeReportLayout(): CustomizeReportLayout {

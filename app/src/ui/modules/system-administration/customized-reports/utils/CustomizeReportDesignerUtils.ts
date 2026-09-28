@@ -52,15 +52,23 @@ export function cloneLayout(layout: CustomizeReportLayout): CustomizeReportLayou
 
 export function getTableSetupWithDefaults(tableSetup?: CustomizeReportTableSetup) {
   const configuredColumns = tableSetup?.columns || [];
+  const excludedDefaultColumnKeys = new Set(tableSetup?.excludedDefaultColumnKeys || []);
   const fallbackBorderValue = tableSetup?.showBorders ?? DefaultTableSetup.showBorders;
   const fallbackBorderSetup = createUniformTableBorderSetup(fallbackBorderValue);
-  const defaultColumns = DefaultTableColumns.map((defaultColumn) => ({
+  const defaultColumns = DefaultTableColumns.filter((defaultColumn) => !excludedDefaultColumnKeys.has(defaultColumn.key)).map((defaultColumn) => ({
     ...defaultColumn,
     ...(configuredColumns.find((column) => column.key === defaultColumn.key) || {}),
   }));
   const customColumns = configuredColumns.filter(
-    (column) => !DefaultTableColumns.some((defaultColumn) => defaultColumn.key === column.key),
+    (column) => !DefaultTableColumns.some((defaultColumn) => defaultColumn.key === column.key) && !excludedDefaultColumnKeys.has(column.key),
   );
+
+  const orderedColumns = configuredColumns
+    .filter((column) => !excludedDefaultColumnKeys.has(column.key))
+    .map((column) => ({
+      ...(DefaultTableColumns.find((defaultColumn) => defaultColumn.key === column.key) || {}),
+      ...column,
+    }));
 
   return {
     ...(tableSetup || DefaultTableSetup),
@@ -75,7 +83,7 @@ export function getTableSetupWithDefaults(tableSetup?: CustomizeReportTableSetup
       ...fallbackBorderSetup,
       ...(tableSetup?.borderSetup || {}),
     },
-    columns: [...defaultColumns, ...customColumns],
+    columns: tableSetup?.preserveColumnOrder ? orderedColumns : [...defaultColumns, ...customColumns],
   };
 }
 
@@ -127,13 +135,18 @@ export function parseSelectedElementKey(key: SelectedElementKey) {
   return { type, id };
 }
 
-export function escapeHtml(value: string) {
-  return value
+export function escapeHtml(value: unknown) {
+  return normalizeCustomizeReportValue(value)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+export function normalizeCustomizeReportValue(value: unknown) {
+  const text = String(value ?? "");
+  return text.trim() === "-" ? "" : text;
 }
 
 export function isEditableElement(target: EventTarget | null) {
@@ -319,7 +332,7 @@ export function getFieldPreviewValue(field: CustomizeReportField, data: Record<s
   }
 
   if (field.value !== undefined) {
-    return field.value;
+    return normalizeCustomizeReportValue(field.value);
   }
 
   const value = data[field.binding];
@@ -328,7 +341,7 @@ export function getFieldPreviewValue(field: CustomizeReportField, data: Record<s
     return formatCurrency(value);
   }
 
-  return String(value ?? field.label);
+  return normalizeCustomizeReportValue(value ?? field.label);
 }
 
 export function getReportStorageKey(reportId: string) {
@@ -339,19 +352,51 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
   const isDisbursementVoucher = report.id === "cash-disbursement-disbursement-voucher";
   const isReceiptReport = ReceiptCustomizeReportModuleIds.includes(report.id as (typeof ReceiptCustomizeReportModuleIds)[number]);
   const isPettyCash = ["PCV", "PCR", "RF", "RFR"].includes(report.moduleCode);
+  const isPettyCashVoucher = report.moduleCode === "PCV";
   const isCashAdvance = report.moduleCode === "CA";
   const isRequestForPayment = report.moduleCode === "RFP";
   const isSupplierAdvance = report.moduleCode === "ATS";
 
   return {
     ...data,
-    documentNo: isDisbursementVoucher ? data.documentNo : `${report.documentPrefix}-2026-0001`,
+    documentNo: isDisbursementVoucher ? data.documentNo : isPettyCashVoucher ? "PCV-000001" : `${report.documentPrefix}-2026-0001`,
+    documentDate: isPettyCashVoucher
+      ? new Intl.DateTimeFormat("en-US", {
+          timeZone: "Asia/Manila",
+          month: "2-digit",
+          day: "2-digit",
+          year: "numeric",
+        }).format(new Date())
+      : data.documentDate,
     reportTitle: isDisbursementVoucher ? data.reportTitle : report.reportTitle.toUpperCase(),
-    partyName: isReceiptReport ? "Sample Customer" : data.partyName,
+    verifiedBy: isPettyCashVoucher ? "" : data.verifiedBy,
+    approvedBy: isPettyCashVoucher ? "" : data.approvedBy,
+    partyName: isReceiptReport ? "Sample Customer" : isPettyCash ? "Sample Payee" : data.partyName,
     address: isReceiptReport ? "123 Sample Street, Sample City" : "",
     tin: isReceiptReport ? "000-000-000-000" : "",
     businessStyle: isReceiptReport ? "Retail" : "",
-    amountInWords: isReceiptReport ? "ONE THOUSAND PESOS ONLY" : data.amountInWords,
+    amountInWords: isReceiptReport ? "ONE THOUSAND PESOS ONLY" : isPettyCashVoucher ? "Four Hundred Forty-Six Pesos and 43/100 Only" : data.amountInWords,
+    ...(isPettyCashVoucher ? {
+      companyLogo: "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=",
+      responsibilityCenter: "Finance and Administration",
+      projectName: "Office Operations",
+      remarks: "Office supplies and operating expenses",
+      currency: "PHP",
+      exchangeRate: "1.0000",
+      generatedAt: new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Manila",
+        month: "long",
+        day: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+      }).format(new Date()),
+      totalGrossAmount: "₱500.00",
+      totalNetAmount: "₱446.43",
+      totalVatAmount: "₱53.57",
+      totalEwtAmount: "₱0.00",
+    } : {}),
     purpose: isReceiptReport ? "invoice payment" : data.purpose,
     remarks: isPettyCash ? "Sample petty cash expense" : "",
     pettyCashFund: isPettyCash ? (report.moduleCode === "RF" || report.moduleCode === "RFR" ? "Revolving Fund - Main" : "Petty Cash Fund - Main") : "",
@@ -392,6 +437,20 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
         vatAmount: "35.36",
         ewtCode: "WC120",
         ewtAmount: "5.89",
+      } : {}),
+      ...(isPettyCashVoucher ? {
+        account: "Office Supplies Expense",
+        lineNo: 1,
+        supplierName: "Sample Payee",
+        particulars: "Office supplies",
+        grossAmount: "500.00",
+        vatType: "Services (12%)",
+        vatRate: "12.00%",
+        vatAmount: "53.57",
+        ewtCode: "WC 120",
+        ewtRate: "0.00%",
+        ewtAmount: "0.00",
+        netAmount: "446.43",
       } : {}),
       ...(isCashAdvance ? {
         expenseCategory: "Travel Expense",
@@ -463,7 +522,7 @@ export function buildReportTemplate(
     .map((field) => {
       if (field.type === "image") {
         return `
-				${field.src ? `<img class="report-image" src="${field.src}" alt="${escapeHtml(field.label)}" style="left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;z-index:${field.zIndex ?? 1};" />` : ""}
+				${field.src || field.binding ? `<img class="report-image" src="${field.src || `{{${field.binding}}}`}" alt="${escapeHtml(field.label)}" style="left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;z-index:${field.zIndex ?? 1};" />` : ""}
 			`;
       }
 
@@ -476,7 +535,7 @@ export function buildReportTemplate(
   const tableHeaderCells = visibleColumns
     .map(
       (column) =>
-        `<th style="width:${column.width}px;text-align:${column.align};">${escapeHtml(column.label)}</th>`,
+        `<th style="width:${column.width}px;text-align:${column.headerAlign || column.align};">${escapeHtml(column.label)}</th>`,
     )
     .join("");
   const tableBodyCells = visibleColumns
@@ -485,6 +544,14 @@ export function buildReportTemplate(
       return `<td${numericClass} style="width:${column.width}px;text-align:${column.align};">{{${column.key}}}</td>`;
     })
     .join("");
+  const tableFooter = tableSetup.footerRow
+    ? `<tr class="items-table-total" style="background:${tableSetup.footerRow.backgroundColor || "#e8f6fc"};">${visibleColumns.map((column, index) => {
+        if (index === 0) return `<td colspan="${Math.min(tableSetup.footerRow!.labelColSpan, visibleColumns.length)}" style="text-align:${tableSetup.footerRow!.labelAlign || "right"};font-weight:700;">${escapeHtml(tableSetup.footerRow!.label)}</td>`;
+        if (index < tableSetup.footerRow!.labelColSpan) return "";
+        const value = tableSetup.footerRow!.cells[column.key];
+        return `<td style="width:${column.width}px;text-align:${column.align};font-weight:700;">${value ? `{{${value}}}` : ""}</td>`;
+      }).join("")}</tr>`
+    : "";
   const positionedLines = lines
     .filter((line) => line.visible)
     .map((line) => {
@@ -513,8 +580,9 @@ export function buildReportTemplate(
 		.items-table thead { display: table-header-group; }
 		.items-table tbody { display: table-row-group; }
 		.items-table tr { break-inside: avoid; page-break-inside: avoid; }
-		.items-table th { background: #f8fafc; height: ${tableSetup.rowHeight}px; padding: 0 8px; font-weight: ${tableSetup.bold ? 700 : 600}; }
-		.items-table td { height: ${tableSetup.rowHeight}px; padding: 0 8px; }
+		.items-table th { background: ${tableSetup.headerBackgroundColor || "#f8fafc"}; height: ${tableSetup.rowHeight}px; padding: 0 ${tableSetup.cellPaddingX ?? 8}px; font-weight: ${tableSetup.bold ? 700 : 600}; }
+		.items-table td { height: ${tableSetup.rowHeight}px; padding: 0 ${tableSetup.cellPaddingX ?? 8}px; }
+		.items-table-total td { height: ${tableSetup.rowHeight}px; padding: 0 ${tableSetup.cellPaddingX ?? 8}px; }
 		.items-table .number { text-align: right; }
 		${tableBorderCss}
 		.signature-line { position: absolute; bottom: 94px; width: 220px; border-top: 1px solid #334155; }
@@ -543,6 +611,7 @@ export function buildReportTemplate(
 						${tableBodyCells}
 					</tr>
 				{{/each}}
+				${tableFooter}
 			</tbody>
 		</table>
 	</div>

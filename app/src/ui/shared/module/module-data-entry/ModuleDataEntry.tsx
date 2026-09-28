@@ -101,6 +101,15 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   const entryCountLabel = formatEntryCountLabel(rows.length, emptyRowLabel);
   const canCollapse = collapsible && !hideDataEntryHeader && !hideHeader;
   const isContentCollapsed = canCollapse && isCollapsed;
+  const lockedColumnIds = new Set(
+    columnOptions.filter((option) => option.isHideable === false).map((option) => option.id),
+  );
+  const tableColumns = lockedColumnIds.size
+    ? columns.map((column) => ({
+        ...column,
+        isHideable: column.isHideable !== false && !lockedColumnIds.has(column.id),
+      }))
+    : columns;
 
   function isNearScrollBottom() {
     const scrollContainer = scrollContainerRef.current;
@@ -202,7 +211,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
       ) : null}
       <div id={contentId} hidden={isContentCollapsed}>
         <ModuleDataEntryTable
-          columns={columns}
+          columns={tableColumns}
           emptyRowLabel={emptyRowLabel}
           getCellValue={getCellValue}
           canConfigureColumnsWhenReadonly={canConfigureColumnsWhenReadonly}

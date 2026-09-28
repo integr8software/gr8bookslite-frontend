@@ -92,7 +92,6 @@ export const RequestForPaymentRecordStatuses = [
   "Draft",
   "Disapproved",
   "Cancelled",
-  "Closed",
 ] as const satisfies readonly RequestForPaymentStatus[];
 
 export const RequestForPaymentStatusOptions = ["All", ...RequestForPaymentRecordStatuses] as const;

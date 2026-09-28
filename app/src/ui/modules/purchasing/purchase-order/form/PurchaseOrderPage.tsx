@@ -34,6 +34,8 @@ import { PurchaseOrderFileAttachmentFields } from "@/app/src/ui/modules/purchasi
 import { applyPurchaseOrderOcr } from "@/app/src/services/ocr/mappers/PurchaseOrderOcrMapper";
 import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
 import { createProjectCodeLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
+import { useTransactionAuditTrail } from "@/app/src/hooks/shared/audit-logs/useTransactionAuditTrail";
+import { WorkspaceAuditLogsHref } from "@/app/src/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 
 export function PurchaseOrderActionPage() {
   return (
@@ -45,6 +47,7 @@ export function PurchaseOrderActionPage() {
 
 function PurchaseOrderActionPageInner() {
   const page = usePurchaseOrderFormPage();
+  const audit = useTransactionAuditTrail("Purchase Order", page.existingOrder?.id);
   const partyStore = usePartyManagementStore();
   const projectOptionsQuery = useProjectMaintenanceLookup();
   const termDropdown = useTermDropdownOptions();
@@ -75,6 +78,7 @@ function PurchaseOrderActionPageInner() {
       id: index,
     }));
   }, [page.values.items, page.values.prNo]);
+  const auditTrailHref = `${WorkspaceAuditLogsHref}?module=${encodeURIComponent("Purchase Order")}&dateRange=all`;
 
   if (page.needsRecord && !page.existingOrder && !page.isRecordLoading) {
     return <PurchaseOrderNotFound />;
@@ -179,9 +183,9 @@ function PurchaseOrderActionPageInner() {
             }}
           />
 
-      <ModuleReferenceTable rows={referenceRows} number={3} />
+      <ModuleReferenceTable rows={referenceRows} number={3} collapsible />
 
-      <ModuleSection number={4} title="Purchase Order Details" flush>
+      <ModuleSection number={4} title="Purchase Order Details" flush collapsible>
           <PurchaseOrderEntrySection
             tab="details"
             accountingRows={page.values.accountingEntries}
@@ -198,18 +202,35 @@ function PurchaseOrderActionPageInner() {
           />
       </ModuleSection>
 
-      <ModuleSection number={5} title="Attachments, Approval & Audit" flush>
+      <ModuleSection number={5} title="Attachments, Approval & Audit" flush collapsible>
         <ModuleApprovalAuditPanel
+          compact
+          layout="three-column"
           currentApprover="-"
           approvalLevel="-"
           approvalHistory={[
-            { label: page.values.status, detail: "Current transaction status", active: true },
-            ...(page.values.status === "For Approval" ? [{ label: "Pending approval" }] : []),
+            { label: "Purchase Order created", detail: "Purchase order was created.", completed: true },
+            {
+              label: page.values.status === "Draft" ? "Submit for approval" : "Submitted for approval",
+              detail: page.values.status === "Draft" ? "Waiting for submission." : "Purchase order entered the approval workflow.",
+              completed: page.values.status !== "Draft",
+              active: page.values.status === "Draft",
+            },
+            {
+              label: page.values.status === "Posted" ? "Approved" : page.values.status === "Disapproved" ? "Disapproved" : page.values.status === "Cancelled" ? "Cancelled" : "Approval routing",
+              detail: page.values.status === "For Approval" ? "Waiting for an approver to be assigned." : `Current transaction status: ${page.values.status}.`,
+              completed: page.values.status === "Posted",
+              rejected: page.values.status === "Disapproved",
+              active: page.values.status === "For Approval",
+            },
           ]}
-          auditTrail={[]}
+          auditTrail={audit.timeline}
+          auditTrailTotalCount={audit.total}
+          auditTrailHref={auditTrailHref}
           attachments={
             <PurchaseOrderFileAttachmentFields
               attachments={page.values.attachments}
+              compact
               isReadonly={page.isReadonly}
               onAttachmentsChange={(attachments) => page.updateField("attachments", attachments)}
               onOcrApply={(attachments) => page.applyOcrValues((current) => applyPurchaseOrderOcr(current, attachments, partyStore.records))}

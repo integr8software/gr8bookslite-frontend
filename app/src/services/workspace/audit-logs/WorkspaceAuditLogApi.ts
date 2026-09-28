@@ -66,7 +66,10 @@ function NormalizeModule(value: string) {
 }
 
 function NormalizeAction(value: string): WorkspaceAuditLogAction {
-	const action = WorkspaceAuditLogActions.find((option) => option === value);
+	const normalizedValue = value.toLowerCase();
+	const action = WorkspaceAuditLogActions.find(
+		(option) => option.toLowerCase() === normalizedValue,
+	);
 
 	return action ?? "Update";
 }

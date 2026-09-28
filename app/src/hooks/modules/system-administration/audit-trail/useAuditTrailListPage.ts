@@ -154,6 +154,7 @@ export function useAuditTrailListPage() {
 	};
 }
 
+
 function isWithinDateRange(createdAt: string, dateRange: AuditTrailDateRange) {
 	if (dateRange === "all") {
 		return true;

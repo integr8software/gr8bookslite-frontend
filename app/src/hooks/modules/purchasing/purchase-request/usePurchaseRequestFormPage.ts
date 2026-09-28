@@ -34,7 +34,6 @@ import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/mod
 import { acquireModuleActionLock } from "@/app/src/hooks/shared/module/ModuleActionLock";
 import { fetchServicesMaintenanceOptions } from "@/app/src/services/modules/financial-maintenance/services-maintenance/ServicesMaintenanceApi";
 import { ServicesMaintenanceQueryKeys } from "@/app/src/services/modules/financial-maintenance/services-maintenance/ServicesMaintenanceQueryKeys";
-import { recordPurchaseRequestAuditLog } from "@/app/src/services/modules/purchasing/purchase-request/PurchaseRequestAuditLog";
 import {
   createPurchaseRequest,
   discardPurchaseRequestDraft,
@@ -58,7 +57,6 @@ export function usePurchaseRequestFormPage() {
   const itemDescriptionOptions = useItemManagementStore(selectPurchasableItemOptions);
   const accessToken = useAppStore((state) => state.accessToken);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const transactionNumberSetup = useTransactionNumberSetupStore();
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const companyId = authProfileQuery.data?.activeCompanyId ?? null;
@@ -340,16 +338,8 @@ export function usePurchaseRequestFormPage() {
       });
 
       if (mode === "edit") {
-        recordPurchaseRequestAuditLog("UPDATE", nextRequest, {
-          branchId: activeBranchId,
-          branchName: activeBranchName,
-        });
         toast.success(saveAsDraft ? "Purchase request saved as draft." : "Purchase request updated.");
       } else {
-        recordPurchaseRequestAuditLog("CREATE", nextRequest, {
-          branchId: activeBranchId,
-          branchName: activeBranchName,
-        });
         toast.success(saveAsDraft ? "Purchase request saved as draft." : "Purchase request created.");
       }
 

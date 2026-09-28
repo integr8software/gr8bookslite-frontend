@@ -45,6 +45,8 @@ import { ModuleReferenceTable, type ModuleReferenceRow } from "@/app/src/ui/shar
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 import { TransactionFileAttachmentFields } from "@/app/src/ui/shared/transaction-setup/TransactionFileAttachmentFields";
 import { applyAccountsPayableVoucherOcr } from "@/app/src/services/ocr/mappers/AccountsPayableVoucherOcrMapper";
+import { useTransactionAuditTrail } from "@/app/src/hooks/shared/audit-logs/useTransactionAuditTrail";
+import { WorkspaceAuditLogsHref } from "@/app/src/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 
 const fieldClassName =
   "app-data-entry-field h-11 min-w-0 w-full rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue/45 focus:bg-white focus:ring-4 focus:ring-skyblue/15 disabled:cursor-not-allowed disabled:bg-white disabled:text-darknavy disabled:opacity-60";
@@ -78,6 +80,7 @@ import {
 
 export function AccountsPayableVoucherFormPage() {
   const page = useAccountsPayableVoucherFormPage();
+  const audit = useTransactionAuditTrail("Accounts Payable Voucher", page.existingRecord?.id);
   const partyStore = usePartyManagementStore();
   const termsMaintenanceStore = useTermsMaintenanceStore();
   const partyOptionsQuery = useAccountsPayableVoucherPartyOptions();
@@ -123,6 +126,7 @@ export function AccountsPayableVoucherFormPage() {
     () => createTermOptions(createLookupTermOptions(termRecords), page.values.termId, page.values.terms),
     [page.values.termId, page.values.terms, termRecords],
   );
+  const auditTrailHref = `${WorkspaceAuditLogsHref}?module=${encodeURIComponent("Accounts Payable Voucher")}&dateRange=all`;
   const costCenterOptions = useMemo<AppAdvancedDropdownOption[]>(
     () =>
       createCostCenterOptions(
@@ -345,8 +349,8 @@ export function AccountsPayableVoucherFormPage() {
         <AccountsPayableVoucherHeaderPage page={page} onPreview={() => setIsReportPreviewOpen(true)} />
 
         <div className="grid gap-4 xl:grid-cols-2">
-          <ModuleSection number={1} title="Supplier Information">
-            <div className="grid min-w-0 gap-4">
+          <ModuleSection number={1} title="Supplier Information" collapsible>
+            <div className="transaction-compact-fields grid min-w-0 gap-2.5">
               <FieldShell
                 controlId="accounts-payable-voucher-party"
                 label="Party Name"
@@ -425,9 +429,9 @@ export function AccountsPayableVoucherFormPage() {
             </div>
           </ModuleSection>
 
-          <ModuleSection number={2} title="Invoice Information">
-            <div className="grid min-w-0 gap-4 md:grid-cols-2">
-            <div className="grid min-w-0 content-start gap-4">
+          <ModuleSection number={2} title="Invoice Information" collapsible>
+            <div className="transaction-compact-fields grid min-w-0 gap-2.5 md:grid-cols-2">
+            <div className="grid min-w-0 content-start gap-2.5">
               <FieldShell
                 controlId="accounts-payable-voucher-terms"
                 label="Terms of Payment"
@@ -526,7 +530,7 @@ export function AccountsPayableVoucherFormPage() {
               </FieldShell>
             </div>
 
-            <div className="grid min-w-0 content-start gap-4">
+            <div className="grid min-w-0 content-start gap-2.5">
               <TextField
                 label="APV No."
                 name="transactionNo"
@@ -598,7 +602,7 @@ export function AccountsPayableVoucherFormPage() {
           </ModuleSection>
         </div>
 
-        <ModuleReferenceTable rows={referenceRows} />
+        <ModuleReferenceTable rows={referenceRows} number={3} collapsible />
 
         <AccountsPayableVoucherDataEntryTables
           canAddPartyName={partyStore.permissions.canCreate}
@@ -606,42 +610,41 @@ export function AccountsPayableVoucherFormPage() {
           page={page}
         />
 
-        <ModuleSection number={6} title="Attachments, Approval & Audit" flush>
+        <ModuleSection number={6} title="Attachments, Approval & Audit" flush collapsible>
           <ModuleApprovalAuditPanel
+            compact
+            layout="three-column"
             currentApprover={page.values.status === "For Approval" ? "Pending approver" : "-"}
             approvalLevel="Level 1 - Department Head"
             remarks={page.values.remarks}
             onRemarksChange={(remarks) => page.updateHeaderField("remarks", remarks)}
             approvalHistory={[
               {
-                label: page.values.status === "For Approval" ? "Submitted for Approval" : page.values.status,
-                detail: "Current transaction status",
-                active: true,
-              },
-              {
-                label: "Pending approval",
-                detail: "Level 1 - Department Head",
-              },
-            ]}
-            auditTrail={[
-              {
-                label: "Record created",
-                detail: "Accounts Payable Voucher",
+                label: "Voucher created",
+                detail: "Accounts payable voucher was created.",
                 completed: true,
               },
-              ...(page.values.status === "For Approval"
-                ? [
-                    {
-                      label: "Submitted for approval",
-                      detail: "Current transaction status",
-                      active: true,
-                    },
-                  ]
-                : []),
+              {
+                label: page.values.status === "Draft" ? "Submit for approval" : "Submitted for approval",
+                detail: page.values.status === "Draft" ? "Waiting for submission." : "Voucher entered the approval workflow.",
+                completed: page.values.status !== "Draft",
+                active: page.values.status === "Draft",
+              },
+              {
+                label: page.values.status === "Posted" ? "Approved" : page.values.status === "Disapproved" ? "Disapproved" : page.values.status === "Cancelled" ? "Cancelled" : "Approval routing",
+                detail: page.values.status === "For Approval" ? "Level 1 - Department Head is reviewing." : `Current transaction status: ${page.values.status}.`,
+                completed: page.values.status === "Posted",
+                rejected: page.values.status === "Disapproved",
+                active: page.values.status === "For Approval",
+              },
             ]}
+            auditTrail={audit.timeline}
+            auditTrailTotalCount={audit.total}
+            auditTrailHref={auditTrailHref}
             attachments={
               <TransactionFileAttachmentFields
                 attachments={page.values.attachments ?? []}
+                compact
                 inputId="accounts-payable-voucher-file-attachments"
                 inputName="accountsPayableVoucherAttachments"
                 isReadonly={page.isReadonly}

@@ -19,7 +19,7 @@ export function MainActivityLogger({
 	currentBranch,
 }: MainActivityLoggerProps) {
 	const pathname = usePathname();
-	const activityContext = getActivityContext(breadcrumbs);
+	const activityContext = getActivityContext(breadcrumbs, pathname ?? "");
 	const moduleName = activityContext.moduleName;
 	const recordId = activityContext.recordId;
 
@@ -28,7 +28,8 @@ export function MainActivityLogger({
 			return;
 		}
 
-		const storageKey = `${ActivityLogStoragePrefix}:${pathname}`;
+		const activityKeyVersion = activityContext.isTransactionDetail ? ":transaction-detail-v2" : "";
+		const storageKey = `${ActivityLogStoragePrefix}:${pathname}${activityKeyVersion}`;
 		const lastLoggedAt = Number(window.sessionStorage.getItem(storageKey) ?? 0);
 
 		if (Date.now() - lastLoggedAt < ActivityLogThrottleMs) {
@@ -54,10 +55,14 @@ export function MainActivityLogger({
 	return null;
 }
 
-function getActivityContext(breadcrumbs: MainBreadcrumb[]) {
+function getActivityContext(breadcrumbs: MainBreadcrumb[], pathname: string) {
 	const labels = breadcrumbs
 		.map((breadcrumb) => breadcrumb.label.trim())
 		.filter(Boolean);
+	const pathSegments = pathname.split("/").filter(Boolean);
+	const transactionRoute = getTransactionRouteContext(pathSegments);
+	if (transactionRoute) return transactionRoute;
+
 	const recordId = [...labels].reverse().find(isRecordLabel);
 	const moduleName =
 		[...labels].reverse().find((label) => !isRecordLabel(label)) ?? "Module";
@@ -65,7 +70,29 @@ function getActivityContext(breadcrumbs: MainBreadcrumb[]) {
 	return {
 		moduleName,
 		recordId,
+		isTransactionDetail: false,
 	};
+}
+
+function getTransactionRouteContext(pathSegments: string[]) {
+	const routes = [
+		{ moduleName: "Purchase Order", segments: ["purchasing", "purchase-order"] },
+		{ moduleName: "Accounts Payable Voucher", segments: ["accounts-payable", "accounts-payable-voucher"] },
+	];
+
+	for (const route of routes) {
+		if (!route.segments.every((segment, index) => pathSegments[index] === segment)) continue;
+
+		const actionIndex = pathSegments.findIndex((segment) => segment === "view" || segment === "edit");
+		const recordId = actionIndex >= 0 ? pathSegments[actionIndex + 1] : undefined;
+		return {
+			moduleName: route.moduleName,
+			recordId,
+			isTransactionDetail: Boolean(recordId),
+		};
+	}
+
+	return undefined;
 }
 
 function isRecordLabel(label: string) {

@@ -6,6 +6,7 @@ import type {
   CashVoucherReportPreviewProps,
 } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
 import { ReportPreviewDrawer } from "@/app/src/ui/shared/reports/Reports";
+import { parseFlexibleDate } from "@/app/src/utils/date.util";
 import type { ReactNode } from "react";
 
 export function CashVoucherReportPreview({ isOpen, onClose, onGeneratePdf, values }: CashVoucherReportPreviewProps) {
@@ -225,11 +226,16 @@ function formatShortDateLabel(value: string) {
     return "-";
   }
 
+  const date = parseFlexibleDate(value);
+  if (!date || Number.isNaN(date.getTime())) {
+    return value.trim() || "-";
+  }
+
   return new Intl.DateTimeFormat("en-US", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
-  }).format(new Date(value));
+  }).format(date);
 }
 
 function formatPesosInWords(amount: number) {

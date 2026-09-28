@@ -144,6 +144,9 @@ export type CashVoucherTransactionRecord = {
 
 export type CashVoucherLineEntry = {
   id: string;
+  sourceDocumentId?: string;
+  sourceDocumentName?: string;
+  isOcrGenerated?: boolean;
   accountCode: string;
   accountName: string;
   disbursementType?: string;

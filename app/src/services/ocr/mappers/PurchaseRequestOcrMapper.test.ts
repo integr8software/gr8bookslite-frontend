@@ -3,11 +3,11 @@ import test from "node:test";
 import { applyPurchaseRequestOcr } from "@/app/src/services/ocr/mappers/PurchaseRequestOcrMapper";
 import { createPurchaseRequestFormValues } from "@/app/src/data/modules/purchasing/purchase-request/PurchaseRequestData";
 import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
-import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
+import { TRANSACTION_ATTACHMENT_PURPOSE, TRANSACTION_ATTACHMENT_STATUS, type TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
 import type { OcrExtractionResultDto } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrResultTypes";
 
-const TEST_ATTACHMENT_PURPOSE_OCR = "ocr";
-const TEST_ATTACHMENT_STATUS_SCANNED = "scanned";
+const TEST_ATTACHMENT_PURPOSE_OCR = TRANSACTION_ATTACHMENT_PURPOSE.OCR;
+const TEST_ATTACHMENT_STATUS_SCANNED = TRANSACTION_ATTACHMENT_STATUS.SCANNED;
 const TEST_DOC_1 = "doc-1";
 const TEST_DOC_2 = "doc-2";
 
@@ -131,10 +131,12 @@ test("single OCR document with matched party maps header and detail rows", () =>
   assert.equal(result.items[0].itemCode, "");
   assert.equal(result.items[0].sourceDocumentId, TEST_DOC_1);
   assert.equal(result.items[0].isOcrGenerated, true);
+  assert.equal(result.items[0].uom, "");
 
   assert.equal(result.items[1].description, "Copy Paper A4 (Box)");
   assert.equal(result.items[1].quantity, 10);
   assert.equal(result.items[1].cost, 1250);
+  assert.equal(result.items[1].uom, "");
 });
 
 test("master-data safety: unmatched party leaves vceCode blank without fake ID", () => {
@@ -223,7 +225,7 @@ test("low confidence fields (autoFillEligible === false) do not auto-fill", () =
       size: 500,
       type: "image/jpeg",
       purpose: TEST_ATTACHMENT_PURPOSE_OCR,
-      status: "needs_review",
+      status: TRANSACTION_ATTACHMENT_STATUS.NEEDS_REVIEW,
       ocrResult: lowConfidenceResult,
     },
   ];
@@ -239,9 +241,7 @@ test("Multiple OCR Documents Rule: header untouched, rows appended per document"
 
   const doc1Result: OcrExtractionResultDto = {
     ...sampleSingleOcrResult,
-    lineItems: [
-      { lineNumber: 1, confidence: 95, itemDescription: "Doc 1 Item A", quantity: 2, unitPrice: 100, totalAmount: 200 },
-    ],
+    lineItems: [{ lineNumber: 1, confidence: 95, itemDescription: "Doc 1 Item A", quantity: 2, unitPrice: 100, totalAmount: 200 }],
   };
 
   const doc2Result = {
@@ -250,9 +250,7 @@ test("Multiple OCR Documents Rule: header untouched, rows appended per document"
       supplierName: { value: "Second Supplier", confidence: 90, ruleThreshold: 85, autoFillEligible: true },
       totalAmount: { value: 750, confidence: 95, ruleThreshold: 90, autoFillEligible: true },
     },
-    lineItems: [
-      { lineNumber: 1, confidence: 90, itemDescription: "Doc 2 Item B", quantity: 3, unitPrice: 250, totalAmount: 750 },
-    ],
+    lineItems: [{ lineNumber: 1, confidence: 90, itemDescription: "Doc 2 Item B", quantity: 3, unitPrice: 250, totalAmount: 750 }],
   } as unknown as OcrExtractionResultDto;
 
   const attachments: TransactionAttachment[] = [
@@ -309,14 +307,14 @@ test("Supporting Documents are ignored and excluded from OCR doc count", () => {
       name: "specifications.docx",
       size: 2048,
       type: "application/msword",
-      purpose: "supporting",
+      purpose: TRANSACTION_ATTACHMENT_PURPOSE.SUPPORTING,
     },
     {
       id: "doc-supporting-2",
       name: "photo.jpg",
       size: 3000,
       type: "image/jpeg",
-      purpose: "supporting",
+      purpose: TRANSACTION_ATTACHMENT_PURPOSE.SUPPORTING,
     },
   ];
 

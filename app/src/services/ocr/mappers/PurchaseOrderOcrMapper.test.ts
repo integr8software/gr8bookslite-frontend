@@ -3,11 +3,11 @@ import test from "node:test";
 import { applyPurchaseOrderOcr } from "@/app/src/services/ocr/mappers/PurchaseOrderOcrMapper";
 import { createPurchaseOrderFormValues } from "@/app/src/data/modules/purchasing/purchase-order/PurchaseOrderData";
 import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
-import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
+import { TRANSACTION_ATTACHMENT_PURPOSE, TRANSACTION_ATTACHMENT_STATUS, type TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
 import type { OcrExtractionResultDto } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrResultTypes";
 
-const TEST_ATTACHMENT_PURPOSE_OCR = "ocr";
-const TEST_ATTACHMENT_STATUS_SCANNED = "scanned";
+const TEST_ATTACHMENT_PURPOSE_OCR = TRANSACTION_ATTACHMENT_PURPOSE.OCR;
+const TEST_ATTACHMENT_STATUS_SCANNED = TRANSACTION_ATTACHMENT_STATUS.SCANNED;
 const TEST_DOC_PO_1 = "doc-po-1";
 const TEST_DOC_1 = "doc-1";
 const TEST_DOC_2 = "doc-2";
@@ -141,12 +141,14 @@ test("single OCR document with matched party maps PO header, items and runs calc
   assert.equal(result.items[0].itemCode, "");
   assert.equal(result.items[0].sourceDocumentId, TEST_DOC_PO_1);
   assert.equal(result.items[0].isOcrGenerated, true);
+  assert.equal(result.items[0].uom, "");
   // Calculation verification: VAT Inclusive calculations run
   assert.ok(result.items[0].vatAmount > 0);
 
   assert.equal(result.items[1].itemName, "27-inch 4K Monitor");
   assert.equal(result.items[1].quantity, 2);
   assert.equal(result.items[1].cost, 15000);
+  assert.equal(result.items[1].uom, "");
 });
 
 test("master-data safety in PO: unmatched party leaves partyId and vceCode blank", () => {
@@ -236,7 +238,7 @@ test("PO low confidence fields (autoFillEligible === false) do not auto-fill", (
       size: 600,
       type: "image/jpeg",
       purpose: TEST_ATTACHMENT_PURPOSE_OCR,
-      status: "needs_review",
+      status: TRANSACTION_ATTACHMENT_STATUS.NEEDS_REVIEW,
       ocrResult: lowConfidenceResult,
     },
   ];
@@ -252,9 +254,7 @@ test("PO Multiple OCR Documents Rule: header untouched, rows appended per docume
 
   const doc1Result = {
     ...sampleSinglePoOcrResult,
-    lineItems: [
-      { lineNumber: 1, confidence: 95, itemDescription: "PO Item 1 from Doc 1", quantity: 5, unitPrice: 100, totalAmount: 500 },
-    ],
+    lineItems: [{ lineNumber: 1, confidence: 95, itemDescription: "PO Item 1 from Doc 1", quantity: 5, unitPrice: 100, totalAmount: 500 }],
   } as unknown as OcrExtractionResultDto;
 
   const doc2Result = {
@@ -263,9 +263,7 @@ test("PO Multiple OCR Documents Rule: header untouched, rows appended per docume
       supplierName: { value: "Second Supplier", confidence: 90, ruleThreshold: 85, autoFillEligible: true },
       totalAmount: { value: 1200, confidence: 95, ruleThreshold: 90, autoFillEligible: true },
     },
-    lineItems: [
-      { lineNumber: 1, confidence: 90, itemDescription: "PO Item 2 from Doc 2", quantity: 4, unitPrice: 300, totalAmount: 1200 },
-    ],
+    lineItems: [{ lineNumber: 1, confidence: 90, itemDescription: "PO Item 2 from Doc 2", quantity: 4, unitPrice: 300, totalAmount: 1200 }],
   } as unknown as OcrExtractionResultDto;
 
   const attachments: TransactionAttachment[] = [
@@ -322,7 +320,7 @@ test("PO Supporting Documents are ignored and excluded from OCR doc count", () =
       name: "specs.pdf",
       size: 2048,
       type: "application/pdf",
-      purpose: "supporting",
+      purpose: TRANSACTION_ATTACHMENT_PURPOSE.SUPPORTING,
     },
   ];
 

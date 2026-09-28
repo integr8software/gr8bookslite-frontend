@@ -93,6 +93,9 @@ export type AccountsPayableVoucherLookupDefaultAccounts = {
 
 export type AccountsPayableVoucherExpenseLine = {
   id: string;
+  sourceDocumentId?: string;
+  sourceDocumentName?: string;
+  isOcrGenerated?: boolean;
   companyId?: number;
   branchUnitId?: number;
   partyId?: string;

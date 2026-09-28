@@ -1,17 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { applyAccountsPayableVoucherOcr } from "@/app/src/services/ocr/mappers/AccountsPayableVoucherOcrMapper";
-import { createAccountsPayableVoucherInitialFormValues } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
+import {
+  createAccountsPayableVoucherExpenseLine,
+  createAccountsPayableVoucherInitialFormValues,
+  normalizeAccountsPayableVoucherFormValues,
+} from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
+import { formatAccountsPayableVoucherReportDate } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherReportData";
+import { normalizeDateToIso } from "@/app/src/utils/date.util";
 import type { AccountsPayableVoucherLookupParty } from "@/app/src/types/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
-import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
+import { TRANSACTION_ATTACHMENT_PURPOSE, TRANSACTION_ATTACHMENT_STATUS, type TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
 import type { OcrExtractionResultDto } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrResultTypes";
 
 const TEST_INVOICE_NUM = "INV-2026-00456";
 const TEST_FILE_APEX = "apex_invoice.pdf";
 const TEST_FILE_INV2 = "inv_2.pdf";
 const TEST_ATT_ID_1 = "att-1";
-const TEST_PURPOSE_OCR = "ocr";
-const TEST_STATUS_SCANNED = "scanned";
+const TEST_PURPOSE_OCR = TRANSACTION_ATTACHMENT_PURPOSE.OCR;
+const TEST_STATUS_SCANNED = TRANSACTION_ATTACHMENT_STATUS.SCANNED;
 
 function createMockApvOcrResult(overrides: Partial<OcrExtractionResultDto> = {}): OcrExtractionResultDto {
   return {
@@ -165,7 +171,7 @@ test("Single OCR Document Rule: matches existing party, populates header and def
       id: TEST_ATT_ID_1,
       name: TEST_FILE_APEX,
       purpose: TEST_PURPOSE_OCR,
-      status: "needs_review",
+      status: TRANSACTION_ATTACHMENT_STATUS.NEEDS_REVIEW,
       ocrResult: createMockApvOcrResult(),
     },
   ];
@@ -191,6 +197,14 @@ test("Single OCR Document Rule: matches existing party, populates header and def
 
 test("Single OCR Document Rule with Line Items: maps extracted line items to expenseLines", () => {
   const initial = createAccountsPayableVoucherInitialFormValues();
+  initial.expenseLines = [
+    createAccountsPayableVoucherExpenseLine(1, {
+      id: "manual-expense-line",
+      particulars: "Manually entered freight",
+      amount: 125,
+      netAmount: 125,
+    }),
+  ];
   const attachments: TransactionAttachment[] = [
     {
       id: TEST_ATT_ID_1,
@@ -208,11 +222,14 @@ test("Single OCR Document Rule with Line Items: maps extracted line items to exp
 
   const result = applyAccountsPayableVoucherOcr(initial, attachments, mockParties);
 
-  assert.equal(result.expenseLines.length, 2);
-  assert.equal(result.expenseLines[0].particulars, "Ergonomic Office Chair");
-  assert.equal(result.expenseLines[0].amount, 7000);
-  assert.equal(result.expenseLines[1].particulars, "Standing Desk Riser");
-  assert.equal(result.expenseLines[1].amount, 4200);
+  assert.equal(result.expenseLines.length, 3);
+  assert.equal(result.expenseLines[0].id, "manual-expense-line");
+  assert.equal(result.expenseLines[0].particulars, "Manually entered freight");
+  assert.equal(result.expenseLines[1].particulars, "Ergonomic Office Chair");
+  assert.equal(result.expenseLines[1].amount, 7000);
+  assert.equal(result.expenseLines[1].sourceDocumentId, TEST_ATT_ID_1);
+  assert.equal(result.expenseLines[2].particulars, "Standing Desk Riser");
+  assert.equal(result.expenseLines[2].amount, 4200);
 });
 
 test("Multiple OCR Documents Rule: leaves header intact and creates an expense line per document", () => {
@@ -284,9 +301,7 @@ test("Multiple OCR Documents Rule with Line Items: includes extracted item descr
           invoiceNumber: { ...createMockApvOcrResult().fields.invoiceNumber, value: "000000000002" },
           totalAmount: { ...createMockApvOcrResult().fields.totalAmount, value: 82.86 },
         },
-        lineItems: [
-          { lineNumber: 1, itemDescription: "CASINO 70% TRICLOSAN 150ML", totalAmount: 116, confidence: 100 },
-        ],
+        lineItems: [{ lineNumber: 1, itemDescription: "CASINO 70% TRICLOSAN 150ML", totalAmount: 116, confidence: 100 }],
       }),
     },
     {
@@ -301,9 +316,7 @@ test("Multiple OCR Documents Rule with Line Items: includes extracted item descr
           invoiceNumber: { ...createMockApvOcrResult().fields.invoiceNumber, value: "0002883018" },
           totalAmount: { ...createMockApvOcrResult().fields.totalAmount, value: 2300.45 },
         },
-        lineItems: [
-          { lineNumber: 1, itemDescription: "Xtra Advance", totalAmount: 2300.45, confidence: 87 },
-        ],
+        lineItems: [{ lineNumber: 1, itemDescription: "Xtra Advance", totalAmount: 2300.45, confidence: 87 }],
       }),
     },
   ];
@@ -399,12 +412,12 @@ test("Supporting documents do NOT count toward OCR document count in APV", () =>
     {
       id: "att-2",
       name: "delivery_receipt.pdf",
-      purpose: "supporting",
+      purpose: TRANSACTION_ATTACHMENT_PURPOSE.SUPPORTING,
     },
     {
       id: "att-3",
       name: "purchase_order_copy.pdf",
-      purpose: "supporting",
+      purpose: TRANSACTION_ATTACHMENT_PURPOSE.SUPPORTING,
     },
   ];
 
@@ -437,4 +450,91 @@ test("Overwrite Protection in APV: does NOT overwrite user-filled fields", () =>
   assert.equal(result.partyName, "User Chosen Supplier");
   assert.equal(result.referenceNo, "USER-MANUAL-REF-999");
   assert.equal(result.amount, 55000);
+});
+
+test("Date normalization handles complex OCR date formats and produces ISO YYYY-MM-DD", () => {
+  assert.equal(normalizeDateToIso("09/17/2026 (Thu) 10:39:15 AM"), "2026-09-17");
+  assert.equal(normalizeDateToIso("08/24/2026 18:49:39"), "2026-08-24");
+  assert.equal(normalizeDateToIso("2026-09-17"), "2026-09-17");
+  assert.equal(normalizeDateToIso("24/08/2026"), "2026-08-24");
+  assert.equal(normalizeDateToIso("17-Sep-2026"), "2026-09-17");
+  assert.equal(normalizeDateToIso("September 17, 2026"), "2026-09-17");
+  assert.equal(normalizeDateToIso("invalid-date-string"), null);
+});
+
+test("Single OCR Document Rule normalizes invoiceDate and dueDate to ISO YYYY-MM-DD", () => {
+  const initial = createAccountsPayableVoucherInitialFormValues();
+  const mockResult = createMockApvOcrResult({
+    fields: {
+      ...createMockApvOcrResult().fields,
+      invoiceDate: {
+        fieldKey: "invoiceDate",
+        label: "Invoice Date",
+        value: "09/17/2026 (Thu) 10:39:15 AM",
+        confidence: 95,
+        meetsThreshold: true,
+        autoFillEligible: true,
+        ruleThreshold: 90,
+        dataType: "date",
+        required: true,
+      },
+      dueDate: {
+        fieldKey: "dueDate",
+        label: "Due Date",
+        value: "10/17/2026",
+        confidence: 95,
+        meetsThreshold: true,
+        autoFillEligible: true,
+        ruleThreshold: 90,
+        dataType: "date",
+        required: true,
+      },
+    },
+  });
+
+  const attachments: TransactionAttachment[] = [
+    {
+      id: TEST_ATT_ID_1,
+      name: TEST_FILE_APEX,
+      purpose: TEST_PURPOSE_OCR,
+      status: TEST_STATUS_SCANNED,
+      ocrResult: mockResult,
+    },
+  ];
+
+  const result = applyAccountsPayableVoucherOcr(initial, attachments, mockParties);
+  assert.equal(result.documentDate, "2026-09-17");
+  assert.equal(result.dueDate, "2026-10-17");
+});
+
+test("formatAccountsPayableVoucherReportDate never throws RangeError on invalid or arbitrary date strings", () => {
+  // Valid ISO
+  assert.equal(formatAccountsPayableVoucherReportDate("2026-09-17"), "09/17/2026");
+  // Formatted date string with timestamp/day of week
+  assert.equal(formatAccountsPayableVoucherReportDate("09/17/2026 (Thu) 10:39:15 AM"), "09/17/2026");
+  // Empty
+  assert.equal(formatAccountsPayableVoucherReportDate(""), "-");
+  // Unparseable arbitrary string - must return trimmed string safely without throwing RangeError
+  assert.equal(formatAccountsPayableVoucherReportDate("not a date"), "not a date");
+});
+
+test("normalizeAccountsPayableVoucherFormValues preserves expense line particulars", () => {
+  const initial = createAccountsPayableVoucherInitialFormValues();
+  initial.expenseLines = [
+    createAccountsPayableVoucherExpenseLine(1, {
+      expenseAccountCode: "EXP-01",
+      expenseType: "Supplies",
+      partyCode: "SUP-001",
+      partyName: "Apex Office Supplies",
+      particulars: "Monthly printer paper and ink cartridges",
+      responsibilityCenter: "ADMIN",
+      referenceNo: "REF-001",
+      amount: 5000,
+      netAmount: 5000,
+      totalAmountDue: 5000,
+    }),
+  ];
+
+  const normalized = normalizeAccountsPayableVoucherFormValues(initial);
+  assert.equal(normalized.expenseLines[0].particulars, "Monthly printer paper and ink cartridges");
 });

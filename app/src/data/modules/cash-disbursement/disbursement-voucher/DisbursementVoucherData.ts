@@ -22,6 +22,7 @@ import { DisbursementVoucherStatuses } from "@/app/src/constants/modules/cash-di
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@/app/src/data/shared/tax/TaxData";
 import { formatCurrency as formatCurrencyValue, roundCurrency } from "@/app/src/utils/currency.util";
+import { parseFlexibleDate } from "@/app/src/utils/date.util";
 import { parseTaxPercent } from "@/app/src/utils/percentage.util";
 import { isGeneratedAccountingEntry } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
 import { isPaymentVoucherCopiedApvEntry } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherCopyFromData";
@@ -615,11 +616,20 @@ export function formatCurrency(amount: number) {
 }
 
 export function formatDateLabel(value: string) {
+  if (!value) {
+    return "-";
+  }
+
+  const date = parseFlexibleDate(value);
+  if (!date || Number.isNaN(date.getTime())) {
+    return value.trim() || "-";
+  }
+
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
-  }).format(new Date(value));
+  }).format(date);
 }
 
 export function getDisbursementVoucherDisplayStatus(status: string): DisbursementVoucherDisplayStatus {

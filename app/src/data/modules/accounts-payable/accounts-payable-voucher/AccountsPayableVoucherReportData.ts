@@ -7,6 +7,7 @@ import type {
   AccountsPayableVoucherAccountingEntry,
   AccountsPayableVoucherFormValues,
 } from "@/app/src/types/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
+import { parseFlexibleDate } from "@/app/src/utils/date.util";
 
 export function getAccountsPayableVoucherReportTotals(values: AccountsPayableVoucherFormValues) {
   const expenseTotals = getAccountsPayableVoucherExpenseTotals(values.expenseLines);
@@ -41,11 +42,16 @@ export function formatAccountsPayableVoucherReportDate(value: string) {
     return "-";
   }
 
+  const date = parseFlexibleDate(value);
+  if (!date || Number.isNaN(date.getTime())) {
+    return value.trim() || "-";
+  }
+
   return new Intl.DateTimeFormat("en-US", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
-  }).format(new Date(value));
+  }).format(date);
 }
 
 export function getAccountsPayableVoucherReportParticulars(values: AccountsPayableVoucherFormValues) {

@@ -647,6 +647,30 @@ select.app-select-control:not(:disabled) {
   color: #212738;
 }
 
+.transaction-compact-fields label {
+  padding-top: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.transaction-compact-fields input:not([type="checkbox"]),
+.transaction-compact-fields .app-advanced-dropdown-control {
+  height: 2.5rem !important;
+  min-height: 2.5rem !important;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.transaction-compact-fields .app-advanced-dropdown-control span {
+  font-size: 0.8125rem !important;
+}
+
+.transaction-compact-fields textarea {
+  min-height: 4rem !important;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+}
+
 .po-project-readonly .app-advanced-dropdown-control[aria-readonly="true"] {
   background-color: var(--input-surface-readonly) !important;
   color: var(--input-text-muted) !important;

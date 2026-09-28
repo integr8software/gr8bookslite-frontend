@@ -88,8 +88,8 @@ export function PurchaseOrderSupplierFields({
 
   return (
     <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-      <ModuleSection number={1} title="Supplier Information">
-      <div className="grid min-w-0 content-start gap-4">
+      <ModuleSection number={1} title="Supplier Information" collapsible>
+      <div className="transaction-compact-fields grid min-w-0 content-start gap-2.5">
         {sourceReadOnly ? (
           <TextField
             id="purchase-order-party-name"
@@ -168,9 +168,9 @@ export function PurchaseOrderSupplierFields({
         </FieldShell>
       </div>
       </ModuleSection>
-      <ModuleSection number={2} title="Purchase Order Information">
-      <div className="grid min-w-0 gap-4 md:grid-cols-2">
-      <div className="grid min-w-0 content-start gap-4">
+      <ModuleSection number={2} title="Purchase Order Information" collapsible>
+      <div className="transaction-compact-fields grid min-w-0 gap-2.5 md:grid-cols-2">
+      <div className="grid min-w-0 content-start gap-2.5">
         <FieldShell controlId="purchase-order-purchase-type" label="Purchase Type" isRequired>
           <AppAdvancedDropdown
             id="purchase-order-purchase-type"
@@ -234,7 +234,7 @@ export function PurchaseOrderSupplierFields({
           <button
             type="button"
             onClick={() => setShowPaymentScheduleModal(true)}
-            className="mb-0.5 inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-darknavy/15 bg-white px-3 text-xs font-semibold text-darknavy shadow-sm transition hover:border-skyblue hover:bg-skyblue/10 hover:text-skyblue active:scale-95"
+            className="mb-0.5 inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-darknavy/15 bg-white px-3 text-xs font-semibold text-darknavy shadow-sm transition hover:border-skyblue hover:bg-skyblue/10 hover:text-skyblue active:scale-95"
             title="Open Payment Schedule"
           >
             <CalendarClock className="h-4 w-4 text-skyblue" />
@@ -242,7 +242,7 @@ export function PurchaseOrderSupplierFields({
           </button>
         </div>
       </div>
-      <div className="grid min-w-0 content-start gap-4">
+      <div className="grid min-w-0 content-start gap-2.5">
         <TextField
           id="purchase-order-trans-no"
           label="PO No."

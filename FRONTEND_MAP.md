@@ -180,6 +180,12 @@ Main shell entry points:
 - `app/src/ui/shared/main-layout/sidebar/*`
 - `app/src/ui/shared/main-layout/notifications-panel/*`
 
+Platform BIR Reports are available at `/master/bir-reports`. The route renders
+`app/src/ui/master/bir-reports/MasterBirReportsPage.tsx`; mock records and report
+definitions live under `app/src/data/master/bir-reports/` and
+`app/src/constants/master/bir-reports/`, with view state and browser exports in
+`app/src/hooks/master/bir-reports/`.
+
 ## Feature Module Pattern
 
 Recommended module shape. Create only the route/source folders that the feature actually uses; do not keep empty folders just to match the pattern.

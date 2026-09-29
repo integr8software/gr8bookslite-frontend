@@ -9,7 +9,9 @@ import type { PurchaseRequestRecord } from "@/app/src/types/modules/purchasing/p
 type PurchaseRequestStoreState = {
   requests: PurchaseRequestRecord[];
   isLoading: boolean;
+  isRefreshing: boolean;
   lastSyncedAt: number;
+  refreshRecords: () => void;
 };
 
 export function usePurchaseRequestStore<TSelected = PurchaseRequestStoreState>(selector?: (state: PurchaseRequestStoreState) => TSelected) {
@@ -22,9 +24,11 @@ export function usePurchaseRequestStore<TSelected = PurchaseRequestStoreState>(s
     () => ({
       requests: requestsQuery.data ?? [],
       isLoading: requestsQuery.isLoading,
+      isRefreshing: requestsQuery.isFetching && !requestsQuery.isLoading,
       lastSyncedAt: requestsQuery.dataUpdatedAt,
+      refreshRecords: () => void requestsQuery.refetch(),
     }),
-    [requestsQuery.data, requestsQuery.dataUpdatedAt, requestsQuery.isLoading],
+    [requestsQuery.data, requestsQuery.dataUpdatedAt, requestsQuery.isFetching, requestsQuery.isLoading, requestsQuery.refetch],
   );
 
   return selector ? selector(state) : (state as TSelected);

@@ -14,7 +14,6 @@ export type ModuleApprovalTimelineItem = {
 
 type ModuleApprovalAuditPanelProps = {
 	attachments?: ReactNode;
-	approvalDetails?: ReactNode;
 	currentApprover?: string;
 	approvalLevel?: string;
 	remarks?: string;
@@ -29,7 +28,6 @@ type ModuleApprovalAuditPanelProps = {
 
 export function ModuleApprovalAuditPanel({
 	attachments,
-	approvalDetails,
 	approvalHistory = [],
 	auditTrail = [],
 	approvalLevel = "Level 1",
@@ -43,7 +41,7 @@ export function ModuleApprovalAuditPanel({
 }: ModuleApprovalAuditPanelProps) {
 	const hasAttachments = attachments !== undefined && attachments !== null;
 	const isThreeColumn = layout === "three-column";
-	const defaultApprovalDetails = (
+	const approvalDetails = (
 		<div className={`grid min-w-0 rounded-lg ${isThreeColumn ? "grid-cols-1 border-0 bg-transparent p-0" : "border border-slate-200 bg-white sm:grid-cols-2"} ${compact ? "gap-3 p-3" : "gap-5 p-4 sm:p-5"}`}>
 			<ReadonlyApprovalField compact={compact} label="Current Approver" value={currentApprover} />
 			<ReadonlyApprovalField compact={compact} label="Approval Level" value={approvalLevel} />
@@ -89,7 +87,7 @@ export function ModuleApprovalAuditPanel({
 				</>
 			) : (
 				<div className="grid min-w-0 content-start gap-3 self-start">
-					{approvalDetails ?? defaultApprovalDetails}
+					{approvalDetails}
 					<div className={`grid min-w-0 rounded-lg border border-slate-200 bg-white sm:grid-cols-2 ${compact ? "gap-3 p-3" : "gap-5 p-4 sm:p-5"}`}>
 						{approvalHistoryPanel}
 						{auditTrailPanel}

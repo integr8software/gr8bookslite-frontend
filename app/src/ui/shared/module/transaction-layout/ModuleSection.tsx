@@ -4,7 +4,6 @@ import {
 	joinClasses,
 	moduleAccentClassNames,
 } from "@/app/src/ui/shared/module/module-table/utils";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 
 export type ModuleSectionProps = ComponentPropsWithoutRef<"section"> & {
 	number?: number | string;
@@ -19,7 +18,7 @@ export function ModuleSection({
 	actions,
 	children,
 	className,
-	collapsible = true,
+	collapsible = false,
 	defaultCollapsed = false,
 	flush = false,
 	number,
@@ -32,15 +31,15 @@ export function ModuleSection({
 	return (
 		<section
 			className={joinClasses(
-				"min-w-0 overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow-[0_2px_8px_rgba(33,39,56,0.05)]",
+				"min-w-0 rounded-lg border border-slate-200/90 bg-white shadow-[0_2px_8px_rgba(33,39,56,0.05)]",
 				collapsible && isCollapsed && "self-start",
 				className,
 			)}
 			{...props}
 		>
 			<header className={joinClasses(
-				"relative flex min-h-10 items-center justify-between gap-2 border-b border-slate-200/90 bg-slate-50/75 px-3 py-1.5 sm:px-4",
-				collapsible && "pr-10 sm:pr-10",
+				"flex items-center justify-between gap-3 border-b border-slate-200/90 bg-slate-50/75",
+				collapsible ? "min-h-10 px-3 py-1.5 sm:px-4" : "min-h-12 px-4 py-2.5 sm:px-5",
 			)}>
 				{collapsible ? (
 					<button
@@ -48,12 +47,12 @@ export function ModuleSection({
 						aria-controls={contentId}
 						aria-expanded={!isCollapsed}
 						onClick={() => setIsCollapsed((collapsed) => !collapsed)}
-						className="flex min-w-0 flex-1 items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/60"
+						className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
 					>
 						{number !== undefined ? (
 							<span
 								className={joinClasses(
-									"grid size-6 shrink-0 place-items-center rounded-full text-center text-xs font-bold leading-none shadow-sm",
+								joinClasses("grid shrink-0 place-items-center rounded-full text-center font-bold leading-none shadow-sm", collapsible ? "h-6 w-6 text-xs" : "h-7 w-7 text-sm"),
 									moduleAccentClassNames.solidBackground,
 									moduleAccentClassNames.solidContrastText,
 								)}
@@ -61,14 +60,15 @@ export function ModuleSection({
 								{number}
 							</span>
 						) : null}
-						<h2 className="truncate text-base font-bold tracking-[-0.01em] text-darknavy">{title}</h2>
+						<h2 className="truncate text-base font-bold tracking-[-0.01em] text-darknavy sm:text-[1.05rem]">{title}</h2>
+						<ChevronDown className={joinClasses("ml-auto h-4 w-4 shrink-0 text-darknavy/55 transition-transform", isCollapsed && "-rotate-90")} aria-hidden="true" />
 					</button>
 				) : (
-					<div className="flex min-w-0 items-center gap-2">
+					<div className="flex min-w-0 items-center justify-center gap-2.5">
 						{number !== undefined ? (
 							<span
 								className={joinClasses(
-									"grid size-6 shrink-0 place-items-center rounded-full text-center text-xs font-bold leading-none shadow-sm",
+								joinClasses("grid shrink-0 place-items-center rounded-full text-center font-bold leading-none shadow-sm", collapsible ? "h-6 w-6 text-xs" : "h-7 w-7 text-sm"),
 									moduleAccentClassNames.solidBackground,
 									moduleAccentClassNames.solidContrastText,
 								)}
@@ -76,26 +76,10 @@ export function ModuleSection({
 								{number}
 							</span>
 						) : null}
-						<h2 className="truncate text-base font-bold tracking-[-0.01em] text-darknavy">{title}</h2>
+						<h2 className="truncate text-base font-bold tracking-[-0.01em] text-darknavy sm:text-[1.05rem]">{title}</h2>
 					</div>
 				)}
 				{actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
-				{collapsible ? (
-					<div className="absolute right-3 top-1/2 -translate-y-1/2">
-						<ModuleTooltip position="top" title={isCollapsed ? "Expand section" : "Collapse section"}>
-							<button
-								type="button"
-								aria-controls={contentId}
-								aria-expanded={!isCollapsed}
-								aria-label={isCollapsed ? "Expand section" : "Collapse section"}
-								onClick={() => setIsCollapsed((collapsed) => !collapsed)}
-								className="inline-flex size-6 items-center justify-center rounded text-darknavy/55 transition hover:bg-darknavy/5 hover:text-darknavy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/60"
-							>
-								<ChevronDown className={joinClasses("size-4 transition-transform", isCollapsed && "-rotate-90")} aria-hidden="true" />
-							</button>
-						</ModuleTooltip>
-					</div>
-				) : null}
 			</header>
 			<div
 				id={contentId}

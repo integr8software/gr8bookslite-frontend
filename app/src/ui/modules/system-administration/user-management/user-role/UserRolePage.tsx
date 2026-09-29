@@ -4,7 +4,6 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, ShieldCheck } from "lucide-react";
-import toast from "react-hot-toast";
 import { UserRoleHref } from "@/app/src/constants/modules/user-management/UserManagementConstants";
 import {
   getNextUserStatus,
@@ -36,7 +35,6 @@ export function UserRolePage() {
 }
 
 function UserRolePageInner() {
-  const queryClient = useQueryClient();
   const {
     accessToken,
     branchId,

@@ -16,6 +16,7 @@ export function ModuleTable<TData>({
   emptyDescription = "Try adjusting your filters or add a new record.",
   emptyIcon,
   emptyTitle = "No records found",
+  density = "default",
   enableColumnReorder = true,
   isLoading = false,
   isSyncing = false,

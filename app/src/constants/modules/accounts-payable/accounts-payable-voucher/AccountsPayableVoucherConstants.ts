@@ -17,41 +17,41 @@ export const AccountsPayableVoucherTableColumns = [
   {
     key: "transactionNo",
     label: "Voucher No.",
-    className: "w-[12rem]",
+    className: "w-[12.5%]",
   },
   {
     key: "documentDate",
     label: "Document Date",
-    className: "w-[11rem]",
+    className: "w-[12.5%]",
   },
   {
     key: "partyName",
     label: "Party Name",
-    className: "w-[18rem]",
+    className: "w-[12.5%]",
   },
   {
     key: "remarks",
     label: "Remarks",
-    className: "w-[18rem]",
+    className: "w-[12.5%]",
   },
   {
     key: "amount",
     label: "Amount",
-    className: "w-[11rem] text-right",
+    className: "w-[12.5%]",
   },
   {
     key: "currency",
     label: "Currency",
-    className: "w-[8rem]",
+    className: "w-[12.5%]",
   },
   {
     key: "status",
     label: "Status",
-    className: "w-[10rem]",
+    className: "w-[12.5%]",
   },
   {
     label: "Actions",
-    className: "w-[9rem] text-center",
+    className: "w-[12.5%] text-center",
   },
 ] as const;
 

@@ -1306,12 +1306,14 @@ button {
   background-color: #f8fafc;
 }
 
-.module-table-scrollbar-hidden {
+.module-table-scrollbar-hidden,
+.main-sidebar-navigation-scrollbar-hidden {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-.module-table-scrollbar-hidden::-webkit-scrollbar {
+.module-table-scrollbar-hidden::-webkit-scrollbar,
+.main-sidebar-navigation-scrollbar-hidden::-webkit-scrollbar {
   display: none;
 }
 
@@ -1603,6 +1605,23 @@ button {
   font-size: var(--module-text-sm);
   line-height: 1.25rem;
   padding: 0.5rem 0.75rem;
+}
+
+.module-table-density-compact .module-table-row > td {
+  padding: 0.5rem 0.5rem;
+  padding-left: 2.125rem;
+  font-size: 12px;
+  line-height: 1.25rem;
+}
+
+.module-table-density-compact .module-table-row [aria-haspopup="menu"] {
+  width: 2rem;
+  height: 2rem;
+}
+
+.module-table-density-compact .module-table-header th {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
 }
 
 .module-table-row:hover {

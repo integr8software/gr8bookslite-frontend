@@ -37,8 +37,8 @@ export function AccountsPayableVoucherReportPreview({ isOpen, onClose, values }:
   }, [activeBranchId, isOpen]);
 
   const previewHtml = useMemo(
-    () => createAccountsPayableVoucherCustomizeReportPreviewHtml(values, layout, context),
-    [context, layout, values],
+    () => (isOpen ? createAccountsPayableVoucherCustomizeReportPreviewHtml(values, layout, context) : ""),
+    [context, isOpen, layout, values],
   );
 
   return (

@@ -33,7 +33,7 @@ export function ModuleSection({
 		<section
 			className={joinClasses(
 				"min-w-0 overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow-[0_2px_8px_rgba(33,39,56,0.05)]",
-				collapsible && isCollapsed && "h-fit",
+				collapsible && isCollapsed && "self-start",
 				className,
 			)}
 			{...props}
@@ -97,7 +97,14 @@ export function ModuleSection({
 					</div>
 				) : null}
 			</header>
-			<div id={contentId} hidden={collapsible && isCollapsed} className={flush ? "" : "p-4 sm:p-5"}>{children}</div>
+			<div
+				id={contentId}
+				aria-hidden={collapsible && isCollapsed}
+				className={flush ? "" : "p-4 sm:p-5"}
+				style={collapsible && isCollapsed ? { display: "none" } : undefined}
+			>
+				{children}
+			</div>
 		</section>
 	);
 }

@@ -19,6 +19,7 @@ import type {
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import { CashVoucherStatuses } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { formatCurrency as formatCurrencyValue, roundCurrency } from "@/app/src/utils/currency.util";
+import { parseFlexibleDate } from "@/app/src/utils/date.util";
 import { parseTaxPercent } from "@/app/src/utils/percentage.util";
 
 export const CashVoucherInitialEntryDraft: CashVoucherEntryDraft = {
@@ -806,11 +807,20 @@ export function formatCurrency(amount: number) {
 }
 
 export function formatDateLabel(value: string) {
+  if (!value) {
+    return "-";
+  }
+
+  const date = parseFlexibleDate(value);
+  if (!date || Number.isNaN(date.getTime())) {
+    return value.trim() || "-";
+  }
+
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
-  }).format(new Date(value));
+  }).format(date);
 }
 
 export function getCashVoucherDisplayStatus(status: string): CashVoucherDisplayStatus {

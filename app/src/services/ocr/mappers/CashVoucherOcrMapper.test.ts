@@ -1,15 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { applyCashVoucherOcr } from "@/app/src/services/ocr/mappers/CashVoucherOcrMapper";
-import { createCashVoucherFormValues } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherData";
-import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
+import {
+  createBlankCashVoucherLineEntry,
+  createCashVoucherFormValues,
+} from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherData";
+import { TRANSACTION_ATTACHMENT_PURPOSE, TRANSACTION_ATTACHMENT_STATUS, type TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
 import type { OcrExtractionResultDto } from "@/app/src/types/modules/system-administration/ocr-maintenance/OcrResultTypes";
 
 const TEST_FILE_NBS = "nbs_receipt.pdf";
 const TEST_FILE_RECEIPT_2 = "receipt_2.pdf";
 const TEST_ATT_ID_1 = "att-1";
-const TEST_PURPOSE_OCR = "ocr";
-const TEST_STATUS_SCANNED = "scanned";
+const TEST_PURPOSE_OCR = TRANSACTION_ATTACHMENT_PURPOSE.OCR;
+const TEST_STATUS_SCANNED = TRANSACTION_ATTACHMENT_STATUS.SCANNED;
 
 function createMockOcrResult(overrides: Partial<OcrExtractionResultDto> = {}): OcrExtractionResultDto {
   return {
@@ -116,6 +119,13 @@ test("Single OCR Document Rule: populates header fields and single entry row", (
 
 test("Single OCR Document Rule with Line Items: maps extracted items into line entries", () => {
   const initial = createCashVoucherFormValues();
+  initial.lineEntries = [
+    createBlankCashVoucherLineEntry({
+      id: "manual-cv-line",
+      particulars: "Manually entered bank fee",
+      debit: 25,
+    }),
+  ];
   const attachments: TransactionAttachment[] = [
     {
       id: TEST_ATT_ID_1,
@@ -133,11 +143,14 @@ test("Single OCR Document Rule with Line Items: maps extracted items into line e
 
   const result = applyCashVoucherOcr(initial, attachments);
 
-  assert.equal(result.lineEntries.length, 2);
-  assert.equal(result.lineEntries[0].particulars, "Sign Pens 12pk");
-  assert.equal(result.lineEntries[0].debit, 450);
-  assert.equal(result.lineEntries[1].particulars, "Ring Binders 3pk");
-  assert.equal(result.lineEntries[1].debit, 800.75);
+  assert.equal(result.lineEntries.length, 3);
+  assert.equal(result.lineEntries[0].id, "manual-cv-line");
+  assert.equal(result.lineEntries[0].particulars, "Manually entered bank fee");
+  assert.equal(result.lineEntries[1].particulars, "Sign Pens 12pk");
+  assert.equal(result.lineEntries[1].debit, 450);
+  assert.equal(result.lineEntries[1].sourceDocumentId, TEST_ATT_ID_1);
+  assert.equal(result.lineEntries[2].particulars, "Ring Binders 3pk");
+  assert.equal(result.lineEntries[2].debit, 800.75);
 });
 
 test("Multiple OCR Documents Rule: leaves header intact and appends a line entry per document", () => {
@@ -259,12 +272,12 @@ test("Supporting documents do NOT count toward OCR document rule", () => {
     {
       id: "att-2",
       name: "supporting_evidence_1.pdf",
-      purpose: "supporting",
+      purpose: TRANSACTION_ATTACHMENT_PURPOSE.SUPPORTING,
     },
     {
       id: "att-3",
       name: "supporting_evidence_2.pdf",
-      purpose: "supporting",
+      purpose: TRANSACTION_ATTACHMENT_PURPOSE.SUPPORTING,
     },
   ];
 

@@ -151,6 +151,7 @@ function createPurchaseOrderCustomizeReportData(
     companyName: context.companyName || "Your Company Name Here",
     vatRegTin: "000-000-000-000",
     companyAddress: "ABC, 123, Sample, Malamig, City Of Mandaluyong, NCR, Second District",
+    companyContactLine: "info@yourcompany.com  |  www.yourcompany.com",
     telephoneNo: "0967-237-4514",
     reportTitle: "PURCHASE ORDER",
     documentNo: record.transNo,
@@ -166,6 +167,7 @@ function createPurchaseOrderCustomizeReportData(
     contactPerson: record.contactPerson,
     termsOfPayment: record.termsOfPayment,
     currency: record.currency,
+    currencySymbol: record.currency === "PHP" ? "₱" : record.currency,
     projectCode: record.projectCode,
     projectName: record.projectName,
     warehouse: context.branchName || record.projectName,
@@ -175,12 +177,16 @@ function createPurchaseOrderCustomizeReportData(
     totalAmount: formatPurchaseOrderAmount(totals.netAmount),
     totalGrossAmount: formatPurchaseOrderAmount(totals.grossAmount),
     totalVatAmount: formatPurchaseOrderAmount(totals.vatAmount),
+    amountExVat: formatPurchaseOrderAmount(totals.grossAmount),
+    discountAmount: formatPurchaseOrderAmount(totals.discountAmount),
+    netBeforeVatAmount: formatPurchaseOrderAmount(totals.netOfVatAmount),
     totalCredit: "",
-    items: record.items.map<Record<string, string>>((item) => {
+    items: record.items.map<Record<string, string>>((item, index) => {
       const grossAmount = getPurchaseOrderItemGrossAmount(item);
       const netAmount = getPurchaseOrderItemNetAmount(item);
 
       return {
+        lineNo: String(index + 1),
         account: item.itemCode,
         payee: record.vceName || record.vceCode,
         particulars: item.itemName,

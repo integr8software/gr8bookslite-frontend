@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
 	getCoreRowModel,
 	getPaginationRowModel,
@@ -48,8 +49,18 @@ export function useWorkspaceAuditLogListPage({
 }: {
 	initialRecords?: WorkspaceAuditLogRecord[];
 } = {}) {
+	const searchParams = useSearchParams();
+	const requestedModule = searchParams.get("module");
+	const requestedDateRange = searchParams.get("dateRange");
+	const initialFilters: WorkspaceAuditLogFilters = {
+		...InitialFilters,
+		module: requestedModule ?? InitialFilters.module,
+		dateRange: isWorkspaceAuditLogDateRange(requestedDateRange)
+			? requestedDateRange
+			: InitialFilters.dateRange,
+	};
 	const [filters, setFilters] =
-		useState<WorkspaceAuditLogFilters>(InitialFilters);
+		useState<WorkspaceAuditLogFilters>(initialFilters);
 	const [pagination, setPagination] =
 		useState<PaginationState>(InitialPagination);
 	const [sorting, setSorting] = useState<SortingState>([
@@ -135,6 +146,12 @@ export function useWorkspaceAuditLogListPage({
 		setModuleFilter: (module: string) => updateFilters({ module }),
 		setQuery: (query: string) => updateFilters({ query }),
 	};
+}
+
+function isWorkspaceAuditLogDateRange(
+	value: string | null,
+): value is WorkspaceAuditLogDateRange {
+	return value === "all" || value === "24h" || value === "7d" || value === "30d";
 }
 
 function createWorkspaceAuditLogColumn(

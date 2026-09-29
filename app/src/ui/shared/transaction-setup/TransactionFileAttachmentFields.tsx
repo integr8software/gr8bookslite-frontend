@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, type ChangeEvent } from "react";
+import { useState, useRef, useEffect, type ChangeEvent, type DragEvent } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -35,6 +35,7 @@ type TransactionFileAttachmentFieldsProps<
   inputName: string;
   isReadonly: boolean;
   uploadTitle: string;
+  compact?: boolean;
   enableOcr?: boolean;
   moduleCode?: string;
   onAttachmentsChange: (attachments: TAttachment[]) => void;
@@ -43,6 +44,12 @@ type TransactionFileAttachmentFieldsProps<
 
 const PURPOSE_OCR: TransactionAttachmentPurpose = "ocr";
 const PURPOSE_SUPPORTING: TransactionAttachmentPurpose = "supporting";
+const OCR_SUPPORTED_MIME_TYPES = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+]);
+const OCR_SUPPORTED_EXTENSIONS = new Set(["pdf", "jpg", "jpeg", "png"]);
 
 export function TransactionFileAttachmentFields<
   TAttachment extends TransactionAttachment = TransactionAttachment,
@@ -52,6 +59,7 @@ export function TransactionFileAttachmentFields<
   inputName,
   isReadonly,
   uploadTitle,
+  compact = false,
   enableOcr = false,
   moduleCode = "",
   onAttachmentsChange,
@@ -62,6 +70,7 @@ export function TransactionFileAttachmentFields<
   );
   const [selectedReviewAttachment, setSelectedReviewAttachment] =
     useState<TransactionAttachment | null>(null);
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const attachmentsRef = useRef<TAttachment[]>(attachments);
@@ -130,19 +139,35 @@ export function TransactionFileAttachmentFields<
     }
   }
 
-  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const input = event.currentTarget;
-    const files = Array.from(input.files ?? []);
-
+  async function handleFiles(files: File[], input?: HTMLInputElement) {
     if (files.length === 0) {
       return;
     }
 
-    input.value = "";
+    if (input) input.value = "";
+    const isOcrUpload = enableOcr && uploadPurpose === PURPOSE_OCR;
+    const acceptedFiles = isOcrUpload
+      ? files.filter(isSupportedOcrFile)
+      : files;
+    const unsupportedFiles = isOcrUpload
+      ? files.filter((file) => !isSupportedOcrFile(file))
+      : [];
+
+    if (unsupportedFiles.length > 0) {
+      const unsupportedNames = unsupportedFiles.map((file) => file.name).join(", ");
+      toast.error(
+        `OCR supports PDF, JPEG, and PNG only. ${unsupportedNames} was not scanned. Choose Supporting Document to attach it without OCR.`,
+        { duration: 6000 },
+      );
+    }
+
+    if (acceptedFiles.length === 0) {
+      return;
+    }
 
     try {
       const nextAttachments = (await Promise.all(
-        files.map(async (file) => ({
+        acceptedFiles.map(async (file) => ({
           dataUrl: await readFileAsDataUrl(file),
           id: `${file.name}-${file.lastModified}-${file.size}-${Math.random().toString(36).slice(2, 8)}`,
           lastModified: file.lastModified,
@@ -172,6 +197,33 @@ export function TransactionFileAttachmentFields<
       const message = error instanceof Error ? error.message : "Unable to attach the selected file.";
       toast.error(message);
     }
+  }
+
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    await handleFiles(Array.from(input.files ?? []), input);
+  }
+
+  function handleDragOver(event: DragEvent<HTMLButtonElement>) {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = isReadonly ? "none" : "copy";
+    if (!isReadonly) setIsDraggingFiles(true);
+  }
+
+  function handleDragLeave(event: DragEvent<HTMLButtonElement>) {
+    const relatedTarget = event.relatedTarget;
+    if (relatedTarget instanceof Node && event.currentTarget.contains(relatedTarget)) {
+      return;
+    }
+    setIsDraggingFiles(false);
+  }
+
+  async function handleDrop(event: DragEvent<HTMLButtonElement>) {
+    event.preventDefault();
+    setIsDraggingFiles(false);
+    if (isReadonly) return;
+
+    await handleFiles(Array.from(event.dataTransfer.files));
   }
 
   async function handleRetryOcr(attachment: TAttachment) {
@@ -206,11 +258,11 @@ export function TransactionFileAttachmentFields<
   }
 
   return (
-    <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 font-sans shadow-sm shadow-darknavy/5 sm:p-5">
-      <div className="space-y-4">
+    <section className={joinClasses("min-w-0 font-sans", compact ? "" : "rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5")}>
+      <div className={compact ? "space-y-3" : "space-y-4"}>
         {/* Purpose selection when OCR is enabled */}
         {enableOcr && !isReadonly ? (
-          <div className="rounded-lg border border-darknavy/10 bg-offwhite/40 p-3">
+          <div className={joinClasses("rounded-lg bg-offwhite/40", compact ? "p-2" : "border border-darknavy/10 p-3")}>
             <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
               <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-darknavy">
                 Upload Purpose
@@ -246,7 +298,7 @@ export function TransactionFileAttachmentFields<
             </div>
             <p className="mt-1.5 text-xs text-darknavy/60">
               {uploadPurpose === PURPOSE_OCR
-                ? "Scans document via AWS Textract and maps fields to transaction entries according to company OCR policy."
+                ? "Scans PDF, JPEG, or PNG via AWS Textract. HEIC and other formats can be attached as Supporting Documents without OCR."
                 : "Attaches document as transaction evidence only. Will NOT extract data or alter form fields."}
             </p>
           </div>
@@ -257,29 +309,37 @@ export function TransactionFileAttachmentFields<
           type="button"
           disabled={isReadonly}
           onClick={() => fileInputRef.current?.click()}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
           className={joinClasses(
-            "flex min-h-28 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-darknavy/20 bg-offwhite/35 p-5 text-center transition",
+            "flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-darknavy/20 bg-offwhite/35 text-center transition",
+            compact ? "min-h-20 gap-1 p-3" : "min-h-28 gap-2 p-5",
             isReadonly
-              ? "cursor-not-allowed opacity-60"
-              : "hover:border-skyblue/55 hover:bg-skyblue/5",
+              ? "cursor-not-allowed border-darknavy/20 bg-offwhite/35 opacity-60"
+              : isDraggingFiles
+                ? "border-skyblue bg-skyblue/10 ring-2 ring-skyblue/20"
+                : "border-darknavy/20 bg-offwhite/35 hover:border-skyblue/55 hover:bg-skyblue/5",
           )}
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-skyblue/10 text-skyblue">
+          <span className={joinClasses("flex items-center justify-center rounded-full bg-skyblue/10 text-skyblue", compact ? "h-7 w-7" : "h-10 w-10")}>
             {enableOcr && uploadPurpose === PURPOSE_OCR ? (
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
+              <Sparkles className={compact ? "h-4 w-4" : "h-5 w-5"} aria-hidden="true" />
             ) : (
-              <Upload className="h-5 w-5" aria-hidden="true" />
+              <Upload className={compact ? "h-4 w-4" : "h-5 w-5"} aria-hidden="true" />
             )}
           </span>
-          <span className="text-sm font-semibold text-darknavy">
+          <span className={joinClasses("font-semibold text-darknavy", compact ? "text-xs" : "text-sm")}>
             {enableOcr && uploadPurpose === PURPOSE_OCR
               ? "Upload Document for OCR Extraction"
               : uploadTitle}
           </span>
-          <span className="text-xs text-darknavy/55">
-            {enableOcr && uploadPurpose === PURPOSE_OCR
-              ? "Select PDF, JPEG, or PNG invoice/receipt. Form entries will populate automatically."
-              : "Choose one or more supporting documents."}
+          <span className={joinClasses("text-darknavy/55", compact ? "text-[10px]" : "text-xs")}>
+            {isDraggingFiles
+              ? "Drop files to add them"
+              : enableOcr && uploadPurpose === PURPOSE_OCR
+                ? "Drop or select multiple PDF, JPEG, or PNG invoice/receipt files."
+                : "Drop or choose one or more supporting documents."}
           </span>
         </button>
         <input
@@ -299,8 +359,8 @@ export function TransactionFileAttachmentFields<
         />
 
         {/* Attachments List */}
-        <div className="rounded-lg border border-darknavy/10">
-          <div className="flex items-center justify-between border-b border-darknavy/10 px-4 py-3 text-sm font-semibold text-darknavy">
+        <div className={compact ? "" : "rounded-lg border border-darknavy/10"}>
+          <div className={joinClasses("flex items-center justify-between border-b border-darknavy/10 font-semibold text-darknavy", compact ? "px-3 py-2 text-xs" : "px-4 py-3 text-sm")}>
             <div className="flex items-center gap-2">
               <Paperclip className="h-4 w-4 text-skyblue" aria-hidden="true" />
               Attachments
@@ -463,7 +523,7 @@ export function TransactionFileAttachmentFields<
               })}
             </ul>
           ) : (
-            <p className="px-4 py-5 text-sm text-darknavy/55">
+            <p className={joinClasses("text-darknavy/55", compact ? "px-3 py-3 text-xs" : "px-4 py-5 text-sm")}>
               No files attached yet.
             </p>
           )}
@@ -501,6 +561,16 @@ function formatConfidence(value: number | undefined) {
   return typeof value === "number" && Number.isFinite(value)
     ? ` (${value.toFixed(0)}%)`
     : "";
+}
+
+function isSupportedOcrFile(file: File) {
+  const mimeType = file.type.toLowerCase();
+  if (mimeType) {
+    return OCR_SUPPORTED_MIME_TYPES.has(mimeType);
+  }
+
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return OCR_SUPPORTED_EXTENSIONS.has(extension);
 }
 
 function readFileAsDataUrl(file: File) {

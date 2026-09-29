@@ -1,11 +1,9 @@
 import type {
   CashVoucherAccountingGridColumnId,
   CashVoucherEntryColumnId,
-  CashVoucherEntryView,
   ExpenseEntryColumnId,
 } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherDataEntryTypes";
 export const CashVoucherLineEntriesField = "lineEntries";
-export const CashVoucherExpenseEntryView: CashVoucherEntryView = "expense";
 
 export const CashVoucherAccountingDebitColumnId: CashVoucherAccountingGridColumnId = "debit";
 export const CashVoucherAccountingCreditColumnId: CashVoucherAccountingGridColumnId = "credit";

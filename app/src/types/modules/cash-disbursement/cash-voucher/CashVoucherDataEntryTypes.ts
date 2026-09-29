@@ -28,8 +28,6 @@ export type CashVoucherEntryColumnId =
   | "debit"
   | "credit";
 
-export type CashVoucherEntryView = "accounting" | "expense";
-
 export type ExpenseEntryColumnId =
   | "disbursementCode"
   | "expenseType"

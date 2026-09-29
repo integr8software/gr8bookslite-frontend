@@ -6,7 +6,7 @@ import { useCashVoucherDetailsLookups } from "@/app/src/hooks/modules/cash-disbu
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
-import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 import {
   TransactionField,
   TransactionFieldClassName,
@@ -33,10 +33,9 @@ export function CashVoucherDetailsFields({
     useCashVoucherDetailsLookups(values, partySearch);
 
   return (
-    <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
-      <div className="grid min-w-0 gap-5 xl:grid-cols-3">
-        {/* Column 1: Name & Lookup Fields */}
-        <div className="grid min-w-0 content-start gap-5">
+    <div className="grid gap-3 xl:grid-cols-2">
+      <ModuleSection number={1} title="General Information">
+        <div className="grid min-w-0 gap-3">
           <TransactionField label="Party Name" error={errors.partyName} isRequired>
             <AppLookupDropdown
               value={values.partyCode}
@@ -89,7 +88,8 @@ export function CashVoucherDetailsFields({
               }}
             />
           </TransactionField>
-
+        </div>
+        <div className="mt-3">
           <TransactionField label="Remarks" error={errors.remarks}>
             <AppLimitedTextarea
               value={values.remarks}
@@ -100,71 +100,10 @@ export function CashVoucherDetailsFields({
             />
           </TransactionField>
         </div>
+      </ModuleSection>
 
-        {/* Column 2: Aligned Code & Currency Fields */}
-        <div className="grid min-w-0 content-start gap-5">
-          <TransactionTextField
-            value={values.partyCode}
-            isReadonly
-            isRequired
-            label="Party Code"
-            error={errors.partyCode}
-            onValueChange={(value) => onPartyChange(value, values.partyName)}
-            placeholder="Party Code"
-          />
-
-          <TransactionTextField
-            value={values.projectCode || values.costCenter}
-            isReadonly
-            label="Project Code"
-            onValueChange={(value) => {
-              onUpdateField("projectCode", value);
-              onUpdateField("costCenter", value);
-            }}
-            placeholder="Project Code"
-          />
-
-          <CurrencyExchangeRateRow
-            currencyLabel="Currency"
-            currencyControlId="cash-voucher-currency"
-            currencyError={errors.currency}
-            exchangeRateControlId="cash-voucher-exchange-rate"
-            exchangeRateError={errors.exchangeRate}
-            currencyControl={
-              <AppAdvancedDropdown
-                id="cash-voucher-currency"
-                className="w-full min-w-0"
-                value={values.currency}
-                readOnly={isReadonly}
-                isClearable={false}
-                menuMinWidth={320}
-                options={currencyOptions}
-                placeholder="Currency"
-                searchPlaceholder="Search Currency"
-                onChange={(value) => onCurrencyChange(String(value))}
-              />
-            }
-            exchangeRateControl={
-              <input
-                id="cash-voucher-exchange-rate"
-                type="text"
-                inputMode="decimal"
-                value={values.exchangeRate || ""}
-                readOnly={isReadonly}
-                disabled={isReadonly || isExchangeRateLoading}
-                onChange={(event) => {
-                  const val = formatExchangeRateInput(event.target.value);
-                  onUpdateField("exchangeRate", val);
-                }}
-                className={`${TransactionFieldClassName} text-right tabular-nums${isReadonly || isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
-                placeholder="0.00"
-              />
-            }
-          />
-        </div>
-
-        {/* Column 3: Transaction Identity & Status */}
-        <div className="grid min-w-0 content-start gap-5">
+      <ModuleSection number={2} title="Voucher Information">
+        <div className="grid min-w-0 content-start gap-3 2xl:grid-cols-2">
           <TransactionTextField
             value={values.voucherNo}
             isReadonly
@@ -174,7 +113,6 @@ export function CashVoucherDetailsFields({
             onValueChange={(value) => onUpdateField("voucherNo", value)}
             placeholder="Auto Generated CV Transaction Number"
           />
-
           <TransactionTextField
             value={values.voucherDate}
             isReadonly={isReadonly}
@@ -184,7 +122,36 @@ export function CashVoucherDetailsFields({
             type="date"
             onValueChange={(value) => onUpdateField("voucherDate", value)}
           />
-
+          <TransactionField controlId="cash-voucher-currency" label="Currency" error={errors.currency} isRequired>
+            <AppAdvancedDropdown
+              id="cash-voucher-currency"
+              className="w-full min-w-0"
+              value={values.currency}
+              readOnly={isReadonly}
+              isClearable={false}
+              menuMinWidth={320}
+              options={currencyOptions}
+              placeholder="Currency"
+              searchPlaceholder="Search Currency"
+              onChange={(value) => onCurrencyChange(String(value))}
+            />
+          </TransactionField>
+          <TransactionField controlId="cash-voucher-exchange-rate" label="Exchange Rate" error={errors.exchangeRate}>
+            <input
+              id="cash-voucher-exchange-rate"
+              type="text"
+              inputMode="decimal"
+              value={values.exchangeRate || ""}
+              readOnly={isReadonly}
+              disabled={isReadonly || isExchangeRateLoading}
+              onChange={(event) => {
+                const val = formatExchangeRateInput(event.target.value);
+                onUpdateField("exchangeRate", val);
+              }}
+              className={`${TransactionFieldClassName} text-right tabular-nums${isReadonly || isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
+              placeholder="0.00"
+            />
+          </TransactionField>
           <TransactionTextField
             value={values.status}
             isReadonly
@@ -194,7 +161,7 @@ export function CashVoucherDetailsFields({
             onValueChange={() => undefined}
           />
         </div>
-      </div>
-    </section>
+      </ModuleSection>
+    </div>
   );
 }

@@ -183,6 +183,7 @@ export function CashVoucherDetailEntryTable({
   return (
     <ModuleDataEntry
       addButtonLabel="Add Entry"
+      sectionNumber={3}
       title={title}
       emptyRowLabel="entry"
       error={errors.lineEntries}

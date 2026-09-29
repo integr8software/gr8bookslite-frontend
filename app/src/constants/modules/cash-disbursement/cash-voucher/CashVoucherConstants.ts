@@ -3,7 +3,6 @@ import { getModuleRoute } from "@/app/src/data/shared/modules/ModuleCatalogData"
 import { TransactionOverviewColumnWidths } from "@/app/src/constants/shared/module/TransactionOverviewConstants";
 import type {
   CashVoucherActionMode,
-  CashVoucherActionTab,
   CashVoucherCopySource,
   CashVoucherStatus,
 } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
@@ -62,14 +61,6 @@ export const CashVoucherNotFoundCopy = {
   description: "The selected transaction is no longer available, or the voucher link is no longer valid.",
   title: "Cash Voucher Record Not Found",
 } as const;
-
-export const CashVoucherActionTabs: {
-  id: CashVoucherActionTab;
-  label: string;
-}[] = [
-  { id: "details", label: "Voucher Details" },
-  { id: "attachments", label: "File Attachments" },
-];
 
 export const CashVoucherStatuses = {
   Cancelled: "Cancelled",

@@ -40,8 +40,6 @@ export type CashVoucherActionMode = "add" | "edit" | "view";
 
 export type CashVoucherActionPageState = ReturnType<typeof useCashVoucherActionPage>;
 
-export type CashVoucherActionTab = "details" | "attachments";
-
 export type CashVoucherStatusFilter = "all" | Exclude<CashVoucherStatus, "Open">;
 
 export type CashVoucherPartyDropdownOption = AppAdvancedDropdownOption & {

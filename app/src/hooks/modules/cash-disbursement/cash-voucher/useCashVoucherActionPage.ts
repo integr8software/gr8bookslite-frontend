@@ -52,7 +52,6 @@ import { getPartyDisplayName } from "@/app/src/data/modules/party-management/Par
 import type {
   CashVoucherLineEntry,
   CashVoucherActionMode,
-  CashVoucherActionTab,
   CashVoucherFormErrors,
   CashVoucherFormValues,
   CashVoucherStatus,
@@ -159,7 +158,6 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
   );
   const [errors, setErrors] = useState<CashVoucherFormErrors>({});
   const [pendingSubmitValues, setPendingSubmitValues] = useState<CashVoucherFormValues | null>(null);
-  const [activeTab, setActiveTab] = useState<CashVoucherActionTab>("details");
   const [isDisbursementTypeDrawerOpen, setIsDisbursementTypeDrawerOpen] = useState(false);
   const [isPartyNameDrawerOpen, setIsPartyNameDrawerOpen] = useState(false);
   const [isProjectNameDrawerOpen, setIsProjectNameDrawerOpen] = useState(false);
@@ -1776,7 +1774,6 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
     discardDraft,
     hasDiscardableChanges: isDirty,
     saveDraft: draft.saveDraft,
-    activeTab,
     currentStatus,
     currencyOptions: transactionCurrency.currencyOptions,
     copyFromRecords,
@@ -1823,7 +1820,6 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
     handleUpdateEntry,
     handleUpdateEntryFields,
     handleUpdateStatus,
-    setActiveTab,
     setIsDisbursementTypeDrawerOpen,
     setIsPartyNameDrawerOpen,
     setIsProjectNameDrawerOpen,

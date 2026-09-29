@@ -3,7 +3,6 @@
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 import {
-  CashVoucherActionTabs,
   CashVoucherCopySources,
   CashVoucherStatuses,
 } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
@@ -24,7 +23,7 @@ import { CashVoucherNotFound } from "@/app/src/ui/modules/cash-disbursement/cash
 import { openCashVoucherPdf } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/reports/CashVoucherPdf";
 import { CashVoucherReportPreview } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/reports/CashVoucherReportPreview";
 import { AppSkeleton, AppSkeletonCard } from "@/app/src/ui/shared/app/AppSkeleton";
-import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 import { applyCashVoucherOcr } from "@/app/src/services/ocr/mappers/CashVoucherOcrMapper";
 
 export function CashVoucherActionPage({ mode }: { mode: CashVoucherActionMode }) {
@@ -69,13 +68,6 @@ function CashVoucherActionShell({ children, voucherAction }: { children: ReactNo
 }
 
 function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVoucherActionPageState }) {
-  const hasDetailsError = Object.entries(voucherAction.errors).some(([field, error]) => Boolean(error) && field !== "attachments");
-  const hasAttachmentsError = Boolean(voucherAction.errors.attachments);
-  const actionTabs = CashVoucherActionTabs.map((tab) => ({
-    ...tab,
-    hasError: tab.id === "details" ? hasDetailsError : tab.id === "attachments" ? hasAttachmentsError : false,
-  }));
-
   return (
     <>
       <CashVoucherActionHeader
@@ -99,15 +91,8 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
         onSubmit={() => voucherAction.requestCashVoucherSubmit(CashVoucherStatuses.ForApproval)}
         onUpdateStatus={voucherAction.handleUpdateStatus}
       />
-      <ModuleTabs
-        activeTab={voucherAction.activeTab}
-        ariaLabel="Cash voucher sections"
-        tabs={actionTabs}
-        onTabChange={voucherAction.setActiveTab}
-      />
-      {voucherAction.activeTab === "details" ? (
-        <CashVoucherDetailsSection voucherAction={voucherAction} />
-      ) : (
+      <CashVoucherDetailsSection voucherAction={voucherAction} />
+      <ModuleSection number={5} title="File Attachments" flush>
         <CashVoucherFileAttachmentFields
           attachments={voucherAction.values.attachments}
           isReadonly={voucherAction.isReadonly}
@@ -136,7 +121,7 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
             voucherAction.updateField("lineEntries", mapped.lineEntries);
           }}
         />
-      )}
+      </ModuleSection>
     </>
   );
 }

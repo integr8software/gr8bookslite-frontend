@@ -66,6 +66,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
 		isCompanySwitching,
 		companySwitchMessage,
 		isLoggingOut,
+		routeAccessDecision,
 		isRedirectingToOnboarding,
 		isShellLoading,
 		isProfileLoading,
@@ -150,6 +151,10 @@ function MainLayoutContent({ children }: MainLayoutProps) {
 
 	if (isCompanyBranchAccessLoading) {
 		return <MainLoadingScreen message="Loading company branches..." />;
+	}
+
+	if (routeAccessDecision.status !== "allowed") {
+		return <MainLoadingScreen message="Checking your access..." />;
 	}
 
 	return (

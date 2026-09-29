@@ -231,7 +231,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
             (isSidebarOpen || !isSidebarTransitionEnabled) && "lg:ml-74",
           )}
         >
-          <div className="sticky top-0 z-30 -mx-2.5 bg-offwhite px-2.5 pt-3 sm:-mx-4 sm:px-4 lg:-mx-5 lg:px-5">
+          <div className="-mx-2.5 bg-offwhite px-2.5 pt-3 sm:-mx-4 sm:px-4 lg:-mx-5 lg:px-5">
             <MainPageHeader breadcrumbs={breadcrumbs} />
           </div>
           <div className="min-w-0 w-full">{shouldShowBranchContent ? children : <NoBranchAccess companyName={currentCompany.name} />}</div>

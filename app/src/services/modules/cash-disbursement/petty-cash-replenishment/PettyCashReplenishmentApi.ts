@@ -184,6 +184,7 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
     const existingEntry = entriesByPettyCashNo.get(groupKey);
 
     if (existingEntry) {
+      existingEntry.pettyCashVoucherId ||= d.pettyCashVoucherId ?? undefined;
       existingEntry.amount = String(parseMoneyNumberInput(existingEntry.amount) + amount);
       existingEntry.netAmount = String(parseMoneyNumberInput(existingEntry.netAmount) + netAmount);
       existingEntry.vatAmount = String(parseMoneyNumberInput(existingEntry.vatAmount) + vatAmount);
@@ -197,6 +198,7 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
       id: d.id ? String(d.id) : `entry-${index + 1}`,
       pettyCashDate,
       pettyCashNo,
+      pettyCashVoucherId: d.pettyCashVoucherId ?? undefined,
       employeeCode: d.custodianCode ?? d.custodianCodeSnapshot ?? dto.partyCodeSnapshot ?? dto.partyCode ?? "",
       custodianPartyId: d.custodianPartyId ?? "",
       employee: d.custodianName ?? d.custodianNameSnapshot ?? dto.partyNameSnapshot ?? dto.partyName ?? "",

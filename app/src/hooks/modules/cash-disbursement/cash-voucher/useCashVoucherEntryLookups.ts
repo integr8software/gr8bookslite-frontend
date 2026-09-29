@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  createAccountingChartAccountOptions,
   getAccountingPartyFallbackValue,
   isGeneratedAccountingEntry,
 } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherAccountingEntryData";
@@ -34,7 +33,6 @@ const ActiveChartAccountStatus = "Active";
 
 type CashVoucherEntryLookupOptions = {
   activeCompanyId: number | null;
-  defaultAccounts: unknown[];
   entries: CashVoucherLineEntry[];
   livePartyOptions: CashVoucherPartyDropdownOption[];
   liveResponsibilityCenterOptions: AppAdvancedDropdownOption[];
@@ -71,8 +69,7 @@ export function useCashVoucherEntryLookups({
     [taxDefaultAccountOptionsQuery.data],
   );
 
-  const liveChartAccounts = useMemo(() => createSpecificChartAccountOptions(chartAccountsQuery.data ?? []), [chartAccountsQuery.data]);
-  const chartAccounts = useMemo(() => createAccountingChartAccountOptions(entries, liveChartAccounts), [entries, liveChartAccounts]);
+  const chartAccounts = useMemo(() => createSpecificChartAccountOptions(chartAccountsQuery.data ?? []), [chartAccountsQuery.data]);
   const expenseAccounts = useMemo(
     () => createDisbursementTypeAccountOptions(disbursementTypeLookup.data ?? []),
     [disbursementTypeLookup.data],

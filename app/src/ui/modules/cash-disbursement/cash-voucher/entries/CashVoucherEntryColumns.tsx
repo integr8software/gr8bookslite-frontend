@@ -1,4 +1,4 @@
-import { AccountingPartyFallbackValuePrefix } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherDataEntryConstants";
+import { CashVoucherAccountingPartyFallbackValuePrefix } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import { syncTaxDetailsAmount } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherData";
 import {
@@ -12,11 +12,9 @@ import {
 import { isPaymentVoucherCopiedApvEntry } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherCopyFromData";
 import type {
   CashVoucherAccountingEntryColumnsParams,
-  CashVoucherEntryColumnId,
   CashVoucherExpenseEntryColumnsParams,
-  ExpenseEntryColumnId,
 } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherDataEntryTypes";
-import type { CashVoucherLineEntry } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
+import type { CashVoucherAccountingColumnId, CashVoucherLineEntry, CashVoucherDetailColumnId } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { ChartAccountDropdown } from "@/app/src/ui/shared/advanced-dropdown/ChartAccountDropdown";
 import type { ModuleDataEntryColumn } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
@@ -49,7 +47,7 @@ export function createCashVoucherAccountingEntryColumns({
   taxCodes,
   vatOptions,
   responsibilityCenterOptions,
-}: CashVoucherAccountingEntryColumnsParams): Record<CashVoucherEntryColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>> {
+}: CashVoucherAccountingEntryColumnsParams): Record<CashVoucherAccountingColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>> {
   return {
     accountCode: {
       header: columnLabels.accountCode,
@@ -106,55 +104,6 @@ export function createCashVoucherAccountingEntryColumns({
         <ModuleDataEntryReadonlyCell align="right" value={Number(entry.credit) !== 0 ? formatAmount(entry.credit) : "0.00"} />
       ),
     },
-    checkNo: {
-      header: columnLabels.checkNo,
-      id: "checkNo",
-      width: columnWidths.checkNo,
-      widthClassName: "w-[12rem]",
-      renderCell: (entry, _rowIndex, context) => (
-        <ModuleDataEntryInputCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={entry.checkNo ?? ""}
-          placeholder={`Enter ${columnLabels.checkNo}`}
-          onChange={(value) => onUpdateEntry(entry.id, "checkNo", value)}
-          readOnly={isReadonly}
-        />
-      ),
-    },
-    checkStatus: {
-      header: columnLabels.checkStatus,
-      id: "checkStatus",
-      width: columnWidths.checkStatus,
-      widthClassName: "w-[11rem]",
-      renderCell: (entry, _rowIndex, context) => (
-        <ModuleDataEntryInputCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={entry.checkStatus ?? ""}
-          placeholder={`Enter ${columnLabels.checkStatus}`}
-          onChange={(value) => onUpdateEntry(entry.id, "checkStatus", value)}
-          readOnly={isReadonly}
-        />
-      ),
-    },
-    checkDate: {
-      header: columnLabels.checkDate,
-      id: "checkDate",
-      width: columnWidths.checkDate,
-      widthClassName: "w-[10rem]",
-      renderCell: (entry, _rowIndex, context) => (
-        <ModuleDataEntryInputCell
-          id={context.fieldId}
-          name={context.fieldName}
-          type="date"
-          value={entry.checkDate ?? ""}
-          placeholder={`Select ${columnLabels.checkDate}`}
-          readOnly={isReadonly}
-          onChange={(value) => onUpdateEntry(entry.id, "checkDate", value)}
-        />
-      ),
-    },
     particulars: {
       header: columnLabels.particulars,
       id: "particulars",
@@ -191,7 +140,7 @@ export function createCashVoucherAccountingEntryColumns({
         const selectedOption = partyOptions.find(
           (option) => option.name.toLowerCase() === partyName.toLowerCase() || (entry.partyCode && option.value === entry.partyCode),
         );
-        const dropdownValue = selectedOption ? selectedOption.value : partyName ? `${AccountingPartyFallbackValuePrefix}${partyName}` : "";
+        const dropdownValue = selectedOption ? selectedOption.value : partyName ? `${CashVoucherAccountingPartyFallbackValuePrefix}${partyName}` : "";
 
         return (
           <AppAdvancedDropdown
@@ -214,7 +163,7 @@ export function createCashVoucherAccountingEntryColumns({
               const selectedParty = partyOptions.find((option) => option.value === value);
               if (isPaymentVoucherCopiedApvEntry(entry)) {
                 onUpdateEntryFields(entry.id, {
-                  partyCode: selectedParty?.value.startsWith(AccountingPartyFallbackValuePrefix) ? "" : (selectedParty?.label ?? ""),
+                  partyCode: selectedParty?.value.startsWith(CashVoucherAccountingPartyFallbackValuePrefix) ? "" : (selectedParty?.label ?? ""),
                   partyName: selectedParty?.name ?? "",
                 });
                 return;
@@ -238,7 +187,7 @@ export function createCashVoucherAccountingEntryColumns({
               );
 
               onUpdateEntryFields(entry.id, {
-                partyCode: selectedParty?.value.startsWith(AccountingPartyFallbackValuePrefix) ? "" : (selectedParty?.label ?? ""),
+                partyCode: selectedParty?.value.startsWith(CashVoucherAccountingPartyFallbackValuePrefix) ? "" : (selectedParty?.label ?? ""),
                 partyName: selectedParty?.name ?? "",
                 ewtCode,
                 taxDetails,
@@ -347,7 +296,7 @@ export function createCashVoucherExpenseEntryColumns({
   taxCodes,
   updateExpenseEntryFields,
   vatOptions,
-}: CashVoucherExpenseEntryColumnsParams): Record<ExpenseEntryColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>> {
+}: CashVoucherExpenseEntryColumnsParams): Record<CashVoucherDetailColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>> {
   return {
     partyCode: {
       ...accountingColumns.partyCode,
@@ -437,24 +386,6 @@ export function createCashVoucherExpenseEntryColumns({
           />
         );
       },
-    },
-    checkNo: {
-      ...accountingColumns.checkNo,
-      header: expenseColumnLabels.checkNo,
-      id: "checkNo",
-      width: expenseColumnWidths.checkNo,
-    },
-    checkStatus: {
-      ...accountingColumns.checkStatus,
-      header: expenseColumnLabels.checkStatus,
-      id: "checkStatus",
-      width: expenseColumnWidths.checkStatus,
-    },
-    checkDate: {
-      ...accountingColumns.checkDate,
-      header: expenseColumnLabels.checkDate,
-      id: "checkDate",
-      width: expenseColumnWidths.checkDate,
     },
     netAmount: {
       header: expenseColumnLabels.netAmount,

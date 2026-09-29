@@ -1,6 +1,6 @@
 import pdfMake from "pdfmake/build/pdfmake";
 import pdfFonts from "pdfmake/build/vfs_fonts";
-import type { Content, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
+import type { TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
 import { formatAccountsPayableVoucherAmountInWords } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherReportData";
 import {
   calculatePettyCashReplenishmentReportTotals,
@@ -28,6 +28,15 @@ function createPdfDefinition(
   signatories: FormSignatoryRow[],
   company?: WorkspaceCompanyRecord,
 ): TDocumentDefinitions {
+  const generatedAt = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Manila",
+    month: "long",
+    day: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  }).format(new Date());
   const reportEntries = getPettyCashReplenishmentReportEntries(values.entries);
   const totals = calculatePettyCashReplenishmentReportTotals(reportEntries);
   const rows: TableCell[][] = reportEntries.map((entry) => [
@@ -49,49 +58,70 @@ function createPdfDefinition(
     { text: formatCurrency(totals.ewtAmount, values.currency), alignment: "right", bold: true, fillColor: "#E8F3FF" },
     "",
   ];
-  const signatoryContent: Content[] = signatories.length
-    ? [
-        {
-          columns: signatories.map((signatory) => ({
-            stack: [
-              ...(signatory.signaturePreview
-                ? [{ image: signatory.signaturePreview, fit: [110, 38] as [number, number], alignment: "center" as const, margin: [0, 0, 0, 4] }]
-                : [{ text: "", margin: [0, 30, 0, 0] }]),
-              { text: signatory.name, bold: true, alignment: "center" as const },
-              { text: signatory.position, alignment: "center" as const },
-              { text: signatory.label, alignment: "center" as const, margin: [0, 4, 0, 0] },
-            ],
-            width: "*" as const,
-          } as Content)),
-          columnGap: 12,
-          margin: [0, 24, 0, 0],
-        },
-      ]
-    : [];
+  const signatorySlots = ["Prepared by", "Checked by", "Approved by"];
+  const signatoryCells: TableCell[] = signatorySlots.map((label, index) => {
+    const signatory = signatories.find((row) => row.label.toLowerCase().startsWith(label.split(" ")[0].toLowerCase())) ?? signatories[index];
+    return {
+      stack: [
+        { text: `${label}:`, bold: true, margin: [0, 0, 0, 25] },
+        ...(signatory?.signaturePreview
+          ? [{ image: signatory.signaturePreview, fit: [130, 28] as [number, number], alignment: "center" as const }]
+          : []),
+        { canvas: [{ type: "line" as const, x1: 0, y1: 0, x2: 145, y2: 0, lineColor: "#172342", lineWidth: 0.5 }], margin: [0, 0, 0, 3] },
+        { text: signatory?.name || "", bold: true },
+        { text: signatory?.position || "" },
+      ],
+      margin: [8, 7, 8, 7],
+    } as TableCell;
+  });
   return {
     pageSize: "A4",
     pageOrientation: "landscape",
-    pageMargins: [32, 32, 32, 32],
+    pageMargins: [32, 32, 32, 44],
     defaultStyle: { font: "Roboto", fontSize: 9, color: "#172342" },
+    footer: (currentPage, pageCount) => ({
+      columns: [
+        { text: `Generated on: ${generatedAt}` },
+        { text: `Page ${currentPage} of ${pageCount}`, alignment: "right" },
+      ],
+      margin: [32, 0, 32, 16],
+      fontSize: 8,
+    }),
     content: [
       {
         columns: [
-          company?.logoUrl
-            ? { image: company.logoUrl, fit: [64, 64], width: 72, alignment: "left" }
-            : { text: company?.name || "Company", bold: true, fontSize: 15, color: "#1D4E88", width: 72 },
           {
+            width: 205,
+            stack: [
+              { text: [{ text: "Gr8Books ", color: "#1D4E88" }, { text: "Neo", color: "#1682C4" }], bold: true, fontSize: 22 },
+              { text: "Smart Accounting for a Brighter Business", fontSize: 8 },
+            ],
+          },
+          {
+            width: "*",
             stack: [
               { text: company?.name || "Company name", alignment: "center", bold: true, fontSize: 12 },
               { text: company?.address || "", alignment: "center" },
               { text: company?.tin ? `VAT REG TIN: ${company.tin}` : "", alignment: "center" },
               { text: company?.contactNumber ? `Telephone No. ${company.contactNumber}` : "", alignment: "center" },
+              { text: company?.email ? `Email: ${company.email}` : "", alignment: "center" },
             ],
           },
-          { text: "", width: 72 },
+          {
+            width: 145,
+            stack: [
+              { text: "People", bold: true, fontSize: 12 },
+              { text: "Process", bold: true, fontSize: 12 },
+              { text: "Technology", bold: true, fontSize: 12 },
+              { text: "for a Better Tomorrow", fontSize: 8 },
+            ],
+            margin: [12, 0, 0, 0],
+          },
         ],
-        columnGap: 4,
+        columnGap: 12,
+        margin: [0, 0, 0, 8],
       },
-      { canvas: [{ type: "line", x1: 0, y1: 0, x2: 770, y2: 0, lineColor: "#172342", lineWidth: 0.7 }] },
+      { canvas: [{ type: "line", x1: 0, y1: 0, x2: 770, y2: 0, lineColor: "#8FCBE6", lineWidth: 0.7 }] },
       { text: "PETTY CASH REPLENISHMENT REPORT", alignment: "center", bold: true, fontSize: 17, margin: [0, 12, 0, 12] },
       {
         table: {
@@ -101,7 +131,7 @@ function createPdfDefinition(
               { text: [{ text: "Custodian Name: ", bold: true }, values.partyName] },
               { text: [{ text: "Date: ", bold: true }, formatDate(values.documentDate)], alignment: "right" },
             ],
-            [{ text: [{ text: "Petty Cash Fund: ", bold: true }, values.accountTitle || values.accountCode || "—"], colSpan: 2 }, ""],
+            [{ text: [{ text: "Petty Cash Fund: ", bold: true }, values.accountTitle || values.accountCode || "—"], colSpan: 2, fillColor: "#F1F8FD" }, ""],
             [{ text: [{ text: "Remarks: ", bold: true }, values.remarks], colSpan: 2 }, ""],
           ],
         },
@@ -131,27 +161,44 @@ function createPdfDefinition(
         layout: { hLineColor: () => "#CBDDF0", vLineColor: () => "#CBDDF0" },
       },
       {
+        stack: [
+          { text: "Amount in Words:", bold: true },
+          { text: formatAccountsPayableVoucherAmountInWords(totals.grossAmount, values.currency), margin: [0, 3, 0, 8] },
+        ],
+        margin: [0, 10, 0, 0],
+      },
+      {
         columns: [
-          { width: "*", stack: [
-            { text: "Amount in Words:", bold: true },
-            { text: formatAccountsPayableVoucherAmountInWords(totals.grossAmount, values.currency), margin: [0, 4, 0, 0] },
-          ] },
+          {
+            width: "*",
+            table: { widths: ["*", "*", "*"], body: [signatoryCells] },
+            layout: { hLineColor: () => "#CBDDF0", vLineColor: () => "#CBDDF0" },
+          },
           {
             width: 230,
             table: { widths: ["*", 86], body: [
+              [{ text: "Summary", colSpan: 2, bold: true, fillColor: "#E8F3FF" }, ""],
               ["Total Gross Amount", { text: formatCurrency(totals.grossAmount, values.currency), alignment: "right" }],
-              ["VAT Amount", { text: formatCurrency(totals.vatAmount, values.currency), alignment: "right" }],
-              ["EWT Amount", { text: formatCurrency(totals.ewtAmount, values.currency), alignment: "right" }],
+              ["Less: VAT Amount", { text: formatCurrency(totals.vatAmount, values.currency), alignment: "right" }],
+              ["Less: EWT Amount", { text: formatCurrency(totals.ewtAmount, values.currency), alignment: "right" }],
               [{ text: "Total Replenishment Amount", bold: true, fillColor: "#E8F3FF" },
                 { text: formatCurrency(totals.replenishmentAmount, values.currency), alignment: "right", bold: true, fillColor: "#E8F3FF" }],
             ] },
             layout: { hLineColor: () => "#CBDDF0", vLineColor: () => "#CBDDF0" },
           },
         ],
-        columnGap: 20,
-        margin: [0, 14, 0, 0],
+        columnGap: 8,
       },
-      ...signatoryContent,
+      {
+        stack: [
+          { text: "Notes:", bold: true },
+          { text: "1. This report serves as a summary of petty cash vouchers for replenishment." },
+          { text: "2. All original receipts must be attached to the corresponding PCVs." },
+          { text: "3. Prepared from Gr8Books Neo. This is a system generated report." },
+        ],
+        margin: [0, 8, 0, 0],
+        fontSize: 8,
+      },
     ],
   };
 }

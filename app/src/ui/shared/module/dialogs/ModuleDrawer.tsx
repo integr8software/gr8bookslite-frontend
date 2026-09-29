@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { LoaderCircle, Save, X } from "lucide-react";
 import {
@@ -196,75 +197,79 @@ export function ModuleDrawer({
 		};
 	}, [handleClose, isOpen]);
 
+	const drawerLayer = (
+		<AnimatePresence>
+			{isOpen ? (
+				<>
+				<motion.button
+					type="button"
+					aria-label="Close drawer overlay"
+					className="fixed inset-0 z-60 bg-slate-950/35 backdrop-blur-sm"
+					initial={{ opacity: 0 }}
+					animate={{ opacity: 1 }}
+					exit={{ opacity: 0 }}
+					onClick={handleClose}
+				/>
+				<motion.aside
+					role="dialog"
+					aria-modal="true"
+					data-module-drawer="true"
+					data-spotlight-id={spotlightId}
+					aria-label={
+						typeof title === "string" ? title : "Module drawer"
+					}
+					className={joinClasses(
+						"fixed z-60 flex flex-col bg-white",
+						positionStyles.className,
+						positionStyles.shadowClassName,
+						sizeClassName,
+						className,
+					)}
+					initial={positionStyles.initial}
+					animate={{ x: 0, y: 0 }}
+					exit={positionStyles.initial}
+					transition={{
+						type: "spring",
+						damping: 32,
+						stiffness: 260,
+					}}
+				>
+					<ModuleDrawerHeader
+						description={description}
+						eyebrow={eyebrow}
+						actions={actions}
+						onClose={handleClose}
+						showCloseButton={showCloseButton}
+						title={title}
+					/>
+					<div
+						className={joinClasses(
+							"min-h-0 flex-1 overflow-y-auto",
+							contentClassName,
+						)}
+					>
+						{spotlightFieldsId ? (
+							<div data-spotlight-id={spotlightFieldsId}>
+								{children}
+							</div>
+						) : (
+							children
+						)}
+					</div>
+					{resolvedFooter ? (
+						<div className="sticky bottom-0 border-t border-darknavy/10 bg-white px-6 py-4">
+							{resolvedFooter}
+						</div>
+					) : null}
+				</motion.aside>
+			</>
+			) : null}
+		</AnimatePresence>
+	);
+
 	return (
 		<>
-			<AnimatePresence>
-				{isOpen ? (
-					<>
-					<motion.button
-						type="button"
-						aria-label="Close drawer overlay"
-						className="fixed inset-0 z-60 bg-slate-950/35 backdrop-blur-sm"
-						initial={{ opacity: 0 }}
-						animate={{ opacity: 1 }}
-						exit={{ opacity: 0 }}
-						onClick={handleClose}
-					/>
-					<motion.aside
-						role="dialog"
-						aria-modal="true"
-						data-module-drawer="true"
-						data-spotlight-id={spotlightId}
-						aria-label={
-							typeof title === "string" ? title : "Module drawer"
-						}
-						className={joinClasses(
-							"fixed z-60 flex flex-col bg-white",
-							positionStyles.className,
-							positionStyles.shadowClassName,
-							sizeClassName,
-							className,
-						)}
-						initial={positionStyles.initial}
-						animate={{ x: 0, y: 0 }}
-						exit={positionStyles.initial}
-						transition={{
-							type: "spring",
-							damping: 32,
-							stiffness: 260,
-						}}
-					>
-						<ModuleDrawerHeader
-							description={description}
-							eyebrow={eyebrow}
-							actions={actions}
-							onClose={handleClose}
-							showCloseButton={showCloseButton}
-							title={title}
-						/>
-						<div
-							className={joinClasses(
-								"min-h-0 flex-1 overflow-y-auto",
-								contentClassName,
-							)}
-						>
-							{spotlightFieldsId ? (
-								<div data-spotlight-id={spotlightFieldsId}>
-									{children}
-								</div>
-							) : (
-								children
-							)}
-						</div>
-						{resolvedFooter ? (
-							<div className="sticky bottom-0 border-t border-darknavy/10 bg-white px-6 py-4">
-								{resolvedFooter}
-							</div>
-						) : null}
-					</motion.aside>
-				</>
-				) : null}
-			</AnimatePresence>
+			{typeof document === "undefined" ? drawerLayer : createPortal(drawerLayer, document.body)}
 			{formId ? (
 				<AppDialog
 					confirmLabel="Confirm"

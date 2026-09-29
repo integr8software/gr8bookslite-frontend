@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import type { DisbursementType } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
 import type { ModuleDataEntryClearAction, ModuleDataEntryColumn } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 import type { ModuleChartAccount } from "@/app/src/data/shared/accounts/ModuleChartAccountsData";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
@@ -9,52 +8,14 @@ import type {
   CashVoucherTaxDetails,
   CashVoucherFormErrors,
   CashVoucherPartyDropdownOption,
+  CashVoucherAccountingColumnId,
+  CashVoucherDetailColumnId,
 } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
-
-export type CashVoucherEntryColumnId =
-  | "accountCode"
-  | "ewtCode"
-  | "accountName"
-  | "checkDate"
-  | "checkNo"
-  | "checkStatus"
-  | "partyCode"
-  | "partyName"
-  | "particulars"
-  | "refId"
-  | "responsibilityCenter"
-  | "responsibilityCenterCode"
-  | "vatType"
-  | "debit"
-  | "credit";
-
-export type ExpenseEntryColumnId =
-  | "disbursementCode"
-  | "expenseType"
-  | "amount"
-  | "checkDate"
-  | "checkNo"
-  | "checkStatus"
-  | "netAmount"
-  | "vatCode"
-  | "vatPercent"
-  | "vatAmount"
-  | "ewtCode"
-  | "ewtPercent"
-  | "ewtAmount"
-  | "disburseAmount"
-  | "partyCode"
-  | "partyName"
-  | "particulars"
-  | "responsibilityCenter"
-  | "responsibilityCenterCode"
-  | "refId";
 
 export type VoucherDataEntryProps = {
   canAddExpenseType: boolean;
   canAddPartyName: boolean;
   canAddResponsibilityCenter: boolean;
-  defaultAccounts: DisbursementType[];
   entries: CashVoucherLineEntry[];
   errors: CashVoucherFormErrors;
   isReadonly: boolean;
@@ -85,8 +46,8 @@ export type CashVoucherEntryFieldsUpdater = (entryId: string, updates: Partial<C
 export type CashVoucherAccountingEntryColumnsParams = {
   canAddPartyName: boolean;
   chartAccounts: ModuleChartAccount[];
-  columnLabels: Record<CashVoucherEntryColumnId, string>;
-  columnWidths: Record<CashVoucherEntryColumnId, number>;
+  columnLabels: Record<CashVoucherAccountingColumnId, string>;
+  columnWidths: Record<CashVoucherAccountingColumnId, number>;
   ewtOptions?: AppAdvancedDropdownOption[];
   isReadonly: boolean;
   onAddPartyName: () => void;
@@ -101,13 +62,13 @@ export type CashVoucherAccountingEntryColumnsParams = {
 };
 
 export type CashVoucherExpenseEntryColumnsParams = {
-  accountingColumns: Record<CashVoucherEntryColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
+  accountingColumns: Record<CashVoucherAccountingColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
   canAddExpenseType: boolean;
   canAddResponsibilityCenter: boolean;
   ewtOptions: AppAdvancedDropdownOption[];
   expenseAccounts: ModuleChartAccount[];
-  expenseColumnLabels: Record<ExpenseEntryColumnId, string>;
-  expenseColumnWidths: Record<ExpenseEntryColumnId, number>;
+  expenseColumnLabels: Record<CashVoucherDetailColumnId, string>;
+  expenseColumnWidths: Record<CashVoucherDetailColumnId, number>;
   isReadonly: boolean;
   lineErrors?: Record<string, Partial<Record<string, string>>>;
   onAddExpenseType: () => void;
@@ -122,7 +83,7 @@ export type CashVoucherExpenseEntryColumnsParams = {
 };
 
 export type CashVoucherAccountingEntryTableProps = {
-  accountingColumns?: Record<CashVoucherEntryColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
+  accountingColumns?: Record<CashVoucherAccountingColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
   accountingRows: CashVoucherLineEntry[];
   errors: CashVoucherFormErrors;
   isReadonly: boolean;
@@ -139,7 +100,7 @@ export type CashVoucherAccountingEntryTableProps = {
 };
 
 export type CashVoucherDetailEntryTableProps = {
-  accountingColumns: Record<CashVoucherEntryColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
+  accountingColumns: Record<CashVoucherAccountingColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
   canAddExpenseType: boolean;
   canAddResponsibilityCenter: boolean;
   errors: CashVoucherFormErrors;
@@ -178,7 +139,6 @@ export type EditableCashVoucherAccountingGridRow = {
   taxRate: string;
 };
 
-export type CashVoucherAccountingGridColumnId = "accountCode" | "accountName" | "particulars" | "taxRate" | "debit" | "credit";
 
 export type CashVoucherAccountingExportTheme = {
   accentColor: string;

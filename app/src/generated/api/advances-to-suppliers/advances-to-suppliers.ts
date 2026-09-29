@@ -619,6 +619,98 @@ export const useAdvancesToSuppliersControllerRemoveV1 = <TError = unknown,
       return useMutation(getAdvancesToSuppliersControllerRemoveV1MutationOptions(options), queryClient);
     }
     /**
+ * @summary Get Advances to Suppliers audit trail
+ */
+export const advancesToSuppliersControllerFindAuditTrailV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/cash-disbursement/advances-to-suppliers/${id}/audit-trail`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getAdvancesToSuppliersControllerFindAuditTrailV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/cash-disbursement/advances-to-suppliers/${id}/audit-trail`
+    ] as const;
+    }
+
+
+export const getAdvancesToSuppliersControllerFindAuditTrailV1QueryOptions = <TData = Awaited<ReturnType<typeof advancesToSuppliersControllerFindAuditTrailV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerFindAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdvancesToSuppliersControllerFindAuditTrailV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof advancesToSuppliersControllerFindAuditTrailV1>>> = ({ signal }) => advancesToSuppliersControllerFindAuditTrailV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerFindAuditTrailV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AdvancesToSuppliersControllerFindAuditTrailV1QueryResult = NonNullable<Awaited<ReturnType<typeof advancesToSuppliersControllerFindAuditTrailV1>>>
+export type AdvancesToSuppliersControllerFindAuditTrailV1QueryError = unknown
+
+
+export function useAdvancesToSuppliersControllerFindAuditTrailV1<TData = Awaited<ReturnType<typeof advancesToSuppliersControllerFindAuditTrailV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerFindAuditTrailV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof advancesToSuppliersControllerFindAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof advancesToSuppliersControllerFindAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAdvancesToSuppliersControllerFindAuditTrailV1<TData = Awaited<ReturnType<typeof advancesToSuppliersControllerFindAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerFindAuditTrailV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof advancesToSuppliersControllerFindAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof advancesToSuppliersControllerFindAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAdvancesToSuppliersControllerFindAuditTrailV1<TData = Awaited<ReturnType<typeof advancesToSuppliersControllerFindAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerFindAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get Advances to Suppliers audit trail
+ */
+
+export function useAdvancesToSuppliersControllerFindAuditTrailV1<TData = Awaited<ReturnType<typeof advancesToSuppliersControllerFindAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerFindAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAdvancesToSuppliersControllerFindAuditTrailV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Update Advances to Suppliers status
  */
 export const advancesToSuppliersControllerUpdateStatusV1 = (

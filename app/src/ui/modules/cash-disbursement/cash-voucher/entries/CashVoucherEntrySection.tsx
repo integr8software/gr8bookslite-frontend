@@ -1,8 +1,8 @@
 import { useCallback, useMemo } from "react";
 import {
-  CashVoucherEntryColumnLabels,
-  DefaultCashVoucherEntryColumnWidths,
-} from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherDataEntryConstants";
+  CashVoucherAccountingColumnLabels,
+  CashVoucherAccountingColumnWidths,
+} from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
 import {
   applyVoucherPartyToEntryUpdates,
 } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherAccountingEntryData";
@@ -19,7 +19,6 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
     canAddExpenseType,
     canAddPartyName,
     canAddResponsibilityCenter,
-    defaultAccounts,
     entries,
     errors,
     isReadonly,
@@ -59,7 +58,6 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
     vatOptions,
   } = useCashVoucherEntryLookups({
     activeCompanyId,
-    defaultAccounts,
     entries,
     livePartyOptions,
     liveResponsibilityCenterOptions,
@@ -80,8 +78,8 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
       createCashVoucherAccountingEntryColumns({
         canAddPartyName,
         chartAccounts,
-        columnLabels: CashVoucherEntryColumnLabels,
-        columnWidths: DefaultCashVoucherEntryColumnWidths,
+        columnLabels: CashVoucherAccountingColumnLabels,
+        columnWidths: CashVoucherAccountingColumnWidths,
         ewtOptions,
         isReadonly,
         onAddPartyName,

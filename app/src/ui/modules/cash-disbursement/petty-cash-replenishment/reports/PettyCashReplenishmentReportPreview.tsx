@@ -34,6 +34,16 @@ export function PettyCashReplenishmentReportPreview({
 }) {
   const reportEntries = getPettyCashReplenishmentReportEntries(page.values.entries);
   const reportTotals = calculatePettyCashReplenishmentReportTotals(reportEntries);
+  const signatorySlots = ["Prepared by", "Checked by", "Approved by"];
+  const generatedAt = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Manila",
+    month: "long",
+    day: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  }).format(new Date());
   const branchUnitId = useAppStore((state) => state.activeBranchId);
   const companyId = useAppStore((state) => state.activeCompanyId);
   const currentLayout = useCurrentCustomizedReportLayout("PCR", isOpen, branchUnitId, companyId);
@@ -68,17 +78,24 @@ export function PettyCashReplenishmentReportPreview({
       onClose={onClose}
       onGeneratePdf={onGeneratePdf}
     >
-      <article className="mx-auto w-[1120px] bg-white p-8 text-darknavy shadow-sm">
-        <header className="grid grid-cols-[150px_1fr] items-center gap-5 border-b border-darknavy/40 pb-3">
-          <div className="flex h-16 items-center justify-start">
-            {company?.logoUrl && <Image src={company.logoUrl} width={64} height={64} unoptimized alt="Company logo" className="max-h-16 w-auto object-contain" />}
-            {!company?.logoUrl && <span className="text-xl font-bold text-skyblue">{company?.name || "Company"}</span>}
-          </div>
+      <article className="mx-auto w-[1120px] bg-white p-8 text-[13px] text-darknavy shadow-sm">
+        <header className="grid grid-cols-[1fr_1.35fr_0.75fr] items-center gap-5 border-b border-skyblue/50 pb-3">
           <div>
+            <Image src="/img/icons/gr8booksneo-logo-wide.png" width={270} height={90} alt="Gr8Books Neo" className="h-[55px] w-[270px] object-contain object-left" />
+            <div className="mt-1 text-[11px]">Smart Accounting for a Brighter Business</div>
+          </div>
+          <div className="text-center leading-5">
             <div className="font-bold uppercase">{company?.name || "Company name"}</div>
-            {company?.address && <div className="text-xs">{company.address}</div>}
-            {company?.tin && <div className="text-xs">VAT REG TIN: {company.tin}</div>}
-            {company?.contactNumber && <div className="text-xs">Telephone No. {company.contactNumber}</div>}
+            {company?.address && <div>{company.address}</div>}
+            {company?.tin && <div>VAT REG TIN: {company.tin}</div>}
+            {company?.contactNumber && <div>Telephone No.: {company.contactNumber}</div>}
+            {company?.email && <div>Email: {company.email}</div>}
+          </div>
+          <div className="border-l-2 border-skyblue pl-4 text-base font-bold leading-5">
+            <div>People</div>
+            <div>Process</div>
+            <div>Technology</div>
+            <div className="text-sm font-normal">for a Better Tomorrow</div>
           </div>
         </header>
         <h1 className="mt-5 text-center text-2xl font-bold uppercase">Petty Cash Replenishment Report</h1>
@@ -141,32 +158,62 @@ export function PettyCashReplenishmentReportPreview({
             </tbody>
           </table>
         </div>
-        <div className="mt-5 grid grid-cols-[1fr_300px] items-start gap-8 text-sm">
-          <div><div className="font-bold">Amount in Words:</div><div className="mt-1">{formatAccountsPayableVoucherAmountInWords(reportTotals.grossAmount, page.values.currency)}</div></div>
+        <div className="mt-4">
+          <div className="font-bold">Amount in Words:</div>
+          <div className="mt-1">{formatAccountsPayableVoucherAmountInWords(reportTotals.grossAmount, page.values.currency)}</div>
+        </div>
+        <div className="mt-3 grid grid-cols-[1fr_300px] items-stretch gap-2">
+          <div className="grid grid-cols-3 border border-skyblue/30">
+            {signatorySlots.map((label, index) => {
+              const signatory = signatories.find((row) => row.label.toLowerCase().startsWith(label.split(" ")[0].toLowerCase())) ?? signatories[index];
+              return (
+                <div key={label} className="min-h-[118px] border-r border-skyblue/30 p-3 last:border-r-0">
+                  <div className="font-bold">{label}:</div>
+                  <div className="relative mt-4 h-9 border-b border-darknavy/60">
+                    {signatory?.signaturePreview && (
+                      <Image
+                        className="absolute inset-x-0 bottom-0 mx-auto h-8 w-32 object-contain"
+                        src={signatory.signaturePreview}
+                        width={128}
+                        height={32}
+                        unoptimized
+                        alt=""
+                      />
+                    )}
+                  </div>
+                  <div className="pt-1 font-semibold">{signatory?.name || ""}</div>
+                  <div>{signatory?.position || ""}</div>
+                </div>
+              );
+            })}
+          </div>
           <dl className="overflow-hidden rounded border border-skyblue/30">
+            <div className="bg-skyblue/15 px-3 py-1.5 font-bold">Summary</div>
             <ReportTotal label="Total Gross Amount" value={formatCurrency(reportTotals.grossAmount, page.values.currency)} />
-            <ReportTotal label="VAT Amount" value={formatCurrency(reportTotals.vatAmount, page.values.currency)} />
-            <ReportTotal label="EWT Amount" value={formatCurrency(reportTotals.ewtAmount, page.values.currency)} />
+            <ReportTotal label="Less: VAT Amount" value={formatCurrency(reportTotals.vatAmount, page.values.currency)} />
+            <ReportTotal label="Less: EWT Amount" value={formatCurrency(reportTotals.ewtAmount, page.values.currency)} />
             <ReportTotal label="Total Replenishment Amount" value={formatCurrency(reportTotals.replenishmentAmount, page.values.currency)} strong />
           </dl>
         </div>
-        {signatories.length > 0 && (
-          <div className="mt-8 grid gap-4" style={{ gridTemplateColumns: `repeat(${signatories.length}, minmax(0, 1fr))` }}>
-            {signatories.map((signatory) => (
-              <div key={signatory.id} className="border border-darknavy/70 p-3 text-sm">
-                <div className="mb-5">{signatory.label}:</div>
-                {signatory.signaturePreview ? <Image className="mx-auto mb-1 h-10 w-32 object-contain" src={signatory.signaturePreview} width={128} height={40} unoptimized alt="" /> : <div className="h-10" />}
-                <div className="font-semibold">{signatory.name}</div>
-                <div>{signatory.position}</div>
-              </div>
-            ))}
+        <footer className="mt-3 grid grid-cols-[1fr_auto] items-end gap-6 text-[11px]">
+          <section>
+            <h2 className="font-bold">Notes:</h2>
+            <ol className="list-decimal pl-4">
+              <li>This report serves as a summary of petty cash vouchers for replenishment.</li>
+              <li>All original receipts must be attached to the corresponding PCVs.</li>
+              <li>Prepared from Gr8Books Neo. This is a system generated report.</li>
+            </ol>
+          </section>
+          <div className="text-right">
+            <div>Generated on: {generatedAt}</div>
+            <div className="mt-1">Page 1 of 1</div>
           </div>
-        )}
+        </footer>
       </article>
     </ReportPreviewDrawer>
   );
 }
 
 function ReportTotal({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
-  return <div className={`grid grid-cols-[1fr_auto] gap-3 border-t border-skyblue/20 px-3 py-1 first:border-t-0 ${strong ? "bg-skyblue/15 font-bold" : ""}`}><dt>{label}</dt><dd className="tabular-nums">{value}</dd></div>;
+  return <div className={`grid grid-cols-[1fr_auto] gap-3 border-t border-skyblue/20 px-3 py-1 first:border-t-0 ${strong ? "bg-skyblue/15 font-bold text-skyblue" : ""}`}><dt>{label}</dt><dd className="tabular-nums">{value}</dd></div>;
 }

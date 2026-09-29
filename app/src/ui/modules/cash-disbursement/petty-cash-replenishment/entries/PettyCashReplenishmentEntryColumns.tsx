@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { getPettyCashVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import type {
   PettyCashReplenishmentAccountingEntryColumnsParams,
   PettyCashReplenishmentAccountingColumnId,
@@ -33,7 +35,18 @@ export function createPettyCashReplenishmentLineColumns({
       id: "pettyCashNo",
       width: columnWidths.pettyCashNo,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.pettyCashNo} />,
+      renderCell: (row) => (
+        <ModuleDataEntryReadonlyCell
+          value={row.pettyCashVoucherId && row.pettyCashNo ? (
+            <Link
+              className="text-skyblue underline underline-offset-2 hover:text-darknavy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-skyblue"
+              href={getPettyCashVoucherViewLink(row.pettyCashVoucherId)}
+            >
+              {row.pettyCashNo}
+            </Link>
+          ) : row.pettyCashNo}
+        />
+      ),
     },
     pettyCashDate: {
       header: columnLabels.pettyCashDate,

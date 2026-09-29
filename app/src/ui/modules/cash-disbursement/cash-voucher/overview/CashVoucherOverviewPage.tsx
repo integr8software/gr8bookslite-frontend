@@ -3,13 +3,11 @@
 import Link from "next/link";
 import { Plus, ReceiptText, Search } from "lucide-react";
 import {
-  CashVoucherTablePaginationStorageKey,
+  CashVoucherPaginationStorageKey,
   CashVoucherStatuses,
-  canApproveCashVoucherStatus,
-  canCancelCashVoucherStatus,
-  canDisapproveCashVoucherStatus,
   CashVoucherAddLink,
 } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { canApproveCashVoucherStatus, canCancelCashVoucherStatus, canDisapproveCashVoucherStatus } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherActionData";
 import {
   useCashVoucherPreviewTable,
   useCashVoucherStore,
@@ -97,7 +95,7 @@ export function CashVoucherOverviewPage() {
           emptyTitle="No Cash Voucher Transaction Found"
           minWidthClassName="min-w-full"
           paginationLabel="entries"
-          paginationStorageKey={CashVoucherTablePaginationStorageKey}
+          paginationStorageKey={CashVoucherPaginationStorageKey}
           isLoading={isLoading}
           lastSyncedAt={lastSyncedAt}
           table={previewTable.table}

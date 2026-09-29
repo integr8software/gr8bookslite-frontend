@@ -13380,11 +13380,11 @@ export interface CreateAdvanceToSupplierDto {
   partyCode?: string;
   /** Supplier party name */
   partyName?: string;
-  /** Default expense type ID */
+  /** Disbursement type ID */
   disbursementTypeId?: string;
-  /** Expense type name snapshot */
+  /** Legacy expense type name alias */
   expenseType?: string;
-  /** Disbursement type alias */
+  /** Disbursement type name snapshot */
   disbursementType?: string;
   /** Linked chart account ID */
   expenseAccountId?: string;
@@ -13462,11 +13462,11 @@ export interface UpdateAdvanceToSupplierDto {
   partyCode?: string;
   /** Supplier party name */
   partyName?: string;
-  /** Default expense type ID */
+  /** Disbursement type ID */
   disbursementTypeId?: string;
-  /** Expense type name snapshot */
+  /** Legacy expense type name alias */
   expenseType?: string;
-  /** Disbursement type alias */
+  /** Disbursement type name snapshot */
   disbursementType?: string;
   /** Linked chart account ID */
   expenseAccountId?: string;
@@ -15657,11 +15657,15 @@ export interface PettyCashVoucherDetailDto {
   /** Gross Amount */
   grossAmount?: number;
   /**
-     * VAT Type
-     * @maxLength 80
+     * Tax ID for input VAT
      * @nullable
      */
   vatTypeId?: number | null;
+  /**
+     * VAT Type
+     * @maxLength 80
+     */
+  vatType?: string;
   /** VAT Percent */
   vatPercent?: number;
   /** VAT Amount */
@@ -15669,11 +15673,15 @@ export interface PettyCashVoucherDetailDto {
   /** Amount excluding VAT (gross amount less VAT) */
   netOfVatAmount?: number;
   /**
-     * ATC Code
-     * @maxLength 80
+     * Tax ID for ATC/CWT
      * @nullable
      */
   atcId?: number | null;
+  /**
+     * ATC Code
+     * @maxLength 80
+     */
+  atcCode?: string;
   /** ATC Percent */
   atcRate?: number;
   /** ATC Amount */
@@ -15717,8 +15725,6 @@ export interface PettyCashVoucherDetailDto {
      * @maxLength 150
      */
   responsibilityCenter?: string;
-  vatType?: string;
-  atcCode?: string;
 }
 
 /**
@@ -16084,6 +16090,8 @@ export interface PettyCashReplenishmentDetailDto {
      * @maxLength 80
      */
   pettyCashNo?: string;
+  /** Source Petty Cash Voucher ID */
+  pettyCashVoucherId?: string;
   /**
      * Petty Cash Number alias
      * @maxLength 80
@@ -16155,21 +16163,29 @@ export interface PettyCashReplenishmentDetailDto {
   /** Net of VAT */
   netAmount?: number;
   /**
-     * VAT Type
-     * @maxLength 80
+     * Tax ID for input VAT
      * @nullable
      */
   vatTypeId?: number | null;
+  /**
+     * VAT Type
+     * @maxLength 80
+     */
+  vatType?: string;
   /** VAT Percent */
   vatPercent?: number;
   /** VAT Amount */
   vatAmount?: number;
   /**
-     * EWT Code
-     * @maxLength 80
+     * Tax ID for EWT/CWT
      * @nullable
      */
   ewtId?: number | null;
+  /**
+     * EWT Code
+     * @maxLength 80
+     */
+  ewtCode?: string;
   /** EWT Percent */
   ewtPercent?: number;
   /** EWT Amount */
@@ -16198,8 +16214,6 @@ export interface PettyCashReplenishmentDetailDto {
      * @maxLength 150
      */
   responsibilityCenter?: string;
-  vatType?: string;
-  ewtCode?: string;
 }
 
 /**
@@ -16748,21 +16762,29 @@ export interface RevolvingFundDetailDto {
   /** Net Amount */
   netAmount?: number;
   /**
-     * VAT Type
-     * @maxLength 80
+     * Tax ID for input VAT
      * @nullable
      */
   vatTypeId?: number | null;
+  /**
+     * VAT Type
+     * @maxLength 80
+     */
+  vatType?: string;
   /** VAT Percent */
   vatPercent?: number;
   /** VAT Amount */
   vatAmount?: number;
   /**
-     * EWT Code
-     * @maxLength 80
+     * Tax ID for EWT/CWT
      * @nullable
      */
   ewtId?: number | null;
+  /**
+     * EWT Code
+     * @maxLength 80
+     */
+  ewtCode?: string;
   /** EWT Percent */
   ewtPercent?: number;
   /** EWT Amount */
@@ -16789,8 +16811,6 @@ export interface RevolvingFundDetailDto {
      * @maxLength 150
      */
   responsibilityCenter?: string;
-  vatType?: string;
-  ewtCode?: string;
 }
 
 /**
@@ -24839,6 +24859,14 @@ limit?: number;
  */
 branchUnitId?: number;
 search?: string;
+};
+
+export type PurchaseRequestControllerGetAuditTrailV1Params = {
+all?: string;
+};
+
+export type PurchaseRequestControllerRecordViewV1Params = {
+mode?: string;
 };
 
 export type PurchaseOrderControllerFindCopyFromCandidatesV1Params = {

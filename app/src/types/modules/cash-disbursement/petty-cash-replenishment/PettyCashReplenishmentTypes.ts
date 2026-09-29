@@ -82,6 +82,7 @@ export type PettyCashReplenishmentEntry = {
   custodianPartyId?: string;
   supplierPartyId?: string;
   pettyCashNo: string;
+  pettyCashVoucherId?: string;
   pettyCashDate: string;
   employeeCode?: string;
   employee: string;

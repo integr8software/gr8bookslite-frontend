@@ -12,7 +12,7 @@ import {
   TransactionReadOnlyFieldClassName,
   TransactionTextField,
 } from "@/app/src/ui/shared/transaction-setup/TransactionFormFields";
-import { formatExchangeRateInput } from "@/app/src/utils/number.util";
+import { formatExchangeRateDisplay, formatExchangeRateInput } from "@/app/src/utils/number.util";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 export function PettyCashVoucherDetailsFields({
@@ -159,7 +159,7 @@ export function PettyCashVoucherDetailsFields({
               id="pcf-exchange-rate"
               type="text"
               inputMode="decimal"
-              value={page.values.exchangeRate}
+              value={page.isReadonly ? formatExchangeRateDisplay(page.values.exchangeRate) : page.values.exchangeRate}
               readOnly={page.isReadonly}
               disabled={page.isReadonly || page.isExchangeRateLoading}
               onChange={(event) => page.updateField("exchangeRate", formatExchangeRateInput(event.target.value))}

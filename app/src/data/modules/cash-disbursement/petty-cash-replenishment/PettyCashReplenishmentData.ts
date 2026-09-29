@@ -227,6 +227,7 @@ export function applyPettyCashVoucherToReplenishmentForm(
       employee: source.partyName || "",
       pettyCashDate: source.documentDate,
       pettyCashNo: source.transactionNo,
+      pettyCashVoucherId: source.id,
       particulars: source.remarks || values.remarks,
       remarks: source.remarks || values.remarks,
       responsibilityCenterCode: sourceValues?.responsibilityCenterCode ?? source.responsibilityCenterCode ?? "",

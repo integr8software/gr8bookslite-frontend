@@ -22,6 +22,8 @@ export type UseModuleDraftOptions<TValues> = {
 	key: string;
 	/** Start a fresh draft when false instead of recovering stored values. */
 	restoreOnMount?: boolean;
+	/** Keep an Add-mode draft when leaving the route and restore it on return. */
+	preserveOnNavigation?: boolean;
 	restoreValues?: (draftValues: TValues, currentValues: TValues) => TValues;
 	setValues: (updater: (current: TValues) => TValues) => void;
 	values: TValues;
@@ -123,6 +125,7 @@ export function useModuleDraft<TValues>({
 	initialValues,
 	isDirty,
 	key,
+	preserveOnNavigation = true,
 	restoreOnMount = true,
 	restoreValues,
 	setValues,
@@ -215,10 +218,34 @@ export function useModuleDraft<TValues>({
 		storageKey,
 		values,
 	]);
+	const persistDraftRef = useRef(persistDraft);
+	useEffect(() => {
+		persistDraftRef.current = persistDraft;
+	}, [persistDraft]);
+
+	useEffect(() => {
+		if (!preserveOnNavigation) {
+			return;
+		}
+
+		return () => {
+			if (saveTimeoutIdRef.current === null || typeof window === "undefined") {
+				return;
+			}
+
+			window.clearTimeout(saveTimeoutIdRef.current);
+			saveTimeoutIdRef.current = null;
+			try {
+				persistDraftRef.current();
+			} catch {
+				// The draft will remain available if an earlier autosave succeeded.
+			}
+		};
+	}, [preserveOnNavigation]);
 
 	useEffect(() => {
 		return () => {
-			if (isAddMode && typeof window !== "undefined") {
+			if (isAddMode && !preserveOnNavigation && typeof window !== "undefined") {
 				try {
 					window.sessionStorage.removeItem(sessionKey);
 				} catch {
@@ -226,7 +253,7 @@ export function useModuleDraft<TValues>({
 				}
 			}
 		};
-	}, [isAddMode, sessionKey]);
+	}, [isAddMode, preserveOnNavigation, sessionKey]);
 
 	useEffect(() => {
 		if (!enabled || loadedKeyRef.current === storageKey) {
@@ -247,9 +274,8 @@ export function useModuleDraft<TValues>({
 				return;
 			}
 
-			// In "add" mode, only apply draft when this exact page was reloaded (F5),
-			// not when clicking "New" or navigating to add a new transaction.
-			if (isAddMode && typeof window !== "undefined") {
+			// Preserve the legacy reload-only behavior only when a module opts out.
+			if (isAddMode && !preserveOnNavigation && typeof window !== "undefined") {
 				const isReloadOfThisPage = isPageReload();
 				if (!isReloadOfThisPage) {
 					removeStoredDraft();
@@ -297,6 +323,7 @@ export function useModuleDraft<TValues>({
 		enabled,
 		initialValues,
 		isAddMode,
+		preserveOnNavigation,
 		removeStoredDraft,
 		restoreOnMount,
 		restoreValues,

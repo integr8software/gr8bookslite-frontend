@@ -2,14 +2,10 @@ import { useState } from "react";
 import { Ban, Edit3, Eye, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
 import {
   CashVoucherStatuses,
-  canApproveCashVoucherStatus,
-  canCancelCashVoucherStatus,
-  canDisapproveCashVoucherStatus,
-  canEditCashVoucherStatus,
-  getCashVoucherStatusDialogCopy,
   getCashVoucherEditLink,
   getCashVoucherViewLink,
 } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { canApproveCashVoucherStatus, canCancelCashVoucherStatus, canDisapproveCashVoucherStatus, canEditCashVoucherStatus, getCashVoucherStatusDialogCopy } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherActionData";
 import type {
   CashVoucherPreviewRow,
   CashVoucherStatus,

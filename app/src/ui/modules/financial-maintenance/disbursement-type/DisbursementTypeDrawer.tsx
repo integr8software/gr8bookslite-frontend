@@ -10,6 +10,7 @@ import type { DisbursementTypeDrawerProps } from "@/app/src/types/modules/financ
 import { DisbursementTypeAccountingSetupTab } from "@/app/src/ui/modules/financial-maintenance/disbursement-type/DisbursementTypeAccountingSetupTab";
 import { DisbursementTypeFields } from "@/app/src/ui/modules/financial-maintenance/disbursement-type/DisbursementTypeFields";
 import type { AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
+import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";
 import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
 import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
@@ -113,20 +114,34 @@ function DisbursementTypeDrawerPanel({
 
         <hr className="border-darknavy/10" />
 
-        <DisbursementTypeAccountingSetupTab
-          accountOptions={page.accountOptions}
-          errors={page.errors}
-          expenseParentOptions={expenseParentOptions}
-          generatedAccounts={disbursementType?.generatedAccounts}
-          isLoadingExpenseParentOptions={page.isLoadingExpenseParentOptions}
-          isReadonly={page.isReadonly}
-          mode={mode}
-          selectedDisbursementType={disbursementType}
-          onAccountSetupModeChange={page.handleAccountSetupModeChange}
-          onExpenseAccountChange={page.handleExpenseAccountChange}
-          onExpenseParentChange={page.handleExpenseParentChange}
-          values={page.values}
-        />
+        <section className="grid gap-4">
+          <DisbursementTypeAccountingSetupTab
+            accountOptions={page.accountOptions}
+            errors={page.errors}
+            expenseParentOptions={expenseParentOptions}
+            generatedAccounts={disbursementType?.generatedAccounts}
+            isLoadingExpenseParentOptions={page.isLoadingExpenseParentOptions}
+            isReadonly={page.isReadonly}
+            mode={mode}
+            selectedDisbursementType={disbursementType}
+            onAccountSetupModeChange={page.handleAccountSetupModeChange}
+            onExpenseAccountChange={page.handleExpenseAccountChange}
+            onExpenseParentChange={page.handleExpenseParentChange}
+            values={page.values}
+          />
+        </section>
+
+        <hr className="border-darknavy/10" />
+
+        <FormField label="Description" error={page.errors.description}>
+          <AppLimitedTextarea
+            name="description"
+            value={page.values.description}
+            readOnly={page.isReadonly}
+            onChange={page.handleInputChange}
+            counterMode="used"
+          />
+        </FormField>
 
         <hr className="border-darknavy/10" />
 

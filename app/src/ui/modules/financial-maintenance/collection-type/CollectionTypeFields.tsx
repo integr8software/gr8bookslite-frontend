@@ -2,7 +2,6 @@
 
 import { CollectionTypeTypeOptions } from "@/app/src/constants/modules/financial-maintenance/collection-type/CollectionTypeConstants";
 import type { CollectionTypeFieldsProps } from "@/app/src/types/modules/financial-maintenance/collection-type/CollectionTypeTypes";
-import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
 
 export function CollectionTypeFields({
@@ -23,16 +22,6 @@ export function CollectionTypeFields({
           disabled={isReadonly}
           onChange={onInputChange}
           placeholder="Enter collection type name"
-        />
-      </FormField>
-
-      <FormField label="Description" error={errors.description}>
-        <AppLimitedTextarea
-          name="description"
-          value={values.description}
-          readOnly={isReadonly}
-          onChange={onInputChange}
-          counterMode="used"
         />
       </FormField>
 

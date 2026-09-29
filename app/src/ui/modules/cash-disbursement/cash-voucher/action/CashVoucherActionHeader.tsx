@@ -5,12 +5,11 @@ import Link from "next/link";
 import { ArrowLeft, Edit3 } from "lucide-react";
 import {
   CashVoucherLink,
+  CashVoucherFormPageCopy,
   CashVoucherStatuses,
-  canEditCashVoucherStatus,
   getCashVoucherEditLink,
-  getCashVoucherStatusDialogCopy,
-  getCashVoucherSubmitDialogCopy,
 } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { canEditCashVoucherStatus, getCashVoucherStatusDialogCopy, getCashVoucherSubmitDialogCopy } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherActionData";
 import type {
   CashVoucherActionHeaderProps,
   CashVoucherStatus,
@@ -53,19 +52,16 @@ export function CashVoucherActionHeader({
   const isSaveAction = mode === "add" || isDraftEdit;
   const title =
     mode === "add" ? (
-      "Add Cash Voucher"
+      CashVoucherFormPageCopy.add.title
     ) : (
       <span className="inline-flex flex-wrap items-center gap-2">
         <span>
-          {mode === "view" ? "View" : "Edit"} Cash Voucher | {recordLabel}
+          {CashVoucherFormPageCopy[mode].title} | {recordLabel}
         </span>
         {voucher?.status ? <ModuleStatusBadge status={voucher.status} /> : null}
       </span>
     );
-  const helperText =
-    mode === "view"
-      ? "Review the transaction source and choose whether to create or update a voucher."
-      : "Complete the voucher header and accounting entries on one page before saving.";
+  const helperText = CashVoucherFormPageCopy[mode].description;
   const submitDialogCopy = pendingSubmitStatus
     ? getCashVoucherSubmitDialogCopy(isDraftEdit ? "add" : mode, pendingSubmitStatus, recordLabel)
     : null;

@@ -447,6 +447,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
         employee: record.partyName || "",
         pettyCashDate: record.documentDate,
         pettyCashNo: record.transactionNo,
+        pettyCashVoucherId: record.id,
         particulars: record.remarks || `Replenishment for ${record.transactionNo}`,
         remarks: record.remarks || "",
         responsibilityCenter: record.responsibilityCenter || "",

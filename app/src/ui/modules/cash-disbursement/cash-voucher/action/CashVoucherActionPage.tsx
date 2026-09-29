@@ -2,20 +2,19 @@
 
 import { Suspense } from "react";
 import type { ReactNode } from "react";
+import { createCashVoucherReferenceRows } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherReferenceData";
 import {
   CashVoucherCopySources,
   CashVoucherStatuses,
 } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { useCashVoucherActionPage } from "@/app/src/hooks/modules/cash-disbursement/cash-voucher/useCashVoucherActionPage";
-import type {
-  CashVoucherActionMode,
-  CashVoucherActionPageState,
-} from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
+import type { CashVoucherActionPageState } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
 import { DisbursementTypeDrawer } from "@/app/src/ui/modules/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
 import { CashVoucherActionHeader } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/action/CashVoucherActionHeader";
+import { CashVoucherApprovalAuditSection } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/action/CashVoucherApprovalAuditSection";
 import { CashVoucherEntrySection } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/entries/CashVoucherEntrySection";
 import { CashVoucherDetailsFields } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/action/CashVoucherDetailsFields";
 import { CashVoucherFileAttachmentFields } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/action/CashVoucherFileAttachmentFields";
@@ -23,19 +22,19 @@ import { CashVoucherNotFound } from "@/app/src/ui/modules/cash-disbursement/cash
 import { openCashVoucherPdf } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/reports/CashVoucherPdf";
 import { CashVoucherReportPreview } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/reports/CashVoucherReportPreview";
 import { AppSkeleton, AppSkeletonCard } from "@/app/src/ui/shared/app/AppSkeleton";
-import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
+import { ModuleReferenceTable } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
 import { applyCashVoucherOcr } from "@/app/src/services/ocr/mappers/CashVoucherOcrMapper";
 
-export function CashVoucherActionPage({ mode }: { mode: CashVoucherActionMode }) {
+export function CashVoucherActionPage() {
   return (
     <Suspense fallback={<CashVoucherActionSkeleton />}>
-      <CashVoucherActionInner mode={mode} />
+      <CashVoucherActionInner />
     </Suspense>
   );
 }
 
-function CashVoucherActionInner({ mode }: { mode: CashVoucherActionMode }) {
-  const voucherAction = useCashVoucherActionPage(mode);
+function CashVoucherActionInner() {
+  const voucherAction = useCashVoucherActionPage();
 
   if (voucherAction.isLoading) {
     return <CashVoucherActionSkeleton />;
@@ -92,36 +91,39 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
         onUpdateStatus={voucherAction.handleUpdateStatus}
       />
       <CashVoucherDetailsSection voucherAction={voucherAction} />
-      <ModuleSection number={5} title="File Attachments" flush>
-        <CashVoucherFileAttachmentFields
-          attachments={voucherAction.values.attachments}
-          isReadonly={voucherAction.isReadonly}
-          onAttachmentsChange={(attachments) => voucherAction.updateField("attachments", attachments)}
-          onOcrApply={(attachments) => {
-            const mapped = applyCashVoucherOcr(
-              voucherAction.values,
-              attachments,
-              voucherAction.partyOptions,
-            );
-            if (mapped.partyCode !== voucherAction.values.partyCode) {
-              voucherAction.updateField("partyCode", mapped.partyCode);
-            }
-            if (mapped.partyName !== voucherAction.values.partyName) {
-              voucherAction.updateField("partyName", mapped.partyName);
-            }
-            if (mapped.voucherDate !== voucherAction.values.voucherDate) {
-              voucherAction.updateField("voucherDate", mapped.voucherDate);
-            }
-            if (mapped.amount !== voucherAction.values.amount) {
-              voucherAction.updateField("amount", mapped.amount);
-            }
-            if (mapped.remarks !== voucherAction.values.remarks) {
-              voucherAction.updateField("remarks", mapped.remarks);
-            }
-            voucherAction.updateField("lineEntries", mapped.lineEntries);
-          }}
-        />
-      </ModuleSection>
+      <CashVoucherApprovalAuditSection
+        attachments={
+          <CashVoucherFileAttachmentFields
+            attachments={voucherAction.values.attachments}
+            isReadonly={voucherAction.isReadonly}
+            onAttachmentsChange={(attachments) => voucherAction.updateField("attachments", attachments)}
+            onOcrApply={(attachments) => {
+              const mapped = applyCashVoucherOcr(
+                voucherAction.values,
+                attachments,
+                voucherAction.partyOptions,
+              );
+              if (mapped.partyCode !== voucherAction.values.partyCode) {
+                voucherAction.updateField("partyCode", mapped.partyCode);
+              }
+              if (mapped.partyName !== voucherAction.values.partyName) {
+                voucherAction.updateField("partyName", mapped.partyName);
+              }
+              if (mapped.voucherDate !== voucherAction.values.voucherDate) {
+                voucherAction.updateField("voucherDate", mapped.voucherDate);
+              }
+              if (mapped.amount !== voucherAction.values.amount) {
+                voucherAction.updateField("amount", mapped.amount);
+              }
+              if (mapped.remarks !== voucherAction.values.remarks) {
+                voucherAction.updateField("remarks", mapped.remarks);
+              }
+              voucherAction.updateField("lineEntries", mapped.lineEntries);
+            }}
+          />
+        }
+        record={voucherAction.existingVoucher ?? undefined}
+      />
     </>
   );
 }
@@ -145,11 +147,11 @@ function CashVoucherDetailsSection({ voucherAction }: { voucherAction: CashVouch
         onPartyChange={voucherAction.handlePartyChange}
         onUpdateField={voucherAction.updateField}
       />
+      <ModuleReferenceTable rows={createCashVoucherReferenceRows(values)} number={3} matchDataEntrySizing />
       <CashVoucherEntrySection
         canAddExpenseType={voucherAction.defaultAccountStore.permissions.canCreate}
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}
         canAddResponsibilityCenter={voucherAction.responsibilityCenterStore.permissions.canCreate}
-        defaultAccounts={voucherAction.defaultAccounts}
         entries={values.lineEntries}
         errors={voucherAction.errors}
         isReadonly={voucherAction.isReadonly}

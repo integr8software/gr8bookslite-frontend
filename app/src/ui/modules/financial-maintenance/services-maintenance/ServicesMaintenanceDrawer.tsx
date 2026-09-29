@@ -20,6 +20,7 @@ import { ChartAccountQuickAddDialog } from "@/app/src/ui/modules/financial-maint
 import { ServicesMaintenanceAccountingSetupTab } from "@/app/src/ui/modules/financial-maintenance/services-maintenance/ServicesMaintenanceAccountingSetupTab";
 import { ServicesMaintenanceFields } from "@/app/src/ui/modules/financial-maintenance/services-maintenance/ServicesMaintenanceFields";
 import type { AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
+import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";
 import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
 import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
@@ -129,57 +130,74 @@ function ServicesMaintenanceDrawerPanel({
 
           <hr className="border-darknavy/10" />
 
-          <ServicesMaintenanceAccountingSetupTab
-            accountOptions={page.accountOptions}
-            canAddExpenseTypeSubAccount={canAddExpenseTypeSubAccount}
-            errors={page.errors}
-            expenseNextAccountCode={page.expenseNextAccountCode}
-            expenseParentOptions={expenseParentOptions}
-            isAccountCodeLoading={page.isNextAccountCodeLoading}
-            isExpenseNextAccountCodeLoading={page.isExpenseNextAccountCodeLoading}
-            isLoadingExpenseParentOptions={page.isLoadingExpenseParentOptions}
-            isReadonly={page.isReadonly}
-            mode={mode}
-            nextAccountCode={page.nextAccountCode}
-            nextExpenseSubAccountLevel={nextExpenseSubAccountLevel}
-            selectedService={service}
-            values={page.values}
-            onAccountSetupModeChange={page.setAccountSetupMode}
-            onAddAccountTitle={openAccountTitleDialog}
-            onExpenseParentChange={page.handleExpenseParentChange}
-            onOpenExpenseSubAccountDialog={() => {
-              if (selectedExpenseParentAccount && nextExpenseSubAccountLevel) {
-                setExpenseSubAccountDialog({
-                  accountLevel: nextExpenseSubAccountLevel,
-                  parentAccount: {
-                    id: selectedExpenseParentAccount.id,
-                    accountNumber: selectedExpenseParentAccount.accountCode,
-                    accountName: selectedExpenseParentAccount.accountTitle,
-                    accountLevel: selectedExpenseParentAccount.accountLevel as AccountLevel,
-                    accountGroup: ["Expenses"],
-                    parentId: selectedExpenseParentAccount.parentAccountId,
-                    accountType: "EXPENSE",
-                    statementGroup: "Income Statement",
-                    statementSection: "Expenses",
-                    reportAlias: "",
-                    normalBalance: "DEBIT",
-                    description: selectedExpenseParentAccount.accountTitle,
-                    status: "Active",
-                    showInReports: true,
-                    isPostingAccount: false,
-                    isSystemDefault: false,
-                    isUserCreated: true,
-                    isBankLinked: false,
-                    createdBy: null,
-                    createdAt: "",
-                    updatedBy: null,
-                    updatedAt: "",
-                  },
-                });
-              }
-            }}
-            onRevenueAccountChange={page.setRevenueAccount}
-          />
+          <section className="grid gap-4">
+            <h3 className="text-sm font-semibold text-darknavy">Accounting Inputs</h3>
+            <ServicesMaintenanceAccountingSetupTab
+              accountOptions={page.accountOptions}
+              canAddExpenseTypeSubAccount={canAddExpenseTypeSubAccount}
+              errors={page.errors}
+              expenseNextAccountCode={page.expenseNextAccountCode}
+              expenseParentOptions={expenseParentOptions}
+              isAccountCodeLoading={page.isNextAccountCodeLoading}
+              isExpenseNextAccountCodeLoading={page.isExpenseNextAccountCodeLoading}
+              isLoadingExpenseParentOptions={page.isLoadingExpenseParentOptions}
+              isReadonly={page.isReadonly}
+              mode={mode}
+              nextAccountCode={page.nextAccountCode}
+              nextExpenseSubAccountLevel={nextExpenseSubAccountLevel}
+              selectedService={service}
+              values={page.values}
+              onAccountSetupModeChange={page.setAccountSetupMode}
+              onAddAccountTitle={openAccountTitleDialog}
+              onExpenseParentChange={page.handleExpenseParentChange}
+              onOpenExpenseSubAccountDialog={() => {
+                if (selectedExpenseParentAccount && nextExpenseSubAccountLevel) {
+                  setExpenseSubAccountDialog({
+                    accountLevel: nextExpenseSubAccountLevel,
+                    parentAccount: {
+                      id: selectedExpenseParentAccount.id,
+                      accountNumber: selectedExpenseParentAccount.accountCode,
+                      accountName: selectedExpenseParentAccount.accountTitle,
+                      accountLevel: selectedExpenseParentAccount.accountLevel as AccountLevel,
+                      accountGroup: ["Expenses"],
+                      parentId: selectedExpenseParentAccount.parentAccountId,
+                      accountType: "EXPENSE",
+                      statementGroup: "Income Statement",
+                      statementSection: "Expenses",
+                      reportAlias: "",
+                      normalBalance: "DEBIT",
+                      description: selectedExpenseParentAccount.accountTitle,
+                      status: "Active",
+                      showInReports: true,
+                      isPostingAccount: false,
+                      isSystemDefault: false,
+                      isUserCreated: true,
+                      isBankLinked: false,
+                      createdBy: null,
+                      createdAt: "",
+                      updatedBy: null,
+                      updatedAt: "",
+                    },
+                  });
+                }
+              }}
+              onRevenueAccountChange={page.setRevenueAccount}
+            />
+          </section>
+
+          <hr className="border-darknavy/10" />
+
+          <FormField label="Description" error={page.errors.description}>
+            <AppLimitedTextarea
+              id="services-maintenance-description"
+              name="description"
+              maxLength={500}
+              value={page.values.description}
+              onChange={page.handleInputChange}
+              readOnly={page.isReadonly}
+              counterMode="used"
+            />
+          </FormField>
 
           <hr className="border-darknavy/10" />
 

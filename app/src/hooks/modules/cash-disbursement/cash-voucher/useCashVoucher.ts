@@ -14,14 +14,14 @@ import toast from "react-hot-toast";
 import { ReceiptText } from "lucide-react";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import {
-  CashVoucherDefaultColumnOrder,
+  CashVoucherDefaultListColumnIds,
   CashVoucherDefaultColumnVisibility,
   CashVoucherDefaultSorting,
   CashVoucherAllStatusFilter,
   CashVoucherRecordStatuses,
   CashVoucherStatusFilters,
   CashVoucherStatuses,
-  CashVoucherTableColumns,
+  CashVoucherListColumns,
   CashVoucherTablePreferencesModuleKey,
   CashVoucherTablePreferencesStorageKey,
 } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
@@ -40,7 +40,7 @@ import type {
   CashVoucherPreviewRow,
   CashVoucherRecord,
   CashVoucherStatus,
-  CashVoucherTableColumnKey,
+  CashVoucherListColumnId,
   CashVoucherStoreState,
 } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
 import type { DateRangeValue } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
@@ -197,7 +197,7 @@ export function useCashVoucherPreviewTable(previewRows: CashVoucherPreviewRow[])
     to: "",
   });
   const { columnOrder, columnVisibility, sorting, setColumnOrder, setColumnVisibility, setSorting } = useTablePreferences({
-    defaultColumnOrder: CashVoucherDefaultColumnOrder,
+    defaultColumnOrder: CashVoucherDefaultListColumnIds,
     defaultColumnVisibility: CashVoucherDefaultColumnVisibility,
     defaultSorting: CashVoucherDefaultSorting,
     moduleKey: CashVoucherTablePreferencesModuleKey,
@@ -238,19 +238,24 @@ export function useCashVoucherPreviewTable(previewRows: CashVoucherPreviewRow[])
   );
   const columns = useMemo<ColumnDef<CashVoucherPreviewRow>[]>(
     () =>
-      CashVoucherTableColumns.map((column) => {
-        if (!("key" in column)) {
+      CashVoucherListColumns.map((column) => {
+        if (column.id === "actions") {
           return {
             id: "actions",
             header: column.label,
             enableHiding: false,
             enableSorting: false,
-            size: column.size,
-            meta: { className: column.className, label: column.label },
+            size: column.width,
+            meta: { className: "text-center", label: column.label },
           };
         }
 
-        return createCashVoucherColumn(column.key, column.label, column.className, column.size);
+        return createCashVoucherColumn(
+          column.id,
+          column.label,
+          column.id === "status" ? "text-center" : "",
+          column.width,
+        );
       }),
     [],
   );
@@ -260,7 +265,7 @@ export function useCashVoucherPreviewTable(previewRows: CashVoucherPreviewRow[])
     data: filteredRows,
     columns,
     initialState: {
-      columnOrder: CashVoucherDefaultColumnOrder,
+      columnOrder: CashVoucherDefaultListColumnIds,
       columnVisibility: CashVoucherDefaultColumnVisibility,
       sorting: CashVoucherDefaultSorting,
     },
@@ -402,7 +407,7 @@ function isDateInRange(value: string, range: DateRangeValue) {
 }
 
 function createCashVoucherColumn(
-  key: CashVoucherTableColumnKey,
+  key: CashVoucherListColumnId,
   header: string,
   className: string,
   size: number,
@@ -422,7 +427,7 @@ function createCashVoucherColumn(
   };
 }
 
-function getCashVoucherColumnValue(row: CashVoucherPreviewRow, key: CashVoucherTableColumnKey) {
+function getCashVoucherColumnValue(row: CashVoucherPreviewRow, key: CashVoucherListColumnId) {
   switch (key) {
     case "voucherNo":
       return row.voucher?.voucherNo ?? row.transaction.transactionNo;

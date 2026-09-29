@@ -1,3 +1,10 @@
+export function formatExchangeRateDisplay(value: number | string | null | undefined) {
+  const parsedValue = typeof value === "string" && !value.trim() ? 1 : Number(value ?? 1);
+  const rate = Number.isFinite(parsedValue) ? parsedValue : 1;
+  const [wholePart, decimalPart = ""] = rate.toFixed(6).split(".");
+  return `${wholePart}.${decimalPart.replace(/0+$/, "").padEnd(2, "0")}`;
+}
+
 export function formatExchangeRateInput(value: string) {
   const normalizedValue = value.replace(/,/g, "");
   const numericValue = normalizedValue.replace(/[^\d.]/g, "");

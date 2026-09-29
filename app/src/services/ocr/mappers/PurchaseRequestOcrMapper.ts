@@ -1,7 +1,4 @@
-import {
-  createPurchaseRequestId,
-  emptyPurchaseRequestItem,
-} from "@/app/src/data/modules/purchasing/purchase-request/PurchaseRequestData";
+import { createPurchaseRequestId, emptyPurchaseRequestItem } from "@/app/src/data/modules/purchasing/purchase-request/PurchaseRequestData";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { getDefaultPartyPurchaseType } from "@/app/src/data/modules/party-management/PartyPurchaseTypeData";
 import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
@@ -10,36 +7,18 @@ import type {
   PurchaseRequestItem,
 } from "@/app/src/types/modules/purchasing/purchase-request/PurchaseRequestTypes";
 import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
-
-function formatPartyAddress(party: PartyInformationRecord): string {
-  const address =
-    party.addresses?.find((a) => a.isDefault) ??
-    party.addresses?.[0] ??
-    party.address;
-
-  if (!address) return "";
-  if (typeof address === "string") return address;
-
-  return [
-    address.addressLine1,
-    address.addressLine2,
-    address.barangay,
-    address.cityMunicipality,
-    address.province,
-    address.region,
-  ]
-    .map((part) => (part ? part.trim() : ""))
-    .filter(Boolean)
-    .join(", ");
-}
+import {
+  canApplyOcrDate,
+  formatOcrPartyAddress,
+  parseOcrNumber,
+  resolveOcrDocuments,
+  roundOcrMoney,
+} from "@/app/src/services/ocr/OcrMapperUtils";
+import { normalizeDateToIso } from "@/app/src/utils/date.util";
 
 function isBlankPurchaseRequestItem(item: PurchaseRequestItem): boolean {
   return (
-    !item.itemId &&
-    !item.itemCode &&
-    !item.barcode &&
-    (!item.description || item.description.trim() === "") &&
-    Number(item.cost) === 0
+    !item.itemId && !item.itemCode && !item.barcode && (!item.description || item.description.trim() === "") && Number(item.cost) === 0
   );
 }
 
@@ -48,35 +27,22 @@ export function applyPurchaseRequestOcr(
   attachments: TransactionAttachment[],
   partyRecords: PartyInformationRecord[] = [],
 ): PurchaseRequestFormValues {
-  const allOcrDocs = attachments.filter((att) => att.purpose === "ocr");
-  const scannedOcrDocs = allOcrDocs.filter(
-    (att) =>
-      (att.status === "scanned" || att.status === "needs_review") &&
-      Boolean(att.ocrResult),
-  );
+  const { ocrDocuments: allOcrDocs, scannedOcrDocuments: scannedOcrDocs } = resolveOcrDocuments(attachments);
 
   const activeOcrDocIds = new Set(scannedOcrDocs.map((doc) => doc.id));
 
   // 1. Source Traceability & Removal:
   // Retain manual rows, and only keep OCR rows whose source document is still actively scanned
-  const preservedManualRows = currentValues.items.filter(
-    (item) => !item.isOcrGenerated && !item.sourceDocumentId,
-  );
+  const preservedManualRows = currentValues.items.filter((item) => !item.isOcrGenerated);
 
   if (scannedOcrDocs.length === 0) {
     const nextItems = currentValues.items.filter((item) => {
-      if (item.sourceDocumentId) {
-        return activeOcrDocIds.has(item.sourceDocumentId);
-      }
-      return true;
+      return !item.isOcrGenerated || Boolean(item.sourceDocumentId && activeOcrDocIds.has(item.sourceDocumentId));
     });
 
     return {
       ...currentValues,
-      items:
-        nextItems.length > 0
-          ? nextItems
-          : [{ ...emptyPurchaseRequestItem, id: createPurchaseRequestId("item") }],
+      items: nextItems.length > 0 ? nextItems : [{ ...emptyPurchaseRequestItem, id: createPurchaseRequestId("item") }],
     };
   }
 
@@ -89,15 +55,12 @@ export function applyPurchaseRequestOcr(
     const nextValues = { ...currentValues };
 
     // A. Supplier / Party Matching (Header)
-    const supplierField =
-      fields.supplierName || fields.merchantName || fields.payeeName;
+    const supplierField = fields.supplierName || fields.merchantName || fields.payeeName;
     const tinField = fields.tin;
 
     if (supplierField?.autoFillEligible && supplierField.value && !currentValues.vceName) {
       const rawSupplier = String(supplierField.value).trim();
-      const rawTin = tinField?.value
-        ? String(tinField.value).replace(/[^0-9]/g, "")
-        : "";
+      const rawTin = tinField?.value ? String(tinField.value).replace(/[^0-9]/g, "") : "";
 
       const matchedParty = partyRecords.find((party) => {
         if (rawTin && party.tin) {
@@ -106,11 +69,7 @@ export function applyPurchaseRequestOcr(
             return true;
           }
         }
-        const nameCandidates = [
-          party.partyName,
-          party.tradeName,
-          getPartyDisplayName(party),
-        ]
+        const nameCandidates = [party.partyName, party.tradeName, getPartyDisplayName(party)]
           .filter(Boolean)
           .map((n) => String(n).toLowerCase());
 
@@ -119,12 +78,9 @@ export function applyPurchaseRequestOcr(
 
       if (matchedParty) {
         nextValues.vceCode = matchedParty.partyCodeNo;
-        nextValues.vceName =
-          matchedParty.partyName ||
-          getPartyDisplayName(matchedParty) ||
-          rawSupplier;
+        nextValues.vceName = matchedParty.partyName || getPartyDisplayName(matchedParty) || rawSupplier;
         if (!currentValues.vendorAddress) {
-          nextValues.vendorAddress = formatPartyAddress(matchedParty);
+          nextValues.vendorAddress = formatOcrPartyAddress(matchedParty);
         }
         if (!currentValues.purchaseType && matchedParty.purchaseType) {
           nextValues.purchaseType = Array.isArray(matchedParty.purchaseType)
@@ -142,28 +98,24 @@ export function applyPurchaseRequestOcr(
     }
 
     // B. PR Date (Header)
-    const prDateField =
-      fields.prDate || fields.invoiceDate || fields.receiptDate;
-    if (prDateField?.autoFillEligible && prDateField.value) {
+    const prDateField = fields.prDate || fields.invoiceDate || fields.receiptDate;
+    if (prDateField?.autoFillEligible && prDateField.value && canApplyOcrDate(currentValues.prDate)) {
       const dateStr = String(prDateField.value).trim();
-      if (dateStr) {
-        nextValues.prDate = dateStr;
+      const normalizedDate = normalizeDateToIso(dateStr);
+      if (normalizedDate) {
+        nextValues.prDate = normalizedDate;
       }
     }
 
     // C. Remarks (Header)
-    const remarksField =
-      fields.remarks || fields.particulars || fields.description;
+    const remarksField = fields.remarks || fields.particulars || fields.description;
     if (remarksField?.autoFillEligible && remarksField.value && !currentValues.remarks) {
       nextValues.remarks = String(remarksField.value).trim();
     }
 
     // D. Item Rows (Detail)
     const totalVal = fields.totalAmount?.value || fields.amountDue?.value;
-    const extractedTotal =
-      typeof totalVal === "number"
-        ? totalVal
-        : parseFloat(String(totalVal || 0));
+    const extractedTotal = parseOcrNumber(totalVal);
 
     let generatedRows: PurchaseRequestItem[] = [];
 
@@ -183,11 +135,11 @@ export function applyPurchaseRequestOcr(
           itemCode: "",
           barcode: "",
           description: item.itemDescription || "Extracted PR Item",
-          uom: (item as { uom?: string }).uom || "PC",
+          uom: "",
           quantity: item.quantity && item.quantity > 0 ? item.quantity : 1,
           lotNo: "",
           expiryDate: "",
-          cost: isNaN(itemCost) ? 0 : Math.round((itemCost + Number.EPSILON) * 100) / 100,
+          cost: roundOcrMoney(itemCost),
           responsibilityCenterId: nextValues.responsibilityCenterId || "",
           responsibilityCenter: nextValues.responsibilityCenter || "",
           sourceDocumentId: doc.id,
@@ -203,14 +155,12 @@ export function applyPurchaseRequestOcr(
           serviceMaintenanceId: "",
           itemCode: "",
           barcode: "",
-          description: nextValues.vceName
-            ? `Supplies from ${nextValues.vceName}`
-            : "Extracted Supplies",
-          uom: "PC",
+          description: nextValues.vceName ? `Supplies from ${nextValues.vceName}` : "Extracted Supplies",
+          uom: "",
           quantity: 1,
           lotNo: "",
           expiryDate: "",
-          cost: Math.round((extractedTotal + Number.EPSILON) * 100) / 100,
+          cost: roundOcrMoney(extractedTotal),
           responsibilityCenterId: nextValues.responsibilityCenterId || "",
           responsibilityCenter: nextValues.responsibilityCenter || "",
           sourceDocumentId: doc.id,
@@ -221,9 +171,7 @@ export function applyPurchaseRequestOcr(
     }
 
     // Preserve non-empty manual rows; replace if only a single blank item exists
-    const hasMeaningfulManualRows = preservedManualRows.some(
-      (row) => !isBlankPurchaseRequestItem(row),
-    );
+    const hasMeaningfulManualRows = preservedManualRows.some((row) => !isBlankPurchaseRequestItem(row));
 
     nextValues.items = hasMeaningfulManualRows
       ? [...preservedManualRows.filter((r) => !isBlankPurchaseRequestItem(r)), ...generatedRows]
@@ -244,14 +192,9 @@ export function applyPurchaseRequestOcr(
   for (const doc of scannedOcrDocs) {
     const fields = doc.ocrResult?.fields || {};
     const lineItems = doc.ocrResult?.lineItems || [];
-    const supplier =
-      fields.supplierName?.value ||
-      fields.merchantName?.value ||
-      fields.payeeName?.value ||
-      "";
+    const supplier = fields.supplierName?.value || fields.merchantName?.value || fields.payeeName?.value || "";
     const totalVal = fields.totalAmount?.value || fields.amountDue?.value;
-    const total =
-      typeof totalVal === "number" ? totalVal : parseFloat(String(totalVal || 0));
+    const total = parseOcrNumber(totalVal);
 
     if (lineItems.length > 0) {
       lineItems.forEach((item, idx) => {
@@ -269,11 +212,11 @@ export function applyPurchaseRequestOcr(
           itemCode: "",
           barcode: "",
           description: item.itemDescription || "Extracted PR Item",
-          uom: (item as { uom?: string }).uom || "PC",
+          uom: "",
           quantity: item.quantity && item.quantity > 0 ? item.quantity : 1,
           lotNo: "",
           expiryDate: "",
-          cost: isNaN(itemCost) ? 0 : Math.round((itemCost + Number.EPSILON) * 100) / 100,
+          cost: roundOcrMoney(itemCost),
           responsibilityCenterId: nextValues.responsibilityCenterId || "",
           responsibilityCenter: nextValues.responsibilityCenter || "",
           sourceDocumentId: doc.id,
@@ -282,10 +225,7 @@ export function applyPurchaseRequestOcr(
         });
       });
     } else {
-      const parts = [
-        supplier ? String(supplier) : null,
-        fields.prDate?.value ? `Date: ${fields.prDate.value}` : null,
-      ].filter(Boolean);
+      const parts = [supplier ? String(supplier) : null, fields.prDate?.value ? `Date: ${fields.prDate.value}` : null].filter(Boolean);
 
       const description = parts.length > 0 ? parts.join(" - ") : doc.name;
 
@@ -296,11 +236,11 @@ export function applyPurchaseRequestOcr(
         itemCode: "",
         barcode: "",
         description,
-        uom: "PC",
+        uom: "",
         quantity: 1,
         lotNo: "",
         expiryDate: "",
-        cost: isNaN(total) ? 0 : Math.round((total + Number.EPSILON) * 100) / 100,
+        cost: roundOcrMoney(total),
         responsibilityCenterId: nextValues.responsibilityCenterId || "",
         responsibilityCenter: nextValues.responsibilityCenter || "",
         sourceDocumentId: doc.id,
@@ -310,9 +250,7 @@ export function applyPurchaseRequestOcr(
     }
   }
 
-  const hasMeaningfulManualRows = preservedManualRows.some(
-    (row) => !isBlankPurchaseRequestItem(row),
-  );
+  const hasMeaningfulManualRows = preservedManualRows.some((row) => !isBlankPurchaseRequestItem(row));
 
   nextValues.items = hasMeaningfulManualRows
     ? [...preservedManualRows.filter((r) => !isBlankPurchaseRequestItem(r)), ...multiOcrRows]

@@ -5,21 +5,35 @@ import type {
   CashVoucherPartyDropdownOption,
 } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
 import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
+import {
+  canApplyOcrDate,
+  mergeOcrGeneratedRows,
+  parseOcrNumber,
+  resolveOcrDocuments,
+  roundOcrMoney,
+} from "@/app/src/services/ocr/OcrMapperUtils";
+import { normalizeDateToIso } from "@/app/src/utils/date.util";
+
+function isBlankLineEntry(entry: CashVoucherLineEntry): boolean {
+  return !entry.accountCode && !entry.accountName && !entry.particulars && Number(entry.debit) === 0 && Number(entry.credit) === 0;
+}
 
 export function applyCashVoucherOcr(
   currentValues: CashVoucherFormValues,
   attachments: TransactionAttachment[],
   partyOptions: CashVoucherPartyDropdownOption[] = [],
 ): CashVoucherFormValues {
-  const allOcrDocs = attachments.filter((att) => att.purpose === "ocr");
-  const scannedOcrDocs = allOcrDocs.filter(
-    (att) =>
-      (att.status === "scanned" || att.status === "needs_review") &&
-      Boolean(att.ocrResult),
+  const { ocrDocuments: allOcrDocs, scannedOcrDocuments: scannedOcrDocs } = resolveOcrDocuments(attachments);
+  const manualLineEntries = currentValues.lineEntries.filter((entry) => !entry.isOcrGenerated && !isBlankLineEntry(entry));
+  const previousOcrAmount = roundOcrMoney(
+    currentValues.lineEntries.filter((entry) => entry.isOcrGenerated).reduce((total, entry) => total + Number(entry.debit || 0), 0),
   );
+  const currentAmount = roundOcrMoney(parseOcrNumber(currentValues.amount));
+  const canRecomputeOcrAmount = currentAmount === 0 || currentAmount === previousOcrAmount;
 
   if (scannedOcrDocs.length === 0) {
-    return currentValues;
+    if (!currentValues.lineEntries.some((entry) => entry.isOcrGenerated)) return currentValues;
+    return { ...currentValues, lineEntries: manualLineEntries.length ? manualLineEntries : [createBlankCashVoucherLineEntry()] };
   }
 
   // Single OCR Document Rule (only when exactly 1 OCR document is attached)
@@ -28,16 +42,14 @@ export function applyCashVoucherOcr(
     const fields = doc.ocrResult?.fields || {};
     const lineItems = doc.ocrResult?.lineItems || [];
 
-    const nextValues = { ...currentValues };
+    const nextValues = { ...currentValues, lineEntries: manualLineEntries };
 
     // 1. Merchant / Payee
     const merchantField = fields.merchantName || fields.payeeName || fields.supplierName;
     if (merchantField?.autoFillEligible && merchantField.value && !currentValues.partyName) {
       const rawMerchant = String(merchantField.value).trim();
       const matchedParty = partyOptions.find(
-        (p) =>
-          p.label?.toLowerCase() === rawMerchant.toLowerCase() ||
-          p.name?.toLowerCase() === rawMerchant.toLowerCase(),
+        (p) => p.label?.toLowerCase() === rawMerchant.toLowerCase() || p.name?.toLowerCase() === rawMerchant.toLowerCase(),
       );
       if (matchedParty) {
         nextValues.partyCode = matchedParty.value;
@@ -49,23 +61,21 @@ export function applyCashVoucherOcr(
 
     // 2. Receipt Date
     const dateField = fields.receiptDate || fields.invoiceDate;
-    if (dateField?.autoFillEligible && dateField.value) {
+    if (dateField?.autoFillEligible && dateField.value && canApplyOcrDate(currentValues.voucherDate)) {
       const dateStr = String(dateField.value).trim();
-      if (dateStr) {
-        nextValues.voucherDate = dateStr;
+      const normalizedDate = normalizeDateToIso(dateStr);
+      if (normalizedDate) {
+        nextValues.voucherDate = normalizedDate;
       }
     }
 
     // 3. Total Amount
     const totalField = fields.totalAmount || fields.amount;
-    const extractedTotal =
-      typeof totalField?.value === "number"
-        ? totalField.value
-        : parseFloat(String(totalField?.value || 0));
+    const extractedTotal = parseOcrNumber(totalField?.value);
 
     if (totalField?.autoFillEligible && extractedTotal > 0) {
-      if (!currentValues.amount || Number(currentValues.amount) === 0) {
-        nextValues.amount = extractedTotal.toFixed(2);
+      if (canRecomputeOcrAmount) {
+        nextValues.amount = roundOcrMoney(extractedTotal).toFixed(2);
       }
     }
 
@@ -81,30 +91,35 @@ export function applyCashVoucherOcr(
         createBlankCashVoucherLineEntry({
           id: `ocr-line-${doc.id}-${idx + 1}`,
           particulars: item.itemDescription || "Extracted Expense Item",
-          debit:
-            item.totalAmount ||
-            (item.quantity && item.unitPrice ? item.quantity * item.unitPrice : 0),
+          debit: roundOcrMoney(item.totalAmount || (item.quantity && item.unitPrice ? item.quantity * item.unitPrice : 0)),
           partyCode: nextValues.partyCode,
           partyName: nextValues.partyName,
+          sourceDocumentId: doc.id,
+          sourceDocumentName: doc.name,
+          isOcrGenerated: true,
         }),
       );
+      nextValues.lineEntries = mergeOcrGeneratedRows(manualLineEntries, nextValues.lineEntries);
     } else if (extractedTotal > 0) {
-      const existingFirst = currentValues.lineEntries[0];
+      const existingFirst = manualLineEntries[0];
       const shouldReplaceFirst =
         !existingFirst ||
-        ((!existingFirst.debit || existingFirst.debit === 0) &&
-          (!existingFirst.particulars || existingFirst.particulars.trim() === ""));
+        ((!existingFirst.debit || existingFirst.debit === 0) && (!existingFirst.particulars || existingFirst.particulars.trim() === ""));
 
       if (shouldReplaceFirst) {
         nextValues.lineEntries = [
           createBlankCashVoucherLineEntry({
             id: `ocr-line-${doc.id}-1`,
             particulars: nextValues.remarks || String(merchantField?.value || "Expense Payment"),
-            debit: extractedTotal,
+            debit: roundOcrMoney(extractedTotal),
             partyCode: nextValues.partyCode,
             partyName: nextValues.partyName,
+            sourceDocumentId: doc.id,
+            sourceDocumentName: doc.name,
+            isOcrGenerated: true,
           }),
         ];
+        nextValues.lineEntries = mergeOcrGeneratedRows(manualLineEntries, nextValues.lineEntries);
       }
     }
 
@@ -120,31 +135,34 @@ export function applyCashVoucherOcr(
     const ref = fields.receiptNumber?.value || fields.invoiceNumber?.value || "";
     const desc = fields.description?.value || fields.particulars?.value || "";
     const totalVal = fields.totalAmount?.value || fields.amount?.value;
-    const total = typeof totalVal === "number" ? totalVal : parseFloat(String(totalVal || 0));
+    const total = parseOcrNumber(totalVal);
 
     const parts = [merchant, ref ? `Ref: ${ref}` : null, desc].filter(Boolean);
     const particulars = parts.length > 0 ? parts.join(" - ") : doc.name;
 
     const matchedParty = partyOptions.find(
-      (p) =>
-        p.label?.toLowerCase() === String(merchant).toLowerCase() ||
-        p.name?.toLowerCase() === String(merchant).toLowerCase(),
+      (p) => p.label?.toLowerCase() === String(merchant).toLowerCase() || p.name?.toLowerCase() === String(merchant).toLowerCase(),
     );
 
     return createBlankCashVoucherLineEntry({
       id: `ocr-multi-${doc.id}-${idx + 1}`,
       particulars,
-      debit: isNaN(total) ? 0 : total,
+      debit: roundOcrMoney(total),
       partyCode: matchedParty ? matchedParty.value : "",
       partyName: String(merchant),
+      sourceDocumentId: doc.id,
+      sourceDocumentName: doc.name,
+      isOcrGenerated: true,
     });
   });
 
-  nextValues.lineEntries = multiEntries;
+  nextValues.lineEntries = mergeOcrGeneratedRows(manualLineEntries, multiEntries);
 
   // Header amount equals sum of all line entries
-  const totalSum = multiEntries.reduce((acc, curr) => acc + (curr.debit || 0), 0);
-  nextValues.amount = totalSum.toFixed(2);
+  const totalSum = nextValues.lineEntries.reduce((acc, curr) => acc + (curr.debit || 0), 0);
+  if (canRecomputeOcrAmount) {
+    nextValues.amount = roundOcrMoney(totalSum).toFixed(2);
+  }
 
   return nextValues;
 }

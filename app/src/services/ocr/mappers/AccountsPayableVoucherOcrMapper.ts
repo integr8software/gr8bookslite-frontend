@@ -5,21 +5,25 @@ import type {
   AccountsPayableVoucherLookupParty,
 } from "@/app/src/types/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
+import {
+  canApplyOcrDate,
+  formatOcrPartyAddress,
+  mergeOcrGeneratedRows,
+  parseOcrNumber,
+  resolveOcrDocuments,
+  roundOcrMoney,
+} from "@/app/src/services/ocr/OcrMapperUtils";
+import { normalizeDateToIso } from "@/app/src/utils/date.util";
 
-function formatPartyLookupAddress(party: AccountsPayableVoucherLookupParty): string {
-  const address = party.addresses?.find((a) => a.isDefault) ?? party.addresses?.[0] ?? party.address;
-  if (!address) return "";
-  return [
-    address.addressLine1,
-    address.addressLine2,
-    address.barangay,
-    address.cityMunicipality,
-    address.province,
-    address.region,
-  ]
-    .map((part) => (part ? part.trim() : ""))
-    .filter(Boolean)
-    .join(", ");
+function isBlankExpenseLine(line: AccountsPayableVoucherExpenseLine): boolean {
+  return (
+    !line.expenseAccountId &&
+    !line.expenseAccountCode &&
+    !line.expenseType &&
+    !line.particulars &&
+    !line.partyCode &&
+    Number(line.amount) === 0
+  );
 }
 
 export function applyAccountsPayableVoucherOcr(
@@ -27,15 +31,20 @@ export function applyAccountsPayableVoucherOcr(
   attachments: TransactionAttachment[],
   partyRecords: AccountsPayableVoucherLookupParty[] = [],
 ): AccountsPayableVoucherFormValues {
-  const allOcrDocs = attachments.filter((att) => att.purpose === "ocr");
-  const scannedOcrDocs = allOcrDocs.filter(
-    (att) =>
-      (att.status === "scanned" || att.status === "needs_review") &&
-      Boolean(att.ocrResult),
+  const { ocrDocuments: allOcrDocs, scannedOcrDocuments: scannedOcrDocs } = resolveOcrDocuments(attachments);
+  const manualExpenseLines = currentValues.expenseLines.filter((line) => !line.isOcrGenerated && !isBlankExpenseLine(line));
+  const previousOcrAmount = roundOcrMoney(
+    currentValues.expenseLines.filter((line) => line.isOcrGenerated).reduce((total, line) => total + Number(line.amount || 0), 0),
   );
+  const currentAmount = roundOcrMoney(Number(currentValues.amount) || 0);
+  const canRecomputeOcrAmount = currentAmount === 0 || currentAmount === previousOcrAmount;
 
   if (scannedOcrDocs.length === 0) {
-    return currentValues;
+    if (!currentValues.expenseLines.some((line) => line.isOcrGenerated)) return currentValues;
+    return {
+      ...currentValues,
+      expenseLines: manualExpenseLines.length ? manualExpenseLines : [createAccountsPayableVoucherExpenseLine(1)],
+    };
   }
 
   // Single OCR Document Rule (only when exactly 1 OCR document is attached)
@@ -44,7 +53,7 @@ export function applyAccountsPayableVoucherOcr(
     const fields = doc.ocrResult?.fields || {};
     const lineItems = doc.ocrResult?.lineItems || [];
 
-    const nextValues = { ...currentValues };
+    const nextValues = { ...currentValues, expenseLines: manualExpenseLines };
 
     // 1. Supplier Name / Party Matching
     const supplierField = fields.supplierName || fields.merchantName || fields.payeeName;
@@ -69,7 +78,7 @@ export function applyAccountsPayableVoucherOcr(
         nextValues.partyCode = matchedParty.partyCodeNo;
         nextValues.partyName = matchedParty.name;
         if (!currentValues.address && matchedParty.address) {
-          nextValues.address = formatPartyLookupAddress(matchedParty);
+          nextValues.address = formatOcrPartyAddress(matchedParty);
         }
         if (!currentValues.contactPerson && matchedParty.contactPerson) {
           nextValues.contactPerson = matchedParty.contactPerson;
@@ -90,77 +99,77 @@ export function applyAccountsPayableVoucherOcr(
 
     // 3. Invoice Date -> Document Date
     const invoiceDateField = fields.invoiceDate || fields.statementDate || fields.receiptDate;
-    if (invoiceDateField?.autoFillEligible && invoiceDateField.value) {
+    if (invoiceDateField?.autoFillEligible && invoiceDateField.value && canApplyOcrDate(currentValues.documentDate)) {
       const dateStr = String(invoiceDateField.value).trim();
-      if (dateStr) {
-        nextValues.documentDate = dateStr;
+      const normalizedDate = normalizeDateToIso(dateStr);
+      if (normalizedDate) {
+        nextValues.documentDate = normalizedDate;
       }
     }
 
     // 4. Due Date
     const dueDateField = fields.dueDate;
-    if (dueDateField?.autoFillEligible && dueDateField.value) {
+    if (dueDateField?.autoFillEligible && dueDateField.value && canApplyOcrDate(currentValues.dueDate)) {
       const dateStr = String(dueDateField.value).trim();
-      if (dateStr) {
-        nextValues.dueDate = dateStr;
+      const normalizedDate = normalizeDateToIso(dateStr);
+      if (normalizedDate) {
+        nextValues.dueDate = normalizedDate;
       }
     }
 
     // 5. Total Amount
     const totalField = fields.totalAmount || fields.amountDue;
-    const extractedTotal =
-      typeof totalField?.value === "number"
-        ? totalField.value
-        : parseFloat(String(totalField?.value || 0));
+    const extractedTotal = parseOcrNumber(totalField?.value);
 
     if (totalField?.autoFillEligible && extractedTotal > 0) {
-      if (!currentValues.amount || currentValues.amount === 0) {
-        nextValues.amount = extractedTotal;
+      if (canRecomputeOcrAmount) {
+        nextValues.amount = roundOcrMoney(extractedTotal);
       }
     }
 
     // 6. Subtotal and VAT
     const subtotalVal = fields.subtotal?.value;
-    const extractedSubtotal =
-      typeof subtotalVal === "number" ? subtotalVal : parseFloat(String(subtotalVal || 0));
+    const extractedSubtotal = parseOcrNumber(subtotalVal);
 
     const vatVal = fields.vatAmount?.value;
-    const extractedVat = typeof vatVal === "number" ? vatVal : parseFloat(String(vatVal || 0));
+    const extractedVat = parseOcrNumber(vatVal);
 
     // 7. Line Items (Table) vs Single Expense Line
     if (lineItems.length > 0) {
-      nextValues.expenseLines = lineItems.map((item, idx) => {
+      const ocrExpenseLines = lineItems.map((item, idx) => {
         const itemTotal =
-          item.totalAmount !== undefined
-            ? item.totalAmount
-            : item.quantity && item.unitPrice
-              ? item.quantity * item.unitPrice
-              : 0;
+          item.totalAmount !== undefined ? item.totalAmount : item.quantity && item.unitPrice ? item.quantity * item.unitPrice : 0;
 
         return createAccountsPayableVoucherExpenseLine(idx + 1, {
           particulars: item.itemDescription || "Extracted Expense Item",
-          amount: itemTotal,
-          netAmount: itemTotal,
+          amount: roundOcrMoney(itemTotal),
+          netAmount: roundOcrMoney(itemTotal),
           partyCode: nextValues.partyCode,
           partyName: nextValues.partyName,
           referenceNo: nextValues.referenceNo,
+          sourceDocumentId: doc.id,
+          sourceDocumentName: doc.name,
+          isOcrGenerated: true,
         });
       });
+      nextValues.expenseLines = mergeOcrGeneratedRows(manualExpenseLines, ocrExpenseLines);
     } else if (extractedTotal > 0) {
-      const firstLine = currentValues.expenseLines[0];
-      const isFirstLineEmpty =
-        !firstLine || (!firstLine.amount && (!firstLine.particulars || firstLine.particulars.trim() === ""));
+      const firstLine = manualExpenseLines[0];
+      const isFirstLineEmpty = !firstLine || (!firstLine.amount && (!firstLine.particulars || firstLine.particulars.trim() === ""));
 
       if (isFirstLineEmpty) {
         nextValues.expenseLines = [
           createAccountsPayableVoucherExpenseLine(1, {
             particulars: nextValues.partyName ? `Invoice from ${nextValues.partyName}` : "Supplier Invoice",
-            amount: extractedTotal,
-            netAmount: !isNaN(extractedSubtotal) && extractedSubtotal > 0 ? extractedSubtotal : extractedTotal,
-            vatAmount: !isNaN(extractedVat) && extractedVat > 0 ? extractedVat : 0,
+            amount: roundOcrMoney(extractedTotal),
+            netAmount: extractedSubtotal > 0 ? roundOcrMoney(extractedSubtotal) : roundOcrMoney(extractedTotal),
+            vatAmount: extractedVat > 0 ? roundOcrMoney(extractedVat) : 0,
             partyCode: nextValues.partyCode,
             partyName: nextValues.partyName,
             referenceNo: nextValues.referenceNo,
+            sourceDocumentId: doc.id,
+            sourceDocumentName: doc.name,
+            isOcrGenerated: true,
           }),
         ];
       }
@@ -177,49 +186,46 @@ export function applyAccountsPayableVoucherOcr(
     const supplier = fields.supplierName?.value || fields.merchantName?.value || fields.payeeName?.value || "";
     const invNo = fields.invoiceNumber?.value || fields.receiptNumber?.value || fields.statementNumber?.value || "";
     const totalVal = fields.totalAmount?.value || fields.amountDue?.value;
-    const total = typeof totalVal === "number" ? totalVal : parseFloat(String(totalVal || 0));
+    const total = parseOcrNumber(totalVal);
 
     const subtotalVal = fields.subtotal?.value;
-    const subtotal = typeof subtotalVal === "number" ? subtotalVal : parseFloat(String(subtotalVal || 0));
+    const subtotal = parseOcrNumber(subtotalVal);
 
     const vatVal = fields.vatAmount?.value;
-    const vat = typeof vatVal === "number" ? vatVal : parseFloat(String(vatVal || 0));
+    const vat = parseOcrNumber(vatVal);
 
-    const itemDescriptions = (doc.ocrResult?.lineItems || [])
-      .map((item) => item.itemDescription?.trim())
-      .filter(Boolean);
+    const itemDescriptions = (doc.ocrResult?.lineItems || []).map((item) => item.itemDescription?.trim()).filter(Boolean);
     const itemsSummary = itemDescriptions.join(", ");
 
-    const particularsParts = [
-      itemsSummary || null,
-      supplier ? String(supplier) : null,
-      invNo ? `Inv: ${invNo}` : null,
-    ].filter(Boolean);
+    const particularsParts = [itemsSummary || null, supplier ? String(supplier) : null, invNo ? `Inv: ${invNo}` : null].filter(Boolean);
     const particulars = particularsParts.length > 0 ? particularsParts.join(" - ") : doc.name;
 
     const rawSupplier = String(supplier).trim();
-    const matchedParty = rawSupplier
-      ? partyRecords.find((p) => p.name.toLowerCase() === rawSupplier.toLowerCase())
-      : undefined;
+    const matchedParty = rawSupplier ? partyRecords.find((p) => p.name.toLowerCase() === rawSupplier.toLowerCase()) : undefined;
 
     return createAccountsPayableVoucherExpenseLine(idx + 1, {
       particulars,
-      amount: isNaN(total) ? 0 : total,
-      netAmount: !isNaN(subtotal) && subtotal > 0 ? subtotal : isNaN(total) ? 0 : total,
-      vatAmount: !isNaN(vat) && vat > 0 ? vat : 0,
-      totalAmountDue: isNaN(total) ? 0 : total,
+      amount: roundOcrMoney(total),
+      netAmount: subtotal > 0 ? roundOcrMoney(subtotal) : roundOcrMoney(total),
+      vatAmount: vat > 0 ? roundOcrMoney(vat) : 0,
+      totalAmountDue: roundOcrMoney(total),
       partyId: matchedParty?.id,
       partyCode: matchedParty ? matchedParty.partyCodeNo : "",
       partyName: rawSupplier,
       referenceNo: String(invNo),
+      sourceDocumentId: doc.id,
+      sourceDocumentName: doc.name,
+      isOcrGenerated: true,
     });
   });
 
-  nextValues.expenseLines = multiLines;
+  nextValues.expenseLines = mergeOcrGeneratedRows(manualExpenseLines, multiLines);
 
   // Header amount equals sum of all OCR line entries
-  const totalSum = multiLines.reduce((acc, curr) => acc + (curr.amount || 0), 0);
-  nextValues.amount = totalSum;
+  const totalSum = nextValues.expenseLines.reduce((acc, curr) => acc + (curr.amount || 0), 0);
+  if (canRecomputeOcrAmount) {
+    nextValues.amount = roundOcrMoney(totalSum);
+  }
 
   return nextValues;
 }

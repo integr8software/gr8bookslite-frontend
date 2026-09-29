@@ -128,12 +128,7 @@ export function parseSelectedElementKey(key: SelectedElementKey) {
 }
 
 export function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 export function isEditableElement(target: EventTarget | null) {
@@ -168,7 +163,7 @@ export function getLineBounds(line: CustomizeReportLine): ReportElementBounds {
   };
 }
 
-export function getTableBounds(tableSetup: CustomizeReportTableSetup): ReportElementBounds {
+export function getTableBounds(tableSetup: CustomizeReportTableSetup, includeSummaryRow = false): ReportElementBounds {
   return {
     id: "items-table",
     label: "Items Table",
@@ -176,7 +171,9 @@ export function getTableBounds(tableSetup: CustomizeReportTableSetup): ReportEle
     x: tableSetup.x,
     y: tableSetup.y,
     width: tableSetup.width,
-    height: tableSetup.rowHeight * ((tableSetup.previewRows ?? DefaultTableSetup.previewRows) + (tableSetup.showHeader ? 1 : 0)),
+    height:
+      tableSetup.rowHeight *
+      ((tableSetup.previewRows ?? DefaultTableSetup.previewRows) + (tableSetup.showHeader ? 1 : 0) + (includeSummaryRow ? 1 : 0)),
   };
 }
 
@@ -185,11 +182,12 @@ export function getVisibleElementBounds(
   lines: CustomizeReportLine[],
   tableSetup: CustomizeReportTableSetup,
   excludedElementId?: string,
+  includeSummaryRow = false,
 ) {
   return [
     ...fields.filter((field) => field.visible).map(getFieldBounds),
     ...lines.filter((line) => line.visible).map(getLineBounds),
-    getTableBounds(tableSetup),
+    getTableBounds(tableSetup, includeSummaryRow),
   ].filter((element) => element.id !== excludedElementId);
 }
 
@@ -201,19 +199,10 @@ export function getSnappedPosition(
   let nextX = activeElement.x;
   let nextY = activeElement.y;
   let bestVerticalMatch: { distance: number; offset: number; guide: AlignmentGuide } | null = null;
-  let bestHorizontalMatch: { distance: number; offset: number; guide: AlignmentGuide } | null =
-    null;
+  let bestHorizontalMatch: { distance: number; offset: number; guide: AlignmentGuide } | null = null;
 
-  const activeVerticalPoints = [
-    activeElement.x,
-    activeElement.x + activeElement.width / 2,
-    activeElement.x + activeElement.width,
-  ];
-  const activeHorizontalPoints = [
-    activeElement.y,
-    activeElement.y + activeElement.height / 2,
-    activeElement.y + activeElement.height,
-  ];
+  const activeVerticalPoints = [activeElement.x, activeElement.x + activeElement.width / 2, activeElement.x + activeElement.width];
+  const activeHorizontalPoints = [activeElement.y, activeElement.y + activeElement.height / 2, activeElement.y + activeElement.height];
 
   for (const candidateElement of candidateElements) {
     const candidateVerticalPoints = [
@@ -232,10 +221,7 @@ export function getSnappedPosition(
         const offset = candidatePoint - activePoint;
         const distance = Math.abs(offset);
 
-        if (
-          distance <= AlignmentGuideThreshold &&
-          (!bestVerticalMatch || distance < bestVerticalMatch.distance)
-        ) {
+        if (distance <= AlignmentGuideThreshold && (!bestVerticalMatch || distance < bestVerticalMatch.distance)) {
           bestVerticalMatch = {
             distance,
             offset,
@@ -246,10 +232,7 @@ export function getSnappedPosition(
               start: Math.max(0, Math.min(activeElement.y, candidateElement.y) - 14),
               end: Math.min(
                 pageSetup.height,
-                Math.max(
-                  activeElement.y + activeElement.height,
-                  candidateElement.y + candidateElement.height,
-                ) + 14,
+                Math.max(activeElement.y + activeElement.height, candidateElement.y + candidateElement.height) + 14,
               ),
             },
           };
@@ -262,10 +245,7 @@ export function getSnappedPosition(
         const offset = candidatePoint - activePoint;
         const distance = Math.abs(offset);
 
-        if (
-          distance <= AlignmentGuideThreshold &&
-          (!bestHorizontalMatch || distance < bestHorizontalMatch.distance)
-        ) {
+        if (distance <= AlignmentGuideThreshold && (!bestHorizontalMatch || distance < bestHorizontalMatch.distance)) {
           bestHorizontalMatch = {
             distance,
             offset,
@@ -276,10 +256,7 @@ export function getSnappedPosition(
               start: Math.max(0, Math.min(activeElement.x, candidateElement.x) - 14),
               end: Math.min(
                 pageSetup.width,
-                Math.max(
-                  activeElement.x + activeElement.width,
-                  candidateElement.x + candidateElement.width,
-                ) + 14,
+                Math.max(activeElement.x + activeElement.width, candidateElement.x + candidateElement.width) + 14,
               ),
             },
           };
@@ -299,10 +276,7 @@ export function getSnappedPosition(
   return {
     x: clamp(Math.round(nextX), 0, pageSetup.width - activeElement.width),
     y: clamp(Math.round(nextY), 0, pageSetup.height - activeElement.height),
-    guides: [
-      ...(bestVerticalMatch ? [bestVerticalMatch.guide] : []),
-      ...(bestHorizontalMatch ? [bestHorizontalMatch.guide] : []),
-    ],
+    guides: [...(bestVerticalMatch ? [bestVerticalMatch.guide] : []), ...(bestHorizontalMatch ? [bestHorizontalMatch.guide] : [])],
   };
 }
 
@@ -338,6 +312,41 @@ export function getReportStorageKey(reportId: string) {
 export function getReportData(data: CustomizeReportSampleDataType, report: CustomizeReportModuleOption) {
   const isDisbursementVoucher = report.id === "cash-disbursement-disbursement-voucher";
   const isReceiptReport = ReceiptCustomizeReportModuleIds.includes(report.id as (typeof ReceiptCustomizeReportModuleIds)[number]);
+  const isPurchaseRequest = report.id === "purchasing-purchase-request";
+
+  if (isPurchaseRequest) {
+    return {
+      ...data,
+      companyName: "",
+      vatRegTin: "",
+      companyAddress: "",
+      telephoneNo: "",
+      logoImageUrl: "",
+      reportTitle: "PURCHASE REQUEST",
+      documentNo: "",
+      documentDate: "",
+      status: "",
+      requestedBy: "",
+      department: "",
+      project: "",
+      purchaseType: "",
+      supplier: "",
+      requiredDate: "",
+      currencyDetails: "",
+      partyName: "",
+      purpose: "",
+      preparedBy: "",
+      preparedByRole: "",
+      reviewedBy: "",
+      reviewedByRole: "",
+      approvedBy: "",
+      approvedByRole: "",
+      barcodeText: "",
+      totalAmount: "",
+      totalCredit: "",
+      items: [],
+    };
+  }
 
   return {
     ...data,
@@ -404,26 +413,53 @@ export function buildReportTemplate(
   const pdfFooterReservedHeight = 22;
   const printablePageHeight = Math.max(1, pageSetup.height - pdfFooterReservedHeight);
   const tableBorderCss = getTableBorderCss(tableSetup);
+  const repeatedHeaderFields = fields.filter((field) => field.visible && field.repeatOnEveryPage);
+  const repeatedHeaderLines = lines.filter((line) => line.visible && line.repeatOnEveryPage);
+  const endFields = fields.filter((field) => field.visible && field.atEndOfReport);
+  const endLines = lines.filter((line) => line.visible && line.atEndOfReport);
+  const hasRepeatedHeader = repeatedHeaderFields.length > 0 || repeatedHeaderLines.length > 0;
+  const endTop = Math.min(
+    ...endFields.map((field) => field.y),
+    ...endLines.map((line) => line.y),
+    0,
+  );
+  const endBottom = Math.max(
+    0,
+    ...endFields.map((field) => field.y + field.height),
+    ...endLines.map((line) => line.y + (line.orientation === "vertical" ? line.length : line.thickness)),
+  );
+  const endSectionHeight = Math.max(1, endBottom - endTop);
   const positionedFields = fields
-    .filter((field) => field.visible)
+    .filter((field) => field.visible && !field.repeatOnEveryPage && !field.atEndOfReport)
     .map((field) => {
+      if (field.id === "pr-barcode") {
+        return `
+				<img class="report-code" src="{{referenceCodeImage}}" alt="${escapeHtml(field.label)}" style="left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;z-index:${field.zIndex ?? 1};" />`;
+      }
+
       if (field.type === "image") {
         return `
-				${field.src ? `<img class="report-image" src="${field.src}" alt="${escapeHtml(field.label)}" style="left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;z-index:${field.zIndex ?? 1};" />` : ""}
+				${field.src || field.binding ? `<img class="report-image" src="${field.src || `{{${field.binding}}}`}" alt="${escapeHtml(field.label)}" style="left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;z-index:${field.zIndex ?? 1};" />` : ""}
 			`;
       }
 
       const content = field.value !== undefined ? escapeHtml(field.value) : `{{${field.binding}}}`;
 
+      const fieldClass =
+        field.id === "status"
+          ? " pr-status-field"
+          : field.id === "purpose"
+            ? " pr-purpose-field"
+            : ["pr-prepared-label", "pr-reviewed-label", "pr-approved-label", "pr-reference-label"].includes(field.id)
+              ? " pr-signature-heading"
+              : "";
+
       return `
-				<div class="report-field" style="left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;font-family:${field.fontFamily || DefaultFontFamily};font-size:${field.fontSize}px;color:${field.color || DefaultFieldColor};text-align:${field.align};font-weight:${field.bold ? 700 : 400};font-style:${field.italic ? "italic" : "normal"};text-decoration:${field.underline ? "underline" : "none"};z-index:${field.zIndex ?? 1};">${content}</div>`;
+				<div class="report-field${fieldClass}" style="left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;font-family:${field.fontFamily || DefaultFontFamily};font-size:${field.fontSize}px;color:${field.color || DefaultFieldColor};background:${field.backgroundColor || "transparent"};text-align:${field.align};justify-content:${field.align === "center" ? "center" : field.align === "right" ? "flex-end" : "flex-start"};font-weight:${field.bold ? 700 : 400};font-style:${field.italic ? "italic" : "normal"};text-decoration:${field.underline ? "underline" : "none"};z-index:${field.zIndex ?? 1};">${content}</div>`;
     })
     .join("");
   const tableHeaderCells = visibleColumns
-    .map(
-      (column) =>
-        `<th style="width:${column.width}px;text-align:${column.align};">${escapeHtml(column.label)}</th>`,
-    )
+    .map((column) => `<th style="width:${column.width}px;text-align:${column.align};">${escapeHtml(column.label)}</th>`)
     .join("");
   const tableBodyCells = visibleColumns
     .map((column) => {
@@ -432,13 +468,54 @@ export function buildReportTemplate(
     })
     .join("");
   const positionedLines = lines
-    .filter((line) => line.visible)
+    .filter((line) => line.visible && !line.repeatOnEveryPage && !line.atEndOfReport)
     .map((line) => {
       const width = line.orientation === "horizontal" ? line.length : line.thickness;
       const height = line.orientation === "horizontal" ? line.thickness : line.length;
 
       return `
 				<div class="report-line" style="left:${line.x}px;top:${line.y}px;width:${width}px;height:${height}px;background:${line.color};z-index:${line.zIndex ?? 1};"></div>`;
+    })
+    .join("");
+  const pageHeaderFields = repeatedHeaderFields
+    .map((field) => {
+      if (field.type === "image") {
+        const src = field.src || (field.binding ? `{{${field.binding}}}` : "");
+        return src
+          ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(field.label)}" style="position:absolute;left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;object-fit:contain;" />`
+          : "";
+      }
+
+      const content = field.value !== undefined ? escapeHtml(field.value) : `{{${field.binding}}}`;
+      return `<div style="position:absolute;left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;overflow:hidden;white-space:pre-wrap;line-height:1.25;font-family:${field.fontFamily || DefaultFontFamily};font-size:${field.fontSize}px;color:${field.color || DefaultFieldColor};background:${field.backgroundColor || "transparent"};text-align:${field.align};font-weight:${field.bold ? 700 : 400};font-style:${field.italic ? "italic" : "normal"};text-decoration:${field.underline ? "underline" : "none"};">${content}</div>`;
+    })
+    .join("");
+  const pageHeaderLines = repeatedHeaderLines
+    .map((line) => {
+      const width = line.orientation === "horizontal" ? line.length : line.thickness;
+      const height = line.orientation === "horizontal" ? line.thickness : line.length;
+      return `<div style="position:absolute;left:${line.x}px;top:${line.y}px;width:${width}px;height:${height}px;background:${line.color};"></div>`;
+    })
+    .join("");
+  const endSectionFields = endFields
+    .map((field) => {
+      if (field.type === "image") {
+        const src = field.src || (field.binding ? `{{${field.binding}}}` : "");
+        return src
+          ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(field.label)}" style="position:absolute;left:${field.x}px;top:${field.y - endTop}px;width:${field.width}px;height:${field.height}px;object-fit:contain;" />`
+          : "";
+      }
+
+      const content = field.value !== undefined ? escapeHtml(field.value) : `{{${field.binding}}}`;
+      const alignment = field.align === "center" ? "center" : field.align === "right" ? "flex-end" : "flex-start";
+      return `<div style="position:absolute;left:${field.x}px;top:${field.y - endTop}px;width:${field.width}px;height:${field.height}px;display:flex;align-items:center;justify-content:${alignment};overflow:hidden;white-space:pre-wrap;line-height:1.2;font-family:${field.fontFamily || DefaultFontFamily};font-size:${field.fontSize}px;color:${field.color || DefaultFieldColor};background:${field.backgroundColor || "transparent"};font-weight:${field.bold ? 700 : 400};font-style:${field.italic ? "italic" : "normal"};text-decoration:${field.underline ? "underline" : "none"};">${content}</div>`;
+    })
+    .join("");
+  const endSectionLines = endLines
+    .map((line) => {
+      const width = line.orientation === "horizontal" ? line.length : line.thickness;
+      const height = line.orientation === "horizontal" ? line.thickness : line.length;
+      return `<div style="position:absolute;left:${line.x}px;top:${line.y - endTop}px;width:${width}px;height:${height}px;background:${line.color};"></div>`;
     })
     .join("");
 
@@ -450,16 +527,21 @@ export function buildReportTemplate(
 		@page { size: ${pageSetup.width}px ${pageSetup.height}px; margin: 0; }
 		* { box-sizing: border-box; }
 		body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #0f172a; background: #fff; }
-		.report-page { position: relative; width: ${pageSetup.width}px; min-height: ${printablePageHeight}px; overflow: visible; background: #fff; }
+		.report-page { position: relative; width: ${pageSetup.width}px; min-height: ${printablePageHeight}px; overflow: visible; background: #fff;${hasRepeatedHeader ? ` margin-top: -${pageSetup.headerHeight ?? 104}px;` : ""} }
 		.report-field { position: absolute; overflow: hidden; line-height: 1.25; white-space: pre-wrap; }
+		.pr-status-field { display: flex; align-items: center; }
+		.pr-purpose-field { border: 1px solid #cbd5e1; padding: 7px 10px; }
+		.pr-signature-heading { display: flex; align-items: center; padding: 0 9px; }
 		.report-image { position: absolute; object-fit: contain; }
+		.report-code { position: absolute; object-fit: contain; }
 		.report-line { position: absolute; }
+		.report-end-section { position: relative; width: ${pageSetup.width}px; height: ${endSectionHeight}px; break-inside: avoid; page-break-inside: avoid; }
 		.items-table-anchor { height: ${tableSetup.y}px; }
 		.items-table { position: relative; margin-left: ${tableSetup.x}px; width: ${tableSetup.width}px; border-collapse: separate; border-spacing: 0; break-inside: auto; page-break-inside: auto; font-family: ${tableSetup.fontFamily || DefaultFontFamily}; font-size: ${tableSetup.fontSize}px; color: ${tableSetup.color || DefaultFieldColor}; font-style: ${tableSetup.italic ? "italic" : "normal"}; font-weight: ${tableSetup.bold ? 700 : 400}; text-decoration: ${tableSetup.underline ? "underline" : "none"}; }
 		.items-table thead { display: table-header-group; }
 		.items-table tbody { display: table-row-group; }
 		.items-table tr { break-inside: avoid; page-break-inside: avoid; }
-		.items-table th { background: #f8fafc; height: ${tableSetup.rowHeight}px; padding: 0 8px; font-weight: ${tableSetup.bold ? 700 : 600}; }
+		.items-table th { background: ${tableSetup.headerBackgroundColor || "#f8fafc"}; color: ${tableSetup.headerColor || tableSetup.color || DefaultFieldColor}; height: ${tableSetup.rowHeight}px; padding: 0 8px; font-weight: ${tableSetup.bold ? 700 : 600}; }
 		.items-table td { height: ${tableSetup.rowHeight}px; padding: 0 8px; }
 		.items-table .number { text-align: right; }
 		${tableBorderCss}
@@ -469,6 +551,7 @@ export function buildReportTemplate(
 	</style>
 </head>
 <body>
+	${hasRepeatedHeader ? `<!--CUSTOMIZE_REPORT_REPEAT_HEADER_START height="${pageSetup.headerHeight ?? 104}"--><div style="position:relative;width:${pageSetup.width}px;height:${pageSetup.headerHeight ?? 104}px;font-family:Arial,Helvetica,sans-serif;color:#0f172a;background:#fff;">${pageHeaderLines}${pageHeaderFields}</div><!--CUSTOMIZE_REPORT_REPEAT_HEADER_END-->` : ""}
 	<div class="report-page">
 		${positionedLines}
 		${positionedFields}
@@ -491,6 +574,7 @@ export function buildReportTemplate(
 				{{/each}}
 			</tbody>
 		</table>
+		${endFields.length || endLines.length ? `<div class="report-end-section">${endSectionLines}${endSectionFields}</div>` : ""}
 	</div>
 </body>
 </html>`;
@@ -517,4 +601,3 @@ function getTableBorderCss(tableSetup: CustomizeReportTableSetup) {
 
   return borderRules.filter(Boolean).join("\n\t\t");
 }
-

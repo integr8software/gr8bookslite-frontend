@@ -2,12 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  RequestForPaymentActionTabs,
-  RequestForPaymentLink,
-} from "@/app/src/constants/modules/cash-disbursement/request-for-payment/RequestForPaymentConstants";
+import { RequestForPaymentLink } from "@/app/src/constants/modules/cash-disbursement/request-for-payment/RequestForPaymentConstants";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
+import { createRequestForPaymentReferenceRows } from "@/app/src/data/modules/cash-disbursement/request-for-payment/RequestForPaymentData";
 import { useRequestForPaymentActionPage } from "@/app/src/hooks/modules/cash-disbursement/request-for-payment/useRequestForPaymentActionPage";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import type { RequestForPaymentActionMode } from "@/app/src/types/modules/cash-disbursement/request-for-payment/RequestForPaymentTypes";
 import type { ResponsibilityCenter } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
@@ -15,7 +14,9 @@ import type { PartyInformationRecord } from "@/app/src/types/modules/party-manag
 import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
-import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
+import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
+import { ModuleReferenceTable } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
 import { RequestForPaymentActionHeader } from "@/app/src/ui/modules/cash-disbursement/request-for-payment/action/RequestForPaymentActionHeader";
 import { RequestForPaymentDetailsFields } from "@/app/src/ui/modules/cash-disbursement/request-for-payment/action/RequestForPaymentDetailsFields";
 import { RequestForPaymentFileAttachmentFields } from "@/app/src/ui/modules/cash-disbursement/request-for-payment/action/RequestForPaymentFileAttachmentFields";
@@ -26,6 +27,7 @@ import { openRequestForPaymentPdf } from "@/app/src/ui/modules/cash-disbursement
 
 export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentActionMode }) {
   const router = useRouter();
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("RFP");
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
@@ -62,25 +64,30 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
     <>
       <section className="grid gap-5">
         <RequestForPaymentActionHeader page={page} onPreview={() => page.setIsPreviewOpen(true)} />
-        <ModuleTabs
-          activeTab={page.activeTab}
-          ariaLabel="Request for payment sections"
-          tabs={RequestForPaymentActionTabs}
-          onTabChange={page.setActiveTab}
-        />
-        {page.activeTab === "details" ? (
-          <>
-            <RequestForPaymentDetailsFields
+        <RequestForPaymentDetailsFields
               page={page}
               onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
               onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
               onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
-            />
-            <RequestForPaymentEntrySection page={page} onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer} />
-          </>
-        ) : (
-          <RequestForPaymentFileAttachmentFields page={page} />
-        )}
+        />
+        <ModuleReferenceTable rows={createRequestForPaymentReferenceRows(page.values.items)} number={3} matchDataEntrySizing />
+        <RequestForPaymentEntrySection page={page} onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer} />
+        <ModuleSection number={5} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel
+            attachments={<RequestForPaymentFileAttachmentFields page={page} />}
+            currentApprover={hasApprovalSetup ? "Pending assignment" : "No approval workflow configured"}
+            approvalLevel={hasApprovalSetup ? "Pending" : "—"}
+            approvalHistory={[{
+              label: page.record ? page.record.status : "No approval history",
+              detail: page.record
+                ? `Request for Payment ${page.record.transactionNo} is ${page.record.status.toLowerCase()}.`
+                : "This request has not been submitted for approval.",
+            }]}
+            auditTrail={page.record
+              ? [{ label: "Created", detail: new Date(page.record.createdAt).toLocaleString(), completed: true }]
+              : [{ label: "Not saved", detail: "Audit events will appear after this request is saved." }]}
+          />
+        </ModuleSection>
       </section>
 
       <PartyManagementDrawer

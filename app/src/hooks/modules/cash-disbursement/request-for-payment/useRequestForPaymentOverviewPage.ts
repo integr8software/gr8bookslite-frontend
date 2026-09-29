@@ -88,7 +88,7 @@ export function useRequestForPaymentOverviewPage() {
               record.transactionNo,
               record.partyCode,
               record.partyName,
-              record.paymentMethod,
+              record.paymentTypeName,
               record.responsibilityCenterName,
               record.remarks,
             ]
@@ -132,10 +132,10 @@ export function useRequestForPaymentOverviewPage() {
         size: TransactionOverviewColumnWidths.partyName,
         meta: { label: RequestForPaymentColumnLabels.partyName },
       }),
-      columnHelper.accessor("paymentMethod", {
-        header: RequestForPaymentColumnLabels.paymentMethod,
+      columnHelper.accessor("paymentTypeName", {
+        header: RequestForPaymentColumnLabels.paymentTypeName,
         size: 150,
-        meta: { label: RequestForPaymentColumnLabels.paymentMethod },
+        meta: { label: RequestForPaymentColumnLabels.paymentTypeName },
       }),
       columnHelper.accessor("responsibilityCenterName", {
         header: RequestForPaymentColumnLabels.responsibilityCenterName,

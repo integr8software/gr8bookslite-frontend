@@ -1,6 +1,5 @@
 import { getModuleRoute } from "@/app/src/data/shared/modules/ModuleCatalogData";
 import type {
-  RequestForPaymentActionTab,
   RequestForPaymentConfirmationAction,
   RequestForPaymentItemColumnId,
   RequestForPaymentStatus,
@@ -28,7 +27,7 @@ export const RequestForPaymentColumnLabels = {
   dateNeeded: "Date Needed",
   partyCode: "Payee Code",
   partyName: "Payee Name",
-  paymentMethod: "Payment Method",
+  paymentTypeName: "Payment Type",
   responsibilityCenterName: "Responsibility Center",
   amount: "Total Amount",
   remarks: "Remarks",
@@ -45,7 +44,7 @@ export const RequestForPaymentDefaultVisibleColumnIds = [
   "documentDate",
   "dateNeeded",
   "partyName",
-  "paymentMethod",
+  "paymentTypeName",
   "amount",
   "status",
   "actions",
@@ -96,11 +95,6 @@ export const RequestForPaymentRecordStatuses = [
 
 export const RequestForPaymentStatusOptions = ["All", ...RequestForPaymentRecordStatuses] as const;
 
-export const RequestForPaymentActionTabs: { id: RequestForPaymentActionTab; label: string }[] = [
-  { id: "details", label: "Request Details" },
-  { id: "attachments", label: "File Attachments" },
-];
-
 export const RequestForPaymentDefaultItemColumnIds: RequestForPaymentItemColumnId[] = [
   "date",
   "refType",
@@ -140,13 +134,6 @@ export const RequestForPaymentItemColumnWidths: Record<RequestForPaymentItemColu
 };
 
 export const RequestForPaymentProtectedItemColumnIds = new Set<RequestForPaymentItemColumnId>(["particulars", "amount"]);
-
-export const RequestForPaymentPaymentMethodOptions: AppAdvancedDropdownOption[] = [
-  { label: "Check", name: "Check", value: "Check" },
-  { label: "Cash", name: "Cash", value: "Cash" },
-  { label: "Bank Transfer", name: "Bank Transfer", value: "Bank Transfer" },
-  { label: "Online", name: "Online", value: "Online" },
-];
 
 export const RequestForPaymentRefTypeOptions: AppAdvancedDropdownOption[] = [
   { label: "PO", name: "Purchase Order", value: "PO" },

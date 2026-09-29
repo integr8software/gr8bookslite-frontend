@@ -2,18 +2,15 @@ import { useMemo } from "react";
 import {
   RequestForPaymentBankOptions,
   RequestForPaymentPartyOptions,
-  RequestForPaymentPaymentMethodOptions,
   RequestForPaymentProjectOptions,
   RequestForPaymentResponsibilityCenterLookupOptions,
 } from "@/app/src/constants/modules/cash-disbursement/request-for-payment/RequestForPaymentConstants";
 import { createProjectCodeLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
 import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
-import type {
-  RequestForPaymentActionPageState,
-  RequestForPaymentPaymentMethod,
-} from "@/app/src/types/modules/cash-disbursement/request-for-payment/RequestForPaymentTypes";
+import { useTermDropdownOptions } from "@/app/src/hooks/modules/financial-maintenance/terms-maintenance/useTermDropdownOptions";
+import { usePaymentTypeStore } from "@/app/src/hooks/modules/financial-maintenance/payment-type/usePaymentType";
+import type { RequestForPaymentActionPageState } from "@/app/src/types/modules/cash-disbursement/request-for-payment/RequestForPaymentTypes";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
-import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
 import {
@@ -22,6 +19,7 @@ import {
   TransactionTextField,
 } from "@/app/src/ui/shared/transaction-setup/TransactionFormFields";
 import { formatExchangeRateInput } from "@/app/src/utils/number.util";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 export function RequestForPaymentDetailsFields({
   onOpenPartyDrawer,
@@ -35,6 +33,8 @@ export function RequestForPaymentDetailsFields({
   page: RequestForPaymentActionPageState;
 }) {
   const projectQuery = useProjectMaintenanceLookup();
+  const termsQuery = useTermDropdownOptions();
+  const paymentTypeStore = usePaymentTypeStore();
   const projectOptions = useMemo(() => {
     const dynamicOptions = createProjectCodeLookupOptions({
       currentProjectCode: page.values.projectCode,
@@ -43,19 +43,47 @@ export function RequestForPaymentDetailsFields({
     });
     return dynamicOptions.length > 0 ? dynamicOptions : RequestForPaymentProjectOptions;
   }, [page.values.projectCode, page.values.projectName, projectQuery.data]);
+  const termOptions = useMemo(() => {
+    const options = termsQuery.options.map((term) => ({ label: term.name, name: term.name, value: term.value }));
+    if (page.values.termId && !options.some((term) => term.value === page.values.termId)) {
+      options.unshift({
+        label: page.values.termName || page.values.termId,
+        name: page.values.termName || page.values.termId,
+        value: page.values.termId,
+      });
+    }
+    return options;
+  }, [page.values.termId, page.values.termName, termsQuery.options]);
+  const paymentTypeOptions = useMemo(() => {
+    const options = paymentTypeStore.paymentTypes
+      .filter((type) => type.status === "Active")
+      .map((type) => ({ label: type.paymentType, name: type.paymentType, value: type.id }));
+    const selectedValue = page.values.paymentTypeId || page.values.paymentTypeName || "";
+    if (selectedValue && !options.some((type) => type.value === selectedValue)) {
+      options.unshift({
+        label: page.values.paymentTypeName || selectedValue,
+        name: page.values.paymentTypeName || selectedValue,
+        value: selectedValue,
+      });
+    }
+    return options;
+  }, [page.values.paymentTypeId, page.values.paymentTypeName, paymentTypeStore.paymentTypes]);
+  const selectedPaymentType = paymentTypeStore.paymentTypes.find((type) => type.id === page.values.paymentTypeId);
+  const showBankAccount = selectedPaymentType
+    ? selectedPaymentType.type === "Check" || selectedPaymentType.type === "Bank Transfer"
+    : /check|bank transfer/i.test(page.values.paymentTypeName ?? "");
 
   return (
-    <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
-      <div className="grid gap-5 xl:grid-cols-3">
-        {/* Column 1: Names & Lookups */}
-        <div className="grid min-w-0 content-start gap-5">
-          <TransactionField label="Payee / Party Name" error={page.errors.partyName} isRequired>
+    <div className="grid gap-3 xl:grid-cols-2">
+      <ModuleSection number={1} title="General Information">
+        <div className="grid min-w-0 content-start gap-3">
+          <TransactionField label="Party Name" error={page.errors.partyName} isRequired>
             <AppLookupDropdown
               value={page.values.partyCode}
               options={RequestForPaymentPartyOptions}
               readOnly={page.isReadonly}
-              placeholder="Select Payee"
-              searchPlaceholder="Search Payee Name"
+              placeholder="Select Party Name"
+              searchPlaceholder="Search Party Name"
               addAction={!page.isReadonly ? { label: "Add Payee", onClick: onOpenPartyDrawer } : undefined}
               onChange={(code, name) => {
                 page.updateField("partyCode", code);
@@ -103,110 +131,16 @@ export function RequestForPaymentDetailsFields({
             <AppLimitedTextarea
               value={page.values.remarks}
               readOnly={page.isReadonly}
+              maxLength={500}
               onChange={(event) => page.updateField("remarks", event.target.value)}
-              className={`${TransactionFieldClassName} min-h-28 max-w-full resize py-3`}
-              placeholder="Optional remarks or purpose of payment request"
+              className={`${TransactionFieldClassName} min-h-24 max-w-full resize-y py-3`}
+              placeholder="Optional Remarks"
             />
           </TransactionField>
         </div>
-
-        {/* Column 2: Aligned Codes & Payment Details */}
-        <div className="grid min-w-0 content-start gap-5">
-          <TransactionTextField
-            value={page.values.partyCode}
-            isReadonly
-            isRequired
-            label="Payee Code"
-            error={page.errors.partyCode}
-            onValueChange={(value) => page.updateField("partyCode", value)}
-            placeholder="Payee Code"
-          />
-
-          <TransactionTextField
-            value={page.values.responsibilityCenterCode}
-            isReadonly
-            label="Responsibility Center Code"
-            onValueChange={(value) => page.updateField("responsibilityCenterCode", value)}
-            placeholder="RC Code"
-          />
-
-          <TransactionTextField
-            value={page.values.projectCode}
-            isReadonly
-            label="Project Code"
-            onValueChange={(value) => page.updateField("projectCode", value)}
-            placeholder="Project Code"
-          />
-
-          <TransactionField label="Payment Method" error={page.errors.paymentMethod} isRequired>
-            <AppAdvancedDropdown
-              id="rfp-payment-method"
-              value={page.values.paymentMethod}
-              readOnly={page.isReadonly}
-              isClearable={false}
-              options={RequestForPaymentPaymentMethodOptions}
-              placeholder="Select Payment Method"
-              searchPlaceholder="Search Payment Method"
-              onChange={(value) => page.updateField("paymentMethod", String(value) as RequestForPaymentPaymentMethod)}
-            />
-          </TransactionField>
-
-          {(page.values.paymentMethod === "Check" || page.values.paymentMethod === "Bank Transfer") ? (
-            <TransactionField label="Bank Master / Account">
-              <AppLookupDropdown
-                value={page.values.bankAccountNo ?? ""}
-                options={RequestForPaymentBankOptions}
-                readOnly={page.isReadonly}
-                placeholder="Select Bank Account"
-                searchPlaceholder="Search Bank Account"
-                onChange={(code, name) => {
-                  page.updateField("bankAccountNo", code);
-                  page.updateField("bankName", name);
-                }}
-              />
-            </TransactionField>
-          ) : null}
-
-          <CurrencyExchangeRateRow
-            currencyLabel="Currency"
-            currencyControlId="rfp-currency"
-            currencyError={page.errors.currency}
-            exchangeRateControlId="rfp-exchange-rate"
-            exchangeRateError={page.errors.exchangeRate}
-            currencyControl={
-              <AppAdvancedDropdown
-                id="rfp-currency"
-                className="w-full min-w-0"
-                value={page.values.currency}
-                readOnly={page.isReadonly}
-                isClearable={false}
-                menuMinWidth={320}
-                options={page.currencyOptions}
-                placeholder="Currency"
-                searchPlaceholder="Search Currency"
-                onChange={(value) => page.updateCurrency(String(value))}
-              />
-            }
-            exchangeRateControl={
-              <input
-                id="rfp-exchange-rate"
-                type="text"
-                inputMode="decimal"
-                value={page.values.exchangeRate}
-                readOnly={page.isReadonly}
-                disabled={page.isReadonly || page.isExchangeRateLoading}
-                onChange={(event) => page.updateField("exchangeRate", formatExchangeRateInput(event.target.value))}
-                className={`${TransactionFieldClassName} text-right tabular-nums${
-                  page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""
-                }`}
-                placeholder="0.00"
-              />
-            }
-          />
-        </div>
-
-        {/* Column 3: Transaction Number, Dates & Status */}
-        <div className="grid min-w-0 content-start gap-5">
+      </ModuleSection>
+      <ModuleSection number={2} title="Voucher Information">
+        <div className="grid min-w-0 content-start gap-3 2xl:grid-cols-2">
           <TransactionTextField
             value={page.values.transactionNo}
             isReadonly
@@ -226,6 +160,64 @@ export function RequestForPaymentDetailsFields({
             type="date"
             onValueChange={(value) => page.updateField("documentDate", value)}
           />
+          <TransactionField label="Payment Type" error={page.errors.paymentTypeId} isRequired>
+            <AppAdvancedDropdown
+              value={page.values.paymentTypeId || page.values.paymentTypeName || ""}
+              options={paymentTypeOptions}
+              readOnly={page.isReadonly}
+              placeholder="Select Payment Type"
+              searchPlaceholder="Search Payment Type"
+              onChange={(value) => {
+                const paymentTypeId = String(value ?? "");
+                const type = paymentTypeOptions.find((option) => option.value === paymentTypeId);
+                page.updateField("paymentTypeId", paymentTypeId);
+                page.updateField("paymentTypeName", type?.name ?? "");
+              }}
+            />
+          </TransactionField>
+          <TransactionField label="Terms">
+            <AppAdvancedDropdown
+              value={page.values.termId ?? ""}
+              options={termOptions}
+              readOnly={page.isReadonly}
+              placeholder="Select Terms"
+              searchPlaceholder="Search Terms"
+              onChange={(value) => {
+                const termId = String(value ?? "");
+                const term = termOptions.find((option) => option.value === termId);
+                page.updateField("termId", termId);
+                page.updateField("termName", term?.name ?? "");
+              }}
+            />
+          </TransactionField>
+          <TransactionField controlId="rfp-currency" label="Currency" error={page.errors.currency} isRequired>
+            <AppAdvancedDropdown
+              id="rfp-currency"
+              className="w-full min-w-0"
+              value={page.values.currency}
+              readOnly={page.isReadonly}
+              isClearable={false}
+              options={page.currencyOptions}
+              placeholder="Currency"
+              searchPlaceholder="Search Currency"
+              onChange={(value) => page.updateCurrency(String(value))}
+            />
+          </TransactionField>
+          <TransactionField controlId="rfp-exchange-rate" label="Exchange Rate" error={page.errors.exchangeRate}>
+            <input
+              id="rfp-exchange-rate"
+              type="text"
+              inputMode="decimal"
+              value={page.values.exchangeRate}
+              readOnly={page.isReadonly}
+              disabled={page.isReadonly || page.isExchangeRateLoading}
+              onChange={(event) => page.updateField("exchangeRate", formatExchangeRateInput(event.target.value))}
+              className={`${TransactionFieldClassName} text-right tabular-nums${
+                page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""
+              }`}
+              placeholder="0.00"
+            />
+          </TransactionField>
 
           <TransactionTextField
             value={page.values.dateNeeded}
@@ -238,8 +230,23 @@ export function RequestForPaymentDetailsFields({
           />
 
           <TransactionTextField value={page.values.status} isReadonly label="Status" onValueChange={() => undefined} />
+          {showBankAccount ? (
+            <TransactionField label="Bank Account">
+              <AppLookupDropdown
+                value={page.values.bankAccountNo ?? ""}
+                options={RequestForPaymentBankOptions}
+                readOnly={page.isReadonly}
+                placeholder="Select Bank Account"
+                searchPlaceholder="Search Bank Account"
+                onChange={(code, name) => {
+                  page.updateField("bankAccountNo", code);
+                  page.updateField("bankName", name);
+                }}
+              />
+            </TransactionField>
+          ) : null}
         </div>
-      </div>
-    </section>
+      </ModuleSection>
+    </div>
   );
 }

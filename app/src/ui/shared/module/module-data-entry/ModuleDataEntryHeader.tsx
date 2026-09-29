@@ -48,19 +48,7 @@ export function ModuleDataEntryHeader({
 			collapsible && "pr-10 sm:pr-10",
 		)}>
 			<div className="min-w-0 flex-1">
-				{collapsible ? (
-					<button
-						type="button"
-						aria-controls={contentId}
-						aria-expanded={!isCollapsed}
-						onClick={onToggle}
-						className="flex w-full min-w-0 flex-wrap items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/60"
-					>
-						{heading}
-					</button>
-				) : (
-					<div className="flex flex-wrap items-center gap-2">{heading}</div>
-				)}
+				<div className="flex w-full min-w-0 flex-wrap items-center gap-2">{heading}</div>
 				{description && !isCollapsed ? (
 					<p className="mt-1 text-sm text-darknavy/60">
 						{description}

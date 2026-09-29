@@ -2,7 +2,6 @@ import { RequestForPaymentStatuses } from "@/app/src/constants/modules/cash-disb
 import type {
   RequestForPaymentFormValues,
   RequestForPaymentItem,
-  RequestForPaymentPaymentMethod,
   RequestForPaymentRecord,
   RequestForPaymentStatus,
 } from "@/app/src/types/modules/cash-disbursement/request-for-payment/RequestForPaymentTypes";
@@ -18,7 +17,7 @@ function createSeed(
   dateNeeded: string,
   partyCode: string,
   partyName: string,
-  paymentMethod: RequestForPaymentPaymentMethod,
+  paymentTypeName: string,
   responsibilityCenterCode: string,
   responsibilityCenterName: string,
   amount: number,
@@ -33,7 +32,7 @@ function createSeed(
     dateNeeded,
     partyCode,
     partyName,
-    paymentMethod,
+    paymentTypeName,
     responsibilityCenterCode,
     responsibilityCenterName,
     amount,
@@ -51,7 +50,8 @@ function createSeed(
       status,
       partyCode,
       partyName,
-      paymentMethod,
+      paymentTypeId: "",
+      paymentTypeName,
       responsibilityCenter: responsibilityCenterName,
       responsibilityCenterCode,
       projectCode: "PRJ-001",
@@ -293,7 +293,10 @@ export function createRequestForPaymentFormValues(
       status: record.status,
       partyCode: record.partyCode,
       partyName: record.partyName,
-      paymentMethod: record.paymentMethod,
+      termId: record.termId ?? "",
+      termName: record.termName ?? "",
+      paymentTypeId: record.paymentTypeId ?? "",
+      paymentTypeName: record.paymentTypeName ?? "",
       responsibilityCenter: record.responsibilityCenterName,
       responsibilityCenterCode: record.responsibilityCenterCode,
       projectCode: record.projectCode ?? "",
@@ -327,7 +330,10 @@ export function createRequestForPaymentFormValues(
     status: RequestForPaymentStatuses.open,
     partyCode: "",
     partyName: "",
-    paymentMethod: "Check",
+    termId: "",
+    termName: "",
+    paymentTypeId: "",
+    paymentTypeName: "",
     responsibilityCenter: "",
     responsibilityCenterCode: "",
     projectCode: "",
@@ -350,6 +356,23 @@ export function calculateRequestForPaymentTotals(items: RequestForPaymentItem[])
   };
 }
 
+export function createRequestForPaymentReferenceRows(items: RequestForPaymentItem[]) {
+  const sourceLabels: Record<RequestForPaymentItem["refType"], string> = {
+    PO: "Purchase Order",
+    Billing: "Billing Invoice",
+    Expense: "Expense Claim",
+    Contract: "Contract / Agreement",
+    Manual: "Manual Request",
+  };
+  return items
+    .filter((item) => item.refType !== "Manual" && item.refNumber.trim())
+    .map((item) => ({
+      moduleRefNo: item.refNumber.trim(),
+      sourceModule: sourceLabels[item.refType],
+      referenceDate: item.date || undefined,
+    }));
+}
+
 export function formatRequestForPaymentAmount(value: number) {
   return formatAmount(value);
 }
@@ -369,7 +392,10 @@ export function createRequestForPaymentRecord(
     dateNeeded: values.dateNeeded,
     partyCode: values.partyCode,
     partyName: values.partyName,
-    paymentMethod: values.paymentMethod,
+    termId: values.termId,
+    termName: values.termName,
+    paymentTypeId: values.paymentTypeId,
+    paymentTypeName: values.paymentTypeName,
     responsibilityCenterCode: values.responsibilityCenterCode,
     responsibilityCenterName: values.responsibilityCenter || "",
     projectCode: values.projectCode,

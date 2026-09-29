@@ -17994,8 +17994,10 @@ export interface RequestForPaymentResponseDto {
      * @nullable
      */
   partyAddress?: string | null;
-  /** Payment Method */
-  paymentMethod: string;
+  termId?: string | null;
+  termName?: string | null;
+  paymentTypeId?: string | null;
+  paymentTypeName?: string | null;
   /**
      * Bank ID
      * @nullable
@@ -18089,8 +18091,12 @@ export interface CreateRequestForPaymentDto {
   partyTin?: string;
   /** @maxLength 500 */
   partyAddress?: string;
-  /** @maxLength 40 */
-  paymentMethod: string;
+  termId?: string;
+  /** @maxLength 255 */
+  termName?: string;
+  paymentTypeId?: string;
+  /** @maxLength 255 */
+  paymentTypeName?: string;
   bankId?: string;
   /** @maxLength 80 */
   bankAccountNo?: string;
@@ -18143,8 +18149,12 @@ export interface UpdateRequestForPaymentDto {
   partyTin?: string;
   /** @maxLength 500 */
   partyAddress?: string;
-  /** @maxLength 40 */
-  paymentMethod?: string;
+  termId?: string;
+  /** @maxLength 255 */
+  termName?: string;
+  paymentTypeId?: string;
+  /** @maxLength 255 */
+  paymentTypeName?: string;
   bankId?: string;
   /** @maxLength 80 */
   bankAccountNo?: string;

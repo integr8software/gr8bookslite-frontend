@@ -429,7 +429,7 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
     partyCode: isSupplierAdvance ? "SUP-0001" : "",
     partyAddress: isRequestForPayment ? "123 Sample Street" : "",
     partyTin: isRequestForPayment ? "000-000-000-000" : "",
-    paymentMethod: isRequestForPayment ? "Bank Transfer" : "",
+    paymentType: isRequestForPayment ? "Bank Transfer" : "",
     dateNeeded: isRequestForPayment ? "October 7, 2026" : "",
     poReference: isSupplierAdvance ? "PO-2026-0001" : "",
     totalPoAmount: isSupplierAdvance ? "₱100,000.00" : "",

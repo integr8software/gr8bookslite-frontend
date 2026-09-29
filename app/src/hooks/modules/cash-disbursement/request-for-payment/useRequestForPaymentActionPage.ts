@@ -25,7 +25,6 @@ import {
 } from "@/app/src/services/modules/cash-disbursement/request-for-payment/RequestForPaymentService";
 import type {
   RequestForPaymentActionMode,
-  RequestForPaymentActionTab,
   RequestForPaymentFormErrors,
   RequestForPaymentFormValues,
   RequestForPaymentItem,
@@ -53,7 +52,6 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     createRequestForPaymentFormValues(undefined, "", transactionCurrency.baseCurrencyCode),
   );
   const [errors, setErrors] = useState<RequestForPaymentFormErrors>({});
-  const [activeTab, setActiveTab] = useState<RequestForPaymentActionTab>("details");
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const hasEditedCurrencyRef = useRef(false);
   const isSubmittingRef = useRef(false);
@@ -258,7 +256,6 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   }
 
   return {
-    activeTab,
     addItem,
     applyCopyFrom,
     copyFromRecords: RequestForPaymentCopyFromRecords,
@@ -276,7 +273,6 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     removeItem,
     reorderItems,
     saveDraft: draft.saveDraft,
-    setActiveTab,
     setIsPreviewOpen,
     submitRecord,
     totals,

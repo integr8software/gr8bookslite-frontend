@@ -137,6 +137,7 @@ export function RequestForPaymentDetailEntryTable({
 
   return (
     <ModuleDataEntry
+      sectionNumber={4}
       addButtonLabel="Add Request Item"
       title="Payment Request Items"
       emptyRowLabel="item"

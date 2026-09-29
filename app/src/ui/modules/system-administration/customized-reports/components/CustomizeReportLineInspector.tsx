@@ -132,6 +132,27 @@ export function CustomizeReportLineInspector({
         </label>
       </div>
 
+      <label className="mt-4 flex items-center gap-2 text-xs font-medium text-slate-700">
+        <input
+          checked={Boolean(line.repeatOnEveryPage)}
+          onChange={(event) =>
+            onUpdate((currentLine) => ({ ...currentLine, repeatOnEveryPage: event.target.checked, atEndOfReport: false }))
+          }
+          type="checkbox"
+        />
+        Repeat on every page
+      </label>
+      <label className="mt-3 flex items-center gap-2 text-xs font-medium text-slate-700">
+        <input
+          checked={Boolean(line.atEndOfReport)}
+          onChange={(event) =>
+            onUpdate((currentLine) => ({ ...currentLine, atEndOfReport: event.target.checked, repeatOnEveryPage: false }))
+          }
+          type="checkbox"
+        />
+        Place at end of report
+      </label>
+
       <div className="mt-4 grid grid-cols-1 gap-2">
         <button
           className={`${ToolbarButtonClassName} justify-center`}

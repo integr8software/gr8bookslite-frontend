@@ -24,6 +24,8 @@ export type CustomizeReportField = {
   italic?: boolean;
   underline?: boolean;
   visible: boolean;
+  repeatOnEveryPage?: boolean;
+  atEndOfReport?: boolean;
   groupId?: string;
   locked?: boolean;
   zIndex?: number;
@@ -41,6 +43,8 @@ export type CustomizeReportLine = {
   orientation: CustomizeReportLineOrientation;
   color: string;
   visible: boolean;
+  repeatOnEveryPage?: boolean;
+  atEndOfReport?: boolean;
   groupId?: string;
   locked?: boolean;
   zIndex?: number;

@@ -413,8 +413,24 @@ export function buildReportTemplate(
   const pdfFooterReservedHeight = 22;
   const printablePageHeight = Math.max(1, pageSetup.height - pdfFooterReservedHeight);
   const tableBorderCss = getTableBorderCss(tableSetup);
+  const repeatedHeaderFields = fields.filter((field) => field.visible && field.repeatOnEveryPage);
+  const repeatedHeaderLines = lines.filter((line) => line.visible && line.repeatOnEveryPage);
+  const endFields = fields.filter((field) => field.visible && field.atEndOfReport);
+  const endLines = lines.filter((line) => line.visible && line.atEndOfReport);
+  const hasRepeatedHeader = repeatedHeaderFields.length > 0 || repeatedHeaderLines.length > 0;
+  const endTop = Math.min(
+    ...endFields.map((field) => field.y),
+    ...endLines.map((line) => line.y),
+    0,
+  );
+  const endBottom = Math.max(
+    0,
+    ...endFields.map((field) => field.y + field.height),
+    ...endLines.map((line) => line.y + (line.orientation === "vertical" ? line.length : line.thickness)),
+  );
+  const endSectionHeight = Math.max(1, endBottom - endTop);
   const positionedFields = fields
-    .filter((field) => field.visible)
+    .filter((field) => field.visible && !field.repeatOnEveryPage && !field.atEndOfReport)
     .map((field) => {
       if (field.id === "pr-barcode") {
         return `
@@ -452,13 +468,54 @@ export function buildReportTemplate(
     })
     .join("");
   const positionedLines = lines
-    .filter((line) => line.visible)
+    .filter((line) => line.visible && !line.repeatOnEveryPage && !line.atEndOfReport)
     .map((line) => {
       const width = line.orientation === "horizontal" ? line.length : line.thickness;
       const height = line.orientation === "horizontal" ? line.thickness : line.length;
 
       return `
 				<div class="report-line" style="left:${line.x}px;top:${line.y}px;width:${width}px;height:${height}px;background:${line.color};z-index:${line.zIndex ?? 1};"></div>`;
+    })
+    .join("");
+  const pageHeaderFields = repeatedHeaderFields
+    .map((field) => {
+      if (field.type === "image") {
+        const src = field.src || (field.binding ? `{{${field.binding}}}` : "");
+        return src
+          ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(field.label)}" style="position:absolute;left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;object-fit:contain;" />`
+          : "";
+      }
+
+      const content = field.value !== undefined ? escapeHtml(field.value) : `{{${field.binding}}}`;
+      return `<div style="position:absolute;left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;overflow:hidden;white-space:pre-wrap;line-height:1.25;font-family:${field.fontFamily || DefaultFontFamily};font-size:${field.fontSize}px;color:${field.color || DefaultFieldColor};background:${field.backgroundColor || "transparent"};text-align:${field.align};font-weight:${field.bold ? 700 : 400};font-style:${field.italic ? "italic" : "normal"};text-decoration:${field.underline ? "underline" : "none"};">${content}</div>`;
+    })
+    .join("");
+  const pageHeaderLines = repeatedHeaderLines
+    .map((line) => {
+      const width = line.orientation === "horizontal" ? line.length : line.thickness;
+      const height = line.orientation === "horizontal" ? line.thickness : line.length;
+      return `<div style="position:absolute;left:${line.x}px;top:${line.y}px;width:${width}px;height:${height}px;background:${line.color};"></div>`;
+    })
+    .join("");
+  const endSectionFields = endFields
+    .map((field) => {
+      if (field.type === "image") {
+        const src = field.src || (field.binding ? `{{${field.binding}}}` : "");
+        return src
+          ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(field.label)}" style="position:absolute;left:${field.x}px;top:${field.y - endTop}px;width:${field.width}px;height:${field.height}px;object-fit:contain;" />`
+          : "";
+      }
+
+      const content = field.value !== undefined ? escapeHtml(field.value) : `{{${field.binding}}}`;
+      const alignment = field.align === "center" ? "center" : field.align === "right" ? "flex-end" : "flex-start";
+      return `<div style="position:absolute;left:${field.x}px;top:${field.y - endTop}px;width:${field.width}px;height:${field.height}px;display:flex;align-items:center;justify-content:${alignment};overflow:hidden;white-space:pre-wrap;line-height:1.2;font-family:${field.fontFamily || DefaultFontFamily};font-size:${field.fontSize}px;color:${field.color || DefaultFieldColor};background:${field.backgroundColor || "transparent"};font-weight:${field.bold ? 700 : 400};font-style:${field.italic ? "italic" : "normal"};text-decoration:${field.underline ? "underline" : "none"};">${content}</div>`;
+    })
+    .join("");
+  const endSectionLines = endLines
+    .map((line) => {
+      const width = line.orientation === "horizontal" ? line.length : line.thickness;
+      const height = line.orientation === "horizontal" ? line.thickness : line.length;
+      return `<div style="position:absolute;left:${line.x}px;top:${line.y - endTop}px;width:${width}px;height:${height}px;background:${line.color};"></div>`;
     })
     .join("");
 
@@ -470,7 +527,7 @@ export function buildReportTemplate(
 		@page { size: ${pageSetup.width}px ${pageSetup.height}px; margin: 0; }
 		* { box-sizing: border-box; }
 		body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #0f172a; background: #fff; }
-		.report-page { position: relative; width: ${pageSetup.width}px; min-height: ${printablePageHeight}px; overflow: visible; background: #fff; }
+		.report-page { position: relative; width: ${pageSetup.width}px; min-height: ${printablePageHeight}px; overflow: visible; background: #fff;${hasRepeatedHeader ? ` margin-top: -${pageSetup.headerHeight ?? 104}px;` : ""} }
 		.report-field { position: absolute; overflow: hidden; line-height: 1.25; white-space: pre-wrap; }
 		.pr-status-field { display: flex; align-items: center; }
 		.pr-purpose-field { border: 1px solid #cbd5e1; padding: 7px 10px; }
@@ -478,6 +535,7 @@ export function buildReportTemplate(
 		.report-image { position: absolute; object-fit: contain; }
 		.report-code { position: absolute; object-fit: contain; }
 		.report-line { position: absolute; }
+		.report-end-section { position: relative; width: ${pageSetup.width}px; height: ${endSectionHeight}px; break-inside: avoid; page-break-inside: avoid; }
 		.items-table-anchor { height: ${tableSetup.y}px; }
 		.items-table { position: relative; margin-left: ${tableSetup.x}px; width: ${tableSetup.width}px; border-collapse: separate; border-spacing: 0; break-inside: auto; page-break-inside: auto; font-family: ${tableSetup.fontFamily || DefaultFontFamily}; font-size: ${tableSetup.fontSize}px; color: ${tableSetup.color || DefaultFieldColor}; font-style: ${tableSetup.italic ? "italic" : "normal"}; font-weight: ${tableSetup.bold ? 700 : 400}; text-decoration: ${tableSetup.underline ? "underline" : "none"}; }
 		.items-table thead { display: table-header-group; }
@@ -493,6 +551,7 @@ export function buildReportTemplate(
 	</style>
 </head>
 <body>
+	${hasRepeatedHeader ? `<!--CUSTOMIZE_REPORT_REPEAT_HEADER_START height="${pageSetup.headerHeight ?? 104}"--><div style="position:relative;width:${pageSetup.width}px;height:${pageSetup.headerHeight ?? 104}px;font-family:Arial,Helvetica,sans-serif;color:#0f172a;background:#fff;">${pageHeaderLines}${pageHeaderFields}</div><!--CUSTOMIZE_REPORT_REPEAT_HEADER_END-->` : ""}
 	<div class="report-page">
 		${positionedLines}
 		${positionedFields}
@@ -515,6 +574,7 @@ export function buildReportTemplate(
 				{{/each}}
 			</tbody>
 		</table>
+		${endFields.length || endLines.length ? `<div class="report-end-section">${endSectionLines}${endSectionFields}</div>` : ""}
 	</div>
 </body>
 </html>`;

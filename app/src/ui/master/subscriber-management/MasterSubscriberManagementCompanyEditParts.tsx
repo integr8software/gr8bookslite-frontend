@@ -270,6 +270,8 @@ export function ChangeSubscriptionPlanDrawer({
 	);
 }
 
+const AllFilterValue = "All" as const;
+
 export function BranchesSection({
 	branchDrawerMode,
 	branchId,
@@ -283,11 +285,11 @@ export function BranchesSection({
 }) {
 	const [branchSearch, setBranchSearch] = useState("");
 	const [statusFilter, setStatusFilter] = useState<
-		MasterSubscriberManagementBranchStatus | "All"
-	>("All");
+		MasterSubscriberManagementBranchStatus | typeof AllFilterValue
+	>(AllFilterValue);
 	const [typeFilter, setTypeFilter] = useState<
-		MasterSubscriberManagementBranchType | "All"
-	>("All");
+		MasterSubscriberManagementBranchType | typeof AllFilterValue
+	>(AllFilterValue);
 	const [branchStatusOverrides, setBranchStatusOverrides] = useState<
 		Record<string, MasterSubscriberManagementBranchStatus>
 	>({});
@@ -322,8 +324,8 @@ export function BranchesSection({
 				branch.name.toLowerCase().includes(query) ||
 				branch.address.toLowerCase().includes(query);
 			const matchesStatus =
-				statusFilter === "All" || branch.status === statusFilter;
-			const matchesType = typeFilter === "All" || branch.type === typeFilter;
+				statusFilter === AllFilterValue || branch.status === statusFilter;
+			const matchesType = typeFilter === AllFilterValue || branch.type === typeFilter;
 
 			return matchesSearch && matchesStatus && matchesType;
 		});
@@ -359,8 +361,8 @@ export function BranchesSection({
 
 	function resetFilters() {
 		setBranchSearch("");
-		setStatusFilter("All");
-		setTypeFilter("All");
+		setStatusFilter(AllFilterValue);
+		setTypeFilter(AllFilterValue);
 		table.setPageIndex(0);
 	}
 
@@ -370,14 +372,14 @@ export function BranchesSection({
 	}
 
 	function updateBranchStatusFilter(
-		status: MasterSubscriberManagementBranchStatus | "All",
+		status: MasterSubscriberManagementBranchStatus | typeof AllFilterValue,
 	) {
 		setStatusFilter(status);
 		table.setPageIndex(0);
 	}
 
 	function updateBranchTypeFilter(
-		type: MasterSubscriberManagementBranchType | "All",
+		type: MasterSubscriberManagementBranchType | typeof AllFilterValue,
 	) {
 		setTypeFilter(type);
 		table.setPageIndex(0);
@@ -423,7 +425,7 @@ export function BranchesSection({
 								label="Status"
 								onChange={(value) =>
 									updateBranchStatusFilter(
-										value as MasterSubscriberManagementBranchStatus | "All",
+										value as MasterSubscriberManagementBranchStatus | typeof AllFilterValue,
 									)
 								}
 								options={createFilterOptions(
@@ -435,7 +437,7 @@ export function BranchesSection({
 								label="Branch Type"
 								onChange={(value) =>
 									updateBranchTypeFilter(
-										value as MasterSubscriberManagementBranchType | "All",
+										value as MasterSubscriberManagementBranchType | typeof AllFilterValue,
 									)
 								}
 								options={createFilterOptions(

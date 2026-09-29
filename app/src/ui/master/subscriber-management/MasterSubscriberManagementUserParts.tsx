@@ -124,6 +124,8 @@ import { SubscriberBranchControlClassName } from "./MasterSubscriberManagementBr
 import { CompactMetric, createActionColumn, createUserColumn } from "./MasterSubscriberManagementUiParts";
 import { createFilterOptions, createCompanyBranchRows, getStatusPercent } from "./MasterSubscriberManagementDataParts";
 
+const AllFilterValue = "All" as const;
+
 export function UsersSection({
 	company,
 	recordId,
@@ -137,9 +139,9 @@ export function UsersSection({
 }) {
 	const [query, setQueryState] = useState("");
 	const [statusFilter, setStatusFilterState] = useState<
-		MasterSubscriberManagementUserStatus | "All"
-	>("All");
-	const [branchFilter, setBranchFilterState] = useState("All");
+		MasterSubscriberManagementUserStatus | typeof AllFilterValue
+	>(AllFilterValue);
+	const [branchFilter, setBranchFilterState] = useState<string>(AllFilterValue);
 	const [userStatusOverrides, setUserStatusOverrides] = useState<
 		Record<string, MasterSubscriberManagementUserStatus>
 	>({});
@@ -182,9 +184,9 @@ export function UsersSection({
 			const matchesSearch =
 				!normalizedQuery || searchable.includes(normalizedQuery);
 			const matchesStatus =
-				statusFilter === "All" || user.status === statusFilter;
+				statusFilter === AllFilterValue || user.status === statusFilter;
 			const matchesBranch =
-				branchFilter === "All" || user.branchAccess.includes(branchFilter);
+				branchFilter === AllFilterValue || user.branchAccess.includes(branchFilter);
 
 			return matchesSearch && matchesStatus && matchesBranch;
 		});
@@ -224,8 +226,8 @@ export function UsersSection({
 
 	function resetFilters() {
 		setQueryState("");
-		setStatusFilterState("All");
-		setBranchFilterState("All");
+		setStatusFilterState(AllFilterValue);
+		setBranchFilterState(AllFilterValue);
 		table.setPageIndex(0);
 	}
 
@@ -235,7 +237,7 @@ export function UsersSection({
 	}
 
 	function updateStatusFilter(
-		status: MasterSubscriberManagementUserStatus | "All",
+		status: MasterSubscriberManagementUserStatus | typeof AllFilterValue,
 	) {
 		setStatusFilterState(status);
 		table.setPageIndex(0);
@@ -289,7 +291,7 @@ export function UsersSection({
 								label="Status"
 								onChange={(value) =>
 									updateStatusFilter(
-										value as MasterSubscriberManagementUserStatus | "All",
+										value as MasterSubscriberManagementUserStatus | typeof AllFilterValue,
 									)
 								}
 								options={createFilterOptions(

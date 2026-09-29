@@ -566,6 +566,8 @@ export function StorageDetailsPanel({
 	);
 }
 
+const AllFilterValue = "All" as const;
+
 export function InvoicesPanel({
 	company,
 }: {
@@ -576,8 +578,8 @@ export function InvoicesPanel({
 		to: "",
 	});
 	const [statusFilter, setStatusFilter] = useState<
-		MasterSubscriberManagementInvoiceRecord["status"] | "All"
-	>("All");
+		MasterSubscriberManagementInvoiceRecord["status"] | typeof AllFilterValue
+	>(AllFilterValue);
 	const promotionUsageByInvoice = new Map(
 		getMasterSubscriberManagementPromotionUsage(company).map((usage) => [
 			usage.invoiceNo,
@@ -587,7 +589,7 @@ export function InvoicesPanel({
 	const filteredInvoices = MasterSubscriberManagementInvoices.filter((invoice) => {
 		const invoiceDate = getInvoiceIsoDate(invoice.date);
 		const matchesStatus =
-			statusFilter === "All" || invoice.status === statusFilter;
+			statusFilter === AllFilterValue || invoice.status === statusFilter;
 		const matchesFrom = !dateRange.from || invoiceDate >= dateRange.from;
 		const matchesTo = !dateRange.to || invoiceDate <= dateRange.to;
 
@@ -609,11 +611,11 @@ export function InvoicesPanel({
 		};
 	});
 	const hasFilters =
-		statusFilter !== "All" || Boolean(dateRange.from || dateRange.to);
+		statusFilter !== AllFilterValue || Boolean(dateRange.from || dateRange.to);
 
 	function clearInvoiceFilters() {
 		setDateRange({ from: "", to: "" });
-		setStatusFilter("All");
+		setStatusFilter(AllFilterValue);
 	}
 
 	return (
@@ -641,12 +643,12 @@ export function InvoicesPanel({
 								setStatusFilter(
 									event.target.value as
 										| MasterSubscriberManagementInvoiceRecord["status"]
-										| "All",
+										| typeof AllFilterValue,
 								)
 							}
 							className="h-12 w-full rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-semibold text-darknavy shadow-sm shadow-darknavy/5 outline-none transition focus:border-[rgb(var(--skyblue-rgb)/0.45)] focus:ring-4 focus:ring-[rgb(var(--skyblue-rgb)/0.16)]"
 						>
-							<option value="All">All</option>
+							<option value={AllFilterValue}>All</option>
 							<option value="Paid">Paid</option>
 							<option value="Due">Due</option>
 						</select>

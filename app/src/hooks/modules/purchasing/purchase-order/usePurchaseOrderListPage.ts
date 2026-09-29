@@ -13,6 +13,7 @@ import {
 import { usePurchaseOrderStore } from "@/app/src/hooks/modules/purchasing/purchase-order/usePurchaseOrder";
 import { getPurchaseOrderTotals } from "@/app/src/data/modules/purchasing/purchase-order/PurchaseOrderData";
 import type { PurchaseOrderRecord } from "@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes";
+import type { PurchaseOrderStatus } from "@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes";
 
 export function usePurchaseOrderListPage() {
   const { deleteOrder, isMutating, lastSyncedAt, orders } = usePurchaseOrderStore();
@@ -21,39 +22,49 @@ export function usePurchaseOrderListPage() {
     pageSize: 5,
   });
   const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilterState] = useState<PurchaseOrderStatus | "all">("all");
   const [sorting, setSorting] = useState<SortingState>([{ id: "documentDate", desc: true }]);
   const [pendingDeleteOrder, setPendingDeleteOrder] = useState<PurchaseOrderRecord | null>(null);
   const filteredOrders = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
 
-    if (!normalizedQuery) return orders;
-
     return orders.filter((order) =>
-      [order.transNo, order.vceCode, order.vceName, order.purchaseType, order.status, order.prNo, order.projectCode, order.projectName]
-        .join(" ")
-        .toLowerCase()
-        .includes(normalizedQuery),
+      (statusFilter === "all" || order.status === statusFilter) &&
+      (!normalizedQuery ||
+        [order.transNo, order.vceCode, order.vceName, order.purchaseType, order.status, order.prNo, order.projectCode, order.projectName]
+          .join(" ")
+          .toLowerCase()
+          .includes(normalizedQuery)),
     );
-  }, [orders, query]);
+  }, [orders, query, statusFilter]);
   const columns = useMemo<ColumnDef<PurchaseOrderRecord>[]>(
     () => [
-      createColumn("transNo", "Trans No.", "w-[11rem]"),
-      createColumn("documentDate", "Document Date", "w-[10rem]"),
-      createColumn("vceName", "Supplier", "w-[18rem]"),
-      createColumn("purchaseType", "Type", "w-[9rem]"),
-      createColumn("status", "Status", "w-[9rem]"),
+      createColumn("transNo", "PO No.", "w-[10%]"),
+      createColumn("documentDate", "Date", "w-[8%]"),
+      createColumn("prNo", "PR No.", "w-[9%]"),
+      {
+        id: "department",
+        header: "Department / RC",
+        accessorFn: (order) => order.items.find((item) => item.responsibilityCenter)?.responsibilityCenter ?? "",
+        enableSorting: false,
+        meta: { className: "w-[11%]" },
+      },
+      createColumn("vceName", "Supplier", "w-[8%]"),
+      createColumn("purchaseType", "Purchase Type", "w-[12%]"),
+      createColumn("deliveryDate", "Required Date", "w-[11%]"),
       {
         id: "grossAmount",
-        header: "Gross Amount",
+        header: "Amount",
         accessorFn: (order) => getPurchaseOrderTotals(order).grossAmount,
         sortingFn: "basic",
-        meta: { className: "w-[12rem] text-center" },
+        meta: { className: "w-[9%]" },
       },
+      createColumn("status", "Status", "w-[11%]"),
       {
         id: "actions",
         header: "Actions",
         enableSorting: false,
-        meta: { className: "w-[13rem]" },
+        meta: { className: "w-[11%] text-center" },
       },
     ],
     [],
@@ -76,6 +87,11 @@ export function usePurchaseOrderListPage() {
     table.setPageIndex(0);
   }
 
+  function setStatusFilter(value: PurchaseOrderStatus | "all") {
+    setStatusFilterState(value);
+    table.setPageIndex(0);
+  }
+
   function handleConfirmDelete() {
     if (!pendingDeleteOrder) return;
 
@@ -90,7 +106,10 @@ export function usePurchaseOrderListPage() {
     lastSyncedAt,
     pendingDeleteOrder,
     query,
+    orders,
     setPendingDeleteOrder,
+    setStatusFilter,
+    statusFilter,
     table,
   };
 }

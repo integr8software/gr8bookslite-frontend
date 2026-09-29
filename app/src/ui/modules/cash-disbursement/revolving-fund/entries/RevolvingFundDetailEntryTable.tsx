@@ -197,7 +197,7 @@ export function RevolvingFundDetailEntryTable({
   const effectiveItems = items.length > 0 ? items : [createBlankRevolvingFundItem(remarks)];
 
   return (
-    <ModuleDataEntry
+    <ModuleDataEntry collapsible collapseOnHeaderClick
       addButtonLabel="Add Entry"
       sectionNumber={3}
       title={title}

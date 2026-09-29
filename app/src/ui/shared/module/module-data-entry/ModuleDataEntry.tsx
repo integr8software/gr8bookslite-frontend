@@ -27,7 +27,8 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   columnResetLabel,
   columnOptions = [],
   columns,
-  collapsible = true,
+  collapsible = false,
+  collapseOnHeaderClick = false,
   defaultCollapsed = false,
   description,
   emptyRowLabel = "line",
@@ -202,6 +203,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
           description={description}
           entryCountLabel={entryCountLabel}
           collapsible={canCollapse}
+          collapseOnHeaderClick={canCollapse && collapseOnHeaderClick}
           contentId={contentId}
           isCollapsed={isContentCollapsed}
           onToggle={() => setIsCollapsed((collapsed) => !collapsed)}

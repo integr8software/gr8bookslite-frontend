@@ -76,7 +76,7 @@ export async function loadPurchaseOrderCustomizeReportLayout(branchUnitId?: numb
     try {
       const savedReport = await GetCustomizedReportLayout(PurchaseOrderModuleCode, branchUnitId);
 
-      if (isSavedLayout(savedReport.layout)) {
+      if (savedReport && isSavedLayout(savedReport.layout)) {
         const layout = withMarginDefaults(savedReport.layout);
         window.localStorage.setItem(getReportStorageKey(PurchaseOrderReportId), JSON.stringify(layout));
         return layout;

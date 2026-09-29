@@ -147,7 +147,7 @@ function CashVoucherDetailsSection({ voucherAction }: { voucherAction: CashVouch
         onPartyChange={voucherAction.handlePartyChange}
         onUpdateField={voucherAction.updateField}
       />
-      <ModuleReferenceTable rows={createCashVoucherReferenceRows(values)} number={3} matchDataEntrySizing />
+      <ModuleReferenceTable collapsible rows={createCashVoucherReferenceRows(values)} number={3} matchDataEntrySizing />
       <CashVoucherEntrySection
         canAddExpenseType={voucherAction.defaultAccountStore.permissions.canCreate}
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}

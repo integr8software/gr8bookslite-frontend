@@ -25,11 +25,13 @@ import { getPaymentTypeDetailKind } from "@/app/src/ui/modules/cash-disbursement
 import { DisbursementVoucherEntrySection } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherEntrySection";
 import { DisbursementVoucherDetailsFields } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherDetailsFields";
 import { DisbursementVoucherFileAttachmentFields } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherFileAttachmentFields";
+import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 import { DisbursementVoucherNotFound } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherNotFound";
 import { openDisbursementVoucherPdf } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/reports/DisbursementVoucherPdf";
 import { DisbursementVoucherReportPreview } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/reports/DisbursementVoucherReportPreview";
 import { AppSkeleton, AppSkeletonCard } from "@/app/src/ui/shared/app/AppSkeleton";
 import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 export function DisbursementVoucherActionPage({ mode }: { mode: DisbursementVoucherActionMode }) {
   return (
@@ -148,11 +150,17 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
           onUpdatePaymentDetails={voucherAction.updatePaymentDetails}
         />
       ) : (
-        <DisbursementVoucherFileAttachmentFields
-          attachments={voucherAction.values.attachments}
-          isReadonly={voucherAction.isReadonly}
-          onAttachmentsChange={(attachments) => voucherAction.updateField("attachments", attachments)}
-        />
+        <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleScope="DV" moduleName="Disbursement Voucher"
+            attachments={
+              <DisbursementVoucherFileAttachmentFields
+                attachments={voucherAction.values.attachments}
+                isReadonly={voucherAction.isReadonly}
+                onAttachmentsChange={(attachments) => voucherAction.updateField("attachments", attachments)}
+              />
+            }
+          />
+        </ModuleSection>
       )}
     </>
   );

@@ -30,7 +30,7 @@ export function AdvancesToSuppliersDetailsFields({
   return (
     <div className="grid gap-3">
       <div className="grid gap-3 xl:grid-cols-2">
-        <ModuleSection number={1} title="General Information">
+        <ModuleSection collapsible number={1} title="General Information">
           <div className="grid gap-3">
             <TransactionField label="Party Name" error={page.errors.partyName} isRequired>
               <AppLookupDropdown value={page.values.partyCode} options={page.partyOptions} readOnly={page.isReadonly}
@@ -65,7 +65,7 @@ export function AdvancesToSuppliersDetailsFields({
             </TransactionField>
           </div>
         </ModuleSection>
-        <ModuleSection number={2} title="Voucher Information">
+        <ModuleSection collapsible number={2} title="Voucher Information">
           <div className="grid gap-3 sm:grid-cols-2">
             <TransactionTextField value={page.values.transactionNo} isReadonly isRequired label="ATS No."
               error={page.errors.transactionNo} onValueChange={(value) => page.updateField("transactionNo", value)}
@@ -103,7 +103,7 @@ export function AdvancesToSuppliersDetailsFields({
         </ModuleSection>
       </div>
       <AdvancesToSuppliersReferenceSection poReference={page.values.poReference} />
-      <ModuleSection number={4} title="Advance Computation">
+      <ModuleSection collapsible number={4} title="Advance Computation">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <FormField htmlFor="ats-po-amount" label="Basis Amount" error={page.errors.totalPoAmount} required>
             <MoneyNumberField id="ats-po-amount" value={page.values.totalPoAmount} min="0" readOnly={page.isReadonly}

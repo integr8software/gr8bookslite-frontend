@@ -27,5 +27,5 @@ export function AdvancesToSuppliersReferenceSection({ poReference }: { poReferen
     onView: purchaseOrder ? () => router.push(`${PurchaseOrderHref}/view/${purchaseOrder.id}`) : undefined,
   }] : [];
 
-  return <ModuleReferenceTable rows={rows} number={3} matchDataEntrySizing />;
+  return <ModuleReferenceTable collapsible rows={rows} number={3} matchDataEntrySizing />;
 }

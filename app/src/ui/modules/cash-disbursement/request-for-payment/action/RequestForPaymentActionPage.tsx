@@ -70,10 +70,10 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
               onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
               onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
         />
-        <ModuleReferenceTable rows={createRequestForPaymentReferenceRows(page.values.items)} number={3} matchDataEntrySizing />
+        <ModuleReferenceTable collapsible rows={createRequestForPaymentReferenceRows(page.values.items)} number={3} matchDataEntrySizing />
         <RequestForPaymentEntrySection page={page} onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer} />
-        <ModuleSection number={5} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel
+        <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleScope="RFP" moduleName="Request for Payment"
             attachments={<RequestForPaymentFileAttachmentFields page={page} />}
             currentApprover={hasApprovalSetup ? "Pending assignment" : "No approval workflow configured"}
             approvalLevel={hasApprovalSetup ? "Pending" : "—"}

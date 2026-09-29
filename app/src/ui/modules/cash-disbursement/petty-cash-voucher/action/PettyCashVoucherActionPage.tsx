@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { PettyCashVoucherLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
+import { PettyCashVoucherLink, PettyCashVoucherStatuses } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import { createEwtOptions, createVatOptions } from "@/app/src/data/shared/tax/TaxData";
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import { usePettyCashVoucherActionPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherActionPage";
@@ -31,7 +31,6 @@ import { PettyCashVoucherApprovalDetail } from "@/app/src/ui/modules/cash-disbur
 import { PettyCashVoucherEntrySection } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/entries/PettyCashVoucherEntrySection";
 import { PettyCashVoucherNotFound } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherNotFound";
 import { PettyCashVoucherReportPreview } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/reports/PettyCashVoucherReportPreview";
-import { openPettyCashVoucherPdf } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/reports/PettyCashVoucherPdf";
 import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import {
   GetApprovalTransactionHistory,
@@ -145,10 +144,10 @@ export function PettyCashVoucherActionPage() {
           onOpenResponsibilityCenterDrawer={actionHandlers.handleOpenEntryResponsibilityCenterDrawer}
           onOpenSupplierDrawer={actionHandlers.handleOpenSupplierDrawer}
         />
-        <ModuleSection number={5} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel
+        <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleScope="PCV" moduleName="Petty Cash Voucher"
             attachments={<PettyCashVoucherFileAttachmentFields page={page} />}
-            approvalDetails={
+            approvalDetails={hasApprovalSetup && page.values.status === PettyCashVoucherStatuses.ForApproval && approvalTransaction ?
               <PettyCashVoucherApprovalDetail
                 hasApprovalSetup={hasApprovalSetup}
                 isActionPending={approvalActions.isPending}
@@ -158,7 +157,7 @@ export function PettyCashVoucherActionPage() {
                 }}
                 status={page.values.status as PettyCashVoucherStatus}
                 transaction={approvalTransaction}
-              />
+              /> : undefined
             }
             approvalHistory={(() => {
               const events = approvalHistoryQuery.data?.filter((event) => /Approved|Disapproved|Approval/i.test(event.label)) ?? [];
@@ -258,7 +257,6 @@ export function PettyCashVoucherActionPage() {
       <PettyCashVoucherReportPreview
         isOpen={page.isPreviewOpen}
         onClose={() => page.setIsPreviewOpen(false)}
-        onGeneratePdf={() => openPettyCashVoucherPdf(page.values, signatories, company, vatOptions)}
         page={page}
         signatories={signatories}
         company={company}

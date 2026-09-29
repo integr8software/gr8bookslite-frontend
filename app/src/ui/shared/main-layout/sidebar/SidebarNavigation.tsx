@@ -277,7 +277,7 @@ export function SidebarItem({
   const hasActiveChild = hasChildren && childItems.some((childItem) => itemMatchesActiveHref(childItem, activeHref));
   const isAncestorActive = hasChildren && !isExactActive && (isDescendantActive || hasActiveChild);
   const isActive = hasChildren ? isExactActive || isDescendantActive || hasActiveChild : isExactActive;
-  const paddingClass = depth < 0 ? "px-2" : depth === 0 ? "pl-7 pr-2" : depth === 1 ? "pl-10 pr-2" : "pl-13 pr-2";
+  const paddingClass = depth < 0 ? "pl-2 pr-0" : depth === 0 ? "pl-7 pr-0" : depth === 1 ? "pl-10 pr-0" : "pl-13 pr-0";
   const [childVisibleCount, hasMoreChildItems, setChildSentinel] = useIncrementalVisibleCount(
     childItems.length,
     Math.max(NestedInitialCount, getVisibleCountToActiveItem(childItems, activeHref)),

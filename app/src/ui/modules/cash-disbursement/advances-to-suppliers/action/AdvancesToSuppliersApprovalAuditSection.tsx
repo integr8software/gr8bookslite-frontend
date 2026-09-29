@@ -89,10 +89,10 @@ export function AdvancesToSuppliersApprovalAuditSection({ page }: { page: Advanc
   }
 
   return (
-    <ModuleSection number={5} title="Attachments, Approval & Audit" flush>
-      <ModuleApprovalAuditPanel
+    <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleScope="ATS" moduleName="Advances to Suppliers"
         attachments={<AdvancesToSuppliersFileAttachmentFields page={page} />}
-        approvalDetails={
+        approvalDetails={hasApprovalSetup && page.values.status === "For Approval" && transaction ?
           <div className="rounded-md border border-darknavy/10 p-4">
             <div className="grid gap-3 lg:grid-cols-2">
               <div><div className="mb-1.5 text-sm font-medium text-darknavy">Current Approver</div>
@@ -118,7 +118,7 @@ export function AdvancesToSuppliersApprovalAuditSection({ page }: { page: Advanc
                   <ThumbsUp className="h-4 w-4" />Approve</button>
               </div>
             ) : null}
-          </div>
+          </div> : undefined
         }
         approvalHistory={approvalHistory.length ? approvalHistory : fallbackApprovalHistory}
         auditTrail={auditQuery.data?.length ? auditQuery.data.map((event) => ({

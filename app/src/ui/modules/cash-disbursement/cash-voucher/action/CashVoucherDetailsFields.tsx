@@ -34,7 +34,7 @@ export function CashVoucherDetailsFields({
 
   return (
     <div className="grid gap-3 xl:grid-cols-2">
-      <ModuleSection number={1} title="General Information">
+      <ModuleSection collapsible number={1} title="General Information">
         <div className="grid min-w-0 gap-3">
           <TransactionField label="Party Name" error={errors.partyName} isRequired>
             <AppLookupDropdown
@@ -102,7 +102,7 @@ export function CashVoucherDetailsFields({
         </div>
       </ModuleSection>
 
-      <ModuleSection number={2} title="Voucher Information">
+      <ModuleSection collapsible number={2} title="Voucher Information">
         <div className="grid min-w-0 content-start gap-3 2xl:grid-cols-2">
           <TransactionTextField
             value={values.voucherNo}

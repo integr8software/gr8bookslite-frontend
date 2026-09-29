@@ -77,6 +77,7 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   columnResetLabel?: string;
   columns: ModuleDataEntryColumn<TRow>[];
   collapsible?: boolean;
+  collapseOnHeaderClick?: boolean;
   defaultCollapsed?: boolean;
   description?: string;
   emptyRowLabel?: string;

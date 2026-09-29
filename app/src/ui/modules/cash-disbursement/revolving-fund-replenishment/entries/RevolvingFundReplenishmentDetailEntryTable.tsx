@@ -142,7 +142,7 @@ export function RevolvingFundReplenishmentDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry
+    <ModuleDataEntry collapsible collapseOnHeaderClick
       addButtonLabel="Add Entry"
       sectionNumber={3}
       title={title}

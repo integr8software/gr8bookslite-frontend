@@ -136,7 +136,7 @@ export function RequestForPaymentDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry
+    <ModuleDataEntry collapsible collapseOnHeaderClick
       sectionNumber={4}
       addButtonLabel="Add Request Item"
       title="Payment Request Items"

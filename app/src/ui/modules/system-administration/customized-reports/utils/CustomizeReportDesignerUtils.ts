@@ -191,8 +191,25 @@ export function getTableBounds(tableSetup: CustomizeReportTableSetup, includeSum
     width: tableSetup.width,
     height:
       tableSetup.rowHeight *
-      ((tableSetup.previewRows ?? DefaultTableSetup.previewRows) + (tableSetup.showHeader ? 1 : 0) + (includeSummaryRow ? 1 : 0)),
+      ((tableSetup.previewRows ?? DefaultTableSetup.previewRows) + (tableSetup.showHeader ? 1 : 0) + (includeSummaryRow || tableSetup.footerRow ? 1 : 0)),
   };
+}
+
+export function getReportEndSectionPreviewOffset(
+  fields: CustomizeReportField[],
+  lines: CustomizeReportLine[],
+  tableSetup: CustomizeReportTableSetup,
+) {
+  const endPositions = [
+    ...fields.filter((field) => field.visible && field.atEndOfReport).map((field) => field.y),
+    ...lines.filter((line) => line.visible && line.atEndOfReport).map((line) => line.y),
+  ];
+
+  if (endPositions.length === 0 || Math.min(...endPositions) >= tableSetup.y) return 0;
+
+  return tableSetup.y + tableSetup.rowHeight * (
+    tableSetup.previewRows + Number(tableSetup.showHeader) + Number(Boolean(tableSetup.footerRow))
+  );
 }
 
 export function getVisibleElementBounds(
@@ -368,6 +385,91 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
       totalAmount: "",
       totalCredit: "",
       items: [],
+    };
+  }
+
+  if (report.moduleCode === "PCR") {
+    const sampleRows = [
+      ["PCV-000001", "Easy Trip", "Toll Fee", "330.00", "294.64", "35.36", "5.89", "Site Visit - ACCC"],
+      ["PCV-000002", "Petron", "Gasoline", "350.00", "312.50", "37.50", "3.13", "Site Visit - ACCC"],
+      ["PCV-000003", "Lalamove", "Delivery/Transportation", "100.00", "89.29", "10.71", "1.79", "Pickup of check collection"],
+      ["PCV-000004", "DITO", "Prepaid Load", "199.00", "177.68", "21.32", "3.55", "Prepaid load"],
+      ["PCV-000005", "Jollibee", "Meals / Representation", "500.00", "446.43", "53.57", "4.48", "Representation"],
+    ];
+    return {
+      ...data,
+      companyName: "Sample Company",
+      companyAddress: "123 Sample Street, Sample City",
+      vatRegTin: "VAT REG TIN: 000-000-000-000",
+      telephoneNo: "Telephone No.: 000-000-0000",
+      companyEmail: "Email: accounts@example.com",
+      reportTitle: "PETTY CASH REPLENISHMENT REPORT",
+      custodianName: "Sample Custodian",
+      pettyCashFund: "Petty Cash Fund - Main",
+      remarks: "PCV-000001 to PCV-000005",
+      documentDate: "September 22, 2026",
+      amountInWords: "One Thousand Four Hundred Seventy-Nine Pesos Only",
+      preparedBy: "Sample Custodian",
+      preparedPosition: "Petty Cash Custodian",
+      verifiedBy: "Sample Supervisor",
+      verifiedPosition: "Accounting Supervisor",
+      approvedBy: "Sample Manager",
+      approvedPosition: "Finance Manager",
+      generatedAt: "September 22, 2026 05:25 PM",
+      totalGrossAmount: "₱1,479.00",
+      totalNetAmount: "₱1,320.54",
+      totalVatAmount: "₱158.46",
+      totalEwtAmount: "₱18.84",
+      totalAmount: "₱1,460.16",
+      items: sampleRows.map(([pettyCashNo, supplierName, disbursementType, grossAmount, netAmount, vatAmount, ewtAmount, particulars]) => ({
+        date: "Sep 22, 2026", pettyCashNo, supplierName, disbursementType, grossAmount: `₱${grossAmount}`,
+        netAmount: `₱${netAmount}`, vatAmount: `₱${vatAmount}`, ewtAmount: `₱${ewtAmount}`, particulars,
+      })),
+    };
+  }
+
+  if (report.moduleCode === "CA") {
+    return {
+      ...data,
+      companyName: "Sample Company",
+      companyAddress: "123 Sample Street, Sample City",
+      vatRegTin: "VAT REG TIN: 000-000-000-000",
+      telephoneNo: "Tel: 000-000-0000",
+      companyEmail: "Email: accounts@example.com",
+      companyWebsite: "www.example.com",
+      reportTitle: "CASH ADVANCE",
+      documentNo: "CA-000083",
+      documentDate: "September 23, 2026",
+      liquidationDate: "October 7, 2026",
+      status: "Open",
+      employeeCode: "EMP-00015",
+      partyName: "Juan Dela Cruz",
+      department: "Sales and Marketing",
+      position: "Sales Executive",
+      projectCode: "PRJ-2026-001",
+      projectName: "Client Meeting - Cebu",
+      accountTitle: "Cash Advance - Employees",
+      costCenter: "Sales and Marketing",
+      purpose: "Travel and accommodation for client meeting in Cebu",
+      terms: "1. This cash advance shall be used for the purpose stated above.\n2. All expenses shall be supported with official receipts and liquidated on time.\n3. Any unutilized amount shall be returned to the company.\n4. Failure to liquidate on time may result in deduction from salary.",
+      totalAmount: "₱17,500.00",
+      preparedBy: "Juan Dela Cruz",
+      preparedPosition: "Sales Executive",
+      verifiedBy: "Maria Santos",
+      verifiedPosition: "Accounting Staff",
+      approvedBy: "Randel Crusem",
+      approvedPosition: "Operations Manager",
+      receivedBy: "Juan Dela Cruz",
+      receivedPosition: "Employee",
+      requestedDate: "Date: 09/23/2026",
+      attachments: "☐  Itinerary / Quotation       ☐  Booking Confirmation       ☐  Other: _______________",
+      items: [
+        { lineNo: 1, expenseCategory: "Travel Expense", particulars: "Round trip airfare (MNL–Cebu–MNL)", dateNeeded: "09/24/2026", amount: "8,500.00", remarks: "Client meeting" },
+        { lineNo: 2, expenseCategory: "Accommodation", particulars: "Hotel (3 nights)", dateNeeded: "09/24/2026", amount: "6,000.00", remarks: "Sept 25–27, 2026" },
+        { lineNo: 3, expenseCategory: "Meals & Miscellaneous", particulars: "Meals and local transportation", dateNeeded: "09/24/2026", amount: "3,000.00", remarks: "Client meeting" },
+        { lineNo: 4, expenseCategory: "", particulars: "", dateNeeded: "", amount: "", remarks: "" },
+        { lineNo: 5, expenseCategory: "", particulars: "", dateNeeded: "", amount: "", remarks: "" },
+      ],
     };
   }
 

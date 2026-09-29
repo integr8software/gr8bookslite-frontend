@@ -144,7 +144,7 @@ export function PettyCashReplenishmentDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry
+    <ModuleDataEntry collapsible collapseOnHeaderClick
       sectionNumber={3}
       addButtonLabel="Add Entry"
       title={title}

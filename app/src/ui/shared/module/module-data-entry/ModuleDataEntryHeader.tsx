@@ -6,6 +6,7 @@ import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 export function ModuleDataEntryHeader({
 	actions,
 	collapsible,
+	collapseOnHeaderClick,
 	contentId,
 	description,
 	entryCountLabel,
@@ -16,6 +17,7 @@ export function ModuleDataEntryHeader({
 }: {
 	actions?: ReactNode;
 	collapsible?: boolean;
+	collapseOnHeaderClick?: boolean;
 	contentId?: string;
 	description?: string;
 	entryCountLabel: string;
@@ -47,7 +49,17 @@ export function ModuleDataEntryHeader({
 			"relative z-50 flex min-h-10 shrink-0 flex-col gap-2 border-b border-slate-200/90 bg-slate-50/75 px-3 py-1.5 sm:px-4 lg:flex-row lg:items-center lg:justify-between",
 			collapsible && "pr-10 sm:pr-10",
 		)}>
-			<div className="min-w-0 flex-1">
+			{collapseOnHeaderClick ? (
+				<button
+					type="button"
+					aria-controls={contentId}
+					aria-expanded={!isCollapsed}
+					aria-label={isCollapsed ? "Expand section" : "Collapse section"}
+					onClick={onToggle}
+					className="absolute inset-0 z-0 cursor-pointer rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-skyblue/60"
+				/>
+			) : null}
+			<div className={joinClasses("min-w-0 flex-1", collapseOnHeaderClick && "pointer-events-none relative z-10")}>
 				<div className="flex w-full min-w-0 flex-wrap items-center gap-2">{heading}</div>
 				{description && !isCollapsed ? (
 					<p className="mt-1 text-sm text-darknavy/60">
@@ -56,12 +68,15 @@ export function ModuleDataEntryHeader({
 				) : null}
 			</div>
 			{actions && !isCollapsed ? (
-				<div className="flex w-full flex-wrap items-center gap-1.5 lg:w-auto lg:justify-end">
-					{actions}
+				<div className={joinClasses(
+					"relative z-10 flex w-full flex-wrap items-center gap-1.5 lg:w-auto lg:justify-end",
+					collapseOnHeaderClick && "pointer-events-none",
+				)}>
+					<div className={collapseOnHeaderClick ? "pointer-events-auto" : undefined}>{actions}</div>
 				</div>
 			) : null}
 			{collapsible ? (
-				<div className="absolute right-3 top-1/2 -translate-y-1/2">
+				<div className="absolute right-3 top-1/2 z-10 -translate-y-1/2">
 					<ModuleTooltip position="top" title={isCollapsed ? "Expand section" : "Collapse section"}>
 						<button
 							type="button"

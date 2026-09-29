@@ -2210,6 +2210,38 @@ function getCashVoucherCustomizeReportLayout(): CustomizeReportLayout {
 	};
 }
 
+const PettyCashVoucherInfoBackground: CustomizeReportLine = {
+	id: "voucher-info-background",
+	label: "Voucher Info Background",
+	x: 540,
+	y: 119,
+	length: 248,
+	thickness: 57,
+	orientation: "horizontal",
+	color: "#e8f6fc",
+	visible: true,
+	zIndex: 0,
+};
+
+export function normalizePettyCashVoucherLayout(layout: CustomizeReportLayout): CustomizeReportLayout {
+	const hasOldSpacing = layout.fields.some((field) => field.id === "amount-words-label" && field.y === 487)
+		&& layout.lines.some((line) => line.id === "signature-top" && line.y === 616);
+	const fields = hasOldSpacing
+		? layout.fields.map((field) => ({ ...field, y: field.y - (field.y >= 626 ? 40 : field.y >= 487 ? 20 : 0) }))
+		: layout.fields;
+	const lines = hasOldSpacing
+		? layout.lines.map((line) => ({ ...line, y: line.y - (line.y >= 616 ? 40 : line.y >= 480 ? 20 : 0) }))
+		: layout.lines;
+	return {
+		...layout,
+		fields,
+		lines: lines.some((line) => line.id === PettyCashVoucherInfoBackground.id)
+			|| !lines.some((line) => line.id === "voucher-info-top")
+			? lines
+			: [{ ...PettyCashVoucherInfoBackground }, ...lines],
+	};
+}
+
 function getPettyCashVoucherCustomizeReportLayout(): CustomizeReportLayout {
 	const pageSetup = { ...CustomizeReportDefaultPageSetup };
 	const width = pageSetup.width;
@@ -2255,22 +2287,22 @@ function getPettyCashVoucherCustomizeReportLayout(): CustomizeReportLayout {
 		label("fund-label", "Petty Cash Fund", 400, 232, 116), bound("pettyCashFund", "Petty Cash Fund", "pettyCashFund", 520, 232, 250),
 		label("currency-label", "Currency", 400, 254, 116), bound("currency", "Currency", "currency", 520, 254, 250),
 		label("exchange-label", "Exchange Rate", 400, 276, 116), bound("exchangeRate", "Exchange Rate", "exchangeRate", 520, 276, 250),
-		label("amount-words-label", "Amount in Words:", 32, 487, 350, 9), bound("amountInWords", "Amount in Words", "amountInWords", 32, 504, 365, 9),
-		label("gross-label", "Gross Amount", 508, 487, 150), bound("totalGrossAmount", "Gross Amount", "totalGrossAmount", 658, 487, 120, 9, false, "right"),
-		label("less-vat-label", "Less: VAT Amount", 508, 510, 150), bound("totalVatAmount", "VAT Amount", "totalVatAmount", 658, 510, 120, 9, false, "right"),
-		label("less-ewt-label", "Less: EWT Amount", 508, 533, 150), bound("totalEwtAmount", "EWT Amount", "totalEwtAmount", 658, 533, 120, 9, false, "right"),
-		label("net-amount-label", "Net Amount", 508, 556, 150, 10), bound("totalNetAmount", "Net Amount", "totalNetAmount", 658, 556, 120, 10, true, "right"),
-		label("prepared-label", "Prepared by:", 40, 626, 220, 8), bound("preparedBy", "Prepared by", "preparedBy", 40, 681, 220, 8),
-		label("checked-label", "Checked by:", 293, 626, 220, 8), bound("verifiedBy", "Checked by", "verifiedBy", 293, 681, 220, 8),
-		label("approved-label", "Approved by:", 546, 626, 220, 8), bound("approvedBy", "Approved by", "approvedBy", 546, 681, 220, 8),
-		label("notes-heading", "Notes:", 38, 762, 450, 8),
+		label("amount-words-label", "Amount in Words:", 32, 467, 350, 9), bound("amountInWords", "Amount in Words", "amountInWords", 32, 484, 365, 9),
+		label("gross-label", "Gross Amount", 508, 467, 150), bound("totalGrossAmount", "Gross Amount", "totalGrossAmount", 658, 467, 120, 9, false, "right"),
+		label("less-vat-label", "Less: VAT Amount", 508, 490, 150), bound("totalVatAmount", "VAT Amount", "totalVatAmount", 658, 490, 120, 9, false, "right"),
+		label("less-ewt-label", "Less: EWT Amount", 508, 513, 150), bound("totalEwtAmount", "EWT Amount", "totalEwtAmount", 658, 513, 120, 9, false, "right"),
+		label("net-amount-label", "Net Amount", 508, 536, 150, 10), bound("totalNetAmount", "Net Amount", "totalNetAmount", 658, 536, 120, 10, true, "right"),
+		label("prepared-label", "Prepared by:", 40, 586, 220, 8), bound("preparedBy", "Prepared by", "preparedBy", 40, 641, 220, 8),
+		label("checked-label", "Checked by:", 293, 586, 220, 8), bound("verifiedBy", "Checked by", "verifiedBy", 293, 641, 220, 8),
+		label("approved-label", "Approved by:", 546, 586, 220, 8), bound("approvedBy", "Approved by", "approvedBy", 546, 641, 220, 8),
+		label("notes-heading", "Notes:", 38, 722, 450, 8),
 		{
-			...field("notes", "Notes", "", 38, 778, 455, 7, "left", false,
+			...field("notes", "Notes", "", 38, 738, 455, 7, "left", false,
 				"1. Original receipts must be attached to this voucher.\n2. Claims are subject to company policies and approval.\n3. This is a system generated document. No signature is required if electronically approved."),
 			height: 42,
 		},
-		field("generated-from", "Generated From", "", 520, 787, 268, 9, "right", false, "Generated from Gr8Books Neo"),
-		bound("generated-at", "Generated At", "generatedAt", 520, 802, 268, 9, false, "right"),
+		field("generated-from", "Generated From", "", 520, 747, 268, 9, "right", false, "Generated from Gr8Books Neo"),
+		bound("generated-at", "Generated At", "generatedAt", 520, 762, 268, 9, false, "right"),
 	];
 	const columns: CustomizeReportTableSetup["columns"] = [
 		{ key: "lineNo", label: "#", width: 24, visible: true, align: "center", headerAlign: "center" },
@@ -2293,6 +2325,7 @@ function getPettyCashVoucherCustomizeReportLayout(): CustomizeReportLayout {
 		lines: [
 			line("company-divider", 30, 104, width - 60, "horizontal", "#64748b"),
 			line("report-title-underline", 30, 154, 414, "horizontal", blue, 2),
+			{ ...PettyCashVoucherInfoBackground },
 			line("voucher-info-top", 540, 119, 248, "horizontal"),
 			line("voucher-info-bottom", 540, 176, 248, "horizontal"),
 			line("voucher-info-left", 540, 119, 58, "vertical"),
@@ -2307,20 +2340,20 @@ function getPettyCashVoucherCustomizeReportLayout(): CustomizeReportLayout {
 			line("claimant-row-3", 30, 292, 350, "horizontal"), line("claimant-label-divider", 148, 226, 88, "vertical"),
 			line("fund-row-1", 392, 248, 396, "horizontal"), line("fund-row-2", 392, 270, 396, "horizontal"),
 			line("fund-label-divider", 514, 226, 66, "vertical"),
-			...border("summary-box", 502, 480, 286, 94),
-			line("summary-vat", 502, 503, 286, "horizontal"), line("summary-ewt", 502, 526, 286, "horizontal"),
-			line("summary-net", 502, 549, 286, "horizontal", borderBlue, 1),
-			line("summary-net-fill", 502, 550, 286, "horizontal", paleBlue, 23),
-			line("signature-top", 30, 616, width - 60, "horizontal"),
-			line("signature-line-1", 45, 674, 223, "horizontal", "#64748b"),
-			line("signature-line-2", 298, 674, 223, "horizontal", "#64748b"),
-			line("signature-line-3", 551, 674, 223, "horizontal", "#64748b"),
-			line("signature-divider-left", 30, 616, 96, "vertical"),
-			line("signature-divider-1", 283, 616, 96, "vertical"),
-			line("signature-divider-2", 536, 616, 96, "vertical"),
-			line("signature-divider-right", 787, 616, 96, "vertical"),
-			line("signature-bottom", 30, 712, 758, "horizontal"),
-			...border("notes-box", 30, 752, 470, 75),
+			...border("summary-box", 502, 460, 286, 94),
+			line("summary-vat", 502, 483, 286, "horizontal"), line("summary-ewt", 502, 506, 286, "horizontal"),
+			line("summary-net", 502, 529, 286, "horizontal", borderBlue, 1),
+			line("summary-net-fill", 502, 530, 286, "horizontal", paleBlue, 23),
+			line("signature-top", 30, 576, width - 60, "horizontal"),
+			line("signature-line-1", 45, 634, 223, "horizontal", "#64748b"),
+			line("signature-line-2", 298, 634, 223, "horizontal", "#64748b"),
+			line("signature-line-3", 551, 634, 223, "horizontal", "#64748b"),
+			line("signature-divider-left", 30, 576, 96, "vertical"),
+			line("signature-divider-1", 283, 576, 96, "vertical"),
+			line("signature-divider-2", 536, 576, 96, "vertical"),
+			line("signature-divider-right", 787, 576, 96, "vertical"),
+			line("signature-bottom", 30, 672, 758, "horizontal"),
+			...border("notes-box", 30, 712, 470, 75),
 		],
 		pageSetup,
 		tableSetup: {
@@ -2341,7 +2374,145 @@ function getPettyCashVoucherCustomizeReportLayout(): CustomizeReportLayout {
 }
 
 function getPettyCashReplenishmentCustomizeReportLayout(): CustomizeReportLayout {
-	return getFundReplenishmentCustomizeReportLayout("PCV Date", "PCV No.", "Petty Cash Fund");
+	const width = 1056;
+	const navy = "#102044";
+	const blue = "#2384c3";
+	const paleBlue = "#e7f4fd";
+	const border = "#c6deed";
+	const field = (
+		id: string, label: string, binding: string, x: number, y: number, fieldWidth: number,
+		height = 18, fontSize = 10, bold = false, align: CustomizeReportField["align"] = "left",
+		options: Partial<CustomizeReportField> = {},
+	): CustomizeReportField => ({
+		id, label, binding, type: "text", x, y, width: fieldWidth, height, fontSize, align, bold,
+		visible: true, color: navy, ...options,
+	});
+	const text = (id: string, value: string, x: number, y: number, fieldWidth: number, options: Partial<CustomizeReportField> = {}) =>
+		field(id, value, "", x, y, fieldWidth, 18, 10, false, "left", { value, ...options });
+	const line = (
+		id: string, x: number, y: number, length: number, orientation: CustomizeReportLine["orientation"],
+		color = border, thickness = 1, atEndOfReport = false,
+	): CustomizeReportLine => ({ id, label: id, x, y, length, orientation, color, thickness, visible: true, atEndOfReport });
+	const box = (id: string, x: number, y: number, boxWidth: number, boxHeight: number, atEndOfReport = false): CustomizeReportLine[] => [
+		line(`${id}-top`, x, y, boxWidth, "horizontal", border, 1, atEndOfReport),
+		line(`${id}-bottom`, x, y + boxHeight, boxWidth, "horizontal", border, 1, atEndOfReport),
+		line(`${id}-left`, x, y, boxHeight, "vertical", border, 1, atEndOfReport),
+		line(`${id}-right`, x + boxWidth, y, boxHeight, "vertical", border, 1, atEndOfReport),
+	];
+	const endField = (id: string, label: string, binding: string, x: number, y: number, fieldWidth: number, options: Partial<CustomizeReportField> = {}) =>
+		field(id, label, binding, x, y, fieldWidth, 18, 10, false, "left", { atEndOfReport: true, ...options });
+	return {
+		pageSetup: { ...CustomizeReportDefaultPageSetup, format: "Letter", orientation: "landscape", width, height: 816 },
+		fields: [
+			{ id: "pcr-company-logo", label: "Company Logo", binding: "companyLogo", type: "image", x: 26, y: 17, width: 274, height: 85, fontSize: 10, align: "left", bold: false, visible: true },
+			field("companyName", "Company Name", "companyName", 321, 15, 425, 21, 16, true, "center"),
+			field("companyAddress", "Company Address", "companyAddress", 321, 37, 425, 17, 11, false, "center"),
+			field("vatRegTin", "VAT REG TIN", "vatRegTin", 321, 55, 425, 17, 11, false, "center"),
+			field("telephoneNo", "Telephone No.", "telephoneNo", 321, 72, 425, 17, 11, false, "center"),
+			field("companyEmail", "Email", "companyEmail", 321, 89, 425, 17, 11, false, "center"),
+			text("pcr-slogan", "People\nProcess\nTechnology", 872, 16, 156, { fontSize: 15, height: 60, bold: true }),
+			text("pcr-slogan-tagline", "for a Better Tomorrow", 872, 78, 160, { fontSize: 10 }),
+			field("reportTitle", "Report Title", "reportTitle", 26, 118, width - 52, 39, 25, true, "center"),
+			text("pcr-custodian-label", "Custodian Name", 37, 173, 120, { bold: true }),
+			field("custodianName", "Custodian Name", "custodianName", 164, 173, 600),
+			text("pcr-fund-label", "Petty Cash Fund", 37, 196, 120, { bold: true }),
+			field("pettyCashFund", "Petty Cash Fund", "pettyCashFund", 164, 196, 600),
+			text("pcr-remarks-label", "Remarks", 37, 219, 120, { bold: true }),
+			field("remarks", "Remarks", "remarks", 164, 219, 820),
+			text("pcr-date-label", "Date", 865, 173, 45, { bold: true }),
+			field("documentDate", "Date", "documentDate", 920, 173, 112),
+			endField("pcr-amount-words-label", "Amount in Words", "", 27, 11, 300, { value: "Amount in Words:", bold: true }),
+			endField("amountInWords", "Amount in Words", "amountInWords", 27, 29, 700, { fontSize: 11 }),
+			endField("pcr-prepared-label", "Prepared by", "", 38, 66, 220, { value: "Prepared by:", bold: true }),
+			endField("pcr-checked-label", "Checked by", "", 285, 66, 220, { value: "Checked by:", bold: true }),
+			endField("pcr-approved-label", "Approved by", "", 532, 66, 220, { value: "Approved by:", bold: true }),
+			endField("preparedBy", "Prepared by", "preparedBy", 38, 126, 220, { bold: true }),
+			endField("verifiedBy", "Checked by", "verifiedBy", 285, 126, 220, { bold: true }),
+			endField("approvedBy", "Approved by", "approvedBy", 532, 126, 220, { bold: true }),
+			endField("preparedPosition", "Prepared by Position", "preparedPosition", 38, 146, 220),
+			endField("verifiedPosition", "Checked by Position", "verifiedPosition", 285, 146, 220),
+			endField("approvedPosition", "Approved by Position", "approvedPosition", 532, 146, 220),
+			endField("pcr-summary-heading", "Summary", "", 784, 65, 230, { value: "Summary", bold: true }),
+			endField("pcr-gross-label", "Total Gross Amount", "", 784, 93, 165, { value: "Total Gross Amount" }),
+			endField("totalGrossAmount", "Total Gross Amount", "totalGrossAmount", 941, 93, 75, { align: "right" }),
+			endField("pcr-vat-label", "Less: VAT Amount", "", 784, 115, 165, { value: "Less: VAT Amount" }),
+			endField("totalVatAmount", "VAT Amount", "totalVatAmount", 941, 115, 75, { align: "right" }),
+			endField("pcr-ewt-label", "Less: EWT Amount", "", 784, 137, 165, { value: "Less: EWT Amount" }),
+			endField("totalEwtAmount", "EWT Amount", "totalEwtAmount", 941, 137, 75, { align: "right" }),
+			endField("pcr-total-label", "Total Replenishment Amount", "", 784, 160, 165, { value: "Total Replenishment Amount", bold: true, color: blue }),
+			endField("totalAmount", "Total Replenishment Amount", "totalAmount", 941, 160, 75, { align: "right", bold: true, color: blue }),
+			endField("pcr-notes-heading", "Notes", "", 28, 197, 300, { value: "Notes:", bold: true }),
+			endField("pcr-notes", "Notes", "", 28, 214, 710, {
+				value: "1. This report serves as a summary of petty cash vouchers for replenishment.\n2. All original receipts must be attached to the corresponding PCVs.\n3. Prepared from Gr8Books Neo. This is a system generated report.",
+				height: 48, fontSize: 9,
+			}),
+			endField("pcr-generated-label", "Generated On", "", 793, 218, 103, { value: "Generated on:", align: "right" }),
+			endField("generatedAt", "Generated At", "generatedAt", 899, 218, 130, { align: "right" }),
+		],
+		lines: [
+			line("pcr-slogan-rule", 855, 16, 83, "vertical", blue, 1),
+			line("pcr-header-rule", 26, 108, width - 52, "horizontal", navy),
+			line("pcr-info-fill", 26, 166, width - 52, "horizontal", "#f1f9fe", 76),
+			...box("pcr-info", 26, 166, width - 52, 76),
+			line("pcr-summary-fill", 774, 57, 256, "horizontal", paleBlue, 27, true),
+			line("pcr-summary-total-fill", 774, 154, 256, "horizontal", paleBlue, 31, true),
+			...box("pcr-prepared", 26, 57, 247, 130, true),
+			...box("pcr-checked", 273, 57, 247, 130, true),
+			...box("pcr-approved", 520, 57, 247, 130, true),
+			...box("pcr-summary", 774, 57, 256, 130, true),
+			line("pcr-prepared-signature", 38, 119, 220, "horizontal", navy, 1, true),
+			line("pcr-checked-signature", 285, 119, 220, "horizontal", navy, 1, true),
+			line("pcr-approved-signature", 532, 119, 220, "horizontal", navy, 1, true),
+			line("pcr-summary-row-1", 774, 86, 256, "horizontal", border, 1, true),
+			line("pcr-summary-row-2", 774, 108, 256, "horizontal", border, 1, true),
+			line("pcr-summary-row-3", 774, 130, 256, "horizontal", border, 1, true),
+			line("pcr-summary-row-4", 774, 153, 256, "horizontal", border, 1, true),
+		],
+		tableSetup: {
+			x: 26, y: 253, width: width - 52, fontSize: 10, previewRows: 7, rowHeight: 27,
+			showBorders: true, showHeader: true, headerBackgroundColor: paleBlue, cellPaddingX: 6,
+			preserveColumnOrder: true,
+			footerRow: {
+				label: "TOTAL", labelColSpan: 4, labelAlign: "right", backgroundColor: paleBlue,
+				cells: { grossAmount: "totalGrossAmount", netAmount: "totalNetAmount", vatAmount: "totalVatAmount", ewtAmount: "totalEwtAmount" },
+			},
+			borderSetup: { top: true, right: true, bottom: true, left: true, insideHorizontal: true, insideVertical: true },
+			columns: [
+				{ key: "date", label: "PCV Date", width: 86, visible: true, align: "left" },
+				{ key: "pettyCashNo", label: "PCV No.", width: 92, visible: true, align: "left" },
+				{ key: "supplierName", label: "Supplier/Payee Name", width: 145, visible: true, align: "left" },
+				{ key: "disbursementType", label: "Disbursement Type", width: 140, visible: true, align: "left" },
+				{ key: "grossAmount", label: "Gross Amount", width: 95, visible: true, align: "right" },
+				{ key: "netAmount", label: "Net of VAT", width: 90, visible: true, align: "right" },
+				{ key: "vatAmount", label: "VAT Amount", width: 90, visible: true, align: "right" },
+				{ key: "ewtAmount", label: "EWT Amount", width: 90, visible: true, align: "right" },
+				{ key: "particulars", label: "Particulars", width: 150, visible: true, align: "left" },
+			],
+		},
+		marginSetup: { visible: true, top: 20, right: 20, bottom: 20, left: 20 },
+	};
+}
+
+export function normalizePettyCashReplenishmentLayout(layout: CustomizeReportLayout): CustomizeReportLayout {
+	const hasOldDefault = layout.lines.length === 0 && layout.tableSetup?.y === 285
+		&& layout.fields.some((field) => field.id === "preparedBy" && field.y === 685)
+		&& layout.fields.some((field) => field.id === "amountInWords" && field.y === 590);
+	if (hasOldDefault) return getPettyCashReplenishmentCustomizeReportLayout();
+
+	const brandFieldIds = new Set(["pcr-brand-name", "pcr-brand-neo", "pcr-brand-tagline"]);
+	const existingLogo = layout.fields.find((field) => field.id === "pcr-company-logo");
+	if (existingLogo) {
+		return {
+			...layout,
+			fields: layout.fields
+				.filter((field) => !brandFieldIds.has(field.id))
+				.map((field) => field.id === "pcr-company-logo" ? { ...field, type: "image" as const, binding: "companyLogo", src: undefined } : field),
+		};
+	}
+	if (!layout.fields.some((field) => brandFieldIds.has(field.id))) return layout;
+
+	const logoField = getPettyCashReplenishmentCustomizeReportLayout().fields.find((field) => field.id === "pcr-company-logo")!;
+	return { ...layout, fields: [logoField, ...layout.fields.filter((field) => !brandFieldIds.has(field.id))] };
 }
 
 function getRevolvingFundCustomizeReportLayout(): CustomizeReportLayout {
@@ -2494,64 +2665,143 @@ function cashDisbursementTable(
 
 function getCashAdvanceCustomizeReportLayout(): CustomizeReportLayout {
 	const width = 1056;
+	const navy = "#102044";
+	const blue = "#2384c3";
+	const paleBlue = "#dff2fc";
+	const border = "#c6deed";
+	const field = (
+		id: string, label: string, binding: string, x: number, y: number, fieldWidth: number,
+		fontSize = 10, bold = false, options: Partial<CustomizeReportField> = {},
+	): CustomizeReportField => ({
+		id, label, binding, type: "text", x, y, width: fieldWidth, height: 18, fontSize,
+		align: "left", bold, visible: true, color: navy, ...options,
+	});
+	const text = (id: string, value: string, x: number, y: number, fieldWidth: number, options: Partial<CustomizeReportField> = {}) =>
+		field(id, value, "", x, y, fieldWidth, 10, false, { value, ...options });
+	const line = (
+		id: string, x: number, y: number, length: number, orientation: CustomizeReportLine["orientation"],
+		color = border, thickness = 1, atEndOfReport = false,
+	): CustomizeReportLine => ({ id, label: id, x, y, length, orientation, color, thickness, visible: true, atEndOfReport });
+	const box = (id: string, x: number, y: number, boxWidth: number, boxHeight: number, atEndOfReport = false): CustomizeReportLine[] => [
+		line(`${id}-top`, x, y, boxWidth, "horizontal", border, 1, atEndOfReport),
+		line(`${id}-bottom`, x, y + boxHeight, boxWidth, "horizontal", border, 1, atEndOfReport),
+		line(`${id}-left`, x, y, boxHeight, "vertical", border, 1, atEndOfReport),
+		line(`${id}-right`, x + boxWidth, y, boxHeight, "vertical", border, 1, atEndOfReport),
+	];
+	const endField = (id: string, label: string, binding: string, x: number, y: number, fieldWidth: number, options: Partial<CustomizeReportField> = {}) =>
+		field(id, label, binding, x, y, fieldWidth, 10, false, { atEndOfReport: true, ...options });
 	return {
-		pageSetup: { ...CustomizeReportDefaultPageSetup, orientation: "landscape", width, height: 816 },
+		pageSetup: { ...CustomizeReportDefaultPageSetup, format: "Letter", orientation: "landscape", width, height: 816 },
 		fields: [
-			...cashDisbursementHeader("Cash Advance", width),
-			cashDisbursementLabel("employee-heading", "Employee Information", 36, 160, 275, true),
-			cashDisbursementLabel("project-heading", "Project / Account Information", 363, 160, 380, true),
-			cashDisbursementLabel("ca-no-label", "CA No.", 790, 162, 90, true),
-			cashDisbursementLabel("ca-date-label", "CA Date", 790, 190, 90),
-			cashDisbursementLabel("liquidation-label", "Required Liquidation", 790, 216, 120),
-			cashDisbursementLabel("status-label", "Status", 790, 242, 90),
-			cashDisbursementField("documentNo", "CA No.", "documentNo", 910, 162, 110, 14, true),
-			cashDisbursementField("documentDate", "CA Date", "documentDate", 910, 190, 110),
-			cashDisbursementField("liquidationDate", "Required Liquidation Date", "liquidationDate", 910, 216, 110),
-			cashDisbursementField("status", "Status", "status", 910, 242, 110),
-			cashDisbursementLabel("employee-code-label", "Employee Code", 36, 185, 115),
-			cashDisbursementLabel("employee-name-label", "Employee Name", 36, 211, 115),
-			cashDisbursementLabel("department-label", "Department", 36, 237, 115),
-			cashDisbursementLabel("position-label", "Position", 36, 263, 115),
-			cashDisbursementField("employeeCode", "Employee Code", "employeeCode", 155, 185, 160),
-			cashDisbursementField("partyName", "Employee Name", "partyName", 155, 211, 160),
-			cashDisbursementField("department", "Department", "department", 155, 237, 160),
-			cashDisbursementField("position", "Position", "position", 155, 263, 160),
-			cashDisbursementLabel("project-code-label", "Project Code", 363, 185, 110),
-			cashDisbursementLabel("project-name-label", "Project Name", 363, 211, 110),
-			cashDisbursementLabel("account-label", "Default Account", 363, 237, 110),
-			cashDisbursementLabel("center-label", "Cost Center", 363, 263, 110),
-			cashDisbursementLabel("purpose-label", "Purpose", 363, 289, 110),
-			cashDisbursementField("projectCode", "Project Code", "projectCode", 477, 185, 265),
-			cashDisbursementField("projectName", "Project Name", "projectName", 477, 211, 265),
-			cashDisbursementField("accountTitle", "Default Account", "accountTitle", 477, 237, 265),
-			cashDisbursementField("costCenter", "Cost Center", "costCenter", 477, 263, 265),
-			cashDisbursementField("purpose", "Purpose", "purpose", 477, 289, 265),
-			cashDisbursementLabel("details-heading", "Cash Advance Details", 36, 326, 300, true),
-			cashDisbursementLabel("terms-heading", "Terms and Conditions", 36, 560, 300, true),
-			cashDisbursementField("terms", "Terms and Conditions", "terms", 36, 585, 650, 10),
-			cashDisbursementLabel("total-label", "Total Cash Advance Amount", 750, 580, 200, true),
-			cashDisbursementField("totalAmount", "Total Cash Advance Amount", "totalAmount", 900, 580, 120, 17, true),
-			cashDisbursementLabel("requested-label", "Requested By", 36, 666, 210, true),
-			cashDisbursementLabel("checked-label", "Checked By", 293, 666, 210, true),
-			cashDisbursementLabel("approved-label", "Approved By", 550, 666, 210, true),
-			cashDisbursementLabel("received-label", "Received By", 807, 666, 210, true),
-			cashDisbursementField("preparedBy", "Requested By", "preparedBy", 36, 710, 210),
-			cashDisbursementField("verifiedBy", "Checked By", "verifiedBy", 293, 710, 210),
-			cashDisbursementField("approvedBy", "Approved By", "approvedBy", 550, 710, 210),
-			cashDisbursementField("receivedBy", "Received By", "receivedBy", 807, 710, 210),
-			cashDisbursementLabel("attachments-label", "Attachments", 36, 755, 120, true),
-			cashDisbursementField("attachments", "Attachments", "attachments", 160, 755, 700, 9),
+			text("ca-brand-name", "Gr8Books", 27, 24, 198, { fontSize: 30, height: 41, bold: true }),
+			text("ca-brand-neo", "Neo", 209, 26, 90, { fontSize: 29, height: 39, bold: true, color: blue }),
+			text("ca-brand-tagline", "Smart Accounting for a Brighter Business", 28, 66, 275, { fontSize: 10 }),
+			field("companyName", "Company Name", "companyName", 322, 15, 422, 16, true, { align: "center", height: 20 }),
+			field("companyAddress", "Company Address", "companyAddress", 322, 36, 422, 10, false, { align: "center", height: 18 }),
+			field("vatRegTin", "VAT REG TIN", "vatRegTin", 322, 54, 422, 10, false, { align: "center" }),
+			field("telephoneNo", "Telephone No.", "telephoneNo", 322, 71, 422, 10, false, { align: "center" }),
+			field("companyEmail", "Email", "companyEmail", 322, 87, 422, 10, false, { align: "center" }),
+			field("companyWebsite", "Website", "companyWebsite", 322, 99, 422, 10, false, { align: "center", height: 13 }),
+			text("ca-slogan", "People\nProcess\nTechnology", 873, 16, 154, { fontSize: 15, height: 62, bold: true }),
+			text("ca-slogan-tagline", "for a Better Tomorrow", 873, 78, 160, { fontSize: 10 }),
+			field("reportTitle", "Report Title", "reportTitle", 28, 120, 600, 29, true, { height: 43 }),
+			text("ca-no-label", "CA No.", 764, 140, 95, { bold: true }),
+			field("documentNo", "CA No.", "documentNo", 870, 137, 153, 20, true, { height: 31 }),
+			text("employee-heading", "Employee Information", 38, 181, 300, { bold: true, fontSize: 12 }),
+			text("project-heading", "Project / Account Information", 365, 181, 370, { bold: true, fontSize: 12 }),
+			text("employee-code-label", "Employee Code", 39, 211, 115),
+			text("employee-name-label", "Employee Name", 39, 233, 115),
+			text("department-label", "Department", 39, 255, 115),
+			text("position-label", "Position", 39, 277, 115),
+			field("employeeCode", "Employee Code", "employeeCode", 163, 211, 180),
+			field("partyName", "Employee Name", "partyName", 163, 233, 180),
+			field("department", "Department", "department", 163, 255, 180),
+			field("position", "Position", "position", 163, 277, 180),
+			text("project-code-label", "Project Code", 366, 211, 105),
+			text("project-name-label", "Project Name", 366, 233, 105),
+			text("account-label", "Default Account", 366, 255, 105),
+			text("center-label", "Cost Center", 366, 277, 105),
+			text("purpose-label", "Purpose", 366, 295, 105),
+			field("projectCode", "Project Code", "projectCode", 483, 211, 248),
+			field("projectName", "Project Name", "projectName", 483, 233, 248),
+			field("accountTitle", "Default Account", "accountTitle", 483, 255, 248),
+			field("costCenter", "Cost Center", "costCenter", 483, 277, 248),
+			field("ca-purpose", "Purpose", "purpose", 483, 295, 248, 10, false, { height: 31 }),
+			text("ca-date-label", "CA Date", 764, 187, 110),
+			text("liquidation-label", "Required Liquidation Date", 764, 212, 145),
+			text("status-label", "Status", 764, 237, 110),
+			field("documentDate", "CA Date", "documentDate", 914, 187, 112),
+			field("liquidationDate", "Required Liquidation Date", "liquidationDate", 914, 212, 112),
+			field("status", "Status", "status", 914, 237, 112),
+			text("details-heading", "Cash Advance Details", 38, 338, 400, { bold: true, fontSize: 12 }),
+			endField("terms-heading", "Terms and Conditions", "", 38, 17, 630, { value: "Terms and Conditions", bold: true, fontSize: 12 }),
+			endField("terms", "Terms and Conditions", "terms", 39, 43, 622, { height: 79, fontSize: 10 }),
+			endField("total-label", "Total Cash Advance Amount", "", 695, 18, 210, { value: "Total Cash Advance Amount", bold: true }),
+			endField("totalAmount", "Total Cash Advance Amount", "totalAmount", 894, 15, 128, { fontSize: 19, bold: true, align: "right", height: 31 }),
+			endField("requested-label", "Requested By", "", 38, 133, 225, { value: "Requested By:", bold: true }),
+			endField("checked-label", "Checked By", "", 288, 133, 225, { value: "Checked By:", bold: true }),
+			endField("approved-label", "Approved By", "", 538, 133, 225, { value: "Approved By:", bold: true }),
+			endField("received-label", "Received By", "", 788, 133, 225, { value: "Received By:", bold: true }),
+			endField("preparedBy", "Requested By", "preparedBy", 38, 193, 225, { bold: true }),
+			endField("verifiedBy", "Checked By", "verifiedBy", 288, 193, 225, { bold: true }),
+			endField("approvedBy", "Approved By", "approvedBy", 538, 193, 225, { bold: true }),
+			endField("receivedBy", "Received By", "receivedBy", 788, 193, 225, { bold: true }),
+			endField("preparedPosition", "Requested By Position", "preparedPosition", 38, 211, 225),
+			endField("verifiedPosition", "Checked By Position", "verifiedPosition", 288, 211, 225),
+			endField("approvedPosition", "Approved By Position", "approvedPosition", 538, 211, 225),
+			endField("receivedPosition", "Received By Position", "receivedPosition", 788, 211, 225),
+			endField("requestedDate", "Requested Date", "requestedDate", 38, 230, 225),
+			endField("attachments-label", "Attachments", "", 28, 252, 120, { value: "Attachments:", bold: true }),
+			endField("attachments", "Attachments", "attachments", 156, 252, 870),
 		],
-		lines: [{ id: "header-rule", label: "Header divider", x: 32, y: 113, length: width - 64, thickness: 1, orientation: "horizontal", color: "#3186ac", visible: true }],
-		tableSetup: cashDisbursementTable(width, 350, [
-			{ key: "expenseCategory", label: "Expense Category", width: 160, visible: true, align: "left" },
-			{ key: "particulars", label: "Description / Particulars", width: 320, visible: true, align: "left" },
-			{ key: "dateNeeded", label: "Date Needed", width: 120, visible: true, align: "center" },
-			{ key: "amount", label: "Amount", width: 140, visible: true, align: "right" },
-			{ key: "remarks", label: "Remarks", width: 220, visible: true, align: "left" },
-		]),
-		marginSetup: { visible: true, top: 24, right: 24, bottom: 24, left: 24 },
+		lines: [
+			line("ca-slogan-rule", 855, 16, 83, "vertical", blue),
+			line("header-rule", 28, 114, width - 56, "horizontal", blue),
+			line("ca-no-fill", 752, 135, 276, "horizontal", "#edf8fe", 40),
+			...box("ca-no", 752, 135, 276, 40),
+			line("employee-heading-fill", 28, 177, 321, "horizontal", paleBlue, 26),
+			line("project-heading-fill", 357, 177, 386, "horizontal", paleBlue, 26),
+			...box("employee-card", 28, 177, 321, 153),
+			...box("project-card", 357, 177, 386, 153),
+			line("details-heading-fill", 28, 334, width - 56, "horizontal", paleBlue, 26),
+			...box("details-heading", 28, 334, width - 56, 26),
+			line("terms-heading-fill", 28, 12, 641, "horizontal", paleBlue, 27, true),
+			line("total-fill", 683, 12, 345, "horizontal", paleBlue, 40, true),
+			...box("terms", 28, 12, 641, 108, true),
+			...box("total", 683, 12, 345, 40, true),
+			...box("requested", 28, 128, 246, 117, true),
+			...box("checked", 279, 128, 246, 117, true),
+			...box("approved", 530, 128, 246, 117, true),
+			...box("received", 781, 128, 246, 117, true),
+			line("requested-signature", 38, 185, 225, "horizontal", navy, 1, true),
+			line("checked-signature", 288, 185, 225, "horizontal", navy, 1, true),
+			line("approved-signature", 538, 185, 225, "horizontal", navy, 1, true),
+			line("received-signature", 788, 185, 225, "horizontal", navy, 1, true),
+		],
+		tableSetup: {
+			x: 28, y: 360, width: width - 56, fontSize: 10, previewRows: 5, rowHeight: 28,
+			showBorders: true, showHeader: true, headerBackgroundColor: "#eef8fe", cellPaddingX: 6,
+			preserveColumnOrder: true,
+			borderSetup: { top: true, right: true, bottom: true, left: true, insideHorizontal: true, insideVertical: true },
+			columns: [
+				{ key: "lineNo", label: "#", width: 42, visible: true, align: "center", headerAlign: "center" },
+				{ key: "expenseCategory", label: "Expense Category", width: 176, visible: true, align: "left", headerAlign: "center" },
+				{ key: "particulars", label: "Description / Particulars", width: 302, visible: true, align: "left", headerAlign: "center" },
+				{ key: "dateNeeded", label: "Date Needed", width: 127, visible: true, align: "center", headerAlign: "center" },
+				{ key: "amount", label: "Amount (PHP)", width: 139, visible: true, align: "right", headerAlign: "center" },
+				{ key: "remarks", label: "Remarks", width: 214, visible: true, align: "left", headerAlign: "center" },
+			],
+		},
+		marginSetup: { visible: true, top: 20, right: 20, bottom: 20, left: 20 },
 	};
+}
+
+export function normalizeCashAdvanceLayout(layout: CustomizeReportLayout): CustomizeReportLayout {
+	const isOldDefault = layout.lines.length === 1 && layout.lines[0]?.id === "header-rule"
+		&& layout.tableSetup?.y === 350
+		&& layout.fields.some((field) => field.id === "employee-code-label" && field.y === 185)
+		&& layout.fields.some((field) => field.id === "attachments-label" && field.y === 755);
+	return isOldDefault ? getCashAdvanceCustomizeReportLayout() : layout;
 }
 
 function getRequestForPaymentCustomizeReportLayout(): CustomizeReportLayout {
@@ -3412,7 +3662,7 @@ export const CustomizeReportLines: CustomizeReportLine[] = [
 export const CustomizeReportPresetTemplates: CustomizeReportPresetTemplate[] = [
   {
     id: "crimson-purchase-order",
-    name: "Crimson Template",
+    name: "Default Template",
     description: "Purchase order layout with supplier, VAT summary, delivery details, and item table.",
     layout: PurchaseOrderCustomizeReportLayout,
   },

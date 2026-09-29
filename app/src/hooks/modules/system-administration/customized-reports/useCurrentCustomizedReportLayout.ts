@@ -1,16 +1,34 @@
 import { useEffect, useState } from "react";
+import { getDefaultCustomizeReportLayout, normalizeCashAdvanceLayout, normalizePettyCashReplenishmentLayout, normalizePettyCashVoucherLayout } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
 import { GetCustomizedReportLayout } from "@/app/src/services/modules/system-administration/customized-reports/CustomizeReportApi";
-import { ApiClientError } from "@/app/src/services/shared/api/ApiClient";
 import type { CustomizeReportLayout } from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportTypes";
-import { isSavedLayout } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
+import { getReportStorageKey, isSavedLayout } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
 
 type LayoutState =
   | { status: "loading"; layout: null }
-  | { status: "saved"; layout: CustomizeReportLayout }
-  | { status: "unconfigured"; layout: null }
-  | { status: "error"; layout: null };
+  | { status: "saved"; layout: CustomizeReportLayout };
 
-export function useCurrentCustomizedReportLayout(moduleCode: string, isOpen: boolean, branchUnitId: number | null, companyId: number | null) {
+function getDesignerLayout(reportId: string): CustomizeReportLayout {
+  const storedLayout = window.localStorage.getItem(getReportStorageKey(reportId));
+  if (storedLayout) {
+    try {
+      const parsedLayout: unknown = JSON.parse(storedLayout);
+      if (isSavedLayout(parsedLayout)) return parsedLayout;
+    } catch {
+      // The designer also returns to its default layout when local data is invalid.
+    }
+  }
+  return getDefaultCustomizeReportLayout(reportId);
+}
+
+function getCurrentReportLayout(reportId: string, layout: CustomizeReportLayout): CustomizeReportLayout {
+  if (reportId === "cash-disbursement-cash-advance") return normalizeCashAdvanceLayout(layout);
+  if (reportId === "cash-disbursement-petty-cash-voucher") return normalizePettyCashVoucherLayout(layout);
+  if (reportId === "cash-disbursement-petty-cash-replenishment") return normalizePettyCashReplenishmentLayout(layout);
+  return layout;
+}
+
+export function useCurrentCustomizedReportLayout(moduleCode: string, reportId: string, isOpen: boolean, branchUnitId: number | null, companyId: number | null) {
   const [result, setResult] = useState<{ key: string; state: LayoutState } | null>(null);
   const key = `${companyId ?? "none"}:${moduleCode}:${branchUnitId ?? "none"}`;
 
@@ -19,22 +37,24 @@ export function useCurrentCustomizedReportLayout(moduleCode: string, isOpen: boo
       setResult(null);
       return;
     }
-    if (!branchUnitId || !companyId) return;
     let cancelled = false;
     setResult(null);
+    const fallbackLayout = getCurrentReportLayout(reportId, getDesignerLayout(reportId));
+    if (!branchUnitId || !companyId) {
+      setResult({ key, state: { status: "saved", layout: fallbackLayout } });
+      return;
+    }
     void GetCustomizedReportLayout(moduleCode, branchUnitId)
       .then((report) => {
         if (cancelled) return;
-        setResult({ key, state: !report ? { status: "unconfigured", layout: null } : isSavedLayout(report.layout) ? { status: "saved", layout: report.layout } : { status: "error", layout: null } });
+        setResult({ key, state: { status: "saved", layout: report && isSavedLayout(report.layout) ? getCurrentReportLayout(reportId, report.layout) : fallbackLayout } });
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         if (cancelled) return;
-        const status = error instanceof ApiClientError && error.status === 404 ? "unconfigured" : "error";
-        setResult({ key, state: { status, layout: null } });
+        setResult({ key, state: { status: "saved", layout: fallbackLayout } });
       });
     return () => { cancelled = true; };
-  }, [branchUnitId, companyId, isOpen, key, moduleCode]);
+  }, [branchUnitId, companyId, isOpen, key, moduleCode, reportId]);
 
-  if (!branchUnitId || !companyId) return { status: "error", layout: null } as const;
   return result?.key === key && isOpen ? result.state : { status: "loading", layout: null } as const;
 }

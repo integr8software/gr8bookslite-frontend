@@ -189,8 +189,8 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
           onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer}
           onOpenSupplierDrawer={handleOpenSupplierDrawer}
         />
-        <ModuleSection number={5} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel
+        <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleScope="RF" moduleName="Revolving Fund"
             attachments={<RevolvingFundFileAttachmentFields page={page} />}
             currentApprover={
               approvalTransaction?.approvers.find((approver) => approver.userId === approvalTransaction.currentApproverId)?.name ??

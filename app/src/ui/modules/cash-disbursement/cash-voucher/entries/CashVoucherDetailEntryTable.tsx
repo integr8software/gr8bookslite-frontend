@@ -173,7 +173,7 @@ export function CashVoucherDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry
+    <ModuleDataEntry collapsible collapseOnHeaderClick
       addButtonLabel="Add Entry"
       sectionNumber={4}
       title={title}

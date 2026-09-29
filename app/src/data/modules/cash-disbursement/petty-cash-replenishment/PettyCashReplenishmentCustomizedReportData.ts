@@ -10,6 +10,8 @@ import type { WorkspaceCompanyRecord } from "@/app/src/types/workspace/Workspace
 import { formatCurrency } from "@/app/src/utils/currency.util";
 import { formatDate } from "@/app/src/utils/date.util";
 
+const EmptyCompanyLogo = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
+
 export function createPettyCashReplenishmentCustomizedReportData(
   values: PettyCashReplenishmentFormValues,
   company?: WorkspaceCompanyRecord,
@@ -21,11 +23,15 @@ export function createPettyCashReplenishmentCustomizedReportData(
   const money = (value: string | number | undefined) => formatCurrency(Number(String(value ?? 0).replace(/,/g, "")) || 0, currency);
   const signatory = (role: string, index: number) =>
     signatories.find((row) => row.label.toLowerCase().startsWith(role))?.name || signatories[index]?.name || "";
+  const signatoryPosition = (role: string, index: number) =>
+    signatories.find((row) => row.label.toLowerCase().startsWith(role))?.position || signatories[index]?.position || "";
   return {
+    companyLogo: company?.logoUrl || EmptyCompanyLogo,
     companyName: company?.name || "",
     companyAddress: company?.address || "",
-    vatRegTin: company?.tin || "",
-    telephoneNo: company?.contactNumber || "",
+    companyEmail: company?.email ? `Email: ${company.email}` : "",
+    vatRegTin: company?.tin ? `VAT REG TIN: ${company.tin}` : "",
+    telephoneNo: company?.contactNumber ? `Telephone No.: ${company.contactNumber}` : "",
     reportTitle: "PETTY CASH REPLENISHMENT REPORT",
     documentNo: values.transactionNo,
     documentDate: formatDate(values.documentDate),
@@ -39,6 +45,12 @@ export function createPettyCashReplenishmentCustomizedReportData(
     preparedBy: signatory("prepared", 0),
     verifiedBy: signatory("checked", 1),
     approvedBy: signatory("approved", 2),
+    preparedPosition: signatoryPosition("prepared", 0),
+    verifiedPosition: signatoryPosition("checked", 1),
+    approvedPosition: signatoryPosition("approved", 2),
+    generatedAt: new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Manila", month: "long", day: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true,
+    }).format(new Date()),
     amountInWords: formatAccountsPayableVoucherAmountInWords(totals.grossAmount, currency),
     totalAmount: formatCurrency(totals.replenishmentAmount, currency),
     totalGrossAmount: formatCurrency(totals.grossAmount, currency),

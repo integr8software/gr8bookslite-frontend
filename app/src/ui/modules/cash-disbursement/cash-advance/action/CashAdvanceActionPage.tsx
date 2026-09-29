@@ -20,7 +20,9 @@ import { CashAdvanceDetailsFields } from "@/app/src/ui/modules/cash-disbursement
 import { CashAdvanceActionHeader } from "@/app/src/ui/modules/cash-disbursement/cash-advance/action/CashAdvanceActionHeader";
 import { CashAdvanceEntrySection } from "@/app/src/ui/modules/cash-disbursement/cash-advance/entries/CashAdvanceEntrySection";
 import { CashAdvanceReportPreview } from "@/app/src/ui/modules/cash-disbursement/cash-advance/reports/CashAdvanceReportPreview";
-import { openCashAdvancePdf } from "@/app/src/ui/modules/cash-disbursement/cash-advance/reports/CashAdvancePdf";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
+import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
 import { CashAdvanceFileAttachmentFields } from "@/app/src/ui/modules/cash-disbursement/cash-advance/action/CashAdvanceFileAttachmentFields";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
@@ -52,6 +54,9 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   const form = useCashAdvanceActionForm(mode, recordId, () => {
     router.push(CashAdvanceLink);
   });
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
+  const { signatories } = useFormSignatories("CA");
   const responsibilityCenterStore = useResponsibilityCenterStore();
   const partyStore = usePartyManagementStore();
   const projectQuery = useProjectMaintenanceLookup();
@@ -150,8 +155,8 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           responsibilityCenterOptions={responsibilityCenterOptions}
           onRowsChange={form.updateItems}
         />
-        <ModuleSection number={4} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel
+        <ModuleSection collapsible number={4} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleScope="CA" moduleName="Cash Advance"
             attachments={
               <CashAdvanceFileAttachmentFields
                 attachments={form.values.attachments}
@@ -172,7 +177,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
                 ? [
                     {
                       label: "Created",
-                      detail: `${form.record.createdBy} · ${new Date(form.record.createdAt).toLocaleString()}`,
+                      detail: `${form.record.createdBy} · ${form.record.createdAt ? new Date(form.record.createdAt).toLocaleString() : "—"}`,
                       completed: true,
                     },
                   ]
@@ -267,8 +272,9 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
         isOpen={isReportPreviewOpen}
         responsibilityCenterOptions={responsibilityCenterOptions}
         values={form.values}
+        company={company}
+        signatories={signatories}
         onClose={() => setIsReportPreviewOpen(false)}
-        onGeneratePdf={() => openCashAdvancePdf(form.values, responsibilityCenterOptions)}
       />
     </>
   );

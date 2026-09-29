@@ -23,6 +23,7 @@ import type {
 import {
   formatCurrency,
   getFieldPreviewValue,
+  getReportEndSectionPreviewOffset,
   getSelectedElementKey,
   getTableBorderSetup,
   normalizeCustomizeReportValue,
@@ -103,6 +104,7 @@ export function CustomizeReportDesignerCanvas({
 }: CustomizeReportDesignerCanvasProps) {
   const [editingFieldId, setEditingFieldId] = useState<string | null>(null);
   const [editingTableColumnKey, setEditingTableColumnKey] = useState<CustomizeReportTableColumnKey | null>(null);
+  const endSectionPreviewOffset = getReportEndSectionPreviewOffset(fields, lines, tableSetup);
 
   useEffect(() => {
     const scrollElement = canvasScrollRef.current;
@@ -220,6 +222,7 @@ export function CustomizeReportDesignerCanvas({
               <ReportLineElement
                 key={line.id}
                 line={line}
+                previewOffset={line.atEndOfReport ? endSectionPreviewOffset : 0}
                 onElementSelect={onElementSelect}
                 onLinePointerDown={onLinePointerDown}
                 onPointerMove={onPointerMove}
@@ -234,6 +237,7 @@ export function CustomizeReportDesignerCanvas({
               <ReportFieldElement
                 key={field.id}
                 field={field}
+                previewOffset={field.atEndOfReport ? endSectionPreviewOffset : 0}
                 isEditing={editingFieldId === field.id}
                 onElementSelect={onElementSelect}
                 onLogoFileDrop={onLogoFileDrop}
@@ -681,6 +685,7 @@ function AlignmentGuides({ guides }: { guides: AlignmentGuide[] }) {
 
 function ReportLineElement({
   line,
+  previewOffset,
   onElementSelect,
   onLinePointerDown,
   onPointerMove,
@@ -688,6 +693,7 @@ function ReportLineElement({
   selectedElementSet,
 }: {
   line: CustomizeReportLine;
+  previewOffset: number;
   onElementSelect: (event: MouseEvent<HTMLElement>, type: "field" | "line", id: string) => void;
   onLinePointerDown: (event: PointerEvent<HTMLButtonElement>, line: CustomizeReportLine) => void;
   onPointerMove: (event: PointerEvent<HTMLButtonElement | HTMLDivElement>) => void;
@@ -711,7 +717,7 @@ function ReportLineElement({
       onPointerCancel={onPointerUp}
       style={{
         left: line.x,
-        top: line.y,
+        top: line.y + previewOffset,
         width,
         height,
         zIndex: line.zIndex ?? 1,
@@ -728,6 +734,7 @@ function ReportLineElement({
 
 function ReportFieldElement({
   field,
+  previewOffset,
   isEditing,
   onElementSelect,
   onLogoFileDrop,
@@ -744,6 +751,7 @@ function ReportFieldElement({
   selectedFieldId,
 }: {
   field: CustomizeReportField;
+  previewOffset: number;
   isEditing: boolean;
   onElementSelect: (event: MouseEvent<HTMLElement>, type: "field" | "line", id: string) => void;
   onLogoFileDrop: (file: File, fieldId: string) => void;
@@ -817,7 +825,7 @@ function ReportFieldElement({
       role="button"
       style={{
         left: field.x,
-        top: field.y,
+        top: field.y + previewOffset,
         width: field.width,
         height: field.height,
         fontSize: field.fontSize,

@@ -37,6 +37,9 @@ import {
   getDefaultCustomizeReportLayout,
   getPurchaseRequestCustomizeReportTableSetup,
   migratePurchaseRequestCustomizeReportFields,
+  normalizeCashAdvanceLayout,
+  normalizePettyCashVoucherLayout,
+  normalizePettyCashReplenishmentLayout,
 } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
 import { useCustomizeReportPdfPreview } from "@/app/src/hooks/modules/system-administration/customized-reports/useCustomizeReportPdfPreview";
 import { createCustomizeReportCodeDataUrl } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
@@ -68,6 +71,7 @@ import {
   getMarginSetupWithDefaults,
   getPageSetupWithDefaults,
   getReportData,
+  getReportEndSectionPreviewOffset,
   getReportStorageKey,
   getSelectedElementKey,
   getSnappedPosition,
@@ -133,9 +137,9 @@ export function useCustomizeReportDesigner() {
   const activeCompany = authProfileQuery.data?.companies?.find(
     (company) => company.companyId === (activeCompanyId ?? authProfileQuery.data?.activeCompanyId),
   );
-  const workspaceCompanyQuery = useWorkspaceCompanyRecord(activeCompany?.companyId ? String(activeCompany.companyId) : undefined);
+  const workspaceCompanyQuery = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined);
   const workspaceCompany = workspaceCompanyQuery.data;
-  const companyLogoUrl = activeCompany?.logoPublicUrl ?? "";
+  const companyLogoUrl = workspaceCompany?.logoUrl || activeCompany?.logoPublicUrl || "";
   const [fields, setFields] = useState<CustomizeReportField[]>(CustomizeReportFields);
   const [lines, setLines] = useState<CustomizeReportLine[]>(CustomizeReportLines);
   const [pageSetup, setPageSetup] = useState<CustomizeReportPageSetup>(CustomizeReportDefaultPageSetup);
@@ -170,11 +174,30 @@ export function useCustomizeReportDesigner() {
   const canUndo = layoutHistory.past.length > 0;
   const canRedo = layoutHistory.future.length > 0;
 
+  function getPreviewOffset(atEndOfReport?: boolean) {
+    return atEndOfReport ? getReportEndSectionPreviewOffset(fields, lines, tableSetup) : 0;
+  }
+
+  function getPreviewBounds(excludedElementId?: string) {
+    return getVisibleElementBounds(fields, lines, tableSetup, excludedElementId, selectedReportId === PurchaseRequestReportId)
+      .map((bounds) => {
+        const field = fields.find((item) => item.id === bounds.id);
+        const line = lines.find((item) => item.id === bounds.id);
+        return { ...bounds, y: bounds.y + getPreviewOffset(field?.atEndOfReport || line?.atEndOfReport) };
+      });
+  }
+
   function getCurrentLayout(): CustomizeReportLayout {
     return cloneLayout({ fields, lines, pageSetup, tableSetup, marginSetup });
   }
 
   function normalizeLayoutForSelectedReport(layout: CustomizeReportLayout): CustomizeReportLayout {
+    if (selectedReportId === "cash-disbursement-cash-advance") {
+      return normalizeCashAdvanceLayout(layout);
+    }
+    if (selectedReportId === "cash-disbursement-petty-cash-replenishment") {
+      return normalizePettyCashReplenishmentLayout(layout);
+    }
     if (selectedReportId === PurchaseRequestReportId) {
       const defaultBorderLines = getDefaultCustomizeReportLayout(selectedReportId).lines.filter(
         (line) => line.id.startsWith("pr-page-border-") ||
@@ -240,17 +263,18 @@ export function useCustomizeReportDesigner() {
       "voucher-info-bottom": { x: 540, y: 176, length: 248 },
       "voucher-info-left": { x: 540, y: 119, length: 58 },
       "voucher-info-right": { x: 788, y: 119, length: 58 },
-      "signature-line-1": { x: 45, y: 674, length: 223 },
-      "signature-line-2": { x: 298, y: 674, length: 223 },
-      "signature-line-3": { x: 551, y: 674, length: 223 },
-      "signature-bottom": { x: 30, y: 712, length: 759 },
-      "signature-divider-left": { x: 30, y: 616, length: 96 },
-      "signature-divider-1": { x: 283, y: 616, length: 96 },
-      "signature-divider-2": { x: 536, y: 616, length: 96 },
-      "signature-divider-right": { x: 787, y: 616, length: 96 },
+      "signature-line-1": { x: 45, y: 634, length: 223 },
+      "signature-line-2": { x: 298, y: 634, length: 223 },
+      "signature-line-3": { x: 551, y: 634, length: 223 },
+      "signature-bottom": { x: 30, y: 672, length: 759 },
+      "signature-divider-left": { x: 30, y: 576, length: 96 },
+      "signature-divider-1": { x: 283, y: 576, length: 96 },
+      "signature-divider-2": { x: 536, y: 576, length: 96 },
+      "signature-divider-right": { x: 787, y: 576, length: 96 },
     };
     const signatureDividerIds = ["signature-divider-left", "signature-divider-1", "signature-divider-2", "signature-divider-right"];
-    const lines = layout.lines.map((line) => {
+    const normalizedLayout = normalizePettyCashVoucherLayout(layout);
+    const lines = normalizedLayout.lines.map((line) => {
       const position = linePositions[line.id];
       const label = line.label === line.id
         ? line.id.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ")
@@ -281,8 +305,8 @@ export function useCustomizeReportDesigner() {
     }
 
     return {
-      ...layout,
-      fields: layout.fields.map((field) => {
+      ...normalizedLayout,
+      fields: normalizedLayout.fields.map((field) => {
         const position = fieldPositions[field.id] || fieldPositions[field.binding];
         if (!position && field.binding !== "documentNo") return field;
         return {
@@ -539,13 +563,23 @@ export function useCustomizeReportDesigner() {
           companyTinLine: workspaceCompany?.tin ? `TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
           companyAddress: workspaceCompany?.address ?? "",
           companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
-          logoImageUrl: workspaceCompany?.logoUrl ?? companyLogoUrl,
+          logoImageUrl: companyLogoUrl,
           referenceCodeImage: createCustomizeReportCodeDataUrl(
             fields.find((field) => field.id === "pr-barcode")?.codeFormat || "barcode",
             String(data.documentNo ?? ""),
           ),
         }
-      : data;
+      : selectedReport?.id === "cash-disbursement-petty-cash-replenishment"
+        ? {
+            ...data,
+            companyLogo: companyLogoUrl || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=",
+            companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
+            companyAddress: workspaceCompany?.address ?? "",
+            vatRegTin: workspaceCompany?.tin ? `VAT REG TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
+            telephoneNo: workspaceCompany?.contactNumber ? `Telephone No.: ${workspaceCompany.contactNumber}` : "",
+            companyEmail: workspaceCompany?.email ? `Email: ${workspaceCompany.email}` : "",
+          }
+        : data;
   }, [activeCompany?.companyName, companyLogoUrl, fields, selectedReport, workspaceCompany]);
 
   const templatePreview = useMemo(() => buildReportTemplate(fields, lines, pageSetup, tableSetup), [fields, lines, pageSetup, tableSetup]);
@@ -1234,8 +1268,17 @@ export function useCustomizeReportDesigner() {
     if (dragState.action === "move" && dragState.groupOrigins && dragState.groupOrigins.length > 1) {
       const pageMinX = Math.min(...dragState.groupOrigins.map((origin) => origin.x));
       const pageMaxX = Math.max(...dragState.groupOrigins.map((origin) => origin.x + origin.width));
-      const pageMinY = Math.min(...dragState.groupOrigins.map((origin) => origin.y));
-      const pageMaxY = Math.max(...dragState.groupOrigins.map((origin) => origin.y + origin.height));
+      const groupDisplayBounds = dragState.groupOrigins.map((origin) => {
+        const { type, id } = parseSelectedElementKey(origin.key);
+        const element = type === CustomizeReportElementTypes.Field
+          ? fields.find((field) => field.id === id)
+          : type === CustomizeReportElementTypes.Line
+            ? lines.find((line) => line.id === id)
+            : null;
+        return { ...origin, displayY: origin.y + getPreviewOffset(element?.atEndOfReport) };
+      });
+      const pageMinY = Math.min(...groupDisplayBounds.map((origin) => origin.displayY));
+      const pageMaxY = Math.max(...groupDisplayBounds.map((origin) => origin.displayY + origin.height));
       const groupDeltaX = clamp(snapValue(deltaX), -pageMinX, pageSetup.width - pageMaxX);
       const groupDeltaY = clamp(snapValue(deltaY), -pageMinY, pageSetup.height - pageMaxY);
       const nextPositions = new Map(
@@ -1321,7 +1364,7 @@ export function useCustomizeReportDesigner() {
       }
 
       nextWidth = clamp(nextWidth, MinFieldWidth, pageSetup.width - nextX);
-      nextHeight = clamp(nextHeight, MinFieldHeight, pageSetup.height - nextY);
+      nextHeight = clamp(nextHeight, MinFieldHeight, pageSetup.height - getPreviewOffset(field.atEndOfReport) - nextY);
 
       setFields((currentFields) =>
         currentFields.map((currentField) =>
@@ -1349,7 +1392,8 @@ export function useCustomizeReportDesigner() {
       const width = line.orientation === CustomizeReportLineOrientations.Horizontal ? line.length : line.thickness;
       const height = line.orientation === CustomizeReportLineOrientations.Horizontal ? line.thickness : line.length;
       const rawX = clamp(snapValue(dragState.originX + deltaX), 0, pageSetup.width - width);
-      const rawY = clamp(snapValue(dragState.originY + deltaY), 0, pageSetup.height - height);
+      const previewOffset = getPreviewOffset(line.atEndOfReport);
+      const rawY = clamp(snapValue(dragState.originY + deltaY + previewOffset), previewOffset, pageSetup.height - height);
       const snappedPosition = getSnappedPosition(
         {
           id: line.id,
@@ -1360,7 +1404,7 @@ export function useCustomizeReportDesigner() {
           width,
           height,
         },
-        getVisibleElementBounds(fields, lines, tableSetup, line.id, selectedReportId === PurchaseRequestReportId),
+        getPreviewBounds(line.id),
         pageSetup,
       );
 
@@ -1371,7 +1415,7 @@ export function useCustomizeReportDesigner() {
             ? {
                 ...currentLine,
                 x: snappedPosition.x,
-                y: snappedPosition.y,
+                y: snappedPosition.y - previewOffset,
               }
             : currentLine,
         ),
@@ -1389,7 +1433,7 @@ export function useCustomizeReportDesigner() {
           x: rawX,
           y: rawY,
         },
-        getVisibleElementBounds(fields, lines, tableSetup, CustomizeReportTableElementId, selectedReportId === PurchaseRequestReportId),
+        getPreviewBounds(CustomizeReportTableElementId),
         pageSetup,
       );
 
@@ -1409,14 +1453,15 @@ export function useCustomizeReportDesigner() {
     }
 
     const rawX = clamp(snapValue(dragState.originX + deltaX), 0, pageSetup.width - field.width);
-    const rawY = clamp(snapValue(dragState.originY + deltaY), 0, pageSetup.height - field.height);
+    const previewOffset = getPreviewOffset(field.atEndOfReport);
+    const rawY = clamp(snapValue(dragState.originY + deltaY + previewOffset), previewOffset, pageSetup.height - field.height);
     const snappedPosition = getSnappedPosition(
       {
         ...getFieldBounds(field),
         x: rawX,
         y: rawY,
       },
-      getVisibleElementBounds(fields, lines, tableSetup, field.id),
+      getPreviewBounds(field.id),
       pageSetup,
     );
 
@@ -1427,7 +1472,7 @@ export function useCustomizeReportDesigner() {
           ? {
               ...currentField,
               x: snappedPosition.x,
-              y: snappedPosition.y,
+              y: snappedPosition.y - previewOffset,
             }
           : currentField,
       ),
@@ -1486,10 +1531,10 @@ export function useCustomizeReportDesigner() {
     }
 
     const fieldKeys = fields
-      .filter((field) => field.visible && boundsIntersectSelection(getFieldBounds(field), selectionRect))
+      .filter((field) => field.visible && boundsIntersectSelection({ ...getFieldBounds(field), y: field.y + getPreviewOffset(field.atEndOfReport) }, selectionRect))
       .map((field) => getSelectedElementKey(CustomizeReportElementTypes.Field, field.id));
     const lineKeys = lines
-      .filter((line) => line.visible && boundsIntersectSelection(getLineBounds(line), selectionRect))
+      .filter((line) => line.visible && boundsIntersectSelection({ ...getLineBounds(line), y: line.y + getPreviewOffset(line.atEndOfReport) }, selectionRect))
       .map((line) => getSelectedElementKey(CustomizeReportElementTypes.Line, line.id));
     const tableKey = getSelectedElementKey(CustomizeReportElementTypes.Table, CustomizeReportTableElementId);
     const tableKeys =

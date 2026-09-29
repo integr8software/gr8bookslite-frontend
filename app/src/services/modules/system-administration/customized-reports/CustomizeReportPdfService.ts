@@ -17,6 +17,7 @@ export async function RenderCustomizeReportPdf(payload: CustomizeReportRenderPdf
   const response = await ApiClient.post<Blob>("/api/customize-report/render", payload, {
     baseURL: "",
     responseType: "blob",
+    timeout: 130000,
   });
 
   return response.data;

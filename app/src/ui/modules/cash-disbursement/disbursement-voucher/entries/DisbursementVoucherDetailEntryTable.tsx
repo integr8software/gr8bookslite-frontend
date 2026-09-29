@@ -193,7 +193,7 @@ export function DisbursementVoucherDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry
+    <ModuleDataEntry collapsible collapseOnHeaderClick
       addButtonLabel="Add Entry"
       title={title}
       emptyRowLabel="entry"

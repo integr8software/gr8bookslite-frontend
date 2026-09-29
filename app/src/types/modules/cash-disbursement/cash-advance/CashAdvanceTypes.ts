@@ -1,5 +1,7 @@
 import type { DisbursementAttachment } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
+import type { FormSignatoryRow } from "@/app/src/types/modules/system-administration/form-signatory/FormSignatoryTypes";
+import type { WorkspaceCompanyRecord } from "@/app/src/types/workspace/WorkspaceCompanyTypes";
 import type {
   useCashAdvanceActionForm,
   useCashAdvanceTable,
@@ -95,9 +97,10 @@ export type CashAdvanceTableState = ReturnType<typeof useCashAdvanceTable>;
 export type CashAdvanceReportPreviewProps = {
   isOpen: boolean;
   onClose: () => void;
-  onGeneratePdf?: () => void;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   values: CashAdvanceFormValues;
+  company?: WorkspaceCompanyRecord;
+  signatories: FormSignatoryRow[];
 };
 
 export type CashAdvanceTab = "items" | "accounting";

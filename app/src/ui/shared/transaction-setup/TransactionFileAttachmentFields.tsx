@@ -34,6 +34,7 @@ type TransactionFileAttachmentFieldsProps<TAttachment extends TransactionAttachm
   isReadonly: boolean;
   uploadTitle: string;
   compact?: boolean;
+  showPurposeSelector?: boolean;
   enableOcr?: boolean;
   moduleCode?: string;
   onAttachmentsChange: (attachments: TAttachment[]) => void;
@@ -52,6 +53,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
   isReadonly,
   uploadTitle,
   compact = false,
+  showPurposeSelector = false,
   enableOcr = false,
   moduleCode = "",
   onAttachmentsChange,
@@ -240,7 +242,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
     <section className={joinClasses("min-w-0 font-sans", compact ? "" : "rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5")}>
       <div className={compact ? "space-y-3" : "space-y-4"}>
         {/* Purpose selection when OCR is enabled */}
-        {enableOcr && !isReadonly ? (
+        {(enableOcr || showPurposeSelector) && !isReadonly ? (
           <div className={joinClasses("rounded-lg bg-offwhite/40", compact ? "p-2" : "border border-darknavy/10 p-3")}>
             <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
               <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-darknavy">
@@ -249,10 +251,14 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  disabled={!enableOcr}
+                  title={!enableOcr ? "OCR extraction is not available for this module" : undefined}
                   onClick={() => setUploadPurpose(PURPOSE_OCR)}
                   className={joinClasses(
                     "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition",
-                    uploadPurpose === PURPOSE_OCR
+                    !enableOcr
+                      ? "cursor-not-allowed border border-darknavy/10 bg-white text-darknavy/35"
+                      : uploadPurpose === PURPOSE_OCR
                       ? moduleAccentClassNames.button
                       : "border border-darknavy/10 bg-white text-darknavy/70 hover:bg-offwhite",
                   )}
@@ -537,10 +543,6 @@ function isSupportedOcrFile(file: File) {
 
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
   return OCR_SUPPORTED_EXTENSIONS.has(extension);
-}
-
-function formatConfidence(value: number | undefined) {
-  return typeof value === "number" && Number.isFinite(value) ? ` (${value.toFixed(0)}%)` : "";
 }
 
 function readFileAsDataUrl(file: File) {

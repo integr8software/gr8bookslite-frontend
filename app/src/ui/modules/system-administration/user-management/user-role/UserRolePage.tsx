@@ -2,7 +2,6 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, ShieldCheck } from "lucide-react";
 import { UserRoleHref } from "@/app/src/constants/modules/user-management/UserManagementConstants";
 import {
@@ -11,11 +10,7 @@ import {
 } from "@/app/src/data/modules/system-administration/user-management/UserManagementData";
 import { useBranchUserRoleContext } from "@/app/src/hooks/modules/system-administration/user-management/user-role/useBranchUserRoleContext";
 import { useBranchUserRoles } from "@/app/src/hooks/modules/system-administration/user-management/user-role/useBranchUserRoles";
-import {
-  UpdateBranchRoleStatus,
-} from "@/app/src/services/modules/system-administration/user-management/user-role/BranchUserRoleApi";
-import { UserRoleQueryKeys } from "@/app/src/services/modules/system-administration/user-management/user-role/UserRoleQueryKeys";
-import { UserListQueryKeys } from "@/app/src/services/modules/system-administration/user-management/users/UserListQueryKeys";
+import { useUpdateBranchUserRoleStatus } from "@/app/src/hooks/modules/system-administration/user-management/user-role/useUpdateBranchUserRoleStatus";
 import { UserRoleEmptyState } from "@/app/src/ui/modules/system-administration/user-management/user-role/UserRoleEmptyState";
 import { UserRoleList } from "@/app/src/ui/modules/system-administration/user-management/user-role/UserRoleList";
 import { UserRoleLoading } from "@/app/src/ui/modules/system-administration/user-management/user-role/UserRoleLoading";
@@ -45,45 +40,9 @@ function UserRolePageInner() {
   const [pendingStatusRole, setPendingStatusRole] =
     useState<UserRoleRecord | null>(null);
   const userRolesQuery = useBranchUserRoles({ accessToken, branchId });
-  const statusMutation = useMutation({
-    mutationFn: async ({
-      role,
-      nextStatus,
-    }: {
-      role: UserRoleRecord;
-      nextStatus: UserRoleRecord["status"];
-    }) => {
-      if (!branchId) {
-        throw new Error("Select a branch before changing user roles.");
-      }
-
-      return UpdateBranchRoleStatus(branchId, role.id, nextStatus === "Active");
-    },
-    onSuccess: (updatedRole) => {
-      if (branchId) {
-        queryClient.setQueryData<UserRoleRecord[]>(
-          UserRoleQueryKeys.branchRoles(branchId),
-          (current = []) =>
-            current.map((role) =>
-              role.id === updatedRole.id ? updatedRole : role,
-            ),
-        );
-        queryClient.invalidateQueries({
-          queryKey: UserListQueryKeys.branchRoles(branchId),
-        });
-      }
-
-      toast.success("User role status updated.");
-      setPendingStatusRole(null);
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Could not update user role status.",
-      );
-    },
-  });
+  const statusMutation = useUpdateBranchUserRoleStatus(branchId, () =>
+    setPendingStatusRole(null),
+  );
   const pendingNextStatus = pendingStatusRole
     ? getNextUserStatus(pendingStatusRole.status)
     : "Inactive";

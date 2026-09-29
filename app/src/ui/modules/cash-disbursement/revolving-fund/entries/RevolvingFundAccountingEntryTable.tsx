@@ -131,7 +131,7 @@ export function RevolvingFundAccountingEntryTable({
   }, [rows]);
 
   return (
-    <ModuleDataEntry
+    <ModuleDataEntry collapsible collapseOnHeaderClick
       sectionNumber={4}
       title={title}
       emptyRowLabel="entry"

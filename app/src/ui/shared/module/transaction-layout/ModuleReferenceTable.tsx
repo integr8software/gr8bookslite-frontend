@@ -15,14 +15,15 @@ type ModuleReferenceTableProps = {
 	title?: string;
 	collapsible?: boolean;
 	defaultCollapsed?: boolean;
+	matchDataEntrySizing?: boolean;
 };
 
 const columns = [
-	{ id: "moduleRefNo", label: "Module Ref No.", className: "min-w-[12rem]" },
-	{ id: "otherRefNo", label: "Other Ref No.", className: "min-w-[10rem]" },
+	{ id: "moduleRefNo", label: "Module Reference No.", className: "min-w-[12rem]" },
+	{ id: "otherRefNo", label: "Other Reference No.", className: "min-w-[10rem]" },
 	{ id: "sourceModule", label: "Source Module", className: "min-w-[12rem]" },
 	{ id: "referenceDate", label: "Reference Date", className: "min-w-[10rem]" },
-	{ id: "view", label: "View", className: "min-w-[6rem]" },
+	{ id: "view", label: "Action", className: "min-w-[6rem]" },
 ] as const;
 
 export function ModuleReferenceTable({
@@ -31,14 +32,15 @@ export function ModuleReferenceTable({
 	title = "Reference Information",
 	collapsible = false,
 	defaultCollapsed = false,
+	matchDataEntrySizing = false,
 }: ModuleReferenceTableProps) {
 	return (
 		<ModuleSection number={number} title={title} flush collapsible={collapsible} defaultCollapsed={defaultCollapsed}>
 			<div>
 				<div className="overflow-x-auto">
-					<table className="w-max min-w-full table-fixed border-separate border-spacing-0 text-left text-sm text-darknavy">
+					<table className={`${matchDataEntrySizing ? "w-full" : "w-max min-w-full"} table-fixed border-separate border-spacing-0 text-left text-sm text-darknavy`}>
 						<thead>
-							<tr className="bg-skyblue text-xs font-semibold text-white">
+								<tr className="bg-skyblue text-sm font-semibold text-white">
 								<th className="sticky top-0 z-40 w-[5rem] min-w-[5rem] border border-skyblue/70 bg-skyblue px-2 py-2 text-center shadow-sm">No.</th>
 								{columns.map((column) => (
 									<th key={column.id} className={`${column.className} sticky top-0 z-40 border border-skyblue/70 bg-skyblue px-3 py-2 shadow-sm`}>

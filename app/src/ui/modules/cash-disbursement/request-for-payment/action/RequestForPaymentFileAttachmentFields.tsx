@@ -3,7 +3,7 @@ import { TransactionFileAttachmentFields } from "@/app/src/ui/shared/transaction
 
 export function RequestForPaymentFileAttachmentFields({ page }: { page: RequestForPaymentActionPageState }) {
   return (
-    <TransactionFileAttachmentFields
+    <TransactionFileAttachmentFields compact showPurposeSelector
       inputId="request-for-payment-attachments"
       inputName="requestForPaymentAttachments"
       uploadTitle="Upload Request for Payment Documents"

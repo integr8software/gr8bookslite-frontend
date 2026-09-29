@@ -15,10 +15,20 @@ export function getCustomizedReportPreviewHeight(layout: CustomizeReportLayout, 
     Math.max(1, itemCount) + (tableSetup.showHeader ? 1 : 0) + (tableSetup.footerRow ? 1 : 0)
   );
   const fieldHeight = layout.fields
-    .filter((field) => field.visible)
+    .filter((field) => field.visible && !field.atEndOfReport)
     .reduce((height, field) => Math.max(height, field.y + field.height), 0);
 
-  return Math.ceil(Math.max(layout.pageSetup.height, tableHeight, fieldHeight) + 24);
+  const endFields = layout.fields.filter((field) => field.visible && field.atEndOfReport);
+  const endLines = layout.lines.filter((line) => line.visible && line.atEndOfReport);
+  const endSectionHeight = endFields.length || endLines.length
+    ? Math.max(
+        ...endFields.map((field) => field.y + field.height),
+        ...endLines.map((line) => line.y + (line.orientation === "vertical" ? line.length : line.thickness)),
+        0,
+      ) - Math.min(...endFields.map((field) => field.y), ...endLines.map((line) => line.y), 0)
+    : 0;
+
+  return Math.ceil(Math.max(layout.pageSetup.height, tableHeight + endSectionHeight, fieldHeight) + 24);
 }
 
 function getTemplate(layout: CustomizeReportLayout) {

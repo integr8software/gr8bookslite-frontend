@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { PettyCashReplenishmentLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
+import { PettyCashReplenishmentLink, PettyCashReplenishmentStatuses } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { usePettyCashReplenishmentActionPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentActionPage";
 import { usePettyCashReplenishmentApprovalActions } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentApprovalActions";
@@ -25,7 +25,6 @@ import { PettyCashReplenishmentDetailsFields } from "@/app/src/ui/modules/cash-d
 import { PettyCashReplenishmentEntrySection } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentEntrySection";
 import { PettyCashReplenishmentNotFound } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/action/PettyCashReplenishmentNotFound";
 import { PettyCashReplenishmentReportPreview } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/reports/PettyCashReplenishmentReportPreview";
-import { openPettyCashReplenishmentPdf } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/reports/PettyCashReplenishmentPdf";
 import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
@@ -149,10 +148,10 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
           onOpenSupplierDrawer={handleOpenSupplierDrawer}
           onOpenResponsibilityCenterDrawer={handleOpenResponsibilityCenterDrawer}
         />
-        <ModuleSection number={5} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel
+        <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleScope="PCR" moduleName="Petty Cash Replenishment"
             attachments={<PettyCashReplenishmentFileAttachmentFields page={page} />}
-            approvalDetails={
+            approvalDetails={hasApprovalSetup && page.values.status !== PettyCashReplenishmentStatuses.Draft ?
               <PettyCashReplenishmentApprovalDetail
                 hasApprovalSetup={hasApprovalSetup}
                 isActionPending={approvalActions.isPending}
@@ -162,7 +161,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
                 }}
                 status={page.values.status as PettyCashReplenishmentStatus}
                 transaction={approvalTransaction}
-              />
+              /> : undefined
             }
             approvalHistory={(() => {
               const events = approvalHistoryQuery.data?.filter((event) => /Approved|Disapproved|Approval/i.test(event.label)) ?? [];
@@ -264,7 +263,6 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
       <PettyCashReplenishmentReportPreview
         isOpen={page.isPreviewOpen}
         onClose={() => page.setIsPreviewOpen(false)}
-        onGeneratePdf={() => openPettyCashReplenishmentPdf(page.values, signatories, company)}
         page={page}
         signatories={signatories}
         company={company}

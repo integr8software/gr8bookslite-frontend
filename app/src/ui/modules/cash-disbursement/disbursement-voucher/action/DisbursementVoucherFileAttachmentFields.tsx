@@ -9,7 +9,7 @@ export function DisbursementVoucherFileAttachmentFields({
   onAttachmentsChange,
 }: DisbursementVoucherFileAttachmentFieldsProps) {
   return (
-    <TransactionFileAttachmentFields
+    <TransactionFileAttachmentFields compact showPurposeSelector
       attachments={attachments}
       inputId="disbursement-voucher-file-attachments"
       inputName={inputName}

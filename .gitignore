@@ -47,4 +47,5 @@ next-env.d.ts
 # temporary files
 *.tmp
 *.temp
+.tmp-logo-chrome-profile
 tmp

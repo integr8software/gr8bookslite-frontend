@@ -52,7 +52,7 @@ export function ModuleDataEntryTableHeader<TRow>({
 
 	return (
 		<thead>
-			<tr className="bg-skyblue text-xs font-semibold text-white">
+			<tr className="bg-skyblue text-[13px] font-semibold text-white">
 				<th
 					data-row-number-header
 					className={joinClasses(

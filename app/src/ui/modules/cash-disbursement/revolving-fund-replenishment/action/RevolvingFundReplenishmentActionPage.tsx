@@ -23,10 +23,8 @@ import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
-import {
-  ModuleApprovalAuditPanel,
-  type ModuleApprovalTimelineItem,
-} from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
+import type { ModuleApprovalTimelineItem } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
+import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 import {
   GetApprovalTransactionHistory,
   GetApprovalTransactions,
@@ -111,8 +109,8 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
           onOpenSupplierDrawer={handleOpenSupplierDrawer}
           onOpenResponsibilityCenterDrawer={handleOpenResponsibilityCenterDrawer}
         />
-        <ModuleSection number={5} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel
+        <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleScope="RFR" moduleName="Revolving Fund Replenishment"
             attachments={<RevolvingFundReplenishmentFileAttachmentFields page={page} />}
             currentApprover={
               approvalTransaction?.approvers.find((approver) => approver.userId === approvalTransaction.currentApproverId)?.name ??

@@ -19,6 +19,7 @@ import type { PartyAddress, PartyInformationRecord } from "@/app/src/types/modul
 import type { ProjectMaintenance } from "@/app/src/types/modules/project-maintenance/ProjectMaintenanceTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import { usePurchaseRequestFormPage } from "@/app/src/hooks/modules/purchasing/purchase-request/usePurchaseRequestFormPage";
+import { usePurchaseRequestApprovalHistory } from "@/app/src/hooks/modules/purchasing/purchase-request/usePurchaseRequestApprovalHistory";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
@@ -33,11 +34,18 @@ import { ModuleReferenceTable } from "@/app/src/ui/shared/module/transaction-lay
 import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 import { PurchaseRequestFileAttachmentFields } from "@/app/src/ui/modules/purchasing/purchase-request/action/PurchaseRequestFileAttachmentFields";
 import { applyPurchaseRequestOcr } from "@/app/src/services/ocr/mappers/PurchaseRequestOcrMapper";
-import { fetchPurchaseRequestApprovalHistory, fetchPurchaseRequestAuditTrail, recordPurchaseRequestView, type PurchaseRequestApprovalHistory, type PurchaseRequestAuditEvent } from "@/app/src/services/modules/purchasing/purchase-request/PurchaseRequestApi";
+import { fetchPurchaseRequestAuditTrail, recordPurchaseRequestView, type PurchaseRequestApprovalHistory, type PurchaseRequestAuditEvent } from "@/app/src/services/modules/purchasing/purchase-request/PurchaseRequestApi";
 import { PurchaseRequestQueryKeys } from "@/app/src/services/modules/purchasing/purchase-request/PurchaseRequestQueryKeys";
 import { GetApprovalTransactions } from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
 import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
 import type { ModuleApprovalTimelineItem } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
+
+const PurchaseRequestApprovalStatus = {
+  Approved: "APPROVED",
+  Disapproved: "DISAPPROVED",
+  ForApproval: "FOR_APPROVAL",
+  Rejected: "REJECTED",
+} as const;
 
 export function PurchaseRequestActionPage() {
   return (
@@ -54,12 +62,10 @@ function PurchaseRequestActionPageInner() {
   const partyStore = usePartyManagementStore();
   const responsibilityCenterStore = useResponsibilityCenterStore();
   const projectOptionsQuery = useProjectMaintenanceLookup();
-  const approvalHistoryQuery = useQuery({
-    queryKey: PurchaseRequestQueryKeys.approvalHistory(page.existingRequest?.id),
-    queryFn: () => fetchPurchaseRequestApprovalHistory(page.existingRequest!.id),
-    enabled: Boolean(page.existingRequest?.id) && page.mode !== "add",
-    retry: false,
-  });
+  const approvalHistoryQuery = usePurchaseRequestApprovalHistory(
+    page.existingRequest?.id,
+    page.mode !== "add",
+  );
   const approvalTransactionsQuery = useQuery({
     queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId),
     queryFn: GetApprovalTransactions,
@@ -453,23 +459,23 @@ function buildPurchaseRequestApprovalTimeline({
   if (assignedApprovers.length > 0) {
     const hasPendingApprover = history.approvers.some((approver) => {
       const status = approver.status.toUpperCase();
-      return status !== "APPROVED" && status !== "DISAPPROVED" && status !== "REJECTED";
+      return status !== PurchaseRequestApprovalStatus.Approved && status !== PurchaseRequestApprovalStatus.Disapproved && status !== PurchaseRequestApprovalStatus.Rejected;
     });
 
     events.push({
       label: "Approval routing",
       detail: `${assignedApprovers.length === 1 ? "Approver" : "Approvers"}: ${assignedApprovers.join(" → ")}`,
       completed: history.status === "POSTED",
-      active: history.status === "FOR_APPROVAL" && hasPendingApprover,
+      active: history.status === PurchaseRequestApprovalStatus.ForApproval && hasPendingApprover,
     });
   }
 
   let activeApproverAssigned = false;
   for (const approver of history.approvers) {
     const status = approver.status.toUpperCase();
-    const isApproved = status === "APPROVED";
-    const isRejected = status === "DISAPPROVED" || status === "REJECTED";
-    const isActive = !isApproved && !isRejected && history.status === "FOR_APPROVAL" && !activeApproverAssigned;
+    const isApproved = status === PurchaseRequestApprovalStatus.Approved;
+    const isRejected = status === PurchaseRequestApprovalStatus.Disapproved || status === PurchaseRequestApprovalStatus.Rejected;
+    const isActive = !isApproved && !isRejected && history.status === PurchaseRequestApprovalStatus.ForApproval && !activeApproverAssigned;
     if (isActive) activeApproverAssigned = true;
 
     if (assignedApprovers.length > 0 && !isApproved && !isRejected) continue;
@@ -484,7 +490,7 @@ function buildPurchaseRequestApprovalTimeline({
     });
   }
 
-  if (history.status === "FOR_APPROVAL" && history.approvers.length === 0) {
+  if (history.status === PurchaseRequestApprovalStatus.ForApproval && history.approvers.length === 0) {
     events.push({ label: "Approval routing", detail: "Waiting for an approver to be assigned.", active: true });
   } else if (history.status === "POSTED") {
     events.push({
@@ -493,7 +499,7 @@ function buildPurchaseRequestApprovalTimeline({
       timestamp: history.postedAt ?? [...history.approvers].reverse().find((approver) => approver.approvedAt)?.approvedAt,
       completed: true,
     });
-  } else if (history.status === "DISAPPROVED") {
+  } else if (history.status === PurchaseRequestApprovalStatus.Disapproved) {
     events.push({ label: "Disapproved", detail: "Request was disapproved.", timestamp: history.disapprovedAt, rejected: true });
   } else if (history.status === "CANCELLED") {
     events.push({ label: "Cancelled", detail: "Request was cancelled." });

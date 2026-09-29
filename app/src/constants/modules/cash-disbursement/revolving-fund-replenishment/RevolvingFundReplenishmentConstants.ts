@@ -222,10 +222,6 @@ export const RevolvingFundReplenishmentActionTabs: {
   { id: "details", label: "Replenishment Details" },
   { id: "attachments", label: "File Attachments" },
 ];
-export const RevolvingFundReplenishmentEntryTabs: { id: RevolvingFundReplenishmentEntryTab; label: string }[] = [
-  { id: "summary", label: "Revolving Fund Replenishment Summary" },
-  { id: "accounting", label: "Accounting Entries" },
-];
 export const RevolvingFundReplenishmentSummaryEntryView: RevolvingFundReplenishmentEntryTab = "summary";
 export const RevolvingFundReplenishmentVoucherEntryView: RevolvingFundReplenishmentEntryTab = "summary";
 

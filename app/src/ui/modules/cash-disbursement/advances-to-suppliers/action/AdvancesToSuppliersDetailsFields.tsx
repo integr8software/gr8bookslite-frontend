@@ -31,7 +31,7 @@ export function AdvancesToSuppliersDetailsFields({
     <div className="grid gap-3">
       <div className="grid gap-3 xl:grid-cols-2">
         <ModuleSection number={1} title="General Information">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3">
             <TransactionField label="Party Name" error={page.errors.partyName} isRequired>
               <AppLookupDropdown value={page.values.partyCode} options={page.partyOptions} readOnly={page.isReadonly}
                 placeholder={page.isLookupLoading ? "Loading Party Names" : "Select Party Name"} searchPlaceholder="Search Party Name"
@@ -58,27 +58,11 @@ export function AdvancesToSuppliersDetailsFields({
                 onOpen={page.handleProjectLookupOpen}
                 onChange={(code, name) => { page.updateField("projectCode", code); page.updateField("projectName", name); }} />
             </TransactionField>
-            <TransactionField label="Disbursement Type" error={page.errors.disbursementType ?? page.errors.accountCode} isRequired>
-              <AppLookupDropdown value={page.values.disbursementType} options={page.accountOptions} readOnly={page.isReadonly}
-                placeholder={page.isLookupLoading ? "Loading Disbursement Types" : "Select Disbursement Type"}
-                addAction={!page.isReadonly && canAddDisbursementType ? { label: "Add Disbursement Type", onClick: onOpenDisbursementTypeDrawer } : undefined}
-                searchPlaceholder="Search Disbursement Type" onOpen={page.handleAccountLookupOpen} onSearchChange={page.setAccountSearch}
-                onChange={(value) => {
-                  const selectedType = page.accountOptions.find((option) => option.value === value);
-                  page.updateField("disbursementTypeId", selectedType?.id ?? "");
-                  page.updateField("disbursementType", value);
-                  page.updateField("accountId", selectedType?.chartAccountId ?? "");
-                  page.updateField("accountCode", selectedType?.accountCode ?? "");
-                  page.updateField("accountTitle", selectedType?.accountTitle ?? "");
-                }} />
+            <TransactionField label="Remarks">
+              <AppLimitedTextarea value={page.values.remarks} readOnly={page.isReadonly}
+                onChange={(event) => page.updateField("remarks", event.target.value)}
+                className={`${TransactionFieldClassName} min-h-28 max-w-full resize py-3`} placeholder="Optional Remarks" />
             </TransactionField>
-            <div className="sm:col-span-2">
-              <TransactionField label="Remarks">
-                <AppLimitedTextarea value={page.values.remarks} readOnly={page.isReadonly}
-                  onChange={(event) => page.updateField("remarks", event.target.value)}
-                  className={`${TransactionFieldClassName} min-h-28 max-w-full resize py-3`} placeholder="Optional Remarks" />
-              </TransactionField>
-            </div>
           </div>
         </ModuleSection>
         <ModuleSection number={2} title="Voucher Information">
@@ -100,6 +84,20 @@ export function AdvancesToSuppliersDetailsFields({
                 className={`${TransactionFieldClassName} text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
                 placeholder="0.00" />
             </TransactionField>
+            <TransactionField label="Disbursement Type" error={page.errors.disbursementType ?? page.errors.accountCode} isRequired>
+              <AppLookupDropdown value={page.values.disbursementType} options={page.accountOptions} readOnly={page.isReadonly}
+                placeholder={page.isLookupLoading ? "Loading Disbursement Types" : "Select Disbursement Type"}
+                addAction={!page.isReadonly && canAddDisbursementType ? { label: "Add Disbursement Type", onClick: onOpenDisbursementTypeDrawer } : undefined}
+                searchPlaceholder="Search Disbursement Type" onOpen={page.handleAccountLookupOpen} onSearchChange={page.setAccountSearch}
+                onChange={(value) => {
+                  const selectedType = page.accountOptions.find((option) => option.value === value);
+                  page.updateField("disbursementTypeId", selectedType?.id ?? "");
+                  page.updateField("disbursementType", value);
+                  page.updateField("accountId", selectedType?.chartAccountId ?? "");
+                  page.updateField("accountCode", selectedType?.accountCode ?? "");
+                  page.updateField("accountTitle", selectedType?.accountTitle ?? "");
+                }} />
+            </TransactionField>
             <TransactionTextField value={page.values.status} isReadonly label="Status" onValueChange={() => undefined} />
           </div>
         </ModuleSection>
@@ -107,7 +105,7 @@ export function AdvancesToSuppliersDetailsFields({
       <AdvancesToSuppliersReferenceSection poReference={page.values.poReference} />
       <ModuleSection number={4} title="Advance Computation">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <FormField htmlFor="ats-po-amount" label="Purchase Order Amount" error={page.errors.totalPoAmount} required>
+          <FormField htmlFor="ats-po-amount" label="Basis Amount" error={page.errors.totalPoAmount} required>
             <MoneyNumberField id="ats-po-amount" value={page.values.totalPoAmount} min="0" readOnly={page.isReadonly}
               onValueChange={(value) => page.updateField("totalPoAmount", value)}
               className={`${TransactionFieldClassName} text-right tabular-nums`} placeholder="0.00" />

@@ -37,7 +37,7 @@ function createPdfDefinition(values: AdvancesToSuppliersFormValues): TDocumentDe
       },
       {
         columns: [
-          { text: [{ text: "Total PO Amount: ", bold: true }, formatCurrency(totalPoAmount)] },
+          { text: [{ text: "Basis Amount: ", bold: true }, formatCurrency(totalPoAmount)] },
           { text: [{ text: "Advance Payment Type: ", bold: true }, values.advancePaymentType || "Percentage"] },
         ],
         margin: [0, 0, 0, 12],

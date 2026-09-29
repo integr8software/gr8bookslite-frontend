@@ -34,10 +34,6 @@ export type RevolvingFundReplenishmentDetailEntryTableProps = RevolvingFundReple
   onResponsibilityCenterLookupOpen?: () => void;
   onResponsibilityCenterSearchChange?: (search: string) => void;
 };
-export type RevolvingFundReplenishmentEntryTabsProps = {
-  activeTab: RevolvingFundReplenishmentEntryTab;
-  onTabChange: (tab: RevolvingFundReplenishmentEntryTab) => void;
-};
 export type RevolvingFundReplenishmentOverviewPageState = ReturnType<typeof useRevolvingFundReplenishmentOverviewPage>;
 export type RevolvingFundReplenishmentEntryTab = "summary" | "accounting";
 

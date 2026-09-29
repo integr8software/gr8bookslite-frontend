@@ -282,7 +282,7 @@ export function RevolvingFundReplenishmentEntrySection({
         page={page}
         responsibilityCenterOptions={responsibilityCenterOptions}
         supplierOptions={supplierOptions}
-        title="Revolving Fund Replenishment Summary"
+        title="Revolving Fund for Replenishment"
       />
       <RevolvingFundReplenishmentAccountingEntryTable
         canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}

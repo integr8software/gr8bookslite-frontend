@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Edit3, Trash2 } from "lucide-react";
 import { PurchaseOrderHref } from "@/app/src/constants/modules/purchasing/purchase-order/PurchaseOrderConstants";
 import {
   formatPurchaseOrderAmount,
@@ -5,11 +7,8 @@ import {
   getPurchaseOrderTotals,
 } from "@/app/src/data/modules/purchasing/purchase-order/PurchaseOrderData";
 import type { PurchaseOrderRecord } from "@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes";
-import {
-  ModuleTableActionButton,
-  ModuleTableActionLink,
-  ModuleTableActions,
-} from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
+import { ModuleActionMenu } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 
 type PurchaseOrderRecordActionsProps = {
   order: PurchaseOrderRecord;
@@ -18,34 +17,44 @@ type PurchaseOrderRecordActionsProps = {
 
 export function PurchaseOrderRecordActions({ order, onDeleteOrder }: PurchaseOrderRecordActionsProps) {
   const totals = getPurchaseOrderTotals(order);
+  const status = order.status === "Posted" ? "Approved" : order.status;
 
   return (
-    <tr className="module-table-row border-b border-darknavy/8 last:border-b-0">
-      <td className="px-4 py-4 font-semibold">{order.transNo}</td>
-      <td className="px-4 py-4">{formatPurchaseOrderDate(order.documentDate)}</td>
-      <td className="px-4 py-4">
-        <div className="font-medium">{order.vceName}</div>
-        <div className="text-xs text-darknavy/55">{order.vceCode}</div>
+    <tr className="module-table-row border-b border-darknavy/8 text-xs last:border-b-0">
+      <td className="px-2 py-2 font-semibold">
+        <Link className="hover:underline" href={`${PurchaseOrderHref}/view/${order.id}`}>
+          {order.transNo}
+        </Link>
       </td>
-      <td className="px-4 py-4">{order.purchaseType}</td>
-      <td className="px-4 py-4">
-        <span className="inline-flex rounded-full bg-skyblue/12 px-3 py-1 text-xs font-semibold text-darknavy">{order.status}</span>
+      <td className="px-2 py-2 whitespace-nowrap">{formatPurchaseOrderDate(order.documentDate)}</td>
+      <td className="px-2 py-2">{order.prNo || "—"}</td>
+      <td className="px-2 py-2">{order.items.find((item) => item.responsibilityCenter)?.responsibilityCenter || "—"}</td>
+      <td className="px-2 py-2">
+        <div className="font-medium">{order.vceName || "—"}</div>
+        <div className="text-[10px] text-darknavy/55">{order.vceCode}</div>
       </td>
-      <td className="px-4 py-4 text-center font-semibold">{formatPurchaseOrderAmount(totals.grossAmount)}</td>
-      <td className="px-4 py-4">
-        <ModuleTableActions>
-          <ModuleTableActionLink
-            variant="view"
+      <td className="px-2 py-2">{order.purchaseType || "—"}</td>
+      <td className="px-2 py-2 whitespace-nowrap">{order.deliveryDate ? formatPurchaseOrderDate(order.deliveryDate) : "—"}</td>
+      <td className="px-2 py-2 font-medium">{formatPurchaseOrderAmount(totals.grossAmount)}</td>
+      <td className="px-2 py-2">
+        <ModuleStatusBadge status={status} />
+      </td>
+      <td className="px-2 py-2">
+        <div className="flex items-center justify-center gap-1.5">
+          <Link
+            className="inline-flex h-8 items-center rounded-md border border-skyblue/25 bg-white px-3 font-semibold text-skyblue hover:bg-skyblue/5"
             href={`${PurchaseOrderHref}/view/${order.id}`}
-            label={`View purchase order ${order.transNo}`}
+          >
+            View
+          </Link>
+          <ModuleActionMenu
+            label={`More actions for purchase order ${order.transNo}`}
+            items={[
+              { type: "link", label: "Edit order", href: `${PurchaseOrderHref}/edit/${order.id}`, icon: Edit3 },
+              { type: "button", label: "Delete order", icon: Trash2, tone: "danger", onSelect: () => onDeleteOrder(order) },
+            ]}
           />
-          <ModuleTableActionLink
-            variant="edit"
-            href={`${PurchaseOrderHref}/edit/${order.id}`}
-            label={`Edit purchase order ${order.transNo}`}
-          />
-          <ModuleTableActionButton variant="delete" onClick={() => onDeleteOrder(order)} label={`Delete purchase order ${order.transNo}`} />
-        </ModuleTableActions>
+        </div>
       </td>
     </tr>
   );

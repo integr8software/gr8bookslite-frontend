@@ -16,6 +16,7 @@ export function ModuleTable<TData>({
   emptyDescription = "Try adjusting your filters or add a new record.",
   emptyIcon,
   emptyTitle = "No records found",
+  density = "default",
   enableColumnReorder = true,
   isLoading = false,
   isSyncing = false,
@@ -109,6 +110,7 @@ export function ModuleTable<TData>({
     <div
       className={joinClasses(
         "isolate overflow-hidden bg-white",
+        density === "compact" && "module-table-density-compact",
         variant === "standalone" && "rounded-lg border border-darknavy/10 shadow-sm shadow-darknavy/5",
         rootClassName,
       )}

@@ -4,6 +4,16 @@ export const PurchaseRequestHref = "/purchasing/purchase-request";
 
 export const PurchaseRequestTablePaginationStorageKey = "purchasing.purchase-request";
 
+export const PurchaseRequestStatusFilterOptions = [
+  { label: "All", value: "all" },
+  { label: "Draft", value: "Draft" },
+  { label: "For Approval", value: "For Approval" },
+  { label: "Approved", value: "Posted" },
+  { label: "Converted to PO", value: "Converted to PO" },
+  { label: "Disapproved", value: "Disapproved" },
+  { label: "Cancelled", value: "Cancelled" },
+] as const;
+
 export const PurchaseRequestTypeOptions = ["Goods", "Services", "Assets"] as const;
 
 export const PurchaseRequestStatusOptions: PurchaseRequestStatus[] = ["Draft", "For Approval", "Posted", "Disapproved", "Cancelled"];
@@ -33,4 +43,3 @@ export const PurchaseRequestResponsibilityCenterLabel = "Responsibility Center";
 export const PurchaseRequestResponsibilityCenterPlaceholder = "Select Responsibility Center";
 export const PurchaseRequestResponsibilityCenterSearchPlaceholder = "Search Responsibility Center";
 export const PurchaseRequestAddResponsibilityCenterLabel = "Add Responsibility Center";
-

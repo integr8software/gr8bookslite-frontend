@@ -244,7 +244,7 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
 
   return {
     id: String(record.id ?? ""),
-    transNo: String(record.transNo ?? ""),
+    transNo: String(record.transactionNo ?? record.transNo ?? ""),
     documentDate: String(record.documentDate ?? ""),
     partyCode: String(record.partyCode ?? ""),
     partyName: String(record.partyName ?? ""),
@@ -277,13 +277,14 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
 
 function mapCashAdvanceStatusFromApi(status: string): CashAdvanceStatus {
   const statusMap: Record<string, CashAdvanceStatus> = {
-    APPROVED: "Posted",
+    APPROVED: "Saved",
     CANCELLED: "Cancelled",
     CLOSED: "Closed",
     DISAPPROVED: "Disapproved",
     DRAFT: "Draft",
     FOR_APPROVAL: "For Approval",
-    POSTED: "Posted",
+    POSTED: "Saved",
+    Posted: "Saved",
   };
 
   return statusMap[status] ?? (status as CashAdvanceStatus);
@@ -297,7 +298,7 @@ function mapCashAdvanceStatusToApi(status: string): ApiCashAdvanceStatus {
     Draft: "DRAFT",
     "For Approval": "FOR_APPROVAL",
     Open: "DRAFT",
-    Posted: "POSTED",
+    Saved: "POSTED",
   };
 
   return statusMap[status] ?? (status as ApiCashAdvanceStatus);

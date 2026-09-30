@@ -10,7 +10,7 @@ import type {
 export type CashAdvanceActionMode = "add" | "edit" | "view";
 export type CashAdvanceSubmitConfirmationAction = "save" | "draft";
 
-export type CashAdvanceStatus = "Open" | "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled" | "Closed";
+export type CashAdvanceStatus = "Open" | "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
 
 export type CashAdvanceEmployeeOption = {
   cashAdvanceBalance: string;

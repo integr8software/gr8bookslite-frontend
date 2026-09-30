@@ -492,9 +492,9 @@ export function useCashAdvanceTable(records: CashAdvanceRecord[]) {
       {
         accessorKey: "transNo",
         id: "transNo",
-        header: "Cash Advance No.",
+        header: "CA No.",
         size: CashAdvanceOverviewColumnWidths.transactionNumber,
-        meta: { label: "Cash Advance No." },
+        meta: { label: "CA No." },
       },
       {
         accessorKey: "documentDate",
@@ -523,13 +523,6 @@ export function useCashAdvanceTable(records: CashAdvanceRecord[]) {
         header: "Default Account Code",
         size: CashAdvanceOverviewColumnWidths.accountCode,
         meta: { label: "Default Account Code" },
-      },
-      {
-        accessorKey: "accountTitle",
-        id: "accountTitle",
-        header: "Default Account Title",
-        size: CashAdvanceOverviewColumnWidths.accountTitle,
-        meta: { label: "Default Account Title" },
       },
       {
         accessorFn: (record) => record.currency ?? record.formValues?.currency ?? "PHP",
@@ -658,7 +651,7 @@ export function useCashAdvanceTable(records: CashAdvanceRecord[]) {
   }
 
   const statisticCards = useMemo<ModuleStatisticCardItem[]>(() => {
-    const postedCount = records.filter((record) => record.status === CashAdvanceStatuses.Posted).length;
+    const savedCount = records.filter((record) => record.status === CashAdvanceStatuses.Saved).length;
     const forApprovalCount = records.filter((record) => record.status === CashAdvanceStatuses.ForApproval).length;
     const draftCount = records.filter((record) => record.status === CashAdvanceStatuses.Draft).length;
     const disapprovedCount = records.filter((record) => record.status === CashAdvanceStatuses.Disapproved).length;
@@ -675,14 +668,14 @@ export function useCashAdvanceTable(records: CashAdvanceRecord[]) {
         onClick: () => setStatusFilter(CashAdvanceAllStatusFilter),
       },
       {
-        label: CashAdvanceStatuses.Posted,
-        value: postedCount,
-        summary: formatPartOfTotalPercentage(postedCount, records.length),
-        icon: getModuleStatusMetricIcon(CashAdvanceStatuses.Posted),
-        iconClassName: getModuleStatusMetricIconClassName(CashAdvanceStatuses.Posted),
+        label: CashAdvanceStatuses.Saved,
+        value: savedCount,
+        summary: formatPartOfTotalPercentage(savedCount, records.length),
+        icon: getModuleStatusMetricIcon(CashAdvanceStatuses.Saved),
+        iconClassName: getModuleStatusMetricIconClassName(CashAdvanceStatuses.Saved),
         tone: "emerald",
-        isActive: statusFilter === CashAdvanceStatuses.Posted,
-        onClick: () => setStatusFilter(CashAdvanceStatuses.Posted),
+        isActive: statusFilter === CashAdvanceStatuses.Saved,
+        onClick: () => setStatusFilter(CashAdvanceStatuses.Saved),
       },
       {
         label: CashAdvanceStatuses.ForApproval,

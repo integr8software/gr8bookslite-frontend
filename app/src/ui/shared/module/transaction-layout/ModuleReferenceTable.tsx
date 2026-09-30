@@ -1,8 +1,11 @@
+import Link from "next/link";
 import { Eye, GripVertical, MoreVertical } from "lucide-react";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 export type ModuleReferenceRow = {
 	moduleRefNo: string;
+	displayRefNo?: string;
+	href?: string;
 	otherRefNo?: string;
 	sourceModule?: string;
 	referenceDate?: string;
@@ -62,15 +65,15 @@ export function ModuleReferenceTable({
 										<MoreVertical className="absolute left-1.5 top-1/2 h-4 w-4 -translate-y-1/2 text-darknavy/30" aria-hidden="true" />
 										{index + 1}
 									</td>
-									<td className="app-theme-field border p-0 align-middle"><div className="flex h-10 items-center px-3">{row.moduleRefNo}</div></td>
-									<td className="app-theme-field border p-0 align-middle"><div className="flex h-10 items-center px-3">{row.otherRefNo || "-"}</div></td>
-									<td className="app-theme-field border p-0 align-middle"><div className="flex h-10 items-center px-3">{row.sourceModule || "-"}</div></td>
-									<td className="app-theme-field border p-0 align-middle"><div className="flex h-10 items-center px-3">{row.referenceDate || "-"}</div></td>
-									<td className="app-theme-field border p-0 align-middle"><div className="flex h-10 items-center px-3">{row.onView ? <button type="button" onClick={row.onView} className="inline-flex items-center gap-1 font-semibold text-darknavy hover:underline"><Eye className="h-3.5 w-3.5" aria-hidden="true" />View</button> : "-"}</div></td>
+									<td className="app-theme-field border p-0 align-middle"><div className="flex h-10 items-center px-3">{row.href ? <Link href={row.href} className="text-skyblue underline underline-offset-2 hover:text-darknavy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-skyblue">{row.displayRefNo ?? row.moduleRefNo}</Link> : row.displayRefNo ?? row.moduleRefNo}</div></td>
+									<td className="app-theme-field border p-0 align-middle"><div className="flex h-10 items-center px-3">{row.otherRefNo}</div></td>
+									<td className="app-theme-field border p-0 align-middle"><div className="flex h-10 items-center px-3">{row.sourceModule}</div></td>
+									<td className="app-theme-field border p-0 align-middle"><div className="flex h-10 items-center px-3">{row.referenceDate}</div></td>
+									<td className="app-theme-field border p-0 align-middle"><div className="flex h-10 items-center px-3">{row.onView ? <button type="button" onClick={row.onView} className="inline-flex items-center gap-1 font-semibold text-darknavy hover:underline"><Eye className="h-3.5 w-3.5" aria-hidden="true" />View</button> : null}</div></td>
 								</tr>
 							)) : (
 								<tr>
-					<td className="app-theme-field-readonly w-[5rem] min-w-[5rem] border px-2 py-3 text-center text-xs font-semibold">—</td>
+					<td className="app-theme-field-readonly w-[5rem] min-w-[5rem] border px-2 py-3 text-center text-xs font-semibold" />
 					<td colSpan={columns.length} className="app-theme-field border px-3 py-3 text-center text-sm text-darknavy/45">No linked references</td>
 								</tr>
 							)}

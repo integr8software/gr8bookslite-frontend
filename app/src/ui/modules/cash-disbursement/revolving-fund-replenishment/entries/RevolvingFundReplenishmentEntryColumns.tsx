@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { getRevolvingFundViewLink } from "@/app/src/constants/modules/cash-disbursement/revolving-fund/RevolvingFundConstants";
 import type {
   RevolvingFundReplenishmentAccountingEntryColumnsParams,
   RevolvingFundReplenishmentAccountingColumnId,
@@ -33,7 +35,18 @@ export function createRevolvingFundReplenishmentLineColumns({
       id: "revolvingFundNo",
       width: columnWidths.revolvingFundNo,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.revolvingFundNo} />,
+      renderCell: (row) => (
+        <ModuleDataEntryReadonlyCell
+          value={row.revolvingFundId && row.revolvingFundNo ? (
+            <Link
+              className="text-skyblue underline underline-offset-2 hover:text-darknavy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-skyblue"
+              href={getRevolvingFundViewLink(row.revolvingFundId)}
+            >
+              {row.revolvingFundNo}
+            </Link>
+          ) : row.revolvingFundNo}
+        />
+      ),
     },
     revolvingFundDate: {
       header: columnLabels.revolvingFundDate,

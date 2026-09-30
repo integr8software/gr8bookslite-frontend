@@ -45,7 +45,7 @@ export function AppSwitch<TValue extends string | boolean>({
       disabled={disabled}
       onClick={handleToggle}
       className={[
-        "inline-flex min-h-11 w-full items-center justify-between gap-3 rounded-md border px-3 py-2.5 text-left text-sm font-semibold transition",
+        "inline-flex min-h-9 w-full items-center justify-between gap-3 rounded-md border px-3 py-1 text-left text-sm font-semibold transition",
         readOnly
           ? "app-theme-field-readonly shadow-none"
           : isChecked

@@ -18,6 +18,7 @@ import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dia
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
 import { DisbursementVoucherActionHeader } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherActionHeader";
+import { DisbursementVoucherReferenceSection } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherReferenceSection";
 import { DisbursementVoucherBankInformationFields } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherBankInformationFields";
 import { DisbursementVoucherEntrySection } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherEntrySection";
 import { DisbursementVoucherDetailsFields } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherDetailsFields";
@@ -97,7 +98,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onUpdateStatus={voucherAction.handleUpdateStatus}
       />
       <DisbursementVoucherDetailsSection voucherAction={voucherAction} />
-      <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
+      <ModuleSection collapsible number={7} title="Attachments, Approval & Audit" flush>
         <ModuleApprovalAuditPanel
           compact
           layout="three-column"
@@ -142,6 +143,7 @@ function DisbursementVoucherDetailsSection({ voucherAction }: { voucherAction: D
         onPaymentTypeChange={voucherAction.handlePaymentTypeChange}
         onUpdateField={voucherAction.updateField}
       />
+      <DisbursementVoucherReferenceSection values={values} />
       <DisbursementVoucherBankInformationFields
         bankAccounts={voucherAction.bankAccounts}
         canAddBankAccount={voucherAction.bankMasterfileStore.permissions.canCreate}

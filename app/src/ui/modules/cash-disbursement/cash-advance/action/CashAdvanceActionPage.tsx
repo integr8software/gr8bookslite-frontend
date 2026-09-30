@@ -27,13 +27,12 @@ import { CashAdvanceFileAttachmentFields } from "@/app/src/ui/modules/cash-disbu
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
 import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
-import { AppSkeleton, AppSkeletonCard } from "@/app/src/ui/shared/app/AppSkeleton";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 
 export function CashAdvanceActionPage({ mode }: { mode: CashAdvanceActionMode }) {
   return (
-    <Suspense fallback={<CashAdvanceActionSkeleton />}>
+    <Suspense fallback={null}>
       <CashAdvanceActionInner mode={mode} />
     </Suspense>
   );
@@ -82,7 +81,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   );
 
   if (form.isLoading) {
-    return <CashAdvanceActionSkeleton />;
+    return null;
   }
 
   if (form.isRecordMissing) {
@@ -156,32 +155,17 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           onRowsChange={form.updateItems}
         />
         <ModuleSection collapsible number={4} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel compact layout="three-column" moduleScope="CA" moduleName="Cash Advance"
+          <ModuleApprovalAuditPanel
+            compact
+            layout="three-column"
+            moduleScope="CA"
+            moduleName="Cash Advance"
             attachments={
               <CashAdvanceFileAttachmentFields
                 attachments={form.values.attachments}
                 isReadonly={isReadonly}
                 onAttachmentsChange={(attachments) => form.updateField("attachments", attachments)}
               />
-            }
-            currentApprover="No approval workflow configured"
-            approvalLevel="—"
-            approvalHistory={[
-              {
-                label: "No approval history",
-                detail: "This transaction has not been submitted for approval.",
-              },
-            ]}
-            auditTrail={
-              form.record
-                ? [
-                    {
-                      label: "Created",
-                      detail: `${form.record.createdBy} · ${form.record.createdAt ? new Date(form.record.createdAt).toLocaleString() : "—"}`,
-                      completed: true,
-                    },
-                  ]
-                : [{ label: "Not saved", detail: "Audit events will appear after this advance is saved." }]
             }
           />
         </ModuleSection>
@@ -277,32 +261,5 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
         onClose={() => setIsReportPreviewOpen(false)}
       />
     </>
-  );
-}
-
-function CashAdvanceActionSkeleton() {
-  return (
-    <section className="grid gap-5 p-6">
-      <AppSkeletonCard className="grid gap-3 rounded-lg p-5">
-        <AppSkeleton className="h-4 w-40" />
-        <AppSkeleton className="h-7 w-80 max-w-full" />
-        <AppSkeleton className="h-4 w-full max-w-2xl" />
-      </AppSkeletonCard>
-      <AppSkeletonCard className="grid gap-4 rounded-lg p-5">
-        <div className="grid gap-5 xl:grid-cols-3">
-          {Array.from({ length: 3 }, (_, index) => (
-            <div key={index} className="grid gap-4">
-              <AppSkeleton className="h-10 w-full" />
-              <AppSkeleton className="h-10 w-full" />
-              <AppSkeleton className="h-10 w-full" />
-            </div>
-          ))}
-        </div>
-      </AppSkeletonCard>
-      <AppSkeletonCard className="grid gap-4 rounded-lg p-5">
-        <AppSkeleton className="h-10 w-full" />
-        <AppSkeleton className="h-80 w-full rounded-lg" />
-      </AppSkeletonCard>
-    </section>
   );
 }

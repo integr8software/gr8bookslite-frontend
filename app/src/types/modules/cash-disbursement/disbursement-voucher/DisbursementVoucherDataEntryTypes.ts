@@ -133,8 +133,6 @@ export type DisbursementVoucherAccountingEntryTableProps = {
   accountingColumns?: Record<DisbursementEntryColumnId, ModuleDataEntryColumn<DisbursementLineEntry>>;
   accountingRows: DisbursementLineEntry[];
   errors: DisbursementVoucherFormErrors;
-  isDebitMemo?: boolean;
-  isMultiCheckNumber?: boolean;
   isReadonly: boolean;
   title?: ReactNode;
   onAddEntries?: (count: number) => void;

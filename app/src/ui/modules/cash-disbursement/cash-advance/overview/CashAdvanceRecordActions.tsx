@@ -30,42 +30,37 @@ export function CashAdvanceRecordActions({
 }) {
   const [statusToConfirm, setStatusToConfirm] = useState<CashAdvanceStatus | null>(null);
   const status = record.status;
-  const isPosted = status === CashAdvanceStatuses.Posted;
-  const isDisapproved = status === CashAdvanceStatuses.Disapproved;
-  const isCancelled = status === CashAdvanceStatuses.Cancelled;
-  const approvalUndoStatus: CashAdvanceStatus = CashAdvanceStatuses.ForApproval;
-  const cancelStatus: CashAdvanceStatus = isCancelled
-    ? CashAdvanceStatuses.Draft
-    : CashAdvanceStatuses.Cancelled;
-  const statusDialogCopy = statusToConfirm
-    ? getCashAdvanceStatusDialogCopy(statusToConfirm, record.transNo, status)
-    : null;
+  const statusDialogCopy = statusToConfirm ? getCashAdvanceStatusDialogCopy(statusToConfirm, record.transNo, status) : null;
   const canEdit = canEditCashAdvanceStatus(status);
   const items: ModuleActionMenuItem[] = [
-    {
-      disabled: !canApproveCashAdvanceStatus(status),
-      icon: isPosted ? Undo2 : ThumbsUp,
-      label: isPosted ? "Undo Approved" : "Approve",
-      onSelect: () => setStatusToConfirm(isPosted ? approvalUndoStatus : CashAdvanceStatuses.Posted),
-      type: "button",
-    },
-    {
-      disabled: !canDisapproveCashAdvanceStatus(status),
-      icon: isDisapproved ? Undo2 : ThumbsDown,
-      label: isDisapproved ? "Undo Disapproved" : "Disapprove",
-      onSelect: () =>
-        setStatusToConfirm(isDisapproved ? approvalUndoStatus : CashAdvanceStatuses.Disapproved),
-      tone: isDisapproved ? "default" : "danger",
-      type: "button",
-    },
-    {
-      disabled: !canCancelCashAdvanceStatus(status),
-      icon: isCancelled ? Undo2 : Ban,
-      label: isCancelled ? "Undo Cancelled" : "Cancel",
-      onSelect: () => setStatusToConfirm(cancelStatus),
-      tone: isCancelled ? "default" : "danger",
-      type: "button",
-    },
+    ...(canApproveCashAdvanceStatus(status)
+      ? [{ icon: ThumbsUp, label: "Approve", onSelect: () => setStatusToConfirm(CashAdvanceStatuses.Saved), type: "button" as const }]
+      : []),
+    ...(canDisapproveCashAdvanceStatus(status)
+      ? [
+          {
+            icon: ThumbsDown,
+            label: "Disapprove",
+            onSelect: () => setStatusToConfirm(CashAdvanceStatuses.Disapproved),
+            tone: "danger" as const,
+            type: "button" as const,
+          },
+        ]
+      : []),
+    ...(status === CashAdvanceStatuses.ForApproval
+      ? [{ icon: Undo2, label: "Return to Draft", onSelect: () => setStatusToConfirm(CashAdvanceStatuses.Draft), type: "button" as const }]
+      : []),
+    ...(canCancelCashAdvanceStatus(status)
+      ? [
+          {
+            icon: Ban,
+            label: "Cancel",
+            onSelect: () => setStatusToConfirm(CashAdvanceStatuses.Cancelled),
+            tone: "danger" as const,
+            type: "button" as const,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -87,19 +82,15 @@ export function CashAdvanceRecordActions({
             variant="edit"
           />
         ) : (
-          <ModuleTableActionButton
-            disabled
-            icon={Edit3}
-            label={`Edit Cash Advance ${record.transNo}`}
-            title="Edit"
-            variant="edit"
-          />
+          <ModuleTableActionButton disabled icon={Edit3} label={`Edit Cash Advance ${record.transNo}`} title="Edit" variant="edit" />
         )}
-        <ModuleActionMenu
-          className="[&>button]:h-9 [&>button]:w-9"
-          items={items}
-          label={`More actions for Cash Advance ${record.transNo}`}
-        />
+        {items.length > 0 ? (
+          <ModuleActionMenu
+            className="[&>button]:h-9 [&>button]:w-9"
+            items={items}
+            label={`More actions for Cash Advance ${record.transNo}`}
+          />
+        ) : null}
       </ModuleTableActions>
 
       {statusDialogCopy ? (

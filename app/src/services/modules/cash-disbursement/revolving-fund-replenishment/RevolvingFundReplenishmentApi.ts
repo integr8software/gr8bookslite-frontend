@@ -192,6 +192,7 @@ export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundRep
     const existingEntry = entriesByRevolvingFundNo.get(groupKey);
 
     if (existingEntry) {
+      existingEntry.revolvingFundId ||= detail.revolvingFundId ?? undefined;
       existingEntry.amount = String(parseMoneyNumberInput(existingEntry.amount) + amount);
       existingEntry.netAmount = String(parseMoneyNumberInput(existingEntry.netAmount) + netAmount);
       existingEntry.vatAmount = String(parseMoneyNumberInput(existingEntry.vatAmount) + vatAmount);
@@ -207,6 +208,7 @@ export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundRep
       supplierPartyId: detail.supplierPartyId ?? "",
       revolvingFundDate,
       revolvingFundNo,
+      revolvingFundId: detail.revolvingFundId ?? undefined,
       employeeCode: detail.custodianCodeSnapshot ?? detail.custodianCode ?? dto.partyCodeSnapshot ?? dto.partyCode ?? "",
       employee: detail.custodianNameSnapshot ?? detail.custodianName ?? dto.partyNameSnapshot ?? dto.partyName ?? "",
       supplierCode,

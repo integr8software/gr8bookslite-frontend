@@ -2,7 +2,6 @@
 
 import { Suspense } from "react";
 import type { ReactNode } from "react";
-import { createCashVoucherReferenceRows } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherReferenceData";
 import {
   CashVoucherCopySources,
   CashVoucherStatuses,
@@ -14,6 +13,7 @@ import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dia
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
 import { CashVoucherActionHeader } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/action/CashVoucherActionHeader";
+import { CashVoucherReferenceSection } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/action/CashVoucherReferenceSection";
 import { CashVoucherApprovalAuditSection } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/action/CashVoucherApprovalAuditSection";
 import { CashVoucherEntrySection } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/entries/CashVoucherEntrySection";
 import { CashVoucherDetailsFields } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/action/CashVoucherDetailsFields";
@@ -22,7 +22,6 @@ import { CashVoucherNotFound } from "@/app/src/ui/modules/cash-disbursement/cash
 import { openCashVoucherPdf } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/reports/CashVoucherPdf";
 import { CashVoucherReportPreview } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/reports/CashVoucherReportPreview";
 import { AppSkeleton, AppSkeletonCard } from "@/app/src/ui/shared/app/AppSkeleton";
-import { ModuleReferenceTable } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
 import { applyCashVoucherOcr } from "@/app/src/services/ocr/mappers/CashVoucherOcrMapper";
 
 export function CashVoucherActionPage() {
@@ -147,7 +146,7 @@ function CashVoucherDetailsSection({ voucherAction }: { voucherAction: CashVouch
         onPartyChange={voucherAction.handlePartyChange}
         onUpdateField={voucherAction.updateField}
       />
-      <ModuleReferenceTable collapsible rows={createCashVoucherReferenceRows(values)} number={3} matchDataEntrySizing />
+      <CashVoucherReferenceSection values={values} />
       <CashVoucherEntrySection
         canAddExpenseType={voucherAction.defaultAccountStore.permissions.canCreate}
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}

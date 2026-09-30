@@ -17333,6 +17333,8 @@ export interface RevolvingFundReplenishmentDetailDto {
      * @maxLength 80
      */
   revolvingFundNo?: string;
+  /** Source Revolving Fund ID */
+  revolvingFundId?: string;
   /**
      * Revolving Fund Number alias
      * @maxLength 80

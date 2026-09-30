@@ -59,13 +59,8 @@ export function CashAdvanceActionHeader({
   const [isAvailabilityWarningOpen, setIsAvailabilityWarningOpen] = useState(false);
   const [statusToConfirm, setStatusToConfirm] = useState<CashAdvanceStatus | null>(null);
   const recordLabel = record?.transNo ?? "this cash advance";
-  const statusDialogCopy = statusToConfirm
-    ? getCashAdvanceStatusDialogCopy(statusToConfirm, recordLabel, record?.status)
-    : null;
-  const isDraftOrDisapprovedEdit =
-    mode === "edit" &&
-    (record?.status === CashAdvanceStatuses.Draft || record?.status === CashAdvanceStatuses.Disapproved);
-  const isSaveAction = mode === "add" || isDraftOrDisapprovedEdit;
+  const statusDialogCopy = statusToConfirm ? getCashAdvanceStatusDialogCopy(statusToConfirm, recordLabel, record?.status) : null;
+  const isSaveAction = mode === "add";
   const title =
     mode === "add" ? (
       "Add Cash Advance"
@@ -79,7 +74,7 @@ export function CashAdvanceActionHeader({
     );
 
   const handleSaveClick = () => {
-    const targetStatus = isSaveAction ? CashAdvanceStatuses.ForApproval : undefined;
+    const targetStatus = CashAdvanceStatuses.ForApproval;
     if (onValidate && !onValidate(targetStatus)) {
       return;
     }
@@ -105,12 +100,7 @@ export function CashAdvanceActionHeader({
               Back
             </Link>
             {mode !== "view" && onDiscard ? (
-              <ModuleDraftDiscardAction
-                hasChanges={hasDiscardableChanges}
-                href={CashAdvanceLink}
-                mode={mode}
-                onDiscard={onDiscard}
-              />
+              <ModuleDraftDiscardAction hasChanges={hasDiscardableChanges} href={CashAdvanceLink} mode={mode} onDiscard={onDiscard} />
             ) : null}
             {mode === "view" && record && canEditCashAdvanceStatus(record.status) ? (
               <Link href={getCashAdvanceEditLink(record.id)} className={moduleHeaderActionClassNames.secondary}>
@@ -118,9 +108,7 @@ export function CashAdvanceActionHeader({
                 Edit
               </Link>
             ) : null}
-            {record ? (
-              <CashAdvanceActionHistory record={record} />
-            ) : null}
+            {record ? <CashAdvanceActionHistory record={record} /> : null}
             {onPreview ? <ReportPreviewAction onPreview={onPreview} /> : null}
             {mode !== "view" ? (
               <ModuleActionButton
@@ -128,7 +116,7 @@ export function CashAdvanceActionHeader({
                 label={isSaveAction ? "Save" : "Update"}
                 onAction={handleSaveClick}
                 menuItems={
-                  isSaveAction && onSaveDraft
+                  mode === "add" && onSaveDraft
                     ? [
                         {
                           label: "Save As Draft",
@@ -145,11 +133,7 @@ export function CashAdvanceActionHeader({
               />
             ) : null}
             {mode === "view" && record ? (
-              <CashAdvanceStatusActions
-                record={record}
-                onRequestStatusConfirmation={setStatusToConfirm}
-                onUpdateStatus={onUpdateStatus}
-              />
+              <CashAdvanceStatusActions record={record} onRequestStatusConfirmation={setStatusToConfirm} onUpdateStatus={onUpdateStatus} />
             ) : null}
           </>
         }
@@ -158,13 +142,23 @@ export function CashAdvanceActionHeader({
       {submitConfirmation ? (
         <AppDialog
           isOpen
-          title={CashAdvanceSubmitConfirmationDialogTitles[submitConfirmation]}
+          title={
+            submitConfirmation === "save" && mode === "edit"
+              ? "Update Cash Advance?"
+              : CashAdvanceSubmitConfirmationDialogTitles[submitConfirmation]
+          }
           description={
             submitConfirmation === "save"
-              ? "Are you sure you want to save this cash advance for approval?"
+              ? mode === "add"
+                ? "Are you sure you want to save this cash advance for approval?"
+                : "Are you sure you want to update this cash advance?"
               : "Are you sure you want to save this cash advance as draft?"
           }
-          confirmLabel={CashAdvanceSubmitConfirmationDialogConfirmLabels[submitConfirmation]}
+          confirmLabel={
+            submitConfirmation === "save" && mode === "edit"
+              ? "Update"
+              : CashAdvanceSubmitConfirmationDialogConfirmLabels[submitConfirmation]
+          }
           cancelLabel="Cancel"
           iconTone={submitConfirmation === "save" ? "save" : "question"}
           isPending={isSubmitting}

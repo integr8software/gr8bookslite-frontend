@@ -225,6 +225,7 @@ export function applyRevolvingFundToReplenishmentForm(
       employee: source.partyName || "",
       revolvingFundDate: source.documentDate,
       revolvingFundNo: source.transactionNo,
+      revolvingFundId: source.id,
       particulars: source.remarks || values.remarks,
       remarks: source.remarks || values.remarks,
       responsibilityCenterCode: sourceValues?.responsibilityCenterCode ?? source.responsibilityCenterCode ?? "",

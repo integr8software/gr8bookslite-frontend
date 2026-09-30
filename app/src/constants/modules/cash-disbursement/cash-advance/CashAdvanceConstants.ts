@@ -25,7 +25,6 @@ export const CashAdvanceTablePaginationStorageKey = "cash-disbursement-cash-adva
 export const CashAdvanceOverviewColumnWidths = {
   ...TransactionOverviewColumnWidths,
   partyName: 220,
-  accountTitle: 230,
   actions: TransactionOverviewColumnWidths.actions,
 } as const;
 
@@ -35,7 +34,7 @@ export const CashAdvanceStatuses = {
   Draft: "Draft",
   ForApproval: "For Approval",
   Open: "Open",
-  Posted: "Posted",
+  Saved: "Saved",
 } as const satisfies Record<string, CashAdvanceStatus>;
 
 export const EditableCashAdvanceStatuses: readonly CashAdvanceStatus[] = [
@@ -48,18 +47,17 @@ export function canEditCashAdvanceStatus(status: CashAdvanceStatus) {
 }
 
 export function canApproveCashAdvanceStatus(status: CashAdvanceStatus) {
-  return status === CashAdvanceStatuses.ForApproval || status === CashAdvanceStatuses.Posted;
+  return status === CashAdvanceStatuses.ForApproval;
 }
 
 export function canDisapproveCashAdvanceStatus(status: CashAdvanceStatus) {
-  return status === CashAdvanceStatuses.ForApproval || status === CashAdvanceStatuses.Disapproved;
+  return status === CashAdvanceStatuses.ForApproval;
 }
 
 export function canCancelCashAdvanceStatus(status: CashAdvanceStatus) {
   return (
     status === CashAdvanceStatuses.Draft ||
-    status === CashAdvanceStatuses.ForApproval ||
-    status === CashAdvanceStatuses.Cancelled
+    status === CashAdvanceStatuses.ForApproval
   );
 }
 
@@ -81,43 +79,20 @@ export function getCashAdvanceStatusDialogCopy(
   recordLabel: string,
   currentStatus?: CashAdvanceStatus,
 ) {
-  if (status === CashAdvanceStatuses.ForApproval && currentStatus === CashAdvanceStatuses.Posted) {
+  if (status === CashAdvanceStatuses.Draft && currentStatus === CashAdvanceStatuses.ForApproval) {
     return {
-      confirmLabel: "Undo Approved",
-      description: `This will undo the approval of ${recordLabel} and return it to For Approval.`,
+      confirmLabel: "Return to Draft",
+      description: `This will return ${recordLabel} to Draft.`,
       iconTone: "undo" as const,
-      pendingLabel: "Undoing Approval...",
-      title: "Undo Approved Cash Advance?",
+      pendingLabel: "Returning to Draft...",
+      title: "Return Cash Advance to Draft?",
       tone: "question" as const,
     };
   }
-
-  if (status === CashAdvanceStatuses.ForApproval && currentStatus === CashAdvanceStatuses.Disapproved) {
-    return {
-      confirmLabel: "Undo Disapproved",
-      description: `This will undo the disapproval of ${recordLabel} and return it to For Approval.`,
-      iconTone: "undo" as const,
-      pendingLabel: "Undoing Disapproval...",
-      title: "Undo Disapproved Cash Advance?",
-      tone: "question" as const,
-    };
-  }
-
-  if (currentStatus === CashAdvanceStatuses.Cancelled) {
-    return {
-      confirmLabel: "Undo Cancelled",
-      description: `This will undo the cancellation of ${recordLabel}.`,
-      iconTone: "undo" as const,
-      pendingLabel: "Undoing Cancellation...",
-      title: "Undo Cancelled Cash Advance?",
-      tone: "question" as const,
-    };
-  }
-
-  if (status === CashAdvanceStatuses.Posted) {
+  if (status === CashAdvanceStatuses.Saved) {
     return {
       confirmLabel: "Approve Entry",
-      description: `This will approve ${recordLabel} and update its status to Posted.`,
+      description: `This will approve ${recordLabel} and update its status to Saved.`,
       iconTone: "approve" as const,
       pendingLabel: "Approving...",
       title: "Approve Cash Advance?",
@@ -166,7 +141,6 @@ export const CashAdvanceDefaultColumnOrder: ColumnOrderState = [
   "partyCode",
   "partyName",
   "accountCode",
-  "accountTitle",
   "currency",
   "exchangeRate",
   "amount",
@@ -187,8 +161,8 @@ export const CashAdvanceStatusFilterOptions = [
     value: CashAdvanceStatuses.ForApproval,
   },
   {
-    label: "Posted",
-    value: CashAdvanceStatuses.Posted,
+    label: "Saved",
+    value: CashAdvanceStatuses.Saved,
   },
   {
     label: "Disapproved",
@@ -203,7 +177,7 @@ export const CashAdvanceStatusFilterOptions = [
 export const CashAdvanceRecordStatuses = [
   CashAdvanceStatuses.Draft,
   CashAdvanceStatuses.ForApproval,
-  CashAdvanceStatuses.Posted,
+  CashAdvanceStatuses.Saved,
   CashAdvanceStatuses.Disapproved,
   CashAdvanceStatuses.Cancelled,
 ] as const satisfies readonly CashAdvanceStatus[];

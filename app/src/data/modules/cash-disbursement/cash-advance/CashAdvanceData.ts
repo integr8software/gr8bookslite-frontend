@@ -260,6 +260,9 @@ export function createCashAdvanceApprovalRecord(record: CashAdvanceRecord | null
 }
 
 function normalizeCashAdvanceStatus(value: string): CashAdvanceStatus {
+  if (value === "Posted") {
+    return CashAdvanceStatuses.Saved;
+  }
   if (value === CashAdvanceStatuses.Open) {
     return CashAdvanceStatuses.ForApproval;
   }
@@ -269,7 +272,7 @@ function normalizeCashAdvanceStatus(value: string): CashAdvanceStatus {
     CashAdvanceStatuses.Disapproved,
     CashAdvanceStatuses.Draft,
     CashAdvanceStatuses.ForApproval,
-    CashAdvanceStatuses.Posted,
+    CashAdvanceStatuses.Saved,
   ];
 
   return statuses.includes(value as CashAdvanceStatus) ? (value as CashAdvanceStatus) : CashAdvanceStatuses.ForApproval;

@@ -72,6 +72,7 @@ export type RevolvingFundReplenishmentEntry = {
   custodianPartyId?: string;
   supplierPartyId?: string;
   revolvingFundNo: string;
+  revolvingFundId?: string;
   revolvingFundDate: string;
   employeeCode?: string;
   employee: string;

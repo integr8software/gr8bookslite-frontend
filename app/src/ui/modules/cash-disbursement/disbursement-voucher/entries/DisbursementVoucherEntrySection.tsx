@@ -196,8 +196,6 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         accountingColumns={accountingColumns}
         accountingRows={entries}
         errors={errors}
-        isDebitMemo={isDebitMemo}
-        isMultiCheckNumber={isMultiCheckNumber}
         isReadonly
         title="Accounting Entries"
         totalCredit={totalCredit}

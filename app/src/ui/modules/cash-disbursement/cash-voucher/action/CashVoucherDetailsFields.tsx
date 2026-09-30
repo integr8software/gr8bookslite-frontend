@@ -12,7 +12,7 @@ import {
   TransactionFieldClassName,
   TransactionTextField,
 } from "@/app/src/ui/shared/transaction-setup/TransactionFormFields";
-import { formatExchangeRateInput } from "@/app/src/utils/number.util";
+import { formatExchangeRateDisplay, formatExchangeRateInput } from "@/app/src/utils/number.util";
 
 export function CashVoucherDetailsFields({
   canAddPartyName,
@@ -29,6 +29,7 @@ export function CashVoucherDetailsFields({
   values,
 }: CashVoucherDetailsFormProps) {
   const [partySearch, setPartySearch] = useState("");
+  const [exchangeRateInput, setExchangeRateInput] = useState<string | null>(null);
   const { handlePartyLookupOpen, handleProjectLookupOpen, isPartyLookupLoading, isProjectLookupLoading, partyOptions, projectOptions } =
     useCashVoucherDetailsLookups(values, partySearch);
 
@@ -141,12 +142,18 @@ export function CashVoucherDetailsFields({
               id="cash-voucher-exchange-rate"
               type="text"
               inputMode="decimal"
-              value={values.exchangeRate || ""}
+              value={isReadonly ? formatExchangeRateDisplay(values.exchangeRate) : exchangeRateInput ?? formatExchangeRateDisplay(values.exchangeRate)}
               readOnly={isReadonly}
               disabled={isReadonly || isExchangeRateLoading}
               onChange={(event) => {
                 const val = formatExchangeRateInput(event.target.value);
+                setExchangeRateInput(val);
                 onUpdateField("exchangeRate", val);
+              }}
+              onFocus={() => setExchangeRateInput(formatExchangeRateDisplay(values.exchangeRate))}
+              onBlur={() => {
+                onUpdateField("exchangeRate", formatExchangeRateDisplay(exchangeRateInput ?? values.exchangeRate));
+                setExchangeRateInput(null);
               }}
               className={`${TransactionFieldClassName} text-right tabular-nums${isReadonly || isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
               placeholder="0.00"

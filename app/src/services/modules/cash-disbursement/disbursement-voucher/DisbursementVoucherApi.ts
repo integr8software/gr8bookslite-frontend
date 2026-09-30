@@ -118,8 +118,9 @@ export async function createDisbursementVoucherApi(payload: {
 }): Promise<DisbursementVoucherRecord> {
   const details = getDisbursementVoucherPayloadDetails(payload.details, payload.status);
   const journalEntries = getDisbursementVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate);
-  const { details: _frontendDetails, ...payloadWithoutDetails } = payload;
+  const { details: _frontendDetails, voucherDate: _voucherDate, ...payloadWithoutDetails } = payload;
   void _frontendDetails;
+  void _voucherDate;
   const transformedPayload: CreateDisbursementVoucherDto = {
     ...payloadWithoutDetails,
     transactionNo: payload.voucherNo,
@@ -133,7 +134,6 @@ export async function createDisbursementVoucherApi(payload: {
       disbursementTypeSnapshot: detail.disbursementType || "",
       disbursementTypeId: detail.disbursementTypeId || undefined,
       particulars: detail.particulars || detail.remarks || "",
-      remarks: detail.remarks || detail.particulars || "",
       debit: detail.debit,
       credit: detail.credit,
       grossAmount: detail.taxDetails?.grossAmount ?? detail.debit,
@@ -195,8 +195,9 @@ export async function updateDisbursementVoucherApi(
 ): Promise<DisbursementVoucherRecord> {
   const details = payload.details ? getDisbursementVoucherPayloadDetails(payload.details, payload.status) : undefined;
   const journalEntries = details ? getDisbursementVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate) : undefined;
-  const { details: _frontendDetails, ...payloadWithoutDetails } = payload;
+  const { details: _frontendDetails, voucherDate: _voucherDate, ...payloadWithoutDetails } = payload;
   void _frontendDetails;
+  void _voucherDate;
   const transformedPayload: UpdateDisbursementVoucherDto = {
     ...payloadWithoutDetails,
     documentDate: payload.voucherDate,
@@ -211,7 +212,6 @@ export async function updateDisbursementVoucherApi(
             disbursementTypeSnapshot: detail.disbursementType || "",
             disbursementTypeId: detail.disbursementTypeId || undefined,
             particulars: detail.particulars || detail.remarks || "",
-            remarks: detail.remarks || detail.particulars || "",
             debit: detail.debit,
             credit: detail.credit,
             grossAmount: detail.taxDetails?.grossAmount ?? detail.debit,

@@ -24,6 +24,8 @@ export function CashAdvanceStatusActions({
     record,
   });
 
+  if (actions.length === 0) return null;
+
   return (
     <>
       <div className="flex items-center gap-2 lg:hidden">
@@ -52,35 +54,53 @@ function createCashAdvanceStatusActionItems({
   record?: CashAdvanceRecord | null;
 }) {
   const status = record?.status ?? CashAdvanceStatuses.Draft;
-  const isPosted = status === CashAdvanceStatuses.Posted;
-  const isDisapproved = status === CashAdvanceStatuses.Disapproved;
-  const isCancelled = status === CashAdvanceStatuses.Cancelled;
-  const approvalUndoStatus: CashAdvanceStatus = CashAdvanceStatuses.ForApproval;
-  const cancelStatus: CashAdvanceStatus = isCancelled ? CashAdvanceStatuses.Draft : CashAdvanceStatuses.Cancelled;
   const actions: ModuleActionMenuItem[] = [
-    {
-      disabled: !onUpdateStatus || !canApproveCashAdvanceStatus(status),
-      icon: isPosted ? Undo2 : ThumbsUp,
-      label: isPosted ? "Undo Approved" : "Approve",
-      onSelect: () => onRequestStatusConfirmation(isPosted ? approvalUndoStatus : CashAdvanceStatuses.Posted),
-      type: "button",
-    },
-    {
-      disabled: !onUpdateStatus || !canDisapproveCashAdvanceStatus(status),
-      icon: isDisapproved ? Undo2 : ThumbsDown,
-      label: isDisapproved ? "Undo Disapproved" : "Disapprove",
-      onSelect: () => onRequestStatusConfirmation(isDisapproved ? approvalUndoStatus : CashAdvanceStatuses.Disapproved),
-      tone: isDisapproved ? "default" : "danger",
-      type: "button",
-    },
-    {
-      disabled: !onUpdateStatus || !canCancelCashAdvanceStatus(status),
-      icon: isCancelled ? Undo2 : Ban,
-      label: isCancelled ? "Undo Cancelled" : "Cancel",
-      onSelect: () => onRequestStatusConfirmation(cancelStatus),
-      tone: isCancelled ? "default" : "danger",
-      type: "button",
-    },
+    ...(canApproveCashAdvanceStatus(status)
+      ? [
+          {
+            disabled: !onUpdateStatus,
+            icon: ThumbsUp,
+            label: "Approve",
+            onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.Saved),
+            type: "button" as const,
+          },
+        ]
+      : []),
+    ...(canDisapproveCashAdvanceStatus(status)
+      ? [
+          {
+            disabled: !onUpdateStatus,
+            icon: ThumbsDown,
+            label: "Disapprove",
+            onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.Disapproved),
+            tone: "danger" as const,
+            type: "button" as const,
+          },
+        ]
+      : []),
+    ...(status === CashAdvanceStatuses.ForApproval
+      ? [
+          {
+            disabled: !onUpdateStatus,
+            icon: Undo2,
+            label: "Return to Draft",
+            onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.Draft),
+            type: "button" as const,
+          },
+        ]
+      : []),
+    ...(canCancelCashAdvanceStatus(status)
+      ? [
+          {
+            disabled: !onUpdateStatus,
+            icon: Ban,
+            label: "Cancel",
+            onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.Cancelled),
+            tone: "danger" as const,
+            type: "button" as const,
+          },
+        ]
+      : []),
   ];
 
   return actions;
@@ -111,7 +131,7 @@ function getStatusActionButtonClassName(action: Extract<ModuleActionMenuItem, { 
     return moduleStatusActionClassNames.cancel;
   }
 
-  if (action.label === "Undo Approved" || action.label === "Undo Disapproved" || action.label === "Undo Cancelled") {
+  if (action.label === "Return to Draft") {
     return moduleStatusActionClassNames.undo;
   }
 

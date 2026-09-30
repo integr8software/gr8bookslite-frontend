@@ -1,22 +1,18 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Edit3, FileText } from "lucide-react";
+import { ArrowLeft, Ban, Edit3, FileText, Undo2 } from "lucide-react";
 import {
-  RevolvingFundConfirmationDialogConfirmLabels,
-  RevolvingFundConfirmationDialogTitles,
+  RevolvingFundConfirmationDialogCopy,
+  RevolvingFundFormPageCopy,
   RevolvingFundLink,
   RevolvingFundStatuses,
   canEditRevolvingFund,
   getRevolvingFundEditLink,
   getRevolvingFundStatusDialogCopy,
 } from "@/app/src/constants/modules/cash-disbursement/revolving-fund/RevolvingFundConstants";
-import type {
-  RevolvingFundActionPageState,
-  RevolvingFundConfirmationAction,
-} from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
-import { RevolvingFundStatusActions } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/action/RevolvingFundStatusActions";
+import { getRevolvingFundUncancelStatus } from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundData";
+import type { RevolvingFundActionHeaderProps } from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { ModuleActionButton } from "@/app/src/ui/shared/module/actions/ModuleActionButton";
 import { ModuleDraftDiscardAction } from "@/app/src/ui/shared/module/actions/ModuleDraftDiscardAction";
@@ -25,15 +21,14 @@ import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleSta
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 
 export function RevolvingFundActionHeader({
+  confirmation,
   hasApprovalSetup,
+  isApprovalActionPending = false,
+  onConfirm,
+  onConfirmationChange,
   onPreview,
   page,
-}: {
-  hasApprovalSetup: boolean;
-  onPreview: () => void;
-  page: RevolvingFundActionPageState;
-}) {
-  const [confirmation, setConfirmation] = useState<RevolvingFundConfirmationAction | null>(null);
+}: RevolvingFundActionHeaderProps) {
   const transactionNo = page.record?.transactionNo ?? page.values.transactionNo;
   const isSaveAction = page.mode === "add";
   const statusDialogCopy =
@@ -41,20 +36,42 @@ export function RevolvingFundActionHeader({
       ? getRevolvingFundStatusDialogCopy(
           confirmation,
           transactionNo,
-          confirmation.startsWith("uncancel") ? getUncancelStatus(confirmation) : undefined,
+          confirmation.startsWith("uncancel") ? getRevolvingFundUncancelStatus(confirmation) : undefined,
         )
       : null;
   const title =
     page.mode === "add" ? (
-      "Add Revolving Fund"
+      RevolvingFundFormPageCopy.add.title
     ) : (
       <span className="inline-flex flex-wrap items-center gap-2">
         <span>
-          {page.mode === "view" ? "View" : "Edit"} Revolving Fund | {transactionNo}
+          {RevolvingFundFormPageCopy[page.mode].title} | {transactionNo}
         </span>
         <ModuleStatusBadge status={page.values.status} />
       </span>
     );
+
+  const dialogTitle =
+    statusDialogCopy?.title ??
+    (confirmation === "save" && !isSaveAction
+      ? "Update Revolving Fund?"
+      : confirmation
+        ? RevolvingFundConfirmationDialogCopy[confirmation].title
+        : "");
+  const dialogDescription =
+    statusDialogCopy?.description ??
+    (confirmation === "save"
+      ? isSaveAction
+        ? `This will save and submit ${transactionNo}.`
+        : `This will update ${transactionNo}.`
+      : `This will save ${transactionNo} as draft.`);
+  const dialogConfirmLabel =
+    statusDialogCopy?.confirmLabel ??
+    (confirmation === "save" && !isSaveAction
+      ? "Update"
+      : confirmation
+        ? RevolvingFundConfirmationDialogCopy[confirmation].confirmLabel
+        : "Confirm");
 
   return (
     <>
@@ -62,11 +79,7 @@ export function RevolvingFundActionHeader({
         variant="panel"
         title={title}
         titleAs="h1"
-        description={
-          page.mode === "view"
-            ? "Review the fund details, entries, and supporting files."
-            : "Set up a custodian and revolving fund transactions."
-        }
+        description={RevolvingFundFormPageCopy[page.mode].description}
         eyebrow={
           <>
             <FileText className="h-3.5 w-3.5" aria-hidden="true" />
@@ -89,39 +102,47 @@ export function RevolvingFundActionHeader({
               />
             ) : null}
             <ReportPreviewAction onPreview={onPreview} />
-            {page.mode === "view" && page.record ? (
-              <>
-                {canEditRevolvingFund(page.record.status) ? (
-                  <Link href={getRevolvingFundEditLink(page.record.id)} className={moduleHeaderActionClassNames.primary}>
-                    <Edit3 className="h-4 w-4" aria-hidden="true" />
-                    Edit
-                  </Link>
-                ) : null}
-                <RevolvingFundStatusActions
-                  hasApprovalSetup={hasApprovalSetup}
-                  record={page.record}
-                  onRequestConfirmation={setConfirmation}
-                />
-              </>
+            {page.mode === "view" &&
+            page.record &&
+            page.record.status !== RevolvingFundStatuses.Cancelled &&
+            page.record.status !== RevolvingFundStatuses.Saved ? (
+              <ModuleActionButton
+                variant="secondary"
+                icon={Ban}
+                label="Cancel"
+                disabled={page.isSubmitting}
+                onAction={() => onConfirmationChange("cancel")}
+              />
+            ) : null}
+            {page.mode === "view" && page.record?.status === RevolvingFundStatuses.ForApproval ? (
+              <ModuleActionButton
+                variant="secondary"
+                icon={Undo2}
+                label="Return to Draft"
+                disabled={page.isSubmitting}
+                onAction={() => onConfirmationChange("returnDraft")}
+              />
+            ) : null}
+            {page.mode === "view" && page.record && canEditRevolvingFund(page.record.status) ? (
+              <Link href={getRevolvingFundEditLink(page.record.id)} className={moduleHeaderActionClassNames.primary}>
+                <Edit3 className="h-4 w-4" aria-hidden="true" />
+                Edit
+              </Link>
             ) : null}
             {page.mode !== "view" ? (
               <ModuleActionButton
                 disabled={page.isSubmitting}
                 label={isSaveAction ? "Save" : "Update"}
                 onAction={() => {
-                  if (page.validate(RevolvingFundStatuses.ForApproval)) {
-                    setConfirmation("save");
-                  }
+                  if (page.validate(RevolvingFundStatuses.ForApproval)) onConfirmationChange("save");
                 }}
                 menuItems={
-                  isSaveAction
+                  page.mode === "add"
                     ? [
                         {
                           label: "Save As Draft",
                           onSelect: () => {
-                            if (page.validate(RevolvingFundStatuses.Draft)) {
-                              setConfirmation("draft");
-                            }
+                            if (page.validate(RevolvingFundStatuses.Draft)) onConfirmationChange("draft");
                           },
                         },
                       ]
@@ -135,62 +156,21 @@ export function RevolvingFundActionHeader({
       {confirmation ? (
         <AppDialog
           isOpen
-          title={
-            statusDialogCopy?.title ??
-            (confirmation === "save" && !isSaveAction ? "Update Revolving Fund?" : RevolvingFundConfirmationDialogTitles[confirmation])
-          }
-          description={
-            statusDialogCopy?.description ??
-            (confirmation === "save"
-              ? !isSaveAction
-                ? `This will update ${transactionNo}.`
-                : `This will save and submit ${transactionNo}.`
-              : `This will save ${transactionNo} as draft.`)
-          }
-          confirmLabel={
-            statusDialogCopy?.confirmLabel ??
-            (confirmation === "save" && !isSaveAction ? "Update" : RevolvingFundConfirmationDialogConfirmLabels[confirmation])
-          }
+          title={dialogTitle}
+          description={dialogDescription}
+          confirmLabel={dialogConfirmLabel}
           cancelLabel={statusDialogCopy ? "Keep Current Status" : "Cancel"}
           iconTone={statusDialogCopy?.iconTone ?? (confirmation === "save" ? (isSaveAction ? "save" : "update") : "save")}
-          isPending={page.isSubmitting}
-          pendingLabel={statusDialogCopy?.pendingLabel ?? (confirmation === "save" && !isSaveAction ? "Updating..." : "Saving...")}
+          isPending={page.isSubmitting || isApprovalActionPending}
+          pendingLabel={
+            statusDialogCopy?.pendingLabel ??
+            (isApprovalActionPending ? "Processing..." : confirmation === "save" && !isSaveAction ? "Updating..." : "Saving...")
+          }
           tone={statusDialogCopy?.tone ?? "default"}
-          onCancel={() => setConfirmation(null)}
-          onConfirm={async () => {
-            let isSuccessful = false;
-
-            if (confirmation === "save") {
-              isSuccessful = await page.save(RevolvingFundStatuses.ForApproval);
-            } else if (confirmation === "draft") {
-              isSuccessful = await page.save(RevolvingFundStatuses.Draft);
-            } else if (confirmation === "approve") {
-              isSuccessful = await page.updateStatus(RevolvingFundStatuses.Saved);
-            } else if (confirmation === "disapprove") {
-              isSuccessful = await page.updateStatus(RevolvingFundStatuses.Disapproved);
-            } else if (confirmation === "undoApprove" || confirmation === "undoDisapprove") {
-              isSuccessful = await page.updateStatus(RevolvingFundStatuses.ForApproval);
-            } else if (confirmation === "returnDraft") {
-              isSuccessful = await page.updateStatus(RevolvingFundStatuses.Draft);
-            } else if (confirmation.startsWith("uncancel")) {
-              isSuccessful = await page.updateStatus(getUncancelStatus(confirmation));
-            } else {
-              isSuccessful = await page.updateStatus(RevolvingFundStatuses.Cancelled);
-            }
-
-            if (isSuccessful) {
-              setConfirmation(null);
-            }
-          }}
+          onCancel={() => onConfirmationChange(null)}
+          onConfirm={onConfirm}
         />
       ) : null}
     </>
   );
-}
-
-function getUncancelStatus(action: RevolvingFundConfirmationAction) {
-  if (action === "uncancelForApproval") return RevolvingFundStatuses.ForApproval;
-  if (action === "uncancelSaved") return RevolvingFundStatuses.Saved;
-  if (action === "uncancelDisapproved") return RevolvingFundStatuses.Disapproved;
-  return RevolvingFundStatuses.Draft;
 }

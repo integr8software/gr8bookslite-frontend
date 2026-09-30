@@ -2626,11 +2626,45 @@ export function normalizePettyCashReplenishmentLayout(layout: CustomizeReportLay
 }
 
 function getRevolvingFundCustomizeReportLayout(): CustomizeReportLayout {
-	return getFundVoucherCustomizeReportLayout("RF No.", "Revolving Fund");
+	const layout = getPettyCashVoucherCustomizeReportLayout();
+	return {
+		...layout,
+		fields: layout.fields.map((field) => {
+			if (field.id === "pcv-no-label") return { ...field, value: "RF No.", label: "RF No." };
+			if (field.id === "documentNo") return { ...field, label: "RF No." };
+			if (field.id === "pcv-date-label") return { ...field, value: "RF Date", label: "RF Date" };
+			if (field.id === "documentDate") return { ...field, label: "RF Date" };
+			if (field.id === "fund-heading") return { ...field, value: "REVOLVING FUND INFORMATION", label: "REVOLVING FUND INFORMATION" };
+			if (field.id === "fund-label") return { ...field, value: "Revolving Fund", label: "Revolving Fund" };
+			if (field.id === "pettyCashFund") return { ...field, label: "Revolving Fund" };
+			return field;
+		}),
+	};
 }
 
 function getRevolvingFundReplenishmentCustomizeReportLayout(): CustomizeReportLayout {
-	return getFundReplenishmentCustomizeReportLayout("RF Date", "RF No.", "Revolving Fund");
+	const layout = getPettyCashReplenishmentCustomizeReportLayout();
+	return {
+		...layout,
+		fields: layout.fields.map((field) => {
+			if (field.id === "pcr-no-label") return { ...field, value: "RFR No.", label: "RFR No." };
+			if (field.id === "documentNo") return { ...field, label: "RFR No." };
+			if (field.id === "pcr-date-label") return { ...field, value: "RFR Date", label: "RFR Date" };
+			if (field.id === "documentDate") return { ...field, label: "RFR Date" };
+			if (field.id === "reportTitle") return { ...field, value: "REVOLVING FUND REPLENISHMENT REPORT", label: "Report Title" };
+			return field;
+		}),
+		tableSetup: layout.tableSetup
+			? {
+					...layout.tableSetup,
+					columns: layout.tableSetup.columns.map((col) => {
+						if (col.key === "date") return { ...col, label: "RF Date" };
+						if (col.key === "pettyCashNo") return { ...col, label: "RF No." };
+						return col;
+					}),
+				}
+			: layout.tableSetup,
+	};
 }
 
 function fundReportField(

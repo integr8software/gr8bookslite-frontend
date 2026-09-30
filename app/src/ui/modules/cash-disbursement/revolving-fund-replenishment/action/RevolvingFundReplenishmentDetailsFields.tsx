@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { createProjectCodeLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
-import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
 import { useRevolvingFundReplenishmentDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund-replenishment/useRevolvingFundReplenishmentDetailsLookups";
+import { formatRevolvingFundReplenishmentExchangeRate } from "@/app/src/data/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentData";
 import { useModuleFieldVisibility } from "@/app/src/hooks/shared/field-management/useCurrentModuleFieldManagement";
 import type { RevolvingFundReplenishmentActionPageState } from "@/app/src/types/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
@@ -12,103 +11,114 @@ import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import {
   TransactionField,
   TransactionFieldClassName,
-  TransactionReadOnlyFieldClassName,
   TransactionTextField,
 } from "@/app/src/ui/shared/transaction-setup/TransactionFormFields";
-import { formatExchangeRateInput } from "@/app/src/utils/number.util";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
+import { formatExchangeRateDisplay, formatExchangeRateInput } from "@/app/src/utils/number.util";
 
 export function RevolvingFundReplenishmentDetailsFields({
   canAddPartyName,
+  canAddProjectName,
+  canAddResponsibilityCenter,
   onOpenPartyDrawer,
+  onOpenProjectDrawer,
+  onOpenResponsibilityCenterDrawer,
   page,
 }: {
   canAddPartyName?: boolean;
+  canAddProjectName?: boolean;
+  canAddResponsibilityCenter?: boolean;
   onOpenPartyDrawer: () => void;
+  onOpenProjectDrawer: () => void;
+  onOpenResponsibilityCenterDrawer: () => void;
   page: RevolvingFundReplenishmentActionPageState;
 }) {
   const isRemarksVisible = useModuleFieldVisibility(["Remarks"]);
   const isRemarksReadonly = page.isReadonly || ["Saved", "Cancelled", "Closed"].includes(page.values.status);
   const [partySearch, setPartySearch] = useState("");
-  const projectQuery = useProjectMaintenanceLookup();
-  const projectOptions = createProjectCodeLookupOptions({
-    currentProjectCode: page.values.projectCode,
-    currentProjectName: page.values.projectName,
-    options: projectQuery.data ?? [],
-  }).map((option) => ({
-    ...option,
-    projectId: (projectQuery.data ?? []).find((project) => (project.projectCode || project.projectName) === option.value)?.projectId,
-  }));
-  const { handlePartyLookupOpen, isPartyLookupLoading, partyOptions } = useRevolvingFundReplenishmentDetailsLookups(
-    page.values,
-    partySearch,
-  );
+  const {
+    handlePartyLookupOpen,
+    handleProjectLookupOpen,
+    handleResponsibilityCenterLookupOpen,
+    isPartyLookupLoading,
+    isProjectLookupLoading,
+    isResponsibilityCenterLookupLoading,
+    partyOptions,
+    projectOptions,
+    responsibilityCenterOptions,
+  } = useRevolvingFundReplenishmentDetailsLookups(page.values, partySearch);
 
   return (
     <div className="grid gap-3 xl:grid-cols-2">
       <ModuleSection collapsible number={1} title="General Information">
         <div className="grid min-w-0 gap-3">
-          <div className="grid min-w-0 content-start gap-3">
-            <TransactionField label="Party Name" error={page.errors.partyName} isRequired>
-              <AppLookupDropdown
-                value={page.values.partyCode}
-                options={partyOptions}
-                readOnly={page.isReadonly}
-                placeholder="Select Party Name"
-                searchPlaceholder="Search Party Name"
-                emptyMessage={isPartyLookupLoading ? "Loading Party Name options..." : "No Party Name options found."}
-                addAction={!page.isReadonly && canAddPartyName ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
-                onOpen={handlePartyLookupOpen}
-                onSearchChange={setPartySearch}
-                onChange={(code, name) => {
-                  page.updateField("partyCode", code);
-                  page.updateField("partyId", String(partyOptions.find((option) => option.value === code)?.partyId ?? ""));
-                  page.updateField("partyName", name);
-                }}
+          <TransactionField label="Party Name" error={page.errors.partyName} isRequired>
+            <AppLookupDropdown
+              value={page.values.partyCode}
+              options={partyOptions}
+              readOnly={page.isReadonly}
+              placeholder="Select Party Name"
+              searchPlaceholder="Search Party Name"
+              emptyMessage={isPartyLookupLoading ? "Loading Party Name options..." : "No Party Name options found."}
+              addAction={!page.isReadonly && canAddPartyName ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
+              onOpen={handlePartyLookupOpen}
+              onSearchChange={setPartySearch}
+              onChange={(code, name) => {
+                const party = partyOptions.find((option) => option.value === code);
+                page.selectParty(code, name, party);
+              }}
+            />
+          </TransactionField>
+
+          <TransactionField label="Responsibility Center">
+            <AppAdvancedDropdown
+              value={page.values.responsibilityCenterCode}
+              options={responsibilityCenterOptions}
+              readOnly={page.isReadonly}
+              placeholder="Select Responsibility Center"
+              searchPlaceholder="Search Responsibility Center"
+              emptyMessage={isResponsibilityCenterLookupLoading ? "Loading Responsibility Centers..." : "No Responsibility Centers found."}
+              addAction={!page.isReadonly && canAddResponsibilityCenter ? { label: "Add Responsibility Center", onClick: onOpenResponsibilityCenterDrawer } : undefined}
+              onOpen={handleResponsibilityCenterLookupOpen}
+              onChange={(value) => {
+                const code = String(value);
+                const center = responsibilityCenterOptions.find((option) => option.value === code);
+                page.updateField("responsibilityCenterCode", code);
+                page.updateField("responsibilityCenter", center?.name ?? "");
+              }}
+            />
+          </TransactionField>
+          <TransactionField label="Project Name">
+            <AppLookupDropdown
+              value={page.values.projectCode}
+              options={projectOptions}
+              readOnly={page.isReadonly}
+              placeholder="Select Project Name"
+              searchPlaceholder="Search Project Name"
+              emptyMessage={isProjectLookupLoading ? "Loading projects..." : "No projects found."}
+              addAction={!page.isReadonly && canAddProjectName ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
+              onOpen={handleProjectLookupOpen}
+              onChange={(code, name) => {
+                page.updateField("projectCode", code);
+                page.updateField("projectName", name);
+                page.updateField("projectId", String(projectOptions.find((option) => option.value === code)?.projectId ?? ""));
+              }}
+            />
+          </TransactionField>
+
+          {isRemarksVisible ? (
+            <TransactionField controlId="revolving-fund-replenishment-remarks" label="Remarks" error={page.errors.remarks}>
+              <AppLimitedTextarea
+                id="revolving-fund-replenishment-remarks"
+                name="remarks"
+                value={page.values.remarks}
+                readOnly={isRemarksReadonly}
+                maxLength={500}
+                onChange={(event) => page.updateField("remarks", event.target.value)}
+                className={`${TransactionFieldClassName} min-h-24 max-w-full resize-y py-3`}
               />
             </TransactionField>
-
-            <TransactionField label="Responsibility Center">
-              <input
-                value={page.values.responsibilityCenter}
-                readOnly
-                className={TransactionReadOnlyFieldClassName}
-                placeholder="Responsibility Center"
-              />
-            </TransactionField>
-
-            <TransactionField label="Project Name">
-              <AppLookupDropdown
-                value={page.values.projectCode}
-                options={projectOptions}
-                readOnly={page.isReadonly}
-                placeholder="Select Project Name"
-                searchPlaceholder="Search Project Name"
-                onOpen={() => {
-                  void projectQuery.refetch();
-                }}
-                onChange={(code, name) => {
-                  page.updateField("projectCode", code);
-                  page.updateField("projectName", name);
-                  page.updateField("projectId", String(projectOptions.find((option) => option.value === code)?.projectId ?? ""));
-                }}
-              />
-            </TransactionField>
-
-            {isRemarksVisible ? (
-              <TransactionField controlId="revolving-fund-replenishment-remarks" label="Remarks" error={page.errors.remarks}>
-                <AppLimitedTextarea
-                  id="revolving-fund-replenishment-remarks"
-                  name="remarks"
-                  value={page.values.remarks}
-                  readOnly={isRemarksReadonly}
-                  maxLength={500}
-                  onChange={(event) => page.updateField("remarks", event.target.value)}
-                  className={`${TransactionFieldClassName} min-h-24 max-w-full resize-y py-3`}
-                />
-              </TransactionField>
-            ) : null}
-          </div>
+          ) : null}
         </div>
       </ModuleSection>
       <ModuleSection collapsible number={2} title="Voucher Information">
@@ -133,7 +143,7 @@ export function RevolvingFundReplenishmentDetailsFields({
           />
           <TransactionField label="Currency" error={page.errors.currency} isRequired>
             <AppAdvancedDropdown
-              id="pcr-currency"
+              id="rfr-currency"
               className="w-full min-w-0"
               value={page.values.currency}
               readOnly={page.isReadonly}
@@ -147,13 +157,14 @@ export function RevolvingFundReplenishmentDetailsFields({
           </TransactionField>
           <TransactionField label="Exchange Rate" error={page.errors.exchangeRate}>
             <input
-              id="pcr-exchange-rate"
+              id="rfr-exchange-rate"
               type="text"
               inputMode="decimal"
-              value={page.values.exchangeRate}
+              value={page.isReadonly ? formatExchangeRateDisplay(page.values.exchangeRate) : page.values.exchangeRate}
               readOnly={page.isReadonly}
               disabled={page.isReadonly || page.isExchangeRateLoading}
               onChange={(event) => page.updateField("exchangeRate", formatExchangeRateInput(event.target.value))}
+              onBlur={() => page.updateField("exchangeRate", formatRevolvingFundReplenishmentExchangeRate(page.values.exchangeRate))}
               className={`${TransactionFieldClassName} text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
               placeholder="0.00"
             />

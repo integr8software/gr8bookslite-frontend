@@ -26,7 +26,7 @@ export const RevolvingFundReplenishmentPaginationStorageKey = "cash-disbursement
 export const RevolvingFundReplenishmentDetailTablePreferencesStorageKey =
   "gr8books:revolving-fund-replenishment:detail-table-preferences-v3";
 export const RevolvingFundReplenishmentAccountingTablePreferencesStorageKey =
-  "gr8books:revolving-fund-replenishment:accounting-table-preferences-v2";
+  "gr8books:revolving-fund-replenishment:accounting-table-preferences-v3";
 export const RevolvingFundReplenishmentColumnLabels = {
   transactionNo: "Replenishment No.",
   documentDate: "Document Date",
@@ -267,6 +267,7 @@ export const RevolvingFundReplenishmentAccountingColumnOrder: RevolvingFundReple
   "date",
   "supplierName",
   "particulars",
+  "accountCode",
   "accountTitle",
   "debit",
   "credit",

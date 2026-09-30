@@ -106,6 +106,15 @@ export type FetchRevolvingFundReplenishmentListParams = {
   sortOrder?: "asc" | "desc";
 };
 
+export type RevolvingFundReplenishmentAuditEvent = {
+  action: string;
+  label: string;
+  referenceNo: string;
+  actor: string;
+  createdAt: string;
+  remarks: string;
+};
+
 type MappedRevolvingFundReplenishmentListResponse = Omit<RevolvingFundReplenishmentListResponseDto, "items"> & {
   data: RevolvingFundReplenishmentRecord[];
 };
@@ -434,6 +443,13 @@ export async function fetchRevolvingFundReplenishmentCopyFromCandidates(params: 
 export async function fetchRevolvingFundReplenishmentById(id: string): Promise<RevolvingFundReplenishmentRecord> {
   const response = (await revolvingFundReplenishmentControllerFindOneV1(id)) as RevolvingFundReplenishmentResponseDto;
   return mapRevolvingFundReplenishmentRecordFromDto(response);
+}
+
+export async function fetchRevolvingFundReplenishmentAuditTrail(id: string): Promise<RevolvingFundReplenishmentAuditEvent[]> {
+  const response = await ApiClient.get<RevolvingFundReplenishmentAuditEvent[]>(
+    `/cash-disbursement/revolving-fund-replenishment/${id}/audit-trail`,
+  );
+  return response.data;
 }
 
 export async function fetchNextRevolvingFundReplenishmentNo(branchUnitId?: number): Promise<string> {

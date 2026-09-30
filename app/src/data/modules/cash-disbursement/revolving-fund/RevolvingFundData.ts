@@ -231,8 +231,6 @@ export function combineRevolvingFundCashAccountingEntries(
     ...cashRows[0],
     id: "pcf-accounting-cash",
     credit: cashRows.reduce((total, row) => total + parseMoneyNumberInput(row.credit), 0).toFixed(2),
-    partyCode: "",
-    partyName: "",
     particulars: "Disburse Revolving Fund",
   };
   return [...nonCashRows, combinedCashRow];
@@ -266,6 +264,8 @@ export function createRevolvingFundAccountingRows(
   vatDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
   ewtDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
   remarks = "",
+  custodianCode = "",
+  custodianName = "",
 ): RevolvingFundAccountingEntry[] {
   const cashAccountCode = defaultAccountCode || RevolvingFundCashAccountCode;
   const cashAccountTitle = defaultAccountTitle || RevolvingFundCashAccountTitle;
@@ -358,8 +358,8 @@ export function createRevolvingFundAccountingRows(
       accountTitle: cashAccountTitle,
       debit: "0.00",
       credit: disburseAmount.toFixed(2),
-      partyCode: commonSupplierCode,
-      partyName: commonSupplierName,
+      partyCode: custodianCode,
+      partyName: custodianName,
       particulars: cashParticulars,
     });
   });
@@ -376,8 +376,8 @@ export function createRevolvingFundAccountingRows(
         accountTitle: cashAccountTitle,
         debit: "0.00",
         credit: "0.00",
-        partyCode: firstItem?.supplierCode || "",
-        partyName: firstItem?.supplierName || "",
+        partyCode: custodianCode || firstItem?.supplierCode || "",
+        partyName: custodianName || firstItem?.supplierName || "",
         particulars: defaultParticulars || "Disburse Revolving Fund",
       },
     ];
@@ -622,6 +622,13 @@ export function getRevolvingFundParticularsWithRemarksFallback(
 
 export function getRevolvingFundReportParticulars(values: RevolvingFundFormValues) {
   return values.items.find((item) => item.particulars.trim())?.particulars.trim() || values.remarks.trim() || "-";
+}
+
+export function getRevolvingFundUncancelStatus(action: string): RevolvingFundStatus {
+  if (action === "uncancelForApproval") return RevolvingFundStatuses.ForApproval;
+  if (action === "uncancelSaved") return RevolvingFundStatuses.Saved;
+  if (action === "uncancelDisapproved") return RevolvingFundStatuses.Disapproved;
+  return RevolvingFundStatuses.Draft;
 }
 
 function getRevolvingFundVatPercent(vatType: string, taxCodes: AlphanumericTaxCode[]) {

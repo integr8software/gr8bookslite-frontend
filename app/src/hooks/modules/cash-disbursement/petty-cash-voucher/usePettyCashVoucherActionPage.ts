@@ -41,7 +41,7 @@ import { PettyCashVoucherQueryKeys } from "@/app/src/services/modules/cash-disbu
 import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
 import { recordPettyCashVoucherAuditLog } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherAuditLog";
 
-export function usePettyCashVoucherActionPage(options: { onSaved?: () => void } = {}) {
+export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucherFormMode; onSaved?: () => void } = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const queryClient = useQueryClient();
@@ -50,7 +50,7 @@ export function usePettyCashVoucherActionPage(options: { onSaved?: () => void } 
   const activeBranchName = useAppStore((state) => state.activeBranchName);
   const transactionCurrency = useTransactionCurrency();
   const params = useParams<{ recordId?: string }>();
-  const mode = getPettyCashVoucherFormMode(pathname);
+  const mode = options.mode ?? getPettyCashVoucherFormMode(pathname);
 
   const recordQuery = useQuery({
     queryKey: PettyCashVoucherQueryKeys.record(params.recordId),
@@ -390,7 +390,8 @@ export function usePettyCashVoucherActionPage(options: { onSaved?: () => void } 
   };
 }
 
-function getPettyCashVoucherFormMode(pathname: string): PettyCashVoucherFormMode {
+function getPettyCashVoucherFormMode(pathname?: string | null): PettyCashVoucherFormMode {
+  if (!pathname) return PettyCashVoucherFormModes.Add;
   if (/\/view(?:\/|$)/.test(pathname)) return PettyCashVoucherFormModes.View;
   if (/\/edit(?:\/|$)/.test(pathname)) return PettyCashVoucherFormModes.Edit;
   return PettyCashVoucherFormModes.Add;

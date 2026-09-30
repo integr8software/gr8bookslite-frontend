@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Ban, MoreHorizontal, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
 import { RevolvingFundStatuses } from "@/app/src/constants/modules/cash-disbursement/revolving-fund/RevolvingFundConstants";
+import { getRevolvingFundUncancelStatus } from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundData";
 import type {
   RevolvingFundConfirmationAction,
   RevolvingFundRecord,
@@ -24,6 +25,8 @@ export function RevolvingFundStatusActions({
     statusBeforeCancellation,
     setStatusBeforeCancellation,
   });
+
+  if (actions.length === 0) return null;
 
   return (
     <ModuleActionMenu
@@ -51,19 +54,23 @@ function createRevolvingFundStatusActionItems({
   const status = record?.status ?? RevolvingFundStatuses.Draft;
   const isCancelled = status === RevolvingFundStatuses.Cancelled;
   const isSaved = status === RevolvingFundStatuses.Saved;
-  const approvalActions: ModuleActionMenuItem[] = !hasApprovalSetup || isCancelled
-    ? []
-    : isSaved
-      ? [{ disabled: false, icon: Undo2, label: "Undo Approved", onSelect: () => onRequestConfirmation("undoApprove"), type: "button" }]
-      : status === RevolvingFundStatuses.Disapproved
-        ? [{ disabled: false, icon: Undo2, label: "Undo Disapproved", onSelect: () => onRequestConfirmation("undoDisapprove"), type: "button" }]
-        : [
-            { disabled: false, icon: ThumbsUp, label: "Approve", onSelect: () => onRequestConfirmation("approve"), type: "button" },
-            { disabled: false, icon: ThumbsDown, label: "Disapprove", onSelect: () => onRequestConfirmation("disapprove"), tone: "danger", type: "button" },
-          ];
+  const approvalActions: ModuleActionMenuItem[] =
+    !hasApprovalSetup || isCancelled || status !== RevolvingFundStatuses.ForApproval
+      ? []
+      : [
+          { disabled: false, icon: ThumbsUp, label: "Approve", onSelect: () => onRequestConfirmation("approve"), type: "button" },
+          {
+            disabled: false,
+            icon: ThumbsDown,
+            label: "Disapprove",
+            onSelect: () => onRequestConfirmation("disapprove"),
+            tone: "danger",
+            type: "button",
+          },
+        ];
   const actions: ModuleActionMenuItem[] = [
     ...approvalActions,
-    ...((status === RevolvingFundStatuses.ForApproval || (status === RevolvingFundStatuses.Saved && !hasApprovalSetup))
+    ...(status === RevolvingFundStatuses.ForApproval
       ? [{ disabled: false, icon: Undo2, label: "Return to Draft", onSelect: () => onRequestConfirmation("returnDraft"), type: "button" as const }]
       : []),
     ...(isCancelled && statusBeforeCancellation
@@ -74,7 +81,9 @@ function createRevolvingFundStatusActionItems({
           onSelect: () => onRequestConfirmation(getUncancelAction(statusBeforeCancellation)),
           type: "button" as const,
         }]
-      : isCancelled
+      : isSaved
+        ? []
+        : isCancelled
       ? hasApprovalSetup
         ? [
             { disabled: false, icon: Ban, label: "Uncancel to Draft", onSelect: () => onRequestConfirmation("uncancelDraft"), type: "button" as const },
@@ -82,17 +91,19 @@ function createRevolvingFundStatusActionItems({
           ]
         : [{ disabled: false, icon: Ban, label: "Uncancelled", onSelect: () => onRequestConfirmation("uncancelSaved"), type: "button" as const }]
       : []),
-    {
-      disabled: isCancelled,
-      icon: Ban,
-      label: "Cancel",
-      onSelect: () => {
-        if (record) setStatusBeforeCancellation(record.status);
-        onRequestConfirmation("cancel");
-      },
-      tone: "danger",
-      type: "button" as const,
-    },
+    ...(!isSaved
+      ? [{
+          disabled: isCancelled,
+          icon: Ban,
+          label: "Cancel",
+          onSelect: () => {
+            if (record) setStatusBeforeCancellation(record.status);
+            onRequestConfirmation("cancel");
+          },
+          tone: "danger" as const,
+          type: "button" as const,
+        }]
+      : []),
   ];
 
   return actions;

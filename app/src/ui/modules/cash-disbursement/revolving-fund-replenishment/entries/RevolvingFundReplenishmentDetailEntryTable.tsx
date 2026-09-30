@@ -23,6 +23,7 @@ import type { ModuleDataEntryColumnOption } from "@/app/src/types/shared/module/
 export function RevolvingFundReplenishmentDetailEntryTable({
   canAddResponsibilityCenter,
   employeeOptions = [],
+  isReadonly = false,
   onEmployeeLookupOpen,
   onEmployeeSearchChange,
   onOpenResponsibilityCenterDrawer,
@@ -30,7 +31,7 @@ export function RevolvingFundReplenishmentDetailEntryTable({
   onResponsibilityCenterSearchChange,
   page,
   responsibilityCenterOptions = [],
-  title = "Revolving Fund Summary",
+  title = "Revolving Fund Replenishment",
 }: RevolvingFundReplenishmentDetailEntryTableProps) {
   const {
     columnOrder,
@@ -152,8 +153,8 @@ export function RevolvingFundReplenishmentDetailEntryTable({
       columnOptions={columnOptions}
       rows={page.values.entries}
       canConfigureColumnsWhenReadonly
-      isDraggable={!page.isReadonly}
-      isReadonly={page.isReadonly}
+      isDraggable={!isReadonly}
+      isReadonly={isReadonly}
       onAddRows={page.addEntries}
       onClearRow={(rowId) =>
         page.updateEntries(

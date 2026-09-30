@@ -270,6 +270,7 @@ export function RevolvingFundReplenishmentEntrySection({
         canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
         canAddSupplierName={canAddSupplierName}
         employeeOptions={employeeOptions}
+        isReadonly={page.isReadonly}
         onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
         onOpenSupplierDrawer={onOpenSupplierDrawer}
         onResponsibilityCenterLookupOpen={() => {

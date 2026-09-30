@@ -17391,24 +17391,34 @@ export interface RevolvingFundReplenishmentDetailDto {
   netAmount?: number;
   /** Gross Amount */
   grossAmount?: number;
+  /** Amount alias */
+  amount?: number;
   /** Net Payable Amount */
   netPayableAmount?: number;
   /**
-     * VAT Type
-     * @maxLength 80
+     * Tax ID for input VAT
      * @nullable
      */
   vatTypeId?: number | null;
+  /**
+     * VAT Type
+     * @maxLength 80
+     */
+  vatType?: string;
   /** VAT Percent */
   vatPercent?: number;
   /** VAT Amount */
   vatAmount?: number;
   /**
-     * EWT Code
-     * @maxLength 80
+     * Tax ID for EWT/CWT
      * @nullable
      */
   ewtId?: number | null;
+  /**
+     * EWT Code
+     * @maxLength 80
+     */
+  ewtCode?: string;
   /** EWT Percent */
   ewtPercent?: number;
   /** EWT Amount */
@@ -17435,8 +17445,6 @@ export interface RevolvingFundReplenishmentDetailDto {
      * @maxLength 150
      */
   responsibilityCenter?: string;
-  vatType?: string;
-  ewtCode?: string;
 }
 
 /**
@@ -17994,15 +18002,31 @@ export interface RequestForPaymentResponseDto {
      * @nullable
      */
   partyAddress?: string | null;
-  termId?: string | null;
-  termName?: string | null;
-  paymentTypeId?: string | null;
-  paymentTypeName?: string | null;
   /**
      * Bank ID
      * @nullable
      */
   bankId?: string | null;
+  /**
+     * Terms ID
+     * @nullable
+     */
+  termId?: string | null;
+  /**
+     * Terms Name Snapshot
+     * @nullable
+     */
+  termName?: string | null;
+  /**
+     * Payment Type ID
+     * @nullable
+     */
+  paymentTypeId?: string | null;
+  /**
+     * Payment Type Name Snapshot
+     * @nullable
+     */
+  paymentTypeName?: string | null;
   /**
      * Bank Account Number Snapshot
      * @nullable

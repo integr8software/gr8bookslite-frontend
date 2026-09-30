@@ -16,9 +16,37 @@ import { todayDateValue } from "@/app/src/utils/date.util";
 
 import type { RevolvingFundReplenishmentAccountingEntry } from "@/app/src/types/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
+import type { ResponsibilityCenterLookupOption } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterLookupTypes";
 
 export const RevolvingFundReplenishmentCashAccountCode = "1010101001";
 export const RevolvingFundReplenishmentCashAccountTitle = "Cash";
+
+export function formatRevolvingFundReplenishmentExchangeRate(value: number | string | null | undefined) {
+  if (typeof value === "string" && !value.trim()) return "";
+  const rate = Number(value ?? 1);
+  if (!Number.isFinite(rate)) return String(value);
+  const [wholePart, decimalPart = ""] = rate.toFixed(6).split(".");
+  return `${wholePart}.${decimalPart.replace(/0+$/, "").padEnd(2, "0")}`;
+}
+
+export function getRevolvingFundReplenishmentPartyResponsibilityCenter(
+  party: { defaultResponsibilityCenterId?: string; defaultResponsibilityCenterName?: string } | null | undefined,
+  centers: ResponsibilityCenterLookupOption[],
+) {
+  const defaultId = party?.defaultResponsibilityCenterId?.trim() ?? "";
+  const defaultName = party?.defaultResponsibilityCenterName?.trim() ?? "";
+  const center = centers.find((option) =>
+    [option.centerId, option.code, option.name].some(
+      (value) =>
+        (defaultId && value?.toLowerCase() === defaultId.toLowerCase()) ||
+        (defaultName && value?.toLowerCase() === defaultName.toLowerCase()),
+    ),
+  );
+  return {
+    responsibilityCenterCode: center?.code ?? defaultId,
+    responsibilityCenter: center?.name ?? defaultName,
+  };
+}
 
 export function normalizeRevolvingFundReplenishmentCashAccountTitle(accountTitle?: string | null) {
   const title = accountTitle?.trim() ?? "";
@@ -218,8 +246,8 @@ export function applyRevolvingFundToReplenishmentForm(
     projectId: sourceValues?.projectId ?? values.projectId ?? "",
     projectName: sourceValues?.projectName ?? "",
     remarks: source.remarks || values.remarks,
-    responsibilityCenter: sourceValues?.responsibilityCenter ?? "",
-    responsibilityCenterCode: sourceValues?.responsibilityCenterCode ?? "",
+    responsibilityCenter: values.responsibilityCenter,
+    responsibilityCenterCode: values.responsibilityCenterCode,
     entries,
   };
 }

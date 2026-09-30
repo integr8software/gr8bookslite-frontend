@@ -33,10 +33,16 @@ import {
   updateRevolvingFundStatusApi,
 } from "@/app/src/services/modules/cash-disbursement/revolving-fund/RevolvingFundApi";
 import { RevolvingFundQueryKeys } from "@/app/src/services/modules/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
+import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
+import { recordRevolvingFundAuditLog } from "@/app/src/services/modules/cash-disbursement/revolving-fund/RevolvingFundAuditLog";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 
 export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionMode; onSaved?: () => void }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const transactionCurrency = useTransactionCurrency();
   const params = useParams<{ recordId?: string }>();
   const { mode } = options;
@@ -232,9 +238,14 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
       }
       return await updateRevolvingFundApi(params.recordId!, submitValues);
     },
-    onSuccess: () => {
+    onSuccess: (savedRecord) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
       draft.clearDraft();
+      recordRevolvingFundAuditLog(mode === RevolvingFundActionModes.Add ? "CREATE" : "UPDATE", savedRecord, {
+        branchId: activeBranchId,
+        branchName: activeBranchName,
+      });
+      queryClient.invalidateQueries({ queryKey: ["revolving-fund", "audit-trail", savedRecord.id] });
       toast.success(`Revolving Fund ${mode === RevolvingFundActionModes.Add ? "created" : "updated"} successfully.`);
       if (options.onSaved) {
         options.onSaved();
@@ -254,6 +265,13 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     },
     onSuccess: (updatedRecord, status) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
+      recordRevolvingFundAuditLog("UPDATE", updatedRecord, {
+        branchId: activeBranchId,
+        branchName: activeBranchName,
+      }, `Revolving Fund ${updatedRecord.transactionNo} status changed to ${status}.`);
+      queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
+      queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "RF", params.recordId] });
+      queryClient.invalidateQueries({ queryKey: ["revolving-fund", "audit-trail", params.recordId] });
       queryClient.setQueryData(RevolvingFundQueryKeys.record(params.recordId), updatedRecord);
       setValues((cur) => ({ ...cur, status }));
       toast.success(`Revolving Fund marked as ${status}.`);

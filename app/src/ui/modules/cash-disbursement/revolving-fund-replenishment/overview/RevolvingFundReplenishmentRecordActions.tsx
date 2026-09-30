@@ -6,9 +6,11 @@ import {
   RevolvingFundReplenishmentStatuses,
   canEditRevolvingFundReplenishment,
   getRevolvingFundReplenishmentEditLink,
+  getRevolvingFundReplenishmentStatusDialogCopy,
   getRevolvingFundReplenishmentViewLink,
 } from "@/app/src/constants/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
 import type {
+  RevolvingFundReplenishmentConfirmationAction,
   RevolvingFundReplenishmentRecord,
   RevolvingFundReplenishmentStatus,
   RevolvingFundReplenishmentUpdateStatusHandler,
@@ -31,56 +33,119 @@ export function RevolvingFundReplenishmentRecordActions({
   record: RevolvingFundReplenishmentRecord;
 }) {
   const [status, setStatus] = useState<RevolvingFundReplenishmentStatus | null>(null);
-  const [undoAction, setUndoAction] = useState<"Undo Approved" | "Undo Disapproved" | "Return to Draft" | null>(null);
+  const [undoAction, setUndoAction] = useState<"Return to Draft" | null>(null);
   const [statusBeforeCancellation, setStatusBeforeCancellation] = useState<RevolvingFundReplenishmentStatus | null>(null);
-  const isPosted = record.status === RevolvingFundReplenishmentStatuses.Saved;
+  const isSaved = record.status === RevolvingFundReplenishmentStatuses.Saved;
   const isDisapproved = record.status === RevolvingFundReplenishmentStatuses.Disapproved;
   const isCancelled = record.status === RevolvingFundReplenishmentStatuses.Cancelled;
   const canEdit = canEditRevolvingFundReplenishment(record.status);
-  const approvalItems: ModuleActionMenuItem[] = hasApprovalSetup ? [{
-      type: "button",
-      icon: isPosted ? Undo2 : ThumbsUp,
-      label: isPosted ? "Undo Approved" : "Approve",
-      disabled: record.status !== RevolvingFundReplenishmentStatuses.ForApproval && !isPosted,
-      onSelect: () => {
-        setUndoAction(isPosted ? "Undo Approved" : null);
-        setStatus(isPosted ? RevolvingFundReplenishmentStatuses.ForApproval : RevolvingFundReplenishmentStatuses.Saved);
-      },
-    }, {
-      type: "button",
-      icon: ThumbsDown,
-      label: "Disapprove",
-      disabled: record.status !== RevolvingFundReplenishmentStatuses.ForApproval,
-      tone: "danger",
-      onSelect: () => { setUndoAction(null); setStatus(RevolvingFundReplenishmentStatuses.Disapproved); },
-    }] : [];
-  const undoDisapprovedItems: ModuleActionMenuItem[] = hasApprovalSetup && isDisapproved ? [{
-    type: "button", icon: Undo2, label: "Undo Disapproved",
-    onSelect: () => { setUndoAction("Undo Disapproved"); setStatus(RevolvingFundReplenishmentStatuses.ForApproval); },
-  }] : [];
-  const returnToDraftItems: ModuleActionMenuItem[] = record.status === RevolvingFundReplenishmentStatuses.ForApproval || (isPosted && !hasApprovalSetup) ? [{
-    type: "button", icon: Undo2, label: "Return to Draft",
-    onSelect: () => { setUndoAction("Return to Draft"); setStatus(RevolvingFundReplenishmentStatuses.Draft); },
-  }] : [];
+
+  const dialogAction = (() => {
+    if (undoAction === "Return to Draft") return "returnDraft";
+    if (isCancelled && status && status !== RevolvingFundReplenishmentStatuses.Cancelled) {
+      return `uncancel${status.replaceAll(" ", "")}` as RevolvingFundReplenishmentConfirmationAction;
+    }
+    if (status === RevolvingFundReplenishmentStatuses.Saved && record.status === RevolvingFundReplenishmentStatuses.ForApproval) return "approve";
+    if (status === RevolvingFundReplenishmentStatuses.Disapproved && record.status === RevolvingFundReplenishmentStatuses.ForApproval) return "disapprove";
+    if (status === RevolvingFundReplenishmentStatuses.Draft) return "returnDraft";
+    if (status === RevolvingFundReplenishmentStatuses.Cancelled) return "cancel";
+    return null;
+  })();
+
+  const statusDialogCopy =
+    status && dialogAction
+      ? getRevolvingFundReplenishmentStatusDialogCopy(
+          dialogAction as Exclude<RevolvingFundReplenishmentConfirmationAction, "save" | "draft">,
+          record.transactionNo,
+          isCancelled ? status : undefined,
+        )
+      : null;
+
+  const approvalItems: ModuleActionMenuItem[] =
+    hasApprovalSetup && record.status === RevolvingFundReplenishmentStatuses.ForApproval
+      ? [
+          {
+            type: "button",
+            icon: ThumbsUp,
+            label: "Approve",
+            disabled: false,
+            onSelect: () => {
+              setUndoAction(null);
+              setStatus(RevolvingFundReplenishmentStatuses.Saved);
+            },
+          },
+          {
+            type: "button",
+            icon: ThumbsDown,
+            label: "Disapprove",
+            disabled: false,
+            tone: "danger",
+            onSelect: () => {
+              setUndoAction(null);
+              setStatus(RevolvingFundReplenishmentStatuses.Disapproved);
+            },
+          },
+        ]
+      : [];
+
+  const returnToDraftItems: ModuleActionMenuItem[] =
+    record.status === RevolvingFundReplenishmentStatuses.ForApproval
+      ? [
+          {
+            type: "button",
+            icon: Undo2,
+            label: "Return to Draft",
+            onSelect: () => {
+              setUndoAction("Return to Draft");
+              setStatus(RevolvingFundReplenishmentStatuses.Draft);
+            },
+          },
+        ]
+      : [];
+
   const cancelItems: ModuleActionMenuItem[] = isCancelled
     ? statusBeforeCancellation
-      ? [{ type: "button", icon: Undo2, label: "Uncancelled", onSelect: () => setStatus(statusBeforeCancellation) }]
+      ? [
+          {
+            type: "button",
+            icon: Undo2,
+            label: "Uncancelled",
+            onSelect: () => setStatus(statusBeforeCancellation),
+          },
+        ]
       : hasApprovalSetup
         ? [
-            { type: "button", icon: Undo2, label: "Uncancel to Draft", onSelect: () => setStatus(RevolvingFundReplenishmentStatuses.Draft) },
-            { type: "button", icon: Undo2, label: "Uncancel to For Approval", onSelect: () => setStatus(RevolvingFundReplenishmentStatuses.ForApproval) },
+            {
+              type: "button",
+              icon: Undo2,
+              label: "Uncancel to Draft",
+              onSelect: () => setStatus(RevolvingFundReplenishmentStatuses.Draft),
+            },
+            {
+              type: "button",
+              icon: Undo2,
+              label: "Uncancel to For Approval",
+              onSelect: () => setStatus(RevolvingFundReplenishmentStatuses.ForApproval),
+            },
           ]
         : [{ type: "button", icon: Undo2, label: "Uncancelled", onSelect: () => setStatus(RevolvingFundReplenishmentStatuses.Saved) }]
-    : [{
-      type: "button",
-      icon: Ban, label: "Cancel",
-      disabled: hasApprovalSetup && (isPosted || isDisapproved),
-      tone: "danger",
-      onSelect: () => { setStatusBeforeCancellation(record.status); setUndoAction(null); setStatus(RevolvingFundReplenishmentStatuses.Cancelled); },
-    }];
-  const items: ModuleActionMenuItem[] = [...approvalItems, ...undoDisapprovedItems, ...returnToDraftItems, ...cancelItems];
-  const isUndo = undoAction !== null;
-  const isUncancel = isCancelled && status !== null && status !== RevolvingFundReplenishmentStatuses.Cancelled;
+    : isSaved || (hasApprovalSetup && isDisapproved)
+      ? []
+      : [
+          {
+            type: "button",
+            icon: Ban,
+            label: "Cancel",
+            tone: "danger",
+            onSelect: () => {
+              setStatusBeforeCancellation(record.status);
+              setStatus(RevolvingFundReplenishmentStatuses.Cancelled);
+            },
+          },
+        ];
+
+  const items: ModuleActionMenuItem[] = [...approvalItems, ...returnToDraftItems, ...cancelItems];
+
   return (
     <>
       <ModuleTableActions className="w-full !justify-center">
@@ -108,25 +173,35 @@ export function RevolvingFundReplenishmentRecordActions({
             variant="edit"
           />
         )}
-        <ModuleActionMenu
-          className="[&>button]:h-9 [&>button]:w-9"
-          items={items}
-          label={`More actions for revolving fund replenishment ${record.transactionNo}`}
-        />
+        {items.length > 0 ? (
+          <ModuleActionMenu
+            className="[&>button]:h-9 [&>button]:w-9"
+            items={items}
+            label={`More actions for revolving fund replenishment ${record.transactionNo}`}
+          />
+        ) : null}
       </ModuleTableActions>
       {status ? (
         <AppDialog
           isOpen
-          title={isUndo ? `${undoAction}?` : isUncancel ? "Uncancel Revolving Fund Replenishment?" : status === RevolvingFundReplenishmentStatuses.Saved ? "Approve Revolving Fund Replenishment?" : `Mark as ${status}?`}
-          description={isUndo ? `This will return ${record.transactionNo} to ${status}.` : isUncancel ? `This will restore ${record.transactionNo} to ${status?.toLowerCase()}.` : status === RevolvingFundReplenishmentStatuses.Saved ? `This will approve ${record.transactionNo} and update its status to Saved.` : `This will update ${record.transactionNo} to ${status}.`}
-          confirmLabel={isUndo ? undoAction : isUncancel ? "Uncancelled" : status === RevolvingFundReplenishmentStatuses.Saved ? "Approve Replenishment" : `Mark as ${status}`}
+          title={statusDialogCopy?.title ?? `Mark as ${status}?`}
+          description={statusDialogCopy?.description ?? `This will update ${record.transactionNo} to ${status}.`}
+          confirmLabel={statusDialogCopy?.confirmLabel ?? `Mark as ${status}`}
           cancelLabel="Keep Current Status"
-          tone={status === RevolvingFundReplenishmentStatuses.Saved ? "success" : status === RevolvingFundReplenishmentStatuses.Cancelled ? "warning" : "question"}
-          onCancel={() => { setStatus(null); setUndoAction(null); }}
-          onConfirm={() => {
-            onUpdateStatus(record, status);
+          iconTone={statusDialogCopy?.iconTone}
+          pendingLabel={statusDialogCopy?.pendingLabel}
+          tone={statusDialogCopy?.tone ?? "default"}
+          onCancel={() => {
             setStatus(null);
             setUndoAction(null);
+          }}
+          onConfirm={() => {
+            onUpdateStatus(record, status);
+            setUndoAction(null);
+            if (isCancelled && status !== RevolvingFundReplenishmentStatuses.Cancelled) {
+              setStatusBeforeCancellation(null);
+            }
+            setStatus(null);
           }}
         />
       ) : null}

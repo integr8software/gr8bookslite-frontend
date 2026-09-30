@@ -12,12 +12,17 @@ import {
   createBlankRevolvingFundReplenishmentEntry,
   createRevolvingFundReplenishmentFormValues,
   formatRevolvingFundReplenishmentAmount,
+  formatRevolvingFundReplenishmentExchangeRate,
+  getRevolvingFundReplenishmentPartyResponsibilityCenter,
   normalizeRevolvingFundReplenishmentCashAccountTitle,
 } from "@/app/src/data/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentData";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@/app/src/hooks/shared/currency/useTransactionCurrency";
 import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/module/useModuleDraft";
 import { hasModuleDraftChanges } from "@/app/src/hooks/shared/module/useModuleDraftChanges";
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
+import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
+import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
+import { recordRevolvingFundReplenishmentAuditLog } from "@/app/src/services/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentAuditLog";
 import type {
   RevolvingFundReplenishmentActionMode,
   RevolvingFundReplenishmentActionTab,
@@ -52,6 +57,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   const transactionCurrency = useTransactionCurrency();
   const params = useParams<{ recordId?: string }>();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const { mode } = options;
   const isReadonly = mode === RevolvingFundReplenishmentActionModes.View;
@@ -173,6 +179,36 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
+  const responsibilityCentersQuery = useResponsibilityCenterLookup();
+
+  function selectParty(
+    code: string,
+    name: string,
+    party?: { defaultResponsibilityCenterId?: string; defaultResponsibilityCenterName?: string; partyId?: string },
+  ) {
+    if (isReadonly) return;
+    const center = getRevolvingFundReplenishmentPartyResponsibilityCenter(party, responsibilityCentersQuery.data ?? []);
+    setValues((current) => ({
+      ...current,
+      partyCode: code,
+      partyId: party?.partyId ?? current.partyId ?? "",
+      partyName: name,
+      ...center,
+    }));
+    setErrors((current) => ({ ...current, partyName: undefined }));
+  }
+
+  useEffect(() => {
+    const center = responsibilityCentersQuery.data?.find(
+      (option) =>
+        option.centerId === values.responsibilityCenterCode &&
+        (!values.responsibilityCenter || option.name === values.responsibilityCenter),
+    );
+    if (center && center.code !== values.responsibilityCenterCode && !isReadonly) {
+      setValues((current) => ({ ...current, responsibilityCenterCode: center.code, responsibilityCenter: center.name }));
+    }
+  }, [isReadonly, responsibilityCentersQuery.data, values.responsibilityCenter, values.responsibilityCenterCode]);
+
   function calculateEntry(entry: RevolvingFundReplenishmentEntry): RevolvingFundReplenishmentEntry {
     return entry;
   }
@@ -259,9 +295,16 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
       }
       return await updateRevolvingFundReplenishmentApi(params.recordId!, submitValues);
     },
-    onSuccess: () => {
+    onSuccess: (savedRecord) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.all });
       draft.clearDraft();
+      recordRevolvingFundReplenishmentAuditLog(mode === RevolvingFundReplenishmentActionModes.Add ? "CREATE" : "UPDATE", savedRecord, {
+        branchId: activeBranchId,
+        branchName: activeBranchName,
+      });
+      queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
+      queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "RFR", savedRecord.id] });
+      queryClient.invalidateQueries({ queryKey: ["revolving-fund-replenishment", "audit-trail", savedRecord.id] });
       toast.success(`Revolving Fund Replenishment ${mode === RevolvingFundReplenishmentActionModes.Add ? "created" : "updated"} successfully.`);
       if (options.onSaved) {
         options.onSaved();
@@ -299,6 +342,13 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     },
     onSuccess: (updatedRecord, status) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.all });
+      recordRevolvingFundReplenishmentAuditLog("UPDATE", updatedRecord, {
+        branchId: activeBranchId,
+        branchName: activeBranchName,
+      }, `Revolving Fund Replenishment ${updatedRecord.transactionNo} status changed to ${status}.`);
+      queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
+      queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "RFR", params.recordId] });
+      queryClient.invalidateQueries({ queryKey: ["revolving-fund-replenishment", "audit-trail", params.recordId] });
       queryClient.setQueryData(RevolvingFundReplenishmentQueryKeys.record(params.recordId), updatedRecord);
       setValues((current) => ({ ...current, status }));
       setInitialValues((current) => ({ ...current, status }));
@@ -444,8 +494,8 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
         projectName: current.projectName || firstSource.projectName || "",
         partyId: current.partyId || firstSource.partyId || "",
         remarks: generateDocumentRangeRemarks(nextEntries.map((entry) => entry.revolvingFundNo)),
-        responsibilityCenter: current.responsibilityCenter || firstSource.responsibilityCenter || "",
-        responsibilityCenterCode: current.responsibilityCenterCode || firstSource.responsibilityCenterCode || "",
+        responsibilityCenter: current.responsibilityCenter,
+        responsibilityCenterCode: current.responsibilityCenterCode,
       };
     });
     setErrors((current) => ({ ...current, entries: undefined }));
@@ -487,6 +537,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     removeEntry,
     save: submit,
     saveDraft: draft.saveDraft,
+    selectParty,
     setActiveTab,
     setIsPreviewOpen,
     submit,

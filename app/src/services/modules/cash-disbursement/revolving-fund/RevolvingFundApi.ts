@@ -352,6 +352,19 @@ export async function fetchRevolvingFundById(id: string): Promise<RevolvingFundR
   return mapRevolvingFundRecordFromDto(response);
 }
 
+export type RevolvingFundAuditEvent = {
+  id: string;
+  label: string;
+  actor: string;
+  createdAt: string;
+  remarks?: string;
+};
+
+export async function fetchRevolvingFundAuditTrail(id: string): Promise<RevolvingFundAuditEvent[]> {
+  const response = await ApiClient.get<RevolvingFundAuditEvent[]>(`/cash-disbursement/revolving-fund/${id}/audit-trail`);
+  return response.data;
+}
+
 export async function fetchNextRevolvingFundNo(branchUnitId?: number): Promise<string> {
   return fetchTransactionNumber(revolvingFundControllerSuggestTransactionNumberV1, { branchUnitId });
 }

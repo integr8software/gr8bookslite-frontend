@@ -13,6 +13,26 @@ export type RevolvingFundActionTab = "details" | "attachments";
 export type RevolvingFundConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "undoApprove" | "undoDisapprove" | "returnDraft" | "cancel" | "uncancelDraft" | "uncancelForApproval" | "uncancelSaved" | "uncancelDisapproved";
 export type RevolvingFundActionPageState = ReturnType<typeof useRevolvingFundActionPage>;
 
+export type RevolvingFundActionHeaderProps = {
+  confirmation: RevolvingFundConfirmationAction | null;
+  hasApprovalSetup: boolean;
+  isApprovalActionPending?: boolean;
+  onConfirm: () => void;
+  onConfirmationChange: (action: RevolvingFundConfirmationAction | null) => void;
+  onPreview: () => void;
+  page: RevolvingFundActionPageState;
+};
+
+export type RevolvingFundDetailsFieldsProps = {
+  canAddPartyName: boolean;
+  canAddProjectName: boolean;
+  canAddResponsibilityCenter: boolean;
+  onOpenPartyDrawer: () => void;
+  onOpenProjectDrawer: () => void;
+  onOpenResponsibilityCenterDrawer: () => void;
+  page: RevolvingFundActionPageState;
+};
+
 export type RevolvingFundPartyResponsibilityCenterSource = {
   defaultResponsibilityCenterId?: string | null;
   defaultResponsibilityCenterName?: string | null;
@@ -99,7 +119,7 @@ export type RevolvingFundDetailEntryTableProps = {
   supplierOptions: AppAdvancedDropdownOption[];
   totals: RevolvingFundActionPageState["totals"];
   taxCodes: AlphanumericTaxCode[];
-  title: ReactNode;
+  title?: ReactNode;
   vatOptions: AppAdvancedDropdownOption[];
 };
 export type RevolvingFundAccountingEntryTableProps = {

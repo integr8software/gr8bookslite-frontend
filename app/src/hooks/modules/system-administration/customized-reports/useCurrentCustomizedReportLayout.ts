@@ -25,6 +25,7 @@ function getCurrentReportLayout(reportId: string, layout: CustomizeReportLayout)
   if (reportId === "cash-disbursement-cash-advance") return normalizeCashAdvanceLayout(layout);
   if (reportId === "cash-disbursement-petty-cash-voucher") return normalizePettyCashVoucherLayout(layout);
   if (reportId === "cash-disbursement-petty-cash-replenishment") return normalizePettyCashReplenishmentLayout(layout);
+  if (reportId === "cash-disbursement-revolving-fund") return normalizePettyCashVoucherLayout(layout);
   return layout;
 }
 

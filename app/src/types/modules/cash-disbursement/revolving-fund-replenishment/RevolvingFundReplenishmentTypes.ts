@@ -22,6 +22,7 @@ export type RevolvingFundReplenishmentEntrySectionProps = {
 };
 export type RevolvingFundReplenishmentDetailEntryTableProps = RevolvingFundReplenishmentEntrySectionProps & {
   title?: ReactNode;
+  isReadonly?: boolean;
   employeeOptions?: AppAdvancedDropdownOption[];
   onEmployeeLookupOpen?: () => void;
   onEmployeeSearchChange?: (search: string) => void;

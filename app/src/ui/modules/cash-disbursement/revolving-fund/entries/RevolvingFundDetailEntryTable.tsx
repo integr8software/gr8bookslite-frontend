@@ -52,7 +52,7 @@ export function RevolvingFundDetailEntryTable({
   supplierOptions,
   taxCodes,
   totals,
-  title,
+  title = "Revolving Fund Details",
   vatOptions,
 }: RevolvingFundDetailEntryTableProps) {
   const {

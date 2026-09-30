@@ -16,6 +16,7 @@ import { useProjectMaintenanceStore } from "@/app/src/hooks/modules/project-main
 import { useResponsibilityCenterStore } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import type {
   PettyCashVoucherConfirmationAction,
+  PettyCashVoucherFormMode,
   PettyCashVoucherStatus,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { DisbursementTypeDrawer } from "@/app/src/ui/modules/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
@@ -43,7 +44,7 @@ import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
 
-export function PettyCashVoucherActionPage() {
+export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFormMode } = {}) {
   const router = useRouter();
   const hasApprovalSetup = useHasActiveApprovalWorkflow("PCV");
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
@@ -61,7 +62,7 @@ export function PettyCashVoucherActionPage() {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeBranchName = useAppStore((state) => state.activeBranchName);
-  const page = usePettyCashVoucherActionPage({ onSaved: () => router.push(PettyCashVoucherLink) });
+  const page = usePettyCashVoucherActionPage({ mode, onSaved: () => router.push(PettyCashVoucherLink) });
   const approvalActions = usePettyCashVoucherApprovalActions();
   const actionHandlers = usePettyCashVoucherActionHandlers({
     ewtOptions,

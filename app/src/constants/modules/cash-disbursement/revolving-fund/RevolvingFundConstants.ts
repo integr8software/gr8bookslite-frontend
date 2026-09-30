@@ -22,7 +22,7 @@ export const RevolvingFundActionModes = {
 } as const satisfies Record<string, RevolvingFundActionMode>;
 export const RevolvingFundStorageKey = "cash-disbursement-revolving-fund-records";
 export const RevolvingFundPaginationStorageKey = "cash-disbursement-revolving-fund-table";
-export const RevolvingFundDetailTablePreferencesStorageKey = "gr8books:revolving-fund:detail-table-preferences-v2";
+export const RevolvingFundDetailTablePreferencesStorageKey = "gr8books:revolving-fund:detail-table-preferences-v3";
 export const RevolvingFundAccountingTablePreferencesStorageKey = "gr8books:revolving-fund:accounting-table-preferences";
 export const RevolvingFundCopyFromSources = ["Revolving Fund"] as const;
 export const RevolvingFundColumnLabels = {
@@ -58,6 +58,35 @@ export const RevolvingFundStatuses = {
   Open: "Open",
   Saved: "Saved",
 } as const satisfies Record<string, RevolvingFundFormStatus>;
+
+export const RevolvingFundFormPageCopy = {
+  add: {
+    title: "Add Revolving Fund",
+    description: "Enter revolving fund details and disbursement lines before submitting.",
+  },
+  edit: {
+    title: "Edit Revolving Fund",
+    description: "Update revolving fund details, disbursement lines, and supporting files.",
+  },
+  view: {
+    title: "View Revolving Fund",
+    description: "Review voucher details, disbursement lines, approval, and supporting files.",
+  },
+} as const;
+
+export const RevolvingFundConfirmationDialogCopy = {
+  save: { title: "Save Revolving Fund?", confirmLabel: "Save and Submit" },
+  draft: { title: "Save Revolving Fund as Draft?", confirmLabel: "Save as Draft" },
+  approve: { title: "Approve Revolving Fund?", confirmLabel: "Approve" },
+  disapprove: { title: "Disapprove Revolving Fund?", confirmLabel: "Disapprove" },
+  returnDraft: { title: "Return Revolving Fund to Draft?", confirmLabel: "Return to Draft" },
+  cancel: { title: "Cancel Revolving Fund?", confirmLabel: "Cancel" },
+  uncancelDraft: { title: "Uncancel Revolving Fund?", confirmLabel: "Uncancel" },
+  uncancelForApproval: { title: "Uncancel Revolving Fund?", confirmLabel: "Uncancel" },
+  uncancelSaved: { title: "Uncancel Revolving Fund?", confirmLabel: "Uncancel" },
+  uncancelDisapproved: { title: "Uncancel Revolving Fund?", confirmLabel: "Uncancel" },
+} as const;
+
 export const RevolvingFundConfirmationDialogTitles: Record<RevolvingFundConfirmationAction, string> = {
   save: "Save Revolving Fund?",
   draft: "Save Revolving Fund as Draft?",
@@ -180,7 +209,10 @@ export const RevolvingFundRecordStatuses = [
   RevolvingFundStatuses.Cancelled,
 ] as const satisfies readonly RevolvingFundStatus[];
 
-export const EditableRevolvingFundStatuses: readonly RevolvingFundStatus[] = [RevolvingFundStatuses.Draft];
+export const EditableRevolvingFundStatuses: readonly RevolvingFundStatus[] = [
+  RevolvingFundStatuses.Draft,
+  RevolvingFundStatuses.Disapproved,
+];
 export const RevolvingFundAllStatusFilter = "all";
 
 export const RevolvingFundStatusFilterOptions = [
@@ -222,6 +254,8 @@ export const RevolvingFundDefaultVisibleItemColumnIds: RevolvingFundItemColumnId
   "particulars",
   "amount",
   "supplierName",
+  "vatType",
+  "ewtCode",
   "disburseAmount",
 ];
 export const RevolvingFundItemColumnLabels: Record<RevolvingFundItemColumnId, string> = {
@@ -264,7 +298,6 @@ export const RevolvingFundItemColumnWidths: Record<RevolvingFundItemColumnId, nu
 };
 export const RevolvingFundProtectedItemColumnIds = new Set<RevolvingFundItemColumnId>([
   "disbursementType",
-  "particulars",
   "amount",
   "supplierName",
   "disburseAmount",

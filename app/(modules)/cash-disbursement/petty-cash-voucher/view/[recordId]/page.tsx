@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AppName } from "@/app/src/constants/shared/app/AppConstants";
+import { PettyCashVoucherFormModes } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import { PettyCashVoucherActionPage } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherActionPage";
 
 const PageTitle = "View Petty Cash Voucher";
@@ -9,6 +10,11 @@ export const metadata: Metadata = {
   description: `${PageTitle} page for ${AppName}.`,
 };
 
-export default function CashDisbursementPettyCashVoucherViewPage() {
-  return <PettyCashVoucherActionPage />;
+type Props = {
+  params: Promise<{ recordId: string }>;
+};
+
+export default async function CashDisbursementPettyCashVoucherViewPage({ params }: Props) {
+  await params;
+  return <PettyCashVoucherActionPage mode={PettyCashVoucherFormModes.View} />;
 }

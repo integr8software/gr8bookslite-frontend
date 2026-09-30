@@ -10,7 +10,6 @@ import {
 import type {
   CreateDisbursementVoucherDto,
   CreateDisbursementVoucherDtoStatus,
-  DisbursementTypeOptionResponseDto,
   DisbursementVoucherControllerFindAllV1Params,
   DisbursementVoucherListResponseDto,
   DisbursementVoucherRecordResponseDto,
@@ -25,7 +24,6 @@ import type {
   DisbursementVoucherPaymentDetails,
   DisbursementAttachment,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
-import { fetchDisbursementTypeOptions } from "@/app/src/services/modules/financial-maintenance/disbursement-type/DisbursementTypeApi";
 
 type ApiDisbursementVoucherStatus = CreateDisbursementVoucherDtoStatus | UpdateDisbursementVoucherDtoStatus | string;
 type ApiDisbursementVoucherLineAmountSource = Partial<DisbursementLineEntry> & {
@@ -90,10 +88,6 @@ export async function fetchNextDisbursementVoucherTransactionNo(branchUnitId?: n
   return response.transactionNo;
 }
 
-export async function fetchDisbursementVoucherExpenseAccountOptions(): Promise<DisbursementTypeOptionResponseDto[]> {
-  return fetchDisbursementTypeOptions("disbursement");
-}
-
 export async function createDisbursementVoucherApi(payload: {
   branchUnitId?: number;
   partyId?: string;
@@ -137,6 +131,7 @@ export async function createDisbursementVoucherApi(payload: {
       accountCode: detail.accountCode,
       accountTitle: detail.accountName,
       disbursementTypeSnapshot: detail.disbursementType || "",
+      disbursementTypeId: detail.disbursementTypeId || undefined,
       particulars: detail.particulars || detail.remarks || "",
       remarks: detail.remarks || detail.particulars || "",
       debit: detail.debit,
@@ -214,6 +209,7 @@ export async function updateDisbursementVoucherApi(
             accountCode: detail.accountCode,
             accountTitle: detail.accountName,
             disbursementTypeSnapshot: detail.disbursementType || "",
+            disbursementTypeId: detail.disbursementTypeId || undefined,
             particulars: detail.particulars || detail.remarks || "",
             remarks: detail.remarks || detail.particulars || "",
             debit: detail.debit,
@@ -286,6 +282,8 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
     transactionId: record.id,
     lineEntries: rawDetails.map((detail, index) => ({
       id: detail.id ?? `line-${index + 1}`,
+      disbursementType: (detail as typeof detail & { disbursementTypeSnapshot?: string | null }).disbursementTypeSnapshot ?? undefined,
+      disbursementTypeId: detail.disbursementTypeId ?? undefined,
       accountCode: detail.accountCode ?? "",
       accountName: detail.accountName || detail.accountTitle || "",
       checkDate: detail.checkDate ?? undefined,

@@ -101,6 +101,43 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     };
   }, [isDebitMemo]);
 
+  const detailColumns = useMemo(
+    () =>
+      createDisbursementAccountingEntryColumns({
+        canAddPartyName,
+        chartAccounts,
+        columnLabels: accountingColumnLabels,
+        columnWidths: DefaultDisbursementEntryColumnWidths,
+        ewtOptions,
+        isReadonly,
+        onAccountTitleLookupOpen: handleAccountTitleLookupOpen,
+        onAddPartyName,
+        onTaxLookupOpen: handleTaxLookupOpen,
+        onUpdateEntry,
+        onUpdateEntryFields,
+        partyOptions,
+        responsibilityCenterOptions,
+        taxCodes,
+        vatOptions,
+      }),
+    [
+      accountingColumnLabels,
+      canAddPartyName,
+      chartAccounts,
+      ewtOptions,
+      handleAccountTitleLookupOpen,
+      handleTaxLookupOpen,
+      isReadonly,
+      onAddPartyName,
+      onUpdateEntry,
+      onUpdateEntryFields,
+      partyOptions,
+      responsibilityCenterOptions,
+      taxCodes,
+      vatOptions,
+    ],
+  );
+
   const accountingColumns = useMemo(
     () =>
       createDisbursementAccountingEntryColumns({
@@ -163,7 +200,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
 
   return (
     <DisbursementVoucherDetailEntryTable
-      accountingColumns={accountingColumns}
+      accountingColumns={detailColumns}
       canAddExpenseType={canAddExpenseType}
       canAddResponsibilityCenter={canAddResponsibilityCenter}
       errors={errors}

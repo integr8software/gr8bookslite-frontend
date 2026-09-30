@@ -411,8 +411,8 @@ export function createDisbursementExpenseEntryColumns({
                 : undefined
             }
             className={moduleDataEntryDropdownClassName}
-            placeholder="Select Disbursement Type"
-            searchPlaceholder="Search Disbursement Type"
+            placeholder="Select Maintenance Type"
+            searchPlaceholder="Search Maintenance Type"
             onOpen={onDisbursementTypeLookupOpen}
             onChange={() => undefined}
             onSelectAccount={(account) =>
@@ -420,6 +420,7 @@ export function createDisbursementExpenseEntryColumns({
                 accountCode: account?.accountNumber ?? "",
                 accountName: account?.accountTitle || account?.description || account?.accountName || "",
                 disbursementType: account?.accountName ?? "",
+                disbursementTypeId: account?.maintenanceTypeId ?? "",
               })
             }
           />

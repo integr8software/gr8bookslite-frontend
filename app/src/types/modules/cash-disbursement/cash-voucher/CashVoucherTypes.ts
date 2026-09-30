@@ -206,6 +206,7 @@ export type CashVoucherLineEntry = {
   accountCode: string;
   accountName: string;
   disbursementType?: string;
+  disbursementTypeId?: string;
   checkDate?: string;
   checkNo?: string;
   checkStatus?: string;
@@ -279,6 +280,13 @@ export type CashVoucherRecord = {
   paymentDetails: CashVoucherPaymentDetails;
   preparedBy: string;
   lineEntries: CashVoucherLineEntry[];
+  journalEntries?: Array<{
+    accountCode: string; accountTitle: string; particulars?: string | null;
+    partyCode?: string | null; partyName?: string | null;
+    responsibilityCenter?: string | null; refNo?: string | null;
+    vatType?: string | null; atcCode?: string | null;
+    debit: number; credit: number;
+  }>;
   attachments: CashVoucherAttachment[];
   status: CashVoucherStatus;
   history: CashVoucherHistoryEntry[];

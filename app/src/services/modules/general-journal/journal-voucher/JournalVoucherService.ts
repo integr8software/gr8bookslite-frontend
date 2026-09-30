@@ -12,6 +12,8 @@ import type {
   JournalVoucherStatus,
   JournalVoucherLookupAccount,
   JournalVoucherStatistics,
+  JournalVoucherMaintenanceType,
+  JournalVoucherSourceDetail,
 } from "@/app/src/types/modules/general-journal/journal-voucher/JournalVoucherTypes";
 
 export type JournalVoucherListQuery = {
@@ -108,6 +110,7 @@ type ApiJournalVoucherListItem = {
 type ApiJournalVoucher = ApiJournalVoucherListItem & {
   companyId: number;
   lines: ApiJournalVoucherLine[];
+  sourceDetails?: JournalVoucherSourceDetail[];
 };
 
 type ApiJournalVoucherListResponse = {
@@ -202,6 +205,11 @@ export async function fetchJournalVoucherLookups(): Promise<JournalVoucherLookup
   };
 }
 
+export async function fetchJournalVoucherMaintenanceTypes(): Promise<JournalVoucherMaintenanceType[]> {
+  const response = await ApiClient.get<{ options: JournalVoucherMaintenanceType[] }>(`${JournalVoucherApiPath}/maintenance-types`);
+  return response.data.options;
+}
+
 export async function fetchJournalVoucherCopyFromCandidates(query: {
   branchUnitId?: number | null;
   partyCode?: string | null;
@@ -254,6 +262,7 @@ function mapApiJournalVoucherListItem(voucher: ApiJournalVoucherListItem): Journ
     documentDate: voucher.documentDate,
     id: voucher.id,
     lines: [],
+    sourceDetails: [],
     remarks: voucher.remarks ?? "",
     status: mapStatusFromApi(voucher.status),
     totalCredit: toNumber(voucher.totalCredit),
@@ -288,6 +297,7 @@ function mapApiJournalVoucher(voucher: ApiJournalVoucher): JournalVoucherRecord 
       responsibilityCenter: line.responsibilityCenter ?? "",
       vatType: line.vatType ?? "",
     })),
+    sourceDetails: voucher.sourceDetails ?? [],
     remarks,
     status: mapStatusFromApi(voucher.status),
     totalCredit: toNumber(voucher.totalCredit),
@@ -319,6 +329,7 @@ function toApiJournalVoucherPayload(record: JournalVoucherRecord, branchUnitId?:
       responsibilityCenter: cleanOptional(line.responsibilityCenter),
       vatType: cleanOptional(line.vatType),
     })),
+    sourceDetails: record.sourceDetails ?? [],
     remarks,
     transactionNo: cleanOptional(record.transactionNo),
   };

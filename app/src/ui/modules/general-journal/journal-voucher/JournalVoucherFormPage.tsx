@@ -34,6 +34,7 @@ export function JournalVoucherFormPage() {
   const journalVoucherLookups = useJournalVoucherLookups();
   const [partyAddLineId, setPartyAddLineId] = useState<string | null>(null);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"details" | "accounting">("details");
   const currencyOptions = useMemo(() => createJournalVoucherCurrencyDropdownOptions(), []);
   const taxCodes = useMemo(() => journalVoucherLookups.data?.taxCodes ?? [], [journalVoucherLookups.data?.taxCodes]);
 
@@ -147,7 +148,68 @@ export function JournalVoucherFormPage() {
           </div>
         </section>
 
-        <JournalVoucherDataEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={setPartyAddLineId} page={page} />
+        <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5">
+          <div className="flex gap-2 border-b border-darknavy/10 p-4" role="tablist" aria-label="Journal voucher sections">
+            {(["details", "accounting"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab}
+                className={`rounded-lg px-4 py-2 text-sm font-semibold ${activeTab === tab ? "bg-darknavy text-white" : "text-darknavy/70 hover:bg-darknavy/5"}`}
+                onClick={() => setActiveTab(tab)}
+              >
+                {tab === "details" ? "Details" : "Accounting Entries"}
+              </button>
+            ))}
+          </div>
+          {activeTab === "details" ? (
+            <div role="tabpanel" className="overflow-x-auto p-4">
+              {page.values.sourceDetails.length === 0 ? (
+                <p className="py-5 text-sm text-darknavy/60">Use Copy From to add Cash Voucher or Disbursement Voucher details.</p>
+              ) : (
+                <table className="min-w-full text-left text-sm">
+                  <thead className="border-b border-darknavy/10 text-darknavy/60">
+                    <tr><th className="p-2">Source</th><th className="p-2">Voucher No</th><th className="p-2">Maintenance Type</th><th className="p-2">Account</th><th className="p-2">Particulars</th><th className="p-2 text-right">Debit</th><th className="p-2 text-right">Credit</th></tr>
+                  </thead>
+                  <tbody>
+                    {page.values.sourceDetails.map((detail, index) => (
+                      <tr key={`${detail.source}-${detail.voucherNo}-${index}`} className="border-b border-darknavy/5">
+                        <td className="p-2">{detail.source}</td>
+                        <td className="p-2">{detail.voucherNo}</td>
+                        <td className="p-2">
+                          <select
+                            aria-label={`Maintenance type for ${detail.voucherNo} line ${index + 1}`}
+                            className={fieldClassName}
+                            disabled={page.isReadonly}
+                            value={detail.maintenanceTypeId ? `${detail.maintenanceTypeSource}:${detail.maintenanceTypeId}` : ""}
+                            onChange={(event) => page.updateSourceDetailType(index, event.target.value)}
+                          >
+                            <option value="">{detail.maintenanceTypeName || "Select maintenance type"}</option>
+                            {page.maintenanceTypes.map((option) => (
+                              <option key={`${option.source}:${option.id}`} value={`${option.source}:${option.id}`}>
+                                {option.source} · {option.name}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="p-2">{detail.accountCode} {detail.accountTitle}</td>
+                        <td className="p-2">{detail.particulars}</td>
+                        <td className="p-2 text-right">{detail.debit.toFixed(2)}</td>
+                        <td className="p-2 text-right">{detail.credit.toFixed(2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          ) : null}
+        </section>
+        {activeTab === "accounting" ? (
+          <div role="tabpanel">
+            <JournalVoucherDataEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={setPartyAddLineId} page={page} />
+          </div>
+        ) : null}
       </form>
 
       <JournalVoucherReportPreview

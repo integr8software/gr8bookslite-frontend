@@ -452,7 +452,7 @@ export function useAccountsPayableVoucherFormPage() {
 
     const selectedJournalVouchers = findJournalVoucherCopyFromCandidates(journalVoucherCopyFromCandidatesQuery.data ?? [], recordIds);
     if (selectedJournalVouchers.length > 0) {
-      copyFromJournalVouchers(selectedJournalVouchers);
+      await copyFromJournalVouchers(selectedJournalVouchers);
       return;
     }
 
@@ -569,18 +569,29 @@ export function useAccountsPayableVoucherFormPage() {
     }
   }
 
-  function copyFromJournalVouchers(selectedRecords: JournalVoucherCopyFromCandidate[]) {
+  async function copyFromJournalVouchers(selectedRecords: JournalVoucherCopyFromCandidate[]) {
     if (selectedRecords.length === 0) {
       toast.error("No journal voucher was selected.");
       return;
     }
 
     const firstRecord = selectedRecords[0];
-    const copiedExpenseLines = selectedRecords.map((record, index) =>
-      createAccountsPayableVoucherExpenseLine(index + 1, {
+    let maintenanceTypes = expenseTypeOptionsQuery.data ?? [];
+    if (maintenanceTypes.length === 0) {
+      try {
+        maintenanceTypes = (await expenseTypeOptionsQuery.refetch({ throwOnError: true })).data ?? [];
+      } catch {
+        toast.error("Could not load maintenance types. Try copying the journal voucher again.");
+        return;
+      }
+    }
+    const copiedExpenseLines = selectedRecords.map((record, index) => {
+      const matchingType = maintenanceTypes.find((option) => option.accountNumber === record.accountCode);
+      return createAccountsPayableVoucherExpenseLine(index + 1, {
         amount: record.availableAmount,
         expenseAccountCode: record.accountCode,
-        expenseType: record.accountTitle,
+        expenseAccountId: matchingType?.id,
+        expenseType: matchingType?.accountName ?? record.accountTitle,
         netAmount: record.availableAmount,
         particulars: record.particulars ?? "",
         partyCode: record.partyCode ?? "",
@@ -588,8 +599,8 @@ export function useAccountsPayableVoucherFormPage() {
         referenceNo: record.id,
         responsibilityCenter: record.responsibilityCenter ?? "",
         totalAmountDue: record.availableAmount,
-      }),
-    );
+      });
+    });
 
     hasEditedCurrencyRef.current = true;
     setValues((current) =>

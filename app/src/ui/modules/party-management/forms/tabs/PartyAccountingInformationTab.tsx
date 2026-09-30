@@ -193,17 +193,11 @@ function AccountFields({
       ) : null}
       {isEmployee ? (
         <Field
-          label="Default Employee Advance Account"
+          label="Default Employee Advance Disbursement Type"
           error={errors.employeeAdvanceAccount}
           required
         >
           <ChartAccountDropdown
-            addAction={createAccountAddAction(
-              "employeeAdvanceAccount",
-              canAddAccountTitle,
-              isAccountingDisabled,
-              onAddAccountTitle,
-            )}
             accounts={accountOptions.employeeAdvanceAccount}
             disabled={isAccountingDisabled}
             valueField="id"

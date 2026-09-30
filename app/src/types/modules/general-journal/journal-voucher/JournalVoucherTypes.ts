@@ -19,6 +19,28 @@ export type JournalVoucherLine = {
   credit: number;
 };
 
+export type JournalVoucherMaintenanceType = {
+  id: string;
+  source: "SERVICE" | "COLLECTION" | "DISBURSEMENT";
+  name: string;
+  accountId: string;
+  accountCode: string;
+  accountTitle: string;
+};
+
+export type JournalVoucherSourceDetail = {
+  source: "CV" | "DV";
+  voucherNo: string;
+  maintenanceTypeId: string;
+  maintenanceTypeSource: string;
+  maintenanceTypeName: string;
+  accountCode: string;
+  accountTitle: string;
+  particulars: string;
+  debit: number;
+  credit: number;
+};
+
 export type JournalVoucherRecord = {
   branchUnitId?: number;
   id: string;
@@ -29,6 +51,7 @@ export type JournalVoucherRecord = {
   currencyRate: number;
   status: JournalVoucherStatus;
   lines: JournalVoucherLine[];
+  sourceDetails: JournalVoucherSourceDetail[];
   totalCredit?: number;
   totalDebit?: number;
   createdAt: string;

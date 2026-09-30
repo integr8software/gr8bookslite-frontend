@@ -160,7 +160,7 @@ export const AccountsPayableVoucherExpenseReadonlyVisibleColumnIds = AccountsPay
 );
 
 export const AccountsPayableVoucherExpenseColumnLabels: Record<AccountsPayableVoucherExpenseColumnId, string> = {
-  expenseType: "Expense Type",
+  expenseType: "Maintenance Type",
   particulars: "Particulars",
   amount: "Gross Amount",
   vatAmount: "VAT",

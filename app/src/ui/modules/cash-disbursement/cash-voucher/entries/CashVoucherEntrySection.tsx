@@ -73,6 +73,42 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
     [entries, onUpdateEntryFields, partyCode, partyName],
   );
 
+  const detailColumns = useMemo(
+    () =>
+      createCashVoucherAccountingEntryColumns({
+        canAddPartyName,
+        chartAccounts,
+        columnLabels: CashVoucherAccountingColumnLabels,
+        columnWidths: CashVoucherAccountingColumnWidths,
+        ewtOptions,
+        isReadonly,
+        onAddPartyName,
+        onAccountTitleLookupOpen: handleAccountTitleLookupOpen,
+        onTaxLookupOpen: handleTaxLookupOpen,
+        onUpdateEntry,
+        onUpdateEntryFields,
+        partyOptions,
+        responsibilityCenterOptions,
+        taxCodes,
+        vatOptions,
+      }),
+    [
+      canAddPartyName,
+      chartAccounts,
+      ewtOptions,
+      handleAccountTitleLookupOpen,
+      handleTaxLookupOpen,
+      isReadonly,
+      onAddPartyName,
+      onUpdateEntry,
+      onUpdateEntryFields,
+      partyOptions,
+      responsibilityCenterOptions,
+      taxCodes,
+      vatOptions,
+    ],
+  );
+
   const accountingColumns = useMemo(
     () =>
       createCashVoucherAccountingEntryColumns({
@@ -112,14 +148,14 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
   return (
     <div className="grid gap-3">
       <CashVoucherDetailEntryTable
-        accountingColumns={accountingColumns}
+        accountingColumns={detailColumns}
         canAddExpenseType={canAddExpenseType}
         canAddResponsibilityCenter={canAddResponsibilityCenter}
         errors={errors}
         ewtOptions={ewtOptions}
         expenseAccounts={expenseAccounts}
         expenseRows={expenseRows}
-        isReadonly={isReadonly}
+        isReadonly
         title="Disbursement Details"
         onAddEntries={onAddEntries}
         onAddExpenseType={onAddExpenseType}

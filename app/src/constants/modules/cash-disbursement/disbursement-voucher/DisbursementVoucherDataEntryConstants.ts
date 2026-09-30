@@ -79,7 +79,7 @@ export const DefaultDisbursementAccountingGridColumnWidths: Record<DisbursementA
 
 export const ExpenseEntryColumnLabels: Record<ExpenseEntryColumnId, string> = {
   disbursementCode: "Disbursement Code",
-  expenseType: "Disbursement Type",
+  expenseType: "Maintenance Type",
   amount: "Gross Amount",
   checkDate: "Check Date",
   checkNo: "Check No.",

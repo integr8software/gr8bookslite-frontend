@@ -1560,6 +1560,7 @@ function normalizePartyImportHeader(value: string): PartyImportColumnId | null {
     [
       "defaultemployeeadvanceaccount",
       "defaultemployeeadvanceaccounttitle",
+      "defaultemployeeadvancedisbursementtype",
       "employeeadvanceaccount",
       "employeeadvanceaccounttitle",
     ].includes(normalized)

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  fetchCashAdvanceAccountOptions,
+  fetchCashAdvanceDisbursementTypeOptions,
   fetchCashAdvancePartyOptions,
 } from "@/app/src/services/modules/cash-disbursement/cash-advance/CashAdvanceApi";
 import { PartyManagementQueryKeys } from "@/app/src/services/modules/party-management/PartyManagementQueryKeys";
@@ -16,9 +16,9 @@ export function useCashAdvanceDetailsLookups(values: CashAdvanceFormValues) {
     queryKey: PartyManagementQueryKeys.cashAdvancePartyOptions(),
     queryFn: fetchCashAdvancePartyOptions,
   });
-  const accountQuery = useQuery({
-    queryKey: [CashAdvanceLookupQuerySegment, CashAdvanceLookupModuleSegment, "account-options"],
-    queryFn: fetchCashAdvanceAccountOptions,
+  const disbursementTypeQuery = useQuery({
+    queryKey: [CashAdvanceLookupQuerySegment, CashAdvanceLookupModuleSegment, "disbursement-type-options"],
+    queryFn: fetchCashAdvanceDisbursementTypeOptions,
   });
 
   const partyOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
@@ -42,28 +42,28 @@ export function useCashAdvanceDetailsLookups(values: CashAdvanceFormValues) {
   }, [partyQuery.data, values.partyCode, values.partyName]);
 
   const accountOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    const options: AppAdvancedDropdownOption[] = (accountQuery.data ?? []).map((account) => ({
+    const options: AppAdvancedDropdownOption[] = (disbursementTypeQuery.data ?? []).map((account) => ({
       ...account,
-      label: account.accountCode || account.label || account.name,
-      value: account.accountCode || account.label || account.name,
+      label: account.disbursementTypeName || account.name,
+      value: account.disbursementTypeId || account.value,
     }));
 
-    if (values.accountCode && !options.some((option) => option.value === values.accountCode)) {
+    if (values.accountCode && !options.some((option) => option.value === values.expenseTypeId)) {
       options.unshift({
         name: values.accountTitle || values.accountCode,
         label: values.accountCode,
-        value: values.accountCode,
+        value: values.expenseTypeId || values.accountCode,
         accountCode: values.accountCode,
         accountTitle: values.accountTitle,
       });
     }
 
     return options;
-  }, [accountQuery.data, values.accountCode, values.accountTitle]);
+  }, [disbursementTypeQuery.data, values.accountCode, values.accountTitle, values.expenseTypeId]);
 
   return {
     accountOptions,
-    isAccountLookupLoading: accountQuery.isLoading,
+    isAccountLookupLoading: disbursementTypeQuery.isLoading,
     isPartyLookupLoading: partyQuery.isLoading,
     partyOptions,
   };

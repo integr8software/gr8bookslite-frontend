@@ -4,7 +4,7 @@ const sourceNames: Record<string, string> = {
   APV: "Accounts Payable Voucher",
   ATS: "Advances to Suppliers",
   CA: "Cash Advance",
-  CAME: "Cash Advance Multiple Entry",
+  CAME: "Cash Advance",
   JV: "Journal Voucher",
   PCR: "Petty Cash Replenishment",
   PCV: "Petty Cash Voucher",
@@ -35,7 +35,10 @@ export function createCashVoucherReferenceRows(values: CashVoucherFormValues) {
       moduleRefNo: reference,
       otherRefNo: references.size === 1 && otherReference && otherReference !== reference &&
         !reference.endsWith(`:${otherReference}`) ? otherReference : undefined,
-      sourceModule: sourceNames[prefix] || values.referenceModule.trim() || undefined,
+      sourceModule:
+        sourceNames[prefix] ||
+        (values.referenceModule.trim() === "Employee Advance" ? "Cash Advance" : values.referenceModule.trim()) ||
+        undefined,
     };
   });
 }

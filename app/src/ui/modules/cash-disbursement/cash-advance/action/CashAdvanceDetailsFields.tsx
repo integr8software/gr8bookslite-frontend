@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useCashAdvanceDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/cash-advance/useCashAdvanceDetailsLookups";
 import type { CashAdvanceFormErrors, CashAdvanceFormValues } from "@/app/src/types/modules/cash-disbursement/cash-advance/CashAdvanceTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
@@ -38,6 +39,18 @@ export function CashAdvanceDetailsFields({
 }) {
   const { accountOptions, isAccountLookupLoading, isPartyLookupLoading, partyOptions } = useCashAdvanceDetailsLookups(values);
 
+  useEffect(() => {
+    if (!values.partyCode || values.expenseTypeId || values.accountCode) return;
+    const selectedParty = partyOptions.find((option) => option.partyCode === values.partyCode);
+    const matchingType = accountOptions.find(
+      (option) => option.disbursementTypeId === selectedParty?.employeeAdvanceDisbursementTypeId,
+    );
+    if (!matchingType) return;
+    onUpdateField("expenseTypeId", String(matchingType.disbursementTypeId));
+    onUpdateField("accountCode", String(matchingType.accountCode));
+    onUpdateField("accountTitle", String(matchingType.disbursementTypeName));
+  }, [accountOptions, onUpdateField, partyOptions, values.accountCode, values.expenseTypeId, values.partyCode]);
+
   return (
     <div className="grid gap-3 xl:grid-cols-2">
       <ModuleSection collapsible number={1} title="General Information">
@@ -58,30 +71,19 @@ export function CashAdvanceDetailsFields({
                   onUpdateField("partyName", String(selectedParty?.partyName ?? name));
 
                   const matchingAccount = accountOptions.find(
-                    (account) =>
-                      (selectedParty?.employeeAdvanceAccountId &&
-                        (account.accountId === selectedParty.employeeAdvanceAccountId ||
-                          account.value === selectedParty.employeeAdvanceAccountId)) ||
-                      (selectedParty?.employeeAdvanceAccountCode &&
-                        (account.accountCode === selectedParty.employeeAdvanceAccountCode ||
-                          account.label === selectedParty.employeeAdvanceAccountCode ||
-                          account.value === selectedParty.employeeAdvanceAccountCode)) ||
-                      (selectedParty?.employeeAdvanceAccountTitle &&
-                        (account.accountTitle === selectedParty.employeeAdvanceAccountTitle ||
-                          account.name === selectedParty.employeeAdvanceAccountTitle)),
+                    (account) => account.disbursementTypeId === selectedParty?.employeeAdvanceDisbursementTypeId,
                   );
 
                   const accountCode = String(
-                    matchingAccount?.accountCode || matchingAccount?.label || selectedParty?.employeeAdvanceAccountCode || "",
+                    matchingAccount?.accountCode || "",
                   );
                   const accountTitle = String(
-                    matchingAccount?.accountTitle || matchingAccount?.name || selectedParty?.employeeAdvanceAccountTitle || "",
+                    matchingAccount?.disbursementTypeName || "",
                   );
 
-                  if (accountCode || accountTitle) {
-                    onUpdateField("accountCode", accountCode);
-                    onUpdateField("accountTitle", accountTitle);
-                  }
+                  onUpdateField("accountCode", accountCode);
+                  onUpdateField("accountTitle", accountTitle);
+                  onUpdateField("expenseTypeId", String(matchingAccount?.disbursementTypeId ?? ""));
                 }}
               />
             </TransactionField>
@@ -102,18 +104,19 @@ export function CashAdvanceDetailsFields({
               />
             </TransactionField>
 
-            <TransactionField label="Default Account" error={errors.accountTitle} isRequired>
+            <TransactionField label="Disbursement Type" error={errors.accountTitle} isRequired>
               <AppLookupDropdown
-                value={values.accountCode}
+                value={values.expenseTypeId || values.accountCode}
                 options={accountOptions}
                 readOnly={isReadonly}
-                placeholder="Select Default Account"
-                searchPlaceholder="Search Default Account"
-                emptyMessage={isAccountLookupLoading ? "Loading Default Account options..." : "No Default Account options found."}
+                placeholder="Select Disbursement Type"
+                searchPlaceholder="Search Disbursement Type"
+                emptyMessage={isAccountLookupLoading ? "Loading Disbursement Type options..." : "No Disbursement Type options found."}
                 onChange={(code, name) => {
                   const selectedAccount = accountOptions.find((option) => option.value === code);
                   onUpdateField("accountCode", String(selectedAccount?.accountCode ?? code));
-                  onUpdateField("accountTitle", String(selectedAccount?.accountTitle ?? name));
+                  onUpdateField("accountTitle", String(selectedAccount?.disbursementTypeName ?? name));
+                  onUpdateField("expenseTypeId", String(selectedAccount?.disbursementTypeId ?? ""));
                 }}
               />
             </TransactionField>

@@ -42,7 +42,7 @@ type PaymentVoucherCopyRecordOptions<TCandidate extends PaymentVoucherCopyCandid
   getReferencePrefix?: (candidate: TCandidate) => string;
   getAmount?: (candidate: TCandidate) => number | string | null | undefined;
   getRemarks?: (candidate: TCandidate) => string;
-  getSource?: (candidate: TCandidate) => string;
+  getSourceNo?: (candidate: TCandidate) => string;
   isAlreadyAdded?: (candidate: TCandidate) => boolean;
 };
 
@@ -83,11 +83,13 @@ export function buildPaymentVoucherCopyFromRecords({
       candidates: cashAdvances,
       copiedReferences,
       getReferencePrefix: (advance) => advance.referencePrefix,
-      getSource: (advance) =>
-        advance.referencePrefix === PaymentVoucherCopyPrefixes.CashAdvanceMultipleEntry ? "Cash Advance Multiple Entry" : "Cash Advance",
       getRemarks: (advance) => advance.remarks || "",
+      getSourceNo: (advance) =>
+        advance.referencePrefix === PaymentVoucherCopyPrefixes.CashAdvanceMultipleEntry
+          ? `${advance.transactionNo} / Line ${advance.details[0]?.lineNumber ?? 1}`
+          : advance.transactionNo,
       prefix: PaymentVoucherCopyPrefixes.CashAdvance,
-      source: "Employee Advance",
+      source: "Cash Advance",
     }),
     ...journalVouchers.map((journalVoucher) => ({
       amount: formatPaymentVoucherCopyAmount(journalVoucher.availableAmount),
@@ -113,6 +115,12 @@ export function buildPaymentVoucherCopyFromRecords({
       source: "Revolving Fund Replenishment",
     }),
   ];
+}
+
+export function getCashAdvanceVoucherCopyReference(advance: Pick<CashAdvanceCopyFromCandidate, "id" | "referencePrefix" | "transactionNo">) {
+  return advance.referencePrefix === PaymentVoucherCopyPrefixes.CashAdvanceMultipleEntry
+    ? advance.id
+    : `${advance.referencePrefix}:${advance.transactionNo}`;
 }
 
 export function findPaymentVoucherCopyCandidates<TCandidate extends PaymentVoucherCopyCandidate>(
@@ -230,7 +238,7 @@ export function buildCashDisbursementCopyRecordSet<TCandidate extends PaymentVou
   getAmount,
   getReferencePrefix,
   getRemarks,
-  getSource,
+  getSourceNo,
   isAlreadyAdded,
   prefix,
   source,
@@ -252,8 +260,8 @@ export function buildCashDisbursementCopyRecordSet<TCandidate extends PaymentVou
       id: `${prefix}:${candidate.id}`,
       partyName: candidate.partyName || "",
       remarks: getRemarks ? getRemarks(candidate) : candidate.remarks || "",
-      source: getSource ? getSource(candidate) : source,
-      sourceNo: candidate.transactionNo,
+      source,
+      sourceNo: getSourceNo ? getSourceNo(candidate) : candidate.transactionNo,
     };
   });
 }

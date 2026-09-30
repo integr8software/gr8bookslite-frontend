@@ -20,7 +20,7 @@ import type {
   UpdateCashAdvanceStatusDtoStatus,
 } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 import { fetchTransactionNumber } from "@/app/src/services/shared/transaction-number/TransactionNumberApi";
-import { fetchPostingAccountLookupOptions } from "@/app/src/services/modules/financial-maintenance/charts-of-accounts/ChartOfAccountsLookupApi";
+import { fetchDisbursementTypeOptions } from "@/app/src/services/modules/financial-maintenance/disbursement-type/DisbursementTypeApi";
 import { fetchResponsibilityCenterLookupOptions } from "@/app/src/services/modules/financial-maintenance/responsibility-center/ResponsibilityCenterLookupApi";
 import { fetchPartyLookupOptions } from "@/app/src/services/modules/party-management/PartyLookupApi";
 import { cleanCopyFromQueryParams } from "@/app/src/utils/query.util";
@@ -67,8 +67,7 @@ export async function fetchCashAdvancePartyOptions() {
       | undefined;
 
     const employeeAdvance = rawAccountingAccounts?.employeeAdvanceAccount;
-    const employeeAdvanceAccountId =
-      employeeAdvance?.id ?? (party.employeeAdvanceAccount ? String(party.employeeAdvanceAccount) : undefined);
+    const employeeAdvanceDisbursementTypeId = party.employeeAdvanceAccount ? String(party.employeeAdvanceAccount) : undefined;
     const employeeAdvanceAccountCode = employeeAdvance?.accountCode ?? undefined;
     const employeeAdvanceAccountTitle = employeeAdvance?.accountTitle ?? undefined;
 
@@ -82,34 +81,33 @@ export async function fetchCashAdvancePartyOptions() {
       cashAdvanceLimit: String(party.cashAdvanceLimit ?? ""),
       totalCashAdvance: String(party.totalCashAdvance ?? "0.00"),
       availableCashAdvance: String(party.availableCashAdvance ?? ""),
-      employeeAdvanceAccountId,
+      employeeAdvanceDisbursementTypeId,
       employeeAdvanceAccountCode,
       employeeAdvanceAccountTitle,
     };
   });
 }
 
-export async function fetchCashAdvanceAccountOptions() {
-  const accounts = await fetchPostingAccountLookupOptions();
+export async function fetchCashAdvanceDisbursementTypeOptions() {
+  const options = await fetchDisbursementTypeOptions("disbursement");
 
-  const arAccounts = accounts.filter(
-    (account) =>
-      account.accountCode.startsWith("1010103") ||
-      account.accountCode === "1010103000" ||
-      account.accountTitle.toLowerCase().includes("receivable") ||
-      account.accountTitle.toLowerCase().includes("advance"),
-  );
-
-  const finalAccounts = arAccounts.length > 0 ? arAccounts : accounts;
-
-  return finalAccounts.map((account) => ({
-    name: account.accountTitle,
-    label: account.accountCode,
-    value: account.accountId,
-    accountId: account.accountId,
-    accountCode: account.accountCode,
-    accountTitle: account.accountTitle,
-  }));
+  return options
+    .filter(
+      (option) =>
+        Boolean(option.chartAccountId) &&
+        Boolean(option.accountCode) &&
+        Boolean(option.accountTitle),
+    )
+    .map((option) => ({
+      name: option.defaultAccountName,
+      label: option.defaultAccountName,
+      value: option.id,
+      accountId: option.chartAccountId ?? undefined,
+      accountCode: option.accountCode ?? "",
+      accountTitle: option.accountTitle ?? "",
+      disbursementTypeId: option.id,
+      disbursementTypeName: option.defaultAccountName,
+    }));
 }
 
 export async function fetchCashAdvanceResponsibilityCenters() {
@@ -212,6 +210,7 @@ function mapCashAdvanceValuesToApi(values: CashAdvanceFormValues, options?: Cash
   return {
     accountCode: values.accountCode,
     accountTitle: values.accountTitle,
+    expenseTypeId: values.expenseTypeId || undefined,
     accountingEntries: values.accountingEntries,
     branchUnitId: options?.branchUnitId,
     costCenter: values.costCenter,
@@ -254,6 +253,7 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
     projectRef,
     accountCode: String(record.accountCode ?? ""),
     accountTitle: String(record.accountTitle ?? ""),
+    expenseTypeId: String(record.expenseTypeId ?? ""),
     costCenter: String(record.costCenter ?? ""),
     currency: String(record.currency ?? formValues?.currency ?? "PHP"),
     exchangeRate: (record.exchangeRate as string | number | undefined) ?? formValues?.exchangeRate ?? "1.00",

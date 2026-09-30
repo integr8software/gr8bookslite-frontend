@@ -55,7 +55,7 @@ export function AccountsPayableVoucherHeaderPage({ onPreview, page }: AccountsPa
                 records={page.purchaseOrderCopyRecords}
                 restrictToSameParty
                 selectionMode="multiple"
-                sources={["Purchase Order"]}
+                sources={["Purchase Order", "Journal Voucher"]}
                 onApply={page.copyFromPurchaseOrder}
               />
               {page.mode === "edit" ? (

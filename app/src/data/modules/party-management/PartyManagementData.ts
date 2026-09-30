@@ -190,7 +190,18 @@ export function createPartyInformationFormValues(
 
 export function createPartySubmitPayload(values: PartyInformationFormValues) {
   const partyTypes = normalizePartyTypesForClassification(values.partyTypes, values.classification);
-  const addresses = normalizePartyAddresses(values.addresses, partyTypes, values.classification);
+  const normalizedAddresses = normalizePartyAddresses(values.addresses, partyTypes, values.classification);
+  const hasAddressDetails = normalizedAddresses.some((address) =>
+    [
+      address.addressLine1,
+      address.addressLine2,
+      address.barangay,
+      address.cityMunicipality,
+      address.province,
+      address.region,
+    ].some((value) => value.trim()),
+  );
+  const addresses = hasAddressDetails ? normalizedAddresses : [];
   const name =
     values.classification === "Non-Individual"
       ? values.partyName.trim()

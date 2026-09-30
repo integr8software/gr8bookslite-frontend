@@ -87,7 +87,6 @@ function AccountFields({
         <Field
           label="Default Receivable Account"
           error={errors.defaultReceivableAccount}
-          required
         >
           <ChartAccountDropdown
             addAction={createAccountAddAction(
@@ -110,7 +109,6 @@ function AccountFields({
         <Field
           label="Default Customer Advance Account"
           error={errors.customerAdvanceAccount}
-          required
         >
           <ChartAccountDropdown
             addAction={createAccountAddAction(
@@ -131,7 +129,6 @@ function AccountFields({
         <Field
           label="Default Payable Account"
           error={errors.defaultPayableAccount}
-          required
         >
           <ChartAccountDropdown
             addAction={createAccountAddAction(
@@ -152,7 +149,6 @@ function AccountFields({
         <Field
           label="Default Vendor Advance Account"
           error={errors.vendorAdvanceAccount}
-          required
         >
           <ChartAccountDropdown
             addAction={createAccountAddAction(
@@ -195,7 +191,6 @@ function AccountFields({
         <Field
           label="Default Employee Advance Disbursement Type"
           error={errors.employeeAdvanceAccount}
-          required
         >
           <ChartAccountDropdown
             accounts={accountOptions.employeeAdvanceAccount}
@@ -210,7 +205,6 @@ function AccountFields({
         <Field
           label="Default Employee Payable Account"
           error={errors.employeePayableAccount}
-          required
         >
           <ChartAccountDropdown
             addAction={createAccountAddAction(

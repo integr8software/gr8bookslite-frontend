@@ -388,7 +388,6 @@ function AddressFields({
           label="Full Address"
           name="addressLine1"
           placeholder="Enter the complete foreign address"
-          required
           value={address.addressLine1}
           onChange={onAddressInputChange}
         />

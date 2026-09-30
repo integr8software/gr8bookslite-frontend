@@ -109,6 +109,7 @@ export const MainMasterNavigationSections: MainNavigationSection[] = [
     "master-subscriptions",
   ),
   directSection("master-invoices-section", "Revenue & Transactions", "/master/invoices", "invoice", "workspace.billing.invoices", "master-invoices"),
+  directSection("master-bir-reports-section", "BIR Reports", "/master/bir-reports", "invoice", "workspace.billing.invoices", "master-bir-reports"),
   directSection(
     "master-promotions-section",
     "Promotions",

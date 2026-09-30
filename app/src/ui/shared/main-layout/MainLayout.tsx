@@ -56,6 +56,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
     isCompanySwitching,
     companySwitchMessage,
     isLoggingOut,
+    routeAccessDecision,
     isRedirectingToOnboarding,
     isShellLoading,
     isProfileLoading,
@@ -140,8 +141,12 @@ function MainLayoutContent({ children }: MainLayoutProps) {
     return <MainLoadingScreen message="Loading company branches..." />;
   }
 
+  if (routeAccessDecision.status !== "allowed") {
+    return <MainLoadingScreen message="Checking your access..." />;
+  }
+
   return (
-    <div className="flex h-screen max-w-full flex-col overflow-hidden bg-white text-darknavy">
+    <div className="flex h-dvh max-w-full flex-col overflow-hidden bg-white text-darknavy">
       <MainActivityLogger breadcrumbs={breadcrumbs} currentBranch={currentBranch} />
       <MainNavigationProgress />
 

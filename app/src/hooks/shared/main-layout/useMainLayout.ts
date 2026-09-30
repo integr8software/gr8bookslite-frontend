@@ -53,6 +53,7 @@ import { useAuthProfileQuery } from "@/app/src/hooks/auth/useAuthProfileQuery";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useWorkspaceCompanyMainLayoutBranches } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyMainLayoutBranches";
 import { GetAuthProfileAccess, GetAuthProfileCompanyId, ResolveAuthProfileEffectiveRole } from "@/app/src/services/auth/AuthProfileAccess";
+import { AuthRouteCapabilities, HasAuthRouteCapability, ResolveAuthRouteAccess } from "@/app/src/services/auth/AuthRouteAccess";
 import { CreateFrontendAuthSession, SwitchCompanyContext } from "@/app/src/services/auth/AuthApi";
 import { AuthenticatedSessionMarker } from "@/app/src/data/auth/AuthSessionStorage";
 import { NotifyAuthSessionExpired } from "@/app/src/services/auth/AuthSessionExpired";
@@ -215,9 +216,10 @@ export function useMainLayout() {
   const isMasterRoute = isMasterPath(pathname);
   const isWorkspaceRoute = isWorkspacePath(pathname);
   const isAccountRoute = isAccountPath(pathname);
-  const hasMasterAccess = effectiveRole === AuthEffectiveRoleCodes.SuperAdmin;
-  const hasWorkspaceAccess =
-    authProfile && effectiveRole !== AuthEffectiveRoleCodes.SuperAdmin ? ProfileHasWorkspaceAccess(authProfile) : false;
+  const hasMasterAccess = HasAuthRouteCapability(authProfile, AuthRouteCapabilities.MasterAdministration);
+  const hasWorkspaceAccess = HasAuthRouteCapability(authProfile, AuthRouteCapabilities.WorkspaceAdministration);
+  const routeAccessDecision = ResolveAuthRouteAccess(authProfile, pathname);
+  const deniedRouteRedirectPath = routeAccessDecision.status === "denied" ? routeAccessDecision.redirectPath : null;
   const isProfileLoading = Boolean(accessToken) && !authProfile && isAuthProfileFetching;
   const shouldRedirectToOnboarding = RequiresOnboarding(authProfile);
 
@@ -228,6 +230,14 @@ export function useMainLayout() {
 
     router.replace(OnboardingRoutePath);
   }, [router, shouldRedirectToOnboarding]);
+
+  useEffect(() => {
+    if (!deniedRouteRedirectPath || shouldRedirectToOnboarding) {
+      return;
+    }
+
+    router.replace(deniedRouteRedirectPath);
+  }, [deniedRouteRedirectPath, router, shouldRedirectToOnboarding]);
 
   useEffect(() => {
     if (!isAuthProfileError || hasHandledAuthProfileErrorRef.current || !IsUnauthorizedApiError(authProfileError)) {
@@ -949,6 +959,7 @@ export function useMainLayout() {
     isShellLoading: !isAuthSessionReady || isProfileLoading || shouldRedirectToOnboarding,
     isRedirectingToOnboarding: shouldRedirectToOnboarding,
     isProfileLoading,
+    routeAccessDecision,
     isBranchLoading,
     shouldShowBranchSwitcher,
     isHelpOpen,
@@ -1003,24 +1014,6 @@ function shouldShowBranchControls(branches: MainBranch[]) {
   }
 
   return true;
-}
-
-function ProfileHasWorkspaceAccess(profile: AuthProfile) {
-  const effectiveRole = ResolveAuthProfileEffectiveRole(profile);
-
-  if (effectiveRole === AuthEffectiveRoleCodes.SuperAdmin) {
-    return false;
-  }
-
-  if (effectiveRole === AuthEffectiveRoleCodes.Admin) {
-    return true;
-  }
-
-  return (
-    profile.companies?.some(
-      (company) => company.role === AuthMembershipRoleCodes.Admin && isOptionalActiveStatus(company.membershipStatus),
-    ) ?? false
-  );
 }
 
 function hasCurrentCompanyAdministrationAccess(profile: AuthProfile | undefined, companyId: string) {

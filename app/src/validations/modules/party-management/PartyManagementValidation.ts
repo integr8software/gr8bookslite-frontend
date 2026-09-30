@@ -29,7 +29,7 @@ export const PartyInformationRequiredFieldsToastMessage = "Please fill up the re
 
 const PartyInformationAddressSchema = z.object({
   id: z.string().trim().min(1),
-  addressName: z.string().trim(),
+  addressName: z.string().trim().min(1, "Enter an address name."),
   addressLine1: z.string().trim(),
   addressLine2: z.string().trim(),
   barangay: z.string().trim(),
@@ -104,7 +104,8 @@ export const PartyInformationFormSchema = z
     defaultResponsibilityCenterName: z.string().trim(),
     defaultPaymentTypeId: z.string().trim(),
     defaultPaymentTypeName: z.string().trim(),
-    defaultBankAccountId: z.string().trim(),
+    defaultBank: z.string().trim(),
+    defaultBankAccountNo: z.string().trim(),
     tin: z
       .string()
       .trim()
@@ -166,16 +167,6 @@ export const PartyInformationFormSchema = z
         code: z.ZodIssueCode.custom,
         message: "Select a valid BIR ATC code from the list.",
         path: ["atcCode"],
-      });
-    }
-
-    const defaultAddressCount = values.addresses.filter((address) => address.isDefault).length;
-
-    if (values.addresses.length > 0 && defaultAddressCount !== 1) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Set exactly one default address.",
-        path: [AddressesField],
       });
     }
 
@@ -250,94 +241,18 @@ export const PartyInformationFormSchema = z
       }
     }
 
-    const requiredAccountingFields = [
-      {
-        enabled: values.partyTypes.includes("Customer"),
-        field: "defaultReceivableAccount",
-        message: "Default receivable account is required.",
-      },
-      {
-        enabled: values.partyTypes.includes("Customer"),
-        field: "customerAdvanceAccount",
-        message: "Default customer advance account is required.",
-      },
-      {
-        enabled: values.partyTypes.includes("Vendor"),
-        field: "defaultPayableAccount",
-        message: "Default payable account is required.",
-      },
-      {
-        enabled: values.partyTypes.includes("Vendor"),
-        field: "vendorAdvanceAccount",
-        message: "Default vendor advance account is required.",
-      },
-      {
-        enabled: values.partyTypes.includes("Employee"),
-        field: "employeeAdvanceAccount",
-        message: "Default employee advance account is required.",
-      },
-      {
-        enabled: values.partyTypes.includes("Employee"),
-        field: "employeePayableAccount",
-        message: "Default employee payable account is required.",
-      },
-    ] as const;
-
-    requiredAccountingFields.forEach((accountField) => {
-      if (accountField.enabled && !values[accountField.field].trim()) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: accountField.message,
-          path: [accountField.field],
-        });
-      }
-    });
-
-    const addressRoleChecks = [
-      {
-        enabled: values.partyTypes.includes("Customer") || values.partyTypes.includes("Vendor"),
-        field: "isBilling",
-        label: "billing",
-      },
-      {
-        enabled: values.partyTypes.includes("Customer"),
-        field: "isDelivery",
-        label: "delivery",
-      },
-      {
-        enabled: values.partyTypes.includes("Employee") || values.partyTypes.includes("Member"),
-        field: "isHome",
-        label: "home",
-      },
-    ] as const;
-
-    addressRoleChecks.forEach((role) => {
-      const selectedCount = values.addresses.filter((address) => Boolean(address[role.field])).length;
-
-      if (selectedCount > 1) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: `Select only one ${role.label} address.`,
-          path: [AddressesField],
-        });
-      }
-
-      if (!role.enabled && selectedCount > 0) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: `Remove the ${role.label} address role for this party type.`,
-          path: [AddressesField],
-        });
-      }
-    });
-
   });
 
 export function validatePartyInformationForm(values: PartyInformationFormValues): PartyInformationFormErrors {
   const parsed = PartyInformationFormSchema.safeParse(values);
+
+  if (parsed.success) {
+    return {};
+  }
+
   const errors: PartyInformationFormErrors = {};
 
-  for (const issue of parsed.success ? [] : parsed.error.issues) {
+  for (const issue of parsed.error.issues) {
     const field = issue.path[issue.path.length - 1];
 
     if (field === "atcCode" && !errors.atcCode) {
@@ -408,32 +323,6 @@ export function validatePartyInformationForm(values: PartyInformationFormValues)
       errors.cashAdvanceLimit = issue.message;
     } else if (field === "termId" && !errors.termId) {
       errors.termId = issue.message;
-    }
-  }
-
-  for (const address of values.partyTypes.length > 0 ? values.addresses : []) {
-    let field: "addressLine1" | "provinceCode" | "cityMunicipalityCode" | "barangayCode" | undefined;
-    let message: string | undefined;
-
-    if (address.isForeign) {
-      if (!address.addressLine1.trim()) {
-        field = "addressLine1";
-        message = "Enter the complete foreign address.";
-      }
-    } else if (!address.regionCode.trim() || !address.provinceCode.trim()) {
-      field = "provinceCode";
-      message = "Select a province.";
-    } else if (!address.cityMunicipalityCode.trim()) {
-      field = "cityMunicipalityCode";
-      message = "Select a city or municipality.";
-    } else if (!address.barangayCode.trim()) {
-      field = "barangayCode";
-      message = "Select a barangay.";
-    }
-
-    if (field && message) {
-      errors.addressFields ??= {};
-      errors.addressFields[address.id] = { [field]: message };
     }
   }
 

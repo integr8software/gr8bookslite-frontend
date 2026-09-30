@@ -15,6 +15,7 @@ import {
   TransactionTextField,
 } from "@/app/src/ui/shared/transaction-setup/TransactionFormFields";
 import { formatExchangeRateInput } from "@/app/src/utils/number.util";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 export function DisbursementVoucherDetailsFields({
   canAddPartyName,
@@ -61,7 +62,7 @@ export function DisbursementVoucherDetailsFields({
   );
 
   return (
-    <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
+    <ModuleSection collapsible number={1} title="Voucher Details">
       <div className="grid min-w-0 gap-5 xl:grid-cols-3">
         {/* Column 1: Name & Lookup Fields */}
         <div className="grid min-w-0 content-start gap-5">
@@ -237,6 +238,6 @@ export function DisbursementVoucherDetailsFields({
           <TransactionTextField value={values.status} isReadonly label="Status" error={errors.status} onValueChange={() => undefined} />
         </div>
       </div>
-    </section>
+    </ModuleSection>
   );
 }

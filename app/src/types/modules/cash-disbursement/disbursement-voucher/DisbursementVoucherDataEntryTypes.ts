@@ -31,8 +31,6 @@ export type DisbursementEntryColumnId =
   | "debit"
   | "credit";
 
-export type DisbursementEntryView = "accounting" | "expense";
-
 export type ExpenseEntryColumnId =
   | "disbursementCode"
   | "expenseType"

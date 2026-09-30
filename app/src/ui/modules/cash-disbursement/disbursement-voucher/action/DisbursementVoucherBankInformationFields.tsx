@@ -1,6 +1,7 @@
 import type { DisbursementVoucherBankInformationFieldsProps } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";
 import { TransactionField, TransactionFieldClassName } from "@/app/src/ui/shared/transaction-setup/TransactionFormFields";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 import {
   DisbursementVoucherPaymentFields,
   getPaymentTypeDetailKind,
@@ -27,7 +28,7 @@ export function DisbursementVoucherBankInformationFields({
   const doesNotRequireBankInformation = !paymentDetailKind || paymentDetailKind === "cash";
 
   return (
-    <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
+    <ModuleSection collapsible number={2} title="Payment Information">
       {doesNotRequireBankInformation ? (
         <div className="rounded-lg border border-dashed border-darknavy/15 bg-darknavy/[0.02] px-4 py-10 text-center">
           <p className="text-sm font-semibold text-darknavy">No bank information required</p>
@@ -95,6 +96,6 @@ export function DisbursementVoucherBankInformationFields({
           ) : null}
         </div>
       )}
-    </section>
+    </ModuleSection>
   );
 }

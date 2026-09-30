@@ -60,7 +60,6 @@ import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from
 import type {
   DisbursementLineEntry,
   DisbursementVoucherActionMode,
-  DisbursementVoucherActionTab,
   DisbursementVoucherBankAccount,
   DisbursementVoucherFormErrors,
   DisbursementVoucherFormValues,
@@ -179,7 +178,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   );
   const [errors, setErrors] = useState<DisbursementVoucherFormErrors>({});
   const [pendingSubmitValues, setPendingSubmitValues] = useState<DisbursementVoucherFormValues | null>(null);
-  const [activeTab, setActiveTab] = useState<DisbursementVoucherActionTab>("details");
   const [isBankMasterfileDrawerOpen, setIsBankMasterfileDrawerOpen] = useState(false);
   const [isDisbursementTypeDrawerOpen, setIsDisbursementTypeDrawerOpen] = useState(false);
   const [isPartyNameDrawerOpen, setIsPartyNameDrawerOpen] = useState(false);
@@ -1972,7 +1970,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     discardDraft,
     hasDiscardableChanges: isDirty,
     saveDraft: draft.saveDraft,
-    activeTab,
     bankAccounts,
     chartAccounts: chartAccountsQuery.data ?? [],
     chartAccountOptions: accountOptionsQuery.data ?? [],
@@ -2033,7 +2030,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     handleUpdateEntry,
     handleUpdateEntryFields,
     handleUpdateStatus,
-    setActiveTab,
     setIsBankMasterfileDrawerOpen,
     setIsDisbursementTypeDrawerOpen,
     setIsPartyNameDrawerOpen,

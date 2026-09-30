@@ -3,9 +3,7 @@ import { getModuleRoute } from "@/app/src/data/shared/modules/ModuleCatalogData"
 import { TransactionOverviewColumnWidths } from "@/app/src/constants/shared/module/TransactionOverviewConstants";
 import type {
   DisbursementVoucherActionMode,
-  DisbursementVoucherActionTab,
   DisbursementVoucherCopySource,
-  DisbursementVoucherPaymentErrorField,
   DisbursementVoucherStatus,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 
@@ -73,24 +71,6 @@ export const DisbursementVoucherNotFoundCopy = {
   description: "The selected transaction is no longer available, or the voucher link is no longer valid.",
   title: "Disbursement record not found",
 } as const;
-
-export const DisbursementVoucherActionTabs: {
-  id: DisbursementVoucherActionTab;
-  label: string;
-}[] = [
-  { id: "details", label: "Voucher Details" },
-  { id: "payment-information", label: "Payment Information" },
-  { id: "attachments", label: "File Attachments" },
-];
-
-export const DisbursementVoucherPaymentInformationErrorFields = [
-  "bankAccountCode",
-  "checkDate",
-  "checkNo",
-  "payee",
-  "transferAccountNo",
-  "transferToBank",
-] as const satisfies readonly DisbursementVoucherPaymentErrorField[];
 
 export const DisbursementVoucherStatuses = {
   Cancelled: "Cancelled",

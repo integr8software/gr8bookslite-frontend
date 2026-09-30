@@ -1,26 +1,16 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import {
   DefaultDisbursementEntryColumnWidths,
   DisbursementEntryColumnLabels,
-  DisbursementVoucherExpenseEntryView,
 } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryConstants";
-import {
-  applyVoucherPartyToEntryUpdates,
-} from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
+import { applyVoucherPartyToEntryUpdates } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
 import { useDisbursementVoucherEntryLookups } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucherEntryLookups";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
-import type {
-  DisbursementEntryView,
-  VoucherDataEntryProps,
-} from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryTypes";
+import type { VoucherDataEntryProps } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryTypes";
 import type { DisbursementLineEntry } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import { DisbursementVoucherAccountingEntryTable } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherAccountingEntryTable";
 import { createDisbursementAccountingEntryColumns } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherEntryColumns";
 import { DisbursementVoucherDetailEntryTable } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherDetailEntryTable";
-import {
-  DisbursementVoucherEntryTabs,
-  DisbursementVoucherAccountingEntryView,
-} from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherEntryTabs";
 
 export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   const {
@@ -54,10 +44,8 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   } = props;
   const variance = Math.abs(totalDebit - totalCredit);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-  const isDebitMemo =
-    paymentTypeRecord?.type === "Debit Memo" || (paymentMethod ?? "").trim().toLowerCase().includes("debit memo");
+  const isDebitMemo = paymentTypeRecord?.type === "Debit Memo" || (paymentMethod ?? "").trim().toLowerCase().includes("debit memo");
 
-  const [entryView, setEntryView] = useState<DisbursementEntryView>(DisbursementVoucherExpenseEntryView);
   const {
     chartAccounts,
     ewtOptions,
@@ -146,7 +134,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         columnLabels: accountingColumnLabels,
         columnWidths: DefaultDisbursementEntryColumnWidths,
         ewtOptions,
-        isReadonly,
+        isReadonly: true,
         onAccountTitleLookupOpen: handleAccountTitleLookupOpen,
         onAddPartyName,
         onTaxLookupOpen: handleTaxLookupOpen,
@@ -164,7 +152,6 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
       ewtOptions,
       handleAccountTitleLookupOpen,
       handleTaxLookupOpen,
-      isReadonly,
       onAddPartyName,
       onUpdateEntry,
       onUpdateEntryFields,
@@ -175,8 +162,36 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     ],
   );
 
-  if (entryView === DisbursementVoucherAccountingEntryView) {
-    return (
+  return (
+    <div className="grid gap-3">
+      <DisbursementVoucherDetailEntryTable
+        accountingColumns={detailColumns}
+        canAddExpenseType={canAddExpenseType}
+        canAddResponsibilityCenter={canAddResponsibilityCenter}
+        errors={errors}
+        ewtOptions={ewtOptions}
+        expenseAccounts={expenseAccounts}
+        expenseRows={expenseRows}
+        isDebitMemo={isDebitMemo}
+        isMultiCheckNumber={isMultiCheckNumber}
+        isReadonly={isReadonly}
+        title="Disbursement Details"
+        onAddEntries={onAddEntries}
+        onAddExpenseType={onAddExpenseType}
+        onAddResponsibilityCenter={onAddResponsibilityCenter}
+        onClearEntries={onClearEntries}
+        onDisbursementTypeLookupOpen={handleDisbursementTypeLookupOpen}
+        onDuplicateEntry={onDuplicateEntry}
+        onInsertEntry={onInsertEntry}
+        onMoveEntry={onMoveEntry}
+        onRemoveEntry={onRemoveEntry}
+        onResponsibilityCenterLookupOpen={handleResponsibilityCenterLookupOpen}
+        onTaxLookupOpen={handleTaxLookupOpen}
+        responsibilityCenterOptions={responsibilityCenterOptions}
+        taxCodes={taxCodes}
+        updateExpenseEntryFields={updateExpenseEntryFields}
+        vatOptions={vatOptions}
+      />
       <DisbursementVoucherAccountingEntryTable
         accountingColumns={accountingColumns}
         accountingRows={entries}
@@ -184,7 +199,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         isDebitMemo={isDebitMemo}
         isMultiCheckNumber={isMultiCheckNumber}
         isReadonly
-        title={<DisbursementVoucherEntryTabs activeTab={entryView} onTabChange={setEntryView} />}
+        title="Accounting Entries"
         totalCredit={totalCredit}
         totalDebit={totalDebit}
         variance={variance}
@@ -195,38 +210,6 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         onMoveEntry={onMoveEntry}
         onRemoveEntry={onRemoveEntry}
       />
-    );
-  }
-
-  return (
-    <DisbursementVoucherDetailEntryTable
-      accountingColumns={detailColumns}
-      canAddExpenseType={canAddExpenseType}
-      canAddResponsibilityCenter={canAddResponsibilityCenter}
-      errors={errors}
-      ewtOptions={ewtOptions}
-      expenseAccounts={expenseAccounts}
-      expenseRows={expenseRows}
-      isDebitMemo={isDebitMemo}
-      isMultiCheckNumber={isMultiCheckNumber}
-      isReadonly={isReadonly}
-      title={<DisbursementVoucherEntryTabs activeTab={entryView} onTabChange={setEntryView} />}
-      onAddEntries={onAddEntries}
-      onAddExpenseType={onAddExpenseType}
-      onAddResponsibilityCenter={onAddResponsibilityCenter}
-      onClearEntries={onClearEntries}
-      onDisbursementTypeLookupOpen={handleDisbursementTypeLookupOpen}
-      onDuplicateEntry={onDuplicateEntry}
-      onInsertEntry={onInsertEntry}
-      onMoveEntry={onMoveEntry}
-      onRemoveEntry={onRemoveEntry}
-      onResponsibilityCenterLookupOpen={handleResponsibilityCenterLookupOpen}
-      onTaxLookupOpen={handleTaxLookupOpen}
-      responsibilityCenterOptions={responsibilityCenterOptions}
-      taxCodes={taxCodes}
-      updateExpenseEntryFields={updateExpenseEntryFields}
-      vatOptions={vatOptions}
-    />
+    </div>
   );
 }
-

@@ -388,7 +388,6 @@ function AddressFields({
           label="Full Address"
           name="addressLine1"
           placeholder="Enter the complete foreign address"
-          required
           value={address.addressLine1}
           onChange={onAddressInputChange}
         />
@@ -398,7 +397,6 @@ function AddressFields({
           disabled={disabled}
           id={`party-address-autocomplete-${sectionKey}-${address.id}`}
           placeholder="Search or enter full address"
-          required
           syncDetailsOnQueryChange
           value={address}
           action={
@@ -471,7 +469,6 @@ function AddressFields({
                   ? "Loading provinces"
                   : "--Select Province--"
               }
-              required
               value={address.provinceCode}
               onChange={(value) => onSelectProvince(value, address.id)}
               onSelectOption={(option) =>
@@ -502,7 +499,6 @@ function AddressFields({
                     ? "Loading cities"
                     : "--Select City--"
               }
-              required
               value={address.cityMunicipalityCode}
               onChange={(value) => onSelectCityMunicipality(value, address.id)}
               onSelectOption={(option) =>
@@ -529,7 +525,6 @@ function AddressFields({
                     ? "Loading barangays"
                     : "--Select Barangay--"
               }
-              required
               value={address.barangayCode}
               onChange={(value) => onSelectBarangay(value, address.id)}
               onSelectOption={(option) =>

@@ -70,6 +70,7 @@ export type PettyCashVoucherCopyFromCandidate = {
     availableGrossAmount: number;
     ewtAmount: number;
     ewtCode?: string | null;
+    ewtId?: number | null;
     ewtPercent: number;
     grossAmount: number;
     id: string;
@@ -112,6 +113,7 @@ type PettyCashVoucherCopyFromSource = Omit<PettyCashVoucherCopyFromCandidate, "g
     > & {
       atcAmount: number;
       atcCode?: string | null;
+      atcId?: number | null;
       atcRate: number;
       disbursementTypeId?: string | null;
       netOfVatAmount: number;
@@ -401,6 +403,7 @@ export async function fetchPettyCashVoucherCopyFromCandidates(params?: {
         disburseAmount: detail.netPayableAmount,
         ewtAmount: detail.atcAmount,
         ewtCode: detail.atcCode,
+        ewtId: detail.atcId,
         ewtPercent: detail.atcRate,
         expenseTypeId: detail.disbursementTypeId,
         netAmount: detail.netOfVatAmount,

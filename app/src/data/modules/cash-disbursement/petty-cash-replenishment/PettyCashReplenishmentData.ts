@@ -204,6 +204,7 @@ export function applyPettyCashVoucherToReplenishmentForm(
         disbursementType: item.disbursementType || item.expenseType || item.type || "",
         expenseTypeId: item.expenseTypeId || "",
         ewtCode: item.ewtCode,
+        ewtId: item.ewtTaxId ? Number(item.ewtTaxId) : undefined,
         particulars: item.particulars || item.remarks || source.remarks,
         responsibilityCenterCode: item.responsibilityCenterCode || "",
         responsibilityCenterName: item.responsibilityCenterName || "",

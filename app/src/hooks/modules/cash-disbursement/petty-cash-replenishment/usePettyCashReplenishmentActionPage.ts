@@ -438,6 +438,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
           disburseAmount: String(detailCashReleased),
           ewtAmount: String(detail.ewtAmount ?? 0),
           ewtCode: detail.ewtCode || "",
+          ewtId: detail.ewtId,
           ewtPercent: String(detail.ewtPercent ?? 0),
           netAmount: String(Number(detail.netAmount ?? detailGrossAmount)),
           particulars:

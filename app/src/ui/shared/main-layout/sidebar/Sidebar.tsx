@@ -571,7 +571,7 @@ export function MainSidebar({
 					ref={scrollContainerRef}
 					onWheelCapture={suppressAutoScrollFromSidebarInteraction}
 					onTouchStartCapture={suppressAutoScrollFromSidebarInteraction}
-					className="main-sidebar-navigation-scrollbar min-h-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden overscroll-contain py-4 pl-3 pr-0"
+					className="main-sidebar-navigation-scrollbar min-h-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-4"
 				>
 					<DndContext
 						sensors={sensors}

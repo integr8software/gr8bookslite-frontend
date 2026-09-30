@@ -30,7 +30,7 @@ export function SidebarNavigationContent({
 			items={sections.map((s) => s.key)}
 			strategy={verticalListSortingStrategy}
 		>
-			<div className="space-y-2">
+			<div className="space-y-1">
 				{sections.map((section) => {
 					if (
 						section.key === "workspace" ||

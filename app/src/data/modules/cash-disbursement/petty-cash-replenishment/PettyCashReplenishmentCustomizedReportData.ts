@@ -8,7 +8,7 @@ import type { PettyCashReplenishmentFormValues } from "@/app/src/types/modules/c
 import type { FormSignatoryRow } from "@/app/src/types/modules/system-administration/form-signatory/FormSignatoryTypes";
 import type { WorkspaceCompanyRecord } from "@/app/src/types/workspace/WorkspaceCompanyTypes";
 import { formatCurrency } from "@/app/src/utils/currency.util";
-import { formatDate } from "@/app/src/utils/date.util";
+import { formatBusinessDate, formatDate } from "@/app/src/utils/date.util";
 
 const EmptyCompanyLogo = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
 
@@ -51,14 +51,14 @@ export function createPettyCashReplenishmentCustomizedReportData(
     generatedAt: new Intl.DateTimeFormat("en-US", {
       timeZone: "Asia/Manila", month: "long", day: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true,
     }).format(new Date()),
-    amountInWords: formatAccountsPayableVoucherAmountInWords(totals.grossAmount, currency),
+    amountInWords: totals.grossAmount <= 0 ? "" : formatAccountsPayableVoucherAmountInWords(totals.grossAmount, currency),
     totalAmount: formatCurrency(totals.replenishmentAmount, currency),
     totalGrossAmount: formatCurrency(totals.grossAmount, currency),
     totalNetAmount: formatCurrency(totals.netAmount, currency),
     totalVatAmount: formatCurrency(totals.vatAmount, currency),
     totalEwtAmount: formatCurrency(totals.ewtAmount, currency),
     items: entries.map((entry) => ({
-      date: formatDate(entry.pettyCashDate),
+      date: formatBusinessDate(entry.pettyCashDate),
       pettyCashNo: entry.pettyCashNo,
       supplierName: entry.supplierName || entry.employee,
       payee: entry.supplierName || entry.employee,

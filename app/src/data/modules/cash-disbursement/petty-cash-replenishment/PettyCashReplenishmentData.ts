@@ -248,8 +248,8 @@ export function applyPettyCashVoucherToReplenishmentForm(
     projectName: sourceValues?.projectName ?? "",
     projectId: sourceValues?.projectId ?? "",
     remarks: source.remarks || values.remarks,
-    responsibilityCenter: sourceValues?.responsibilityCenter ?? "",
-    responsibilityCenterCode: sourceValues?.responsibilityCenterCode ?? "",
+    responsibilityCenter: values.responsibilityCenter,
+    responsibilityCenterCode: values.responsibilityCenterCode,
     entries,
   };
 }

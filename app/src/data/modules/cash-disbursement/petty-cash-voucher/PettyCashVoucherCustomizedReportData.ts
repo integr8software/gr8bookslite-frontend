@@ -43,7 +43,7 @@ export function createPettyCashVoucherCustomizedReportData(
     preparedBy: signatory("prepared", 0),
     verifiedBy: signatory("checked", 1),
     approvedBy: signatory("approved", 2),
-    amountInWords: totals.grossAmount <= 0 ? "Zero" : formatAccountsPayableVoucherAmountInWords(totals.grossAmount, currency),
+    amountInWords: totals.grossAmount <= 0 ? "" : formatAccountsPayableVoucherAmountInWords(totals.grossAmount, currency),
     generatedAt: new Intl.DateTimeFormat("en-US", {
       timeZone: "Asia/Manila", month: "long", day: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true,
     }).format(new Date()),

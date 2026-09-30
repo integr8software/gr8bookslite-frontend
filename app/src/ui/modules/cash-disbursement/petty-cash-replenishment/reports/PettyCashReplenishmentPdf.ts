@@ -9,7 +9,7 @@ import {
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
 import type { PettyCashReplenishmentFormValues } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import { formatCurrency } from "@/app/src/utils/currency.util";
-import { formatDate } from "@/app/src/utils/date.util";
+import { formatBusinessDate, formatDate } from "@/app/src/utils/date.util";
 import type { FormSignatoryRow } from "@/app/src/types/modules/system-administration/form-signatory/FormSignatoryTypes";
 import type { WorkspaceCompanyRecord } from "@/app/src/types/workspace/WorkspaceCompanyTypes";
 
@@ -40,7 +40,7 @@ function createPdfDefinition(
   const reportEntries = getPettyCashReplenishmentReportEntries(values.entries);
   const totals = calculatePettyCashReplenishmentReportTotals(reportEntries);
   const rows: TableCell[][] = reportEntries.map((entry) => [
-    formatDate(entry.pettyCashDate),
+    formatBusinessDate(entry.pettyCashDate),
     entry.pettyCashNo,
     entry.supplierName || "",
     entry.disbursementType || "",

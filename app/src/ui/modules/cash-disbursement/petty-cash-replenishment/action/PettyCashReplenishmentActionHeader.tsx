@@ -87,7 +87,10 @@ export function PettyCashReplenishmentActionHeader({
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back
             </Link>
-            {page.mode === "view" && page.record && page.record.status !== PettyCashReplenishmentStatuses.Cancelled ? (
+            {page.mode === "view" &&
+            page.record &&
+            page.record.status !== PettyCashReplenishmentStatuses.Cancelled &&
+            page.record.status !== PettyCashReplenishmentStatuses.Saved ? (
               <ModuleActionButton
                 variant="secondary"
                 icon={Ban}

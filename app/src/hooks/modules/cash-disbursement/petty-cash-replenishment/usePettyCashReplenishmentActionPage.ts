@@ -40,6 +40,8 @@ import { PettyCashReplenishmentQueryKeys } from "@/app/src/services/modules/cash
 import { fetchPettyCashVoucherCopyFromCandidates } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
 import { PettyCashVoucherQueryKeys } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
+import { recordPettyCashReplenishmentAuditLog } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentAuditLog";
 import {
   buildCashDisbursementCopyRecordSet,
   findPaymentVoucherCopyCandidates,
@@ -55,6 +57,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   const responsibilityCentersQuery = useResponsibilityCenterLookup();
   const params = useParams<{ recordId?: string }>();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const { mode } = options;
   const isReadonly = mode === PettyCashReplenishmentActionModes.View;
@@ -288,9 +291,16 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       }
       return await updatePettyCashReplenishmentApi(params.recordId!, submitValues);
     },
-    onSuccess: () => {
+    onSuccess: (savedRecord) => {
       queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.all });
       draft.clearDraft();
+      recordPettyCashReplenishmentAuditLog(mode === PettyCashReplenishmentActionModes.Add ? "CREATE" : "UPDATE", savedRecord, {
+        branchId: activeBranchId,
+        branchName: activeBranchName,
+      });
+      queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
+      queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "PCR", savedRecord.id] });
+      queryClient.invalidateQueries({ queryKey: ["petty-cash-replenishment", "audit-trail", savedRecord.id] });
       toast.success(`Petty Cash Replenishment ${mode === PettyCashReplenishmentActionModes.Add ? "created" : "updated"} successfully.`);
       if (options.onSaved) {
         options.onSaved();
@@ -328,6 +338,13 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     },
     onSuccess: (updatedRecord, status) => {
       queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.all });
+      recordPettyCashReplenishmentAuditLog("UPDATE", updatedRecord, {
+        branchId: activeBranchId,
+        branchName: activeBranchName,
+      }, `Petty Cash Replenishment ${updatedRecord.transactionNo} status changed to ${status}.`);
+      queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
+      queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "PCR", params.recordId] });
+      queryClient.invalidateQueries({ queryKey: ["petty-cash-replenishment", "audit-trail", params.recordId] });
       queryClient.setQueryData(PettyCashReplenishmentQueryKeys.record(params.recordId), updatedRecord);
       setValues((current) => ({ ...current, status }));
       setInitialValues((current) => ({ ...current, status }));
@@ -475,8 +492,8 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
         projectName: current.projectName || firstSource.projectName || "",
         projectId: current.projectId || firstSource.projectId || "",
         remarks: generateDocumentRangeRemarks(nextEntries.map((entry) => entry.pettyCashNo)),
-        responsibilityCenter: current.responsibilityCenter || firstSource.responsibilityCenter || "",
-        responsibilityCenterCode: current.responsibilityCenterCode || firstSource.responsibilityCenterCode || "",
+        responsibilityCenter: current.responsibilityCenter,
+        responsibilityCenterCode: current.responsibilityCenterCode,
       };
     });
     setErrors((current) => ({ ...current, entries: undefined }));

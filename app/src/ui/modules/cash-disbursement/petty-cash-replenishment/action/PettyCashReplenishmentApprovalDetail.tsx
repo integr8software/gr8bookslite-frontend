@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { PettyCashReplenishmentStatuses } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import type { ApprovalTransactionApiRecord } from "@/app/src/types/modules/approval-management/ApprovalTransactionTypes";
 import type {
@@ -57,16 +57,6 @@ export function PettyCashReplenishmentApprovalDetail({
           <ApprovalButton disabled={!canAct || isActionPending} label="Approve" onClick={() => onRequestConfirmation("approve", remarks)} />
         </div>
       ) : null}
-      {hasApprovalSetup && status === PettyCashReplenishmentStatuses.Saved ? (
-        <div className="mt-4 flex justify-end">
-          <UndoButton disabled={isActionPending} label="Undo Approved" onClick={() => onRequestConfirmation("undoApprove")} />
-        </div>
-      ) : null}
-      {hasApprovalSetup && status === PettyCashReplenishmentStatuses.Disapproved ? (
-        <div className="mt-4 flex justify-end">
-          <UndoButton disabled={isActionPending} label="Undo Disapproved" onClick={() => onRequestConfirmation("undoDisapprove")} />
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -78,8 +68,4 @@ function ReadonlyField({ label, value }: { label: string; value: string }) {
 function ApprovalButton({ disabled, label, onClick, tone = "primary" }: { disabled: boolean; label: string; onClick: () => void; tone?: "danger" | "primary" }) {
   const Icon = tone === "danger" ? ThumbsDown : ThumbsUp;
   return <button type="button" disabled={disabled} onClick={onClick} className={tone === "danger" ? "inline-flex h-9 min-w-40 items-center justify-center gap-2 rounded-md border border-coralpink/25 px-3 text-sm font-semibold text-coralpink transition hover:bg-coralpink/10 disabled:cursor-not-allowed disabled:opacity-50" : "inline-flex h-9 min-w-40 items-center justify-center gap-2 rounded-md bg-skyblue px-3 text-sm font-semibold text-white transition hover:bg-skyblue/90 disabled:cursor-not-allowed disabled:opacity-50"}><Icon className="h-4 w-4" aria-hidden="true" />{label}</button>;
-}
-
-function UndoButton({ disabled, label, onClick }: { disabled: boolean; label: string; onClick: () => void }) {
-  return <button type="button" disabled={disabled} onClick={onClick} className="inline-flex h-9 min-w-40 items-center justify-center gap-2 rounded-md border border-darknavy/10 px-3 text-sm font-semibold text-darknavy transition hover:bg-darknavy/5 disabled:cursor-not-allowed disabled:opacity-50"><Undo2 className="h-4 w-4" aria-hidden="true" />{label}</button>;
 }

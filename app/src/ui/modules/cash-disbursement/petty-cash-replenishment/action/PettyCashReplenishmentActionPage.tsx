@@ -39,6 +39,7 @@ import {
 } from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
 import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
 import { fetchPettyCashReplenishmentAuditTrail } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
+import { recordPettyCashReplenishmentAuditLog } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentAuditLog";
 
 export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashReplenishmentActionMode }) {
   const router = useRouter();
@@ -58,6 +59,8 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     onSaved: () => router.push(PettyCashReplenishmentLink),
   });
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const companyQuery = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined);
   const company = companyQuery.data;
   const { signatories } = useFormSignatories("PCR");
@@ -90,6 +93,15 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     if (!confirmation) return;
     const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
     if (!isSuccessful) return;
+    if ((confirmation === "approve" || confirmation === "disapprove") && page.record) {
+      const decision = confirmation === "approve" ? "approved" : "disapproved";
+      recordPettyCashReplenishmentAuditLog(
+        "UPDATE",
+        page.record,
+        { branchId: activeBranchId, branchName: activeBranchName },
+        `Petty Cash Replenishment ${page.record.transactionNo} was ${decision}.`,
+      );
+    }
     if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
     setConfirmation(null);
   }
@@ -151,7 +163,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
         <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
           <ModuleApprovalAuditPanel compact layout="three-column" moduleScope="PCR" moduleName="Petty Cash Replenishment"
             attachments={<PettyCashReplenishmentFileAttachmentFields page={page} />}
-            approvalDetails={hasApprovalSetup && page.values.status !== PettyCashReplenishmentStatuses.Draft ?
+            approvalDetails={hasApprovalSetup && page.values.status === PettyCashReplenishmentStatuses.ForApproval && approvalTransaction ?
               <PettyCashReplenishmentApprovalDetail
                 hasApprovalSetup={hasApprovalSetup}
                 isActionPending={approvalActions.isPending}

@@ -183,7 +183,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         errors={errors}
         isDebitMemo={isDebitMemo}
         isMultiCheckNumber={isMultiCheckNumber}
-        isReadonly={isReadonly}
+        isReadonly
         title={<DisbursementVoucherEntryTabs activeTab={entryView} onTabChange={setEntryView} />}
         totalCredit={totalCredit}
         totalDebit={totalDebit}

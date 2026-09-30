@@ -117,7 +117,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
         columnLabels: CashVoucherAccountingColumnLabels,
         columnWidths: CashVoucherAccountingColumnWidths,
         ewtOptions,
-        isReadonly,
+        isReadonly: true,
         onAddPartyName,
         onAccountTitleLookupOpen: handleAccountTitleLookupOpen,
         onTaxLookupOpen: handleTaxLookupOpen,
@@ -134,7 +134,6 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
       ewtOptions,
       handleAccountTitleLookupOpen,
       handleTaxLookupOpen,
-      isReadonly,
       onAddPartyName,
       onUpdateEntry,
       onUpdateEntryFields,
@@ -155,7 +154,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
         ewtOptions={ewtOptions}
         expenseAccounts={expenseAccounts}
         expenseRows={expenseRows}
-        isReadonly
+        isReadonly={isReadonly}
         title="Disbursement Details"
         onAddEntries={onAddEntries}
         onAddExpenseType={onAddExpenseType}
@@ -177,7 +176,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
         accountingColumns={accountingColumns}
         accountingRows={entries}
         errors={errors}
-        isReadonly={isReadonly}
+        isReadonly
         title="Accounting Entries"
         totalCredit={totalCredit}
         totalDebit={totalDebit}

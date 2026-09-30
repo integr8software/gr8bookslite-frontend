@@ -82,6 +82,12 @@ export function DisbursementVoucherDetailEntryTable({
     defaultColumnLabels: defaultExpenseColumnLabels,
     protectedColumnIds: ProtectedExpenseEntryColumnIds,
   });
+  const displayColumnLabels = useMemo(
+    () => expenseColumnLabels.expenseType === "Maintenance Type"
+      ? { ...expenseColumnLabels, expenseType: "Disbursement Type" }
+      : expenseColumnLabels,
+    [expenseColumnLabels],
+  );
 
   const hasMultiCheckNumberColumn = Boolean(isMultiCheckNumber);
   const visibleExpenseColumnOrder = expenseColumnOrder.filter((columnId) =>
@@ -96,7 +102,7 @@ export function DisbursementVoucherDetailEntryTable({
         canAddResponsibilityCenter,
         ewtOptions,
         expenseAccounts,
-        expenseColumnLabels,
+        expenseColumnLabels: displayColumnLabels,
         expenseColumnWidths,
         isReadonly,
         lineErrors,
@@ -116,7 +122,7 @@ export function DisbursementVoucherDetailEntryTable({
       canAddResponsibilityCenter,
       ewtOptions,
       expenseAccounts,
-      expenseColumnLabels,
+      displayColumnLabels,
       expenseColumnWidths,
       isReadonly,
       lineErrors,
@@ -140,12 +146,12 @@ export function DisbursementVoucherDetailEntryTable({
           if (!col) return null;
           return {
             ...col,
-            header: expenseColumnLabels[columnId] || col.header,
+            header: displayColumnLabels[columnId] || col.header,
             width: expenseColumnWidths[columnId] ?? col.width,
           };
         })
         .filter((col): col is NonNullable<typeof col> => col !== null),
-    [allExpenseColumns, expenseColumnLabels, expenseColumnWidths, visibleExpenseColumnOrder],
+    [allExpenseColumns, displayColumnLabels, expenseColumnWidths, visibleExpenseColumnOrder],
   );
 
   const expenseColumnOptions = useMemo<ModuleDataEntryColumnOption[]>(
@@ -156,10 +162,10 @@ export function DisbursementVoucherDetailEntryTable({
           id: columnId,
           isHideable: !ProtectedExpenseEntryColumnIds.has(columnId),
           isVisible: MultiCheckColumnIds.has(columnId) ? hasMultiCheckNumberColumn : visibleExpenseColumnIds.includes(columnId),
-          label: expenseColumnLabels[columnId],
+          label: displayColumnLabels[columnId],
           width: expenseColumnWidths[columnId],
         })),
-    [expenseColumnLabels, expenseColumnOrder, expenseColumnWidths, hasMultiCheckNumberColumn, visibleExpenseColumnIds],
+    [displayColumnLabels, expenseColumnOrder, expenseColumnWidths, hasMultiCheckNumberColumn, visibleExpenseColumnIds],
   );
 
   function handleMoveColumn(fromId: string, toId: string) {

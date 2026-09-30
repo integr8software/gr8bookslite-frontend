@@ -344,8 +344,8 @@ export function createCashVoucherExpenseEntryColumns({
                 : undefined
             }
             className={moduleDataEntryDropdownClassName}
-            placeholder="Select Maintenance Type"
-            searchPlaceholder="Search Maintenance Type"
+            placeholder="Select Disbursement Type"
+            searchPlaceholder="Search Disbursement Type"
             onOpen={onDisbursementTypeLookupOpen}
             onChange={() => undefined}
             onSelectAccount={(account) =>

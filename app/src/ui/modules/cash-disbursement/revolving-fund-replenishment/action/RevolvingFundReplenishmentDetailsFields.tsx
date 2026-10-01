@@ -162,10 +162,10 @@ export function RevolvingFundReplenishmentDetailsFields({
               inputMode="decimal"
               value={page.isReadonly ? formatExchangeRateDisplay(page.values.exchangeRate) : page.values.exchangeRate}
               readOnly={page.isReadonly}
-              disabled={page.isReadonly || page.isExchangeRateLoading}
+              disabled={page.isExchangeRateLoading && !page.isReadonly}
               onChange={(event) => page.updateField("exchangeRate", formatExchangeRateInput(event.target.value))}
               onBlur={() => page.updateField("exchangeRate", formatRevolvingFundReplenishmentExchangeRate(page.values.exchangeRate))}
-              className={`${TransactionFieldClassName} text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
+              className={`${TransactionFieldClassName} cash-disbursement-exchange-rate text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
               placeholder="0.00"
             />
           </TransactionField>

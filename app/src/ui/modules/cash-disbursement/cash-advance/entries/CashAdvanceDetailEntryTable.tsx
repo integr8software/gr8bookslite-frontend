@@ -102,11 +102,11 @@ export function CashAdvanceDetailEntryTable({
   const totalAmount = useMemo(() => calculateCashAdvanceTotal(rows), [rows]);
 
   return (
-    <ModuleDataEntry enableColumnHeaderActions={false} collapsible collapseOnHeaderClick
+    <ModuleDataEntry enableColumnHeaderActions={false} enableColumnResize collapsible collapseOnHeaderClick
       addButtonLabel="Add Entry"
       columns={columns}
       columnOptions={columnOptions}
-      emptyRowLabel="entry"
+      emptyRowLabel="row"
       sectionNumber={3}
       footerDetails={
         <span className="text-sm font-semibold text-darknavy">

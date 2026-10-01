@@ -96,12 +96,12 @@ export const RequestForPaymentRecordStatuses = [
 export const RequestForPaymentStatusOptions = ["All", ...RequestForPaymentRecordStatuses] as const;
 
 export const RequestForPaymentDefaultItemColumnIds: RequestForPaymentItemColumnId[] = [
-  "date",
   "refType",
   "refNumber",
   "particulars",
   "responsibilityCenterName",
   "amount",
+  "date",
 ];
 
 export const RequestForPaymentDefaultVisibleItemColumnIds: RequestForPaymentItemColumnId[] = [

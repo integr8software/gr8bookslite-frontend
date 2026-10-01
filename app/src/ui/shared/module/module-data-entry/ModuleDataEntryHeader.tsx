@@ -37,7 +37,7 @@ export function ModuleDataEntryHeader({
 				{title}
 			</div>
 			{!isCollapsed ? (
-				<span className="inline-flex h-6 items-center rounded-full border border-darknavy/10 bg-offwhite px-2.5 text-[11px] font-semibold text-darknavy/60">
+				<span className="module-data-entry-count inline-flex h-6 items-center rounded-full border border-darknavy/10 bg-offwhite px-2.5 text-[11px] font-semibold text-darknavy/60">
 					{entryCountLabel}
 				</span>
 			) : null}

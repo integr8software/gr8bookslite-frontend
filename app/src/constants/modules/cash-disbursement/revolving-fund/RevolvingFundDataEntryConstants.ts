@@ -17,13 +17,13 @@ export const DefaultFundDetailsEntryColumnOrder: FundDetailsEntryColumnId[] = [
   "vatPercent",
   "netAmount",
   "vatAmount",
-  "date",
   "ewtCode",
   "ewtPercent",
   "ewtAmount",
   "disburseAmount",
   "responsibilityCenterCode",
   "responsibilityCenterName",
+  "date",
 ];
 
 export const DefaultVisibleFundDetailsEntryColumnOrder: FundDetailsEntryColumnId[] = [

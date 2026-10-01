@@ -179,11 +179,11 @@ export function CashVoucherDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry enableColumnHeaderActions={false} collapsible collapseOnHeaderClick
+    <ModuleDataEntry enableColumnHeaderActions={false} enableColumnResize collapsible collapseOnHeaderClick
       addButtonLabel="Add Entry"
       sectionNumber={4}
       title={title}
-      emptyRowLabel="entry"
+      emptyRowLabel="row"
       error={errors.lineEntries}
       columns={expenseColumns}
       columnOptions={expenseColumnOptions}

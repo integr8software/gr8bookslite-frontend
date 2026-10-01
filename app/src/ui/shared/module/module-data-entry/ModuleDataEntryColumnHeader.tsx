@@ -129,7 +129,8 @@ export function ModuleDataEntryColumnHeader<TRow>({
 	return (
 		<div
 			className={joinClasses(
-				"relative flex min-h-9 w-full items-center",
+				"relative flex w-full items-center",
+				isRenaming || onMoveColumn || hasMenuActions ? "min-h-9" : "min-h-0",
 				isRenaming ? "gap-0" : "gap-1.5",
 			)}
 		>

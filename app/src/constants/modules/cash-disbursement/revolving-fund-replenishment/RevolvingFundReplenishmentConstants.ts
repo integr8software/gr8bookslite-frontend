@@ -227,10 +227,10 @@ export const RevolvingFundReplenishmentVoucherEntryView: RevolvingFundReplenishm
 
 export const RevolvingFundReplenishmentEntryColumnOrder: RevolvingFundReplenishmentEntryColumnId[] = [
   "revolvingFundNo",
-  "revolvingFundDate",
   "employee",
   "grossAmount",
   "responsibilityCenter",
+  "revolvingFundDate",
 ];
 export const RevolvingFundReplenishmentDefaultVisibleEntryColumnIds: RevolvingFundReplenishmentEntryColumnId[] = [
   ...RevolvingFundReplenishmentEntryColumnOrder.filter(
@@ -264,7 +264,6 @@ export const RevolvingFundReplenishmentProtectedEntryColumnIds = new Set<Revolvi
 
 export const RevolvingFundReplenishmentAccountingColumnOrder: RevolvingFundReplenishmentAccountingColumnId[] = [
   "revolvingFundNo",
-  "date",
   "supplierName",
   "particulars",
   "accountCode",
@@ -272,6 +271,7 @@ export const RevolvingFundReplenishmentAccountingColumnOrder: RevolvingFundReple
   "debit",
   "credit",
   "responsibilityCenter",
+  "date",
 ];
 
 export const RevolvingFundReplenishmentDefaultVisibleAccountingColumnIds: RevolvingFundReplenishmentAccountingColumnId[] = [

@@ -242,12 +242,12 @@ export const RevolvingFundDefaultItemColumnIds: RevolvingFundItemColumnId[] = [
   "vatPercent",
   "netAmount",
   "vatAmount",
-  "date",
   "ewtCode",
   "ewtPercent",
   "ewtAmount",
   "disburseAmount",
   "responsibilityCenterName",
+  "date",
 ];
 export const RevolvingFundDefaultVisibleItemColumnIds: RevolvingFundItemColumnId[] = [
   ...RevolvingFundDefaultItemColumnIds.filter(

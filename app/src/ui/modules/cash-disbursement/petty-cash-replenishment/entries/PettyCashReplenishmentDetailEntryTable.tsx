@@ -144,11 +144,11 @@ export function PettyCashReplenishmentDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry enableColumnHeaderActions={false} collapsible collapseOnHeaderClick
+    <ModuleDataEntry enableColumnHeaderActions={false} enableColumnResize collapsible collapseOnHeaderClick
       sectionNumber={3}
       addButtonLabel="Add Entry"
       title={title}
-      emptyRowLabel="entry"
+      emptyRowLabel="row"
       error={page.errors.entries}
       columns={columns}
       columnOptions={columnOptions}

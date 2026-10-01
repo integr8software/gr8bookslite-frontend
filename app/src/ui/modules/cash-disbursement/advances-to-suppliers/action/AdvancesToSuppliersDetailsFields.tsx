@@ -79,9 +79,9 @@ export function AdvancesToSuppliersDetailsFields({
             </TransactionField>
             <TransactionField controlId="ats-exchange-rate" label="Exchange Rate" error={page.errors.exchangeRate}>
               <input id="ats-exchange-rate" type="text" inputMode="decimal" value={page.values.exchangeRate}
-                readOnly={page.isReadonly} disabled={page.isReadonly || page.isExchangeRateLoading}
+                readOnly={page.isReadonly} disabled={page.isExchangeRateLoading && !page.isReadonly}
                 onChange={(event) => page.updateField("exchangeRate", formatExchangeRateInput(event.target.value))}
-                className={`${TransactionFieldClassName} text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
+                className={`${TransactionFieldClassName} cash-disbursement-exchange-rate text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
                 placeholder="0.00" />
             </TransactionField>
             <TransactionField label="Disbursement Type" error={page.errors.disbursementType ?? page.errors.accountCode} isRequired>

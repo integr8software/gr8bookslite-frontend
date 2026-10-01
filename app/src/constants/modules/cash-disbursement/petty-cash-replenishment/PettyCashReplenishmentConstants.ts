@@ -212,10 +212,10 @@ export const PettyCashReplenishmentStatusFilters = [
 ] as const;
 export const PettyCashReplenishmentEntryColumnOrder: PettyCashReplenishmentEntryColumnId[] = [
   "pettyCashNo",
-  "pettyCashDate",
   "employee",
   "grossAmount",
   "responsibilityCenter",
+  "pettyCashDate",
 ];
 export const PettyCashReplenishmentDefaultVisibleEntryColumnIds: PettyCashReplenishmentEntryColumnId[] = [
   ...PettyCashReplenishmentEntryColumnOrder.filter((columnId) => columnId !== "pettyCashDate" && columnId !== "responsibilityCenter"),
@@ -242,7 +242,6 @@ export const PettyCashReplenishmentProtectedEntryColumnIds = new Set<PettyCashRe
 
 export const PettyCashReplenishmentAccountingColumnOrder: PettyCashReplenishmentAccountingColumnId[] = [
   "pettyCashNo",
-  "date",
   "supplierName",
   "particulars",
   "accountCode",
@@ -250,6 +249,7 @@ export const PettyCashReplenishmentAccountingColumnOrder: PettyCashReplenishment
   "debit",
   "credit",
   "responsibilityCenter",
+  "date",
 ];
 
 export const PettyCashReplenishmentDefaultVisibleAccountingColumnIds: PettyCashReplenishmentAccountingColumnId[] = [

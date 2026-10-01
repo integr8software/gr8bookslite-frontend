@@ -144,7 +144,7 @@ export function CashVoucherDetailsFields({
               inputMode="decimal"
               value={isReadonly ? formatExchangeRateDisplay(values.exchangeRate) : exchangeRateInput ?? formatExchangeRateDisplay(values.exchangeRate)}
               readOnly={isReadonly}
-              disabled={isReadonly || isExchangeRateLoading}
+              disabled={isExchangeRateLoading && !isReadonly}
               onChange={(event) => {
                 const val = formatExchangeRateInput(event.target.value);
                 setExchangeRateInput(val);
@@ -155,7 +155,7 @@ export function CashVoucherDetailsFields({
                 onUpdateField("exchangeRate", formatExchangeRateDisplay(exchangeRateInput ?? values.exchangeRate));
                 setExchangeRateInput(null);
               }}
-              className={`${TransactionFieldClassName} text-right tabular-nums${isReadonly || isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
+              className={`${TransactionFieldClassName} cash-disbursement-exchange-rate text-right tabular-nums${isReadonly || isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
               placeholder="0.00"
             />
           </TransactionField>

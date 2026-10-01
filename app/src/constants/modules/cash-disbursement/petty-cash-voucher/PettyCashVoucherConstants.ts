@@ -145,12 +145,12 @@ export const PettyCashVoucherDetailColumns = [
   { id: "vatPercent", label: "VAT %", width: 120, defaultVisible: false, protected: false },
   { id: "netAmount", label: "Net of VAT", width: 160, defaultVisible: true, protected: false },
   { id: "vatAmount", label: "VAT Amount", width: 160, defaultVisible: true, protected: false },
-  { id: "date", label: "Date", width: 140, defaultVisible: false, protected: false },
   { id: "ewtCode", label: "ATC", width: 175, defaultVisible: true, protected: false },
   { id: "ewtPercent", label: "ATC %", width: 120, defaultVisible: false, protected: false },
   { id: "ewtAmount", label: "EWT Amount", width: 160, defaultVisible: true, protected: false },
   { id: "disburseAmount", label: "Amount", width: 165, defaultVisible: true, protected: true },
   { id: "responsibilityCenterName", label: "Responsibility Center", width: 240, defaultVisible: false, protected: false },
+  { id: "date", label: "Date", width: 140, defaultVisible: false, protected: false },
 ] as const satisfies readonly PettyCashVoucherEntryColumnConfig<PettyCashVoucherItemColumnId>[];
 
 // Derived order, labels, widths, and visibility settings for detail entries

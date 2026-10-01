@@ -90,7 +90,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   } | null>(null);
   const canEditRows = !isReadonly;
   const canEditColumns =
-    (canEditRows || canConfigureColumnsWhenReadonly) && Boolean(onMoveColumn || onHideColumn || onRemoveColumn || onUpdateColumnHeader);
+    (canEditRows || canConfigureColumnsWhenReadonly) && Boolean(onMoveColumn || onHideColumn || onRemoveColumn || onUpdateColumnHeader || onUpdateColumnWidth);
   const shouldEnableVerticalScroll = rows.length > 8;
   const displayColumns = useMemo(() => createFullWidthColumns(columns, containerWidth), [columns, containerWidth]);
   const minimumTableWidth = 56 + displayColumns.reduce(

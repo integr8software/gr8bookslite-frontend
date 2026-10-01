@@ -6,7 +6,7 @@ import { joinClasses } from "@/app/src/ui/shared/main-layout/utils";
 export const AppLimitedTextareaMaxLength = 500;
 export const AppLimitedTextareaDefaultPlaceholder = "Enter a description or notes if needed...";
 export const AppLimitedTextareaDefaultClassName =
-  "block min-h-24 w-full rounded-lg border border-darknavy/10 bg-white px-3 py-3 text-sm text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue/60 focus:ring-4 focus:ring-skyblue/10 disabled:cursor-not-allowed disabled:bg-darknavy/[0.03] disabled:text-[var(--input-text)] disabled:placeholder:text-darknavy/32 read-only:bg-[var(--input-surface-focus)] read-only:text-[var(--input-text)]";
+  "block min-h-24 w-full rounded-lg border border-darknavy/10 bg-white px-3 py-3 text-sm text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue/60 focus:ring-4 focus:ring-skyblue/10 disabled:cursor-not-allowed disabled:bg-darknavy/[0.03] disabled:text-[var(--input-text)] disabled:placeholder:text-darknavy/32 read-only:cursor-default read-only:bg-[var(--input-surface-focus)] read-only:text-[var(--input-text)] read-only:focus:border-darknavy/10 read-only:focus:outline-none read-only:focus:ring-0";
 
 type AppLimitedTextareaProps = Omit<
   TextareaHTMLAttributes<HTMLTextAreaElement>,
@@ -31,6 +31,7 @@ export function AppLimitedTextarea({
   ...textareaProps
 }: AppLimitedTextareaProps) {
   const isReadOnly = textareaProps.readOnly;
+  const shouldShowCounter = showCounter && !isReadOnly;
   const resolvedPlaceholder =
     placeholder !== undefined
       ? placeholder
@@ -58,11 +59,11 @@ export function AppLimitedTextarea({
         maxLength={maxLength}
         className={joinClasses(
           AppLimitedTextareaDefaultClassName,
-          counterPosition === "inside" && showCounter && "!pb-5",
+          counterPosition === "inside" && shouldShowCounter && "!pb-5",
           textareaProps.className,
         )}
       />
-      {showCounter ? <span className={resolvedCounterClassName}>{counterText}</span> : null}
+      {shouldShowCounter ? <span className={resolvedCounterClassName}>{counterText}</span> : null}
     </div>
   );
 }

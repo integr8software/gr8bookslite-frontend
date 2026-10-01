@@ -130,10 +130,10 @@ export function PettyCashVoucherAccountingEntryTable({
   }, [rows]);
 
   return (
-    <ModuleDataEntry enableColumnHeaderActions={false} collapsible collapseOnHeaderClick
+    <ModuleDataEntry enableColumnHeaderActions={false} enableColumnResize collapsible collapseOnHeaderClick
       sectionNumber={4}
       title="Accounting Entries"
-      emptyRowLabel="entry"
+      emptyRowLabel="row"
       footerDetails={
         <span className={joinClasses("text-sm font-semibold", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>
           Variance: {formatPettyCashVoucherAmount(variance)}

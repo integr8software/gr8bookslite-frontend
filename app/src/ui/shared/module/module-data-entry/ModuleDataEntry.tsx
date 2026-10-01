@@ -45,6 +45,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   canConfigureColumnsWhenReadonly = false,
   canManageRowsWhenReadonly = false,
   enableColumnHeaderActions = true,
+  enableColumnResize = false,
   isDraggable = false,
   isReadonly,
   hideHeader = false,
@@ -231,7 +232,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
           onSelectedRowChange={setSelectedRowId}
           onClearRow={onClearRow}
           onDuplicateRow={onDuplicateRow}
-          onFitColumnWidth={enableColumnHeaderActions ? onFitColumnWidth : undefined}
+          onFitColumnWidth={enableColumnHeaderActions || enableColumnResize ? onFitColumnWidth : undefined}
           onInsertRow={onInsertRow}
           onMoveColumn={enableColumnHeaderActions ? onMoveColumn : undefined}
           onMoveRow={onMoveRow}
@@ -246,7 +247,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
           onRemoveColumn={enableColumnHeaderActions ? onRemoveColumn : undefined}
           onRemoveRow={onRemoveRow}
           onUpdateColumnHeader={enableColumnHeaderActions ? onUpdateColumnHeader : undefined}
-          onUpdateColumnWidth={enableColumnHeaderActions ? onUpdateColumnWidth : undefined}
+          onUpdateColumnWidth={enableColumnHeaderActions || enableColumnResize ? onUpdateColumnWidth : undefined}
         />
         {showFooter && !hideFooter ? (
           <ModuleDataEntryFooter

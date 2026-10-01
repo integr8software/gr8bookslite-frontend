@@ -2896,3 +2896,65 @@ button {
     transform: none;
   }
 }
+
+/* Keep cash-disbursement values legible in view mode and in computed table cells. */
+.cash-disbursement-presentation .app-data-entry-field:is(:read-only, :disabled),
+.cash-disbursement-presentation .app-advanced-dropdown-control[aria-readonly="true"],
+.cash-disbursement-presentation [data-entry-cell] :is(input, textarea):read-only,
+.cash-disbursement-presentation [data-entry-cell] .app-advanced-dropdown-control[aria-readonly="true"],
+.cash-disbursement-presentation [data-entry-cell] .app-theme-field-readonly {
+  background-color: #fff !important;
+  color: #000 !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #000 !important;
+}
+
+.cash-disbursement-presentation .module-data-entry-readonly-cell,
+.cash-disbursement-presentation .app-theme-field-readonly {
+  background-color: #fff !important;
+  color: #000 !important;
+}
+
+.cash-disbursement-presentation .module-data-entry-count {
+  color: #000 !important;
+}
+
+.cash-disbursement-presentation .app-theme-field-readonly button {
+  color: #000 !important;
+}
+
+.cash-disbursement-presentation [data-entry-cell],
+.cash-disbursement-presentation [data-entry-cell] :is(input, textarea, button, div, span),
+.cash-disbursement-presentation .app-advanced-dropdown-control[aria-readonly="true"] :is(div, span) {
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+}
+
+.cash-disbursement-presentation :is(input, textarea):is(:read-only, :disabled)::placeholder {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+.cash-disbursement-presentation .app-advanced-dropdown-control[aria-readonly="true"] .app-advanced-dropdown-placeholder {
+  visibility: hidden;
+}
+
+.app-data-entry-field.cash-disbursement-exchange-rate:read-only {
+  background-color: #fff !important;
+  color: #000 !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #000 !important;
+}
+
+.cash-disbursement-presentation :is(input, textarea)[readonly],
+.cash-disbursement-presentation [role="combobox"][aria-readonly="true"] {
+  cursor: default !important;
+}
+
+.cash-disbursement-presentation :is(input, textarea)[readonly]:focus,
+.cash-disbursement-presentation :is(input, textarea)[readonly]:focus-visible,
+.cash-disbursement-presentation [role="combobox"][aria-readonly="true"]:focus-visible {
+  border-color: color-mix(in srgb, var(--darknavy) 10%, transparent) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}

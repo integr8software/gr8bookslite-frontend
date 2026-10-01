@@ -29,10 +29,10 @@ export const DefaultExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [
   "responsibilityCenterCode",
   "responsibilityCenter",
   "checkNo",
-  "checkDate",
   "checkStatus",
   "particulars",
   "refId",
+  "checkDate",
 ];
 
 export const DefaultVisibleExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [

@@ -131,10 +131,10 @@ export function RevolvingFundAccountingEntryTable({
   }, [rows]);
 
   return (
-    <ModuleDataEntry enableColumnHeaderActions={false} collapsible collapseOnHeaderClick
+    <ModuleDataEntry enableColumnHeaderActions={false} enableColumnResize collapsible collapseOnHeaderClick
       sectionNumber={4}
       title={title}
-      emptyRowLabel="entry"
+      emptyRowLabel="row"
       footerDetails={
         <span className={joinClasses("text-sm font-semibold", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>
           Variance: {formatRevolvingFundAmount(variance)}

@@ -452,6 +452,7 @@ export function useCustomizeReportDesigner() {
         vatRegTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : "",
         companyTinLine: workspaceCompany?.tin ? `TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
         companyAddress: workspaceCompany?.address ?? "",
+        companyWebsite: workspaceCompany?.website ?? "",
         companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
         logoImageUrl: workspaceCompany?.logoUrl ?? companyLogoUrl,
         referenceCodeImage: createCustomizeReportCodeDataUrl(

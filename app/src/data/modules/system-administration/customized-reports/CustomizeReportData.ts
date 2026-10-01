@@ -860,22 +860,20 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     align: "left",
     bold: false,
   }),
-  purchaseRequestField("pr-values", "Company Values", {
-    binding: "",
-    value: "People\nProcess\nTechnology",
+  purchaseRequestField("pr-values", "Header Company Brand", {
+    binding: "companyName",
     type: "text",
     x: 606,
     y: 27,
-    width: 92,
+    width: 142,
     height: 50,
-    fontSize: 11,
+    fontSize: 9,
     color: PurchaseRequestNavy,
     align: "left",
     bold: true,
   }),
-  purchaseRequestField("pr-values-tagline", "Company Values Tagline", {
-    binding: "",
-    value: "for a Better Tomorrow",
+  purchaseRequestField("pr-values-tagline", "Header Company Website", {
+    binding: "companyWebsite",
     type: "text",
     x: 606,
     y: 78,
@@ -1009,7 +1007,8 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     y: 211,
     width: 132,
     height: 112,
-    fontSize: 10,
+    fontSize: 9,
+    lineHeight: 16,
     color: "#111827",
     align: "left",
     bold: true,
@@ -1022,7 +1021,8 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     y: 211,
     width: 10,
     height: 112,
-    fontSize: 10,
+    fontSize: 9,
+    lineHeight: 16,
     color: "#111827",
     align: "left",
     bold: true,
@@ -1295,9 +1295,8 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     align: "center",
     bold: true,
   }),
-  purchaseRequestField("pr-footer-brand", "Footer Brand", {
-    binding: "",
-    value: "INTEGR8\nSOFTWARE SOLUTIONS, INC.",
+  purchaseRequestField("pr-footer-brand", "Footer Company Name", {
+    binding: "companyName",
     type: "text",
     x: 29,
     y: 1030,
@@ -1308,9 +1307,8 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     align: "left",
     bold: true,
   }),
-  purchaseRequestField("pr-footer-values", "Footer Values", {
-    binding: "",
-    value: "Digitize   •   Simplify   •   Grow",
+  purchaseRequestField("pr-footer-values", "Footer Company Contact", {
+    binding: "companyContactLine",
     type: "text",
     x: 286,
     y: 1046,
@@ -1322,8 +1320,7 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     bold: false,
   }),
   purchaseRequestField("pr-footer-site", "Footer Website", {
-    binding: "",
-    value: "www.integr8.com.ph",
+    binding: "companyWebsite",
     type: "text",
     x: 604,
     y: 1046,
@@ -1338,6 +1335,13 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
 
 export function migratePurchaseRequestCustomizeReportFields(fields: CustomizeReportField[]): CustomizeReportField[] {
   const defaultFieldsById = new Map(PurchaseRequestCustomizeReportFields.map((field) => [field.id, field]));
+  const legacyReferenceBranding: Record<string, string> = {
+    "pr-values": "People\nProcess\nTechnology",
+    "pr-values-tagline": "for a Better Tomorrow",
+    "pr-footer-brand": "INTEGR8\nSOFTWARE SOLUTIONS, INC.",
+    "pr-footer-values": "Digitize   •   Simplify   •   Grow",
+    "pr-footer-site": "www.integr8.com.ph",
+  };
   const legacyGeometry: Record<string, Partial<Pick<CustomizeReportField, "x" | "y" | "width" | "height" | "fontSize">>> = {
     "pr-purpose-label": { x: 29, y: 616, width: 170, height: 16, fontSize: 9 },
     purpose: { x: 40, y: 641, width: 714, height: 32, fontSize: 9 },
@@ -1362,17 +1366,31 @@ export function migratePurchaseRequestCustomizeReportFields(fields: CustomizeRep
     documentDate: { x: 664, y: 171, width: 94, height: 17, fontSize: 10 },
     "pr-status-label": { x: 604, y: 208, width: 60, height: 17 },
     status: { x: 664, y: 204, width: 90, height: 25 },
+    "pr-values": { x: 606, y: 27, width: 92, height: 50, fontSize: 11 },
+    "pr-values-tagline": { x: 606, y: 78, width: 142, height: 14, fontSize: 9 },
+    "pr-footer-brand": { x: 29, y: 1030, width: 220, height: 38, fontSize: 15 },
+    "pr-footer-values": { x: 286, y: 1046, width: 250, height: 18, fontSize: 10 },
+    "pr-footer-site": { x: 604, y: 1046, width: 162, height: 18, fontSize: 9 },
   };
 
   return fields.map((field) => {
     const previousGeometry = legacyGeometry[field.id];
     const defaultField = defaultFieldsById.get(field.id);
+    const legacyBrandingValue = legacyReferenceBranding[field.id];
+    const matchesPreviousGeometry =
+      previousGeometry && Object.entries(previousGeometry).every(([key, value]) => field[key as keyof CustomizeReportField] === value);
+    const matchesReferenceBranding =
+      legacyBrandingValue === undefined || (field.binding === "" && field.value === legacyBrandingValue);
+    const matchesUnalignedDetailField =
+      ["pr-requested-label", "pr-detail-colons"].includes(field.id) &&
+      field.lineHeight === undefined &&
+      field.x === defaultField?.x &&
+      field.y === defaultField?.y &&
+      field.width === defaultField?.width &&
+      field.height === defaultField?.height &&
+      (field.fontSize === defaultField?.fontSize || field.fontSize === 10);
 
-    if (
-      !previousGeometry ||
-      !defaultField ||
-      !Object.entries(previousGeometry).every(([key, value]) => field[key as keyof CustomizeReportField] === value)
-    ) {
+    if (!previousGeometry || !defaultField || !((matchesPreviousGeometry && matchesReferenceBranding) || matchesUnalignedDetailField)) {
       return field;
     }
 
@@ -1383,7 +1401,15 @@ export function migratePurchaseRequestCustomizeReportFields(fields: CustomizeRep
       width: defaultField.width,
       height: defaultField.height,
       fontSize: defaultField.fontSize,
+      lineHeight: defaultField.lineHeight,
       backgroundColor: defaultField.backgroundColor,
+      ...(["pr-values", "pr-values-tagline", "pr-footer-brand", "pr-footer-values", "pr-footer-site"].includes(field.id)
+        ? {
+            binding: defaultField.binding,
+            value: defaultField.value,
+            label: defaultField.label,
+          }
+        : {}),
       ...(field.id === "pr-barcode"
         ? {
             binding: field.binding === "barcodeText" ? defaultField.binding : field.binding,

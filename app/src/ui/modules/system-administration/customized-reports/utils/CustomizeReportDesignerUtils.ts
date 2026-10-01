@@ -366,6 +366,7 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
       vatRegTin: "",
       companyAddress: "",
       telephoneNo: "",
+      companyWebsite: "",
       logoImageUrl: "",
       reportTitle: "PURCHASE REQUEST",
       documentNo: "",

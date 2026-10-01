@@ -1,17 +1,19 @@
 "use client";
 
-import { useParams, usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { BillingHref } from "@/app/src/constants/modules/sales/billing/BillingConstants";
 import { useBillingActionForm } from "@/app/src/hooks/modules/sales/billing/useBilling";
 import type { BillingActionMode } from "@/app/src/types/modules/sales/billing/BillingTypes";
-import { BillingDetailsForm, type BillingDetailsSection } from "@/app/src/ui/modules/sales/billing/form/BillingContent";
+import { BillingDetailsForm } from "@/app/src/ui/modules/sales/billing/form/BillingContent";
 import { BillingFormHeader } from "@/app/src/ui/modules/sales/billing/form/BillingFormHeader";
 import { BillingEntrySection } from "@/app/src/ui/modules/sales/billing/entries/BillingEntrySection";
 import { BillingNotFound } from "@/app/src/ui/modules/sales/billing/overview/BillingNotFound";
 import { openBillingPdf } from "@/app/src/ui/modules/sales/billing/reports/BillingPdf";
 import { BillingReportPreview } from "@/app/src/ui/modules/sales/billing/reports/BillingReportPreview";
-import { ModuleTabs, type ModuleTabItem } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
+import { ModuleFileAttachmentFields } from "@/app/src/ui/shared/module/attachments/ModuleFileAttachmentFields";
+import { SalesDocumentSupportSections } from "@/app/src/ui/modules/sales/shared/SalesDocumentSupportSections";
 
 export function BillingActionPage() {
   const params = useParams<{ recordId?: string }>();
@@ -20,7 +22,6 @@ export function BillingActionPage() {
   const mode = getModeFromPathname(pathname);
   const isReadonly = mode === "view";
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
-  const [activeTab, setActiveTab] = useState<BillingDetailsSection>("customer");
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const invoiceForm = useBillingActionForm(mode, recordId, () => {
     router.push(BillingHref);
@@ -39,24 +40,55 @@ export function BillingActionPage() {
           values={invoiceForm.values}
           onSubmit={invoiceForm.submitInvoice}
         />
-        <ModuleTabs activeTab={activeTab} ariaLabel="Billing sections" tabs={BillingTabs} onTabChange={setActiveTab} />
-        <BillingDetailsForm
-          customerPartyOptions={invoiceForm.customerPartyOptions}
-          isReadonly={isReadonly}
-          responsibilityCenterOptions={invoiceForm.responsibilityCenterOptions}
-          section={activeTab}
-          termOptions={invoiceForm.termOptions}
-          values={invoiceForm.values}
-          onUpdateField={invoiceForm.updateField}
-        />
-        <BillingEntrySection
-          customerPartyOptions={invoiceForm.customerPartyOptions}
-          isReadonly={isReadonly}
-          responsibilityCenterOptions={invoiceForm.responsibilityCenterOptions}
-          values={invoiceForm.values}
-          onAccountingRowsChange={invoiceForm.updateAccountingEntries}
-          onRowsChange={invoiceForm.updateLineEntries}
-        />
+        <div className="grid min-w-0 gap-5 xl:grid-cols-2">
+          <ModuleSection number={1} title="Customer Information" collapsible flush>
+            <div className="p-3 sm:p-4">
+              <BillingDetailsForm
+                customerPartyOptions={invoiceForm.customerPartyOptions}
+                isReadonly={isReadonly}
+                responsibilityCenterOptions={invoiceForm.responsibilityCenterOptions}
+                section="customer"
+                termOptions={invoiceForm.termOptions}
+                values={invoiceForm.values}
+                onUpdateField={invoiceForm.updateField}
+              />
+            </div>
+          </ModuleSection>
+          <ModuleSection number={2} title="Billing Information" collapsible flush>
+            <div className="p-3 sm:p-4">
+              <BillingDetailsForm
+                customerPartyOptions={invoiceForm.customerPartyOptions}
+                isReadonly={isReadonly}
+                responsibilityCenterOptions={invoiceForm.responsibilityCenterOptions}
+                section="invoice"
+                termOptions={invoiceForm.termOptions}
+                values={invoiceForm.values}
+                onUpdateField={invoiceForm.updateField}
+              />
+            </div>
+          </ModuleSection>
+        </div>
+        <ModuleSection number={3} title="Invoice Entries & Accounting" collapsible flush>
+          <BillingEntrySection
+            customerPartyOptions={invoiceForm.customerPartyOptions}
+            isReadonly={isReadonly}
+            responsibilityCenterOptions={invoiceForm.responsibilityCenterOptions}
+            values={invoiceForm.values}
+            onAccountingRowsChange={invoiceForm.updateAccountingEntries}
+            onRowsChange={invoiceForm.updateLineEntries}
+          />
+        </ModuleSection>
+        <ModuleSection number={4} title="Attachments" collapsible>
+          <ModuleFileAttachmentFields
+            attachments={invoiceForm.values.attachments}
+            inputId="billing-attachments"
+            inputName="billing-attachments"
+            isReadonly={isReadonly}
+            title="Attach Billing Files"
+            onAttachmentsChange={(attachments) => invoiceForm.updateField("attachments", attachments)}
+          />
+        </ModuleSection>
+        <SalesDocumentSupportSections number={5} apiPath="/sales/billing" recordId={recordId} status={invoiceForm.values.status} />
       </section>
       <BillingReportPreview
         isOpen={isReportPreviewOpen}
@@ -67,11 +99,6 @@ export function BillingActionPage() {
     </>
   );
 }
-
-const BillingTabs = [
-  { id: "customer", label: "Customer / Billing" },
-  { id: "attachment", label: "File Attachment" },
-] satisfies ModuleTabItem<BillingDetailsSection>[];
 
 function getModeFromPathname(pathname: string): BillingActionMode {
   if (pathname.includes("/view/")) {

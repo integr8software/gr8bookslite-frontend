@@ -1,4 +1,5 @@
 import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup/AppCopyFromTypes";
+import type { ReactNode } from "react";
 import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
 import type { PaymentTypeRecord as AppPaymentTypeRecord } from "@/app/src/types/modules/financial-maintenance/payment-type/PaymentTypeTypes";
 import type { VoucherReportPreviewFormat } from "@/app/src/types/shared/reports/ReportTypes";
@@ -42,8 +43,6 @@ export type WorkflowStep = "details" | "entries" | "review";
 export type DisbursementVoucherActionMode = "add" | "edit" | "view";
 
 export type DisbursementVoucherActionPageState = ReturnType<typeof useDisbursementVoucherActionPage>;
-
-export type DisbursementVoucherActionTab = "details" | "payment-information" | "attachments";
 
 export type DisbursementVoucherStatusFilter = "all" | Exclude<DisbursementVoucherStatus, "Open">;
 
@@ -369,6 +368,7 @@ export type DisbursementVoucherActionHeaderProps = {
 };
 
 export type DisbursementVoucherDetailsFormProps = {
+  bankInformation?: ReactNode;
   canAddPartyName: boolean;
   canAddPaymentType: boolean;
   canAddProjectName: boolean;

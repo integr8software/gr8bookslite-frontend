@@ -2,7 +2,6 @@
 
 import { Suspense } from "react";
 import Link from "next/link";
-import { useState } from "react";
 import { ArrowLeft, FileText, Save } from "lucide-react";
 import {
   BillingStatementFormPageCopy,
@@ -12,11 +11,12 @@ import { useBillingStatementFormPage } from "@/app/src/hooks/modules/sales/billi
 import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import {
   BillingStatementDetailsForm,
-  type BillingStatementDetailsSection,
 } from "@/app/src/ui/modules/sales/billing-statement/form/BillingStatementDetailsForm";
 import { BillingStatementEntrySection } from "@/app/src/ui/modules/sales/billing-statement/entries/BillingStatementEntrySection";
 import { AppCopyFromDropdown, type AppCopyFromRecord } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
-import { ModuleTabs, type ModuleTabItem } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
+import { ModuleFileAttachmentFields } from "@/app/src/ui/shared/module/attachments/ModuleFileAttachmentFields";
+import { SalesDocumentFinancialSummary, SalesDocumentSupportSections } from "@/app/src/ui/modules/sales/shared/SalesDocumentSupportSections";
 
 export function BillingStatementActionPage() {
   return (
@@ -29,7 +29,6 @@ export function BillingStatementActionPage() {
 function BillingStatementActionPageInner() {
   const page = useBillingStatementFormPage();
   const title = getBillingStatementTitle(page.mode, page.existingStatement?.transNo);
-  const [activeTab, setActiveTab] = useState<BillingStatementDetailsSection>("customer");
 
   if (page.needsRecord && !page.existingStatement) {
     return <BillingStatementNotFound />;
@@ -52,27 +51,17 @@ function BillingStatementActionPageInner() {
       />
 
       <div className="grid min-w-0 gap-5">
-        <ModuleTabs activeTab={activeTab} ariaLabel="Billing statement sections" tabs={BillingStatementTabs} onTabChange={setActiveTab} />
-        <BillingStatementDetailsForm
-          customerPartyOptions={page.customerPartyOptions}
-          errors={page.errors}
-          isReadonly={page.isReadonly}
-          responsibilityCenterOptions={page.responsibilityCenterOptions}
-          section={activeTab}
-          termOptions={page.termOptions}
-          values={page.values}
-          onUpdateField={page.updateField}
-        />
-        <BillingStatementEntrySection
-          accountingRows={page.values.accountingEntries}
-          customerPartyOptions={page.customerPartyOptions}
-          error={page.errors.items}
-          isReadonly={page.isReadonly}
-          responsibilityCenterOptions={page.responsibilityCenterOptions}
-          rows={page.values.items}
-          onAccountingRowsChange={page.updateAccountingEntries}
-          onRowsChange={page.updateItems}
-        />
+        <ModuleSection number={1} title="Customer & Invoice Information" collapsible>
+          <BillingStatementDetailsForm customerPartyOptions={page.customerPartyOptions} errors={page.errors} isReadonly={page.isReadonly} responsibilityCenterOptions={page.responsibilityCenterOptions} section="customer" termOptions={page.termOptions} values={page.values} onUpdateField={page.updateField} />
+        </ModuleSection>
+        <ModuleSection number={2} title="Invoice Entries & Accounting" collapsible flush>
+          <BillingStatementEntrySection accountingRows={page.values.accountingEntries} customerPartyOptions={page.customerPartyOptions} error={page.errors.items} isReadonly={page.isReadonly} responsibilityCenterOptions={page.responsibilityCenterOptions} rows={page.values.items} onAccountingRowsChange={page.updateAccountingEntries} onRowsChange={page.updateItems} />
+        </ModuleSection>
+        <SalesDocumentFinancialSummary grossAmount={page.values.grossAmount} netAmount={page.values.netAmount} taxAmount={page.values.vatAmount} />
+        <ModuleSection number={4} title="Attachments" collapsible>
+          <ModuleFileAttachmentFields attachments={page.values.attachments} inputId="billing-statement-attachments" inputName="billing-statement-attachments" isReadonly={page.isReadonly} title="Attach Billing Statement Files" onAttachmentsChange={(attachments) => page.updateField("attachments", attachments)} />
+        </ModuleSection>
+        <SalesDocumentSupportSections apiPath="/sales/billing-statement" recordId={page.existingStatement?.id} status={page.values.status} />
       </div>
     </section>
   );
@@ -146,8 +135,3 @@ function getBillingStatementTitle(mode: string, transNo?: string) {
 }
 
 const BillingStatementCopyFromRecords: AppCopyFromRecord[] = [];
-
-const BillingStatementTabs = [
-  { id: "customer", label: "Customer / Billing" },
-  { id: "attachment", label: "File Attachment" },
-] satisfies ModuleTabItem<BillingStatementDetailsSection>[];

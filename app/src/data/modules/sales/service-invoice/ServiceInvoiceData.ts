@@ -172,6 +172,7 @@ export function createServiceInvoiceFormValues(): ServiceInvoiceFormValues {
 	const lineEntries = [createBlankServiceInvoiceLineEntry()];
 
 	const values = {
+		attachments: [],
 		address: "",
 		billToName: "",
 		code: "",

@@ -25,6 +25,8 @@ export const SalesInvoiceStatusFilters = [
   "all",
   "Active",
   "Pending",
+  "Draft",
+  "Disapproved",
   "Approved",
   "Closed",
   "Cancelled",

@@ -21,6 +21,7 @@ export function normalizeSalesInvoiceStatus(value: string): SalesInvoiceStatus {
     "Cancelled",
     "Closed",
     "Draft",
+    "Disapproved",
     "Pending",
   ];
 

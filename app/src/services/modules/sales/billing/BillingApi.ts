@@ -172,7 +172,7 @@ function createFormValuesFromApi(
 	return {
 		accountingEntries: invoice.journalEntries.map(mapApiJournalEntry),
 		address: invoice.address ?? "",
-		attachments: [],
+		attachments: (invoice as BillingResponseDto & { attachments?: BillingFormValues["attachments"] }).attachments ?? [],
 		billToName: invoice.billToName ?? "",
 		businessStyle: invoice.businessStyle ?? "",
 		code: invoice.customerCode,
@@ -365,7 +365,8 @@ function toApiBillingPayload(
 		transactionNo: cleanOptional(values.transactionNo),
 		vatAmount: toNumber(values.vatAmount),
 		wvatAmount: toNumber(values.wvatAmount),
-	};
+		attachments: values.attachments,
+	} as CreateBillingDto;
 }
 
 function createFormValuesFromRecord(

@@ -1,0 +1,171 @@
+"use client";
+
+import Link from "next/link";
+import { Edit3, Eye, ToggleLeft, ToggleRight } from "lucide-react";
+import type { Row } from "@tanstack/react-table";
+import {
+	getMasterDefaultRoleEditHref,
+	getMasterDefaultRoleViewHref,
+} from "@/app/src/constants/master/default-roles/MasterDefaultRoleConstants";
+import type { MasterDefaultRoleRecord } from "@/app/src/types/master/default-roles/MasterDefaultRoleTypes";
+import {
+	MasterDefaultRoleApplicabilityBadge,
+	MasterDefaultRoleCompaniesDisplay,
+	MasterDefaultRoleStatusBadge,
+} from "@/app/src/ui/master/default-roles/MasterDefaultRoleBadges";
+import { ModuleActionMenu } from "@/app/src/ui/shared/module/ModuleActionMenu";
+
+export type MasterDefaultRoleTableRowProps = {
+	onToggleStatus: (record: MasterDefaultRoleRecord) => void;
+	row: Row<MasterDefaultRoleRecord>;
+};
+
+export function MasterDefaultRoleTableRow({
+	onToggleStatus,
+	row,
+}: MasterDefaultRoleTableRowProps) {
+	return (
+		<tr className="module-table-row">
+			{row.getVisibleCells().map((cell) => (
+				<td
+					key={cell.id}
+					className={`module-table-cell ${
+						isCenteredColumn(cell.column.id) ? "text-center" : "text-left"
+					}`}
+				>
+					<MasterDefaultRoleCellContent
+						columnId={cell.column.id}
+						record={row.original}
+						onToggleStatus={onToggleStatus}
+					/>
+				</td>
+			))}
+		</tr>
+	);
+}
+
+function isCenteredColumn(columnId: string): boolean {
+	return ["actions", "applicability", "modules", "status"].includes(columnId);
+}
+
+function MasterDefaultRoleCellContent({
+	columnId,
+	onToggleStatus,
+	record,
+}: {
+	columnId: string;
+	onToggleStatus: (record: MasterDefaultRoleRecord) => void;
+	record: MasterDefaultRoleRecord;
+}) {
+	const viewHref = getMasterDefaultRoleViewHref(record.id);
+	const editHref = getMasterDefaultRoleEditHref(record.id);
+
+	switch (columnId) {
+		case "name":
+			return (
+				<div className="min-w-0">
+					<Link
+						href={editHref}
+						className="block max-w-full truncate text-sm font-semibold text-darknavy transition hover:text-skyblue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/20"
+					>
+						{record.name}
+					</Link>
+					{record.description ? (
+						<p className="line-clamp-1 text-xs text-darknavy/50">
+							{record.description}
+						</p>
+					) : null}
+				</div>
+			);
+
+		case "systems": {
+			const count = record.systemNames.length;
+			if (count === 0) {
+				return <span className="text-xs text-darknavy/40">—</span>;
+			}
+			if (count === 1) {
+				return (
+					<span className="text-sm font-medium text-darknavy">
+						{record.systemNames[0]}
+					</span>
+				);
+			}
+			const firstSystem = record.systemNames[0];
+			const remaining = count - 1;
+
+			return (
+				<div
+					className="inline-flex items-center gap-1.5 text-sm font-medium text-darknavy"
+					title={record.systemNames.join(", ")}
+				>
+					<span className="max-w-[10rem] truncate">{firstSystem}</span>
+					<span className="rounded bg-skyblue/15 px-1.5 py-0.5 text-xs font-bold text-darknavy">
+						+{remaining}
+					</span>
+				</div>
+			);
+		}
+
+		case "modules":
+			return (
+				<span className="inline-flex items-center rounded-md bg-darknavy/6 px-2.5 py-1 text-xs font-bold text-darknavy">
+					{record.moduleCount} modules
+				</span>
+			);
+
+		case "applicability":
+			return (
+				<MasterDefaultRoleApplicabilityBadge
+					applicability={record.applicability}
+				/>
+			);
+
+		case "companies":
+			return (
+				<MasterDefaultRoleCompaniesDisplay
+					applicability={record.applicability}
+					selectedCompanyNames={record.selectedCompanyNames}
+				/>
+			);
+
+		case "status":
+			return <MasterDefaultRoleStatusBadge status={record.status} />;
+
+		case "actions": {
+			const isCurrentlyActive = record.status === "ACTIVE";
+			const StatusIcon = isCurrentlyActive ? ToggleLeft : ToggleRight;
+
+			return (
+				<div className="flex justify-center">
+					<ModuleActionMenu
+						label={`Open actions for ${record.name}`}
+						items={[
+							{
+								type: "link",
+								label: "View",
+								href: viewHref,
+								icon: Eye,
+							},
+							{
+								type: "link",
+								label: "Edit",
+								href: editHref,
+								icon: Edit3,
+							},
+							{
+								type: "button",
+								label: isCurrentlyActive ? "Deactivate" : "Activate",
+								icon: StatusIcon,
+								tone: isCurrentlyActive ? "danger" : "primary",
+								onSelect: () => onToggleStatus(record),
+							},
+						]}
+					/>
+				</div>
+			);
+		}
+
+		default:
+			return null;
+	}
+}

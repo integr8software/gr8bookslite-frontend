@@ -6,11 +6,16 @@ import {
 } from "@/app/src/data/modules/sales/billing-invoice/BillingInvoiceData";
 import type { BillingInvoiceRecord } from "@/app/src/types/modules/sales/billing-invoice/BillingInvoiceTypes";
 import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
+import { BillingInvoiceStatusFilters } from "@/app/src/constants/modules/sales/billing-invoice/BillingInvoiceConstants";
 
 export function BillingInvoiceMetrics({
 	records,
+	onStatusSelect,
+	statusFilter,
 }: {
 	records: BillingInvoiceRecord[];
+	onStatusSelect: (status: (typeof BillingInvoiceStatusFilters)[number]) => void;
+	statusFilter: string;
 }) {
 	const activeCount = records.filter((record) =>
 		isBillingInvoiceActiveStatus(record.status),
@@ -30,6 +35,8 @@ export function BillingInvoiceMetrics({
 					summary: "All time",
 					icon: FileText,
 					iconClassName: "bg-skyblue/20 text-skyblue",
+					onClick: () => onStatusSelect("all"),
+					isActive: statusFilter === "all",
 				},
 				{
 					label: "Active",
@@ -44,6 +51,8 @@ export function BillingInvoiceMetrics({
 					summary: formatBillingInvoicePercentage(pendingCount, records.length),
 					icon: Clock3,
 					iconClassName: "bg-offwhite text-darknavy",
+					onClick: () => onStatusSelect("Pending"),
+					isActive: statusFilter === "Pending",
 				},
 				{
 					label: "Approved",
@@ -51,6 +60,8 @@ export function BillingInvoiceMetrics({
 					summary: formatBillingInvoicePercentage(approvedCount, records.length),
 					icon: CheckCircle2,
 					iconClassName: "bg-citron/25 text-darknavy",
+					onClick: () => onStatusSelect("Approved"),
+					isActive: statusFilter === "Approved",
 				},
 				{
 					label: "Disapproved",
@@ -61,6 +72,8 @@ export function BillingInvoiceMetrics({
 					),
 					icon: XCircle,
 					iconClassName: "bg-coralpink/15 text-coralpink",
+					onClick: () => onStatusSelect("Disapproved"),
+					isActive: statusFilter === "Disapproved",
 				},
 				{
 					label: "Closed",
@@ -68,6 +81,8 @@ export function BillingInvoiceMetrics({
 					summary: formatBillingInvoicePercentage(closedCount, records.length),
 					icon: PackageCheck,
 					iconClassName: "bg-skyblue/15 text-skyblue",
+					onClick: () => onStatusSelect("Closed"),
+					isActive: statusFilter === "Closed",
 				},
 			]}
 		/>

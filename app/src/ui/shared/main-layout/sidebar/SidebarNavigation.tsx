@@ -174,7 +174,7 @@ export function SidebarSection({
         className={joinClasses(
           "flex min-h-10 w-full select-none items-center gap-2 rounded-md px-3 text-left text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-darknavy/25",
           isDraggable && "cursor-pointer active:cursor-grabbing",
-          hasActiveItem ? "bg-skyblue/10 text-darknavy hover:bg-skyblue/14" : "text-darknavy hover:bg-darknavy/5 hover:text-darknavy",
+          hasActiveItem ? "bg-skyblue/14 text-darknavy hover:bg-skyblue/18" : "text-darknavy hover:bg-darknavy/5 hover:text-darknavy",
         )}
       >
         <SectionIcon className={joinClasses("h-4 w-4 shrink-0", hasActiveItem ? "text-skyblue" : "text-darknavy/65")} aria-hidden="true" />
@@ -309,9 +309,7 @@ export function SidebarItem({
             paddingClass,
             isDraggable && "cursor-pointer active:cursor-grabbing",
             isAncestorActive
-              ? depth <= 0
-                ? "bg-skyblue/8 font-semibold text-darknavy hover:bg-skyblue/12"
-                : "bg-skyblue/5 font-semibold text-darknavy hover:bg-skyblue/10"
+              ? "bg-skyblue/14 font-semibold text-darknavy hover:bg-skyblue/18"
               : isExactActive
                 ? "bg-skyblue/14 font-semibold text-darknavy hover:bg-skyblue/18"
                 : "text-darknavy/70 hover:bg-skyblue/10 hover:text-darknavy",

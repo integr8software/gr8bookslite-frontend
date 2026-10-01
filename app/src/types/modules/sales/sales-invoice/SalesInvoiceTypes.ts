@@ -1,4 +1,5 @@
 import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup/AppCopyFromTypes";
+import type { ModuleFileAttachment } from "@/app/src/types/shared/module/ModuleFileAttachmentTypes";
 
 export type SalesInvoiceActionMode = "add" | "edit" | "view";
 
@@ -8,6 +9,7 @@ export type SalesInvoiceStatus =
   | "Cancelled"
   | "Closed"
   | "Draft"
+  | "Disapproved"
   | "Pending";
 
 export type SalesInvoiceLineItem = {
@@ -44,6 +46,7 @@ export type SalesInvoiceAccountEntry = {
 
 export type SalesInvoiceFormValues = {
   accountEntries: SalesInvoiceAccountEntry[];
+  attachments: ModuleFileAttachment[];
   address: string;
   amountDue: string;
   billToCode: string;

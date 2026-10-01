@@ -104,8 +104,7 @@ export const PartyInformationFormSchema = z
     defaultResponsibilityCenterName: z.string().trim(),
     defaultPaymentTypeId: z.string().trim(),
     defaultPaymentTypeName: z.string().trim(),
-    defaultBank: z.string().trim(),
-    defaultBankAccountNo: z.string().trim(),
+    defaultBankAccountId: z.string().trim(),
     tin: z
       .string()
       .trim()

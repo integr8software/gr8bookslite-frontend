@@ -23,7 +23,7 @@
   --input-surface: rgba(248, 250, 252, 0.8);
   --input-surface-focus: #ffffff;
   --input-surface-readonly: rgba(33, 39, 56, 0.04);
-  --input-border: rgba(33, 39, 56, 0.12);
+  --input-border: rgba(33, 39, 56, 0.2);
   --input-text: rgba(33, 39, 56, 1);
   --input-text-muted: rgba(33, 39, 56, 0.7);
   --input-placeholder: rgba(33, 39, 56, 0.42);
@@ -104,7 +104,7 @@
   --input-surface: #0d1117;
   --input-surface-focus: #161b22;
   --input-surface-readonly: #161b22;
-  --input-border: #30363d;
+  --input-border: #484f58;
   --input-text: #c9d1d9;
   --input-text-muted: #8b949e;
   --input-placeholder: #6e7681;
@@ -552,8 +552,8 @@ select:-webkit-autofill:focus {
 .app-disabled-control:disabled,
 .app-disabled-control[aria-disabled="true"] {
   background-color: color-mix(in srgb, var(--darknavy) 3.5%, var(--background)) !important;
-  border-color: color-mix(in srgb, var(--darknavy) 10%, transparent) !important;
-  color: var(--input-text) !important;
+  border-color: var(--input-border) !important;
+  color: color-mix(in srgb, var(--darknavy) 35%, transparent) !important;
   box-shadow: none !important;
 }
 
@@ -642,8 +642,13 @@ select.app-select-control:not(:disabled) {
 }
 
 .app-advanced-dropdown-control,
-.app-advanced-dropdown-menu,
 .app-advanced-dropdown-search-control {
+  background-color: #ffffff;
+  border-color: var(--input-border);
+  color: #212738;
+}
+
+.app-advanced-dropdown-menu {
   background-color: #ffffff;
   border-color: rgba(33, 39, 56, 0.1);
   color: #212738;
@@ -723,7 +728,7 @@ select.app-select-control:not(:disabled) {
 :root[data-app-theme="midnight-dark"] .app-advanced-dropdown-control,
 :root[data-app-theme="midnight-dark"] .app-advanced-dropdown-search-control {
   background-color: var(--surface-primary) !important;
-  border-color: #30363d !important;
+  border-color: var(--input-border) !important;
   color: #c9d1d9 !important;
 }
 
@@ -783,7 +788,7 @@ select.app-select-control:not(:disabled) {
 
 :root[data-app-theme="midnight-dark"] .app-data-entry-field {
   background-color: var(--surface-primary) !important;
-  border-color: #30363d !important;
+  border-color: var(--input-border) !important;
   color: #c9d1d9 !important;
 }
 
@@ -806,6 +811,13 @@ select.app-select-control:not(:disabled) {
 :root[data-app-theme="midnight-dark"] .transaction-readonly-placeholder::placeholder {
   color: #6e7681 !important;
   -webkit-text-fill-color: #6e7681 !important;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(:focus):not([aria-invalid="true"]),
+textarea:not(:focus):not([aria-invalid="true"]),
+select:not(:focus):not([aria-invalid="true"]),
+.app-advanced-dropdown-control:not(:focus):not([aria-invalid="true"]) {
+  border-color: var(--input-border) !important;
 }
 
 .app-confirm-dialog-backdrop {
@@ -1631,6 +1643,23 @@ button {
   font-size: var(--module-text-sm);
   line-height: 1.25rem;
   padding: 0.5rem 0.75rem;
+}
+
+.module-table-density-compact .module-table-row > td {
+  padding: 0.5rem 0.5rem;
+  padding-left: 2.125rem;
+  font-size: 12px;
+  line-height: 1.25rem;
+}
+
+.module-table-density-compact .module-table-row [aria-haspopup="menu"] {
+  width: 2rem;
+  height: 2rem;
+}
+
+.module-table-density-compact .module-table-header th {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
 }
 
 .module-table-density-compact .module-table-row > td {

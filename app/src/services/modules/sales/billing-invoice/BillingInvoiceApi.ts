@@ -91,6 +91,7 @@ function mapBillingInvoiceWithDetails(invoice: BillingResponseDto): BillingInvoi
 		: [createBlankBillingInvoiceAccountEntry(), createBlankBillingInvoiceAccountEntry()];
 
 	const formValues: BillingInvoiceFormValues = {
+		attachments: (invoice as BillingResponseDto & { attachments?: BillingInvoiceFormValues["attachments"] }).attachments ?? [],
 		transactionNo: invoice.transactionNo,
 		documentDate: invoice.documentDate,
 		dueDate: invoice.dueDate,
@@ -261,7 +262,8 @@ function toBillingInvoicePayload(values: BillingInvoiceFormValues): CreateBillin
 			refNo: optional(entry.refNo),
 			referenceType: "BILL",
 		})),
-	};
+		attachments: values.attachments,
+	} as CreateBillingDto & UpdateBillingDto;
 }
 
 export async function createBillingInvoice(values: BillingInvoiceFormValues): Promise<BillingInvoiceRecord> {

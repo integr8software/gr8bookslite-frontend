@@ -240,14 +240,14 @@ export function createPettyCashReplenishmentAccountingColumns({
       id: "debit",
       width: columnWidths.debit,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={row.debit} />,
+      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={Number(row.debit) === 0 ? "" : row.debit} />,
     },
     credit: {
       header: columnLabels.credit,
       id: "credit",
       width: columnWidths.credit,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={row.credit} />,
+      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={Number(row.credit) === 0 ? "" : row.credit} />,
     },
     responsibilityCenter: {
       header: columnLabels.responsibilityCenter,

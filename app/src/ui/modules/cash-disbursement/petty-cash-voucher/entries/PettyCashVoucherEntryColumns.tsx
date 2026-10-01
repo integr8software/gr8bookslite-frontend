@@ -332,7 +332,12 @@ export function createPettyCashVoucherAccountingColumns(
     renderCell: (row) => (
       <ModuleDataEntryReadonlyCell
         align={id === "debit" || id === "credit" ? "right" : "left"}
-        value={id === "accountCode" && row.accountTitle === PettyCashVoucherCashAccountTitle ? "" : (row[id] ?? "")}
+        value={
+          (id === "accountCode" && row.accountTitle === PettyCashVoucherCashAccountTitle) ||
+          ((id === "debit" || id === "credit") && Number(row[id]) === 0)
+            ? ""
+            : (row[id] ?? "")
+        }
       />
     ),
   });

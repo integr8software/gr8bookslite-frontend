@@ -35,6 +35,8 @@ import {
   CustomizeReportStorageKey,
   PurchaseRequestDefaultGroupId,
   getDefaultCustomizeReportLayout,
+  migratePurchaseOrderCustomizeReportFields,
+  migratePurchaseOrderCustomizeReportLines,
   getPurchaseRequestCustomizeReportTableSetup,
   migratePurchaseRequestCustomizeReportFields,
 } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
@@ -67,6 +69,7 @@ import {
   getLineBounds,
   getMarginSetupWithDefaults,
   getPageSetupWithDefaults,
+  getPurchaseOrderCustomizeReportTableSetup,
   getReportData,
   getReportStorageKey,
   getSelectedElementKey,
@@ -92,6 +95,7 @@ const CustomizeReportElementTypes = {
 
 const CustomizeReportTableElementId = "items-table";
 const PurchaseRequestReportId = "purchasing-purchase-request";
+const PurchaseOrderReportId = "purchasing-purchase-order";
 const BackendReportModuleCodes: Partial<Record<string, string>> = {
   "accounts-payable-accounts-payable-voucher": "APV",
   [PurchaseRequestReportId]: "PR",
@@ -162,6 +166,18 @@ export function useCustomizeReportDesigner() {
   const canUndo = layoutHistory.past.length > 0;
   const canRedo = layoutHistory.future.length > 0;
 
+  function getSelectedReportTableSetup(tableSetup?: CustomizeReportTableSetup) {
+    if (selectedReportId === PurchaseRequestReportId) {
+      return getPurchaseRequestCustomizeReportTableSetup(tableSetup);
+    }
+
+    if (selectedReportId === PurchaseOrderReportId) {
+      return getPurchaseOrderCustomizeReportTableSetup(tableSetup);
+    }
+
+    return getTableSetupWithDefaults(tableSetup);
+  }
+
   function getCurrentLayout(): CustomizeReportLayout {
     return cloneLayout({ fields, lines, pageSetup, tableSetup, marginSetup });
   }
@@ -207,16 +223,16 @@ export function useCustomizeReportDesigner() {
         ? migratePurchaseRequestCustomizeReportFields(
             nextLayout.fields.filter((field) => !["pr-nothing-follows", "pr-total-label", "totalAmount"].includes(field.id)),
           )
-        : nextLayout.fields;
+        : selectedReportId === PurchaseOrderReportId
+          ? migratePurchaseOrderCustomizeReportFields(nextLayout.fields)
+          : nextLayout.fields;
+    const restoredLines =
+      selectedReportId === PurchaseOrderReportId ? migratePurchaseOrderCustomizeReportLines(nextLayout.lines) : nextLayout.lines;
 
     setFields(restoredFields);
-    setLines(nextLayout.lines);
+    setLines(restoredLines);
     setPageSetup(getPageSetupWithDefaults(nextLayout.pageSetup));
-    setTableSetup(
-      selectedReportId === PurchaseRequestReportId
-        ? getPurchaseRequestCustomizeReportTableSetup(nextLayout.tableSetup)
-        : getTableSetupWithDefaults(nextLayout.tableSetup),
-    );
+    setTableSetup(getSelectedReportTableSetup(nextLayout.tableSetup));
     setMarginSetup(getMarginSetupWithDefaults(nextLayout.marginSetup));
     setAlignmentGuides([]);
 
@@ -302,7 +318,7 @@ export function useCustomizeReportDesigner() {
         const nextPageSetup = isSavedLayout(parsedLayout)
           ? getPageSetupWithDefaults(parsedLayout.pageSetup)
           : getPageSetupWithDefaults(CustomizeReportDefaultPageSetup);
-        const nextTableSetup = isSavedLayout(parsedLayout) ? getTableSetupWithDefaults(parsedLayout.tableSetup) : DefaultTableSetup;
+        const nextTableSetup = getSelectedReportTableSetup(isSavedLayout(parsedLayout) ? parsedLayout.tableSetup : undefined);
         const nextMarginSetup = isSavedLayout(parsedLayout) ? getMarginSetupWithDefaults(parsedLayout.marginSetup) : DefaultMarginSetup;
 
         restoreLayoutState({
@@ -328,23 +344,22 @@ export function useCustomizeReportDesigner() {
           ? migratePurchaseRequestCustomizeReportFields(
               defaultLayout.fields.filter((field) => !["pr-nothing-follows", "pr-total-label", "totalAmount"].includes(field.id)),
             )
-          : defaultLayout.fields;
-      const layoutTableSetup =
-        selectedReportId === PurchaseRequestReportId
-          ? getPurchaseRequestCustomizeReportTableSetup(defaultLayout.tableSetup)
-          : getTableSetupWithDefaults(defaultLayout.tableSetup);
+          : selectedReportId === PurchaseOrderReportId
+            ? migratePurchaseOrderCustomizeReportFields(defaultLayout.fields)
+            : defaultLayout.fields;
+      const layoutTableSetup = getSelectedReportTableSetup(defaultLayout.tableSetup);
+      const savedLayoutLines =
+        selectedReportId === PurchaseOrderReportId ? migratePurchaseOrderCustomizeReportLines(defaultLayout.lines) : defaultLayout.lines;
 
       const purchaseRequestBorderLines =
         selectedReportId === PurchaseRequestReportId
           ? getDefaultCustomizeReportLayout(selectedReportId).lines.filter(
               (line) =>
-                line.id.startsWith("pr-page-border-") ||
-                line.id === "pr-signature-outer-left" ||
-                line.id === "pr-signature-outer-right",
+                line.id.startsWith("pr-page-border-") || line.id === "pr-signature-outer-left" || line.id === "pr-signature-outer-right",
             )
           : [];
-      const savedLineIds = new Set(defaultLayout.lines.map((line) => line.id));
-      const layoutLines = [...defaultLayout.lines, ...purchaseRequestBorderLines.filter((line) => !savedLineIds.has(line.id))];
+      const savedLineIds = new Set(savedLayoutLines.map((line) => line.id));
+      const layoutLines = [...savedLayoutLines, ...purchaseRequestBorderLines.filter((line) => !savedLineIds.has(line.id))];
 
       setFields(layoutFields);
       setLines(layoutLines);
@@ -413,22 +428,41 @@ export function useCustomizeReportDesigner() {
   const reportData = useMemo(() => {
     const data = selectedReport ? getReportData(CustomizeReportSampleData, selectedReport) : CustomizeReportSampleData;
 
-    return selectedReport?.id === PurchaseRequestReportId
-      ? {
-          ...data,
-          companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
-          vatRegTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : "",
-          companyTinLine: workspaceCompany?.tin ? `TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
-          companyAddress: workspaceCompany?.address ?? "",
-          companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
-          logoImageUrl: workspaceCompany?.logoUrl ?? companyLogoUrl,
-          referenceCodeImage: createCustomizeReportCodeDataUrl(
-            fields.find((field) => field.id === "pr-barcode")?.codeFormat || "barcode",
-            String(data.documentNo ?? ""),
-          ),
-        }
-      : data;
-  }, [activeCompany?.companyName, companyLogoUrl, fields, selectedReport, workspaceCompany]);
+    if (selectedReport?.id === PurchaseOrderReportId) {
+      return {
+        ...data,
+        companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
+        companyAddress: workspaceCompany?.address ?? "",
+        companyContactLine: [
+          workspaceCompany?.contactNumber ? `Contact: ${workspaceCompany.contactNumber}` : "",
+          workspaceCompany?.website ? `Website: ${workspaceCompany.website}` : "",
+        ]
+          .filter(Boolean)
+          .join("  |  "),
+        logoImageUrl: workspaceCompany?.logoUrl || companyLogoUrl,
+        companyTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : "",
+        items: Array.from({ length: tableSetup.previewRows }, () => ({})),
+      };
+    }
+
+    if (selectedReport?.id === PurchaseRequestReportId) {
+      return {
+        ...data,
+        companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
+        vatRegTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : "",
+        companyTinLine: workspaceCompany?.tin ? `TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
+        companyAddress: workspaceCompany?.address ?? "",
+        companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
+        logoImageUrl: workspaceCompany?.logoUrl ?? companyLogoUrl,
+        referenceCodeImage: createCustomizeReportCodeDataUrl(
+          fields.find((field) => field.id === "pr-barcode")?.codeFormat || "barcode",
+          String(data.documentNo ?? ""),
+        ),
+      };
+    }
+
+    return data;
+  }, [activeCompany?.companyName, companyLogoUrl, fields, selectedReport, tableSetup.previewRows, workspaceCompany]);
 
   const templatePreview = useMemo(() => buildReportTemplate(fields, lines, pageSetup, tableSetup), [fields, lines, pageSetup, tableSetup]);
   const { handlePreviewPdf, isRendering } = useCustomizeReportPdfPreview({
@@ -575,7 +609,7 @@ export function useCustomizeReportDesigner() {
 
     if (clipboardElement.type === "table") {
       setTableSetup(
-        getTableSetupWithDefaults({
+        getSelectedReportTableSetup({
           ...clipboardElement.value,
           x: clamp(clipboardElement.value.x + 16, 0, pageSetup.width - clipboardElement.value.width),
           y: clamp(clipboardElement.value.y + 16, 0, pageSetup.height - getTableBounds(clipboardElement.value).height),
@@ -1374,8 +1408,9 @@ export function useCustomizeReportDesigner() {
       .filter((line) => line.visible && boundsIntersectSelection(getLineBounds(line), selectionRect))
       .map((line) => getSelectedElementKey(CustomizeReportElementTypes.Line, line.id));
     const tableKey = getSelectedElementKey(CustomizeReportElementTypes.Table, CustomizeReportTableElementId);
-    const tableKeys =
-      boundsIntersectSelection(getTableBounds(tableSetup, selectedReportId === PurchaseRequestReportId), selectionRect) ? [tableKey] : [];
+    const tableKeys = boundsIntersectSelection(getTableBounds(tableSetup, selectedReportId === PurchaseRequestReportId), selectionRect)
+      ? [tableKey]
+      : [];
     const nextKeys = [...fieldKeys, ...lineKeys, ...tableKeys];
 
     setSelectedElementKeys((currentKeys) => {
@@ -2104,7 +2139,7 @@ export function useCustomizeReportDesigner() {
 
   function updateTableSetup(updater: (setup: CustomizeReportTableSetup) => CustomizeReportTableSetup) {
     pushUndoSnapshot();
-    setTableSetup((currentSetup) => getTableSetupWithDefaults(updater(currentSetup)));
+    setTableSetup((currentSetup) => getSelectedReportTableSetup(updater(currentSetup)));
   }
 
   function handleAccentColorChange(color: string) {

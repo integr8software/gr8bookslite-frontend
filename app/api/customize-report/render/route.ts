@@ -18,24 +18,9 @@ type CustomizeReportRenderPdfPayload = {
   template: string;
 };
 
-const ChromePdfFormats: CustomizeReportPaperFormat[] = [
-  "A3",
-  "A4",
-  "A5",
-  "B4",
-  "B5",
-  "Legal",
-  "Letter",
-  "Tabloid",
-];
+const ChromePdfFormats: CustomizeReportPaperFormat[] = ["A3", "A4", "A5", "B4", "B5", "Legal", "Letter", "Tabloid"];
 
-const SupportedPdfFormats: CustomizeReportPaperFormat[] = [
-  ...ChromePdfFormats,
-  "Custom",
-  "Executive",
-  "Folio",
-  "Statement",
-];
+const SupportedPdfFormats: CustomizeReportPaperFormat[] = [...ChromePdfFormats, "Custom", "Executive", "Folio", "Statement"];
 
 const PageNumberFooterTemplate = `
   <div style="
@@ -170,7 +155,7 @@ function extractRepeatedHeader(template: string, data?: Record<string, unknown>)
   });
 
   return {
-    headerTemplate: `<div style="position:relative;width:100%;height:${height}px;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;">${renderedHeader}</div>`,
+    headerTemplate: `<div style="position:absolute;top:0;left:0;width:100%;height:${height}px;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;">${renderedHeader}</div>`,
     marginTop: `${height}px`,
     template: template.replace(marker, ""),
   };
@@ -202,7 +187,7 @@ export async function POST(request: Request) {
           landscape: body.page?.landscape || false,
           marginTop: repeatedHeader.marginTop,
           marginRight: "0in",
-          marginBottom: "0.22in",
+          marginBottom: "22px",
           marginLeft: "0in",
           printBackground: true,
           waitForNetworkIdle: false,

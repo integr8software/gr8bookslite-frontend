@@ -33,9 +33,17 @@ async function embedReportLogo(data?: Record<string, unknown>) {
 
   try {
     // Chrome's repeating PDF header cannot load an external logo URL.
-    const response = await fetch(logoUrl, { signal: AbortSignal.timeout(10000) });
-    if (!response.ok) return data;
-    const logo = await response.blob();
+    const response = await ApiClient.get<Blob>(logoUrl, {
+      baseURL: "",
+      responseType: "blob",
+      timeout: 10000,
+      withCredentials: false,
+      headers: { "Content-Type": undefined },
+      // A failed logo download must not trigger the API session-expired handler.
+      validateStatus: () => true,
+    });
+    if (response.status < 200 || response.status >= 300) return data;
+    const logo = response.data;
     if (!logo.type.startsWith("image/")) return data;
     const logoImageUrl = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();

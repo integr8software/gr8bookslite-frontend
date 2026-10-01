@@ -128,7 +128,7 @@ function createPdfDefinition(
           widths: ["*", "*"] ,
           body: [
             [
-              { text: [{ text: "Custodian Name: ", bold: true }, values.partyName] },
+              { text: [{ text: "Party/Custodian Name: ", bold: true }, values.partyName] },
               { text: [{ text: "Date: ", bold: true }, formatDate(values.documentDate)], alignment: "right" },
             ],
             [{ text: [{ text: "Petty Cash Fund: ", bold: true }, values.accountTitle || values.accountCode || "—"], colSpan: 2, fillColor: "#F1F8FD" }, ""],

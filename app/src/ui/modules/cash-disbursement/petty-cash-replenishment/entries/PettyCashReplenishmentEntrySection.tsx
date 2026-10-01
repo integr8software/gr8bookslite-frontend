@@ -283,7 +283,7 @@ export function PettyCashReplenishmentEntrySection({
         page={page}
         responsibilityCenterOptions={responsibilityCenterOptions}
         supplierOptions={supplierOptions}
-        title="Petty Cash Replenishment Summary"
+        title="Petty Cash Vouchers for Replenishment"
       />
       <PettyCashReplenishmentAccountingEntryTable
         canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}

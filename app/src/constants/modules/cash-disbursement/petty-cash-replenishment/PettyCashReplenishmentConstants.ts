@@ -28,7 +28,7 @@ export const PettyCashReplenishmentColumnLabels = {
   transactionNo: "Replenishment No.",
   documentDate: "Document Date",
   partyCode: "Party Code",
-  partyName: "Party Name",
+  partyName: "Party/Custodian Name",
   accountCode: "Default Account Code",
   accountTitle: "Default Account Title",
   currency: "Currency",
@@ -223,7 +223,7 @@ export const PettyCashReplenishmentDefaultVisibleEntryColumnIds: PettyCashReplen
 export const PettyCashReplenishmentEntryColumnLabels: Record<PettyCashReplenishmentEntryColumnId, string> = {
   pettyCashNo: "PCV No.",
   pettyCashDate: "PCV Date",
-  employee: "Party Name",
+  employee: "Party/Custodian Name",
   grossAmount: "Amount",
   responsibilityCenter: "Responsibility Name",
 };

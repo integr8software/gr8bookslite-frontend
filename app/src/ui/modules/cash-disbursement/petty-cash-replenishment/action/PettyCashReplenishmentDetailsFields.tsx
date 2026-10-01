@@ -43,15 +43,15 @@ export function PettyCashReplenishmentDetailsFields({
     <div className="grid gap-3 xl:grid-cols-2">
       <ModuleSection collapsible number={1} title="General Information">
         <div className="grid min-w-0 gap-3">
-          <TransactionField label="Party Name" error={page.errors.partyName} isRequired>
+          <TransactionField label="Party/Custodian Name" error={page.errors.partyName} isRequired>
             <AppLookupDropdown
               value={page.values.partyCode}
               options={partyOptions}
               readOnly={page.isReadonly}
-              placeholder="Select Party Name"
-              searchPlaceholder="Search Party Name"
-              emptyMessage={isPartyLookupLoading ? "Loading Party Name options..." : "No Party Name options found."}
-              addAction={!page.isReadonly && canAddPartyName ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
+              placeholder="Select Party/Custodian Name"
+              searchPlaceholder="Search Party/Custodian Name"
+              emptyMessage={isPartyLookupLoading ? "Loading Party/Custodian Name options..." : "No Party/Custodian Name options found."}
+              addAction={!page.isReadonly && canAddPartyName ? { label: "Add Party/Custodian Name", onClick: onOpenPartyDrawer } : undefined}
               onOpen={handlePartyLookupOpen}
               onSearchChange={setPartySearch}
               onChange={(code, name) => {

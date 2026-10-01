@@ -222,7 +222,8 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
         isOpen={!page.isReadonly && isPartyDrawerOpen}
         isPending={partyStore.isMutating}
         records={partyStore.records}
-        title="Add Party"
+        suggestedPartyType="Employee"
+        title="Add Party/Custodian Name"
         onAddRecord={partyStore.addRecord}
         onClose={() => setIsPartyDrawerOpen(false)}
         onCreateParty={handleCreateParty}

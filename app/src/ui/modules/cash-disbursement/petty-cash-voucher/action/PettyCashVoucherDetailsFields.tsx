@@ -62,13 +62,13 @@ export function PettyCashVoucherDetailsFields({
     <div className="grid gap-3 xl:grid-cols-2">
       <ModuleSection collapsible number={1} title="General Information">
         <div className="grid min-w-0 gap-3">
-          <TransactionField label="Party Name" error={page.errors.partyName} isRequired>
+          <TransactionField label="Party/Requestor Name" error={page.errors.partyName} isRequired>
             <AppAdvancedDropdown
               value={page.values.partyCode}
               options={partyOptions}
               readOnly={page.isReadonly}
-              placeholder="Select Party Name"
-              searchPlaceholder="Search Party Name"
+              placeholder="Select Party/Requestor Name"
+              searchPlaceholder="Search Party/Requestor Name"
               emptyMessage={handlePartyLoading()}
               addAction={handlePartyAddAction()}
               onOpen={handlePartyLookupOpen}

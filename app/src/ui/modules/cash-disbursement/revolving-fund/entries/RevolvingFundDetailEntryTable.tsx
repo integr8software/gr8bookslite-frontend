@@ -197,7 +197,7 @@ export function RevolvingFundDetailEntryTable({
   const effectiveItems = items.length > 0 ? items : [createBlankRevolvingFundItem(remarks)];
 
   return (
-    <ModuleDataEntry collapsible collapseOnHeaderClick
+    <ModuleDataEntry enableColumnHeaderActions={false} collapsible collapseOnHeaderClick
       addButtonLabel="Add Entry"
       sectionNumber={3}
       title={title}
@@ -207,7 +207,7 @@ export function RevolvingFundDetailEntryTable({
       columnOptions={columnOptions}
       rows={effectiveItems}
       canConfigureColumnsWhenReadonly
-      isDraggable={!isReadonly}
+      isDraggable={false}
       isReadonly={isReadonly}
       onAddRows={onAddItems}
       onClearRow={clearItemRow}

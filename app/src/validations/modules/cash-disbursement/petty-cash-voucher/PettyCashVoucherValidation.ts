@@ -16,7 +16,7 @@ const schema = z.object({
   transactionNo: z.string().regex(/^PCV-(?:TMP-)?\d{6}$/, "PCV No. is required."),
   documentDate: z.string().min(1, "Select a PCV Date."),
   partyCode: z.string().trim().min(1, "Party Code is required."),
-  partyName: z.string().trim().min(1, "Party Name is required."),
+  partyName: z.string().trim().min(1, "Party/Requestor Name is required."),
   remarks: z.string().max(500, "Remarks must be 500 characters or fewer."),
 });
 

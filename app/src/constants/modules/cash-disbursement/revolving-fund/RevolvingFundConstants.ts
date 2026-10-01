@@ -250,13 +250,9 @@ export const RevolvingFundDefaultItemColumnIds: RevolvingFundItemColumnId[] = [
   "responsibilityCenterName",
 ];
 export const RevolvingFundDefaultVisibleItemColumnIds: RevolvingFundItemColumnId[] = [
-  "disbursementType",
-  "particulars",
-  "amount",
-  "supplierName",
-  "vatType",
-  "ewtCode",
-  "disburseAmount",
+  ...RevolvingFundDefaultItemColumnIds.filter(
+    (columnId) => !["vatPercent", "date", "ewtPercent", "responsibilityCenterCode", "responsibilityCenterName"].includes(columnId),
+  ),
 ];
 export const RevolvingFundItemColumnLabels: Record<RevolvingFundItemColumnId, string> = {
   disbursementType: "Disbursement Type",
@@ -310,10 +306,7 @@ export const RevolvingFundDefaultAccountingColumnIds: RevolvingFundAccountingCol
   "particulars",
 ];
 export const RevolvingFundDefaultVisibleAccountingColumnIds: RevolvingFundAccountingColumnId[] = [
-  "accountTitle",
-  "debit",
-  "credit",
-  "particulars",
+  ...RevolvingFundDefaultAccountingColumnIds,
 ];
 export const RevolvingFundAccountingColumnLabels: Record<RevolvingFundAccountingColumnId, string> = {
   accountCode: "Account Code",

@@ -144,7 +144,7 @@ export function PettyCashReplenishmentDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry collapsible collapseOnHeaderClick
+    <ModuleDataEntry enableColumnHeaderActions={false} collapsible collapseOnHeaderClick
       sectionNumber={3}
       addButtonLabel="Add Entry"
       title={title}
@@ -154,7 +154,7 @@ export function PettyCashReplenishmentDetailEntryTable({
       columnOptions={columnOptions}
       rows={page.values.entries}
       canConfigureColumnsWhenReadonly
-      isDraggable={!isReadonly}
+      isDraggable={false}
       isReadonly={isReadonly}
       onAddRows={page.addEntries}
       onClearRow={(rowId) =>

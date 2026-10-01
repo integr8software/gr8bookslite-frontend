@@ -93,6 +93,7 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   toolbarActions?: ModuleDataEntryToolbarAction[];
   canConfigureColumnsWhenReadonly?: boolean;
   canManageRowsWhenReadonly?: boolean;
+  enableColumnHeaderActions?: boolean;
   isDraggable?: boolean;
   isReadonly: boolean;
   isRowNumberColumnFixed?: boolean;

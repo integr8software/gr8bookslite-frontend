@@ -2223,7 +2223,7 @@ const PettyCashVoucherInfoBackground: CustomizeReportLine = {
 	zIndex: 0,
 };
 
-export function normalizePettyCashVoucherLayout(layout: CustomizeReportLayout): CustomizeReportLayout {
+export function normalizePettyCashVoucherLayout(layout: CustomizeReportLayout, renamePartyName = true): CustomizeReportLayout {
 	const hasOldSpacing = layout.fields.some((field) => field.id === "amount-words-label" && field.y === 487)
 		&& layout.lines.some((line) => line.id === "signature-top" && line.y === 616);
 	const spacedFields = hasOldSpacing
@@ -2233,6 +2233,13 @@ export function normalizePettyCashVoucherLayout(layout: CustomizeReportLayout): 
 		&& spacedFields.some((field) => field.id === "amount-words-label" && field.y === 467);
 	const notesFontSize = spacedFields.find((field) => field.id === "notes")?.fontSize ?? 7;
 	const fields = spacedFields.map((field) => {
+		if (renamePartyName && (field.id === "payee-name-label" || field.id === "partyName")) {
+			return {
+				...field,
+				...(field.label === "Name" ? { label: "Party/Requestor Name" } : {}),
+				...(field.id === "payee-name-label" && field.value === "Name" ? { value: "Party/Requestor Name" } : {}),
+			};
+		}
 		if (hasUncompressedPreviewGap && field.y >= 467) return { ...field, y: field.y - 30 };
 		if (field.id === "payee-heading" && field.x === 32 && (field.y === 207 || field.y === 209)) {
 			return { ...field, y: 209, width: 340, align: "left" as const };
@@ -2311,7 +2318,7 @@ function getPettyCashVoucherCustomizeReportLayout(): CustomizeReportLayout {
 		{ ...label("pcv-date-label", "PCV Date", 548, 141, 42), height: 16 }, { ...bound("documentDate", "PCV Date", "documentDate", 594, 141, 188, 9), height: 16 },
 		{ ...label("status-label", "Status", 548, 159, 42), height: 16 }, { ...bound("status", "Status", "status", 594, 159, 188, 9), height: 16 },
 		label("payee-heading", "PAYEE / CLAIMANT INFORMATION", 32, 209, 340, 9),
-		label("payee-name-label", "Name", 38, 232, 108), bound("partyName", "Name", "partyName", 153, 232, 197),
+		label("payee-name-label", "Party/Requestor Name", 38, 232, 108), bound("partyName", "Party/Requestor Name", "partyName", 153, 232, 197),
 		label("responsibility-label", "Responsibility Center", 38, 254, 108), bound("responsibilityCenter", "Responsibility Center", "responsibilityCenter", 153, 254, 197),
 		label("project-label", "Project", 38, 276, 108), bound("projectName", "Project", "projectName", 153, 276, 197),
 		label("remarks-label", "Remarks", 38, 298, 108), bound("remarks", "Remarks", "remarks", 153, 298, 197),
@@ -2630,6 +2637,8 @@ function getRevolvingFundCustomizeReportLayout(): CustomizeReportLayout {
 	return {
 		...layout,
 		fields: layout.fields.map((field) => {
+			if (field.id === "payee-name-label") return { ...field, value: "Name", label: "Name" };
+			if (field.id === "partyName") return { ...field, label: "Name" };
 			if (field.id === "pcv-no-label") return { ...field, value: "RF No.", label: "RF No." };
 			if (field.id === "documentNo") return { ...field, label: "RF No." };
 			if (field.id === "pcv-date-label") return { ...field, value: "RF Date", label: "RF Date" };

@@ -143,7 +143,7 @@ export function RevolvingFundReplenishmentDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry collapsible collapseOnHeaderClick
+    <ModuleDataEntry enableColumnHeaderActions={false} collapsible collapseOnHeaderClick
       addButtonLabel="Add Entry"
       sectionNumber={3}
       title={title}
@@ -153,7 +153,7 @@ export function RevolvingFundReplenishmentDetailEntryTable({
       columnOptions={columnOptions}
       rows={page.values.entries}
       canConfigureColumnsWhenReadonly
-      isDraggable={!isReadonly}
+      isDraggable={false}
       isReadonly={isReadonly}
       onAddRows={page.addEntries}
       onClearRow={(rowId) =>

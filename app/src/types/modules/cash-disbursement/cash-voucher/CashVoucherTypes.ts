@@ -113,6 +113,7 @@ export type CashVoucherPartyDropdownOption = AppAdvancedDropdownOption & {
   defaultSalesCwtTaxSourceKey?: string;
   vatCode?: string;
   ewtCode?: string;
+  atcId?: string;
 };
 
 export type CashVoucherHistoryEntry = {

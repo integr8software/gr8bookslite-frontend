@@ -1020,7 +1020,7 @@ export function useCashVoucherActionPage() {
           remarks: pendingSubmitValues.remarks,
           status: pendingSubmitValues.status,
           details: pendingSubmitValues.lineEntries,
-        });
+        }, taxCodes);
         toast.success("Cash Voucher updated successfully.");
       } else {
         await createCashVoucherApi({
@@ -1042,7 +1042,7 @@ export function useCashVoucherActionPage() {
           remarks: pendingSubmitValues.remarks,
           status: pendingSubmitValues.status,
           details: pendingSubmitValues.lineEntries,
-        });
+        }, taxCodes);
         toast.success("Cash Voucher created successfully.");
       }
 

@@ -105,12 +105,9 @@ export const RequestForPaymentDefaultItemColumnIds: RequestForPaymentItemColumnI
 ];
 
 export const RequestForPaymentDefaultVisibleItemColumnIds: RequestForPaymentItemColumnId[] = [
-  "date",
-  "refType",
-  "refNumber",
-  "particulars",
-  "responsibilityCenterName",
-  "amount",
+  ...RequestForPaymentDefaultItemColumnIds.filter(
+    (columnId) => columnId !== "date" && columnId !== "responsibilityCenterCode" && columnId !== "responsibilityCenterName",
+  ),
 ];
 
 export const RequestForPaymentItemColumnLabels: Record<RequestForPaymentItemColumnId, string> = {

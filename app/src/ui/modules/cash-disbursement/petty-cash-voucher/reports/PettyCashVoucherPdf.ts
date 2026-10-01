@@ -108,7 +108,7 @@ function createPettyCashVoucherPdfDefinition(
       { columns: [
         { width: "*", stack: [
           { text: "PAYEE / CLAIMANT INFORMATION", bold: true, fillColor: paleBlue, margin: [5, 5, 5, 5] },
-          info([["Name", values.partyName], ["Responsibility Center", values.responsibilityCenter], ["Project", values.projectName], ["Particulars", getPettyCashVoucherReportParticulars(values)], ["Remarks", values.remarks]]),
+          info([["Party/Requestor Name", values.partyName], ["Responsibility Center", values.responsibilityCenter], ["Project", values.projectName], ["Particulars", getPettyCashVoucherReportParticulars(values)], ["Remarks", values.remarks]]),
         ] },
         { width: "*", stack: [
           { text: "PETTY CASH FUND INFORMATION", bold: true, fillColor: paleBlue, margin: [5, 5, 5, 5] },

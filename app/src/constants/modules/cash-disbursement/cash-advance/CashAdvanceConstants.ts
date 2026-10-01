@@ -241,14 +241,20 @@ export const CashAdvanceItemColumnWidths: Record<string, number> = {
 
 export const CashAdvanceDetailTablePreferencesStorageKey = "gr8books:cash-advance:detail-table-preferences";
 
-export const CashAdvanceDefaultItemColumnIds = [
-  "partyName",
-  "amount",
-  "cashAdvanceLimit",
-  "totalCashAdvanced",
-  "cashAdvanceBalance",
-];
+export const CashAdvanceDefaultItemColumnIds = CashAdvanceItemColumnOrder.filter(
+  (columnId) => columnId !== "responsibilityCenterCode" && columnId !== "responsibilityCenter",
+);
 
 export const CashAdvanceProtectedItemColumnIds = new Set(["partyName", "amount"]);
 
-export const CashAdvanceDefaultAccountingColumnIds = ["accountTitle", "credit", "debit", "partyName"];
+export const CashAdvanceDefaultAccountingColumnIds = [
+  "accountCode",
+  "accountTitle",
+  "credit",
+  "debit",
+  "partyCode",
+  "partyName",
+  "responsibilityCenterCode",
+  "responsibilityCenter",
+  "particulars",
+].filter((columnId) => columnId !== "responsibilityCenterCode" && columnId !== "responsibilityCenter");

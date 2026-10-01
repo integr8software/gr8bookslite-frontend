@@ -17,6 +17,8 @@ import type {
   UpdateDisbursementVoucherDto,
   UpdateDisbursementVoucherDtoStatus,
 } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
+import { findEwtTaxId } from "@/app/src/data/shared/tax/TaxData";
+import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 import type {
   DisbursementLineEntry,
   DisbursementVoucherRecord,
@@ -115,7 +117,7 @@ export async function createDisbursementVoucherApi(payload: {
   remarks?: string;
   status?: DisbursementVoucherStatus;
   details: DisbursementLineEntry[];
-}): Promise<DisbursementVoucherRecord> {
+}, taxCodes: AlphanumericTaxCode[] = []): Promise<DisbursementVoucherRecord> {
   const details = getDisbursementVoucherPayloadDetails(payload.details, payload.status);
   const journalEntries = getDisbursementVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate);
   const { details: _frontendDetails, voucherDate: _voucherDate, ...payloadWithoutDetails } = payload;
@@ -143,6 +145,7 @@ export async function createDisbursementVoucherApi(payload: {
       vatPercent: detail.taxDetails?.vatPercent ?? 0,
       vatAmount: detail.taxDetails?.vatAmount ?? 0,
       atcCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
+      atcId: Number(detail.atcId || findEwtTaxId(taxCodes, detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "")) || undefined,
       atcRate: detail.taxDetails?.ewtPercent ?? 0,
       atcAmount: detail.taxDetails?.ewtAmount ?? 0,
       netPayableAmount: detail.taxDetails?.amount ?? detail.debit,
@@ -192,6 +195,7 @@ export async function updateDisbursementVoucherApi(
     status?: DisbursementVoucherStatus;
     details?: DisbursementLineEntry[];
   }>,
+  taxCodes: AlphanumericTaxCode[] = [],
 ): Promise<DisbursementVoucherRecord> {
   const details = payload.details ? getDisbursementVoucherPayloadDetails(payload.details, payload.status) : undefined;
   const journalEntries = details ? getDisbursementVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate) : undefined;
@@ -221,6 +225,7 @@ export async function updateDisbursementVoucherApi(
             vatPercent: detail.taxDetails?.vatPercent ?? 0,
             vatAmount: detail.taxDetails?.vatAmount ?? 0,
             atcCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
+            atcId: Number(detail.atcId || findEwtTaxId(taxCodes, detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "")) || undefined,
             atcRate: detail.taxDetails?.ewtPercent ?? 0,
             atcAmount: detail.taxDetails?.ewtAmount ?? 0,
             netPayableAmount: detail.taxDetails?.amount ?? detail.debit,
@@ -295,6 +300,7 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
       refId: detail.referenceId ?? undefined,
       vatType: detail.vatType ?? undefined,
       ewtCode: detail.atcCode ?? undefined,
+      atcId: detail.atcId == null ? undefined : String(detail.atcId),
       particulars: detail.particulars ?? "",
       remarks: detail.remarks ?? undefined,
       debit: Number(detail.debit || 0),

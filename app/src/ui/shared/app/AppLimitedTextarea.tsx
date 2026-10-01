@@ -6,7 +6,7 @@ import { joinClasses } from "@/app/src/ui/shared/main-layout/utils";
 export const AppLimitedTextareaMaxLength = 500;
 export const AppLimitedTextareaDefaultPlaceholder = "Enter a description or notes if needed...";
 export const AppLimitedTextareaDefaultClassName =
-  "block min-h-24 w-full rounded-lg border border-darknavy/10 bg-white px-3 py-3 text-sm text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue/60 focus:ring-4 focus:ring-skyblue/10 disabled:cursor-not-allowed disabled:bg-darknavy/[0.03] disabled:text-darknavy/70 disabled:placeholder:text-darknavy/32 read-only:bg-darknavy/[0.03] read-only:text-darknavy/70";
+  "block min-h-24 w-full rounded-lg border border-darknavy/10 bg-white px-3 py-3 text-sm text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue/60 focus:ring-4 focus:ring-skyblue/10 disabled:cursor-not-allowed disabled:bg-darknavy/[0.03] disabled:text-[var(--input-text)] disabled:placeholder:text-darknavy/32 read-only:bg-[var(--input-surface-focus)] read-only:text-[var(--input-text)]";
 
 type AppLimitedTextareaProps = Omit<
   TextareaHTMLAttributes<HTMLTextAreaElement>,

@@ -47,7 +47,7 @@ export function AppSwitch<TValue extends string | boolean>({
       className={[
         "inline-flex min-h-9 w-full items-center justify-between gap-3 rounded-md border px-3 py-1 text-left text-sm font-semibold transition",
         readOnly
-          ? "app-theme-field-readonly shadow-none"
+          ? "app-switch-readonly shadow-none"
           : isChecked
             ? "border-[var(--skyblue)] bg-[rgb(var(--skyblue-rgb)/0.05)] text-darknavy ring-2 ring-[rgb(var(--skyblue-rgb)/0.15)]"
             : "border-darknavy/15 bg-white text-darknavy hover:border-[rgb(var(--skyblue-rgb)/0.55)] hover:bg-[rgb(var(--skyblue-rgb)/0.05)]",

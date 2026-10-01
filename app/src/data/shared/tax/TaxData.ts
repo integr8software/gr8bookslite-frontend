@@ -273,6 +273,18 @@ export function createEwtOptions(taxCodes: AlphanumericTaxCode[], transactionTyp
   return Array.from(options.values());
 }
 
+export function findEwtTaxId(taxCodes: AlphanumericTaxCode[], code: string, sourceKey?: string): string {
+  if (!code.trim()) return "";
+
+  const matches = taxCodes.filter((tax) => {
+    const taxType = tax.taxType.trim().toUpperCase();
+    return (taxType === "EWT" || taxType === "CWT") &&
+      [tax.taxCode, tax.officialAtcCode, tax.atc].some((value) => value?.toLowerCase() === code.trim().toLowerCase());
+  });
+
+  return (matches.find((tax) => tax.sourceKey === sourceKey) ?? matches[0])?.id ?? "";
+}
+
 export function createVatOptionsFromDefaultAccounts(taxOptions: TaxDefaultAccountOption[]): AppAdvancedDropdownOption[] {
   const options = new Map<string, AppAdvancedDropdownOption>();
 

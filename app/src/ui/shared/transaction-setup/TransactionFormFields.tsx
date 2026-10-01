@@ -10,7 +10,7 @@ export const TransactionFieldClassName = [
 ].join(" ");
 
 export const TransactionReadOnlyFieldClassName =
-	"app-data-entry-field transaction-readonly-placeholder h-9 min-w-0 w-full rounded-lg border border-darknavy/10 bg-darknavy/5 px-3 text-sm font-medium text-darknavy/60 outline-none placeholder:text-darknavy/35";
+	"app-data-entry-field transaction-readonly-placeholder h-9 min-w-0 w-full rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-medium text-darknavy outline-none placeholder:text-darknavy/35";
 
 export type TransactionFieldProps = {
   children: ReactNode;
@@ -46,7 +46,7 @@ export function TransactionField({
 
   if (compact) {
     return (
-      <div className="grid min-w-0 gap-2 lg:grid-cols-[9rem_minmax(0,1fr)] lg:items-start">
+      <div className="grid min-w-0 gap-2 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-start">
         {controlId ? (
           <label htmlFor={controlId} className="text-sm font-semibold text-darknavy lg:pt-2">
             {labelContent}
@@ -63,7 +63,7 @@ export function TransactionField({
   }
 
   return (
-    <div className="grid min-w-0 gap-2 lg:grid-cols-[9rem_minmax(0,1fr)] lg:items-start">
+    <div className="grid min-w-0 gap-2 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-start">
       {controlId ? (
         <label htmlFor={controlId} className="text-sm font-semibold text-darknavy lg:pt-2">
           {labelContent}

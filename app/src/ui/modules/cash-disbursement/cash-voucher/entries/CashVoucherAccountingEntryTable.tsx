@@ -120,7 +120,7 @@ export function CashVoucherAccountingEntryTable({
   const computedVariance = variance ?? Math.abs(computedDebit - computedCredit);
 
   return (
-    <ModuleDataEntry collapsible collapseOnHeaderClick
+    <ModuleDataEntry enableColumnHeaderActions={false} collapsible collapseOnHeaderClick
       addButtonLabel="Add Entry"
       sectionNumber={5}
       title={title}
@@ -140,7 +140,7 @@ export function CashVoucherAccountingEntryTable({
       columnOptions={columnOptions}
       rows={accountingRows}
       canConfigureColumnsWhenReadonly
-      isDraggable={!isReadonly}
+      isDraggable={false}
       isReadonly={isReadonly}
       onAddRows={onAddEntries ?? (() => undefined)}
       onClearRows={onClearEntries}

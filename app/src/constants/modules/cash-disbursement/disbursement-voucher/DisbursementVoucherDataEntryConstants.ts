@@ -36,12 +36,14 @@ export const DefaultExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [
 ];
 
 export const DefaultVisibleExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [
-  "partyName",
-  "expenseType",
-  "amount",
-  "vatCode",
-  "ewtCode",
-  "disburseAmount",
+  ...DefaultExpenseEntryColumnOrder.filter(
+    (columnId) =>
+      columnId !== "checkDate" &&
+      columnId !== "vatPercent" &&
+      columnId !== "ewtPercent" &&
+      columnId !== "responsibilityCenterCode" &&
+      columnId !== "responsibilityCenter",
+  ),
 ];
 
 export const ProtectedExpenseEntryColumnIds = new Set<ExpenseEntryColumnId>(["expenseType", "amount"]);
@@ -144,11 +146,9 @@ export const DefaultDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = 
 ];
 
 export const DefaultVisibleDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = [
-  "partyName",
-  "accountName",
-  "debit",
-  "credit",
-  "particulars",
+  ...DefaultDisbursementEntryColumnOrder.filter(
+    (columnId) => columnId !== "responsibilityCenterCode" && columnId !== "responsibilityCenter",
+  ),
 ];
 
 export const ProtectedDisbursementEntryColumnIds = new Set<DisbursementEntryColumnId>(["accountName", "debit", "credit"]);

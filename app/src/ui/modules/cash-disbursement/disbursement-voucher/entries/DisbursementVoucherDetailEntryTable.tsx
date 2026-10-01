@@ -199,7 +199,7 @@ export function DisbursementVoucherDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry collapsible collapseOnHeaderClick
+    <ModuleDataEntry enableColumnHeaderActions={false} collapsible collapseOnHeaderClick
       addButtonLabel="Add Entry"
       sectionNumber={5}
       title={title}
@@ -209,7 +209,7 @@ export function DisbursementVoucherDetailEntryTable({
       columnOptions={expenseColumnOptions}
       rows={expenseRows}
       canConfigureColumnsWhenReadonly
-      isDraggable={!isReadonly}
+      isDraggable={false}
       isReadonly={isReadonly}
       onAddRows={onAddEntries}
       onClearRow={(rowId) => updateExpenseEntryFields(rowId, createBlankDisbursementLineEntry({ id: rowId }))}

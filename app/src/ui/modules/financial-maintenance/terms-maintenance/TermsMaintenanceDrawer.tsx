@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  TermsMaintenanceActionCopy,
-  TermsMaintenanceDrawerFormId,
-  TermsMaintenanceTitle,
-} from "@/app/src/constants/modules/financial-maintenance/terms-maintenance/TermsMaintenanceConstants";
+import { TermsMaintenanceActionCopy, TermsMaintenanceDrawerFormId, TermsMaintenanceTitle } from "@/app/src/constants/modules/financial-maintenance/terms-maintenance/TermsMaintenanceConstants";
 import { useTermsMaintenanceFormPage } from "@/app/src/hooks/modules/financial-maintenance/terms-maintenance/useTermsMaintenanceFormPage";
 import type { TermsMaintenanceDrawerProps } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
 import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";

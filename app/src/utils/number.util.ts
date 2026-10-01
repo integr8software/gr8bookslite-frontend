@@ -1,3 +1,5 @@
+import type { ClipboardEvent, KeyboardEvent } from "react";
+
 export function formatExchangeRateDisplay(value: number | string | null | undefined) {
   const parsedValue = typeof value === "string" && !value.trim() ? 1 : Number(value ?? 1);
   const rate = Number.isFinite(parsedValue) ? parsedValue : 1;
@@ -44,3 +46,29 @@ export function parseFiniteNumber(
 
   return Number.isFinite(numericValue) ? numericValue : fallbackValue;
 }
+
+export const blockedWholeNumberKeys = new Set(["e", "E", "+", "-", "."]);
+export const blockedPeriodKeys = blockedWholeNumberKeys;
+
+export function isWholeNumberText(value: string) {
+  return /^\d+$/.test(value.trim());
+}
+
+export function normalizeWholeNumberText(value: string) {
+  return value.replace(/\D/g, "");
+}
+
+export function preventNonWholeNumberInput(event: KeyboardEvent<HTMLInputElement>) {
+  if (blockedWholeNumberKeys.has(event.key)) {
+    event.preventDefault();
+  }
+}
+
+export function preventNonWholeNumberPaste(event: ClipboardEvent<HTMLInputElement>) {
+  const pastedText = event.clipboardData.getData("text");
+
+  if (!isWholeNumberText(pastedText)) {
+    event.preventDefault();
+  }
+}
+

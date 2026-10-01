@@ -26,6 +26,7 @@ import { ModuleDataEntryReadonlyCell } from "@/app/src/ui/shared/module/module-d
 import { ModuleDataEntryRemarksCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryRemarksCell";
 import { moduleDataEntryDropdownClassName } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryDropdownCell";
 import {
+  findEwtTaxId,
   getEwtPercentFromCode,
   getVatPercentFromRate,
   getVatRateFromCode,
@@ -335,7 +336,14 @@ export function createDisbursementAccountingEntryColumns({
           readOnly={isReadonly}
           value={isGeneratedEwtEntry(entry) ? (entry.ewtCode ?? entry.taxDetails?.ewtCode ?? "") : ""}
           onOpen={onTaxLookupOpen}
-          onChange={(value) => onUpdateEntry(entry.id, "ewtCode", String(value ?? ""))}
+          onChange={(value) => {
+            const code = String(value ?? "");
+            const sourceKey = ewtOptions?.find((option) => option.value === code)?.sourceKey;
+            onUpdateEntryFields(entry.id, {
+              ewtCode: code,
+              atcId: findEwtTaxId(taxCodes, code, typeof sourceKey === "string" ? sourceKey : undefined),
+            });
+          }}
         />
       ),
     },
@@ -579,6 +587,7 @@ export function createDisbursementExpenseEntryColumns({
 
               updateExpenseEntryFields(entry.id, {
                 ewtCode: nextEwtCode,
+                atcId: findEwtTaxId(taxCodes, nextEwtCode, String(ewtOptions.find((option) => option.value === nextEwtCode)?.sourceKey ?? "")),
                 taxDetails: nextTaxDetails,
               });
             }}

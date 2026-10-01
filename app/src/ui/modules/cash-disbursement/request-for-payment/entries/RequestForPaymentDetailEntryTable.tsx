@@ -136,7 +136,7 @@ export function RequestForPaymentDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry collapsible collapseOnHeaderClick
+    <ModuleDataEntry enableColumnHeaderActions={false} collapsible collapseOnHeaderClick
       sectionNumber={4}
       addButtonLabel="Add Request Item"
       title="Payment Request Items"
@@ -150,7 +150,7 @@ export function RequestForPaymentDetailEntryTable({
       columns={columns}
       columnOptions={columnOptions}
       rows={page.values.items}
-      isDraggable={!page.isReadonly}
+      isDraggable={false}
       isReadonly={page.isReadonly}
       onAddRows={page.addItem}
       onClearRow={(rowId) =>

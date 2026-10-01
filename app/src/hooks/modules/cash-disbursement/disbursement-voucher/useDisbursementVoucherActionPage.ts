@@ -1158,10 +1158,10 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       };
 
       if (mode === DisbursementVoucherActionModes.Edit && existingVoucher) {
-        await updateDisbursementVoucherApi(existingVoucher.id, payload);
+        await updateDisbursementVoucherApi(existingVoucher.id, payload, taxCodes);
         toast.success("Disbursement Voucher updated successfully.");
       } else {
-        await createDisbursementVoucherApi(payload);
+        await createDisbursementVoucherApi(payload, taxCodes);
         toast.success("Disbursement Voucher created successfully.");
       }
       void queryClient.invalidateQueries({ queryKey: DisbursementVoucherQueryKeys.all });

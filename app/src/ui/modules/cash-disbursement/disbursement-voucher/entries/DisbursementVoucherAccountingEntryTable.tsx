@@ -136,7 +136,7 @@ export function DisbursementVoucherAccountingEntryTable({
   );
 
   return (
-    <ModuleDataEntry collapsible collapseOnHeaderClick
+    <ModuleDataEntry enableColumnHeaderActions={false} collapsible collapseOnHeaderClick
       addButtonLabel="Add Entry"
       sectionNumber={6}
       title={title}
@@ -156,7 +156,7 @@ export function DisbursementVoucherAccountingEntryTable({
       columnOptions={columnOptions}
       rows={orderedAccountingRows}
       canConfigureColumnsWhenReadonly
-      isDraggable={!isReadonly}
+      isDraggable={false}
       isReadonly={isReadonly}
       onAddRows={onAddEntries ?? (() => undefined)}
       onClearRows={onClearEntries}

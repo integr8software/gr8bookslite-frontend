@@ -112,7 +112,7 @@ export const PettyCashVoucherListColumns = [
     protected: false,
   },
   { id: "partyCode", label: "Party Code", width: TransactionOverviewColumnWidths.partyCode, defaultVisible: false, protected: false },
-  { id: "partyName", label: "Party Name", width: TransactionOverviewColumnWidths.partyName, defaultVisible: true, protected: false },
+  { id: "partyName", label: "Party/Requestor Name", width: TransactionOverviewColumnWidths.partyName, defaultVisible: true, protected: false },
   { id: "amount", label: "Amount", width: TransactionOverviewColumnWidths.amount, defaultVisible: true, protected: false },
   { id: "remarks", label: "Remarks", width: TransactionOverviewColumnWidths.remarks, defaultVisible: false, protected: false },
   { id: "createdBy", label: "Created By", width: TransactionOverviewColumnWidths.auditUser, defaultVisible: false, protected: false },
@@ -143,12 +143,12 @@ export const PettyCashVoucherDetailColumns = [
   { id: "supplierName", label: "Supplier/Payee Name", width: 230, defaultVisible: true, protected: true },
   { id: "vatType", label: "VAT Type", width: 175, defaultVisible: true, protected: false },
   { id: "vatPercent", label: "VAT %", width: 120, defaultVisible: false, protected: false },
-  { id: "netAmount", label: "Net of VAT", width: 160, defaultVisible: false, protected: false },
-  { id: "vatAmount", label: "VAT Amount", width: 160, defaultVisible: false, protected: false },
+  { id: "netAmount", label: "Net of VAT", width: 160, defaultVisible: true, protected: false },
+  { id: "vatAmount", label: "VAT Amount", width: 160, defaultVisible: true, protected: false },
   { id: "date", label: "Date", width: 140, defaultVisible: false, protected: false },
   { id: "ewtCode", label: "ATC", width: 175, defaultVisible: true, protected: false },
   { id: "ewtPercent", label: "ATC %", width: 120, defaultVisible: false, protected: false },
-  { id: "ewtAmount", label: "EWT Amount", width: 160, defaultVisible: false, protected: false },
+  { id: "ewtAmount", label: "EWT Amount", width: 160, defaultVisible: true, protected: false },
   { id: "disburseAmount", label: "Amount", width: 165, defaultVisible: true, protected: true },
   { id: "responsibilityCenterName", label: "Responsibility Center", width: 240, defaultVisible: false, protected: false },
 ] as const satisfies readonly PettyCashVoucherEntryColumnConfig<PettyCashVoucherItemColumnId>[];
@@ -175,7 +175,7 @@ export const PettyCashVoucherAccountingColumns = [
   { id: "accountTitle", label: "Account Title", width: 240, defaultVisible: true, protected: true },
   { id: "debit", label: "Debit", width: 150, defaultVisible: true, protected: true },
   { id: "credit", label: "Credit", width: 150, defaultVisible: true, protected: true },
-  { id: "partyName", label: "Supplier/Payee Name", width: 230, defaultVisible: false, protected: false },
+  { id: "partyName", label: "Supplier/Payee Name", width: 230, defaultVisible: true, protected: false },
   { id: "particulars", label: "Particulars", width: 260, defaultVisible: true, protected: true },
 ] as const satisfies readonly PettyCashVoucherEntryColumnConfig<PettyCashVoucherAccountingColumnId>[];
 

@@ -27,10 +27,13 @@ export const DefaultFundDetailsEntryColumnOrder: FundDetailsEntryColumnId[] = [
 ];
 
 export const DefaultVisibleFundDetailsEntryColumnOrder: FundDetailsEntryColumnId[] = [
-  "disbursementType",
-  "particulars",
-  "amount",
-  "supplierName",
+  ...DefaultFundDetailsEntryColumnOrder.filter(
+    (columnId) =>
+      columnId !== "vatPercent" &&
+      columnId !== "date" &&
+      columnId !== "ewtPercent" &&
+      columnId !== "responsibilityCenterName",
+  ),
 ];
 
 export const ProtectedFundDetailsEntryColumnIds = new Set<FundDetailsEntryColumnId>([
@@ -84,11 +87,7 @@ export const DefaultPettyCashVoucherAccountingEntryColumnOrder: PettyCashVoucher
 ];
 
 export const DefaultVisiblePettyCashVoucherAccountingEntryColumnOrder: PettyCashVoucherAccountingColumnId[] = [
-  "accountCode",
-  "accountTitle",
-  "debit",
-  "credit",
-  "particulars",
+  ...DefaultPettyCashVoucherAccountingEntryColumnOrder,
 ];
 
 export const ProtectedPettyCashVoucherAccountingColumnIds = new Set<PettyCashVoucherAccountingColumnId>([

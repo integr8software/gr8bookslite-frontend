@@ -44,6 +44,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   toolbarActions = [],
   canConfigureColumnsWhenReadonly = false,
   canManageRowsWhenReadonly = false,
+  enableColumnHeaderActions = true,
   isDraggable = false,
   isReadonly,
   hideHeader = false,
@@ -225,27 +226,27 @@ export function ModuleDataEntry<TRow extends { id: string }>({
           summaryCells={summaryCells}
           summaryRowHeader={summaryRowHeader}
           onAddRows={handleAddRows}
-          onAutoColumnWidth={onAutoColumnWidth}
+          onAutoColumnWidth={enableColumnHeaderActions ? onAutoColumnWidth : undefined}
           onClearCell={onClearCell}
           onSelectedRowChange={setSelectedRowId}
           onClearRow={onClearRow}
           onDuplicateRow={onDuplicateRow}
-          onFitColumnWidth={onFitColumnWidth}
+          onFitColumnWidth={enableColumnHeaderActions ? onFitColumnWidth : undefined}
           onInsertRow={onInsertRow}
-          onMoveColumn={onMoveColumn}
+          onMoveColumn={enableColumnHeaderActions ? onMoveColumn : undefined}
           onMoveRow={onMoveRow}
           onPasteCells={onPasteCells}
           onHideColumn={
-            onRemoveColumn
+            enableColumnHeaderActions && onRemoveColumn
               ? undefined
-              : onToggleColumnVisibility
+              : enableColumnHeaderActions && onToggleColumnVisibility
                 ? (columnId) => onToggleColumnVisibility(columnId, false)
                 : undefined
           }
-          onRemoveColumn={onRemoveColumn}
+          onRemoveColumn={enableColumnHeaderActions ? onRemoveColumn : undefined}
           onRemoveRow={onRemoveRow}
-          onUpdateColumnHeader={onUpdateColumnHeader}
-          onUpdateColumnWidth={onUpdateColumnWidth}
+          onUpdateColumnHeader={enableColumnHeaderActions ? onUpdateColumnHeader : undefined}
+          onUpdateColumnWidth={enableColumnHeaderActions ? onUpdateColumnWidth : undefined}
         />
         {showFooter && !hideFooter ? (
           <ModuleDataEntryFooter

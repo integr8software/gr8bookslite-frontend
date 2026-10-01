@@ -56,6 +56,7 @@ export type DisbursementVoucherPartyDropdownOption = AppAdvancedDropdownOption &
   defaultBankAccountNo?: string;
   vatCode?: string;
   ewtCode?: string;
+  atcId?: string;
 };
 
 export type DisbursementVoucherLookupValues = {

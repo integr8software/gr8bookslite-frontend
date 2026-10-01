@@ -241,7 +241,9 @@ function MainLayoutContent({ children }: MainLayoutProps) {
 
           <MainPageHeader breadcrumbs={breadcrumbs} />
           <div className="min-w-0 w-full">{shouldShowBranchContent ? children : <NoBranchAccess companyName={currentCompany.name} />}</div>
-          <MainFooter />
+          <div className="mt-auto w-full pt-4">
+            <MainFooter />
+          </div>
         </main>
 
         <aside

@@ -94,6 +94,8 @@ export function ModuleFormField({
 
 export const FormField = ModuleFormField;
 export type FormFieldProps = ModuleFormFieldProps;
+export const ReadonlyField = ModuleReadonlyField;
+export type ReadonlyFieldProps = ModuleReadonlyFieldProps;
 
 export function ModuleReadonlyField({ children, className, label, labelClassName }: ModuleReadonlyFieldProps) {
   return (
@@ -105,5 +107,3 @@ export function ModuleReadonlyField({ children, className, label, labelClassName
   );
 }
 
-export const ReadonlyField = ModuleReadonlyField;
-export type ReadonlyFieldProps = ModuleReadonlyFieldProps;

@@ -23,6 +23,8 @@ import { fetchPostingAccountLookupOptions } from "@/app/src/services/modules/fin
 import { fetchResponsibilityCenterLookupOptions } from "@/app/src/services/modules/financial-maintenance/responsibility-center/ResponsibilityCenterLookupApi";
 import { fetchPartyLookupOptions } from "@/app/src/services/modules/party-management/PartyLookupApi";
 import { fetchTransactionNumber } from "@/app/src/services/shared/transaction-number/TransactionNumberApi";
+import { findEwtTaxId } from "@/app/src/data/shared/tax/TaxData";
+import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 import type { ResponsibilityCenterLookupOption } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterLookupTypes";
 import type {
   CashVoucherLineEntry,
@@ -130,7 +132,7 @@ export async function createCashVoucherApi(payload: {
   remarks?: string;
   status?: CashVoucherStatus;
   details: CashVoucherLineEntry[];
-}): Promise<CashVoucherRecord> {
+}, taxCodes: AlphanumericTaxCode[] = []): Promise<CashVoucherRecord> {
   const details = getCashVoucherPayloadDetails(payload.details, payload.status);
   const journalEntries = getCashVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate);
   const { details: _frontendDetails, voucherDate: _voucherDate, ...payloadWithoutFrontendFields } = payload;
@@ -158,6 +160,7 @@ export async function createCashVoucherApi(payload: {
       vatPercent: detail.taxDetails?.vatPercent ?? 0,
       vatAmount: detail.taxDetails?.vatAmount ?? 0,
       atcCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
+      atcId: Number(detail.atcId || findEwtTaxId(taxCodes, detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "")) || undefined,
       atcRate: detail.taxDetails?.ewtPercent ?? 0,
       atcAmount: detail.taxDetails?.ewtAmount ?? 0,
       netPayableAmount: detail.taxDetails?.amount ?? detail.debit,
@@ -205,6 +208,7 @@ export async function updateCashVoucherApi(
     status?: CashVoucherStatus;
     details?: CashVoucherLineEntry[];
   }>,
+  taxCodes: AlphanumericTaxCode[] = [],
 ): Promise<CashVoucherRecord> {
   const details = payload.details ? getCashVoucherPayloadDetails(payload.details, payload.status) : undefined;
   const journalEntries = details ? getCashVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate) : undefined;
@@ -234,6 +238,7 @@ export async function updateCashVoucherApi(
             vatPercent: detail.taxDetails?.vatPercent ?? 0,
             vatAmount: detail.taxDetails?.vatAmount ?? 0,
             atcCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
+            atcId: Number(detail.atcId || findEwtTaxId(taxCodes, detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "")) || undefined,
             atcRate: detail.taxDetails?.ewtPercent ?? 0,
             atcAmount: detail.taxDetails?.ewtAmount ?? 0,
             netPayableAmount: detail.taxDetails?.amount ?? detail.debit,
@@ -303,6 +308,7 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
       refId: detail.referenceId ?? undefined,
       vatType: detail.vatType ?? undefined,
       ewtCode: detail.atcCode ?? undefined,
+      atcId: detail.atcId == null ? undefined : String(detail.atcId),
       particulars: detail.particulars ?? "",
       remarks: detail.remarks ?? undefined,
       debit: detail.debit,

@@ -206,7 +206,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
         isPending={partyStore.isMutating}
         records={partyStore.records}
         suggestedPartyType="Employee"
-        title="Add Custodian"
+        title="Add Party/Requestor Name"
         onAddRecord={partyStore.addRecord}
         onClose={actionHandlers.closePartyDrawer}
         onCreateParty={actionHandlers.handleCreateParty}

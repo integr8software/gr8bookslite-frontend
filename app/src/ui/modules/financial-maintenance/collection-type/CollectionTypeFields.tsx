@@ -19,7 +19,7 @@ export function CollectionTypeFields({
         <input
           name="collectionTypeName"
           value={values.collectionTypeName}
-          disabled={isReadonly}
+          readOnly={isReadonly}
           onChange={onInputChange}
           placeholder="Enter collection type name"
         />

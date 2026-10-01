@@ -218,10 +218,7 @@ export const PettyCashReplenishmentEntryColumnOrder: PettyCashReplenishmentEntry
   "responsibilityCenter",
 ];
 export const PettyCashReplenishmentDefaultVisibleEntryColumnIds: PettyCashReplenishmentEntryColumnId[] = [
-  "pettyCashNo",
-  "pettyCashDate",
-  "employee",
-  "grossAmount",
+  ...PettyCashReplenishmentEntryColumnOrder.filter((columnId) => columnId !== "pettyCashDate" && columnId !== "responsibilityCenter"),
 ];
 export const PettyCashReplenishmentEntryColumnLabels: Record<PettyCashReplenishmentEntryColumnId, string> = {
   pettyCashNo: "PCV No.",
@@ -256,13 +253,9 @@ export const PettyCashReplenishmentAccountingColumnOrder: PettyCashReplenishment
 ];
 
 export const PettyCashReplenishmentDefaultVisibleAccountingColumnIds: PettyCashReplenishmentAccountingColumnId[] = [
-  "pettyCashNo",
-  "date",
-  "supplierName",
-  "particulars",
-  "accountTitle",
-  "debit",
-  "credit",
+  ...PettyCashReplenishmentAccountingColumnOrder.filter(
+    (columnId) => columnId !== "date" && columnId !== "responsibilityCenter" && columnId !== "responsibilityCenterCode",
+  ),
 ];
 
 export const PettyCashReplenishmentAccountingColumnLabels: Record<PettyCashReplenishmentAccountingColumnId, string> = {

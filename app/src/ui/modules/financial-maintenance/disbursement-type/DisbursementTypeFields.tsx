@@ -19,7 +19,7 @@ export function DisbursementTypeFields({
         <input
           name="disbursementTypeName"
           value={values.disbursementTypeName}
-          disabled={isReadonly}
+          readOnly={isReadonly}
           onChange={onInputChange}
           placeholder="Enter Expense/Disbursement Type Name"
         />

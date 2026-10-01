@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AppName } from "@/app/src/constants/shared/app/AppConstants";
-import { RecurringTransactionsListPage } from "@/app/src/ui/modules/cash-disbursement/recurring-transactions/RecurringTransactionsListPage";
+import { RecurringTransactionsListPage } from "@/app/src/ui/modules/financial-maintenance/recurring-transactions/RecurringTransactionsListPage";
 
 const PageTitle = "Recurring Transactions";
 
@@ -9,6 +9,6 @@ export const metadata: Metadata = {
   description: `${PageTitle} page for ${AppName}.`,
 };
 
-export default function CashDisbursementRecurringTransactionsPage() {
+export default function FinancialMaintenanceRecurringTransactionsPage() {
   return <RecurringTransactionsListPage />;
 }

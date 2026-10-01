@@ -233,10 +233,10 @@ export const RevolvingFundReplenishmentEntryColumnOrder: RevolvingFundReplenishm
   "responsibilityCenter",
 ];
 export const RevolvingFundReplenishmentDefaultVisibleEntryColumnIds: RevolvingFundReplenishmentEntryColumnId[] = [
-  "revolvingFundNo",
-  "revolvingFundDate",
-  "employee",
-  "grossAmount",
+  ...RevolvingFundReplenishmentEntryColumnOrder.filter(
+    (columnId) =>
+      columnId !== "revolvingFundDate" && columnId !== "responsibilityCenter" && columnId !== "responsibilityCenterCode",
+  ),
 ];
 export const RevolvingFundReplenishmentEntryColumnLabels: Record<RevolvingFundReplenishmentEntryColumnId, string> = {
   revolvingFundNo: "RF No.",
@@ -275,13 +275,9 @@ export const RevolvingFundReplenishmentAccountingColumnOrder: RevolvingFundReple
 ];
 
 export const RevolvingFundReplenishmentDefaultVisibleAccountingColumnIds: RevolvingFundReplenishmentAccountingColumnId[] = [
-  "revolvingFundNo",
-  "date",
-  "supplierName",
-  "particulars",
-  "accountTitle",
-  "debit",
-  "credit",
+  ...RevolvingFundReplenishmentAccountingColumnOrder.filter(
+    (columnId) => columnId !== "date" && columnId !== "responsibilityCenter" && columnId !== "responsibilityCenterCode",
+  ),
 ];
 
 export const RevolvingFundReplenishmentAccountingColumnLabels: Record<RevolvingFundReplenishmentAccountingColumnId, string> = {

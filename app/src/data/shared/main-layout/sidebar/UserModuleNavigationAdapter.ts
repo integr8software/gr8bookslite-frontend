@@ -164,6 +164,7 @@ function getAccessKey(item: AuthUserModuleItem): MainAccessKey {
   if (item.key.includes("discount-maintenance")) return "maintenance.discount";
   if (item.key.includes("payment-type")) return "maintenance.paymentType";
   if (item.key.includes("responsibility-center")) return "maintenance.responsibilityCenter";
+  if (item.key.includes("recurring-transactions")) return "maintenance.recurringTransactions";
   if (item.key.includes("terms-maintenance")) return "maintenance.term";
   if (item.key.includes("delivery-vehicle")) return "maintenance.deliveryVehicle";
   if (item.key.includes("warehouse")) return "maintenance.warehouse";

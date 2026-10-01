@@ -302,7 +302,7 @@ function PostingAccountField({
     >
       <span>
         <span className="block text-sm font-semibold text-darknavy">Posting Account</span>
-        <span className="text-xs text-darknavy/55">Allows journal entries</span>
+        <span className={disabled ? "text-xs text-darknavy" : "text-xs text-darknavy/55"}>Allows journal entries</span>
       </span>
       <input
         type="checkbox"
@@ -412,7 +412,7 @@ function ReportsField({ checked, disabled, onChange }: { checked: boolean; disab
     >
       <span>
         <span className="block text-sm font-semibold text-darknavy">Show in Reports</span>
-        <span className="text-xs text-darknavy/55">Include this account in financial statements</span>
+        <span className={disabled ? "text-xs text-darknavy" : "text-xs text-darknavy/55"}>Include this account in financial statements</span>
       </span>
       <input
         type="checkbox"

@@ -6,7 +6,7 @@ import type { DiscountMaintenanceFieldsProps } from "@/app/src/types/modules/fin
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";
 import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@/app/src/utils/status.util";
-import { FormField, ReadonlyField } from "@/app/src/ui/shared/field-management/ModuleFormField";
+import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
 
 export function DiscountMaintenanceFields({
   errors,
@@ -86,11 +86,15 @@ export function DiscountMaintenanceFields({
 
       {isReadonly ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          <ReadonlyField label="Account Code">{generatedAccount.accountCode}</ReadonlyField>
-          <ReadonlyField label="Account Title">{generatedAccount.accountTitle}</ReadonlyField>
-          <ReadonlyField label="Account Group" className="lg:col-span-2">
-            {generatedAccount.accountGroupPath}
-          </ReadonlyField>
+          <FormField label="Account Code">
+            <input value={generatedAccount.accountCode} readOnly />
+          </FormField>
+          <FormField label="Account Title">
+            <input value={generatedAccount.accountTitle} readOnly />
+          </FormField>
+          <FormField label="Account Group" className="lg:col-span-2">
+            <input value={generatedAccount.accountGroupPath} readOnly />
+          </FormField>
         </div>
       ) : null}
 

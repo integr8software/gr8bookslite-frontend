@@ -73,7 +73,7 @@ export function ServiceInvoiceListPage() {
         actions={<ServiceInvoiceListHeaderActions />}
       />
 
-      <ServiceInvoiceMetrics records={invoices} />
+      <ServiceInvoiceMetrics records={invoices} onStatusSelect={tableState.setStatusFilter} statusFilter={tableState.statusFilter} />
 
       <ModuleTable
         emptyDescription="Try a different transaction number, customer, invoice, reference, or status."
@@ -183,7 +183,7 @@ const ServiceInvoiceListOverflowItems = [
   },
 ] satisfies ModuleActionMenuItem[];
 
-function ServiceInvoiceMetrics({ records }: { records: ServiceInvoiceRecord[] }) {
+function ServiceInvoiceMetrics({ records, onStatusSelect, statusFilter }: { records: ServiceInvoiceRecord[]; onStatusSelect: (status: ServiceInvoiceStatus | "all") => void; statusFilter: string }) {
   const activeCount = records.filter((record) =>
     isServiceInvoiceActiveStatus(record.status),
   ).length;
@@ -202,6 +202,8 @@ function ServiceInvoiceMetrics({ records }: { records: ServiceInvoiceRecord[] })
           summary: "All time",
           icon: FileText,
           iconClassName: "bg-skyblue/20 text-skyblue",
+          onClick: () => onStatusSelect("all"),
+          isActive: statusFilter === "all",
         },
         {
           label: "Active",
@@ -216,6 +218,8 @@ function ServiceInvoiceMetrics({ records }: { records: ServiceInvoiceRecord[] })
           summary: formatServiceInvoicePercentage(forApprovalCount, records.length),
           icon: Clock3,
           iconClassName: "bg-offwhite text-darknavy",
+          onClick: () => onStatusSelect("For Approval"),
+          isActive: statusFilter === "For Approval",
         },
         {
           label: "Posted",
@@ -223,6 +227,8 @@ function ServiceInvoiceMetrics({ records }: { records: ServiceInvoiceRecord[] })
           summary: formatServiceInvoicePercentage(postedCount, records.length),
           icon: CheckCircle2,
           iconClassName: "bg-citron/25 text-darknavy",
+          onClick: () => onStatusSelect("Posted"),
+          isActive: statusFilter === "Posted",
         },
         {
           label: "Disapproved",
@@ -230,6 +236,8 @@ function ServiceInvoiceMetrics({ records }: { records: ServiceInvoiceRecord[] })
           summary: formatServiceInvoicePercentage(disapprovedCount, records.length),
           icon: XCircle,
           iconClassName: "bg-coralpink/15 text-coralpink",
+          onClick: () => onStatusSelect("Disapproved"),
+          isActive: statusFilter === "Disapproved",
         },
         {
           label: "Cancelled",
@@ -237,6 +245,8 @@ function ServiceInvoiceMetrics({ records }: { records: ServiceInvoiceRecord[] })
           summary: formatServiceInvoicePercentage(cancelledCount, records.length),
           icon: Ban,
           iconClassName: "bg-skyblue/15 text-skyblue",
+          onClick: () => onStatusSelect("Cancelled"),
+          isActive: statusFilter === "Cancelled",
         },
       ]}
     />

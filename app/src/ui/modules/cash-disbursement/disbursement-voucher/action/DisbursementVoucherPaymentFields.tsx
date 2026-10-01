@@ -10,6 +10,7 @@ import {
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import { TransactionField, TransactionFieldClassName } from "@/app/src/ui/shared/transaction-setup/TransactionFormFields";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
+import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";
 
 export function DisbursementVoucherPaymentFields({
   bankAccounts,
@@ -151,6 +152,22 @@ export function DisbursementVoucherPaymentFields({
             readOnly={isReadonly}
             onChange={(event) => onUpdatePaymentDetails({ checkNo: event.target.value })}
             className={TransactionFieldClassName}
+          />
+        </TransactionField>
+      ) : null}
+      {kind === "with-bank" ? (
+        <TransactionField label={isDebitMemo ? "Multi Debit Memo No." : "Multi Check No."}>
+          <AppSwitch
+            readOnly={isReadonly}
+            value={isMultiCheckNumber}
+            falseOption={{ label: "No", value: false }}
+            trueOption={{ label: "Yes", value: true }}
+            onChange={(nextIsMultiCheckNumber) =>
+              onUpdatePaymentDetails({
+                checkNo: nextIsMultiCheckNumber ? "" : values.paymentDetails.checkNo,
+                isMultiCheckNumber: nextIsMultiCheckNumber,
+              })
+            }
           />
         </TransactionField>
       ) : null}

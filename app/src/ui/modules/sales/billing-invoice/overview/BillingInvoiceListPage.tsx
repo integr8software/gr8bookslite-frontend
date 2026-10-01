@@ -44,7 +44,7 @@ export function BillingInvoiceListPage() {
 				actions={<BillingInvoiceListHeaderActions />}
 			/>
 
-			<BillingInvoiceMetrics records={invoices} />
+			<BillingInvoiceMetrics records={invoices} onStatusSelect={tableState.setStatusFilter} statusFilter={tableState.statusFilter} />
 
 			<ModuleTable
 				emptyDescription="Try a different transaction number, customer, invoice, reference, or status."

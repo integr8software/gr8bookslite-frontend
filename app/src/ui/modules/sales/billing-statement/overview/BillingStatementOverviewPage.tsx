@@ -83,7 +83,7 @@ export function BillingStatementOverviewPage() {
         actions={<BillingStatementListHeaderActions />}
       />
 
-      <BillingStatementMetrics records={statements} />
+      <BillingStatementMetrics records={statements} onStatusSelect={setStatusFilter} statusFilter={statusFilter} />
 
       <ModuleTable
         emptyDescription="Try a different transaction number, customer, invoice, reference, or status."
@@ -195,7 +195,7 @@ const BillingStatementListOverflowItems = [
   },
 ] satisfies ModuleActionMenuItem[];
 
-function BillingStatementMetrics({ records }: { records: BillingStatementRecord[] }) {
+function BillingStatementMetrics({ records, onStatusSelect, statusFilter }: { records: BillingStatementRecord[]; onStatusSelect: (status: BillingStatementStatus | "all") => void; statusFilter: string }) {
   const activeCount = records.filter((record) =>
     isBillingStatementActiveStatus(record.status),
   ).length;
@@ -214,6 +214,8 @@ function BillingStatementMetrics({ records }: { records: BillingStatementRecord[
           summary: "All time",
           icon: FileText,
           iconClassName: "bg-skyblue/20 text-skyblue",
+          onClick: () => onStatusSelect("all"),
+          isActive: statusFilter === "all",
         },
         {
           label: "Active",
@@ -228,6 +230,8 @@ function BillingStatementMetrics({ records }: { records: BillingStatementRecord[
           summary: formatBillingStatementPercentage(forApprovalCount, records.length),
           icon: Clock3,
           iconClassName: "bg-offwhite text-darknavy",
+          onClick: () => onStatusSelect("For Approval"),
+          isActive: statusFilter === "For Approval",
         },
         {
           label: "Posted",
@@ -235,6 +239,8 @@ function BillingStatementMetrics({ records }: { records: BillingStatementRecord[
           summary: formatBillingStatementPercentage(postedCount, records.length),
           icon: CheckCircle2,
           iconClassName: "bg-citron/25 text-darknavy",
+          onClick: () => onStatusSelect("Posted"),
+          isActive: statusFilter === "Posted",
         },
         {
           label: "Disapproved",
@@ -242,6 +248,8 @@ function BillingStatementMetrics({ records }: { records: BillingStatementRecord[
           summary: formatBillingStatementPercentage(disapprovedCount, records.length),
           icon: XCircle,
           iconClassName: "bg-coralpink/15 text-coralpink",
+          onClick: () => onStatusSelect("Disapproved"),
+          isActive: statusFilter === "Disapproved",
         },
         {
           label: "Cancelled",
@@ -249,6 +257,8 @@ function BillingStatementMetrics({ records }: { records: BillingStatementRecord[
           summary: formatBillingStatementPercentage(cancelledCount, records.length),
           icon: Ban,
           iconClassName: "bg-skyblue/15 text-skyblue",
+          onClick: () => onStatusSelect("Cancelled"),
+          isActive: statusFilter === "Cancelled",
         },
       ]}
     />

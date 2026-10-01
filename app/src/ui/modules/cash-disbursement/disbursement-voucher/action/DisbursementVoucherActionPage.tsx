@@ -3,12 +3,12 @@
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 import {
-  DisbursementVoucherActionTabs,
   DisbursementVoucherCopySources,
-  DisbursementVoucherPaymentInformationErrorFields,
   DisbursementVoucherStatuses,
 } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { WorkspaceAuditLogsHref } from "@/app/src/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { useDisbursementVoucherActionPage } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucherActionPage";
+import { useTransactionAuditTrail } from "@/app/src/hooks/shared/audit-logs/useTransactionAuditTrail";
 import type {
   DisbursementVoucherActionMode,
   DisbursementVoucherActionPageState,
@@ -29,7 +29,8 @@ import { DisbursementVoucherNotFound } from "@/app/src/ui/modules/cash-disbursem
 import { openDisbursementVoucherPdf } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/reports/DisbursementVoucherPdf";
 import { DisbursementVoucherReportPreview } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/reports/DisbursementVoucherReportPreview";
 import { AppSkeleton, AppSkeletonCard } from "@/app/src/ui/shared/app/AppSkeleton";
-import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 export function DisbursementVoucherActionPage({ mode }: { mode: DisbursementVoucherActionMode }) {
   return (
@@ -75,31 +76,44 @@ function DisbursementVoucherActionShell({
 }
 
 function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: DisbursementVoucherActionPageState }) {
-  const paymentTypeDetailKind = getPaymentTypeDetailKind(voucherAction.values.paymentMethod, voucherAction.selectedPaymentTypeRecord);
-  const shouldShowPaymentInformation = paymentTypeDetailKind !== "" && paymentTypeDetailKind !== "cash";
-  const hasPaymentInformationError = DisbursementVoucherPaymentInformationErrorFields.some((field) => Boolean(voucherAction.errors[field]));
-  const hasDetailsError = Object.entries(voucherAction.errors).some(
-    ([field, error]) =>
-      Boolean(error) &&
-      field !== "attachments" &&
-      !DisbursementVoucherPaymentInformationErrorFields.includes(
-        field as (typeof DisbursementVoucherPaymentInformationErrorFields)[number],
-      ),
+  const paymentDetailKind = getPaymentTypeDetailKind(voucherAction.values.paymentMethod, voucherAction.selectedPaymentTypeRecord);
+  const requiresBankInformation = paymentDetailKind !== "" && paymentDetailKind !== "cash";
+  const audit = useTransactionAuditTrail(
+    "Disbursement Voucher",
+    voucherAction.existingVoucher?.id ?? voucherAction.selectedTransaction?.id,
   );
-  const hasAttachmentsError = Boolean(voucherAction.errors.attachments);
-  const actionTabs = DisbursementVoucherActionTabs.filter((tab) => tab.id !== "payment-information" || shouldShowPaymentInformation).map(
-    (tab) => ({
-      ...tab,
-      hasError:
-        tab.id === "details"
-          ? hasDetailsError
-          : tab.id === "payment-information"
-            ? hasPaymentInformationError
-            : tab.id === "attachments"
-              ? hasAttachmentsError
-              : false,
-    }),
-  );
+  const auditTrailHref = `${WorkspaceAuditLogsHref}?module=${encodeURIComponent("Disbursement Voucher")}&dateRange=all`;
+  const status = voucherAction.values.status;
+  const approvalHistory = [
+    {
+      label: "Voucher created",
+      detail: "Disbursement voucher was created.",
+      completed: true,
+    },
+    {
+      label: status === DisbursementVoucherStatuses.Draft ? "Submit for approval" : "Submitted for approval",
+      detail: status === DisbursementVoucherStatuses.Draft ? "Waiting for submission." : "Voucher entered the approval workflow.",
+      completed: status !== DisbursementVoucherStatuses.Draft,
+      active: status === DisbursementVoucherStatuses.Draft,
+    },
+    {
+      label:
+        status === DisbursementVoucherStatuses.Posted
+          ? "Approved"
+          : status === DisbursementVoucherStatuses.Disapproved
+            ? "Disapproved"
+            : status === DisbursementVoucherStatuses.Cancelled
+              ? "Cancelled"
+              : "Approval routing",
+      detail:
+        status === DisbursementVoucherStatuses.ForApproval
+          ? "Waiting for an approver to be assigned."
+          : `Current transaction status: ${status}.`,
+      completed: status === DisbursementVoucherStatuses.Posted,
+      rejected: status === DisbursementVoucherStatuses.Disapproved,
+      active: status === DisbursementVoucherStatuses.ForApproval,
+    },
+  ];
 
   return (
     <>
@@ -124,46 +138,23 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onSubmit={() => voucherAction.requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.ForApproval)}
         onUpdateStatus={voucherAction.handleUpdateStatus}
       />
-      <ModuleTabs
-        activeTab={voucherAction.activeTab}
-        ariaLabel="Disbursement voucher sections"
-        tabs={actionTabs}
-        onTabChange={voucherAction.setActiveTab}
-      />
-      {voucherAction.activeTab === "details" ? (
-        <DisbursementVoucherDetailsSection voucherAction={voucherAction} />
-      ) : voucherAction.activeTab === "payment-information" ? (
-        <DisbursementVoucherBankInformationFields
-          bankAccounts={voucherAction.bankAccounts}
-          canAddBankAccount={voucherAction.bankMasterfileStore.permissions.canCreate}
-          errors={voucherAction.errors}
-          isMultiCheckNumber={Boolean(voucherAction.values.paymentDetails.isMultiCheckNumber)}
-          isReadonly={voucherAction.isReadonly}
-          paymentType={voucherAction.values.paymentMethod}
-          paymentTypeRecord={voucherAction.selectedPaymentTypeRecord}
-          paymentTypeRecords={voucherAction.paymentTypeRecords}
-          values={voucherAction.values}
-          onOpenBankAccountDrawer={() => voucherAction.setIsBankMasterfileDrawerOpen(true)}
-          onUpdateBankAccount={voucherAction.handleBankAccountChange}
-          onUpdatePaymentDetails={voucherAction.updatePaymentDetails}
-        />
-      ) : (
-        <DisbursementVoucherFileAttachmentFields
-          attachments={voucherAction.values.attachments}
-          isReadonly={voucherAction.isReadonly}
-          onAttachmentsChange={(attachments) => voucherAction.updateField("attachments", attachments)}
-        />
-      )}
-    </>
-  );
-}
-
-function DisbursementVoucherDetailsSection({ voucherAction }: { voucherAction: DisbursementVoucherActionPageState }) {
-  const values = voucherAction.values;
-
-  return (
-    <>
       <DisbursementVoucherDetailsFields
+        bankInformation={requiresBankInformation ? (
+          <DisbursementVoucherBankInformationFields
+            bankAccounts={voucherAction.bankAccounts}
+            canAddBankAccount={voucherAction.bankMasterfileStore.permissions.canCreate}
+            errors={voucherAction.errors}
+            isMultiCheckNumber={Boolean(voucherAction.values.paymentDetails.isMultiCheckNumber)}
+            isReadonly={voucherAction.isReadonly}
+            paymentType={voucherAction.values.paymentMethod}
+            paymentTypeRecord={voucherAction.selectedPaymentTypeRecord}
+            paymentTypeRecords={voucherAction.paymentTypeRecords}
+            values={voucherAction.values}
+            onOpenBankAccountDrawer={() => voucherAction.setIsBankMasterfileDrawerOpen(true)}
+            onUpdateBankAccount={voucherAction.handleBankAccountChange}
+            onUpdatePaymentDetails={voucherAction.updatePaymentDetails}
+          />
+        ) : undefined}
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}
         canAddPaymentType={voucherAction.paymentTypeStore.permissions.canCreate}
         canAddProjectName={voucherAction.projectStore.permissions.canCreate}
@@ -175,7 +166,7 @@ function DisbursementVoucherDetailsSection({ voucherAction }: { voucherAction: D
         paymentTypeOptions={voucherAction.paymentTypeOptions}
         paymentTypeRecords={voucherAction.paymentTypeRecords}
         projectOptions={voucherAction.projectOptions}
-        values={values}
+        values={voucherAction.values}
         onOpenPartyNameDrawer={() => voucherAction.setIsPartyNameDrawerOpen(true)}
         onOpenPaymentTypeDrawer={() => voucherAction.setIsPaymentTypeDrawerOpen(true)}
         onOpenProjectNameDrawer={() => voucherAction.setIsProjectNameDrawerOpen(true)}
@@ -184,38 +175,60 @@ function DisbursementVoucherDetailsSection({ voucherAction }: { voucherAction: D
         onPaymentTypeChange={voucherAction.handlePaymentTypeChange}
         onUpdateField={voucherAction.updateField}
       />
-      <DisbursementVoucherEntrySection
-        bankAccount={voucherAction.selectedBankAccount}
-        canAddExpenseType={voucherAction.defaultAccountStore.permissions.canCreate}
-        canAddPartyName={voucherAction.partyStore.permissions.canCreate}
-        canAddResponsibilityCenter={voucherAction.responsibilityCenterStore.permissions.canCreate}
-        chartAccountOptions={voucherAction.chartAccountOptions}
-        defaultAccounts={voucherAction.defaultAccounts}
-        entries={values.lineEntries}
-        errors={voucherAction.errors}
-        isMultiCheckNumber={Boolean(values.paymentDetails.isMultiCheckNumber)}
-        isReadonly={voucherAction.isReadonly}
-        partyCode={values.partyCode}
-        partyName={values.partyName}
-        paymentMethod={values.paymentMethod}
-        paymentTypeRecord={voucherAction.selectedPaymentTypeRecord}
-        partyOptions={voucherAction.partyOptions}
-        responsibilityCenterOptions={voucherAction.responsibilityCenterOptions}
-        totalCredit={voucherAction.totalCredit}
-        totalDebit={voucherAction.totalDebit}
-        onAddEntries={voucherAction.handleAddEntries}
-        onAddExpenseType={() => voucherAction.setIsDisbursementTypeDrawerOpen(true)}
-        onAddPartyName={() => voucherAction.setIsPartyNameDrawerOpen(true)}
-        onAddResponsibilityCenter={voucherAction.handleOpenResponsibilityCenterDrawer}
-        onClearEntries={voucherAction.handleClearEntries}
-        onDuplicateEntry={voucherAction.handleDuplicateEntry}
-        onInsertEntry={voucherAction.handleInsertEntry}
-        onMoveEntry={voucherAction.handleMoveEntry}
-        onRemoveEntry={voucherAction.handleRemoveEntry}
-        onReplaceEntries={voucherAction.handleReplaceLineEntries}
-        onUpdateEntry={voucherAction.handleUpdateEntry}
-        onUpdateEntryFields={voucherAction.handleUpdateEntryFields}
-      />
+      <ModuleSection number={3} title="Accounting Entries" flush collapsible>
+        <DisbursementVoucherEntrySection
+          bankAccount={voucherAction.selectedBankAccount}
+          canAddExpenseType={voucherAction.defaultAccountStore.permissions.canCreate}
+          canAddPartyName={voucherAction.partyStore.permissions.canCreate}
+          canAddResponsibilityCenter={voucherAction.responsibilityCenterStore.permissions.canCreate}
+          chartAccountOptions={voucherAction.chartAccountOptions}
+          defaultAccounts={voucherAction.defaultAccounts}
+          entries={voucherAction.values.lineEntries}
+          errors={voucherAction.errors}
+          isMultiCheckNumber={Boolean(voucherAction.values.paymentDetails.isMultiCheckNumber)}
+          isReadonly={voucherAction.isReadonly}
+          partyCode={voucherAction.values.partyCode}
+          partyName={voucherAction.values.partyName}
+          paymentMethod={voucherAction.values.paymentMethod}
+          paymentTypeRecord={voucherAction.selectedPaymentTypeRecord}
+          partyOptions={voucherAction.partyOptions}
+          responsibilityCenterOptions={voucherAction.responsibilityCenterOptions}
+          totalCredit={voucherAction.totalCredit}
+          totalDebit={voucherAction.totalDebit}
+          onAddEntries={voucherAction.handleAddEntries}
+          onAddExpenseType={() => voucherAction.setIsDisbursementTypeDrawerOpen(true)}
+          onAddPartyName={() => voucherAction.setIsPartyNameDrawerOpen(true)}
+          onAddResponsibilityCenter={voucherAction.handleOpenResponsibilityCenterDrawer}
+          onClearEntries={voucherAction.handleClearEntries}
+          onDuplicateEntry={voucherAction.handleDuplicateEntry}
+          onInsertEntry={voucherAction.handleInsertEntry}
+          onMoveEntry={voucherAction.handleMoveEntry}
+          onRemoveEntry={voucherAction.handleRemoveEntry}
+          onReplaceEntries={voucherAction.handleReplaceLineEntries}
+          onUpdateEntry={voucherAction.handleUpdateEntry}
+          onUpdateEntryFields={voucherAction.handleUpdateEntryFields}
+        />
+      </ModuleSection>
+      <ModuleSection number={4} title="Attachments, Approval & Audit" flush collapsible>
+        <ModuleApprovalAuditPanel
+          compact
+          layout="three-column"
+          currentApprover={status === DisbursementVoucherStatuses.ForApproval ? "Pending approver" : "-"}
+          approvalLevel="Level 1"
+          remarks={voucherAction.values.remarks}
+          approvalHistory={approvalHistory}
+          auditTrail={audit.timeline}
+          auditTrailTotalCount={audit.total}
+          auditTrailHref={auditTrailHref}
+          attachments={
+            <DisbursementVoucherFileAttachmentFields
+              attachments={voucherAction.values.attachments}
+              isReadonly={voucherAction.isReadonly}
+              onAttachmentsChange={(attachments) => voucherAction.updateField("attachments", attachments)}
+            />
+          }
+        />
+      </ModuleSection>
     </>
   );
 }

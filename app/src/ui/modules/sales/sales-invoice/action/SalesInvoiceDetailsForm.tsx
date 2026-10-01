@@ -7,214 +7,219 @@ import {
 } from "@/app/src/data/modules/sales/sales-invoice/SalesInvoiceOptions";
 import type { SalesInvoiceFormValues } from "@/app/src/types/modules/sales/sales-invoice/SalesInvoiceTypes";
 import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
+import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
-import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
 import { useModuleFieldManagement } from "@/app/src/hooks/shared/field-management/useModuleFieldManagement";
 import { MoneyNumberField } from "@/app/src/ui/shared/money/MoneyNumberField";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";
 
 type SalesInvoiceDetailsFormProps = {
+  section: "customer" | "invoice";
   isReadonly: boolean;
+  partyOptions: AppAdvancedDropdownOption[];
+  projectOptions: AppAdvancedDropdownOption[];
   values: SalesInvoiceFormValues;
   onUpdateField: <Key extends keyof SalesInvoiceFormValues>(key: Key, value: SalesInvoiceFormValues[Key]) => void;
 };
 
-export function SalesInvoiceDetailsForm({ isReadonly, onUpdateField, values }: SalesInvoiceDetailsFormProps) {
+export function SalesInvoiceDetailsForm({
+  section,
+  isReadonly,
+  onUpdateField,
+  partyOptions,
+  projectOptions,
+  values,
+}: SalesInvoiceDetailsFormProps) {
   const { isFieldRequired } = useModuleFieldManagement("SI");
 
   return (
-    <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
-      <div className="grid min-w-0 gap-x-8 gap-y-4 xl:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(16rem,0.65fr)]">
-        <div className="grid min-w-0 content-start gap-4">
-          <TextField
-            id="sales-invoice-party-name"
-            isRequired={isFieldRequired("Party Name", true)}
-            label="Party Name"
-            readOnly={isReadonly}
-            value={values.vceName}
-            onChange={(value) => onUpdateField("vceName", value)}
-          />
-          <TextField
-            id="sales-invoice-bill-to-name"
-            isRequired={isFieldRequired("Bill To Name")}
-            label="Bill To Name"
-            readOnly={isReadonly}
-            value={values.billToName}
-            onChange={(value) => onUpdateField("billToName", value)}
-          />
-          <TextField
-            id="sales-invoice-address"
-            isRequired={isFieldRequired("Address")}
-            label="Address"
-            readOnly={isReadonly}
-            value={values.address}
-            onChange={(value) => onUpdateField("address", value)}
-          />
-          <TextField
-            id="sales-invoice-contact-person"
-            isRequired={isFieldRequired("Contact Person")}
-            label="Contact Person"
-            readOnly={isReadonly}
-            value={values.contactPerson}
-            onChange={(value) => onUpdateField("contactPerson", value)}
-          />
-          <TextField
-            id="sales-invoice-contact-no"
-            isRequired={isFieldRequired("Contact No")}
-            label="Contact No"
-            readOnly={isReadonly}
-            value={values.contactNo}
-            onChange={(value) => onUpdateField("contactNo", value)}
-          />
-          <TextField
-            id="sales-invoice-project-code"
-            isRequired={isFieldRequired("Project Code")}
-            label="Project Code"
-            readOnly={isReadonly}
-            value={values.projectRef}
-            onChange={(value) => onUpdateField("projectRef", value)}
-          />
-          <TextField
-            id="sales-invoice-project-name"
-            isRequired={isFieldRequired("Project Name")}
-            label="Project Name"
-            readOnly={isReadonly}
-            value={values.projectName}
-            onChange={(value) => onUpdateField("projectName", value)}
-          />
-          <FieldShell controlId="sales-invoice-remarks" isRequired={isFieldRequired("Remarks")} label="Remarks">
-            <AppLimitedTextarea
-              id="sales-invoice-remarks"
-              className={`${FieldClassName} min-h-20 py-3`}
-              counterMode="remaining"
-              maxLength={250}
+    <div className="min-w-0">
+      {section === "customer" ? (
+        <div className="grid min-w-0 gap-x-5 gap-y-3 lg:grid-cols-2">
+          <div className="grid min-w-0 content-start gap-3">
+            <LookupField
+              id="sales-invoice-party-name"
+              isRequired={isFieldRequired("Party Name", true)}
+              label="Party Name"
               readOnly={isReadonly}
-              value={values.remarks}
-              onChange={(event) => onUpdateField("remarks", event.target.value)}
+              value={values.vceCode}
+              options={partyOptions}
+              onChange={(code, name) => {
+                onUpdateField("vceCode", code);
+                onUpdateField("vceName", name);
+              }}
             />
-          </FieldShell>
-        </div>
-
-        <div className="grid min-w-0 content-start gap-4">
-          <TextField
-            id="sales-invoice-party-code"
-            isRequired={isFieldRequired("Party Code", true)}
-            label="Party Code"
-            readOnly={isReadonly}
-            value={values.vceCode}
-            onChange={(value) => onUpdateField("vceCode", value)}
-          />
-          <TextField
-            id="sales-invoice-bill-to-code"
-            isRequired={isFieldRequired("Bill to Code")}
-            label="Bill to Code"
-            readOnly={isReadonly}
-            value={values.billToCode}
-            onChange={(value) => onUpdateField("billToCode", value)}
-          />
-          <SelectField
-            id="sales-invoice-terms"
-            isRequired={isFieldRequired("Terms of Payment")}
-            label="Terms of Payment"
-            options={SalesInvoiceTermOptions}
-            placeholder="--Select Terms--"
-            readOnly={isReadonly}
-            value={values.terms}
-            onChange={(value) => onUpdateField("terms", value)}
-          />
-          <TextField
-            id="sales-invoice-due-date"
-            isRequired={isFieldRequired("Due Date")}
-            label="Due Date"
-            readOnly={isReadonly}
-            type="date"
-            value={values.dueDate}
-            onChange={(value) => onUpdateField("dueDate", value)}
-          />
-          <FieldShell controlId="sales-invoice-currency" isRequired={isFieldRequired("Currency")} label="Currency">
-            <CurrencyExchangeRateRow
-              exchangeRateControlId="sales-invoice-exchange-rate"
-              currencyControl={
-                <AppAdvancedDropdown
-                  id="sales-invoice-currency"
-                  className="w-full min-w-0"
-                  options={SalesInvoiceCurrencyOptions}
-                  placeholder="Currency"
-                  readOnly={isReadonly}
-                  value={values.currency}
-                  onChange={(value) => onUpdateField("currency", String(value))}
-                />
-              }
-              exchangeRateControl={
-                <MoneyNumberField
-                  id="sales-invoice-exchange-rate"
-                  className={`${FieldClassName} text-right tabular-nums`}
-                  readOnly={isReadonly}
-                  value={values.exchangeRate}
-                  onValueChange={(value) => onUpdateField("exchangeRate", value)}
-                />
-              }
+            <TextField
+              id="sales-invoice-bill-to-name"
+              isRequired={isFieldRequired("Bill To Name")}
+              label="Bill To Name"
+              readOnly={isReadonly}
+              value={values.billToName}
+              onChange={(value) => onUpdateField("billToName", value)}
             />
-          </FieldShell>
-          <SelectField
-            id="sales-invoice-res-center"
-            isRequired={isFieldRequired("Res Center")}
-            label="Res Center"
-            options={SalesInvoiceResCenterOptions}
-            placeholder="--Select Res. Center--"
-            readOnly={isReadonly}
-            value={values.resCenter}
-            onChange={(value) => onUpdateField("resCenter", value)}
-          />
-        </div>
+            <TextField
+              id="sales-invoice-address"
+              isRequired={isFieldRequired("Address")}
+              label="Address"
+              readOnly={isReadonly}
+              value={values.address}
+              onChange={(value) => onUpdateField("address", value)}
+            />
+            <TextField
+              id="sales-invoice-contact-person"
+              isRequired={isFieldRequired("Contact Person")}
+              label="Contact Person"
+              readOnly={isReadonly}
+              value={values.contactPerson}
+              onChange={(value) => onUpdateField("contactPerson", value)}
+            />
+          </div>
 
-        <div className="grid min-w-0 content-start gap-4">
-          <TextField
-            id="sales-invoice-trans-no"
-            isRequired={isFieldRequired("SI No", true)}
-            label="SI No"
-            readOnly={isReadonly}
-            value={values.transNo}
-            onChange={(value) => onUpdateField("transNo", value)}
-          />
-          <TextField
-            id="sales-invoice-document-date"
-            isRequired={isFieldRequired("SI Date")}
-            label="SI Date"
-            readOnly={isReadonly}
-            type="date"
-            value={values.documentDate}
-            onChange={(value) => onUpdateField("documentDate", value)}
-          />
-          <TextField
-            id="sales-invoice-dr-no"
-            isRequired={isFieldRequired("DR No.")}
-            label="DR No."
-            readOnly={isReadonly}
-            value={values.drNo}
-            onChange={(value) => onUpdateField("drNo", value)}
-          />
-          <TextField
-            id="sales-invoice-sales-personnel"
-            isRequired={isFieldRequired("Sales Personnel")}
-            label="Sales Personnel"
-            readOnly={isReadonly}
-            value={values.salesPersonnel}
-            onChange={(value) => onUpdateField("salesPersonnel", value)}
-          />
-          <SelectField
-            id="sales-invoice-status"
-            isRequired={isFieldRequired("Status")}
-            label="Status"
-            options={SalesInvoiceStatusOptions}
-            placeholder="Select status"
-            readOnly
-            value={values.status}
-            onChange={(value) => onUpdateField("status", value)}
-          />
+          <div className="grid min-w-0 content-start gap-3">
+            <TextField
+              id="sales-invoice-bill-to-code"
+              isRequired={isFieldRequired("Bill to Code")}
+              label="Bill to Code"
+              readOnly={isReadonly}
+              value={values.billToCode}
+              onChange={(value) => onUpdateField("billToCode", value)}
+            />
+            <TextField
+              id="sales-invoice-contact-no"
+              isRequired={isFieldRequired("Contact No")}
+              label="Contact No"
+              readOnly={isReadonly}
+              value={values.contactNo}
+              onChange={(value) => onUpdateField("contactNo", value)}
+            />
+            <LookupField
+              id="sales-invoice-project-name"
+              isRequired={isFieldRequired("Project Name")}
+              label="Project Name"
+              readOnly={isReadonly}
+              value={values.projectRef}
+              options={projectOptions}
+              onChange={(code, name) => {
+                onUpdateField("projectRef", code);
+                onUpdateField("projectName", name);
+              }}
+            />
+            <SelectField
+              id="sales-invoice-res-center"
+              isRequired={isFieldRequired("Res Center")}
+              label="Res Center"
+              options={SalesInvoiceResCenterOptions}
+              placeholder="--Select Res. Center--"
+              readOnly={isReadonly}
+              value={values.resCenter}
+              onChange={(value) => onUpdateField("resCenter", value)}
+            />
+          </div>
+          <div className="lg:col-span-2">
+            <FieldShell controlId="sales-invoice-remarks" isRequired={isFieldRequired("Remarks")} label="Remarks">
+              <AppLimitedTextarea
+                id="sales-invoice-remarks"
+                className={`${FieldClassName} min-h-20 py-3`}
+                counterMode="remaining"
+                maxLength={250}
+                readOnly={isReadonly}
+                value={values.remarks}
+                onChange={(event) => onUpdateField("remarks", event.target.value)}
+              />
+            </FieldShell>
+          </div>
         </div>
-      </div>
-    </section>
+      ) : (
+        <div className="grid min-w-0 gap-x-5 gap-y-3 lg:grid-cols-2">
+          <div className="grid min-w-0 content-start gap-3">
+            <SelectField
+              id="sales-invoice-terms"
+              isRequired={isFieldRequired("Terms of Payment")}
+              label="Terms of Payment"
+              options={SalesInvoiceTermOptions}
+              placeholder="--Select Terms--"
+              readOnly={isReadonly}
+              value={values.terms}
+              onChange={(value) => onUpdateField("terms", value)}
+            />
+            <TextField
+              id="sales-invoice-sales-personnel"
+              isRequired={isFieldRequired("Sales Personnel")}
+              label="Sales Personnel"
+              readOnly={isReadonly}
+              value={values.salesPersonnel}
+              onChange={(value) => onUpdateField("salesPersonnel", value)}
+            />
+            <FieldShell controlId="sales-invoice-currency" isRequired={isFieldRequired("Currency")} label="Currency">
+              <AppAdvancedDropdown
+                id="sales-invoice-currency"
+                className="w-full min-w-0"
+                options={SalesInvoiceCurrencyOptions}
+                placeholder="Currency"
+                readOnly={isReadonly}
+                value={values.currency}
+                onChange={(value) => onUpdateField("currency", String(value))}
+              />
+            </FieldShell>
+            <FieldShell controlId="sales-invoice-exchange-rate" label="Exchange Rate">
+              <MoneyNumberField
+                id="sales-invoice-exchange-rate"
+                className={`${FieldClassName} text-right tabular-nums`}
+                readOnly={isReadonly}
+                value={values.exchangeRate}
+                onValueChange={(value) => onUpdateField("exchangeRate", value)}
+              />
+            </FieldShell>
+            <TextField
+              id="sales-invoice-due-date"
+              isRequired={isFieldRequired("Due Date")}
+              label="Due Date"
+              readOnly={isReadonly}
+              type="date"
+              value={values.dueDate}
+              onChange={(value) => onUpdateField("dueDate", value)}
+            />
+          </div>
+          <div className="grid min-w-0 content-start gap-3">
+            <TextField
+              id="sales-invoice-trans-no"
+              isRequired={isFieldRequired("SI No", true)}
+              label="SI No"
+              readOnly={isReadonly}
+              value={values.transNo}
+              onChange={(value) => onUpdateField("transNo", value)}
+            />
+            <TextField
+              id="sales-invoice-dr-no"
+              isRequired={isFieldRequired("DR No.")}
+              label="DR No."
+              readOnly={isReadonly}
+              value={values.drNo}
+              onChange={(value) => onUpdateField("drNo", value)}
+            />
+            <TextField
+              id="sales-invoice-document-date"
+              isRequired={isFieldRequired("SI Date")}
+              label="SI Date"
+              readOnly={isReadonly}
+              type="date"
+              value={values.documentDate}
+              onChange={(value) => onUpdateField("documentDate", value)}
+            />
+            <SelectField
+              id="sales-invoice-status"
+              isRequired={isFieldRequired("Status")}
+              label="Status"
+              options={SalesInvoiceStatusOptions}
+              placeholder="Select status"
+              readOnly
+              value={values.status}
+              onChange={(value) => onUpdateField("status", value)}
+            />
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -244,6 +249,39 @@ function TextField({
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
+      />
+    </FieldShell>
+  );
+}
+
+function LookupField({
+  id,
+  isRequired = false,
+  label,
+  onChange,
+  options,
+  readOnly,
+  value,
+}: {
+  id: string;
+  isRequired?: boolean;
+  label: string;
+  onChange: (code: string, name: string) => void;
+  options: AppAdvancedDropdownOption[];
+  readOnly: boolean;
+  value: string;
+}) {
+  return (
+    <FieldShell controlId={id} isRequired={isRequired} label={label}>
+      <AppLookupDropdown
+        id={id}
+        value={value}
+        readOnly={readOnly}
+        options={options}
+        placeholder={`Select ${label}`}
+        searchPlaceholder={`Search ${label}`}
+        showSelectedDetails
+        onChange={onChange}
       />
     </FieldShell>
   );

@@ -87,11 +87,12 @@ export function DisbursementVoucherOverviewPage() {
         }
       />
 
-      <ModuleStatisticCards className="2xl:grid-cols-6" isLoading={isLoading} items={previewTable.statisticCards} />
+      <ModuleStatisticCards compact columns="six" isLoading={isLoading} items={previewTable.statisticCards} />
 
       <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm" data-spotlight-id="maintenance-table">
         <ModuleTable
           variant="embedded"
+          density="compact"
           emptyDescription="Try another Voucher No., remarks, date range, amount range, or status."
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
           emptyTitle="No Disbursement Voucher Transaction Found."
@@ -101,7 +102,7 @@ export function DisbursementVoucherOverviewPage() {
           isLoading={isLoading}
           lastSyncedAt={lastSyncedAt}
           table={previewTable.table}
-          tableTitle="Disbursement Voucher Entries"
+          tableTitle="Disbursement Vouchers"
           toolbar={<DisbursementVoucherTableToolbar onRefresh={refreshRecords} previewTable={previewTable} />}
           useColumnSizing
           renderRow={(row) => (
@@ -109,7 +110,7 @@ export function DisbursementVoucherOverviewPage() {
               {row.getVisibleCells().map((cell) => (
                 <td
                   key={cell.id}
-                  className={joinClasses("px-4 py-4 align-middle text-sm text-darknavy", getColumnMetaClassName(cell.column.columnDef.meta))}
+                  className={joinClasses("px-3 py-2 align-middle text-sm text-darknavy", getColumnMetaClassName(cell.column.columnDef.meta))}
                 >
                   {renderDisbursementVoucherTableCell(cell.column.id, row.original, () => (
                     <DisbursementVoucherRecordActions row={row.original} onUpdateStatus={updatePreviewRowStatus} />

@@ -16,34 +16,30 @@ export function ModuleDataEntryColumnSettingsButton({
   onToggleColumnVisibility,
   onUpdateColumnHeader,
 }: ModuleDataEntryColumnSettingsButtonProps) {
-	const triggerRef = useRef<HTMLDivElement>(null);
-	const [isOpen, setIsOpen] = useState(false);
-	const [draggedColumnId, setDraggedColumnId] = useState<string | null>(null);
-	const [dropTargetColumnId, setDropTargetColumnId] = useState<string | null>(
-		null,
-	);
-	const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
-	const visibleColumnCount = columns.filter((column) => column.isVisible).length;
-	const canToggleColumns = Boolean(onToggleColumnVisibility);
-	const canRestoreDefaultColumns = Boolean(onResetColumns);
-	const hiddenColumns = columns.filter((column) => !column.isVisible);
-	const isShowAllColumnsActive = columns.length > 0 && hiddenColumns.length === 0;
+  const triggerRef = useRef<HTMLDivElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [draggedColumnId, setDraggedColumnId] = useState<string | null>(null);
+  const [dropTargetColumnId, setDropTargetColumnId] = useState<string | null>(null);
+  const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
+  const visibleColumnCount = columns.filter((column) => column.isVisible).length;
+  const canToggleColumns = Boolean(onToggleColumnVisibility);
+  const canRestoreDefaultColumns = Boolean(onResetColumns);
+  const hiddenColumns = columns.filter((column) => !column.isVisible);
+  const isShowAllColumnsActive = columns.length > 0 && hiddenColumns.length === 0;
 
-	function restoreDefaultColumns() {
-		onResetColumns?.();
+  function restoreDefaultColumns() {
+    onResetColumns?.();
   }
 
-	function handleShowAllColumns() {
-		if (!onToggleColumnVisibility) {
-			return;
-		}
+  function handleShowAllColumns() {
+    if (!onToggleColumnVisibility) {
+      return;
+    }
 
     hiddenColumns.forEach((column) => {
       onToggleColumnVisibility(column.id, true);
     });
   }
-
-
 
   useLayoutEffect(() => {
     if (!isOpen || !triggerRef.current) {
@@ -56,14 +52,8 @@ export function ModuleDataEntryColumnSettingsButton({
     const preferredHeight = Math.min(480, 132 + columns.length * 50);
     const left =
       align === "right"
-        ? Math.min(
-            Math.max(viewportPadding, rect.right - menuWidth),
-            window.innerWidth - menuWidth - viewportPadding,
-          )
-        : Math.min(
-            Math.max(viewportPadding, rect.left),
-            window.innerWidth - menuWidth - viewportPadding,
-          );
+        ? Math.min(Math.max(viewportPadding, rect.right - menuWidth), window.innerWidth - menuWidth - viewportPadding)
+        : Math.min(Math.max(viewportPadding, rect.left), window.innerWidth - menuWidth - viewportPadding);
     const belowTop = rect.bottom + 6;
     const availableBelow = window.innerHeight - belowTop - viewportPadding;
     const availableAbove = rect.top - viewportPadding - 6;
@@ -87,10 +77,7 @@ export function ModuleDataEntryColumnSettingsButton({
     function handlePointerDown(event: PointerEvent) {
       const target = event.target as Node;
 
-      if (
-        triggerRef.current?.contains(target) ||
-        (target instanceof Element && target.closest("[data-column-settings-menu]"))
-      ) {
+      if (triggerRef.current?.contains(target) || (target instanceof Element && target.closest("[data-column-settings-menu]"))) {
         return;
       }
 
@@ -106,10 +93,7 @@ export function ModuleDataEntryColumnSettingsButton({
     function handleScroll(event: Event) {
       const target = event.target as Node;
 
-      if (
-        triggerRef.current?.contains(target) ||
-        (target instanceof Element && target.closest("[data-column-settings-menu]"))
-      ) {
+      if (triggerRef.current?.contains(target) || (target instanceof Element && target.closest("[data-column-settings-menu]"))) {
         return;
       }
 
@@ -129,92 +113,76 @@ export function ModuleDataEntryColumnSettingsButton({
     };
   }, [isOpen]);
 
-	return (
-		<div ref={triggerRef} className="relative inline-flex">
-			<button
-				type="button"
-				onClick={() => setIsOpen((current) => !current)}
-				className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-skyblue/20 bg-white px-3 text-xs font-semibold text-skyblue shadow-sm transition hover:border-skyblue/35 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
-				aria-expanded={isOpen}
-				aria-haspopup="menu"
-			>
-				<Settings2 className="h-4 w-4" aria-hidden="true" />
-				Column
-				<ChevronDown
-					className={joinClasses("h-4 w-4 transition", isOpen && "rotate-180")}
-					aria-hidden="true"
-				/>
-			</button>
-			{isOpen && typeof document !== "undefined"
-				? createPortal(
-						<div
-							data-column-settings-menu
-							role="menu"
-							style={menuStyle}
-							className="fixed z-130 flex w-[22.5rem] flex-col overflow-hidden rounded-lg border border-darknavy/10 bg-white p-2 text-left shadow-[0_18px_46px_rgba(33,39,56,0.18)]"
-						>
-							<div className="shrink-0 border-b border-darknavy/10 px-2 pb-2 pt-1">
-								<div className="flex h-8 items-center justify-between gap-3">
-									<p className="min-w-0 text-xs font-semibold uppercase text-darknavy/45">
-										Visible Columns
-									</p>
-									<div className="inline-flex shrink-0 items-center gap-5">
-										<button
-											type="button"
-											disabled={!canToggleColumns}
-											onClick={handleShowAllColumns}
-											className={joinClasses(
-												"text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:text-darknavy/25",
-												isShowAllColumnsActive
-													? "text-coralpink"
-													: "text-coralpink/75 hover:text-coralpink",
-											)}
-											aria-label="Show all columns"
-										>
-											Show All
-										</button>
-										<button
-											type="button"
-											disabled={!canRestoreDefaultColumns}
-											onClick={restoreDefaultColumns}
-											className="text-xs font-medium text-darknavy/50 transition hover:text-coralpink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:text-darknavy/25"
-											aria-label="Restore default columns"
-										>
-											{columnResetLabel}
-										</button>
-									</div>
-								</div>
-							</div>
-							<div className="grid min-h-0 gap-2 overflow-y-auto pr-1">
-								{columns.map((column) => {
-									const canHide =
-										Boolean(onToggleColumnVisibility) &&
-										column.isHideable !== false &&
-										(!column.isVisible || visibleColumnCount > 1);
-									return (
-										<div
-											key={column.id}
-											onDragEnd={() => {
-												setDraggedColumnId(null);
-												setDropTargetColumnId(null);
-											}}
-											onDragOver={(event) => {
-												if (
-													draggedColumnId &&
-													draggedColumnId !== column.id
-												) {
-													event.preventDefault();
-													setDropTargetColumnId(column.id);
-												}
-											}}
-											onDrop={() => {
-												if (
-													draggedColumnId &&
-													draggedColumnId !== column.id &&
-													onMoveColumn
-												) {
-													onMoveColumn(draggedColumnId, column.id);
-												}
+  return (
+    <div ref={triggerRef} className="relative inline-flex">
+      <button
+        type="button"
+        onClick={() => setIsOpen((current) => !current)}
+        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-skyblue/20 bg-white px-3 text-xs font-semibold text-darknavy shadow-sm transition hover:border-skyblue/35 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
+        aria-expanded={isOpen}
+        aria-haspopup="menu"
+      >
+        <Settings2 className="h-4 w-4" aria-hidden="true" />
+        Column
+        <ChevronDown className={joinClasses("h-4 w-4 transition", isOpen && "rotate-180")} aria-hidden="true" />
+      </button>
+      {isOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              data-column-settings-menu
+              role="menu"
+              style={menuStyle}
+              className="fixed z-130 flex w-[22.5rem] flex-col overflow-hidden rounded-lg border border-darknavy/10 bg-white p-2 text-left shadow-[0_18px_46px_rgba(33,39,56,0.18)]"
+            >
+              <div className="shrink-0 border-b border-darknavy/10 px-2 pb-2 pt-1">
+                <div className="flex h-8 items-center justify-between gap-3">
+                  <p className="min-w-0 text-xs font-semibold uppercase text-darknavy/45">Visible Columns</p>
+                  <div className="inline-flex shrink-0 items-center gap-5">
+                    <button
+                      type="button"
+                      disabled={!canToggleColumns}
+                      onClick={handleShowAllColumns}
+                      className={joinClasses(
+                        "text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:text-darknavy/25",
+                        isShowAllColumnsActive ? "text-coralpink" : "text-coralpink/75 hover:text-coralpink",
+                      )}
+                      aria-label="Show all columns"
+                    >
+                      Show All
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!canRestoreDefaultColumns}
+                      onClick={restoreDefaultColumns}
+                      className="text-xs font-medium text-darknavy/50 transition hover:text-coralpink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:text-darknavy/25"
+                      aria-label="Restore default columns"
+                    >
+                      {columnResetLabel}
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div className="grid min-h-0 gap-2 overflow-y-auto pr-1">
+                {columns.map((column) => {
+                  const canHide =
+                    Boolean(onToggleColumnVisibility) && column.isHideable !== false && (!column.isVisible || visibleColumnCount > 1);
+                  return (
+                    <div
+                      key={column.id}
+                      onDragEnd={() => {
+                        setDraggedColumnId(null);
+                        setDropTargetColumnId(null);
+                      }}
+                      onDragOver={(event) => {
+                        if (draggedColumnId && draggedColumnId !== column.id) {
+                          event.preventDefault();
+                          setDropTargetColumnId(column.id);
+                        }
+                      }}
+                      onDrop={() => {
+                        if (draggedColumnId && draggedColumnId !== column.id && onMoveColumn) {
+                          onMoveColumn(draggedColumnId, column.id);
+                        }
 
                         setDraggedColumnId(null);
                         setDropTargetColumnId(null);
@@ -238,8 +206,7 @@ export function ModuleDataEntryColumnSettingsButton({
                         title={`Drag ${column.label} column`}
                         className={joinClasses(
                           "inline-flex h-8 w-5 items-center justify-center text-darknavy/45",
-                          onMoveColumn &&
-                            "cursor-grab transition hover:text-darknavy active:cursor-grabbing",
+                          onMoveColumn && "cursor-grab transition hover:text-darknavy active:cursor-grabbing",
                         )}
                       >
                         <GripVertical className="h-4 w-4" aria-hidden="true" />
@@ -249,15 +216,9 @@ export function ModuleDataEntryColumnSettingsButton({
                         canHide={canHide}
                         isVisible={column.isVisible}
                         onToggleVisibility={
-                          onToggleColumnVisibility
-                            ? () => onToggleColumnVisibility(column.id, !column.isVisible)
-                            : undefined
+                          onToggleColumnVisibility ? () => onToggleColumnVisibility(column.id, !column.isVisible) : undefined
                         }
-                        onRename={
-                          onUpdateColumnHeader
-                            ? (nextLabel) => onUpdateColumnHeader(column.id, nextLabel)
-                            : undefined
-                        }
+                        onRename={onUpdateColumnHeader ? (nextLabel) => onUpdateColumnHeader(column.id, nextLabel) : undefined}
                       />
                     </div>
                   );
@@ -367,11 +328,7 @@ function InlineColumnName({
               aria-label={`${isVisible ? "Hide" : "Show"} ${label} column`}
               title={isVisible ? "Hide column" : "Show column"}
             >
-              {isVisible ? (
-                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
+              {isVisible ? <Eye className="h-3.5 w-3.5" aria-hidden="true" /> : <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />}
             </button>
             {onRename ? (
               <button

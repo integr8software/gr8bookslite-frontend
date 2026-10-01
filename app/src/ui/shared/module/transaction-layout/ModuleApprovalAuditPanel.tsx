@@ -73,7 +73,7 @@ export function ModuleApprovalAuditPanel({
 	);
 
 	return (
-		<div className={`grid min-w-0 items-stretch ${compact ? "gap-3 p-3" : "gap-5 p-4 sm:p-5"} ${hasAttachments ? (isThreeColumn ? "xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)_minmax(0,0.85fr)]" : "xl:grid-cols-[minmax(26rem,0.95fr)_minmax(0,1.65fr)]") : "xl:grid-cols-1"}`}>
+		<div className={`grid min-w-0 items-stretch ${compact ? "gap-3 p-3" : "gap-5 p-4 sm:p-5"} ${hasAttachments ? (isThreeColumn ? "xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)_minmax(0,0.85fr)]" : "xl:grid-cols-[minmax(26rem,0.95fr)_minmax(0,1.65fr)]") : isThreeColumn ? "xl:grid-cols-2" : "xl:grid-cols-1"}`}>
 			{hasAttachments ? (
 				<div className={`min-w-0 self-start ${isThreeColumn ? "" : "rounded-lg border border-slate-200 bg-white"} ${compact ? (isThreeColumn ? "" : "p-3") : "p-4"}`}>
 					<div className="mb-3 text-sm font-semibold text-darknavy/75">Attachments</div>

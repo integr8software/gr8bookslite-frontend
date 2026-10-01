@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useAuthProfileQuery } from "@/app/src/hooks/auth/useAuthProfileQuery";
+import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
 import type { PurchaseOrderRecord } from "@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes";
 import { ReportPreviewDrawer } from "@/app/src/ui/shared/reports/Reports";
 import {
@@ -18,10 +20,29 @@ type PurchaseOrderReportPreviewProps = {
 };
 
 export function PurchaseOrderReportPreview({ isOpen, onClose, record }: PurchaseOrderReportPreviewProps) {
+  const accessToken = useAppStore((state) => state.accessToken);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeBranchName = useAppStore((state) => state.activeBranchName);
   const activeCompanyName = useAppStore((state) => state.activeCompanyName);
-  const context = useMemo(() => ({ branchName: activeBranchName, companyName: activeCompanyName }), [activeBranchName, activeCompanyName]);
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const authProfileQuery = useAuthProfileQuery({ accessToken });
+  const activeCompany = authProfileQuery.data?.companies?.find(
+    (company) => company.companyId === (activeCompanyId ?? authProfileQuery.data?.activeCompanyId),
+  );
+  const workspaceCompanyQuery = useWorkspaceCompanyRecord(isOpen && activeCompany?.companyId ? String(activeCompany.companyId) : undefined);
+  const workspaceCompany = workspaceCompanyQuery.data;
+  const context = useMemo(
+    () => ({
+      branchName: activeBranchName,
+      companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? activeCompanyName,
+      companyAddress: workspaceCompany?.address ?? "",
+      companyContactNumber: workspaceCompany?.contactNumber ?? "",
+      companyWebsite: workspaceCompany?.website ?? "",
+      companyLogoUrl: workspaceCompany?.logoUrl || activeCompany?.logoPublicUrl || "",
+      companyTin: workspaceCompany?.tin ?? "",
+    }),
+    [activeBranchName, activeCompany?.companyName, activeCompany?.logoPublicUrl, activeCompanyName, workspaceCompany],
+  );
   const [layout, setLayout] = useState(() => getStoredPurchaseOrderCustomizeReportLayout());
 
   useEffect(() => {

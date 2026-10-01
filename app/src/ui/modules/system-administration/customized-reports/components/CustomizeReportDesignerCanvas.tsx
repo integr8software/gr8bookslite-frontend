@@ -417,7 +417,7 @@ function ReportItemsPreview({
                   className="px-2"
                   style={{
                     ...getTableCellBorderStyle({
-                      borderColor: "#e2e8f0",
+                      borderColor: tableSetup.borderColor || "#e2e8f0",
                       borderSetup,
                       columnIndex,
                       rowIndex: rowIndex + (tableSetup.showHeader ? 1 : 0),
@@ -428,6 +428,11 @@ function ReportItemsPreview({
                     height: tableSetup.rowHeight,
                     paddingInline: tableSetup.cellPaddingX ?? 8,
                     textAlign: column.align,
+                    paddingLeft: tableSetup.cellPadding,
+                    paddingRight: tableSetup.cellPadding,
+                    verticalAlign: tableSetup.verticalAlign,
+                    whiteSpace: "pre-wrap",
+                    overflowWrap: "anywhere",
                   }}
                 >
                   {getTableCellPreviewValue(item, column.key)}
@@ -463,19 +468,12 @@ function ReportItemsPreview({
                     borderTop: "1px solid #cbd5e1",
                     borderBottom: borderSetup.bottom ? "1px solid #cbd5e1" : undefined,
                     borderLeft: borderSetup.insideVertical ? "1px solid #cbd5e1" : undefined,
-                    borderRight:
-                      index === summaryColumnsAfterPrefix.length - 1 && borderSetup.right
-                        ? "1px solid #cbd5e1"
-                        : undefined,
+                    borderRight: index === summaryColumnsAfterPrefix.length - 1 && borderSetup.right ? "1px solid #cbd5e1" : undefined,
                     height: tableSetup.rowHeight,
                     textAlign: column.key === "unitCost" ? "right" : column.align,
                   }}
                 >
-                  {column.key === "unitCost"
-                    ? "TOTAL"
-                    : column.key === "amount"
-                      ? String(reportData.tableTotalAmount ?? "₱0.00")
-                      : ""}
+                  {column.key === "unitCost" ? "TOTAL" : column.key === "amount" ? String(reportData.tableTotalAmount ?? "₱0.00") : ""}
                 </td>
               ))}
             </tr>
@@ -556,8 +554,8 @@ function TableHeaderCell({
       }}
       style={{
         ...getTableCellBorderStyle({
-          borderColor: "#cbd5e1",
-          borderSetup,
+          borderColor: tableSetup.borderColor || "#cbd5e1",
+          borderSetup: { ...borderSetup, insideHorizontal: tableSetup.headerBottomBorder ?? borderSetup.insideHorizontal },
           columnIndex,
           rowIndex: 0,
           totalColumns,
@@ -565,8 +563,8 @@ function TableHeaderCell({
         }),
         width: column.width,
         height: tableSetup.rowHeight,
-        paddingInline: tableSetup.cellPaddingX ?? 8,
-        textAlign: column.headerAlign || column.align,
+        paddingInline: tableSetup.cellPaddingX ?? tableSetup.cellPadding ?? 8,
+        textAlign: column.headerAlign || tableSetup.headerAlign || column.align,
       }}
       title="Double-click to edit column label"
     >
@@ -769,7 +767,13 @@ function ReportFieldElement({
 }) {
   const [isLogoDragOver, setIsLogoDragOver] = useState(false);
   const previewValue = getFieldPreviewValue(field, reportData);
-  const fieldLineHeight = String(previewValue).includes("\n") ? `${Math.round(field.fontSize * 1.2)}px` : `${field.height}px`;
+  const fieldLineHeight = field.lineHeight
+    ? `${field.lineHeight}px`
+    : field.verticalAlign
+      ? "1.2"
+      : String(previewValue).includes("\n")
+        ? `${Math.round(field.fontSize * 1.2)}px`
+        : `${field.height}px`;
   const isSelected = selectedElementSet.has(getSelectedElementKey("field", field.id));
   const editorRef = useRef<HTMLTextAreaElement | null>(null);
   const codeValue = String(reportData[field.binding] ?? "");
@@ -892,8 +896,22 @@ function ReportFieldElement({
       ) : (
         <div
           className={`h-full w-full overflow-hidden whitespace-pre-wrap ${
-            field.id === "purpose" ? "px-2 py-1" : ["pr-prepared-label", "pr-reviewed-label", "pr-approved-label", "pr-reference-label"].includes(field.id) ? "flex items-center px-2" : "px-1"
+            field.id === "purpose"
+              ? "px-2 py-1"
+              : ["pr-prepared-label", "pr-reviewed-label", "pr-approved-label", "pr-reference-label"].includes(field.id)
+                ? "flex items-center px-2"
+                : "px-1"
           }`}
+          style={
+            field.verticalAlign
+              ? {
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: field.verticalAlign === "top" ? "flex-start" : field.verticalAlign === "bottom" ? "flex-end" : "center",
+                  overflowWrap: "anywhere",
+                }
+              : undefined
+          }
         >
           {previewValue}
         </div>

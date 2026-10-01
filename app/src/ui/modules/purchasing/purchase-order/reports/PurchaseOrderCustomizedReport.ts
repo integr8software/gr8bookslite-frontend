@@ -2,6 +2,8 @@ import toast from "react-hot-toast";
 import {
   CustomizeReportModuleOptions,
   getDefaultCustomizeReportLayout,
+  migratePurchaseOrderCustomizeReportFields,
+  migratePurchaseOrderCustomizeReportLines,
 } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
 import {
   formatPurchaseOrderAmount,
@@ -18,8 +20,8 @@ import {
   buildReportTemplate,
   getMarginSetupWithDefaults,
   getPageSetupWithDefaults,
+  getPurchaseOrderCustomizeReportTableSetup,
   getReportStorageKey,
-  getTableSetupWithDefaults,
   isSavedLayout,
 } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
 
@@ -29,6 +31,11 @@ const PurchaseOrderModuleCode = "PO";
 type PurchaseOrderReportContext = {
   branchName?: string | null;
   companyName?: string | null;
+  companyAddress?: string | null;
+  companyContactNumber?: string | null;
+  companyWebsite?: string | null;
+  companyLogoUrl?: string | null;
+  companyTin?: string | null;
 };
 
 type PurchaseOrderCustomizeReportData = Record<string, unknown> & {
@@ -46,7 +53,8 @@ export async function openPurchaseOrderCustomizedReportPdf(
   try {
     const layout = await loadPurchaseOrderCustomizeReportLayout(branchUnitId);
     const pageSetup = getPageSetupWithDefaults(layout.pageSetup);
-    const template = buildReportTemplate(layout.fields, layout.lines, pageSetup, getTableSetupWithDefaults(layout.tableSetup));
+    const tableSetup = getPurchaseOrderCustomizeReportTableSetup(layout.tableSetup);
+    const template = buildReportTemplate(layout.fields, layout.lines, pageSetup, tableSetup);
     const pdfBlob = await RenderCustomizeReportPdf({
       template,
       data: createPurchaseOrderCustomizeReportData(record, context),
@@ -117,7 +125,8 @@ export function createPurchaseOrderCustomizeReportPreviewHtml(
   context: PurchaseOrderReportContext = {},
 ) {
   const pageSetup = getPageSetupWithDefaults(layout.pageSetup);
-  const template = buildReportTemplate(layout.fields, layout.lines, pageSetup, getTableSetupWithDefaults(layout.tableSetup));
+  const tableSetup = getPurchaseOrderCustomizeReportTableSetup(layout.tableSetup);
+  const template = buildReportTemplate(layout.fields, layout.lines, pageSetup, tableSetup);
   const data = createPurchaseOrderCustomizeReportData(record, context);
   const itemsPattern = /{{#each items}}([\s\S]*?){{\/each}}/g;
   const itemTemplate = template.match(itemsPattern)?.[0]?.replace(/^{{#each items}}|{{\/each}}$/g, "") ?? "";
@@ -134,7 +143,7 @@ export function createPurchaseOrderCustomizeReportPreviewHtml(
     `<style>
       html { min-width: 100%; background: #f8fafc; }
       body { min-width: 100%; background: #f8fafc; }
-      .report-page { margin-left: auto; margin-right: auto; }
+      .report-document { margin-left: auto; margin-right: auto; }
     </style></head>`,
   );
 }
@@ -148,14 +157,28 @@ function createPurchaseOrderCustomizeReportData(
   const deliveryDate = formatPurchaseOrderDate(record.deliveryDate);
 
   return {
-    companyName: context.companyName || "Your Company Name Here",
-    vatRegTin: "000-000-000-000",
-    companyAddress: "ABC, 123, Sample, Malamig, City Of Mandaluyong, NCR, Second District",
-    companyContactLine: "info@yourcompany.com  |  www.yourcompany.com",
-    telephoneNo: "0967-237-4514",
+    companyName: context.companyName || "",
+    companyTin: context.companyTin || "",
+    vatRegTin: "",
+    companyAddress: context.companyAddress || "",
+    companyContactLine: [
+      context.companyContactNumber ? `Contact: ${context.companyContactNumber}` : "",
+      context.companyWebsite ? `Website: ${context.companyWebsite}` : "",
+    ]
+      .filter(Boolean)
+      .join("  |  "),
+    logoImageUrl: context.companyLogoUrl || "",
+    telephoneNo: "",
     reportTitle: "PURCHASE ORDER",
+    purchaseType:
+      typeof record.purchaseType === "string" && record.purchaseType.trim()
+        ? /^purchase of /i.test(record.purchaseType.trim())
+          ? record.purchaseType.trim()
+          : `Purchase of ${record.purchaseType.trim()}`
+        : "",
     documentNo: record.transNo,
     documentDate,
+    deliveryDate,
     checkVoucherDate: `Purchase Order Date: ${documentDate}`,
     checkDmNo: deliveryDate ? `Delivery Date: ${deliveryDate}` : "",
     refNo: record.prNo ? `PR No.: ${record.prNo}` : "",
@@ -173,8 +196,10 @@ function createPurchaseOrderCustomizeReportData(
     warehouse: context.branchName || record.projectName,
     preparedBy: "",
     verifiedBy: "",
+    recommendedBy: "",
     approvedBy: "",
     totalAmount: formatPurchaseOrderAmount(totals.netAmount),
+    totalAmountWithCurrency: `${record.currency === "PHP" ? "₱" : record.currency} ${formatPurchaseOrderAmount(totals.netAmount)}`.trim(),
     totalGrossAmount: formatPurchaseOrderAmount(totals.grossAmount),
     totalVatAmount: formatPurchaseOrderAmount(totals.vatAmount),
     amountExVat: formatPurchaseOrderAmount(totals.grossAmount),
@@ -217,6 +242,8 @@ function createPurchaseOrderCustomizeReportData(
 function withMarginDefaults(layout: CustomizeReportLayout): CustomizeReportLayout {
   return {
     ...layout,
+    fields: migratePurchaseOrderCustomizeReportFields(layout.fields),
+    lines: migratePurchaseOrderCustomizeReportLines(layout.lines),
     marginSetup: getMarginSetupWithDefaults(layout.marginSetup),
   };
 }

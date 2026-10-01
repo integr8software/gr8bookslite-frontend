@@ -35,6 +35,8 @@ import {
   CustomizeReportStorageKey,
   PurchaseRequestDefaultGroupId,
   getDefaultCustomizeReportLayout,
+  migratePurchaseOrderCustomizeReportFields,
+  migratePurchaseOrderCustomizeReportLines,
   getPurchaseRequestCustomizeReportTableSetup,
   migratePurchaseRequestCustomizeReportFields,
   normalizeCashAdvanceLayout,
@@ -70,6 +72,7 @@ import {
   getLineBounds,
   getMarginSetupWithDefaults,
   getPageSetupWithDefaults,
+  getPurchaseOrderCustomizeReportTableSetup,
   getReportData,
   getReportEndSectionPreviewOffset,
   getReportStorageKey,
@@ -96,6 +99,7 @@ const CustomizeReportElementTypes = {
 
 const CustomizeReportTableElementId = "items-table";
 const PurchaseRequestReportId = "purchasing-purchase-request";
+const PurchaseOrderReportId = "purchasing-purchase-order";
 const BackendReportModuleCodes: Partial<Record<string, string>> = {
 	"accounts-payable-accounts-payable-voucher": "APV",
 	"cash-disbursement-cash-voucher": "CV",
@@ -187,6 +191,18 @@ export function useCustomizeReportDesigner() {
       });
   }
 
+  function getSelectedReportTableSetup(tableSetup?: CustomizeReportTableSetup) {
+    if (selectedReportId === PurchaseRequestReportId) {
+      return getPurchaseRequestCustomizeReportTableSetup(tableSetup);
+    }
+
+    if (selectedReportId === PurchaseOrderReportId) {
+      return getPurchaseOrderCustomizeReportTableSetup(tableSetup);
+    }
+
+    return getTableSetupWithDefaults(tableSetup);
+  }
+
   function getCurrentLayout(): CustomizeReportLayout {
     return cloneLayout({ fields, lines, pageSetup, tableSetup, marginSetup });
   }
@@ -213,6 +229,15 @@ export function useCustomizeReportDesigner() {
         ),
         lines: [...layout.lines, ...defaultBorderLines.filter((line) => !savedLineIds.has(line.id))],
         tableSetup: getPurchaseRequestCustomizeReportTableSetup(layout.tableSetup),
+      };
+    }
+
+    if (selectedReportId === PurchaseOrderReportId) {
+      return {
+        ...layout,
+        fields: migratePurchaseOrderCustomizeReportFields(layout.fields),
+        lines: migratePurchaseOrderCustomizeReportLines(layout.lines),
+        tableSetup: getPurchaseOrderCustomizeReportTableSetup(layout.tableSetup),
       };
     }
 
@@ -373,11 +398,7 @@ export function useCustomizeReportDesigner() {
     setFields(nextLayout.fields);
     setLines(nextLayout.lines);
     setPageSetup(getPageSetupWithDefaults(nextLayout.pageSetup));
-    setTableSetup(
-      selectedReportId === PurchaseRequestReportId
-        ? getPurchaseRequestCustomizeReportTableSetup(nextLayout.tableSetup)
-        : getTableSetupWithDefaults(nextLayout.tableSetup),
-    );
+    setTableSetup(getSelectedReportTableSetup(nextLayout.tableSetup));
     setMarginSetup(getMarginSetupWithDefaults(nextLayout.marginSetup));
     setAlignmentGuides([]);
 
@@ -463,7 +484,7 @@ export function useCustomizeReportDesigner() {
         const nextPageSetup = isSavedLayout(parsedLayout)
           ? getPageSetupWithDefaults(parsedLayout.pageSetup)
           : getPageSetupWithDefaults(CustomizeReportDefaultPageSetup);
-        const nextTableSetup = isSavedLayout(parsedLayout) ? getTableSetupWithDefaults(parsedLayout.tableSetup) : DefaultTableSetup;
+        const nextTableSetup = getSelectedReportTableSetup(isSavedLayout(parsedLayout) ? parsedLayout.tableSetup : undefined);
         const nextMarginSetup = isSavedLayout(parsedLayout) ? getMarginSetupWithDefaults(parsedLayout.marginSetup) : DefaultMarginSetup;
 
         restoreLayoutState({
@@ -489,7 +510,7 @@ export function useCustomizeReportDesigner() {
       setFields(nextLayout.fields);
       setLines(nextLayout.lines);
       setPageSetup(getPageSetupWithDefaults(nextLayout.pageSetup));
-      setTableSetup(getTableSetupWithDefaults(nextLayout.tableSetup));
+      setTableSetup(getSelectedReportTableSetup(nextLayout.tableSetup));
       setMarginSetup(getMarginSetupWithDefaults(nextLayout.marginSetup));
       setSelectedFieldId(nextLayout.fields[0]?.id || CustomizeReportFields[0].id);
       setSelectedLineId(null);
@@ -555,32 +576,52 @@ export function useCustomizeReportDesigner() {
   const reportData = useMemo(() => {
     const data = selectedReport ? getReportData(CustomizeReportSampleData, selectedReport) : CustomizeReportSampleData;
 
-    return selectedReport?.id === PurchaseRequestReportId
-      ? {
-          ...data,
-          companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
-          vatRegTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : "",
-          companyTinLine: workspaceCompany?.tin ? `TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
-          companyAddress: workspaceCompany?.address ?? "",
-          companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
-          logoImageUrl: companyLogoUrl,
-          referenceCodeImage: createCustomizeReportCodeDataUrl(
-            fields.find((field) => field.id === "pr-barcode")?.codeFormat || "barcode",
-            String(data.documentNo ?? ""),
-          ),
-        }
-      : selectedReport?.id === "cash-disbursement-petty-cash-replenishment"
-        ? {
-            ...data,
-            companyLogo: companyLogoUrl || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=",
-            companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
-            companyAddress: workspaceCompany?.address ?? "",
-            vatRegTin: workspaceCompany?.tin ? `VAT REG TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
-            telephoneNo: workspaceCompany?.contactNumber ? `Telephone No.: ${workspaceCompany.contactNumber}` : "",
-            companyEmail: workspaceCompany?.email ? `Email: ${workspaceCompany.email}` : "",
-          }
-        : data;
-  }, [activeCompany?.companyName, companyLogoUrl, fields, selectedReport, workspaceCompany]);
+    if (selectedReport?.id === PurchaseOrderReportId) {
+      return {
+        ...data,
+        companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
+        companyAddress: workspaceCompany?.address ?? "",
+        companyContactLine: [
+          workspaceCompany?.contactNumber ? `Contact: ${workspaceCompany.contactNumber}` : "",
+          workspaceCompany?.website ? `Website: ${workspaceCompany.website}` : "",
+        ].filter(Boolean).join("  |  "),
+        logoImageUrl: workspaceCompany?.logoUrl || companyLogoUrl,
+        companyTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : "",
+        items: Array.from({ length: tableSetup.previewRows }, () => ({})),
+      };
+    }
+
+    if (selectedReport?.id === PurchaseRequestReportId) {
+      return {
+        ...data,
+        companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
+        vatRegTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : "",
+        companyTinLine: workspaceCompany?.tin ? `TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
+        companyAddress: workspaceCompany?.address ?? "",
+        companyWebsite: workspaceCompany?.website ?? "",
+        companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
+        logoImageUrl: workspaceCompany?.logoUrl ?? companyLogoUrl,
+        referenceCodeImage: createCustomizeReportCodeDataUrl(
+          fields.find((field) => field.id === "pr-barcode")?.codeFormat || "barcode",
+          String(data.documentNo ?? ""),
+        ),
+      };
+    }
+
+    if (selectedReport?.id === "cash-disbursement-petty-cash-replenishment") {
+      return {
+        ...data,
+        companyLogo: companyLogoUrl || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=",
+        companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
+        companyAddress: workspaceCompany?.address ?? "",
+        vatRegTin: workspaceCompany?.tin ? `VAT REG TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
+        telephoneNo: workspaceCompany?.contactNumber ? `Telephone No.: ${workspaceCompany.contactNumber}` : "",
+        companyEmail: workspaceCompany?.email ? `Email: ${workspaceCompany.email}` : "",
+      };
+    }
+
+    return data;
+  }, [activeCompany?.companyName, companyLogoUrl, fields, selectedReport, tableSetup.previewRows, workspaceCompany]);
 
   const templatePreview = useMemo(() => buildReportTemplate(fields, lines, pageSetup, tableSetup), [fields, lines, pageSetup, tableSetup]);
   const { handlePreviewPdf, isRendering } = useCustomizeReportPdfPreview({
@@ -727,7 +768,7 @@ export function useCustomizeReportDesigner() {
 
     if (clipboardElement.type === "table") {
       setTableSetup(
-        getTableSetupWithDefaults({
+        getSelectedReportTableSetup({
           ...clipboardElement.value,
           x: clamp(clipboardElement.value.x + 16, 0, pageSetup.width - clipboardElement.value.width),
           y: clamp(clipboardElement.value.y + 16, 0, pageSetup.height - getTableBounds(clipboardElement.value).height),
@@ -1537,8 +1578,9 @@ export function useCustomizeReportDesigner() {
       .filter((line) => line.visible && boundsIntersectSelection({ ...getLineBounds(line), y: line.y + getPreviewOffset(line.atEndOfReport) }, selectionRect))
       .map((line) => getSelectedElementKey(CustomizeReportElementTypes.Line, line.id));
     const tableKey = getSelectedElementKey(CustomizeReportElementTypes.Table, CustomizeReportTableElementId);
-    const tableKeys =
-      boundsIntersectSelection(getTableBounds(tableSetup, selectedReportId === PurchaseRequestReportId), selectionRect) ? [tableKey] : [];
+    const tableKeys = boundsIntersectSelection(getTableBounds(tableSetup, selectedReportId === PurchaseRequestReportId), selectionRect)
+      ? [tableKey]
+      : [];
     const nextKeys = [...fieldKeys, ...lineKeys, ...tableKeys];
 
     setSelectedElementKeys((currentKeys) => {
@@ -2267,7 +2309,7 @@ export function useCustomizeReportDesigner() {
 
   function updateTableSetup(updater: (setup: CustomizeReportTableSetup) => CustomizeReportTableSetup) {
     pushUndoSnapshot();
-    setTableSetup((currentSetup) => getTableSetupWithDefaults(updater(currentSetup)));
+    setTableSetup((currentSetup) => getSelectedReportTableSetup(updater(currentSetup)));
   }
 
   function handleAccentColorChange(color: string) {

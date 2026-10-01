@@ -16,10 +16,12 @@ export type CustomizeReportField = {
   width: number;
   height: number;
   fontSize: number;
+  lineHeight?: number;
   fontFamily?: string;
   color?: string;
   backgroundColor?: string;
   align: CustomizeReportAlign;
+  verticalAlign?: "top" | "middle" | "bottom";
   bold: boolean;
   italic?: boolean;
   underline?: boolean;
@@ -91,10 +93,15 @@ export type CustomizeReportTableSetup = {
   y: number;
   width: number;
   fontSize: number;
+  headerAlign?: CustomizeReportAlign;
+  headerBottomBorder?: boolean;
+  cellPadding?: number;
+  verticalAlign?: "top" | "middle" | "bottom";
   fontFamily?: string;
   color?: string;
   headerBackgroundColor?: string;
   headerColor?: string;
+  borderColor?: string;
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;

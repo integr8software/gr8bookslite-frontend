@@ -1,4 +1,8 @@
-import { AlignButton, FieldNumberControl, TextControl } from "@/app/src/ui/modules/system-administration/customized-reports/components/CustomizeReportFormControls";
+import {
+  AlignButton,
+  FieldNumberControl,
+  TextControl,
+} from "@/app/src/ui/modules/system-administration/customized-reports/components/CustomizeReportFormControls";
 import { CustomizeReportElementActionPanel as ElementActionPanel } from "@/app/src/ui/modules/system-administration/customized-reports/components/CustomizeReportElementActionPanel";
 import {
   DefaultFieldColor,
@@ -229,6 +233,24 @@ export function CustomizeReportFieldInspector({
         </div>
       ) : null}
 
+      {!isVisualOnlyField ? (
+        <label className="mt-4 block space-y-1">
+          <span className="text-xs font-semibold uppercase text-slate-500">Vertical Alignment</span>
+          <select
+            className={InspectorNumberInputClassName}
+            value={field.verticalAlign || (field.atEndOfReport ? "middle" : "top")}
+            onChange={(event) => {
+              const verticalAlign = event.target.value as NonNullable<CustomizeReportField["verticalAlign"]>;
+              onUpdate((currentField) => ({ ...currentField, verticalAlign }));
+            }}
+          >
+            <option value="top">Top</option>
+            <option value="middle">Middle</option>
+            <option value="bottom">Bottom</option>
+          </select>
+        </label>
+      ) : null}
+
       <label className="mt-4 flex items-center gap-2 text-xs font-medium text-slate-700">
         <input
           checked={Boolean(field.repeatOnEveryPage)}
@@ -254,9 +276,7 @@ export function CustomizeReportFieldInspector({
         {!isVisualOnlyField ? (
           <>
             <button
-              className={`${ToolbarButtonClassName} justify-center ${
-                field.bold ? "border-orange-300 text-orange-600" : ""
-              }`}
+              className={`${ToolbarButtonClassName} justify-center ${field.bold ? "border-orange-300 text-orange-600" : ""}`}
               onClick={() =>
                 onUpdate((currentField) => ({
                   ...currentField,
@@ -267,9 +287,7 @@ export function CustomizeReportFieldInspector({
               Bold
             </button>
             <button
-              className={`${ToolbarButtonClassName} justify-center ${
-                field.italic ? "border-orange-300 text-orange-600" : ""
-              }`}
+              className={`${ToolbarButtonClassName} justify-center ${field.italic ? "border-orange-300 text-orange-600" : ""}`}
               onClick={() =>
                 onUpdate((currentField) => ({
                   ...currentField,
@@ -280,9 +298,7 @@ export function CustomizeReportFieldInspector({
               Italic
             </button>
             <button
-              className={`${ToolbarButtonClassName} justify-center ${
-                field.underline ? "border-orange-300 text-orange-600" : ""
-              }`}
+              className={`${ToolbarButtonClassName} justify-center ${field.underline ? "border-orange-300 text-orange-600" : ""}`}
               onClick={() =>
                 onUpdate((currentField) => ({
                   ...currentField,
@@ -309,4 +325,3 @@ export function CustomizeReportFieldInspector({
     </>
   );
 }
-

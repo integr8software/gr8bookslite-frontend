@@ -378,7 +378,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       rfrCopyFromCandidates,
     ],
   );
-  const { partyOptions, paymentTypeOptions, paymentTypeRecords, projectOptions, responsibilityCenterOptions } = useDisbursementVoucherDetailsLookups(values);
+  const { partyOptions, paymentTypeOptions, paymentTypeRecords, projectOptions, responsibilityCenterOptions } =
+    useDisbursementVoucherDetailsLookups(values);
 
   const bankAccounts = useMemo(
     () =>
@@ -683,7 +684,11 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       updateField(
         DisbursementVoucherLineEntriesField,
         createAutomaticEntriesForPayment(
-          applyGeneratedMultiCheckNumbers(values.lineEntries, selectedBankAccount, getUsedCheckNumbersForBank(vouchers, selectedBankAccount.accountCode)),
+          applyGeneratedMultiCheckNumbers(
+            values.lineEntries,
+            selectedBankAccount,
+            getUsedCheckNumbersForBank(vouchers, selectedBankAccount.accountCode),
+          ),
         ),
       );
     } else if (isSwitchingToSingleCheck) {
@@ -770,7 +775,10 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     const defaultPaymentTypeRecord =
       paymentTypeRecords.find((record) => record.id === defaultPaymentTypeId || record.paymentType === defaultPaymentType) ?? null;
     const nextPaymentType = defaultPaymentTypeRecord?.paymentType ?? defaultPaymentType;
-    const usesCompanyBank = defaultPaymentTypeRecord?.type === "Bank Transfer" || defaultPaymentTypeRecord?.type === "Check" || defaultPaymentTypeRecord?.type === "Debit Memo";
+    const usesCompanyBank =
+      defaultPaymentTypeRecord?.type === "Bank Transfer" ||
+      defaultPaymentTypeRecord?.type === "Check" ||
+      defaultPaymentTypeRecord?.type === "Debit Memo";
     const isBankTransfer = defaultPaymentTypeRecord?.type === "Bank Transfer";
     const isCheck = isCheckPaymentType(defaultPaymentType, defaultPaymentTypeRecord);
     const nextTaxRate = defaultVatCode ? getVatRateFromCode(defaultVatCode, taxCodes) : "0%";
@@ -780,7 +788,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     setValues((current) => {
       const previousPartyCode = current.partyCode;
       const previousPartyName = current.partyName;
-      const bankAccount = usesCompanyBank ? bankAccounts.find((account) => account.isDefault) ?? null : null;
+      const bankAccount = usesCompanyBank ? (bankAccounts.find((account) => account.isDefault) ?? null) : null;
       const bankPaymentDetails = bankAccount
         ? {
             bankAccountCode: bankAccount.accountCode,
@@ -799,9 +807,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
             bankName: "",
           };
       const generatedCheckNo =
-        isCheck && bankAccount
-          ? createCheckNumberFromBank(bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode))
-          : "";
+        isCheck && bankAccount ? createCheckNumberFromBank(bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode)) : "";
 
       const updatedEntries = current.lineEntries.map((entry) => {
         if (!shouldSyncDisbursementEntryParty(entry, previousPartyCode, previousPartyName)) {
@@ -934,10 +940,10 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       bankAccountTitle: bankAccount.accountTitle,
       bankBranch: bankAccount.branch,
       bankName: bankAccount.bankName,
-      checkNo:
-        isCheckPaymentType(values.paymentMethod, selectedPaymentTypeRecord)
-          ? values.paymentDetails.checkNo || createCheckNumberFromBank(bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode))
-          : "",
+      checkNo: isCheckPaymentType(values.paymentMethod, selectedPaymentTypeRecord)
+        ? values.paymentDetails.checkNo ||
+          createCheckNumberFromBank(bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode))
+        : "",
       ...(isSameAsToBank
         ? {
             transferAccountName: "",
@@ -1107,9 +1113,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       transactionId: values.transactionId.trim(),
     };
     const shouldValidate = status !== DisbursementVoucherStatuses.Draft;
-    const detailsErrors = shouldValidate
-      ? validateDisbursementVoucherDetails(valuesForSubmit, selectedPaymentTypeRecord)
-      : {};
+    const detailsErrors = shouldValidate ? validateDisbursementVoucherDetails(valuesForSubmit, selectedPaymentTypeRecord) : {};
     const entryErrors = shouldValidate ? validateDisbursementVoucherEntries(valuesForSubmit) : {};
     const nextErrors = { ...detailsErrors, ...entryErrors };
 
@@ -1146,6 +1150,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         invoiceReferenceNo: pendingSubmitValues.invoiceReferenceNo,
         paymentMethod: pendingSubmitValues.paymentMethod,
         paymentDetails: pendingSubmitValues.paymentDetails,
+        attachments: pendingSubmitValues.attachments,
         costCenter: pendingSubmitValues.projectCode || pendingSubmitValues.costCenter,
         projectCode: pendingSubmitValues.projectCode || pendingSubmitValues.costCenter,
         projectName: pendingSubmitValues.projectName,
@@ -2053,10 +2058,7 @@ function isCheckPaymentType(paymentMethod: string, paymentTypeRecord?: { type?: 
   return paymentTypeRecord?.type === "Check" || paymentMethod.trim().toLowerCase().includes("check");
 }
 
-function getUsedCheckNumbersForBank(
-  vouchers: DisbursementVoucherRecord[],
-  bankAccountCode: string,
-) {
+function getUsedCheckNumbersForBank(vouchers: DisbursementVoucherRecord[], bankAccountCode: string) {
   const usedCheckNumbers = new Set<string>();
 
   for (const voucher of vouchers) {
@@ -2197,10 +2199,7 @@ type ReplenishmentExpenseAccountSource = {
   type: string;
 };
 
-function findReplenishmentDetailExpenseAccount(
-  defaultAccounts: ReplenishmentExpenseAccountSource[],
-  disbursementType?: string | null,
-) {
+function findReplenishmentDetailExpenseAccount(defaultAccounts: ReplenishmentExpenseAccountSource[], disbursementType?: string | null) {
   const normalizedType = disbursementType?.trim().toLowerCase() ?? "";
   const matchedType = normalizedType
     ? defaultAccounts.find(

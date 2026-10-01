@@ -13,6 +13,7 @@ import type {
   DisbursementVoucherPartyDropdownOption,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { DisbursementType } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
+import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup/AppCopyFromTypes";
 
 export type DisbursementEntryColumnId =
   | "accountCode"
@@ -66,6 +67,10 @@ export type VoucherDataEntryProps = {
   errors: DisbursementVoucherFormErrors;
   isReadonly: boolean;
   isMultiCheckNumber?: boolean;
+  copyFromRecords?: AppCopyFromRecord[];
+  remarks?: string;
+  onCopyFrom?: (recordIds: string[]) => void;
+  onRemarksChange?: (remarks: string) => void;
   onAddEntries: (count: number) => void;
   onAddExpenseType: () => void;
   onAddPartyName: () => void;
@@ -139,6 +144,10 @@ export type DisbursementVoucherAccountingEntryTableProps = {
   isMultiCheckNumber?: boolean;
   isReadonly: boolean;
   title?: ReactNode;
+  copyFromRecords?: AppCopyFromRecord[];
+  remarks?: string;
+  onCopyFrom?: (recordIds: string[]) => void;
+  onRemarksChange?: (remarks: string) => void;
   onAddEntries?: (count: number) => void;
   onClearEntries?: VoucherDataEntryProps["onClearEntries"];
   onDuplicateEntry?: (entryId: string) => void;
@@ -207,4 +216,3 @@ export type GeneratedAccountingAccount = {
 };
 
 export type GeneratedAccountingAccountMap = Record<string, GeneratedAccountingAccount | undefined>;
-

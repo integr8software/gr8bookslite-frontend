@@ -38,6 +38,11 @@ export function AppCopyFromDropdown({
   selectionMode = "multiple",
   showClearSelection = false,
   displayMode = "default",
+  triggerLabel = "Copy From",
+  triggerClassName,
+  showTriggerIcon = true,
+  showTriggerChevron = true,
+  openSingleSourceDirectly = false,
   sources,
   onApply,
 }: {
@@ -49,6 +54,11 @@ export function AppCopyFromDropdown({
   selectionMode?: "multiple" | "single";
   showClearSelection?: boolean;
   displayMode?: "default" | "petty-cash-voucher";
+  triggerLabel?: string;
+  triggerClassName?: string;
+  showTriggerIcon?: boolean;
+  showTriggerChevron?: boolean;
+  openSingleSourceDirectly?: boolean;
   sources: string[];
   onApply: (recordIds: string[]) => void;
 }) {
@@ -250,15 +260,19 @@ export function AppCopyFromDropdown({
         disabled={disabled || availableSources.length === 0}
         onClick={() => {
           setSourceQuery("");
-          setIsMenuOpen((current) => !current);
+          if (openSingleSourceDirectly && availableSources.length === 1) {
+            openSource(availableSources[0]);
+          } else {
+            setIsMenuOpen((current) => !current);
+          }
         }}
-        className={moduleHeaderActionClassNames.secondary}
+        className={joinClasses(moduleHeaderActionClassNames.secondary, triggerClassName)}
         aria-expanded={isMenuOpen}
         aria-haspopup="menu"
       >
-        <Copy className="h-4 w-4" aria-hidden="true" />
-        Copy From
-        <ChevronDown className="h-4 w-4" aria-hidden="true" />
+        {showTriggerIcon ? <Copy className="h-4 w-4" aria-hidden="true" /> : null}
+        {triggerLabel}
+        {showTriggerChevron ? <ChevronDown className="h-4 w-4" aria-hidden="true" /> : null}
       </button>
       {isMenuOpen ? (
         <div
@@ -488,13 +502,12 @@ export function AppCopyFromSourceDialog({
       actions={<AppCopyFromDialogActions lastRefreshedAt={lastRefreshedAt} />}
       bodyClassName="flex min-h-0 flex-col p-0"
       closeLabel="Close copy from dialog"
-        description={
-          displayMode === "petty-cash-voucher"
-            ? "Select eligible petty cash vouchers to include in this replenishment."
-            :
-        selectionMode === "single"
-          ? "Select one source transaction to copy into this voucher."
-          : "Select one or more source transactions to copy into this voucher."
+      description={
+        displayMode === "petty-cash-voucher"
+          ? "Select eligible petty cash vouchers to include in this replenishment."
+          : selectionMode === "single"
+            ? "Select one source transaction to copy into this voucher."
+            : "Select one or more source transactions to copy into this voucher."
       }
       footer={<AppCopyFromFooter displayMode={displayMode} selectedCount={selectedIds.length} onApply={onApply} />}
       footerClassName="px-5 py-4"
@@ -511,27 +524,17 @@ export function AppCopyFromSourceDialog({
             <span>
               Transactions restricted to: <strong className="font-semibold text-darknavy">{activePartyDisplayName}</strong>
             </span>
-            <span className="text-darknavy/50">
-              (Transactions from other parties cannot be selected)
-            </span>
+            <span className="text-darknavy/50">(Transactions from other parties cannot be selected)</span>
           </div>
           {!lockedPartyName && onClearSelection && selectedIds.length > 0 ? (
-            <button
-              type="button"
-              onClick={onClearSelection}
-              className="text-xs font-semibold text-skyblue hover:underline"
-            >
+            <button type="button" onClick={onClearSelection} className="text-xs font-semibold text-skyblue hover:underline">
               Clear selection to choose another party
             </button>
           ) : null}
         </div>
       ) : showClearSelection && onClearSelection && selectedIds.length > 0 ? (
         <div className="flex justify-end border-b border-sky-100 bg-sky-50/80 px-5 py-2.5">
-          <button
-            type="button"
-            onClick={onClearSelection}
-            className="text-xs font-semibold text-skyblue hover:underline"
-          >
+          <button type="button" onClick={onClearSelection} className="text-xs font-semibold text-skyblue hover:underline">
             Clear selection
           </button>
         </div>
@@ -607,7 +610,9 @@ export function AppCopyFromSourceDialog({
               </td>
               <td>{formatCopyFromDate(original.documentDate)}</td>
               <td>{formatCopyFromText(original.partyName)}</td>
-              <td className="text-right font-semibold tabular-nums text-darknavy">{formatCopyFromTableAmount(displayMode === "petty-cash-voucher" ? original.grossAmount : original.amount)}</td>
+              <td className="text-right font-semibold tabular-nums text-darknavy">
+                {formatCopyFromTableAmount(displayMode === "petty-cash-voucher" ? original.grossAmount : original.amount)}
+              </td>
               <td className="max-w-md text-darknavy/65">
                 <span className="line-clamp-2">{formatCopyFromText(original.remarks)}</span>
               </td>
@@ -617,7 +622,15 @@ export function AppCopyFromSourceDialog({
         rootClassName="flex min-h-0 flex-1 flex-col rounded-none border-0 shadow-none"
         scrollContainerClassName="min-h-0 flex-1 overflow-auto"
         table={table}
-        toolbar={<AppCopyFromFilters amountLabel={displayMode === "petty-cash-voucher" ? "Gross Amount Range" : "Amount Range"} isRefreshing={isRefreshing} value={filters} onChange={onFiltersChange} onRefresh={refreshRecords} />}
+        toolbar={
+          <AppCopyFromFilters
+            amountLabel={displayMode === "petty-cash-voucher" ? "Gross Amount Range" : "Amount Range"}
+            isRefreshing={isRefreshing}
+            value={filters}
+            onChange={onFiltersChange}
+            onRefresh={refreshRecords}
+          />
+        }
         variant="embedded"
       />
     </ModuleResizableDialog>,

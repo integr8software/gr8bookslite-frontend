@@ -4,9 +4,7 @@ import {
   DisbursementEntryColumnLabels,
   DisbursementVoucherExpenseEntryView,
 } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryConstants";
-import {
-  applyVoucherPartyToEntryUpdates,
-} from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
+import { applyVoucherPartyToEntryUpdates } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
 import { useDisbursementVoucherEntryLookups } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucherEntryLookups";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import type {
@@ -32,6 +30,10 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     errors,
     isMultiCheckNumber,
     isReadonly,
+    copyFromRecords,
+    remarks,
+    onCopyFrom,
+    onRemarksChange,
     onAddEntries,
     onAddExpenseType,
     onAddPartyName,
@@ -54,10 +56,9 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   } = props;
   const variance = Math.abs(totalDebit - totalCredit);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-  const isDebitMemo =
-    paymentTypeRecord?.type === "Debit Memo" || (paymentMethod ?? "").trim().toLowerCase().includes("debit memo");
+  const isDebitMemo = paymentTypeRecord?.type === "Debit Memo" || (paymentMethod ?? "").trim().toLowerCase().includes("debit memo");
 
-  const [entryView, setEntryView] = useState<DisbursementEntryView>(DisbursementVoucherExpenseEntryView);
+  const [entryView, setEntryView] = useState<DisbursementEntryView>(DisbursementVoucherAccountingEntryView);
   const {
     chartAccounts,
     ewtOptions,
@@ -147,9 +148,13 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         isDebitMemo={isDebitMemo}
         isMultiCheckNumber={isMultiCheckNumber}
         isReadonly={isReadonly}
+        copyFromRecords={copyFromRecords}
+        remarks={remarks}
         title={<DisbursementVoucherEntryTabs activeTab={entryView} onTabChange={setEntryView} />}
         totalCredit={totalCredit}
         totalDebit={totalDebit}
+        onCopyFrom={onCopyFrom}
+        onRemarksChange={onRemarksChange}
         variance={variance}
         onAddEntries={onAddEntries}
         onClearEntries={onClearEntries}
@@ -192,4 +197,3 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     />
   );
 }
-

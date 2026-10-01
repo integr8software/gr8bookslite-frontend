@@ -1,20 +1,19 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { Plus } from "lucide-react";
 import type { DisbursementVoucherDetailsFormProps } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import {
   createVoucherPaymentTypeOptions,
   useDisbursementVoucherDetailsLookups,
 } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucherDetailsLookups";
-import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
-import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
-import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
-import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
-import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
 import {
-  TransactionField,
-  TransactionFieldClassName,
-  TransactionTextField,
-} from "@/app/src/ui/shared/transaction-setup/TransactionFormFields";
+  ModuleUi2Button,
+  ModuleUi2Card,
+  ModuleUi2Field,
+  ModuleUi2Input,
+  ModuleUi2Select,
+  moduleUi2ControlClassName,
+} from "@/app/src/ui/shared/module/module-ui-2/ModuleUi2";
 import { formatExchangeRateInput } from "@/app/src/utils/number.util";
 
 export function DisbursementVoucherDetailsFields({
@@ -36,8 +35,6 @@ export function DisbursementVoucherDetailsFields({
   paymentTypeRecords: propsPaymentTypeRecords,
   values,
 }: DisbursementVoucherDetailsFormProps) {
-  const [partySearch, setPartySearch] = useState("");
-  const debouncedPartySearch = useDebounce(partySearch, 500);
   const {
     handlePartyLookupOpen,
     handlePaymentTypeLookupOpen,
@@ -48,7 +45,7 @@ export function DisbursementVoucherDetailsFields({
     partyOptions,
     paymentTypeOptions: lookupPaymentTypeOptions,
     projectOptions,
-  } = useDisbursementVoucherDetailsLookups(values, debouncedPartySearch);
+  } = useDisbursementVoucherDetailsLookups(values, "");
 
   const paymentTypeOptions = useMemo<AppAdvancedDropdownOption[]>(
     () =>
@@ -62,185 +59,184 @@ export function DisbursementVoucherDetailsFields({
     [propsPaymentTypeOptions, propsPaymentTypeRecords, values.paymentMethod, lookupPaymentTypeOptions],
   );
 
+  const selectedParty = partyOptions?.find((option) => option.value === values.partyCode || option.label === values.partyCode);
+
   return (
-    <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
-      <div className="grid min-w-0 gap-5 xl:grid-cols-3">
-        {/* Column 1: Name & Lookup Fields */}
-        <div className="grid min-w-0 content-start gap-5">
-          <TransactionField label="Party Name" error={errors.partyName} isRequired>
-            <AppLookupDropdown
-              value={values.partyCode}
-              options={partyOptions}
-              readOnly={isReadonly}
-              placeholder="Select Party Name"
-              searchPlaceholder="Search Party Name"
-              emptyMessage={isPartyLookupLoading ? "Loading Party Name options..." : "No Party Name options found."}
-              onOpen={handlePartyLookupOpen}
-              onSearchChange={setPartySearch}
-              addAction={
-                !isReadonly && canAddPartyName
-                  ? {
-                      label: "Add Party Name",
-                      onClick: onOpenPartyNameDrawer,
-                    }
-                  : undefined
-              }
-              onChange={(code, name) => {
-                const party = partyOptions.find((option) => option.value === code || option.label === code);
-                const partyName = party?.name ?? name ?? values.partyName;
-                const partyCode = party?.label ?? code ?? values.partyCode;
-                onPartyChange(partyCode, partyName);
-              }}
+    <ModuleUi2Card number={1} title="Voucher Information" titleClassName="!text-black" className="w-full">
+      <div className="grid min-w-0 gap-x-4 gap-y-2.5 xl:grid-cols-3">
+        <div className="grid content-start gap-2.5">
+          <ModuleUi2Field label="DV No." error={errors.voucherNo}>
+            <ModuleUi2Input
+              value={values.voucherNo}
+              readOnly
+              placeholder="Auto Generated"
+              className="!text-black placeholder:!text-black read-only:!bg-[#f0f1f3]"
             />
-          </TransactionField>
-
-          <TransactionField label="Project Name">
-            <AppLookupDropdown
-              value={values.projectName}
-              options={projectOptions}
+          </ModuleUi2Field>
+          <ModuleUi2Field label="DV Date" required error={errors.voucherDate}>
+            <ModuleUi2Input
+              type="date"
+              value={values.voucherDate}
               readOnly={isReadonly}
-              placeholder="Select Project Name"
-              searchPlaceholder="Search Project Name"
-              emptyMessage={isProjectLookupLoading ? "Loading Project Name options..." : "No Project Name options found."}
-              onOpen={handleProjectLookupOpen}
-              addAction={
-                !isReadonly && canAddProjectName
-                  ? {
-                      label: "Add Project Name",
-                      onClick: onOpenProjectNameDrawer,
-                    }
-                  : undefined
-              }
-              onChange={(projectName) => {
-                const project = projectOptions.find((option) => option.value === projectName || option.name === projectName);
-                onUpdateField("projectName", projectName);
-                onUpdateField("costCenter", project?.label === projectName ? "" : (project?.label ?? ""));
-                onUpdateField("projectCode", project?.label === projectName ? "" : (project?.label ?? ""));
-              }}
+              onChange={(event) => onUpdateField("voucherDate", event.target.value)}
+              className="!text-black"
             />
-          </TransactionField>
+          </ModuleUi2Field>
+          <ModuleUi2Field label="Payee" required error={errors.partyName}>
+            <div className="flex min-w-0 gap-1.5">
+              <ModuleUi2Select
+                className="flex-1 !text-black"
+                value={selectedParty?.value ?? values.partyCode}
+                options={partyOptions ?? []}
+                placeholder={isPartyLookupLoading ? "Loading parties..." : "Select payee"}
+                disabled={isReadonly}
+                onFocus={handlePartyLookupOpen}
+                onChange={(event) => {
+                  const option = partyOptions?.find((item) => item.value === event.target.value);
+                  const name = option?.name ?? "";
+                  onPartyChange(option?.label ?? option?.value ?? event.target.value, name);
+                  onUpdateField("paymentDetails", { ...values.paymentDetails, payee: name });
+                }}
+              />
+              {!isReadonly && canAddPartyName ? (
+                <ModuleUi2Button
+                  type="button"
+                  className="!h-8 !w-9 !border-[#aeb5bf] !text-black shrink-0 px-0"
+                  aria-label="Add party"
+                  onClick={onOpenPartyNameDrawer}
+                >
+                  <Plus className="!h-6 !w-6 stroke-[2.5]" />
+                </ModuleUi2Button>
+              ) : null}
+            </div>
+          </ModuleUi2Field>
+          <ModuleUi2Field label="Address" className="items-start">
+            <textarea
+              className={`${moduleUi2ControlClassName} !text-black h-auto min-h-16 resize-y py-1.5`}
+              value={selectedParty?.description ?? selectedParty?.selectedDetails ?? ""}
+              readOnly
+            />
+          </ModuleUi2Field>
+        </div>
 
-          <TransactionField label="Payment Type" error={errors.paymentMethod} isRequired>
-            <AppLookupDropdown
-              value={values.paymentMethod}
-              options={paymentTypeOptions}
+        <div className="grid content-start gap-2.5">
+          <ModuleUi2Field label="Payment Method" required error={errors.paymentMethod}>
+            <div className="flex min-w-0 gap-1.5">
+              <ModuleUi2Select
+                className="flex-1 !text-black"
+                value={values.paymentMethod}
+                options={paymentTypeOptions}
+                placeholder={isPaymentTypeLookupLoading ? "Loading methods..." : "Select method"}
+                disabled={isReadonly}
+                onFocus={handlePaymentTypeLookupOpen}
+                onChange={(event) => onPaymentTypeChange(event.target.value)}
+              />
+              {!isReadonly && canAddPaymentType ? (
+                <ModuleUi2Button
+                  type="button"
+                  className="!h-8 !w-9 !border-[#aeb5bf] !text-black shrink-0 px-0"
+                  aria-label="Add payment method"
+                  onClick={onOpenPaymentTypeDrawer}
+                >
+                  <Plus className="!h-6 !w-6 stroke-[2.5]" />
+                </ModuleUi2Button>
+              ) : null}
+            </div>
+          </ModuleUi2Field>
+          {bankInformation}
+          <ModuleUi2Field label="Reference No." error={errors.checkNo}>
+            <ModuleUi2Input
+              value={values.paymentDetails.checkNo || values.voucherReferenceNo || values.invoiceReferenceNo}
               readOnly={isReadonly}
-              placeholder="Select Payment Type"
-              searchPlaceholder="Search Payment Type"
-              emptyMessage={isPaymentTypeLookupLoading ? "Loading Payment Type options..." : "No Payment Type options found."}
-              onOpen={handlePaymentTypeLookupOpen}
-              addAction={
-                !isReadonly && canAddPaymentType
-                  ? {
-                      label: "Add Payment Type",
-                      onClick: onOpenPaymentTypeDrawer,
-                    }
-                  : undefined
-              }
-              onChange={(paymentType) => onPaymentTypeChange(paymentType)}
+              onChange={(event) => onUpdateField("paymentDetails", { ...values.paymentDetails, checkNo: event.target.value })}
+              className="!text-black"
             />
-          </TransactionField>
-
-          <TransactionField label="Remarks" error={errors.remarks}>
-            <AppLimitedTextarea
+          </ModuleUi2Field>
+          <ModuleUi2Field label="Reference Date" error={errors.checkDate}>
+            <ModuleUi2Input
+              type="date"
+              value={values.paymentDetails.checkDate || values.voucherDate}
+              readOnly={isReadonly}
+              onChange={(event) => onUpdateField("paymentDetails", { ...values.paymentDetails, checkDate: event.target.value })}
+              className="!text-black"
+            />
+          </ModuleUi2Field>
+          <ModuleUi2Field label="Check Status">
+            <ModuleUi2Input value={values.paymentDetails.checkStatus ?? ""} readOnly className="!text-black" />
+          </ModuleUi2Field>
+          <ModuleUi2Field label="Details" className="items-start" error={errors.remarks}>
+            <textarea
+              className={`${moduleUi2ControlClassName} !text-black h-auto min-h-12 resize-y py-1.5 placeholder:!text-black`}
               value={values.remarks}
               readOnly={isReadonly}
               onChange={(event) => onUpdateField("remarks", event.target.value)}
-              className={`${TransactionFieldClassName} min-h-28 max-w-full resize py-3`}
-              counterMode="used"
-              placeholder="Optional Remarks"
+              placeholder="Enter voucher details"
             />
-          </TransactionField>
+          </ModuleUi2Field>
         </div>
 
-        {/* Column 2: Aligned Code & Currency Fields */}
-        <div className="grid min-w-0 content-start gap-5">
-          <TransactionTextField
-            value={values.partyCode}
-            isReadonly
-            isRequired
-            label="Party Code"
-            error={errors.partyCode}
-            onValueChange={(value) => onPartyChange(value, values.partyName)}
-            placeholder="Party Code"
-          />
-
-          <TransactionTextField
-            value={values.projectCode || values.costCenter}
-            isReadonly
-            label="Project Code"
-            onValueChange={(value) => {
-              onUpdateField("projectCode", value);
-              onUpdateField("costCenter", value);
-            }}
-            placeholder="Project Code"
-          />
-
-          <CurrencyExchangeRateRow
-            currencyLabel="Currency"
-            currencyControlId="disbursement-voucher-currency"
-            currencyError={errors.currency}
-            exchangeRateControlId="disbursement-voucher-exchange-rate"
-            exchangeRateError={errors.exchangeRate}
-            currencyControl={
-              <AppAdvancedDropdown
-                id="disbursement-voucher-currency"
-                className="w-full min-w-0"
-                value={values.currency}
-                readOnly={isReadonly}
-                isClearable={false}
-                menuMinWidth={320}
-                options={currencyOptions}
-                placeholder="Currency"
-                searchPlaceholder="Search Currency"
-                onChange={(value) => onCurrencyChange(String(value))}
-              />
-            }
-            exchangeRateControl={
-              <input
-                id="disbursement-voucher-exchange-rate"
-                type="text"
-                inputMode="decimal"
-                value={values.exchangeRate || ""}
-                readOnly={isReadonly}
-                disabled={isReadonly || isExchangeRateLoading}
+        <div className="grid content-start gap-2.5">
+          <ModuleUi2Field label="Currency" required error={errors.currency}>
+            <ModuleUi2Select
+              value={values.currency}
+              options={currencyOptions}
+              placeholder="Select currency"
+              className="!text-black"
+              disabled={isReadonly}
+              onChange={(event) => onCurrencyChange(event.target.value)}
+            />
+          </ModuleUi2Field>
+          <ModuleUi2Field label="Exchange Rate" error={errors.exchangeRate}>
+            <ModuleUi2Input
+              type="text"
+              inputMode="decimal"
+              value={values.exchangeRate || ""}
+              readOnly={isReadonly || isExchangeRateLoading}
+              onChange={(event) => onUpdateField("exchangeRate", formatExchangeRateInput(event.target.value))}
+              className="!text-black text-right tabular-nums"
+            />
+          </ModuleUi2Field>
+          <ModuleUi2Field label="Payment Amount">
+            <ModuleUi2Input value={values.amount} readOnly className="!text-black text-right font-semibold tabular-nums" />
+          </ModuleUi2Field>
+          <ModuleUi2Field label="Department">
+            <ModuleUi2Input
+              value={values.costCenter}
+              readOnly={isReadonly}
+              onChange={(event) => onUpdateField("costCenter", event.target.value)}
+              className="!text-black"
+            />
+          </ModuleUi2Field>
+          <ModuleUi2Field label="Project">
+            <div className="flex min-w-0 gap-1.5">
+              <ModuleUi2Select
+                className="flex-1 !text-black"
+                value={values.projectName}
+                options={projectOptions ?? []}
+                placeholder={isProjectLookupLoading ? "Loading projects..." : "Select project"}
+                disabled={isReadonly}
+                onFocus={handleProjectLookupOpen}
                 onChange={(event) => {
-                  const val = formatExchangeRateInput(event.target.value);
-                  onUpdateField("exchangeRate", val);
+                  const projectName = event.target.value;
+                  const project = projectOptions?.find((item) => item.value === projectName);
+                  onUpdateField("projectName", projectName);
+                  onUpdateField("projectCode", project?.label === projectName ? "" : (project?.label ?? ""));
                 }}
-                className={`${TransactionFieldClassName} text-right tabular-nums${isReadonly || isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
-                placeholder="0.00"
               />
-            }
-          />
-        </div>
-
-        {/* Column 3: Transaction Identity & Status */}
-        <div className="grid min-w-0 content-start gap-5">
-          <TransactionTextField
-            value={values.voucherNo}
-            isReadonly
-            isRequired
-            label="DV No."
-            error={errors.voucherNo}
-            onValueChange={(value) => onUpdateField("voucherNo", value)}
-            placeholder="Auto Generated DV Transaction Number"
-          />
-
-          <TransactionTextField
-            value={values.voucherDate}
-            isReadonly={isReadonly}
-            isRequired
-            label="DV Date"
-            error={errors.voucherDate}
-            type="date"
-            onValueChange={(value) => onUpdateField("voucherDate", value)}
-          />
-
-          <TransactionTextField value={values.status} isReadonly label="Status" error={errors.status} onValueChange={() => undefined} />
+              {!isReadonly && canAddProjectName ? (
+                <ModuleUi2Button
+                  type="button"
+                  className="!h-8 !w-9 !border-[#aeb5bf] !text-black shrink-0 px-0"
+                  aria-label="Add project"
+                  onClick={onOpenProjectNameDrawer}
+                >
+                  <Plus className="!h-6 !w-6 stroke-[2.5]" />
+                </ModuleUi2Button>
+              ) : null}
+            </div>
+          </ModuleUi2Field>
         </div>
       </div>
-    </section>
+    </ModuleUi2Card>
   );
 }
-

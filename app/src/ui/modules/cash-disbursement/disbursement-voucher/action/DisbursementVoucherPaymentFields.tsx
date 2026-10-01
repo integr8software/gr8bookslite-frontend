@@ -3,13 +3,10 @@ import type {
   DisbursementVoucherPaymentFieldsProps,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { PaymentTypeRecord as AppPaymentTypeRecord } from "@/app/src/types/modules/financial-maintenance/payment-type/PaymentTypeTypes";
-import {
-  DisbursementVoucherBankSearchPlaceholder,
-  DisbursementVoucherBankSelectPlaceholder,
-} from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { DisbursementVoucherBankSelectPlaceholder } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
-import { TransactionField, TransactionFieldClassName } from "@/app/src/ui/shared/transaction-setup/TransactionFormFields";
-import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
+import { ModuleUi2Field, ModuleUi2Select, moduleUi2ControlClassName } from "@/app/src/ui/shared/module/module-ui-2/ModuleUi2";
+import { Plus } from "lucide-react";
 
 export function DisbursementVoucherPaymentFields({
   bankAccounts,
@@ -35,18 +32,14 @@ export function DisbursementVoucherPaymentFields({
     const fromBankAccounts = bankAccounts.filter((bankAccount) => {
       if (!values.paymentDetails.transferToBank) return true;
       const matchesBankName = bankAccount.bankName === values.paymentDetails.transferToBank;
-      const matchesAccountNo = !values.paymentDetails.transferAccountNo || bankAccount.accountNo === values.paymentDetails.transferAccountNo;
+      const matchesAccountNo =
+        !values.paymentDetails.transferAccountNo || bankAccount.accountNo === values.paymentDetails.transferAccountNo;
       return !(matchesBankName && matchesAccountNo);
     });
 
     return (
-      <div className="grid min-w-0 gap-4">
-        <TransactionField
-          controlId="disbursement-voucher-from-bank"
-          error={errors.bankAccountCode}
-          isRequired
-          label="From Bank"
-        >
+      <div className="grid min-w-0 gap-2.5">
+        <ModuleUi2Field label="From Bank" required error={errors.bankAccountCode}>
           <BankAccountDropdown
             bankAccounts={fromBankAccounts}
             id="disbursement-voucher-from-bank"
@@ -65,47 +58,32 @@ export function DisbursementVoucherPaymentFields({
             value={values.paymentDetails.bankAccountCode}
             onChange={onUpdateBankAccount}
           />
-        </TransactionField>
-        <TransactionField
-          controlId="disbursement-voucher-to-bank"
-          error={errors.transferToBank}
-          isRequired
-          label="To Bank"
-        >
+        </ModuleUi2Field>
+        <ModuleUi2Field label="To Bank" required error={errors.transferToBank}>
           <input
             id="disbursement-voucher-to-bank"
             value={values.paymentDetails.transferToBank ?? ""}
             readOnly={isReadonly}
             onChange={(event) => onUpdatePaymentDetails({ transferToBank: event.target.value })}
-            className={TransactionFieldClassName}
+            className={`${moduleUi2ControlClassName} !text-black`}
           />
-        </TransactionField>
-        <TransactionField
-          controlId="disbursement-voucher-transfer-account-no"
-          error={errors.transferAccountNo}
-          isRequired
-          label="Account No."
-        >
+        </ModuleUi2Field>
+        <ModuleUi2Field label="Account No." required error={errors.transferAccountNo}>
           <input
             id="disbursement-voucher-transfer-account-no"
             value={values.paymentDetails.transferAccountNo ?? ""}
             readOnly={isReadonly}
             onChange={(event) => onUpdatePaymentDetails({ transferAccountNo: event.target.value })}
-            className={TransactionFieldClassName}
+            className={`${moduleUi2ControlClassName} !text-black`}
           />
-        </TransactionField>
+        </ModuleUi2Field>
       </div>
     );
   }
 
   return (
-    <div className="grid min-w-0 content-start gap-4">
-      <TransactionField
-        controlId="disbursement-voucher-payment-bank"
-        error={errors.bankAccountCode}
-        isRequired
-        label="From Bank"
-      >
+    <div className="grid min-w-0 content-start gap-2.5">
+      <ModuleUi2Field label="From Bank" required error={errors.bankAccountCode}>
         <BankAccountDropdown
           bankAccounts={bankAccounts}
           id="disbursement-voucher-payment-bank"
@@ -123,36 +101,25 @@ export function DisbursementVoucherPaymentFields({
           value={values.paymentDetails.bankAccountCode}
           onChange={onUpdateBankAccount}
         />
-      </TransactionField>
-      <TransactionField
-        controlId="disbursement-voucher-payment-payee"
-        error={errors.payee}
-        isRequired
-        label="Payee"
-      >
-        <input
-          id="disbursement-voucher-payment-payee"
-          value={values.paymentDetails.payee ?? values.partyName}
-          readOnly={isReadonly}
-          onChange={(event) => onUpdatePaymentDetails({ payee: event.target.value })}
-          className={TransactionFieldClassName}
-        />
-      </TransactionField>
-      {!isMultiCheckNumber ? (
-        <TransactionField
-          controlId="disbursement-voucher-payment-document-no"
-          error={errors.checkNo}
-          isRequired
-          label={isDebitMemo ? "Debit Memo No." : "Check No."}
-        >
-          <input
-            id="disbursement-voucher-payment-document-no"
-            value={values.paymentDetails.checkNo}
-            readOnly={isReadonly}
-            onChange={(event) => onUpdatePaymentDetails({ checkNo: event.target.value })}
-            className={TransactionFieldClassName}
-          />
-        </TransactionField>
+      </ModuleUi2Field>
+      {kind === "with-bank" ? (
+        <ModuleUi2Field label={isDebitMemo ? "Multi Debit Memo No." : "Multi Check No."}>
+          <div className="flex h-8 items-center justify-between border border-[#aeb5bf] px-2 text-[13px] text-black">
+            <span>{isMultiCheckNumber ? "Yes" : "No"}</span>
+            <input
+              type="checkbox"
+              checked={isMultiCheckNumber}
+              disabled={isReadonly}
+              onChange={(event) =>
+                onUpdatePaymentDetails({
+                  checkNo: event.target.checked ? "" : values.paymentDetails.checkNo,
+                  isMultiCheckNumber: event.target.checked,
+                })
+              }
+              aria-label="Enable multiple check numbers"
+            />
+          </div>
+        </ModuleUi2Field>
       ) : null}
     </div>
   );
@@ -190,16 +157,27 @@ function BankAccountDropdown({
   });
 
   return (
-    <AppAdvancedDropdown
-      addAction={addAction}
-      id={id}
-      value={value}
-      readOnly={isReadonly}
-      options={options}
-      placeholder={DisbursementVoucherBankSelectPlaceholder}
-      searchPlaceholder={DisbursementVoucherBankSearchPlaceholder}
-      onChange={(nextValue) => onChange(String(nextValue))}
-    />
+    <div className="flex min-w-0 gap-1.5">
+      <ModuleUi2Select
+        id={id}
+        value={value}
+        disabled={isReadonly}
+        options={options}
+        placeholder={DisbursementVoucherBankSelectPlaceholder.replaceAll("-", "").trim()}
+        onChange={(event) => onChange(event.target.value)}
+        className="flex-1 !text-black"
+      />
+      {addAction ? (
+        <button
+          type="button"
+          className="grid h-8 w-8 shrink-0 place-items-center border border-[#173e75] text-black"
+          onClick={addAction.onClick}
+          aria-label={addAction.label}
+        >
+          <Plus className="h-4 w-4" />
+        </button>
+      ) : null}
+    </div>
   );
 }
 

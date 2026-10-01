@@ -6,22 +6,15 @@ import {
   DisbursementVoucherDetailTablePreferencesStorageKey,
   ExpenseEntryColumnLabels,
   MultiCheckColumnIds,
-  ProtectedExpenseEntryColumnIds,
 } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryConstants";
-import {
-  getDisbursementEntryExportCell,
-  getExpenseEntryColumnTotal,
-  isExpenseEntryColumnId,
-} from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
-import { createBlankDisbursementLineEntry } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
+import { getExpenseEntryColumnTotal } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
 import { useDataEntryTablePreferences } from "@/app/src/hooks/shared/module/useDataEntryTablePreferences";
 import type {
   DisbursementVoucherDetailEntryTableProps,
   ExpenseEntryColumnId,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryTypes";
 import { createDisbursementExpenseEntryColumns } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherEntryColumns";
-import { ModuleDataEntry } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
-import type { ModuleDataEntryColumnOption } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
+import { ModuleUi2EntryTable } from "@/app/src/ui/shared/module/module-ui-2/ModuleUi2EntryTable";
 import { formatAmount } from "@/app/src/utils/currency.util";
 
 export function DisbursementVoucherDetailEntryTable({
@@ -68,19 +61,12 @@ export function DisbursementVoucherDetailEntryTable({
     visibleColumnIds: visibleExpenseColumnIds,
     columnWidths: expenseColumnWidths,
     columnLabels: expenseColumnLabels,
-    handleMoveColumn: moveColumn,
-    handleToggleColumnVisibility: toggleColumnVisibility,
-    handleUpdateColumnHeader: updateColumnHeader,
-    handleUpdateColumnWidth: updateColumnWidth,
-    handleFitColumnWidth: fitColumnWidth,
-    handleResetColumns,
   } = useDataEntryTablePreferences<ExpenseEntryColumnId>({
     storageKey: DisbursementVoucherDetailTablePreferencesStorageKey,
     defaultColumnOrder: DefaultExpenseEntryColumnOrder,
     defaultVisibleColumnIds: DefaultVisibleExpenseEntryColumnOrder,
     defaultColumnWidths: DefaultExpenseEntryColumnWidths,
     defaultColumnLabels: defaultExpenseColumnLabels,
-    protectedColumnIds: ProtectedExpenseEntryColumnIds,
   });
 
   const hasMultiCheckNumberColumn = Boolean(isMultiCheckNumber);
@@ -148,84 +134,26 @@ export function DisbursementVoucherDetailEntryTable({
     [allExpenseColumns, expenseColumnLabels, expenseColumnWidths, visibleExpenseColumnOrder],
   );
 
-  const expenseColumnOptions = useMemo<ModuleDataEntryColumnOption[]>(
-    () =>
-      expenseColumnOrder
-        .filter((columnId) => (MultiCheckColumnIds.has(columnId) ? hasMultiCheckNumberColumn : true))
-        .map((columnId) => ({
-          id: columnId,
-          isHideable: !ProtectedExpenseEntryColumnIds.has(columnId),
-          isVisible: MultiCheckColumnIds.has(columnId) ? hasMultiCheckNumberColumn : visibleExpenseColumnIds.includes(columnId),
-          label: expenseColumnLabels[columnId],
-          width: expenseColumnWidths[columnId],
-        })),
-    [expenseColumnLabels, expenseColumnOrder, expenseColumnWidths, hasMultiCheckNumberColumn, visibleExpenseColumnIds],
-  );
-
-  function handleMoveColumn(fromId: string, toId: string) {
-    if (isExpenseEntryColumnId(fromId) && isExpenseEntryColumnId(toId)) {
-      moveColumn(fromId, toId);
-    }
-  }
-
-  function handleToggleColumnVisibility(columnId: string, isVisible: boolean) {
-    if (isExpenseEntryColumnId(columnId)) {
-      toggleColumnVisibility(columnId, isVisible);
-    }
-  }
-
-  function handleUpdateColumnHeader(columnId: string, header: string) {
-    if (isExpenseEntryColumnId(columnId)) {
-      updateColumnHeader(columnId, header);
-    }
-  }
-
-  function handleUpdateColumnWidth(columnId: string, width: number) {
-    if (isExpenseEntryColumnId(columnId)) {
-      updateColumnWidth(columnId, width);
-    }
-  }
-
-  function handleFitColumnWidth(columnId: string) {
-    if (isExpenseEntryColumnId(columnId)) {
-      fitColumnWidth(columnId, expenseRows, (entry) => getDisbursementEntryExportCell(entry, columnId));
-    }
-  }
-
   return (
-    <ModuleDataEntry
-      addButtonLabel="Add Entry"
-      title={title}
-      emptyRowLabel="entry"
-      error={errors.lineEntries}
-      columns={expenseColumns}
-      columnOptions={expenseColumnOptions}
-      rows={expenseRows}
-      canConfigureColumnsWhenReadonly
-      isDraggable={!isReadonly}
-      isReadonly={isReadonly}
-      onAddRows={onAddEntries}
-      onClearRow={(rowId) => updateExpenseEntryFields(rowId, createBlankDisbursementLineEntry({ id: rowId }))}
-      onClearRows={onClearEntries}
-      onDuplicateRow={onDuplicateEntry}
-      onInsertRow={onInsertEntry}
-      onMoveRow={onMoveEntry}
-      onRemoveRow={onRemoveEntry}
-      onAutoColumnWidth={handleFitColumnWidth}
-      onFitColumnWidth={handleFitColumnWidth}
-      onMoveColumn={handleMoveColumn}
-      onResetColumns={handleResetColumns}
-      onToggleColumnVisibility={handleToggleColumnVisibility}
-      onUpdateColumnHeader={handleUpdateColumnHeader}
-      onUpdateColumnWidth={handleUpdateColumnWidth}
-      summaryRowHeader="Totals"
-      summaryCells={{
-        amount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "amount")),
-        ewtAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "ewtAmount")),
-        netAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "netAmount")),
-        disburseAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "disburseAmount")),
-        vatAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "vatAmount")),
-      }}
-    />
+    <div className="grid gap-3">
+      {title}
+      <ModuleUi2EntryTable
+        tableTitle="Disbursement Details"
+        columns={expenseColumns}
+        rows={expenseRows}
+        error={errors.lineEntries}
+        isReadonly={isReadonly}
+        onAddRows={onAddEntries}
+        onRemoveRows={onRemoveEntry ? (ids) => ids.forEach((id) => onRemoveEntry(id)) : undefined}
+        debitTotal="0.00"
+        creditTotal="0.00"
+        variance="0.00"
+        summaryItems={[
+          { label: "Net Amount", value: formatAmount(getExpenseEntryColumnTotal(expenseRows, "netAmount")) },
+          { label: "Tax Amount", value: formatAmount(getExpenseEntryColumnTotal(expenseRows, "vatAmount")) },
+          { label: "Disbursement", value: formatAmount(getExpenseEntryColumnTotal(expenseRows, "disburseAmount")) },
+        ]}
+      />
+    </div>
   );
 }

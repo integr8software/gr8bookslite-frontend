@@ -1286,6 +1286,11 @@ button {
   display: none;
 }
 
+.module-data-entry-horizontal-scroll::-webkit-scrollbar:horizontal {
+  display: none;
+  height: 0;
+}
+
 .module-table-header th {
   background-color: #f8fafc;
   color: color-mix(in srgb, var(--foreground) 75%, transparent);

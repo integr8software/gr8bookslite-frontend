@@ -142,7 +142,7 @@ export function AccountsPayableVoucherExpenseTable({
         () => {
           void partyOptionsQuery.refetch();
         },
-        (lineId) => onAddPartyName({ kind: "expense", id: lineId }),
+        (lineId, suggestedPartyName) => onAddPartyName({ kind: "expense", id: lineId }, suggestedPartyName),
         () => setParticularsEditorLineId(line.id),
       ),
     width: columnWidths[columnId],
@@ -295,7 +295,7 @@ function renderExpenseCell(
   taxCodes: Parameters<typeof createVatOptions>[0],
   canAddPartyName: boolean,
   onOpenPartyName: () => void,
-  onAddPartyName: (lineId: string) => void,
+  onAddPartyName: (lineId: string, suggestedPartyName?: string) => void,
   onOpenParticulars: () => void,
 ) {
   const lineErrors = page.errors.expenseLineErrors?.[line.id] ?? {};
@@ -411,6 +411,7 @@ function renderExpenseCell(
           partyCode={line.partyCode}
           partyName={line.partyName}
           onAddPartyName={() => onAddPartyName(line.id)}
+          onRegisterUnmatchedPartyName={(partyName) => onAddPartyName(line.id, partyName)}
           onOpen={onOpenPartyName}
           onSelect={(partyCode, partyName) => {
             page.updateExpenseLine(line.id, "partyCode", partyCode);

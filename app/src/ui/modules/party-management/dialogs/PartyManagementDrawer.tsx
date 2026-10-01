@@ -71,12 +71,13 @@ export function PartyManagementDrawer({
   onClose,
   onCreateParty,
   records,
+  suggestedPartyName,
   suggestedPartyType,
   title = "Add Party",
 }: PartyManagementDrawerProps) {
   const initialValues = useMemo<PartyInformationFormValues>(
-    () => createPartyDrawerInitialValues(records, suggestedPartyType),
-    [records, suggestedPartyType],
+    () => createPartyDrawerInitialValues(records, suggestedPartyType, suggestedPartyName),
+    [records, suggestedPartyName, suggestedPartyType],
   );
   const [values, setValues] = useState<PartyInformationFormValues>(initialValues);
   const [syncedAddressSources, setSyncedAddressSources] = useState<Record<string, string>>({});
@@ -150,7 +151,7 @@ export function PartyManagementDrawer({
     key: createModuleDraftKey({
       mode: "add",
       moduleId: "party-management:quick-add",
-      recordId: suggestedPartyType,
+      recordId: `${suggestedPartyType ?? ""}:${suggestedPartyName ?? ""}`,
     }),
     setValues,
     values,
@@ -662,7 +663,11 @@ type ChartAccountQuickAddDialogState = {
   parentAccount: ChartAccount;
 } | null;
 
-function createPartyDrawerInitialValues(records: PartyInformationRecord[], suggestedPartyType?: PartyType): PartyInformationFormValues {
+function createPartyDrawerInitialValues(
+  records: PartyInformationRecord[],
+  suggestedPartyType?: PartyType,
+  suggestedPartyName?: string,
+): PartyInformationFormValues {
   const classification = suggestedPartyType
     ? suggestedPartyType === "Employee" || suggestedPartyType === "Member"
       ? "Individual"
@@ -677,6 +682,8 @@ function createPartyDrawerInitialValues(records: PartyInformationRecord[], sugge
     contactNo: DefaultPhilippineContactNumber,
     nationality: suggestedPartyType === "Member" ? PartyDefaultNationality : "",
     partyCodeNo: createNextPartyCode(records),
+    partyEntityType: suggestedPartyName && suggestedPartyType === "Vendor" ? "Other" : "",
+    partyName: suggestedPartyName ?? "",
     partyTypes,
     status: "Active",
   };

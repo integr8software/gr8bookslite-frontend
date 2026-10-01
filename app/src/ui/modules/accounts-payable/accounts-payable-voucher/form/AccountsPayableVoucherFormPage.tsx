@@ -86,6 +86,8 @@ export function AccountsPayableVoucherFormPage() {
   const termOptionsQuery = useAccountsPayableVoucherTermOptions();
   const taxCodesQuery = useTaxes(PurchaseTaxCodeQuery);
   const [partyAddTarget, setPartyAddTarget] = useState<"header" | AccountsPayableVoucherPartyAddTarget | null>(null);
+  const [partyPrefillName, setPartyPrefillName] = useState("");
+  const [partyDrawerInstance, setPartyDrawerInstance] = useState(0);
   const [isProjectNameDialogOpen, setIsProjectNameDialogOpen] = useState(false);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const [isTermsDialogOpen, setIsTermsDialogOpen] = useState(false);
@@ -215,10 +217,29 @@ export function AccountsPayableVoucherFormPage() {
 
   function handleCreateParty(record: PartyInformationRecord) {
     const lookupParty = mapPartyRecordToLookupParty(record);
+    const suggestedName = partyPrefillName.trim();
 
     void partyOptionsQuery.refetch();
 
-    if (partyAddTarget === "header" || partyAddTarget === null) {
+    if (suggestedName) {
+      const matchesSuggestedName = (name: string) => normalizePartyName(name) === normalizePartyName(suggestedName);
+
+      if (matchesSuggestedName(page.values.partyName)) {
+        selectParty(lookupParty);
+      }
+
+      page.values.expenseLines.filter((line) => matchesSuggestedName(line.partyName)).forEach((line) => {
+        page.updateExpenseLine(line.id, "partyCode", lookupParty.partyCodeNo);
+        page.updateExpenseLine(line.id, "partyName", lookupParty.name);
+        applyExpenseLinePartyTaxDefaults(page, line.id, lookupParty, taxCodes);
+      });
+
+      page.values.accountingEntries.filter((entry) => matchesSuggestedName(entry.partyName)).forEach((entry) => {
+        page.updateAccountingEntry(entry.id, "partyCode", lookupParty.partyCodeNo);
+        page.updateAccountingEntry(entry.id, "partyName", lookupParty.name);
+        applyAccountingEntryPartyTaxDefaults(page, entry.id, lookupParty, taxCodes);
+      });
+    } else if (partyAddTarget === "header" || partyAddTarget === null) {
       selectParty(lookupParty);
     } else if (partyAddTarget.kind === "expense") {
       page.updateExpenseLine(partyAddTarget.id, "partyCode", lookupParty.partyCodeNo);
@@ -231,7 +252,21 @@ export function AccountsPayableVoucherFormPage() {
     }
 
     setPartyAddTarget(null);
+    setPartyPrefillName("");
   }
+
+  function openPartyDrawer(target: "header" | AccountsPayableVoucherPartyAddTarget, suggestedPartyName = "") {
+    setPartyPrefillName(suggestedPartyName);
+    setPartyAddTarget(target);
+    setPartyDrawerInstance((current) => current + 1);
+  }
+
+  function closePartyDrawer() {
+    setPartyAddTarget(null);
+    setPartyPrefillName("");
+  }
+
+  const isHeaderPartyUnregistered = isPartyNameUnregistered(page.values.partyName, page.values.partyCode, partyRecords);
 
   function handleCreateProject(project: ProjectMaintenance) {
     page.updateHeaderField("projectCode", project.projectCode);
@@ -349,13 +384,13 @@ export function AccountsPayableVoucherFormPage() {
                   <AppAdvancedDropdown
                     id="accounts-payable-voucher-party"
                     className={AttachedDropdownClassName}
-                    value={page.values.partyCode}
+                    value={page.values.partyCode || (isHeaderPartyUnregistered ? `apv-party:${normalizePartyName(page.values.partyName)}` : "")}
                     readOnly={page.isReadonly}
                     addAction={
                       !page.isReadonly && partyStore.permissions.canCreate
                         ? {
                             label: "Add Party Name",
-                            onClick: () => setPartyAddTarget("header"),
+                            onClick: () => openPartyDrawer("header"),
                           }
                         : undefined
                     }
@@ -375,6 +410,15 @@ export function AccountsPayableVoucherFormPage() {
                       selectParty(party ?? null, option?.name ?? "");
                     }}
                   />
+                  {isHeaderPartyUnregistered && !page.isReadonly && partyStore.permissions.canCreate ? (
+                    <button
+                      type="button"
+                      className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                      onClick={() => openPartyDrawer("header", page.values.partyName)}
+                    >
+                      ⚠ This party is not in Party Management · Review and add
+                    </button>
+                  ) : null}
                 </div>
               </FieldShell>
 
@@ -595,7 +639,7 @@ export function AccountsPayableVoucherFormPage() {
 
         <AccountsPayableVoucherDataEntryTables
           canAddPartyName={partyStore.permissions.canCreate}
-          onAddPartyName={setPartyAddTarget}
+          onAddPartyName={openPartyDrawer}
           page={page}
         />
           </>
@@ -648,12 +692,16 @@ export function AccountsPayableVoucherFormPage() {
       />
 
       <PartyManagementDrawer
+        key={partyDrawerInstance}
         isOpen={!page.isReadonly && partyAddTarget !== null}
         isPending={partyStore.isMutating}
         records={partyStore.records}
-        title="Add Party Name"
+        suggestedPartyName={partyPrefillName || undefined}
+        suggestedPartyType={partyPrefillName ? "Vendor" : undefined}
+        description={partyPrefillName ? "Review the OCR supplier name, make corrections, and save it to Party Management." : undefined}
+        title={partyPrefillName ? "Review OCR Party Name" : "Add Party Name"}
         onAddRecord={partyStore.addRecord}
-        onClose={() => setPartyAddTarget(null)}
+        onClose={closePartyDrawer}
         onCreateParty={handleCreateParty}
       />
 
@@ -788,5 +836,27 @@ function FieldShell({
         {error ? <span className={errorClassName}>{error}</span> : null}
       </div>
     </div>
+  );
+}
+
+function normalizePartyName(value: string) {
+  return value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+}
+
+function isPartyNameUnregistered(
+  partyName: string,
+  partyCode: string,
+  partyRecords: AccountsPayableVoucherLookupParty[],
+) {
+  const normalizedName = normalizePartyName(partyName);
+
+  if (!normalizedName) {
+    return false;
+  }
+
+  return !partyRecords.some(
+    (party) =>
+      (partyCode && party.partyCodeNo === partyCode) ||
+      normalizePartyName(party.name) === normalizedName,
   );
 }

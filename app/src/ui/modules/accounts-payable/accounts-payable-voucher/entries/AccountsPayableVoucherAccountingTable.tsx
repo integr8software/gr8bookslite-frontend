@@ -148,7 +148,7 @@ export function AccountsPayableVoucherAccountingTable({
         () => {
           void partyOptionsQuery.refetch();
         },
-        (entryId) => onAddPartyName({ kind: "accounting", id: entryId }),
+        (entryId, suggestedPartyName) => onAddPartyName({ kind: "accounting", id: entryId }, suggestedPartyName),
         () => setParticularsEditorEntryId(entry.id),
       ),
     width: columnWidths[columnId],
@@ -302,7 +302,7 @@ function renderAccountingCell(
   taxCodes: Parameters<typeof createVatOptions>[0],
   canAddPartyName: boolean,
   onOpenPartyName: () => void,
-  onAddPartyName: (entryId: string) => void,
+  onAddPartyName: (entryId: string, suggestedPartyName?: string) => void,
   onOpenParticulars: () => void,
 ) {
   const entryErrors = page.errors.accountingEntryErrors?.[entry.id] ?? {};
@@ -355,6 +355,7 @@ function renderAccountingCell(
           partyCode={entry.partyCode}
           partyName={entry.partyName}
           onAddPartyName={() => onAddPartyName(entry.id)}
+          onRegisterUnmatchedPartyName={(partyName) => onAddPartyName(entry.id, partyName)}
           onOpen={onOpenPartyName}
           onSelect={(partyCode, partyName) => {
             page.updateAccountingEntry(entry.id, "partyCode", partyCode);

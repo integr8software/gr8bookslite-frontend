@@ -381,6 +381,7 @@ export type PartyManagementDrawerProps = {
   onClose: () => void;
   onCreateParty: (record: PartyInformationRecord) => void;
   records: PartyInformationRecord[];
+  suggestedPartyName?: string;
   suggestedPartyType?: PartyType;
   title?: string;
 };

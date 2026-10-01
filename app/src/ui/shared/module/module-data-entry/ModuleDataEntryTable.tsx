@@ -3,6 +3,7 @@
 import {
 	useCallback,
 	useEffect,
+	useId,
 	useLayoutEffect,
 	useMemo,
 	useRef,
@@ -10,6 +11,7 @@ import {
 	type ClipboardEvent as ReactClipboardEvent,
 	type CSSProperties,
 	type KeyboardEvent as ReactKeyboardEvent,
+	type PointerEvent as ReactPointerEvent,
 } from "react";
 import { ModuleDataEntryTableBody } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryTableBody";
 import {
@@ -70,6 +72,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
 	onUpdateColumnHeader,
 	onUpdateColumnWidth,
 }: ModuleDataEntryTableProps<TRow>) {
+	const scrollContainerId = useId();
 	const [draggedRowId, setDraggedRowId] = useState<string | null>(null);
 	const [draggedColumnId, setDraggedColumnId] = useState<string | null>(null);
 	const [rowDropTargetId, setRowDropTargetId] = useState<string | null>(null);
@@ -94,6 +97,16 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
 	}, [onSelectedRowChange, rows, selection]);
 	const tableRef = useRef<HTMLDivElement>(null);
 	const [containerWidth, setContainerWidth] = useState(0);
+	const [horizontalScrollMetrics, setHorizontalScrollMetrics] = useState({
+		clientWidth: 0,
+		scrollLeft: 0,
+		scrollWidth: 0,
+	});
+	const horizontalDragRef = useRef<{
+		pointerId: number;
+		startClientX: number;
+		startScrollLeft: number;
+	} | null>(null);
 	const rowMenuTriggerRefs = useRef(new Map<string, HTMLButtonElement>());
 	const pendingFocusTargetRef = useRef<{
 		columnIndex: number;
@@ -502,6 +515,56 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
 	}, []);
 
 	useLayoutEffect(() => {
+		const scrollElement = tableRef.current;
+
+		if (!scrollElement) {
+			return;
+		}
+		const measuredScrollElement = scrollElement;
+
+		function updateHorizontalScrollMetrics() {
+			const next = {
+				clientWidth: measuredScrollElement.clientWidth,
+				scrollLeft: measuredScrollElement.scrollLeft,
+				scrollWidth: measuredScrollElement.scrollWidth,
+			};
+
+			setHorizontalScrollMetrics((current) => {
+				return current.clientWidth === next.clientWidth &&
+					current.scrollLeft === next.scrollLeft &&
+					current.scrollWidth === next.scrollWidth
+					? current
+					: next;
+			});
+		}
+
+		updateHorizontalScrollMetrics();
+		scrollElement.addEventListener("scroll", updateHorizontalScrollMetrics, { passive: true });
+
+		if (typeof ResizeObserver === "undefined") {
+			window.addEventListener("resize", updateHorizontalScrollMetrics);
+
+			return () => {
+				scrollElement.removeEventListener("scroll", updateHorizontalScrollMetrics);
+				window.removeEventListener("resize", updateHorizontalScrollMetrics);
+			};
+		}
+
+		const observer = new ResizeObserver(updateHorizontalScrollMetrics);
+		observer.observe(scrollElement);
+		const tableElement = scrollElement.querySelector("table");
+
+		if (tableElement) {
+			observer.observe(tableElement);
+		}
+
+		return () => {
+			scrollElement.removeEventListener("scroll", updateHorizontalScrollMetrics);
+			observer.disconnect();
+		};
+	}, []);
+
+	useLayoutEffect(() => {
 		if (!openMenuRowId) {
 			return;
 		}
@@ -587,16 +650,89 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
 		};
 	}, [openMenuRowId]);
 
+	const maxHorizontalScroll = Math.max(
+		0,
+		horizontalScrollMetrics.scrollWidth - horizontalScrollMetrics.clientWidth,
+	);
+	const horizontalThumbWidth = horizontalScrollMetrics.scrollWidth
+		? Math.max(
+				8,
+				(horizontalScrollMetrics.clientWidth / horizontalScrollMetrics.scrollWidth) * 100,
+			)
+		: 100;
+	const horizontalThumbLeft = maxHorizontalScroll
+		? (horizontalScrollMetrics.scrollLeft / maxHorizontalScroll) * (100 - horizontalThumbWidth)
+		: 0;
+
+	function handleHorizontalScrollbarPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+		if (maxHorizontalScroll <= 0) {
+			return;
+		}
+
+		const track = event.currentTarget;
+		const trackRect = track.getBoundingClientRect();
+		const thumb = track.querySelector<HTMLElement>("[data-horizontal-scroll-thumb]");
+		const thumbWidth = thumb?.getBoundingClientRect().width ?? 0;
+		const thumbWasGrabbed = event.target instanceof Element && event.target.closest("[data-horizontal-scroll-thumb]");
+		const nextScrollLeft = thumbWasGrabbed
+			? horizontalScrollMetrics.scrollLeft
+			: Math.max(
+					0,
+					Math.min(
+						maxHorizontalScroll,
+						((event.clientX - trackRect.left - thumbWidth / 2) / Math.max(1, trackRect.width - thumbWidth)) * maxHorizontalScroll,
+					),
+				);
+
+		event.preventDefault();
+		track.setPointerCapture(event.pointerId);
+		horizontalDragRef.current = {
+			pointerId: event.pointerId,
+			startClientX: event.clientX,
+			startScrollLeft: nextScrollLeft,
+		};
+		tableRef.current?.scrollTo({ left: nextScrollLeft });
+	}
+
+	function handleHorizontalScrollbarPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+		const drag = horizontalDragRef.current;
+		const track = event.currentTarget;
+
+		if (!drag || drag.pointerId !== event.pointerId || maxHorizontalScroll <= 0) {
+			return;
+		}
+
+		const thumbWidth = track.clientWidth * (horizontalThumbWidth / 100);
+		const travelWidth = Math.max(1, track.clientWidth - thumbWidth);
+		const scrollDelta = ((event.clientX - drag.startClientX) / travelWidth) * maxHorizontalScroll;
+		tableRef.current?.scrollTo({
+			left: Math.max(0, Math.min(maxHorizontalScroll, drag.startScrollLeft + scrollDelta)),
+		});
+	}
+
+	function handleHorizontalScrollbarPointerEnd(event: ReactPointerEvent<HTMLDivElement>) {
+		if (horizontalDragRef.current?.pointerId !== event.pointerId) {
+			return;
+		}
+
+		horizontalDragRef.current = null;
+		if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+			event.currentTarget.releasePointerCapture(event.pointerId);
+		}
+	}
+
 	return (
+		<div className="min-w-0">
 		<div
+			id={scrollContainerId}
 			ref={(node) => {
 				tableRef.current = node;
 				scrollContainerRef.current = node;
 			}}
 			className={
 				shouldEnableVerticalScroll
-					? "max-h-[30rem] overflow-auto"
-					: "overflow-x-auto overflow-y-hidden"
+					? "max-h-[30rem] overflow-auto module-data-entry-horizontal-scroll"
+					: "overflow-x-auto overflow-y-hidden module-data-entry-horizontal-scroll module-table-scrollbar-hidden"
 			}
 			data-module-data-entry-table
 			onKeyDown={handleGridKeyDown}
@@ -691,6 +827,48 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
 					</tfoot>
 				) : null}
 			</table>
+		</div>
+		{maxHorizontalScroll > 0 ? (
+			<div
+				className="mx-1 mt-1 h-3 touch-none cursor-ew-resize rounded-full bg-darknavy/5 p-[2px]"
+				role="scrollbar"
+				aria-label="Scroll data entry table horizontally"
+				aria-controls={scrollContainerId}
+				aria-orientation="horizontal"
+				aria-valuemin={0}
+				aria-valuemax={maxHorizontalScroll}
+				aria-valuenow={Math.round(horizontalScrollMetrics.scrollLeft)}
+				tabIndex={0}
+				onPointerDown={handleHorizontalScrollbarPointerDown}
+				onPointerMove={handleHorizontalScrollbarPointerMove}
+				onPointerUp={handleHorizontalScrollbarPointerEnd}
+				onPointerCancel={handleHorizontalScrollbarPointerEnd}
+				onKeyDown={(event) => {
+					const scrollElement = tableRef.current;
+
+					if (!scrollElement) {
+						return;
+					}
+
+					if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+						event.preventDefault();
+						scrollElement.scrollLeft += event.key === "ArrowRight" ? 80 : -80;
+					} else if (event.key === "Home" || event.key === "End") {
+						event.preventDefault();
+						scrollElement.scrollLeft = event.key === "End" ? maxHorizontalScroll : 0;
+					}
+				}}
+			>
+				<span
+					data-horizontal-scroll-thumb
+					className="block h-full rounded-full bg-darknavy/25 transition-colors hover:bg-skyblue/65"
+					style={{
+						marginLeft: `${horizontalThumbLeft}%`,
+						width: `${horizontalThumbWidth}%`,
+					}}
+				/>
+			</div>
+		) : null}
 		</div>
 	);
 }

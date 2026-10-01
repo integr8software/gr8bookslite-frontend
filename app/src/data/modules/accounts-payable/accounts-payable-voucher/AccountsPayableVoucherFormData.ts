@@ -105,7 +105,25 @@ export function createPartyOptions(
     });
   }
 
+  if (
+    !currentPartyCode.trim() &&
+    currentPartyName.trim() &&
+    !options.some((option) => normalizePartyLookupName(option.name) === normalizePartyLookupName(currentPartyName))
+  ) {
+    const normalizedName = normalizePartyLookupName(currentPartyName);
+    options.push({
+      description: "Not in Party Management",
+      label: "Unregistered party",
+      name: currentPartyName,
+      value: `apv-party:${normalizedName}`,
+    });
+  }
+
   return options;
+}
+
+function normalizePartyLookupName(value: string) {
+  return value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
 }
 
 export function createProjectOptions(

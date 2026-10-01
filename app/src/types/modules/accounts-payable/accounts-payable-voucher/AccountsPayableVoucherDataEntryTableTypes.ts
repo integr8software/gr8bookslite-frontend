@@ -5,7 +5,7 @@ export type AccountsPayableVoucherPartyAddTarget = { kind: "expense"; id: string
 
 export type AccountsPayableVoucherDataEntryTablesProps = {
   canAddPartyName: boolean;
-  onAddPartyName: (target: AccountsPayableVoucherPartyAddTarget) => void;
+  onAddPartyName: (target: AccountsPayableVoucherPartyAddTarget, suggestedPartyName?: string) => void;
   page: ReturnType<typeof useAccountsPayableVoucherFormPage>;
 };
 

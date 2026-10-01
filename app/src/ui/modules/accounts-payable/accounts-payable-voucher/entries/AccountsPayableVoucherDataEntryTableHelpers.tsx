@@ -128,6 +128,7 @@ export function findPartyRecordByCode(partyRecords: AccountsPayableVoucherLookup
 export function PartyDropdown({
   canAddPartyName = false,
   isReadonly,
+  onRegisterUnmatchedPartyName,
   onAddPartyName,
   onOpen,
   onSelect,
@@ -138,38 +139,54 @@ export function PartyDropdown({
   canAddPartyName?: boolean;
   isReadonly: boolean;
   onAddPartyName?: () => void;
+  onRegisterUnmatchedPartyName?: (partyName: string) => void;
   onOpen?: () => void;
   onSelect: (partyCode: string, partyName: string) => void;
   options: AppAdvancedDropdownOption[];
   partyCode: string;
   partyName: string;
 }) {
-  return (
-    <AppAdvancedDropdown
-      addAction={
-        !isReadonly && canAddPartyName && onAddPartyName
-          ? {
-              label: "Add Party Name",
-              onClick: onAddPartyName,
-            }
-          : undefined
-      }
-      value={partyCode || getPartyFallbackValue(partyName)}
-      readOnly={isReadonly}
-      options={options}
-      placeholder="Select Party Name"
-      searchPlaceholder="Search Party Name"
-      className={entryDropdownClassName()}
-      showSelectedDetails
-      onOpen={onOpen}
-      onChange={(value) => {
-        const selectedValue = String(value);
-        const party = options.find((option) => option.value === selectedValue);
-        const isFallbackValue = selectedValue.startsWith(PartyFallbackValuePrefix);
+  const isUnregistered =
+    Boolean(partyName.trim()) &&
+    !options.some((option) => option.name.trim().toLowerCase() === partyName.trim().toLowerCase() && !String(option.value).startsWith(PartyFallbackValuePrefix));
 
-        onSelect(isFallbackValue ? "" : (party?.value ?? ""), party?.name ?? (isFallbackValue ? selectedValue : ""));
-      }}
-    />
+  return (
+    <div className="grid gap-1">
+      <AppAdvancedDropdown
+        addAction={
+          !isReadonly && canAddPartyName && onAddPartyName
+            ? {
+                label: "Add Party Name",
+                onClick: onAddPartyName,
+              }
+            : undefined
+        }
+        value={partyCode || getPartyFallbackValue(partyName)}
+        readOnly={isReadonly}
+        options={options}
+        placeholder="Select Party Name"
+        searchPlaceholder="Search Party Name"
+        className={entryDropdownClassName()}
+        showSelectedDetails
+        onOpen={onOpen}
+        onChange={(value) => {
+          const selectedValue = String(value);
+          const party = options.find((option) => option.value === selectedValue);
+          const isFallbackValue = selectedValue.startsWith(PartyFallbackValuePrefix);
+
+          onSelect(isFallbackValue ? "" : (party?.value ?? ""), party?.name ?? (isFallbackValue ? selectedValue : ""));
+        }}
+      />
+      {!isReadonly && canAddPartyName && isUnregistered && onRegisterUnmatchedPartyName ? (
+        <button
+          type="button"
+          className="w-fit rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-800 hover:bg-amber-100"
+          onClick={() => onRegisterUnmatchedPartyName(partyName.trim())}
+        >
+          ⚠ Not in Party Management · Add party
+        </button>
+      ) : null}
+    </div>
   );
 }
 

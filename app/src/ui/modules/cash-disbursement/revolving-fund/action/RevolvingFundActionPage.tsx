@@ -1,18 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   RevolvingFundActionTabs,
   RevolvingFundLink,
 } from "@/app/src/constants/modules/cash-disbursement/revolving-fund/RevolvingFundConstants";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
+import {
+  getRevolvingFundPartyResponsibilityCenter,
+  getRevolvingFundSupplierAutoFill,
+} from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundData";
+import { createEwtOptions, createVatOptions } from "@/app/src/data/shared/tax/TaxData";
+import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import { useRevolvingFundActionPage } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund/useRevolvingFundActionPage";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import { useDisbursementTypeStore } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementType";
 import { useProjectMaintenanceStore } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
 import { useResponsibilityCenterStore } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import { DisbursementTypeQueryKeys } from "@/app/src/services/modules/financial-maintenance/disbursement-type/DisbursementTypeQueryKeys";
+import { PartyManagementQueryKeys } from "@/app/src/services/modules/party-management/PartyManagementQueryKeys";
 import type { RevolvingFundActionMode } from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
 import type { DisbursementType } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
 import type { ResponsibilityCenter } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
@@ -30,9 +37,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { RevolvingFundNotFound } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/action/RevolvingFundNotFound";
 import { RevolvingFundReportPreview } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/reports/RevolvingFundReportPreview";
 import { openRevolvingFundPdf } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/reports/RevolvingFundPdf";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 
 export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMode }) {
   const router = useRouter();
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("RF");
   const queryClient = useQueryClient();
   const [isDisbursementTypeDrawerOpen, setIsDisbursementTypeDrawerOpen] = useState(false);
   const [pendingDisbursementTypeItemId, setPendingDisbursementTypeItemId] = useState<string | null>(null);
@@ -47,6 +56,10 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   const disbursementTypeStore = useDisbursementTypeStore(undefined, { kind: "disbursement" });
   const projectStore = useProjectMaintenanceStore();
   const responsibilityCenterStore = useResponsibilityCenterStore();
+  const taxCodesQuery = useAlphanumericTaxCodes();
+  const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
+  const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
+  const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
   const page = useRevolvingFundActionPage({ mode, onSaved: () => router.push(RevolvingFundLink) });
   if (page.isRecordMissing) return <RevolvingFundNotFound />;
 
@@ -64,10 +77,24 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
         (record as unknown as { name?: string })?.name ||
         "";
       if (name) {
+        const expenseAccount =
+          record?.generatedAccounts?.find((account) => account.role === "EXPENSE") ??
+          record?.generatedAccounts?.[0];
+        const accountCode =
+          expenseAccount?.accountCode ||
+          (record as unknown as { accountCode?: string })?.accountCode ||
+          "";
+        const accountTitle =
+          expenseAccount?.accountTitle ||
+          (record as unknown as { accountTitle?: string })?.accountTitle ||
+          "";
+
         page.updateItem(pendingDisbursementTypeItemId, {
           disbursementType: name,
           expenseType: name,
           type: name,
+          accountCode,
+          accountTitle,
         });
       }
     }
@@ -75,8 +102,17 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
     setIsDisbursementTypeDrawerOpen(false);
   }
   function handleCreateParty(record: PartyInformationRecord) {
+    const responsibilityCenter = getRevolvingFundPartyResponsibilityCenter(record, responsibilityCenterStore.centers);
+
     page.updateField("partyCode", record.partyCodeNo);
     page.updateField("partyName", getPartyDisplayName(record));
+    if (responsibilityCenter.responsibilityCenterCode || responsibilityCenter.responsibilityCenter) {
+      page.updateField("responsibilityCenterCode", responsibilityCenter.responsibilityCenterCode);
+      page.updateField("responsibilityCenter", responsibilityCenter.responsibilityCenter);
+    } else {
+      page.updateField("responsibilityCenterCode", "");
+      page.updateField("responsibilityCenter", "");
+    }
     setIsPartyDrawerOpen(false);
   }
   function handleOpenSupplierDrawer(rowId: string) {
@@ -84,11 +120,18 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
     setIsSupplierDrawerOpen(true);
   }
   function handleCreateSupplier(record: PartyInformationRecord) {
+    void queryClient.invalidateQueries({ queryKey: PartyManagementQueryKeys.all() });
+
     if (pendingSupplierItemId) {
-      page.updateItem(pendingSupplierItemId, {
-        supplierCode: record.partyCodeNo,
-        supplierName: getPartyDisplayName(record),
+      const currentItem = page.values.items.find((item) => item.id === pendingSupplierItemId);
+      const autoFill = getRevolvingFundSupplierAutoFill(record, currentItem, {
+        responsibilityCenters: responsibilityCenterStore.centers,
+        vatOptions,
+        ewtOptions,
+        taxCodes,
       });
+
+      page.updateItem(pendingSupplierItemId, autoFill);
     }
     setPendingSupplierItemId(null);
     setIsSupplierDrawerOpen(false);
@@ -112,7 +155,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   return (
     <>
       <section className="grid gap-5">
-        <RevolvingFundActionHeader page={page} onPreview={() => page.setIsPreviewOpen(true)} />
+        <RevolvingFundActionHeader hasApprovalSetup={hasApprovalSetup} page={page} onPreview={() => page.setIsPreviewOpen(true)} />
         <ModuleTabs
           activeTab={page.activeTab}
           ariaLabel="Revolving fund sections"
@@ -148,6 +191,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
         isOpen={!page.isReadonly && isPartyDrawerOpen}
         isPending={partyStore.isMutating}
         records={partyStore.records}
+        suggestedPartyType="Employee"
         title="Add Custodian"
         onAddRecord={partyStore.addRecord}
         onClose={() => setIsPartyDrawerOpen(false)}
@@ -158,7 +202,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
         isPending={partyStore.isMutating}
         records={partyStore.records}
         suggestedPartyType="Vendor"
-        title="Add Vendor"
+        title="Add Supplier/Payee"
         onAddRecord={partyStore.addRecord}
         onClose={() => {
           setPendingSupplierItemId(null);

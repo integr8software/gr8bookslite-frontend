@@ -156,6 +156,7 @@ export function createPurchaseOrderFormValues(record?: PurchaseOrderRecord): Pur
     partialPayment: false,
     accountingEntries: createPurchaseOrderAccountingEntries(),
     items: [createBlankPurchaseOrderItem()],
+    attachments: [],
   };
 }
 
@@ -344,7 +345,7 @@ export function loadPurchaseOrders() {
 }
 
 function normalizePurchaseOrderRecordDefaults(record: Partial<PurchaseOrderRecord>): PurchaseOrderRecord {
-  const transNo = record.transNo ?? createNextPurchaseOrderTransNo(purchaseOrderSeedRecords);
+  const transNo = record.transNo ?? "";
 
   return {
     id: record.id ?? createPurchaseOrderId("po"),
@@ -391,6 +392,7 @@ function normalizePurchaseOrderRecordDefaults(record: Partial<PurchaseOrderRecor
         refNo: transNo,
       }),
     items: (record.items ?? [createBlankPurchaseOrderItem()]).map(normalizePurchaseOrderItemDefaults),
+    attachments: record.attachments ?? [],
   };
 }
 
@@ -458,17 +460,6 @@ export function savePurchaseOrders(records: PurchaseOrderRecord[]) {
   window.localStorage.setItem(PurchaseOrderStorageKey, JSON.stringify(records));
 }
 
-export function createNextPurchaseOrderTransNo(records: PurchaseOrderRecord[]) {
-  const nextNumber =
-    records.reduce((highest, record) => {
-      const numeric = Number.parseInt(record.transNo.replace(/\D/g, ""), 10);
-
-      return Number.isFinite(numeric) ? Math.max(highest, numeric) : highest;
-    }, 0) + 1;
-
-  return `PO-2026-${nextNumber.toString().padStart(4, "0")}`;
-}
-
 export function createPurchaseOrderId(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -518,6 +509,7 @@ export type PurchaseOrderTermScheduleContext = {
   datemode?: string;
   period?: string | number;
   downpayment?: string | number;
+  downpaymentType?: "PERCENTAGE" | "AMOUNT";
 };
 
 export function addMonthsClamped(date: Date, monthCount: number) {
@@ -606,17 +598,28 @@ export function generateDefaultPaymentSchedule(
   }
 
   const originalTotalAmount = Math.max(0, totalAmount);
-  const downpaymentPercentage = Math.min(100, Math.max(0, Number(matchedTerm?.downpayment ?? 0)));
-  const downpayment = roundPurchaseOrderMoney(originalTotalAmount * (downpaymentPercentage / 100));
+  const configuredDownpayment = Math.max(0, Number(matchedTerm?.downpayment ?? 0));
+  const isExactDownpayment = matchedTerm?.downpaymentType === "AMOUNT";
+  const downpayment = roundPurchaseOrderMoney(
+    isExactDownpayment
+      ? Math.min(originalTotalAmount, configuredDownpayment)
+      : originalTotalAmount * (Math.min(100, configuredDownpayment) / 100),
+  );
+  const downpaymentPercentage = originalTotalAmount > 0 ? (downpayment / originalTotalAmount) * 100 : 0;
   totalAmount = Math.max(0, originalTotalAmount - downpayment);
-  const downpaymentItems: PaymentScheduleItem[] = downpayment > 0 ? [{
-    id: createPurchaseOrderId("sched"),
-    installmentNo: 1,
-    dueDate: formatDateString(baseDate),
-    percentage: downpaymentPercentage,
-    amount: downpayment,
-    remarks: `Downpayment (${downpaymentPercentage}% of total)`,
-  }] : [];
+  const downpaymentItems: PaymentScheduleItem[] =
+    downpayment > 0
+      ? [{
+          id: createPurchaseOrderId("sched"),
+          installmentNo: 1,
+          dueDate: formatDateString(baseDate),
+          percentage: downpaymentPercentage,
+          amount: downpayment,
+          remarks: isExactDownpayment
+            ? `Downpayment (fixed amount: ${formatPurchaseOrderAmount(downpayment)})`
+            : `Downpayment (${downpaymentPercentage}% of total)`,
+        }]
+      : [];
 
   // Determine number of installments:
   // If term is in years (e.g. 1 year, Annual): 12 monthly payments per year!

@@ -138,6 +138,15 @@ export function DisbursementVoucherAccountingEntryTable({
   const computedDebit = totalDebit || accountingRows.reduce((sum, r) => sum + Number(r.debit || 0), 0);
   const computedCredit = totalCredit || accountingRows.reduce((sum, r) => sum + Number(r.credit || 0), 0);
   const computedVariance = variance !== undefined ? variance : Math.abs(computedDebit - computedCredit);
+  const orderedAccountingRows = useMemo(
+    () =>
+      [...accountingRows].sort((first, second) => {
+        const firstRank = Number(first.debit || 0) > 0 ? 0 : Number(first.credit || 0) > 0 ? 1 : 2;
+        const secondRank = Number(second.debit || 0) > 0 ? 0 : Number(second.credit || 0) > 0 ? 1 : 2;
+        return firstRank - secondRank;
+      }),
+    [accountingRows],
+  );
 
   return (
     <ModuleDataEntry
@@ -157,7 +166,7 @@ export function DisbursementVoucherAccountingEntryTable({
       }
       columns={columns}
       columnOptions={columnOptions}
-      rows={accountingRows}
+      rows={orderedAccountingRows}
       canConfigureColumnsWhenReadonly
       isDraggable={!isReadonly}
       isReadonly={isReadonly}

@@ -125,6 +125,11 @@ export function createHeaderUpdatedVoucherValues<TKey extends keyof AccountsPaya
   if (field === "creditAccountCode" && value !== current.creditAccountCode) nextValues.creditAccountId = undefined;
   if (field === "partyCode" && value !== current.partyCode) nextValues.partyId = undefined;
 
+  if (field === "responsibilityCenter" || field === "responsibilityCenterId") {
+    const nextRc = field === "responsibilityCenter" ? String(value ?? "") : nextValues.responsibilityCenter;
+    return syncInheritedLineResponsibilityCenters(nextValues, current.responsibilityCenter, nextRc);
+  }
+
   if (field !== "remarks") {
     if (field !== "partyCode" && field !== "partyName") {
       return nextValues;
@@ -134,6 +139,38 @@ export function createHeaderUpdatedVoucherValues<TKey extends keyof AccountsPaya
   }
 
   return syncInheritedExpenseLineParticulars(nextValues, current.remarks, String(value ?? ""));
+}
+
+export function syncInheritedLineResponsibilityCenters(
+  values: AccountsPayableVoucherFormValues,
+  previousCenter: string,
+  nextCenter: string,
+) {
+  return {
+    ...values,
+    accountingEntries: values.accountingEntries.map((entry) =>
+      shouldLineResponsibilityCenterFollowHeader(entry, previousCenter, nextCenter)
+        ? { ...entry, responsibilityCenter: nextCenter }
+        : entry,
+    ),
+    expenseLines: values.expenseLines.map((line) =>
+      shouldLineResponsibilityCenterFollowHeader(line, previousCenter, nextCenter)
+        ? { ...line, responsibilityCenter: nextCenter }
+        : line,
+    ),
+  };
+}
+
+export function shouldLineResponsibilityCenterFollowHeader(
+  row: Pick<AccountsPayableVoucherExpenseLine, "responsibilityCenter">,
+  previousCenter: string,
+  nextCenter: string,
+) {
+  const rowCenter = (row.responsibilityCenter ?? "").trim();
+  const prev = (previousCenter ?? "").trim();
+  const next = (nextCenter ?? "").trim();
+
+  return rowCenter === "" || (prev !== "" && rowCenter === prev) || (next !== "" && rowCenter === next);
 }
 
 export function syncInheritedLineParties(values: AccountsPayableVoucherFormValues, previousPartyCode: string, previousPartyName: string) {
@@ -189,9 +226,7 @@ export function syncInheritedExpenseLineParticulars(
 ) {
   return {
     ...values,
-    expenseLines: values.expenseLines.map((line) =>
-      shouldExpenseLineParticularsFollowRemarks(line, previousRemarks) ? { ...line, particulars: nextRemarks } : line,
-    ),
+    expenseLines: values.expenseLines.map((line) => ({ ...line, particulars: "" })),
   };
 }
 
@@ -209,7 +244,9 @@ export function shouldSyncGeneratedAccountingForHeaderField(field: keyof Account
     field === "partyCode" ||
     field === "partyName" ||
     field === "referenceNo" ||
-    field === "remarks"
+    field === "remarks" ||
+    field === "responsibilityCenter" ||
+    field === "responsibilityCenterId"
   );
 }
 
@@ -281,6 +318,7 @@ export function syncManualAccountingTaxEntries(
   };
 }
 
+
 export function createManualInputVatAccountingEntry(
   sourceEntry: AccountsPayableVoucherAccountingEntry,
   taxAccountingContext: AccountsPayableVoucherTaxAccountingContext,
@@ -308,7 +346,7 @@ export function createManualInputVatAccountingEntry(
     atcCode: "",
     credit: vatEntryAmounts.credit,
     debit: vatEntryAmounts.debit,
-    particulars: createManualAccountingTaxParticulars(sourceEntry),
+    particulars: "",
     vatType: AccountsPayableVoucherInputVatTaxLabel,
   });
 }
@@ -341,7 +379,7 @@ export function createManualEwtAccountingEntry(
     atcCode: sourceEntry.atcCode,
     credit: ewtEntryAmounts.credit,
     debit: ewtEntryAmounts.debit,
-    particulars: createManualAccountingTaxParticulars(sourceEntry),
+    particulars: "",
     vatType: AccountsPayableVoucherEwtTaxLabel,
   });
 }
@@ -373,7 +411,7 @@ export function createManualDefaultPayableAccountingEntry(
     accountTitle: values.creditAccountTitle,
     credit: payableEntryAmounts.credit,
     debit: payableEntryAmounts.debit,
-    particulars: referenceEntry?.particulars || "Record supplier payable",
+    particulars: "",
     partyCode: values.partyCode || referenceEntry?.partyCode || "",
     partyName: values.partyName || referenceEntry?.partyName || "",
     refNo: referenceEntry?.refNo || values.referenceNo,
@@ -393,6 +431,12 @@ export function createAccountsPayableVoucherGeneratedAccountingEntries(
   const debitEntries: AccountsPayableVoucherAccountingEntry[] = [];
   const ewtEntries: AccountsPayableVoucherAccountingEntry[] = [];
 
+  const linesWithVat = lines.filter((line) => line.vat.trim() && hasNonZeroAccountingAmount(line.vatAmount));
+  const uniqueParties = new Set(
+    linesWithVat.map((line) => (line.partyName.trim() || values.partyName.trim()).toLowerCase()),
+  );
+  const isSingleParty = uniqueParties.size <= 1;
+
   lines.forEach((line) => {
     const commonFields = createGeneratedAccountingCommonFields(values, line);
     const netAmount = roundAccountingAmount(line.netAmount);
@@ -400,21 +444,41 @@ export function createAccountsPayableVoucherGeneratedAccountingEntries(
     const ewtAmount = roundAccountingAmount(line.ewtAmount);
     const netEntryAmounts = getSignedAccountingEntryAmounts(netAmount, AccountsPayableVoucherAccountingDebitSide);
 
+    const matchedAccount =
+      findModuleChartAccount(line.expenseAccountCode, taxAccountingContext.accountOptions) ??
+      (line.expenseAccountId ? findModuleChartAccount(line.expenseAccountId, taxAccountingContext.accountOptions) : undefined) ??
+      taxAccountingContext.accountOptions.find(
+        (a) =>
+          (line.expenseAccountCode && a.accountNumber?.toLowerCase() === line.expenseAccountCode.toLowerCase()) ||
+          (line.expenseAccountId && a.id?.toLowerCase() === line.expenseAccountId.toLowerCase()) ||
+          (line.expenseAccountCode && a.accountName?.toLowerCase() === line.expenseAccountCode.toLowerCase()) ||
+          (line.expenseType && a.accountName?.toLowerCase() === line.expenseType.toLowerCase()),
+      );
+
+    const resolvedAccountCode = matchedAccount?.accountNumber || line.expenseAccountCode;
+    const resolvedAccountTitle =
+      matchedAccount?.accountName ||
+      (matchedAccount?.description && matchedAccount.description !== matchedAccount.accountName ? matchedAccount.description : undefined) ||
+      line.expenseType.trim();
+    const resolvedAccountId = matchedAccount?.id || line.expenseAccountId;
+
     debitEntries.push(
       createAccountsPayableVoucherAccountingEntry(debitEntries.length + 1, {
         ...commonFields,
         id: `apv-entry-expense-${line.id}`,
-        accountId: line.expenseAccountId,
-        accountCode: line.expenseAccountCode,
-        accountTitle: line.expenseType,
+        accountId: resolvedAccountId,
+        accountCode: resolvedAccountCode,
+        accountTitle: resolvedAccountTitle,
         atcCode: "",
         credit: netEntryAmounts.credit,
         debit: netEntryAmounts.debit,
+        particulars: getGeneratedLineParticulars(values, line),
         vatType: getExpenseVatType(line, taxAccountingContext),
       }),
     );
 
-    if (line.vat.trim() && hasNonZeroAccountingAmount(vatAmount)) {
+    // If multiple distinct parties are present, generate per-line Input VAT
+    if (!isSingleParty && line.vat.trim() && hasNonZeroAccountingAmount(vatAmount)) {
       const vatEntryAmounts = getSignedAccountingEntryAmounts(vatAmount, AccountsPayableVoucherAccountingDebitSide);
 
       debitEntries.push(
@@ -453,9 +517,43 @@ export function createAccountsPayableVoucherGeneratedAccountingEntries(
     }
   });
 
-  const totalAmountDue = roundAccountingAmount(lines.reduce((sum, line) => sum + Number(line.totalAmountDue || 0), 0));
-  const hasCreditAccount = values.creditAccountCode.trim() !== "" || values.creditAccountTitle.trim() !== "";
-  const shouldCreateCreditEntry = hasNonZeroAccountingAmount(totalAmountDue) || (hasCreditAccount && debitEntries.length > 0);
+  // If single party, summarize all Input VAT into a single debit entry
+  if (isSingleParty && linesWithVat.length > 0) {
+    const totalVatAmount = roundAccountingAmount(
+      linesWithVat.reduce((sum, line) => sum + roundAccountingAmount(line.vatAmount), 0),
+    );
+
+    if (hasNonZeroAccountingAmount(totalVatAmount)) {
+      const representativeLine = linesWithVat[0];
+      const vatEntryAmounts = getSignedAccountingEntryAmounts(totalVatAmount, AccountsPayableVoucherAccountingDebitSide);
+      const commonPartyCode = representativeLine?.partyCode || values.partyCode;
+      const commonPartyName = representativeLine?.partyName || values.partyName;
+      const commonRefNo = representativeLine?.referenceNo || values.referenceNo;
+      const allSameRc = linesWithVat.every((l) => l.responsibilityCenter === linesWithVat[0].responsibilityCenter);
+      const commonRc = allSameRc ? linesWithVat[0].responsibilityCenter : values.responsibilityCenter || "";
+
+      debitEntries.push(
+        createAccountsPayableVoucherAccountingEntry(debitEntries.length + 1, {
+          id: "apv-entry-input-vat-summary",
+          accountId: inputVatAccount.accountId,
+          accountCode: inputVatAccount.accountCode,
+          accountTitle: inputVatAccount.accountTitle,
+          atcCode: "",
+          credit: vatEntryAmounts.credit,
+          debit: vatEntryAmounts.debit,
+          particulars: "",
+          partyCode: commonPartyCode,
+          partyName: commonPartyName,
+          refNo: commonRefNo,
+          responsibilityCenter: commonRc,
+          vatType: AccountsPayableVoucherInputVatTaxLabel,
+        }),
+      );
+    }
+  }
+
+  const totalAmountDue = roundAccountingAmount(values.amount);
+  const shouldCreateCreditEntry = hasDefaultPayableAccount(values) && hasNonZeroAccountingAmount(totalAmountDue);
 
   if (!shouldCreateCreditEntry && debitEntries.length === 0 && ewtEntries.length === 0) {
     return createBlankGeneratedAccountingEntries();
@@ -471,7 +569,7 @@ export function createAccountsPayableVoucherGeneratedAccountingEntries(
         accountTitle: values.creditAccountTitle,
         credit: payableEntryAmounts.credit,
         debit: payableEntryAmounts.debit,
-        particulars: referenceEntry?.particulars || "Record supplier payable",
+        particulars: "",
         partyCode: values.partyCode || referenceEntry?.partyCode || "",
         partyName: values.partyName || referenceEntry?.partyName || "",
         refNo: referenceEntry?.refNo || values.referenceNo,
@@ -485,7 +583,7 @@ export function createAccountsPayableVoucherGeneratedAccountingEntries(
 
 export function createGeneratedAccountingCommonFields(values: AccountsPayableVoucherFormValues, line: AccountsPayableVoucherExpenseLine) {
   return {
-    particulars: getGeneratedLineParticulars(values, line),
+    particulars: "",
     partyCode: line.partyCode || values.partyCode,
     partyName: line.partyName || values.partyName,
     refNo: line.referenceNo || values.referenceNo,
@@ -494,11 +592,11 @@ export function createGeneratedAccountingCommonFields(values: AccountsPayableVou
 }
 
 export function createGeneratedTaxParticulars(values: AccountsPayableVoucherFormValues, line: AccountsPayableVoucherExpenseLine) {
-  return getGeneratedLineParticulars(values, line) || line.expenseType.trim();
+  return "";
 }
 
 export function getGeneratedLineParticulars(values: AccountsPayableVoucherFormValues, line: AccountsPayableVoucherExpenseLine) {
-  return line.particulars.trim() || values.remarks.trim();
+  return line.particulars.trim() || line.expenseType.trim() || values.remarks.trim();
 }
 
 export function getExpenseVatType(line: AccountsPayableVoucherExpenseLine, context: AccountsPayableVoucherTaxAccountingContext) {
@@ -723,10 +821,10 @@ export function hasNonZeroAmount(value: number) {
 
 export function createInheritedLineDefaults(values: AccountsPayableVoucherFormValues, rows: Array<{ responsibilityCenter: string }> = []) {
   return {
-    particulars: values.remarks,
+    particulars: "",
     partyCode: values.partyCode,
     partyName: values.partyName,
-    responsibilityCenter: getLastResponsibilityCenter(rows),
+    responsibilityCenter: getLastResponsibilityCenter(rows) || values.responsibilityCenter || "",
   };
 }
 

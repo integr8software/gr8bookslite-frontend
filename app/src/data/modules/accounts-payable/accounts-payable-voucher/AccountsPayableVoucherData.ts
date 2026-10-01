@@ -5,6 +5,7 @@ import type {
   AccountsPayableVoucherRecord,
 } from "@/app/src/types/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import type { TermsMaintenance } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
+import { parseFlexibleDate, toIsoDate } from "@/app/src/utils/date.util";
 
 export function createAccountsPayableVoucherInitialFormValues(baseCurrencyCode = "PHP"): AccountsPayableVoucherFormValues {
   return {
@@ -125,7 +126,8 @@ export function createAccountsPayableVoucherFormValues(
     expenseLines: record.expenseLines.map((line) =>
       createAccountsPayableVoucherExpenseLine(line.lineNumber, {
         ...line,
-        particulars: getParticularsWithRemarksFallback(line.particulars, remarks),
+        expenseType: line.expenseType || line.particulars,
+        particulars: "",
       }),
     ),
     accountingEntries: record.accountingEntries.map((entry) => ({ ...entry })),
@@ -274,7 +276,7 @@ export function accountsPayableVoucherExpenseLineHasItem(line: AccountsPayableVo
   );
 }
 
-function normalizeAccountsPayableVoucherFormValues(values: AccountsPayableVoucherFormValues): AccountsPayableVoucherFormValues {
+export function normalizeAccountsPayableVoucherFormValues(values: AccountsPayableVoucherFormValues): AccountsPayableVoucherFormValues {
   const syncedValues = syncAccountsPayableVoucherExpenseLinesAndAmount(values);
 
   return {
@@ -302,7 +304,7 @@ function normalizeAccountsPayableVoucherFormValues(values: AccountsPayableVouche
         expenseType: line.expenseType.trim(),
         partyCode: line.partyCode.trim(),
         partyName: line.partyName.trim(),
-        particulars: getParticularsWithRemarksFallback(line.particulars, syncedValues.remarks),
+        particulars: line.particulars.trim(),
         responsibilityCenter: line.responsibilityCenter.trim(),
         referenceNo: line.referenceNo.trim(),
       })),
@@ -344,21 +346,11 @@ export function calculateAccountsPayableVoucherDueDate(
 }
 
 function createLocalDate(value: string) {
-  const [year, month, day] = value.split("-").map(Number);
-
-  if (!year || !month || !day) {
-    return null;
-  }
-
-  return new Date(year, month - 1, day);
+  return parseFlexibleDate(value);
 }
 
 function formatDateValue(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
+  return toIsoDate(date);
 }
 
 function addMonthsClamped(date: Date, monthCount: number) {

@@ -3,6 +3,7 @@ import type { Table } from "@tanstack/react-table";
 import type { useItemsListPage } from "@/app/src/hooks/modules/item-management/items/useItemsListPage";
 
 export type ItemStatus = "Active" | "Inactive";
+export type ItemType = "Goods" | "Services" | "Expenses" | "Fixed Asset";
 
 export type ItemBehavior =
   | "Sellable Item"
@@ -152,6 +153,7 @@ export type ItemPriceListAssignment = {
   id: string;
   priceListId: string;
   price: number;
+  discount?: number;
 };
 
 export type ItemRecord = {
@@ -161,6 +163,7 @@ export type ItemRecord = {
   code: string;
   skuCode: string;
   name: string;
+  itemType?: ItemType | "";
   model: string;
   externalReferenceCode: string;
   brand: string;
@@ -212,6 +215,7 @@ export type ItemFormValues = {
   code: string;
   skuCode: string;
   name: string;
+  itemType: ItemType | "";
   model: string;
   externalReferenceCode: string;
   brand: string;

@@ -198,6 +198,11 @@ export const MaintenanceSpotlightTutorialConfigs: readonly MaintenanceSpotlightT
     addMode: "none",
     label: "Multi-Currency Setup",
   },
+  {
+    href: "/others/beginning-balance-uploader",
+    addMode: "none",
+    label: "Beginning Balance Uploader",
+  },
 ];
 
 export const MaintenanceAddSpotlightTutorialConfigs: readonly MaintenanceSpotlightTutorialConfig[] = [

@@ -19,6 +19,7 @@ import type {
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import { CashVoucherStatuses } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { formatCurrency as formatCurrencyValue, roundCurrency } from "@/app/src/utils/currency.util";
+import { parseFlexibleDate } from "@/app/src/utils/date.util";
 import { parseTaxPercent } from "@/app/src/utils/percentage.util";
 
 export const CashVoucherInitialEntryDraft: CashVoucherEntryDraft = {
@@ -107,6 +108,28 @@ export function sanitizeCashVoucherRecord(voucher: CashVoucherRecord): CashVouch
     updatedBy: voucher.updatedBy ?? voucher.preparedBy ?? "",
     updatedAt,
   };
+}
+
+export function getCashVoucherDisplayAmount(voucher: CashVoucherRecord | undefined, fallbackAmount = 0) {
+  const cashEntry = voucher?.lineEntries?.find((entry) => {
+    const accountName = entry.accountName.trim().toLowerCase();
+
+    return (
+      entry.id.startsWith("auto-credit-") ||
+      accountName === "cash on hand" ||
+      accountName.startsWith("cash in bank")
+    );
+  });
+  const cashAmount = Number(cashEntry?.credit ?? 0);
+  const disburseAmount = Number(voucher?.disburseAmount ?? 0);
+
+  if (Number.isFinite(cashAmount) && cashAmount > 0) {
+    return roundCurrency(cashAmount);
+  }
+
+  return Number.isFinite(disburseAmount) && disburseAmount > 0
+    ? roundCurrency(disburseAmount)
+    : voucher?.amount ?? fallbackAmount;
 }
 
 function normalizeGeneratedCashVoucherRemarks(entries: CashVoucherLineEntry[]) {
@@ -784,11 +807,20 @@ export function formatCurrency(amount: number) {
 }
 
 export function formatDateLabel(value: string) {
+  if (!value) {
+    return "-";
+  }
+
+  const date = parseFlexibleDate(value);
+  if (!date || Number.isNaN(date.getTime())) {
+    return value.trim() || "-";
+  }
+
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
-  }).format(new Date(value));
+  }).format(date);
 }
 
 export function getCashVoucherDisplayStatus(status: string): CashVoucherDisplayStatus {

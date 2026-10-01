@@ -107,21 +107,6 @@ export function OcrMaintenanceGeneralForm({
           </select>
         </FormField>
 
-        {/* OCR Status (Enabled / Disabled) */}
-        <FormField
-          label="OCR Scanning Status"
-          helper="Master switch for OCR extraction on this document type."
-        >
-          <AppSwitch
-            value={values.ocrEnabled}
-            onChange={(val) => onUpdateField("ocrEnabled", val)}
-            disabled={isReadonly}
-            readOnly={isReadonly}
-            trueOption={{ label: "OCR Enabled", value: true }}
-            falseOption={{ label: "OCR Disabled", value: false }}
-          />
-        </FormField>
-
         {/* Review Policy */}
         <FormField
           label="Review Policy"
@@ -227,9 +212,9 @@ export function OcrMaintenanceGeneralForm({
           />
         </FormField>
 
-        {/* Configuration Status */}
+        {/* Status */}
         <FormField
-          label="Configuration Status"
+          label="Status"
           error={errors.status}
           helper="Inactive pauses scanning without deleting the configuration."
           required

@@ -2,12 +2,17 @@ import {
   type ChangeEvent as ReactChangeEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import toast from "react-hot-toast";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useAuthProfileQuery } from "@/app/src/hooks/auth/useAuthProfileQuery";
+import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
+import { FormatTinNumber } from "@/app/src/data/shared/tax/TaxData";
 import {
   DefaultCustomizeReportModuleId,
   DefaultGridSize,
@@ -28,9 +33,15 @@ import {
   CustomizeReportPresetTemplates,
   CustomizeReportSampleData,
   CustomizeReportStorageKey,
+  PurchaseRequestDefaultGroupId,
   getDefaultCustomizeReportLayout,
+  migratePurchaseOrderCustomizeReportFields,
+  migratePurchaseOrderCustomizeReportLines,
+  getPurchaseRequestCustomizeReportTableSetup,
+  migratePurchaseRequestCustomizeReportFields,
 } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
 import { useCustomizeReportPdfPreview } from "@/app/src/hooks/modules/system-administration/customized-reports/useCustomizeReportPdfPreview";
+import { createCustomizeReportCodeDataUrl } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
 import type {
   AlignmentGuide,
   AlignDistributionAction,
@@ -58,6 +69,7 @@ import {
   getLineBounds,
   getMarginSetupWithDefaults,
   getPageSetupWithDefaults,
+  getPurchaseOrderCustomizeReportTableSetup,
   getReportData,
   getReportStorageKey,
   getSelectedElementKey,
@@ -70,6 +82,10 @@ import {
   parseSelectedElementKey,
 } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
 import { validateCustomizeReportLayout } from "@/app/src/ui/modules/system-administration/customized-reports/validation/CustomizeReportValidation";
+import {
+  GetCustomizedReportLayout,
+  SaveCustomizedReportLayout,
+} from "@/app/src/services/modules/system-administration/customized-reports/CustomizeReportApi";
 
 const CustomizeReportElementTypes = {
   Field: "field",
@@ -78,6 +94,13 @@ const CustomizeReportElementTypes = {
 } as const;
 
 const CustomizeReportTableElementId = "items-table";
+const PurchaseRequestReportId = "purchasing-purchase-request";
+const PurchaseOrderReportId = "purchasing-purchase-order";
+const BackendReportModuleCodes: Partial<Record<string, string>> = {
+  "accounts-payable-accounts-payable-voucher": "APV",
+  [PurchaseRequestReportId]: "PR",
+  "purchasing-purchase-order": "PO",
+};
 
 const CustomizeReportLineOrientations = {
   Horizontal: "horizontal",
@@ -99,6 +122,16 @@ type ClipboardElement =
     };
 
 export function useCustomizeReportDesigner() {
+  const accessToken = useAppStore((state) => state.accessToken);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const authProfileQuery = useAuthProfileQuery({ accessToken });
+  const activeCompany = authProfileQuery.data?.companies?.find(
+    (company) => company.companyId === (activeCompanyId ?? authProfileQuery.data?.activeCompanyId),
+  );
+  const workspaceCompanyQuery = useWorkspaceCompanyRecord(activeCompany?.companyId ? String(activeCompany.companyId) : undefined);
+  const workspaceCompany = workspaceCompanyQuery.data;
+  const companyLogoUrl = activeCompany?.logoPublicUrl ?? "";
   const [fields, setFields] = useState<CustomizeReportField[]>(CustomizeReportFields);
   const [lines, setLines] = useState<CustomizeReportLine[]>(CustomizeReportLines);
   const [pageSetup, setPageSetup] = useState<CustomizeReportPageSetup>(CustomizeReportDefaultPageSetup);
@@ -133,9 +166,38 @@ export function useCustomizeReportDesigner() {
   const canUndo = layoutHistory.past.length > 0;
   const canRedo = layoutHistory.future.length > 0;
 
+  function getSelectedReportTableSetup(tableSetup?: CustomizeReportTableSetup) {
+    if (selectedReportId === PurchaseRequestReportId) {
+      return getPurchaseRequestCustomizeReportTableSetup(tableSetup);
+    }
+
+    if (selectedReportId === PurchaseOrderReportId) {
+      return getPurchaseOrderCustomizeReportTableSetup(tableSetup);
+    }
+
+    return getTableSetupWithDefaults(tableSetup);
+  }
+
   function getCurrentLayout(): CustomizeReportLayout {
     return cloneLayout({ fields, lines, pageSetup, tableSetup, marginSetup });
   }
+
+  const getElementGroupId = useCallback(
+    (type: CustomizeReportElementType, id: string) => {
+      if (type === CustomizeReportElementTypes.Field) {
+        const groupId = fields.find((field) => field.id === id)?.groupId || null;
+        return groupId === PurchaseRequestDefaultGroupId ? null : groupId;
+      }
+
+      if (type === CustomizeReportElementTypes.Line) {
+        const groupId = lines.find((line) => line.id === id)?.groupId || null;
+        return groupId === PurchaseRequestDefaultGroupId ? null : groupId;
+      }
+
+      return null;
+    },
+    [fields, lines],
+  );
 
   function snapValue(value: number) {
     if (!snapToGrid) {
@@ -156,11 +218,21 @@ export function useCustomizeReportDesigner() {
 
   function restoreLayoutSnapshot(layout: CustomizeReportLayout) {
     const nextLayout = cloneLayout(layout);
+    const restoredFields =
+      selectedReportId === PurchaseRequestReportId
+        ? migratePurchaseRequestCustomizeReportFields(
+            nextLayout.fields.filter((field) => !["pr-nothing-follows", "pr-total-label", "totalAmount"].includes(field.id)),
+          )
+        : selectedReportId === PurchaseOrderReportId
+          ? migratePurchaseOrderCustomizeReportFields(nextLayout.fields)
+          : nextLayout.fields;
+    const restoredLines =
+      selectedReportId === PurchaseOrderReportId ? migratePurchaseOrderCustomizeReportLines(nextLayout.lines) : nextLayout.lines;
 
-    setFields(nextLayout.fields);
-    setLines(nextLayout.lines);
+    setFields(restoredFields);
+    setLines(restoredLines);
     setPageSetup(getPageSetupWithDefaults(nextLayout.pageSetup));
-    setTableSetup(getTableSetupWithDefaults(nextLayout.tableSetup));
+    setTableSetup(getSelectedReportTableSetup(nextLayout.tableSetup));
     setMarginSetup(getMarginSetupWithDefaults(nextLayout.marginSetup));
     setAlignmentGuides([]);
 
@@ -175,7 +247,7 @@ export function useCustomizeReportDesigner() {
       }
     }
 
-    const restoredField = nextLayout.fields.find((field) => field.id === selectedFieldId) || nextLayout.fields[0];
+    const restoredField = restoredFields.find((field) => field.id === selectedFieldId) || restoredFields[0];
 
     setSelectedFieldId(restoredField?.id || CustomizeReportFields[0].id);
     setSelectedLineId(null);
@@ -212,53 +284,101 @@ export function useCustomizeReportDesigner() {
   }
 
   useEffect(() => {
+    let isCancelled = false;
     const reportStorageKey = getReportStorageKey(selectedReportId);
     const legacyStoredLayout =
       selectedReportId === DefaultCustomizeReportModuleId ? window.localStorage.getItem(CustomizeReportStorageKey) : null;
     const storedLayout = window.localStorage.getItem(reportStorageKey) || legacyStoredLayout;
 
-    if (!storedLayout) {
-      const defaultLayout = getDefaultCustomizeReportLayout(selectedReportId);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Restore the selected report layout from localStorage when the report changes.
-      setFields(defaultLayout.fields);
-      setLines(defaultLayout.lines);
+    async function restoreLayout() {
+      const backendModuleCode = BackendReportModuleCodes[selectedReportId];
+
+      if (backendModuleCode && activeBranchId) {
+        try {
+          const savedReport = await GetCustomizedReportLayout(backendModuleCode, activeBranchId);
+
+          if (!isCancelled && isSavedLayout(savedReport.layout)) {
+            restoreLayoutState(savedReport.layout);
+            return;
+          }
+        } catch {
+          // A missing backend layout falls back to the local/default layout.
+        }
+      }
+
+      if (!storedLayout) {
+        restoreLayoutState(getDefaultCustomizeReportLayout(selectedReportId));
+        return;
+      }
+
+      try {
+        const parsedLayout = JSON.parse(storedLayout) as CustomizeReportField[] | CustomizeReportLayout;
+        const nextFields = isSavedLayout(parsedLayout) ? parsedLayout.fields : parsedLayout;
+        const nextLines = isSavedLayout(parsedLayout) ? parsedLayout.lines : CustomizeReportLines;
+        const nextPageSetup = isSavedLayout(parsedLayout)
+          ? getPageSetupWithDefaults(parsedLayout.pageSetup)
+          : getPageSetupWithDefaults(CustomizeReportDefaultPageSetup);
+        const nextTableSetup = getSelectedReportTableSetup(isSavedLayout(parsedLayout) ? parsedLayout.tableSetup : undefined);
+        const nextMarginSetup = isSavedLayout(parsedLayout) ? getMarginSetupWithDefaults(parsedLayout.marginSetup) : DefaultMarginSetup;
+
+        restoreLayoutState({
+          fields: nextFields,
+          lines: nextLines,
+          pageSetup: nextPageSetup,
+          tableSetup: nextTableSetup,
+          marginSetup: nextMarginSetup,
+        });
+      } catch {
+        window.localStorage.removeItem(reportStorageKey);
+        restoreLayoutState(getDefaultCustomizeReportLayout(selectedReportId));
+      }
+    }
+
+    function restoreLayoutState(defaultLayout: CustomizeReportLayout) {
+      if (isCancelled) {
+        return;
+      }
+
+      const layoutFields =
+        selectedReportId === PurchaseRequestReportId
+          ? migratePurchaseRequestCustomizeReportFields(
+              defaultLayout.fields.filter((field) => !["pr-nothing-follows", "pr-total-label", "totalAmount"].includes(field.id)),
+            )
+          : selectedReportId === PurchaseOrderReportId
+            ? migratePurchaseOrderCustomizeReportFields(defaultLayout.fields)
+            : defaultLayout.fields;
+      const layoutTableSetup = getSelectedReportTableSetup(defaultLayout.tableSetup);
+      const savedLayoutLines =
+        selectedReportId === PurchaseOrderReportId ? migratePurchaseOrderCustomizeReportLines(defaultLayout.lines) : defaultLayout.lines;
+
+      const purchaseRequestBorderLines =
+        selectedReportId === PurchaseRequestReportId
+          ? getDefaultCustomizeReportLayout(selectedReportId).lines.filter(
+              (line) =>
+                line.id.startsWith("pr-page-border-") || line.id === "pr-signature-outer-left" || line.id === "pr-signature-outer-right",
+            )
+          : [];
+      const savedLineIds = new Set(savedLayoutLines.map((line) => line.id));
+      const layoutLines = [...savedLayoutLines, ...purchaseRequestBorderLines.filter((line) => !savedLineIds.has(line.id))];
+
+      setFields(layoutFields);
+      setLines(layoutLines);
       setPageSetup(getPageSetupWithDefaults(defaultLayout.pageSetup));
-      setTableSetup(getTableSetupWithDefaults(defaultLayout.tableSetup));
+      setTableSetup(layoutTableSetup);
       setMarginSetup(getMarginSetupWithDefaults(defaultLayout.marginSetup));
-      setSelectedFieldId(defaultLayout.fields[0]?.id || CustomizeReportFields[0].id);
+      setSelectedFieldId(layoutFields[0]?.id || CustomizeReportFields[0].id);
       setSelectedLineId(null);
       setSelectedElementType(CustomizeReportElementTypes.Field);
-      setSelectedElementKeys(
-        defaultLayout.fields[0] ? [getSelectedElementKey(CustomizeReportElementTypes.Field, defaultLayout.fields[0].id)] : [],
-      );
+      setSelectedElementKeys(layoutFields[0] ? [getSelectedElementKey(CustomizeReportElementTypes.Field, layoutFields[0].id)] : []);
       setLayoutHistory({ past: [], future: [] });
-      return;
     }
 
-    try {
-      const parsedLayout = JSON.parse(storedLayout) as CustomizeReportField[] | CustomizeReportLayout;
-      const nextFields = isSavedLayout(parsedLayout) ? parsedLayout.fields : parsedLayout;
-      const nextLines = isSavedLayout(parsedLayout) ? parsedLayout.lines : CustomizeReportLines;
-      const nextPageSetup = isSavedLayout(parsedLayout)
-        ? getPageSetupWithDefaults(parsedLayout.pageSetup)
-        : getPageSetupWithDefaults(CustomizeReportDefaultPageSetup);
-      const nextTableSetup = isSavedLayout(parsedLayout) ? getTableSetupWithDefaults(parsedLayout.tableSetup) : DefaultTableSetup;
-      const nextMarginSetup = isSavedLayout(parsedLayout) ? getMarginSetupWithDefaults(parsedLayout.marginSetup) : DefaultMarginSetup;
+    void restoreLayout();
 
-      setFields(nextFields);
-      setLines(nextLines);
-      setPageSetup(nextPageSetup);
-      setTableSetup(nextTableSetup);
-      setMarginSetup(nextMarginSetup);
-      setSelectedFieldId(nextFields[0]?.id || CustomizeReportFields[0].id);
-      setSelectedLineId(null);
-      setSelectedElementType(CustomizeReportElementTypes.Field);
-      setSelectedElementKeys(nextFields[0] ? [getSelectedElementKey(CustomizeReportElementTypes.Field, nextFields[0].id)] : []);
-      setLayoutHistory({ past: [], future: [] });
-    } catch {
-      window.localStorage.removeItem(reportStorageKey);
-    }
-  }, [selectedReportId]);
+    return () => {
+      isCancelled = true;
+    };
+  }, [activeBranchId, selectedReportId]);
 
   const selectedField = useMemo(() => fields.find((field) => field.id === selectedFieldId) || fields[0], [fields, selectedFieldId]);
 
@@ -283,7 +403,7 @@ export function useCustomizeReportDesigner() {
           }
 
           if (type === CustomizeReportElementTypes.Table) {
-            return { key, type, id, bounds: getTableBounds(tableSetup) };
+            return { key, type, id, bounds: getTableBounds(tableSetup, selectedReportId === PurchaseRequestReportId) };
           }
 
           const line = lines.find((currentLine) => currentLine.id === id);
@@ -301,14 +421,48 @@ export function useCustomizeReportDesigner() {
       .filter((groupId): groupId is string => Boolean(groupId));
 
     return [...new Set(groupIds)];
-  }, [fields, lines, selectedElements]);
+  }, [getElementGroupId, selectedElements]);
   const canGroupSelection = selectedElements.filter((element) => element.type !== CustomizeReportElementTypes.Table).length > 1;
   const canUngroupSelection = selectedGroupIds.length > 0;
 
-  const reportData = useMemo(
-    () => (selectedReport ? getReportData(CustomizeReportSampleData, selectedReport) : CustomizeReportSampleData),
-    [selectedReport],
-  );
+  const reportData = useMemo(() => {
+    const data = selectedReport ? getReportData(CustomizeReportSampleData, selectedReport) : CustomizeReportSampleData;
+
+    if (selectedReport?.id === PurchaseOrderReportId) {
+      return {
+        ...data,
+        companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
+        companyAddress: workspaceCompany?.address ?? "",
+        companyContactLine: [
+          workspaceCompany?.contactNumber ? `Contact: ${workspaceCompany.contactNumber}` : "",
+          workspaceCompany?.website ? `Website: ${workspaceCompany.website}` : "",
+        ]
+          .filter(Boolean)
+          .join("  |  "),
+        logoImageUrl: workspaceCompany?.logoUrl || companyLogoUrl,
+        companyTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : "",
+        items: Array.from({ length: tableSetup.previewRows }, () => ({})),
+      };
+    }
+
+    if (selectedReport?.id === PurchaseRequestReportId) {
+      return {
+        ...data,
+        companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
+        vatRegTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : "",
+        companyTinLine: workspaceCompany?.tin ? `TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
+        companyAddress: workspaceCompany?.address ?? "",
+        companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
+        logoImageUrl: workspaceCompany?.logoUrl ?? companyLogoUrl,
+        referenceCodeImage: createCustomizeReportCodeDataUrl(
+          fields.find((field) => field.id === "pr-barcode")?.codeFormat || "barcode",
+          String(data.documentNo ?? ""),
+        ),
+      };
+    }
+
+    return data;
+  }, [activeCompany?.companyName, companyLogoUrl, fields, selectedReport, tableSetup.previewRows, workspaceCompany]);
 
   const templatePreview = useMemo(() => buildReportTemplate(fields, lines, pageSetup, tableSetup), [fields, lines, pageSetup, tableSetup]);
   const { handlePreviewPdf, isRendering } = useCustomizeReportPdfPreview({
@@ -455,7 +609,7 @@ export function useCustomizeReportDesigner() {
 
     if (clipboardElement.type === "table") {
       setTableSetup(
-        getTableSetupWithDefaults({
+        getSelectedReportTableSetup({
           ...clipboardElement.value,
           x: clamp(clipboardElement.value.x + 16, 0, pageSetup.width - clipboardElement.value.width),
           y: clamp(clipboardElement.value.y + 16, 0, pageSetup.height - getTableBounds(clipboardElement.value).height),
@@ -805,18 +959,6 @@ export function useCustomizeReportDesigner() {
     });
   }
 
-  function getElementGroupId(type: CustomizeReportElementType, id: string) {
-    if (type === CustomizeReportElementTypes.Field) {
-      return fields.find((field) => field.id === id)?.groupId || null;
-    }
-
-    if (type === CustomizeReportElementTypes.Line) {
-      return lines.find((line) => line.id === id)?.groupId || null;
-    }
-
-    return null;
-  }
-
   function getElementGroupSelectionKeys(type: CustomizeReportElementType, id: string) {
     const groupId = getElementGroupId(type, id);
 
@@ -828,9 +970,7 @@ export function useCustomizeReportDesigner() {
       ...fields
         .filter((field) => field.groupId === groupId)
         .map((field) => getSelectedElementKey(CustomizeReportElementTypes.Field, field.id)),
-      ...lines
-        .filter((line) => line.groupId === groupId)
-        .map((line) => getSelectedElementKey(CustomizeReportElementTypes.Line, line.id)),
+      ...lines.filter((line) => line.groupId === groupId).map((line) => getSelectedElementKey(CustomizeReportElementTypes.Line, line.id)),
     ];
   }
 
@@ -876,7 +1016,7 @@ export function useCustomizeReportDesigner() {
         }
 
         if (type === CustomizeReportElementTypes.Table) {
-          const bounds = getTableBounds(tableSetup);
+          const bounds = getTableBounds(tableSetup, selectedReportId === PurchaseRequestReportId);
 
           return {
             key,
@@ -1136,7 +1276,7 @@ export function useCustomizeReportDesigner() {
           width,
           height,
         },
-        getVisibleElementBounds(fields, lines, tableSetup, line.id),
+        getVisibleElementBounds(fields, lines, tableSetup, line.id, selectedReportId === PurchaseRequestReportId),
         pageSetup,
       );
 
@@ -1156,7 +1296,7 @@ export function useCustomizeReportDesigner() {
     }
 
     if (dragState.elementType === CustomizeReportElementTypes.Table) {
-      const tableBounds = getTableBounds(tableSetup);
+      const tableBounds = getTableBounds(tableSetup, selectedReportId === PurchaseRequestReportId);
       const rawX = clamp(snapValue(dragState.originX + deltaX), 0, pageSetup.width - tableSetup.width);
       const rawY = clamp(snapValue(dragState.originY + deltaY), 0, pageSetup.height - tableBounds.height);
       const snappedPosition = getSnappedPosition(
@@ -1165,7 +1305,7 @@ export function useCustomizeReportDesigner() {
           x: rawX,
           y: rawY,
         },
-        getVisibleElementBounds(fields, lines, tableSetup, CustomizeReportTableElementId),
+        getVisibleElementBounds(fields, lines, tableSetup, CustomizeReportTableElementId, selectedReportId === PurchaseRequestReportId),
         pageSetup,
       );
 
@@ -1268,7 +1408,9 @@ export function useCustomizeReportDesigner() {
       .filter((line) => line.visible && boundsIntersectSelection(getLineBounds(line), selectionRect))
       .map((line) => getSelectedElementKey(CustomizeReportElementTypes.Line, line.id));
     const tableKey = getSelectedElementKey(CustomizeReportElementTypes.Table, CustomizeReportTableElementId);
-    const tableKeys = boundsIntersectSelection(getTableBounds(tableSetup), selectionRect) ? [tableKey] : [];
+    const tableKeys = boundsIntersectSelection(getTableBounds(tableSetup, selectedReportId === PurchaseRequestReportId), selectionRect)
+      ? [tableKey]
+      : [];
     const nextKeys = [...fieldKeys, ...lineKeys, ...tableKeys];
 
     setSelectedElementKeys((currentKeys) => {
@@ -1362,7 +1504,7 @@ export function useCustomizeReportDesigner() {
     }
   }
 
-  function handleSaveLayout() {
+  async function handleSaveLayout() {
     if (!selectedReport) {
       toast.error("Select a report module before saving.");
       return;
@@ -1375,28 +1517,62 @@ export function useCustomizeReportDesigner() {
       return;
     }
 
-    window.localStorage.setItem(
-      getReportStorageKey(selectedReport.id),
-      JSON.stringify({
-        fields,
-        lines,
-        pageSetup,
-        tableSetup,
-        marginSetup,
-      } satisfies CustomizeReportLayout),
-    );
+    const layout = {
+      fields,
+      lines,
+      pageSetup,
+      tableSetup,
+      marginSetup,
+    } satisfies CustomizeReportLayout;
+
+    const backendModuleCode = BackendReportModuleCodes[selectedReport.id];
+
+    if (backendModuleCode && !activeBranchId) {
+      toast.error(`Select an active branch before saving the ${selectedReport.label} layout.`);
+      return;
+    }
+
+    if (backendModuleCode && activeBranchId) {
+      try {
+        await SaveCustomizedReportLayout(backendModuleCode, activeBranchId, layout);
+        window.localStorage.setItem(getReportStorageKey(selectedReport.id), JSON.stringify(layout));
+        toast.success(`${selectedReport.label} layout saved to the database.`);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Unable to save the report layout.");
+      }
+      return;
+    }
+
+    window.localStorage.setItem(getReportStorageKey(selectedReport.id), JSON.stringify(layout));
     toast.success(`${selectedReport.label} layout saved.`);
   }
 
-  function handleResetLayout() {
+  async function handleResetLayout() {
     if (!selectedReport) {
       toast.error("Select a report module before resetting.");
       return;
     }
 
-    pushUndoSnapshot();
     const defaultLayout = getDefaultCustomizeReportLayout(selectedReport.id);
+    const backendModuleCode = BackendReportModuleCodes[selectedReport.id];
+
+    if (backendModuleCode && !activeBranchId) {
+      toast.error(`Select an active branch before resetting the ${selectedReport.label} layout.`);
+      return;
+    }
+
+    if (backendModuleCode && activeBranchId) {
+      try {
+        await SaveCustomizedReportLayout(backendModuleCode, activeBranchId, defaultLayout);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : `Unable to reset the ${selectedReport.label} layout.`);
+        return;
+      }
+    }
+
+    pushUndoSnapshot();
     window.localStorage.removeItem(getReportStorageKey(selectedReport.id));
+    window.localStorage.setItem(getReportStorageKey(selectedReport.id), JSON.stringify(defaultLayout));
     restoreLayoutSnapshot(defaultLayout);
     toast.success(`${selectedReport.label} layout reset.`);
   }
@@ -1457,16 +1633,13 @@ export function useCustomizeReportDesigner() {
     toast.success("Text added.");
   }
 
-  function handleLogoUpload(event: ReactChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-
+  function handleLogoFile(file?: File, targetFieldId?: string) {
     if (!file) {
       return;
     }
 
     if (!file.type.startsWith("image/")) {
       toast.error("Please upload an image file.");
-      event.target.value = "";
       return;
     }
 
@@ -1482,23 +1655,28 @@ export function useCustomizeReportDesigner() {
 
       pushUndoSnapshot();
 
+      const logoField = fields.find((field) => field.id === (targetFieldId || "pr-logo"));
       const nextField: CustomizeReportField = {
-        id: `logo-${Date.now()}`,
+        id: logoField?.id ?? `logo-${Date.now()}`,
         label: "Logo",
-        binding: "",
+        binding: logoField?.binding ?? "",
         src: imageSource,
         type: "image",
-        x: 42,
-        y: 24,
-        width: 120,
-        height: 60,
+        x: logoField?.x ?? 42,
+        y: logoField?.y ?? 24,
+        width: logoField?.width ?? 120,
+        height: logoField?.height ?? 60,
         fontSize: 12,
         align: "left",
         bold: false,
         visible: true,
       };
 
-      setFields((currentFields) => [...currentFields, nextField]);
+      setFields((currentFields) =>
+        currentFields.some((field) => field.id === nextField.id)
+          ? currentFields.map((field) => (field.id === nextField.id ? nextField : field))
+          : [...currentFields, nextField],
+      );
       selectElement(CustomizeReportElementTypes.Field, nextField.id);
       toast.success("Logo uploaded.");
     };
@@ -1508,7 +1686,15 @@ export function useCustomizeReportDesigner() {
     };
 
     reader.readAsDataURL(file);
+  }
+
+  function handleLogoUpload(event: ReactChangeEvent<HTMLInputElement>) {
+    handleLogoFile(event.target.files?.[0]);
     event.target.value = "";
+  }
+
+  function handleLogoFileDrop(file: File, fieldId: string) {
+    handleLogoFile(file, fieldId);
   }
 
   function handleDeleteSelectedLine() {
@@ -1642,12 +1828,12 @@ export function useCustomizeReportDesigner() {
       const nextLine: CustomizeReportLine = {
         ...selectedLine,
         id: `line-${Date.now()}`,
-      label: `${selectedLine.label} Copy`,
-      x: clamp(selectedLine.x + 16, 0, pageSetup.width - lineWidth),
-      y: clamp(selectedLine.y + 16, 0, pageSetup.height - lineHeight),
-      groupId: undefined,
-      locked: false,
-      zIndex: Math.max(1, ...lines.map((line) => line.zIndex ?? 1)) + 1,
+        label: `${selectedLine.label} Copy`,
+        x: clamp(selectedLine.x + 16, 0, pageSetup.width - lineWidth),
+        y: clamp(selectedLine.y + 16, 0, pageSetup.height - lineHeight),
+        groupId: undefined,
+        locked: false,
+        zIndex: Math.max(1, ...lines.map((line) => line.zIndex ?? 1)) + 1,
       };
 
       setLines((currentLines) => [...currentLines, nextLine]);
@@ -1698,12 +1884,8 @@ export function useCustomizeReportDesigner() {
     );
 
     pushUndoSnapshot();
-    setFields((currentFields) =>
-      currentFields.map((field) => (selectedFieldIds.has(field.id) ? { ...field, groupId } : field)),
-    );
-    setLines((currentLines) =>
-      currentLines.map((line) => (selectedLineIds.has(line.id) ? { ...line, groupId } : line)),
-    );
+    setFields((currentFields) => currentFields.map((field) => (selectedFieldIds.has(field.id) ? { ...field, groupId } : field)));
+    setLines((currentLines) => currentLines.map((line) => (selectedLineIds.has(line.id) ? { ...line, groupId } : line)));
     setSelectedElementKeys(groupableElements.map((element) => element.key));
     toast.success("Elements grouped.");
   }
@@ -1736,20 +1918,14 @@ export function useCustomizeReportDesigner() {
       const selectedLineIds = new Set(
         selectedElements.filter((element) => element.type === CustomizeReportElementTypes.Line).map((element) => element.id),
       );
-      const selectedFieldLockStates = fields
-        .filter((field) => selectedFieldIds.has(field.id))
-        .map((field) => Boolean(field.locked));
-      const selectedLineLockStates = lines
-        .filter((line) => selectedLineIds.has(line.id))
-        .map((line) => Boolean(line.locked));
+      const selectedFieldLockStates = fields.filter((field) => selectedFieldIds.has(field.id)).map((field) => Boolean(field.locked));
+      const selectedLineLockStates = lines.filter((line) => selectedLineIds.has(line.id)).map((line) => Boolean(line.locked));
       const shouldLock = [...selectedFieldLockStates, ...selectedLineLockStates].some((isLocked) => !isLocked);
 
       setFields((currentFields) =>
         currentFields.map((field) => (selectedFieldIds.has(field.id) ? { ...field, locked: shouldLock } : field)),
       );
-      setLines((currentLines) =>
-        currentLines.map((line) => (selectedLineIds.has(line.id) ? { ...line, locked: shouldLock } : line)),
-      );
+      setLines((currentLines) => currentLines.map((line) => (selectedLineIds.has(line.id) ? { ...line, locked: shouldLock } : line)));
       return;
     }
 
@@ -1963,7 +2139,47 @@ export function useCustomizeReportDesigner() {
 
   function updateTableSetup(updater: (setup: CustomizeReportTableSetup) => CustomizeReportTableSetup) {
     pushUndoSnapshot();
-    setTableSetup((currentSetup) => getTableSetupWithDefaults(updater(currentSetup)));
+    setTableSetup((currentSetup) => getSelectedReportTableSetup(updater(currentSetup)));
+  }
+
+  function handleAccentColorChange(color: string) {
+    pushUndoSnapshot();
+    setFields((currentFields) =>
+      currentFields.map((field) => {
+        if (field.id === "reportTitle") return { ...field, color };
+        // Keep the PR status badge on its own soft-blue treatment. Using the
+        // report accent here can turn it into a high-contrast black block.
+        if (field.id === "status" || field.id === "pr-status") {
+          return { ...field, color: "#1786d1", backgroundColor: "#d8ecff" };
+        }
+        return field;
+      }),
+    );
+    setLines((currentLines) =>
+      currentLines.map((line) => (/title underline|title separator|header separator/i.test(line.label) ? { ...line, color } : line)),
+    );
+    setTableSetup((currentSetup) => ({
+      ...currentSetup,
+      headerBackgroundColor: color,
+      headerColor: getAccentTextColor(color),
+    }));
+  }
+
+  function getAccentTextColor(color: string) {
+    const hex = color.replace("#", "");
+    const normalized =
+      hex.length === 3
+        ? hex
+            .split("")
+            .map((value) => value + value)
+            .join("")
+        : hex;
+    const red = Number.parseInt(normalized.slice(0, 2), 16);
+    const green = Number.parseInt(normalized.slice(2, 4), 16);
+    const blue = Number.parseInt(normalized.slice(4, 6), 16);
+    const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
+
+    return brightness > 155 ? "#0f172a" : "#ffffff";
   }
 
   function updateTableColumn(
@@ -2037,6 +2253,7 @@ export function useCustomizeReportDesigner() {
     fields,
     gridSize,
     handleAddLine,
+    handleAccentColorChange,
     handleAddStaticText,
     handleAddTableColumn,
     handleApplyPresetTemplate,
@@ -2052,6 +2269,7 @@ export function useCustomizeReportDesigner() {
     handleLayerSelectedElement,
     handleLinePointerDown,
     handleLogoUpload,
+    handleLogoFileDrop,
     handlePointerDown,
     handlePointerMove,
     handlePointerUp,

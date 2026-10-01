@@ -81,6 +81,9 @@ export function useOcrMaintenanceFormPage({
     ) => {
       setValues((prev) => {
         const next = { ...prev, [field]: val };
+        if (field === "status") {
+          next.ocrEnabled = val === "Active";
+        }
         return next;
       });
       setErrors((prev) => {

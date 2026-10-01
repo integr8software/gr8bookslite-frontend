@@ -14,6 +14,7 @@ import type {
   CollectionReceiptResponseDtoStatus,
   UpdateCollectionReceiptStatusDto,
 } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
+import { ApiClient } from "@/app/src/services/shared/api/ApiClient";
 import {
   createCollectionReceiptAccountingRows,
   calculateCollectionReceiptCwtAmount,
@@ -28,7 +29,46 @@ import type {
   CollectionReceiptFormValues,
   CollectionReceiptRecord,
   CollectionReceiptStatus,
+  CollectionReceiptCopyFromRecord,
 } from "@/app/src/types/modules/cash-receipt/collection-receipt/CollectionReceiptTypes";
+
+type CollectionReceiptCopyFromSource = "billing" | "billing-invoice" | "billing-statement";
+
+type CollectionReceiptCopyFromCandidatesResponse = {
+  records: Array<{
+    amount: number;
+    documentDate: string;
+    id: string;
+    partyCode: string;
+    partyName: string;
+    remarks: string | null;
+    source: string;
+    sourceNo: string;
+  }>;
+};
+
+export async function fetchCollectionReceiptCopyFromCandidates(
+  source: CollectionReceiptCopyFromSource,
+  branchUnitId?: number | null,
+): Promise<CollectionReceiptCopyFromRecord[]> {
+  const response = await ApiClient.get<CollectionReceiptCopyFromCandidatesResponse>(
+    "/cash-receipt/collection-receipt/copy-from/candidates",
+    { params: cleanQueryParams({ source, branchUnitId, page: 1, limit: 500 }) },
+  );
+
+  return response.data.records.map((record) => ({
+    id: `${source}-${record.id}`,
+    source: record.source,
+    sourceNo: record.sourceNo,
+    partyName: record.partyName,
+    customerName: record.partyName,
+    partyCode: record.partyCode,
+    documentDate: record.documentDate,
+    amount: record.amount.toFixed(2),
+    grossReceipt: record.amount.toFixed(4),
+    remarks: record.remarks ?? "",
+  }));
+}
 
 export type CollectionReceiptListData = Awaited<ReturnType<typeof collectionReceiptControllerFindAllV1>>;
 export type CollectionReceiptNumberSuggestion = Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>;

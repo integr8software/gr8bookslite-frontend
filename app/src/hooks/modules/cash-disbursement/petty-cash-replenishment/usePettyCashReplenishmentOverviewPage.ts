@@ -89,8 +89,8 @@ export function usePettyCashReplenishmentOverviewPage() {
       queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.all });
       toast.success(`Petty Cash Replenishment marked as ${status}.`);
     },
-    onError: () => {
-      toast.error("Could not update the Petty Cash Replenishment status.");
+    onError: (error: unknown) => {
+      toast.error(error instanceof Error ? error.message : "Could not update the Petty Cash Replenishment status.");
     },
   });
 

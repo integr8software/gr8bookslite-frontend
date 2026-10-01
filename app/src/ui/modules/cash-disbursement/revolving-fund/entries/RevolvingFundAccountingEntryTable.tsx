@@ -7,7 +7,13 @@ import {
   RevolvingFundDefaultVisibleAccountingColumnIds,
   RevolvingFundProtectedAccountingColumnIds,
 } from "@/app/src/constants/modules/cash-disbursement/revolving-fund/RevolvingFundConstants";
-import { formatRevolvingFundAmount } from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundData";
+import {
+  formatRevolvingFundAmount,
+  combineRevolvingFundCashAccountingEntries,
+  RevolvingFundCashAccountCode,
+  RevolvingFundCashAccountTitle,
+  sortRevolvingFundAccountingEntries,
+} from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundData";
 import { useDataEntryTablePreferences } from "@/app/src/hooks/shared/module/useDataEntryTablePreferences";
 import type {
   RevolvingFundAccountingColumnId,
@@ -106,21 +112,23 @@ export function RevolvingFundAccountingEntryTable({
     }
   }
 
-  const effectiveRows =
-    rows.length > 0
-      ? rows
-      : [
-          {
-            id: "rf-accounting-default-1",
-            accountCode: "",
-            accountTitle: "",
-            debit: "0.00",
-            credit: "0.00",
-            partyCode: "",
-            partyName: "",
-            particulars: "",
-          },
-        ];
+  const effectiveRows = useMemo(() => {
+    if (rows.length === 0) {
+      return [
+        {
+          id: "pcf-accounting-default-1",
+          accountCode: RevolvingFundCashAccountCode,
+          accountTitle: RevolvingFundCashAccountTitle,
+          debit: "0.00",
+          credit: "0.00",
+          partyCode: "",
+          partyName: "",
+          particulars: "",
+        },
+      ];
+    }
+    return combineRevolvingFundCashAccountingEntries(sortRevolvingFundAccountingEntries(rows));
+  }, [rows]);
 
   return (
     <ModuleDataEntry

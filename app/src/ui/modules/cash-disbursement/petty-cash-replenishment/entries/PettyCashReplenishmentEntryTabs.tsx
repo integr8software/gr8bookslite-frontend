@@ -1,5 +1,4 @@
 import {
-  PettyCashReplenishmentAccountingEntryView,
   PettyCashReplenishmentEntryTabs as PettyCashReplenishmentEntryTabsList,
   PettyCashReplenishmentSummaryEntryView,
   PettyCashReplenishmentVoucherEntryView,
@@ -8,7 +7,6 @@ import type { PettyCashReplenishmentEntryTabsProps } from "@/app/src/types/modul
 import { ModuleEntryTabs } from "@/app/src/ui/shared/module/module-data-entry/ModuleEntryTabs";
 
 export {
-  PettyCashReplenishmentAccountingEntryView,
   PettyCashReplenishmentSummaryEntryView,
   PettyCashReplenishmentVoucherEntryView,
 };

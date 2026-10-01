@@ -16,6 +16,7 @@ import {
   mergeLookupAccountOptions,
 } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherDataEntryTableLookups";
 import {
+  useAccountsPayableVoucherExpenseTypeOptions,
   useAccountsPayableVoucherPartyOptions,
   useAccountsPayableVoucherPostingAccountOptions,
   useAccountsPayableVoucherResponsibilityCenterOptions,
@@ -86,6 +87,7 @@ export function AccountsPayableVoucherAccountingTable({
   const isReadonly = page.isAccountingEntriesReadonly;
   const partyOptionsQuery = useAccountsPayableVoucherPartyOptions();
   const postingAccountOptionsQuery = useAccountsPayableVoucherPostingAccountOptions();
+  const expenseTypeOptionsQuery = useAccountsPayableVoucherExpenseTypeOptions();
   const responsibilityCenterOptionsQuery = useAccountsPayableVoucherResponsibilityCenterOptions();
   const partyRecords = useMemo(() => partyOptionsQuery.data ?? [], [partyOptionsQuery.data]);
   const responsibilityCenters = useMemo(() => responsibilityCenterOptionsQuery.data ?? [], [responsibilityCenterOptionsQuery.data]);
@@ -93,9 +95,14 @@ export function AccountsPayableVoucherAccountingTable({
     () =>
       mergeLookupAccountOptions(
         postingAccountOptionsQuery.data ?? [],
+        (expenseTypeOptionsQuery.data ?? []).map((acc) => ({
+          ...acc,
+          accountName: acc.description || acc.accountName,
+        })),
+        expenseTypeOptionsQuery.data ?? [],
         page.values.accountingEntries.map(createAccountingEntryLookupAccount),
       ),
-    [page.values.accountingEntries, postingAccountOptionsQuery.data],
+    [expenseTypeOptionsQuery.data, page.values.accountingEntries, postingAccountOptionsQuery.data],
   );
   const postingAccountEmptyMessage = getLookupAccountEmptyMessage(postingAccountOptionsQuery, "No posting accounts found.");
   const taxCodesQuery = useTaxes(PurchaseTaxCodeQuery);

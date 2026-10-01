@@ -105,6 +105,7 @@ export type DisbursementAccountingEntryColumnsParams = {
   onUpdateEntry: DisbursementEntryUpdater;
   onUpdateEntryFields: DisbursementEntryFieldsUpdater;
   partyOptions: DisbursementVoucherPartyDropdownOption[];
+  responsibilityCenterOptions: AppAdvancedDropdownOption[];
   taxCodes: AlphanumericTaxCode[];
   vatOptions?: AppAdvancedDropdownOption[];
 };

@@ -9,6 +9,7 @@ import {
 } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import {
   formatPettyCashVoucherAmount,
+  combinePettyCashVoucherCashAccountingEntries,
   PettyCashVoucherCashAccountCode,
   PettyCashVoucherCashAccountTitle,
   sortPettyCashVoucherAccountingEntries,
@@ -126,7 +127,7 @@ export function PettyCashVoucherAccountingEntryTable({
         },
       ];
     }
-    return sortPettyCashVoucherAccountingEntries(rows);
+    return combinePettyCashVoucherCashAccountingEntries(sortPettyCashVoucherAccountingEntries(rows));
   }, [rows]);
 
   return (

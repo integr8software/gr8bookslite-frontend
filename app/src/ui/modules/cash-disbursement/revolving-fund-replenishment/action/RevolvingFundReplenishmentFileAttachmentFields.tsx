@@ -5,7 +5,7 @@ export function RevolvingFundReplenishmentFileAttachmentFields({ page }: { page:
   return (
     <TransactionFileAttachmentFields
       inputId="revolving-fund-replenishment-attachments"
-      inputName="revolvingFundReplenishmentAttachments"
+      inputName="revolvingFundFundReplenishmentAttachments"
       uploadTitle="Upload Revolving Fund Replenishment Documents"
       attachments={page.values.attachments}
       isReadonly={page.isReadonly}

@@ -23,6 +23,7 @@ import type { ModuleDataEntryColumnOption } from "@/app/src/types/shared/module/
 export function PettyCashReplenishmentDetailEntryTable({
   canAddResponsibilityCenter,
   employeeOptions = [],
+  isReadonly = false,
   onEmployeeLookupOpen,
   onEmployeeSearchChange,
   onOpenResponsibilityCenterDrawer,
@@ -64,7 +65,7 @@ export function PettyCashReplenishmentDetailEntryTable({
         onOpenResponsibilityCenterDrawer,
         onResponsibilityCenterLookupOpen,
         onResponsibilityCenterSearchChange,
-        page,
+        page: { ...page, isReadonly: isReadonly || page.isReadonly },
         responsibilityCenterOptions,
       }),
     [
@@ -79,6 +80,7 @@ export function PettyCashReplenishmentDetailEntryTable({
       onResponsibilityCenterSearchChange,
       page,
       responsibilityCenterOptions,
+      isReadonly,
     ],
   );
 
@@ -147,17 +149,12 @@ export function PettyCashReplenishmentDetailEntryTable({
       title={title}
       emptyRowLabel="entry"
       error={page.errors.entries}
-      footerDetails={
-        <span className="text-sm font-semibold text-darknavy">
-          Total Amount: {formatPettyCashReplenishmentAmount(page.totals.totalAmount)}
-        </span>
-      }
       columns={columns}
       columnOptions={columnOptions}
       rows={page.values.entries}
       canConfigureColumnsWhenReadonly
-      isDraggable={!page.isReadonly}
-      isReadonly={page.isReadonly}
+      isDraggable={!isReadonly}
+      isReadonly={isReadonly}
       onAddRows={page.addEntries}
       onClearRow={(rowId) =>
         page.updateEntries(
@@ -180,7 +177,7 @@ export function PettyCashReplenishmentDetailEntryTable({
       onUpdateColumnWidth={handleUpdateColumnWidth}
       summaryRowHeader="Totals"
       summaryCells={{
-        amount: formatPettyCashReplenishmentAmount(page.totals.totalAmount),
+        grossAmount: formatPettyCashReplenishmentAmount(page.totals.totalAmount),
       }}
     />
   );

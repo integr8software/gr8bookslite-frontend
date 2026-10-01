@@ -13,6 +13,7 @@ import { GetSyncedReportEndDate, GetSyncedReportStartDate } from "@/app/src/data
 import { FormatPhilippineContactNumber } from "@/app/src/data/shared/contact/ContactData";
 import { CreatePaymongoCardPaymentMethod } from "@/app/src/services/billing/PaymongoClient";
 import { CreateManualCheckout } from "@/app/src/services/billing/ManualBillingApi";
+import { UploadTemporaryWorkspaceCompanyLogo } from "@/app/src/services/workspace/companies/WorkspaceCompanyApi";
 import {
   useWorkspaceCompanyManagementStore,
   useWorkspaceCompanyRecord,
@@ -181,6 +182,9 @@ export function useWorkspaceCompanyFormPage() {
     setDraftValues((current) => ({
       ...(current ?? baseValues),
       logoFile: file,
+      logoStoragePath: undefined,
+      logoPublicUrl: undefined,
+      logoMimeType: undefined,
     }));
     setErrors((current) => ({ ...current, logoName: undefined }));
   }
@@ -242,29 +246,47 @@ export function useWorkspaceCompanyFormPage() {
     let didCreatePaymentMethod = false;
 
     try {
-      if (values.billingMode === ManualBillingMode) {
+      let valuesToSave = { ...values };
+
+      if (values.logoFile && !values.logoStoragePath) {
+        try {
+          const stagedLogo = await UploadTemporaryWorkspaceCompanyLogo(values.logoFile);
+          valuesToSave = {
+            ...valuesToSave,
+            logoName: stagedLogo.logo.fileName,
+            logoMimeType: stagedLogo.logo.mimeType,
+            logoStoragePath: stagedLogo.logo.storagePath,
+            logoUrl: stagedLogo.logo.publicUrl,
+          };
+        } catch {
+          toast.error("Failed to upload company logo. Please try again.");
+          return;
+        }
+      }
+
+      if (valuesToSave.billingMode === ManualBillingMode) {
         const checkout = await CreateManualCheckout({
-          billingCycle: values.billingCycle,
-          companyName: getCompanyDisplayName(values),
-          planCode: values.billingPlanCode,
-          planName: values.billingPlanCode,
+          billingCycle: valuesToSave.billingCycle,
+          companyName: getCompanyDisplayName(valuesToSave),
+          planCode: valuesToSave.billingPlanCode,
+          planName: valuesToSave.billingPlanCode,
           purpose: "ADDITIONAL_COMPANY",
           returnTo: WorkspaceCompaniesHref,
         });
 
         SavePendingAdditionalCompanyManualCheckoutDraft({
           paymentAttemptId: checkout.paymentAttemptId,
-          values,
+          values: valuesToSave,
         });
         toast.success("Opening PayMongo hosted checkout.");
         window.location.assign(checkout.checkoutUrl);
         return;
       }
 
-      const valuesToSave = await createTokenizedCompanyValues(values);
-      didCreatePaymentMethod = values.billingPaymentMethodId === NewPayMongoCardPaymentMethodId;
+      const tokenizedValues = await createTokenizedCompanyValues(valuesToSave);
+      didCreatePaymentMethod = valuesToSave.billingPaymentMethodId === NewPayMongoCardPaymentMethodId;
 
-      await addCompany(valuesToSave);
+      await addCompany(tokenizedValues);
       router.push(WorkspaceCompaniesHref);
     } catch (error) {
       if (isCompanyNameTakenError(error)) {

@@ -23,8 +23,8 @@ export const PettyCashReplenishmentActionModes = {
 } as const satisfies Record<string, PettyCashReplenishmentActionMode>;
 export const PettyCashReplenishmentStorageKey = "cash-disbursement-petty-cash-replenishment-records";
 export const PettyCashReplenishmentPaginationStorageKey = "cash-disbursement-petty-cash-replenishment-table";
-export const PettyCashReplenishmentDetailTablePreferencesStorageKey = "gr8books:petty-cash-replenishment:detail-table-preferences-v2";
-export const PettyCashReplenishmentAccountingTablePreferencesStorageKey = "gr8books:petty-cash-replenishment:accounting-table-preferences";
+export const PettyCashReplenishmentDetailTablePreferencesStorageKey = "gr8books:petty-cash-replenishment:detail-table-preferences-v3";
+export const PettyCashReplenishmentAccountingTablePreferencesStorageKey = "gr8books:petty-cash-replenishment:accounting-table-preferences-v2";
 export const PettyCashReplenishmentColumnLabels = {
   transactionNo: "Replenishment No.",
   documentDate: "Document Date",
@@ -34,7 +34,7 @@ export const PettyCashReplenishmentColumnLabels = {
   accountTitle: "Default Account Title",
   currency: "Currency",
   exchangeRate: "Exchange Rate",
-  amount: "Total Amount",
+  amount: "Replenishment Amount",
   remarks: "Remarks",
   createdBy: "Created By",
   createdAt: "Date Created",
@@ -219,10 +219,9 @@ export const PettyCashReplenishmentActionTabs: {
   { id: "attachments", label: "File Attachments" },
 ];
 export const PettyCashReplenishmentEntryTabs: { id: PettyCashReplenishmentEntryTab; label: string }[] = [
-  { id: "accounting", label: "Petty Cash Replenishment Report" },
-  { id: "summary", label: "Petty Cash Voucher Summary" },
+  { id: "summary", label: "Petty Cash Replenishment Summary" },
+  { id: "accounting", label: "Accounting Entries" },
 ];
-export const PettyCashReplenishmentAccountingEntryView: PettyCashReplenishmentEntryTab = "accounting";
 export const PettyCashReplenishmentSummaryEntryView: PettyCashReplenishmentEntryTab = "summary";
 export const PettyCashReplenishmentVoucherEntryView: PettyCashReplenishmentEntryTab = "summary";
 
@@ -231,41 +230,38 @@ export const PettyCashReplenishmentEntryColumnOrder: PettyCashReplenishmentEntry
   "pettyCashDate",
   "employeeCode",
   "employee",
-  "amount",
+  "grossAmount",
   "responsibilityCenterCode",
   "responsibilityCenter",
 ];
 export const PettyCashReplenishmentDefaultVisibleEntryColumnIds: PettyCashReplenishmentEntryColumnId[] = [
   "pettyCashNo",
   "pettyCashDate",
-  "employeeCode",
   "employee",
-  "amount",
-  "responsibilityCenterCode",
-  "responsibilityCenter",
+  "grossAmount",
 ];
 export const PettyCashReplenishmentEntryColumnLabels: Record<PettyCashReplenishmentEntryColumnId, string> = {
   pettyCashNo: "PCV No.",
-  pettyCashDate: "Date",
-  employeeCode: "Employee Code",
-  employee: "Employee Name",
-  amount: "Amount",
-  responsibilityCenterCode: "Responsibility Center Code",
-  responsibilityCenter: "Responsibility Center",
+  pettyCashDate: "PCV Date",
+  employeeCode: "Party Code",
+  employee: "Party Name",
+  grossAmount: "Amount",
+  responsibilityCenterCode: "Responsibility Code",
+  responsibilityCenter: "Responsibility Name",
 };
 export const PettyCashReplenishmentEntryColumnWidths: Record<PettyCashReplenishmentEntryColumnId, number> = {
   pettyCashNo: 180,
   pettyCashDate: 140,
   employeeCode: 150,
   employee: 240,
-  amount: 160,
+  grossAmount: 160,
   responsibilityCenterCode: 180,
   responsibilityCenter: 200,
 };
 export const PettyCashReplenishmentProtectedEntryColumnIds = new Set<PettyCashReplenishmentEntryColumnId>([
   "pettyCashNo",
   "employee",
-  "amount",
+  "grossAmount",
 ]);
 
 export const PettyCashReplenishmentAccountingColumnOrder: PettyCashReplenishmentAccountingColumnId[] = [
@@ -285,29 +281,25 @@ export const PettyCashReplenishmentAccountingColumnOrder: PettyCashReplenishment
 export const PettyCashReplenishmentDefaultVisibleAccountingColumnIds: PettyCashReplenishmentAccountingColumnId[] = [
   "pettyCashNo",
   "date",
-  "supplierCode",
   "supplierName",
   "particulars",
-  "accountCode",
   "accountTitle",
   "debit",
   "credit",
-  "responsibilityCenterCode",
-  "responsibilityCenter",
 ];
 
 export const PettyCashReplenishmentAccountingColumnLabels: Record<PettyCashReplenishmentAccountingColumnId, string> = {
   pettyCashNo: "PCV No.",
-  date: "Date",
-  supplierCode: "Supplier Code",
-  supplierName: "Supplier Name",
-  particulars: "Particular",
+  date: "PCV Date",
+  supplierCode: "Supplier/Payee Code",
+  supplierName: "Supplier/Payee Name",
+  particulars: "Particulars",
   accountCode: "Account Code",
   accountTitle: "Account Title",
   debit: "Debit",
   credit: "Credit",
   responsibilityCenterCode: "Responsibility Center Code",
-  responsibilityCenter: "Responsibility Center",
+  responsibilityCenter: "Responsibility Center Name",
 };
 export const PettyCashReplenishmentAccountingColumnWidths: Record<PettyCashReplenishmentAccountingColumnId, number> = {
   pettyCashNo: 170,
@@ -324,6 +316,7 @@ export const PettyCashReplenishmentAccountingColumnWidths: Record<PettyCashReple
 };
 export const PettyCashReplenishmentProtectedAccountingColumnIds = new Set<PettyCashReplenishmentAccountingColumnId>([
   "pettyCashNo",
+  "supplierName",
   "accountTitle",
   "debit",
   "credit",

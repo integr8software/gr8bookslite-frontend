@@ -2,6 +2,7 @@ import { formatPurchaseTypesFromSelection, parsePurchaseTypesToSelection } from 
 import {
   purchaseOrderControllerCreateV1,
   purchaseOrderControllerFindAllV1,
+  purchaseOrderControllerFindOneV1,
   purchaseOrderControllerRemoveV1,
   purchaseOrderControllerUpdateV1,
 } from "@/app/src/generated/api/purchase-order/purchase-order";
@@ -45,6 +46,11 @@ export type PurchaseOrderCopyFromCandidate = {
 export async function fetchPurchaseOrders(): Promise<PurchaseOrderRecord[]> {
   const response = await purchaseOrderControllerFindAllV1({ page: 1, limit: 100 });
   return response.purchaseOrders.map(mapPurchaseOrderResponse);
+}
+
+export async function fetchPurchaseOrder(id: string): Promise<PurchaseOrderRecord> {
+  const response = await purchaseOrderControllerFindOneV1(id);
+  return mapPurchaseOrderResponse(response.purchaseOrder);
 }
 
 export async function fetchPurchaseOrderCopyFromCandidates(
@@ -214,11 +220,4 @@ function mapStatus(status: PurchaseOrderResponseDto["status"]): PurchaseOrderSta
   return ({ DRAFT: "Draft", FOR_APPROVAL: "For Approval", POSTED: "Posted", DISAPPROVED: "Disapproved", CANCELLED: "Cancelled" } as const)[
     status
   ];
-}
-
-export async function fetchPurchaseOrderNumberSuggestion(branchUnitId?: number | null) {
-  const response = await ApiClient.get<{ transactionNo: string; inputMode: "AUTO" | "MANUAL"; branchUnitId: number }>(
-    "/purchasing/purchase-order/number-suggestion", { params: { branchUnitId: branchUnitId ?? undefined } },
-  );
-  return response.data;
 }

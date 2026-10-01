@@ -1,4 +1,8 @@
-import { AlignButton, FieldNumberControl, TextControl } from "@/app/src/ui/modules/system-administration/customized-reports/components/CustomizeReportFormControls";
+import {
+  AlignButton,
+  FieldNumberControl,
+  TextControl,
+} from "@/app/src/ui/modules/system-administration/customized-reports/components/CustomizeReportFormControls";
 import { CustomizeReportElementActionPanel as ElementActionPanel } from "@/app/src/ui/modules/system-administration/customized-reports/components/CustomizeReportElementActionPanel";
 import {
   DefaultFieldColor,
@@ -38,6 +42,8 @@ export function CustomizeReportFieldInspector({
   pageSetup: CustomizeReportPageSetup;
   reportData: Record<string, unknown>;
 }) {
+  const isScannableCodeField = field.id === "pr-barcode";
+  const isVisualOnlyField = field.type === ImageFieldType || isScannableCodeField;
   const editableTextValue = field.value ?? getFieldPreviewValue(field, reportData);
 
   return (
@@ -91,7 +97,7 @@ export function CustomizeReportFieldInspector({
             }))
           }
         />
-        {field.type !== ImageFieldType ? (
+        {!isVisualOnlyField ? (
           <FieldNumberControl
             label="Font"
             value={field.fontSize}
@@ -105,7 +111,27 @@ export function CustomizeReportFieldInspector({
         ) : null}
       </div>
 
-      {field.type !== ImageFieldType ? (
+      {isScannableCodeField ? (
+        <label className="mt-4 block space-y-1">
+          <span className="text-xs font-semibold uppercase text-slate-500">Reference Code Format</span>
+          <select
+            className={InspectorNumberInputClassName}
+            onChange={(event) =>
+              onUpdate((currentField) => ({
+                ...currentField,
+                codeFormat: event.target.value === "qrcode" ? "qrcode" : "barcode",
+              }))
+            }
+            value={field.codeFormat || "barcode"}
+          >
+            <option value="barcode">Barcode (Code 128)</option>
+            <option value="qrcode">QR Code</option>
+          </select>
+          <span className="block text-[11px] text-slate-500">Encodes the PR number and generates a real scannable code.</span>
+        </label>
+      ) : null}
+
+      {!isVisualOnlyField ? (
         <div className="mt-4 space-y-3">
           <TextControl
             label="Label"
@@ -131,7 +157,7 @@ export function CustomizeReportFieldInspector({
         </div>
       ) : null}
 
-      {field.type !== ImageFieldType ? (
+      {!isVisualOnlyField ? (
         <div className="mt-4 space-y-3">
           <label className="space-y-1">
             <span className="text-xs font-semibold uppercase text-slate-500">Font Family</span>
@@ -169,7 +195,7 @@ export function CustomizeReportFieldInspector({
         </div>
       ) : null}
 
-      {field.type !== ImageFieldType ? (
+      {!isVisualOnlyField ? (
         <div className="mt-4">
           <p className="mb-2 text-xs font-semibold uppercase text-slate-500">Alignment</p>
           <div className="grid grid-cols-3 overflow-hidden rounded-md border border-slate-200">
@@ -207,13 +233,50 @@ export function CustomizeReportFieldInspector({
         </div>
       ) : null}
 
+      {!isVisualOnlyField ? (
+        <label className="mt-4 block space-y-1">
+          <span className="text-xs font-semibold uppercase text-slate-500">Vertical Alignment</span>
+          <select
+            className={InspectorNumberInputClassName}
+            value={field.verticalAlign || (field.atEndOfReport ? "middle" : "top")}
+            onChange={(event) => {
+              const verticalAlign = event.target.value as NonNullable<CustomizeReportField["verticalAlign"]>;
+              onUpdate((currentField) => ({ ...currentField, verticalAlign }));
+            }}
+          >
+            <option value="top">Top</option>
+            <option value="middle">Middle</option>
+            <option value="bottom">Bottom</option>
+          </select>
+        </label>
+      ) : null}
+
+      <label className="mt-4 flex items-center gap-2 text-xs font-medium text-slate-700">
+        <input
+          checked={Boolean(field.repeatOnEveryPage)}
+          onChange={(event) =>
+            onUpdate((currentField) => ({ ...currentField, repeatOnEveryPage: event.target.checked, atEndOfReport: false }))
+          }
+          type="checkbox"
+        />
+        Repeat on every page
+      </label>
+      <label className="mt-3 flex items-center gap-2 text-xs font-medium text-slate-700">
+        <input
+          checked={Boolean(field.atEndOfReport)}
+          onChange={(event) =>
+            onUpdate((currentField) => ({ ...currentField, atEndOfReport: event.target.checked, repeatOnEveryPage: false }))
+          }
+          type="checkbox"
+        />
+        Place at end of report
+      </label>
+
       <div className="mt-4 grid grid-cols-2 gap-2">
-        {field.type !== ImageFieldType ? (
+        {!isVisualOnlyField ? (
           <>
             <button
-              className={`${ToolbarButtonClassName} justify-center ${
-                field.bold ? "border-orange-300 text-orange-600" : ""
-              }`}
+              className={`${ToolbarButtonClassName} justify-center ${field.bold ? "border-orange-300 text-orange-600" : ""}`}
               onClick={() =>
                 onUpdate((currentField) => ({
                   ...currentField,
@@ -224,9 +287,7 @@ export function CustomizeReportFieldInspector({
               Bold
             </button>
             <button
-              className={`${ToolbarButtonClassName} justify-center ${
-                field.italic ? "border-orange-300 text-orange-600" : ""
-              }`}
+              className={`${ToolbarButtonClassName} justify-center ${field.italic ? "border-orange-300 text-orange-600" : ""}`}
               onClick={() =>
                 onUpdate((currentField) => ({
                   ...currentField,
@@ -237,9 +298,7 @@ export function CustomizeReportFieldInspector({
               Italic
             </button>
             <button
-              className={`${ToolbarButtonClassName} justify-center ${
-                field.underline ? "border-orange-300 text-orange-600" : ""
-              }`}
+              className={`${ToolbarButtonClassName} justify-center ${field.underline ? "border-orange-300 text-orange-600" : ""}`}
               onClick={() =>
                 onUpdate((currentField) => ({
                   ...currentField,
@@ -266,4 +325,3 @@ export function CustomizeReportFieldInspector({
     </>
   );
 }
-

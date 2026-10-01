@@ -39,6 +39,7 @@ export function DisbursementVoucherActionHeader({
   onSaveDraft,
   copyFromRecords = [],
   copyFromSources = [],
+  partyName = "",
   onCopyFrom,
   onCancelSubmit,
   onConfirmSubmit,
@@ -115,7 +116,14 @@ export function DisbursementVoucherActionHeader({
               <span className="inline-flex shrink-0 items-center gap-2">
                 {onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}
                 {mode === "add" && onCopyFrom ? (
-                  <AppCopyFromDropdown enableSourceSearch records={copyFromRecords} sources={copyFromSources} onApply={onCopyFrom} />
+                  <AppCopyFromDropdown
+                    enableSourceSearch
+                    lockedPartyName={partyName}
+                    records={copyFromRecords}
+                    restrictToSameParty
+                    sources={copyFromSources}
+                    onApply={onCopyFrom}
+                  />
                 ) : null}
                 <ModuleActionButton
                   disabled={isSubmitting}

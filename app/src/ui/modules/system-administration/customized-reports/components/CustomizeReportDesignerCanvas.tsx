@@ -1,12 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type MouseEvent,
-  type PointerEvent,
-  type RefObject,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type RefObject } from "react";
 import {
   DefaultFieldColor,
   DefaultFontFamily,
@@ -14,7 +6,6 @@ import {
   MinZoom,
   ZoomStep,
 } from "@/app/src/ui/modules/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
-import { CustomizeReportSampleData } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
 import type {
   AlignmentGuide,
   CanvasSelectionRect,
@@ -35,6 +26,7 @@ import {
   getSelectedElementKey,
   getTableBorderSetup,
 } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
+import { createCustomizeReportCodeDataUrl } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
 
 type ResizeHandle = "nw" | "ne" | "sw" | "se";
 
@@ -48,6 +40,7 @@ type CustomizeReportDesignerCanvasProps = {
   marginSetup: CustomizeReportMarginSetup;
   pageSetup: CustomizeReportPageSetup;
   reportData: Record<string, unknown>;
+  isPurchaseRequestReport: boolean;
   selectedElementSet: Set<SelectedElementKey>;
   selectedElementType: "field" | "line" | "table";
   selectedFieldId: string;
@@ -58,32 +51,19 @@ type CustomizeReportDesignerCanvasProps = {
   onCanvasPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
   onCanvasPointerMove: (event: PointerEvent<HTMLDivElement>) => void;
   onCanvasPointerUp: (event: PointerEvent<HTMLDivElement>) => void;
-  onElementSelect: (
-    event: MouseEvent<HTMLElement>,
-    type: "field" | "line" | "table",
-    id: string,
-  ) => void;
+  onElementSelect: (event: MouseEvent<HTMLElement>, type: "field" | "line" | "table", id: string) => void;
+  onLogoFileDrop: (file: File, fieldId: string) => void;
   onFieldInlineEditStart: (field: CustomizeReportField) => void;
   onFieldInlineTextChange: (fieldId: string, value: string) => void;
   onTableColumnChange: (
     columnKey: CustomizeReportTableColumnKey,
     updater: (column: CustomizeReportTableColumn) => CustomizeReportTableColumn,
   ) => void;
-  onFieldPointerDown: (
-    event: PointerEvent<HTMLDivElement>,
-    field: CustomizeReportField,
-  ) => void;
-  onLinePointerDown: (
-    event: PointerEvent<HTMLButtonElement>,
-    line: CustomizeReportLine,
-  ) => void;
+  onFieldPointerDown: (event: PointerEvent<HTMLDivElement>, field: CustomizeReportField) => void;
+  onLinePointerDown: (event: PointerEvent<HTMLButtonElement>, line: CustomizeReportLine) => void;
   onPointerMove: (event: PointerEvent<HTMLButtonElement | HTMLDivElement>) => void;
   onPointerUp: (event: PointerEvent<HTMLButtonElement | HTMLDivElement>) => void;
-  onResizePointerDown: (
-    event: PointerEvent<HTMLDivElement>,
-    field: CustomizeReportField,
-    resizeHandle: ResizeHandle,
-  ) => void;
+  onResizePointerDown: (event: PointerEvent<HTMLDivElement>, field: CustomizeReportField, resizeHandle: ResizeHandle) => void;
   onTablePointerDown: (event: PointerEvent<HTMLDivElement>) => void;
 };
 
@@ -99,6 +79,7 @@ export function CustomizeReportDesignerCanvas({
   onCanvasPointerMove,
   onCanvasPointerUp,
   onElementSelect,
+  onLogoFileDrop,
   onFieldInlineEditStart,
   onFieldInlineTextChange,
   onFieldPointerDown,
@@ -111,6 +92,7 @@ export function CustomizeReportDesignerCanvas({
   onZoomChange,
   pageSetup,
   reportData,
+  isPurchaseRequestReport,
   selectedElementSet,
   selectedElementType,
   selectedFieldId,
@@ -223,8 +205,10 @@ export function CustomizeReportDesignerCanvas({
             onPointerUp={onPointerUp}
             onTableColumnChange={onTableColumnChange}
             onTablePointerDown={onTablePointerDown}
+            isPurchaseRequestReport={isPurchaseRequestReport}
             selectedElementSet={selectedElementSet}
             tableSetup={tableSetup}
+            reportData={reportData}
           />
           {canvasSelectionRect ? <SelectionMarquee selectionRect={canvasSelectionRect} /> : null}
           <AlignmentGuides guides={alignmentGuides} />
@@ -251,6 +235,7 @@ export function CustomizeReportDesignerCanvas({
                 field={field}
                 isEditing={editingFieldId === field.id}
                 onElementSelect={onElementSelect}
+                onLogoFileDrop={onLogoFileDrop}
                 onFieldInlineEditEnd={() => setEditingFieldId(null)}
                 onFieldInlineEditStart={(targetField) => {
                   if (targetField.locked || targetField.type === "image") {
@@ -334,15 +319,13 @@ function ReportItemsPreview({
   onPointerUp,
   onTableColumnChange,
   onTablePointerDown,
+  isPurchaseRequestReport,
   selectedElementSet,
   tableSetup,
+  reportData,
 }: {
   editingColumnKey: CustomizeReportTableColumnKey | null;
-  onElementSelect: (
-    event: MouseEvent<HTMLElement>,
-    type: "field" | "line" | "table",
-    id: string,
-  ) => void;
+  onElementSelect: (event: MouseEvent<HTMLElement>, type: "field" | "line" | "table", id: string) => void;
   onHeaderEditEnd: () => void;
   onHeaderEditStart: (columnKey: CustomizeReportTableColumnKey) => void;
   onPointerMove: (event: PointerEvent<HTMLButtonElement | HTMLDivElement>) => void;
@@ -352,22 +335,26 @@ function ReportItemsPreview({
     updater: (column: CustomizeReportTableColumn) => CustomizeReportTableColumn,
   ) => void;
   onTablePointerDown: (event: PointerEvent<HTMLDivElement>) => void;
+  isPurchaseRequestReport: boolean;
   selectedElementSet: Set<SelectedElementKey>;
   tableSetup: CustomizeReportTableSetup;
+  reportData: Record<string, unknown>;
 }) {
   const visibleColumns = tableSetup.columns.filter((column) => column.visible);
   const isSelected = selectedElementSet.has(getSelectedElementKey("table", "items-table"));
-  const previewRows = Array.from({ length: tableSetup.previewRows }, (_, index) => CustomizeReportSampleData.items[index] ?? null);
+  const reportItems = Array.isArray(reportData.items) ? reportData.items : [];
+  const previewRows = Array.from({ length: tableSetup.previewRows }, (_, index) => reportItems[index] ?? null);
   const borderSetup = getTableBorderSetup(tableSetup);
-  const visibleRowCount = previewRows.length + (tableSetup.showHeader ? 1 : 0);
+  const visibleRowCount = previewRows.length + (tableSetup.showHeader ? 1 : 0) + (isPurchaseRequestReport ? 1 : 0);
+  const summaryColumns = new Set(["lineNo", "itemCode", "description", "uom", "qty"]);
+  const summaryPrefixCount = visibleColumns.filter((column) => summaryColumns.has(column.key)).length;
+  const summaryColumnsAfterPrefix = visibleColumns.filter((column) => !summaryColumns.has(column.key));
 
   return (
     <div
       data-report-element="true"
       className={`absolute overflow-hidden rounded-sm border border-transparent transition ${
-        isSelected
-          ? "bg-orange-50/60 ring-2 ring-orange-300"
-          : "hover:bg-sky-50/50 hover:ring-2 hover:ring-sky-200"
+        isSelected ? "bg-orange-50/60 ring-2 ring-orange-300" : "hover:bg-sky-50/50 hover:ring-2 hover:ring-sky-200"
       }`}
       onClick={(event) => onElementSelect(event, "table", "items-table")}
       onPointerCancel={onPointerUp}
@@ -396,7 +383,7 @@ function ReportItemsPreview({
         }}
       >
         {tableSetup.showHeader ? (
-          <thead className="bg-slate-50">
+          <thead style={{ backgroundColor: tableSetup.headerBackgroundColor || "#f8fafc", color: tableSetup.headerColor }}>
             <tr>
               {visibleColumns.map((column, columnIndex) => (
                 <TableHeaderCell
@@ -425,7 +412,7 @@ function ReportItemsPreview({
                   className="px-2"
                   style={{
                     ...getTableCellBorderStyle({
-                      borderColor: "#e2e8f0",
+                      borderColor: tableSetup.borderColor || "#e2e8f0",
                       borderSetup,
                       columnIndex,
                       rowIndex: rowIndex + (tableSetup.showHeader ? 1 : 0),
@@ -435,6 +422,11 @@ function ReportItemsPreview({
                     width: column.width,
                     height: tableSetup.rowHeight,
                     textAlign: column.align,
+                    paddingLeft: tableSetup.cellPadding,
+                    paddingRight: tableSetup.cellPadding,
+                    verticalAlign: tableSetup.verticalAlign,
+                    whiteSpace: "pre-wrap",
+                    overflowWrap: "anywhere",
                   }}
                 >
                   {getTableCellPreviewValue(item, column.key)}
@@ -443,6 +435,44 @@ function ReportItemsPreview({
             </tr>
           ))}
         </tbody>
+        {isPurchaseRequestReport ? (
+          <tfoot>
+            <tr>
+              <td
+                colSpan={Math.max(1, summaryPrefixCount)}
+                className="px-2 font-bold"
+                style={{
+                  backgroundColor: "#eef3fb",
+                  borderTop: "1px solid #cbd5e1",
+                  borderBottom: borderSetup.bottom ? "1px solid #cbd5e1" : undefined,
+                  borderLeft: borderSetup.left ? "1px solid #cbd5e1" : undefined,
+                  borderRight: borderSetup.insideVertical ? "1px solid #cbd5e1" : undefined,
+                  height: tableSetup.rowHeight,
+                  textAlign: "left",
+                }}
+              >
+                *** Nothing Follows ***
+              </td>
+              {summaryColumnsAfterPrefix.map((column, index) => (
+                <td
+                  key={column.key}
+                  className="px-2 font-bold"
+                  style={{
+                    backgroundColor: "#eef3fb",
+                    borderTop: "1px solid #cbd5e1",
+                    borderBottom: borderSetup.bottom ? "1px solid #cbd5e1" : undefined,
+                    borderLeft: borderSetup.insideVertical ? "1px solid #cbd5e1" : undefined,
+                    borderRight: index === summaryColumnsAfterPrefix.length - 1 && borderSetup.right ? "1px solid #cbd5e1" : undefined,
+                    height: tableSetup.rowHeight,
+                    textAlign: column.key === "unitCost" ? "right" : column.align,
+                  }}
+                >
+                  {column.key === "unitCost" ? "TOTAL" : column.key === "amount" ? String(reportData.tableTotalAmount ?? "₱0.00") : ""}
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        ) : null}
       </table>
     </div>
   );
@@ -488,7 +518,9 @@ function TableHeaderCell({
   return (
     <th
       className={`relative cursor-text px-2 transition ${
-        isEditing ? "bg-orange-100 ring-2 ring-inset ring-orange-300" : "hover:bg-orange-50 hover:ring-1 hover:ring-inset hover:ring-orange-200"
+        isEditing
+          ? "bg-orange-100 ring-2 ring-inset ring-orange-300"
+          : "hover:bg-orange-50 hover:ring-1 hover:ring-inset hover:ring-orange-200"
       }`}
       onDoubleClick={(event) => {
         event.preventDefault();
@@ -500,8 +532,8 @@ function TableHeaderCell({
       }}
       style={{
         ...getTableCellBorderStyle({
-          borderColor: "#cbd5e1",
-          borderSetup,
+          borderColor: tableSetup.borderColor || "#cbd5e1",
+          borderSetup: { ...borderSetup, insideHorizontal: tableSetup.headerBottomBorder ?? borderSetup.insideHorizontal },
           columnIndex,
           rowIndex: 0,
           totalColumns,
@@ -509,7 +541,9 @@ function TableHeaderCell({
         }),
         width: column.width,
         height: tableSetup.rowHeight,
-        textAlign: column.align,
+        textAlign: tableSetup.headerAlign || column.align,
+        paddingLeft: tableSetup.cellPadding,
+        paddingRight: tableSetup.cellPadding,
       }}
       title="Double-click to edit column label"
     >
@@ -581,21 +615,21 @@ function getTableCellBorderStyle({
   };
 }
 
-function getTableCellPreviewValue(
-  item: (typeof CustomizeReportSampleData.items)[number] | null,
-  columnKey: string,
-) {
+function getTableCellPreviewValue(item: Record<string, unknown> | null, columnKey: string) {
   if (!item) {
     return "";
   }
 
-  const value = item[columnKey as keyof typeof item];
+  const value = item[columnKey];
 
-  if ((columnKey === "unitCost" || columnKey === "amount" || columnKey === "debit" || columnKey === "credit") && typeof value === "number") {
+  if (
+    (columnKey === "unitCost" || columnKey === "amount" || columnKey === "debit" || columnKey === "credit") &&
+    typeof value === "number"
+  ) {
     return formatCurrency(value);
   }
 
-  return value ?? "";
+  return typeof value === "string" || typeof value === "number" ? value : "";
 }
 
 function AlignmentGuides({ guides }: { guides: AlignmentGuide[] }) {
@@ -605,9 +639,7 @@ function AlignmentGuides({ guides }: { guides: AlignmentGuide[] }) {
         <div
           key={guide.id}
           className={`pointer-events-none absolute z-30 ${
-            guide.orientation === "vertical"
-              ? "border-l-2 border-dashed border-orange-500"
-              : "border-t-2 border-dashed border-orange-500"
+            guide.orientation === "vertical" ? "border-l-2 border-dashed border-orange-500" : "border-t-2 border-dashed border-orange-500"
           }`}
           style={
             guide.orientation === "vertical"
@@ -637,33 +669,21 @@ function ReportLineElement({
   selectedElementSet,
 }: {
   line: CustomizeReportLine;
-  onElementSelect: (
-    event: MouseEvent<HTMLElement>,
-    type: "field" | "line",
-    id: string,
-  ) => void;
-  onLinePointerDown: (
-    event: PointerEvent<HTMLButtonElement>,
-    line: CustomizeReportLine,
-  ) => void;
+  onElementSelect: (event: MouseEvent<HTMLElement>, type: "field" | "line", id: string) => void;
+  onLinePointerDown: (event: PointerEvent<HTMLButtonElement>, line: CustomizeReportLine) => void;
   onPointerMove: (event: PointerEvent<HTMLButtonElement | HTMLDivElement>) => void;
   onPointerUp: (event: PointerEvent<HTMLButtonElement | HTMLDivElement>) => void;
   selectedElementSet: Set<SelectedElementKey>;
 }) {
   const width = line.orientation === "horizontal" ? line.length : Math.max(line.thickness, 8);
   const height = line.orientation === "horizontal" ? Math.max(line.thickness, 8) : line.length;
-  const lineInset = Math.max(
-    Math.floor(((line.orientation === "horizontal" ? height : width) - line.thickness) / 2),
-    0,
-  );
+  const lineInset = Math.max(Math.floor(((line.orientation === "horizontal" ? height : width) - line.thickness) / 2), 0);
 
   return (
     <button
       data-report-element="true"
       className={`absolute rounded-sm transition ${
-        selectedElementSet.has(getSelectedElementKey("line", line.id))
-          ? "ring-2 ring-orange-300"
-          : "hover:ring-2 hover:ring-sky-200"
+        selectedElementSet.has(getSelectedElementKey("line", line.id)) ? "ring-2 ring-orange-300" : "hover:ring-2 hover:ring-sky-200"
       } ${line.locked ? "cursor-not-allowed opacity-70" : "cursor-move"}`}
       onClick={(event) => onElementSelect(event, "line", line.id)}
       onPointerDown={(event) => onLinePointerDown(event, line)}
@@ -691,6 +711,7 @@ function ReportFieldElement({
   field,
   isEditing,
   onElementSelect,
+  onLogoFileDrop,
   onFieldInlineEditEnd,
   onFieldInlineEditStart,
   onFieldInlineTextChange,
@@ -705,34 +726,36 @@ function ReportFieldElement({
 }: {
   field: CustomizeReportField;
   isEditing: boolean;
-  onElementSelect: (
-    event: MouseEvent<HTMLElement>,
-    type: "field" | "line",
-    id: string,
-  ) => void;
+  onElementSelect: (event: MouseEvent<HTMLElement>, type: "field" | "line", id: string) => void;
+  onLogoFileDrop: (file: File, fieldId: string) => void;
   onFieldInlineEditEnd: () => void;
   onFieldInlineEditStart: (field: CustomizeReportField) => void;
   onFieldInlineTextChange: (fieldId: string, value: string) => void;
-  onFieldPointerDown: (
-    event: PointerEvent<HTMLDivElement>,
-    field: CustomizeReportField,
-  ) => void;
+  onFieldPointerDown: (event: PointerEvent<HTMLDivElement>, field: CustomizeReportField) => void;
   onPointerMove: (event: PointerEvent<HTMLButtonElement | HTMLDivElement>) => void;
   onPointerUp: (event: PointerEvent<HTMLButtonElement | HTMLDivElement>) => void;
-  onResizePointerDown: (
-    event: PointerEvent<HTMLDivElement>,
-    field: CustomizeReportField,
-    resizeHandle: ResizeHandle,
-  ) => void;
+  onResizePointerDown: (event: PointerEvent<HTMLDivElement>, field: CustomizeReportField, resizeHandle: ResizeHandle) => void;
   reportData: Record<string, unknown>;
   selectedElementSet: Set<SelectedElementKey>;
   selectedElementType: "field" | "line" | "table";
   selectedFieldId: string;
 }) {
+  const [isLogoDragOver, setIsLogoDragOver] = useState(false);
   const previewValue = getFieldPreviewValue(field, reportData);
-  const fieldLineHeight = String(previewValue).includes("\n") ? `${Math.round(field.fontSize * 1.2)}px` : `${field.height}px`;
+  const fieldLineHeight = field.lineHeight
+    ? `${field.lineHeight}px`
+    : field.verticalAlign
+      ? "1.2"
+      : String(previewValue).includes("\n")
+        ? `${Math.round(field.fontSize * 1.2)}px`
+        : `${field.height}px`;
   const isSelected = selectedElementSet.has(getSelectedElementKey("field", field.id));
   const editorRef = useRef<HTMLTextAreaElement | null>(null);
+  const codeValue = String(reportData[field.binding] ?? "");
+  const codeDataUrl = useMemo(
+    () => (field.id === "pr-barcode" ? createCustomizeReportCodeDataUrl(field.codeFormat || "barcode", codeValue) : ""),
+    [codeValue, field.codeFormat, field.id],
+  );
 
   useEffect(() => {
     if (!isEditing) {
@@ -747,11 +770,28 @@ function ReportFieldElement({
     <div
       data-report-element="true"
       className={`absolute overflow-visible rounded-sm border text-slate-900 transition ${
-        isSelected
-          ? "border-orange-400 bg-orange-50/80 ring-2 ring-orange-200"
-          : "border-sky-200 bg-sky-50/70 hover:border-sky-400"
+        isLogoDragOver
+          ? "border-blue-500 bg-blue-100/80 ring-2 ring-blue-300"
+          : isSelected
+            ? "border-orange-400 bg-orange-50/80 ring-2 ring-orange-200"
+            : "border-sky-200 bg-sky-50/70 hover:border-sky-400"
       } ${field.locked ? "cursor-not-allowed opacity-80" : "cursor-move"}`}
       onClick={(event) => onElementSelect(event, "field", field.id)}
+      onDragOver={(event) => {
+        if (field.type === "image") {
+          event.preventDefault();
+          setIsLogoDragOver(true);
+        }
+      }}
+      onDragLeave={() => setIsLogoDragOver(false)}
+      onDrop={(event) => {
+        if (field.type !== "image") return;
+        event.preventDefault();
+        event.stopPropagation();
+        setIsLogoDragOver(false);
+        const file = event.dataTransfer.files[0];
+        if (file) onLogoFileDrop(file, field.id);
+      }}
       onDoubleClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -772,6 +812,8 @@ function ReportFieldElement({
         fontWeight: field.bold ? 700 : 400,
         fontStyle: field.italic ? "italic" : "normal",
         color: field.color || DefaultFieldColor,
+        backgroundColor: field.backgroundColor,
+        boxShadow: field.id === "purpose" ? "inset 0 0 0 1px #cbd5e1" : undefined,
         textDecoration: field.underline ? "underline" : "none",
         textAlign: field.align,
         lineHeight: fieldLineHeight,
@@ -779,14 +821,27 @@ function ReportFieldElement({
       }}
       tabIndex={0}
     >
-      {field.type === "image" && field.src ? (
+      {field.id === "pr-barcode" ? (
+        codeDataUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img alt={field.label} className="h-full w-full object-contain" draggable={false} src={codeDataUrl} />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-white px-2 text-center text-[10px] text-slate-400">
+            {field.codeFormat === "qrcode" ? "QR code" : "Barcode"} will be generated from the PR number
+          </div>
+        )
+      ) : field.type === "image" && (field.src || reportData[field.binding]) ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           alt={field.label}
           className="h-full w-full object-contain"
           draggable={false}
-          src={field.src}
+          src={field.src || String(reportData[field.binding])}
         />
+      ) : field.type === "image" ? (
+        <div className="flex h-full w-full items-center justify-center rounded border border-dashed border-slate-300 text-xs text-slate-400">
+          {isLogoDragOver ? "Drop logo here" : "Drop logo here or use Tools → Logo"}
+        </div>
       ) : isEditing ? (
         <textarea
           ref={editorRef}
@@ -814,7 +869,25 @@ function ReportFieldElement({
           value={String(previewValue)}
         />
       ) : (
-        <div className="h-full w-full overflow-hidden whitespace-pre-wrap px-1">
+        <div
+          className={`h-full w-full overflow-hidden whitespace-pre-wrap ${
+            field.id === "purpose"
+              ? "px-2 py-1"
+              : ["pr-prepared-label", "pr-reviewed-label", "pr-approved-label", "pr-reference-label"].includes(field.id)
+                ? "flex items-center px-2"
+                : "px-1"
+          }`}
+          style={
+            field.verticalAlign
+              ? {
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: field.verticalAlign === "top" ? "flex-start" : field.verticalAlign === "bottom" ? "flex-end" : "center",
+                  overflowWrap: "anywhere",
+                }
+              : undefined
+          }
+        >
           {previewValue}
         </div>
       )}
@@ -829,9 +902,7 @@ function ReportFieldElement({
             className={`absolute z-40 h-3 w-3 rounded-full border border-orange-500 bg-white shadow-sm ${
               resizeHandle.includes("n") ? "-top-1.5" : "-bottom-1.5"
             } ${resizeHandle.includes("w") ? "-left-1.5" : "-right-1.5"} ${
-              resizeHandle === "nw" || resizeHandle === "se"
-                ? "cursor-nwse-resize"
-                : "cursor-nesw-resize"
+              resizeHandle === "nw" || resizeHandle === "se" ? "cursor-nwse-resize" : "cursor-nesw-resize"
             }`}
             onPointerCancel={onPointerUp}
             onPointerDown={(event) => onResizePointerDown(event, field, resizeHandle)}

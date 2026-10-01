@@ -14,13 +14,11 @@ import { ModuleDataEntryReadonlyCell } from "@/app/src/ui/shared/module/module-d
 import { ModuleDataEntryRemarksCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryRemarksCell";
 
 export function createRevolvingFundReplenishmentLineColumns({
-  canAddResponsibilityCenter,
   columnLabels,
   columnWidths,
   employeeOptions = [],
   onEmployeeLookupOpen,
   onEmployeeSearchChange,
-  onOpenResponsibilityCenterDrawer,
   onResponsibilityCenterLookupOpen,
   onResponsibilityCenterSearchChange,
   page,
@@ -59,7 +57,16 @@ export function createRevolvingFundReplenishmentLineColumns({
       id: "employeeCode",
       width: columnWidths.employeeCode,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.employeeCode ?? row.supplierCode ?? ""} />,
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryInputCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.employeeCode ?? row.supplierCode ?? ""}
+          readOnly={page.isReadonly}
+          placeholder="Party Code"
+          onChange={(value) => page.updateEntry(row.id, { employeeCode: value })}
+        />
+      ),
     },
     employee: {
       header: columnLabels.employee,
@@ -91,10 +98,10 @@ export function createRevolvingFundReplenishmentLineColumns({
         />
       ),
     },
-    amount: {
-      header: columnLabels.amount,
-      id: "amount",
-      width: columnWidths.amount,
+    grossAmount: {
+      header: columnLabels.grossAmount,
+      id: "grossAmount",
+      width: columnWidths.grossAmount,
       widthClassName: "w-auto",
       renderCell: (row, _index, context) => (
         <ModuleDataEntryMoneyCell
@@ -106,8 +113,6 @@ export function createRevolvingFundReplenishmentLineColumns({
           onChange={(value) => {
             page.updateEntry(row.id, {
               amount: value,
-              disburseAmount: value,
-              netAmount: value,
             });
           }}
         />
@@ -118,7 +123,16 @@ export function createRevolvingFundReplenishmentLineColumns({
       id: "responsibilityCenterCode",
       width: columnWidths.responsibilityCenterCode,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.responsibilityCenterCode ?? ""} />,
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryInputCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.responsibilityCenterCode ?? ""}
+          readOnly={page.isReadonly}
+          placeholder="Responsibility Code"
+          onChange={(value) => page.updateEntry(row.id, { responsibilityCenterCode: value })}
+        />
+      ),
     },
     responsibilityCenter: {
       header: columnLabels.responsibilityCenter,
@@ -134,11 +148,6 @@ export function createRevolvingFundReplenishmentLineColumns({
           options={responsibilityCenterOptions}
           placeholder="Select Responsibility Center"
           searchPlaceholder="Search Responsibility Center"
-          addAction={
-            !page.isReadonly && canAddResponsibilityCenter && onOpenResponsibilityCenterDrawer
-              ? { label: "Add Responsibility Center", onClick: () => onOpenResponsibilityCenterDrawer(row.id) }
-              : undefined
-          }
           onOpen={onResponsibilityCenterLookupOpen}
           onSearchChange={onResponsibilityCenterSearchChange}
           onChange={(value) => {
@@ -160,21 +169,15 @@ export function createRevolvingFundReplenishmentLineColumns({
 }
 
 export function createRevolvingFundReplenishmentAccountingColumns({
-  accountOptions = [],
   canAddResponsibilityCenter,
-  canAddSupplierName,
   columnLabels,
   columnWidths,
   isReadonly = false,
   onOpenResponsibilityCenterDrawer,
-  onOpenSupplierDrawer,
   onResponsibilityCenterLookupOpen,
   onResponsibilityCenterSearchChange,
-  onSupplierLookupOpen,
-  onSupplierSearchChange,
   onUpdateEntry,
   responsibilityCenterOptions = [],
-  supplierOptions = [],
 }: RevolvingFundReplenishmentAccountingEntryColumnsParams): Record<
   RevolvingFundReplenishmentAccountingColumnId,
   ModuleDataEntryColumn<RevolvingFundReplenishmentAccountingEntry>
@@ -225,35 +228,7 @@ export function createRevolvingFundReplenishmentAccountingColumns({
       id: "supplierName",
       width: columnWidths.supplierName,
       widthClassName: "w-auto",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryDropdownCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={row.supplierCode || row.supplierName || ""}
-          readOnly={isReadonly}
-          options={supplierOptions}
-          placeholder="Select Supplier Name"
-          searchPlaceholder="Search Supplier Name"
-          addAction={
-            !isReadonly && canAddSupplierName && onOpenSupplierDrawer
-              ? { label: "Add Supplier Name", onClick: () => onOpenSupplierDrawer(row.id) }
-              : undefined
-          }
-          onOpen={onSupplierLookupOpen}
-          onSearchChange={onSupplierSearchChange}
-          onChange={(value) => {
-            const selectedSupplier = supplierOptions.find(
-              (option) => option.value === value || option.name === value || option.label === value,
-            );
-            const supplierName = selectedSupplier?.name ?? String(value);
-            const supplierCode = String(selectedSupplier?.label ?? selectedSupplier?.value ?? "");
-            onUpdateEntry?.(row.id, {
-              supplierName,
-              supplierCode,
-            });
-          }}
-        />
-      ),
+      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.supplierName} />,
     },
     particulars: {
       header: columnLabels.particulars,
@@ -277,34 +252,23 @@ export function createRevolvingFundReplenishmentAccountingColumns({
       id: "accountCode",
       width: columnWidths.accountCode,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.accountCode} />,
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryInputCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.accountCode ?? ""}
+          readOnly={isReadonly}
+          placeholder="Account Code"
+          onChange={(value) => onUpdateEntry?.(row.id, { accountCode: value })}
+        />
+      ),
     },
     accountTitle: {
       header: columnLabels.accountTitle,
       id: "accountTitle",
       width: columnWidths.accountTitle,
       widthClassName: "w-auto",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryDropdownCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={row.accountCode || ""}
-          readOnly={isReadonly}
-          options={accountOptions}
-          optionViewToggle
-          placeholder="Select Account Title"
-          searchPlaceholder="Search Account Code or Title"
-          onChange={(value) => {
-            const selectedAccount = accountOptions.find((option) => option.value === value || option.label === value);
-            const accountCode = String(selectedAccount?.value ?? selectedAccount?.label ?? value);
-            const accountTitle = selectedAccount?.name ?? selectedAccount?.description ?? row.accountTitle;
-            onUpdateEntry?.(row.id, {
-              accountCode,
-              accountTitle,
-            });
-          }}
-        />
-      ),
+      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.accountTitle} />,
     },
     debit: {
       header: columnLabels.debit,
@@ -325,7 +289,16 @@ export function createRevolvingFundReplenishmentAccountingColumns({
       id: "responsibilityCenterCode",
       width: columnWidths.responsibilityCenterCode,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.responsibilityCenterCode} />,
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryInputCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.responsibilityCenterCode ?? ""}
+          readOnly={isReadonly}
+          placeholder="Responsibility Center Code"
+          onChange={(value) => onUpdateEntry?.(row.id, { responsibilityCenterCode: value })}
+        />
+      ),
     },
     responsibilityCenter: {
       header: columnLabels.responsibilityCenter,

@@ -11,11 +11,13 @@ type ItemPriceListsTableProps = {
   priceLists: ItemPriceListRecord[];
   values: ItemFormValues;
   onUpdatePrice: (priceListId: string, price: number) => void;
+  onUpdateDiscount: (priceListId: string, discount: number) => void;
 };
 
 export function ItemPriceListsTable({
   isReadonly,
   onUpdatePrice,
+  onUpdateDiscount,
   priceLists,
   values,
 }: ItemPriceListsTableProps) {
@@ -30,14 +32,15 @@ export function ItemPriceListsTable({
         </p>
       </div>
       <div className="mt-4 overflow-auto">
-        <table className="w-full min-w-[56rem] text-left text-sm">
+        <table className="w-full min-w-[64rem] text-left text-sm">
           <thead className="bg-darknavy/[0.03] text-xs font-semibold uppercase tracking-wide text-darknavy/50">
             <tr>
               <th className="px-3 py-3">Price List</th>
               <th className="px-3 py-3">Customer Type</th>
               <th className="px-3 py-3">Pricing Mode</th>
               <th className="px-3 py-3 text-right">Item Price</th>
-              <th className="px-3 py-3 text-right">Retail Difference</th>
+              <th className="px-3 py-3 text-right">Discount (%)</th>
+              <th className="px-3 py-3 text-right">Net Item Price</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-darknavy/8">
@@ -46,6 +49,8 @@ export function ItemPriceListsTable({
                 values.priceListPrices.find(
                   (priceListPrice) => priceListPrice.priceListId === priceList.id,
                 )?.price ?? values.sellingPrice;
+              const discount = values.priceListPrices.find((assignment) => assignment.priceListId === priceList.id)?.discount ?? 0;
+              const netPrice = price * (1 - discount / 100);
 
               return (
                 <tr key={priceList.id}>
@@ -64,8 +69,15 @@ export function ItemPriceListsTable({
                       onValueChange={(value) => onUpdatePrice(priceList.id, value)}
                     />
                   </td>
+                  <td className="px-3 py-3">
+                    <PercentNumberInput
+                      value={discount}
+                      readOnly={isReadonly}
+                      onValueChange={(value) => onUpdateDiscount(priceList.id, value)}
+                    />
+                  </td>
                   <td className="px-3 py-3 text-right font-semibold">
-                    {formatCurrency(price - values.sellingPrice)}
+                    {formatCurrency(netPrice)}
                   </td>
                 </tr>
               );
@@ -74,6 +86,31 @@ export function ItemPriceListsTable({
         </table>
       </div>
     </section>
+  );
+}
+
+function PercentNumberInput({ readOnly, value, onValueChange }: { readOnly: boolean; value: number; onValueChange: (value: number) => void }) {
+  return (
+    <div className="relative">
+      <input
+        type="number"
+        min={0}
+        max={100}
+        step="any"
+        inputMode="decimal"
+        value={value}
+        readOnly={readOnly}
+        onChange={(event) => {
+          const next = Number(event.target.value);
+          if (Number.isFinite(next) && next >= 0 && next <= 100) onValueChange(next);
+        }}
+        onKeyDown={(event) => {
+          if (["e", "E", "+", "-"].includes(event.key)) event.preventDefault();
+        }}
+        className={`${fieldClassName} pr-8 text-right`}
+      />
+      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-darknavy/45">%</span>
+    </div>
   );
 }
 
@@ -89,7 +126,7 @@ function DecimalNumberInput({
   const [draftValue, setDraftValue] = useState(String(value));
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Keep the editable draft synchronized when parent numeric value changes.
+     
     setDraftValue(String(value));
   }, [value]);
 

@@ -3,7 +3,6 @@ import {
   PettyCashReplenishmentCashAccountCode,
   PettyCashReplenishmentCashAccountTitle,
   createPettyCashReplenishmentAccountingRows,
-  normalizePettyCashReplenishmentCashAccountTitle,
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
@@ -11,8 +10,8 @@ import {
   createEwtOptionsFromDefaultAccounts,
   createVatOptionsFromDefaultAccounts,
 } from "@/app/src/data/shared/tax/TaxData";
-import { useDisbursementTypeLookup } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementTypeLookup";
 import { usePostingAccountLookup } from "@/app/src/hooks/modules/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
+import { useDisbursementTypeLookup } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementTypeLookup";
 import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { useVendorLookup } from "@/app/src/hooks/modules/party-management/usePartyLookup";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
@@ -24,9 +23,9 @@ import type {
   PettyCashReplenishmentEntryTab,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
-import { PettyCashReplenishmentAccountingEntryView } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
-import { PettyCashReplenishmentAccountingEntryTable } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentAccountingEntryTable";
+import { PettyCashReplenishmentSummaryEntryView } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { PettyCashReplenishmentDetailEntryTable } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentDetailEntryTable";
+import { PettyCashReplenishmentAccountingEntryTable } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentAccountingEntryTable";
 import { PettyCashReplenishmentEntryTabs } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentEntryTabs";
 
 export function PettyCashReplenishmentEntrySection({
@@ -36,7 +35,7 @@ export function PettyCashReplenishmentEntrySection({
   page,
 }: PettyCashReplenishmentEntrySectionProps) {
   const [entryView, setEntryView] = useState<PettyCashReplenishmentEntryTab>(
-    PettyCashReplenishmentAccountingEntryView,
+    PettyCashReplenishmentSummaryEntryView,
   );
   const [accountingOverrides, setAccountingOverrides] = useState<
     Record<string, Partial<PettyCashReplenishmentAccountingEntry>>
@@ -160,12 +159,12 @@ export function PettyCashReplenishmentEntrySection({
 
   const accountOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     const options = new Map<string, AppAdvancedDropdownOption>();
-    (accountLookupQuery.data ?? []).forEach((acc) => {
-      const code = acc.accountCode || acc.value || acc.label;
+    (accountLookupQuery.data ?? []).forEach((account) => {
+      const code = account.accountCode || account.value || account.label;
       if (code) {
         options.set(code, {
           label: code,
-          name: normalizePettyCashReplenishmentCashAccountTitle(acc.accountTitle || acc.name || acc.description || code),
+          name: account.accountTitle || account.name || account.description || code,
           value: code,
         });
       }
@@ -205,8 +204,8 @@ export function PettyCashReplenishmentEntrySection({
     () =>
       createPettyCashReplenishmentAccountingRows(
         page.values.entries,
-        page.values.accountCode || PettyCashReplenishmentCashAccountCode,
-        page.values.accountTitle || PettyCashReplenishmentCashAccountTitle,
+        PettyCashReplenishmentCashAccountCode,
+        PettyCashReplenishmentCashAccountTitle,
         disbursementTypeOptions,
         vatDefaultAccountOptions,
         ewtDefaultAccountOptions,
@@ -214,13 +213,11 @@ export function PettyCashReplenishmentEntrySection({
         page.values.partyName,
       ),
     [
-      page.values.accountCode,
-      page.values.accountTitle,
+      disbursementTypeOptions,
+      ewtDefaultAccountOptions,
       page.values.entries,
       page.values.partyCode,
       page.values.partyName,
-      disbursementTypeOptions,
-      ewtDefaultAccountOptions,
       vatDefaultAccountOptions,
     ],
   );
@@ -231,52 +228,44 @@ export function PettyCashReplenishmentEntrySection({
         ...row,
         ...(accountingOverrides[row.id] ?? {}),
       })),
-    [baseAccountingRows, accountingOverrides],
+    [accountingOverrides, baseAccountingRows],
   );
 
-  function handleUpdateAccountingEntry(rowId: string, updates: Partial<PettyCashReplenishmentAccountingEntry>) {
+  function handleUpdateAccountingEntry(
+    rowId: string,
+    updates: Partial<PettyCashReplenishmentAccountingEntry>,
+  ) {
     const resolvedUpdates = { ...updates };
 
     if (resolvedUpdates.accountCode !== undefined) {
-      const acc = accountOptions.find(
-        (a) => a.value === resolvedUpdates.accountCode || a.label === resolvedUpdates.accountCode,
+      const account = accountOptions.find(
+        (option) => option.value === resolvedUpdates.accountCode || option.label === resolvedUpdates.accountCode,
       );
-      if (acc) {
-        resolvedUpdates.accountTitle = normalizePettyCashReplenishmentCashAccountTitle(
-          acc.name ?? acc.description ?? resolvedUpdates.accountTitle,
-        );
+      if (account) {
+        resolvedUpdates.accountTitle = account.name ?? account.description ?? resolvedUpdates.accountTitle;
       }
     }
 
     if (resolvedUpdates.responsibilityCenter !== undefined) {
-      const rc = responsibilityCenterOptions.find(
-        (r) =>
-          r.value === resolvedUpdates.responsibilityCenter ||
-          r.label === resolvedUpdates.responsibilityCenter ||
-          r.name === resolvedUpdates.responsibilityCenter,
+      const center = responsibilityCenterOptions.find(
+        (option) =>
+          option.value === resolvedUpdates.responsibilityCenter ||
+          option.label === resolvedUpdates.responsibilityCenter ||
+          option.name === resolvedUpdates.responsibilityCenter,
       );
-      if (rc) {
-        resolvedUpdates.responsibilityCenterCode = String(rc.label ?? rc.value ?? resolvedUpdates.responsibilityCenterCode);
-        resolvedUpdates.responsibilityCenter = rc.name ?? rc.description ?? String(resolvedUpdates.responsibilityCenter);
+      if (center) {
+        resolvedUpdates.responsibilityCenterCode = String(
+          center.label ?? center.value ?? resolvedUpdates.responsibilityCenterCode,
+        );
+        resolvedUpdates.responsibilityCenter =
+          center.name ?? center.description ?? String(resolvedUpdates.responsibilityCenter);
       }
     }
 
-    if (resolvedUpdates.supplierName !== undefined && resolvedUpdates.supplierCode === undefined) {
-      const sup = supplierOptions.find(
-        (s) =>
-          s.value === resolvedUpdates.supplierName ||
-          s.name === resolvedUpdates.supplierName ||
-          s.label === resolvedUpdates.supplierName,
-      );
-      if (sup) {
-        resolvedUpdates.supplierCode = String(sup.label ?? sup.value ?? "");
-      }
-    }
-
-    setAccountingOverrides((prev) => ({
-      ...prev,
+    setAccountingOverrides((current) => ({
+      ...current,
       [rowId]: {
-        ...(prev[rowId] ?? {}),
+        ...(current[rowId] ?? {}),
         ...resolvedUpdates,
       },
     }));
@@ -293,7 +282,6 @@ export function PettyCashReplenishmentEntrySection({
       ),
     [accountingRows],
   );
-  const variance = Math.abs(accountingTotals.debit - accountingTotals.credit);
 
   const title = (
     <PettyCashReplenishmentEntryTabs
@@ -302,13 +290,31 @@ export function PettyCashReplenishmentEntrySection({
     />
   );
 
-  if (entryView === PettyCashReplenishmentAccountingEntryView) {
+  if (entryView === "accounting") {
     return (
       <PettyCashReplenishmentAccountingEntryTable
-        accountOptions={accountOptions}
+        canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
+        isReadonly
+        onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
+        onResponsibilityCenterLookupOpen={() => {
+          void responsibilityCenterQuery.refetch();
+        }}
+        onUpdateEntry={handleUpdateAccountingEntry}
+        responsibilityCenterOptions={responsibilityCenterOptions}
+        rows={accountingRows}
+        title={title}
+        totalCredit={accountingTotals.credit}
+        totalDebit={accountingTotals.debit}
+      />
+    );
+  }
+
+  return (
+    <PettyCashReplenishmentDetailEntryTable
         canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
         canAddSupplierName={canAddSupplierName}
-        isReadonly={page.isReadonly}
+        employeeOptions={employeeOptions}
+        isReadonly
         onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
         onOpenSupplierDrawer={onOpenSupplierDrawer}
         onResponsibilityCenterLookupOpen={() => {
@@ -318,36 +324,10 @@ export function PettyCashReplenishmentEntrySection({
           void supplierLookupQuery.refetch();
         }}
         onSupplierSearchChange={setSupplierSearch}
-        onUpdateEntry={handleUpdateAccountingEntry}
+        page={page}
         responsibilityCenterOptions={responsibilityCenterOptions}
-        rows={accountingRows}
         supplierOptions={supplierOptions}
         title={title}
-        totalCredit={accountingTotals.credit}
-        totalDebit={accountingTotals.debit}
-        variance={variance}
       />
-    );
-  }
-
-  return (
-    <PettyCashReplenishmentDetailEntryTable
-      canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
-      canAddSupplierName={canAddSupplierName}
-      employeeOptions={employeeOptions}
-      onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
-      onOpenSupplierDrawer={onOpenSupplierDrawer}
-      onResponsibilityCenterLookupOpen={() => {
-        void responsibilityCenterQuery.refetch();
-      }}
-      onSupplierLookupOpen={() => {
-        void supplierLookupQuery.refetch();
-      }}
-      onSupplierSearchChange={setSupplierSearch}
-      page={page}
-      responsibilityCenterOptions={responsibilityCenterOptions}
-      supplierOptions={supplierOptions}
-      title={title}
-    />
   );
 }

@@ -28,7 +28,11 @@ import type {
   RevolvingFundReplenishmentStatus,
 } from "@/app/src/types/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
-import { calculateRevolvingFundReplenishmentTotals } from "@/app/src/data/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentData";
+import {
+  calculateRevolvingFundReplenishmentTotals,
+  getRevolvingFundReplenishmentParticularsWithRemarksFallback,
+  normalizeRevolvingFundReplenishmentCashAccountTitle,
+} from "@/app/src/data/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentData";
 
 type AuditUserSnapshot = {
   firstName?: string | null;
@@ -54,8 +58,8 @@ export type RevolvingFundReplenishmentCopyFromCandidate = {
   currency: string;
   details: Array<{
     amount: number;
-    disbursementType?: string | null;
     disburseAmount: number;
+    disbursementType?: string | null;
     ewtAmount: number;
     ewtCode?: string | null;
     ewtPercent: number;
@@ -63,10 +67,10 @@ export type RevolvingFundReplenishmentCopyFromCandidate = {
     lineNumber: number;
     netAmount: number;
     particulars?: string | null;
-    responsibilityCenter?: string | null;
-    responsibilityCenterId?: string | null;
     revolvingFundDate?: string | null;
     revolvingFundNo?: string | null;
+    responsibilityCenter?: string | null;
+    responsibilityCenterId?: string | null;
     supplierCode?: string | null;
     supplierName?: string | null;
     vatAmount: number;
@@ -109,8 +113,9 @@ type MappedRevolvingFundReplenishmentListResponse = Omit<RevolvingFundReplenishm
 export const StatusFromApi: Record<string, RevolvingFundReplenishmentStatus> = {
   DRAFT: RevolvingFundReplenishmentStatuses.Draft,
   FOR_APPROVAL: "For Approval",
-  APPROVED: "Posted",
-  POSTED: "Posted",
+  APPROVED: RevolvingFundReplenishmentStatuses.Saved,
+  POSTED: RevolvingFundReplenishmentStatuses.Saved,
+  SAVED: RevolvingFundReplenishmentStatuses.Saved,
   DISAPPROVED: "Disapproved",
   CANCELLED: "Cancelled",
   CLOSED: "Closed",
@@ -119,7 +124,7 @@ export const StatusFromApi: Record<string, RevolvingFundReplenishmentStatus> = {
 export const StatusToApi: Record<RevolvingFundReplenishmentStatus, string> = {
   Draft: "DRAFT",
   "For Approval": "FOR_APPROVAL",
-  Posted: "POSTED",
+  Saved: "SAVED",
   Disapproved: "DISAPPROVED",
   Cancelled: "CANCELLED",
   Closed: "CLOSED",
@@ -127,49 +132,105 @@ export const StatusToApi: Record<RevolvingFundReplenishmentStatus, string> = {
 
 export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundReplenishmentResponseDto): RevolvingFundReplenishmentRecord {
   const dtoExtras = dto as RevolvingFundReplenishmentResponseDto & RevolvingFundReplenishmentResponseExtras;
-  const entries: RevolvingFundReplenishmentEntry[] = (dto.details ?? []).map((d: RevolvingFundReplenishmentDetailDto, index: number) => {
-    const rawNo = (d.revolvingFundNo ?? d.voucherNo ?? "").replace(/^RF:/i, "");
-    return {
-      id: d.id ? String(d.id) : `entry-${index + 1}`,
-      revolvingFundDate: d.revolvingFundDate ? d.revolvingFundDate.split("T")[0] : "",
-      revolvingFundNo: rawNo,
-      employeeCode: d.supplierCodeSnapshot ?? "",
-      employee: d.supplierNameSnapshot ?? d.supplierName ?? "",
-      supplierCode: d.supplierCodeSnapshot ?? "",
-      supplierName: d.supplierNameSnapshot ?? "",
-      disbursementType: (d as { disbursementType?: string }).disbursementType ?? "",
-      particulars: d.particulars ?? "",
-      remarks: d.remarks ?? "",
-      amount: String(d.amount ?? 0),
-      netAmount: String(d.netAmount ?? 0),
-      vatType: d.vatType ?? "",
-      vatPercent: String(d.vatPercent ?? 0),
-      vatAmount: String(d.vatAmount ?? 0),
-      ewtCode: d.ewtCode ?? "",
-      ewtPercent: String(d.ewtPercent ?? 0),
-      ewtAmount: String(d.ewtAmount ?? 0),
-      disburseAmount: String(d.disburseAmount ?? d.amount ?? 0),
-      responsibilityCenter: d.responsibilityCenterSnapshot ?? "",
-      responsibilityCenterName: d.responsibilityCenterSnapshot ?? "",
-      responsibilityCenterCode: d.responsibilityCenterCodeSnapshot ?? "",
+  const remarks = (dto.remarks ?? "").trim();
+  const entriesByRevolvingFundNo = new Map<string, RevolvingFundReplenishmentEntry>();
+
+  (dto.details ?? []).forEach((d, index) => {
+    const detail = d as RevolvingFundReplenishmentDetailDto & {
+      custodianCode?: string;
+      custodianCodeSnapshot?: string;
+      custodianName?: string;
+      custodianNameSnapshot?: string;
+      disbursementType?: string;
     };
+    const revolvingFundNo = detail.revolvingFundNo ?? detail.voucherNo ?? "";
+    const revolvingFundDate = (detail.revolvingFundDate ?? detail.date)?.split("T")[0] ?? "";
+    const amount = Number(detail.amount ?? 0);
+    const netAmount = Number(detail.netAmount ?? 0);
+    const vatAmount = Number(detail.vatAmount ?? 0);
+    const ewtAmount = Number(detail.ewtAmount ?? 0);
+    const disburseAmount = Number(detail.disburseAmount ?? detail.amount ?? 0);
+    const supplierCode = detail.supplierCodeSnapshot ?? detail.supplierCode ?? "";
+    const supplierName = detail.supplierNameSnapshot ?? detail.supplierName ?? "";
+    const responsibilityCenter = detail.responsibilityCenterSnapshot ?? detail.responsibilityCenter ?? "";
+    const responsibilityCenterCode = detail.responsibilityCenterCodeSnapshot ?? detail.responsibilityCenterCode ?? "";
+    const particulars = getRevolvingFundReplenishmentParticularsWithRemarksFallback(detail.particulars, remarks);
+    const groupKey = revolvingFundNo || `detail-${d.id ?? index + 1}`;
+    const voucherDetail = {
+      amount: String(amount),
+      date: revolvingFundDate,
+      disbursementType: detail.disbursementType ?? "",
+      disburseAmount: String(disburseAmount),
+      ewtAmount: String(ewtAmount),
+      ewtCode: detail.ewtCode ?? "",
+      ewtPercent: String(detail.ewtPercent ?? 0),
+      netAmount: String(netAmount),
+      particulars,
+      remarks: detail.remarks ?? "",
+      responsibilityCenterCode,
+      responsibilityCenterName: responsibilityCenter,
+      supplierCode,
+      supplierName,
+      vatAmount: String(vatAmount),
+      vatPercent: String(detail.vatPercent ?? 0),
+      vatType: detail.vatType ?? "",
+    };
+    const existingEntry = entriesByRevolvingFundNo.get(groupKey);
+
+    if (existingEntry) {
+      existingEntry.amount = String(parseMoneyNumberInput(existingEntry.amount) + amount);
+      existingEntry.netAmount = String(parseMoneyNumberInput(existingEntry.netAmount) + netAmount);
+      existingEntry.vatAmount = String(parseMoneyNumberInput(existingEntry.vatAmount) + vatAmount);
+      existingEntry.ewtAmount = String(parseMoneyNumberInput(existingEntry.ewtAmount) + ewtAmount);
+      existingEntry.disburseAmount = String(parseMoneyNumberInput(existingEntry.disburseAmount) + disburseAmount);
+      existingEntry.voucherDetails?.push(voucherDetail);
+      return;
+    }
+
+    entriesByRevolvingFundNo.set(groupKey, {
+      id: detail.id ? String(detail.id) : `entry-${index + 1}`,
+      revolvingFundDate,
+      revolvingFundNo,
+      employeeCode: detail.custodianCodeSnapshot ?? detail.custodianCode ?? dto.partyCodeSnapshot ?? dto.partyCode ?? "",
+      employee: detail.custodianNameSnapshot ?? detail.custodianName ?? dto.partyNameSnapshot ?? dto.partyName ?? "",
+      supplierCode,
+      supplierName,
+      disbursementType: detail.disbursementType ?? "",
+      particulars,
+      remarks: detail.remarks ?? "",
+      amount: String(amount),
+      netAmount: String(netAmount),
+      vatType: detail.vatType ?? "",
+      vatPercent: String(detail.vatPercent ?? 0),
+      vatAmount: String(vatAmount),
+      ewtCode: detail.ewtCode ?? "",
+      ewtPercent: String(detail.ewtPercent ?? 0),
+      ewtAmount: String(ewtAmount),
+      disburseAmount: String(disburseAmount),
+      responsibilityCenter,
+      responsibilityCenterName: responsibilityCenter,
+      responsibilityCenterCode,
+      voucherDetails: [voucherDetail],
+    });
   });
+
+  const entries = Array.from(entriesByRevolvingFundNo.values());
 
   const formValues: RevolvingFundReplenishmentFormValues = {
     transactionNo: dto.transactionNo,
     documentDate: dto.documentDate,
     status: StatusFromApi[dto.status] ?? RevolvingFundReplenishmentStatuses.Draft,
-    partyCode: dto.partyCodeSnapshot ?? "",
-    partyName: dto.partyNameSnapshot ?? "",
-    responsibilityCenter: dto.responsibilityCenterSnapshot ?? "",
-    responsibilityCenterCode: dto.responsibilityCenterCodeSnapshot ?? "",
+    partyCode: dto.partyCodeSnapshot ?? dto.partyCode ?? "",
+    partyName: dto.partyNameSnapshot ?? dto.partyName ?? "",
+    responsibilityCenter: dto.responsibilityCenterSnapshot ?? dto.responsibilityCenter ?? "",
+    responsibilityCenterCode: dto.responsibilityCenterCodeSnapshot ?? dto.responsibilityCenterCode ?? "",
     projectCode: dto.projectCode ?? "",
     projectName: dto.projectName ?? "",
     accountCode: dto.accountCodeSnapshot ?? "",
-    accountTitle: dto.accountTitleSnapshot ?? "",
+    accountTitle: normalizeRevolvingFundReplenishmentCashAccountTitle(dto.accountTitleSnapshot),
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
-    remarks: dto.remarks ?? "",
+    remarks,
     entries,
     attachments: [],
   };
@@ -182,15 +243,15 @@ export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundRep
     id: dto.id,
     transactionNo: dto.transactionNo,
     documentDate: dto.documentDate,
-    partyCode: dto.partyCodeSnapshot ?? "",
-    partyName: dto.partyNameSnapshot ?? "",
+    partyCode: dto.partyCodeSnapshot ?? dto.partyCode ?? "",
+    partyName: dto.partyNameSnapshot ?? dto.partyName ?? "",
     accountCode: dto.accountCodeSnapshot ?? "",
-    accountTitle: dto.accountTitleSnapshot ?? "",
+    accountTitle: normalizeRevolvingFundReplenishmentCashAccountTitle(dto.accountTitleSnapshot),
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
     amount: totals.totalAmount || (typeof dto.amount === "number" ? dto.amount : Number(dto.amount ?? 0)),
     disburseAmount: totals.disburseAmount || Number(dtoExtras.disburseAmount ?? dto.amount ?? 0),
-    remarks: dto.remarks ?? "",
+    remarks,
     status: StatusFromApi[dto.status] ?? RevolvingFundReplenishmentStatuses.Draft,
     createdBy: createdUser ? `${createdUser.firstName ?? ""} ${createdUser.lastName ?? ""}`.trim() : "",
     createdAt: dto.createdAt,
@@ -200,27 +261,24 @@ export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundRep
   };
 }
 
-export function mapRevolvingFundReplenishmentFormValuesToCreateDto(
-  values: RevolvingFundReplenishmentFormValues,
-): CreateRevolvingFundReplenishmentDto {
+export function mapRevolvingFundReplenishmentFormValuesToCreateDto(values: RevolvingFundReplenishmentFormValues): CreateRevolvingFundReplenishmentDto {
+  const remarks = values.remarks.trim();
   const entries =
     values.status === RevolvingFundReplenishmentStatuses.Draft
       ? (values.entries ?? []).filter(isRevolvingFundReplenishmentEntryPopulated)
       : (values.entries ?? []);
   const rawDetails = entries.flatMap((item, entryIndex) => {
-    const rawNo = item.revolvingFundNo.trim();
-    const formattedRefNo = rawNo ? (rawNo.toUpperCase().startsWith("RF:") ? rawNo : `RF:${rawNo}`) : "";
-
     if (item.voucherDetails && item.voucherDetails.length > 0) {
       return item.voucherDetails.map((detail, dIndex) => ({
         lineNumber: entryIndex * 100 + dIndex + 1,
         revolvingFundDate: detail.date || item.revolvingFundDate || undefined,
-        revolvingFundNo: formattedRefNo,
-        voucherNo: formattedRefNo,
+        revolvingFundNo: item.revolvingFundNo,
+        custodianCode: item.employeeCode || values.partyCode,
+        custodianName: item.employee || values.partyName,
         supplierCode: detail.supplierCode || item.supplierCode,
-        supplierName: detail.supplierName || item.supplierName || item.employee,
+        supplierName: detail.supplierName || item.supplierName,
         disbursementType: detail.disbursementType || item.disbursementType,
-        particulars: detail.particulars || item.particulars,
+        particulars: getRevolvingFundReplenishmentParticularsWithRemarksFallback(detail.particulars || item.particulars, remarks),
         remarks: detail.remarks || item.remarks,
         amount: parseMoneyNumberInput(String(detail.amount ?? 0)),
         netAmount: parseMoneyNumberInput(String(detail.netAmount ?? detail.amount ?? 0)),
@@ -232,7 +290,8 @@ export function mapRevolvingFundReplenishmentFormValuesToCreateDto(
         ewtAmount: parseMoneyNumberInput(String(detail.ewtAmount ?? 0)),
         disburseAmount: parseMoneyNumberInput(String(detail.disburseAmount ?? detail.amount ?? 0)),
         responsibilityCenterCode: detail.responsibilityCenterCode || item.responsibilityCenterCode,
-        responsibilityCenter: detail.responsibilityCenterName || item.responsibilityCenterName,
+        responsibilityCenter:
+          detail.responsibilityCenterName || item.responsibilityCenterName || item.responsibilityCenter,
       }));
     }
 
@@ -240,12 +299,13 @@ export function mapRevolvingFundReplenishmentFormValuesToCreateDto(
       {
         lineNumber: entryIndex + 1,
         revolvingFundDate: item.revolvingFundDate || undefined,
-        revolvingFundNo: formattedRefNo,
-        voucherNo: formattedRefNo,
+        revolvingFundNo: item.revolvingFundNo,
+        custodianCode: item.employeeCode || values.partyCode,
+        custodianName: item.employee || values.partyName,
         supplierCode: item.supplierCode,
-        supplierName: item.supplierName || item.employee,
+        supplierName: item.supplierName,
         disbursementType: item.disbursementType,
-        particulars: item.particulars,
+        particulars: getRevolvingFundReplenishmentParticularsWithRemarksFallback(item.particulars, remarks),
         remarks: item.remarks,
         amount: parseMoneyNumberInput(item.amount),
         netAmount: parseMoneyNumberInput(item.netAmount || item.amount),
@@ -257,7 +317,7 @@ export function mapRevolvingFundReplenishmentFormValuesToCreateDto(
         ewtAmount: parseMoneyNumberInput(item.ewtAmount),
         disburseAmount: parseMoneyNumberInput(item.disburseAmount || item.amount),
         responsibilityCenterCode: item.responsibilityCenterCode,
-        responsibilityCenter: item.responsibilityCenterName,
+        responsibilityCenter: item.responsibilityCenterName || item.responsibilityCenter,
       },
     ];
   });
@@ -271,7 +331,7 @@ export function mapRevolvingFundReplenishmentFormValuesToCreateDto(
     partyCode: values.partyCode,
     partyName: values.partyName,
     accountCode: values.accountCode,
-    accountTitle: values.accountTitle,
+    accountTitle: normalizeRevolvingFundReplenishmentCashAccountTitle(values.accountTitle),
     responsibilityCenterCode: values.responsibilityCenterCode,
     responsibilityCenter: values.responsibilityCenter,
     projectCode: values.projectCode,
@@ -279,11 +339,11 @@ export function mapRevolvingFundReplenishmentFormValuesToCreateDto(
     currencyCode: values.currency || "PHP",
     exchangeRate: parseMoneyNumberInput(values.exchangeRate) || 1.0,
     amount: totalAmount,
-    remarks: values.remarks,
+    remarks,
     status: (values.status && values.status !== "Open"
       ? StatusToApi[values.status as RevolvingFundReplenishmentStatus]
       : "DRAFT") as CreateRevolvingFundReplenishmentDto["status"],
-    details: details as RevolvingFundReplenishmentDetailDto[],
+    details,
   };
 }
 
@@ -296,9 +356,7 @@ function isRevolvingFundReplenishmentEntryPopulated(item: RevolvingFundReplenish
   );
 }
 
-export function mapRevolvingFundReplenishmentFormValuesToUpdateDto(
-  values: RevolvingFundReplenishmentFormValues,
-): UpdateRevolvingFundReplenishmentDto {
+export function mapRevolvingFundReplenishmentFormValuesToUpdateDto(values: RevolvingFundReplenishmentFormValues): UpdateRevolvingFundReplenishmentDto {
   return mapRevolvingFundReplenishmentFormValuesToCreateDto(values) as UpdateRevolvingFundReplenishmentDto;
 }
 
@@ -365,9 +423,7 @@ export async function fetchNextRevolvingFundReplenishmentNo(branchUnitId?: numbe
   return fetchTransactionNumber(revolvingFundReplenishmentControllerSuggestTransactionNumberV1, { branchUnitId });
 }
 
-export async function createRevolvingFundReplenishmentApi(
-  values: RevolvingFundReplenishmentFormValues,
-): Promise<RevolvingFundReplenishmentRecord> {
+export async function createRevolvingFundReplenishmentApi(values: RevolvingFundReplenishmentFormValues): Promise<RevolvingFundReplenishmentRecord> {
   const payload = mapRevolvingFundReplenishmentFormValuesToCreateDto(values);
   const response = (await revolvingFundReplenishmentControllerCreateV1(payload)) as RevolvingFundReplenishmentResponseDto;
   return mapRevolvingFundReplenishmentRecordFromDto(response);
@@ -387,9 +443,7 @@ export async function updateRevolvingFundReplenishmentStatusApi(
   status: RevolvingFundReplenishmentStatus,
 ): Promise<RevolvingFundReplenishmentRecord> {
   const apiStatus = StatusToApi[status] as UpdateRevolvingFundReplenishmentStatusDtoStatus;
-  const response = (await revolvingFundReplenishmentControllerUpdateStatusV1(id, {
-    status: apiStatus,
-  })) as RevolvingFundReplenishmentResponseDto;
+  const response = (await revolvingFundReplenishmentControllerUpdateStatusV1(id, { status: apiStatus })) as RevolvingFundReplenishmentResponseDto;
   return mapRevolvingFundReplenishmentRecordFromDto(response);
 }
 

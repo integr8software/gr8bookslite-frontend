@@ -18,24 +18,9 @@ type CustomizeReportRenderPdfPayload = {
   template: string;
 };
 
-const ChromePdfFormats: CustomizeReportPaperFormat[] = [
-  "A3",
-  "A4",
-  "A5",
-  "B4",
-  "B5",
-  "Legal",
-  "Letter",
-  "Tabloid",
-];
+const ChromePdfFormats: CustomizeReportPaperFormat[] = ["A3", "A4", "A5", "B4", "B5", "Legal", "Letter", "Tabloid"];
 
-const SupportedPdfFormats: CustomizeReportPaperFormat[] = [
-  ...ChromePdfFormats,
-  "Custom",
-  "Executive",
-  "Folio",
-  "Statement",
-];
+const SupportedPdfFormats: CustomizeReportPaperFormat[] = [...ChromePdfFormats, "Custom", "Executive", "Folio", "Statement"];
 
 const PageNumberFooterTemplate = `
   <div style="
@@ -150,6 +135,32 @@ function parseRenderRequest(value: unknown): CustomizeReportRenderPdfPayload | n
   };
 }
 
+function extractRepeatedHeader(template: string, data?: Record<string, unknown>) {
+  const marker = /<!--CUSTOMIZE_REPORT_REPEAT_HEADER_START height="([\d.]+)"-->([\s\S]*?)<!--CUSTOMIZE_REPORT_REPEAT_HEADER_END-->/;
+  const match = template.match(marker);
+
+  if (!match) {
+    return { headerTemplate: "<div></div>", marginTop: "0in", template };
+  }
+
+  const height = Math.max(1, Number(match[1]) || 104);
+  const renderedHeader = match[2].replace(/{{([^{}]+)}}/g, (_token, key: string) => {
+    const value = data?.[key.trim()];
+    return String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
+  });
+
+  return {
+    headerTemplate: `<div style="position:absolute;top:0;left:0;width:100%;height:${height}px;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;">${renderedHeader}</div>`,
+    marginTop: `${height}px`,
+    template: template.replace(marker, ""),
+  };
+}
+
 export async function POST(request: Request) {
   try {
     const body = parseRenderRequest(await request.json());
@@ -159,10 +170,11 @@ export async function POST(request: Request) {
     }
 
     const reporter = await getReporter();
+    const repeatedHeader = extractRepeatedHeader(body.template, body.data);
     const useNamedFormat = body.page?.format && ChromePdfFormats.includes(body.page.format);
     const report = await reporter.render({
       template: {
-        content: body.template,
+        content: repeatedHeader.template,
         engine: "handlebars",
         recipe: "chrome-pdf",
         chrome: {
@@ -171,11 +183,11 @@ export async function POST(request: Request) {
           ...(!useNamedFormat && body.page?.height ? { height: `${body.page.height}px` } : {}),
           displayHeaderFooter: true,
           footerTemplate: PageNumberFooterTemplate,
-          headerTemplate: "<div></div>",
+          headerTemplate: repeatedHeader.headerTemplate,
           landscape: body.page?.landscape || false,
-          marginTop: "0in",
+          marginTop: repeatedHeader.marginTop,
           marginRight: "0in",
-          marginBottom: "0.22in",
+          marginBottom: "22px",
           marginLeft: "0in",
           printBackground: true,
           waitForNetworkIdle: false,

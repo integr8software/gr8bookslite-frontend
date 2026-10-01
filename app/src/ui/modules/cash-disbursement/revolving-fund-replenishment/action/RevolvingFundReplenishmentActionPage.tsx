@@ -8,6 +8,7 @@ import {
 } from "@/app/src/constants/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { useRevolvingFundReplenishmentActionPage } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund-replenishment/useRevolvingFundReplenishmentActionPage";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import type { RevolvingFundReplenishmentActionMode } from "@/app/src/types/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
 import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
@@ -21,6 +22,9 @@ import { openRevolvingFundReplenishmentPdf } from "@/app/src/ui/modules/cash-dis
 import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
+import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
 
 export function RevolvingFundReplenishmentActionPage({ mode }: { mode: RevolvingFundReplenishmentActionMode }) {
   const router = useRouter();
@@ -34,6 +38,11 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
     mode,
     onSaved: () => router.push(RevolvingFundReplenishmentLink),
   });
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const companyQuery = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined);
+  const company = companyQuery.data;
+  const { signatories } = useFormSignatories("RFR");
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("RFR");
   if (page.isRecordMissing) return <RevolvingFundReplenishmentNotFound />;
   function handleCreateParty(record: PartyInformationRecord) {
     page.updateField("partyCode", record.partyCodeNo);
@@ -62,7 +71,11 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
   return (
     <>
       <section className="grid gap-5">
-        <RevolvingFundReplenishmentActionHeader page={page} onPreview={() => page.setIsPreviewOpen(true)} />
+        <RevolvingFundReplenishmentActionHeader
+          hasApprovalSetup={hasApprovalSetup}
+          page={page}
+          onPreview={() => page.setIsPreviewOpen(true)}
+        />
         <ModuleTabs
           activeTab={page.activeTab}
           ariaLabel="Revolving fund replenishment sections"
@@ -130,8 +143,10 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
       <RevolvingFundReplenishmentReportPreview
         isOpen={page.isPreviewOpen}
         onClose={() => page.setIsPreviewOpen(false)}
-        onGeneratePdf={() => openRevolvingFundReplenishmentPdf(page.values)}
+        onGeneratePdf={() => openRevolvingFundReplenishmentPdf(page.values, signatories, company)}
         page={page}
+        signatories={signatories}
+        company={company}
       />
     </>
   );

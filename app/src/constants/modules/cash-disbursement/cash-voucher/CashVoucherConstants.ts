@@ -50,9 +50,7 @@ export const CashVoucherCopySources: CashVoucherCopySource[] = [
   "Accounts Payable Voucher",
   "Advances to Suppliers",
   "Cash Advance",
-  "Petty Cash Voucher",
   "Petty Cash Replenishment",
-  "Revolving Fund",
   "Revolving Fund Replenishment",
   "Purchase Order",
   "Purchase Journal",
@@ -177,7 +175,7 @@ export const CashVoucherTableColumns = [
   },
   {
     key: "amount",
-    label: "Total Amount",
+    label: "Amount",
     className: "",
     size: TransactionOverviewColumnWidths.amount,
   },

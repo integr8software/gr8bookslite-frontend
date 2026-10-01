@@ -3,6 +3,7 @@ import {
   purchaseRequestControllerFindAllV1,
   purchaseRequestControllerUpdateV1,
 } from "@/app/src/generated/api/purchase-request/purchase-request";
+import { ApiClient } from "@/app/src/services/shared/api/ApiClient";
 import type {
   CreatePurchaseRequestDto,
   PurchaseRequestContainerResponseDto,
@@ -70,8 +71,9 @@ export function mapPurchaseRequestResponse(response: PurchaseRequestResponseDto)
 export async function createPurchaseRequest(
   values: PurchaseRequestFormValues,
   branchUnitId?: number | null,
+  saveAsDraft = false,
 ): Promise<PurchaseRequestContainerResponseDto> {
-  return purchaseRequestControllerCreateV1(toPurchaseRequestPayload(values, branchUnitId));
+  return purchaseRequestControllerCreateV1(toPurchaseRequestPayload(values, branchUnitId, saveAsDraft));
 }
 
 function mapPurchaseRequestStatus(status: PurchaseRequestResponseDto["status"]): PurchaseRequestStatus {
@@ -90,13 +92,19 @@ export async function updatePurchaseRequest(
   id: string,
   values: PurchaseRequestFormValues,
   branchUnitId?: number | null,
+  saveAsDraft = false,
 ): Promise<PurchaseRequestContainerResponseDto> {
-  return purchaseRequestControllerUpdateV1(id, toPurchaseRequestPayload(values, branchUnitId));
+  return purchaseRequestControllerUpdateV1(id, toPurchaseRequestPayload(values, branchUnitId, saveAsDraft));
 }
 
-function toPurchaseRequestPayload(values: PurchaseRequestFormValues, branchUnitId?: number | null): CreatePurchaseRequestDto {
+export async function discardPurchaseRequestDraft(id: string): Promise<void> {
+  await ApiClient.delete(`/purchasing/purchase-request/${id}/draft`);
+}
+
+function toPurchaseRequestPayload(values: PurchaseRequestFormValues, branchUnitId?: number | null, saveAsDraft = false): CreatePurchaseRequestDto {
   return {
     branchUnitId: branchUnitId ?? undefined,
+    saveAsDraft,
     transNo: values.transNo.trim(),
     prDate: values.prDate,
     partyCode: values.vceCode.trim(),

@@ -81,6 +81,7 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
       <CashVoucherActionHeader
         copyFromRecords={voucherAction.copyFromRecords}
         copyFromSources={CashVoucherCopySources}
+        partyName={voucherAction.values.partyName}
         hasDiscardableChanges={voucherAction.hasDiscardableChanges}
         mode={voucherAction.isReadonly ? "view" : voucherAction.mode}
         isSubmitting={voucherAction.isSubmitting}

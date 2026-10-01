@@ -21,7 +21,7 @@ export function RevolvingFundActionHistory({ record }: { record?: RevolvingFundR
         History
       </button>
       <ModuleHistoryDialog
-        description="Status changes and major revolving fund events."
+        description="Status changes and major revolving fund fund events."
         history={createRevolvingFundHistory(record)}
         isOpen={isOpen}
         title="Revolving Fund History"
@@ -39,7 +39,7 @@ function createRevolvingFundHistory(record?: RevolvingFundRecord): ModuleHistory
       actor: record.createdBy,
       createdAt: record.createdAt,
       description: `${record.transactionNo} was created.`,
-      id: `rf-history-${record.id}-created`,
+      id: `pcf-history-${record.id}-created`,
       status: RevolvingFundStatuses.Draft,
     },
   ];
@@ -49,7 +49,7 @@ function createRevolvingFundHistory(record?: RevolvingFundRecord): ModuleHistory
       actor: record.updatedBy,
       createdAt: record.updatedAt,
       description: `${record.transactionNo} is currently ${record.status}.`,
-      id: `rf-history-${record.id}-updated`,
+      id: `pcf-history-${record.id}-updated`,
       status: record.status,
     });
   }

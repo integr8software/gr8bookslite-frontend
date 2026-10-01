@@ -9,6 +9,6 @@ export const metadata: Metadata = {
   description: `${PageTitle} page for ${AppName}.`,
 };
 
-export default function CashDisbursementRevolvingFundListPage() {
+export default function CashDisbursementRevolvingFundPage() {
   return <RevolvingFundOverviewPage />;
 }

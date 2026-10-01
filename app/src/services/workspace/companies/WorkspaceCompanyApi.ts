@@ -118,11 +118,41 @@ export async function CreateWorkspaceCompany(
     company = await RecoverCreatedCompanyAfterTimeout(payload);
   }
 
-  if (!values.logoFile) {
+  if (!values.logoFile || company.logoUrl) {
     return company;
   }
 
   return UploadWorkspaceCompanyLogo(company.id, values.logoFile);
+}
+
+export async function UploadTemporaryWorkspaceCompanyLogo(file: File): Promise<{
+  message: string;
+  logo: {
+    fileName: string;
+    mimeType: string;
+    storagePath: string;
+    publicUrl: string;
+  };
+}> {
+  const formData = new FormData();
+  formData.append("logo", file);
+
+  const response = await ApiClient.post<{
+    message: string;
+    logo: {
+      fileName: string;
+      mimeType: string;
+      storagePath: string;
+      publicUrl: string;
+    };
+  }>("/workspace/companies/temporary-logo", formData, {
+    headers: {
+      "Content-Type": undefined,
+    },
+    timeout: CompanyLogoUploadTimeoutMs,
+  });
+
+  return response.data;
 }
 
 export async function UpdateWorkspaceCompany(companyId: string, values: WorkspaceCompanyFormValues): Promise<WorkspaceCompanyRecord> {
@@ -159,7 +189,7 @@ export async function UploadWorkspaceCompanyLogo(companyId: string, file: File):
     company: WorkspaceCompanyApiRecord;
   }>(`/workspace/companies/${companyId}/logo`, formData, {
     headers: {
-      "Content-Type": "multipart/form-data",
+      "Content-Type": undefined,
     },
     timeout: CompanyLogoUploadTimeoutMs,
   });
@@ -321,7 +351,19 @@ function MapWorkspaceCompanyFormToCreateRequest(
 
   if (trimmedValues.logoName && trimmedValues.logoName !== "Current logo") {
     request.logoFileName = trimmedValues.logoName;
-    request.logoMimeType = values.logoFile?.type || undefined;
+    request.logoMimeType = values.logoFile?.type || values.logoMimeType || undefined;
+  }
+
+  if (values.logoStoragePath) {
+    request.logoStoragePath = values.logoStoragePath;
+  }
+
+  if (values.logoUrl) {
+    request.logoPublicUrl = values.logoUrl;
+  }
+
+  if (values.logoMimeType && !request.logoMimeType) {
+    request.logoMimeType = values.logoMimeType;
   }
 
   const billingEmail = trimmedValues.billingEmail || trimmedValues.email;

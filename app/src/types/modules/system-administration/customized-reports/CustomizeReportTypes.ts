@@ -1,6 +1,7 @@
 export type CustomizeReportAlign = "left" | "center" | "right";
 
 export type CustomizeReportFieldType = "text" | "currency" | "date" | "number" | "image";
+export type CustomizeReportCodeFormat = "barcode" | "qrcode";
 
 export type CustomizeReportField = {
   id: string;
@@ -9,18 +10,24 @@ export type CustomizeReportField = {
   value?: string;
   src?: string;
   type: CustomizeReportFieldType;
+  codeFormat?: CustomizeReportCodeFormat;
   x: number;
   y: number;
   width: number;
   height: number;
   fontSize: number;
+  lineHeight?: number;
   fontFamily?: string;
   color?: string;
+  backgroundColor?: string;
   align: CustomizeReportAlign;
+  verticalAlign?: "top" | "middle" | "bottom";
   bold: boolean;
   italic?: boolean;
   underline?: boolean;
   visible: boolean;
+  repeatOnEveryPage?: boolean;
+  atEndOfReport?: boolean;
   groupId?: string;
   locked?: boolean;
   zIndex?: number;
@@ -38,24 +45,15 @@ export type CustomizeReportLine = {
   orientation: CustomizeReportLineOrientation;
   color: string;
   visible: boolean;
+  repeatOnEveryPage?: boolean;
+  atEndOfReport?: boolean;
   groupId?: string;
   locked?: boolean;
   zIndex?: number;
 };
 
 export type CustomizeReportPaperFormat =
-  | "A3"
-  | "A4"
-  | "A5"
-  | "B4"
-  | "B5"
-  | "Executive"
-  | "Folio"
-  | "Legal"
-  | "Letter"
-  | "Statement"
-  | "Tabloid"
-  | "Custom";
+  "A3" | "A4" | "A5" | "B4" | "B5" | "Executive" | "Folio" | "Legal" | "Letter" | "Statement" | "Tabloid" | "Custom";
 
 export type CustomizeReportPageSetup = {
   format: CustomizeReportPaperFormat;
@@ -94,8 +92,15 @@ export type CustomizeReportTableSetup = {
   y: number;
   width: number;
   fontSize: number;
+  headerAlign?: CustomizeReportAlign;
+  headerBottomBorder?: boolean;
+  cellPadding?: number;
+  verticalAlign?: "top" | "middle" | "bottom";
   fontFamily?: string;
   color?: string;
+  headerBackgroundColor?: string;
+  headerColor?: string;
+  borderColor?: string;
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;

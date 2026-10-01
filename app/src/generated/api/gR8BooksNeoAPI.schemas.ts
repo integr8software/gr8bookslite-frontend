@@ -2707,6 +2707,7 @@ export interface TermResponseDto {
   dateMode: TermResponseDtoDateMode;
   period: number;
   downpayment: number;
+  downpaymentType: 'PERCENTAGE' | 'AMOUNT';
   status: TermResponseDtoStatus;
   /** @nullable */
   createdBy: string | null;
@@ -2781,6 +2782,8 @@ export interface TermLookupOptionResponseDto {
   termType: TermLookupOptionResponseDtoTermType;
   dateMode: TermLookupOptionResponseDtoDateMode;
   period: number;
+  downpayment: number;
+  downpaymentType: 'PERCENTAGE' | 'AMOUNT';
   status: TermLookupOptionResponseDtoStatus;
 }
 
@@ -2832,6 +2835,7 @@ export interface CreateTermDto {
      * @maximum 100
      */
   downpayment?: number;
+  downpaymentType?: 'PERCENTAGE' | 'AMOUNT';
   status?: CreateTermDtoStatus;
 }
 
@@ -2892,6 +2896,7 @@ export interface UpdateTermDto {
      * @maximum 100
      */
   downpayment?: number;
+  downpaymentType?: 'PERCENTAGE' | 'AMOUNT';
   status?: UpdateTermDtoStatus;
 }
 
@@ -7461,6 +7466,10 @@ export interface OcrExtractionMetadataDto {
   lowConfidenceFieldCount: number;
   /** Number of mandatory fields not found in the document */
   missingRequiredFieldCount: number;
+  /** Whether image preprocessing was applied prior to OCR */
+  preprocessingApplied?: boolean;
+  /** List of image preprocessing operations executed */
+  preprocessingOperations?: string[];
 }
 
 /**
@@ -15381,8 +15390,16 @@ export interface PettyCashVoucherResponseDto {
   currency?: string;
   /** Exchange Rate */
   exchangeRate: number;
-  /** Amount */
+  /** Cash Released (legacy amount field) */
   amount: number;
+  /** Total Gross Amount from voucher detail lines */
+  grossAmount: number;
+  /** Total VAT Amount from voucher detail lines */
+  vatAmount: number;
+  /** Total EWT Amount from voucher detail lines */
+  ewtAmount: number;
+  /** Cash Released: total gross amount less total EWT amount */
+  cashReleased: number;
   /**
      * Remarks
      * @nullable
@@ -15529,6 +15546,12 @@ export interface PettyCashVoucherCopyFromCandidateDto {
   exchangeRate: number;
   /** Original gross amount */
   amount: number;
+  /** Gross amount for display */
+  grossAmount: number;
+  /** EWT amount from the source PCV */
+  ewtAmount: number;
+  /** Cash released by the source PCV */
+  cashReleased: number;
   /** Gross amount already copied to active Petty Cash Replenishments */
   consumedGrossAmount: number;
   /** Remaining gross amount available to copy */
@@ -15672,7 +15695,7 @@ export interface CreatePettyCashVoucherDto {
      * @minimum 0
      */
   exchangeRate?: number;
-  /** Total Amount */
+  /** Cash Released (legacy amount field) */
   amount?: number;
   /**
      * Remarks
@@ -15768,7 +15791,7 @@ export interface UpdatePettyCashVoucherDto {
      * @minimum 0
      */
   exchangeRate?: number;
-  /** Total Amount */
+  /** Cash Released (legacy amount field) */
   amount?: number;
   /**
      * Remarks
@@ -15826,6 +15849,26 @@ export interface PettyCashReplenishmentDetailDto {
   /** Supplier / Party ID */
   partyId?: string;
   /**
+     * Custodian Code Snapshot
+     * @maxLength 80
+     */
+  custodianCodeSnapshot?: string;
+  /**
+     * Custodian Name Snapshot
+     * @maxLength 255
+     */
+  custodianNameSnapshot?: string;
+  /**
+     * Custodian Code alias
+     * @maxLength 80
+     */
+  custodianCode?: string;
+  /**
+     * Custodian Name alias
+     * @maxLength 255
+     */
+  custodianName?: string;
+  /**
      * Supplier Code Snapshot
      * @maxLength 80
      */
@@ -15862,7 +15905,7 @@ export interface PettyCashReplenishmentDetailDto {
   remarks?: string;
   /** Amount */
   amount?: number;
-  /** Net Amount */
+  /** Net of VAT */
   netAmount?: number;
   /**
      * VAT Type
@@ -16282,7 +16325,7 @@ export interface CreatePettyCashReplenishmentDto {
      * @minimum 0
      */
   exchangeRate?: number;
-  /** Total Amount */
+  /** Replenishment amount (sum of cash released from linked PCVs) */
   amount?: number;
   /**
      * Remarks
@@ -16383,7 +16426,7 @@ export interface UpdatePettyCashReplenishmentDto {
      * @minimum 0
      */
   exchangeRate?: number;
-  /** Total Amount */
+  /** Replenishment amount (sum of cash released from linked PCVs) */
   amount?: number;
   /**
      * Remarks
@@ -16748,6 +16791,16 @@ export interface RevolvingFundCopyFromCandidateDetailDto {
      * @nullable
      */
   responsibilityCenter?: string | null;
+  /**
+     * Disbursement type name
+     * @nullable
+     */
+  disbursementType?: string | null;
+  /**
+     * Expense type name alias
+     * @nullable
+     */
+  expenseType?: string | null;
 }
 
 export interface RevolvingFundCopyFromCandidateDto {
@@ -18076,6 +18129,7 @@ export interface PurchaseRequestItemDto {
 }
 
 export interface CreatePurchaseRequestDto {
+  saveAsDraft?: boolean;
   /** @minimum 1 */
   branchUnitId?: number;
   /** @maxLength 80 */
@@ -18139,6 +18193,7 @@ export interface CreatePurchaseRequestDto {
 }
 
 export interface UpdatePurchaseRequestDto {
+  saveAsDraft?: boolean;
   /** @minimum 1 */
   branchUnitId?: number;
   /** @maxLength 80 */
@@ -18734,6 +18789,7 @@ cityMunicipalityCode?: string;
  */
 limit?: number;
 };
+
 
 export type WorkspaceCompaniesControllerGetManagementSummaryV1Params = {
 includeUsers?: string;
@@ -24611,4 +24667,3 @@ page?: number;
  */
 limit?: number;
 };
-

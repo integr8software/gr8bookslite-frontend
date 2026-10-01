@@ -7,36 +7,27 @@ import {
   RevolvingFundReplenishmentDefaultVisibleAccountingColumnIds,
   RevolvingFundReplenishmentProtectedAccountingColumnIds,
 } from "@/app/src/constants/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
-import { formatRevolvingFundReplenishmentAmount } from "@/app/src/data/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentData";
 import { useDataEntryTablePreferences } from "@/app/src/hooks/shared/module/useDataEntryTablePreferences";
+import { createRevolvingFundReplenishmentAccountingColumns } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/entries/RevolvingFundReplenishmentEntryColumns";
 import type {
   RevolvingFundReplenishmentAccountingColumnId,
   RevolvingFundReplenishmentAccountingEntryTableProps,
 } from "@/app/src/types/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
-import { createRevolvingFundReplenishmentAccountingColumns } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/entries/RevolvingFundReplenishmentEntryColumns";
 import { ModuleDataEntry } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
 import type { ModuleDataEntryColumnOption } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
-import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 
 export function RevolvingFundReplenishmentAccountingEntryTable({
-  accountOptions = [],
   canAddResponsibilityCenter,
-  canAddSupplierName,
   isReadonly = false,
   onOpenResponsibilityCenterDrawer,
-  onOpenSupplierDrawer,
   onResponsibilityCenterLookupOpen,
   onResponsibilityCenterSearchChange,
-  onSupplierLookupOpen,
-  onSupplierSearchChange,
   onUpdateEntry,
   responsibilityCenterOptions = [],
   rows,
-  supplierOptions = [],
-  title,
+  title = "Accounting Entries",
   totalCredit = 0,
   totalDebit = 0,
-  variance = 0,
 }: RevolvingFundReplenishmentAccountingEntryTableProps) {
   const {
     columnOrder,
@@ -61,38 +52,26 @@ export function RevolvingFundReplenishmentAccountingEntryTable({
   const allColumns = useMemo(
     () =>
       createRevolvingFundReplenishmentAccountingColumns({
-        accountOptions,
         canAddResponsibilityCenter,
-        canAddSupplierName,
         columnLabels,
         columnWidths,
         isReadonly,
         onOpenResponsibilityCenterDrawer,
-        onOpenSupplierDrawer,
         onResponsibilityCenterLookupOpen,
         onResponsibilityCenterSearchChange,
-        onSupplierLookupOpen,
-        onSupplierSearchChange,
         onUpdateEntry,
         responsibilityCenterOptions,
-        supplierOptions,
       }),
     [
-      accountOptions,
       canAddResponsibilityCenter,
-      canAddSupplierName,
       columnLabels,
       columnWidths,
       isReadonly,
       onOpenResponsibilityCenterDrawer,
-      onOpenSupplierDrawer,
       onResponsibilityCenterLookupOpen,
       onResponsibilityCenterSearchChange,
-      onSupplierLookupOpen,
-      onSupplierSearchChange,
       onUpdateEntry,
       responsibilityCenterOptions,
-      supplierOptions,
     ],
   );
 
@@ -101,15 +80,15 @@ export function RevolvingFundReplenishmentAccountingEntryTable({
       columnOrder
         .filter((columnId) => visibleColumnIds.includes(columnId))
         .map((columnId) => {
-          const col = allColumns[columnId];
-          if (!col) return null;
+          const column = allColumns[columnId];
+          if (!column) return null;
           return {
-            ...col,
-            header: columnLabels[columnId] || col.header,
-            width: columnWidths[columnId] ?? col.width,
+            ...column,
+            header: columnLabels[columnId] || column.header,
+            width: columnWidths[columnId] ?? column.width,
           };
         })
-        .filter((col): col is NonNullable<typeof col> => col !== null),
+        .filter((column): column is NonNullable<typeof column> => column !== null),
     [allColumns, columnLabels, columnOrder, columnWidths, visibleColumnIds],
   );
 
@@ -155,40 +134,13 @@ export function RevolvingFundReplenishmentAccountingEntryTable({
     }
   }
 
-  const effectiveRows =
-    rows.length > 0
-      ? rows
-      : [
-          {
-            id: "rfr-accounting-default-1",
-            revolvingFundNo: "",
-            date: "",
-            supplierCode: "",
-            supplierName: "",
-            particulars: "",
-            accountCode: "",
-            accountTitle: "",
-            debit: "0.00",
-            credit: "0.00",
-            responsibilityCenterCode: "",
-            responsibilityCenter: "",
-          },
-        ];
-
   return (
     <ModuleDataEntry
       title={title}
       emptyRowLabel="entry"
-      footerDetails={
-        <div className="flex items-center text-sm font-semibold">
-          <span className={joinClasses(variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>
-            Variance: {formatRevolvingFundReplenishmentAmount(variance)}
-          </span>
-        </div>
-      }
       columns={columns}
       columnOptions={columnOptions}
-      rows={effectiveRows}
+      rows={rows}
       canConfigureColumnsWhenReadonly
       isDraggable={false}
       isReadonly={isReadonly}
@@ -205,10 +157,7 @@ export function RevolvingFundReplenishmentAccountingEntryTable({
       onUpdateColumnHeader={handleUpdateColumnHeader}
       onUpdateColumnWidth={handleUpdateColumnWidth}
       summaryRowHeader="Totals"
-      summaryCells={{
-        debit: formatRevolvingFundReplenishmentAmount(totalDebit),
-        credit: formatRevolvingFundReplenishmentAmount(totalCredit),
-      }}
+      summaryCells={{ debit: totalDebit.toFixed(2), credit: totalCredit.toFixed(2) }}
     />
   );
 }

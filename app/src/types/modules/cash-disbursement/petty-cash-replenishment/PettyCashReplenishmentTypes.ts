@@ -22,6 +22,7 @@ export type PettyCashReplenishmentEntrySectionProps = {
 };
 export type PettyCashReplenishmentDetailEntryTableProps = PettyCashReplenishmentEntrySectionProps & {
   title?: ReactNode;
+  isReadonly?: boolean;
   employeeOptions?: AppAdvancedDropdownOption[];
   onEmployeeLookupOpen?: () => void;
   onEmployeeSearchChange?: (search: string) => void;
@@ -39,7 +40,7 @@ export type PettyCashReplenishmentEntryTabsProps = {
   onTabChange: (tab: PettyCashReplenishmentEntryTab) => void;
 };
 export type PettyCashReplenishmentOverviewPageState = ReturnType<typeof usePettyCashReplenishmentOverviewPage>;
-export type PettyCashReplenishmentEntryTab = "accounting" | "summary";
+export type PettyCashReplenishmentEntryTab = "summary" | "accounting";
 
 export type PettyCashReplenishmentVoucherDetail = {
   date?: string;
@@ -92,7 +93,7 @@ export type PettyCashReplenishmentEntryColumnId =
   | "pettyCashDate"
   | "employeeCode"
   | "employee"
-  | "amount"
+  | "grossAmount"
   | "responsibilityCenterCode"
   | "responsibilityCenter";
 

@@ -180,6 +180,7 @@ function createSpacerRow(): TableCell {
 }
 
 function createEntriesTable(values: DisbursementVoucherFormValues): TableCell {
+  const orderedLineEntries = [...values.lineEntries].sort(compareDisbursementEntrySide);
   const body: TableCell[][] = [
     [
       headerCell("Account"),
@@ -189,7 +190,7 @@ function createEntriesTable(values: DisbursementVoucherFormValues): TableCell {
       headerCell("Debit", "right"),
       headerCell("Credit", "right"),
     ],
-    ...values.lineEntries.map((entry) => createEntryRow(entry, values)),
+    ...orderedLineEntries.map((entry) => createEntryRow(entry, values)),
     [
       {
         text: "Total:",
@@ -224,6 +225,15 @@ function createEntriesTable(values: DisbursementVoucherFormValues): TableCell {
     },
     layout: ReportPdfThinGridLayout,
   };
+}
+
+function compareDisbursementEntrySide(
+  first: DisbursementVoucherFormValues["lineEntries"][number],
+  second: DisbursementVoucherFormValues["lineEntries"][number],
+) {
+  const firstRank = first.debit > 0 ? 0 : first.credit > 0 ? 1 : 2;
+  const secondRank = second.debit > 0 ? 0 : second.credit > 0 ? 1 : 2;
+  return firstRank - secondRank;
 }
 
 function createEntryRow(entry: DisbursementLineEntry, values: DisbursementVoucherFormValues): TableCell[] {

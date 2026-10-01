@@ -83,7 +83,7 @@ function SalesQuotationServicesActionPage() {
 		const stored = getInitialSalesQuotationServices();
 		const selected = recordId ? stored.find((record) => record.id === recordId) ?? null : null;
 		// Local storage data establishes the current record after hydration.
-		// eslint-disable-next-line react-hooks/set-state-in-effect
+		 
 		setRecords(stored);
 		setLoadedRecord(selected);
 		if (selected) {

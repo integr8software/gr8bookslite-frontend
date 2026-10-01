@@ -45,6 +45,7 @@ export const CollectionReceiptCwtCodeOptions = [
 export const CollectionReceiptCopyFromRecords: CollectionReceiptCopyFromRecord[] = [];
 
 export const CollectionReceiptCopySources = [
+  "Billing",
   "Sales invoice",
   "Statement of account",
   "Billing statement",

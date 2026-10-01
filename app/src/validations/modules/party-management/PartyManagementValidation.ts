@@ -76,7 +76,7 @@ export const PartyInformationFormSchema = z
         message: "Enter a valid member registration date.",
       }),
     address: z.any().optional(),
-    addresses: z.array(PartyInformationAddressSchema).min(1, "Add at least one address.").max(3, "Add only one address per address type."),
+    addresses: z.array(PartyInformationAddressSchema).max(3, "Add only one address per address type."),
     activeAddressId: z.string().trim(),
     defaultReceivableAccount: z.string().trim(),
     customerAdvanceAccount: z.string().trim(),
@@ -170,16 +170,6 @@ export const PartyInformationFormSchema = z
       });
     }
 
-    const defaultAddressCount = values.addresses.filter((address) => address.isDefault).length;
-
-    if (defaultAddressCount !== 1) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Set exactly one default address.",
-        path: [AddressesField],
-      });
-    }
-
     if (values.classification === "Non-Individual" && (values.partyTypes.includes("Employee") || values.partyTypes.includes("Member"))) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -251,140 +241,6 @@ export const PartyInformationFormSchema = z
       }
     }
 
-    const requiredAccountingFields = [
-      {
-        enabled: values.partyTypes.includes("Customer"),
-        field: "defaultReceivableAccount",
-        message: "Default receivable account is required.",
-      },
-      {
-        enabled: values.partyTypes.includes("Customer"),
-        field: "customerAdvanceAccount",
-        message: "Default customer advance account is required.",
-      },
-      {
-        enabled: values.partyTypes.includes("Vendor"),
-        field: "defaultPayableAccount",
-        message: "Default payable account is required.",
-      },
-      {
-        enabled: values.partyTypes.includes("Vendor"),
-        field: "vendorAdvanceAccount",
-        message: "Default vendor advance account is required.",
-      },
-      {
-        enabled: values.partyTypes.includes("Employee"),
-        field: "employeeAdvanceAccount",
-        message: "Default employee advance account is required.",
-      },
-      {
-        enabled: values.partyTypes.includes("Employee"),
-        field: "employeePayableAccount",
-        message: "Default employee payable account is required.",
-      },
-    ] as const;
-
-    requiredAccountingFields.forEach((accountField) => {
-      if (accountField.enabled && !values[accountField.field].trim()) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: accountField.message,
-          path: [accountField.field],
-        });
-      }
-    });
-
-    const addressRoleChecks = [
-      {
-        enabled: values.partyTypes.includes("Customer") || values.partyTypes.includes("Vendor"),
-        field: "isBilling",
-        label: "billing",
-      },
-      {
-        enabled: values.partyTypes.includes("Customer"),
-        field: "isDelivery",
-        label: "delivery",
-      },
-      {
-        enabled: values.partyTypes.includes("Employee") || values.partyTypes.includes("Member"),
-        field: "isHome",
-        label: "home",
-      },
-    ] as const;
-
-    addressRoleChecks.forEach((role) => {
-      const selectedCount = values.addresses.filter((address) => Boolean(address[role.field])).length;
-
-      if (selectedCount > 1) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: `Select only one ${role.label} address.`,
-          path: [AddressesField],
-        });
-      }
-
-      if (role.enabled && selectedCount === 0) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: `Complete the ${role.label} address.`,
-          path: [AddressesField],
-        });
-      }
-
-      if (!role.enabled && selectedCount > 0) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: `Remove the ${role.label} address role for this party type.`,
-          path: [AddressesField],
-        });
-      }
-    });
-
-    values.addresses.forEach((address, index) => {
-      if (address.isForeign) {
-        if (!address.addressLine1.trim()) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: "Enter the complete foreign address.",
-            path: [AddressesField, index, "addressLine1"],
-          });
-        }
-
-        return;
-      }
-
-      if (!address.regionCode.trim()) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Select a region.",
-          path: [AddressesField, index, "regionCode"],
-        });
-      }
-
-      if (!address.provinceCode.trim()) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Select a province.",
-          path: [AddressesField, index, "provinceCode"],
-        });
-      }
-
-      if (!address.cityMunicipalityCode.trim()) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Select a city or municipality.",
-          path: [AddressesField, index, "cityMunicipalityCode"],
-        });
-      }
-
-      if (!address.barangayCode.trim()) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Select a barangay.",
-          path: [AddressesField, index, "barangayCode"],
-        });
-      }
-    });
   });
 
 export function validatePartyInformationForm(values: PartyInformationFormValues): PartyInformationFormErrors {

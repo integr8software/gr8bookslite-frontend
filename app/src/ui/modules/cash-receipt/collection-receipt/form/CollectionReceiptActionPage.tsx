@@ -9,6 +9,7 @@ import {
   type AppDisbursementTypeRecord,
 } from "@/app/src/ui/shared/transaction-setup/AppDisbursementTypeDialog";
 import { useCollectionReceiptActionForm } from "@/app/src/hooks/modules/cash-receipt/collection-receipt/useCollectionReceipt";
+import { useCollectionReceiptCopyFrom } from "@/app/src/hooks/modules/cash-receipt/collection-receipt/useCollectionReceiptCopyFrom";
 import type { CollectionReceiptModuleConfig } from "@/app/src/hooks/modules/cash-receipt/collection-receipt/useCollectionReceipt";
 import {
   CollectionReceiptActionTabs,
@@ -38,6 +39,7 @@ import { CollectionReceiptReportPreview } from "@/app/src/ui/modules/cash-receip
 import { ReceiptFileAttachmentFields } from "@/app/src/ui/modules/cash-receipt/shared/ReceiptFileAttachmentFields";
 import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 
 const AppPaymentTypeDialog = dynamic(
   () => import("@/app/src/ui/shared/transaction-setup/AppPaymentTypeDialog").then((module) => module.AppPaymentTypeDialog),
@@ -78,6 +80,9 @@ export function CollectionReceiptActionPage<TReceipt>({
   const mode = getModeFromPathname(pathname);
   const isReadonly = mode === "view";
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const billingCopyFromRecords = useCollectionReceiptCopyFrom(activeBranchId);
+  const availableCopyFromRecords = copyFromRecords ?? billingCopyFromRecords;
   const [activeTab, setActiveTab] = useState<CollectionReceiptActionTab>("details");
   const receiptForm = useCollectionReceiptActionForm(
     mode,
@@ -87,7 +92,7 @@ export function CollectionReceiptActionPage<TReceipt>({
     },
     {
       api,
-      copyFromRecords,
+      copyFromRecords: availableCopyFromRecords,
       receiptLabel: receiptLabel.toLowerCase(),
       storageKey,
     },
@@ -125,7 +130,7 @@ export function CollectionReceiptActionPage<TReceipt>({
       <section className="grid gap-5">
         <CollectionReceiptActionHeader
           baseHref={baseHref}
-          copyFromRecords={copyFromRecords}
+          copyFromRecords={availableCopyFromRecords}
           copyFromSources={copyFromSources}
           mode={mode}
           recordId={recordId}

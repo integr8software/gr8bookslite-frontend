@@ -1,13 +1,6 @@
 import { Search } from "lucide-react";
-import {
-  TransactionNumberAllScopesFilter,
-  TransactionNumberScopeFilterOptions,
-} from "@/app/src/constants/modules/system-administration/transaction-number-setup/TransactionNumberSetupConstants";
 import type { TransactionNumberSetupRecord } from "@/app/src/types/modules/system-administration/transaction-number-setup/TransactionNumberSetupTypes";
-import {
-  AppAdvancedDropdown,
-  type AppAdvancedDropdownOption,
-} from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
+import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppSkeleton } from "@/app/src/ui/shared/app/AppSkeleton";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { transactionNumberFieldClassName } from "@/app/src/ui/modules/system-administration/transaction-number-setup/TransactionNumberSetupUi";
@@ -15,22 +8,18 @@ import { transactionNumberFieldClassName } from "@/app/src/ui/modules/system-adm
 type TransactionNumberSetupCatalogProps = {
   isLoading: boolean;
   query: string;
-  scopeFilter: "all" | "branch" | typeof TransactionNumberAllScopesFilter;
   selectedSetupId: string | null;
   setups: TransactionNumberSetupRecord[];
   onQueryChange: (value: string) => void;
-  onScopeFilterChange: (value: "all" | "branch" | typeof TransactionNumberAllScopesFilter) => void;
   onSelectSetup: (setupId: string) => void;
 };
 
 export function TransactionNumberSetupCatalog({
   isLoading,
   query,
-  scopeFilter,
   selectedSetupId,
   setups,
   onQueryChange,
-  onScopeFilterChange,
   onSelectSetup,
 }: TransactionNumberSetupCatalogProps) {
   const dropdownOptions = setups.map<AppAdvancedDropdownOption>((setup) => ({
@@ -66,16 +55,11 @@ export function TransactionNumberSetupCatalog({
       <div className="hidden gap-3 border-b border-darknavy/10 p-4 xl:grid">
         <div>
           <h2 className="text-sm font-semibold text-darknavy">Transaction Modules</h2>
-          <p className="mt-1 text-xs font-medium text-darknavy/55">
-            Choose a module, then update how its numbers are created.
-          </p>
+          <p className="mt-1 text-xs font-medium text-darknavy/55">Choose a module, then update how its numbers are created.</p>
         </div>
-        <div className="grid gap-2 2xl:grid-cols-[minmax(0,1fr)_10rem]">
+        <div className="grid gap-2">
           <label className="relative block">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-darknavy/38"
-              aria-hidden="true"
-            />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-darknavy/38" aria-hidden="true" />
             <input
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
@@ -84,23 +68,6 @@ export function TransactionNumberSetupCatalog({
               placeholder="Search module"
             />
           </label>
-          <select
-            value={scopeFilter}
-            onChange={(event) =>
-              onScopeFilterChange(
-                event.target.value as "all" | "branch" | typeof TransactionNumberAllScopesFilter,
-              )
-            }
-            disabled={isLoading}
-            className={transactionNumberFieldClassName}
-            aria-label="Filter by numbering scope"
-          >
-            {TransactionNumberScopeFilterOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
         </div>
       </div>
 
@@ -125,12 +92,7 @@ export function TransactionNumberSetupCatalog({
                   isSelected ? "bg-citron/20" : "bg-white",
                 )}
               >
-                <span
-                  className={joinClasses(
-                    "truncate text-darknavy",
-                    isSelected ? "font-semibold" : "font-medium",
-                  )}
-                >
+                <span className={joinClasses("truncate text-darknavy", isSelected ? "font-semibold" : "font-medium")}>
                   {setup.moduleName}
                 </span>
                 <span className="text-xs font-bold text-darknavy/72">{setup.moduleCode}</span>
@@ -138,9 +100,7 @@ export function TransactionNumberSetupCatalog({
             );
           })
         ) : (
-          <div className="p-6 text-sm font-medium text-darknavy/55">
-            No modules match the current search.
-          </div>
+          <div className="p-6 text-sm font-medium text-darknavy/55">No modules match the current search.</div>
         )}
       </div>
     </aside>

@@ -258,8 +258,8 @@ export function usePettyCashVoucherActionPage(options: { mode: PettyCashVoucherA
       setValues((cur) => ({ ...cur, status }));
       toast.success(`Petty Cash Voucher marked as ${status}.`);
     },
-    onError: () => {
-      toast.error("Could not update status.");
+    onError: (error: unknown) => {
+      toast.error(error instanceof Error ? error.message : "Could not update status.");
     },
   });
 

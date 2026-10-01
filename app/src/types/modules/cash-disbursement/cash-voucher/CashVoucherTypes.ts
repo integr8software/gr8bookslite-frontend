@@ -144,6 +144,9 @@ export type CashVoucherTransactionRecord = {
 
 export type CashVoucherLineEntry = {
   id: string;
+  sourceDocumentId?: string;
+  sourceDocumentName?: string;
+  isOcrGenerated?: boolean;
   accountCode: string;
   accountName: string;
   disbursementType?: string;
@@ -321,6 +324,7 @@ export type CashVoucherFieldUpdater<TValues> = <TKey extends keyof TValues>(fiel
 export type CashVoucherActionHeaderProps = {
   copyFromRecords?: AppCopyFromRecord[];
   copyFromSources?: string[];
+  partyName?: string;
   hasDiscardableChanges: boolean;
   mode: CashVoucherActionMode;
   isSubmitting?: boolean;

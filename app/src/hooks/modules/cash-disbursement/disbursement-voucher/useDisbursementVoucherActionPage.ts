@@ -10,9 +10,10 @@ import {
   createBlankDisbursementLineEntry,
   createTaxDetails,
   findPartyTaxCode,
-  getDisbursementVoucherDetailNumber,
   getDisbursementVoucherDetailString,
   getHydratedDisbursementVoucherGrossAmount,
+  getHydratedDisbursementVoucherEwtPercent,
+  getHydratedDisbursementVoucherVatPercent,
   roundHydratedDisbursementVoucherAmount,
   syncTaxDetailsAmount,
 } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
@@ -30,7 +31,9 @@ import {
   syncDisbursementLineEntryTaxDetails,
 } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
 import {
+  BalancedEntryStatus,
   DisbursementVoucherActionModes,
+  DisbursementVoucherCopyFromTarget,
   DisbursementVoucherLink,
   DisbursementVoucherStatuses,
   canEditDisbursementVoucherStatus,
@@ -137,9 +140,6 @@ import {
   scalePaymentVoucherCopyAmount,
   validatePaymentVoucherCopySelection,
 } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherCopyFromData";
-
-const DisbursementVoucherCopyFromTarget = "disbursement-voucher";
-const BalancedEntryStatus = "Balanced";
 
 export function useDisbursementVoucherActionPage(mode: DisbursementVoucherActionMode) {
   const router = useRouter();
@@ -451,8 +451,10 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
 
     const mappedEntries: DisbursementLineEntry[] = rawDetails.map((d, index) => {
       const grossAmount = getHydratedDisbursementVoucherGrossAmount(d);
-      const vatPercent = getDisbursementVoucherDetailNumber(d, "vatPercent");
-      const ewtPercent = getDisbursementVoucherDetailNumber(d, "ewtPercent");
+      const vatPercent = getHydratedDisbursementVoucherVatPercent(d);
+      const ewtPercent = getHydratedDisbursementVoucherEwtPercent(d);
+      const accountName = (d.accountTitle as string) || (d.accountName as string) || "";
+      const isCashInBankEntry = accountName === "Cash in Bank" || accountName.startsWith("Cash in Bank - ");
       const taxDetails = syncTaxDetailsAmount(
         {
           ...createTaxDetails(grossAmount, "0%"),
@@ -471,15 +473,15 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       return {
         id: d.id ? String(d.id) : `entry-${index + 1}`,
         accountCode: (d.accountCode as string) || "",
-        accountName: (d.accountTitle as string) || (d.accountName as string) || "",
+        accountName,
         particulars: (d.particulars as string) || (d.remarks as string) || "",
         remarks: (d.remarks as string) || "",
         debit: Number(d.debit || 0),
         credit: Number(d.credit || 0),
         taxRate: vatPercent > 0 ? `${vatPercent}%` : "0%",
         taxDetails,
-        partyCode: (d.partyCode as string) || existingVoucher.partyCode,
-        partyName: (d.partyName as string) || existingVoucher.partyName,
+        partyCode: isCashInBankEntry ? existingVoucher.partyCode : (d.partyCode as string) || existingVoucher.partyCode,
+        partyName: isCashInBankEntry ? existingVoucher.partyName : (d.partyName as string) || existingVoucher.partyName,
         responsibilityCenter: (d.responsibilityCenter as string) || existingVoucher.costCenter || "",
         refId: (d.refId as string) || existingVoucher.voucherNo,
         checkDate: (d.checkDate as string) || "",
@@ -572,6 +574,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           blankRemarksEntryIds: Array.from(blankRemarksEntryIdsRef.current),
           generatedRemarksOverrides: generatedRemarksOverridesRef.current,
           inputVatAccountsByTaxCode,
+          partyCode: current.partyCode,
+          partyName: current.partyName,
           paymentMethod: current.paymentMethod,
           withholdingTaxAccountsByCode,
         }),
@@ -646,6 +650,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           blankRemarksEntryIds: Array.from(blankRemarksEntryIdsRef.current),
           generatedRemarksOverrides: generatedRemarksOverridesRef.current,
           inputVatAccountsByTaxCode,
+          partyCode: current.partyCode,
+          partyName: current.partyName,
           paymentMethod: current.paymentMethod,
           withholdingTaxAccountsByCode,
         }),
@@ -655,14 +661,35 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   }
 
   function updatePaymentDetails(nextDetails: Partial<DisbursementVoucherFormValues["paymentDetails"]>) {
-    updateField("paymentDetails", {
+    const nextPaymentDetails = {
       ...values.paymentDetails,
       ...nextDetails,
-    });
+    };
+    const isSwitchingToSingleCheck = nextDetails.isMultiCheckNumber === false;
+    if (
+      isSwitchingToSingleCheck &&
+      isCheckPaymentType(values.paymentMethod, selectedPaymentTypeRecord) &&
+      selectedBankAccount &&
+      !nextPaymentDetails.checkNo
+    ) {
+      nextPaymentDetails.checkNo = createCheckNumberFromBank(
+        selectedBankAccount,
+        getUsedCheckNumbersForBank(vouchers, selectedBankAccount.accountCode),
+      );
+    }
+
+    updateField("paymentDetails", nextPaymentDetails);
     if (nextDetails.isMultiCheckNumber === true && selectedBankAccount) {
       updateField(
         DisbursementVoucherLineEntriesField,
-        createAutomaticEntriesForPayment(applyGeneratedMultiCheckNumbers(values.lineEntries, selectedBankAccount)),
+        createAutomaticEntriesForPayment(
+          applyGeneratedMultiCheckNumbers(values.lineEntries, selectedBankAccount, getUsedCheckNumbersForBank(vouchers, selectedBankAccount.accountCode)),
+        ),
+      );
+    } else if (isSwitchingToSingleCheck) {
+      updateField(
+        DisbursementVoucherLineEntriesField,
+        values.lineEntries.map((entry) => (entry.checkNo ? { ...entry, checkNo: "" } : entry)),
       );
     }
     setErrors((current) => {
@@ -715,6 +742,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       blankRemarksEntryIds: Array.from(blankRemarksEntryIdsRef.current),
       generatedRemarksOverrides: generatedRemarksOverridesRef.current,
       inputVatAccountsByTaxCode,
+      partyCode: values.partyCode,
+      partyName: values.partyName,
       paymentMethod: nextPaymentMethod,
       withholdingTaxAccountsByCode,
     });
@@ -736,6 +765,14 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     const defaultEwtCode = findPartyTaxCode(taxCodes, selectedParty?.defaultPurchaseEwtTaxSourceKey, "EWT");
     const defaultBank = getOptionalText(selectedParty?.defaultBank);
     const defaultBankAccountNo = getOptionalText(selectedParty?.defaultBankAccountNo);
+    const defaultPaymentTypeId = getOptionalText(selectedParty?.defaultPaymentTypeId);
+    const defaultPaymentType = getOptionalText(selectedParty?.defaultPaymentTypeName);
+    const defaultPaymentTypeRecord =
+      paymentTypeRecords.find((record) => record.id === defaultPaymentTypeId || record.paymentType === defaultPaymentType) ?? null;
+    const nextPaymentType = defaultPaymentTypeRecord?.paymentType ?? defaultPaymentType;
+    const usesCompanyBank = defaultPaymentTypeRecord?.type === "Bank Transfer" || defaultPaymentTypeRecord?.type === "Check" || defaultPaymentTypeRecord?.type === "Debit Memo";
+    const isBankTransfer = defaultPaymentTypeRecord?.type === "Bank Transfer";
+    const isCheck = isCheckPaymentType(defaultPaymentType, defaultPaymentTypeRecord);
     const nextTaxRate = defaultVatCode ? getVatRateFromCode(defaultVatCode, taxCodes) : "0%";
     const vatPercent = defaultVatCode ? getVatPercentFromRate(nextTaxRate) : 0;
     const ewtPercent = defaultEwtCode ? getEwtPercentFromCode(defaultEwtCode, taxCodes) : 0;
@@ -743,7 +780,28 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     setValues((current) => {
       const previousPartyCode = current.partyCode;
       const previousPartyName = current.partyName;
-      const bankAccount = bankAccounts.find((account) => account.accountCode === current.paymentDetails.bankAccountCode) ?? null;
+      const bankAccount = usesCompanyBank ? bankAccounts.find((account) => account.isDefault) ?? null : null;
+      const bankPaymentDetails = bankAccount
+        ? {
+            bankAccountCode: bankAccount.accountCode,
+            bankAccountName: bankAccount.accountName,
+            bankAccountNo: bankAccount.accountNo,
+            bankAccountTitle: bankAccount.accountTitle,
+            bankBranch: bankAccount.branch,
+            bankName: bankAccount.bankName,
+          }
+        : {
+            bankAccountCode: "",
+            bankAccountName: "",
+            bankAccountNo: "",
+            bankAccountTitle: "",
+            bankBranch: "",
+            bankName: "",
+          };
+      const generatedCheckNo =
+        isCheck && bankAccount
+          ? createCheckNumberFromBank(bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode))
+          : "";
 
       const updatedEntries = current.lineEntries.map((entry) => {
         if (!shouldSyncDisbursementEntryParty(entry, previousPartyCode, previousPartyName)) {
@@ -778,18 +836,27 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         ...current,
         partyCode,
         partyName,
+        paymentMethod: nextPaymentType,
         paymentDetails: {
           ...current.paymentDetails,
+          ...bankPaymentDetails,
+          checkStatus: "",
+          checkNo: generatedCheckNo,
+          isMultiCheckNumber: false,
           payee: partyName,
-          transferAccountNo: current.paymentDetails.transferAccountNo || defaultBankAccountNo,
-          transferToBank: current.paymentDetails.transferToBank || defaultBank,
+          transferAccountName: "",
+          transferAccountNo: isBankTransfer ? defaultBankAccountNo : "",
+          transferTo: "",
+          transferToBank: isBankTransfer ? defaultBank : "",
         },
         lineEntries: createAutomaticAccountingEntries(updatedEntries, {
           bankAccount,
           blankRemarksEntryIds: Array.from(blankRemarksEntryIdsRef.current),
           generatedRemarksOverrides: generatedRemarksOverridesRef.current,
           inputVatAccountsByTaxCode,
-          paymentMethod: current.paymentMethod,
+          partyCode,
+          partyName,
+          paymentMethod: nextPaymentType,
           withholdingTaxAccountsByCode,
         }),
       };
@@ -812,9 +879,17 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   }
 
   function handlePaymentTypeChange(paymentMethod: string) {
+    const nextPaymentTypeRecord = paymentTypeRecords.find((record) => record.paymentType === paymentMethod) ?? null;
+    const isCheck = nextPaymentTypeRecord?.type === "Check" || paymentMethod.trim().toLowerCase().includes("check");
+    const generatedCheckNo =
+      isCheck && selectedBankAccount
+        ? createCheckNumberFromBank(selectedBankAccount, getUsedCheckNumbersForBank(vouchers, selectedBankAccount.accountCode))
+        : "";
+
     updateField("paymentMethod", paymentMethod);
     updatePaymentDetails({
       checkStatus: "",
+      checkNo: generatedCheckNo,
       isMultiCheckNumber: false,
       payee: values.partyName,
       paymentReferenceNo: "",
@@ -859,7 +934,10 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       bankAccountTitle: bankAccount.accountTitle,
       bankBranch: bankAccount.branch,
       bankName: bankAccount.bankName,
-      checkNo: values.paymentDetails.checkNo || createCheckNumberFromBank(bankAccount),
+      checkNo:
+        isCheckPaymentType(values.paymentMethod, selectedPaymentTypeRecord)
+          ? values.paymentDetails.checkNo || createCheckNumberFromBank(bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode))
+          : "",
       ...(isSameAsToBank
         ? {
             transferAccountName: "",
@@ -871,7 +949,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     updateField(
       DisbursementVoucherLineEntriesField,
       createAutomaticEntriesForPayment(
-        values.paymentDetails.isMultiCheckNumber ? applyGeneratedMultiCheckNumbers(values.lineEntries, bankAccount) : values.lineEntries,
+        values.paymentDetails.isMultiCheckNumber
+          ? applyGeneratedMultiCheckNumbers(values.lineEntries, bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode))
+          : values.lineEntries,
         {
           bankAccount,
         },
@@ -1491,8 +1571,33 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         ];
       }
 
-      return sourceDetails.map((detail) => {
+      return sourceDetails.flatMap((detail) => {
         const disburseAmount = scalePaymentVoucherCopyAmount(detail.disburseAmount, ratio, roundHydratedDisbursementVoucherAmount);
+        if (disburseAmount <= 0) return [];
+        const grossAmount = scalePaymentVoucherCopyAmount(detail.amount, ratio, roundHydratedDisbursementVoucherAmount);
+        const storedVatPercent = getHydratedDisbursementVoucherVatPercent({
+          vatPercent: detail.vatPercent,
+          vatType: detail.vatType,
+        });
+        const vatRate = detail.vatType ? getVatRateFromCode(detail.vatType, taxCodes) : "0%";
+        const vatPercent = storedVatPercent || getVatPercentFromRate(vatRate);
+        const storedEwtPercent = getHydratedDisbursementVoucherEwtPercent({
+          ewtPercent: detail.ewtPercent,
+          ewtCode: detail.ewtCode,
+        });
+        const ewtPercent = storedEwtPercent || (detail.ewtCode ? getEwtPercentFromCode(detail.ewtCode, taxCodes) : 0);
+        const copiedTaxDetails = syncTaxDetailsAmount(
+          {
+            ...createTaxDetails(grossAmount, `${vatPercent}%`),
+            vatCode: detail.vatType || "",
+            vatType: detail.vatType || "",
+            vatPercent,
+            ewtCode: detail.ewtCode || "",
+            ewtPercent,
+          },
+          grossAmount,
+          `${vatPercent}%`,
+        );
         const responsibilityCenter = detail.responsibilityCenter || pcr.projectCode || pcr.projectName || "";
         const particulars = detail.particulars || pcr.remarks || `Payment for PCR ${pcr.transactionNo}`;
         const expenseAccount = findReplenishmentDetailExpenseAccount(defaultAccounts, detail.disbursementType);
@@ -1500,9 +1605,10 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         return createBlankDisbursementLineEntry({
           accountCode: expenseAccount.accountCode,
           accountName: expenseAccount.accountName,
+          disbursementType: detail.disbursementType || "",
           credit: 0,
           debit: disburseAmount,
-          ewtCode: "",
+          ewtCode: detail.ewtCode || "",
           particulars,
           partyCode: detail.supplierCode || pcr.partyCode,
           partyName: detail.supplierName || pcr.partyName,
@@ -1511,15 +1617,14 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           responsibilityCenter,
           status: BalancedEntryStatus,
           taxDetails: {
-            ...createTaxDetails(disburseAmount, "0%"),
+            ...copiedTaxDetails,
             amount: disburseAmount,
-            grossAmount: disburseAmount,
-            netAmount: disburseAmount,
+            grossAmount,
             refId,
             responsibilityCenter,
           },
-          taxRate: "0%",
-          vatType: "",
+          taxRate: `${vatPercent}%`,
+          vatType: detail.vatType || "",
         });
       });
     });
@@ -1944,23 +2049,62 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   };
 }
 
-function applyGeneratedMultiCheckNumbers(entries: DisbursementLineEntry[], bankAccount: DisbursementVoucherBankAccount) {
-  const checkNoByDisbursementType = new Map<string, string>();
+function isCheckPaymentType(paymentMethod: string, paymentTypeRecord?: { type?: string } | null) {
+  return paymentTypeRecord?.type === "Check" || paymentMethod.trim().toLowerCase().includes("check");
+}
+
+function getUsedCheckNumbersForBank(
+  vouchers: DisbursementVoucherRecord[],
+  bankAccountCode: string,
+) {
+  const usedCheckNumbers = new Set<string>();
+
+  for (const voucher of vouchers) {
+    if (voucher.paymentDetails?.bankAccountCode !== bankAccountCode) {
+      continue;
+    }
+
+    const paymentCheckNo = voucher.paymentDetails?.checkNo?.trim();
+    if (paymentCheckNo) {
+      usedCheckNumbers.add(getCheckNumberKey(paymentCheckNo));
+    }
+
+    for (const entry of voucher.lineEntries) {
+      const entryCheckNo = entry.checkNo?.trim();
+      if (entryCheckNo) {
+        usedCheckNumbers.add(getCheckNumberKey(entryCheckNo));
+      }
+    }
+  }
+
+  return usedCheckNumbers;
+}
+
+function applyGeneratedMultiCheckNumbers(
+  entries: DisbursementLineEntry[],
+  bankAccount: DisbursementVoucherBankAccount,
+  usedCheckNumbers: Set<string>,
+) {
+  const checkNoByDisbursementId = new Map<string, string>();
+  const reservedCheckNumbers = new Set(usedCheckNumbers);
 
   return entries.map((entry) => {
     if (isGeneratedAccountingEntry(entry) || (entry.checkNo ?? "").trim()) {
+      if (entry.checkNo?.trim()) {
+        reservedCheckNumbers.add(getCheckNumberKey(entry.checkNo));
+      }
       return entry;
     }
 
-    const disbursementTypeKey = (entry.accountCode || entry.accountName || entry.id).trim().toLowerCase();
-    const existingCheckNo = checkNoByDisbursementType.get(disbursementTypeKey);
-    const checkNo = existingCheckNo ?? createCheckNumberFromBank(bankAccount, checkNoByDisbursementType.size);
+    const existingCheckNo = checkNoByDisbursementId.get(entry.id);
+    const checkNo = existingCheckNo ?? createCheckNumberFromBank(bankAccount, reservedCheckNumbers);
 
     if (!checkNo) {
       return entry;
     }
 
-    checkNoByDisbursementType.set(disbursementTypeKey, checkNo);
+    checkNoByDisbursementId.set(entry.id, checkNo);
+    reservedCheckNumbers.add(getCheckNumberKey(checkNo));
     return {
       ...entry,
       checkNo,
@@ -1968,22 +2112,30 @@ function applyGeneratedMultiCheckNumbers(entries: DisbursementLineEntry[], bankA
   });
 }
 
-function createCheckNumberFromBank(bankAccount: DisbursementVoucherBankAccount, offset = 0) {
+function createCheckNumberFromBank(bankAccount: DisbursementVoucherBankAccount, usedCheckNumbers = new Set<string>()) {
   const seriesStart = Number.parseInt(bankAccount.seriesStart ?? "", 10);
 
   if (!Number.isFinite(seriesStart)) {
     return "";
   }
 
-  const nextCheckNo = seriesStart + offset;
   const seriesEnd = Number.parseInt(bankAccount.seriesEnd ?? "", 10);
+  const digits = Number.parseInt(bankAccount.seriesDigits ?? "", 10);
+  const minimumDigits = Number.isFinite(digits) && digits > 0 ? digits : bankAccount.seriesStart?.length || 1;
 
-  if (Number.isFinite(seriesEnd) && nextCheckNo > seriesEnd) {
-    return "";
+  for (let nextCheckNo = seriesStart; !Number.isFinite(seriesEnd) || nextCheckNo <= seriesEnd; nextCheckNo += 1) {
+    const formattedCheckNo = String(nextCheckNo).padStart(minimumDigits, "0");
+    if (!usedCheckNumbers.has(getCheckNumberKey(formattedCheckNo))) {
+      return formattedCheckNo;
+    }
   }
 
-  const digits = Number.parseInt(bankAccount.seriesDigits ?? "", 10);
-  return String(nextCheckNo).padStart(Number.isFinite(digits) && digits > 0 ? digits : bankAccount.seriesStart?.length || 1, "0");
+  return "";
+}
+
+function getCheckNumberKey(checkNo: string) {
+  const normalizedCheckNo = checkNo.trim();
+  return /^\d+$/.test(normalizedCheckNo) ? String(Number(normalizedCheckNo)) : normalizedCheckNo.toLowerCase();
 }
 
 function getOptionalText(value: unknown) {

@@ -47,9 +47,6 @@ export type RevolvingFundDetailEntryTableProps = {
   errors: RevolvingFundFormErrors;
   isReadonly: boolean;
   items: RevolvingFundItem[];
-  canAddDisbursementType?: boolean;
-  canAddResponsibilityCenter?: boolean;
-  canAddSupplier?: boolean;
   onAddItems: (count: number) => void;
   onClearItems: () => void;
   onDuplicateItem: (rowId: string) => void;
@@ -61,13 +58,6 @@ export type RevolvingFundDetailEntryTableProps = {
   onOpenDisbursementTypeDrawer?: RevolvingFundOpenDisbursementTypeDrawerHandler;
   onOpenResponsibilityCenterDrawer?: RevolvingFundOpenResponsibilityCenterDrawerHandler;
   onOpenSupplierDrawer?: RevolvingFundOpenSupplierDrawerHandler;
-  onDisbursementTypeLookupOpen?: () => void;
-  onDisbursementTypeSearchChange?: (search: string) => void;
-  onResponsibilityCenterLookupOpen?: () => void;
-  onResponsibilityCenterSearchChange?: (search: string) => void;
-  onSupplierLookupOpen?: () => void;
-  onSupplierSearchChange?: (search: string) => void;
-  onTaxLookupOpen?: () => void;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   remarks: string;
   supplierOptions: AppAdvancedDropdownOption[];

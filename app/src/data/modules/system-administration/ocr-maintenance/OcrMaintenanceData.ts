@@ -81,12 +81,23 @@ export function calculateFieldConfidenceStats(
 export function calculateOcrStatistics(
   records: OcrModuleConfigRecord[],
 ): OcrMaintenanceStatistics {
+  const activeCount = records.filter((r) => r.status === "Active").length;
   return {
     totalConfigurations: records.length,
-    ocrEnabledCount: records.filter((r) => r.ocrEnabled).length,
+    activeConfigurationsCount: activeCount,
     reviewRequiredCount: records.filter(
-      (r) => r.ocrEnabled && r.reviewPolicy === "Always Require Review",
+      (r) => r.status === "Active" && r.reviewPolicy === "Always Require Review",
     ).length,
-    activeConfigurationsCount: records.filter((r) => r.status === "Active").length,
+    inactiveConfigurationsCount: records.length - activeCount,
+    ocrEnabledCount: activeCount,
   };
+}
+
+export function getOcrMaintenanceTableMinWidthClassName(visibleColumnCount: number) {
+  if (visibleColumnCount >= 8) return "min-w-[95rem]";
+  if (visibleColumnCount === 7) return "min-w-[82rem]";
+  if (visibleColumnCount === 6) return "min-w-[70rem]";
+  if (visibleColumnCount === 5) return "min-w-[58rem]";
+  if (visibleColumnCount === 4) return "min-w-[46rem]";
+  return "min-w-full";
 }

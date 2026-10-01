@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import {
-  createBlankRevolvingFundItem,
+  clearRevolvingFundItems,
   createRevolvingFundAccountingRows,
+  RevolvingFundCashAccountCode,
+  RevolvingFundCashAccountTitle,
 } from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundData";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import { useRevolvingFundEntryLookups } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund/useRevolvingFundEntryLookups";
@@ -58,16 +60,18 @@ export function RevolvingFundEntrySection({
     () =>
       createRevolvingFundAccountingRows(
         page.values.items,
-        page.values.accountCode,
-        page.values.accountTitle || "Cash",
+        page.values.accountCode || RevolvingFundCashAccountCode,
+        page.values.accountTitle || RevolvingFundCashAccountTitle,
         disbursementTypeOptions,
         vatDefaultAccountOptions,
         ewtDefaultAccountOptions,
+        page.values.remarks,
       ),
     [
       page.values.accountCode,
       page.values.accountTitle,
       page.values.items,
+      page.values.remarks,
       disbursementTypeOptions,
       ewtDefaultAccountOptions,
       vatDefaultAccountOptions,
@@ -111,7 +115,9 @@ export function RevolvingFundEntrySection({
       isReadonly={page.isReadonly}
       items={page.values.items}
       onAddItems={page.addItems}
-      onClearItems={() => page.updateItems([createBlankRevolvingFundItem(page.values.remarks)])}
+      onClearItems={(action) =>
+        page.updateItems(clearRevolvingFundItems(page.values.items, action, page.values.remarks))
+      }
       onDuplicateItem={page.duplicateItem}
       onInsertItem={page.insertItem}
       onMoveItem={page.moveItem}

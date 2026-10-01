@@ -4,6 +4,10 @@ import type {
 	TransactionNumberSetupFormValues,
 	TransactionNumberSetupRecord,
 } from "@/app/src/types/modules/system-administration/transaction-number-setup/TransactionNumberSetupTypes";
+import {
+	TransactionNumberActiveStatus,
+	TransactionNumberInactiveStatus,
+} from "@/app/src/constants/modules/system-administration/transaction-number-setup/TransactionNumberSetupConstants";
 
 const NumericDraftValueSchema = z.union([z.number(), z.literal("")]);
 
@@ -24,17 +28,9 @@ export const TransactionNumberSetupFormSchema = z
 		currentNumber: NumericDraftValueSchema,
 		scope: z.enum(["all", "branch", "shared"]),
 		branchIds: z.array(z.string()),
-		status: z.enum(["Active", "Inactive"]),
+		status: z.enum([TransactionNumberActiveStatus, TransactionNumberInactiveStatus]),
 	})
 	.superRefine((values, context) => {
-		if (values.inputMode === "Auto" && !values.prefix.trim()) {
-			context.addIssue({
-				code: "custom",
-				message: "Enter a prefix.",
-				path: ["prefix"],
-			});
-		}
-
 		if (values.inputMode === "Auto") {
 			validateAutoNumberField({
 				context,
@@ -157,7 +153,7 @@ export function validateTransactionNumberSetupForm({
 	}
 
 	if (
-		values.status === "Active" &&
+		values.status === TransactionNumberActiveStatus &&
 		values.moduleCode &&
 		hasOverlappingActiveSetup({
 			allBranchIds,
@@ -189,7 +185,7 @@ function hasOverlappingActiveSetup({
 	return existingRecords.some((record) => {
 		if (
 			record.id === currentRecordId ||
-			record.status !== "Active" ||
+			record.status !== TransactionNumberActiveStatus ||
 			record.moduleCode !== values.moduleCode
 		) {
 			return false;

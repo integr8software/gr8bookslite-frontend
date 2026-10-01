@@ -9,6 +9,7 @@ import {
 } from "@/app/src/ui/modules/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
 import {
   CustomizeReportPaperSizes,
+  PurchaseOrderCustomizeReportTableSetup,
   ReceiptCustomizeReportModuleIds,
   CustomizeReportStorageKey,
 } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
@@ -50,17 +51,20 @@ export function cloneLayout(layout: CustomizeReportLayout): CustomizeReportLayou
   };
 }
 
-export function getTableSetupWithDefaults(tableSetup?: CustomizeReportTableSetup) {
+export function getTableSetupWithDefaults(
+  tableSetup?: CustomizeReportTableSetup,
+  defaultColumns = DefaultTableColumns,
+  excludedColumnKeys: string[] = [],
+) {
   const configuredColumns = tableSetup?.columns || [];
   const fallbackBorderValue = tableSetup?.showBorders ?? DefaultTableSetup.showBorders;
   const fallbackBorderSetup = createUniformTableBorderSetup(fallbackBorderValue);
-  const defaultColumns = DefaultTableColumns.map((defaultColumn) => ({
+  const defaultColumnKeys = new Set([...defaultColumns.map((column) => column.key), ...excludedColumnKeys]);
+  const mergedDefaultColumns = defaultColumns.map((defaultColumn) => ({
     ...defaultColumn,
     ...(configuredColumns.find((column) => column.key === defaultColumn.key) || {}),
   }));
-  const customColumns = configuredColumns.filter(
-    (column) => !DefaultTableColumns.some((defaultColumn) => defaultColumn.key === column.key),
-  );
+  const customColumns = configuredColumns.filter((column) => !defaultColumnKeys.has(column.key));
 
   return {
     ...(tableSetup || DefaultTableSetup),
@@ -75,8 +79,49 @@ export function getTableSetupWithDefaults(tableSetup?: CustomizeReportTableSetup
       ...fallbackBorderSetup,
       ...(tableSetup?.borderSetup || {}),
     },
-    columns: [...defaultColumns, ...customColumns],
+    columns: [...mergedDefaultColumns, ...customColumns],
   };
+}
+
+export function getPurchaseOrderCustomizeReportTableSetup(tableSetup?: CustomizeReportTableSetup) {
+  const legacyTable = tableSetup?.x === 29 && tableSetup.y === 370 && tableSetup.width === 737;
+  const previousColumnWidths: Record<string, number> = {
+    lineNo: 61,
+    prNo: 79,
+    description: 287,
+    uom: 50,
+    qty: 55,
+    unitCost: 102,
+    grossAmount: 103,
+  };
+  const migratedTableSetup = legacyTable
+    ? {
+        ...tableSetup,
+        x: PurchaseOrderCustomizeReportTableSetup.x,
+        y: PurchaseOrderCustomizeReportTableSetup.y,
+        width: PurchaseOrderCustomizeReportTableSetup.width,
+        fontSize: tableSetup.fontSize === 8 ? PurchaseOrderCustomizeReportTableSetup.fontSize : tableSetup.fontSize,
+        rowHeight: tableSetup.rowHeight === 39 ? PurchaseOrderCustomizeReportTableSetup.rowHeight : tableSetup.rowHeight,
+        previewRows: tableSetup.previewRows === 5 ? PurchaseOrderCustomizeReportTableSetup.previewRows : tableSetup.previewRows,
+        headerAlign: PurchaseOrderCustomizeReportTableSetup.headerAlign,
+        headerBottomBorder: PurchaseOrderCustomizeReportTableSetup.headerBottomBorder,
+        cellPadding: PurchaseOrderCustomizeReportTableSetup.cellPadding,
+        verticalAlign: PurchaseOrderCustomizeReportTableSetup.verticalAlign,
+        borderSetup: { ...tableSetup.borderSetup, insideHorizontal: false },
+        columns: tableSetup.columns.map((column) => ({
+          ...column,
+          width:
+            column.width === previousColumnWidths[column.key]
+              ? (PurchaseOrderCustomizeReportTableSetup.columns.find((candidate) => candidate.key === column.key)?.width ?? column.width)
+              : column.width,
+        })),
+      }
+    : tableSetup;
+  return getTableSetupWithDefaults(
+    migratedTableSetup || PurchaseOrderCustomizeReportTableSetup,
+    PurchaseOrderCustomizeReportTableSetup.columns,
+    DefaultTableColumns.map((column) => column.key),
+  );
 }
 
 export function getPageSetupWithDefaults(pageSetup?: CustomizeReportPageSetup): CustomizeReportPageSetup {
@@ -128,12 +173,7 @@ export function parseSelectedElementKey(key: SelectedElementKey) {
 }
 
 export function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 export function isEditableElement(target: EventTarget | null) {
@@ -168,7 +208,7 @@ export function getLineBounds(line: CustomizeReportLine): ReportElementBounds {
   };
 }
 
-export function getTableBounds(tableSetup: CustomizeReportTableSetup): ReportElementBounds {
+export function getTableBounds(tableSetup: CustomizeReportTableSetup, includeSummaryRow = false): ReportElementBounds {
   return {
     id: "items-table",
     label: "Items Table",
@@ -176,7 +216,9 @@ export function getTableBounds(tableSetup: CustomizeReportTableSetup): ReportEle
     x: tableSetup.x,
     y: tableSetup.y,
     width: tableSetup.width,
-    height: tableSetup.rowHeight * ((tableSetup.previewRows ?? DefaultTableSetup.previewRows) + (tableSetup.showHeader ? 1 : 0)),
+    height:
+      tableSetup.rowHeight *
+      ((tableSetup.previewRows ?? DefaultTableSetup.previewRows) + (tableSetup.showHeader ? 1 : 0) + (includeSummaryRow ? 1 : 0)),
   };
 }
 
@@ -185,11 +227,12 @@ export function getVisibleElementBounds(
   lines: CustomizeReportLine[],
   tableSetup: CustomizeReportTableSetup,
   excludedElementId?: string,
+  includeSummaryRow = false,
 ) {
   return [
     ...fields.filter((field) => field.visible).map(getFieldBounds),
     ...lines.filter((line) => line.visible).map(getLineBounds),
-    getTableBounds(tableSetup),
+    getTableBounds(tableSetup, includeSummaryRow),
   ].filter((element) => element.id !== excludedElementId);
 }
 
@@ -201,19 +244,10 @@ export function getSnappedPosition(
   let nextX = activeElement.x;
   let nextY = activeElement.y;
   let bestVerticalMatch: { distance: number; offset: number; guide: AlignmentGuide } | null = null;
-  let bestHorizontalMatch: { distance: number; offset: number; guide: AlignmentGuide } | null =
-    null;
+  let bestHorizontalMatch: { distance: number; offset: number; guide: AlignmentGuide } | null = null;
 
-  const activeVerticalPoints = [
-    activeElement.x,
-    activeElement.x + activeElement.width / 2,
-    activeElement.x + activeElement.width,
-  ];
-  const activeHorizontalPoints = [
-    activeElement.y,
-    activeElement.y + activeElement.height / 2,
-    activeElement.y + activeElement.height,
-  ];
+  const activeVerticalPoints = [activeElement.x, activeElement.x + activeElement.width / 2, activeElement.x + activeElement.width];
+  const activeHorizontalPoints = [activeElement.y, activeElement.y + activeElement.height / 2, activeElement.y + activeElement.height];
 
   for (const candidateElement of candidateElements) {
     const candidateVerticalPoints = [
@@ -232,10 +266,7 @@ export function getSnappedPosition(
         const offset = candidatePoint - activePoint;
         const distance = Math.abs(offset);
 
-        if (
-          distance <= AlignmentGuideThreshold &&
-          (!bestVerticalMatch || distance < bestVerticalMatch.distance)
-        ) {
+        if (distance <= AlignmentGuideThreshold && (!bestVerticalMatch || distance < bestVerticalMatch.distance)) {
           bestVerticalMatch = {
             distance,
             offset,
@@ -246,10 +277,7 @@ export function getSnappedPosition(
               start: Math.max(0, Math.min(activeElement.y, candidateElement.y) - 14),
               end: Math.min(
                 pageSetup.height,
-                Math.max(
-                  activeElement.y + activeElement.height,
-                  candidateElement.y + candidateElement.height,
-                ) + 14,
+                Math.max(activeElement.y + activeElement.height, candidateElement.y + candidateElement.height) + 14,
               ),
             },
           };
@@ -262,10 +290,7 @@ export function getSnappedPosition(
         const offset = candidatePoint - activePoint;
         const distance = Math.abs(offset);
 
-        if (
-          distance <= AlignmentGuideThreshold &&
-          (!bestHorizontalMatch || distance < bestHorizontalMatch.distance)
-        ) {
+        if (distance <= AlignmentGuideThreshold && (!bestHorizontalMatch || distance < bestHorizontalMatch.distance)) {
           bestHorizontalMatch = {
             distance,
             offset,
@@ -276,10 +301,7 @@ export function getSnappedPosition(
               start: Math.max(0, Math.min(activeElement.x, candidateElement.x) - 14),
               end: Math.min(
                 pageSetup.width,
-                Math.max(
-                  activeElement.x + activeElement.width,
-                  candidateElement.x + candidateElement.width,
-                ) + 14,
+                Math.max(activeElement.x + activeElement.width, candidateElement.x + candidateElement.width) + 14,
               ),
             },
           };
@@ -299,10 +321,7 @@ export function getSnappedPosition(
   return {
     x: clamp(Math.round(nextX), 0, pageSetup.width - activeElement.width),
     y: clamp(Math.round(nextY), 0, pageSetup.height - activeElement.height),
-    guides: [
-      ...(bestVerticalMatch ? [bestVerticalMatch.guide] : []),
-      ...(bestHorizontalMatch ? [bestHorizontalMatch.guide] : []),
-    ],
+    guides: [...(bestVerticalMatch ? [bestVerticalMatch.guide] : []), ...(bestHorizontalMatch ? [bestHorizontalMatch.guide] : [])],
   };
 }
 
@@ -338,6 +357,78 @@ export function getReportStorageKey(reportId: string) {
 export function getReportData(data: CustomizeReportSampleDataType, report: CustomizeReportModuleOption) {
   const isDisbursementVoucher = report.id === "cash-disbursement-disbursement-voucher";
   const isReceiptReport = ReceiptCustomizeReportModuleIds.includes(report.id as (typeof ReceiptCustomizeReportModuleIds)[number]);
+  const isPurchaseRequest = report.id === "purchasing-purchase-request";
+
+  if (isPurchaseRequest) {
+    return {
+      ...data,
+      companyName: "",
+      vatRegTin: "",
+      companyAddress: "",
+      telephoneNo: "",
+      logoImageUrl: "",
+      reportTitle: "PURCHASE REQUEST",
+      documentNo: "",
+      documentDate: "",
+      status: "",
+      requestedBy: "",
+      department: "",
+      project: "",
+      purchaseType: "",
+      supplier: "",
+      requiredDate: "",
+      currencyDetails: "",
+      partyName: "",
+      purpose: "",
+      preparedBy: "",
+      preparedByRole: "",
+      reviewedBy: "",
+      reviewedByRole: "",
+      approvedBy: "",
+      approvedByRole: "",
+      barcodeText: "",
+      totalAmount: "",
+      totalCredit: "",
+      items: [],
+    };
+  }
+
+  if (report.id === "purchasing-purchase-order") {
+    return {
+      ...data,
+      companyName: "",
+      vatRegTin: "",
+      companyAddress: "",
+      companyContactLine: "",
+      logoImageUrl: "",
+      telephoneNo: "",
+      reportTitle: "PURCHASE ORDER",
+      purchaseType: "",
+      documentNo: "",
+      documentDate: "",
+      deliveryDate: "",
+      partyName: "",
+      contactPerson: "",
+      contactNo: "",
+      address: "",
+      amountExVat: "",
+      discountAmount: "",
+      netBeforeVatAmount: "",
+      totalVatAmount: "",
+      totalAmount: "",
+      currency: "",
+      totalAmountWithCurrency: "",
+      currencySymbol: "",
+      projectCode: "",
+      projectName: "",
+      purpose: "",
+      preparedBy: "",
+      verifiedBy: "",
+      recommendedBy: "",
+      approvedBy: "",
+      items: [],
+    };
+  }
 
   return {
     ...data,
@@ -394,6 +485,12 @@ export function getPageSetup(
   };
 }
 
+function getFieldVerticalAlignmentCss(field: CustomizeReportField) {
+  if (!field.verticalAlign) return "";
+  const alignment = field.verticalAlign === "top" ? "flex-start" : field.verticalAlign === "bottom" ? "flex-end" : "center";
+  return `display:flex;flex-direction:column;justify-content:${alignment};text-align:${field.align};overflow-wrap:anywhere;`;
+}
+
 export function buildReportTemplate(
   fields: CustomizeReportField[],
   lines: CustomizeReportLine[],
@@ -402,27 +499,58 @@ export function buildReportTemplate(
 ) {
   const visibleColumns = tableSetup.columns.filter((column) => column.visible);
   const pdfFooterReservedHeight = 22;
-  const printablePageHeight = Math.max(1, pageSetup.height - pdfFooterReservedHeight);
   const tableBorderCss = getTableBorderCss(tableSetup);
+  const repeatedHeaderFields = fields.filter((field) => field.visible && field.repeatOnEveryPage);
+  const repeatedHeaderLines = lines.filter((line) => line.visible && line.repeatOnEveryPage);
+  const endFields = fields.filter((field) => field.visible && field.atEndOfReport);
+  const endLines = lines.filter((line) => line.visible && line.atEndOfReport);
+  const hasRepeatedHeader = repeatedHeaderFields.length > 0 || repeatedHeaderLines.length > 0;
+  const headerHeight = hasRepeatedHeader ? (pageSetup.headerHeight ?? 104) : 0;
+  // Designer coordinates include the header; PDF body coordinates start below it.
+  const printablePageHeight = Math.max(1, pageSetup.height - headerHeight - pdfFooterReservedHeight);
+  const endTop =
+    endFields.length || endLines.length ? Math.min(...endFields.map((field) => field.y), ...endLines.map((line) => line.y)) : 0;
+  const endBottom =
+    endFields.length || endLines.length
+      ? Math.max(
+          ...endFields.map((field) => field.y + field.height),
+          ...endLines.map((line) => line.y + (line.orientation === "vertical" ? line.length : line.thickness)),
+        )
+      : 0;
+  const endSectionHeight = Math.max(1, endBottom - endTop);
   const positionedFields = fields
-    .filter((field) => field.visible)
+    .filter((field) => field.visible && !field.repeatOnEveryPage && !field.atEndOfReport)
     .map((field) => {
+      if (field.id === "pr-barcode") {
+        return `
+				<img class="report-code" src="{{referenceCodeImage}}" alt="${escapeHtml(field.label)}" style="left:${field.x}px;top:${field.y - headerHeight}px;width:${field.width}px;height:${field.height}px;z-index:${field.zIndex ?? 1};" />`;
+      }
+
       if (field.type === "image") {
         return `
-				${field.src ? `<img class="report-image" src="${field.src}" alt="${escapeHtml(field.label)}" style="left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;z-index:${field.zIndex ?? 1};" />` : ""}
+				${field.src || field.binding ? `<img class="report-image" src="${field.src || `{{${field.binding}}}`}" alt="${escapeHtml(field.label)}" style="left:${field.x}px;top:${field.y - headerHeight}px;width:${field.width}px;height:${field.height}px;z-index:${field.zIndex ?? 1};" />` : ""}
 			`;
       }
 
       const content = field.value !== undefined ? escapeHtml(field.value) : `{{${field.binding}}}`;
 
+      const fieldClass =
+        field.id === "status"
+          ? " pr-status-field"
+          : field.id === "purpose"
+            ? " pr-purpose-field"
+            : ["pr-prepared-label", "pr-reviewed-label", "pr-approved-label", "pr-reference-label"].includes(field.id)
+              ? " pr-signature-heading"
+              : "";
+
       return `
-				<div class="report-field" style="left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;font-family:${field.fontFamily || DefaultFontFamily};font-size:${field.fontSize}px;color:${field.color || DefaultFieldColor};text-align:${field.align};font-weight:${field.bold ? 700 : 400};font-style:${field.italic ? "italic" : "normal"};text-decoration:${field.underline ? "underline" : "none"};z-index:${field.zIndex ?? 1};">${content}</div>`;
+				<div class="report-field${fieldClass}" style="left:${field.x}px;top:${field.y - headerHeight}px;width:${field.width}px;height:${field.height}px;font-family:${field.fontFamily || DefaultFontFamily};font-size:${field.fontSize}px;${field.lineHeight ? `line-height:${field.lineHeight}px;` : ""}color:${field.color || DefaultFieldColor};background:${field.backgroundColor || "transparent"};text-align:${field.align};justify-content:${field.align === "center" ? "center" : field.align === "right" ? "flex-end" : "flex-start"};font-weight:${field.bold ? 700 : 400};font-style:${field.italic ? "italic" : "normal"};text-decoration:${field.underline ? "underline" : "none"};${getFieldVerticalAlignmentCss(field)}z-index:${field.zIndex ?? 1};">${content}</div>`;
     })
     .join("");
   const tableHeaderCells = visibleColumns
     .map(
       (column) =>
-        `<th style="width:${column.width}px;text-align:${column.align};">${escapeHtml(column.label)}</th>`,
+        `<th style="width:${column.width}px;text-align:${tableSetup.headerAlign || column.align};">${escapeHtml(column.label)}</th>`,
     )
     .join("");
   const tableBodyCells = visibleColumns
@@ -432,35 +560,86 @@ export function buildReportTemplate(
     })
     .join("");
   const positionedLines = lines
-    .filter((line) => line.visible)
+    .filter((line) => line.visible && !line.repeatOnEveryPage && !line.atEndOfReport)
     .map((line) => {
       const width = line.orientation === "horizontal" ? line.length : line.thickness;
       const height = line.orientation === "horizontal" ? line.thickness : line.length;
 
       return `
-				<div class="report-line" style="left:${line.x}px;top:${line.y}px;width:${width}px;height:${height}px;background:${line.color};z-index:${line.zIndex ?? 1};"></div>`;
+				<div class="report-line" style="left:${line.x}px;top:${line.y - headerHeight}px;width:${width}px;height:${height}px;background:${line.color};z-index:${line.zIndex ?? 1};"></div>`;
+    })
+    .join("");
+  const pageHeaderFields = repeatedHeaderFields
+    .map((field) => {
+      if (field.type === "image") {
+        const src = field.src || (field.binding ? `{{${field.binding}}}` : "");
+        return src
+          ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(field.label)}" style="position:absolute;left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;object-fit:contain;" />`
+          : "";
+      }
+
+      const content = field.value !== undefined ? escapeHtml(field.value) : `{{${field.binding}}}`;
+      return `<div style="position:absolute;left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;overflow:hidden;white-space:pre-wrap;${getFieldVerticalAlignmentCss(field)}line-height:1.25;font-family:${field.fontFamily || DefaultFontFamily};font-size:${field.fontSize}px;${field.lineHeight ? `line-height:${field.lineHeight}px;` : ""}color:${field.color || DefaultFieldColor};background:${field.backgroundColor || "transparent"};text-align:${field.align};font-weight:${field.bold ? 700 : 400};font-style:${field.italic ? "italic" : "normal"};text-decoration:${field.underline ? "underline" : "none"};">${content}</div>`;
+    })
+    .join("");
+  const pageHeaderLines = repeatedHeaderLines
+    .map((line) => {
+      const width = line.orientation === "horizontal" ? line.length : line.thickness;
+      const height = line.orientation === "horizontal" ? line.thickness : line.length;
+      return `<div style="position:absolute;left:${line.x}px;top:${line.y}px;width:${width}px;height:${height}px;background:${line.color};"></div>`;
+    })
+    .join("");
+  const endSectionFields = endFields
+    .map((field) => {
+      if (field.type === "image") {
+        const src = field.src || (field.binding ? `{{${field.binding}}}` : "");
+        return src
+          ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(field.label)}" style="position:absolute;left:${field.x}px;top:${field.y - endTop}px;width:${field.width}px;height:${field.height}px;object-fit:contain;" />`
+          : "";
+      }
+
+      const content = field.value !== undefined ? escapeHtml(field.value) : `{{${field.binding}}}`;
+      const alignment = field.verticalAlign === "top" ? "flex-start" : field.verticalAlign === "bottom" ? "flex-end" : "center";
+      return `<div style="position:absolute;left:${field.x}px;top:${field.y - endTop}px;width:${field.width}px;height:${field.height}px;display:flex;flex-direction:column;justify-content:${alignment};text-align:${field.align};overflow:hidden;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.2;font-family:${field.fontFamily || DefaultFontFamily};font-size:${field.fontSize}px;${field.lineHeight ? `line-height:${field.lineHeight}px;` : ""}color:${field.color || DefaultFieldColor};background:${field.backgroundColor || "transparent"};font-weight:${field.bold ? 700 : 400};font-style:${field.italic ? "italic" : "normal"};text-decoration:${field.underline ? "underline" : "none"};">${content}</div>`;
+    })
+    .join("");
+  const endSectionLines = endLines
+    .map((line) => {
+      const width = line.orientation === "horizontal" ? line.length : line.thickness;
+      const height = line.orientation === "horizontal" ? line.thickness : line.length;
+      return `<div style="position:absolute;left:${line.x}px;top:${line.y - endTop}px;width:${width}px;height:${height}px;background:${line.color};"></div>`;
     })
     .join("");
 
+  // Browser printing repeats the outer table header. The PDF API extracts that
+  // header and its margin override, then reserves the same space in Chrome.
   return `<!doctype html>
 <html>
 <head>
 	<meta charset="utf-8" />
 	<style>
-		@page { size: ${pageSetup.width}px ${pageSetup.height}px; margin: 0; }
+		@page { size: ${pageSetup.width}px ${pageSetup.height}px; margin: ${headerHeight}px 0 ${pdfFooterReservedHeight}px; }
 		* { box-sizing: border-box; }
 		body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #0f172a; background: #fff; }
+		.report-document { width: ${pageSetup.width}px; margin-left: auto; margin-right: auto; border-collapse: collapse; border-spacing: 0; table-layout: fixed; }
+		.report-document > thead { display: table-header-group; }
+		.report-document > thead > tr > td, .report-document > tbody > tr > td { padding: 0; vertical-align: top; }
 		.report-page { position: relative; width: ${pageSetup.width}px; min-height: ${printablePageHeight}px; overflow: visible; background: #fff; }
 		.report-field { position: absolute; overflow: hidden; line-height: 1.25; white-space: pre-wrap; }
+		.pr-status-field { display: flex; align-items: center; }
+		.pr-purpose-field { border: 1px solid #cbd5e1; padding: 7px 10px; }
+		.pr-signature-heading { display: flex; align-items: center; padding: 0 9px; }
 		.report-image { position: absolute; object-fit: contain; }
+		.report-code { position: absolute; object-fit: contain; }
 		.report-line { position: absolute; }
-		.items-table-anchor { height: ${tableSetup.y}px; }
+		.report-end-section { position: relative; width: ${pageSetup.width}px; height: ${endSectionHeight}px; break-inside: avoid; page-break-inside: avoid; }
+		.items-table-anchor { height: ${Math.max(0, tableSetup.y - headerHeight)}px; }
 		.items-table { position: relative; margin-left: ${tableSetup.x}px; width: ${tableSetup.width}px; border-collapse: separate; border-spacing: 0; break-inside: auto; page-break-inside: auto; font-family: ${tableSetup.fontFamily || DefaultFontFamily}; font-size: ${tableSetup.fontSize}px; color: ${tableSetup.color || DefaultFieldColor}; font-style: ${tableSetup.italic ? "italic" : "normal"}; font-weight: ${tableSetup.bold ? 700 : 400}; text-decoration: ${tableSetup.underline ? "underline" : "none"}; }
 		.items-table thead { display: table-header-group; }
 		.items-table tbody { display: table-row-group; }
 		.items-table tr { break-inside: avoid; page-break-inside: avoid; }
-		.items-table th { background: #f8fafc; height: ${tableSetup.rowHeight}px; padding: 0 8px; font-weight: ${tableSetup.bold ? 700 : 600}; }
-		.items-table td { height: ${tableSetup.rowHeight}px; padding: 0 8px; }
+		.items-table th { background: ${tableSetup.headerBackgroundColor || "#f8fafc"}; color: ${tableSetup.headerColor || tableSetup.color || DefaultFieldColor}; height: ${tableSetup.rowHeight}px; padding: 0 ${tableSetup.cellPadding ?? 8}px; font-weight: ${tableSetup.bold ? 700 : 600}; }
+		.items-table td { height: ${tableSetup.rowHeight}px; padding: 0 ${tableSetup.cellPadding ?? 8}px; vertical-align: ${tableSetup.verticalAlign ?? "middle"}; white-space: pre-wrap; overflow-wrap: anywhere; }
 		.items-table .number { text-align: right; }
 		${tableBorderCss}
 		.signature-line { position: absolute; bottom: 94px; width: 220px; border-top: 1px solid #334155; }
@@ -469,6 +648,9 @@ export function buildReportTemplate(
 	</style>
 </head>
 <body>
+	<table class="report-document" role="presentation">
+	${hasRepeatedHeader ? `<thead><tr><td><!--CUSTOMIZE_REPORT_REPEAT_HEADER_START height="${headerHeight}"--><style>@media print { @page { margin-top: 0; } }</style><div class="report-header" style="position:relative;z-index:3;width:${pageSetup.width}px;height:${headerHeight}px;font-family:Arial,Helvetica,sans-serif;color:#0f172a;background:#fff;">${pageHeaderLines}${pageHeaderFields}</div><!--CUSTOMIZE_REPORT_REPEAT_HEADER_END--></td></tr></thead>` : ""}
+	<tbody><tr><td>
 	<div class="report-page">
 		${positionedLines}
 		${positionedFields}
@@ -491,30 +673,36 @@ export function buildReportTemplate(
 				{{/each}}
 			</tbody>
 		</table>
+		${endFields.length || endLines.length ? `<div class="report-end-section">${endSectionLines}${endSectionFields}</div>` : ""}
 	</div>
+	</td></tr></tbody>
+	</table>
 </body>
 </html>`;
 }
 
 function getTableBorderCss(tableSetup: CustomizeReportTableSetup) {
   const borderSetup = getTableBorderSetup(tableSetup);
+  const borderColor = tableSetup.borderColor || "#cbd5e1";
+  const insideBorderColor = tableSetup.borderColor || "#e2e8f0";
   const borderRules = [
-    borderSetup.left ? ".items-table tr > *:first-child { border-left: 1px solid #cbd5e1; }" : "",
-    borderSetup.right ? ".items-table tr > *:last-child { border-right: 1px solid #cbd5e1; }" : "",
-    borderSetup.insideVertical ? ".items-table tr > *:not(:last-child) { border-right: 1px solid #cbd5e1; }" : "",
-    borderSetup.bottom ? ".items-table tbody tr:last-child > * { border-bottom: 1px solid #cbd5e1; }" : "",
-    borderSetup.insideHorizontal ? ".items-table tbody tr:not(:last-child) > * { border-bottom: 1px solid #e2e8f0; }" : "",
+    borderSetup.left ? `.items-table tr > *:first-child { border-left: 1px solid ${borderColor}; }` : "",
+    borderSetup.right ? `.items-table tr > *:last-child { border-right: 1px solid ${borderColor}; }` : "",
+    borderSetup.insideVertical ? `.items-table tr > *:not(:last-child) { border-right: 1px solid ${borderColor}; }` : "",
+    borderSetup.bottom ? `.items-table tbody tr:last-child > * { border-bottom: 1px solid ${borderColor}; }` : "",
+    borderSetup.insideHorizontal ? `.items-table tbody tr:not(:last-child) > * { border-bottom: 1px solid ${insideBorderColor}; }` : "",
   ];
 
   if (tableSetup.showHeader) {
     borderRules.push(
-      borderSetup.top ? ".items-table thead tr:first-child > * { border-top: 1px solid #cbd5e1; }" : "",
-      borderSetup.insideHorizontal ? ".items-table thead tr:last-child > * { border-bottom: 1px solid #cbd5e1; }" : "",
+      borderSetup.top ? `.items-table thead tr:first-child > * { border-top: 1px solid ${borderColor}; }` : "",
+      (tableSetup.headerBottomBorder ?? borderSetup.insideHorizontal)
+        ? `.items-table thead tr:last-child > * { border-bottom: 1px solid ${borderColor}; }`
+        : "",
     );
   } else {
-    borderRules.push(borderSetup.top ? ".items-table tbody tr:first-child > * { border-top: 1px solid #cbd5e1; }" : "");
+    borderRules.push(borderSetup.top ? `.items-table tbody tr:first-child > * { border-top: 1px solid ${borderColor}; }` : "");
   }
 
   return borderRules.filter(Boolean).join("\n\t\t");
 }
-

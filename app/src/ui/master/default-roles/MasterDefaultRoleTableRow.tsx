@@ -108,7 +108,7 @@ function MasterDefaultRoleCellContent({
 
 		case "modules":
 			return (
-				<span className="inline-flex items-center rounded-md bg-darknavy/6 px-2.5 py-1 text-xs font-bold text-darknavy">
+				<span className="inline-flex items-center rounded-md bg-darknavy/6 px-2.5 py-1 text-xs font-bold whitespace-nowrap text-darknavy">
 					{record.moduleCount} modules
 				</span>
 			);

@@ -66,11 +66,11 @@ Redirect back to Default Roles List (/master/default-roles)
 |---|---|---|
 | `app/src/ui/master/default-roles/MasterDefaultRoleListPage.tsx` | Page UI | Header, metric summary cards, and table container. |
 | `app/src/ui/master/default-roles/MasterDefaultRoleTable.tsx` | Table UI | TanStack table integration with one-row toolbar (search, system filter, applicability filter, status filter, export, column visibility, reset). |
-| `app/src/ui/master/default-roles/MasterDefaultRoleTableRow.tsx` | Row UI | Table row rendering role name, systems badge/summary, module badge, applicability badge, compact company representation, status badge, and `ModuleActionMenu`. |
+| `app/src/ui/master/default-roles/MasterDefaultRoleTableRow.tsx` | Row UI | Table row rendering role name, systems badge/summary, module count badge, single-row applicability badge (iconless), compact company representation, status badge (iconless), and `ModuleActionMenu`. |
 | `app/src/ui/master/default-roles/MasterDefaultRoleFormPage.tsx` | Form UI | 3-section unified form for Create, Edit, and View modes with multi-system selector, form summary, and validation displays. |
 | `app/src/ui/master/default-roles/MasterDefaultRolePermissionsSelector.tsx` | Permission UI | Multi-system module permissions editor with system tabs, module checkboxes, and individual action toggles. |
 | `app/src/ui/master/default-roles/MasterDefaultRoleCompanySelector.tsx` | Selector UI | Searchable multi-select company selector with instant search filtering, checkboxes, selected chips with removal tags, and validation feedback. |
-| `app/src/ui/master/default-roles/MasterDefaultRoleBadges.tsx` | Display UI | Visual status badges, applicability badges, and compact company formatters. |
+| `app/src/ui/master/default-roles/MasterDefaultRoleBadges.tsx` | Display UI | Clean status and applicability badges (with background highlighting, iconless), and compact company formatters. |
 | `app/src/hooks/master/default-roles/useMasterDefaultRoleListPage.ts` | Hook | List state, search, multi-system filter logic, table model, summary statistics, and status toggling. |
 | `app/src/hooks/master/default-roles/useMasterDefaultRoleFormPage.ts` | Hook | Form state management, multi-system selection handlers, module reconciliation, validation execution, and prototype storage integration. |
 | `app/src/services/master/default-roles/MasterDefaultRoleService.ts` | Service | Mock storage service reading and writing to browser storage with initial mock data fallback and migration support. |

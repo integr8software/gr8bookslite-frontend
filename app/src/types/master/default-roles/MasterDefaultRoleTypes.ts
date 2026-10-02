@@ -45,6 +45,7 @@ export type MasterDefaultRoleFormValues = {
 	applicability: MasterDefaultRoleApplicability;
 	selectedCompanyIds: string[];
 	status: MasterDefaultRoleStatus;
+	syncToCompanies?: boolean;
 };
 
 export type MasterDefaultRoleValidationErrors = {

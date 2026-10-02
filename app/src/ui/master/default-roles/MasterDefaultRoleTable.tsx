@@ -37,6 +37,7 @@ type MasterDefaultRoleTableProps = Pick<
 	| "setApplicabilityFilter"
 	| "setQuery"
 	| "setStatusFilter"
+	| "setSyncingRecord"
 	| "setSystemFilter"
 	| "statusFilter"
 	| "systemFilter"
@@ -102,6 +103,7 @@ export function MasterDefaultRoleTable({
 	setApplicabilityFilter,
 	setQuery,
 	setStatusFilter,
+	setSyncingRecord,
 	setSystemFilter,
 	statusFilter,
 	systemFilter,
@@ -184,6 +186,7 @@ export function MasterDefaultRoleTable({
 				<MasterDefaultRoleTableRow
 					key={row.original.id}
 					row={row}
+					onSyncToCompanies={setSyncingRecord}
 					onToggleStatus={toggleRecordStatus}
 				/>
 			)}

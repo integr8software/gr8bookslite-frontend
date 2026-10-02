@@ -5,6 +5,7 @@ import { Check, CircleOff, Layers3, Plus, UserCog } from "lucide-react";
 import { MasterDefaultRoleAddHref } from "@/app/src/constants/master/default-roles/MasterDefaultRoleConstants";
 import { useMasterDefaultRoleListPage } from "@/app/src/hooks/master/default-roles/useMasterDefaultRoleListPage";
 import { MasterDefaultRoleTable } from "@/app/src/ui/master/default-roles/MasterDefaultRoleTable";
+import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
@@ -12,6 +13,13 @@ import {
 
 export function MasterDefaultRoleListPage() {
 	const listPage = useMasterDefaultRoleListPage();
+
+	const syncDescription =
+		listPage.syncingRecord?.applicability === "SELECTED"
+			? `This will synchronize permissions for "${listPage.syncingRecord?.name}" to the ${listPage.syncingRecord?.selectedCompanyNames?.length || listPage.syncingRecord?.selectedCompanyIds?.length || 0} selected companies. Existing role assignments in those companies will be updated to match.`
+			: listPage.syncingRecord?.applicability === "NEW_ONLY"
+				? `This role is configured for "New Companies Only". Force-syncing will propagate its permissions to all existing active companies. Are you sure you want to proceed?`
+				: `This will synchronize permissions for "${listPage.syncingRecord?.name}" across all active companies currently subscribed to its systems. Existing role assignments in those companies will be updated to match.`;
 
 	return (
 		<section className="grid gap-5">
@@ -38,6 +46,19 @@ export function MasterDefaultRoleListPage() {
 			/>
 
 			<MasterDefaultRoleTable {...listPage} />
+
+			<AppDialog
+				isOpen={Boolean(listPage.syncingRecord)}
+				title={`Sync "${listPage.syncingRecord?.name}" to Companies?`}
+				description={syncDescription}
+				confirmLabel="Sync to Companies"
+				pendingLabel="Syncing to companies..."
+				tone="info"
+				iconTone="info"
+				isPending={listPage.isSyncPending}
+				onCancel={() => listPage.setSyncingRecord(null)}
+				onConfirm={listPage.handleConfirmSync}
+			/>
 		</section>
 	);
 }

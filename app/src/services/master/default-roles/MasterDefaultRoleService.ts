@@ -206,3 +206,22 @@ export function getMasterSystems(): readonly MasterSystemOption[] {
 export function getMasterCompanies(): readonly MasterCompanyOption[] {
 	return MockMasterCompanies;
 }
+
+export function propagateMasterDefaultRole(
+	recordId: string,
+): { success: boolean; message: string; propagatedCompanyCount: number } {
+	const roles = getMasterDefaultRoles();
+	const existing = roles.find((r) => r.id === recordId);
+	if (!existing) {
+		throw new Error(`Default role with id ${recordId} not found`);
+	}
+	const count =
+		existing.applicability === "SELECTED"
+			? existing.selectedCompanyIds.length
+			: MockMasterCompanies.length;
+	return {
+		success: true,
+		message: `Default role "${existing.name}" propagated to ${count} companies successfully.`,
+		propagatedCompanyCount: count,
+	};
+}

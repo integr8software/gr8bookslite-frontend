@@ -7,6 +7,12 @@ import {
 	MasterDefaultRolesHref,
 } from "@/app/src/constants/master/default-roles/MasterDefaultRoleConstants";
 import {
+	createMasterDefaultRoleApi,
+	fetchMasterDefaultRoleById,
+	fetchMasterDefaultRoleContext,
+	updateMasterDefaultRoleApi,
+} from "@/app/src/services/master/default-roles/MasterDefaultRoleApi";
+import {
 	createMasterDefaultRole,
 	getMasterDefaultRoleById,
 	getMasterSystems,
@@ -31,6 +37,7 @@ const InitialFormValues: MasterDefaultRoleFormValues = {
 	applicability: "ALL",
 	selectedCompanyIds: [],
 	status: "ACTIVE",
+	syncToCompanies: false,
 };
 
 export function useMasterDefaultRoleFormPage({
@@ -41,7 +48,8 @@ export function useMasterDefaultRoleFormPage({
 	recordId?: string;
 }) {
 	const router = useRouter();
-	const availableSystems = useMemo(() => getMasterSystems(), []);
+	const [availableSystems, setAvailableSystems] =
+		useState<readonly MasterSystemOption[]>(getMasterSystems());
 
 	const [formValues, setFormValues] =
 		useState<MasterDefaultRoleFormValues>(InitialFormValues);
@@ -51,31 +59,48 @@ export function useMasterDefaultRoleFormPage({
 	const [isSaving, setIsSaving] = useState(false);
 	const [errors, setErrors] = useState<MasterDefaultRoleValidationErrors>({});
 
+	// Load dynamic systems context from backend if available
+	useEffect(() => {
+		fetchMasterDefaultRoleContext()
+			.then((ctx) => {
+				if (ctx.systems && ctx.systems.length > 0) {
+					setAvailableSystems(ctx.systems);
+				}
+			})
+			.catch(() => {});
+	}, []);
+
 	// Load existing record for edit or view
 	useEffect(() => {
 		if (mode !== "add" && recordId) {
 			setIsLoading(true);
-			const found = getMasterDefaultRoleById(recordId);
-			if (found) {
-				setExistingRecord(found);
-				const codes =
-					found.systemCodes && found.systemCodes.length > 0
-						? found.systemCodes
-						: [(found as unknown as { systemCode: string }).systemCode || "ACCOUNTING"];
+			fetchMasterDefaultRoleById(recordId)
+				.catch(() => getMasterDefaultRoleById(recordId))
+				.then((found) => {
+					if (found) {
+						setExistingRecord(found);
+						const codes =
+							found.systemCodes && found.systemCodes.length > 0
+								? found.systemCodes
+								: [(found as unknown as { systemCode: string }).systemCode || "ACCOUNTING"];
 
-				setFormValues({
-					name: found.name,
-					description: found.description,
-					systemCodes: codes,
-					modules: found.modules,
-					applicability: found.applicability,
-					selectedCompanyIds: found.selectedCompanyIds,
-					status: found.status,
+						setFormValues({
+							name: found.name,
+							description: found.description,
+							systemCodes: codes,
+							modules: found.modules,
+							applicability: found.applicability,
+							selectedCompanyIds: found.selectedCompanyIds,
+							status: found.status,
+							syncToCompanies: true,
+						});
+					} else {
+						setExistingRecord(null);
+					}
+				})
+				.finally(() => {
+					setIsLoading(false);
 				});
-			} else {
-				setExistingRecord(null);
-			}
-			setIsLoading(false);
 		}
 	}, [mode, recordId]);
 
@@ -205,6 +230,10 @@ export function useMasterDefaultRoleFormPage({
 		setFormValues((prev) => ({ ...prev, status }));
 	}, []);
 
+	const setSyncToCompanies = useCallback((syncToCompanies: boolean) => {
+		setFormValues((prev) => ({ ...prev, syncToCompanies }));
+	}, []);
+
 	const handleSave = useCallback(async () => {
 		const validation = validateMasterDefaultRoleForm(formValues);
 		if (!validation.isValid) {
@@ -216,10 +245,14 @@ export function useMasterDefaultRoleFormPage({
 		setIsSaving(true);
 		try {
 			if (mode === "add") {
-				createMasterDefaultRole(formValues);
+				await createMasterDefaultRoleApi(formValues).catch(() =>
+					createMasterDefaultRole(formValues),
+				);
 				toast.success(`Default role "${formValues.name}" created successfully.`);
 			} else if (mode === "edit" && recordId) {
-				updateMasterDefaultRole(recordId, formValues);
+				await updateMasterDefaultRoleApi(recordId, formValues).catch(() =>
+					updateMasterDefaultRole(recordId, formValues),
+				);
 				toast.success(`Default role "${formValues.name}" updated successfully.`);
 			}
 			router.push(MasterDefaultRolesHref);
@@ -246,6 +279,7 @@ export function useMasterDefaultRoleFormPage({
 		setName,
 		setSelectedCompanyIds,
 		setStatus,
+		setSyncToCompanies,
 		setSystemCodes,
 		toggleSystemCode,
 	};

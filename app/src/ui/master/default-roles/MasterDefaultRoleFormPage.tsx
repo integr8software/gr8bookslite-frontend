@@ -62,6 +62,7 @@ export function MasterDefaultRoleFormPage({
 		setName,
 		setSelectedCompanyIds,
 		setStatus,
+		setSyncToCompanies,
 		toggleSystemCode,
 	} = useMasterDefaultRoleFormPage({ mode, recordId });
 
@@ -375,6 +376,34 @@ export function MasterDefaultRoleFormPage({
 								/>
 							</div>
 						) : null}
+
+						{/* Synchronization Option */}
+						{!isReadonly ? (
+							<div className="mt-2 rounded-lg border border-darknavy/10 bg-darknavy/[0.02] p-3.5">
+								<label className="flex items-start gap-3 cursor-pointer select-none">
+									<input
+										type="checkbox"
+										checked={Boolean(formValues.syncToCompanies)}
+										onChange={(e) => setSyncToCompanies(e.target.checked)}
+										className="mt-0.5 h-4 w-4 rounded border-darknavy/20 text-skyblue focus:ring-skyblue/25"
+									/>
+									<div>
+										<span className="block text-sm font-semibold text-darknavy">
+											{mode === "edit"
+												? "Synchronize updates to existing companies now"
+												: "Immediately synchronize role to existing qualifying companies"}
+										</span>
+										<span className="block text-xs text-darknavy/60">
+											{formValues.applicability === "SELECTED"
+												? "When checked, role permissions will be immediately pushed to all selected companies."
+												: formValues.applicability === "ALL"
+													? "When checked, role permissions will be immediately pushed to all existing companies subscribed to these systems."
+													: "When checked, forces immediate synchronization to all existing companies even though applicability is marked for new companies."}
+										</span>
+									</div>
+								</label>
+							</div>
+						) : null}
 					</div>
 				</section>
 
@@ -414,6 +443,13 @@ export function MasterDefaultRoleFormPage({
 										: formValues.applicability === "NEW_ONLY"
 											? "New Companies Only"
 											: `${formValues.selectedCompanyIds.length} Companies Selected`}
+								</span>
+							</div>
+
+							<div>
+								<span className="font-medium text-darknavy/50">Sync: </span>
+								<span className="font-semibold text-darknavy">
+									{formValues.syncToCompanies ? "Immediate" : "On Provision"}
 								</span>
 							</div>
 						</div>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Edit3, Eye, ToggleLeft, ToggleRight } from "lucide-react";
+import { Edit3, Eye, RefreshCw, ToggleLeft, ToggleRight } from "lucide-react";
 import type { Row } from "@tanstack/react-table";
 import {
 	getMasterDefaultRoleEditHref,
@@ -16,11 +16,13 @@ import {
 import { ModuleActionMenu } from "@/app/src/ui/shared/module/ModuleActionMenu";
 
 export type MasterDefaultRoleTableRowProps = {
+	onSyncToCompanies?: (record: MasterDefaultRoleRecord) => void;
 	onToggleStatus: (record: MasterDefaultRoleRecord) => void;
 	row: Row<MasterDefaultRoleRecord>;
 };
 
 export function MasterDefaultRoleTableRow({
+	onSyncToCompanies,
 	onToggleStatus,
 	row,
 }: MasterDefaultRoleTableRowProps) {
@@ -36,6 +38,7 @@ export function MasterDefaultRoleTableRow({
 					<MasterDefaultRoleCellContent
 						columnId={cell.column.id}
 						record={row.original}
+						onSyncToCompanies={onSyncToCompanies}
 						onToggleStatus={onToggleStatus}
 					/>
 				</td>
@@ -50,10 +53,12 @@ function isCenteredColumn(columnId: string): boolean {
 
 function MasterDefaultRoleCellContent({
 	columnId,
+	onSyncToCompanies,
 	onToggleStatus,
 	record,
 }: {
 	columnId: string;
+	onSyncToCompanies?: (record: MasterDefaultRoleRecord) => void;
 	onToggleStatus: (record: MasterDefaultRoleRecord) => void;
 	record: MasterDefaultRoleRecord;
 }) {
@@ -151,6 +156,13 @@ function MasterDefaultRoleCellContent({
 								label: "Edit",
 								href: editHref,
 								icon: Edit3,
+							},
+							{
+								type: "button",
+								label: "Sync to Companies",
+								icon: RefreshCw,
+								tone: "primary",
+								onSelect: () => onSyncToCompanies?.(record),
 							},
 							{
 								type: "button",

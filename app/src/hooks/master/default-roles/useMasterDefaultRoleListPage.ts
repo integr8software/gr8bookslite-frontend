@@ -10,7 +10,13 @@ import {
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
 import {
+	fetchMasterDefaultRoles,
+	propagateMasterDefaultRoleApi,
+	toggleMasterDefaultRoleStatusApi,
+} from "@/app/src/services/master/default-roles/MasterDefaultRoleApi";
+import {
 	getMasterDefaultRoles,
+	propagateMasterDefaultRole,
 	toggleMasterDefaultRoleStatus,
 } from "@/app/src/services/master/default-roles/MasterDefaultRoleService";
 import type {
@@ -91,12 +97,21 @@ export function useMasterDefaultRoleListPage() {
 	const [pagination, setPagination] =
 		useState<PaginationState>(InitialPagination);
 
-	const refreshRecords = useCallback(() => {
+	const [syncingRecord, setSyncingRecord] =
+		useState<MasterDefaultRoleRecord | null>(null);
+	const [isSyncPending, setIsSyncPending] = useState(false);
+
+	const refreshRecords = useCallback(async () => {
 		setIsRefreshing(true);
 		try {
-			const data = getMasterDefaultRoles();
+			const data = await fetchMasterDefaultRoles().catch(() =>
+				getMasterDefaultRoles(),
+			);
 			setRecords(data);
 			setLastSyncedAt(new Date());
+		} catch {
+			const fallback = getMasterDefaultRoles();
+			setRecords(fallback);
 		} finally {
 			setIsRefreshing(false);
 			setIsLoading(false);
@@ -178,9 +193,14 @@ export function useMasterDefaultRoleListPage() {
 	}, []);
 
 	const toggleRecordStatus = useCallback(
-		(record: MasterDefaultRoleRecord) => {
+		async (record: MasterDefaultRoleRecord) => {
+			const nextActive = record.status !== "ACTIVE";
 			try {
-				const updated = toggleMasterDefaultRoleStatus(record.id);
+				const updated = await toggleMasterDefaultRoleStatusApi(
+					record.id,
+					nextActive,
+				).catch(() => toggleMasterDefaultRoleStatus(record.id));
+
 				setRecords((prev) =>
 					prev.map((r) => (r.id === updated.id ? updated : r)),
 				);
@@ -193,6 +213,27 @@ export function useMasterDefaultRoleListPage() {
 		},
 		[],
 	);
+
+	const handleConfirmSync = useCallback(async () => {
+		if (!syncingRecord) return;
+		setIsSyncPending(true);
+		try {
+			const res = await propagateMasterDefaultRoleApi(syncingRecord.id).catch(() =>
+				propagateMasterDefaultRole(syncingRecord.id),
+			);
+			toast.success(
+				res.message ||
+					`Default role "${syncingRecord.name}" synced to ${res.propagatedCompanyCount} companies successfully.`,
+			);
+			setSyncingRecord(null);
+		} catch (err) {
+			const msg =
+				err instanceof Error ? err.message : "Failed to sync default role to companies.";
+			toast.error(msg);
+		} finally {
+			setIsSyncPending(false);
+		}
+	}, [syncingRecord]);
 
 	const summary = useMemo(() => {
 		const totalRoles = records.length;
@@ -211,9 +252,11 @@ export function useMasterDefaultRoleListPage() {
 	return {
 		applicabilityFilter,
 		filteredRecords,
+		handleConfirmSync,
 		hasActiveFilters,
 		isLoading,
 		isRefreshing,
+		isSyncPending,
 		lastSyncedAt,
 		pagination,
 		query,
@@ -224,9 +267,11 @@ export function useMasterDefaultRoleListPage() {
 		setPagination,
 		setQuery,
 		setStatusFilter,
+		setSyncingRecord,
 		setSystemFilter,
 		statusFilter,
 		summary,
+		syncingRecord,
 		systemFilter,
 		table,
 		toggleRecordStatus,

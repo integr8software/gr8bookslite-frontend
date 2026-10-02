@@ -443,7 +443,6 @@ function ReportItemsPreview({
                 className="px-2 font-bold"
                 style={{
                   backgroundColor: "#eef3fb",
-                  borderTop: "1px solid #cbd5e1",
                   borderBottom: borderSetup.bottom ? "1px solid #cbd5e1" : undefined,
                   borderLeft: borderSetup.left ? "1px solid #cbd5e1" : undefined,
                   borderRight: borderSetup.insideVertical ? "1px solid #cbd5e1" : undefined,
@@ -459,7 +458,6 @@ function ReportItemsPreview({
                   className="px-2 font-bold"
                   style={{
                     backgroundColor: "#eef3fb",
-                    borderTop: "1px solid #cbd5e1",
                     borderBottom: borderSetup.bottom ? "1px solid #cbd5e1" : undefined,
                     borderLeft: borderSetup.insideVertical ? "1px solid #cbd5e1" : undefined,
                     borderRight: index === summaryColumnsAfterPrefix.length - 1 && borderSetup.right ? "1px solid #cbd5e1" : undefined,
@@ -751,10 +749,11 @@ function ReportFieldElement({
         : `${field.height}px`;
   const isSelected = selectedElementSet.has(getSelectedElementKey("field", field.id));
   const editorRef = useRef<HTMLTextAreaElement | null>(null);
-  const codeValue = String(reportData[field.binding] ?? "");
+  const isScannableCodeField = field.id === "pr-barcode" || field.binding === "referenceCodeImage";
+  const codeValue = String(reportData[field.binding === "referenceCodeImage" ? "documentNo" : field.binding] ?? "");
   const codeDataUrl = useMemo(
-    () => (field.id === "pr-barcode" ? createCustomizeReportCodeDataUrl(field.codeFormat || "barcode", codeValue) : ""),
-    [codeValue, field.codeFormat, field.id],
+    () => (isScannableCodeField ? createCustomizeReportCodeDataUrl(field.codeFormat || "barcode", codeValue) : ""),
+    [codeValue, field.codeFormat, isScannableCodeField],
   );
 
   useEffect(() => {
@@ -821,13 +820,13 @@ function ReportFieldElement({
       }}
       tabIndex={0}
     >
-      {field.id === "pr-barcode" ? (
+      {isScannableCodeField ? (
         codeDataUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img alt={field.label} className="h-full w-full object-contain" draggable={false} src={codeDataUrl} />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-white px-2 text-center text-[10px] text-slate-400">
-            {field.codeFormat === "qrcode" ? "QR code" : "Barcode"} will be generated from the PR number
+            {field.codeFormat === "qrcode" ? "QR code" : "Barcode"} will be generated from the document number
           </div>
         )
       ) : field.type === "image" && (field.src || reportData[field.binding]) ? (

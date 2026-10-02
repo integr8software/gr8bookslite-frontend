@@ -109,7 +109,7 @@ export type PettyCashReplenishmentEntry = {
 };
 
 export type PettyCashReplenishmentEntryColumnId =
-  "pettyCashNo" | "pettyCashDate" | "employee" | "grossAmount" | "responsibilityCenter";
+  "pettyCashNo" | "pettyCashDate" | "employee" | "particulars" | "grossAmount" | "responsibilityCenter";
 
 export type PettyCashReplenishmentAccountingEntry = {
   id: string;

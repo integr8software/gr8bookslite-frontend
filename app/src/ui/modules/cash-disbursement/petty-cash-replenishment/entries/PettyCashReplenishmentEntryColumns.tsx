@@ -95,6 +95,24 @@ export function createPettyCashReplenishmentLineColumns({
         />
       ),
     },
+    particulars: {
+      header: columnLabels.particulars,
+      id: "particulars",
+      width: columnWidths.particulars,
+      widthClassName: "w-auto",
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryRemarksCell
+          inputId={context.fieldId}
+          inputName={context.fieldName}
+          isReadonly={page.isReadonly}
+          dialogTitle="Particulars"
+          placeholder="Enter Particulars"
+          value={row.particulars ?? ""}
+          textareaId={`${context.fieldId}-dialog`}
+          onChange={(value) => page.updateEntry(row.id, { particulars: value })}
+        />
+      ),
+    },
     grossAmount: {
       header: columnLabels.grossAmount,
       id: "grossAmount",

@@ -70,36 +70,15 @@ function createRevolvingFundStatusActionItems({
         ];
   const actions: ModuleActionMenuItem[] = [
     ...approvalActions,
-    ...(status === RevolvingFundStatuses.ForApproval
+    ...(status === RevolvingFundStatuses.ForApproval || status === RevolvingFundStatuses.Disapproved
       ? [{ disabled: false, icon: Undo2, label: "Return to Draft", onSelect: () => onRequestConfirmation("returnDraft"), type: "button" as const }]
       : []),
-    ...(isCancelled && statusBeforeCancellation
+    ...(status === RevolvingFundStatuses.ForApproval || status === RevolvingFundStatuses.Disapproved
       ? [{
           disabled: false,
           icon: Ban,
-          label: "Uncancelled",
-          onSelect: () => onRequestConfirmation(getUncancelAction(statusBeforeCancellation)),
-          type: "button" as const,
-        }]
-      : isSaved
-        ? []
-        : isCancelled
-      ? hasApprovalSetup
-        ? [
-            { disabled: false, icon: Ban, label: "Uncancel to Draft", onSelect: () => onRequestConfirmation("uncancelDraft"), type: "button" as const },
-            { disabled: false, icon: Ban, label: "Uncancel to For Approval", onSelect: () => onRequestConfirmation("uncancelForApproval"), type: "button" as const },
-          ]
-        : [{ disabled: false, icon: Ban, label: "Uncancelled", onSelect: () => onRequestConfirmation("uncancelSaved"), type: "button" as const }]
-      : []),
-    ...(!isSaved
-      ? [{
-          disabled: isCancelled,
-          icon: Ban,
           label: "Cancel",
-          onSelect: () => {
-            if (record) setStatusBeforeCancellation(record.status);
-            onRequestConfirmation("cancel");
-          },
+          onSelect: () => onRequestConfirmation("cancel"),
           tone: "danger" as const,
           type: "button" as const,
         }]

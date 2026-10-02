@@ -248,7 +248,7 @@ export function createRevolvingFundGeneratedTaxParticulars(
   headerRemarks = "",
   fallbackAccountTitle = "",
 ): string {
-  const typeName = item.disbursementType || item.expenseType || item.type || "";
+  const typeName = item.disbursementType || item.disbursementType || item.type || "";
   return (
     getRevolvingFundGeneratedLineParticulars(item, headerRemarks) ||
     typeName.trim() ||
@@ -275,7 +275,7 @@ export function createRevolvingFundAccountingRows(
 
   items.forEach((item, index) => {
     const grossAmount = parseMoneyNumberInput(item.grossAmount || item.amount);
-    const typeName = item.disbursementType || item.expenseType || item.type || "";
+    const typeName = item.disbursementType || item.disbursementType || item.type || "";
     if (!typeName && grossAmount <= 0) {
       return;
     }
@@ -291,12 +291,12 @@ export function createRevolvingFundAccountingRows(
         opt.name?.toLowerCase() === typeName.toLowerCase() ||
         opt.label?.toLowerCase() === typeName.toLowerCase(),
     );
-    const expenseAccountCode =
+    const disbursementAccountCode =
       item.accountCode ||
       (matchedOption?.accountCode as string) ||
       matchedOption?.label ||
       "";
-    const expenseAccountTitle =
+    const disbursementAccountTitle =
       item.accountTitle ||
       (matchedOption?.accountTitle as string) ||
       (matchedOption?.description as string) ||
@@ -316,8 +316,8 @@ export function createRevolvingFundAccountingRows(
     // Debits
     debitRows.push({
       id: `${item.id || index}-expense`,
-      accountCode: expenseAccountCode,
-      accountTitle: expenseAccountTitle,
+      accountCode: disbursementAccountCode,
+      accountTitle: disbursementAccountTitle,
       debit: (vatAmount > 0 ? netAmount : grossAmount).toFixed(2),
       credit: "0.00",
       partyCode: commonSupplierCode,

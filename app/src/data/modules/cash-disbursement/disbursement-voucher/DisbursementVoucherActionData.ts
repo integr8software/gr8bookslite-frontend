@@ -41,21 +41,12 @@ export function canUpdateDisbursementVoucherStatus(currentStatus: DisbursementVo
   if (nextStatus === DisbursementVoucherStatuses.ForApproval) {
     return (
       currentStatus === DisbursementVoucherStatuses.Draft ||
-      currentStatus === DisbursementVoucherStatuses.Posted ||
-      currentStatus === DisbursementVoucherStatuses.Disapproved ||
-      currentStatus === DisbursementVoucherStatuses.Cancelled
+      currentStatus === DisbursementVoucherStatuses.Disapproved
     );
   }
 
-  if (
-    nextStatus === DisbursementVoucherStatuses.Draft &&
-    (currentStatus === DisbursementVoucherStatuses.Posted || currentStatus === DisbursementVoucherStatuses.Disapproved)
-  ) {
-    return true;
-  }
-
   if (nextStatus === DisbursementVoucherStatuses.Draft) {
-    return currentStatus === DisbursementVoucherStatuses.Cancelled;
+    return currentStatus === DisbursementVoucherStatuses.ForApproval || currentStatus === DisbursementVoucherStatuses.Disapproved;
   }
 
   return false;

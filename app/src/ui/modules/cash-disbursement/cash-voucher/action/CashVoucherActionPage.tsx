@@ -148,7 +148,7 @@ function CashVoucherDetailsSection({ voucherAction }: { voucherAction: CashVouch
       />
       <CashVoucherReferenceSection values={values} />
       <CashVoucherEntrySection
-        canAddExpenseType={voucherAction.defaultAccountStore.permissions.canCreate}
+        canAddDisbursementType={voucherAction.defaultAccountStore.permissions.canCreate}
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}
         canAddResponsibilityCenter={voucherAction.responsibilityCenterStore.permissions.canCreate}
         entries={values.lineEntries}
@@ -161,7 +161,7 @@ function CashVoucherDetailsSection({ voucherAction }: { voucherAction: CashVouch
         totalCredit={voucherAction.totalCredit}
         totalDebit={voucherAction.totalDebit}
         onAddEntries={voucherAction.handleAddEntries}
-        onAddExpenseType={() => voucherAction.setIsDisbursementTypeDrawerOpen(true)}
+        onAddDisbursementType={() => voucherAction.setIsDisbursementTypeDrawerOpen(true)}
         onAddPartyName={() => voucherAction.setIsPartyNameDrawerOpen(true)}
         onAddResponsibilityCenter={voucherAction.handleOpenResponsibilityCenterDrawer}
         onClearEntries={voucherAction.handleClearEntries}

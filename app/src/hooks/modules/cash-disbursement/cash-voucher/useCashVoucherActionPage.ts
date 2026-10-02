@@ -1369,11 +1369,11 @@ export function useCashVoucherActionPage() {
         const ewtAmount = scalePaymentVoucherCopyAmount(detail.ewtAmount, ratio, roundHydratedCashVoucherAmount);
         const responsibilityCenter = detail.responsibilityCenter || pcr.projectCode || pcr.projectName || "";
         const particulars = detail.particulars || pcr.remarks || `Payment for PCR ${pcr.transactionNo}`;
-        const expenseAccount = findReplenishmentDetailExpenseAccount(defaultAccounts, detail.disbursementType);
+        const disbursementAccount = findReplenishmentDetailDisbursementAccount(defaultAccounts, detail.disbursementType);
 
         return createBlankCashVoucherLineEntry({
-          accountCode: expenseAccount.accountCode,
-          accountName: expenseAccount.accountName,
+          accountCode: disbursementAccount.accountCode,
+          accountName: disbursementAccount.accountName,
           disbursementType: detail.disbursementType || "",
           credit: 0,
           debit: disburseAmount,
@@ -1488,11 +1488,11 @@ export function useCashVoucherActionPage() {
         const disburseAmount = scalePaymentVoucherCopyAmount(detail.disburseAmount, ratio, roundHydratedCashVoucherAmount);
         const responsibilityCenter = detail.responsibilityCenter || rfr.projectCode || rfr.projectName || "";
         const particulars = detail.particulars || rfr.remarks || `Payment for RFR ${rfr.transactionNo}`;
-        const expenseAccount = findReplenishmentDetailExpenseAccount(defaultAccounts, detail.disbursementType);
+        const disbursementAccount = findReplenishmentDetailDisbursementAccount(defaultAccounts, detail.disbursementType);
 
         return createBlankCashVoucherLineEntry({
-          accountCode: expenseAccount.accountCode,
-          accountName: expenseAccount.accountName,
+          accountCode: disbursementAccount.accountCode,
+          accountName: disbursementAccount.accountName,
           credit: 0,
           debit: disburseAmount,
           ewtCode: "",
@@ -1991,7 +1991,7 @@ function clearAccountingGridSession() {
   }
 }
 
-type ReplenishmentExpenseAccountSource = {
+type ReplenishmentDisbursementAccountSource = {
   description?: string | null;
   disbursementTypeName: string;
   generatedAccounts: Array<{
@@ -2004,8 +2004,8 @@ type ReplenishmentExpenseAccountSource = {
   type: string;
 };
 
-function findReplenishmentDetailExpenseAccount(
-  defaultAccounts: ReplenishmentExpenseAccountSource[],
+function findReplenishmentDetailDisbursementAccount(
+  defaultAccounts: ReplenishmentDisbursementAccountSource[],
   disbursementType?: string | null,
 ) {
   const normalizedType = disbursementType?.trim().toLowerCase() ?? "";
@@ -2017,11 +2017,11 @@ function findReplenishmentDetailExpenseAccount(
           [account.disbursementTypeName, account.description].some((value) => value?.trim().toLowerCase() === normalizedType),
       )
     : undefined;
-  const expenseAccount = matchedType?.generatedAccounts.find((account) => account.role === "EXPENSE" && account.status === "ACTIVE");
+  const disbursementAccount = matchedType?.generatedAccounts.find((account) => account.role === "EXPENSE" && account.status === "ACTIVE");
 
   return {
-    accountCode: expenseAccount?.accountCode ?? "",
-    accountName: expenseAccount?.accountTitle ?? disbursementType?.trim() ?? "Expense",
+    accountCode: disbursementAccount?.accountCode ?? "",
+    accountName: disbursementAccount?.accountTitle ?? disbursementType?.trim() ?? "Expense",
   };
 }
 

@@ -89,8 +89,8 @@ export function PettyCashReplenishmentActionHeader({
             </Link>
             {page.mode === "view" &&
             page.record &&
-            page.record.status !== PettyCashReplenishmentStatuses.Cancelled &&
-            page.record.status !== PettyCashReplenishmentStatuses.Saved ? (
+            (page.record.status === PettyCashReplenishmentStatuses.ForApproval ||
+              page.record.status === PettyCashReplenishmentStatuses.Disapproved) ? (
               <ModuleActionButton
                 variant="secondary"
                 icon={Ban}
@@ -136,7 +136,7 @@ export function PettyCashReplenishmentActionHeader({
                 />
               </>
             ) : null}
-            {page.mode === "view" && page.record?.status === PettyCashReplenishmentStatuses.ForApproval ? (
+            {page.mode === "view" && (page.record?.status === PettyCashReplenishmentStatuses.ForApproval || page.record?.status === PettyCashReplenishmentStatuses.Disapproved) ? (
               <ModuleActionButton
                 variant="secondary"
                 icon={Undo2}

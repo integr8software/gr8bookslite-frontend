@@ -87,8 +87,8 @@ export type PettyCashVoucherCopyFromCandidate = {
     vatPercent: number;
     vatType?: string | null;
     disbursementType?: string | null;
-    expenseTypeId?: string | null;
-    expenseAccountId?: string | null;
+    disbursementTypeId?: string | null;
+    disbursementAccountId?: string | null;
   }>;
   documentDate: string;
   exchangeRate: number;
@@ -109,7 +109,7 @@ type PettyCashVoucherCopyFromSource = Omit<PettyCashVoucherCopyFromCandidate, "g
   details: Array<
     Omit<
       PettyCashVoucherCopyFromCandidate["details"][number],
-      "availableAmount" | "availableGrossAmount" | "disburseAmount" | "ewtAmount" | "ewtCode" | "ewtPercent" | "netAmount" | "expenseTypeId"
+      "availableAmount" | "availableGrossAmount" | "disburseAmount" | "ewtAmount" | "ewtCode" | "ewtPercent" | "netAmount" | "disbursementTypeId"
     > & {
       atcAmount: number;
       atcCode?: string | null;
@@ -179,8 +179,8 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
       id: d.id ? String(d.id) : `item-${index + 1}`,
       partyId: d.partyId ?? "",
       disbursementType,
-      expenseTypeId: d.disbursementTypeId ?? "",
-      expenseType: disbursementType,
+      disbursementTypeId: d.disbursementTypeId ?? "",
+      disbursementType: disbursementType,
       accountCode: d.accountCodeSnapshot ?? "",
       accountTitle: d.accountTitleSnapshot ?? "",
       date: d.itemDate || d.date ? String(d.itemDate || d.date).split("T")[0] : "",
@@ -284,9 +284,9 @@ export function mapPettyCashVoucherFormValuesToCreateDto(
     atcRate: parseMoneyNumberInput(item.ewtPercent),
     atcAmount: parseMoneyNumberInput(item.ewtAmount),
     netPayableAmount: parseMoneyNumberInput(item.disburseAmount),
-    disbursementType: item.disbursementType || item.expenseType || item.type || undefined,
-    disbursementTypeId: item.expenseTypeId || undefined,
-    disbursementTypeSnapshot: item.disbursementType || item.expenseType || item.type || undefined,
+    disbursementType: item.disbursementType || item.disbursementType || item.type || undefined,
+    disbursementTypeId: item.disbursementTypeId || undefined,
+    disbursementTypeSnapshot: item.disbursementType || item.disbursementType || item.type || undefined,
   }));
 
   const cashReleased = details.reduce((sum, d) => sum + (d.netPayableAmount || 0), 0);
@@ -405,7 +405,7 @@ export async function fetchPettyCashVoucherCopyFromCandidates(params?: {
         ewtCode: detail.atcCode,
         ewtId: detail.atcId,
         ewtPercent: detail.atcRate,
-        expenseTypeId: detail.disbursementTypeId,
+        disbursementTypeId: detail.disbursementTypeId,
         netAmount: detail.netOfVatAmount,
         availableGrossAmount: rounded(Number(detail.grossAmount) - consumedGrossAmount),
         availableAmount: rounded(Number(detail.netPayableAmount) - consumedAmount),

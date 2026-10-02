@@ -26,11 +26,11 @@ import { formatAmount } from "@/app/src/utils/currency.util";
 
 export function DisbursementVoucherDetailEntryTable({
   accountingColumns,
-  canAddExpenseType,
+  canAddDisbursementType,
   canAddResponsibilityCenter,
   errors,
   ewtOptions,
-  expenseAccounts,
+  disbursementAccounts,
   expenseRows,
   isDebitMemo,
   isMultiCheckNumber,
@@ -38,7 +38,7 @@ export function DisbursementVoucherDetailEntryTable({
   lineErrors,
   title = "",
   onAddEntries,
-  onAddExpenseType,
+  onAddDisbursementType,
   onAddResponsibilityCenter,
   onClearEntries,
   onDisbursementTypeLookupOpen,
@@ -83,8 +83,8 @@ export function DisbursementVoucherDetailEntryTable({
     protectedColumnIds: ProtectedExpenseEntryColumnIds,
   });
   const displayColumnLabels = useMemo(
-    () => expenseColumnLabels.expenseType === "Maintenance Type"
-      ? { ...expenseColumnLabels, expenseType: "Disbursement Type" }
+    () => expenseColumnLabels.disbursementType === "Maintenance Type"
+      ? { ...expenseColumnLabels, disbursementType: "Disbursement Type" }
       : expenseColumnLabels,
     [expenseColumnLabels],
   );
@@ -98,15 +98,15 @@ export function DisbursementVoucherDetailEntryTable({
     () =>
       createDisbursementExpenseEntryColumns({
         accountingColumns,
-        canAddExpenseType,
+        canAddDisbursementType,
         canAddResponsibilityCenter,
         ewtOptions,
-        expenseAccounts,
+        disbursementAccounts,
         expenseColumnLabels: displayColumnLabels,
         expenseColumnWidths,
         isReadonly,
         lineErrors,
-        onAddExpenseType,
+        onAddDisbursementType,
         onAddResponsibilityCenter,
         onDisbursementTypeLookupOpen,
         onResponsibilityCenterLookupOpen,
@@ -118,15 +118,15 @@ export function DisbursementVoucherDetailEntryTable({
       }),
     [
       accountingColumns,
-      canAddExpenseType,
+      canAddDisbursementType,
       canAddResponsibilityCenter,
       ewtOptions,
-      expenseAccounts,
+      disbursementAccounts,
       displayColumnLabels,
       expenseColumnWidths,
       isReadonly,
       lineErrors,
-      onAddExpenseType,
+      onAddDisbursementType,
       onAddResponsibilityCenter,
       onDisbursementTypeLookupOpen,
       onResponsibilityCenterLookupOpen,

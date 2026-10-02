@@ -30,7 +30,7 @@ export function createBlankPettyCashVoucherItem(particulars = ""): PettyCashVouc
   return {
     id: `pcf-item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     disbursementType: "",
-    expenseTypeId: "",
+    disbursementTypeId: "",
     accountCode: "",
     accountTitle: "",
     date: todayDateValue(),
@@ -241,7 +241,7 @@ export function createPettyCashVoucherGeneratedTaxParticulars(
   headerRemarks = "",
   fallbackAccountTitle = "",
 ): string {
-  const typeName = item.disbursementType || item.expenseType || item.type || "";
+  const typeName = item.disbursementType || item.disbursementType || item.type || "";
   return getPettyCashVoucherGeneratedLineParticulars(item, headerRemarks) || typeName.trim() || fallbackAccountTitle.trim();
 }
 
@@ -264,7 +264,7 @@ export function createPettyCashVoucherAccountingRows(
 
   items.forEach((item, index) => {
     const grossAmount = parseMoneyNumberInput(item.grossAmount || item.amount);
-    const typeName = item.disbursementType || item.expenseType || item.type || "";
+    const typeName = item.disbursementType || item.disbursementType || item.type || "";
     if (!typeName && grossAmount <= 0) {
       return;
     }
@@ -280,8 +280,8 @@ export function createPettyCashVoucherAccountingRows(
         opt.name?.toLowerCase() === typeName.toLowerCase() ||
         opt.label?.toLowerCase() === typeName.toLowerCase(),
     );
-    const expenseAccountCode = item.accountCode || (matchedOption?.accountCode as string) || matchedOption?.label || "";
-    const expenseAccountTitle =
+    const disbursementAccountCode = item.accountCode || (matchedOption?.accountCode as string) || matchedOption?.label || "";
+    const disbursementAccountTitle =
       item.accountTitle ||
       (matchedOption?.accountTitle as string) ||
       (matchedOption?.description as string) ||
@@ -301,8 +301,8 @@ export function createPettyCashVoucherAccountingRows(
     // Debits
     debitRows.push({
       id: `${item.id || index}-expense`,
-      accountCode: expenseAccountCode,
-      accountTitle: expenseAccountTitle,
+      accountCode: disbursementAccountCode,
+      accountTitle: disbursementAccountTitle,
       debit: (vatAmount > 0 ? netAmount : grossAmount).toFixed(2),
       credit: "0.00",
       partyCode: commonSupplierCode,

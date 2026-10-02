@@ -193,7 +193,6 @@ export const PettyCashReplenishmentRecordStatuses = [
 
 export const EditablePettyCashReplenishmentStatuses: readonly PettyCashReplenishmentStatus[] = [
   PettyCashReplenishmentStatuses.Draft,
-  PettyCashReplenishmentStatuses.Disapproved,
 ];
 
 export const PettyCashReplenishmentAllStatusFilter = "all";

@@ -79,6 +79,8 @@ export const RevolvingFundConfirmationDialogCopy = {
   draft: { title: "Save Revolving Fund as Draft?", confirmLabel: "Save as Draft" },
   approve: { title: "Approve Revolving Fund?", confirmLabel: "Approve" },
   disapprove: { title: "Disapprove Revolving Fund?", confirmLabel: "Disapprove" },
+  undoApprove: { title: "Undo Revolving Fund Approval?", confirmLabel: "Undo Approval" },
+  undoDisapprove: { title: "Undo Revolving Fund Disapproval?", confirmLabel: "Undo Disapproval" },
   returnDraft: { title: "Return Revolving Fund to Draft?", confirmLabel: "Return to Draft" },
   cancel: { title: "Cancel Revolving Fund?", confirmLabel: "Cancel" },
   uncancelDraft: { title: "Uncancel Revolving Fund?", confirmLabel: "Uncancel" },
@@ -211,7 +213,6 @@ export const RevolvingFundRecordStatuses = [
 
 export const EditableRevolvingFundStatuses: readonly RevolvingFundStatus[] = [
   RevolvingFundStatuses.Draft,
-  RevolvingFundStatuses.Disapproved,
 ];
 export const RevolvingFundAllStatusFilter = "all";
 

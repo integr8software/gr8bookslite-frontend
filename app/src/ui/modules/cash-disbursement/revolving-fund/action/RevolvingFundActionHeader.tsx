@@ -104,8 +104,8 @@ export function RevolvingFundActionHeader({
             <ReportPreviewAction onPreview={onPreview} />
             {page.mode === "view" &&
             page.record &&
-            page.record.status !== RevolvingFundStatuses.Cancelled &&
-            page.record.status !== RevolvingFundStatuses.Saved ? (
+            (page.record.status === RevolvingFundStatuses.ForApproval ||
+              page.record.status === RevolvingFundStatuses.Disapproved) ? (
               <ModuleActionButton
                 variant="secondary"
                 icon={Ban}
@@ -114,7 +114,7 @@ export function RevolvingFundActionHeader({
                 onAction={() => onConfirmationChange("cancel")}
               />
             ) : null}
-            {page.mode === "view" && page.record?.status === RevolvingFundStatuses.ForApproval ? (
+            {page.mode === "view" && (page.record?.status === RevolvingFundStatuses.ForApproval || page.record?.status === RevolvingFundStatuses.Disapproved) ? (
               <ModuleActionButton
                 variant="secondary"
                 icon={Undo2}

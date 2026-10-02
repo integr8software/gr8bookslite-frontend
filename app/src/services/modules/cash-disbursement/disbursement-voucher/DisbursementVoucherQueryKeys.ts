@@ -14,5 +14,5 @@ export const DisbursementVoucherQueryKeys = {
   responsibilityCenters: (companyId?: number | null) =>
     [...DisbursementVoucherQueryKeys.all, QueryLookupScope, "responsibility-centers", companyId] as const,
   terms: (companyId?: number | null) => [...DisbursementVoucherQueryKeys.all, QueryLookupScope, "terms", companyId] as const,
-  expenseTypes: (companyId?: number | null) => [...DisbursementVoucherQueryKeys.all, QueryLookupScope, "expense-types", companyId] as const,
+  disbursementTypes: (companyId?: number | null) => [...DisbursementVoucherQueryKeys.all, QueryLookupScope, "expense-types", companyId] as const,
 };

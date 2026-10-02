@@ -48,7 +48,7 @@ function createAdvancesToSuppliersStatusActionItems({
   const isCancelled = status === AdvancesToSuppliersStatuses.Cancelled;
   const actions: ModuleActionMenuItem[] = [
     {
-      disabled: isCancelled,
+      disabled: isCancelled || status === AdvancesToSuppliersStatuses.Draft || status === AdvancesToSuppliersStatuses.Posted,
       icon: Ban,
       label: "Cancel",
       onSelect: () => onRequestConfirmation("cancel"),

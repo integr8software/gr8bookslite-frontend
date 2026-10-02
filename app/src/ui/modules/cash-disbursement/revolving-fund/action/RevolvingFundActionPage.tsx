@@ -141,13 +141,12 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
         (record as unknown as { name?: string })?.name ||
         "";
       if (name) {
-        const expenseAccount = record?.generatedAccounts?.find((account) => account.role === "EXPENSE") ?? record?.generatedAccounts?.[0];
-        const accountCode = expenseAccount?.accountCode || (record as unknown as { accountCode?: string })?.accountCode || "";
-        const accountTitle = expenseAccount?.accountTitle || (record as unknown as { accountTitle?: string })?.accountTitle || "";
+        const disbursementAccount = record?.generatedAccounts?.find((account) => account.role === "EXPENSE") ?? record?.generatedAccounts?.[0];
+        const accountCode = disbursementAccount?.accountCode || (record as unknown as { accountCode?: string })?.accountCode || "";
+        const accountTitle = disbursementAccount?.accountTitle || (record as unknown as { accountTitle?: string })?.accountTitle || "";
 
         page.updateItem(pendingDisbursementTypeItemId, {
           disbursementType: name,
-          expenseType: name,
           type: name,
           accountCode,
           accountTitle,

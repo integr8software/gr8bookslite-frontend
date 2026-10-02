@@ -489,7 +489,7 @@ export function getDisbursementEntryExportCell(
     case "disbursementCode":
       return entry.accountCode ?? "";
     case "accountName":
-    case "expenseType":
+    case "disbursementType":
       return entry.accountName ?? "";
     case "amount":
       return formatAmount(entry.taxDetails?.grossAmount ?? 0);

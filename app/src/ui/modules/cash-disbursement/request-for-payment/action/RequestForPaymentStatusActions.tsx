@@ -1,4 +1,4 @@
-import { Ban, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Ban, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
 import { RequestForPaymentStatuses } from "@/app/src/constants/modules/cash-disbursement/request-for-payment/RequestForPaymentConstants";
 import type {
   RequestForPaymentConfirmationAction,
@@ -47,18 +47,17 @@ function createRequestForPaymentStatusActionItems({
   const status = record?.status ?? RequestForPaymentStatuses.draft;
   const isCancelled = status === RequestForPaymentStatuses.cancelled;
   const isClosed = status === RequestForPaymentStatuses.closed;
-  const isApproved = status === RequestForPaymentStatuses.approved;
 
   const actions: ModuleActionMenuItem[] = [
     {
-      disabled: isApproved || isCancelled || isClosed,
+      disabled: status !== RequestForPaymentStatuses.forApproval,
       icon: ThumbsUp,
       label: "Approve",
       onSelect: () => onRequestConfirmation("approve"),
       type: "button",
     },
     {
-      disabled: status === RequestForPaymentStatuses.disapproved || isCancelled || isClosed,
+      disabled: status !== RequestForPaymentStatuses.forApproval,
       icon: ThumbsDown,
       label: "Disapprove",
       onSelect: () => onRequestConfirmation("disapprove"),
@@ -66,7 +65,28 @@ function createRequestForPaymentStatusActionItems({
       type: "button",
     },
     {
-      disabled: isCancelled || isClosed,
+      disabled: status !== RequestForPaymentStatuses.forApproval && status !== RequestForPaymentStatuses.disapproved,
+      icon: Undo2,
+      label: "Return to Draft",
+      onSelect: () => onRequestConfirmation("returnDraft"),
+      type: "button",
+    },
+    {
+      disabled: status !== RequestForPaymentStatuses.approved,
+      icon: Undo2,
+      label: "Undo Approval",
+      onSelect: () => onRequestConfirmation("undoApproval"),
+      type: "button",
+    },
+    {
+      disabled: status !== RequestForPaymentStatuses.disapproved,
+      icon: Undo2,
+      label: "Undo Disapproval",
+      onSelect: () => onRequestConfirmation("undoDisapproval"),
+      type: "button",
+    },
+    {
+      disabled: status === RequestForPaymentStatuses.draft || isCancelled || isClosed,
       icon: Ban,
       label: "Cancel",
       onSelect: () => onRequestConfirmation("cancel"),

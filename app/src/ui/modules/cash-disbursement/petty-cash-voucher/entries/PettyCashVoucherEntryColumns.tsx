@@ -123,7 +123,7 @@ export function createPettyCashVoucherItemColumns({
         <ModuleDataEntryDropdownCell
           id={context.fieldId}
           name={context.fieldName}
-          value={row.disbursementType || row.expenseType || row.type}
+          value={row.disbursementType || row.disbursementType || row.type}
           readOnly={isReadonly}
           options={disbursementTypeOptions}
           placeholder="Select Disbursement Type"
@@ -141,8 +141,8 @@ export function createPettyCashVoucherItemColumns({
             const selectedOption = disbursementTypeOptions.find((opt) => opt.value === value || opt.name === value || opt.label === value);
             updateItem(row.id, {
               disbursementType: value,
-              expenseTypeId: String(selectedOption?.id ?? ""),
-              expenseType: value,
+              disbursementTypeId: String(selectedOption?.id ?? ""),
+              disbursementType: value,
               type: value,
               accountCode: (selectedOption?.accountCode as string) || selectedOption?.label || row.accountCode || "",
               accountTitle: (selectedOption?.accountTitle as string) || selectedOption?.description || row.accountTitle || "",

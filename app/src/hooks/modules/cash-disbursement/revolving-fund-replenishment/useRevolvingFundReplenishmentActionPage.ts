@@ -434,13 +434,13 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
       const voucherDetails = record.details?.map((detail) => {
         const detailGrossAmount = Number(detail.availableGrossAmount ?? detail.grossAmount ?? (detail as { amount?: number | string }).amount ?? 0);
         const detailCashReleased = Number(detail.availableAmount ?? detail.disburseAmount ?? detailGrossAmount);
-        const disbursementTypeName = detail.disbursementType || detail.expenseType || "";
+        const disbursementTypeName = detail.disbursementType || detail.disbursementType || "";
         return {
           amount: String(detailGrossAmount),
           date: detail.date || record.documentDate,
           disbursementType: disbursementTypeName,
-          expenseTypeId: detail.expenseTypeId || "",
-          expenseAccountId: detail.expenseAccountId || "",
+          disbursementTypeId: detail.disbursementTypeId || "",
+          disbursementAccountId: detail.disbursementAccountId || "",
           disburseAmount: String(detailCashReleased),
           ewtAmount: String(detail.ewtAmount ?? 0),
           ewtCode: detail.ewtCode || "",

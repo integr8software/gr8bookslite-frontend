@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, Edit3, Eye, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { Ban, Edit3, Eye, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
 import {
   PettyCashReplenishmentStatuses,
   canEditPettyCashReplenishment,
@@ -25,14 +25,17 @@ import {
 
 export function PettyCashReplenishmentRecordActions({
   hasApprovalSetup,
+  onDeleteRecord,
   onUpdateStatus,
   record,
 }: {
   hasApprovalSetup: boolean;
   onUpdateStatus: PettyCashReplenishmentUpdateStatusHandler;
+  onDeleteRecord: (record: PettyCashReplenishmentRecord) => void;
   record: PettyCashReplenishmentRecord;
 }) {
   const [status, setStatus] = useState<PettyCashReplenishmentStatus | null>(null);
+  const [isDeleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
   const [undoAction, setUndoAction] = useState<"Return to Draft" | null>(null);
   const [statusBeforeCancellation, setStatusBeforeCancellation] = useState<PettyCashReplenishmentStatus | null>(null);
   const isSaved = record.status === PettyCashReplenishmentStatuses.Saved;
@@ -89,7 +92,7 @@ export function PettyCashReplenishmentRecordActions({
       : [];
 
   const returnToDraftItems: ModuleActionMenuItem[] =
-    record.status === PettyCashReplenishmentStatuses.ForApproval
+    record.status === PettyCashReplenishmentStatuses.ForApproval || record.status === PettyCashReplenishmentStatuses.Disapproved
       ? [
           {
             type: "button",
@@ -103,48 +106,14 @@ export function PettyCashReplenishmentRecordActions({
         ]
       : [];
 
-  const cancelItems: ModuleActionMenuItem[] = isCancelled
-    ? statusBeforeCancellation
-      ? [
-          {
-            type: "button",
-            icon: Undo2,
-            label: "Uncancelled",
-            onSelect: () => setStatus(statusBeforeCancellation),
-          },
-        ]
-      : hasApprovalSetup
-        ? [
-            {
-              type: "button",
-              icon: Undo2,
-              label: "Uncancel to Draft",
-              onSelect: () => setStatus(PettyCashReplenishmentStatuses.Draft),
-            },
-            {
-              type: "button",
-              icon: Undo2,
-              label: "Uncancel to For Approval",
-              onSelect: () => setStatus(PettyCashReplenishmentStatuses.ForApproval),
-            },
-          ]
-        : [{ type: "button", icon: Undo2, label: "Uncancelled", onSelect: () => setStatus(PettyCashReplenishmentStatuses.Saved) }]
-    : isSaved || (hasApprovalSetup && isDisapproved)
-      ? []
-      : [
-          {
-            type: "button",
-            icon: Ban,
-            label: "Cancel",
-            tone: "danger",
-            onSelect: () => {
-              setStatusBeforeCancellation(record.status);
-              setStatus(PettyCashReplenishmentStatuses.Cancelled);
-            },
-          },
-        ];
-
-  const items: ModuleActionMenuItem[] = [...approvalItems, ...returnToDraftItems, ...cancelItems];
+  const cancelItems: ModuleActionMenuItem[] =
+    record.status === PettyCashReplenishmentStatuses.ForApproval || record.status === PettyCashReplenishmentStatuses.Disapproved
+      ? [{ type: "button", icon: Ban, label: "Cancel", tone: "danger", onSelect: () => setStatus(PettyCashReplenishmentStatuses.Cancelled) }]
+      : [];
+  const deleteItems: ModuleActionMenuItem[] = record.status === PettyCashReplenishmentStatuses.Draft
+    ? [{ type: "button", icon: Trash2, label: "Delete Draft", tone: "danger", onSelect: () => setDeleteConfirmationOpen(true) }]
+    : [];
+  const items: ModuleActionMenuItem[] = [...approvalItems, ...returnToDraftItems, ...cancelItems, ...deleteItems];
 
   return (
     <>
@@ -205,6 +174,19 @@ export function PettyCashReplenishmentRecordActions({
           }}
         />
       ) : null}
+      <AppDialog
+        isOpen={isDeleteConfirmationOpen}
+        title="Delete Petty Cash Replenishment Draft?"
+        description="This saved draft will be deleted and removed from the active draft list."
+        confirmLabel="Delete Draft"
+        cancelLabel="Keep Draft"
+        tone="danger"
+        onCancel={() => setDeleteConfirmationOpen(false)}
+        onConfirm={() => {
+          onDeleteRecord(record);
+          setDeleteConfirmationOpen(false);
+        }}
+      />
     </>
   );
 }

@@ -23,17 +23,17 @@ import { formatAmount } from "@/app/src/utils/currency.util";
 
 export function CashVoucherDetailEntryTable({
   accountingColumns,
-  canAddExpenseType,
+  canAddDisbursementType,
   canAddResponsibilityCenter,
   errors,
   ewtOptions,
-  expenseAccounts,
+  disbursementAccounts,
   expenseRows,
   isReadonly,
   lineErrors,
   title = "",
   onAddEntries,
-  onAddExpenseType,
+  onAddDisbursementType,
   onAddResponsibilityCenter,
   onDisbursementTypeLookupOpen,
   onResponsibilityCenterLookupOpen,
@@ -68,8 +68,8 @@ export function CashVoucherDetailEntryTable({
     protectedColumnIds: CashVoucherProtectedDetailColumnIds,
   });
   const displayColumnLabels = useMemo(
-    () => expenseColumnLabels.expenseType === "Maintenance Type"
-      ? { ...expenseColumnLabels, expenseType: "Disbursement Type" }
+    () => expenseColumnLabels.disbursementType === "Maintenance Type"
+      ? { ...expenseColumnLabels, disbursementType: "Disbursement Type" }
       : expenseColumnLabels,
     [expenseColumnLabels],
   );
@@ -80,15 +80,15 @@ export function CashVoucherDetailEntryTable({
     () =>
       createCashVoucherExpenseEntryColumns({
         accountingColumns,
-        canAddExpenseType,
+        canAddDisbursementType,
         canAddResponsibilityCenter,
         ewtOptions,
-        expenseAccounts,
+        disbursementAccounts,
         expenseColumnLabels: displayColumnLabels,
         expenseColumnWidths,
         isReadonly,
         lineErrors,
-        onAddExpenseType,
+        onAddDisbursementType,
         onAddResponsibilityCenter,
         onDisbursementTypeLookupOpen,
         onResponsibilityCenterLookupOpen,
@@ -100,15 +100,15 @@ export function CashVoucherDetailEntryTable({
       }),
     [
       accountingColumns,
-      canAddExpenseType,
+      canAddDisbursementType,
       canAddResponsibilityCenter,
       ewtOptions,
-      expenseAccounts,
+      disbursementAccounts,
       displayColumnLabels,
       expenseColumnWidths,
       isReadonly,
       lineErrors,
-      onAddExpenseType,
+      onAddDisbursementType,
       onAddResponsibilityCenter,
       onDisbursementTypeLookupOpen,
       onResponsibilityCenterLookupOpen,

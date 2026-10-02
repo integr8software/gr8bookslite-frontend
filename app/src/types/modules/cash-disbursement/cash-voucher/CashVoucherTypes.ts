@@ -50,7 +50,7 @@ export type CashVoucherAccountingColumnId =
 
 export type CashVoucherDetailColumnId =
   | "disbursementCode"
-  | "expenseType"
+  | "disbursementType"
   | "amount"
   | "netAmount"
   | "vatCode"

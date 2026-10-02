@@ -73,7 +73,7 @@ export function RequestForPaymentOverviewPage() {
                   )}
                 >
                   {renderRequestForPaymentTableCell(cell.column.id, row.original, () => (
-                    <RequestForPaymentRecordActions record={row.original} onUpdateStatus={page.handleUpdateStatus} />
+                    <RequestForPaymentRecordActions record={row.original} onDeleteRecord={page.handleDeleteRecord} onUpdateStatus={page.handleUpdateStatus} />
                   )) ?? flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}

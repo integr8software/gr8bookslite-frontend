@@ -74,6 +74,9 @@ export const RequestForPaymentConfirmationDialogTitles: Record<RequestForPayment
   draft: "Save Request for Payment as Draft?",
   approve: "Approve Request for Payment?",
   disapprove: "Disapprove Request for Payment?",
+  returnDraft: "Return Request for Payment to Draft?",
+  undoApproval: "Undo Request for Payment Approval?",
+  undoDisapproval: "Undo Request for Payment Disapproval?",
   cancel: "Cancel Request for Payment?",
 };
 
@@ -82,6 +85,9 @@ export const RequestForPaymentConfirmationDialogConfirmLabels: Record<RequestFor
   draft: "Save as Draft",
   approve: "Approve",
   disapprove: "Disapprove",
+  returnDraft: "Return to Draft",
+  undoApproval: "Undo Approval",
+  undoDisapproval: "Undo Disapproval",
   cancel: "Cancel",
 };
 
@@ -170,9 +176,5 @@ export const RequestForPaymentBankOptions: AppAdvancedDropdownOption[] = [
 ];
 
 export function canEditRequestForPayment(status: RequestForPaymentStatus) {
-  return (
-    status === RequestForPaymentStatuses.draft ||
-    status === RequestForPaymentStatuses.forApproval ||
-    status === RequestForPaymentStatuses.disapproved
-  );
+  return status === RequestForPaymentStatuses.draft;
 }

@@ -48,18 +48,18 @@ export function useCashAdvanceDetailsLookups(values: CashAdvanceFormValues) {
       value: account.disbursementTypeId || account.value,
     }));
 
-    if (values.accountCode && !options.some((option) => option.value === values.expenseTypeId)) {
+    if (values.accountCode && !options.some((option) => option.value === values.disbursementTypeId)) {
       options.unshift({
         name: values.accountTitle || values.accountCode,
         label: values.accountCode,
-        value: values.expenseTypeId || values.accountCode,
+        value: values.disbursementTypeId || values.accountCode,
         accountCode: values.accountCode,
         accountTitle: values.accountTitle,
       });
     }
 
     return options;
-  }, [disbursementTypeQuery.data, values.accountCode, values.accountTitle, values.expenseTypeId]);
+  }, [disbursementTypeQuery.data, values.accountCode, values.accountTitle, values.disbursementTypeId]);
 
   return {
     accountOptions,

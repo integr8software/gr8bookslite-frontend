@@ -210,7 +210,7 @@ function mapCashAdvanceValuesToApi(values: CashAdvanceFormValues, options?: Cash
   return {
     accountCode: values.accountCode,
     accountTitle: values.accountTitle,
-    expenseTypeId: values.expenseTypeId || undefined,
+    disbursementTypeId: values.disbursementTypeId || undefined,
     accountingEntries: values.accountingEntries,
     branchUnitId: options?.branchUnitId,
     costCenter: values.costCenter,
@@ -253,7 +253,7 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
     projectRef,
     accountCode: String(record.accountCode ?? ""),
     accountTitle: String(record.accountTitle ?? ""),
-    expenseTypeId: String(record.expenseTypeId ?? ""),
+    disbursementTypeId: String(record.disbursementTypeId ?? ""),
     costCenter: String(record.costCenter ?? ""),
     currency: String(record.currency ?? formValues?.currency ?? "PHP"),
     exchangeRate: (record.exchangeRate as string | number | undefined) ?? formValues?.exchangeRate ?? "1.00",

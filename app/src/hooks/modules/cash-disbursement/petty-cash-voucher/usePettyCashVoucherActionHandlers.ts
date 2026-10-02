@@ -42,14 +42,14 @@ export function usePettyCashVoucherActionHandlers({
         (record as unknown as { name?: string })?.name ||
         "";
       if (name) {
-        const expenseAccount = record?.generatedAccounts?.find((account) => account.role === "EXPENSE") ?? record?.generatedAccounts?.[0];
-        const accountCode = expenseAccount?.accountCode || (record as unknown as { accountCode?: string })?.accountCode || "";
-        const accountTitle = expenseAccount?.accountTitle || (record as unknown as { accountTitle?: string })?.accountTitle || "";
+        const disbursementAccount = record?.generatedAccounts?.find((account) => account.role === "EXPENSE") ?? record?.generatedAccounts?.[0];
+        const accountCode = disbursementAccount?.accountCode || (record as unknown as { accountCode?: string })?.accountCode || "";
+        const accountTitle = disbursementAccount?.accountTitle || (record as unknown as { accountTitle?: string })?.accountTitle || "";
 
         page.updateItem(pendingDisbursementTypeItemId, {
           disbursementType: name,
-          expenseTypeId: String(record?.id ?? ""),
-          expenseType: name,
+          disbursementTypeId: String(record?.id ?? ""),
+          disbursementType: name,
           type: name,
           accountCode,
           accountTitle,

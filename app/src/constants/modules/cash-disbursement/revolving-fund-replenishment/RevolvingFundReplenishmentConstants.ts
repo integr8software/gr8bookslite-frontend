@@ -198,7 +198,6 @@ export const RevolvingFundReplenishmentRecordStatuses = [
 
 export const EditableRevolvingFundReplenishmentStatuses: readonly RevolvingFundReplenishmentStatus[] = [
   RevolvingFundReplenishmentStatuses.Draft,
-  RevolvingFundReplenishmentStatuses.Disapproved,
 ];
 
 export const RevolvingFundReplenishmentAllStatusFilter = "all";

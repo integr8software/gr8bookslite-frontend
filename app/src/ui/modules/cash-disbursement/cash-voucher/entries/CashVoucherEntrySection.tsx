@@ -16,14 +16,14 @@ import { CashVoucherDetailEntryTable } from "@/app/src/ui/modules/cash-disbursem
 
 export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
   const {
-    canAddExpenseType,
+    canAddDisbursementType,
     canAddPartyName,
     canAddResponsibilityCenter,
     entries,
     errors,
     isReadonly,
     onAddEntries,
-    onAddExpenseType,
+    onAddDisbursementType,
     onAddPartyName,
     onAddResponsibilityCenter,
     onClearEntries,
@@ -46,7 +46,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
   const {
     chartAccounts,
     ewtOptions,
-    expenseAccounts,
+    disbursementAccounts,
     expenseRows,
     handleAccountTitleLookupOpen,
     handleDisbursementTypeLookupOpen,
@@ -148,16 +148,16 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
     <div className="grid gap-3">
       <CashVoucherDetailEntryTable
         accountingColumns={detailColumns}
-        canAddExpenseType={canAddExpenseType}
+        canAddDisbursementType={canAddDisbursementType}
         canAddResponsibilityCenter={canAddResponsibilityCenter}
         errors={errors}
         ewtOptions={ewtOptions}
-        expenseAccounts={expenseAccounts}
+        disbursementAccounts={disbursementAccounts}
         expenseRows={expenseRows}
         isReadonly={isReadonly}
         title="Disbursement Details"
         onAddEntries={onAddEntries}
-        onAddExpenseType={onAddExpenseType}
+        onAddDisbursementType={onAddDisbursementType}
         onAddResponsibilityCenter={onAddResponsibilityCenter}
         onDisbursementTypeLookupOpen={handleDisbursementTypeLookupOpen}
         onResponsibilityCenterLookupOpen={handleResponsibilityCenterLookupOpen}

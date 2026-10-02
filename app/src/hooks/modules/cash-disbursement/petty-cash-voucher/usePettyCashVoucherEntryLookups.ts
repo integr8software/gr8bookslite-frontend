@@ -79,12 +79,12 @@ export function usePettyCashVoucherEntryLookups({
     const extraOptions: AppAdvancedDropdownOption[] = [];
 
     items.forEach((item) => {
-      const value = item.disbursementType || item.expenseType || item.type;
+      const value = item.disbursementType || item.disbursementType || item.type;
       if (value && !existingValues.has(value.toLowerCase())) {
         existingValues.add(value.toLowerCase());
         const isSame = (item.accountTitle || "").trim().toLowerCase() === value.trim().toLowerCase();
         extraOptions.push({
-          id: item.expenseTypeId,
+          id: item.disbursementTypeId,
           name: value,
           value,
           label: item.accountCode || "",

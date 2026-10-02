@@ -92,9 +92,9 @@ export type RevolvingFundCopyFromCandidate = {
     vatPercent: number;
     vatType?: string | null;
     disbursementType?: string | null;
-    expenseType?: string | null;
-    expenseTypeId?: string | null;
-    expenseAccountId?: string | null;
+    disbursementType?: string | null;
+    disbursementTypeId?: string | null;
+    disbursementAccountId?: string | null;
   }>;
   disburseAmount: number;
   documentDate: string;
@@ -158,11 +158,11 @@ export function mapRevolvingFundRecordFromDto(dto: RevolvingFundResponseDto): Re
   const dtoExtras = dto as RevolvingFundResponseDto & RevolvingFundResponseExtras;
   const remarks = (dto.remarks ?? "").trim();
   const items: RevolvingFundItem[] = (dto.details ?? []).map((d: RevolvingFundDetailDto & RevolvingFundDetailExtras, index: number) => {
-    const disbursementType = d.expenseType ?? d.type ?? "";
+    const disbursementType = d.disbursementType ?? d.type ?? "";
     return {
       id: d.id ? String(d.id) : `item-${index + 1}`,
       disbursementType,
-      expenseType: disbursementType,
+      disbursementType: disbursementType,
       date: d.itemDate || d.date ? String(d.itemDate || d.date).split("T")[0] : "",
       supplierCode: d.partyCodeSnapshot ?? d.supplierCode ?? "",
       partyId: d.partyId ?? "",
@@ -177,7 +177,7 @@ export function mapRevolvingFundRecordFromDto(dto: RevolvingFundResponseDto): Re
       ewtAmount: String(d.ewtAmount ?? 0),
       disburseAmount: String(d.netPayableAmount ?? d.grossAmount ?? 0),
       type: disbursementType,
-      expenseTypeId: d.expenseTypeId ?? "",
+      disbursementTypeId: d.disbursementTypeId ?? "",
       vatType: d.vatType ?? "",
       grossAmount: String(d.grossAmount ?? 0),
       responsibilityCenterCode: d.responsibilityCenterCodeSnapshot ?? "",
@@ -258,8 +258,8 @@ export function mapRevolvingFundFormValuesToCreateDto(values: RevolvingFundFormV
     ewtPercent: parseMoneyNumberInput(item.ewtPercent),
     ewtAmount: parseMoneyNumberInput(item.ewtAmount),
     netPayableAmount: parseMoneyNumberInput(item.disburseAmount),
-    expenseType: item.disbursementType || item.expenseType || item.type || undefined,
-    expenseTypeId: item.expenseTypeId || undefined,
+    disbursementType: item.disbursementType || item.disbursementType || item.type || undefined,
+    disbursementTypeId: item.disbursementTypeId || undefined,
   }));
 
   const cashReleased = details.reduce((sum, d) => sum + (d.netPayableAmount || 0), 0);

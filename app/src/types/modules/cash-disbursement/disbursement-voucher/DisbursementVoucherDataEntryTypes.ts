@@ -33,7 +33,7 @@ export type DisbursementEntryColumnId =
 
 export type ExpenseEntryColumnId =
   | "disbursementCode"
-  | "expenseType"
+  | "disbursementType"
   | "amount"
   | "checkDate"
   | "checkNo"
@@ -55,7 +55,7 @@ export type ExpenseEntryColumnId =
 
 export type VoucherDataEntryProps = {
   bankAccount?: DisbursementVoucherBankAccount | null;
-  canAddExpenseType: boolean;
+  canAddDisbursementType: boolean;
   canAddPartyName: boolean;
   canAddResponsibilityCenter: boolean;
   chartAccountOptions?: AppAdvancedDropdownOption[];
@@ -65,7 +65,7 @@ export type VoucherDataEntryProps = {
   isReadonly: boolean;
   isMultiCheckNumber?: boolean;
   onAddEntries: (count: number) => void;
-  onAddExpenseType: () => void;
+  onAddDisbursementType: () => void;
   onAddPartyName: () => void;
   onAddResponsibilityCenter: (entryId: string) => void;
   onClearEntries: (action: ModuleDataEntryClearAction) => void;
@@ -110,15 +110,15 @@ export type DisbursementAccountingEntryColumnsParams = {
 
 export type DisbursementExpenseEntryColumnsParams = {
   accountingColumns: Record<DisbursementEntryColumnId, ModuleDataEntryColumn<DisbursementLineEntry>>;
-  canAddExpenseType: boolean;
+  canAddDisbursementType: boolean;
   canAddResponsibilityCenter: boolean;
   ewtOptions: AppAdvancedDropdownOption[];
-  expenseAccounts: ModuleChartAccount[];
+  disbursementAccounts: ModuleChartAccount[];
   expenseColumnLabels: Record<ExpenseEntryColumnId, string>;
   expenseColumnWidths: Record<ExpenseEntryColumnId, number>;
   isReadonly: boolean;
   lineErrors?: Record<string, Partial<Record<string, string>>>;
-  onAddExpenseType: () => void;
+  onAddDisbursementType: () => void;
   onAddResponsibilityCenter: (entryId: string) => void;
   onDisbursementTypeLookupOpen?: () => void;
   onResponsibilityCenterLookupOpen?: () => void;
@@ -148,11 +148,11 @@ export type DisbursementVoucherAccountingEntryTableProps = {
 
 export type DisbursementVoucherDetailEntryTableProps = {
   accountingColumns: Record<DisbursementEntryColumnId, ModuleDataEntryColumn<DisbursementLineEntry>>;
-  canAddExpenseType: boolean;
+  canAddDisbursementType: boolean;
   canAddResponsibilityCenter: boolean;
   errors: DisbursementVoucherFormErrors;
   ewtOptions: AppAdvancedDropdownOption[];
-  expenseAccounts: ModuleChartAccount[];
+  disbursementAccounts: ModuleChartAccount[];
   expenseRows: DisbursementLineEntry[];
   isDebitMemo?: boolean;
   isMultiCheckNumber?: boolean;
@@ -160,7 +160,7 @@ export type DisbursementVoucherDetailEntryTableProps = {
   lineErrors?: Record<string, Partial<Record<string, string>>>;
   title?: ReactNode;
   onAddEntries: (count: number) => void;
-  onAddExpenseType: () => void;
+  onAddDisbursementType: () => void;
   onAddResponsibilityCenter: (entryId: string) => void;
   onDisbursementTypeLookupOpen?: () => void;
   onResponsibilityCenterLookupOpen?: () => void;

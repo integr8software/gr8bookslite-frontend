@@ -13,14 +13,14 @@ import type {
 } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
 
 export type VoucherDataEntryProps = {
-  canAddExpenseType: boolean;
+  canAddDisbursementType: boolean;
   canAddPartyName: boolean;
   canAddResponsibilityCenter: boolean;
   entries: CashVoucherLineEntry[];
   errors: CashVoucherFormErrors;
   isReadonly: boolean;
   onAddEntries: (count: number) => void;
-  onAddExpenseType: () => void;
+  onAddDisbursementType: () => void;
   onAddPartyName: () => void;
   onAddResponsibilityCenter: (entryId: string) => void;
   onClearEntries: (action: ModuleDataEntryClearAction) => void;
@@ -63,15 +63,15 @@ export type CashVoucherAccountingEntryColumnsParams = {
 
 export type CashVoucherExpenseEntryColumnsParams = {
   accountingColumns: Record<CashVoucherAccountingColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
-  canAddExpenseType: boolean;
+  canAddDisbursementType: boolean;
   canAddResponsibilityCenter: boolean;
   ewtOptions: AppAdvancedDropdownOption[];
-  expenseAccounts: ModuleChartAccount[];
+  disbursementAccounts: ModuleChartAccount[];
   expenseColumnLabels: Record<CashVoucherDetailColumnId, string>;
   expenseColumnWidths: Record<CashVoucherDetailColumnId, number>;
   isReadonly: boolean;
   lineErrors?: Record<string, Partial<Record<string, string>>>;
-  onAddExpenseType: () => void;
+  onAddDisbursementType: () => void;
   onAddResponsibilityCenter: (entryId: string) => void;
   onDisbursementTypeLookupOpen?: () => void;
   onResponsibilityCenterLookupOpen?: () => void;
@@ -101,17 +101,17 @@ export type CashVoucherAccountingEntryTableProps = {
 
 export type CashVoucherDetailEntryTableProps = {
   accountingColumns: Record<CashVoucherAccountingColumnId, ModuleDataEntryColumn<CashVoucherLineEntry>>;
-  canAddExpenseType: boolean;
+  canAddDisbursementType: boolean;
   canAddResponsibilityCenter: boolean;
   errors: CashVoucherFormErrors;
   ewtOptions: AppAdvancedDropdownOption[];
-  expenseAccounts: ModuleChartAccount[];
+  disbursementAccounts: ModuleChartAccount[];
   expenseRows: CashVoucherLineEntry[];
   isReadonly: boolean;
   lineErrors?: Record<string, Partial<Record<string, string>>>;
   title?: ReactNode;
   onAddEntries: (count: number) => void;
-  onAddExpenseType: () => void;
+  onAddDisbursementType: () => void;
   onAddResponsibilityCenter: (entryId: string) => void;
   onDisbursementTypeLookupOpen?: () => void;
   onResponsibilityCenterLookupOpen?: () => void;

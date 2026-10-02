@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Ban, MoreHorizontal, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
 import { PettyCashVoucherStatuses } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import type {
@@ -16,13 +15,10 @@ export function PettyCashVoucherStatusActions({
   hasApprovalSetup: boolean;
   record?: PettyCashVoucherRecord | null;
 }) {
-  const [statusBeforeCancellation, setStatusBeforeCancellation] = useState<PettyCashVoucherRecord["status"] | null>(null);
   const actions = createPettyCashVoucherStatusActionItems({
     hasApprovalSetup,
     onRequestConfirmation,
     record,
-    statusBeforeCancellation,
-    setStatusBeforeCancellation,
   });
 
   if (actions.length === 0) return null;
@@ -41,20 +37,14 @@ function createPettyCashVoucherStatusActionItems({
   hasApprovalSetup,
   onRequestConfirmation,
   record,
-  statusBeforeCancellation,
-  setStatusBeforeCancellation,
 }: {
   onRequestConfirmation: (action: PettyCashVoucherConfirmationAction) => void;
   hasApprovalSetup: boolean;
   record?: PettyCashVoucherRecord | null;
-  statusBeforeCancellation: PettyCashVoucherRecord["status"] | null;
-  setStatusBeforeCancellation: (status: PettyCashVoucherRecord["status"]) => void;
 }) {
   const status = record?.status ?? PettyCashVoucherStatuses.Draft;
-  const isCancelled = status === PettyCashVoucherStatuses.Cancelled;
-  const isSaved = status === PettyCashVoucherStatuses.Saved;
   const approvalActions: ModuleActionMenuItem[] =
-    !hasApprovalSetup || isCancelled || status !== PettyCashVoucherStatuses.ForApproval
+    !hasApprovalSetup || status !== PettyCashVoucherStatuses.ForApproval
       ? []
       : [
           { disabled: false, icon: ThumbsUp, label: "Approve", onSelect: () => onRequestConfirmation("approve"), type: "button" },
@@ -69,36 +59,15 @@ function createPettyCashVoucherStatusActionItems({
         ];
   const actions: ModuleActionMenuItem[] = [
     ...approvalActions,
-    ...(status === PettyCashVoucherStatuses.ForApproval
+    ...(status === PettyCashVoucherStatuses.ForApproval || status === PettyCashVoucherStatuses.Disapproved
       ? [{ disabled: false, icon: Undo2, label: "Return to Draft", onSelect: () => onRequestConfirmation("returnDraft"), type: "button" as const }]
       : []),
-    ...(isCancelled && statusBeforeCancellation
+    ...(status === PettyCashVoucherStatuses.ForApproval || status === PettyCashVoucherStatuses.Disapproved
       ? [{
           disabled: false,
           icon: Ban,
-          label: "Uncancelled",
-          onSelect: () => onRequestConfirmation(getUncancelAction(statusBeforeCancellation)),
-          type: "button" as const,
-        }]
-      : isSaved
-        ? []
-        : isCancelled
-      ? hasApprovalSetup
-        ? [
-            { disabled: false, icon: Ban, label: "Uncancel to Draft", onSelect: () => onRequestConfirmation("uncancelDraft"), type: "button" as const },
-            { disabled: false, icon: Ban, label: "Uncancel to For Approval", onSelect: () => onRequestConfirmation("uncancelForApproval"), type: "button" as const },
-          ]
-        : [{ disabled: false, icon: Ban, label: "Uncancelled", onSelect: () => onRequestConfirmation("uncancelSaved"), type: "button" as const }]
-      : []),
-    ...(!isSaved
-      ? [{
-          disabled: isCancelled,
-          icon: Ban,
           label: "Cancel",
-          onSelect: () => {
-            if (record) setStatusBeforeCancellation(record.status);
-            onRequestConfirmation("cancel");
-          },
+          onSelect: () => onRequestConfirmation("cancel"),
           tone: "danger" as const,
           type: "button" as const,
         }]
@@ -106,12 +75,5 @@ function createPettyCashVoucherStatusActionItems({
   ];
 
   return actions;
-}
-
-function getUncancelAction(status: PettyCashVoucherRecord["status"]): PettyCashVoucherConfirmationAction {
-  if (status === PettyCashVoucherStatuses.ForApproval) return "uncancelForApproval";
-  if (status === PettyCashVoucherStatuses.Saved) return "uncancelSaved";
-  if (status === PettyCashVoucherStatuses.Disapproved) return "uncancelDisapproved";
-  return "uncancelDraft";
 }
 

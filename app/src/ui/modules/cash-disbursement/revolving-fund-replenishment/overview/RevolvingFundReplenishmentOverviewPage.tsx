@@ -73,7 +73,7 @@ export function RevolvingFundReplenishmentOverviewPage() {
                   )}
                 >
                   {renderRevolvingFundReplenishmentTableCell(cell.column.id, row.original, () => (
-                    <RevolvingFundReplenishmentRecordActions hasApprovalSetup={page.hasApprovalSetup} record={row.original} onUpdateStatus={page.updateStatus} />
+                    <RevolvingFundReplenishmentRecordActions hasApprovalSetup={page.hasApprovalSetup} record={row.original} onDeleteRecord={page.onDeleteRecord} onUpdateStatus={page.updateStatus} />
                   )) ?? flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}

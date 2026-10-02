@@ -16,7 +16,7 @@ export const DefaultExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [
   "partyCode",
   "partyName",
   "disbursementCode",
-  "expenseType",
+  "disbursementType",
   "amount",
   "vatCode",
   "vatPercent",
@@ -46,7 +46,7 @@ export const DefaultVisibleExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [
   ),
 ];
 
-export const ProtectedExpenseEntryColumnIds = new Set<ExpenseEntryColumnId>(["expenseType", "amount"]);
+export const ProtectedExpenseEntryColumnIds = new Set<ExpenseEntryColumnId>(["disbursementType", "amount"]);
 
 export const DisbursementAccountingGridTaxRateOptions = ["0%", "1%", "2%", "5%", "12%"];
 
@@ -86,7 +86,7 @@ export const DefaultDisbursementAccountingGridColumnWidths: Record<DisbursementA
 
 export const ExpenseEntryColumnLabels: Record<ExpenseEntryColumnId, string> = {
   disbursementCode: "Disbursement Code",
-  expenseType: "Disbursement Type",
+  disbursementType: "Disbursement Type",
   amount: "Gross Amount",
   checkDate: "Check Date",
   checkNo: "Check No.",
@@ -111,7 +111,7 @@ export const DefaultExpenseEntryColumnWidths: Record<ExpenseEntryColumnId, numbe
   partyCode: 155,
   partyName: 220,
   disbursementCode: 205,
-  expenseType: 205,
+  disbursementType: 205,
   amount: 170,
   checkDate: 155,
   checkNo: 150,

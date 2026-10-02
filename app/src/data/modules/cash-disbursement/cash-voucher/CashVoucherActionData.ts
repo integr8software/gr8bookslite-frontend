@@ -19,15 +19,15 @@ export function canEditCashVoucherStatus(status: CashVoucherStatus) {
 }
 
 export function canApproveCashVoucherStatus(status: CashVoucherStatus) {
-  return status === CashVoucherStatuses.ForApproval || status === CashVoucherStatuses.Posted;
+  return status === CashVoucherStatuses.ForApproval;
 }
 
 export function canDisapproveCashVoucherStatus(status: CashVoucherStatus) {
-  return status === CashVoucherStatuses.ForApproval || status === CashVoucherStatuses.Disapproved;
+  return status === CashVoucherStatuses.ForApproval;
 }
 
 export function canCancelCashVoucherStatus(status: CashVoucherStatus) {
-  return status === CashVoucherStatuses.Draft || status === CashVoucherStatuses.ForApproval || status === CashVoucherStatuses.Cancelled;
+  return status === CashVoucherStatuses.ForApproval || status === CashVoucherStatuses.Disapproved;
 }
 
 export function getCashVoucherSubmitDialogCopy(mode: CashVoucherFormMode, status: CashVoucherStatus, recordLabel = "this cash voucher") {
@@ -109,21 +109,13 @@ export function canUpdateCashVoucherStatus(currentStatus: CashVoucherStatus, nex
 
   if (nextStatus === CashVoucherStatuses.ForApproval) {
     return (
-      currentStatus === CashVoucherStatuses.Posted ||
-      currentStatus === CashVoucherStatuses.Disapproved ||
-      currentStatus === CashVoucherStatuses.Cancelled
+      currentStatus === CashVoucherStatuses.Draft ||
+      currentStatus === CashVoucherStatuses.Disapproved
     );
   }
 
-  if (
-    nextStatus === CashVoucherStatuses.Draft &&
-    (currentStatus === CashVoucherStatuses.Posted || currentStatus === CashVoucherStatuses.Disapproved)
-  ) {
-    return true;
-  }
-
   if (nextStatus === CashVoucherStatuses.Draft) {
-    return currentStatus === CashVoucherStatuses.Cancelled;
+    return currentStatus === CashVoucherStatuses.ForApproval || currentStatus === CashVoucherStatuses.Disapproved;
   }
 
   return false;

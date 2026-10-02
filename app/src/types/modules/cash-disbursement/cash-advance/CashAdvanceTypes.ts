@@ -47,7 +47,7 @@ export type CashAdvanceAccountingEntry = {
 export type CashAdvanceFormValues = {
   accountCode: string;
   accountTitle: string;
-  expenseTypeId?: string;
+  disbursementTypeId?: string;
   attachments: DisbursementAttachment[];
   costCenter: string;
   currency: string;
@@ -78,7 +78,7 @@ export type CashAdvanceRecord = {
   projectRef?: string;
   accountCode: string;
   accountTitle: string;
-  expenseTypeId?: string;
+  disbursementTypeId?: string;
   costCenter: string;
   currency?: string;
   exchangeRate?: string | number;

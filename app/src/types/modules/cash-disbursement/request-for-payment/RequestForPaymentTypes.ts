@@ -17,6 +17,9 @@ export type RequestForPaymentConfirmationAction =
   | "draft"
   | "approve"
   | "disapprove"
+  | "returnDraft"
+  | "undoApproval"
+  | "undoDisapproval"
   | "cancel";
 
 export type RequestForPaymentActionPageState = ReturnType<typeof useRequestForPaymentActionPage>;

@@ -13238,11 +13238,11 @@ export interface AdvanceToSupplierResponseDto {
   /** @nullable */
   disbursementTypeId?: string | null;
   /** @nullable */
-  expenseType?: string | null;
+  disbursementType?: string | null;
   /** @nullable */
   disbursementType?: string | null;
   /** @nullable */
-  expenseAccountId?: string | null;
+  disbursementAccountId?: string | null;
   /** @nullable */
   creditAccountId?: string | null;
   accountCode: string;
@@ -13383,11 +13383,11 @@ export interface CreateAdvanceToSupplierDto {
   /** Disbursement type ID */
   disbursementTypeId?: string;
   /** Legacy expense type name alias */
-  expenseType?: string;
+  disbursementType?: string;
   /** Disbursement type name snapshot */
   disbursementType?: string;
   /** Linked chart account ID */
-  expenseAccountId?: string;
+  disbursementAccountId?: string;
   /** Legacy credit account ID alias */
   creditAccountId?: string;
   /** Default account code */
@@ -13465,11 +13465,11 @@ export interface UpdateAdvanceToSupplierDto {
   /** Disbursement type ID */
   disbursementTypeId?: string;
   /** Legacy expense type name alias */
-  expenseType?: string;
+  disbursementType?: string;
   /** Disbursement type name snapshot */
   disbursementType?: string;
   /** Linked chart account ID */
-  expenseAccountId?: string;
+  disbursementAccountId?: string;
   /** Legacy credit account ID alias */
   creditAccountId?: string;
   /** Default account code */
@@ -13574,13 +13574,13 @@ export interface CreateCashAdvanceDto {
      */
   branchUnitId?: number;
   /** Default expense type ID */
-  expenseTypeId?: string;
+  disbursementTypeId?: string;
   /** Expense type name snapshot */
-  expenseType?: string;
+  disbursementType?: string;
   /** Disbursement type alias */
   disbursementType?: string;
   /** Linked chart account ID */
-  expenseAccountId?: string;
+  disbursementAccountId?: string;
   /** Legacy credit account ID alias */
   creditAccountId?: string;
   accountCode?: string;
@@ -13651,17 +13651,17 @@ export interface CashAdvanceRecordResponseDto {
      * Default expense type ID
      * @nullable
      */
-  expenseTypeId?: string | null;
+  disbursementTypeId?: string | null;
   /**
      * Expense type name snapshot
      * @nullable
      */
-  expenseTypeSnapshot?: string | null;
+  disbursementTypeSnapshot?: string | null;
   /**
      * Expense type name
      * @nullable
      */
-  expenseType?: string | null;
+  disbursementType?: string | null;
   /**
      * Disbursement type name
      * @nullable
@@ -13671,7 +13671,7 @@ export interface CashAdvanceRecordResponseDto {
      * Linked chart account ID
      * @nullable
      */
-  expenseAccountId?: string | null;
+  disbursementAccountId?: string | null;
   /**
      * Legacy credit account ID alias
      * @nullable
@@ -13780,13 +13780,13 @@ export interface UpdateCashAdvanceDto {
      */
   branchUnitId?: number;
   /** Default expense type ID */
-  expenseTypeId?: string;
+  disbursementTypeId?: string;
   /** Expense type name snapshot */
-  expenseType?: string;
+  disbursementType?: string;
   /** Disbursement type alias */
   disbursementType?: string;
   /** Linked chart account ID */
-  expenseAccountId?: string;
+  disbursementAccountId?: string;
   /** Legacy credit account ID alias */
   creditAccountId?: string;
   accountCode?: string;
@@ -15693,7 +15693,7 @@ export interface PettyCashVoucherDetailDto {
   /** Expense type name snapshot */
   disbursementTypeSnapshot?: string;
   /** Linked chart account ID */
-  expenseAccountId?: string;
+  disbursementAccountId?: string;
   /** Account code snapshot */
   accountCodeSnapshot?: string;
   /** Account title snapshot */
@@ -16141,18 +16141,18 @@ export interface PettyCashReplenishmentDetailDto {
      * @maxLength 255
      */
   supplierName?: string;
-  /** Expense Type ID */
-  expenseTypeId?: string;
-  /** Expense Type Snapshot */
-  expenseTypeSnapshot?: string;
-  /** Expense Account ID */
-  expenseAccountId?: string;
+  /** Disbursement Type ID */
+  disbursementTypeId?: string;
+  /** Disbursement Type Snapshot */
+  disbursementTypeSnapshot?: string;
+  /** Disbursement Account ID */
+  disbursementAccountId?: string;
   /** Account Code Snapshot */
   accountCodeSnapshot?: string;
   /** Account Title Snapshot */
   accountTitleSnapshot?: string;
-  /** Expense Type name alias */
-  expenseType?: string;
+  /** Disbursement Type name alias */
+  disbursementType?: string;
   /**
      * Particulars
      * @maxLength 500
@@ -16420,20 +16420,20 @@ export interface PettyCashReplenishmentCopyFromCandidateDetailDto {
      */
   disbursementType?: string | null;
   /**
-     * Expense Type ID
+     * Disbursement Type ID
      * @nullable
      */
-  expenseTypeId?: string | null;
+  disbursementTypeId?: string | null;
   /**
-     * Expense Type Snapshot
+     * Disbursement Type Snapshot
      * @nullable
      */
-  expenseTypeSnapshot?: string | null;
+  disbursementTypeSnapshot?: string | null;
   /**
-     * Expense Account ID
+     * Disbursement Account ID
      * @nullable
      */
-  expenseAccountId?: string | null;
+  disbursementAccountId?: string | null;
   /**
      * Account Code Snapshot
      * @nullable
@@ -16738,18 +16738,18 @@ export interface RevolvingFundDetailDto {
      * @maxLength 255
      */
   supplierName?: string;
-  /** Expense Type ID */
-  expenseTypeId?: string;
-  /** Expense Account ID */
-  expenseAccountId?: string;
-  /** Expense Type Snapshot */
-  expenseTypeSnapshot?: string;
+  /** Disbursement Type ID */
+  disbursementTypeId?: string;
+  /** Disbursement Account ID */
+  disbursementAccountId?: string;
+  /** Disbursement Type Snapshot */
+  disbursementTypeSnapshot?: string;
   /** Account Code Snapshot */
   accountCodeSnapshot?: string;
   /** Account Title Snapshot */
   accountTitleSnapshot?: string;
-  /** Expense Type alias */
-  expenseType?: string;
+  /** Disbursement Type alias */
+  disbursementType?: string;
   /**
      * Particulars
      * @maxLength 500
@@ -17043,17 +17043,17 @@ export interface RevolvingFundCopyFromCandidateDetailDto {
      * Expense type name alias
      * @nullable
      */
-  expenseType?: string | null;
+  disbursementType?: string | null;
   /**
-     * Expense Type ID
+     * Disbursement Type ID
      * @nullable
      */
-  expenseTypeId?: string | null;
+  disbursementTypeId?: string | null;
   /**
-     * Expense Account ID
+     * Disbursement Account ID
      * @nullable
      */
-  expenseAccountId?: string | null;
+  disbursementAccountId?: string | null;
 }
 
 export interface RevolvingFundCopyFromCandidateDto {
@@ -17372,18 +17372,18 @@ export interface RevolvingFundReplenishmentDetailDto {
      * @maxLength 255
      */
   supplierName?: string;
-  /** Expense Type ID */
-  expenseTypeId?: string;
-  /** Expense Type Snapshot */
-  expenseTypeSnapshot?: string;
-  /** Expense Account ID */
-  expenseAccountId?: string;
+  /** Disbursement Type ID */
+  disbursementTypeId?: string;
+  /** Disbursement Type Snapshot */
+  disbursementTypeSnapshot?: string;
+  /** Disbursement Account ID */
+  disbursementAccountId?: string;
   /** Account Code Snapshot */
   accountCodeSnapshot?: string;
   /** Account Title Snapshot */
   accountTitleSnapshot?: string;
-  /** Expense Type name alias */
-  expenseType?: string;
+  /** Disbursement Type name alias */
+  disbursementType?: string;
   /**
      * Particulars
      * @maxLength 500
@@ -17643,20 +17643,20 @@ export interface RevolvingFundReplenishmentCopyFromCandidateDetailDto {
      */
   disbursementType?: string | null;
   /**
-     * Expense Type ID
+     * Disbursement Type ID
      * @nullable
      */
-  expenseTypeId?: string | null;
+  disbursementTypeId?: string | null;
   /**
-     * Expense Type Snapshot
+     * Disbursement Type Snapshot
      * @nullable
      */
-  expenseTypeSnapshot?: string | null;
+  disbursementTypeSnapshot?: string | null;
   /**
-     * Expense Account ID
+     * Disbursement Account ID
      * @nullable
      */
-  expenseAccountId?: string | null;
+  disbursementAccountId?: string | null;
   /**
      * Account Code Snapshot
      * @nullable

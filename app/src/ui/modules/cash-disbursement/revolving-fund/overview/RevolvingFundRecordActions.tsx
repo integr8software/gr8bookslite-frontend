@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, Edit3, Eye, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { Ban, Edit3, Eye, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
 import {
   RevolvingFundStatuses,
   canEditRevolvingFund,
@@ -24,14 +24,17 @@ import {
 
 export function RevolvingFundRecordActions({
   hasApprovalSetup,
+  onDeleteRecord,
   onUpdateStatus,
   record,
 }: {
   onUpdateStatus: RevolvingFundUpdateStatusHandler;
+  onDeleteRecord: (record: RevolvingFundRecord) => void;
   hasApprovalSetup: boolean;
   record: RevolvingFundRecord;
 }) {
   const [status, setStatus] = useState<RevolvingFundStatus | null>(null);
+  const [isDeleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
   const [undoAction, setUndoAction] = useState<"Return to Draft" | null>(null);
   const [statusBeforeCancellation, setStatusBeforeCancellation] = useState<RevolvingFundStatus | null>(null);
   const isSaved = record.status === RevolvingFundStatuses.Saved;
@@ -80,7 +83,7 @@ export function RevolvingFundRecordActions({
         ]
       : [];
   const returnToDraftItems: ModuleActionMenuItem[] =
-    record.status === RevolvingFundStatuses.ForApproval
+    record.status === RevolvingFundStatuses.ForApproval || record.status === RevolvingFundStatuses.Disapproved
       ? [
           {
             type: "button",
@@ -93,42 +96,14 @@ export function RevolvingFundRecordActions({
           },
         ]
       : [];
-  const cancelItems: ModuleActionMenuItem[] = isCancelled
-    ? statusBeforeCancellation
-      ? [
-          {
-            type: "button",
-            icon: Undo2,
-            label: "Uncancelled",
-            onSelect: () => setStatus(statusBeforeCancellation),
-          },
-        ]
-      : hasApprovalSetup
-        ? [
-            { type: "button", icon: Undo2, label: "Uncancel to Draft", onSelect: () => setStatus(RevolvingFundStatuses.Draft) },
-            {
-              type: "button",
-              icon: Undo2,
-              label: "Uncancel to For Approval",
-              onSelect: () => setStatus(RevolvingFundStatuses.ForApproval),
-            },
-          ]
-        : [{ type: "button", icon: Undo2, label: "Uncancelled", onSelect: () => setStatus(RevolvingFundStatuses.Saved) }]
-    : isSaved || (hasApprovalSetup && isDisapproved)
-      ? []
-      : [
-          {
-            type: "button",
-            icon: Ban,
-            label: "Cancel",
-            tone: "danger",
-            onSelect: () => {
-              setStatusBeforeCancellation(record.status);
-              setStatus(RevolvingFundStatuses.Cancelled);
-            },
-          },
-        ];
-  const items: ModuleActionMenuItem[] = [...approvalItems, ...returnToDraftItems, ...cancelItems];
+  const cancelItems: ModuleActionMenuItem[] =
+    record.status === RevolvingFundStatuses.ForApproval || record.status === RevolvingFundStatuses.Disapproved
+      ? [{ type: "button", icon: Ban, label: "Cancel", tone: "danger", onSelect: () => setStatus(RevolvingFundStatuses.Cancelled) }]
+      : [];
+  const deleteItems: ModuleActionMenuItem[] = record.status === RevolvingFundStatuses.Draft
+    ? [{ type: "button", icon: Trash2, label: "Delete Draft", tone: "danger", onSelect: () => setDeleteConfirmationOpen(true) }]
+    : [];
+  const items: ModuleActionMenuItem[] = [...approvalItems, ...returnToDraftItems, ...cancelItems, ...deleteItems];
 
   return (
     <>
@@ -189,6 +164,19 @@ export function RevolvingFundRecordActions({
           }}
         />
       ) : null}
+      <AppDialog
+        isOpen={isDeleteConfirmationOpen}
+        title="Delete Revolving Fund Draft?"
+        description="This saved draft will be deleted and removed from the active draft list."
+        confirmLabel="Delete Draft"
+        cancelLabel="Keep Draft"
+        tone="danger"
+        onCancel={() => setDeleteConfirmationOpen(false)}
+        onConfirm={() => {
+          onDeleteRecord(record);
+          setDeleteConfirmationOpen(false);
+        }}
+      />
     </>
   );
 }

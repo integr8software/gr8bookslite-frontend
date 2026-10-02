@@ -202,10 +202,10 @@ export type PettyCashVoucherItem = {
   id: string;
   copyFromReference?: string;
   disbursementType: string;
-  expenseTypeId?: string;
+  disbursementTypeId?: string;
   accountCode?: string;
   accountTitle?: string;
-  expenseType?: string;
+  disbursementType?: string;
   date: string;
   partyId?: string;
   supplierCode: string;
@@ -234,9 +234,9 @@ export type PettyCashVoucherItemColumnId = Exclude<
   "id"
   | "copyFromReference"
   | "partyId"
-  | "expenseTypeId"
+  | "disbursementTypeId"
   | "remarks"
-  | "expenseType"
+  | "disbursementType"
   | "grossAmount"
   | "accountCode"
   | "accountTitle"

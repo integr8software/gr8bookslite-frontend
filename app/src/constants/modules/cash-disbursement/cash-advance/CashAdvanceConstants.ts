@@ -39,7 +39,6 @@ export const CashAdvanceStatuses = {
 
 export const EditableCashAdvanceStatuses: readonly CashAdvanceStatus[] = [
   CashAdvanceStatuses.Draft,
-  CashAdvanceStatuses.Disapproved,
 ];
 
 export function canEditCashAdvanceStatus(status: CashAdvanceStatus) {
@@ -56,7 +55,7 @@ export function canDisapproveCashAdvanceStatus(status: CashAdvanceStatus) {
 
 export function canCancelCashAdvanceStatus(status: CashAdvanceStatus) {
   return (
-    status === CashAdvanceStatuses.Draft ||
+    status === CashAdvanceStatuses.Disapproved ||
     status === CashAdvanceStatuses.ForApproval
   );
 }

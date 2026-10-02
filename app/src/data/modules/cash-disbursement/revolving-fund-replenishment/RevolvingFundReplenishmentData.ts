@@ -199,8 +199,8 @@ export function applyRevolvingFundToReplenishmentForm(
         ewtAmount: item.ewtAmount,
         disburseAmount: item.disburseAmount,
         date: item.date || source.documentDate,
-        disbursementType: item.disbursementType || item.expenseType || item.type || "",
-        expenseTypeId: item.expenseTypeId || "",
+        disbursementType: item.disbursementType || item.disbursementType || item.type || "",
+        disbursementTypeId: item.disbursementTypeId || "",
         ewtCode: item.ewtCode,
         particulars: item.particulars || source.remarks,
         responsibilityCenterCode: item.responsibilityCenterCode || "",
@@ -501,8 +501,8 @@ export function createRevolvingFundReplenishmentAccountingRows(
             opt.name?.toLowerCase() === typeName.toLowerCase() ||
             opt.label?.toLowerCase() === typeName.toLowerCase(),
         );
-        const expenseAccountCode = String(matchedOption?.accountCode || matchedOption?.label || "");
-        const expenseAccountTitle = String(
+        const disbursementAccountCode = String(matchedOption?.accountCode || matchedOption?.label || "");
+        const disbursementAccountTitle = String(
           matchedOption?.accountTitle || matchedOption?.description || matchedOption?.name || typeName || "Expense",
         );
         const vatAccount = getTaxDefaultAccount(vatDefaultAccountOptions, String(detail.vatType ?? ""));
@@ -523,8 +523,8 @@ export function createRevolvingFundReplenishmentAccountingRows(
           supplierCode: detailSupplierCode,
           supplierName: detailSupplier,
           particulars: detailParticulars,
-          accountCode: expenseAccountCode,
-          accountTitle: expenseAccountTitle,
+          accountCode: disbursementAccountCode,
+          accountTitle: disbursementAccountTitle,
           debit: (vatAmount > 0 ? netAmount : grossAmount).toFixed(2),
           credit: "0.00",
           responsibilityCenterCode: respCode,
@@ -603,8 +603,8 @@ export function createRevolvingFundReplenishmentAccountingRows(
         opt.name?.toLowerCase() === typeName.toLowerCase() ||
         opt.label?.toLowerCase() === typeName.toLowerCase(),
     );
-    const expenseAccountCode = String(matchedOption?.accountCode || matchedOption?.label || "");
-    const expenseAccountTitle = String(
+    const disbursementAccountCode = String(matchedOption?.accountCode || matchedOption?.label || "");
+    const disbursementAccountTitle = String(
       matchedOption?.accountTitle || matchedOption?.description || matchedOption?.name || typeName || "Expense",
     );
     const vatAccount = getTaxDefaultAccount(vatDefaultAccountOptions, entry.vatType || "");
@@ -624,8 +624,8 @@ export function createRevolvingFundReplenishmentAccountingRows(
       supplierCode,
       supplierName,
       particulars: commonParticulars,
-      accountCode: expenseAccountCode,
-      accountTitle: expenseAccountTitle,
+      accountCode: disbursementAccountCode,
+      accountTitle: disbursementAccountTitle,
       debit: (vatAmount > 0 ? netAmount : grossAmount).toFixed(2),
       credit: "0.00",
       responsibilityCenterCode: respCode,

@@ -58,7 +58,7 @@ export function createCashAdvanceFormValues(baseCurrencyCode = "PHP"): CashAdvan
   return {
     accountCode: "",
     accountTitle: "",
-    expenseTypeId: "",
+    disbursementTypeId: "",
     accountingEntries: [createBlankCashAdvanceAccountingEntry()],
     attachments: [],
     contractNo: "",
@@ -105,7 +105,7 @@ export function createCashAdvanceFormValuesFromRecord(
     ...createCashAdvanceFormValues(),
     accountCode: record.accountCode,
     accountTitle: record.accountTitle,
-    expenseTypeId: record.expenseTypeId ?? "",
+    disbursementTypeId: record.disbursementTypeId ?? "",
     costCenter: record.costCenter,
     currency: record.currency ?? "PHP",
     documentDate: record.documentDate,

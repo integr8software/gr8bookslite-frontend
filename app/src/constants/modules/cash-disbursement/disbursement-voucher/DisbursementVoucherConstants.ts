@@ -251,18 +251,17 @@ export function canEditDisbursementVoucherStatus(status: DisbursementVoucherStat
 }
 
 export function canApproveDisbursementVoucherStatus(status: DisbursementVoucherStatus) {
-  return status === DisbursementVoucherStatuses.ForApproval || status === DisbursementVoucherStatuses.Posted;
+  return status === DisbursementVoucherStatuses.ForApproval;
 }
 
 export function canDisapproveDisbursementVoucherStatus(status: DisbursementVoucherStatus) {
-  return status === DisbursementVoucherStatuses.ForApproval || status === DisbursementVoucherStatuses.Disapproved;
+  return status === DisbursementVoucherStatuses.ForApproval;
 }
 
 export function canCancelDisbursementVoucherStatus(status: DisbursementVoucherStatus) {
   return (
-    status === DisbursementVoucherStatuses.Draft ||
     status === DisbursementVoucherStatuses.ForApproval ||
-    status === DisbursementVoucherStatuses.Cancelled
+    status === DisbursementVoucherStatuses.Disapproved
   );
 }
 

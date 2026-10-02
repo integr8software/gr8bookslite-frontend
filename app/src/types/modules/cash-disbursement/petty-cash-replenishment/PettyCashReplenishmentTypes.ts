@@ -49,8 +49,8 @@ export type PettyCashReplenishmentDetailEntryTableProps = PettyCashReplenishment
 export type PettyCashReplenishmentOverviewPageState = ReturnType<typeof usePettyCashReplenishmentOverviewPage>;
 
 export type PettyCashReplenishmentVoucherDetail = {
-  expenseTypeId?: string;
-  expenseAccountId?: string;
+  disbursementTypeId?: string;
+  disbursementAccountId?: string;
   accountCodeSnapshot?: string;
   accountTitleSnapshot?: string;
   supplierPartyId?: string;
@@ -76,8 +76,8 @@ export type PettyCashReplenishmentVoucherDetail = {
 
 export type PettyCashReplenishmentEntry = {
   id: string;
-  expenseTypeId?: string;
-  expenseAccountId?: string;
+  disbursementTypeId?: string;
+  disbursementAccountId?: string;
   accountCodeSnapshot?: string;
   accountTitleSnapshot?: string;
   custodianPartyId?: string;

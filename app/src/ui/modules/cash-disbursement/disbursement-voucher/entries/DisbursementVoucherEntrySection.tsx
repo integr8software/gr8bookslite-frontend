@@ -14,7 +14,7 @@ import { DisbursementVoucherDetailEntryTable } from "@/app/src/ui/modules/cash-d
 
 export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   const {
-    canAddExpenseType,
+    canAddDisbursementType,
     canAddPartyName,
     canAddResponsibilityCenter,
     defaultAccounts,
@@ -23,7 +23,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     isMultiCheckNumber,
     isReadonly,
     onAddEntries,
-    onAddExpenseType,
+    onAddDisbursementType,
     onAddPartyName,
     onAddResponsibilityCenter,
     onClearEntries,
@@ -49,7 +49,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   const {
     chartAccounts,
     ewtOptions,
-    expenseAccounts,
+    disbursementAccounts,
     expenseRows,
     handleAccountTitleLookupOpen,
     handleDisbursementTypeLookupOpen,
@@ -166,18 +166,18 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     <div className="grid gap-3">
       <DisbursementVoucherDetailEntryTable
         accountingColumns={detailColumns}
-        canAddExpenseType={canAddExpenseType}
+        canAddDisbursementType={canAddDisbursementType}
         canAddResponsibilityCenter={canAddResponsibilityCenter}
         errors={errors}
         ewtOptions={ewtOptions}
-        expenseAccounts={expenseAccounts}
+        disbursementAccounts={disbursementAccounts}
         expenseRows={expenseRows}
         isDebitMemo={isDebitMemo}
         isMultiCheckNumber={isMultiCheckNumber}
         isReadonly={isReadonly}
         title="Disbursement Details"
         onAddEntries={onAddEntries}
-        onAddExpenseType={onAddExpenseType}
+        onAddDisbursementType={onAddDisbursementType}
         onAddResponsibilityCenter={onAddResponsibilityCenter}
         onClearEntries={onClearEntries}
         onDisbursementTypeLookupOpen={handleDisbursementTypeLookupOpen}

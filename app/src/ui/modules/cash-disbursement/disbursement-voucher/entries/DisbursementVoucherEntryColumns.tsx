@@ -352,15 +352,15 @@ export function createDisbursementAccountingEntryColumns({
 
 export function createDisbursementExpenseEntryColumns({
   accountingColumns,
-  canAddExpenseType,
+  canAddDisbursementType,
   canAddResponsibilityCenter,
   ewtOptions,
-  expenseAccounts,
+  disbursementAccounts,
   expenseColumnLabels,
   expenseColumnWidths,
   isReadonly,
   lineErrors = {},
-  onAddExpenseType,
+  onAddDisbursementType,
   onAddResponsibilityCenter,
   onDisbursementTypeLookupOpen,
   onResponsibilityCenterLookupOpen,
@@ -389,21 +389,21 @@ export function createDisbursementExpenseEntryColumns({
       id: "disbursementCode",
       width: expenseColumnWidths.disbursementCode,
     },
-    expenseType: {
-      header: expenseColumnLabels.expenseType,
-      id: "expenseType",
-      width: expenseColumnWidths.expenseType,
+    disbursementType: {
+      header: expenseColumnLabels.disbursementType,
+      id: "disbursementType",
+      width: expenseColumnWidths.disbursementType,
       widthClassName: "w-[18rem]",
       renderCell: (entry) => {
         const isInvalid = Boolean(
-          lineErrors[entry.id]?.expenseType ||
+          lineErrors[entry.id]?.disbursementType ||
           lineErrors[entry.id]?.accountName ||
           lineErrors[entry.id]?.accountCode,
         );
 
         return (
           <ChartAccountDropdown
-            accounts={expenseAccounts}
+            accounts={disbursementAccounts}
             accountCode={entry.accountCode}
             ariaInvalid={isInvalid}
             value={entry.disbursementType || entry.accountName}
@@ -411,10 +411,10 @@ export function createDisbursementExpenseEntryColumns({
             readOnly={isReadonly}
             isClearable
             addAction={
-              canAddExpenseType && !isReadonly
+              canAddDisbursementType && !isReadonly
                 ? {
                     label: "Add Disbursement Type",
-                    onClick: onAddExpenseType,
+                    onClick: onAddDisbursementType,
                   }
                 : undefined
             }

@@ -89,8 +89,8 @@ export function RevolvingFundReplenishmentActionHeader({
             </Link>
             {page.mode === "view" &&
             page.record &&
-            page.record.status !== RevolvingFundReplenishmentStatuses.Cancelled &&
-            page.record.status !== RevolvingFundReplenishmentStatuses.Saved ? (
+            (page.record.status === RevolvingFundReplenishmentStatuses.ForApproval ||
+              page.record.status === RevolvingFundReplenishmentStatuses.Disapproved) ? (
               <ModuleActionButton
                 variant="secondary"
                 icon={Ban}
@@ -136,7 +136,7 @@ export function RevolvingFundReplenishmentActionHeader({
                 />
               </>
             ) : null}
-            {page.mode === "view" && page.record?.status === RevolvingFundReplenishmentStatuses.ForApproval ? (
+            {page.mode === "view" && (page.record?.status === RevolvingFundReplenishmentStatuses.ForApproval || page.record?.status === RevolvingFundReplenishmentStatuses.Disapproved) ? (
               <ModuleActionButton
                 variant="secondary"
                 icon={Undo2}

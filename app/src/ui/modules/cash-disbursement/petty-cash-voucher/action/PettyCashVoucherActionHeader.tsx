@@ -124,8 +124,8 @@ export function PettyCashVoucherActionHeader({
             ) : null}
             {page.mode === "view" &&
             page.record &&
-            page.record.status !== PettyCashVoucherStatuses.Cancelled &&
-            page.record.status !== PettyCashVoucherStatuses.Saved ? (
+            (page.record.status === PettyCashVoucherStatuses.ForApproval ||
+              page.record.status === PettyCashVoucherStatuses.Disapproved) ? (
               <ModuleActionButton
                 variant="secondary"
                 icon={Ban}
@@ -134,7 +134,7 @@ export function PettyCashVoucherActionHeader({
                 onAction={() => onConfirmationChange("cancel")}
               />
             ) : null}
-            {page.mode === "view" && page.record?.status === PettyCashVoucherStatuses.ForApproval ? (
+            {page.mode === "view" && (page.record?.status === PettyCashVoucherStatuses.ForApproval || page.record?.status === PettyCashVoucherStatuses.Disapproved) ? (
               <ModuleActionButton
                 variant="secondary"
                 icon={Undo2}

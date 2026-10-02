@@ -126,6 +126,10 @@ export function RequestForPaymentActionHeader({ onPreview, page }: { onPreview: 
             await page.updateStatus(RequestForPaymentStatuses.approved);
           } else if (action === "disapprove") {
             await page.updateStatus(RequestForPaymentStatuses.disapproved);
+          } else if (action === "returnDraft") {
+            await page.updateStatus(RequestForPaymentStatuses.draft);
+          } else if (action === "undoApproval" || action === "undoDisapproval") {
+            await page.updateStatus(RequestForPaymentStatuses.forApproval);
           } else if (action === "cancel") {
             await page.updateStatus(RequestForPaymentStatuses.cancelled);
           }

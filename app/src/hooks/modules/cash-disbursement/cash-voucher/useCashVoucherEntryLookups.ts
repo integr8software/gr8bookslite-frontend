@@ -74,7 +74,7 @@ export function useCashVoucherEntryLookups({
   );
 
   const chartAccounts = useMemo(() => createSpecificChartAccountOptions(chartAccountsQuery.data ?? []), [chartAccountsQuery.data]);
-  const expenseAccounts = useMemo(
+  const disbursementAccounts = useMemo(
     () => createPaymentVoucherMaintenanceTypeAccountOptions(maintenanceTypesQuery.data ?? []),
     [maintenanceTypesQuery.data],
   );
@@ -161,7 +161,7 @@ export function useCashVoucherEntryLookups({
   return {
     chartAccounts,
     ewtOptions,
-    expenseAccounts,
+    disbursementAccounts,
     expenseRows,
     handleAccountTitleLookupOpen,
     handleDisbursementTypeLookupOpen,

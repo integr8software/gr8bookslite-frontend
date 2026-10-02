@@ -69,13 +69,19 @@ export function useRequestForPaymentOverviewPage() {
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: RequestForPaymentStatus }) => updateRequestForPaymentStatusApi(id, status),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all }),
-    onError: () => toast.error("Could not update the Request for Payment status."),
+    onSuccess: (_, { status }) => {
+      void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
+      toast.success(`Request for Payment marked as ${status}.`);
+    },
+    onError: (error: unknown) => toast.error(error instanceof Error ? error.message : "Could not update the Request for Payment status."),
   });
   const deleteMutation = useMutation({
     mutationFn: deleteRequestForPaymentApi,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all }),
-    onError: () => toast.error("Could not delete the Request for Payment."),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
+      toast.success("Request for Payment draft deleted.");
+    },
+    onError: (error: unknown) => toast.error(error instanceof Error ? error.message : "Could not delete the Request for Payment."),
   });
 
   const filteredRecords = useMemo(
@@ -238,12 +244,10 @@ export function useRequestForPaymentOverviewPage() {
 
   function handleUpdateStatus(record: RequestForPaymentRecord, nextStatus: RequestForPaymentStatus) {
     statusMutation.mutate({ id: record.id, status: nextStatus });
-    toast.success(`Request ${record.transactionNo} marked as ${nextStatus}.`);
   }
 
   function handleDeleteRecord(record: RequestForPaymentRecord) {
     deleteMutation.mutate(record.id);
-    toast.success(`Request ${record.transactionNo} deleted.`);
   }
 
   return {

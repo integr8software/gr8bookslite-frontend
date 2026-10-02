@@ -121,7 +121,7 @@ export function createRevolvingFundItemColumns({
         <ModuleDataEntryDropdownCell
           id={context.fieldId}
           name={context.fieldName}
-          value={row.disbursementType || row.expenseType || row.type}
+          value={row.disbursementType || row.disbursementType || row.type}
           readOnly={isReadonly}
           options={disbursementTypeOptions}
           placeholder="Select Disbursement Type"
@@ -141,8 +141,7 @@ export function createRevolvingFundItemColumns({
             );
             updateItem(row.id, {
               disbursementType: value,
-              expenseType: value,
-              expenseTypeId: String(selectedOption?.id ?? ""),
+              disbursementTypeId: String(selectedOption?.id ?? ""),
               type: value,
               accountCode: (selectedOption?.accountCode as string) || selectedOption?.label || row.accountCode || "",
               accountTitle: (selectedOption?.accountTitle as string) || selectedOption?.description || row.accountTitle || "",

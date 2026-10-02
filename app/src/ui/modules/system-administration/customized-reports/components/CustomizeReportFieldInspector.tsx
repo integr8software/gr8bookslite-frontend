@@ -42,7 +42,7 @@ export function CustomizeReportFieldInspector({
   pageSetup: CustomizeReportPageSetup;
   reportData: Record<string, unknown>;
 }) {
-  const isScannableCodeField = field.id === "pr-barcode";
+  const isScannableCodeField = field.id === "pr-barcode" || field.binding === "referenceCodeImage";
   const isVisualOnlyField = field.type === ImageFieldType || isScannableCodeField;
   const editableTextValue = field.value ?? getFieldPreviewValue(field, reportData);
 
@@ -127,7 +127,7 @@ export function CustomizeReportFieldInspector({
             <option value="barcode">Barcode (Code 128)</option>
             <option value="qrcode">QR Code</option>
           </select>
-          <span className="block text-[11px] text-slate-500">Encodes the PR number and generates a real scannable code.</span>
+          <span className="block text-[11px] text-slate-500">Encodes the current document number as a scannable code.</span>
         </label>
       ) : null}
 

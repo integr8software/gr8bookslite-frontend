@@ -30,11 +30,12 @@ import {
   CustomizeReportFields,
   CustomizeReportLines,
   CustomizeReportModuleOptions,
-  CustomizeReportPresetTemplates,
+  cleanPurchaseRequestCustomizeReportLines,
   CustomizeReportSampleData,
   CustomizeReportStorageKey,
   PurchaseRequestDefaultGroupId,
   getDefaultCustomizeReportLayout,
+  getCustomizeReportPresetTemplates,
   migratePurchaseOrderCustomizeReportFields,
   migratePurchaseOrderCustomizeReportLines,
   getPurchaseRequestCustomizeReportTableSetup,
@@ -124,6 +125,7 @@ type ClipboardElement =
 export function useCustomizeReportDesigner() {
   const accessToken = useAppStore((state) => state.accessToken);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const activeCompany = authProfileQuery.data?.companies?.find(
@@ -144,7 +146,9 @@ export function useCustomizeReportDesigner() {
     getSelectedElementKey(CustomizeReportElementTypes.Field, CustomizeReportFields[0].id),
   ]);
   const [selectedReportId, setSelectedReportId] = useState(DefaultCustomizeReportModuleId);
-  const [selectedPresetTemplateId, setSelectedPresetTemplateId] = useState(CustomizeReportPresetTemplates[0].id);
+  const [selectedPresetTemplateId, setSelectedPresetTemplateId] = useState(
+    getCustomizeReportPresetTemplates(DefaultCustomizeReportModuleId)[0]?.id ?? "",
+  );
   const [alignmentGuides, setAlignmentGuides] = useState<AlignmentGuide[]>([]);
   const [snapToGrid, setSnapToGrid] = useState(true);
   const [gridSize, setGridSize] = useState(DefaultGridSize);
@@ -165,6 +169,14 @@ export function useCustomizeReportDesigner() {
 
   const canUndo = layoutHistory.past.length > 0;
   const canRedo = layoutHistory.future.length > 0;
+
+  useEffect(() => {
+    const availablePresets = getCustomizeReportPresetTemplates(selectedReportId);
+
+    if (!availablePresets.some((template) => template.id === selectedPresetTemplateId)) {
+      setSelectedPresetTemplateId(availablePresets[0]?.id ?? "");
+    }
+  }, [selectedPresetTemplateId, selectedReportId]);
 
   function getSelectedReportTableSetup(tableSetup?: CustomizeReportTableSetup) {
     if (selectedReportId === PurchaseRequestReportId) {
@@ -227,7 +239,14 @@ export function useCustomizeReportDesigner() {
           ? migratePurchaseOrderCustomizeReportFields(nextLayout.fields)
           : nextLayout.fields;
     const restoredLines =
-      selectedReportId === PurchaseOrderReportId ? migratePurchaseOrderCustomizeReportLines(nextLayout.lines) : nextLayout.lines;
+      selectedReportId === PurchaseRequestReportId
+        ? cleanPurchaseRequestCustomizeReportLines(nextLayout.lines)
+        : selectedReportId === PurchaseOrderReportId
+          ? migratePurchaseOrderCustomizeReportLines(
+              nextLayout.lines,
+              nextLayout.fields.some((field) => field.id.startsWith("po-standard-")),
+            )
+          : nextLayout.lines;
 
     setFields(restoredFields);
     setLines(restoredLines);
@@ -349,20 +368,17 @@ export function useCustomizeReportDesigner() {
             : defaultLayout.fields;
       const layoutTableSetup = getSelectedReportTableSetup(defaultLayout.tableSetup);
       const savedLayoutLines =
-        selectedReportId === PurchaseOrderReportId ? migratePurchaseOrderCustomizeReportLines(defaultLayout.lines) : defaultLayout.lines;
-
-      const purchaseRequestBorderLines =
         selectedReportId === PurchaseRequestReportId
-          ? getDefaultCustomizeReportLayout(selectedReportId).lines.filter(
-              (line) =>
-                line.id.startsWith("pr-page-border-") || line.id === "pr-signature-outer-left" || line.id === "pr-signature-outer-right",
-            )
-          : [];
-      const savedLineIds = new Set(savedLayoutLines.map((line) => line.id));
-      const layoutLines = [...savedLayoutLines, ...purchaseRequestBorderLines.filter((line) => !savedLineIds.has(line.id))];
+          ? cleanPurchaseRequestCustomizeReportLines(defaultLayout.lines)
+          : selectedReportId === PurchaseOrderReportId
+            ? migratePurchaseOrderCustomizeReportLines(
+                defaultLayout.lines,
+                defaultLayout.fields.some((field) => field.id.startsWith("po-standard-")),
+              )
+            : defaultLayout.lines;
 
       setFields(layoutFields);
-      setLines(layoutLines);
+      setLines(savedLayoutLines);
       setPageSetup(getPageSetupWithDefaults(defaultLayout.pageSetup));
       setTableSetup(layoutTableSetup);
       setMarginSetup(getMarginSetupWithDefaults(defaultLayout.marginSetup));
@@ -431,8 +447,10 @@ export function useCustomizeReportDesigner() {
     if (selectedReport?.id === PurchaseOrderReportId) {
       return {
         ...data,
+        branchName: activeBranchName ?? "",
         companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
         companyAddress: workspaceCompany?.address ?? "",
+        companyWebsite: workspaceCompany?.website ?? "",
         companyContactLine: [
           workspaceCompany?.contactNumber ? `Contact: ${workspaceCompany.contactNumber}` : "",
           workspaceCompany?.website ? `Website: ${workspaceCompany.website}` : "",
@@ -453,6 +471,7 @@ export function useCustomizeReportDesigner() {
         companyTinLine: workspaceCompany?.tin ? `TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
         companyAddress: workspaceCompany?.address ?? "",
         companyWebsite: workspaceCompany?.website ?? "",
+        telephoneNo: workspaceCompany?.contactNumber ?? "",
         companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
         logoImageUrl: workspaceCompany?.logoUrl ?? companyLogoUrl,
         referenceCodeImage: createCustomizeReportCodeDataUrl(
@@ -463,7 +482,7 @@ export function useCustomizeReportDesigner() {
     }
 
     return data;
-  }, [activeCompany?.companyName, companyLogoUrl, fields, selectedReport, tableSetup.previewRows, workspaceCompany]);
+  }, [activeBranchName, activeCompany?.companyName, companyLogoUrl, fields, selectedReport, tableSetup.previewRows, workspaceCompany]);
 
   const templatePreview = useMemo(() => buildReportTemplate(fields, lines, pageSetup, tableSetup), [fields, lines, pageSetup, tableSetup]);
   const { handlePreviewPdf, isRendering } = useCustomizeReportPdfPreview({
@@ -1579,7 +1598,9 @@ export function useCustomizeReportDesigner() {
   }
 
   function handleApplyPresetTemplate() {
-    const selectedTemplate = CustomizeReportPresetTemplates.find((template) => template.id === selectedPresetTemplateId);
+    const selectedTemplate = getCustomizeReportPresetTemplates(selectedReportId).find(
+      (template) => template.id === selectedPresetTemplateId,
+    );
 
     if (!selectedTemplate) {
       toast.error("Select a preset template before applying.");

@@ -7,6 +7,7 @@ import { PettyCashVoucherLink, PettyCashVoucherStatuses } from "@/app/src/consta
 import { createEwtOptions, createVatOptions } from "@/app/src/data/shared/tax/TaxData";
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import { usePettyCashVoucherActionPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherActionPage";
+import { usePettyCashVoucherCopyFrom } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherCopyFrom";
 import { usePettyCashVoucherConfirmation } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherConfirmation";
 import { usePettyCashVoucherApprovalActions } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherApprovalActions";
 import { usePettyCashVoucherActionHandlers } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherActionHandlers";
@@ -63,6 +64,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeBranchName = useAppStore((state) => state.activeBranchName);
   const page = usePettyCashVoucherActionPage({ mode, onSaved: () => router.push(PettyCashVoucherLink) });
+  const copyFrom = usePettyCashVoucherCopyFrom(page);
   const approvalActions = usePettyCashVoucherApprovalActions();
   const actionHandlers = usePettyCashVoucherActionHandlers({
     ewtOptions,
@@ -119,6 +121,10 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
     <>
       <section className="grid gap-5">
         <PettyCashVoucherActionHeader
+          copyFromRecords={copyFrom.records}
+          isCopyFromApplying={copyFrom.isApplying}
+          onCopyFrom={copyFrom.apply}
+          onCopyFromRefresh={copyFrom.refresh}
           confirmation={confirmation}
           hasApprovalSetup={hasApprovalSetup}
           isApprovalActionPending={approvalActions.isPending}

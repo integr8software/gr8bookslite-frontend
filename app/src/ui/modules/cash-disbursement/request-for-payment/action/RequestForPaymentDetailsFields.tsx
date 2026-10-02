@@ -212,7 +212,7 @@ export function RequestForPaymentDetailsFields({
               readOnly={page.isReadonly}
               disabled={page.isExchangeRateLoading && !page.isReadonly}
               onChange={(event) => page.updateField("exchangeRate", formatExchangeRateInput(event.target.value))}
-              className={`${TransactionFieldClassName} cash-disbursement-exchange-rate text-right tabular-nums${
+              className={`${TransactionFieldClassName} text-right tabular-nums${
                 page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""
               }`}
               placeholder="0.00"

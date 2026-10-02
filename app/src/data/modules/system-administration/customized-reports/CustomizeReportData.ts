@@ -3216,6 +3216,9 @@ const PettyCashVoucherInfoBackground: CustomizeReportLine = {
 };
 
 export function normalizePettyCashVoucherLayout(layout: CustomizeReportLayout, renamePartyName = true): CustomizeReportLayout {
+	const headerDefaults = getPettyCashVoucherCustomizeReportLayout().fields.filter((field) =>
+		field.id === "companyEmail" || field.id === "companyWebsite",
+	);
 	const hasOldSpacing = layout.fields.some((field) => field.id === "amount-words-label" && field.y === 487)
 		&& layout.lines.some((line) => line.id === "signature-top" && line.y === 616);
 	const spacedFields = hasOldSpacing
@@ -3250,12 +3253,20 @@ export function normalizePettyCashVoucherLayout(layout: CustomizeReportLayout, r
 		}
 		return field;
 	});
+	if (renamePartyName) {
+		for (const headerField of headerDefaults) {
+			if (!fields.some((field) => field.id === headerField.id)) fields.push(headerField);
+		}
+	}
 	const spacedLines = hasOldSpacing
 		? layout.lines.map((line) => ({ ...line, y: line.y - (line.y >= 616 ? 40 : line.y >= 480 ? 20 : 0) }))
 		: layout.lines;
 	const lines = spacedLines
 		.filter((line) => !line.id.startsWith("notes-box-"))
-		.map((line) => hasUncompressedPreviewGap && line.y >= 460 ? { ...line, y: line.y - 30 } : line);
+		.map((line) => {
+			if (renamePartyName && line.id === "company-divider" && line.y === 104) return { ...line, y: 117 };
+			return hasUncompressedPreviewGap && line.y >= 460 ? { ...line, y: line.y - 30 } : line;
+		});
 	return {
 		...layout,
 		fields,
@@ -3305,6 +3316,8 @@ function getPettyCashVoucherCustomizeReportLayout(): CustomizeReportLayout {
 		field("companyAddress", "Company Address", "companyAddress", 135, 42, width - 270, 8, "center"),
 		field("vatRegTin", "VAT REG TIN", "vatRegTin", 135, 57, width - 270, 8, "center"),
 		field("telephoneNo", "Telephone No", "telephoneNo", 135, 72, width - 270, 8, "center"),
+		field("companyEmail", "Email", "companyEmail", 135, 86, width - 270, 8, "center"),
+		field("companyWebsite", "Website", "companyWebsite", 135, 99, width - 270, 8, "center"),
 		field("reportTitle", "Report Title", "reportTitle", 30, 125, 420, 21, "left", true),
 		{ ...label("pcv-no-label", "PCV No.", 548, 123, 42), height: 16 }, { ...bound("documentNo", "PCV No.", "documentNo", 594, 123, 188, 9, true), height: 16 },
 		{ ...label("pcv-date-label", "PCV Date", 548, 141, 42), height: 16 }, { ...bound("documentDate", "PCV Date", "documentDate", 594, 141, 188, 9), height: 16 },
@@ -3354,7 +3367,7 @@ function getPettyCashVoucherCustomizeReportLayout(): CustomizeReportLayout {
 	return {
 		fields,
 		lines: [
-			line("company-divider", 30, 104, width - 60, "horizontal", "#64748b"),
+			line("company-divider", 30, 117, width - 60, "horizontal", "#64748b"),
 			line("report-title-underline", 30, 154, 414, "horizontal", blue, 2),
 			{ ...PettyCashVoucherInfoBackground },
 			line("voucher-info-top", 540, 119, 248, "horizontal"),
@@ -3437,10 +3450,11 @@ function getPettyCashReplenishmentCustomizeReportLayout(): CustomizeReportLayout
 		fields: [
 			{ id: "pcr-company-logo", label: "Company Logo", binding: "companyLogo", type: "image", x: 26, y: 17, width: 274, height: 85, fontSize: 10, align: "left", bold: false, visible: true },
 			field("companyName", "Company Name", "companyName", 321, 15, 425, 21, 16, true, "center"),
-			field("companyAddress", "Company Address", "companyAddress", 321, 37, 425, 17, 11, false, "center"),
-			field("vatRegTin", "VAT REG TIN", "vatRegTin", 321, 55, 425, 17, 11, false, "center"),
-			field("telephoneNo", "Telephone No.", "telephoneNo", 321, 72, 425, 17, 11, false, "center"),
-			field("companyEmail", "Email", "companyEmail", 321, 89, 425, 17, 11, false, "center"),
+			field("companyAddress", "Company Address", "companyAddress", 321, 36, 425, 14, 11, false, "center"),
+			field("vatRegTin", "VAT REG TIN", "vatRegTin", 321, 50, 425, 14, 11, false, "center"),
+			field("telephoneNo", "Tel", "telephoneNo", 321, 64, 425, 14, 11, false, "center"),
+			field("companyEmail", "Email", "companyEmail", 321, 78, 425, 14, 11, false, "center"),
+			field("companyWebsite", "Website", "companyWebsite", 321, 92, 425, 14, 11, false, "center"),
 			text("pcr-no-label", "PCR No.", 690, 170, 75, { bold: true }),
 			field("documentNo", "PCR No.", "documentNo", 770, 170, 245),
 			text("pcr-date-label", "PCR Date", 690, 195, 75, { bold: true }),
@@ -3540,9 +3554,16 @@ export function normalizePettyCashReplenishmentLayout(layout: CustomizeReportLay
 	const defaults = getPettyCashReplenishmentCustomizeReportLayout();
 	const logoField = defaults.fields.find((field) => field.id === "pcr-company-logo")!;
 	const generatedFromField = defaults.fields.find((field) => field.id === "pcr-generated-from")!;
+	const websiteField = defaults.fields.find((field) => field.id === "companyWebsite")!;
+	const hasOldHeaderSpacing = layout.fields.some((field) => field.id === "companyAddress" && field.x === 321 && field.y === 37)
+		&& layout.fields.some((field) => field.id === "companyEmail" && field.x === 321 && field.y === 89);
 	const fields = layout.fields
 		.filter((field) => !brandFieldIds.has(field.id) && !removedFieldIds.has(field.id))
 		.map((field) => {
+			if (hasOldHeaderSpacing && ["companyAddress", "vatRegTin", "telephoneNo", "companyEmail"].includes(field.id)) {
+				const defaultField = defaults.fields.find((candidate) => candidate.id === field.id)!;
+				return { ...field, y: defaultField.y, height: defaultField.height };
+			}
 			if (field.id === "pcr-company-logo") return { ...field, type: "image" as const, binding: "companyLogo", src: undefined };
 			if ((field.id === "pcr-remarks-label" || field.id === "remarks") && field.y === 219) return { ...field, y: 195 };
 			if (field.id === "pcr-no-label") return { ...field, x: 690, y: 170, width: 75 };
@@ -3606,6 +3627,7 @@ export function normalizePettyCashReplenishmentLayout(layout: CustomizeReportLay
 	const standardizedFields = currentFields.map((field) =>
 		field.id === "pcr-generated-from" || field.id === "generatedAt" ? { ...field, fontSize: notesFontSize } : field,
 	);
+	if (!standardizedFields.some((field) => field.id === websiteField.id)) standardizedFields.push(websiteField);
 	const reportLines = hasSideBySideEndSection
 		? [
 			...lines.filter((line) => !(line.atEndOfReport && /^pcr-(summary|prepared|checked|approved)/.test(line.id))),
@@ -3637,7 +3659,7 @@ function getRevolvingFundCustomizeReportLayout(): CustomizeReportLayout {
 	const layout = getPettyCashVoucherCustomizeReportLayout();
 	return {
 		...layout,
-		fields: layout.fields.map((field) => {
+		fields: layout.fields.filter((field) => field.id !== "companyEmail" && field.id !== "companyWebsite").map((field) => {
 			if (field.id === "payee-name-label") return { ...field, value: "Name", label: "Name" };
 			if (field.id === "partyName") return { ...field, label: "Name" };
 			if (field.id === "pcv-no-label") return { ...field, value: "RF No.", label: "RF No." };
@@ -3649,14 +3671,25 @@ function getRevolvingFundCustomizeReportLayout(): CustomizeReportLayout {
 			if (field.id === "pettyCashFund") return { ...field, label: "Revolving Fund" };
 			return field;
 		}),
+		lines: layout.lines.map((line) => line.id === "company-divider" ? { ...line, y: 104 } : line),
 	};
 }
 
 function getRevolvingFundReplenishmentCustomizeReportLayout(): CustomizeReportLayout {
 	const layout = getPettyCashReplenishmentCustomizeReportLayout();
+	const previousHeaderPositions: Record<string, number> = {
+		companyAddress: 37,
+		vatRegTin: 55,
+		telephoneNo: 72,
+		companyEmail: 89,
+	};
 	return {
 		...layout,
-		fields: layout.fields.map((field) => {
+		fields: layout.fields.filter((field) => field.id !== "companyWebsite").map((field) => {
+			if (field.id in previousHeaderPositions) return {
+				...field, y: previousHeaderPositions[field.id], height: 17,
+				...(field.id === "telephoneNo" ? { label: "Telephone No." } : {}),
+			};
 			if (field.id === "pcr-no-label") return { ...field, value: "RFR No.", label: "RFR No." };
 			if (field.id === "documentNo") return { ...field, label: "RFR No." };
 			if (field.id === "pcr-date-label") return { ...field, value: "RFR Date", label: "RFR Date" };

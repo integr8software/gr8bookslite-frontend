@@ -5,6 +5,7 @@ import {
   PettyCashVoucherStatuses,
 } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import { canEditPettyCashVoucher } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
+import { applyPettyCashVoucherCopyDocuments, type PettyCashVoucherCopyDocument } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherCopyFromData";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -172,6 +173,12 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
       }).items;
       return { ...current, items: itemError };
     });
+  }
+
+  function applyCopyDocuments(documents: PettyCashVoucherCopyDocument[]) {
+    if (isReadonly || mode !== PettyCashVoucherFormModes.Add) return;
+    setValues((current) => applyPettyCashVoucherCopyDocuments(current, documents));
+    setErrors((current) => ({ ...current, items: undefined, partyCode: undefined, partyName: undefined }));
   }
 
   async function updateCurrency(currencyCode: string) {
@@ -342,6 +349,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
   return {
     addItem,
     addItems,
+    applyCopyDocuments,
     closePreview: () => setIsPreviewOpen(false),
     currencyOptions: transactionCurrency.currencyOptions,
     discardDraft,

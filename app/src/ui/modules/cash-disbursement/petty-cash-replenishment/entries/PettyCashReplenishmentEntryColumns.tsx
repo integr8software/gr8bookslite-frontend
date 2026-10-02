@@ -223,7 +223,8 @@ export function createPettyCashReplenishmentAccountingColumns({
           inputId={context.fieldId}
           inputName={context.fieldName}
           isReadonly={isReadonly}
-          dialogTitle="Particular"
+          dialogTitle="Particulars"
+          placeholder="Enter Particulars"
           value={row.particulars ?? row.remarks ?? ""}
           textareaId={`${context.fieldId}-dialog`}
           onChange={(value) => onUpdateEntry?.(row.id, { particulars: value, remarks: value })}

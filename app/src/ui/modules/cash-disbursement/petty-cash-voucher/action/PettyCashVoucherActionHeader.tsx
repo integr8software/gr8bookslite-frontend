@@ -21,8 +21,14 @@ import { ModuleDraftDiscardAction } from "@/app/src/ui/shared/module/actions/Mod
 import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
+import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
+import { PettyCashVoucherCopySources } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherCopyFromData";
 
 export function PettyCashVoucherActionHeader({
+  copyFromRecords = [],
+  isCopyFromApplying = false,
+  onCopyFrom,
+  onCopyFromRefresh,
   confirmation,
   hasApprovalSetup,
   isApprovalActionPending = false,
@@ -104,6 +110,18 @@ export function PettyCashVoucherActionHeader({
               />
             ) : null}
             <ReportPreviewAction onPreview={onPreview} />
+            {page.mode === "add" && onCopyFrom ? (
+              <AppCopyFromDropdown
+                disabled={isCopyFromApplying}
+                enableSourceSearch
+                lockedPartyName={page.values.partyName}
+                records={copyFromRecords}
+                restrictToSameParty
+                sources={[...PettyCashVoucherCopySources]}
+                onApply={onCopyFrom}
+                onRefresh={onCopyFromRefresh}
+              />
+            ) : null}
             {page.mode === "view" &&
             page.record &&
             page.record.status !== PettyCashVoucherStatuses.Cancelled &&

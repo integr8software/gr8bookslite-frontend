@@ -40,6 +40,7 @@ export function AppCopyFromDropdown({
   displayMode = "default",
   sources,
   onApply,
+  onRefresh,
 }: {
   disabled?: boolean;
   enableSourceSearch?: boolean;
@@ -51,6 +52,7 @@ export function AppCopyFromDropdown({
   displayMode?: "default" | "petty-cash-voucher";
   sources: string[];
   onApply: (recordIds: string[]) => void;
+  onRefresh?: () => Promise<unknown> | void;
 }) {
   const availableSources = useMemo(() => sources.filter((source) => source.trim() !== ""), [sources]);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -312,6 +314,7 @@ export function AppCopyFromDropdown({
         selectedIds={selectedIds}
         displayMode={displayMode}
         onApply={applySelection}
+        onRefresh={onRefresh}
         onClearSelection={() => setSelectedIds([])}
         onClose={closeDialog}
         onFiltersChange={updateFilters}
@@ -338,6 +341,7 @@ export function AppCopyFromSourceDialog({
   selectedIds,
   displayMode,
   onApply,
+  onRefresh,
   onClearSelection,
   onClose,
   onFiltersChange,
@@ -359,6 +363,7 @@ export function AppCopyFromSourceDialog({
   selectedIds: string[];
   displayMode: "default" | "petty-cash-voucher";
   onApply: () => void;
+  onRefresh?: () => Promise<unknown> | void;
   onClearSelection?: () => void;
   onClose: () => void;
   onFiltersChange: (value: AppCopyFromFiltersValue) => void;
@@ -472,11 +477,15 @@ export function AppCopyFromSourceDialog({
     state: { pagination },
   });
 
-  function refreshRecords() {
+  async function refreshRecords() {
     setIsRefreshing(true);
-    setLastRefreshedAt(new Date());
-    onPaginationChange((current) => ({ ...current, pageIndex: 0 }));
-    window.setTimeout(() => setIsRefreshing(false), 500);
+    try {
+      await onRefresh?.();
+      setLastRefreshedAt(new Date());
+      onPaginationChange((current) => ({ ...current, pageIndex: 0 }));
+    } finally {
+      setIsRefreshing(false);
+    }
   }
 
   if (!isOpen || typeof document === "undefined") {

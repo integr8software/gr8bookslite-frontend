@@ -5,6 +5,7 @@ import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 import type { ModuleDataEntryClearAction } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 import type { ResponsibilityCenter } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
+import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup/AppCopyFromTypes";
 
 export type PettyCashVoucherStatus = "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
 export type PettyCashVoucherListColumnId = keyof PettyCashVoucherRecord | "actions";
@@ -48,6 +49,10 @@ export type PettyCashVoucherActionHandlersParams = {
   vatOptions: AppAdvancedDropdownOption[];
 };
 export type PettyCashVoucherActionHeaderProps = {
+  copyFromRecords?: AppCopyFromRecord[];
+  isCopyFromApplying?: boolean;
+  onCopyFrom?: (recordIds: string[]) => void;
+  onCopyFromRefresh?: () => Promise<unknown> | void;
   confirmation: PettyCashVoucherConfirmationAction | null;
   hasApprovalSetup: boolean;
   isApprovalActionPending?: boolean;
@@ -195,6 +200,7 @@ export type PettyCashVoucherOverviewPageState = ReturnType<typeof usePettyCashVo
 
 export type PettyCashVoucherItem = {
   id: string;
+  copyFromReference?: string;
   disbursementType: string;
   expenseTypeId?: string;
   accountCode?: string;
@@ -226,6 +232,7 @@ export type PettyCashVoucherItem = {
 export type PettyCashVoucherItemColumnId = Exclude<
   keyof PettyCashVoucherItem,
   "id"
+  | "copyFromReference"
   | "partyId"
   | "expenseTypeId"
   | "remarks"

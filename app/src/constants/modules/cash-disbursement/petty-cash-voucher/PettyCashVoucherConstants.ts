@@ -137,20 +137,21 @@ export const PettyCashVoucherDefaultColumnVisibility = Object.fromEntries(
 
 // Petty cash detail entry table columns
 export const PettyCashVoucherDetailColumns = [
-  { id: "disbursementType", label: "Disbursement Type", width: 220, defaultVisible: true, protected: true },
-  { id: "particulars", label: "Particulars", width: 240, defaultVisible: true, protected: false },
-  { id: "amount", label: "Gross Amount", width: 170, defaultVisible: true, protected: true },
-  { id: "supplierName", label: "Supplier/Payee Name", width: 230, defaultVisible: true, protected: true },
-  { id: "vatType", label: "VAT Type", width: 175, defaultVisible: true, protected: false },
-  { id: "vatPercent", label: "VAT %", width: 120, defaultVisible: false, protected: false },
-  { id: "netAmount", label: "Net of VAT", width: 160, defaultVisible: true, protected: false },
-  { id: "vatAmount", label: "VAT Amount", width: 160, defaultVisible: true, protected: false },
-  { id: "ewtCode", label: "ATC", width: 175, defaultVisible: true, protected: false },
-  { id: "ewtPercent", label: "ATC %", width: 120, defaultVisible: false, protected: false },
-  { id: "ewtAmount", label: "EWT Amount", width: 160, defaultVisible: true, protected: false },
-  { id: "disburseAmount", label: "Amount", width: 165, defaultVisible: true, protected: true },
-  { id: "responsibilityCenterName", label: "Responsibility Center", width: 240, defaultVisible: false, protected: false },
-  { id: "date", label: "Date", width: 140, defaultVisible: false, protected: false },
+  { id: "disbursementType", label: "Expense/Disbursement Type", width: 225, defaultVisible: true, protected: true },
+  { id: "particulars", label: "Particulars", width: 225, defaultVisible: true, protected: false },
+  { id: "amount", label: "Gross Amount", width: 100, defaultVisible: true, protected: true },
+  { id: "supplierCode", label: "Supplier/Payee Code", width: 75, defaultVisible: false, protected: false },
+  { id: "supplierName", label: "Supplier/Payee Name", width: 200, defaultVisible: true, protected: true },
+  { id: "vatType", label: "VAT Type", width: 160, defaultVisible: true, protected: false },
+  { id: "vatPercent", label: "VAT %", width: 50, defaultVisible: false, protected: false },
+  { id: "netAmount", label: "Net of VAT", width: 50, defaultVisible: true, protected: false },
+  { id: "vatAmount", label: "VAT Amount", width: 50, defaultVisible: true, protected: false },
+  { id: "ewtCode", label: "ATC", width: 140, defaultVisible: true, protected: false },
+  { id: "ewtPercent", label: "EWT %", width: 50, defaultVisible: false, protected: false },
+  { id: "ewtAmount", label: "EWT Amount", width: 60, defaultVisible: true, protected: false },
+  { id: "disburseAmount", label: "Amount", width: 100, defaultVisible: true, protected: true },
+  { id: "responsibilityCenterName", label: "Responsibility Center", width: 225, defaultVisible: false, protected: false },
+  { id: "date", label: "Date", width: 100, defaultVisible: false, protected: false },
 ] as const satisfies readonly PettyCashVoucherEntryColumnConfig<PettyCashVoucherItemColumnId>[];
 
 // Derived order, labels, widths, and visibility settings for detail entries
@@ -172,11 +173,13 @@ export const PettyCashVoucherProtectedItemColumnIds = new Set<PettyCashVoucherIt
 
 // Accounting entry table columns
 export const PettyCashVoucherAccountingColumns = [
-  { id: "accountTitle", label: "Account Title", width: 240, defaultVisible: true, protected: true },
-  { id: "debit", label: "Debit", width: 150, defaultVisible: true, protected: true },
-  { id: "credit", label: "Credit", width: 150, defaultVisible: true, protected: true },
-  { id: "partyName", label: "Supplier/Payee Name", width: 230, defaultVisible: true, protected: false },
-  { id: "particulars", label: "Particulars", width: 260, defaultVisible: true, protected: true },
+  { id: "accountCode", label: "Account Code", width: 175, defaultVisible: false, protected: false },
+  { id: "accountTitle", label: "Account Title", width: 250, defaultVisible: true, protected: true },
+  { id: "debit", label: "Debit", width: 100, defaultVisible: true, protected: true },
+  { id: "credit", label: "Credit", width: 100, defaultVisible: true, protected: true },
+  { id: "partyCode", label: "Supplier/Payee Code", width: 175, defaultVisible: false, protected: false },
+  { id: "partyName", label: "Supplier/Payee Name", width: 250, defaultVisible: true, protected: false },
+  { id: "particulars", label: "Particulars", width: 300, defaultVisible: true, protected: true },
 ] as const satisfies readonly PettyCashVoucherEntryColumnConfig<PettyCashVoucherAccountingColumnId>[];
 
 // Derived order, labels, widths, and visibility settings for accounting entries

@@ -641,9 +641,9 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
           onStartRowDrag={setDraggedRowId}
         />
         {summaryCells ? (
-          <tfoot className="bg-offwhite/80 text-sm font-semibold text-darknavy">
+          <tfoot className="sticky bottom-0 z-20 bg-offwhite text-sm font-semibold text-darknavy">
             <tr>
-              <td className="sticky left-0 z-30 w-14 min-w-14 max-w-14 border-t border-darknavy/10 bg-offwhite/90 px-1 py-1.5 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
+              <td className="sticky left-0 z-30 w-14 min-w-14 max-w-14 border-t border-darknavy/10 bg-offwhite px-1 py-1.5 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
                 {summaryRowHeader}
               </td>
               {displayColumns.map((column) => (

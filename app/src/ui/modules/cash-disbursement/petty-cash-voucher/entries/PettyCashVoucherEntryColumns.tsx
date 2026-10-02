@@ -1,7 +1,6 @@
 import {
   calculatePettyCashVoucherItemTaxFields,
   getPettyCashVoucherSupplierAutoFill,
-  PettyCashVoucherCashAccountTitle,
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import type {
   PettyCashVoucherAccountingColumnId,
@@ -16,6 +15,7 @@ import { ModuleDataEntryDropdownCell } from "@/app/src/ui/shared/module/module-d
 import { ModuleDataEntryInputCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryInputCell";
 import { ModuleDataEntryMoneyCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryMoneyCell";
 import { ModuleDataEntryReadonlyCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryReadonlyCell";
+import { ModuleDataEntryRemarksCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryRemarksCell";
 import { parseAmount } from "@/app/src/utils/number.util";
 
 export function createPettyCashVoucherItemColumns({
@@ -151,7 +151,24 @@ export function createPettyCashVoucherItemColumns({
         />
       ),
     },
-    particulars: text("particulars"),
+    particulars: {
+      header: columnLabels.particulars,
+      id: "particulars",
+      width: columnWidths.particulars,
+      widthClassName: "w-auto",
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryRemarksCell
+          inputId={context.fieldId}
+          inputName={context.fieldName}
+          isReadonly={isReadonly}
+          dialogTitle="Particulars"
+          placeholder="Enter Particulars"
+          value={row.particulars}
+          textareaId={`${context.fieldId}-dialog`}
+          onChange={(value) => updateItem(row.id, { particulars: value })}
+        />
+      ),
+    },
     amount: money("amount", (row, value) =>
       updateItem(row.id, {
         amount: value,
@@ -333,8 +350,7 @@ export function createPettyCashVoucherAccountingColumns(
       <ModuleDataEntryReadonlyCell
         align={id === "debit" || id === "credit" ? "right" : "left"}
         value={
-          (id === "accountCode" && row.accountTitle === PettyCashVoucherCashAccountTitle) ||
-          ((id === "debit" || id === "credit") && Number(row[id]) === 0)
+          (id === "debit" || id === "credit") && Number(row[id]) === 0
             ? ""
             : (row[id] ?? "")
         }
@@ -349,6 +365,20 @@ export function createPettyCashVoucherAccountingColumns(
     credit: column("credit"),
     partyCode: column("partyCode"),
     partyName: column("partyName"),
-    particulars: column("particulars"),
+    particulars: {
+      ...column("particulars"),
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryRemarksCell
+          inputId={context.fieldId}
+          inputName={context.fieldName}
+          isReadonly
+          dialogTitle="Particulars"
+          placeholder="Enter Particulars"
+          value={row.particulars}
+          textareaId={`${context.fieldId}-dialog`}
+          onChange={() => undefined}
+        />
+      ),
+    },
   };
 }

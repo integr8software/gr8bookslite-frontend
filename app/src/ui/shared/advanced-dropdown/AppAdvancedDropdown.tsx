@@ -611,7 +611,7 @@ export function AppAdvancedDropdown({
         onKeyDown={handleComboboxKeyDown}
         className={joinClasses(
           "app-advanced-dropdown-control app-disabled-control w-full rounded-lg border border-darknavy/10 text-sm outline-none transition",
-          isMultiple ? "min-h-9 px-1.5 py-0.5" : "h-9 px-2",
+          isMultiple ? "min-h-11 px-2 py-1.5" : "h-11 px-3",
           disabled
             ? "pointer-events-none cursor-not-allowed bg-darknavy/[0.035] text-darknavy/35 shadow-none"
             : readOnly

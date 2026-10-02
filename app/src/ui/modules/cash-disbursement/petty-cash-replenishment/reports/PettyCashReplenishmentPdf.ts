@@ -101,10 +101,11 @@ function createPdfDefinition(
             width: "*",
             stack: [
               { text: company?.name || "Company name", alignment: "center", bold: true, fontSize: 12 },
-              { text: company?.address || "", alignment: "center" },
+              { text: company?.address ? `Address ${company.address}` : "", alignment: "center" },
               { text: company?.tin ? `VAT REG TIN: ${company.tin}` : "", alignment: "center" },
-              { text: company?.contactNumber ? `Telephone No. ${company.contactNumber}` : "", alignment: "center" },
+              { text: company?.contactNumber ? `Tel: ${company.contactNumber}` : "", alignment: "center" },
               { text: company?.email ? `Email: ${company.email}` : "", alignment: "center" },
+              { text: company?.website || "", alignment: "center" },
             ],
           },
           {

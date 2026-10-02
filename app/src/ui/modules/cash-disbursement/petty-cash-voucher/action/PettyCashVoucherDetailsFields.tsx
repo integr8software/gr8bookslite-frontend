@@ -60,22 +60,24 @@ export function PettyCashVoucherDetailsFields({
 
   return (
     <div className="grid gap-3 xl:grid-cols-2">
-      <ModuleSection collapsible number={1} title="General Information">
-        <div className="grid min-w-0 gap-3">
-          <TransactionField label="Party/Requestor Name" error={page.errors.partyName} isRequired>
-            <AppAdvancedDropdown
-              value={page.values.partyCode}
-              options={partyOptions}
-              readOnly={page.isReadonly}
-              placeholder="Select Party/Requestor Name"
-              searchPlaceholder="Search Party/Requestor Name"
-              emptyMessage={handlePartyLoading()}
-              addAction={handlePartyAddAction()}
-              onOpen={handlePartyLookupOpen}
-              onSearchChange={setPartySearch}
-              onChange={handlePartyChange}
-            />
-          </TransactionField>
+      <ModuleSection collapsible number={1} title="General Information" className="@container">
+        <div className="grid min-w-0 gap-3 @min-[700px]:grid-cols-2">
+          <div className="min-w-0 @min-[700px]:col-span-2">
+            <TransactionField label="Party/Requestor Name" error={page.errors.partyName} isRequired>
+              <AppAdvancedDropdown
+                value={page.values.partyCode}
+                options={partyOptions}
+                readOnly={page.isReadonly}
+                placeholder="Select Party/Requestor Name"
+                searchPlaceholder="Search Party/Requestor Name"
+                emptyMessage={handlePartyLoading()}
+                addAction={handlePartyAddAction()}
+                onOpen={handlePartyLookupOpen}
+                onSearchChange={setPartySearch}
+                onChange={handlePartyChange}
+              />
+            </TransactionField>
+          </div>
           <TransactionField label="Responsibility Center">
             <AppLookupDropdown
               value={page.values.responsibilityCenterCode}
@@ -90,38 +92,40 @@ export function PettyCashVoucherDetailsFields({
               onChange={handleResponsibilityCenterChange}
             />
           </TransactionField>
-          <TransactionField label="Project Name">
-            <AppLookupDropdown
-              value={page.values.projectCode}
-              options={projectOptions}
-              readOnly={page.isReadonly}
-              placeholder="Select Project Name"
-              searchPlaceholder="Search Project Name"
-              emptyMessage={handleProjectLoading()}
-              addAction={handleProjectAddAction()}
-              onOpen={handleProjectLookupOpen}
-              onSearchChange={setProjectSearch}
-              onChange={handleProjectChange}
-            />
-          </TransactionField>
-        </div>
-        <div className="mt-3">
-          <TransactionField controlId="petty-cash-voucher-remarks" label="Remarks" error={page.errors.remarks}>
-            <AppLimitedTextarea
-              id="petty-cash-voucher-remarks"
-              name="remarks"
-              value={page.values.remarks}
-              readOnly={page.isReadonly}
-              maxLength={500}
-              onChange={(event) => page.updateField("remarks", event.target.value)}
-              className="resize-y"
-            />
-          </TransactionField>
+          <div className="min-w-0 lg:[&>div]:grid-cols-[6.5rem_minmax(0,1fr)]">
+            <TransactionField label="Project Name">
+              <AppLookupDropdown
+                value={page.values.projectCode}
+                options={projectOptions}
+                readOnly={page.isReadonly}
+                placeholder="Select Project Name"
+                searchPlaceholder="Search Project Name"
+                emptyMessage={handleProjectLoading()}
+                addAction={handleProjectAddAction()}
+                onOpen={handleProjectLookupOpen}
+                onSearchChange={setProjectSearch}
+                onChange={handleProjectChange}
+              />
+            </TransactionField>
+          </div>
+          <div className="min-w-0 @min-[700px]:col-span-2">
+            <TransactionField controlId="petty-cash-voucher-remarks" label="Remarks" error={page.errors.remarks}>
+              <AppLimitedTextarea
+                id="petty-cash-voucher-remarks"
+                name="remarks"
+                value={page.values.remarks}
+                readOnly={page.isReadonly}
+                maxLength={500}
+                onChange={(event) => page.updateField("remarks", event.target.value)}
+                className="resize-y"
+              />
+            </TransactionField>
+          </div>
         </div>
       </ModuleSection>
 
       <ModuleSection collapsible number={2} title="Voucher Information">
-        <div className="grid min-w-0 content-start gap-3 2xl:grid-cols-2">
+        <div className="grid min-w-0 content-start gap-3 lg:[&>div]:grid-cols-[6.5rem_minmax(0,1fr)] 2xl:grid-cols-2">
           <TransactionTextField
             value={page.values.transactionNo}
             isReadonly
@@ -163,7 +167,7 @@ export function PettyCashVoucherDetailsFields({
               readOnly={page.isReadonly}
               disabled={page.isExchangeRateLoading && !page.isReadonly}
               onChange={(event) => page.updateField("exchangeRate", formatExchangeRateInput(event.target.value))}
-              className={`${TransactionFieldClassName} cash-disbursement-exchange-rate text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
+              className={`${TransactionFieldClassName} text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
               placeholder="0.00"
             />
           </TransactionField>

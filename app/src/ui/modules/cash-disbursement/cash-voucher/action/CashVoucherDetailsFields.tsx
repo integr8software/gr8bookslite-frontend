@@ -155,7 +155,7 @@ export function CashVoucherDetailsFields({
                 onUpdateField("exchangeRate", formatExchangeRateDisplay(exchangeRateInput ?? values.exchangeRate));
                 setExchangeRateInput(null);
               }}
-              className={`${TransactionFieldClassName} cash-disbursement-exchange-rate text-right tabular-nums${isReadonly || isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
+              className={`${TransactionFieldClassName} text-right tabular-nums${isReadonly || isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
               placeholder="0.00"
             />
           </TransactionField>

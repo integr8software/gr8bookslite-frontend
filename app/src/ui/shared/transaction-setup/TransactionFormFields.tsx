@@ -3,14 +3,14 @@ import { MoneyNumberField } from "@/app/src/ui/shared/money/MoneyNumberField";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";
 
 export const TransactionFieldClassName = [
-  "app-data-entry-field h-9 min-w-0 w-full rounded-lg border border-darknavy/10 bg-white px-3",
+  "app-data-entry-field h-11 min-w-0 w-full rounded-lg border border-darknavy/10 bg-white px-3",
   "text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35",
   "focus:border-skyblue/45 focus:bg-white focus:ring-4 focus:ring-skyblue/15",
   "read-only:cursor-default read-only:bg-white read-only:text-darknavy read-only:focus:border-darknavy/10 read-only:focus:outline-none read-only:focus:ring-0 disabled:bg-white disabled:text-darknavy",
 ].join(" ");
 
 export const TransactionReadOnlyFieldClassName =
-	"app-data-entry-field transaction-readonly-placeholder h-9 min-w-0 w-full cursor-default rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-medium text-darknavy outline-none placeholder:text-darknavy/35 focus:border-darknavy/10 focus:ring-0";
+	"app-data-entry-field transaction-readonly-placeholder h-11 min-w-0 w-full cursor-default rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-medium text-darknavy outline-none placeholder:text-darknavy/35 focus:border-darknavy/10 focus:ring-0";
 
 export type TransactionFieldProps = {
   children: ReactNode;

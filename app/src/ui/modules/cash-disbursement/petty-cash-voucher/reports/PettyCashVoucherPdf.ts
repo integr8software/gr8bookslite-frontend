@@ -84,9 +84,11 @@ function createPettyCashVoucherPdfDefinition(
           logoDataUrl ? { image: logoDataUrl, fit: [130, 48], width: 150 } : { text: company?.name || "Company", bold: true, fontSize: 17, color: "#1D4E88", width: 150 },
           { stack: [
             { text: company?.name || "Company name", bold: true, fontSize: 11, alignment: "right" },
-            { text: company?.address || "", alignment: "right" },
+            { text: company?.address ? `Address ${company.address}` : "", alignment: "right" },
             { text: company?.tin ? `VAT REG TIN: ${company.tin}` : "", alignment: "right" },
             { text: company?.contactNumber ? `Tel: ${company.contactNumber}` : "", alignment: "right" },
+            { text: company?.email ? `Email: ${company.email}` : "", alignment: "right" },
+            { text: company?.website || "", alignment: "right" },
           ] },
         ],
         margin: [0, 0, 0, 14],

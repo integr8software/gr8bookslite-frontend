@@ -28,10 +28,11 @@ export function createPettyCashReplenishmentCustomizedReportData(
   return {
     companyLogo: company?.logoUrl || EmptyCompanyLogo,
     companyName: company?.name || "",
-    companyAddress: company?.address || "",
+    companyAddress: company?.address ? `Address ${company.address}` : "",
     companyEmail: company?.email ? `Email: ${company.email}` : "",
     vatRegTin: company?.tin ? `VAT REG TIN: ${company.tin}` : "",
-    telephoneNo: company?.contactNumber ? `Telephone No.: ${company.contactNumber}` : "",
+    telephoneNo: company?.contactNumber ? `Tel: ${company.contactNumber}` : "",
+    companyWebsite: company?.website || "",
     reportTitle: "PETTY CASH REPLENISHMENT REPORT",
     documentNo: values.transactionNo,
     documentDate: formatDate(values.documentDate),

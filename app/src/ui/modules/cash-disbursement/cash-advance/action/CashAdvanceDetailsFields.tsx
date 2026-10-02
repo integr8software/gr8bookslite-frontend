@@ -180,7 +180,7 @@ export function CashAdvanceDetailsFields({
               readOnly={isReadonly}
               disabled={isExchangeRateLoading && !isReadonly}
               onChange={(event) => onUpdateField("exchangeRate", formatExchangeRateInput(event.target.value))}
-              className={`${TransactionFieldClassName} cash-disbursement-exchange-rate text-right tabular-nums${isReadonly || isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
+              className={`${TransactionFieldClassName} text-right tabular-nums${isReadonly || isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
               placeholder="0.00"
             />
           </TransactionField>

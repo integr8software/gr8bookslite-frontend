@@ -13,7 +13,7 @@ export function ModuleDataEntryReadonlyCell({
   return (
     <div
       className={joinClasses(
-        "module-data-entry-readonly-cell flex h-8 w-full items-center truncate bg-transparent px-1.5 text-sm font-medium text-darknavy",
+        "module-data-entry-readonly-cell flex h-8 w-full items-center truncate bg-[#fff] px-1.5 text-sm font-medium text-[#000]",
         align === "right" && "justify-end text-right tabular-nums",
       )}
       title={title}

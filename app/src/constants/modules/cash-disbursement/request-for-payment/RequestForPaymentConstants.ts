@@ -88,7 +88,7 @@ export const RequestForPaymentConfirmationDialogConfirmLabels: Record<RequestFor
   returnDraft: "Return to Draft",
   undoApproval: "Undo Approval",
   undoDisapproval: "Undo Disapproval",
-  cancel: "Cancel",
+  cancel: "Cancel Transaction",
 };
 
 export const RequestForPaymentRecordStatuses = [
@@ -177,4 +177,131 @@ export const RequestForPaymentBankOptions: AppAdvancedDropdownOption[] = [
 
 export function canEditRequestForPayment(status: RequestForPaymentStatus) {
   return status === RequestForPaymentStatuses.draft;
+}
+
+export function canApproveRequestForPayment(status: RequestForPaymentStatus) {
+  return status === RequestForPaymentStatuses.forApproval;
+}
+
+export function canDisapproveRequestForPayment(status: RequestForPaymentStatus) {
+  return status === RequestForPaymentStatuses.forApproval;
+}
+
+export function canReturnToDraftRequestForPayment(status: RequestForPaymentStatus) {
+  return (
+    status === RequestForPaymentStatuses.forApproval ||
+    status === RequestForPaymentStatuses.disapproved
+  );
+}
+
+export function canUndoApprovalRequestForPayment(status: RequestForPaymentStatus) {
+  return status === RequestForPaymentStatuses.approved;
+}
+
+export function canUndoDisapprovalRequestForPayment(status: RequestForPaymentStatus) {
+  return status === RequestForPaymentStatuses.disapproved;
+}
+
+export function canCancelRequestForPayment(status: RequestForPaymentStatus) {
+  return (
+    status === RequestForPaymentStatuses.forApproval ||
+    status === RequestForPaymentStatuses.approved ||
+    status === RequestForPaymentStatuses.disapproved
+  );
+}
+
+export function canDeleteDraftRequestForPayment(status: RequestForPaymentStatus) {
+  return status === RequestForPaymentStatuses.draft;
+}
+
+export function getRequestForPaymentStatusDialogCopy(
+  actionOrStatus:
+    | RequestForPaymentStatus
+    | "approve"
+    | "disapprove"
+    | "returnDraft"
+    | "undoApproval"
+    | "undoDisapproval"
+    | "cancel"
+    | "deleteDraft",
+  recordLabel: string,
+  currentStatus?: RequestForPaymentStatus,
+) {
+  if (actionOrStatus === "deleteDraft") {
+    return {
+      confirmLabel: "Delete Draft",
+      cancelLabel: "Keep Draft",
+      description: "This saved draft will be deleted and removed from the active draft list.",
+      title: "Delete Request for Payment Draft?",
+      tone: "danger" as const,
+    };
+  }
+
+  if (
+    actionOrStatus === "returnDraft" ||
+    (actionOrStatus === RequestForPaymentStatuses.draft && currentStatus !== RequestForPaymentStatuses.draft)
+  ) {
+    const cancelLabel = currentStatus ? `Keep ${currentStatus}` : "Keep Current Status";
+    return {
+      confirmLabel: "Return to Draft",
+      cancelLabel,
+      description: "This transaction will be withdrawn from approval so you can edit and submit it again.",
+      title: "Return Request for Payment to Draft?",
+      tone: "question" as const,
+    };
+  }
+
+  if (
+    actionOrStatus === "undoApproval" ||
+    (actionOrStatus === RequestForPaymentStatuses.forApproval && currentStatus === RequestForPaymentStatuses.approved)
+  ) {
+    return {
+      confirmLabel: "Undo Approval",
+      cancelLabel: "Cancel",
+      description: `This will return ${recordLabel} to For Approval for another review.`,
+      title: "Undo Request for Payment Approval?",
+      tone: "question" as const,
+    };
+  }
+
+  if (
+    actionOrStatus === "undoDisapproval" ||
+    (actionOrStatus === RequestForPaymentStatuses.forApproval && currentStatus === RequestForPaymentStatuses.disapproved)
+  ) {
+    return {
+      confirmLabel: "Undo Disapproval",
+      cancelLabel: "Cancel",
+      description: `This will undo the disapproval of ${recordLabel} and return it to For Approval for another review.`,
+      title: "Undo Request for Payment Disapproval?",
+      tone: "question" as const,
+    };
+  }
+
+  if (actionOrStatus === "approve" || actionOrStatus === RequestForPaymentStatuses.approved) {
+    return {
+      confirmLabel: "Approve",
+      cancelLabel: "Cancel",
+      description: `This will approve ${recordLabel}.`,
+      title: "Approve Request for Payment?",
+      tone: "success" as const,
+    };
+  }
+
+  if (actionOrStatus === "disapprove" || actionOrStatus === RequestForPaymentStatuses.disapproved) {
+    return {
+      confirmLabel: "Disapprove",
+      cancelLabel: "Cancel",
+      description: `This will mark ${recordLabel} as Disapproved.`,
+      title: "Disapprove Request for Payment?",
+      tone: "danger" as const,
+    };
+  }
+
+  return {
+    confirmLabel: "Cancel Transaction",
+    cancelLabel: "Keep Transaction",
+    description: "This transaction will be marked Cancelled and removed from active processing.",
+    title: "Cancel Request for Payment?",
+    tone: "warning" as const,
+  };
 }

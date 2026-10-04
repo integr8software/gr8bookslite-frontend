@@ -94,7 +94,6 @@ export const AdvancesToSuppliersRecordStatuses = [
 
 export const EditableAdvancesToSuppliersStatuses: readonly AdvancesToSuppliersStatus[] = [
   AdvancesToSuppliersStatuses.Draft,
-  AdvancesToSuppliersStatuses.Disapproved,
 ];
 
 export const AdvancesToSuppliersAllStatusFilter = "all";
@@ -138,4 +137,103 @@ export const AdvancesToSuppliersConfirmationDialogConfirmLabels: Record<Advances
 
 export function canEditAdvancesToSuppliers(status: AdvancesToSuppliersStatus) {
   return EditableAdvancesToSuppliersStatuses.includes(status);
+}
+
+export function canApproveAdvancesToSuppliers(status: AdvancesToSuppliersStatus) {
+  return status === AdvancesToSuppliersStatuses.ForApproval;
+}
+
+export function canDisapproveAdvancesToSuppliers(status: AdvancesToSuppliersStatus) {
+  return status === AdvancesToSuppliersStatuses.ForApproval;
+}
+
+export function canReturnToDraftAdvancesToSuppliers(status: AdvancesToSuppliersStatus) {
+  return status === AdvancesToSuppliersStatuses.ForApproval || status === AdvancesToSuppliersStatuses.Disapproved;
+}
+
+export function canUndoDisapprovalAdvancesToSuppliers(status: AdvancesToSuppliersStatus) {
+  return status === AdvancesToSuppliersStatuses.Disapproved;
+}
+
+export function canCancelAdvancesToSuppliers(status: AdvancesToSuppliersStatus) {
+  return (
+    status === AdvancesToSuppliersStatuses.ForApproval ||
+    status === AdvancesToSuppliersStatuses.Posted ||
+    status === AdvancesToSuppliersStatuses.Disapproved
+  );
+}
+
+export function canDeleteDraftAdvancesToSuppliers(status: AdvancesToSuppliersStatus) {
+  return status === AdvancesToSuppliersStatuses.Draft;
+}
+
+export function getAdvancesToSuppliersStatusDialogCopy(
+  actionOrStatus: AdvancesToSuppliersStatus | "approve" | "disapprove" | "returnDraft" | "undoDisapproval" | "cancel" | "deleteDraft",
+  recordLabel: string,
+  currentStatus?: AdvancesToSuppliersStatus,
+) {
+  if (actionOrStatus === "deleteDraft") {
+    return {
+      confirmLabel: "Delete Draft",
+      cancelLabel: "Keep Draft",
+      description: "This saved draft will be deleted and removed from the active draft list.",
+      tone: "danger" as const,
+      title: "Delete Advances to Suppliers Draft?",
+    };
+  }
+
+  if (
+    actionOrStatus === "returnDraft" ||
+    (actionOrStatus === AdvancesToSuppliersStatuses.Draft && currentStatus !== AdvancesToSuppliersStatuses.Draft)
+  ) {
+    const cancelLabel = currentStatus ? `Keep ${currentStatus}` : "Keep Current Status";
+    return {
+      confirmLabel: "Return to Draft",
+      cancelLabel,
+      description: "This transaction will be withdrawn from approval so you can edit and submit it again.",
+      tone: "question" as const,
+      title: "Return Advances to Suppliers to Draft?",
+    };
+  }
+
+  if (
+    actionOrStatus === "undoDisapproval" ||
+    (actionOrStatus === AdvancesToSuppliersStatuses.ForApproval && currentStatus === AdvancesToSuppliersStatuses.Disapproved)
+  ) {
+    return {
+      confirmLabel: "Undo Disapproval",
+      cancelLabel: "Cancel",
+      description: `This will undo the disapproval of ${recordLabel} and return it to For Approval for another review.`,
+      tone: "question" as const,
+      title: "Undo Advances to Suppliers Disapproval?",
+    };
+  }
+
+  if (actionOrStatus === "approve" || actionOrStatus === AdvancesToSuppliersStatuses.Posted) {
+    return {
+      confirmLabel: "Approve",
+      cancelLabel: "Cancel",
+      description: `This will approve ${recordLabel}.`,
+      tone: "success" as const,
+      title: "Approve Advances to Suppliers?",
+    };
+  }
+
+  if (actionOrStatus === "disapprove" || actionOrStatus === AdvancesToSuppliersStatuses.Disapproved) {
+    return {
+      confirmLabel: "Disapprove",
+      cancelLabel: "Cancel",
+      description: `This will mark ${recordLabel} as Disapproved.`,
+      tone: "danger" as const,
+      title: "Disapprove Advances to Suppliers?",
+    };
+  }
+
+  return {
+    confirmLabel: "Cancel Transaction",
+    cancelLabel: "Keep Transaction",
+    description: "This transaction will be marked Cancelled and removed from active processing.",
+    tone: "warning" as const,
+    title: "Cancel Advances to Suppliers?",
+  };
 }

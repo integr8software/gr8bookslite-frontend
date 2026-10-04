@@ -14,13 +14,16 @@ export function getDisbursementVoucherSubmitDialogCopy(
 ) {
   const isDraft = status === DisbursementVoucherStatuses.Draft;
   const isEdit = mode === DisbursementVoucherActionModes.Edit;
+  const isPlainSave = status === DisbursementVoucherStatuses.Posted;
   const title = isEdit ? "Update Disbursement Voucher?" : isDraft ? "Save Disbursement Voucher as Draft?" : "Save Disbursement Voucher?";
   const description = isEdit
     ? `This will update ${recordLabel}.`
     : isDraft
       ? `This will save ${recordLabel} as draft.`
-      : `This will save and submit ${recordLabel}.`;
-  const confirmLabel = isEdit ? "Update" : isDraft ? "Save as Draft" : "Save and Submit";
+      : isPlainSave
+        ? `This will save ${recordLabel}.`
+        : `This will save and submit ${recordLabel}.`;
+  const confirmLabel = isEdit ? "Update" : isDraft ? "Save as Draft" : isPlainSave ? "Save" : "Save and Submit";
 
   return {
     confirmLabel,
@@ -258,55 +261,80 @@ export function canDisapproveDisbursementVoucherStatus(status: DisbursementVouch
   return status === DisbursementVoucherStatuses.ForApproval;
 }
 
+export function canReturnToDraftDisbursementVoucherStatus(status: DisbursementVoucherStatus) {
+  return status === DisbursementVoucherStatuses.ForApproval || status === DisbursementVoucherStatuses.Disapproved;
+}
+
+export function canUndoDisapprovalDisbursementVoucherStatus(status: DisbursementVoucherStatus) {
+  return status === DisbursementVoucherStatuses.Disapproved;
+}
+
 export function canCancelDisbursementVoucherStatus(status: DisbursementVoucherStatus) {
   return (
     status === DisbursementVoucherStatuses.ForApproval ||
+    status === DisbursementVoucherStatuses.Posted ||
     status === DisbursementVoucherStatuses.Disapproved
   );
 }
 
+export function canDeleteDraftDisbursementVoucherStatus(status: DisbursementVoucherStatus) {
+  return status === DisbursementVoucherStatuses.Draft;
+}
+
 export function getDisbursementVoucherStatusDialogCopy(
-  status: DisbursementVoucherStatus,
+  actionOrStatus: DisbursementVoucherStatus | "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft",
   recordLabel: string,
   currentStatus?: DisbursementVoucherStatus,
 ) {
-  if (status === DisbursementVoucherStatuses.ForApproval && currentStatus === DisbursementVoucherStatuses.Posted) {
+  if (actionOrStatus === "deleteDraft") {
     return {
-      confirmLabel: "Undo Approved",
-      description: `This will undo the approval of ${recordLabel} and return it to For Approval.`,
+      confirmLabel: "Delete Draft",
+      cancelLabel: "Keep Draft",
+      description: "This saved draft will be deleted and removed from the active draft list.",
+      iconTone: "cancel" as const,
+      pendingLabel: "Deleting...",
+      title: "Delete Disbursement Voucher Draft?",
+      tone: "danger" as const,
+    };
+  }
+
+  if (
+    actionOrStatus === "returnDraft" ||
+    (actionOrStatus === DisbursementVoucherStatuses.Draft && currentStatus !== DisbursementVoucherStatuses.Draft)
+  ) {
+    const cancelLabel = currentStatus ? `Keep ${currentStatus}` : "Keep Current Status";
+    return {
+      confirmLabel: "Return to Draft",
+      cancelLabel,
+      description: "This transaction will be withdrawn from approval so you can edit and submit it again.",
       iconTone: "undo" as const,
-      pendingLabel: "Undoing Approval...",
-      title: "Undo Approved Disbursement Voucher?",
+      pendingLabel: "Returning to Draft...",
+      title: "Return Disbursement Voucher to Draft?",
       tone: "question" as const,
     };
   }
 
-  if (status === DisbursementVoucherStatuses.ForApproval && currentStatus === DisbursementVoucherStatuses.Disapproved) {
+  if (
+    actionOrStatus === "undoDisapproval" ||
+    actionOrStatus === "undoDisapprove" ||
+    (actionOrStatus === DisbursementVoucherStatuses.ForApproval && currentStatus === DisbursementVoucherStatuses.Disapproved)
+  ) {
     return {
-      confirmLabel: "Undo Disapproved",
-      description: `This will undo the disapproval of ${recordLabel} and return it to For Approval.`,
+      confirmLabel: "Undo Disapproval",
+      cancelLabel: "Cancel",
+      description: `This will undo the disapproval of ${recordLabel} and return it to For Approval for another review.`,
       iconTone: "undo" as const,
       pendingLabel: "Undoing Disapproval...",
-      title: "Undo Disapproved Disbursement Voucher?",
+      title: "Undo Disbursement Voucher Disapproval?",
       tone: "question" as const,
     };
   }
 
-  if (currentStatus === DisbursementVoucherStatuses.Cancelled) {
+  if (actionOrStatus === "approve" || actionOrStatus === DisbursementVoucherStatuses.Posted) {
     return {
-      confirmLabel: "Undo Cancelled",
-      description: `This will undo the cancellation of ${recordLabel}.`,
-      iconTone: "undo" as const,
-      pendingLabel: "Undoing Cancellation...",
-      title: "Undo Cancelled Disbursement Voucher?",
-      tone: "question" as const,
-    };
-  }
-
-  if (status === DisbursementVoucherStatuses.Posted) {
-    return {
-      confirmLabel: "Approve Voucher",
-      description: `This will approve ${recordLabel} and update its status to Posted.`,
+      confirmLabel: "Approve",
+      cancelLabel: "Cancel",
+      description: `This will approve ${recordLabel}.`,
       iconTone: "approve" as const,
       pendingLabel: "Approving...",
       title: "Approve Disbursement Voucher?",
@@ -314,9 +342,10 @@ export function getDisbursementVoucherStatusDialogCopy(
     };
   }
 
-  if (status === DisbursementVoucherStatuses.Disapproved) {
+  if (actionOrStatus === "disapprove" || actionOrStatus === DisbursementVoucherStatuses.Disapproved) {
     return {
-      confirmLabel: "Disapprove Voucher",
+      confirmLabel: "Disapprove",
+      cancelLabel: "Cancel",
       description: `This will mark ${recordLabel} as Disapproved.`,
       iconTone: "disapprove" as const,
       pendingLabel: "Disapproving...",
@@ -326,11 +355,12 @@ export function getDisbursementVoucherStatusDialogCopy(
   }
 
   return {
-    confirmLabel: "Mark as Cancelled",
-    description: `This will mark ${recordLabel} as Cancelled.`,
+    confirmLabel: "Cancel Transaction",
+    cancelLabel: "Keep Transaction",
+    description: "This transaction will be marked Cancelled and removed from active processing.",
     iconTone: "cancel" as const,
     pendingLabel: "Cancelling...",
-    title: "Make Disbursement Voucher as Cancelled",
+    title: "Cancel Disbursement Voucher?",
     tone: "warning" as const,
   };
 }

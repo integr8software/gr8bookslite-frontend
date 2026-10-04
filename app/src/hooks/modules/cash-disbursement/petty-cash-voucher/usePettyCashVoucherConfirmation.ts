@@ -1,5 +1,4 @@
 import { PettyCashVoucherStatuses } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
-import { getPettyCashVoucherUncancelStatus } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import type {
   PettyCashVoucherConfirmationAction,
   PettyCashVoucherStatus,
@@ -11,24 +10,28 @@ type PettyCashVoucherConfirmationOptions = {
     decide: (action: "approve" | "disapprove", transactionId: string, remarks: string) => Promise<boolean>;
   };
   approvalTransaction?: ApprovalTransactionApiRecord;
+  hasApprovalSetup?: boolean;
   page: {
     save: (status: PettyCashVoucherStatus) => Promise<boolean>;
-    updateStatus: (status: PettyCashVoucherStatus) => Promise<boolean>;
+    updateStatus: (status: PettyCashVoucherStatus, reason?: string) => Promise<boolean>;
   };
 };
 
-export function usePettyCashVoucherConfirmation({ approvalActions, approvalTransaction, page }: PettyCashVoucherConfirmationOptions) {
+export function usePettyCashVoucherConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page }: PettyCashVoucherConfirmationOptions) {
   async function execute(action: PettyCashVoucherConfirmationAction, remarks = "") {
-    if (action === "save") return page.save(PettyCashVoucherStatuses.ForApproval);
+    if (action === "save") {
+      return page.save(hasApprovalSetup ? PettyCashVoucherStatuses.ForApproval : PettyCashVoucherStatuses.Saved);
+    }
     if (action === "draft") return page.save(PettyCashVoucherStatuses.Draft);
 
     if (action === "approve" || action === "disapprove") {
-      if (!approvalTransaction?.canUpdateStatus) return false;
-      return approvalActions.decide(action, approvalTransaction.id, remarks);
+      if (approvalTransaction?.canUpdateStatus) {
+        return approvalActions.decide(action, approvalTransaction.id, remarks);
+      }
     }
 
     const nextStatus = getPettyCashVoucherConfirmationStatus(action);
-    return nextStatus ? page.updateStatus(nextStatus) : false;
+    return nextStatus ? page.updateStatus(nextStatus, remarks) : false;
   }
 
   return { execute };
@@ -36,15 +39,17 @@ export function usePettyCashVoucherConfirmation({ approvalActions, approvalTrans
 
 function getPettyCashVoucherConfirmationStatus(action: PettyCashVoucherConfirmationAction): PettyCashVoucherStatus | null {
   switch (action) {
+    case "approve":
+      return PettyCashVoucherStatuses.Saved;
+    case "disapprove":
+      return PettyCashVoucherStatuses.Disapproved;
     case "returnDraft":
-    case "uncancelDraft":
       return PettyCashVoucherStatuses.Draft;
+    case "undoApproval":
+    case "undoDisapproval":
+      return PettyCashVoucherStatuses.ForApproval;
     case "cancel":
       return PettyCashVoucherStatuses.Cancelled;
-    case "uncancelForApproval":
-    case "uncancelSaved":
-    case "uncancelDisapproved":
-      return getPettyCashVoucherUncancelStatus(action);
     default:
       return null;
   }

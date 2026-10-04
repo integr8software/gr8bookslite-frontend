@@ -33,6 +33,7 @@ import type {
 import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup/AppCopyFromTypes";
 import { validateRequestForPaymentForm } from "@/app/src/validations/modules/cash-disbursement/request-for-payment/RequestForPaymentValidation";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@/app/src/hooks/shared/currency/useTransactionCurrency";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import { acquireModuleActionLock } from "@/app/src/hooks/shared/module/ModuleActionLock";
 import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/module/useModuleDraft";
 import { todayDateValue } from "@/app/src/utils/date.util";
@@ -40,6 +41,7 @@ import { todayDateValue } from "@/app/src/utils/date.util";
 export function useRequestForPaymentActionPage(options: { mode: RequestForPaymentActionMode; onSaved?: () => void }) {
   const transactionCurrency = useTransactionCurrency();
   const queryClient = useQueryClient();
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("RFP");
   const params = useParams<{ recordId?: string }>();
   const { mode } = options;
   const recordQuery = useQuery({
@@ -191,10 +193,12 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
       draft.discardDraft();
       await queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
 
+      const isApproved = savedRecord?.status === RequestForPaymentStatuses.approved;
+      const actionVerb = mode === "edit" ? "updated" : isApproved ? "saved" : "submitted";
       toast.success(
         status === RequestForPaymentStatuses.draft
           ? "Request for Payment saved as draft."
-          : `Request for Payment ${mode === "edit" ? "updated" : "submitted"} successfully.`,
+          : `Request for Payment ${actionVerb} successfully.`,
       );
 
       options.onSaved?.();
@@ -207,19 +211,20 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     }
   }
 
-  async function updateStatus(status: RequestForPaymentStatus) {
+  async function updateStatus(status: RequestForPaymentStatus, reason?: string) {
     if (!record || isSubmittingRef.current) return;
     isSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
-      const savedRecord = await updateRequestForPaymentStatusApi(record.id, status);
+      const savedRecord = await updateRequestForPaymentStatusApi(record.id, status, reason);
       setRecord(savedRecord);
       setValues(savedRecord.formValues ?? values);
       setInitialValues(savedRecord.formValues ?? values);
       await queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
-      toast.success(`Request for Payment marked as ${status}.`);
-    } catch {
-      toast.error("Unable to update the Request for Payment status.");
+      toast.success(`Request for Payment marked as ${savedRecord?.status ?? status}.`);
+    } catch (error: any) {
+      const serverMessage = error?.response?.data?.message || error?.message;
+      toast.error(serverMessage || "Unable to update the Request for Payment status.");
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
@@ -262,6 +267,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     currencyOptions: transactionCurrency.currencyOptions,
     discardDraft: draft.discardDraft,
     errors,
+    hasApprovalSetup,
     hasDiscardableChanges: isDirty,
     isExchangeRateLoading: transactionCurrency.isExchangeRateLoading,
     isPreviewOpen,

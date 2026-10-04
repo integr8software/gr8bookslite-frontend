@@ -1,13 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, Edit3, Eye, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { Ban, Edit3, Eye, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
 import {
   CashAdvanceStatuses,
   canApproveCashAdvanceStatus,
   canCancelCashAdvanceStatus,
+  canDeleteDraftCashAdvanceStatus,
   canDisapproveCashAdvanceStatus,
   canEditCashAdvanceStatus,
+  canReturnToDraftCashAdvanceStatus,
+  canUndoApprovalCashAdvanceStatus,
+  canUndoDisapprovalCashAdvanceStatus,
   getCashAdvanceEditLink,
   getCashAdvanceStatusDialogCopy,
   getCashAdvanceViewLink,
@@ -22,46 +26,96 @@ import {
 } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
 
 export function CashAdvanceRecordActions({
+  hasApprovalSetup,
   onUpdateStatus,
   record,
+  onDeleteRecord,
 }: {
-  onUpdateStatus: (record: CashAdvanceRecord, status: CashAdvanceStatus) => void;
+  hasApprovalSetup?: boolean;
+  onUpdateStatus: (record: CashAdvanceRecord, status: CashAdvanceStatus, reason?: string) => void;
   record: CashAdvanceRecord;
+  onDeleteRecord?: (record: CashAdvanceRecord) => void;
 }) {
-  const [statusToConfirm, setStatusToConfirm] = useState<CashAdvanceStatus | null>(null);
+  const [dialogAction, setDialogAction] = useState<
+    "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
+  >(null);
+  const [reason, setReason] = useState("");
   const status = record.status;
-  const statusDialogCopy = statusToConfirm ? getCashAdvanceStatusDialogCopy(statusToConfirm, record.transNo, status) : null;
+  const statusDialogCopy = dialogAction
+    ? getCashAdvanceStatusDialogCopy(dialogAction, record.transNo, status)
+    : null;
   const canEdit = canEditCashAdvanceStatus(status);
-  const items: ModuleActionMenuItem[] = [
-    ...(canApproveCashAdvanceStatus(status)
-      ? [{ icon: ThumbsUp, label: "Approve", onSelect: () => setStatusToConfirm(CashAdvanceStatuses.Saved), type: "button" as const }]
-      : []),
-    ...(canDisapproveCashAdvanceStatus(status)
-      ? [
-          {
-            icon: ThumbsDown,
-            label: "Disapprove",
-            onSelect: () => setStatusToConfirm(CashAdvanceStatuses.Disapproved),
-            tone: "danger" as const,
-            type: "button" as const,
-          },
-        ]
-      : []),
-    ...(status === CashAdvanceStatuses.ForApproval
-      ? [{ icon: Undo2, label: "Return to Draft", onSelect: () => setStatusToConfirm(CashAdvanceStatuses.Draft), type: "button" as const }]
-      : []),
-    ...(canCancelCashAdvanceStatus(status)
-      ? [
-          {
-            icon: Ban,
-            label: "Cancel",
-            onSelect: () => setStatusToConfirm(CashAdvanceStatuses.Cancelled),
-            tone: "danger" as const,
-            type: "button" as const,
-          },
-        ]
-      : []),
-  ];
+
+  const items: ModuleActionMenuItem[] = [];
+
+  if (canApproveCashAdvanceStatus(status) && Boolean(hasApprovalSetup)) {
+    items.push({
+      type: "button",
+      icon: ThumbsUp,
+      label: "Approve",
+      onSelect: () => setDialogAction("approve"),
+    });
+  }
+
+  if (canDisapproveCashAdvanceStatus(status) && Boolean(hasApprovalSetup)) {
+    items.push({
+      type: "button",
+      icon: ThumbsDown,
+      label: "Disapprove",
+      tone: "danger",
+      onSelect: () => {
+        setReason("");
+        setDialogAction("disapprove");
+      },
+    });
+  }
+
+  if (canReturnToDraftCashAdvanceStatus(status) && Boolean(hasApprovalSetup)) {
+    items.push({
+      type: "button",
+      icon: Undo2,
+      label: "Return to Draft",
+      onSelect: () => setDialogAction("returnDraft"),
+    });
+  }
+
+  if (canUndoApprovalCashAdvanceStatus(status) && Boolean(hasApprovalSetup)) {
+    items.push({
+      type: "button",
+      icon: Undo2,
+      label: "Undo Approval",
+      onSelect: () => setDialogAction("undoApproval"),
+    });
+  }
+
+  if (canUndoDisapprovalCashAdvanceStatus(status) && Boolean(hasApprovalSetup)) {
+    items.push({
+      type: "button",
+      icon: Undo2,
+      label: "Undo Disapproval",
+      onSelect: () => setDialogAction("undoDisapproval"),
+    });
+  }
+
+  if (canCancelCashAdvanceStatus(status)) {
+    items.push({
+      type: "button",
+      icon: Ban,
+      label: "Cancel",
+      tone: "danger",
+      onSelect: () => setDialogAction("cancel"),
+    });
+  }
+
+  if (canDeleteDraftCashAdvanceStatus(status) && onDeleteRecord) {
+    items.push({
+      type: "button",
+      icon: Trash2,
+      label: "Delete Draft",
+      tone: "danger",
+      onSelect: () => setDialogAction("deleteDraft"),
+    });
+  }
 
   return (
     <>
@@ -93,23 +147,56 @@ export function CashAdvanceRecordActions({
         ) : null}
       </ModuleTableActions>
 
-      {statusDialogCopy ? (
+      {dialogAction && statusDialogCopy ? (
         <AppDialog
-          isOpen={statusToConfirm !== null}
+          isOpen
           title={statusDialogCopy.title}
           description={statusDialogCopy.description}
           confirmLabel={statusDialogCopy.confirmLabel}
-          cancelLabel="Cancel"
+          cancelLabel={statusDialogCopy.cancelLabel ?? "Cancel"}
           iconTone={statusDialogCopy.iconTone}
           pendingLabel={statusDialogCopy.pendingLabel}
           tone={statusDialogCopy.tone}
-          onConfirm={() => {
-            if (!statusToConfirm) return;
-            const targetStatus = statusToConfirm;
-            setStatusToConfirm(null);
-            onUpdateStatus(record, targetStatus);
+          isConfirmDisabled={dialogAction === "disapprove" && !reason.trim()}
+          content={
+            dialogAction === "disapprove" ? (
+              <label className="block text-left">
+                <span className="text-xs font-semibold uppercase tracking-wider text-darknavy/70">
+                  Reason for Disapproval <span className="text-rose-500">*</span>
+                </span>
+                <textarea
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Enter reason for disapproval..."
+                  rows={3}
+                  className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                />
+              </label>
+            ) : undefined
+          }
+          onCancel={() => {
+            setDialogAction(null);
+            setReason("");
           }}
-          onCancel={() => setStatusToConfirm(null)}
+          onConfirm={() => {
+            if (dialogAction === "deleteDraft") {
+              onDeleteRecord?.(record);
+            } else if (dialogAction === "approve") {
+              onUpdateStatus(record, CashAdvanceStatuses.Saved);
+            } else if (dialogAction === "disapprove") {
+              onUpdateStatus(record, CashAdvanceStatuses.Disapproved, reason.trim());
+            } else if (dialogAction === "returnDraft") {
+              onUpdateStatus(record, CashAdvanceStatuses.Draft);
+            } else if (dialogAction === "undoApproval") {
+              onUpdateStatus(record, CashAdvanceStatuses.ForApproval);
+            } else if (dialogAction === "undoDisapproval") {
+              onUpdateStatus(record, CashAdvanceStatuses.ForApproval);
+            } else if (dialogAction === "cancel") {
+              onUpdateStatus(record, CashAdvanceStatuses.Cancelled);
+            }
+            setDialogAction(null);
+            setReason("");
+          }}
         />
       ) : null}
     </>

@@ -106,7 +106,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
       transaction.moduleScope === "PCV" &&
       (transaction.referenceId === page.record?.id || transaction.referenceNo === page.record?.transactionNo),
   );
-  const confirmationActions = usePettyCashVoucherConfirmation({ approvalActions, approvalTransaction, page });
+  const confirmationActions = usePettyCashVoucherConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page });
   const approvalHistoryQuery = useQuery({
     queryKey: ["approval-management", "transaction-history", "PCV", page.record?.id],
     queryFn: () => GetApprovalTransactionHistory({ moduleId: "PCV", referenceId: String(page.record?.id) }),
@@ -132,6 +132,8 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
           onConfirmationChange={setConfirmation}
           onPreview={() => page.setIsPreviewOpen(true)}
           page={page}
+          approvalRemarks={approvalRemarks}
+          onApprovalRemarksChange={setApprovalRemarks}
         />
         <PettyCashVoucherDetailsFields
           canAddPartyName={partyStore.permissions.canCreate}

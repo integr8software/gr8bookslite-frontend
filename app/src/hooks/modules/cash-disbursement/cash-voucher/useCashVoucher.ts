@@ -81,8 +81,8 @@ export function useCashVoucherStore<TSelected = CashVoucherStoreState>(selector?
   }, [queryClient]);
 
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: CashVoucherStatus }) => {
-      return await updateCashVoucherStatusApi(id, status);
+    mutationFn: async ({ id, status, reason }: { id: string; status: CashVoucherStatus; reason?: string }) => {
+      return await updateCashVoucherStatusApi(id, status, reason);
     },
     onSuccess: (updated) => {
       queryClient.setQueryData<CashVoucherRecord[]>(CashVoucherQueryKeys.records(activeCompanyId, activeBranchId), (current = []) =>
@@ -91,8 +91,9 @@ export function useCashVoucherStore<TSelected = CashVoucherStoreState>(selector?
       refreshRecords();
       toast.success("Cash Voucher status updated.");
     },
-    onError: () => {
-      toast.error("Could not update Cash Voucher status. Please try again.");
+    onError: (error: any) => {
+      const message = error?.response?.data?.message || error?.message || "Could not update Cash Voucher status. Please try again.";
+      toast.error(message);
     },
   });
 
@@ -106,10 +107,11 @@ export function useCashVoucherStore<TSelected = CashVoucherStoreState>(selector?
         current.filter((v) => v.id !== voucherId),
       );
       refreshRecords();
-      toast.success("Cash Voucher Deleted.");
+      toast.success("Cash Voucher draft deleted.");
     },
-    onError: () => {
-      toast.error("Could not delete Cash Voucher. Please try again.");
+    onError: (error: any) => {
+      const message = error?.response?.data?.message || error?.message || "Could not delete Cash Voucher. Please try again.";
+      toast.error(message);
     },
   });
 
@@ -149,17 +151,17 @@ export function useCashVoucherStore<TSelected = CashVoucherStoreState>(selector?
       transactions: previewRows.map((r) => r.transaction),
       vouchers,
       addTransaction: () => undefined,
-      updateTransaction: (transaction) => {
+      updateTransaction: (transaction, reason) => {
         if (transaction.id) {
-          updateStatusMutation.mutate({ id: transaction.id, status: transaction.status });
+          updateStatusMutation.mutate({ id: transaction.id, status: transaction.status, reason });
         }
       },
       addVoucher: () => {
         refreshRecords();
       },
-      updateVoucher: (voucher) => {
+      updateVoucher: (voucher, reason) => {
         if (voucher.id) {
-          updateStatusMutation.mutate({ id: voucher.id, status: voucher.status });
+          updateStatusMutation.mutate({ id: voucher.id, status: voucher.status, reason });
         }
       },
       deleteVoucher: (voucherId) => deleteVoucherMutation.mutate(voucherId),

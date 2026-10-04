@@ -140,6 +140,7 @@ import {
   scalePaymentVoucherCopyAmount,
   validatePaymentVoucherCopySelection,
 } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherCopyFromData";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 
 export function useDisbursementVoucherActionPage(mode: DisbursementVoucherActionMode) {
   const router = useRouter();
@@ -150,6 +151,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const vouchers = useDisbursementVoucherStore((state) => state.vouchers);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("DV");
   const routeTransactionId =
     mode === DisbursementVoucherActionModes.Add ? (searchParams.get("transactionId") ?? "") : (params.recordId ?? "");
   const routeTransaction = transactions.find((transaction) => transaction.id === routeTransactionId);
@@ -1190,10 +1192,12 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
 
   function handleSubmit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
-    requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.ForApproval);
+    requestDisbursementVoucherSubmit(
+      hasApprovalSetup ? DisbursementVoucherStatuses.ForApproval : DisbursementVoucherStatuses.Posted,
+    );
   }
 
-  async function handleUpdateStatus(status: DisbursementVoucherStatus) {
+  async function handleUpdateStatus(status: DisbursementVoucherStatus, reason?: string) {
     if (!canUpdateDisbursementVoucherStatus(currentStatus, status)) {
       return;
     }
@@ -1203,16 +1207,18 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     if (!releaseActionLock) return;
 
     try {
-      await updateDisbursementVoucherStatusApi(actionRecordId, status);
-      setValues((currentValues) => ({ ...currentValues, status }));
+      const updated = await updateDisbursementVoucherStatusApi(actionRecordId, status, reason);
+      const finalStatus = updated?.status ?? status;
+      setValues((currentValues) => ({ ...currentValues, status: finalStatus }));
       void queryClient.invalidateQueries({ queryKey: DisbursementVoucherQueryKeys.all });
       void queryClient.invalidateQueries({
         queryKey: DisbursementVoucherQueryKeys.record(actionRecordId, activeCompanyId, activeBranchId),
       });
-      toast.success(`Disbursement Voucher status updated to ${status}.`);
+      toast.success(`Disbursement Voucher status updated to ${finalStatus}.`);
       releaseActionLock();
-    } catch {
-      toast.error("Could not update the Disbursement Voucher. Please try again.");
+    } catch (error: any) {
+      const message = error?.response?.data?.message || error?.message || "Could not update the Disbursement Voucher. Please try again.";
+      toast.error(message);
       releaseActionLock();
     }
   }
@@ -1980,6 +1986,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     defaultAccountStore,
     errors,
     existingVoucher,
+    hasApprovalSetup,
     isBankMasterfileDrawerOpen,
     isDisbursementTypeDrawerOpen,
     isExchangeRateLoading: transactionCurrency.isExchangeRateLoading,

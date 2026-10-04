@@ -10,24 +10,28 @@ type ConfirmationOptions = {
     decide: (action: "approve" | "disapprove", transactionId: string, remarks: string) => Promise<boolean>;
   };
   approvalTransaction?: ApprovalTransactionApiRecord;
+  hasApprovalSetup?: boolean;
   page: {
     save: (status: PettyCashReplenishmentStatus) => Promise<boolean>;
-    updateStatus: (status: PettyCashReplenishmentStatus) => Promise<boolean>;
+    updateStatus: (status: PettyCashReplenishmentStatus, reason?: string) => Promise<boolean>;
   };
 };
 
-export function usePettyCashReplenishmentConfirmation({ approvalActions, approvalTransaction, page }: ConfirmationOptions) {
+export function usePettyCashReplenishmentConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page }: ConfirmationOptions) {
   async function execute(action: PettyCashReplenishmentConfirmationAction, remarks = "") {
-    if (action === "save") return page.save(PettyCashReplenishmentStatuses.ForApproval);
+    if (action === "save") {
+      return page.save(hasApprovalSetup ? PettyCashReplenishmentStatuses.ForApproval : PettyCashReplenishmentStatuses.Saved);
+    }
     if (action === "draft") return page.save(PettyCashReplenishmentStatuses.Draft);
 
     if (action === "approve" || action === "disapprove") {
-      if (!approvalTransaction?.canUpdateStatus) return false;
-      return approvalActions.decide(action, approvalTransaction.id, remarks);
+      if (approvalTransaction?.canUpdateStatus) {
+        return approvalActions.decide(action, approvalTransaction.id, remarks);
+      }
     }
 
     const nextStatus = getConfirmationStatus(action);
-    return nextStatus ? page.updateStatus(nextStatus) : false;
+    return nextStatus ? page.updateStatus(nextStatus, remarks) : false;
   }
 
   return { execute };
@@ -35,19 +39,19 @@ export function usePettyCashReplenishmentConfirmation({ approvalActions, approva
 
 function getConfirmationStatus(action: PettyCashReplenishmentConfirmationAction): PettyCashReplenishmentStatus | null {
   switch (action) {
+    case "approve":
+      return PettyCashReplenishmentStatuses.Saved;
+    case "disapprove":
+      return PettyCashReplenishmentStatuses.Disapproved;
+    case "undoApproval":
+    case "undoDisapproval":
     case "undoApprove":
     case "undoDisapprove":
-    case "uncancelForApproval":
       return PettyCashReplenishmentStatuses.ForApproval;
     case "returnDraft":
-    case "uncancelDraft":
       return PettyCashReplenishmentStatuses.Draft;
     case "cancel":
       return PettyCashReplenishmentStatuses.Cancelled;
-    case "uncancelSaved":
-      return PettyCashReplenishmentStatuses.Saved;
-    case "uncancelDisapproved":
-      return PettyCashReplenishmentStatuses.Disapproved;
     default:
       return null;
   }

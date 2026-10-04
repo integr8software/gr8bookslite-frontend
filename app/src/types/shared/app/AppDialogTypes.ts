@@ -30,6 +30,7 @@ export type AppDialogProps = {
   content?: ReactNode;
   description: string;
   iconTone?: AppDialogIconTone | false;
+  isConfirmDisabled?: boolean;
   isOpen: boolean;
   isPending?: boolean;
   pendingLabel?: string;

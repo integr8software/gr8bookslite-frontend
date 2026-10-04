@@ -91,14 +91,20 @@ export type CashVoucherConfirmationAction =
   | "update"
   | "approve"
   | "disapprove"
+  | "returnDraft"
   | "undoApprove"
+  | "undoApproval"
   | "undoDisapprove"
+  | "undoDisapproval"
   | "undoCancel"
-  | "cancel";
+  | "cancel"
+  | "deleteDraft";
 
 export type CashVoucherConfirmationDialogConfig = {
   title: string;
   confirmLabel: string;
+  cancelLabel?: string;
+  description?: string;
   pendingLabel: string;
   iconTone: "save" | "update" | "approve" | "disapprove" | "undo" | "cancel";
   tone?: "question" | "success" | "danger" | "warning";
@@ -307,9 +313,9 @@ export type CashVoucherStoreState = {
   transactions: CashVoucherTransactionRecord[];
   vouchers: CashVoucherRecord[];
   addTransaction: (transaction: CashVoucherTransactionRecord) => void;
-  updateTransaction: (transaction: CashVoucherTransactionRecord) => void;
+  updateTransaction: (transaction: CashVoucherTransactionRecord, reason?: string) => void;
   addVoucher: (voucher: CashVoucherRecord) => void;
-  updateVoucher: (voucher: CashVoucherRecord) => void;
+  updateVoucher: (voucher: CashVoucherRecord, reason?: string) => void;
   deleteVoucher: (voucherId: string) => void;
   isLoading: boolean;
   lastSyncedAt: number;
@@ -391,6 +397,7 @@ export type CashVoucherActionHeaderProps = {
   copyFromRecords?: AppCopyFromRecord[];
   copyFromSources?: string[];
   partyName?: string;
+  hasApprovalSetup?: boolean;
   hasDiscardableChanges: boolean;
   mode: CashVoucherFormMode;
   isSubmitting?: boolean;
@@ -406,7 +413,7 @@ export type CashVoucherActionHeaderProps = {
   onPreview?: (format: VoucherReportPreviewFormat) => void;
   onSaveDraft?: () => void;
   onSubmit?: () => void;
-  onUpdateStatus?: (status: CashVoucherStatus) => void;
+  onUpdateStatus?: (status: CashVoucherStatus, reason?: string) => void;
 };
 
 export type CashVoucherDetailsFormProps = {

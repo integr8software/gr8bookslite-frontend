@@ -259,9 +259,9 @@ export type DisbursementVoucherStoreState = {
   transactions: DisbursementTransactionRecord[];
   vouchers: DisbursementVoucherRecord[];
   addTransaction: (transaction: DisbursementTransactionRecord) => void;
-  updateTransaction: (transaction: DisbursementTransactionRecord) => void;
+  updateTransaction: (transaction: DisbursementTransactionRecord, reason?: string) => void;
   addVoucher: (voucher: DisbursementVoucherRecord) => void;
-  updateVoucher: (voucher: DisbursementVoucherRecord) => void;
+  updateVoucher: (voucher: DisbursementVoucherRecord, reason?: string) => void;
   deleteVoucher: (voucherId: string) => void;
   isLoading: boolean;
   lastSyncedAt: number;
@@ -353,6 +353,7 @@ export type DisbursementVoucherActionHeaderProps = {
   copyFromRecords?: AppCopyFromRecord[];
   copyFromSources?: string[];
   partyName?: string;
+  hasApprovalSetup?: boolean;
   hasDiscardableChanges: boolean;
   mode: DisbursementVoucherActionMode;
   isSubmitting?: boolean;
@@ -368,7 +369,7 @@ export type DisbursementVoucherActionHeaderProps = {
   onPreview?: (format: VoucherReportPreviewFormat) => void;
   onSaveDraft?: () => void;
   onSubmit?: () => void;
-  onUpdateStatus?: (status: DisbursementVoucherStatus) => void;
+  onUpdateStatus?: (status: DisbursementVoucherStatus, reason?: string) => void;
 };
 
 export type DisbursementVoucherDetailsFormProps = {

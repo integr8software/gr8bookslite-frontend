@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Ban, Edit3, FileText, Undo2 } from "lucide-react";
+import { ArrowLeft, Edit3, FileText } from "lucide-react";
 import {
   RevolvingFundReplenishmentConfirmationDialogConfirmLabels,
   RevolvingFundReplenishmentConfirmationDialogTitles,
@@ -32,6 +32,8 @@ export function RevolvingFundReplenishmentActionHeader({
   onConfirmationChange,
   onPreview,
   page,
+  approvalRemarks = "",
+  onApprovalRemarksChange,
 }: {
   confirmation: RevolvingFundReplenishmentConfirmationAction | null;
   hasApprovalSetup: boolean;
@@ -40,6 +42,8 @@ export function RevolvingFundReplenishmentActionHeader({
   onConfirmationChange: (action: RevolvingFundReplenishmentConfirmationAction | null) => void;
   onPreview: () => void;
   page: RevolvingFundReplenishmentActionPageState;
+  approvalRemarks?: string;
+  onApprovalRemarksChange?: (remarks: string) => void;
 }) {
   const transactionNo = page.record?.transactionNo ?? page.values.transactionNo;
   const isSaveAction = page.mode === "add";
@@ -48,7 +52,7 @@ export function RevolvingFundReplenishmentActionHeader({
       ? getRevolvingFundReplenishmentStatusDialogCopy(
           confirmation,
           transactionNo,
-          confirmation.startsWith("uncancel") ? getUncancelStatus(confirmation) : undefined,
+          page.record?.status,
         )
       : null;
   const title =
@@ -87,18 +91,6 @@ export function RevolvingFundReplenishmentActionHeader({
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back
             </Link>
-            {page.mode === "view" &&
-            page.record &&
-            (page.record.status === RevolvingFundReplenishmentStatuses.ForApproval ||
-              page.record.status === RevolvingFundReplenishmentStatuses.Disapproved) ? (
-              <ModuleActionButton
-                variant="secondary"
-                icon={Ban}
-                label="Cancel"
-                disabled={page.isSubmitting}
-                onAction={() => onConfirmationChange("cancel")}
-              />
-            ) : null}
             {page.mode !== "view" ? (
               <ModuleDraftDiscardAction
                 hasChanges={page.hasDiscardableChanges}
@@ -136,21 +128,15 @@ export function RevolvingFundReplenishmentActionHeader({
                 />
               </>
             ) : null}
-            {page.mode === "view" && (page.record?.status === RevolvingFundReplenishmentStatuses.ForApproval || page.record?.status === RevolvingFundReplenishmentStatuses.Disapproved) ? (
-              <ModuleActionButton
-                variant="secondary"
-                icon={Undo2}
-                label="Return to Draft"
-                disabled={page.isSubmitting}
-                onAction={() => onConfirmationChange("returnDraft")}
-              />
-            ) : null}
             {page.mode !== "view" ? (
               <ModuleActionButton
                 disabled={page.isSubmitting || (page.mode === "edit" && page.isLoading)}
                 label={isSaveAction ? "Save" : "Update"}
                 onAction={() => {
-                  if (page.validate(RevolvingFundReplenishmentStatuses.ForApproval)) onConfirmationChange("save");
+                  const targetStatus = hasApprovalSetup
+                    ? RevolvingFundReplenishmentStatuses.ForApproval
+                    : RevolvingFundReplenishmentStatuses.Saved;
+                  if (page.validate(targetStatus)) onConfirmationChange("save");
                 }}
                 menuItems={
                   page.mode === "add"
@@ -174,38 +160,67 @@ export function RevolvingFundReplenishmentActionHeader({
           isOpen
           title={
             statusDialogCopy?.title ??
-            (confirmation === "save" && !isSaveAction
-              ? "Update Revolving Fund Replenishment?"
-              : RevolvingFundReplenishmentConfirmationDialogTitles[confirmation])
+            (confirmation === "save"
+              ? !isSaveAction
+                ? "Update Revolving Fund Replenishment?"
+                : hasApprovalSetup
+                  ? "Save and Submit Revolving Fund Replenishment?"
+                  : "Save Revolving Fund Replenishment?"
+              : confirmation
+                ? RevolvingFundReplenishmentConfirmationDialogTitles[confirmation]
+                : "")
           }
           description={
             statusDialogCopy?.description ??
             (confirmation === "save"
               ? !isSaveAction
                 ? `This will update ${transactionNo}.`
-                : `This will save and submit ${transactionNo}.`
+                : hasApprovalSetup
+                  ? `This will save and submit ${transactionNo}.`
+                  : `This will save ${transactionNo}.`
               : `This will save ${transactionNo} as draft.`)
           }
           confirmLabel={
             statusDialogCopy?.confirmLabel ??
-            (confirmation === "save" && !isSaveAction ? "Update" : RevolvingFundReplenishmentConfirmationDialogConfirmLabels[confirmation])
+            (confirmation === "save"
+              ? !isSaveAction
+                ? "Update"
+                : hasApprovalSetup
+                  ? "Save and Submit"
+                  : "Save"
+              : confirmation
+                ? RevolvingFundReplenishmentConfirmationDialogConfirmLabels[confirmation]
+                : "Confirm")
           }
-          cancelLabel={statusDialogCopy ? "Keep Current Status" : "Cancel"}
+          cancelLabel={statusDialogCopy?.cancelLabel ?? "Cancel"}
           iconTone={statusDialogCopy?.iconTone ?? (confirmation === "save" ? (isSaveAction ? "save" : "update") : "save")}
           isPending={page.isSubmitting || isApprovalActionPending}
           pendingLabel={statusDialogCopy?.pendingLabel ?? (isApprovalActionPending ? "Processing..." : confirmation === "save" && !isSaveAction ? "Updating..." : "Saving...")}
           tone={statusDialogCopy?.tone ?? "default"}
-          onCancel={() => onConfirmationChange(null)}
+          isConfirmDisabled={confirmation === "disapprove" && !approvalRemarks.trim()}
+          content={
+            confirmation === "disapprove" ? (
+              <label className="block text-left">
+                <span className="text-xs font-semibold uppercase tracking-wider text-darknavy/70">
+                  Reason for Disapproval <span className="text-rose-500">*</span>
+                </span>
+                <textarea
+                  value={approvalRemarks}
+                  onChange={(e) => onApprovalRemarksChange?.(e.target.value)}
+                  placeholder="Enter reason for disapproval..."
+                  rows={3}
+                  className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                />
+              </label>
+            ) : undefined
+          }
+          onCancel={() => {
+            onConfirmationChange(null);
+            onApprovalRemarksChange?.("");
+          }}
           onConfirm={onConfirm}
         />
       ) : null}
     </>
   );
-}
-
-function getUncancelStatus(action: RevolvingFundReplenishmentConfirmationAction) {
-  if (action === "uncancelForApproval") return RevolvingFundReplenishmentStatuses.ForApproval;
-  if (action === "uncancelSaved") return RevolvingFundReplenishmentStatuses.Saved;
-  if (action === "uncancelDisapproved") return RevolvingFundReplenishmentStatuses.Disapproved;
-  return RevolvingFundReplenishmentStatuses.Draft;
 }

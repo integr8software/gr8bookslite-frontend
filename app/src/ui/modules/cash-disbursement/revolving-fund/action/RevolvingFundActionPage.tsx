@@ -93,7 +93,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
       transaction.moduleScope === "RF" &&
       (transaction.referenceId === page.record?.id || transaction.referenceNo === page.record?.transactionNo),
   );
-  const confirmationActions = useRevolvingFundConfirmation({ approvalActions, approvalTransaction, page });
+  const confirmationActions = useRevolvingFundConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page });
 
   async function handleConfirmStatusAction() {
     if (!confirmation) return;
@@ -222,6 +222,8 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
           onConfirmationChange={setConfirmation}
           onPreview={() => page.setIsPreviewOpen(true)}
           page={page}
+          approvalRemarks={approvalRemarks}
+          onApprovalRemarksChange={setApprovalRemarks}
         />
         <RevolvingFundDetailsFields
           canAddPartyName={partyStore.permissions.canCreate}

@@ -87,7 +87,7 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
     queryFn: () => fetchRevolvingFundReplenishmentAuditTrail(String(page.record?.id)),
     enabled: Boolean(activeCompanyId && page.record?.id),
   });
-  const confirmationActions = useRevolvingFundReplenishmentConfirmation({ approvalActions, approvalTransaction, page });
+  const confirmationActions = useRevolvingFundReplenishmentConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page });
 
   async function handleConfirmStatusAction() {
     if (!confirmation) return;
@@ -141,6 +141,8 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
           onConfirm={handleConfirmStatusAction}
           onConfirmationChange={setConfirmation}
           onPreview={() => page.setIsPreviewOpen(true)}
+          approvalRemarks={approvalRemarks}
+          onApprovalRemarksChange={setApprovalRemarks}
         />
         <RevolvingFundReplenishmentDetailsFields
           canAddPartyName={partyStore.permissions.canCreate}

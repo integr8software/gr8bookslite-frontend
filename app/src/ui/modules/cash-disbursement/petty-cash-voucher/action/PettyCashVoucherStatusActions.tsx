@@ -1,5 +1,7 @@
-import { Ban, MoreHorizontal, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
-import { PettyCashVoucherStatuses } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
+import {
+  PettyCashVoucherStatuses,
+  canCancelPettyCashVoucher,
+} from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import type {
   PettyCashVoucherConfirmationAction,
   PettyCashVoucherRecord,
@@ -43,36 +45,66 @@ function createPettyCashVoucherStatusActionItems({
   record?: PettyCashVoucherRecord | null;
 }) {
   const status = record?.status ?? PettyCashVoucherStatuses.Draft;
-  const approvalActions: ModuleActionMenuItem[] =
-    !hasApprovalSetup || status !== PettyCashVoucherStatuses.ForApproval
-      ? []
-      : [
-          { disabled: false, icon: ThumbsUp, label: "Approve", onSelect: () => onRequestConfirmation("approve"), type: "button" },
-          {
-            disabled: false,
-            icon: ThumbsDown,
-            label: "Disapprove",
-            onSelect: () => onRequestConfirmation("disapprove"),
-            tone: "danger",
-            type: "button",
-          },
-        ];
-  const actions: ModuleActionMenuItem[] = [
-    ...approvalActions,
-    ...(status === PettyCashVoucherStatuses.ForApproval || status === PettyCashVoucherStatuses.Disapproved
-      ? [{ disabled: false, icon: Undo2, label: "Return to Draft", onSelect: () => onRequestConfirmation("returnDraft"), type: "button" as const }]
-      : []),
-    ...(status === PettyCashVoucherStatuses.ForApproval || status === PettyCashVoucherStatuses.Disapproved
-      ? [{
+  const isCancelled = status === PettyCashVoucherStatuses.Cancelled;
+
+  const actions: ModuleActionMenuItem[] = [];
+
+  if (Boolean(hasApprovalSetup) && !isCancelled) {
+    if (status === PettyCashVoucherStatuses.ForApproval) {
+      actions.push(
+        { disabled: false, icon: ThumbsUp, label: "Approve", onSelect: () => onRequestConfirmation("approve"), type: "button" },
+        {
           disabled: false,
-          icon: Ban,
-          label: "Cancel",
-          onSelect: () => onRequestConfirmation("cancel"),
-          tone: "danger" as const,
-          type: "button" as const,
-        }]
-      : []),
-  ];
+          icon: ThumbsDown,
+          label: "Disapprove",
+          onSelect: () => onRequestConfirmation("disapprove"),
+          tone: "danger",
+          type: "button",
+        },
+      );
+    }
+
+    if (status === PettyCashVoucherStatuses.ForApproval || status === PettyCashVoucherStatuses.Disapproved) {
+      actions.push({
+        disabled: false,
+        icon: Undo2,
+        label: "Return to Draft",
+        onSelect: () => onRequestConfirmation("returnDraft"),
+        type: "button",
+      });
+    }
+
+    if (status === PettyCashVoucherStatuses.Saved) {
+      actions.push({
+        disabled: false,
+        icon: Undo2,
+        label: "Undo Approval",
+        onSelect: () => onRequestConfirmation("undoApproval"),
+        type: "button",
+      });
+    }
+
+    if (status === PettyCashVoucherStatuses.Disapproved) {
+      actions.push({
+        disabled: false,
+        icon: Undo2,
+        label: "Undo Disapproval",
+        onSelect: () => onRequestConfirmation("undoDisapproval"),
+        type: "button",
+      });
+    }
+  }
+
+  if (canCancelPettyCashVoucher(status)) {
+    actions.push({
+      disabled: false,
+      icon: Ban,
+      label: "Cancel",
+      onSelect: () => onRequestConfirmation("cancel"),
+      tone: "danger",
+      type: "button",
+    });
+  }
 
   return actions;
 }

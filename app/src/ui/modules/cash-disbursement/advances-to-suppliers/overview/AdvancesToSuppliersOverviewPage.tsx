@@ -70,7 +70,12 @@ export function AdvancesToSuppliersOverviewPage() {
                   )}
                 >
                   {renderAdvancesToSuppliersTableCell(cell.column.id, row.original, () => (
-                    <AdvancesToSuppliersRecordActions record={row.original} onUpdateStatus={page.updateStatus} />
+                    <AdvancesToSuppliersRecordActions
+                      hasApprovalSetup={page.hasApprovalSetup}
+                      record={row.original}
+                      onUpdateStatus={page.updateStatus}
+                      onDeleteRecord={page.deleteRecord}
+                    />
                   )) ?? flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}

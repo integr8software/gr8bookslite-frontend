@@ -381,9 +381,13 @@ export async function updateRevolvingFundApi(id: string, values: RevolvingFundFo
   return mapRevolvingFundRecordFromDto(response);
 }
 
-export async function updateRevolvingFundStatusApi(id: string, status: RevolvingFundStatus): Promise<RevolvingFundRecord> {
+export async function updateRevolvingFundStatusApi(
+  id: string,
+  status: RevolvingFundStatus,
+  reason?: string,
+): Promise<RevolvingFundRecord> {
   const apiStatus = StatusToApi[status] as UpdateRevolvingFundStatusDtoStatus;
-  const response = (await revolvingFundControllerUpdateStatusV1(id, { status: apiStatus })) as RevolvingFundResponseDto;
+  const response = (await revolvingFundControllerUpdateStatusV1(id, { status: apiStatus, reason })) as RevolvingFundResponseDto;
   return mapRevolvingFundRecordFromDto(response);
 }
 

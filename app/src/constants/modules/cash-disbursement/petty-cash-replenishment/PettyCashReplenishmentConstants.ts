@@ -87,73 +87,96 @@ export const PettyCashReplenishmentConfirmationDialogTitles: Record<PettyCashRep
   draft: "Save Petty Cash Replenishment as Draft?",
   approve: "Approve Petty Cash Replenishment?",
   disapprove: "Disapprove Petty Cash Replenishment?",
-  undoApprove: "Undo Approved Petty Cash Replenishment?",
-  undoDisapprove: "Undo Disapproved Petty Cash Replenishment?",
+  undoApproval: "Undo Petty Cash Replenishment Approval?",
+  undoDisapproval: "Undo Petty Cash Replenishment Disapproval?",
+  undoApprove: "Undo Petty Cash Replenishment Approval?",
+  undoDisapprove: "Undo Petty Cash Replenishment Disapproval?",
   returnDraft: "Return Petty Cash Replenishment to Draft?",
   cancel: "Cancel Petty Cash Replenishment?",
-  uncancelDraft: "Uncancel Petty Cash Replenishment?",
-  uncancelForApproval: "Uncancel Petty Cash Replenishment?",
-  uncancelSaved: "Uncancel Petty Cash Replenishment?",
-  uncancelDisapproved: "Uncancel Petty Cash Replenishment?",
+  deleteDraft: "Delete Petty Cash Replenishment Draft?",
 };
 export const PettyCashReplenishmentConfirmationDialogConfirmLabels: Record<PettyCashReplenishmentConfirmationAction, string> = {
   save: "Save and Submit",
   draft: "Save as Draft",
   approve: "Approve",
   disapprove: "Disapprove",
-  undoApprove: "Undo Approved",
-  undoDisapprove: "Undo Disapproved",
+  undoApproval: "Undo Approval",
+  undoDisapproval: "Undo Disapproval",
+  undoApprove: "Undo Approval",
+  undoDisapprove: "Undo Disapproval",
   returnDraft: "Return to Draft",
-  cancel: "Cancel",
-  uncancelDraft: "Uncancelled",
-  uncancelForApproval: "Uncancelled",
-  uncancelSaved: "Uncancelled",
-  uncancelDisapproved: "Uncancelled",
+  cancel: "Cancel Transaction",
+  deleteDraft: "Delete Draft",
 };
 
-export function getPettyCashReplenishmentStatusDialogCopy(
-  action: Exclude<PettyCashReplenishmentConfirmationAction, "save" | "draft">,
-  recordLabel: string,
-  restoreStatus?: PettyCashReplenishmentStatus,
-) {
-  if (action === "approve") {
-    return {
-      confirmLabel: "Approve",
-      description: `This will approve ${recordLabel} and update its status to Saved.`,
-      iconTone: "approve" as const,
-      pendingLabel: "Approving...",
-      title: "Approve Petty Cash Replenishment?",
-      tone: "success" as const,
-    };
-  }
+export function canApprovePettyCashReplenishment(status: PettyCashReplenishmentStatus) {
+  return status === PettyCashReplenishmentStatuses.ForApproval;
+}
 
-  if (action === "disapprove") {
+export function canDisapprovePettyCashReplenishment(status: PettyCashReplenishmentStatus) {
+  return status === PettyCashReplenishmentStatuses.ForApproval;
+}
+
+export function canReturnToDraftPettyCashReplenishment(status: PettyCashReplenishmentStatus) {
+  return status === PettyCashReplenishmentStatuses.ForApproval || status === PettyCashReplenishmentStatuses.Disapproved;
+}
+
+export function canUndoApprovalPettyCashReplenishment(status: PettyCashReplenishmentStatus) {
+  return status === PettyCashReplenishmentStatuses.Saved;
+}
+
+export function canUndoDisapprovalPettyCashReplenishment(status: PettyCashReplenishmentStatus) {
+  return status === PettyCashReplenishmentStatuses.Disapproved;
+}
+
+export function canCancelPettyCashReplenishment(status: PettyCashReplenishmentStatus) {
+  return (
+    status === PettyCashReplenishmentStatuses.ForApproval ||
+    status === PettyCashReplenishmentStatuses.Saved ||
+    status === PettyCashReplenishmentStatuses.Disapproved
+  );
+}
+
+export function canDeleteDraftPettyCashReplenishment(status: PettyCashReplenishmentStatus) {
+  return status === PettyCashReplenishmentStatuses.Draft;
+}
+
+export function getPettyCashReplenishmentStatusDialogCopy(
+  actionOrStatus:
+    | PettyCashReplenishmentStatus
+    | "approve"
+    | "disapprove"
+    | "returnDraft"
+    | "undoApproval"
+    | "undoDisapproval"
+    | "undoApprove"
+    | "undoDisapprove"
+    | "cancel"
+    | "deleteDraft",
+  recordLabel: string,
+  currentStatus?: PettyCashReplenishmentStatus,
+) {
+  if (actionOrStatus === "deleteDraft") {
     return {
-      confirmLabel: "Disapprove",
-      description: `This will mark ${recordLabel} as disapproved.`,
-      iconTone: "disapprove" as const,
-      pendingLabel: "Disapproving...",
-      title: "Disapprove Petty Cash Replenishment?",
+      confirmLabel: "Delete Draft",
+      cancelLabel: "Keep Draft",
+      description: "This saved draft will be deleted and removed from the active draft list.",
+      iconTone: "delete" as const,
+      pendingLabel: "Deleting Draft...",
+      title: "Delete Petty Cash Replenishment Draft?",
       tone: "danger" as const,
     };
   }
 
-  if (action === "undoApprove" || action === "undoDisapprove") {
-    const isUndoApproval = action === "undoApprove";
-    return {
-      confirmLabel: isUndoApproval ? "Undo Approved" : "Undo Disapproved",
-      description: `This will return ${recordLabel} to For Approval.`,
-      iconTone: "undo" as const,
-      pendingLabel: isUndoApproval ? "Undoing Approval..." : "Undoing Disapproval...",
-      title: isUndoApproval ? "Undo Approved Petty Cash Replenishment?" : "Undo Disapproved Petty Cash Replenishment?",
-      tone: "question" as const,
-    };
-  }
-
-  if (action === "returnDraft") {
+  if (
+    actionOrStatus === "returnDraft" ||
+    (actionOrStatus === PettyCashReplenishmentStatuses.Draft && currentStatus !== PettyCashReplenishmentStatuses.Draft)
+  ) {
+    const cancelLabel = currentStatus ? `Keep ${currentStatus}` : "Keep Current Status";
     return {
       confirmLabel: "Return to Draft",
-      description: `This will return ${recordLabel} to Draft so it can be edited.`,
+      cancelLabel,
+      description: "This transaction will be withdrawn from approval so you can edit and submit it again.",
       iconTone: "undo" as const,
       pendingLabel: "Returning to Draft...",
       title: "Return Petty Cash Replenishment to Draft?",
@@ -161,21 +184,66 @@ export function getPettyCashReplenishmentStatusDialogCopy(
     };
   }
 
-  if (action.startsWith("uncancel")) {
-    const targetStatus = restoreStatus ?? PettyCashReplenishmentStatuses.Draft;
+  if (
+    actionOrStatus === "undoApproval" ||
+    actionOrStatus === "undoApprove" ||
+    (actionOrStatus === PettyCashReplenishmentStatuses.ForApproval && currentStatus === PettyCashReplenishmentStatuses.Saved)
+  ) {
     return {
-      confirmLabel: "Uncancelled",
-      description: `This will restore ${recordLabel} to ${targetStatus.toLowerCase()}.`,
+      confirmLabel: "Undo Approval",
+      cancelLabel: "Cancel",
+      description: `This will undo the approval of ${recordLabel} and return it to For Approval.`,
       iconTone: "undo" as const,
-      pendingLabel: "Restoring...",
-      title: "Uncancel Petty Cash Replenishment?",
+      pendingLabel: "Undoing Approval...",
+      title: "Undo Petty Cash Replenishment Approval?",
       tone: "question" as const,
     };
   }
 
+  if (
+    actionOrStatus === "undoDisapproval" ||
+    actionOrStatus === "undoDisapprove" ||
+    (actionOrStatus === PettyCashReplenishmentStatuses.ForApproval && currentStatus === PettyCashReplenishmentStatuses.Disapproved)
+  ) {
+    return {
+      confirmLabel: "Undo Disapproval",
+      cancelLabel: "Cancel",
+      description: `This will undo the disapproval of ${recordLabel} and return it to For Approval for another review.`,
+      iconTone: "undo" as const,
+      pendingLabel: "Undoing Disapproval...",
+      title: "Undo Petty Cash Replenishment Disapproval?",
+      tone: "question" as const,
+    };
+  }
+
+  if (actionOrStatus === "approve" || actionOrStatus === PettyCashReplenishmentStatuses.Saved) {
+    return {
+      confirmLabel: "Approve",
+      cancelLabel: "Cancel",
+      description: `This will approve ${recordLabel}.`,
+      iconTone: "approve" as const,
+      pendingLabel: "Approving...",
+      title: "Approve Petty Cash Replenishment?",
+      tone: "success" as const,
+    };
+  }
+
+  if (actionOrStatus === "disapprove" || actionOrStatus === PettyCashReplenishmentStatuses.Disapproved) {
+    return {
+      confirmLabel: "Disapprove",
+      cancelLabel: "Cancel",
+      description: `This will mark ${recordLabel} as Disapproved.`,
+      iconTone: "cancel" as const,
+      pendingLabel: "Disapproving...",
+      title: "Disapprove Petty Cash Replenishment?",
+      tone: "danger" as const,
+    };
+  }
+
   return {
-    confirmLabel: "Cancel",
-    description: `This will mark ${recordLabel} as cancelled.`,
+    confirmLabel: "Cancel Transaction",
+    cancelLabel: "Keep Transaction",
+    description: "This transaction will be marked Cancelled and removed from active processing.",
     iconTone: "cancel" as const,
     pendingLabel: "Cancelling...",
     title: "Cancel Petty Cash Replenishment?",

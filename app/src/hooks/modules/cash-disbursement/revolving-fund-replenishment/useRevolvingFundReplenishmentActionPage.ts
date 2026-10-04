@@ -43,6 +43,7 @@ import { RevolvingFundReplenishmentQueryKeys } from "@/app/src/services/modules/
 import { fetchRevolvingFundCopyFromCandidates } from "@/app/src/services/modules/cash-disbursement/revolving-fund/RevolvingFundApi";
 import { RevolvingFundQueryKeys } from "@/app/src/services/modules/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import {
   buildCashDisbursementCopyRecordSet,
   findPaymentVoucherCopyCandidates,
@@ -54,6 +55,7 @@ import { generateDocumentRangeRemarks } from "@/app/src/utils/document-range.uti
 export function useRevolvingFundReplenishmentActionPage(options: { mode: RevolvingFundReplenishmentActionMode; onSaved?: () => void }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("RFR");
   const transactionCurrency = useTransactionCurrency();
   const params = useParams<{ recordId?: string }>();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
@@ -305,7 +307,11 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "RFR", savedRecord.id] });
       queryClient.invalidateQueries({ queryKey: ["revolving-fund-replenishment", "audit-trail", savedRecord.id] });
-      toast.success(`Revolving Fund Replenishment ${mode === RevolvingFundReplenishmentActionModes.Add ? "created" : "updated"} successfully.`);
+      const isSavedStatus = savedRecord?.status === RevolvingFundReplenishmentStatuses.Saved;
+      const actionVerb = mode === RevolvingFundReplenishmentActionModes.Add
+        ? (isSavedStatus ? "saved" : "submitted")
+        : "updated";
+      toast.success(`Revolving Fund Replenishment ${actionVerb} successfully.`);
       if (options.onSaved) {
         options.onSaved();
       } else {
@@ -337,32 +343,39 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   }
 
   const updateStatusMutation = useMutation({
-    mutationFn: async (status: RevolvingFundReplenishmentStatus) => {
-      return await updateRevolvingFundReplenishmentStatusApi(params.recordId!, status);
+    mutationFn: async ({ status, reason }: { status: RevolvingFundReplenishmentStatus; reason?: string }) => {
+      return await updateRevolvingFundReplenishmentStatusApi(params.recordId!, status, reason);
     },
-    onSuccess: (updatedRecord, status) => {
+    onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.all });
       recordRevolvingFundReplenishmentAuditLog("UPDATE", updatedRecord, {
         branchId: activeBranchId,
         branchName: activeBranchName,
-      }, `Revolving Fund Replenishment ${updatedRecord.transactionNo} status changed to ${status}.`);
+      }, `Revolving Fund Replenishment ${updatedRecord.transactionNo} status changed to ${updatedRecord?.status ?? status}.`);
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "RFR", params.recordId] });
       queryClient.invalidateQueries({ queryKey: ["revolving-fund-replenishment", "audit-trail", params.recordId] });
       queryClient.setQueryData(RevolvingFundReplenishmentQueryKeys.record(params.recordId), updatedRecord);
-      setValues((current) => ({ ...current, status }));
-      setInitialValues((current) => ({ ...current, status }));
-      toast.success(`Revolving Fund Replenishment status updated to ${status}.`);
+      setValues((current) => ({ ...current, status: updatedRecord?.status ?? status }));
+      setInitialValues((current) => ({ ...current, status: updatedRecord?.status ?? status }));
+      toast.success(`Revolving Fund Replenishment marked as ${updatedRecord?.status ?? status}.`);
     },
     onError: (error: unknown) => {
-      toast.error(error instanceof Error ? error.message : "Failed to update Revolving Fund Replenishment status.");
+      const serverMessage =
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as { response?: { data?: { message?: string } } }).response?.data?.message === "string"
+          ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
+          : undefined;
+      toast.error(serverMessage ?? (error instanceof Error ? error.message : "Failed to update Revolving Fund Replenishment status."));
     },
   });
 
-  async function handleUpdateStatus(status: RevolvingFundReplenishmentStatus): Promise<boolean> {
+  async function handleUpdateStatus(status: RevolvingFundReplenishmentStatus, reason?: string): Promise<boolean> {
     if (!params.recordId) return false;
     try {
-      await updateStatusMutation.mutateAsync(status);
+      await updateStatusMutation.mutateAsync({ status, reason });
       return true;
     } catch {
       return false;
@@ -523,6 +536,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     draft,
     errors,
     handleUpdateStatus,
+    hasApprovalSetup,
     hasDiscardableChanges: isDirty,
     isDirty,
     isExchangeRateLoading: transactionCurrency.isExchangeRateLoading,

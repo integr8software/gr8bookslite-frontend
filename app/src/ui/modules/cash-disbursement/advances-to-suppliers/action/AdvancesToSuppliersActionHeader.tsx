@@ -10,6 +10,7 @@ import {
   AdvancesToSuppliersStatuses,
   canEditAdvancesToSuppliers,
   getAdvancesToSuppliersEditLink,
+  getAdvancesToSuppliersStatusDialogCopy,
 } from "@/app/src/constants/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersConstants";
 import type {
   AdvancesToSuppliersActionPageState,
@@ -27,6 +28,7 @@ import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 
 export function AdvancesToSuppliersActionHeader({ onPreview, page }: { onPreview: () => void; page: AdvancesToSuppliersActionPageState }) {
   const [confirmation, setConfirmation] = useState<AdvancesToSuppliersConfirmationAction | null>(null);
+  const [disapprovalReason, setDisapprovalReason] = useState("");
   const transactionNo = page.record?.transactionNo ?? page.values.transactionNo;
   const isDraftEdit = page.mode === "edit" && page.record?.status === AdvancesToSuppliersStatuses.Draft;
   const isSaveAction = page.mode === "add" || isDraftEdit;
@@ -78,7 +80,11 @@ export function AdvancesToSuppliersActionHeader({ onPreview, page }: { onPreview
             {page.mode !== "add" ? <AdvancesToSuppliersActionHistory record={page.record ?? undefined} /> : null}
             {page.mode === "view" && page.record ? (
               <>
-                <AdvancesToSuppliersStatusActions record={page.record} onRequestConfirmation={setConfirmation} />
+                <AdvancesToSuppliersStatusActions
+                  hasApprovalSetup={page.hasApprovalSetup}
+                  record={page.record}
+                  onRequestConfirmation={setConfirmation}
+                />
                 {canEditAdvancesToSuppliers(page.record.status) ? (
                   <Link href={getAdvancesToSuppliersEditLink(page.record.id)} className={moduleHeaderActionClassNames.primary}>
                     <Edit3 className="h-4 w-4" aria-hidden="true" />
@@ -92,7 +98,10 @@ export function AdvancesToSuppliersActionHeader({ onPreview, page }: { onPreview
                 disabled={page.isSubmitting}
                 label={isSaveAction ? "Save" : "Update"}
                 onAction={() => {
-                  if (page.validate(AdvancesToSuppliersStatuses.ForApproval)) {
+                  const targetStatus = page.hasApprovalSetup
+                    ? AdvancesToSuppliersStatuses.ForApproval
+                    : AdvancesToSuppliersStatuses.Posted;
+                  if (page.validate(targetStatus)) {
                     setConfirmation("save");
                   }
                 }}
@@ -116,62 +125,118 @@ export function AdvancesToSuppliersActionHeader({ onPreview, page }: { onPreview
         }
       />
       {confirmation ? (
-        <AppDialog
-          isOpen
-          title={
-            confirmation === "save" && !isSaveAction
-              ? "Update Advances to Suppliers?"
-              : AdvancesToSuppliersConfirmationDialogTitles[confirmation]
-          }
-          description={
-            confirmation === "save"
-              ? !isSaveAction
-                ? `This will update ${transactionNo}.`
-                : `This will save and submit ${transactionNo}.`
-              : confirmation === "draft"
-                ? `This will save ${transactionNo} as draft.`
-                : confirmation === "approve"
-                  ? `This will approve ${transactionNo}.`
+        (() => {
+          const isStatusAction =
+            confirmation === "approve" ||
+            confirmation === "disapprove" ||
+            confirmation === "returnDraft" ||
+            confirmation === "undoDisapproval" ||
+            confirmation === "cancel";
+          const statusDialogCopy = isStatusAction
+            ? getAdvancesToSuppliersStatusDialogCopy(confirmation, transactionNo, page.record?.status)
+            : null;
+
+          return (
+            <AppDialog
+              isOpen
+              title={
+                statusDialogCopy?.title ??
+                (confirmation === "save" && !isSaveAction
+                  ? "Update Advances to Suppliers?"
+                  : AdvancesToSuppliersConfirmationDialogTitles[confirmation as keyof typeof AdvancesToSuppliersConfirmationDialogTitles])
+              }
+              description={
+                statusDialogCopy?.description ??
+                (confirmation === "save"
+                  ? !isSaveAction
+                    ? `This will update ${transactionNo}.`
+                    : page.hasApprovalSetup
+                      ? `This will save and submit ${transactionNo}.`
+                      : `This will save ${transactionNo}.`
+                  : `This will save ${transactionNo} as draft.`)
+              }
+              confirmLabel={
+                statusDialogCopy?.confirmLabel ??
+                (confirmation === "save" && !isSaveAction
+                  ? "Update"
+                  : confirmation === "save" && !page.hasApprovalSetup
+                    ? "Save"
+                    : AdvancesToSuppliersConfirmationDialogConfirmLabels[confirmation as keyof typeof AdvancesToSuppliersConfirmationDialogConfirmLabels])
+              }
+              cancelLabel={statusDialogCopy?.cancelLabel ?? "Cancel"}
+              iconTone={
+                statusDialogCopy?.iconTone ??
+                (confirmation === "save" ? (isSaveAction ? "save" : "update") : confirmation === "draft" ? "save" : undefined)
+              }
+              isPending={page.isSubmitting}
+              pendingLabel={
+                statusDialogCopy?.pendingLabel ??
+                (confirmation === "save" && !isSaveAction ? "Updating..." : "Saving...")
+              }
+              tone={
+                statusDialogCopy?.tone ??
+                (confirmation === "approve"
+                  ? "success"
                   : confirmation === "disapprove"
-                    ? `This will mark ${transactionNo} as disapproved.`
-                    : `This will mark ${transactionNo} as cancelled.`
-          }
-          confirmLabel={
-            confirmation === "save" && !isSaveAction ? "Update" : AdvancesToSuppliersConfirmationDialogConfirmLabels[confirmation]
-          }
-          cancelLabel="Cancel"
-          iconTone={confirmation === "save" ? (isSaveAction ? "save" : "update") : confirmation === "draft" ? "save" : undefined}
-          isPending={page.isSubmitting}
-          pendingLabel={confirmation === "save" && !isSaveAction ? "Updating..." : "Saving..."}
-          tone={
-            confirmation === "approve"
-              ? "success"
-              : confirmation === "disapprove"
-                ? "danger"
-                : confirmation === "cancel"
-                  ? "warning"
-                  : "default"
-          }
-          onCancel={() => setConfirmation(null)}
-          onConfirm={async () => {
-            if (confirmation === "save") {
-              const ok = await page.save(AdvancesToSuppliersStatuses.ForApproval);
-              if (ok) setConfirmation(null);
-            } else if (confirmation === "draft") {
-              const ok = await page.save(AdvancesToSuppliersStatuses.Draft);
-              if (ok) setConfirmation(null);
-            } else if (confirmation === "approve") {
-              const ok = await page.updateStatus(AdvancesToSuppliersStatuses.Posted);
-              if (ok) setConfirmation(null);
-            } else if (confirmation === "disapprove") {
-              const ok = await page.updateStatus(AdvancesToSuppliersStatuses.Disapproved);
-              if (ok) setConfirmation(null);
-            } else {
-              const ok = await page.updateStatus(AdvancesToSuppliersStatuses.Cancelled);
-              if (ok) setConfirmation(null);
-            }
-          }}
-        />
+                    ? "danger"
+                    : confirmation === "cancel"
+                      ? "warning"
+                      : "default")
+              }
+              isConfirmDisabled={confirmation === "disapprove" && !disapprovalReason.trim()}
+              content={
+                confirmation === "disapprove" ? (
+                  <label className="block text-left">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-darknavy/70">
+                      Reason for Disapproval <span className="text-rose-500">*</span>
+                    </span>
+                    <textarea
+                      value={disapprovalReason}
+                      onChange={(e) => setDisapprovalReason(e.target.value)}
+                      placeholder="Enter reason for disapproval..."
+                      rows={3}
+                      className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                    />
+                  </label>
+                ) : undefined
+              }
+              onCancel={() => {
+                setConfirmation(null);
+                setDisapprovalReason("");
+              }}
+              onConfirm={async () => {
+                if (confirmation === "save") {
+                  const targetStatus = page.hasApprovalSetup
+                    ? AdvancesToSuppliersStatuses.ForApproval
+                    : AdvancesToSuppliersStatuses.Posted;
+                  const ok = await page.save(targetStatus);
+                  if (ok) setConfirmation(null);
+                } else if (confirmation === "draft") {
+                  const ok = await page.save(AdvancesToSuppliersStatuses.Draft);
+                  if (ok) setConfirmation(null);
+                } else if (confirmation === "approve") {
+                  const ok = await page.updateStatus(AdvancesToSuppliersStatuses.Posted);
+                  if (ok) setConfirmation(null);
+                } else if (confirmation === "disapprove") {
+                  const ok = await page.updateStatus(AdvancesToSuppliersStatuses.Disapproved, disapprovalReason.trim());
+                  if (ok) {
+                    setConfirmation(null);
+                    setDisapprovalReason("");
+                  }
+                } else if (confirmation === "returnDraft") {
+                  const ok = await page.updateStatus(AdvancesToSuppliersStatuses.Draft);
+                  if (ok) setConfirmation(null);
+                } else if (confirmation === "undoDisapproval") {
+                  const ok = await page.updateStatus(AdvancesToSuppliersStatuses.ForApproval);
+                  if (ok) setConfirmation(null);
+                } else if (confirmation === "cancel") {
+                  const ok = await page.updateStatus(AdvancesToSuppliersStatuses.Cancelled);
+                  if (ok) setConfirmation(null);
+                }
+              }}
+            />
+          );
+        })()
       ) : null}
     </>
   );

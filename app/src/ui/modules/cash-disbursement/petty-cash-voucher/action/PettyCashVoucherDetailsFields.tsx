@@ -59,9 +59,9 @@ export function PettyCashVoucherDetailsFields({
   });
 
   return (
-    <div className="grid gap-3 xl:grid-cols-2">
-      <ModuleSection collapsible number={1} title="General Information" className="@container">
-        <div className="grid min-w-0 gap-3 @min-[700px]:grid-cols-2">
+    <div className="grid min-w-0 gap-3 xl:grid-cols-2">
+      <ModuleSection collapsible number={1} title="General Information" className="@container min-w-0">
+        <div className="grid min-w-0 gap-3 [&>div>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div>div]:grid-cols-[6.5rem_minmax(0,1fr)]">
           <div className="min-w-0 @min-[700px]:col-span-2">
             <TransactionField label="Party/Requestor Name" error={page.errors.partyName} isRequired>
               <AppAdvancedDropdown
@@ -78,21 +78,23 @@ export function PettyCashVoucherDetailsFields({
               />
             </TransactionField>
           </div>
-          <TransactionField label="Responsibility Center">
-            <AppLookupDropdown
-              value={page.values.responsibilityCenterCode}
-              options={responsibilityCenterOptions}
-              readOnly={page.isReadonly}
-              placeholder="Select Responsibility Center"
-              searchPlaceholder="Search Responsibility Center"
-              emptyMessage={handleResponsibilityCenterLoading()}
-              addAction={handleResponsibilityCenterAddAction()}
-              onOpen={handleResponsibilityCenterLookupOpen}
-              onSearchChange={setResponsibilityCenterSearch}
-              onChange={handleResponsibilityCenterChange}
-            />
-          </TransactionField>
-          <div className="min-w-0 lg:[&>div]:grid-cols-[6.5rem_minmax(0,1fr)]">
+          <div className="min-w-0">
+            <TransactionField label="Responsibility Center">
+              <AppLookupDropdown
+                value={page.values.responsibilityCenterCode}
+                options={responsibilityCenterOptions}
+                readOnly={page.isReadonly}
+                placeholder="Select Responsibility Center"
+                searchPlaceholder="Search Responsibility Center"
+                emptyMessage={handleResponsibilityCenterLoading()}
+                addAction={handleResponsibilityCenterAddAction()}
+                onOpen={handleResponsibilityCenterLookupOpen}
+                onSearchChange={setResponsibilityCenterSearch}
+                onChange={handleResponsibilityCenterChange}
+              />
+            </TransactionField>
+          </div>
+          <div className="min-w-0">
             <TransactionField label="Project Name">
               <AppLookupDropdown
                 value={page.values.projectCode}
@@ -124,8 +126,8 @@ export function PettyCashVoucherDetailsFields({
         </div>
       </ModuleSection>
 
-      <ModuleSection collapsible number={2} title="Voucher Information">
-        <div className="grid min-w-0 content-start gap-3 lg:[&>div]:grid-cols-[6.5rem_minmax(0,1fr)] 2xl:grid-cols-2">
+      <ModuleSection collapsible number={2} title="Voucher Information" className="@container min-w-0">
+        <div className="grid min-w-0 content-start gap-3 [&>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div]:grid-cols-[6.5rem_minmax(0,1fr)]">
           <TransactionTextField
             value={page.values.transactionNo}
             isReadonly

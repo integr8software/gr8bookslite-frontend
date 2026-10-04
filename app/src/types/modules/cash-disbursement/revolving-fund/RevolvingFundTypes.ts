@@ -10,7 +10,18 @@ export type RevolvingFundStatus = "Draft" | "For Approval" | "Saved" | "Disappro
 export type RevolvingFundFormStatus = "Open" | RevolvingFundStatus;
 export type RevolvingFundActionMode = "add" | "edit" | "view";
 export type RevolvingFundActionTab = "details" | "attachments";
-export type RevolvingFundConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "undoApprove" | "undoDisapprove" | "returnDraft" | "cancel" | "uncancelDraft" | "uncancelForApproval" | "uncancelSaved" | "uncancelDisapproved";
+export type RevolvingFundConfirmationAction =
+  | "save"
+  | "draft"
+  | "approve"
+  | "disapprove"
+  | "undoApproval"
+  | "undoDisapproval"
+  | "undoApprove"
+  | "undoDisapprove"
+  | "returnDraft"
+  | "cancel"
+  | "deleteDraft";
 export type RevolvingFundActionPageState = ReturnType<typeof useRevolvingFundActionPage>;
 
 export type RevolvingFundActionHeaderProps = {
@@ -21,6 +32,8 @@ export type RevolvingFundActionHeaderProps = {
   onConfirmationChange: (action: RevolvingFundConfirmationAction | null) => void;
   onPreview: () => void;
   page: RevolvingFundActionPageState;
+  approvalRemarks?: string;
+  onApprovalRemarksChange?: (remarks: string) => void;
 };
 
 export type RevolvingFundDetailsFieldsProps = {
@@ -231,4 +244,4 @@ export type RevolvingFundRecord = {
 };
 
 export type RevolvingFundFormErrors = Partial<Record<keyof RevolvingFundFormValues | "items", string>>;
-export type RevolvingFundUpdateStatusHandler = (record: RevolvingFundRecord, status: RevolvingFundStatus) => void;
+export type RevolvingFundUpdateStatusHandler = (record: RevolvingFundRecord, status: RevolvingFundStatus, reason?: string) => void;

@@ -88,12 +88,43 @@ export const PettyCashVoucherConfirmationDialogCopy: Record<PettyCashVoucherConf
     approve: { title: "Approve Petty Cash Voucher?", confirmLabel: "Approve" },
     disapprove: { title: "Disapprove Petty Cash Voucher?", confirmLabel: "Disapprove" },
     returnDraft: { title: "Return Petty Cash Voucher to Draft?", confirmLabel: "Return to Draft" },
-    cancel: { title: "Cancel Petty Cash Voucher?", confirmLabel: "Cancel" },
-    uncancelDraft: { title: "Uncancel Petty Cash Voucher?", confirmLabel: "Uncancel" },
-    uncancelForApproval: { title: "Uncancel Petty Cash Voucher?", confirmLabel: "Uncancel" },
-    uncancelSaved: { title: "Uncancel Petty Cash Voucher?", confirmLabel: "Uncancel" },
-    uncancelDisapproved: { title: "Uncancel Petty Cash Voucher?", confirmLabel: "Uncancel" },
+    undoApproval: { title: "Undo Petty Cash Voucher Approval?", confirmLabel: "Undo Approval" },
+    undoDisapproval: { title: "Undo Petty Cash Voucher Disapproval?", confirmLabel: "Undo Disapproval" },
+    cancel: { title: "Cancel Petty Cash Voucher?", confirmLabel: "Cancel Transaction" },
+    deleteDraft: { title: "Delete Petty Cash Voucher Draft?", confirmLabel: "Delete Draft" },
   };
+
+export function canApprovePettyCashVoucher(status: PettyCashVoucherStatus) {
+  return status === PettyCashVoucherStatuses.ForApproval;
+}
+
+export function canDisapprovePettyCashVoucher(status: PettyCashVoucherStatus) {
+  return status === PettyCashVoucherStatuses.ForApproval;
+}
+
+export function canReturnToDraftPettyCashVoucher(status: PettyCashVoucherStatus) {
+  return status === PettyCashVoucherStatuses.ForApproval || status === PettyCashVoucherStatuses.Disapproved;
+}
+
+export function canUndoApprovalPettyCashVoucher(status: PettyCashVoucherStatus) {
+  return status === PettyCashVoucherStatuses.Saved;
+}
+
+export function canUndoDisapprovalPettyCashVoucher(status: PettyCashVoucherStatus) {
+  return status === PettyCashVoucherStatuses.Disapproved;
+}
+
+export function canCancelPettyCashVoucher(status: PettyCashVoucherStatus) {
+  return (
+    status === PettyCashVoucherStatuses.ForApproval ||
+    status === PettyCashVoucherStatuses.Saved ||
+    status === PettyCashVoucherStatuses.Disapproved
+  );
+}
+
+export function canDeleteDraftPettyCashVoucher(status: PettyCashVoucherStatus) {
+  return status === PettyCashVoucherStatuses.Draft;
+}
 
 // List page columns
 export const PettyCashVoucherListColumns = [

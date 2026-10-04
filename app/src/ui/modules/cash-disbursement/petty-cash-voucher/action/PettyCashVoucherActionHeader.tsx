@@ -8,11 +8,14 @@ import {
   PettyCashVoucherFormPageCopy,
   PettyCashVoucherLink,
   PettyCashVoucherStatuses,
+  canCancelPettyCashVoucher,
+  canReturnToDraftPettyCashVoucher,
+  canUndoApprovalPettyCashVoucher,
+  canUndoDisapprovalPettyCashVoucher,
 } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import {
   canEditPettyCashVoucher,
   getPettyCashVoucherStatusDialogCopy,
-  getPettyCashVoucherUncancelStatus,
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import type { PettyCashVoucherActionHeaderProps } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
@@ -36,6 +39,8 @@ export function PettyCashVoucherActionHeader({
   onConfirmationChange,
   onPreview,
   page,
+  approvalRemarks = "",
+  onApprovalRemarksChange,
 }: PettyCashVoucherActionHeaderProps) {
   const transactionNo = page.record?.transactionNo ?? page.values.transactionNo;
   const isSaveAction = page.mode === "add";
@@ -44,7 +49,7 @@ export function PettyCashVoucherActionHeader({
       ? getPettyCashVoucherStatusDialogCopy(
           confirmation,
           transactionNo,
-          confirmation.startsWith("uncancel") ? getPettyCashVoucherUncancelStatus(confirmation) : undefined,
+          page.record?.status,
         )
       : null;
   const title =
@@ -70,13 +75,19 @@ export function PettyCashVoucherActionHeader({
     statusDialogCopy?.description ??
     (confirmation === "save"
       ? isSaveAction
-        ? `This will save and submit ${transactionNo}.`
+        ? hasApprovalSetup
+          ? `This will save and submit ${transactionNo}.`
+          : `This will save ${transactionNo}.`
         : `This will update ${transactionNo}.`
       : `This will save ${transactionNo} as draft.`);
   const dialogConfirmLabel =
     statusDialogCopy?.confirmLabel ??
-    (confirmation === "save" && !isSaveAction
-      ? "Update"
+    (confirmation === "save"
+      ? isSaveAction
+        ? hasApprovalSetup
+          ? "Save and Submit"
+          : "Save"
+        : "Update"
       : confirmation
         ? PettyCashVoucherConfirmationDialogCopy[confirmation].confirmLabel
         : "Confirm");
@@ -122,10 +133,7 @@ export function PettyCashVoucherActionHeader({
                 onRefresh={onCopyFromRefresh}
               />
             ) : null}
-            {page.mode === "view" &&
-            page.record &&
-            (page.record.status === PettyCashVoucherStatuses.ForApproval ||
-              page.record.status === PettyCashVoucherStatuses.Disapproved) ? (
+            {page.mode === "view" && page.record && canCancelPettyCashVoucher(page.record.status) ? (
               <ModuleActionButton
                 variant="secondary"
                 icon={Ban}
@@ -134,13 +142,31 @@ export function PettyCashVoucherActionHeader({
                 onAction={() => onConfirmationChange("cancel")}
               />
             ) : null}
-            {page.mode === "view" && (page.record?.status === PettyCashVoucherStatuses.ForApproval || page.record?.status === PettyCashVoucherStatuses.Disapproved) ? (
+            {page.mode === "view" && page.record && canReturnToDraftPettyCashVoucher(page.record.status) && hasApprovalSetup ? (
               <ModuleActionButton
                 variant="secondary"
                 icon={Undo2}
                 label="Return to Draft"
                 disabled={page.isSubmitting}
                 onAction={() => onConfirmationChange("returnDraft")}
+              />
+            ) : null}
+            {page.mode === "view" && page.record && canUndoApprovalPettyCashVoucher(page.record.status) && hasApprovalSetup ? (
+              <ModuleActionButton
+                variant="secondary"
+                icon={Undo2}
+                label="Undo Approval"
+                disabled={page.isSubmitting}
+                onAction={() => onConfirmationChange("undoApproval")}
+              />
+            ) : null}
+            {page.mode === "view" && page.record && canUndoDisapprovalPettyCashVoucher(page.record.status) && hasApprovalSetup ? (
+              <ModuleActionButton
+                variant="secondary"
+                icon={Undo2}
+                label="Undo Disapproval"
+                disabled={page.isSubmitting}
+                onAction={() => onConfirmationChange("undoDisapproval")}
               />
             ) : null}
             {page.mode === "view" && page.record && canEditPettyCashVoucher(page.record.status) ? (
@@ -154,7 +180,10 @@ export function PettyCashVoucherActionHeader({
                 disabled={page.isSubmitting}
                 label={isSaveAction ? "Save" : "Update"}
                 onAction={() => {
-                  if (page.validate(PettyCashVoucherStatuses.ForApproval)) onConfirmationChange("save");
+                  const targetStatus = hasApprovalSetup
+                    ? PettyCashVoucherStatuses.ForApproval
+                    : PettyCashVoucherStatuses.Saved;
+                  if (page.validate(targetStatus)) onConfirmationChange("save");
                 }}
                 menuItems={
                   page.mode === "add"
@@ -179,7 +208,7 @@ export function PettyCashVoucherActionHeader({
           title={dialogTitle}
           description={dialogDescription}
           confirmLabel={dialogConfirmLabel}
-          cancelLabel={statusDialogCopy ? "Keep Current Status" : "Cancel"}
+          cancelLabel={statusDialogCopy?.cancelLabel ?? "Cancel"}
           iconTone={statusDialogCopy?.iconTone ?? (confirmation === "save" ? (isSaveAction ? "save" : "update") : "save")}
           isPending={page.isSubmitting || isApprovalActionPending}
           pendingLabel={
@@ -187,7 +216,27 @@ export function PettyCashVoucherActionHeader({
             (isApprovalActionPending ? "Processing..." : confirmation === "save" && !isSaveAction ? "Updating..." : "Saving...")
           }
           tone={statusDialogCopy?.tone ?? "default"}
-          onCancel={() => onConfirmationChange(null)}
+          isConfirmDisabled={confirmation === "disapprove" && !approvalRemarks.trim()}
+          content={
+            confirmation === "disapprove" ? (
+              <label className="block text-left">
+                <span className="text-xs font-semibold uppercase tracking-wider text-darknavy/70">
+                  Reason for Disapproval <span className="text-rose-500">*</span>
+                </span>
+                <textarea
+                  value={approvalRemarks}
+                  onChange={(e) => onApprovalRemarksChange?.(e.target.value)}
+                  placeholder="Enter reason for disapproval..."
+                  rows={3}
+                  className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                />
+              </label>
+            ) : undefined
+          }
+          onCancel={() => {
+            onConfirmationChange(null);
+            onApprovalRemarksChange?.("");
+          }}
           onConfirm={onConfirm}
         />
       ) : null}

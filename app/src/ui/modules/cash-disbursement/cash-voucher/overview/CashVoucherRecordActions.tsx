@@ -1,11 +1,20 @@
 import { useState } from "react";
-import { Ban, Edit3, Eye, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { Ban, Edit3, Eye, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
 import {
   CashVoucherStatuses,
   getCashVoucherEditLink,
   getCashVoucherViewLink,
 } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
-import { canApproveCashVoucherStatus, canCancelCashVoucherStatus, canDisapproveCashVoucherStatus, canEditCashVoucherStatus, getCashVoucherStatusDialogCopy } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherActionData";
+import {
+  canApproveCashVoucherStatus,
+  canCancelCashVoucherStatus,
+  canDeleteDraftCashVoucherStatus,
+  canDisapproveCashVoucherStatus,
+  canEditCashVoucherStatus,
+  canReturnToDraftCashVoucherStatus,
+  canUndoDisapprovalCashVoucherStatus,
+  getCashVoucherStatusDialogCopy,
+} from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherActionData";
 import type {
   CashVoucherPreviewRow,
   CashVoucherStatus,
@@ -19,52 +28,88 @@ import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 
 export function CashVoucherRecordActions({
+  hasApprovalSetup,
   row,
   onUpdateStatus,
+  onDeleteRecord,
 }: {
+  hasApprovalSetup?: boolean;
   row: CashVoucherPreviewRow;
-  onUpdateStatus: (row: CashVoucherPreviewRow, status: CashVoucherStatus) => void;
+  onUpdateStatus: (row: CashVoucherPreviewRow, status: CashVoucherStatus, reason?: string) => void;
+  onDeleteRecord?: (row: CashVoucherPreviewRow) => void;
 }) {
-  const [statusToConfirm, setStatusToConfirm] = useState<CashVoucherStatus | null>(null);
+  const [dialogAction, setDialogAction] = useState<"approve" | "disapprove" | "returnDraft" | "undoDisapproval" | "cancel" | "deleteDraft" | null>(null);
+  const [reason, setReason] = useState("");
   const transactionId = row.transaction.id;
   const recordLabel = row.voucher?.voucherNo ?? row.transaction.transactionNo;
   const status = row.voucher?.status ?? row.transaction.status;
   const canEdit = row.voucher && canEditCashVoucherStatus(status);
-  const isPosted = status === CashVoucherStatuses.Posted;
-  const isDisapproved = status === CashVoucherStatuses.Disapproved;
-  const isCancelled = status === CashVoucherStatuses.Cancelled;
-  const approvalUndoStatus: CashVoucherStatus = CashVoucherStatuses.ForApproval;
-  const cancelStatus: CashVoucherStatus = isCancelled
-    ? row.voucher
-      ? CashVoucherStatuses.Draft
-      : CashVoucherStatuses.ForApproval
-    : CashVoucherStatuses.Cancelled;
-  const statusDialogCopy = statusToConfirm ? getCashVoucherStatusDialogCopy(statusToConfirm, recordLabel, status) : null;
-  const items: ModuleActionMenuItem[] = [
-    {
-      disabled: !canApproveCashVoucherStatus(status),
-      icon: isPosted ? Undo2 : ThumbsUp,
-      label: isPosted ? "Undo Approved" : "Approve",
-      onSelect: () => setStatusToConfirm(isPosted ? approvalUndoStatus : CashVoucherStatuses.Posted),
+
+  const statusDialogCopy = dialogAction
+    ? getCashVoucherStatusDialogCopy(dialogAction, recordLabel, status)
+    : null;
+
+  const items: ModuleActionMenuItem[] = [];
+
+  if (canApproveCashVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+    items.push({
       type: "button",
-    },
-    {
-      disabled: !canDisapproveCashVoucherStatus(status),
-      icon: isDisapproved ? Undo2 : ThumbsDown,
-      label: isDisapproved ? "Undo Disapproved" : "Disapprove",
-      onSelect: () => setStatusToConfirm(isDisapproved ? approvalUndoStatus : CashVoucherStatuses.Disapproved),
-      tone: isDisapproved ? "default" : "danger",
+      icon: ThumbsUp,
+      label: "Approve",
+      onSelect: () => setDialogAction("approve"),
+    });
+  }
+
+  if (canDisapproveCashVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+    items.push({
       type: "button",
-    },
-    {
-      disabled: !canCancelCashVoucherStatus(status),
-      icon: isCancelled ? Undo2 : Ban,
-      label: isCancelled ? "Undo Cancelled" : "Cancel",
-      onSelect: () => setStatusToConfirm(cancelStatus),
-      tone: isCancelled ? "default" : "warning",
+      icon: ThumbsDown,
+      label: "Disapprove",
+      tone: "danger",
+      onSelect: () => {
+        setReason("");
+        setDialogAction("disapprove");
+      },
+    });
+  }
+
+  if (canReturnToDraftCashVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+    items.push({
       type: "button",
-    },
-  ];
+      icon: Undo2,
+      label: "Return to Draft",
+      onSelect: () => setDialogAction("returnDraft"),
+    });
+  }
+
+  if (canUndoDisapprovalCashVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+    items.push({
+      type: "button",
+      icon: Undo2,
+      label: "Undo Disapproval",
+      onSelect: () => setDialogAction("undoDisapproval"),
+    });
+  }
+
+  if (canCancelCashVoucherStatus(status)) {
+    items.push({
+      type: "button",
+      icon: Ban,
+      label: "Cancel",
+      tone: "danger",
+      onSelect: () => setDialogAction("cancel"),
+    });
+  }
+
+  if (canDeleteDraftCashVoucherStatus(status) && onDeleteRecord) {
+    items.push({
+      type: "button",
+      icon: Trash2,
+      label: "Delete Draft",
+      tone: "danger",
+      onSelect: () => setDialogAction("deleteDraft"),
+    });
+  }
 
   return (
     <>
@@ -93,30 +138,61 @@ export function CashVoucherRecordActions({
             variant="edit"
           />
         )}
-        <ModuleActionMenu
-          className="[&>button]:h-9 [&>button]:w-9"
-          items={items}
-          label={`More actions for cash voucher ${recordLabel}`}
-        />
+        {items.length > 0 ? (
+          <ModuleActionMenu
+            className="[&>button]:h-9 [&>button]:w-9"
+            items={items}
+            label={`More actions for cash voucher ${recordLabel}`}
+          />
+        ) : null}
       </ModuleTableActions>
-      {statusDialogCopy ? (
+      {dialogAction && statusDialogCopy ? (
         <AppDialog
           isOpen
           title={statusDialogCopy.title}
           description={statusDialogCopy.description}
-          cancelLabel="Keep Current Status"
+          cancelLabel={statusDialogCopy.cancelLabel ?? "Cancel"}
           confirmLabel={statusDialogCopy.confirmLabel}
           iconTone={statusDialogCopy.iconTone}
           pendingLabel={statusDialogCopy.pendingLabel}
           tone={statusDialogCopy.tone}
-          onCancel={() => setStatusToConfirm(null)}
+          isConfirmDisabled={dialogAction === "disapprove" && !reason.trim()}
+          content={
+            dialogAction === "disapprove" ? (
+              <label className="block text-left">
+                <span className="text-xs font-semibold uppercase tracking-wider text-darknavy/70">
+                  Reason for Disapproval <span className="text-rose-500">*</span>
+                </span>
+                <textarea
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Enter reason for disapproval..."
+                  rows={3}
+                  className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                />
+              </label>
+            ) : undefined
+          }
+          onCancel={() => {
+            setDialogAction(null);
+            setReason("");
+          }}
           onConfirm={() => {
-            if (!statusToConfirm) {
-              return;
+            if (dialogAction === "deleteDraft") {
+              onDeleteRecord?.(row);
+            } else if (dialogAction === "approve") {
+              onUpdateStatus(row, CashVoucherStatuses.Posted);
+            } else if (dialogAction === "disapprove") {
+              onUpdateStatus(row, CashVoucherStatuses.Disapproved, reason.trim());
+            } else if (dialogAction === "returnDraft") {
+              onUpdateStatus(row, CashVoucherStatuses.Draft);
+            } else if (dialogAction === "undoDisapproval") {
+              onUpdateStatus(row, CashVoucherStatuses.ForApproval);
+            } else if (dialogAction === "cancel") {
+              onUpdateStatus(row, CashVoucherStatuses.Cancelled);
             }
-
-            onUpdateStatus(row, statusToConfirm);
-            setStatusToConfirm(null);
+            setDialogAction(null);
+            setReason("");
           }}
         />
       ) : null}

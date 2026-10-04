@@ -19,9 +19,11 @@ import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/
 import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import { getColumnMetaClassName, joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 
 export function CashAdvanceOverviewPage() {
-  const { entries, isLoading, lastSyncedAt, refreshRecords, updateEntryStatus } = useCashAdvanceStore();
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("CA");
+  const { deleteEntry, entries, isLoading, lastSyncedAt, refreshRecords, updateEntryStatus } = useCashAdvanceStore();
   const tableState = useCashAdvanceTable(entries);
 
   return (
@@ -71,7 +73,12 @@ export function CashAdvanceOverviewPage() {
               {row.getVisibleCells().map((cell) => (
                 <td key={cell.id} className={joinClasses("px-4 py-4 align-middle text-sm text-darknavy", getColumnMetaClassName(cell.column.columnDef.meta))}>
                   {renderCashAdvanceTableCell(cell.column.id, row.original, () => (
-                    <CashAdvanceRecordActions record={row.original} onUpdateStatus={updateEntryStatus} />
+                    <CashAdvanceRecordActions
+                      hasApprovalSetup={hasApprovalSetup}
+                      record={row.original}
+                      onUpdateStatus={updateEntryStatus}
+                      onDeleteRecord={deleteEntry}
+                    />
                   )) ?? flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}

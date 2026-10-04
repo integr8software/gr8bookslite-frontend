@@ -76,7 +76,8 @@ export function useDisbursementVoucherStore<TSelected = DisbursementVoucherStore
   }, [queryClient]);
 
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: DisbursementVoucherStatus }) => updateDisbursementVoucherStatusApi(id, status),
+    mutationFn: async ({ id, status, reason }: { id: string; status: DisbursementVoucherStatus; reason?: string }) =>
+      updateDisbursementVoucherStatusApi(id, status, reason),
     onSuccess: (updated) => {
       queryClient.setQueryData<DisbursementVoucherRecord[]>(
         DisbursementVoucherQueryKeys.records(activeCompanyId, activeBranchId),
@@ -85,7 +86,10 @@ export function useDisbursementVoucherStore<TSelected = DisbursementVoucherStore
       refreshRecords();
       toast.success("Disbursement Voucher status updated.");
     },
-    onError: () => toast.error("Could not update Disbursement Voucher status. Please try again."),
+    onError: (error: any) => {
+      const message = error?.response?.data?.message || error?.message || "Could not update Disbursement Voucher status. Please try again.";
+      toast.error(message);
+    },
   });
 
   const deleteVoucherMutation = useMutation({
@@ -99,10 +103,11 @@ export function useDisbursementVoucherStore<TSelected = DisbursementVoucherStore
         (current = []) => current.filter((voucher) => voucher.id !== voucherId),
       );
       refreshRecords();
-      toast.success("Disbursement Voucher Deleted.");
+      toast.success("Disbursement Voucher draft deleted.");
     },
-    onError: () => {
-      toast.error("Could not delete Disbursement Voucher. Please try again.");
+    onError: (error: any) => {
+      const message = error?.response?.data?.message || error?.message || "Could not delete Disbursement Voucher. Please try again.";
+      toast.error(message);
     },
   });
 
@@ -144,9 +149,11 @@ export function useDisbursementVoucherStore<TSelected = DisbursementVoucherStore
       transactions: previewRows.map((row) => row.transaction),
       vouchers,
       addTransaction: () => undefined,
-      updateTransaction: (transaction) => updateStatusMutation.mutate({ id: transaction.id, status: transaction.status }),
+      updateTransaction: (transaction, reason) =>
+        updateStatusMutation.mutate({ id: transaction.id, status: transaction.status, reason }),
       addVoucher: () => refreshRecords(),
-      updateVoucher: (voucher) => updateStatusMutation.mutate({ id: voucher.id, status: voucher.status }),
+      updateVoucher: (voucher, reason) =>
+        updateStatusMutation.mutate({ id: voucher.id, status: voucher.status, reason }),
       deleteVoucher: (voucherId) => deleteVoucherMutation.mutate(voucherId),
       isLoading: vouchersQuery.isLoading,
       lastSyncedAt: vouchersQuery.dataUpdatedAt,

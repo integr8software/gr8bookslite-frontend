@@ -333,32 +333,34 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   }
 
   const updateStatusMutation = useMutation({
-    mutationFn: async (status: PettyCashReplenishmentStatus) => {
-      return await updatePettyCashReplenishmentStatusApi(params.recordId!, status);
+    mutationFn: async ({ status, reason }: { status: PettyCashReplenishmentStatus; reason?: string }) => {
+      return await updatePettyCashReplenishmentStatusApi(params.recordId!, status, reason);
     },
-    onSuccess: (updatedRecord, status) => {
+    onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.all });
+      const finalStatus = updatedRecord.status ?? status;
       recordPettyCashReplenishmentAuditLog("UPDATE", updatedRecord, {
         branchId: activeBranchId,
         branchName: activeBranchName,
-      }, `Petty Cash Replenishment ${updatedRecord.transactionNo} status changed to ${status}.`);
+      }, `Petty Cash Replenishment ${updatedRecord.transactionNo} status changed to ${finalStatus}.`);
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "PCR", params.recordId] });
       queryClient.invalidateQueries({ queryKey: ["petty-cash-replenishment", "audit-trail", params.recordId] });
       queryClient.setQueryData(PettyCashReplenishmentQueryKeys.record(params.recordId), updatedRecord);
-      setValues((current) => ({ ...current, status }));
-      setInitialValues((current) => ({ ...current, status }));
-      toast.success(`Petty Cash Replenishment status updated to ${status}.`);
+      setValues((current) => ({ ...current, status: finalStatus }));
+      setInitialValues((current) => ({ ...current, status: finalStatus }));
+      toast.success(`Petty Cash Replenishment status updated to ${finalStatus}.`);
     },
-    onError: (error: unknown) => {
-      toast.error(error instanceof Error ? error.message : "Failed to update Petty Cash Replenishment status.");
+    onError: (error: any) => {
+      const message = error?.response?.data?.message || (error instanceof Error ? error.message : "Failed to update Petty Cash Replenishment status.");
+      toast.error(message);
     },
   });
 
-  async function handleUpdateStatus(status: PettyCashReplenishmentStatus): Promise<boolean> {
+  async function handleUpdateStatus(status: PettyCashReplenishmentStatus, reason?: string): Promise<boolean> {
     if (!params.recordId) return false;
     try {
-      await updateStatusMutation.mutateAsync(status);
+      await updateStatusMutation.mutateAsync({ status, reason });
       return true;
     } catch {
       return false;

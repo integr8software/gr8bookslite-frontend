@@ -1,11 +1,14 @@
 import { useState } from "react";
-import { Ban, Edit3, Eye, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { Ban, Edit3, Eye, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
 import {
   DisbursementVoucherStatuses,
   canApproveDisbursementVoucherStatus,
   canCancelDisbursementVoucherStatus,
+  canDeleteDraftDisbursementVoucherStatus,
   canDisapproveDisbursementVoucherStatus,
   canEditDisbursementVoucherStatus,
+  canReturnToDraftDisbursementVoucherStatus,
+  canUndoDisapprovalDisbursementVoucherStatus,
   getDisbursementVoucherStatusDialogCopy,
   getDisbursementVoucherEditLink,
   getDisbursementVoucherViewLink,
@@ -23,52 +26,88 @@ import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 
 export function DisbursementVoucherRecordActions({
+  hasApprovalSetup,
   row,
   onUpdateStatus,
+  onDeleteRecord,
 }: {
+  hasApprovalSetup?: boolean;
   row: DisbursementVoucherPreviewRow;
-  onUpdateStatus: (row: DisbursementVoucherPreviewRow, status: DisbursementVoucherStatus) => void;
+  onUpdateStatus: (row: DisbursementVoucherPreviewRow, status: DisbursementVoucherStatus, reason?: string) => void;
+  onDeleteRecord?: (row: DisbursementVoucherPreviewRow) => void;
 }) {
-  const [statusToConfirm, setStatusToConfirm] = useState<DisbursementVoucherStatus | null>(null);
+  const [dialogAction, setDialogAction] = useState<"approve" | "disapprove" | "returnDraft" | "undoDisapproval" | "cancel" | "deleteDraft" | null>(null);
+  const [reason, setReason] = useState("");
   const transactionId = row.transaction.id;
   const recordLabel = row.voucher?.voucherNo ?? row.transaction.transactionNo;
   const status = row.voucher?.status ?? row.transaction.status;
   const canEdit = row.voucher && canEditDisbursementVoucherStatus(status);
-  const isPosted = status === DisbursementVoucherStatuses.Posted;
-  const isDisapproved = status === DisbursementVoucherStatuses.Disapproved;
-  const isCancelled = status === DisbursementVoucherStatuses.Cancelled;
-  const approvalUndoStatus: DisbursementVoucherStatus = DisbursementVoucherStatuses.ForApproval;
-  const cancelStatus: DisbursementVoucherStatus = isCancelled
-    ? row.voucher
-      ? DisbursementVoucherStatuses.Draft
-      : DisbursementVoucherStatuses.ForApproval
-    : DisbursementVoucherStatuses.Cancelled;
-  const statusDialogCopy = statusToConfirm ? getDisbursementVoucherStatusDialogCopy(statusToConfirm, recordLabel, status) : null;
-  const items: ModuleActionMenuItem[] = [
-    {
-      disabled: !canApproveDisbursementVoucherStatus(status),
-      icon: isPosted ? Undo2 : ThumbsUp,
-      label: isPosted ? "Undo Approved" : "Approve",
-      onSelect: () => setStatusToConfirm(isPosted ? approvalUndoStatus : DisbursementVoucherStatuses.Posted),
+
+  const statusDialogCopy = dialogAction
+    ? getDisbursementVoucherStatusDialogCopy(dialogAction, recordLabel, status)
+    : null;
+
+  const items: ModuleActionMenuItem[] = [];
+
+  if (canApproveDisbursementVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+    items.push({
       type: "button",
-    },
-    {
-      disabled: !canDisapproveDisbursementVoucherStatus(status),
-      icon: isDisapproved ? Undo2 : ThumbsDown,
-      label: isDisapproved ? "Undo Disapproved" : "Disapprove",
-      onSelect: () => setStatusToConfirm(isDisapproved ? approvalUndoStatus : DisbursementVoucherStatuses.Disapproved),
-      tone: isDisapproved ? "default" : "danger",
+      icon: ThumbsUp,
+      label: "Approve",
+      onSelect: () => setDialogAction("approve"),
+    });
+  }
+
+  if (canDisapproveDisbursementVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+    items.push({
       type: "button",
-    },
-    {
-      disabled: !canCancelDisbursementVoucherStatus(status),
-      icon: isCancelled ? Undo2 : Ban,
-      label: isCancelled ? "Undo Cancelled" : "Cancel",
-      onSelect: () => setStatusToConfirm(cancelStatus),
-      tone: isCancelled ? "default" : "danger",
+      icon: ThumbsDown,
+      label: "Disapprove",
+      tone: "danger",
+      onSelect: () => {
+        setReason("");
+        setDialogAction("disapprove");
+      },
+    });
+  }
+
+  if (canReturnToDraftDisbursementVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+    items.push({
       type: "button",
-    },
-  ];
+      icon: Undo2,
+      label: "Return to Draft",
+      onSelect: () => setDialogAction("returnDraft"),
+    });
+  }
+
+  if (canUndoDisapprovalDisbursementVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+    items.push({
+      type: "button",
+      icon: Undo2,
+      label: "Undo Disapproval",
+      onSelect: () => setDialogAction("undoDisapproval"),
+    });
+  }
+
+  if (canCancelDisbursementVoucherStatus(status)) {
+    items.push({
+      type: "button",
+      icon: Ban,
+      label: "Cancel",
+      tone: "danger",
+      onSelect: () => setDialogAction("cancel"),
+    });
+  }
+
+  if (canDeleteDraftDisbursementVoucherStatus(status) && onDeleteRecord) {
+    items.push({
+      type: "button",
+      icon: Trash2,
+      label: "Delete Draft",
+      tone: "danger",
+      onSelect: () => setDialogAction("deleteDraft"),
+    });
+  }
 
   return (
     <>
@@ -97,30 +136,61 @@ export function DisbursementVoucherRecordActions({
             variant="edit"
           />
         )}
-        <ModuleActionMenu
-          className="[&>button]:h-9 [&>button]:w-9"
-          items={items}
-          label={`More actions for disbursement voucher ${recordLabel}`}
-        />
+        {items.length > 0 ? (
+          <ModuleActionMenu
+            className="[&>button]:h-9 [&>button]:w-9"
+            items={items}
+            label={`More actions for disbursement voucher ${recordLabel}`}
+          />
+        ) : null}
       </ModuleTableActions>
-      {statusDialogCopy ? (
+      {dialogAction && statusDialogCopy ? (
         <AppDialog
           isOpen
           title={statusDialogCopy.title}
           description={statusDialogCopy.description}
-          cancelLabel="Keep Current Status"
+          cancelLabel={statusDialogCopy.cancelLabel ?? "Cancel"}
           confirmLabel={statusDialogCopy.confirmLabel}
           iconTone={statusDialogCopy.iconTone}
           pendingLabel={statusDialogCopy.pendingLabel}
           tone={statusDialogCopy.tone}
-          onCancel={() => setStatusToConfirm(null)}
+          isConfirmDisabled={dialogAction === "disapprove" && !reason.trim()}
+          content={
+            dialogAction === "disapprove" ? (
+              <label className="block text-left">
+                <span className="text-xs font-semibold uppercase tracking-wider text-darknavy/70">
+                  Reason for Disapproval <span className="text-rose-500">*</span>
+                </span>
+                <textarea
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Enter reason for disapproval..."
+                  rows={3}
+                  className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                />
+              </label>
+            ) : undefined
+          }
+          onCancel={() => {
+            setDialogAction(null);
+            setReason("");
+          }}
           onConfirm={() => {
-            if (!statusToConfirm) {
-              return;
+            if (dialogAction === "deleteDraft") {
+              onDeleteRecord?.(row);
+            } else if (dialogAction === "approve") {
+              onUpdateStatus(row, DisbursementVoucherStatuses.Posted);
+            } else if (dialogAction === "disapprove") {
+              onUpdateStatus(row, DisbursementVoucherStatuses.Disapproved, reason.trim());
+            } else if (dialogAction === "returnDraft") {
+              onUpdateStatus(row, DisbursementVoucherStatuses.Draft);
+            } else if (dialogAction === "undoDisapproval") {
+              onUpdateStatus(row, DisbursementVoucherStatuses.ForApproval);
+            } else if (dialogAction === "cancel") {
+              onUpdateStatus(row, DisbursementVoucherStatuses.Cancelled);
             }
-
-            onUpdateStatus(row, statusToConfirm);
-            setStatusToConfirm(null);
+            setDialogAction(null);
+            setReason("");
           }}
         />
       ) : null}

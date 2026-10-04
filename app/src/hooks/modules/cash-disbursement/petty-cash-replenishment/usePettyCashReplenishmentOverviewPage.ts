@@ -82,15 +82,17 @@ export function usePettyCashReplenishmentOverviewPage() {
   }, [queryClient]);
 
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: PettyCashReplenishmentStatus }) => {
-      return await updatePettyCashReplenishmentStatusApi(id, status);
+    mutationFn: async ({ id, status, reason }: { id: string; status: PettyCashReplenishmentStatus; reason?: string }) => {
+      return await updatePettyCashReplenishmentStatusApi(id, status, reason);
     },
-    onSuccess: (_, { status }) => {
+    onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.all });
-      toast.success(`Petty Cash Replenishment marked as ${status}.`);
+      const finalStatus = updatedRecord?.status ?? status;
+      toast.success(`Petty Cash Replenishment marked as ${finalStatus}.`);
     },
-    onError: (error: unknown) => {
-      toast.error(error instanceof Error ? error.message : "Could not update the Petty Cash Replenishment status.");
+    onError: (error: any) => {
+      const message = error?.response?.data?.message || (error instanceof Error ? error.message : "Could not update the Petty Cash Replenishment status.");
+      toast.error(message);
     },
   });
 
@@ -102,8 +104,9 @@ export function usePettyCashReplenishmentOverviewPage() {
       queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.all });
       toast.success("Petty Cash Replenishment deleted successfully.");
     },
-    onError: () => {
-      toast.error("Could not delete Petty Cash Replenishment.");
+    onError: (error: any) => {
+      const message = error?.response?.data?.message || (error instanceof Error ? error.message : "Could not delete Petty Cash Replenishment.");
+      toast.error(message);
     },
   });
 
@@ -262,8 +265,8 @@ export function usePettyCashReplenishmentOverviewPage() {
     ];
   }, [records, statusFilter]);
 
-  const onUpdateStatus = (record: PettyCashReplenishmentRecord, status: PettyCashReplenishmentStatus) => {
-    updateStatusMutation.mutate({ id: record.id, status });
+  const onUpdateStatus = (record: PettyCashReplenishmentRecord, status: PettyCashReplenishmentStatus, reason?: string) => {
+    updateStatusMutation.mutate({ id: record.id, status, reason });
   };
 
   const onDeleteRecord = (record: PettyCashReplenishmentRecord) => {

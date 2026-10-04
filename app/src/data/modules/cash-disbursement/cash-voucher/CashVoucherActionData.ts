@@ -26,51 +26,85 @@ export function canDisapproveCashVoucherStatus(status: CashVoucherStatus) {
   return status === CashVoucherStatuses.ForApproval;
 }
 
-export function canCancelCashVoucherStatus(status: CashVoucherStatus) {
+export function canReturnToDraftCashVoucherStatus(status: CashVoucherStatus) {
   return status === CashVoucherStatuses.ForApproval || status === CashVoucherStatuses.Disapproved;
+}
+
+export function canUndoDisapprovalCashVoucherStatus(status: CashVoucherStatus) {
+  return status === CashVoucherStatuses.Disapproved;
+}
+
+export function canCancelCashVoucherStatus(status: CashVoucherStatus) {
+  return (
+    status === CashVoucherStatuses.ForApproval ||
+    status === CashVoucherStatuses.Posted ||
+    status === CashVoucherStatuses.Disapproved
+  );
+}
+
+export function canDeleteDraftCashVoucherStatus(status: CashVoucherStatus) {
+  return status === CashVoucherStatuses.Draft;
 }
 
 export function getCashVoucherSubmitDialogCopy(mode: CashVoucherFormMode, status: CashVoucherStatus, recordLabel = "this cash voucher") {
   const action = mode === CashVoucherFormModes.Edit ? "update" : status === CashVoucherStatuses.Draft ? "draft" : "save";
+  const isPlainSave = status === CashVoucherStatuses.Posted;
   const description = action === "update"
     ? `This will update ${recordLabel}.`
     : action === "draft"
       ? `This will save ${recordLabel} as draft.`
-      : `This will save and submit ${recordLabel}.`;
+      : isPlainSave
+        ? `This will save ${recordLabel}.`
+        : `This will save and submit ${recordLabel}.`;
 
-  return { ...CashVoucherConfirmationDialogCopy[action], description };
+  const confirmLabel = isPlainSave && action === "save" ? "Save" : CashVoucherConfirmationDialogCopy[action].confirmLabel;
+
+  return { ...CashVoucherConfirmationDialogCopy[action], confirmLabel, description };
 }
 
-export function getCashVoucherStatusDialogCopy(status: CashVoucherStatus, recordLabel: string, currentStatus?: CashVoucherStatus) {
-  if (status === CashVoucherStatuses.ForApproval && currentStatus === CashVoucherStatuses.Posted) {
+export function getCashVoucherStatusDialogCopy(
+  actionOrStatus: CashVoucherStatus | CashVoucherConfirmationAction,
+  recordLabel: string,
+  currentStatus?: CashVoucherStatus,
+) {
+  if (actionOrStatus === "deleteDraft") {
     return {
-      ...CashVoucherConfirmationDialogCopy.undoApprove,
-      description: `This will undo the approval of ${recordLabel} and return it to For Approval.`,
+      ...CashVoucherConfirmationDialogCopy.deleteDraft,
+      description: "This saved draft will be deleted and removed from the active draft list.",
     };
   }
 
-  if (status === CashVoucherStatuses.ForApproval && currentStatus === CashVoucherStatuses.Disapproved) {
+  if (
+    actionOrStatus === "returnDraft" ||
+    (actionOrStatus === CashVoucherStatuses.Draft && currentStatus !== CashVoucherStatuses.Draft)
+  ) {
+    const cancelLabel = currentStatus ? `Keep ${currentStatus}` : "Keep Current Status";
     return {
-      ...CashVoucherConfirmationDialogCopy.undoDisapprove,
-      description: `This will undo the disapproval of ${recordLabel} and return it to For Approval.`,
+      ...CashVoucherConfirmationDialogCopy.returnDraft,
+      cancelLabel,
+      description: "This transaction will be withdrawn from approval so you can edit and submit it again.",
     };
   }
 
-  if (currentStatus === CashVoucherStatuses.Cancelled) {
+  if (
+    actionOrStatus === "undoDisapproval" ||
+    actionOrStatus === "undoDisapprove" ||
+    (actionOrStatus === CashVoucherStatuses.ForApproval && currentStatus === CashVoucherStatuses.Disapproved)
+  ) {
     return {
-      ...CashVoucherConfirmationDialogCopy.undoCancel,
-      description: `This will undo the cancellation of ${recordLabel}.`,
+      ...CashVoucherConfirmationDialogCopy.undoDisapproval,
+      description: `This will undo the disapproval of ${recordLabel} and return it to For Approval for another review.`,
     };
   }
 
-  if (status === CashVoucherStatuses.Posted) {
+  if (actionOrStatus === "approve" || actionOrStatus === CashVoucherStatuses.Posted) {
     return {
       ...CashVoucherConfirmationDialogCopy.approve,
-      description: `This will approve ${recordLabel} and update its status to Posted.`,
+      description: `This will approve ${recordLabel}.`,
     };
   }
 
-  if (status === CashVoucherStatuses.Disapproved) {
+  if (actionOrStatus === "disapprove" || actionOrStatus === CashVoucherStatuses.Disapproved) {
     return {
       ...CashVoucherConfirmationDialogCopy.disapprove,
       description: `This will mark ${recordLabel} as Disapproved.`,
@@ -79,7 +113,7 @@ export function getCashVoucherStatusDialogCopy(status: CashVoucherStatus, record
 
   return {
     ...CashVoucherConfirmationDialogCopy.cancel,
-    description: `This will mark ${recordLabel} as Cancelled.`,
+    description: "This transaction will be marked Cancelled and removed from active processing.",
   };
 }
 
@@ -95,6 +129,14 @@ export function createInitialCashVoucherFormValues({
 }
 
 export function canUpdateCashVoucherStatus(currentStatus: CashVoucherStatus, nextStatus: CashVoucherStatus) {
+  if (currentStatus === CashVoucherStatuses.Cancelled) {
+    return false;
+  }
+
+  if (currentStatus === CashVoucherStatuses.Posted) {
+    return nextStatus === CashVoucherStatuses.Cancelled;
+  }
+
   if (nextStatus === CashVoucherStatuses.Posted) {
     return canApproveCashVoucherStatus(currentStatus);
   }
@@ -108,14 +150,11 @@ export function canUpdateCashVoucherStatus(currentStatus: CashVoucherStatus, nex
   }
 
   if (nextStatus === CashVoucherStatuses.ForApproval) {
-    return (
-      currentStatus === CashVoucherStatuses.Draft ||
-      currentStatus === CashVoucherStatuses.Disapproved
-    );
+    return currentStatus === CashVoucherStatuses.Disapproved;
   }
 
   if (nextStatus === CashVoucherStatuses.Draft) {
-    return currentStatus === CashVoucherStatuses.ForApproval || currentStatus === CashVoucherStatuses.Disapproved;
+    return canReturnToDraftCashVoucherStatus(currentStatus);
   }
 
   return false;

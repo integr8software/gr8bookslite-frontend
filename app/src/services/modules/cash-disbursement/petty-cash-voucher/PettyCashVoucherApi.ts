@@ -454,9 +454,13 @@ export async function updatePettyCashVoucherApi(
   return mapPettyCashVoucherRecordFromDto(response);
 }
 
-export async function updatePettyCashVoucherStatusApi(id: string, status: PettyCashVoucherStatus): Promise<PettyCashVoucherRecord> {
+export async function updatePettyCashVoucherStatusApi(
+  id: string,
+  status: PettyCashVoucherStatus,
+  reason?: string,
+): Promise<PettyCashVoucherRecord> {
   const apiStatus = StatusToApi[status] as UpdatePettyCashVoucherStatusDtoStatus;
-  const response = (await pettyCashVoucherControllerUpdateStatusV1(id, { status: apiStatus })) as PettyCashVoucherResponseDto;
+  const response = (await pettyCashVoucherControllerUpdateStatusV1(id, { status: apiStatus, reason })) as PettyCashVoucherResponseDto;
   return mapPettyCashVoucherRecordFromDto(response);
 }
 

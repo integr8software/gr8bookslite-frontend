@@ -84,22 +84,24 @@ export function usePettyCashVoucherOverviewPage() {
   }, [queryClient]);
 
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: PettyCashVoucherStatus }) => {
-      return await updatePettyCashVoucherStatusApi(id, status);
+    mutationFn: async ({ id, status, reason }: { id: string; status: PettyCashVoucherStatus; reason?: string }) => {
+      return await updatePettyCashVoucherStatusApi(id, status, reason);
     },
     onSuccess: async (updatedRecord, { status }) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all }),
         queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) }),
       ]);
+      const finalStatus = updatedRecord.status ?? status;
       recordPettyCashVoucherAuditLog("UPDATE", updatedRecord, {
         branchId: activeBranchId,
         branchName: activeBranchName,
-      }, `Petty Cash Voucher ${updatedRecord.transactionNo} status changed to ${status}.`);
-      toast.success(`Petty Cash Voucher marked as ${status}.`);
+      }, `Petty Cash Voucher ${updatedRecord.transactionNo} status changed to ${finalStatus}.`);
+      toast.success(`Petty Cash Voucher marked as ${finalStatus}.`);
     },
-    onError: (error: unknown) => {
-      toast.error(error instanceof Error ? error.message : "Could not update the Petty Cash Voucher status.");
+    onError: (error: any) => {
+      const message = error?.response?.data?.message || (error instanceof Error ? error.message : "Could not update the Petty Cash Voucher status.");
+      toast.error(message);
     },
   });
 
@@ -118,8 +120,9 @@ export function usePettyCashVoucherOverviewPage() {
       }
       toast.success("Petty Cash Voucher deleted successfully.");
     },
-    onError: () => {
-      toast.error("Could not delete Petty Cash Voucher.");
+    onError: (error: any) => {
+      const message = error?.response?.data?.message || (error instanceof Error ? error.message : "Could not delete Petty Cash Voucher.");
+      toast.error(message);
     },
   });
 
@@ -226,8 +229,8 @@ export function usePettyCashVoucherOverviewPage() {
     ];
   }, [records, statusFilter]);
 
-  const onUpdateStatus = (record: PettyCashVoucherRecord, status: PettyCashVoucherStatus) => {
-    updateStatusMutation.mutate({ id: record.id, status });
+  const onUpdateStatus = (record: PettyCashVoucherRecord, status: PettyCashVoucherStatus, reason?: string) => {
+    updateStatusMutation.mutate({ id: record.id, status, reason });
   };
 
   const onDeleteRecord = (record: PettyCashVoucherRecord) => {

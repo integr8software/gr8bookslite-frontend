@@ -192,9 +192,10 @@ export async function updateRequestForPaymentApi(id: string, values: RequestForP
   const response = await requestForPaymentControllerUpdateV1(id, toPayload(values, status) as UpdateRequestForPaymentDto);
   return mapRecord(response);
 }
-export async function updateRequestForPaymentStatusApi(id: string, status: RequestForPaymentStatus) {
+export async function updateRequestForPaymentStatusApi(id: string, status: RequestForPaymentStatus, reason?: string) {
   const response = await requestForPaymentControllerUpdateStatusV1(id, {
     status: statusToApi[status] as UpdateRequestForPaymentStatusDtoStatus,
+    reason,
   });
   return mapRecord(response);
 }

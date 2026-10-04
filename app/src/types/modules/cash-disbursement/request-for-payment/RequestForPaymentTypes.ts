@@ -113,4 +113,5 @@ export type RequestForPaymentFormErrors = Partial<Record<keyof RequestForPayment
 export type RequestForPaymentUpdateStatusHandler = (
   record: RequestForPaymentRecord,
   status: RequestForPaymentStatus,
+  reason?: string,
 ) => void;

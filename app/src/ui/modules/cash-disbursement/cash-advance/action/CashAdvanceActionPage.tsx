@@ -96,6 +96,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
         <CashAdvanceActionHeader
           availabilityWarning={form.availabilityWarning}
           mode={mode}
+          hasApprovalSetup={form.hasApprovalSetup}
           hasDiscardableChanges={form.hasDiscardableChanges}
           isSubmitting={form.isSubmitting}
           onBack={form.saveDraft}
@@ -106,7 +107,9 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
             void form.submitEntry(CashAdvanceStatuses.Draft);
           }}
           onSubmit={() => {
-            void form.submitEntry(CashAdvanceStatuses.ForApproval);
+            void form.submitEntry(
+              form.hasApprovalSetup ? CashAdvanceStatuses.ForApproval : CashAdvanceStatuses.Saved,
+            );
           }}
           onUpdateStatus={form.updateEntryStatus}
           onValidate={form.validateEntry}

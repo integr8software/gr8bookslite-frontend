@@ -13,14 +13,13 @@ export type PettyCashReplenishmentConfirmationAction =
   | "draft"
   | "approve"
   | "disapprove"
+  | "undoApproval"
+  | "undoDisapproval"
   | "undoApprove"
   | "undoDisapprove"
   | "returnDraft"
   | "cancel"
-  | "uncancelDraft"
-  | "uncancelForApproval"
-  | "uncancelSaved"
-  | "uncancelDisapproved";
+  | "deleteDraft";
 export type PettyCashReplenishmentActionPageState = ReturnType<typeof usePettyCashReplenishmentActionPage>;
 export type PettyCashReplenishmentOpenSupplierDrawerHandler = (rowId: string) => void;
 export type PettyCashReplenishmentOpenResponsibilityCenterDrawerHandler = (rowId: string) => void;
@@ -243,4 +242,5 @@ export type PettyCashReplenishmentFormErrors = Partial<Record<keyof PettyCashRep
 export type PettyCashReplenishmentUpdateStatusHandler = (
   record: PettyCashReplenishmentRecord,
   status: PettyCashReplenishmentStatus,
+  reason?: string,
 ) => void;

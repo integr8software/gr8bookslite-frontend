@@ -665,54 +665,50 @@ function normalizePettyCashVoucherItem(
   };
 }
 
-// Status and confirmation helpers
-const PettyCashVoucherUncancelActions: Partial<Record<PettyCashVoucherStatus, PettyCashVoucherConfirmationAction>> = {
-  Draft: "uncancelDraft",
-  [PettyCashVoucherStatuses.ForApproval]: "uncancelForApproval",
-  [PettyCashVoucherStatuses.Saved]: "uncancelSaved",
-  [PettyCashVoucherStatuses.Disapproved]: "uncancelDisapproved",
-};
-
-export function getPettyCashVoucherUncancelStatus(action: PettyCashVoucherConfirmationAction) {
-  return (Object.entries(PettyCashVoucherUncancelActions).find(([, value]) => value === action)?.[0] ??
-    PettyCashVoucherStatuses.Draft) as PettyCashVoucherStatus;
-}
-
-export function getPettyCashVoucherUncancelAction(status: PettyCashVoucherStatus) {
-  return PettyCashVoucherUncancelActions[status] ?? PettyCashVoucherUncancelActions.Draft;
-}
+export {
+  canApprovePettyCashVoucher,
+  canDisapprovePettyCashVoucher,
+  canReturnToDraftPettyCashVoucher,
+  canUndoApprovalPettyCashVoucher,
+  canUndoDisapprovalPettyCashVoucher,
+  canCancelPettyCashVoucher,
+  canDeleteDraftPettyCashVoucher,
+} from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 
 export function getPettyCashVoucherStatusDialogCopy(
-  action: Exclude<PettyCashVoucherConfirmationAction, "save" | "draft">,
+  actionOrStatus:
+    | PettyCashVoucherStatus
+    | "approve"
+    | "disapprove"
+    | "returnDraft"
+    | "undoApproval"
+    | "undoDisapproval"
+    | "cancel"
+    | "deleteDraft",
   recordLabel: string,
-  restoreStatus?: PettyCashVoucherStatus,
+  currentStatus?: PettyCashVoucherStatus,
 ) {
-  if (action === "approve") {
+  if (actionOrStatus === "deleteDraft") {
     return {
-      confirmLabel: "Approve Voucher",
-      description: `This will approve ${recordLabel} and update its status to Saved.`,
-      iconTone: "approve" as const,
-      pendingLabel: "Approving...",
-      title: "Approve Petty Cash Voucher?",
-      tone: "success" as const,
-    };
-  }
-
-  if (action === "disapprove") {
-    return {
-      confirmLabel: "Disapprove Voucher",
-      description: `This will mark ${recordLabel} as Disapproved.`,
-      iconTone: "disapprove" as const,
-      pendingLabel: "Disapproving...",
-      title: "Disapprove Petty Cash Voucher?",
+      confirmLabel: "Delete Draft",
+      cancelLabel: "Keep Draft",
+      description: "This saved draft will be deleted and removed from the active draft list.",
+      iconTone: "delete" as const,
+      pendingLabel: "Deleting Draft...",
+      title: "Delete Petty Cash Voucher Draft?",
       tone: "danger" as const,
     };
   }
 
-  if (action === "returnDraft") {
+  if (
+    actionOrStatus === "returnDraft" ||
+    (actionOrStatus === PettyCashVoucherStatuses.Draft && currentStatus !== PettyCashVoucherStatuses.Draft)
+  ) {
+    const cancelLabel = currentStatus ? `Keep ${currentStatus}` : "Keep Current Status";
     return {
       confirmLabel: "Return to Draft",
-      description: `This will return ${recordLabel} to Draft so it can be edited.`,
+      cancelLabel,
+      description: "This transaction will be withdrawn from approval so you can edit and submit it again.",
       iconTone: "undo" as const,
       pendingLabel: "Returning to Draft...",
       title: "Return Petty Cash Voucher to Draft?",
@@ -720,36 +716,68 @@ export function getPettyCashVoucherStatusDialogCopy(
     };
   }
 
-  if (action.startsWith("uncancel")) {
-    const targetStatus = restoreStatus ?? PettyCashVoucherStatuses.ForApproval;
+  if (
+    actionOrStatus === "undoApproval" ||
+    (actionOrStatus === PettyCashVoucherStatuses.ForApproval && currentStatus === PettyCashVoucherStatuses.Saved)
+  ) {
     return {
-      confirmLabel: "Uncancelled",
-      description: `This will restore ${recordLabel} to ${targetStatus.toLowerCase()}.`,
+      confirmLabel: "Undo Approval",
+      cancelLabel: "Cancel",
+      description: `This will undo the approval of ${recordLabel} and return it to For Approval.`,
       iconTone: "undo" as const,
-      pendingLabel: "Restoring...",
-      title: "Uncancel Petty Cash Voucher?",
+      pendingLabel: "Undoing Approval...",
+      title: "Undo Petty Cash Voucher Approval?",
       tone: "question" as const,
     };
   }
 
-  if (action === "cancel") {
+  if (
+    actionOrStatus === "undoDisapproval" ||
+    (actionOrStatus === PettyCashVoucherStatuses.ForApproval && currentStatus === PettyCashVoucherStatuses.Disapproved)
+  ) {
     return {
-      confirmLabel: "Mark as Cancelled",
-      description: `This will mark ${recordLabel} as Cancelled.`,
+      confirmLabel: "Undo Disapproval",
+      cancelLabel: "Cancel",
+      description: `This will undo the disapproval of ${recordLabel} and return it to For Approval for another review.`,
+      iconTone: "undo" as const,
+      pendingLabel: "Undoing Disapproval...",
+      title: "Undo Petty Cash Voucher Disapproval?",
+      tone: "question" as const,
+    };
+  }
+
+  if (actionOrStatus === "approve" || actionOrStatus === PettyCashVoucherStatuses.Saved) {
+    return {
+      confirmLabel: "Approve",
+      cancelLabel: "Cancel",
+      description: `This will approve ${recordLabel}.`,
+      iconTone: "approve" as const,
+      pendingLabel: "Approving...",
+      title: "Approve Petty Cash Voucher?",
+      tone: "success" as const,
+    };
+  }
+
+  if (actionOrStatus === "disapprove" || actionOrStatus === PettyCashVoucherStatuses.Disapproved) {
+    return {
+      confirmLabel: "Disapprove",
+      cancelLabel: "Cancel",
+      description: `This will mark ${recordLabel} as Disapproved.`,
       iconTone: "cancel" as const,
-      pendingLabel: "Cancelling...",
-      title: "Cancel Petty Cash Voucher?",
-      tone: "warning" as const,
+      pendingLabel: "Disapproving...",
+      title: "Disapprove Petty Cash Voucher?",
+      tone: "danger" as const,
     };
   }
 
   return {
-    confirmLabel: "Undo Cancelled",
-    description: `This will undo the cancellation of ${recordLabel}.`,
-    iconTone: "undo" as const,
-    pendingLabel: "Undoing Cancellation...",
-    title: "Undo Cancelled Petty Cash Voucher?",
-    tone: "question" as const,
+    confirmLabel: "Cancel Transaction",
+    cancelLabel: "Keep Transaction",
+    description: "This transaction will be marked Cancelled and removed from active processing.",
+    iconTone: "cancel" as const,
+    pendingLabel: "Cancelling...",
+    title: "Cancel Petty Cash Voucher?",
+    tone: "warning" as const,
   };
 }
 

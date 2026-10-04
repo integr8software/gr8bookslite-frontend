@@ -80,6 +80,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         copyFromRecords={voucherAction.copyFromRecords}
         copyFromSources={DisbursementVoucherCopySources}
         partyName={voucherAction.values.partyName}
+        hasApprovalSetup={voucherAction.hasApprovalSetup}
         hasDiscardableChanges={voucherAction.hasDiscardableChanges}
         mode={voucherAction.isReadonly ? "view" : voucherAction.mode}
         isSubmitting={voucherAction.isSubmitting}
@@ -94,7 +95,11 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onCopyFrom={voucherAction.handleCopyFrom}
         onPreview={() => voucherAction.setIsReportPreviewOpen(true)}
         onSaveDraft={() => voucherAction.requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.Draft)}
-        onSubmit={() => voucherAction.requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.ForApproval)}
+        onSubmit={() =>
+          voucherAction.requestDisbursementVoucherSubmit(
+            voucherAction.hasApprovalSetup ? DisbursementVoucherStatuses.ForApproval : DisbursementVoucherStatuses.Posted,
+          )
+        }
         onUpdateStatus={voucherAction.handleUpdateStatus}
       />
       <DisbursementVoucherDetailsSection voucherAction={voucherAction} />

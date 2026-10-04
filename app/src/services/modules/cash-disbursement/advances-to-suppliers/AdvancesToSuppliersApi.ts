@@ -198,9 +198,11 @@ export async function submitAdvancesToSuppliersApprovalApi(id: string): Promise<
 export async function updateAdvancesToSuppliersStatusApi(
   id: string,
   status: AdvancesToSuppliersStatus,
+  reason?: string,
 ): Promise<AdvancesToSuppliersRecord> {
   const response = (await advancesToSuppliersControllerUpdateStatusV1(id, {
     status: StatusToApi[status] as UpdateAdvanceToSupplierStatusDtoStatus,
+    reason,
   })) as AdvancesToSuppliersApiResponse;
   return mapAdvancesToSuppliersRecordFromDto(unwrapAdvancesToSuppliersResponse(response));
 }

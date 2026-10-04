@@ -31,6 +31,7 @@ import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 export function CashAdvanceActionHeader({
   availabilityWarning,
   mode,
+  hasApprovalSetup,
   hasDiscardableChanges,
   isSubmitting,
   onBack,
@@ -44,6 +45,7 @@ export function CashAdvanceActionHeader({
 }: {
   availabilityWarning?: string | null;
   mode: CashAdvanceActionMode;
+  hasApprovalSetup?: boolean;
   hasDiscardableChanges: boolean;
   isSubmitting?: boolean;
   onBack?: () => void;
@@ -58,6 +60,7 @@ export function CashAdvanceActionHeader({
   const [submitConfirmation, setSubmitConfirmation] = useState<CashAdvanceSubmitConfirmationAction | null>(null);
   const [isAvailabilityWarningOpen, setIsAvailabilityWarningOpen] = useState(false);
   const [statusToConfirm, setStatusToConfirm] = useState<CashAdvanceStatus | null>(null);
+  const [disapprovalReason, setDisapprovalReason] = useState("");
   const recordLabel = record?.transNo ?? "this cash advance";
   const statusDialogCopy = statusToConfirm ? getCashAdvanceStatusDialogCopy(statusToConfirm, recordLabel, record?.status) : null;
   const isSaveAction = mode === "add";
@@ -74,7 +77,7 @@ export function CashAdvanceActionHeader({
     );
 
   const handleSaveClick = () => {
-    const targetStatus = CashAdvanceStatuses.ForApproval;
+    const targetStatus = hasApprovalSetup ? CashAdvanceStatuses.ForApproval : CashAdvanceStatuses.Saved;
     if (onValidate && !onValidate(targetStatus)) {
       return;
     }
@@ -133,7 +136,12 @@ export function CashAdvanceActionHeader({
               />
             ) : null}
             {mode === "view" && record ? (
-              <CashAdvanceStatusActions record={record} onRequestStatusConfirmation={setStatusToConfirm} onUpdateStatus={onUpdateStatus} />
+              <CashAdvanceStatusActions
+                hasApprovalSetup={hasApprovalSetup}
+                record={record}
+                onRequestStatusConfirmation={setStatusToConfirm}
+                onUpdateStatus={onUpdateStatus}
+              />
             ) : null}
           </>
         }
@@ -150,14 +158,18 @@ export function CashAdvanceActionHeader({
           description={
             submitConfirmation === "save"
               ? mode === "add"
-                ? "Are you sure you want to save this cash advance for approval?"
+                ? hasApprovalSetup
+                  ? "Are you sure you want to save this cash advance for approval?"
+                  : "Are you sure you want to save this cash advance?"
                 : "Are you sure you want to update this cash advance?"
               : "Are you sure you want to save this cash advance as draft?"
           }
           confirmLabel={
             submitConfirmation === "save" && mode === "edit"
               ? "Update"
-              : CashAdvanceSubmitConfirmationDialogConfirmLabels[submitConfirmation]
+              : submitConfirmation === "save" && !hasApprovalSetup
+                ? "Save"
+                : CashAdvanceSubmitConfirmationDialogConfirmLabels[submitConfirmation]
           }
           cancelLabel="Cancel"
           iconTone={submitConfirmation === "save" ? "save" : "question"}
@@ -198,17 +210,39 @@ export function CashAdvanceActionHeader({
           title={statusDialogCopy.title}
           description={statusDialogCopy.description}
           confirmLabel={statusDialogCopy.confirmLabel}
-          cancelLabel="Cancel"
+          cancelLabel={statusDialogCopy.cancelLabel ?? "Cancel"}
           iconTone={statusDialogCopy.iconTone}
           pendingLabel={statusDialogCopy.pendingLabel}
           tone={statusDialogCopy.tone}
+          isConfirmDisabled={statusToConfirm === CashAdvanceStatuses.Disapproved && !disapprovalReason.trim()}
+          content={
+            statusToConfirm === CashAdvanceStatuses.Disapproved ? (
+              <label className="block text-left">
+                <span className="text-xs font-semibold uppercase tracking-wider text-darknavy/70">
+                  Reason for Disapproval <span className="text-rose-500">*</span>
+                </span>
+                <textarea
+                  value={disapprovalReason}
+                  onChange={(e) => setDisapprovalReason(e.target.value)}
+                  placeholder="Enter reason for disapproval..."
+                  rows={3}
+                  className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                />
+              </label>
+            ) : undefined
+          }
           onConfirm={() => {
             if (!statusToConfirm) return;
             const targetStatus = statusToConfirm;
+            const reason = disapprovalReason.trim();
             setStatusToConfirm(null);
-            onUpdateStatus(targetStatus);
+            setDisapprovalReason("");
+            onUpdateStatus(targetStatus, reason);
           }}
-          onCancel={() => setStatusToConfirm(null)}
+          onCancel={() => {
+            setStatusToConfirm(null);
+            setDisapprovalReason("");
+          }}
         />
       ) : null}
     </>

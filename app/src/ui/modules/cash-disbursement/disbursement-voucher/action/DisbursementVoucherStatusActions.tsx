@@ -4,6 +4,8 @@ import {
   canApproveDisbursementVoucherStatus,
   canCancelDisbursementVoucherStatus,
   canDisapproveDisbursementVoucherStatus,
+  canReturnToDraftDisbursementVoucherStatus,
+  canUndoDisapprovalDisbursementVoucherStatus,
 } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import type {
   DisbursementTransactionRecord,
@@ -17,12 +19,14 @@ import { VoucherReportPreviewAction } from "@/app/src/ui/shared/reports/Reports"
 import { DisbursementVoucherActionHistory } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherActionHistory";
 
 export function DisbursementVoucherStatusActions({
+  hasApprovalSetup,
   onRequestStatusConfirmation,
   onUpdateStatus,
   onPreview,
   transaction,
   voucher,
 }: {
+  hasApprovalSetup?: boolean;
   onRequestStatusConfirmation: (status: DisbursementVoucherStatus) => void;
   onUpdateStatus?: (status: DisbursementVoucherStatus) => void;
   onPreview?: (format: VoucherReportPreviewFormat) => void;
@@ -30,6 +34,7 @@ export function DisbursementVoucherStatusActions({
   voucher?: DisbursementVoucherRecord;
 }) {
   const actions = createDisbursementVoucherStatusActionItems({
+    hasApprovalSetup,
     onRequestStatusConfirmation,
     onUpdateStatus,
     transaction,
@@ -58,51 +63,72 @@ export function DisbursementVoucherStatusActions({
 }
 
 function createDisbursementVoucherStatusActionItems({
+  hasApprovalSetup,
   onRequestStatusConfirmation,
   onUpdateStatus,
   transaction,
   voucher,
 }: {
+  hasApprovalSetup?: boolean;
   onRequestStatusConfirmation: (status: DisbursementVoucherStatus) => void;
   onUpdateStatus?: (status: DisbursementVoucherStatus) => void;
   transaction?: DisbursementTransactionRecord;
   voucher?: DisbursementVoucherRecord;
 }) {
   const status = voucher?.status ?? transaction?.status ?? DisbursementVoucherStatuses.Open;
-  const isPosted = status === DisbursementVoucherStatuses.Posted;
-  const isDisapproved = status === DisbursementVoucherStatuses.Disapproved;
-  const isCancelled = status === DisbursementVoucherStatuses.Cancelled;
-  const approvalUndoStatus: DisbursementVoucherStatus = DisbursementVoucherStatuses.ForApproval;
-  const cancelStatus: DisbursementVoucherStatus = isCancelled
-    ? voucher
-      ? DisbursementVoucherStatuses.Draft
-      : DisbursementVoucherStatuses.ForApproval
-    : DisbursementVoucherStatuses.Cancelled;
-  const actions: ModuleActionMenuItem[] = [
-    {
-      disabled: !onUpdateStatus || !canApproveDisbursementVoucherStatus(status),
-      icon: isPosted ? Undo2 : ThumbsUp,
-      label: isPosted ? "Undo Approved" : "Approve",
-      onSelect: () => onRequestStatusConfirmation(isPosted ? approvalUndoStatus : DisbursementVoucherStatuses.Posted),
+  const actions: ModuleActionMenuItem[] = [];
+
+  if (canApproveDisbursementVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: !onUpdateStatus,
+      icon: ThumbsUp,
+      label: "Approve",
+      onSelect: () => onRequestStatusConfirmation(DisbursementVoucherStatuses.Posted),
       type: "button",
-    },
-    {
-      disabled: !onUpdateStatus || !canDisapproveDisbursementVoucherStatus(status),
-      icon: isDisapproved ? Undo2 : ThumbsDown,
-      label: isDisapproved ? "Undo Disapproved" : "Disapprove",
-      onSelect: () => onRequestStatusConfirmation(isDisapproved ? approvalUndoStatus : DisbursementVoucherStatuses.Disapproved),
-      tone: isDisapproved ? "default" : "danger",
+    });
+  }
+
+  if (canDisapproveDisbursementVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: !onUpdateStatus,
+      icon: ThumbsDown,
+      label: "Disapprove",
+      tone: "danger",
+      onSelect: () => onRequestStatusConfirmation(DisbursementVoucherStatuses.Disapproved),
       type: "button",
-    },
-    {
-      disabled: !onUpdateStatus || !canCancelDisbursementVoucherStatus(status),
-      icon: isCancelled ? Undo2 : Ban,
-      label: isCancelled ? "Undo Cancelled" : "Cancel",
-      onSelect: () => onRequestStatusConfirmation(cancelStatus),
-      tone: isCancelled ? "default" : "warning",
+    });
+  }
+
+  if (canReturnToDraftDisbursementVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: !onUpdateStatus,
+      icon: Undo2,
+      label: "Return to Draft",
+      onSelect: () => onRequestStatusConfirmation(DisbursementVoucherStatuses.Draft),
       type: "button",
-    },
-  ];
+    });
+  }
+
+  if (canUndoDisapprovalDisbursementVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: !onUpdateStatus,
+      icon: Undo2,
+      label: "Undo Disapproval",
+      onSelect: () => onRequestStatusConfirmation(DisbursementVoucherStatuses.ForApproval),
+      type: "button",
+    });
+  }
+
+  if (canCancelDisbursementVoucherStatus(status)) {
+    actions.push({
+      disabled: !onUpdateStatus,
+      icon: Ban,
+      label: "Cancel",
+      tone: "danger",
+      onSelect: () => onRequestStatusConfirmation(DisbursementVoucherStatuses.Cancelled),
+      type: "button",
+    });
+  }
 
   return actions;
 }
@@ -132,7 +158,7 @@ function getStatusActionButtonClassName(action: Extract<ModuleActionMenuItem, { 
     return moduleStatusActionClassNames.cancel;
   }
 
-  if (action.label === "Undo Approved" || action.label === "Undo Disapproved" || action.label === "Undo Cancelled") {
+  if (action.label === "Return to Draft" || action.label === "Undo Disapproval") {
     return moduleStatusActionClassNames.undo;
   }
 

@@ -251,9 +251,11 @@ export async function updateDisbursementVoucherApi(
 export async function updateDisbursementVoucherStatusApi(
   id: string,
   status: DisbursementVoucherStatus,
+  reason?: string,
 ): Promise<DisbursementVoucherRecord> {
   const response = await disbursementVoucherControllerUpdateStatusV1(id, {
     status: mapDisbursementVoucherStatusToApi(status),
+    reason,
   });
   return mapDisbursementVoucherResponseFromApi(response);
 }

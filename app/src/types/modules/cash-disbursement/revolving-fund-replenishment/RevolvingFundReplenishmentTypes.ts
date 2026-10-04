@@ -9,7 +9,18 @@ export type RevolvingFundReplenishmentStatus = "Draft" | "For Approval" | "Saved
 export type RevolvingFundReplenishmentFormStatus = "Open" | RevolvingFundReplenishmentStatus;
 export type RevolvingFundReplenishmentActionMode = "add" | "edit" | "view";
 export type RevolvingFundReplenishmentActionTab = "details" | "attachments";
-export type RevolvingFundReplenishmentConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "undoApprove" | "undoDisapprove" | "returnDraft" | "cancel" | "uncancelDraft" | "uncancelForApproval" | "uncancelSaved" | "uncancelDisapproved";
+export type RevolvingFundReplenishmentConfirmationAction =
+  | "save"
+  | "draft"
+  | "approve"
+  | "disapprove"
+  | "undoApproval"
+  | "undoDisapproval"
+  | "undoApprove"
+  | "undoDisapprove"
+  | "returnDraft"
+  | "cancel"
+  | "deleteDraft";
 export type RevolvingFundReplenishmentActionPageState = ReturnType<typeof useRevolvingFundReplenishmentActionPage>;
 export type RevolvingFundReplenishmentOpenSupplierDrawerHandler = (rowId: string) => void;
 export type RevolvingFundReplenishmentOpenResponsibilityCenterDrawerHandler = (rowId: string) => void;
@@ -237,4 +248,5 @@ export type RevolvingFundReplenishmentFormErrors = Partial<Record<keyof Revolvin
 export type RevolvingFundReplenishmentUpdateStatusHandler = (
   record: RevolvingFundReplenishmentRecord,
   status: RevolvingFundReplenishmentStatus,
+  reason?: string,
 ) => void;

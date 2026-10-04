@@ -13526,6 +13526,8 @@ export const UpdateAdvanceToSupplierStatusDtoStatus = {
 
 export interface UpdateAdvanceToSupplierStatusDto {
   status: UpdateAdvanceToSupplierStatusDtoStatus;
+  /** Reason for status transition */
+  reason?: string;
 }
 
 export interface CashAdvanceItemDto {
@@ -13832,6 +13834,8 @@ export const UpdateCashAdvanceStatusDtoStatus = {
 
 export interface UpdateCashAdvanceStatusDto {
   status: UpdateCashAdvanceStatusDtoStatus;
+  /** Reason for status transition */
+  reason?: string;
 }
 
 export interface CashVoucherDetailResponseDto {
@@ -14702,6 +14706,8 @@ export interface UpdateCashVoucherDto {
 export interface UpdateCashVoucherStatusDto {
   /** New voucher status */
   status: string;
+  /** Reason for status transition */
+  reason?: string;
 }
 
 export interface DisbursementVoucherDetailResponseDto {
@@ -15613,6 +15619,8 @@ export interface UpdateDisbursementVoucherDto {
 export interface UpdateDisbursementVoucherStatusDto {
   /** New voucher status */
   status: string;
+  /** Reason for status transition */
+  reason?: string;
 }
 
 export interface PettyCashVoucherDetailDto {
@@ -16071,6 +16079,8 @@ export const UpdatePettyCashVoucherStatusDtoStatus = {
 export interface UpdatePettyCashVoucherStatusDto {
   /** Target Petty Cash Voucher status */
   status: UpdatePettyCashVoucherStatusDtoStatus;
+  /** Reason for status transition */
+  reason?: string;
 }
 
 export interface PettyCashReplenishmentDetailDto {
@@ -16702,6 +16712,8 @@ export const UpdatePettyCashReplenishmentStatusDtoStatus = {
 export interface UpdatePettyCashReplenishmentStatusDto {
   /** Target Petty Cash Replenishment status */
   status: UpdatePettyCashReplenishmentStatusDtoStatus;
+  /** Reason for status transition */
+  reason?: string;
 }
 
 export interface RevolvingFundDetailDto {
@@ -17314,6 +17326,8 @@ export const UpdateRevolvingFundStatusDtoStatus = {
 export interface UpdateRevolvingFundStatusDto {
   /** Target Revolving Fund status */
   status: UpdateRevolvingFundStatusDtoStatus;
+  /** Reason for status transition */
+  reason?: string;
 }
 
 export interface RevolvingFundReplenishmentDetailDto {
@@ -17925,6 +17939,8 @@ export const UpdateRevolvingFundReplenishmentStatusDtoStatus = {
 export interface UpdateRevolvingFundReplenishmentStatusDto {
   /** Target Revolving Fund Replenishment status */
   status: UpdateRevolvingFundReplenishmentStatusDtoStatus;
+  /** Reason for status transition */
+  reason?: string;
 }
 
 export interface RequestForPaymentDetailDto {
@@ -18220,6 +18236,8 @@ export const UpdateRequestForPaymentStatusDtoStatus = {
 
 export interface UpdateRequestForPaymentStatusDto {
   status: UpdateRequestForPaymentStatusDtoStatus;
+  /** Reason for status transition */
+  reason?: string;
 }
 
 export interface PurchaseRequestEntryResponseDto {

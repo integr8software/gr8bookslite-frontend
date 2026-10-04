@@ -270,23 +270,25 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
   });
 
   const updateStatusMutation = useMutation({
-    mutationFn: async (status: PettyCashVoucherStatus) => {
-      return await updatePettyCashVoucherStatusApi(params.recordId!, status);
+    mutationFn: async ({ status, reason }: { status: PettyCashVoucherStatus; reason?: string }) => {
+      return await updatePettyCashVoucherStatusApi(params.recordId!, status, reason);
     },
-    onSuccess: (updatedRecord, status) => {
+    onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
+      const finalStatus = updatedRecord.status ?? status;
       recordPettyCashVoucherAuditLog("UPDATE", updatedRecord, {
         branchId: activeBranchId,
         branchName: activeBranchName,
-      }, `Petty Cash Voucher ${updatedRecord.transactionNo} status changed to ${status}.`);
+      }, `Petty Cash Voucher ${updatedRecord.transactionNo} status changed to ${finalStatus}.`);
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "PCV", params.recordId] });
       queryClient.setQueryData(PettyCashVoucherQueryKeys.record(params.recordId), updatedRecord);
-      setValues((cur) => ({ ...cur, status }));
-      toast.success(`Petty Cash Voucher marked as ${status}.`);
+      setValues((cur) => ({ ...cur, status: finalStatus }));
+      toast.success(`Petty Cash Voucher marked as ${finalStatus}.`);
     },
-    onError: (error: unknown) => {
-      toast.error(error instanceof Error ? error.message : "Could not update status.");
+    onError: (error: any) => {
+      const message = error?.response?.data?.message || (error instanceof Error ? error.message : "Could not update status.");
+      toast.error(message);
     },
   });
 
@@ -309,9 +311,9 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     }
   }
 
-  async function handleUpdateStatus(status: PettyCashVoucherStatus) {
+  async function handleUpdateStatus(status: PettyCashVoucherStatus, reason?: string) {
     try {
-      await updateStatusMutation.mutateAsync(status);
+      await updateStatusMutation.mutateAsync({ status, reason });
       return true;
     } catch {
       return false;

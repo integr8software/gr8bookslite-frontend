@@ -4,21 +4,27 @@ import {
   canApproveCashAdvanceStatus,
   canCancelCashAdvanceStatus,
   canDisapproveCashAdvanceStatus,
+  canReturnToDraftCashAdvanceStatus,
+  canUndoApprovalCashAdvanceStatus,
+  canUndoDisapprovalCashAdvanceStatus,
 } from "@/app/src/constants/modules/cash-disbursement/cash-advance/CashAdvanceConstants";
 import type { CashAdvanceRecord, CashAdvanceStatus } from "@/app/src/types/modules/cash-disbursement/cash-advance/CashAdvanceTypes";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function CashAdvanceStatusActions({
+  hasApprovalSetup,
   onRequestStatusConfirmation,
   onUpdateStatus,
   record,
 }: {
+  hasApprovalSetup?: boolean;
   onRequestStatusConfirmation: (status: CashAdvanceStatus) => void;
   onUpdateStatus?: (status: CashAdvanceStatus) => void;
   record?: CashAdvanceRecord | null;
 }) {
   const actions = createCashAdvanceStatusActionItems({
+    hasApprovalSetup,
     onRequestStatusConfirmation,
     onUpdateStatus,
     record,
@@ -45,63 +51,80 @@ export function CashAdvanceStatusActions({
 }
 
 function createCashAdvanceStatusActionItems({
+  hasApprovalSetup,
   onRequestStatusConfirmation,
   onUpdateStatus,
   record,
 }: {
+  hasApprovalSetup?: boolean;
   onRequestStatusConfirmation: (status: CashAdvanceStatus) => void;
   onUpdateStatus?: (status: CashAdvanceStatus) => void;
   record?: CashAdvanceRecord | null;
 }) {
   const status = record?.status ?? CashAdvanceStatuses.Draft;
-  const actions: ModuleActionMenuItem[] = [
-    ...(canApproveCashAdvanceStatus(status)
-      ? [
-          {
-            disabled: !onUpdateStatus,
-            icon: ThumbsUp,
-            label: "Approve",
-            onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.Saved),
-            type: "button" as const,
-          },
-        ]
-      : []),
-    ...(canDisapproveCashAdvanceStatus(status)
-      ? [
-          {
-            disabled: !onUpdateStatus,
-            icon: ThumbsDown,
-            label: "Disapprove",
-            onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.Disapproved),
-            tone: "danger" as const,
-            type: "button" as const,
-          },
-        ]
-      : []),
-    ...(status === CashAdvanceStatuses.ForApproval
-      ? [
-          {
-            disabled: !onUpdateStatus,
-            icon: Undo2,
-            label: "Return to Draft",
-            onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.Draft),
-            type: "button" as const,
-          },
-        ]
-      : []),
-    ...(canCancelCashAdvanceStatus(status)
-      ? [
-          {
-            disabled: !onUpdateStatus,
-            icon: Ban,
-            label: "Cancel",
-            onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.Cancelled),
-            tone: "danger" as const,
-            type: "button" as const,
-          },
-        ]
-      : []),
-  ];
+  const actions: ModuleActionMenuItem[] = [];
+
+  if (canApproveCashAdvanceStatus(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: !onUpdateStatus,
+      icon: ThumbsUp,
+      label: "Approve",
+      onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.Saved),
+      type: "button" as const,
+    });
+  }
+
+  if (canDisapproveCashAdvanceStatus(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: !onUpdateStatus,
+      icon: ThumbsDown,
+      label: "Disapprove",
+      onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.Disapproved),
+      tone: "danger" as const,
+      type: "button" as const,
+    });
+  }
+
+  if (canReturnToDraftCashAdvanceStatus(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: !onUpdateStatus,
+      icon: Undo2,
+      label: "Return to Draft",
+      onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.Draft),
+      type: "button" as const,
+    });
+  }
+
+  if (canUndoApprovalCashAdvanceStatus(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: !onUpdateStatus,
+      icon: Undo2,
+      label: "Undo Approval",
+      onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.ForApproval),
+      type: "button" as const,
+    });
+  }
+
+  if (canUndoDisapprovalCashAdvanceStatus(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: !onUpdateStatus,
+      icon: Undo2,
+      label: "Undo Disapproval",
+      onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.ForApproval),
+      type: "button" as const,
+    });
+  }
+
+  if (canCancelCashAdvanceStatus(status)) {
+    actions.push({
+      disabled: !onUpdateStatus,
+      icon: Ban,
+      label: "Cancel",
+      onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.Cancelled),
+      tone: "danger" as const,
+      type: "button" as const,
+    });
+  }
 
   return actions;
 }
@@ -131,7 +154,7 @@ function getStatusActionButtonClassName(action: Extract<ModuleActionMenuItem, { 
     return moduleStatusActionClassNames.cancel;
   }
 
-  if (action.label === "Return to Draft") {
+  if (action.label === "Return to Draft" || action.label === "Undo Approval" || action.label === "Undo Disapproval") {
     return moduleStatusActionClassNames.undo;
   }
 

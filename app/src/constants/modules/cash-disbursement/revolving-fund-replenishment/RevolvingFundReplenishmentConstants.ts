@@ -92,73 +92,101 @@ export const RevolvingFundReplenishmentConfirmationDialogTitles: Record<Revolvin
   draft: "Save Revolving Fund Replenishment as Draft?",
   approve: "Approve Revolving Fund Replenishment?",
   disapprove: "Disapprove Revolving Fund Replenishment?",
-  undoApprove: "Undo Approved Revolving Fund Replenishment?",
-  undoDisapprove: "Undo Disapproved Revolving Fund Replenishment?",
+  undoApproval: "Undo Revolving Fund Replenishment Approval?",
+  undoDisapproval: "Undo Revolving Fund Replenishment Disapproval?",
+  undoApprove: "Undo Revolving Fund Replenishment Approval?",
+  undoDisapprove: "Undo Revolving Fund Replenishment Disapproval?",
   returnDraft: "Return Revolving Fund Replenishment to Draft?",
   cancel: "Cancel Revolving Fund Replenishment?",
-  uncancelDraft: "Uncancel Revolving Fund Replenishment?",
-  uncancelForApproval: "Uncancel Revolving Fund Replenishment?",
-  uncancelSaved: "Uncancel Revolving Fund Replenishment?",
-  uncancelDisapproved: "Uncancel Revolving Fund Replenishment?",
+  deleteDraft: "Delete Revolving Fund Replenishment Draft?",
 };
 export const RevolvingFundReplenishmentConfirmationDialogConfirmLabels: Record<RevolvingFundReplenishmentConfirmationAction, string> = {
   save: "Save and Submit",
   draft: "Save as Draft",
   approve: "Approve",
   disapprove: "Disapprove",
-  undoApprove: "Undo Approved",
-  undoDisapprove: "Undo Disapproved",
+  undoApproval: "Undo Approval",
+  undoDisapproval: "Undo Disapproval",
+  undoApprove: "Undo Approval",
+  undoDisapprove: "Undo Disapproval",
   returnDraft: "Return to Draft",
-  cancel: "Cancel",
-  uncancelDraft: "Uncancelled",
-  uncancelForApproval: "Uncancelled",
-  uncancelSaved: "Uncancelled",
-  uncancelDisapproved: "Uncancelled",
+  cancel: "Cancel Transaction",
+  deleteDraft: "Delete Draft",
 };
 
-export function getRevolvingFundReplenishmentStatusDialogCopy(
-  action: Exclude<RevolvingFundReplenishmentConfirmationAction, "save" | "draft">,
-  recordLabel: string,
-  restoreStatus?: RevolvingFundReplenishmentStatus,
-) {
-  if (action === "approve") {
-    return {
-      confirmLabel: "Approve",
-      description: `This will approve ${recordLabel} and update its status to Saved.`,
-      iconTone: "approve" as const,
-      pendingLabel: "Approving...",
-      title: "Approve Revolving Fund Replenishment?",
-      tone: "success" as const,
-    };
-  }
+export const RevolvingFundReplenishmentConfirmationDialogCopy = RevolvingFundReplenishmentConfirmationDialogTitles;
 
-  if (action === "disapprove") {
+export function canApproveRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus) {
+  return status === RevolvingFundReplenishmentStatuses.ForApproval;
+}
+
+export function canDisapproveRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus) {
+  return status === RevolvingFundReplenishmentStatuses.ForApproval;
+}
+
+export function canReturnToDraftRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus) {
+  return (
+    status === RevolvingFundReplenishmentStatuses.ForApproval ||
+    status === RevolvingFundReplenishmentStatuses.Disapproved
+  );
+}
+
+export function canUndoApprovalRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus) {
+  return status === RevolvingFundReplenishmentStatuses.Saved;
+}
+
+export function canUndoDisapprovalRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus) {
+  return status === RevolvingFundReplenishmentStatuses.Disapproved;
+}
+
+export function canCancelRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus) {
+  return (
+    status === RevolvingFundReplenishmentStatuses.ForApproval ||
+    status === RevolvingFundReplenishmentStatuses.Saved ||
+    status === RevolvingFundReplenishmentStatuses.Disapproved
+  );
+}
+
+export function canDeleteDraftRevolvingFundReplenishment(status: RevolvingFundReplenishmentStatus) {
+  return status === RevolvingFundReplenishmentStatuses.Draft;
+}
+
+export function getRevolvingFundReplenishmentStatusDialogCopy(
+  actionOrStatus:
+    | RevolvingFundReplenishmentStatus
+    | "approve"
+    | "disapprove"
+    | "returnDraft"
+    | "undoApproval"
+    | "undoDisapproval"
+    | "undoApprove"
+    | "undoDisapprove"
+    | "cancel"
+    | "deleteDraft",
+  recordLabel: string,
+  currentStatus?: RevolvingFundReplenishmentStatus,
+) {
+  if (actionOrStatus === "deleteDraft") {
     return {
-      confirmLabel: "Disapprove",
-      description: `This will mark ${recordLabel} as disapproved.`,
-      iconTone: "disapprove" as const,
-      pendingLabel: "Disapproving...",
-      title: "Disapprove Revolving Fund Replenishment?",
+      confirmLabel: "Delete Draft",
+      cancelLabel: "Keep Draft",
+      description: "This saved draft will be deleted and removed from the active draft list.",
+      iconTone: "delete" as const,
+      pendingLabel: "Deleting Draft...",
+      title: "Delete Revolving Fund Replenishment Draft?",
       tone: "danger" as const,
     };
   }
 
-  if (action === "undoApprove" || action === "undoDisapprove") {
-    const isUndoApproval = action === "undoApprove";
-    return {
-      confirmLabel: isUndoApproval ? "Undo Approved" : "Undo Disapproved",
-      description: `This will return ${recordLabel} to For Approval.`,
-      iconTone: "undo" as const,
-      pendingLabel: isUndoApproval ? "Undoing Approval..." : "Undoing Disapproval...",
-      title: isUndoApproval ? "Undo Approved Revolving Fund Replenishment?" : "Undo Disapproved Revolving Fund Replenishment?",
-      tone: "question" as const,
-    };
-  }
-
-  if (action === "returnDraft") {
+  if (
+    actionOrStatus === "returnDraft" ||
+    (actionOrStatus === RevolvingFundReplenishmentStatuses.Draft && currentStatus !== RevolvingFundReplenishmentStatuses.Draft)
+  ) {
+    const cancelLabel = currentStatus ? `Keep ${currentStatus}` : "Keep Current Status";
     return {
       confirmLabel: "Return to Draft",
-      description: `This will return ${recordLabel} to Draft so it can be edited.`,
+      cancelLabel,
+      description: "This transaction will be withdrawn from approval so you can edit and submit it again.",
       iconTone: "undo" as const,
       pendingLabel: "Returning to Draft...",
       title: "Return Revolving Fund Replenishment to Draft?",
@@ -166,21 +194,66 @@ export function getRevolvingFundReplenishmentStatusDialogCopy(
     };
   }
 
-  if (action.startsWith("uncancel")) {
-    const targetStatus = restoreStatus ?? RevolvingFundReplenishmentStatuses.Draft;
+  if (
+    actionOrStatus === "undoApproval" ||
+    actionOrStatus === "undoApprove" ||
+    (actionOrStatus === RevolvingFundReplenishmentStatuses.ForApproval && currentStatus === RevolvingFundReplenishmentStatuses.Saved)
+  ) {
     return {
-      confirmLabel: "Uncancelled",
-      description: `This will restore ${recordLabel} to ${targetStatus.toLowerCase()}.`,
+      confirmLabel: "Undo Approval",
+      cancelLabel: "Cancel",
+      description: `This will undo the approval of ${recordLabel} and return it to For Approval.`,
       iconTone: "undo" as const,
-      pendingLabel: "Restoring...",
-      title: "Uncancel Revolving Fund Replenishment?",
+      pendingLabel: "Undoing Approval...",
+      title: "Undo Revolving Fund Replenishment Approval?",
       tone: "question" as const,
     };
   }
 
+  if (
+    actionOrStatus === "undoDisapproval" ||
+    actionOrStatus === "undoDisapprove" ||
+    (actionOrStatus === RevolvingFundReplenishmentStatuses.ForApproval && currentStatus === RevolvingFundReplenishmentStatuses.Disapproved)
+  ) {
+    return {
+      confirmLabel: "Undo Disapproval",
+      cancelLabel: "Cancel",
+      description: `This will undo the disapproval of ${recordLabel} and return it to For Approval for another review.`,
+      iconTone: "undo" as const,
+      pendingLabel: "Undoing Disapproval...",
+      title: "Undo Revolving Fund Replenishment Disapproval?",
+      tone: "question" as const,
+    };
+  }
+
+  if (actionOrStatus === "approve" || actionOrStatus === RevolvingFundReplenishmentStatuses.Saved) {
+    return {
+      confirmLabel: "Approve",
+      cancelLabel: "Cancel",
+      description: `This will approve ${recordLabel}.`,
+      iconTone: "approve" as const,
+      pendingLabel: "Approving...",
+      title: "Approve Revolving Fund Replenishment?",
+      tone: "success" as const,
+    };
+  }
+
+  if (actionOrStatus === "disapprove" || actionOrStatus === RevolvingFundReplenishmentStatuses.Disapproved) {
+    return {
+      confirmLabel: "Disapprove",
+      cancelLabel: "Cancel",
+      description: `This will mark ${recordLabel} as Disapproved.`,
+      iconTone: "cancel" as const,
+      pendingLabel: "Disapproving...",
+      title: "Disapprove Revolving Fund Replenishment?",
+      tone: "danger" as const,
+    };
+  }
+
   return {
-    confirmLabel: "Cancel",
-    description: `This will mark ${recordLabel} as cancelled.`,
+    confirmLabel: "Cancel Transaction",
+    cancelLabel: "Keep Transaction",
+    description: "This transaction will be marked Cancelled and removed from active processing.",
     iconTone: "cancel" as const,
     pendingLabel: "Cancelling...",
     title: "Cancel Revolving Fund Replenishment?",

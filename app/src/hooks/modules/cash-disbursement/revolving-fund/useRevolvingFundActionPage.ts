@@ -36,10 +36,12 @@ import { RevolvingFundQueryKeys } from "@/app/src/services/modules/cash-disburse
 import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
 import { recordRevolvingFundAuditLog } from "@/app/src/services/modules/cash-disbursement/revolving-fund/RevolvingFundAuditLog";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 
 export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionMode; onSaved?: () => void }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("RF");
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeBranchName = useAppStore((state) => state.activeBranchName);
@@ -246,7 +248,11 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
         branchName: activeBranchName,
       });
       queryClient.invalidateQueries({ queryKey: ["revolving-fund", "audit-trail", savedRecord.id] });
-      toast.success(`Revolving Fund ${mode === RevolvingFundActionModes.Add ? "created" : "updated"} successfully.`);
+      const isSavedStatus = savedRecord?.status === RevolvingFundStatuses.Saved;
+      const actionVerb = mode === RevolvingFundActionModes.Add
+        ? (isSavedStatus ? "saved" : "submitted")
+        : "updated";
+      toast.success(`Revolving Fund ${actionVerb} successfully.`);
       if (options.onSaved) {
         options.onSaved();
       } else {
@@ -260,24 +266,31 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
   });
 
   const updateStatusMutation = useMutation({
-    mutationFn: async (status: RevolvingFundStatus) => {
-      return await updateRevolvingFundStatusApi(params.recordId!, status);
+    mutationFn: async ({ status, reason }: { status: RevolvingFundStatus; reason?: string }) => {
+      return await updateRevolvingFundStatusApi(params.recordId!, status, reason);
     },
-    onSuccess: (updatedRecord, status) => {
+    onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
       recordRevolvingFundAuditLog("UPDATE", updatedRecord, {
         branchId: activeBranchId,
         branchName: activeBranchName,
-      }, `Revolving Fund ${updatedRecord.transactionNo} status changed to ${status}.`);
+      }, `Revolving Fund ${updatedRecord.transactionNo} status changed to ${updatedRecord?.status ?? status}.`);
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "RF", params.recordId] });
       queryClient.invalidateQueries({ queryKey: ["revolving-fund", "audit-trail", params.recordId] });
       queryClient.setQueryData(RevolvingFundQueryKeys.record(params.recordId), updatedRecord);
-      setValues((cur) => ({ ...cur, status }));
-      toast.success(`Revolving Fund marked as ${status}.`);
+      setValues((cur) => ({ ...cur, status: updatedRecord?.status ?? status }));
+      toast.success(`Revolving Fund marked as ${updatedRecord?.status ?? status}.`);
     },
     onError: (error: unknown) => {
-      toast.error(error instanceof Error ? error.message : "Could not update status.");
+      const serverMessage =
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as { response?: { data?: { message?: string } } }).response?.data?.message === "string"
+          ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
+          : undefined;
+      toast.error(serverMessage ?? (error instanceof Error ? error.message : "Could not update status."));
     },
   });
 
@@ -300,9 +313,9 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     }
   }
 
-  async function handleUpdateStatus(status: RevolvingFundStatus) {
+  async function handleUpdateStatus(status: RevolvingFundStatus, reason?: string) {
     try {
-      await updateStatusMutation.mutateAsync(status);
+      await updateStatusMutation.mutateAsync({ status, reason });
       return true;
     } catch {
       return false;
@@ -348,6 +361,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     duplicateItem,
     errors,
     handleUpdateStatus,
+    hasApprovalSetup,
     hasDiscardableChanges: isDirty,
     insertItem,
     isDirty,

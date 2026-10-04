@@ -261,9 +261,10 @@ export async function updateCashVoucherApi(
   return mapCashVoucherResponseFromApi(response);
 }
 
-export async function updateCashVoucherStatusApi(id: string, status: CashVoucherStatus): Promise<CashVoucherRecord> {
+export async function updateCashVoucherStatusApi(id: string, status: CashVoucherStatus, reason?: string): Promise<CashVoucherRecord> {
   const response = await cashVoucherControllerUpdateStatusV1(id, {
     status: mapCashVoucherStatusToApi(status),
+    reason,
   });
   return mapCashVoucherResponseFromApi(response);
 }

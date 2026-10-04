@@ -475,9 +475,10 @@ export async function updatePettyCashReplenishmentApi(
 export async function updatePettyCashReplenishmentStatusApi(
   id: string,
   status: PettyCashReplenishmentStatus,
+  reason?: string,
 ): Promise<PettyCashReplenishmentRecord> {
   const apiStatus = StatusToApi[status] as UpdatePettyCashReplenishmentStatusDtoStatus;
-  const response = (await pettyCashReplenishmentControllerUpdateStatusV1(id, { status: apiStatus })) as PettyCashReplenishmentResponseDto;
+  const response = (await pettyCashReplenishmentControllerUpdateStatusV1(id, { status: apiStatus, reason })) as PettyCashReplenishmentResponseDto;
   return mapPettyCashReplenishmentRecordFromDto(response);
 }
 

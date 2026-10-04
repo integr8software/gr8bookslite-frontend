@@ -26,6 +26,7 @@ import { DisbursementVoucherStatusActions } from "@/app/src/ui/modules/cash-disb
 
 export function DisbursementVoucherActionHeader({
   mode,
+  hasApprovalSetup,
   hasDiscardableChanges,
   isSubmitting,
   pendingSubmitStatus,
@@ -46,6 +47,7 @@ export function DisbursementVoucherActionHeader({
   returnLink = DisbursementVoucherLink,
 }: DisbursementVoucherActionHeaderProps) {
   const [statusToConfirm, setStatusToConfirm] = useState<DisbursementVoucherStatus | null>(null);
+  const [reason, setReason] = useState("");
   const transactionLabel = transaction?.transactionNo ?? "Disbursement voucher";
   const recordLabel = voucher?.voucherNo ?? transaction?.transactionNo ?? "this disbursement voucher";
   const isDraftEdit =
@@ -99,6 +101,7 @@ export function DisbursementVoucherActionHeader({
             {mode === "view" ? (
               <>
                 <DisbursementVoucherStatusActions
+                  hasApprovalSetup={hasApprovalSetup}
                   transaction={transaction}
                   voucher={voucher}
                   onRequestStatusConfirmation={setStatusToConfirm}
@@ -165,15 +168,38 @@ export function DisbursementVoucherActionHeader({
           isOpen
           title={statusDialogCopy.title}
           description={statusDialogCopy.description}
-          cancelLabel="Keep Current Status"
+          cancelLabel={statusDialogCopy.cancelLabel ?? "Cancel"}
           confirmLabel={statusDialogCopy.confirmLabel}
           iconTone={statusDialogCopy.iconTone}
           pendingLabel={statusDialogCopy.pendingLabel}
           tone={statusDialogCopy.tone}
-          onCancel={() => setStatusToConfirm(null)}
-          onConfirm={() => {
-            if (statusToConfirm) onUpdateStatus?.(statusToConfirm);
+          isConfirmDisabled={statusToConfirm === DisbursementVoucherStatuses.Disapproved && !reason.trim()}
+          content={
+            statusToConfirm === DisbursementVoucherStatuses.Disapproved ? (
+              <label className="block text-left">
+                <span className="text-xs font-semibold uppercase tracking-wider text-darknavy/70">
+                  Reason for Disapproval <span className="text-rose-500">*</span>
+                </span>
+                <textarea
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Enter reason for disapproval..."
+                  rows={3}
+                  className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                />
+              </label>
+            ) : undefined
+          }
+          onCancel={() => {
             setStatusToConfirm(null);
+            setReason("");
+          }}
+          onConfirm={() => {
+            if (statusToConfirm) {
+              onUpdateStatus?.(statusToConfirm, reason.trim() || undefined);
+            }
+            setStatusToConfirm(null);
+            setReason("");
           }}
         />
       ) : null}

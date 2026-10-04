@@ -10,6 +10,7 @@ import {
   canDisapproveDisbursementVoucherStatus,
   DisbursementVoucherAddLink,
 } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { canUpdateDisbursementVoucherStatus } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherActionData";
 import {
   useDisbursementVoucherPreviewTable,
   useDisbursementVoucherStore,
@@ -25,17 +26,20 @@ import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/
 import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import { getColumnMetaClassName, joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 
 export function DisbursementVoucherOverviewPage() {
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("DV");
   const previewRows = useDisbursementVoucherStore((state) => state.previewRows);
   const isLoading = useDisbursementVoucherStore((state) => state.isLoading);
   const lastSyncedAt = useDisbursementVoucherStore((state) => state.lastSyncedAt);
   const refreshRecords = useDisbursementVoucherStore((state) => state.refreshRecords);
   const updateTransaction = useDisbursementVoucherStore((state) => state.updateTransaction);
   const updateVoucher = useDisbursementVoucherStore((state) => state.updateVoucher);
+  const deleteVoucher = useDisbursementVoucherStore((state) => state.deleteVoucher);
   const previewTable = useDisbursementVoucherPreviewTable(previewRows);
 
-  function updatePreviewRowStatus(row: DisbursementVoucherPreviewRow, status: DisbursementVoucherStatus) {
+  function updatePreviewRowStatus(row: DisbursementVoucherPreviewRow, status: DisbursementVoucherStatus, reason?: string) {
     const currentStatus = row.voucher?.status ?? row.transaction.status;
 
     if (!canUpdatePreviewRowStatus(currentStatus, status)) {
@@ -45,21 +49,27 @@ export function DisbursementVoucherOverviewPage() {
     const updatedAt = new Date().toISOString();
 
     if (row.voucher) {
-      updateVoucher({
-        ...row.voucher,
-        status,
-        updatedBy: "Current User",
-        updatedAt,
-      });
+      updateVoucher(
+        {
+          ...row.voucher,
+          status,
+          updatedBy: "Current User",
+          updatedAt,
+        },
+        reason,
+      );
       return;
     }
 
-    updateTransaction({
-      ...row.transaction,
-      status,
-      updatedBy: "Current User",
-      updatedAt,
-    });
+    updateTransaction(
+      {
+        ...row.transaction,
+        status,
+        updatedBy: "Current User",
+        updatedAt,
+      },
+      reason,
+    );
   }
 
   return (
@@ -113,7 +123,17 @@ export function DisbursementVoucherOverviewPage() {
                   className={joinClasses("px-3 py-2 align-middle text-sm text-darknavy", getColumnMetaClassName(cell.column.columnDef.meta))}
                 >
                   {renderDisbursementVoucherTableCell(cell.column.id, row.original, () => (
-                    <DisbursementVoucherRecordActions row={row.original} onUpdateStatus={updatePreviewRowStatus} />
+                    <DisbursementVoucherRecordActions
+                      hasApprovalSetup={hasApprovalSetup}
+                      row={row.original}
+                      onUpdateStatus={updatePreviewRowStatus}
+                      onDeleteRecord={(rowToDelete) => {
+                        const targetId = rowToDelete.voucher?.id ?? rowToDelete.transaction.id;
+                        if (targetId) {
+                          deleteVoucher(targetId);
+                        }
+                      }}
+                    />
                   ))}
                 </td>
               ))}
@@ -126,36 +146,5 @@ export function DisbursementVoucherOverviewPage() {
 }
 
 function canUpdatePreviewRowStatus(currentStatus: DisbursementVoucherStatus, nextStatus: DisbursementVoucherStatus) {
-  if (nextStatus === DisbursementVoucherStatuses.Posted) {
-    return canApproveDisbursementVoucherStatus(currentStatus);
-  }
-
-  if (nextStatus === DisbursementVoucherStatuses.Disapproved) {
-    return canDisapproveDisbursementVoucherStatus(currentStatus);
-  }
-
-  if (nextStatus === DisbursementVoucherStatuses.Cancelled) {
-    return canCancelDisbursementVoucherStatus(currentStatus);
-  }
-
-  if (nextStatus === DisbursementVoucherStatuses.ForApproval) {
-    return (
-      currentStatus === DisbursementVoucherStatuses.Posted ||
-      currentStatus === DisbursementVoucherStatuses.Disapproved ||
-      currentStatus === DisbursementVoucherStatuses.Cancelled
-    );
-  }
-
-  if (
-    nextStatus === DisbursementVoucherStatuses.Draft &&
-    (currentStatus === DisbursementVoucherStatuses.Posted || currentStatus === DisbursementVoucherStatuses.Disapproved)
-  ) {
-    return true;
-  }
-
-  if (nextStatus === DisbursementVoucherStatuses.Draft) {
-    return currentStatus === DisbursementVoucherStatuses.Cancelled;
-  }
-
-  return false;
+  return canUpdateDisbursementVoucherStatus(currentStatus, nextStatus);
 }

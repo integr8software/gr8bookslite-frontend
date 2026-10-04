@@ -82,15 +82,22 @@ export function useRevolvingFundOverviewPage() {
   }, [queryClient]);
 
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: RevolvingFundStatus }) => {
-      return await updateRevolvingFundStatusApi(id, status);
+    mutationFn: async ({ id, status, reason }: { id: string; status: RevolvingFundStatus; reason?: string }) => {
+      return await updateRevolvingFundStatusApi(id, status, reason);
     },
-    onSuccess: (_, { status }) => {
+    onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
-      toast.success(`Revolving Fund marked as ${status}.`);
+      toast.success(`Revolving Fund marked as ${updatedRecord?.status ?? status}.`);
     },
     onError: (error: unknown) => {
-      toast.error(error instanceof Error ? error.message : "Could not update the Revolving Fund status.");
+      const serverMessage =
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as { response?: { data?: { message?: string } } }).response?.data?.message === "string"
+          ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
+          : undefined;
+      toast.error(serverMessage ?? (error instanceof Error ? error.message : "Could not update the Revolving Fund status."));
     },
   });
 
@@ -263,8 +270,8 @@ export function useRevolvingFundOverviewPage() {
     ];
   }, [records, statusFilter]);
 
-  const onUpdateStatus = (record: RevolvingFundRecord, status: RevolvingFundStatus) => {
-    updateStatusMutation.mutate({ id: record.id, status });
+  const onUpdateStatus = (record: RevolvingFundRecord, status: RevolvingFundStatus, reason?: string) => {
+    updateStatusMutation.mutate({ id: record.id, status, reason });
   };
 
   const onDeleteRecord = (record: RevolvingFundRecord) => {

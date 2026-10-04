@@ -31,11 +31,10 @@ export type PettyCashVoucherConfirmationAction =
   | "approve"
   | "disapprove"
   | "returnDraft"
+  | "undoApproval"
+  | "undoDisapproval"
   | "cancel"
-  | "uncancelDraft"
-  | "uncancelForApproval"
-  | "uncancelSaved"
-  | "uncancelDisapproved";
+  | "deleteDraft";
 export type PettyCashVoucherConfirmationDialogConfig = {
   title: string;
   confirmLabel: string;
@@ -60,6 +59,8 @@ export type PettyCashVoucherActionHeaderProps = {
   onConfirmationChange: (action: PettyCashVoucherConfirmationAction | null) => void;
   onPreview: () => void;
   page: PettyCashVoucherActionPageState;
+  approvalRemarks?: string;
+  onApprovalRemarksChange?: (remarks: string) => void;
 };
 export type PettyCashVoucherDetailsFieldsProps = {
   canAddPartyName: boolean;
@@ -312,4 +313,4 @@ export type PettyCashVoucherRecord = {
 };
 
 export type PettyCashVoucherFormErrors = Partial<Record<keyof PettyCashVoucherFormValues | "items", string>>;
-export type PettyCashVoucherUpdateStatusHandler = (record: PettyCashVoucherRecord, status: PettyCashVoucherStatus) => void;
+export type PettyCashVoucherUpdateStatusHandler = (record: PettyCashVoucherRecord, status: PettyCashVoucherStatus, reason?: string) => void;

@@ -1,5 +1,12 @@
-import { Ban } from "lucide-react";
-import { AdvancesToSuppliersStatuses } from "@/app/src/constants/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersConstants";
+import { Ban, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import {
+  AdvancesToSuppliersStatuses,
+  canApproveAdvancesToSuppliers,
+  canCancelAdvancesToSuppliers,
+  canDisapproveAdvancesToSuppliers,
+  canReturnToDraftAdvancesToSuppliers,
+  canUndoDisapprovalAdvancesToSuppliers,
+} from "@/app/src/constants/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersConstants";
 import type {
   AdvancesToSuppliersConfirmationAction,
   AdvancesToSuppliersRecord,
@@ -8,13 +15,16 @@ import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared
 import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function AdvancesToSuppliersStatusActions({
+  hasApprovalSetup,
   onRequestConfirmation,
   record,
 }: {
+  hasApprovalSetup?: boolean;
   onRequestConfirmation: (action: AdvancesToSuppliersConfirmationAction) => void;
   record?: AdvancesToSuppliersRecord | null;
 }) {
   const actions = createAdvancesToSuppliersStatusActionItems({
+    hasApprovalSetup,
     onRequestConfirmation,
     record,
   });
@@ -38,24 +48,63 @@ export function AdvancesToSuppliersStatusActions({
 }
 
 function createAdvancesToSuppliersStatusActionItems({
+  hasApprovalSetup,
   onRequestConfirmation,
   record,
 }: {
+  hasApprovalSetup?: boolean;
   onRequestConfirmation: (action: AdvancesToSuppliersConfirmationAction) => void;
   record?: AdvancesToSuppliersRecord | null;
 }) {
   const status = record?.status ?? AdvancesToSuppliersStatuses.Draft;
-  const isCancelled = status === AdvancesToSuppliersStatuses.Cancelled;
-  const actions: ModuleActionMenuItem[] = [
-    {
-      disabled: isCancelled || status === AdvancesToSuppliersStatuses.Draft || status === AdvancesToSuppliersStatuses.Posted,
+  const actions: ModuleActionMenuItem[] = [];
+
+  if (canApproveAdvancesToSuppliers(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      type: "button",
+      icon: ThumbsUp,
+      label: "Approve",
+      onSelect: () => onRequestConfirmation("approve"),
+    });
+  }
+
+  if (canDisapproveAdvancesToSuppliers(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      type: "button",
+      icon: ThumbsDown,
+      label: "Disapprove",
+      tone: "danger",
+      onSelect: () => onRequestConfirmation("disapprove"),
+    });
+  }
+
+  if (canReturnToDraftAdvancesToSuppliers(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      type: "button",
+      icon: Undo2,
+      label: "Return to Draft",
+      onSelect: () => onRequestConfirmation("returnDraft"),
+    });
+  }
+
+  if (canUndoDisapprovalAdvancesToSuppliers(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      type: "button",
+      icon: Undo2,
+      label: "Undo Disapproval",
+      onSelect: () => onRequestConfirmation("undoDisapproval"),
+    });
+  }
+
+  if (canCancelAdvancesToSuppliers(status)) {
+    actions.push({
+      type: "button",
       icon: Ban,
       label: "Cancel",
-      onSelect: () => onRequestConfirmation("cancel"),
       tone: "danger",
-      type: "button",
-    },
-  ];
+      onSelect: () => onRequestConfirmation("cancel"),
+    });
+  }
 
   return actions;
 }

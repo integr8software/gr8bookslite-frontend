@@ -1,6 +1,13 @@
-import { useState } from "react";
 import { Ban, MoreHorizontal, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
-import { RevolvingFundReplenishmentStatuses } from "@/app/src/constants/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
+import {
+  RevolvingFundReplenishmentStatuses,
+  canApproveRevolvingFundReplenishment,
+  canCancelRevolvingFundReplenishment,
+  canDisapproveRevolvingFundReplenishment,
+  canReturnToDraftRevolvingFundReplenishment,
+  canUndoApprovalRevolvingFundReplenishment,
+  canUndoDisapprovalRevolvingFundReplenishment,
+} from "@/app/src/constants/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
 import type {
   RevolvingFundReplenishmentConfirmationAction,
   RevolvingFundReplenishmentRecord,
@@ -13,16 +20,13 @@ export function RevolvingFundReplenishmentStatusActions({
   record,
 }: {
   onRequestConfirmation: (action: RevolvingFundReplenishmentConfirmationAction) => void;
-  hasApprovalSetup: boolean;
+  hasApprovalSetup?: boolean;
   record?: RevolvingFundReplenishmentRecord | null;
 }) {
-  const [statusBeforeCancellation, setStatusBeforeCancellation] = useState<RevolvingFundReplenishmentRecord["status"] | null>(null);
   const actions = createRevolvingFundReplenishmentStatusActionItems({
     hasApprovalSetup,
     onRequestConfirmation,
     record,
-    statusBeforeCancellation,
-    setStatusBeforeCancellation,
   });
 
   if (actions.length === 0) return null;
@@ -41,55 +45,75 @@ function createRevolvingFundReplenishmentStatusActionItems({
   hasApprovalSetup,
   onRequestConfirmation,
   record,
-  statusBeforeCancellation,
-  setStatusBeforeCancellation,
 }: {
   onRequestConfirmation: (action: RevolvingFundReplenishmentConfirmationAction) => void;
-  hasApprovalSetup: boolean;
+  hasApprovalSetup?: boolean;
   record?: RevolvingFundReplenishmentRecord | null;
-  statusBeforeCancellation: RevolvingFundReplenishmentRecord["status"] | null;
-  setStatusBeforeCancellation: (status: RevolvingFundReplenishmentRecord["status"]) => void;
 }) {
   const status = record?.status ?? RevolvingFundReplenishmentStatuses.Draft;
-  const isCancelled = status === RevolvingFundReplenishmentStatuses.Cancelled;
-  const isSaved = status === RevolvingFundReplenishmentStatuses.Saved;
-  const approvalActions: ModuleActionMenuItem[] =
-    !hasApprovalSetup || isCancelled || status !== RevolvingFundReplenishmentStatuses.ForApproval
-      ? []
-      : [
-          { disabled: false, icon: ThumbsUp, label: "Approve", onSelect: () => onRequestConfirmation("approve"), type: "button" },
-          {
-            disabled: false,
-            icon: ThumbsDown,
-            label: "Disapprove",
-            onSelect: () => onRequestConfirmation("disapprove"),
-            tone: "danger",
-            type: "button",
-          },
-        ];
-  const actions: ModuleActionMenuItem[] = [
-    ...approvalActions,
-    ...(status === RevolvingFundReplenishmentStatuses.ForApproval || status === RevolvingFundReplenishmentStatuses.Disapproved
-      ? [{ disabled: false, icon: Undo2, label: "Return to Draft", onSelect: () => onRequestConfirmation("returnDraft"), type: "button" as const }]
-      : []),
-    ...(status === RevolvingFundReplenishmentStatuses.ForApproval || status === RevolvingFundReplenishmentStatuses.Disapproved
-      ? [{
-          disabled: false,
-          icon: Ban,
-          label: "Cancel",
-          onSelect: () => onRequestConfirmation("cancel"),
-          tone: "danger" as const,
-          type: "button" as const,
-        }]
-      : []),
-  ];
+  const actions: ModuleActionMenuItem[] = [];
+
+  if (canApproveRevolvingFundReplenishment(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: false,
+      icon: ThumbsUp,
+      label: "Approve",
+      onSelect: () => onRequestConfirmation("approve"),
+      type: "button",
+    });
+  }
+
+  if (canDisapproveRevolvingFundReplenishment(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: false,
+      icon: ThumbsDown,
+      label: "Disapprove",
+      onSelect: () => onRequestConfirmation("disapprove"),
+      tone: "danger",
+      type: "button",
+    });
+  }
+
+  if (canReturnToDraftRevolvingFundReplenishment(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: false,
+      icon: Undo2,
+      label: "Return to Draft",
+      onSelect: () => onRequestConfirmation("returnDraft"),
+      type: "button",
+    });
+  }
+
+  if (canUndoApprovalRevolvingFundReplenishment(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: false,
+      icon: Undo2,
+      label: "Undo Approval",
+      onSelect: () => onRequestConfirmation("undoApproval"),
+      type: "button",
+    });
+  }
+
+  if (canUndoDisapprovalRevolvingFundReplenishment(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: false,
+      icon: Undo2,
+      label: "Undo Disapproval",
+      onSelect: () => onRequestConfirmation("undoDisapproval"),
+      type: "button",
+    });
+  }
+
+  if (canCancelRevolvingFundReplenishment(status)) {
+    actions.push({
+      disabled: false,
+      icon: Ban,
+      label: "Cancel",
+      onSelect: () => onRequestConfirmation("cancel"),
+      tone: "danger",
+      type: "button",
+    });
+  }
 
   return actions;
-}
-
-function getUncancelAction(status: RevolvingFundReplenishmentRecord["status"]): RevolvingFundReplenishmentConfirmationAction {
-  if (status === RevolvingFundReplenishmentStatuses.ForApproval) return "uncancelForApproval";
-  if (status === RevolvingFundReplenishmentStatuses.Saved) return "uncancelSaved";
-  if (status === RevolvingFundReplenishmentStatuses.Disapproved) return "uncancelDisapproved";
-  return "uncancelDraft";
 }

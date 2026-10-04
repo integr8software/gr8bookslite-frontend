@@ -26,6 +26,7 @@ import {
   RequestForPaymentQueryKeys,
   updateRequestForPaymentStatusApi,
 } from "@/app/src/services/modules/cash-disbursement/request-for-payment/RequestForPaymentService";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import type {
   RequestForPaymentRecord,
   RequestForPaymentStatus,
@@ -41,6 +42,7 @@ const columnHelper = createColumnHelper<RequestForPaymentRecord>();
 
 export function useRequestForPaymentOverviewPage() {
   const queryClient = useQueryClient();
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("RFP");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
@@ -68,12 +70,16 @@ export function useRequestForPaymentOverviewPage() {
   const records = useMemo(() => recordsQuery.data?.data ?? [], [recordsQuery.data?.data]);
 
   const statusMutation = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: RequestForPaymentStatus }) => updateRequestForPaymentStatusApi(id, status),
-    onSuccess: (_, { status }) => {
+    mutationFn: ({ id, status, reason }: { id: string; status: RequestForPaymentStatus; reason?: string }) =>
+      updateRequestForPaymentStatusApi(id, status, reason),
+    onSuccess: (updatedRecord, { status }) => {
       void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
-      toast.success(`Request for Payment marked as ${status}.`);
+      toast.success(`Request for Payment marked as ${updatedRecord?.status ?? status}.`);
     },
-    onError: (error: unknown) => toast.error(error instanceof Error ? error.message : "Could not update the Request for Payment status."),
+    onError: (error: any) => {
+      const serverMessage = error?.response?.data?.message || error?.message;
+      toast.error(serverMessage || "Could not update the Request for Payment status.");
+    },
   });
   const deleteMutation = useMutation({
     mutationFn: deleteRequestForPaymentApi,
@@ -242,8 +248,8 @@ export function useRequestForPaymentOverviewPage() {
     void recordsQuery.refetch();
   }
 
-  function handleUpdateStatus(record: RequestForPaymentRecord, nextStatus: RequestForPaymentStatus) {
-    statusMutation.mutate({ id: record.id, status: nextStatus });
+  function handleUpdateStatus(record: RequestForPaymentRecord, nextStatus: RequestForPaymentStatus, reason?: string) {
+    statusMutation.mutate({ id: record.id, status: nextStatus, reason });
   }
 
   function handleDeleteRecord(record: RequestForPaymentRecord) {
@@ -257,6 +263,7 @@ export function useRequestForPaymentOverviewPage() {
     filteredCount: filteredRecords.length,
     handleDeleteRecord,
     handleUpdateStatus,
+    hasApprovalSetup,
     lastSyncedAt,
     pagination,
     query,

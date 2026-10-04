@@ -97,6 +97,7 @@ import {
   validatePaymentVoucherCopySelection,
 } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherCopyFromData";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import { CashVoucherQueryKeys } from "@/app/src/services/modules/cash-disbursement/cash-voucher/CashVoucherQueryKeys";
 import {
   fetchAccountsPayableVoucherCopyFromCandidates,
@@ -148,6 +149,7 @@ export function useCashVoucherActionPage() {
   const queryClient = useQueryClient();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("CV");
   const recordId = params.recordId ?? "";
   const returnLink = createVoucherActionReturnLink(searchParams.get("from"), recordId);
   const transactionCurrency = useTransactionCurrency();
@@ -1071,10 +1073,10 @@ export function useCashVoucherActionPage() {
 
   function handleSubmit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
-    requestCashVoucherSubmit(CashVoucherStatuses.ForApproval);
+    requestCashVoucherSubmit(hasApprovalSetup ? CashVoucherStatuses.ForApproval : CashVoucherStatuses.Posted);
   }
 
-  async function handleUpdateStatus(status: CashVoucherStatus) {
+  async function handleUpdateStatus(status: CashVoucherStatus, reason?: string) {
     if (!canUpdateCashVoucherStatus(currentStatus, status)) {
       return;
     }
@@ -1084,14 +1086,16 @@ export function useCashVoucherActionPage() {
     if (!releaseActionLock) return;
 
     try {
-      await updateCashVoucherStatusApi(actionRecordId, status);
-      setValues((currentValues) => ({ ...currentValues, status }));
+      const updatedVoucher = await updateCashVoucherStatusApi(actionRecordId, status, reason);
+      const finalStatus = updatedVoucher?.status ?? status;
+      setValues((currentValues) => ({ ...currentValues, status: finalStatus }));
       void queryClient.invalidateQueries({ queryKey: CashVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashVoucherQueryKeys.record(actionRecordId, activeCompanyId, activeBranchId) });
-      toast.success(`Cash Voucher status updated to ${status}.`);
+      toast.success(`Cash Voucher status updated to ${finalStatus}.`);
       releaseActionLock();
-    } catch {
-      toast.error("Could not update the Cash Voucher status. Please try again.");
+    } catch (error: any) {
+      const message = error?.response?.data?.message || error?.message || "Could not update the Cash Voucher status. Please try again.";
+      toast.error(message);
       releaseActionLock();
     }
   }
@@ -1747,6 +1751,7 @@ export function useCashVoucherActionPage() {
     defaultAccountStore,
     errors,
     existingVoucher,
+    hasApprovalSetup,
     isDisbursementTypeDrawerOpen,
     isExchangeRateLoading: transactionCurrency.isExchangeRateLoading,
     isLoading: recordQuery.isLoading,

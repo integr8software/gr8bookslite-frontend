@@ -69,6 +69,7 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
   return (
     <>
       <CashVoucherActionHeader
+        hasApprovalSetup={voucherAction.hasApprovalSetup}
         copyFromRecords={voucherAction.copyFromRecords}
         copyFromSources={CashVoucherCopySources}
         partyName={voucherAction.values.partyName}
@@ -86,7 +87,7 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
         onCopyFrom={voucherAction.handleCopyFrom}
         onPreview={() => voucherAction.setIsReportPreviewOpen(true)}
         onSaveDraft={() => voucherAction.requestCashVoucherSubmit(CashVoucherStatuses.Draft)}
-        onSubmit={() => voucherAction.requestCashVoucherSubmit(CashVoucherStatuses.ForApproval)}
+        onSubmit={() => voucherAction.requestCashVoucherSubmit(voucherAction.hasApprovalSetup ? CashVoucherStatuses.ForApproval : CashVoucherStatuses.Posted)}
         onUpdateStatus={voucherAction.handleUpdateStatus}
       />
       <CashVoucherDetailsSection voucherAction={voucherAction} />

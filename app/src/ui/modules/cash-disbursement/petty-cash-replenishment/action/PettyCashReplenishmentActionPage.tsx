@@ -87,7 +87,12 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     queryFn: () => fetchPettyCashReplenishmentAuditTrail(String(page.record?.id)),
     enabled: Boolean(activeCompanyId && page.record?.id),
   });
-  const confirmationActions = usePettyCashReplenishmentConfirmation({ approvalActions, approvalTransaction, page });
+  const confirmationActions = usePettyCashReplenishmentConfirmation({
+    approvalActions,
+    approvalTransaction,
+    hasApprovalSetup,
+    page,
+  });
 
   async function handleConfirmStatusAction() {
     if (!confirmation) return;
@@ -141,6 +146,8 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
           onConfirm={handleConfirmStatusAction}
           onConfirmationChange={setConfirmation}
           onPreview={() => page.setIsPreviewOpen(true)}
+          approvalRemarks={approvalRemarks}
+          onApprovalRemarksChange={setApprovalRemarks}
         />
         <PettyCashReplenishmentDetailsFields
           canAddPartyName={partyStore.permissions.canCreate}

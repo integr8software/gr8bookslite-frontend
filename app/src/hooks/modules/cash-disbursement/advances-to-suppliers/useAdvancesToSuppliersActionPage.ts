@@ -15,6 +15,7 @@ import {
   formatAdvancesToSuppliersAmount,
 } from "@/app/src/data/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersData";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@/app/src/hooks/shared/currency/useTransactionCurrency";
 import { acquireModuleActionLock } from "@/app/src/hooks/shared/module/ModuleActionLock";
 import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/module/useModuleDraft";
@@ -54,6 +55,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeBranchName = useAppStore((state) => state.activeBranchName);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("ATS");
   const [record, setRecord] = useState<AdvancesToSuppliersRecord | null>(null);
   const [values, setValues] = useState<AdvancesToSuppliersFormValues>(() =>
     createAdvancesToSuppliersFormValues(undefined, "", transactionCurrency.baseCurrencyCode),
@@ -346,7 +348,9 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
       toast.success(
         status === AdvancesToSuppliersStatuses.Draft
           ? "Advances to Suppliers Saved as Draft."
-          : "Advances to Suppliers Submitted for Approval.",
+          : nextRecord.status === AdvancesToSuppliersStatuses.Posted
+            ? "Advances to Suppliers Saved."
+            : "Advances to Suppliers Submitted for Approval.",
       );
       options.onSaved?.();
       return true;
@@ -360,7 +364,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     }
   }
 
-  async function updateStatus(status: AdvancesToSuppliersStatus) {
+  async function updateStatus(status: AdvancesToSuppliersStatus, reason?: string) {
     if (!record) return false;
     const releaseActionLock = acquireModuleActionLock(`cash-disbursement:advances-to-suppliers:status:${record.id}:${status}`);
     if (!releaseActionLock) return false;
@@ -368,7 +372,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
       const nextRecord =
         status === AdvancesToSuppliersStatuses.ForApproval
           ? await submitAdvancesToSuppliersApprovalApi(record.id)
-          : await updateAdvancesToSuppliersStatusApi(record.id, status);
+          : await updateAdvancesToSuppliersStatusApi(record.id, status, reason);
       recordAdvancesToSuppliersAuditLog("UPDATE", nextRecord, {
         branchId: activeBranchId,
         branchName: activeBranchName,
@@ -377,10 +381,11 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
       setRecord(nextRecord);
       setValues(nextValues);
       setInitialValues(nextValues);
-      toast.success(`Advances to Suppliers Marked as ${status}.`);
+      toast.success(`Advances to Suppliers Marked as ${nextRecord.status ?? status}.`);
       return true;
-    } catch {
-      toast.error("Could not update Advances to Suppliers. Please try again.");
+    } catch (error: any) {
+      const serverMessage = error?.response?.data?.message || error?.message;
+      toast.error(serverMessage || "Could not update Advances to Suppliers. Please try again.");
       return false;
     } finally {
       releaseActionLock();
@@ -441,6 +446,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
 
   return {
     discardDraft,
+    hasApprovalSetup,
     hasDiscardableChanges: isDirty,
     saveDraft: draft.saveDraft,
     accountOptions,

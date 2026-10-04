@@ -199,9 +199,14 @@ export async function submitCashAdvanceApprovalApi(id: string): Promise<CashAdva
   return mapCashAdvanceResponseFromApi(response);
 }
 
-export async function updateCashAdvanceStatusApi(id: string, status: CashAdvanceStatus): Promise<CashAdvanceRecord> {
+export async function updateCashAdvanceStatusApi(
+  id: string,
+  status: CashAdvanceStatus,
+  reason?: string,
+): Promise<CashAdvanceRecord> {
   const response = (await cashAdvanceControllerUpdateStatusV1(id, {
     status: mapCashAdvanceStatusToApi(status) as UpdateCashAdvanceStatusDtoStatus,
+    reason,
   })) as unknown as CashAdvanceSingleResponseDto;
   return mapCashAdvanceResponseFromApi(response);
 }

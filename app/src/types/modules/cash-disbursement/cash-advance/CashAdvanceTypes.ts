@@ -113,7 +113,8 @@ export type CashAdvanceStoreState = {
   isLoading: boolean;
   lastSyncedAt: number;
   refreshRecords: () => void;
-  updateEntryStatus: (record: CashAdvanceRecord, status: CashAdvanceStatus) => void;
+  updateEntryStatus: (record: CashAdvanceRecord, status: CashAdvanceStatus, reason?: string) => void;
+  deleteEntry?: (record: CashAdvanceRecord) => void;
 };
 
 export type CashAdvanceEntrySectionProps = {

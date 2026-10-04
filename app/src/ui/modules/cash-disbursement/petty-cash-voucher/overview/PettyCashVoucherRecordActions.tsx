@@ -6,6 +6,13 @@ import {
   PettyCashVoucherStatuses,
   getPettyCashVoucherEditLink,
   getPettyCashVoucherViewLink,
+  canApprovePettyCashVoucher,
+  canCancelPettyCashVoucher,
+  canDeleteDraftPettyCashVoucher,
+  canDisapprovePettyCashVoucher,
+  canReturnToDraftPettyCashVoucher,
+  canUndoApprovalPettyCashVoucher,
+  canUndoDisapprovalPettyCashVoucher,
 } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import {
   canEditPettyCashVoucher,
@@ -13,7 +20,6 @@ import {
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import type {
   PettyCashVoucherRecord,
-  PettyCashVoucherStatus,
   PettyCashVoucherUpdateStatusHandler,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
@@ -31,92 +37,90 @@ export function PettyCashVoucherRecordActions({
   record,
 }: {
   onUpdateStatus: PettyCashVoucherUpdateStatusHandler;
-  onDeleteRecord: (record: PettyCashVoucherRecord) => void;
-  hasApprovalSetup: boolean;
+  onDeleteRecord?: (record: PettyCashVoucherRecord) => void;
+  hasApprovalSetup?: boolean;
   record: PettyCashVoucherRecord;
 }) {
-  const [status, setStatus] = useState<PettyCashVoucherStatus | null>(null);
-  const [isDeleteConfirmationOpen, setDeleteConfirmationOpen] = useState(false);
-  const [undoAction, setUndoAction] = useState<"Return to Draft" | null>(null);
-  const [statusBeforeCancellation, setStatusBeforeCancellation] = useState<PettyCashVoucherStatus | null>(null);
-  const isSaved = record.status === PettyCashVoucherStatuses.Saved;
-  const isDisapproved = record.status === PettyCashVoucherStatuses.Disapproved;
-  const isCancelled = record.status === PettyCashVoucherStatuses.Cancelled;
+  const [dialogAction, setDialogAction] = useState<
+    "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
+  >(null);
+  const [reason, setReason] = useState("");
   const canEdit = canEditPettyCashVoucher(record.status);
-  const dialogAction = (() => {
-    if (undoAction === "Return to Draft") return "returnDraft";
-    if (isCancelled && status && status !== PettyCashVoucherStatuses.Cancelled) {
-      return `uncancel${status.replaceAll(" ", "")}` as "uncancelDraft" | "uncancelForApproval" | "uncancelSaved" | "uncancelDisapproved";
-    }
-    if (status === PettyCashVoucherStatuses.Saved && record.status === PettyCashVoucherStatuses.ForApproval) return "approve";
-    if (status === PettyCashVoucherStatuses.Disapproved && record.status === PettyCashVoucherStatuses.ForApproval) return "disapprove";
-    if (status === PettyCashVoucherStatuses.Draft) return "returnDraft";
-    if (status === PettyCashVoucherStatuses.Cancelled) return "cancel";
-    return null;
-  })();
-  const statusDialogCopy =
-    status && dialogAction
-      ? getPettyCashVoucherStatusDialogCopy(dialogAction, record.transactionNo, isCancelled ? status : undefined)
-      : null;
-  const approvalItems: ModuleActionMenuItem[] =
-    hasApprovalSetup && record.status === PettyCashVoucherStatuses.ForApproval
-      ? [
-        {
-          type: "button",
-          icon: ThumbsUp,
-          label: "Approve",
-          disabled: false,
-          onSelect: () => {
-            setUndoAction(null);
-            setStatus(PettyCashVoucherStatuses.Saved);
-          },
-        },
-        {
-          type: "button",
-          icon: ThumbsDown,
-          label: "Disapprove",
-          disabled: false,
-          tone: "danger",
-          onSelect: () => {
-            setUndoAction(null);
-            setStatus(PettyCashVoucherStatuses.Disapproved);
-          },
-        },
-        ]
-      : [];
-  const returnToDraftItems: ModuleActionMenuItem[] =
-    record.status === PettyCashVoucherStatuses.ForApproval || record.status === PettyCashVoucherStatuses.Disapproved
-      ? [
-          {
-            type: "button",
-            icon: Undo2,
-            label: "Return to Draft",
-            onSelect: () => {
-              setUndoAction("Return to Draft");
-              setStatus(PettyCashVoucherStatuses.Draft);
-            },
-          },
-        ]
-      : [];
-  const cancelItems: ModuleActionMenuItem[] =
-    record.status === PettyCashVoucherStatuses.ForApproval || isDisapproved
-      ? [
-          {
-            type: "button",
-            icon: Ban,
-            label: "Cancel",
-            tone: "danger",
-            onSelect: () => {
-              setStatusBeforeCancellation(record.status);
-              setStatus(PettyCashVoucherStatuses.Cancelled);
-            },
-          },
-        ]
-      : [];
-  const deleteItems: ModuleActionMenuItem[] = record.status === PettyCashVoucherStatuses.Draft
-    ? [{ type: "button", icon: Trash2, label: "Delete Draft", tone: "danger", onSelect: () => setDeleteConfirmationOpen(true) }]
-    : [];
-  const items: ModuleActionMenuItem[] = [...approvalItems, ...returnToDraftItems, ...cancelItems, ...deleteItems];
+
+  const statusDialogCopy = dialogAction
+    ? getPettyCashVoucherStatusDialogCopy(dialogAction, record.transactionNo, record.status)
+    : null;
+
+  const items: ModuleActionMenuItem[] = [];
+
+  if (canApprovePettyCashVoucher(record.status) && Boolean(hasApprovalSetup)) {
+    items.push({
+      type: "button",
+      icon: ThumbsUp,
+      label: "Approve",
+      onSelect: () => setDialogAction("approve"),
+    });
+  }
+
+  if (canDisapprovePettyCashVoucher(record.status) && Boolean(hasApprovalSetup)) {
+    items.push({
+      type: "button",
+      icon: ThumbsDown,
+      label: "Disapprove",
+      tone: "danger",
+      onSelect: () => {
+        setReason("");
+        setDialogAction("disapprove");
+      },
+    });
+  }
+
+  if (canReturnToDraftPettyCashVoucher(record.status) && Boolean(hasApprovalSetup)) {
+    items.push({
+      type: "button",
+      icon: Undo2,
+      label: "Return to Draft",
+      onSelect: () => setDialogAction("returnDraft"),
+    });
+  }
+
+  if (canUndoApprovalPettyCashVoucher(record.status) && Boolean(hasApprovalSetup)) {
+    items.push({
+      type: "button",
+      icon: Undo2,
+      label: "Undo Approval",
+      onSelect: () => setDialogAction("undoApproval"),
+    });
+  }
+
+  if (canUndoDisapprovalPettyCashVoucher(record.status) && Boolean(hasApprovalSetup)) {
+    items.push({
+      type: "button",
+      icon: Undo2,
+      label: "Undo Disapproval",
+      onSelect: () => setDialogAction("undoDisapproval"),
+    });
+  }
+
+  if (canCancelPettyCashVoucher(record.status)) {
+    items.push({
+      type: "button",
+      icon: Ban,
+      label: "Cancel",
+      tone: "danger",
+      onSelect: () => setDialogAction("cancel"),
+    });
+  }
+
+  if (canDeleteDraftPettyCashVoucher(record.status) && onDeleteRecord) {
+    items.push({
+      type: "button",
+      icon: Trash2,
+      label: "Delete Draft",
+      tone: "danger",
+      onSelect: () => setDialogAction("deleteDraft"),
+    });
+  }
 
   return (
     <>
@@ -153,43 +157,56 @@ export function PettyCashVoucherRecordActions({
           />
         ) : null}
       </ModuleTableActions>
-      {status ? (
+      {dialogAction && statusDialogCopy ? (
         <AppDialog
           isOpen
-          title={statusDialogCopy?.title ?? `Mark as ${status}?`}
-          description={statusDialogCopy?.description ?? `This will update ${record.transactionNo} to ${status}.`}
-          confirmLabel={statusDialogCopy?.confirmLabel ?? `Mark as ${status}`}
-          cancelLabel="Keep Current Status"
-          iconTone={statusDialogCopy?.iconTone}
-          pendingLabel={statusDialogCopy?.pendingLabel}
-          tone={statusDialogCopy?.tone ?? "default"}
+          title={statusDialogCopy.title}
+          description={statusDialogCopy.description}
+          cancelLabel={statusDialogCopy.cancelLabel ?? "Cancel"}
+          confirmLabel={statusDialogCopy.confirmLabel}
+          tone={statusDialogCopy.tone}
+          isConfirmDisabled={dialogAction === "disapprove" && !reason.trim()}
+          content={
+            dialogAction === "disapprove" ? (
+              <label className="block text-left">
+                <span className="text-xs font-semibold uppercase tracking-wider text-darknavy/70">
+                  Reason for Disapproval <span className="text-rose-500">*</span>
+                </span>
+                <textarea
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Enter reason for disapproval..."
+                  rows={3}
+                  className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                />
+              </label>
+            ) : undefined
+          }
           onCancel={() => {
-            setStatus(null);
-            setUndoAction(null);
+            setDialogAction(null);
+            setReason("");
           }}
           onConfirm={() => {
-            onUpdateStatus(record, status);
-            setUndoAction(null);
-            if (isCancelled && status !== PettyCashVoucherStatuses.Cancelled) {
-              setStatusBeforeCancellation(null);
+            if (dialogAction === "deleteDraft") {
+              onDeleteRecord?.(record);
+            } else if (dialogAction === "approve") {
+              onUpdateStatus(record, PettyCashVoucherStatuses.Saved);
+            } else if (dialogAction === "disapprove") {
+              onUpdateStatus(record, PettyCashVoucherStatuses.Disapproved, reason.trim());
+            } else if (dialogAction === "returnDraft") {
+              onUpdateStatus(record, PettyCashVoucherStatuses.Draft);
+            } else if (dialogAction === "undoApproval") {
+              onUpdateStatus(record, PettyCashVoucherStatuses.ForApproval);
+            } else if (dialogAction === "undoDisapproval") {
+              onUpdateStatus(record, PettyCashVoucherStatuses.ForApproval);
+            } else if (dialogAction === "cancel") {
+              onUpdateStatus(record, PettyCashVoucherStatuses.Cancelled);
             }
-            setStatus(null);
+            setDialogAction(null);
+            setReason("");
           }}
         />
       ) : null}
-      <AppDialog
-        isOpen={isDeleteConfirmationOpen}
-        title="Delete Petty Cash Voucher Draft?"
-        description="This saved draft will be deleted and removed from the active draft list."
-        confirmLabel="Delete Draft"
-        cancelLabel="Keep Draft"
-        tone="danger"
-        onCancel={() => setDeleteConfirmationOpen(false)}
-        onConfirm={() => {
-          onDeleteRecord(record);
-          setDeleteConfirmationOpen(false);
-        }}
-      />
     </>
   );
 }

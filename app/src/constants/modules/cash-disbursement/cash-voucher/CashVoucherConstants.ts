@@ -105,15 +105,19 @@ export const CashVoucherNotFoundCopy = {
 
 // Confirmation dialog copy
 export const CashVoucherConfirmationDialogCopy = {
-  save: { title: "Save Cash Voucher?", confirmLabel: "Save and Submit", pendingLabel: "Saving...", iconTone: "save" },
-  draft: { title: "Save Cash Voucher as Draft?", confirmLabel: "Save as Draft", pendingLabel: "Saving...", iconTone: "save" },
-  update: { title: "Update Cash Voucher?", confirmLabel: "Update", pendingLabel: "Updating...", iconTone: "update" },
-  approve: { title: "Approve Cash Voucher?", confirmLabel: "Approve Voucher", pendingLabel: "Approving...", iconTone: "approve", tone: "success" },
-  disapprove: { title: "Disapprove Cash Voucher?", confirmLabel: "Disapprove Voucher", pendingLabel: "Disapproving...", iconTone: "disapprove", tone: "danger" },
-  undoApprove: { title: "Undo Approved Cash Voucher?", confirmLabel: "Undo Approved", pendingLabel: "Undoing Approval...", iconTone: "undo", tone: "question" },
-  undoDisapprove: { title: "Undo Disapproved Cash Voucher?", confirmLabel: "Undo Disapproved", pendingLabel: "Undoing Disapproval...", iconTone: "undo", tone: "question" },
-  undoCancel: { title: "Undo Cancelled Cash Voucher?", confirmLabel: "Undo Cancelled", pendingLabel: "Undoing Cancellation...", iconTone: "undo", tone: "question" },
-  cancel: { title: "Make Cash Voucher as Cancelled", confirmLabel: "Mark as Cancelled", pendingLabel: "Cancelling...", iconTone: "cancel", tone: "warning" },
+  save: { title: "Save Cash Voucher?", confirmLabel: "Save and Submit", cancelLabel: "Cancel", pendingLabel: "Saving...", iconTone: "save" },
+  draft: { title: "Save Cash Voucher as Draft?", confirmLabel: "Save as Draft", cancelLabel: "Cancel", pendingLabel: "Saving...", iconTone: "save" },
+  update: { title: "Update Cash Voucher?", confirmLabel: "Update", cancelLabel: "Cancel", pendingLabel: "Updating...", iconTone: "update" },
+  approve: { title: "Approve Cash Voucher?", confirmLabel: "Approve", cancelLabel: "Cancel", pendingLabel: "Approving...", iconTone: "approve", tone: "success" },
+  disapprove: { title: "Disapprove Cash Voucher?", confirmLabel: "Disapprove", cancelLabel: "Cancel", pendingLabel: "Disapproving...", iconTone: "disapprove", tone: "danger" },
+  returnDraft: { title: "Return Cash Voucher to Draft?", confirmLabel: "Return to Draft", cancelLabel: "Keep Current Status", pendingLabel: "Returning to Draft...", iconTone: "undo", tone: "question" },
+  undoApprove: { title: "Undo Cash Voucher Approval?", confirmLabel: "Undo Approval", cancelLabel: "Cancel", pendingLabel: "Undoing Approval...", iconTone: "undo", tone: "question" },
+  undoApproval: { title: "Undo Cash Voucher Approval?", confirmLabel: "Undo Approval", cancelLabel: "Cancel", pendingLabel: "Undoing Approval...", iconTone: "undo", tone: "question" },
+  undoDisapprove: { title: "Undo Cash Voucher Disapproval?", confirmLabel: "Undo Disapproval", cancelLabel: "Cancel", pendingLabel: "Undoing Disapproval...", iconTone: "undo", tone: "question" },
+  undoDisapproval: { title: "Undo Cash Voucher Disapproval?", confirmLabel: "Undo Disapproval", cancelLabel: "Cancel", pendingLabel: "Undoing Disapproval...", iconTone: "undo", tone: "question" },
+  undoCancel: { title: "Undo Cancelled Cash Voucher?", confirmLabel: "Undo Cancelled", cancelLabel: "Cancel", pendingLabel: "Undoing Cancellation...", iconTone: "undo", tone: "question" },
+  cancel: { title: "Cancel Cash Voucher?", confirmLabel: "Cancel Transaction", cancelLabel: "Keep Transaction", pendingLabel: "Cancelling...", iconTone: "cancel", tone: "warning" },
+  deleteDraft: { title: "Delete Cash Voucher Draft?", confirmLabel: "Delete Draft", cancelLabel: "Keep Draft", pendingLabel: "Deleting...", iconTone: "cancel", tone: "danger" },
 } as const satisfies Record<CashVoucherConfirmationAction, CashVoucherConfirmationDialogConfig>;
 
 // List page columns

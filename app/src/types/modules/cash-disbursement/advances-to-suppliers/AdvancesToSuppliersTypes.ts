@@ -5,7 +5,15 @@ import type { useAdvancesToSuppliersOverviewPage } from "@/app/src/hooks/modules
 export type AdvancesToSuppliersStatus = "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled" | "Closed";
 export type AdvancesToSuppliersFormStatus = "Open" | AdvancesToSuppliersStatus;
 export type AdvancesToSuppliersActionMode = "add" | "edit" | "view";
-export type AdvancesToSuppliersConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "cancel";
+export type AdvancesToSuppliersConfirmationAction =
+  | "save"
+  | "draft"
+  | "approve"
+  | "disapprove"
+  | "returnDraft"
+  | "undoDisapproval"
+  | "cancel"
+  | "deleteDraft";
 export type AdvancesToSuppliersActionPageState = ReturnType<typeof useAdvancesToSuppliersActionPage>;
 export type AdvancesToSuppliersOverviewPageState = ReturnType<typeof useAdvancesToSuppliersOverviewPage>;
 
@@ -71,4 +79,4 @@ export type AdvancesToSuppliersRecord = {
 };
 
 export type AdvancesToSuppliersFormErrors = Partial<Record<keyof AdvancesToSuppliersFormValues, string>>;
-export type AdvancesToSuppliersUpdateStatusHandler = (record: AdvancesToSuppliersRecord, status: AdvancesToSuppliersStatus) => void;
+export type AdvancesToSuppliersUpdateStatusHandler = (record: AdvancesToSuppliersRecord, status: AdvancesToSuppliersStatus, reason?: string) => void;

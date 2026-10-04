@@ -82,15 +82,22 @@ export function useRevolvingFundReplenishmentOverviewPage() {
   }, [queryClient]);
 
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: RevolvingFundReplenishmentStatus }) => {
-      return await updateRevolvingFundReplenishmentStatusApi(id, status);
+    mutationFn: async ({ id, status, reason }: { id: string; status: RevolvingFundReplenishmentStatus; reason?: string }) => {
+      return await updateRevolvingFundReplenishmentStatusApi(id, status, reason);
     },
-    onSuccess: (_, { status }) => {
+    onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.all });
-      toast.success(`Revolving Fund Replenishment marked as ${status}.`);
+      toast.success(`Revolving Fund Replenishment marked as ${updatedRecord?.status ?? status}.`);
     },
     onError: (error: unknown) => {
-      toast.error(error instanceof Error ? error.message : "Could not update the Revolving Fund Replenishment status.");
+      const serverMessage =
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as { response?: { data?: { message?: string } } }).response?.data?.message === "string"
+          ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
+          : undefined;
+      toast.error(serverMessage ?? (error instanceof Error ? error.message : "Could not update the Revolving Fund Replenishment status."));
     },
   });
 
@@ -262,8 +269,8 @@ export function useRevolvingFundReplenishmentOverviewPage() {
     ];
   }, [records, statusFilter]);
 
-  const onUpdateStatus = (record: RevolvingFundReplenishmentRecord, status: RevolvingFundReplenishmentStatus) => {
-    updateStatusMutation.mutate({ id: record.id, status });
+  const onUpdateStatus = (record: RevolvingFundReplenishmentRecord, status: RevolvingFundReplenishmentStatus, reason?: string) => {
+    updateStatusMutation.mutate({ id: record.id, status, reason });
   };
 
   const onDeleteRecord = (record: RevolvingFundReplenishmentRecord) => {

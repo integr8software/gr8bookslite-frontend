@@ -33,6 +33,7 @@ import type {
   WorkspaceCompanyLogoUploadResponseDto,
   WorkspaceCompanyManagementSummaryResponseDto,
   WorkspaceCompanyResponseDto,
+  WorkspaceCompanyTemporaryLogoResponseDto,
   WorkspaceCompanyUnitResponseDto
 } from '../gR8BooksNeoAPI.schemas';
 
@@ -486,6 +487,128 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getWorkspaceCompaniesControllerDeactivateV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Upload temporary company logo
+ */
+export const workspaceCompaniesControllerUploadTemporaryLogo0V1 = (
+
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceCompanyTemporaryLogoResponseDto>(
+      {url: `/api/v1/workspace/companies/temporary-logo`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+export const getWorkspaceCompaniesControllerUploadTemporaryLogo0V1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceCompaniesControllerUploadTemporaryLogo0V1>>, TError,void, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof workspaceCompaniesControllerUploadTemporaryLogo0V1>>, TError,void, TContext> => {
+
+const mutationKey = ['workspaceCompaniesControllerUploadTemporaryLogo0V1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workspaceCompaniesControllerUploadTemporaryLogo0V1>>, void> = () => {
+
+
+          return  workspaceCompaniesControllerUploadTemporaryLogo0V1(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkspaceCompaniesControllerUploadTemporaryLogo0V1MutationResult = NonNullable<Awaited<ReturnType<typeof workspaceCompaniesControllerUploadTemporaryLogo0V1>>>
+
+    export type WorkspaceCompaniesControllerUploadTemporaryLogo0V1MutationError = unknown
+
+    /**
+ * @summary Upload temporary company logo
+ */
+export const useWorkspaceCompaniesControllerUploadTemporaryLogo0V1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceCompaniesControllerUploadTemporaryLogo0V1>>, TError,void, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workspaceCompaniesControllerUploadTemporaryLogo0V1>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getWorkspaceCompaniesControllerUploadTemporaryLogo0V1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Upload temporary company logo
+ */
+export const workspaceCompaniesControllerUploadTemporaryLogo1V1 = (
+
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceCompanyTemporaryLogoResponseDto>(
+      {url: `/api/v1/workspace/companies/logo/temporary`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+export const getWorkspaceCompaniesControllerUploadTemporaryLogo1V1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceCompaniesControllerUploadTemporaryLogo1V1>>, TError,void, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof workspaceCompaniesControllerUploadTemporaryLogo1V1>>, TError,void, TContext> => {
+
+const mutationKey = ['workspaceCompaniesControllerUploadTemporaryLogo1V1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workspaceCompaniesControllerUploadTemporaryLogo1V1>>, void> = () => {
+
+
+          return  workspaceCompaniesControllerUploadTemporaryLogo1V1(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkspaceCompaniesControllerUploadTemporaryLogo1V1MutationResult = NonNullable<Awaited<ReturnType<typeof workspaceCompaniesControllerUploadTemporaryLogo1V1>>>
+
+    export type WorkspaceCompaniesControllerUploadTemporaryLogo1V1MutationError = unknown
+
+    /**
+ * @summary Upload temporary company logo
+ */
+export const useWorkspaceCompaniesControllerUploadTemporaryLogo1V1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceCompaniesControllerUploadTemporaryLogo1V1>>, TError,void, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workspaceCompaniesControllerUploadTemporaryLogo1V1>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getWorkspaceCompaniesControllerUploadTemporaryLogo1V1MutationOptions(options), queryClient);
     }
     export const workspaceCompaniesControllerUploadLogoV1 = (
     companyId: number,

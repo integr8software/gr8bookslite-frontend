@@ -524,3 +524,64 @@ export const usePurchaseRequestControllerUpdateStatusV1 = <TError = unknown,
       > => {
       return useMutation(getPurchaseRequestControllerUpdateStatusV1MutationOptions(options), queryClient);
     }
+    /**
+ * @summary Permanently delete a draft purchase request
+ */
+export const purchaseRequestControllerDeleteDraftV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/purchasing/purchase-request/${id}/draft`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+export const getPurchaseRequestControllerDeleteDraftV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchaseRequestControllerDeleteDraftV1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof purchaseRequestControllerDeleteDraftV1>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['purchaseRequestControllerDeleteDraftV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof purchaseRequestControllerDeleteDraftV1>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  purchaseRequestControllerDeleteDraftV1(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PurchaseRequestControllerDeleteDraftV1MutationResult = NonNullable<Awaited<ReturnType<typeof purchaseRequestControllerDeleteDraftV1>>>
+
+    export type PurchaseRequestControllerDeleteDraftV1MutationError = unknown
+
+    /**
+ * @summary Permanently delete a draft purchase request
+ */
+export const usePurchaseRequestControllerDeleteDraftV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchaseRequestControllerDeleteDraftV1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof purchaseRequestControllerDeleteDraftV1>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getPurchaseRequestControllerDeleteDraftV1MutationOptions(options), queryClient);
+    }

@@ -10,6 +10,8 @@ import type {
   CustomizeReportSampleData as CustomizeReportSampleDataType,
   CustomizeReportTableSetup,
 } from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportTypes";
+import { PurchaseOrderStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PurchaseOrderStandardDocumentPreset";
+import { AccountsPayableVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/AccountsPayableVoucherStandardDocumentPreset";
 
 export const CustomizeReportStorageKey = "gr8booksneo.customizeReport.layout.v1";
 
@@ -789,17 +791,6 @@ const purchaseRequestField = (
   ...value,
 });
 
-const purchaseRequestLine = (
-  id: string,
-  label: string,
-  value: Omit<CustomizeReportLine, "id" | "label" | "visible"> & Partial<Pick<CustomizeReportLine, "visible">>,
-): CustomizeReportLine => ({
-  id,
-  label,
-  visible: true,
-  ...value,
-});
-
 export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
   purchaseRequestField("pr-logo", "Company Logo", {
     binding: "logoImageUrl",
@@ -817,9 +808,9 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     type: "text",
     x: 286,
     y: 28,
-    width: 285,
+    width: 460,
     height: 18,
-    fontSize: 11,
+    fontSize: 14,
     color: "#111827",
     align: "left",
     bold: true,
@@ -829,7 +820,7 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     type: "text",
     x: 286,
     y: 49,
-    width: 285,
+    width: 460,
     height: 30,
     fontSize: 8,
     color: "#111827",
@@ -841,7 +832,7 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     type: "text",
     x: 286,
     y: 79,
-    width: 285,
+    width: 460,
     height: 14,
     fontSize: 8,
     color: "#111827",
@@ -853,7 +844,7 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     type: "text",
     x: 286,
     y: 94,
-    width: 285,
+    width: 460,
     height: 14,
     fontSize: 8,
     color: "#111827",
@@ -871,6 +862,7 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     color: PurchaseRequestNavy,
     align: "left",
     bold: true,
+    visible: false,
   }),
   purchaseRequestField("pr-values-tagline", "Header Company Website", {
     binding: "companyWebsite",
@@ -883,6 +875,7 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     color: "#111827",
     align: "left",
     bold: false,
+    visible: false,
   }),
   purchaseRequestField("reportTitle", "Report Title", {
     binding: "reportTitle",
@@ -1299,7 +1292,7 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     binding: "companyName",
     type: "text",
     x: 29,
-    y: 1030,
+    y: 845,
     width: 220,
     height: 38,
     fontSize: 15,
@@ -1308,10 +1301,10 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     bold: true,
   }),
   purchaseRequestField("pr-footer-values", "Footer Company Contact", {
-    binding: "companyContactLine",
+    binding: "telephoneNo",
     type: "text",
     x: 286,
-    y: 1046,
+    y: 851,
     width: 250,
     height: 18,
     fontSize: 10,
@@ -1323,7 +1316,7 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     binding: "companyWebsite",
     type: "text",
     x: 604,
-    y: 1046,
+    y: 851,
     width: 162,
     height: 18,
     fontSize: 9,
@@ -1376,6 +1369,38 @@ export function migratePurchaseRequestCustomizeReportFields(fields: CustomizeRep
   return fields.map((field) => {
     const previousGeometry = legacyGeometry[field.id];
     const defaultField = defaultFieldsById.get(field.id);
+    const isUnchangedHeader =
+      ["companyName", "companyAddress", "telephoneNo", "vatRegTin"].includes(field.id) &&
+      field.x === 286 &&
+      field.width === 285 &&
+      field.binding === defaultField?.binding;
+    if (isUnchangedHeader && defaultField) {
+      const oldFontSize = field.id === "companyName" ? 11 : 8;
+      return {
+        ...field,
+        width: defaultField.width,
+        fontSize: field.fontSize === oldFontSize ? defaultField.fontSize : field.fontSize,
+      };
+    }
+
+    const isDuplicateDefaultBrand =
+      ((field.id === "pr-values" && field.x === 606 && field.y === 27 && field.width === 142 && field.binding === "companyName") ||
+        (field.id === "pr-values-tagline" && field.x === 606 && field.y === 78 && field.width === 142 && field.binding === "companyWebsite")) &&
+      !field.value;
+    if (isDuplicateDefaultBrand) {
+      return { ...field, visible: false };
+    }
+
+    const isUnchangedFooter =
+      ["pr-footer-brand", "pr-footer-values", "pr-footer-site"].includes(field.id) &&
+      field.x === defaultField?.x &&
+      field.y === previousGeometry?.y &&
+      field.width === defaultField?.width &&
+      (field.binding === defaultField?.binding || (field.id === "pr-footer-values" && field.binding === "companyContactLine"));
+    if (isUnchangedFooter && defaultField) {
+      return { ...field, y: defaultField.y, binding: defaultField.binding };
+    }
+
     const legacyBrandingValue = legacyReferenceBranding[field.id];
     const matchesPreviousGeometry =
       previousGeometry && Object.entries(previousGeometry).every(([key, value]) => field[key as keyof CustomizeReportField] === value);
@@ -1408,6 +1433,7 @@ export function migratePurchaseRequestCustomizeReportFields(fields: CustomizeRep
             binding: defaultField.binding,
             value: defaultField.value,
             label: defaultField.label,
+            visible: defaultField.visible,
           }
         : {}),
       ...(field.id === "pr-barcode"
@@ -1429,136 +1455,11 @@ export function migratePurchaseRequestCustomizeReportFields(fields: CustomizeRep
   });
 }
 
-export const PurchaseRequestCustomizeReportLines: CustomizeReportLine[] = [
-  purchaseRequestLine("pr-page-border-top", "Page Border Top", {
-    x: 20,
-    y: 20,
-    length: 754,
-    thickness: 1,
-    orientation: "horizontal",
-    color: PurchaseRequestNavy,
-  }),
-  purchaseRequestLine("pr-page-border-bottom", "Page Border Bottom", {
-    x: 20,
-    y: 1103,
-    length: 754,
-    thickness: 1,
-    orientation: "horizontal",
-    color: PurchaseRequestNavy,
-  }),
-  purchaseRequestLine("pr-page-border-left", "Page Border Left", {
-    x: 20,
-    y: 20,
-    length: 1083,
-    thickness: 1,
-    orientation: "vertical",
-    color: PurchaseRequestNavy,
-  }),
-  purchaseRequestLine("pr-page-border-right", "Page Border Right", {
-    x: 774,
-    y: 20,
-    length: 1083,
-    thickness: 1,
-    orientation: "vertical",
-    color: PurchaseRequestNavy,
-  }),
-  purchaseRequestLine("pr-header-divider", "Header Divider", {
-    x: 576,
-    y: 27,
-    length: 66,
-    thickness: 1,
-    orientation: "vertical",
-    color: "#94a3b8",
-  }),
-  purchaseRequestLine("pr-title-underline", "Title Underline", {
-    x: 29,
-    y: 160,
-    length: 510,
-    thickness: 2,
-    orientation: "horizontal",
-    color: PurchaseRequestBlue,
-  }),
-  purchaseRequestLine("pr-signature-top", "Signature Top", {
-    x: 29,
-    y: 690,
-    length: 737,
-    thickness: 1,
-    orientation: "horizontal",
-    color: "#cbd5e1",
-  }),
-  purchaseRequestLine("pr-signature-bottom", "Signature Bottom", {
-    x: 29,
-    y: 812,
-    length: 737,
-    thickness: 1,
-    orientation: "horizontal",
-    color: "#cbd5e1",
-  }),
-  purchaseRequestLine("pr-signature-one", "Prepared Divider", {
-    x: 202,
-    y: 690,
-    length: 122,
-    thickness: 1,
-    orientation: "vertical",
-    color: "#cbd5e1",
-  }),
-  purchaseRequestLine("pr-signature-two", "Reviewed Divider", {
-    x: 377,
-    y: 690,
-    length: 122,
-    thickness: 1,
-    orientation: "vertical",
-    color: "#cbd5e1",
-  }),
-  purchaseRequestLine("pr-signature-three", "Approved Divider", {
-    x: 552,
-    y: 690,
-    length: 122,
-    thickness: 1,
-    orientation: "vertical",
-    color: "#cbd5e1",
-  }),
-  purchaseRequestLine("pr-prepared-line", "Prepared Signature Line", {
-    x: 38,
-    y: 754,
-    length: 155,
-    thickness: 1,
-    orientation: "horizontal",
-    color: "#64748b",
-  }),
-  purchaseRequestLine("pr-reviewed-line", "Reviewed Signature Line", {
-    x: 213,
-    y: 754,
-    length: 155,
-    thickness: 1,
-    orientation: "horizontal",
-    color: "#64748b",
-  }),
-  purchaseRequestLine("pr-approved-line", "Approved Signature Line", {
-    x: 388,
-    y: 754,
-    length: 155,
-    thickness: 1,
-    orientation: "horizontal",
-    color: "#64748b",
-  }),
-  purchaseRequestLine("pr-signature-outer-left", "Signature Box Left", {
-    x: 29,
-    y: 690,
-    length: 122,
-    thickness: 1,
-    orientation: "vertical",
-    color: "#cbd5e1",
-  }),
-  purchaseRequestLine("pr-signature-outer-right", "Signature Box Right", {
-    x: 766,
-    y: 690,
-    length: 122,
-    thickness: 1,
-    orientation: "vertical",
-    color: "#cbd5e1",
-  }),
-];
+export function cleanPurchaseRequestCustomizeReportLines(_lines: CustomizeReportLine[]): CustomizeReportLine[] {
+  return [];
+}
+
+export const PurchaseRequestCustomizeReportLines: CustomizeReportLine[] = [];
 
 export const PurchaseRequestCustomizeReportTableSetup: CustomizeReportTableSetup = {
   x: 29,
@@ -1572,9 +1473,10 @@ export const PurchaseRequestCustomizeReportTableSetup: CustomizeReportTableSetup
   bold: false,
   previewRows: 5,
   rowHeight: 39,
-  showBorders: true,
+  showBorders: false,
   showHeader: true,
-  borderSetup: { top: true, right: true, bottom: true, left: true, insideHorizontal: true, insideVertical: true },
+  borderSetup: { top: false, right: false, bottom: false, left: false, insideHorizontal: false, insideVertical: false },
+  headerBottomBorder: false,
   columns: [
     { key: "lineNo", label: "No.", width: 36, visible: true, align: "center" },
     { key: "itemCode", label: "Item Code", width: 78, visible: true, align: "left" },
@@ -1594,9 +1496,10 @@ export function getPurchaseRequestCustomizeReportTableSetup(tableSetup?: Customi
   return {
     ...PurchaseRequestCustomizeReportTableSetup,
     ...(tableSetup ?? {}),
+    showBorders: false,
+    headerBottomBorder: false,
     borderSetup: {
       ...PurchaseRequestCustomizeReportTableSetup.borderSetup,
-      ...(tableSetup?.borderSetup ?? {}),
     },
     columns: PurchaseRequestCustomizeReportTableSetup.columns.map((column) => ({
       ...column,
@@ -2397,6 +2300,17 @@ export const PurchaseOrderCustomizeReportFields: CustomizeReportField[] = [
 
 export function migratePurchaseOrderCustomizeReportFields(fields: CustomizeReportField[]): CustomizeReportField[] {
   const defaultFieldsById = new Map(PurchaseOrderCustomizeReportFields.map((field) => [field.id, field]));
+  if (fields.some((field) => field.id.startsWith("po-standard-"))) {
+    return fields.filter(
+      (field) =>
+        field.id !== "po-standard-footer-logo" &&
+        field.id !== "po-company-logo" &&
+        (field.binding !== "logoImageUrl" || field.id === "po-standard-logo"),
+    );
+  }
+  if (!fields.some((field) => defaultFieldsById.has(field.id))) {
+    return fields;
+  }
   const legacyLabelValues: Record<string, string[]> = {
     "po-supplier-labels": ["Supplier :\nContact Person :\nContact No. :\nAddress :\nTIN :"],
     "po-delivery-labels": ["Project Code :\nProject Name :\nAddress :\nDate of Delivery :"],
@@ -2977,8 +2891,25 @@ export const PurchaseOrderCustomizeReportLines: CustomizeReportLine[] = [
   }),
 ];
 
-export function migratePurchaseOrderCustomizeReportLines(lines: CustomizeReportLine[]): CustomizeReportLine[] {
+export function migratePurchaseOrderCustomizeReportLines(
+  lines: CustomizeReportLine[],
+  isStandardDocument = false,
+): CustomizeReportLine[] {
   const defaultLinesById = new Map(PurchaseOrderCustomizeReportLines.map((line) => [line.id, line]));
+  const injectedLegacyLineIds = new Set([
+    "po-header-title-divider",
+    "po-header-number-divider",
+    "po-header-date-divider",
+    "po-vat-rule",
+    "po-total-rule",
+    "po-supplier-name-divider",
+  ]);
+  if (isStandardDocument || lines.some((line) => line.id.startsWith("po-standard-"))) {
+    return lines.filter((line) => !injectedLegacyLineIds.has(line.id));
+  }
+  if (!lines.some((line) => defaultLinesById.has(line.id))) {
+    return lines;
+  }
   const legacyGeometry: Record<string, Array<Partial<Pick<CustomizeReportLine, "x" | "y" | "length" | "thickness">>>> = {
     "po-header-box": [{ x: 576, y: 22, length: 190, thickness: 1 }],
     "po-header-left": [{ x: 576, y: 22, length: 71, thickness: 1 }],
@@ -3088,16 +3019,8 @@ export function migratePurchaseOrderCustomizeReportLines(lines: CustomizeReportL
     };
   });
   const existingLineIds = new Set(migratedLines.map((line) => line.id));
-  const newHeaderLineIds = new Set([
-    "po-header-title-divider",
-    "po-header-number-divider",
-    "po-header-date-divider",
-    "po-vat-rule",
-    "po-total-rule",
-    "po-supplier-name-divider",
-  ]);
   const missingHeaderLines = PurchaseOrderCustomizeReportLines.filter(
-    (line) => newHeaderLineIds.has(line.id) && !existingLineIds.has(line.id),
+    (line) => injectedLegacyLineIds.has(line.id) && !existingLineIds.has(line.id),
   );
 
   return [...migratedLines, ...missingHeaderLines.map((line) => ({ ...line }))];
@@ -3159,7 +3082,11 @@ export function getDefaultCustomizeReportLayout(reportId?: string | null): Custo
   }
 
   if (reportId === "purchasing-purchase-order") {
-    return PurchaseOrderCustomizeReportLayout;
+    return PurchaseOrderStandardDocumentPreset;
+  }
+
+  if (reportId === "accounts-payable-accounts-payable-voucher") {
+    return AccountsPayableVoucherStandardDocumentPreset;
   }
 
   return {
@@ -4355,6 +4282,34 @@ export const CustomizeReportPresetTemplates: CustomizeReportPresetTemplate[] = [
     },
   },
 ];
+
+export function getCustomizeReportPresetTemplates(reportId: string): CustomizeReportPresetTemplate[] {
+  const templates = CustomizeReportPresetTemplates.filter(
+    (template) => template.id !== "crimson-purchase-order" || reportId === "purchasing-purchase-order",
+  ).map((template) =>
+    template.id === "standard-document" && reportId === "accounts-payable-accounts-payable-voucher"
+      ? {
+          ...template,
+          description: "APV document with supplier and transaction details, expense and accounting entries, totals, approvals, and reference code.",
+          layout: AccountsPayableVoucherStandardDocumentPreset,
+        }
+      : template.id === "standard-document" && reportId === "purchasing-purchase-order"
+      ? {
+          ...template,
+          id: "standard-document",
+          name: "Standard Document",
+          description: "Purchase order document with company header, transaction details, item table, totals, approvals, and reference code.",
+          layout: PurchaseOrderStandardDocumentPreset,
+        }
+      : template,
+  );
+
+  if (reportId !== "purchasing-purchase-order" && reportId !== "accounts-payable-accounts-payable-voucher") {
+    return templates;
+  }
+
+  return templates.sort((left, right) => Number(right.id === "standard-document") - Number(left.id === "standard-document"));
+}
 
 export const CustomizeReportSampleData: CustomizeReportSampleDataType = {
   companyName: "Your Company Name Here",

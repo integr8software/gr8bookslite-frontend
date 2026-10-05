@@ -210,6 +210,9 @@ export function CustomizeReportDesignerCanvas({
             tableSetup={tableSetup}
             reportData={reportData}
           />
+          {fields.some((field) => field.id === "apv-standard-logo") ? (
+            <AccountsPayableVoucherPostTablePreview tableSetup={tableSetup} reportData={reportData} />
+          ) : null}
           {canvasSelectionRect ? <SelectionMarquee selectionRect={canvasSelectionRect} /> : null}
           <AlignmentGuides guides={alignmentGuides} />
 
@@ -307,6 +310,70 @@ function SelectionMarquee({ selectionRect }: { selectionRect: CanvasSelectionRec
         height: selectionRect.height,
       }}
     />
+  );
+}
+
+function AccountsPayableVoucherPostTablePreview({
+  tableSetup,
+  reportData,
+}: {
+  tableSetup: CustomizeReportTableSetup;
+  reportData: Record<string, unknown>;
+}) {
+  const top = tableSetup.y + tableSetup.rowHeight * (tableSetup.previewRows + (tableSetup.showHeader ? 1 : 0)) + 5;
+  const totals = [
+    ["Gross Amount", "totalGrossWithCurrency"],
+    ["Net of VAT", "totalNetWithCurrency"],
+    ["VAT Amount", "totalVatWithCurrency"],
+    ["Less: EWT", "totalEwtWithCurrency"],
+    ["Total Amount", "totalAmountWithCurrency"],
+  ] as const;
+  const accountingEntries = Array.isArray(reportData.accountingEntries) ? reportData.accountingEntries.slice(0, 2) : [];
+
+  return (
+    <div
+      className="pointer-events-none absolute text-[9px] text-slate-800"
+      style={{ left: tableSetup.x, top, width: tableSetup.width, zIndex: 1 }}
+    >
+      <div className="mb-3 flex items-start justify-between gap-5">
+        <div className="w-[55%] px-1 py-3 leading-5">
+          <strong>Amount in Words:</strong>
+          <div>{String(reportData.amountInWords ?? "")}</div>
+        </div>
+        <table className="w-[40%] border-collapse border border-slate-300">
+          <tbody>
+            {totals.map(([label, key], index) => (
+              <tr key={key} className={index === totals.length - 1 ? "bg-[#e9f3fc] font-bold text-[#12305f]" : ""}>
+                <td className="border-b border-slate-300 px-2 py-1">{label}</td>
+                <td className="border-b border-slate-300 px-2 py-1 text-right">{String(reportData[key] ?? "")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="bg-[#e9f3fc] px-2 py-2 font-bold">ACCOUNTING ENTRIES</div>
+      <table className="w-full table-fixed border-collapse text-[8px]">
+        <thead className="bg-[#f2f7fc]">
+          <tr>
+            {[["#", "4%"], ["Account Code", "14%"], ["Account Name", "25%"], ["Debit", "13%"], ["Credit", "13%"], ["Project", "17%"], ["Cost Center", "14%"]].map(([heading, width]) => (
+              <th key={heading} className="border border-slate-300 px-1 py-2 text-left" style={{ width }}>{heading}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from({ length: Math.max(2, accountingEntries.length) }, (_, index) => {
+            const entry = accountingEntries[index] as Record<string, unknown> | undefined;
+            return (
+              <tr key={index}>
+                {["lineNo", "accountCode", "accountTitle", "debit", "credit", "projectName", "costCenter"].map((key) => (
+                  <td key={key} className="h-7 border border-slate-300 px-1">{String(entry?.[key] ?? "")}</td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -443,7 +510,6 @@ function ReportItemsPreview({
                 className="px-2 font-bold"
                 style={{
                   backgroundColor: "#eef3fb",
-                  borderTop: "1px solid #cbd5e1",
                   borderBottom: borderSetup.bottom ? "1px solid #cbd5e1" : undefined,
                   borderLeft: borderSetup.left ? "1px solid #cbd5e1" : undefined,
                   borderRight: borderSetup.insideVertical ? "1px solid #cbd5e1" : undefined,
@@ -459,7 +525,6 @@ function ReportItemsPreview({
                   className="px-2 font-bold"
                   style={{
                     backgroundColor: "#eef3fb",
-                    borderTop: "1px solid #cbd5e1",
                     borderBottom: borderSetup.bottom ? "1px solid #cbd5e1" : undefined,
                     borderLeft: borderSetup.insideVertical ? "1px solid #cbd5e1" : undefined,
                     borderRight: index === summaryColumnsAfterPrefix.length - 1 && borderSetup.right ? "1px solid #cbd5e1" : undefined,
@@ -751,10 +816,11 @@ function ReportFieldElement({
         : `${field.height}px`;
   const isSelected = selectedElementSet.has(getSelectedElementKey("field", field.id));
   const editorRef = useRef<HTMLTextAreaElement | null>(null);
-  const codeValue = String(reportData[field.binding] ?? "");
+  const isScannableCodeField = field.id === "pr-barcode" || field.binding === "referenceCodeImage";
+  const codeValue = String(reportData[field.binding === "referenceCodeImage" ? "documentNo" : field.binding] ?? "");
   const codeDataUrl = useMemo(
-    () => (field.id === "pr-barcode" ? createCustomizeReportCodeDataUrl(field.codeFormat || "barcode", codeValue) : ""),
-    [codeValue, field.codeFormat, field.id],
+    () => (isScannableCodeField ? createCustomizeReportCodeDataUrl(field.codeFormat || "barcode", codeValue) : ""),
+    [codeValue, field.codeFormat, isScannableCodeField],
   );
 
   useEffect(() => {
@@ -821,13 +887,13 @@ function ReportFieldElement({
       }}
       tabIndex={0}
     >
-      {field.id === "pr-barcode" ? (
+      {isScannableCodeField ? (
         codeDataUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img alt={field.label} className="h-full w-full object-contain" draggable={false} src={codeDataUrl} />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-white px-2 text-center text-[10px] text-slate-400">
-            {field.codeFormat === "qrcode" ? "QR code" : "Barcode"} will be generated from the PR number
+            {field.codeFormat === "qrcode" ? "QR code" : "Barcode"} will be generated from the document number
           </div>
         )
       ) : field.type === "image" && (field.src || reportData[field.binding]) ? (

@@ -166,7 +166,7 @@ export function useRecurringTransactionsFormPage() {
   }, []);
 
   const handleUpdateLine = useCallback(
-    (lineId: string, field: keyof RecurringTransactionEntryLine, value: any) => {
+    <K extends keyof RecurringTransactionEntryLine>(lineId: string, field: K, value: RecurringTransactionEntryLine[K]) => {
       setEntries((prev) =>
         prev.map((line) => {
           if (line.id !== lineId) return line;

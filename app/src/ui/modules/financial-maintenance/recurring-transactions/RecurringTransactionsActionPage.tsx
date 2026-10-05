@@ -32,7 +32,12 @@ import {
   VatTypeOptions,
 } from "@/app/src/constants/modules/financial-maintenance/recurring-transactions/RecurringTransactionsConstants";
 import { useRecurringTransactionsFormPage } from "@/app/src/hooks/modules/financial-maintenance/recurring-transactions/useRecurringTransactionsFormPage";
-import type { RecurringTransactionFormTab } from "@/app/src/types/modules/financial-maintenance/recurring-transactions/RecurringTransactionsTypes";
+import type {
+  RecurringFrequency,
+  RecurringGenerationMode,
+  RecurringTransactionFormTab,
+  RecurringTransactionType,
+} from "@/app/src/types/modules/financial-maintenance/recurring-transactions/RecurringTransactionsTypes";
 import { formatCurrency } from "@/app/src/utils/currency.util";
 
 function formatDateDisplay(dateStr: string) {
@@ -264,7 +269,7 @@ export function RecurringTransactionsActionPage() {
                 </label>
                 <select
                   value={generationMode}
-                  onChange={(e) => setGenerationMode(e.target.value as any)}
+                  onChange={(e) => setGenerationMode(e.target.value as RecurringGenerationMode)}
                   className="h-10 rounded-md border border-darknavy/15 bg-white px-3 text-xs font-medium text-darknavy outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                 >
                   {GenerationModeOptions.map((opt) => (
@@ -282,7 +287,7 @@ export function RecurringTransactionsActionPage() {
                 </label>
                 <select
                   value={transactionType}
-                  onChange={(e) => setTransactionType(e.target.value as any)}
+                  onChange={(e) => setTransactionType(e.target.value as RecurringTransactionType)}
                   className="h-10 rounded-md border border-darknavy/15 bg-white px-3 text-xs font-medium text-darknavy outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                 >
                   {TransactionTypeOptions.map((opt) => (
@@ -504,7 +509,7 @@ export function RecurringTransactionsActionPage() {
                 <div className="relative">
                   <select
                     value={frequency}
-                    onChange={(e) => setFrequency(e.target.value as any)}
+                    onChange={(e) => setFrequency(e.target.value as RecurringFrequency)}
                     className="h-10 w-full appearance-none rounded-md border border-darknavy/15 bg-white px-3 pr-8 text-xs font-medium text-darknavy outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                   >
                     {FrequencyOptions.map((opt) => (

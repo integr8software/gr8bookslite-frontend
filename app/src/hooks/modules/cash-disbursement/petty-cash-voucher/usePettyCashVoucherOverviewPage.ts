@@ -14,6 +14,7 @@ import {
 } from "@tanstack/react-table";
 import { ReceiptText } from "lucide-react";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import {
   PettyCashVoucherAllStatusFilter,
@@ -99,9 +100,8 @@ export function usePettyCashVoucherOverviewPage() {
       }, `Petty Cash Voucher ${updatedRecord.transactionNo} status changed to ${finalStatus}.`);
       toast.success(`Petty Cash Voucher marked as ${finalStatus}.`);
     },
-    onError: (error: any) => {
-      const message = error?.response?.data?.message || (error instanceof Error ? error.message : "Could not update the Petty Cash Voucher status.");
-      toast.error(message);
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not update the Petty Cash Voucher status."));
     },
   });
 
@@ -120,9 +120,8 @@ export function usePettyCashVoucherOverviewPage() {
       }
       toast.success("Petty Cash Voucher deleted successfully.");
     },
-    onError: (error: any) => {
-      const message = error?.response?.data?.message || (error instanceof Error ? error.message : "Could not delete Petty Cash Voucher.");
-      toast.error(message);
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not delete Petty Cash Voucher."));
     },
   });
 

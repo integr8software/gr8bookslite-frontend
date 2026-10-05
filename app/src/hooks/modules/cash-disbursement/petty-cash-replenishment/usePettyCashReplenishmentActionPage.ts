@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import {
   applyPettyCashVoucherToReplenishmentForm,
   calculatePettyCashReplenishmentTotals,
@@ -351,9 +352,8 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       setInitialValues((current) => ({ ...current, status: finalStatus }));
       toast.success(`Petty Cash Replenishment status updated to ${finalStatus}.`);
     },
-    onError: (error: any) => {
-      const message = error?.response?.data?.message || (error instanceof Error ? error.message : "Failed to update Petty Cash Replenishment status.");
-      toast.error(message);
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Failed to update Petty Cash Replenishment status."));
     },
   });
 

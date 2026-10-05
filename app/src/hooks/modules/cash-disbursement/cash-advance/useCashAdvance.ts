@@ -13,6 +13,7 @@ import {
   type VisibilityState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ReceiptText } from "lucide-react";
 import {
@@ -106,9 +107,8 @@ export function useCashAdvanceStore<TSelected = CashAdvanceStoreState>(
       refreshRecords();
       toast.success(`Cash Advance Marked as ${updatedRecord.status ?? status}.`);
     },
-    onError: (error: any) => {
-      const serverMessage = error?.response?.data?.message || error?.message;
-      toast.error(serverMessage || "Could not update the Cash Advance status.");
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not update the Cash Advance status."));
     },
   });
 
@@ -121,9 +121,8 @@ export function useCashAdvanceStore<TSelected = CashAdvanceStoreState>(
       refreshRecords();
       toast.success("Cash Advance Draft Deleted.");
     },
-    onError: (error: any) => {
-      const serverMessage = error?.response?.data?.message || error?.message;
-      toast.error(serverMessage || "Could not delete Cash Advance draft.");
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not delete Cash Advance draft."));
     },
   });
 
@@ -385,9 +384,8 @@ export function useCashAdvanceActionForm(
       setValues(nextValues);
       setInitialValues(nextValues);
       toast.success(`Cash Advance Marked as ${nextRecord.status ?? status}.`);
-    } catch (error: any) {
-      const serverMessage = error?.response?.data?.message || error?.message;
-      toast.error(serverMessage || "Could not update the Cash Advance. Please try again.");
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, "Could not update the Cash Advance. Please try again."));
     } finally {
       releaseActionLock();
     }

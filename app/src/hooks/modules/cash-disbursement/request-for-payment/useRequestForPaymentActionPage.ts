@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import {
   RequestForPaymentPartyOptions,
   RequestForPaymentStatuses,
@@ -222,9 +223,8 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
       setInitialValues(savedRecord.formValues ?? values);
       await queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
       toast.success(`Request for Payment marked as ${savedRecord?.status ?? status}.`);
-    } catch (error: any) {
-      const serverMessage = error?.response?.data?.message || error?.message;
-      toast.error(serverMessage || "Unable to update the Request for Payment status.");
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, "Unable to update the Request for Payment status."));
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);

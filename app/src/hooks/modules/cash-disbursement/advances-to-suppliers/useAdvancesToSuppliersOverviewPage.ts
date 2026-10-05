@@ -14,6 +14,7 @@ import {
 import { ReceiptText } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import {
   AdvancesToSuppliersAllStatusFilter,
   AdvancesToSuppliersColumnLabels,
@@ -88,9 +89,8 @@ export function useAdvancesToSuppliersOverviewPage() {
       refreshRecords();
       toast.success(`Advances to Suppliers Marked as ${updatedRecord.status ?? variables.status}.`);
     },
-    onError: (error: any) => {
-      const serverMessage = error?.response?.data?.message || error?.message;
-      toast.error(serverMessage || "Could not update the Advances to Suppliers status.");
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not update the Advances to Suppliers status."));
     },
   });
   const deleteRecordMutation = useMutation({
@@ -104,9 +104,8 @@ export function useAdvancesToSuppliersOverviewPage() {
       refreshRecords();
       toast.success("Advances to Suppliers Draft Deleted.");
     },
-    onError: (error: any) => {
-      const serverMessage = error?.response?.data?.message || error?.message;
-      toast.error(serverMessage || "Could not delete Advances to Suppliers draft.");
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not delete Advances to Suppliers draft."));
     },
   });
   const filteredRecords = useMemo(() => {

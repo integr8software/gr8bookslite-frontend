@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import {
   calculatePettyCashVoucherItemTaxFields,
   calculatePettyCashVoucherTotals,
@@ -286,9 +287,8 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
       setValues((cur) => ({ ...cur, status: finalStatus }));
       toast.success(`Petty Cash Voucher marked as ${finalStatus}.`);
     },
-    onError: (error: any) => {
-      const message = error?.response?.data?.message || (error instanceof Error ? error.message : "Could not update status.");
-      toast.error(message);
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not update status."));
     },
   });
 

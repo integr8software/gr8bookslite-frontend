@@ -14,6 +14,7 @@ import {
 } from "@tanstack/react-table";
 import { ReceiptText } from "lucide-react";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import {
   RequestForPaymentColumnLabels,
   RequestForPaymentDefaultColumnVisibility,
@@ -76,9 +77,8 @@ export function useRequestForPaymentOverviewPage() {
       void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
       toast.success(`Request for Payment marked as ${updatedRecord?.status ?? status}.`);
     },
-    onError: (error: any) => {
-      const serverMessage = error?.response?.data?.message || error?.message;
-      toast.error(serverMessage || "Could not update the Request for Payment status.");
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not update the Request for Payment status."));
     },
   });
   const deleteMutation = useMutation({

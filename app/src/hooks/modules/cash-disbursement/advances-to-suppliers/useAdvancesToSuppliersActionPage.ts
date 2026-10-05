@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import {
   AdvancesToSuppliersActionModes,
   AdvancesToSuppliersStatuses,
@@ -383,9 +384,8 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
       setInitialValues(nextValues);
       toast.success(`Advances to Suppliers Marked as ${nextRecord.status ?? status}.`);
       return true;
-    } catch (error: any) {
-      const serverMessage = error?.response?.data?.message || error?.message;
-      toast.error(serverMessage || "Could not update Advances to Suppliers. Please try again.");
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, "Could not update Advances to Suppliers. Please try again."));
       return false;
     } finally {
       releaseActionLock();

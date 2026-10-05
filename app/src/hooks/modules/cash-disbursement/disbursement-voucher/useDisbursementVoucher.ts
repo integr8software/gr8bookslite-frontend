@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import { ReceiptText } from "lucide-react";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import {
@@ -86,9 +87,8 @@ export function useDisbursementVoucherStore<TSelected = DisbursementVoucherStore
       refreshRecords();
       toast.success("Disbursement Voucher status updated.");
     },
-    onError: (error: any) => {
-      const message = error?.response?.data?.message || error?.message || "Could not update Disbursement Voucher status. Please try again.";
-      toast.error(message);
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not update Disbursement Voucher status. Please try again."));
     },
   });
 
@@ -105,9 +105,8 @@ export function useDisbursementVoucherStore<TSelected = DisbursementVoucherStore
       refreshRecords();
       toast.success("Disbursement Voucher draft deleted.");
     },
-    onError: (error: any) => {
-      const message = error?.response?.data?.message || error?.message || "Could not delete Disbursement Voucher. Please try again.";
-      toast.error(message);
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not delete Disbursement Voucher. Please try again."));
     },
   });
 

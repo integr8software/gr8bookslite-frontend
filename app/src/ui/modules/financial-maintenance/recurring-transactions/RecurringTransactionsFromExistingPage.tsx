@@ -21,7 +21,10 @@ import {
   RecurringTransactionsParentLabel,
 } from "@/app/src/constants/modules/financial-maintenance/recurring-transactions/RecurringTransactionsConstants";
 import { upsertRecurringTemplate } from "@/app/src/services/modules/financial-maintenance/recurring-transactions/RecurringTransactionsService";
-import type { RecurringTransactionTemplate } from "@/app/src/types/modules/financial-maintenance/recurring-transactions/RecurringTransactionsTypes";
+import type {
+  RecurringGenerationMode,
+  RecurringTransactionTemplate,
+} from "@/app/src/types/modules/financial-maintenance/recurring-transactions/RecurringTransactionsTypes";
 
 export function RecurringTransactionsFromExistingPage() {
   const router = useRouter();
@@ -46,7 +49,7 @@ export function RecurringTransactionsFromExistingPage() {
   const [startDate, setStartDate] = useState("10/01/2026");
   const [endDate, setEndDate] = useState("09/30/2027");
   const [nextRunDate, setNextRunDate] = useState("11/01/2026");
-  const [generationMode, setGenerationMode] = useState("Generate for Approval");
+  const [generationMode, setGenerationMode] = useState<RecurringGenerationMode>("Generate for Approval");
   const [autoCopyAttachments, setAutoCopyAttachments] = useState(true);
   const [autoCalcTaxes, setAutoCalcTaxes] = useState(true);
 
@@ -69,7 +72,7 @@ export function RecurringTransactionsFromExistingPage() {
       endDate: "2027-09-30",
       noEndDate: false,
       nextRunDate: "Nov 01, 2026",
-      generationMode: generationMode as any,
+      generationMode,
       amount: 5303.57,
       currency: "PHP",
       exchangeRate: 1.0,

@@ -14,6 +14,7 @@ import {
 } from "@tanstack/react-table";
 import { ReceiptText } from "lucide-react";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import {
@@ -90,9 +91,8 @@ export function usePettyCashReplenishmentOverviewPage() {
       const finalStatus = updatedRecord?.status ?? status;
       toast.success(`Petty Cash Replenishment marked as ${finalStatus}.`);
     },
-    onError: (error: any) => {
-      const message = error?.response?.data?.message || (error instanceof Error ? error.message : "Could not update the Petty Cash Replenishment status.");
-      toast.error(message);
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not update the Petty Cash Replenishment status."));
     },
   });
 
@@ -104,9 +104,8 @@ export function usePettyCashReplenishmentOverviewPage() {
       queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.all });
       toast.success("Petty Cash Replenishment deleted successfully.");
     },
-    onError: (error: any) => {
-      const message = error?.response?.data?.message || (error instanceof Error ? error.message : "Could not delete Petty Cash Replenishment.");
-      toast.error(message);
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not delete Petty Cash Replenishment."));
     },
   });
 

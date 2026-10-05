@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import {
   createBlankCashVoucherLineEntry,
   createTaxDetails,
@@ -1098,9 +1099,8 @@ export function useCashVoucherActionPage() {
       void queryClient.invalidateQueries({ queryKey: CashVoucherQueryKeys.record(actionRecordId, activeCompanyId, activeBranchId) });
       toast.success(`Cash Voucher status updated to ${finalStatus}.`);
       releaseActionLock();
-    } catch (error: any) {
-      const message = error?.response?.data?.message || error?.message || "Could not update the Cash Voucher status. Please try again.";
-      toast.error(message);
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, "Could not update the Cash Voucher status. Please try again."));
       releaseActionLock();
     }
   }

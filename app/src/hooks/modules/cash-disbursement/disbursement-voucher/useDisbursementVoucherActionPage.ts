@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import {
   applyMissingPartyTaxDefaultsToEntries,
   applyPartyTaxDefaults,
@@ -1219,9 +1220,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       });
       toast.success(`Disbursement Voucher status updated to ${finalStatus}.`);
       releaseActionLock();
-    } catch (error: any) {
-      const message = error?.response?.data?.message || error?.message || "Could not update the Disbursement Voucher. Please try again.";
-      toast.error(message);
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, "Could not update the Disbursement Voucher. Please try again."));
       releaseActionLock();
     }
   }

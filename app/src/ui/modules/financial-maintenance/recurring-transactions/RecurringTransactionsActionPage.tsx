@@ -536,13 +536,13 @@ export function RecurringTransactionsActionPage() {
                     className="h-full w-full min-w-0 rounded-l-md bg-transparent px-3 text-xs font-medium text-darknavy outline-none"
                   />
                   <span className="inline-flex shrink-0 items-center rounded-r-md border-l border-darknavy/15 bg-darknavy/[0.03] px-3 text-xs font-medium text-darknavy/70">
-                    {frequency === "daily"
+                    {frequency === "Daily"
                       ? "day(s)"
-                      : frequency === "weekly"
+                      : frequency === "Weekly" || frequency === "Bi-weekly"
                       ? "week(s)"
-                      : frequency === "yearly"
+                      : frequency === "Annually"
                       ? "year(s)"
-                      : frequency === "quarterly"
+                      : frequency === "Quarterly"
                       ? "quarter(s)"
                       : "month(s)"}
                   </span>

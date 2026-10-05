@@ -1,10 +1,9 @@
+import { GetImageBlob } from "@/app/src/services/shared/media/ImageApi";
+
 export async function fetchImageAsDataUrl(imageUrl: string): Promise<string | undefined> {
 	try {
 		if (imageUrl.startsWith("data:image/")) return imageUrl;
-		const response = await fetch(imageUrl, { credentials: "include" });
-		if (!response.ok) return undefined;
-
-		const image = await response.blob();
+		const image = await GetImageBlob(imageUrl);
 		const imageType = await getImageMimeType(image);
 		if (!imageType) return undefined;
 

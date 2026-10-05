@@ -26,7 +26,7 @@ import type {
   RecurringTransactionTemplate,
 } from "@/app/src/types/modules/financial-maintenance/recurring-transactions/RecurringTransactionsTypes";
 
-export function RecurringTransactionsFromExistingPage() {
+export function RecurringTransactionsCreateFromTransactionPage() {
   const router = useRouter();
 
   // Source Transaction state
@@ -403,7 +403,7 @@ export function RecurringTransactionsFromExistingPage() {
               </label>
               <select
                 value={generationMode}
-                onChange={(e) => setGenerationMode(e.target.value)}
+                onChange={(e) => setGenerationMode(e.target.value as RecurringGenerationMode)}
                 className="h-10 rounded-md border border-darknavy/15 bg-white px-3 text-xs font-medium text-darknavy outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
               >
                 <option value="Generate for Approval">Generate for Approval</option>

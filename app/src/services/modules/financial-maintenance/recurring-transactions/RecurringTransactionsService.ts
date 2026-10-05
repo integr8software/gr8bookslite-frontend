@@ -76,7 +76,7 @@ export function toggleRecurringTemplateStatus(id: string): RecurringTransactionT
   const all = loadRecurringTemplates();
   const updated = all.map((t) => {
     if (t.id === id) {
-      const newStatus = t.status === "Active" ? "Paused" : "Active";
+      const newStatus: RecurringTransactionTemplate["status"] = t.status === "Active" ? "Paused" : "Active";
       return {
         ...t,
         status: newStatus,

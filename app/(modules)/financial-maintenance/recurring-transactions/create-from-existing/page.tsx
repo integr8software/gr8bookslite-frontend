@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { AppName } from "@/app/src/constants/shared/app/AppConstants";
-import { RecurringTransactionsFromExistingPage } from "@/app/src/ui/modules/financial-maintenance/recurring-transactions/RecurringTransactionsFromExistingPage";
+import { RecurringTransactionsCreateFromTransactionPage } from "@/app/src/ui/modules/financial-maintenance/recurring-transactions/RecurringTransactionsCreateFromTransactionPage";
 
-const PageTitle = "Create Recurring Template from Existing";
+const PageTitle = "Create Recurring Template from Transaction";
 
 export const metadata: Metadata = {
   title: `${PageTitle} | ${AppName}`,
   description: `${PageTitle} page for ${AppName}.`,
 };
 
-export default function FinancialMaintenanceRecurringTransactionsFromExistingPage() {
-  return <RecurringTransactionsFromExistingPage />;
+export default function FinancialMaintenanceRecurringTransactionsCreateFromTransactionPage() {
+  return <RecurringTransactionsCreateFromTransactionPage />;
 }

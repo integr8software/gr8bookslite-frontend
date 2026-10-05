@@ -49,6 +49,7 @@ export type MainAccessKey =
   | "maintenance.transactionType"
   | "maintenance.paymentType"
   | "maintenance.responsibilityCenter"
+  | "maintenance.recurringTransactions"
   | "maintenance.term"
   | "maintenance.mail"
   | "maintenance.item"

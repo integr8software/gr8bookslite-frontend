@@ -33,7 +33,10 @@ import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/Mod
 import { ModuleReferenceTable } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
 import { ModuleTransactionTracker } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionTracker";
 import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
-import { AccountsPayableVoucherHref } from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
+import {
+  AccountsPayableVoucherHref,
+  AccountsPayableVoucherModuleCode,
+} from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import { getDisbursementVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { PurchaseRequestHref } from "@/app/src/constants/modules/purchasing/purchase-request/PurchaseRequestConstants";
 import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
@@ -107,7 +110,7 @@ function PurchaseOrderActionPageInner() {
     router.push(`${target.pathname}${target.search}`);
   }
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
-    if ((step.code === "APV" || step.code === "DV") && page.values.status !== "Posted") {
+    if ((step.code === AccountsPayableVoucherModuleCode || step.code === "DV") && page.values.status !== "Posted") {
       const orderId = page.isReadonly || page.values.status === "For Approval"
         ? workflowPurchaseOrderId
         : await page.handleSubmit(false);
@@ -170,7 +173,7 @@ function PurchaseOrderActionPageInner() {
       return;
     }
 
-    if (step.code === "APV") {
+    if (step.code === AccountsPayableVoucherModuleCode) {
       const orderId = await page.handleSubmit(false);
       if (orderId) {
         router.push(
@@ -267,7 +270,7 @@ function PurchaseOrderActionPageInner() {
             href: page.existingOrder?.id ? `${PurchaseOrderHref}/view/${page.existingOrder.id}` : undefined,
           },
           {
-            code: "APV",
+            code: AccountsPayableVoucherModuleCode,
             label: "AP Voucher",
             documentNo: linkedApvNo || undefined,
             href: linkedApvId

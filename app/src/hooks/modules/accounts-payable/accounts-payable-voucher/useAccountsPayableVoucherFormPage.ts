@@ -4,6 +4,7 @@ import {
   AccountsPayableVoucherBaseCurrencyCode,
   AccountsPayableVoucherHref,
   AccountsPayableVoucherPurchaseTransactionType,
+  AccountsPayableVoucherStatuses,
   canEditAccountsPayableVoucherStatus,
 } from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import {
@@ -23,6 +24,7 @@ import {
   buildJournalVoucherCopyFromRecords,
 } from "@/app/src/data/modules/general-journal/journal-voucher/JournalVoucherCopyFromData";
 import { getPurchaseOrderTotals } from "@/app/src/data/modules/purchasing/purchase-order/PurchaseOrderData";
+import { PurchaseOrderStatuses } from "@/app/src/constants/modules/purchasing/purchase-order/PurchaseOrderConstants";
 import { findModuleChartAccount } from "@/app/src/data/shared/accounts/ModuleChartAccountsData";
 import {
   createCurrencyCatalogFromReferencesAndRates,
@@ -218,7 +220,7 @@ export function useAccountsPayableVoucherFormPage() {
 
       // Exclude purchase orders already referenced in existing active APVs
       records
-        .filter((voucher) => voucher.id !== recordId && voucher.status !== "Cancelled")
+        .filter((voucher) => voucher.id !== recordId && voucher.status !== AccountsPayableVoucherStatuses.Cancelled)
         .forEach((voucher) => {
           if (voucher.referenceNo) {
             voucher.referenceNo.split(/[;,]/).forEach((no) => {
@@ -249,7 +251,7 @@ export function useAccountsPayableVoucherFormPage() {
       const currentPartyName = values.partyName.trim().toLowerCase();
 
       return purchaseOrders
-        .filter((order) => order.status !== "Cancelled")
+        .filter((order) => order.status !== PurchaseOrderStatuses.Cancelled)
         .map((order) => {
           const isAlreadyCopied =
             usedPurchaseOrderNos.has(order.transNo.trim().toLowerCase()) ||
@@ -636,7 +638,7 @@ export function useAccountsPayableVoucherFormPage() {
       [sourcePurchaseOrder.id, sourcePurchaseOrder.transNo].map((reference) => reference.trim().toLowerCase()),
     );
     const existingVoucher = records.find((voucher) => {
-      if (voucher.status === "Cancelled") return false;
+      if (voucher.status === AccountsPayableVoucherStatuses.Cancelled) return false;
 
       const referencedNumbers = [
         ...voucher.referenceNo.split(/[;,]/),
@@ -1162,7 +1164,7 @@ export function useAccountsPayableVoucherFormPage() {
     }
 
     try {
-      await updateStatus(existingRecord.id, "Cancelled");
+      await updateStatus(existingRecord.id, AccountsPayableVoucherStatuses.Cancelled);
     } catch {
       return;
     }

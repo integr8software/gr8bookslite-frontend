@@ -8,6 +8,11 @@ import type {
 } from "@/app/src/types/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 
 export const AccountsPayableVoucherHref = MODULE_ROUTE_MAP.APV;
+export const AccountsPayableVoucherModuleCode = "APV" as const;
+
+export const AccountsPayableVoucherStatuses = {
+  Cancelled: "Cancelled",
+} as const satisfies Record<string, AccountsPayableVoucherStatus>;
 
 export const AccountsPayableVoucherApiPath = "/accounts-payable/accounts-payable-voucher";
 
@@ -68,7 +73,7 @@ export const AccountsPayableVoucherStatusOptions: AccountsPayableVoucherStatus[]
   "For Approval",
   "Draft",
   "Disapproved",
-  "Cancelled",
+  AccountsPayableVoucherStatuses.Cancelled,
   "Closed",
 ];
 
@@ -92,7 +97,7 @@ export function canDisapproveAccountsPayableVoucherStatus(status: AccountsPayabl
 }
 
 export function canCancelAccountsPayableVoucherStatus(status: AccountsPayableVoucherStatus) {
-  return status === "Draft" || status === "For Approval" || status === "Cancelled";
+  return status === "Draft" || status === "For Approval" || status === AccountsPayableVoucherStatuses.Cancelled;
 }
 
 export const AccountsPayableVoucherBaseCurrencyCode = "PHP";

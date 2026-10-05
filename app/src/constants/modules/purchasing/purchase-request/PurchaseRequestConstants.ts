@@ -2,6 +2,27 @@ import type { PurchaseRequestStatus } from "@/app/src/types/modules/purchasing/p
 
 export const PurchaseRequestHref = "/purchasing/purchase-request";
 
+export const PurchaseRequestWorkflowQueryParams = {
+  apvId: "workflowApvId",
+  apvNo: "workflowApvNo",
+  dvId: "workflowDvId",
+  dvNo: "workflowDvNo",
+  purchaseOrderNo: "workflowPurchaseOrderNo",
+  purchaseRequestNo: "workflowPurchaseRequestNo",
+} as const;
+
+export const PurchaseRequestDownstreamWorkflowQueryParamKeys = [
+  PurchaseRequestWorkflowQueryParams.apvId,
+  PurchaseRequestWorkflowQueryParams.apvNo,
+  PurchaseRequestWorkflowQueryParams.dvId,
+  PurchaseRequestWorkflowQueryParams.dvNo,
+] as const;
+
+export const PurchaseRequestWorkflowQueryParamKeys = [
+  PurchaseRequestWorkflowQueryParams.purchaseOrderNo,
+  ...PurchaseRequestDownstreamWorkflowQueryParamKeys,
+] as const;
+
 export const PurchaseRequestTablePaginationStorageKey = "purchasing.purchase-request";
 
 export const PurchaseRequestStatusFilterOptions = [

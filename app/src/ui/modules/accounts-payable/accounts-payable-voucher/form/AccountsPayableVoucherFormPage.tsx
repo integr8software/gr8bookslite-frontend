@@ -1,6 +1,9 @@
 "use client";
 
-import { AccountsPayableVoucherPurchaseTransactionType } from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
+import {
+  AccountsPayableVoucherModuleCode,
+  AccountsPayableVoucherPurchaseTransactionType,
+} from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import { calculateAccountsPayableVoucherDueDate } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
 import { createProjectNameLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
 import { useEffect, useMemo, useState, type ChangeEventHandler, type ReactNode } from "react";
@@ -111,7 +114,7 @@ export function AccountsPayableVoucherFormPage() {
           referenceMatches(voucher.invoiceReferenceNo, page.existingRecord!.transactionNo))),
   );
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
-    if (step.code === "APV") return;
+    if (step.code === AccountsPayableVoucherModuleCode) return;
     if (step.code === "DV" && !page.workflowPurchaseOrderId) {
       toast.error("Copy from a Purchase Order before proceeding to a Disbursement Voucher.");
       return;
@@ -134,7 +137,7 @@ export function AccountsPayableVoucherFormPage() {
       if (page.workflowPurchaseRequestNo) disbursementVoucherQuery.set("sourcePurchaseRequestNo", page.workflowPurchaseRequestNo);
       const disbursementVoucherHref = `${DisbursementVoucherAddLink}?${disbursementVoucherQuery.toString()}`;
       showApprovalRequiredToast({
-        moduleCode: "APV",
+        moduleCode: AccountsPayableVoucherModuleCode,
         moduleLabel: "AP Voucher",
         documentNo: savedApv.transactionNo,
         referenceId: savedApv.id,
@@ -442,7 +445,7 @@ export function AccountsPayableVoucherFormPage() {
         <AccountsPayableVoucherHeaderPage page={page} onPreview={() => setIsReportPreviewOpen(true)} />
 
         <ModuleTransactionTracker
-          currentStep="APV"
+          currentStep={AccountsPayableVoucherModuleCode}
           onStepClick={handleTrackerStepClick}
           steps={[
             {
@@ -462,7 +465,7 @@ export function AccountsPayableVoucherFormPage() {
                 : undefined,
             },
             {
-              code: "APV",
+              code: AccountsPayableVoucherModuleCode,
               label: "AP Voucher",
               documentNo: page.values.transactionNo,
               href: page.existingRecord?.id
@@ -786,7 +789,7 @@ export function AccountsPayableVoucherFormPage() {
                 isReadonly={page.isReadonly}
                 uploadTitle="Attach Accounts Payable Voucher Files"
                 enableOcr={true}
-                moduleCode="APV"
+                moduleCode={AccountsPayableVoucherModuleCode}
                 onAttachmentsChange={(attachments) => page.updateHeaderField("attachments", attachments)}
                 onOcrApply={(attachments) => {
                   page.applyOcrValues((current) =>

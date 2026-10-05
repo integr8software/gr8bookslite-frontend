@@ -6,6 +6,7 @@ import {
   DisbursementVoucherCopySources,
   DisbursementVoucherStatuses,
 } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { AccountsPayableVoucherModuleCode } from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import { WorkspaceAuditLogsHref } from "@/app/src/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { useDisbursementVoucherActionPage } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucherActionPage";
 import { useTransactionAuditTrail } from "@/app/src/hooks/shared/audit-logs/useTransactionAuditTrail";
@@ -113,12 +114,12 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     const sourceRecord = voucherAction.copyFromRecords.find(
       (record) =>
         record.sourceNo?.trim().toLowerCase() === moduleRefNo.toLowerCase() &&
-        (sourcePrefix !== "APV" || record.source === "Accounts Payable Voucher"),
+        (sourcePrefix !== AccountsPayableVoucherModuleCode || record.source === "Accounts Payable Voucher"),
     );
 
     return {
       moduleRefNo,
-      sourceModule: sourceRecord?.source ?? (sourcePrefix === "APV" ? "Accounts Payable Voucher" : voucherAction.values.referenceModule),
+      sourceModule: sourceRecord?.source ?? (sourcePrefix === AccountsPayableVoucherModuleCode ? "Accounts Payable Voucher" : voucherAction.values.referenceModule),
       referenceDate: sourceRecord?.documentDate || "-",
     };
   });
@@ -152,7 +153,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     : undefined;
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if (step.code === "DV") return;
-    if (step.code === "APV" && !step.href) return;
+    if (step.code === AccountsPayableVoucherModuleCode && !step.href) return;
     if (!step.href) return;
     if (!voucherAction.isReadonly && !(await voucherAction.saveForWorkflow())) return;
     const target = new URL(step.href, window.location.origin);
@@ -250,7 +251,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
               : undefined,
           },
           {
-            code: "APV",
+            code: AccountsPayableVoucherModuleCode,
             label: "AP Voucher",
             documentNo: apvDocumentNo || voucherAction.sourceApvNo || undefined,
             href: voucherAction.sourceApvId

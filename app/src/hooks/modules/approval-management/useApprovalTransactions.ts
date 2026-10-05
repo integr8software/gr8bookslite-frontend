@@ -175,7 +175,7 @@ export function useApprovalTransactions() {
         if (action === "approve") {
           await Promise.all([
             queryClient.invalidateQueries({ queryKey: PurchaseOrderQueryKeys.orders() }),
-            queryClient.invalidateQueries({ queryKey: ["purchasing", "purchase-order", "record"] }),
+            queryClient.invalidateQueries({ queryKey: PurchaseOrderQueryKeys.recordPrefix() }),
             queryClient.invalidateQueries({ queryKey: PurchaseRequestQueryKeys.requests() }),
           ]);
         }

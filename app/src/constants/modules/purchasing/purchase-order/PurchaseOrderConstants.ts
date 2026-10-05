@@ -15,6 +15,10 @@ export const PurchaseOrderUomOptions = ["PC", "BOX", "LOT", "SET", "KG"] as cons
 
 export const PurchaseOrderBooleanOptions = ["False", "True"] as const;
 
+export const PurchaseOrderStatuses = {
+  Cancelled: "Cancelled",
+} as const satisfies Record<string, PurchaseOrderStatus>;
+
 export const PurchaseOrderTermsOptions = [
 	"",
 	"COD",
@@ -28,7 +32,7 @@ export const PurchaseOrderStatusOptions: PurchaseOrderStatus[] = [
 	"For Approval",
 	"Posted",
 	"Disapproved",
-	"Cancelled",
+	PurchaseOrderStatuses.Cancelled,
 ];
 
 export const PurchaseOrderFormPageCopy = {

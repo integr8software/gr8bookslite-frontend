@@ -48,6 +48,7 @@ import {
   validateDisbursementVoucherEntries,
 } from "@/app/src/validations/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherValidation";
 import { BankMasterfileStatuses } from "@/app/src/constants/modules/financial-maintenance/bank-masterfile/BankMasterfileConstants";
+import { AccountStatuses } from "@/app/src/constants/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsConstants";
 import { useBankMasterfileStore } from "@/app/src/hooks/modules/financial-maintenance/bank-masterfile/useBankMasterfile";
 import { useDisbursementTypeStore } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementType";
 import { usePaymentTypeStore } from "@/app/src/hooks/modules/financial-maintenance/payment-type/usePaymentType";
@@ -2367,7 +2368,7 @@ function isActivePostingChartAccount(accounts: ChartAccount[], accountCode?: str
 
   return accounts.some((account) =>
     (account.accountNumber === normalizedCode &&
-      account.status === "Active" &&
+      account.status === AccountStatuses.Active &&
       account.accountLevel === "SPECIFIC" &&
       account.isPostingAccount) ||
     isActivePostingChartAccount(account.children ?? [], normalizedCode),
@@ -2382,7 +2383,7 @@ function findReplenishmentDetailExpenseAccount(
   const matchedType = normalizedType
     ? defaultAccounts.find(
         (account) =>
-          account.status === "Active" &&
+          account.status === AccountStatuses.Active &&
           account.type === "EXPENSE" &&
           [account.disbursementTypeName, account.description].some((value) => value?.trim().toLowerCase() === normalizedType),
       )

@@ -1,8 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { OrvalApiClient } from "@/app/src/services/shared/api/OrvalApiClient";
+import { useSalesDocumentSupportQueries } from "@/app/src/hooks/modules/sales/shared/useSalesDocumentSupportQueries";
 import {
   ModuleApprovalAuditPanel,
   type ModuleApprovalTimelineItem,
@@ -17,36 +16,9 @@ type SalesDocumentSupportSectionsProps = {
   status: string;
 };
 
-type ApprovalHistoryResponse = {
-  history?: {
-    createdAt?: string | null;
-    submittedAt?: string | null;
-    status?: string;
-    postedAt?: string | null;
-    disapprovedAt?: string | null;
-    approvers?: { name: string; sequence: number; status: string; approvedAt?: string | null; remarks?: string | null }[];
-  };
-};
-
-type AuditTrailResponse = {
-  events?: { action: string; description: string; actorName: string; timestamp: string }[];
-};
-
 export function SalesDocumentSupportSections({ number = 5, attachments, apiPath, recordId, status }: SalesDocumentSupportSectionsProps) {
   const combinedAttachments = attachments !== undefined;
-  const approvalQuery = useQuery({
-    enabled: Boolean(recordId),
-    queryKey: ["sales-document", apiPath, recordId, "approval-history"],
-    queryFn: () =>
-      OrvalApiClient<ApprovalHistoryResponse>({ url: `${apiPath}/${encodeURIComponent(recordId!)}/approval-history`, method: "GET" }),
-    retry: false,
-  });
-  const auditQuery = useQuery({
-    enabled: Boolean(recordId),
-    queryKey: ["sales-document", apiPath, recordId, "audit-trail"],
-    queryFn: () => OrvalApiClient<AuditTrailResponse>({ url: `${apiPath}/${encodeURIComponent(recordId!)}/audit-trail`, method: "GET" }),
-    retry: false,
-  });
+  const { approvalQuery, auditQuery } = useSalesDocumentSupportQueries(apiPath, recordId);
   const approvalHistory = makeApprovalTimeline(approvalQuery.data?.history);
   const auditTrail = (auditQuery.data?.events ?? []).map((event): ModuleApprovalTimelineItem => ({
     label: event.action.replaceAll("_", " "),
@@ -140,7 +112,7 @@ export function SalesDocumentFinancialSummary({
   );
 }
 
-function makeApprovalTimeline(history?: ApprovalHistoryResponse["history"]): ModuleApprovalTimelineItem[] {
+function makeApprovalTimeline(history?: import("@/app/src/services/modules/sales/shared/SalesDocumentSupportApi").SalesDocumentApprovalHistoryResponse["history"]): ModuleApprovalTimelineItem[] {
   if (!history) return [];
   const items: ModuleApprovalTimelineItem[] = [];
   if (history.createdAt)

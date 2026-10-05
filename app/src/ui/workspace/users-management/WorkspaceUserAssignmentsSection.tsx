@@ -189,13 +189,14 @@ export function WorkspaceUserAssignmentsSection({
 									const isBranchSelected =
 										assignment.branchIds.includes(branch.id);
 
+									const allCompanyRoles = company?.roles ?? [];
+									const directBranchRoles = allCompanyRoles.filter(
+										(r) => String(r.unitId) === String(branch.id),
+									);
 									const branchRoles =
-										company?.roles?.filter(
-											(r) =>
-												String(r.unitId) ===
-													String(branch.id) ||
-												!r.unitId,
-										) ?? [];
+										directBranchRoles.length > 0
+											? directBranchRoles
+											: allCompanyRoles.filter((r) => !r.unitId);
 
 									const selectedRoleId =
 										assignment.branchRoles?.[branch.id] ??

@@ -364,7 +364,6 @@ export type DisbursementVoucherActionHeaderProps = {
   onPreview?: (format: VoucherReportPreviewFormat) => void;
   onSaveDraft?: () => void;
   onSubmit?: () => void;
-  onUpdateStatus?: (status: DisbursementVoucherStatus) => void;
 };
 
 export type DisbursementVoucherDetailsFormProps = {

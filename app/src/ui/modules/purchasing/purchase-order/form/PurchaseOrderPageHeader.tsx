@@ -82,7 +82,7 @@ export function PurchaseOrderFormHeader({
 
 function getTitle(mode: PurchaseOrderFormMode, transNo: string) {
 	if (mode === "add") return PurchaseOrderFormPageCopy.add.title;
-	if (mode === "edit") return `${PurchaseOrderFormPageCopy.edit.title} ${transNo}`;
+	if (mode === "edit") return `${PurchaseOrderFormPageCopy.edit.title} | ${transNo}`;
 
-	return `${PurchaseOrderFormPageCopy.view.title} ${transNo}`;
+	return `${PurchaseOrderFormPageCopy.view.title} | ${transNo}`;
 }

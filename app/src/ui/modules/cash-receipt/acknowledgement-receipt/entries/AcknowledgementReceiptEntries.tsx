@@ -106,7 +106,7 @@ export function AcknowledgementReceiptEntries({
             ]
           : []
       }
-      footerDetails={
+      summaryEndContent={
         <span className={joinClasses("text-sm font-semibold", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>
           Variance: {formatAcknowledgementReceiptAmount(variance)}
         </span>

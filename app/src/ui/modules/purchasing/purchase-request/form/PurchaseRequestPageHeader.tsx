@@ -102,7 +102,7 @@ export function PurchaseRequestFormHeader({
 
 function getTitle(mode: PurchaseRequestFormMode, transNo: string) {
   if (mode === "add") return PurchaseRequestFormPageCopy.add.title;
-  if (mode === "edit") return `${PurchaseRequestFormPageCopy.edit.title} ${transNo}`;
+  if (mode === "edit") return `${PurchaseRequestFormPageCopy.edit.title} | ${transNo}`;
 
-  return `${PurchaseRequestFormPageCopy.view.title} ${transNo}`;
+  return `${PurchaseRequestFormPageCopy.view.title} | ${transNo}`;
 }

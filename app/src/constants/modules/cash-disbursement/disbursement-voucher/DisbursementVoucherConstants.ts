@@ -93,7 +93,10 @@ export const DisbursementVoucherStatuses = {
 
 export const DisbursementVoucherAllStatusFilter = "all";
 
-export const EditableDisbursementVoucherStatuses: readonly DisbursementVoucherStatus[] = [DisbursementVoucherStatuses.Draft];
+export const EditableDisbursementVoucherStatuses: readonly DisbursementVoucherStatus[] = [
+  DisbursementVoucherStatuses.Draft,
+  DisbursementVoucherStatuses.Posted,
+];
 
 export const DisbursementVoucherWorkflowSteps = [
   {

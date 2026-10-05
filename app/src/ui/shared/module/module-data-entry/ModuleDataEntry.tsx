@@ -33,6 +33,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   exportOptions = [],
   footerDetails,
   summaryCells,
+  summaryEndContent,
   summaryRowHeader,
   toolbarActions = [],
   canConfigureColumnsWhenReadonly = false,
@@ -212,6 +213,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         rows={rows}
         scrollContainerRef={scrollContainerRef}
         summaryCells={summaryCells}
+        summaryEndContent={summaryEndContent}
         summaryRowHeader={summaryRowHeader}
         onAddRows={handleAddRows}
         onAutoColumnWidth={onAutoColumnWidth}
@@ -232,8 +234,8 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         onUpdateColumnHeader={onUpdateColumnHeader}
         onUpdateColumnWidth={handleUpdateColumnWidth}
       />
-      {!hideFooter ? (
-        <ModuleDataEntryFooter actions={renderActions("footer")} details={footerDetails} entryCountLabel={entryCountLabel} />
+      {!hideFooter && footerDetails ? (
+        <ModuleDataEntryFooter details={footerDetails} />
       ) : null}
       {error ? <ModuleDataEntryError error={error} /> : null}
     </section>

@@ -258,7 +258,7 @@ export function JournalVoucherDataEntryTable({ canAddPartyName, onAddPartyName, 
           onSelect: handleExportExcel,
         },
       ]}
-      footerDetails={
+      summaryEndContent={
         <span className={joinClasses("text-sm font-semibold", page.totals.isBalanced ? "text-emerald-700" : "text-coralpink")}>
           Variance: {formatJournalVoucherAmount(Math.abs(page.totals.variance))}
         </span>

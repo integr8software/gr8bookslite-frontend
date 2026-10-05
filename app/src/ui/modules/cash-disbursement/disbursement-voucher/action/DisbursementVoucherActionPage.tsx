@@ -160,7 +160,8 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     const dvId = voucherAction.existingVoucher?.id ?? voucherAction.selectedTransaction?.id;
     if (dvId) target.searchParams.set("workflowDvId", dvId);
     if (voucherAction.values.voucherNo) target.searchParams.set("workflowDvNo", voucherAction.values.voucherNo);
-    if (voucherAction.sourceApvId) target.searchParams.set("workflowApvId", voucherAction.sourceApvId);
+    const apvId = linkedApv?.id ?? voucherAction.sourceApvId;
+    if (apvId) target.searchParams.set("workflowApvId", apvId);
     if (apvDocumentNo) target.searchParams.set("workflowApvNo", apvDocumentNo);
     if (voucherAction.sourcePurchaseOrderNo) target.searchParams.set("workflowPurchaseOrderNo", voucherAction.sourcePurchaseOrderNo);
     if (voucherAction.sourcePurchaseRequestNo) target.searchParams.set("workflowPurchaseRequestNo", voucherAction.sourcePurchaseRequestNo);
@@ -224,7 +225,6 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onPreview={() => voucherAction.setIsReportPreviewOpen(true)}
         onSaveDraft={() => voucherAction.requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.Draft)}
         onSubmit={() => voucherAction.requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.ForApproval)}
-        onUpdateStatus={voucherAction.handleUpdateStatus}
       />
       <ModuleTransactionTracker
         currentStep="DV"
@@ -254,8 +254,8 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
             code: AccountsPayableVoucherModuleCode,
             label: "AP Voucher",
             documentNo: apvDocumentNo || voucherAction.sourceApvNo || undefined,
-            href: voucherAction.sourceApvId
-              ? `${AccountsPayableVoucherHref}/view/${voucherAction.sourceApvId}`
+            href: linkedApv?.id || voucherAction.sourceApvId
+              ? `${AccountsPayableVoucherHref}/view/${linkedApv?.id ?? voucherAction.sourceApvId}`
               : undefined,
           },
           {

@@ -154,7 +154,7 @@ export function DisbursementVoucherAccountingEntryTable({
       title={title}
       emptyRowLabel="entry"
       error={errors.lineEntries}
-      footerDetails={
+      summaryEndContent={
         <span
           className={joinClasses(
             "text-sm font-semibold",

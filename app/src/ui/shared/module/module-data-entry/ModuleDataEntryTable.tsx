@@ -53,6 +53,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   rows,
   scrollContainerRef,
   summaryCells,
+  summaryEndContent,
   summaryRowHeader,
   onAddRows,
   onAutoColumnWidth,
@@ -635,15 +636,27 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
               <td className="sticky left-0 z-30 w-[5rem] min-w-[5rem] max-w-[5rem] border-t border-darknavy/10 bg-offwhite/90 px-2 py-3 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
                 {summaryRowHeader}
               </td>
-              {displayColumns.map((column) => (
-                <td
-                  key={column.id}
-                  className="border-t border-darknavy/10 px-3 py-3 text-right"
-                  style={createColumnWidthStyle(getColumnDisplayWidth(column))}
-                >
-                  {summaryCells[column.id] ?? null}
-                </td>
-              ))}
+              {displayColumns.map((column, index) => {
+                const isLastColumn = index === displayColumns.length - 1;
+                const cellSummary = summaryCells[column.id];
+
+                return (
+                  <td
+                    key={column.id}
+                    className="border-t border-darknavy/10 px-3 py-3 text-right"
+                    style={createColumnWidthStyle(getColumnDisplayWidth(column))}
+                  >
+                    {isLastColumn && summaryEndContent ? (
+                      <div className="flex items-center justify-end gap-3">
+                        {cellSummary}
+                        <span className="whitespace-nowrap">{summaryEndContent}</span>
+                      </div>
+                    ) : (
+                      cellSummary ?? null
+                    )}
+                  </td>
+                );
+              })}
             </tr>
           </tfoot>
         ) : null}

@@ -238,7 +238,7 @@ export function AccountsPayableVoucherAccountingTable({
         emptyRowLabel="entry"
         error={page.errors.accountingEntries ?? page.errors.balance}
         canConfigureColumnsWhenReadonly
-        footerDetails={
+        summaryEndContent={
           <span className="text-sm font-semibold text-darknavy">
             Variance: {formatAccountsPayableVoucherAmount(Math.abs(page.accountingTotals.variance))}
           </span>

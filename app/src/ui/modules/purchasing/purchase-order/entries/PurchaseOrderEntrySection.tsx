@@ -281,7 +281,7 @@ export function PurchaseOrderEntrySection({
         columns={columns}
         columnOptions={columnOptions}
         description=""
-        emptyRowLabel="purchase order line"
+        emptyRowLabel="purchase order row"
         error={error}
         exportOptions={[...EntryExportOptions]}
         isDraggable

@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ResetTransactionNumberSequenceDto,
   SaveTransactionNumberSequenceResponseDto,
   TransactionNumberSequenceBootstrapResponseDto,
   UpdateTransactionNumberSequenceDto
@@ -138,6 +139,9 @@ export function useTransactionNumberSequencesControllerFindBootstrapV1<TData = A
 
 
 
+/**
+ * @summary Update transaction number setup
+ */
 export const transactionNumberSequencesControllerUpdateV1 = (
     moduleId: number,
     updateTransactionNumberSequenceDto: UpdateTransactionNumberSequenceDto,
@@ -186,7 +190,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type TransactionNumberSequencesControllerUpdateV1MutationBody = UpdateTransactionNumberSequenceDto
     export type TransactionNumberSequencesControllerUpdateV1MutationError = unknown
 
-    export const useTransactionNumberSequencesControllerUpdateV1 = <TError = unknown,
+    /**
+ * @summary Update transaction number setup
+ */
+export const useTransactionNumberSequencesControllerUpdateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerUpdateV1>>, TError,{moduleId: number;data: UpdateTransactionNumberSequenceDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof transactionNumberSequencesControllerUpdateV1>>,
@@ -195,4 +202,132 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getTransactionNumberSequencesControllerUpdateV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Reset transaction number sequence
+ */
+export const transactionNumberSequencesControllerResetV1 = (
+    moduleId: number,
+    resetTransactionNumberSequenceDto: ResetTransactionNumberSequenceDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SaveTransactionNumberSequenceResponseDto>(
+      {url: `/api/v1/system-administration/transaction-number-sequences/${moduleId}/reset`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: resetTransactionNumberSequenceDto, signal
+    },
+      options);
+    }
+
+
+
+export const getTransactionNumberSequencesControllerResetV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerResetV1>>, TError,{moduleId: number;data: ResetTransactionNumberSequenceDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerResetV1>>, TError,{moduleId: number;data: ResetTransactionNumberSequenceDto}, TContext> => {
+
+const mutationKey = ['transactionNumberSequencesControllerResetV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof transactionNumberSequencesControllerResetV1>>, {moduleId: number;data: ResetTransactionNumberSequenceDto}> = (props) => {
+          const {moduleId,data} = props ?? {};
+
+          return  transactionNumberSequencesControllerResetV1(moduleId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TransactionNumberSequencesControllerResetV1MutationResult = NonNullable<Awaited<ReturnType<typeof transactionNumberSequencesControllerResetV1>>>
+    export type TransactionNumberSequencesControllerResetV1MutationBody = ResetTransactionNumberSequenceDto
+    export type TransactionNumberSequencesControllerResetV1MutationError = unknown
+
+    /**
+ * @summary Reset transaction number sequence
+ */
+export const useTransactionNumberSequencesControllerResetV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerResetV1>>, TError,{moduleId: number;data: ResetTransactionNumberSequenceDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof transactionNumberSequencesControllerResetV1>>,
+        TError,
+        {moduleId: number;data: ResetTransactionNumberSequenceDto},
+        TContext
+      > => {
+      return useMutation(getTransactionNumberSequencesControllerResetV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Validate transaction number starting value
+ */
+export const transactionNumberSequencesControllerValidateStartingNumberV1 = (
+    moduleId: number,
+    updateTransactionNumberSequenceDto: UpdateTransactionNumberSequenceDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/system-administration/transaction-number-sequences/${moduleId}/validate-starting-number`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: updateTransactionNumberSequenceDto, signal
+    },
+      options);
+    }
+
+
+
+export const getTransactionNumberSequencesControllerValidateStartingNumberV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerValidateStartingNumberV1>>, TError,{moduleId: number;data: UpdateTransactionNumberSequenceDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerValidateStartingNumberV1>>, TError,{moduleId: number;data: UpdateTransactionNumberSequenceDto}, TContext> => {
+
+const mutationKey = ['transactionNumberSequencesControllerValidateStartingNumberV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof transactionNumberSequencesControllerValidateStartingNumberV1>>, {moduleId: number;data: UpdateTransactionNumberSequenceDto}> = (props) => {
+          const {moduleId,data} = props ?? {};
+
+          return  transactionNumberSequencesControllerValidateStartingNumberV1(moduleId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TransactionNumberSequencesControllerValidateStartingNumberV1MutationResult = NonNullable<Awaited<ReturnType<typeof transactionNumberSequencesControllerValidateStartingNumberV1>>>
+    export type TransactionNumberSequencesControllerValidateStartingNumberV1MutationBody = UpdateTransactionNumberSequenceDto
+    export type TransactionNumberSequencesControllerValidateStartingNumberV1MutationError = unknown
+
+    /**
+ * @summary Validate transaction number starting value
+ */
+export const useTransactionNumberSequencesControllerValidateStartingNumberV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerValidateStartingNumberV1>>, TError,{moduleId: number;data: UpdateTransactionNumberSequenceDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof transactionNumberSequencesControllerValidateStartingNumberV1>>,
+        TError,
+        {moduleId: number;data: UpdateTransactionNumberSequenceDto},
+        TContext
+      > => {
+      return useMutation(getTransactionNumberSequencesControllerValidateStartingNumberV1MutationOptions(options), queryClient);
     }

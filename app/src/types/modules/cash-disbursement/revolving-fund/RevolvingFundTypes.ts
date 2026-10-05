@@ -152,7 +152,6 @@ export type RevolvingFundItem = {
   partyId?: string;
   accountCode?: string;
   accountTitle?: string;
-  disbursementType?: string;
   date: string;
   supplierCode: string;
   supplierName: string;
@@ -161,7 +160,9 @@ export type RevolvingFundItem = {
   netAmount: string;
   vatPercent: string;
   vatAmount: string;
+  vatTypeId?: string;
   ewtCode: string;
+  ewtTaxId?: string;
   ewtPercent: string;
   ewtAmount: string;
   disburseAmount: string;
@@ -174,7 +175,7 @@ export type RevolvingFundItem = {
 
 export type RevolvingFundItemColumnId = Exclude<
   keyof RevolvingFundItem,
-  "id" | "partyId" | "disbursementTypeId" | "disbursementType" | "grossAmount" | "accountCode" | "accountTitle"
+  "id" | "partyId" | "disbursementTypeId" | "grossAmount" | "accountCode" | "accountTitle" | "vatTypeId" | "ewtTaxId"
 >;
 
 export type RevolvingFundFormValues = {

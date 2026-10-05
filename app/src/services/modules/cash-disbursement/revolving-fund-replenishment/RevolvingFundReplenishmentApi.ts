@@ -60,12 +60,13 @@ export type RevolvingFundReplenishmentCopyFromCandidate = {
     amount: number;
     disburseAmount: number;
     disbursementType?: string | null;
-    ewtAmount: number;
-    ewtCode?: string | null;
-    ewtPercent: number;
+    atcAmount: number;
+    atcCode?: string | null;
+    atcId?: number | null;
+    atcRate: number;
     id: string;
     lineNumber: number;
-    netAmount: number;
+    netOfVatAmount: number;
     particulars?: string | null;
     revolvingFundDate?: string | null;
     revolvingFundNo?: string | null;
@@ -155,9 +156,9 @@ export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundRep
     const revolvingFundNo = detail.revolvingFundNo ?? detail.voucherNo ?? "";
     const revolvingFundDate = (detail.revolvingFundDate ?? detail.date)?.split("T")[0] ?? "";
     const amount = Number(detail.grossAmount ?? 0);
-    const netAmount = Number(detail.netAmount ?? 0);
+    const netAmount = Number(detail.netOfVatAmount ?? 0);
     const vatAmount = Number(detail.vatAmount ?? 0);
-    const ewtAmount = Number(detail.ewtAmount ?? 0);
+    const ewtAmount = Number(detail.atcAmount ?? 0);
     const disburseAmount = Number(detail.netPayableAmount ?? detail.grossAmount ?? 0);
     const supplierCode = detail.supplierCodeSnapshot ?? detail.supplierCode ?? "";
     const supplierName = detail.supplierNameSnapshot ?? detail.supplierName ?? "";
@@ -166,6 +167,8 @@ export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundRep
     const particulars = getRevolvingFundReplenishmentParticularsWithRemarksFallback(detail.particulars, remarks);
     const groupKey = revolvingFundNo || `detail-${d.id ?? index + 1}`;
     const voucherDetail = {
+      vatTypeId: detail.vatTypeId == null ? null : String(detail.vatTypeId),
+      ewtId: detail.atcId == null ? null : String(detail.atcId),
       supplierPartyId: detail.supplierPartyId ?? "",
       amount: String(amount),
       date: revolvingFundDate,
@@ -176,8 +179,8 @@ export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundRep
       accountTitleSnapshot: detail.accountTitleSnapshot ?? "",
       disburseAmount: String(disburseAmount),
       ewtAmount: String(ewtAmount),
-      ewtCode: detail.ewtCode ?? "",
-      ewtPercent: String(detail.ewtPercent ?? 0),
+      ewtCode: detail.atcCode ?? "",
+      ewtPercent: String(detail.atcRate ?? 0),
       netAmount: String(netAmount),
       particulars,
       remarks: "",
@@ -203,6 +206,8 @@ export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundRep
     }
 
     entriesByRevolvingFundNo.set(groupKey, {
+      vatTypeId: detail.vatTypeId == null ? null : String(detail.vatTypeId),
+      ewtId: detail.atcId == null ? null : String(detail.atcId),
       id: detail.id ? String(detail.id) : `entry-${index + 1}`,
       custodianPartyId: detail.custodianPartyId ?? "",
       supplierPartyId: detail.supplierPartyId ?? "",
@@ -225,8 +230,8 @@ export function mapRevolvingFundReplenishmentRecordFromDto(dto: RevolvingFundRep
       vatType: detail.vatType ?? "",
       vatPercent: String(detail.vatPercent ?? 0),
       vatAmount: String(vatAmount),
-      ewtCode: detail.ewtCode ?? "",
-      ewtPercent: String(detail.ewtPercent ?? 0),
+      ewtCode: detail.atcCode ?? "",
+      ewtPercent: String(detail.atcRate ?? 0),
       ewtAmount: String(ewtAmount),
       disburseAmount: String(disburseAmount),
       responsibilityCenter,
@@ -308,13 +313,15 @@ export function mapRevolvingFundReplenishmentFormValuesToCreateDto(values: Revol
         disbursementType: detail.disbursementType || item.disbursementType,
         particulars: getRevolvingFundReplenishmentParticularsWithRemarksFallback(detail.particulars || item.particulars, remarks),
         grossAmount: parseMoneyNumberInput(String(detail.amount ?? 0)),
-        netAmount: parseMoneyNumberInput(String(detail.netAmount ?? detail.amount ?? 0)),
+        netOfVatAmount: parseMoneyNumberInput(String(detail.netAmount ?? detail.amount ?? 0)),
         vatType: detail.vatType || "",
+        vatTypeId: detail.vatTypeId ? Number(detail.vatTypeId) : undefined,
         vatPercent: parseMoneyNumberInput(String(detail.vatPercent ?? 0)),
         vatAmount: parseMoneyNumberInput(String(detail.vatAmount ?? 0)),
-        ewtCode: detail.ewtCode || "",
-        ewtPercent: parseMoneyNumberInput(String(detail.ewtPercent ?? 0)),
-        ewtAmount: parseMoneyNumberInput(String(detail.ewtAmount ?? 0)),
+        atcCode: detail.ewtCode || "",
+        atcId: detail.ewtId ? Number(detail.ewtId) : undefined,
+        atcRate: parseMoneyNumberInput(String(detail.ewtPercent ?? 0)),
+        atcAmount: parseMoneyNumberInput(String(detail.ewtAmount ?? 0)),
         netPayableAmount: parseMoneyNumberInput(String(detail.disburseAmount ?? detail.amount ?? 0)),
         responsibilityCenterCode: detail.responsibilityCenterCode || item.responsibilityCenterCode,
         responsibilityCenter:
@@ -338,13 +345,15 @@ export function mapRevolvingFundReplenishmentFormValuesToCreateDto(values: Revol
         disbursementType: item.disbursementType,
         particulars: getRevolvingFundReplenishmentParticularsWithRemarksFallback(item.particulars, remarks),
         grossAmount: parseMoneyNumberInput(item.amount),
-        netAmount: parseMoneyNumberInput(item.netAmount || item.amount),
+        netOfVatAmount: parseMoneyNumberInput(item.netAmount || item.amount),
         vatType: item.vatType,
+        vatTypeId: item.vatTypeId ? Number(item.vatTypeId) : undefined,
         vatPercent: parseMoneyNumberInput(item.vatPercent),
         vatAmount: parseMoneyNumberInput(item.vatAmount),
-        ewtCode: item.ewtCode,
-        ewtPercent: parseMoneyNumberInput(item.ewtPercent),
-        ewtAmount: parseMoneyNumberInput(item.ewtAmount),
+        atcCode: item.ewtCode,
+        atcId: item.ewtId ? Number(item.ewtId) : undefined,
+        atcRate: parseMoneyNumberInput(item.ewtPercent),
+        atcAmount: parseMoneyNumberInput(item.ewtAmount),
         netPayableAmount: parseMoneyNumberInput(item.disburseAmount || item.amount),
         responsibilityCenterCode: item.responsibilityCenterCode,
         responsibilityCenter: item.responsibilityCenterName || item.responsibilityCenter,

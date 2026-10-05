@@ -212,6 +212,7 @@ export function applyPettyCashVoucherToReplenishmentForm(
         supplierPartyId: item.partyId,
         supplierName: item.supplierName,
         vatType: item.vatType,
+        vatTypeId: item.vatTypeId ? Number(item.vatTypeId) : undefined,
       }))
     : undefined;
 

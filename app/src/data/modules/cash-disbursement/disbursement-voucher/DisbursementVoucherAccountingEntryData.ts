@@ -290,6 +290,7 @@ export function createAutomaticAccountingEntries(
         },
         taxRate: "0%",
         vatType: vatCode,
+        vatTypeId: expenseEntry.vatTypeId,
         status: "Balanced",
       });
     }

@@ -456,6 +456,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
           vatAmount: String(detail.vatAmount ?? 0),
           vatPercent: String(detail.vatPercent ?? 0),
           vatType: detail.vatType || "",
+          vatTypeId: detail.vatTypeId,
         };
       });
 

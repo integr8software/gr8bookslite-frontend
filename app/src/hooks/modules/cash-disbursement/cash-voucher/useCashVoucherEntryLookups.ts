@@ -10,7 +10,7 @@ import {
   PurchaseTaxTypeInputVat,
   PurchaseTaxTypeVat,
   createEwtOptionsFromDefaultAccounts,
-  createVatOptionsFromDefaultAccounts,
+  createVatTaxIdOptionsFromDefaultAccounts,
 } from "@/app/src/data/shared/tax/TaxData";
 import { FetchChartAccountsTree } from "@/app/src/services/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsApi";
 import { ChartsOfAccountsQueryKeys } from "@/app/src/services/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsQueryKeys";
@@ -60,7 +60,7 @@ export function useCashVoucherEntryLookups({
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(
     () =>
-      createVatOptionsFromDefaultAccounts(
+      createVatTaxIdOptionsFromDefaultAccounts(
         taxDefaultAccountOptionsQuery.data?.find((group) => group.classification === "input-purchases")?.options ?? [],
       ),
     [taxDefaultAccountOptionsQuery.data],

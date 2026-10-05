@@ -45,6 +45,11 @@ export function getPartyDefaultVatCode(option: PartyTaxDefaults | undefined, tax
   return option?.vatCode || findPartyTaxCodeBySourceKey(taxCodes, option?.defaultPurchaseInputVatTaxSourceKey, InputVatTaxType);
 }
 
+export function getPartyDefaultVatTaxId(option: PartyTaxDefaults | undefined, taxCodes: AlphanumericTaxCode[]) {
+  const sourceKey = option?.defaultPurchaseInputVatTaxSourceKey;
+  return taxCodes.find((tax) => tax.sourceKey === sourceKey && tax.taxType === InputVatTaxType)?.id;
+}
+
 export function getPartyDefaultEwtCode(option: PartyTaxDefaults | undefined, taxCodes: AlphanumericTaxCode[]) {
   return (
     option?.ewtCode ||

@@ -18,6 +18,7 @@ import type {
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { PaymentTypeRecord } from "@/app/src/types/modules/financial-maintenance/payment-type/PaymentTypeTypes";
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
+import { getPartyDefaultVatTaxId } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
 import { DisbursementVoucherStatuses } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@/app/src/data/shared/tax/TaxData";
@@ -515,6 +516,7 @@ export function applyMissingPartyTaxDefaultsToEntries(
         nextEwtPercent,
       ),
       taxRate: nextTaxRate,
+      vatTypeId: entry.vatTypeId ?? getPartyDefaultVatTaxId(selectedParty, taxCodes),
     };
   });
 

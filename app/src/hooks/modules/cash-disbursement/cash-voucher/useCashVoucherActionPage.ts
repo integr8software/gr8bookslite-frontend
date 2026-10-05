@@ -24,6 +24,7 @@ import {
   syncCashVoucherLineEntryTaxDetails,
 } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherAccountingEntryData";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
+import { getPartyDefaultVatTaxId } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
 import {
   CashVoucherFormModes,
   CashVoucherLink,
@@ -457,6 +458,7 @@ export function useCashVoucherActionPage() {
         credit: Number(d.credit || 0),
         taxRate: vatPercent > 0 ? `${vatPercent}%` : "0%",
         taxDetails,
+        vatTypeId: d.vatTypeId == null ? undefined : String(d.vatTypeId),
         partyCode: (d.partyCode as string) || existingVoucher.partyCode,
         partyName: (d.partyName as string) || existingVoucher.partyName,
         responsibilityCenter: (d.responsibilityCenter as string) || existingVoucher.costCenter || "",
@@ -802,7 +804,10 @@ export function useCashVoucherActionPage() {
             partyName,
           };
         }
-        return applyPartyTaxDefaults({ ...entry, partyCode, partyName }, vatCode, ewtCode, vatPercent, ewtPercent);
+        return {
+          ...applyPartyTaxDefaults({ ...entry, partyCode, partyName }, vatCode, ewtCode, vatPercent, ewtPercent),
+          vatTypeId: getPartyDefaultVatTaxId(selectedParty, taxCodes),
+        };
       });
 
       return {
@@ -1053,8 +1058,8 @@ export function useCashVoucherActionPage() {
       setPendingSubmitValues(null);
       submitLockReleaseRef.current = null;
       router.push(CashVoucherLink);
-    } catch {
-      toast.error("Could not save the Cash Voucher. Please try again.");
+    } catch (error) {
+      toast.error(error instanceof Error && error.message.startsWith("VAT code ") ? error.message : "Could not save the Cash Voucher. Please try again.");
       setPendingSubmitValues(null);
       isSubmittingRef.current = false;
       setIsSubmitting(false);
@@ -1406,6 +1411,7 @@ export function useCashVoucherActionPage() {
           },
           taxRate: `${vatPercent}%`,
           vatType: detail.vatType || "",
+          vatTypeId: detail.vatTypeId == null ? undefined : String(detail.vatTypeId),
         });
       });
     });
@@ -1883,6 +1889,7 @@ function applyMissingPartyTaxDefaultsToEntries(
         nextEwtPercent,
       ),
       taxRate: nextTaxRate,
+      vatTypeId: entry.vatTypeId ?? getPartyDefaultVatTaxId(selectedParty, taxCodes),
     };
   });
 

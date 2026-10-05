@@ -11,7 +11,7 @@ import type {
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 import { formatMoneyNumberDisplayValue, parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
-import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@/app/src/data/shared/tax/TaxData";
+import { findUniquePurchaseInputVatTaxId, getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@/app/src/data/shared/tax/TaxData";
 import { resolvePartyDefaultEwtCode, resolvePartyDefaultVatType } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
 import type { PartyTaxDefaults } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
@@ -36,7 +36,9 @@ export function createBlankRevolvingFundItem(particulars = ""): RevolvingFundIte
     netAmount: "",
     vatPercent: "",
     vatAmount: "",
+    vatTypeId: "",
     ewtCode: "",
+    ewtTaxId: "",
     ewtPercent: "",
     ewtAmount: "",
     disburseAmount: "",
@@ -466,6 +468,9 @@ export function getRevolvingFundSupplierAutoFill(
   // into a party that has no corresponding default configured.
   const vatType = resolvePartyDefaultVatType(taxDefaults, "", vatOptions, taxCodes);
   const ewtCode = resolvePartyDefaultEwtCode(taxDefaults, "", ewtOptions, taxCodes);
+  const vatTypeId = taxCodes.find((tax) => tax.sourceKey === taxDefaults?.defaultPurchaseInputVatTaxSourceKey && tax.taxType === "INPUT VAT")?.id
+    ?? findUniquePurchaseInputVatTaxId(taxCodes, vatType) ?? "";
+  const ewtTaxId = taxCodes.find((tax) => tax.sourceKey === taxDefaults?.defaultPurchaseEwtTaxSourceKey && ["EWT", "CWT"].includes(tax.taxType))?.id ?? "";
   const rc = getRevolvingFundPartyResponsibilityCenter(
     supplier as RevolvingFundPartyResponsibilityCenterSource,
     responsibilityCenters,
@@ -476,7 +481,9 @@ export function getRevolvingFundSupplierAutoFill(
     supplierCode,
     supplierName,
     vatType,
+    vatTypeId,
     ewtCode,
+    ewtTaxId,
     responsibilityCenterCode: supplier
       ? rc.responsibilityCenterCode || currentItem?.responsibilityCenterCode || ""
       : "",

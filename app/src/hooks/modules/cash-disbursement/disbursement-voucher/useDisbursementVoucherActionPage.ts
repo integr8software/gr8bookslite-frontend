@@ -57,6 +57,7 @@ import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanume
 import { useTaxDefaultAccountOptionGroups } from "@/app/src/hooks/shared/tax/useTaxOptions";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@/app/src/data/shared/tax/TaxData";
+import { getPartyDefaultVatTaxId } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
 import type {
   DisbursementLineEntry,
   DisbursementVoucherActionMode,
@@ -481,6 +482,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         credit: Number(d.credit || 0),
         taxRate: vatPercent > 0 ? `${vatPercent}%` : "0%",
         taxDetails,
+        vatTypeId: d.vatTypeId == null ? undefined : String(d.vatTypeId),
         partyCode: isCashInBankEntry ? existingVoucher.partyCode : (d.partyCode as string) || existingVoucher.partyCode,
         partyName: isCashInBankEntry ? existingVoucher.partyName : (d.partyName as string) || existingVoucher.partyName,
         responsibilityCenter: (d.responsibilityCenter as string) || existingVoucher.costCenter || "",
@@ -830,6 +832,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
             ewtPercent,
           ),
           taxRate: nextTaxRate,
+          vatTypeId: getPartyDefaultVatTaxId(selectedParty, taxCodes),
         };
       });
 
@@ -1172,8 +1175,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       submitLockReleaseRef.current?.();
       submitLockReleaseRef.current = null;
       router.push(returnLink);
-    } catch {
-      toast.error("Could not save the Disbursement Voucher. Please try again.");
+    } catch (error) {
+      toast.error(error instanceof Error && error.message.startsWith("VAT code ") ? error.message : "Could not save the Disbursement Voucher. Please try again.");
       setPendingSubmitValues(null);
       isSubmittingRef.current = false;
       setIsSubmitting(false);
@@ -1630,6 +1633,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           },
           taxRate: `${vatPercent}%`,
           vatType: detail.vatType || "",
+          vatTypeId: detail.vatTypeId == null ? undefined : String(detail.vatTypeId),
         });
       });
     });

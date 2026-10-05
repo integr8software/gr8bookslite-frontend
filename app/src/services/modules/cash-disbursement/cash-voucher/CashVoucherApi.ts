@@ -23,7 +23,7 @@ import { fetchPostingAccountLookupOptions } from "@/app/src/services/modules/fin
 import { fetchResponsibilityCenterLookupOptions } from "@/app/src/services/modules/financial-maintenance/responsibility-center/ResponsibilityCenterLookupApi";
 import { fetchPartyLookupOptions } from "@/app/src/services/modules/party-management/PartyLookupApi";
 import { fetchTransactionNumber } from "@/app/src/services/shared/transaction-number/TransactionNumberApi";
-import { findEwtTaxId } from "@/app/src/data/shared/tax/TaxData";
+import { findEwtTaxId, resolvePurchaseInputVatTaxId } from "@/app/src/data/shared/tax/TaxData";
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 import type { ResponsibilityCenterLookupOption } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterLookupTypes";
 import type {
@@ -156,6 +156,7 @@ export async function createCashVoucherApi(payload: {
       grossAmount: detail.taxDetails?.grossAmount ?? detail.debit,
       netOfVatAmount: detail.taxDetails?.netAmount ?? detail.debit,
       vatType: detail.taxDetails?.vatType ?? detail.vatType ?? "",
+      vatTypeId: resolvePurchaseInputVatTaxId(taxCodes, detail.vatTypeId, detail.taxDetails?.vatCode ?? ""),
       vatCode: detail.taxDetails?.vatCode ?? "",
       vatPercent: detail.taxDetails?.vatPercent ?? 0,
       vatAmount: detail.taxDetails?.vatAmount ?? 0,
@@ -234,6 +235,7 @@ export async function updateCashVoucherApi(
             grossAmount: detail.taxDetails?.grossAmount ?? detail.debit,
             netOfVatAmount: detail.taxDetails?.netAmount ?? detail.debit,
             vatType: detail.taxDetails?.vatType ?? detail.vatType ?? "",
+            vatTypeId: resolvePurchaseInputVatTaxId(taxCodes, detail.vatTypeId, detail.taxDetails?.vatCode ?? ""),
             vatCode: detail.taxDetails?.vatCode ?? "",
             vatPercent: detail.taxDetails?.vatPercent ?? 0,
             vatAmount: detail.taxDetails?.vatAmount ?? 0,
@@ -308,6 +310,7 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
       responsibilityCenter: detail.responsibilityCenter ?? undefined,
       refId: detail.referenceId ?? undefined,
       vatType: detail.vatType ?? undefined,
+      vatTypeId: detail.vatTypeId == null ? undefined : String(detail.vatTypeId),
       ewtCode: detail.atcCode ?? undefined,
       atcId: detail.atcId == null ? undefined : String(detail.atcId),
       particulars: detail.particulars ?? "",

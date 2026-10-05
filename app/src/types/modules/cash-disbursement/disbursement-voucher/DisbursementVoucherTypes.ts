@@ -169,6 +169,8 @@ export type DisbursementLineEntry = {
   responsibilityCenter?: string;
   refId?: string;
   vatType?: string;
+  vatTypeId?: string;
+  atcId?: string;
   ewtCode?: string;
   particulars: string;
   remarks?: string;

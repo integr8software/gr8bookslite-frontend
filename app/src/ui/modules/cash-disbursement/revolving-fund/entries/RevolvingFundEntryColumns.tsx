@@ -17,6 +17,7 @@ import { ModuleDataEntryInputCell } from "@/app/src/ui/shared/module/module-data
 import { ModuleDataEntryMoneyCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryMoneyCell";
 import { ModuleDataEntryReadonlyCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryReadonlyCell";
 import { parseAmount } from "@/app/src/utils/number.util";
+import { findUniquePurchaseInputVatTaxId } from "@/app/src/data/shared/tax/TaxData";
 
 export function createRevolvingFundItemColumns({
   canAddDisbursementType,
@@ -210,6 +211,7 @@ export function createRevolvingFundItemColumns({
           onChange={(value) =>
             updateItem(row.id, {
               vatType: value,
+              vatTypeId: findUniquePurchaseInputVatTaxId(taxCodes, value) ?? "",
               ...calculateRevolvingFundItemTaxFields(row.amount, value, row.ewtCode, taxCodes),
             })
           }
@@ -236,6 +238,11 @@ export function createRevolvingFundItemColumns({
           onChange={(value) =>
             updateItem(row.id, {
               ewtCode: value,
+              ewtTaxId: (() => {
+                const matches = taxCodes.filter((tax) => ["EWT", "CWT"].includes(tax.taxType.toUpperCase()) &&
+                  [tax.taxCode, tax.officialAtcCode, tax.atc].some((code) => code?.toUpperCase() === value.toUpperCase()));
+                return matches.length === 1 ? matches[0].id : "";
+              })(),
               ...calculateRevolvingFundItemTaxFields(row.amount, row.vatType, value, taxCodes),
             })
           }

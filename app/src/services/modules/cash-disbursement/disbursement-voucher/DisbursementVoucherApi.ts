@@ -17,7 +17,7 @@ import type {
   UpdateDisbursementVoucherDto,
   UpdateDisbursementVoucherDtoStatus,
 } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
-import { findEwtTaxId } from "@/app/src/data/shared/tax/TaxData";
+import { findEwtTaxId, resolvePurchaseInputVatTaxId } from "@/app/src/data/shared/tax/TaxData";
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 import type {
   DisbursementLineEntry,
@@ -141,6 +141,7 @@ export async function createDisbursementVoucherApi(payload: {
       grossAmount: detail.taxDetails?.grossAmount ?? detail.debit,
       netOfVatAmount: detail.taxDetails?.netAmount ?? detail.debit,
       vatType: detail.taxDetails?.vatType ?? detail.vatType ?? "",
+      vatTypeId: resolvePurchaseInputVatTaxId(taxCodes, detail.vatTypeId, detail.taxDetails?.vatCode ?? ""),
       vatCode: detail.taxDetails?.vatCode ?? "",
       vatPercent: detail.taxDetails?.vatPercent ?? 0,
       vatAmount: detail.taxDetails?.vatAmount ?? 0,
@@ -221,6 +222,7 @@ export async function updateDisbursementVoucherApi(
             grossAmount: detail.taxDetails?.grossAmount ?? detail.debit,
             netOfVatAmount: detail.taxDetails?.netAmount ?? detail.debit,
             vatType: detail.taxDetails?.vatType ?? detail.vatType ?? "",
+            vatTypeId: resolvePurchaseInputVatTaxId(taxCodes, detail.vatTypeId, detail.taxDetails?.vatCode ?? ""),
             vatCode: detail.taxDetails?.vatCode ?? "",
             vatPercent: detail.taxDetails?.vatPercent ?? 0,
             vatAmount: detail.taxDetails?.vatAmount ?? 0,
@@ -301,6 +303,7 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
       responsibilityCenter: detail.responsibilityCenter ?? undefined,
       refId: detail.referenceId ?? undefined,
       vatType: detail.vatType ?? undefined,
+      vatTypeId: detail.vatTypeId == null ? undefined : String(detail.vatTypeId),
       ewtCode: detail.atcCode ?? undefined,
       atcId: detail.atcId == null ? undefined : String(detail.atcId),
       particulars: detail.particulars ?? "",

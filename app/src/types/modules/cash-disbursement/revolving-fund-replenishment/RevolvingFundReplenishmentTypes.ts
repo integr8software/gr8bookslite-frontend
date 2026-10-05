@@ -50,6 +50,8 @@ export type RevolvingFundReplenishmentOverviewPageState = ReturnType<typeof useR
 export type RevolvingFundReplenishmentEntryTab = "summary" | "accounting";
 
 export type RevolvingFundReplenishmentVoucherDetail = {
+  vatTypeId?: string | null;
+  ewtId?: string | null;
   disbursementTypeId?: string;
   disbursementAccountId?: string;
   accountCodeSnapshot?: string;
@@ -75,6 +77,8 @@ export type RevolvingFundReplenishmentVoucherDetail = {
 };
 
 export type RevolvingFundReplenishmentEntry = {
+  vatTypeId?: string | null;
+  ewtId?: string | null;
   id: string;
   disbursementTypeId?: string;
   disbursementAccountId?: string;

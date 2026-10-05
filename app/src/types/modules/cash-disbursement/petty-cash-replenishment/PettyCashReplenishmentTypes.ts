@@ -62,6 +62,7 @@ export type PettyCashReplenishmentVoucherDetail = {
   amount?: string | number;
   netAmount?: string | number;
   vatType?: string;
+  vatTypeId?: number | null;
   vatPercent?: string | number;
   vatAmount?: string | number;
   ewtCode?: string;
@@ -93,6 +94,7 @@ export type PettyCashReplenishmentEntry = {
   disbursementType?: string;
   netAmount?: string;
   vatType?: string;
+  vatTypeId?: number | null;
   vatPercent?: string;
   vatAmount?: string;
   ewtCode?: string;

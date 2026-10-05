@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Ban, MoreHorizontal, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
 import {
   RevolvingFundStatuses,
@@ -115,11 +114,4 @@ function createRevolvingFundStatusActionItems({
   }
 
   return actions;
-}
-
-function getUncancelAction(status: RevolvingFundRecord["status"]): RevolvingFundConfirmationAction {
-  if (status === RevolvingFundStatuses.ForApproval) return "uncancelForApproval";
-  if (status === RevolvingFundStatuses.Saved) return "uncancelSaved";
-  if (status === RevolvingFundStatuses.Disapproved) return "uncancelDisapproved";
-  return "uncancelDraft";
 }

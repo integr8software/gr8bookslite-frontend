@@ -4,6 +4,7 @@ import { syncTaxDetailsAmount } from "@/app/src/data/modules/cash-disbursement/c
 import {
   getPartyDefaultEwtCode,
   getPartyDefaultVatCode,
+  getPartyDefaultVatTaxId,
 } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
 import {
   isGeneratedEwtEntry,
@@ -28,7 +29,8 @@ import {
   getEwtPercentFromCode,
   getVatPercentFromRate,
   getVatRateFromCode,
-  normalizeVatDropdownValue,
+  getVatTaxOptionValue,
+  getVatTaxSelection,
 } from "@/app/src/data/shared/tax/TaxData";
 import { formatAmount } from "@/app/src/utils/currency.util";
 
@@ -170,6 +172,7 @@ export function createCashVoucherAccountingEntryColumns({
                 return;
               }
               const vatCode = getPartyDefaultVatCode(selectedParty, taxCodes);
+              const vatTypeId = getPartyDefaultVatTaxId(selectedParty, taxCodes);
               const ewtCode = getPartyDefaultEwtCode(selectedParty, taxCodes);
               const nextTaxRate = vatCode ? getVatRateFromCode(vatCode, taxCodes) : "0%";
               const vatPercent = vatCode ? getVatPercentFromRate(getVatRateFromCode(vatCode, taxCodes)) : 0;
@@ -194,6 +197,7 @@ export function createCashVoucherAccountingEntryColumns({
                 taxDetails,
                 taxRate: nextTaxRate,
                 vatType: vatCode,
+                vatTypeId,
               });
             }}
           />
@@ -249,9 +253,17 @@ export function createCashVoucherAccountingEntryColumns({
           placeholder="Select VAT Type"
           searchPlaceholder="Search VAT Type"
           readOnly={isReadonly}
-          value={isGeneratedVatEntry(entry) ? (entry.vatType ?? entry.taxDetails?.vatCode ?? "") : ""}
+          value={isGeneratedVatEntry(entry) ? getVatTaxOptionValue(taxCodes, entry.vatTypeId, entry.vatType ?? entry.taxDetails?.vatCode ?? "") : ""}
           onOpen={onTaxLookupOpen}
-          onChange={(value) => onUpdateEntry(entry.id, "vatType", String(value ?? ""))}
+          onChange={(value) => {
+            const selectedTax = getVatTaxSelection(taxCodes, String(value ?? ""));
+            const vatCode = selectedTax?.taxCode ?? "";
+            onUpdateEntryFields(entry.id, {
+              taxDetails: { ...entry.taxDetails, vatCode, vatType: vatCode },
+              vatType: vatCode,
+              vatTypeId: selectedTax?.id,
+            });
+          }}
         />
       ),
     },
@@ -273,7 +285,7 @@ export function createCashVoucherAccountingEntryColumns({
           onOpen={onTaxLookupOpen}
           onChange={(value) => {
             const code = String(value ?? "");
-            const sourceKey = ewtOptions.find((option) => option.value === code)?.sourceKey;
+            const sourceKey = ewtOptions?.find((option) => option.value === code)?.sourceKey;
             onUpdateEntryFields(entry.id, {
               ewtCode: code,
               atcId: findEwtTaxId(taxCodes, code, typeof sourceKey === "string" ? sourceKey : undefined),
@@ -414,7 +426,7 @@ export function createCashVoucherExpenseEntryColumns({
         return (
           <AppAdvancedDropdown
             ariaInvalid={isInvalid}
-            value={normalizeVatDropdownValue(entry.taxDetails, taxCodes)}
+            value={getVatTaxOptionValue(taxCodes, entry.vatTypeId, entry.taxDetails.vatCode)}
             readOnly={isReadonly}
             isClearable
             options={vatOptions}
@@ -424,8 +436,9 @@ export function createCashVoucherExpenseEntryColumns({
             className={moduleDataEntryDropdownClassName}
             onOpen={onTaxLookupOpen}
             onChange={(value) => {
-              const nextVatCode = String(value ?? "");
-              const nextTaxRate = getVatRateFromCode(nextVatCode, taxCodes);
+              const selectedTax = getVatTaxSelection(taxCodes, String(value ?? ""));
+              const nextVatCode = selectedTax?.taxCode ?? "";
+              const nextTaxRate = selectedTax ? `${getVatPercentFromRate(selectedTax.taxRate)}%` : "0%";
               const nextVatPercent = getVatPercentFromRate(nextTaxRate);
               const nextTaxDetails = syncTaxDetailsAmount(
                 {
@@ -441,6 +454,7 @@ export function createCashVoucherExpenseEntryColumns({
                 taxDetails: nextTaxDetails,
                 taxRate: nextTaxRate,
                 vatType: nextVatCode,
+                vatTypeId: selectedTax?.id,
               });
             }}
           />
@@ -496,7 +510,7 @@ export function createCashVoucherExpenseEntryColumns({
 
               updateExpenseEntryFields(entry.id, {
                 ewtCode: nextEwtCode,
-                atcId: findEwtTaxId(taxCodes, nextEwtCode, String(ewtOptions.find((option) => option.value === nextEwtCode)?.sourceKey ?? "")),
+                atcId: findEwtTaxId(taxCodes, nextEwtCode, String(ewtOptions?.find((option) => option.value === nextEwtCode)?.sourceKey ?? "")),
                 taxDetails: nextTaxDetails,
               });
             }}

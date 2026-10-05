@@ -59,12 +59,13 @@ export type PettyCashReplenishmentCopyFromCandidate = {
     custodianPartyId?: string | null;
     supplierPartyId?: string | null;
     disbursementType?: string | null;
-    ewtAmount: number;
-    ewtCode?: string | null;
-    ewtPercent: number;
+    atcAmount: number;
+    atcCode?: string | null;
+    atcId?: number | null;
+    atcRate: number;
     id: string;
     lineNumber: number;
-    netAmount: number;
+    netOfVatAmount: number;
     particulars?: string | null;
     pettyCashDate?: string | null;
     pettyCashNo?: string | null;
@@ -75,6 +76,7 @@ export type PettyCashReplenishmentCopyFromCandidate = {
     vatAmount: number;
     vatPercent: number;
     vatType?: string | null;
+    vatTypeId?: number | null;
   }>;
   documentDate: string;
   exchangeRate: number;
@@ -147,11 +149,11 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
   (dto.details ?? []).forEach((d, index) => {
     const pettyCashNo = d.pettyCashNo ?? d.voucherNo ?? "";
     const pettyCashDate = (d.pettyCashDate ?? d.date)?.split("T")[0] ?? "";
-    const amount = Number(d.amount ?? 0);
-    const netAmount = Number(d.netAmount ?? 0);
+    const amount = Number(d.grossAmount ?? 0);
+    const netAmount = Number(d.netOfVatAmount ?? 0);
     const vatAmount = Number(d.vatAmount ?? 0);
-    const ewtAmount = Number(d.ewtAmount ?? 0);
-    const disburseAmount = Number(d.netPayableAmount ?? d.amount ?? 0);
+    const ewtAmount = Number(d.atcAmount ?? 0);
+    const disburseAmount = Number(d.netPayableAmount ?? d.grossAmount ?? 0);
     const supplierCode = d.supplierCode ?? d.supplierCodeSnapshot ?? "";
     const supplierName = d.supplierName ?? d.supplierNameSnapshot ?? "";
     const responsibilityCenter = d.responsibilityCenterSnapshot ?? d.responsibilityCenter ?? "";
@@ -168,9 +170,9 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
       accountTitleSnapshot: d.accountTitleSnapshot ?? "",
       disburseAmount: String(disburseAmount),
       ewtAmount: String(ewtAmount),
-      ewtCode: d.ewtCode ?? "",
-      ewtId: d.ewtId ?? null,
-      ewtPercent: String(d.ewtPercent ?? 0),
+      ewtCode: d.atcCode ?? "",
+      ewtId: d.atcId ?? null,
+      ewtPercent: String(d.atcRate ?? 0),
       netAmount: String(netAmount),
       particulars,
       responsibilityCenterCode,
@@ -181,6 +183,7 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
       vatAmount: String(vatAmount),
       vatPercent: String(d.vatPercent ?? 0),
       vatType: d.vatType ?? "",
+      vatTypeId: d.vatTypeId ?? null,
     };
     const existingEntry = entriesByPettyCashNo.get(groupKey);
 
@@ -216,11 +219,12 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
       amount: String(amount),
       netAmount: String(netAmount),
       vatType: d.vatType ?? "",
+      vatTypeId: d.vatTypeId ?? null,
       vatPercent: String(d.vatPercent ?? 0),
       vatAmount: String(vatAmount),
-      ewtCode: d.ewtCode ?? "",
-      ewtId: d.ewtId ?? null,
-      ewtPercent: String(d.ewtPercent ?? 0),
+      ewtCode: d.atcCode ?? "",
+      ewtId: d.atcId ?? null,
+      ewtPercent: String(d.atcRate ?? 0),
       ewtAmount: String(ewtAmount),
       disburseAmount: String(disburseAmount),
       responsibilityCenter,
@@ -305,15 +309,16 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
         disbursementAccountId: detail.disbursementAccountId || item.disbursementAccountId || undefined,
         disbursementType: detail.disbursementType || item.disbursementType,
         particulars: getPettyCashReplenishmentParticularsWithRemarksFallback(detail.particulars || item.particulars, remarks),
-        amount: parseMoneyNumberInput(String(detail.amount ?? 0)),
-        netAmount: parseMoneyNumberInput(String(detail.netAmount ?? detail.amount ?? 0)),
+        grossAmount: parseMoneyNumberInput(String(detail.amount ?? 0)),
+        netOfVatAmount: parseMoneyNumberInput(String(detail.netAmount ?? detail.amount ?? 0)),
         vatType: detail.vatType || "",
+        vatTypeId: detail.vatTypeId ?? undefined,
         vatPercent: parseMoneyNumberInput(String(detail.vatPercent ?? 0)),
         vatAmount: parseMoneyNumberInput(String(detail.vatAmount ?? 0)),
-        ewtCode: detail.ewtCode || "",
-        ewtId: detail.ewtId ?? undefined,
-        ewtPercent: parseMoneyNumberInput(String(detail.ewtPercent ?? 0)),
-        ewtAmount: parseMoneyNumberInput(String(detail.ewtAmount ?? 0)),
+        atcCode: detail.ewtCode || "",
+        atcId: detail.ewtId ?? undefined,
+        atcRate: parseMoneyNumberInput(String(detail.ewtPercent ?? 0)),
+        atcAmount: parseMoneyNumberInput(String(detail.ewtAmount ?? 0)),
         netPayableAmount: parseMoneyNumberInput(String(detail.disburseAmount ?? detail.amount ?? 0)),
         responsibilityCenterCode: detail.responsibilityCenterCode || item.responsibilityCenterCode,
         responsibilityCenter:
@@ -336,15 +341,16 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
         disbursementAccountId: item.disbursementAccountId || undefined,
         disbursementType: item.disbursementType,
         particulars: getPettyCashReplenishmentParticularsWithRemarksFallback(item.particulars, remarks),
-        amount: parseMoneyNumberInput(item.amount),
-        netAmount: parseMoneyNumberInput(item.netAmount || item.amount),
+        grossAmount: parseMoneyNumberInput(item.amount),
+        netOfVatAmount: parseMoneyNumberInput(item.netAmount || item.amount),
         vatType: item.vatType,
+        vatTypeId: item.vatTypeId ?? undefined,
         vatPercent: parseMoneyNumberInput(item.vatPercent),
         vatAmount: parseMoneyNumberInput(item.vatAmount),
-        ewtCode: item.ewtCode,
-        ewtId: item.ewtId ?? undefined,
-        ewtPercent: parseMoneyNumberInput(item.ewtPercent),
-        ewtAmount: parseMoneyNumberInput(item.ewtAmount),
+        atcCode: item.ewtCode,
+        atcId: item.ewtId ?? undefined,
+        atcRate: parseMoneyNumberInput(item.ewtPercent),
+        atcAmount: parseMoneyNumberInput(item.ewtAmount),
         netPayableAmount: parseMoneyNumberInput(item.disburseAmount || item.amount),
         responsibilityCenterCode: item.responsibilityCenterCode,
         responsibilityCenter: item.responsibilityCenterName || item.responsibilityCenter,
@@ -353,7 +359,7 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
   });
 
   const details = rawDetails.map((detail, idx) => ({ ...detail, lineNumber: idx + 1 }));
-  const totalAmount = details.reduce((sum, d) => sum + (d.amount || 0), 0);
+  const totalAmount = details.reduce((sum, d) => sum + (d.grossAmount || 0), 0);
 
   return {
     transactionNo: values.transactionNo,

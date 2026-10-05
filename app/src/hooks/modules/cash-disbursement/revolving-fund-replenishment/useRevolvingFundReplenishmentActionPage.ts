@@ -1,6 +1,6 @@
 "use client";
 
-import { RevolvingFundReplenishmentActionModes } from "@/app/src/constants/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
+import { RevolvingFundReplenishmentActionModes, RevolvingFundReplenishmentStatuses } from "@/app/src/constants/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -449,6 +449,8 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
         const detailCashReleased = Number(detail.availableAmount ?? detail.disburseAmount ?? detailGrossAmount);
         const disbursementTypeName = detail.disbursementType || detail.disbursementType || "";
         return {
+          vatTypeId: detail.vatTypeId == null ? null : String(detail.vatTypeId),
+          ewtId: detail.ewtId == null ? null : String(detail.ewtId),
           amount: String(detailGrossAmount),
           date: detail.date || record.documentDate,
           disbursementType: disbursementTypeName,

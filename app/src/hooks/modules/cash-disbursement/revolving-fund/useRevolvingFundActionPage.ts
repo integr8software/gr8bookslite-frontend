@@ -236,9 +236,9 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
   const saveMutation = useMutation({
     mutationFn: async (submitValues: RevolvingFundFormValues) => {
       if (mode === RevolvingFundActionModes.Add) {
-        return await createRevolvingFundApi(submitValues);
+        return await createRevolvingFundApi(submitValues, taxCodes);
       }
-      return await updateRevolvingFundApi(params.recordId!, submitValues);
+      return await updateRevolvingFundApi(params.recordId!, submitValues, taxCodes);
     },
     onSuccess: (savedRecord) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });

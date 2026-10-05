@@ -4393,8 +4393,7 @@ export interface CreatePartyDto {
   nationality?: string | null;
   /** @nullable */
   memberRegistrationDate?: string | null;
-  /** @minItems 1 */
-  addresses: CreatePartyAddressDto[];
+  addresses?: CreatePartyAddressDto[];
   /**
      * @maxLength 80
      * @nullable
@@ -4625,7 +4624,6 @@ export interface UpdatePartyDto {
   nationality?: string | null;
   /** @nullable */
   memberRegistrationDate?: string | null;
-  /** @minItems 1 */
   addresses?: CreatePartyAddressDto[];
   /**
      * @maxLength 80
@@ -8439,6 +8437,53 @@ export interface JournalVoucherCopyFromCandidatesResponseDto {
   pagination: JournalVoucherCopyFromCandidatesResponseDtoPagination;
 }
 
+export interface JournalVoucherSourceDetailDto {
+  /**
+     * Source maintenance category (e.g. SERVICE, COLLECTION, DISBURSEMENT)
+     * @maxLength 30
+     */
+  source: string;
+  /**
+     * Source voucher number
+     * @maxLength 80
+     */
+  voucherNo: string;
+  /**
+     * Maintenance type name
+     * @maxLength 250
+     */
+  maintenanceTypeName: string;
+  /**
+     * Maintenance type source
+     * @maxLength 30
+     */
+  maintenanceTypeSource?: string;
+  /**
+     * Maintenance type ID
+     * @maxLength 30
+     */
+  maintenanceTypeId?: string;
+  /**
+     * Account code
+     * @maxLength 80
+     */
+  accountCode: string;
+  /**
+     * Account title
+     * @maxLength 250
+     */
+  accountTitle: string;
+  /**
+     * Particulars
+     * @maxLength 500
+     */
+  particulars?: string;
+  /** Debit amount */
+  debit: number;
+  /** Credit amount */
+  credit: number;
+}
+
 export interface JournalVoucherLineDto {
   /** @minimum 1 */
   lineNumber: number;
@@ -8506,6 +8551,8 @@ export interface JournalVoucherLineDto {
 }
 
 export interface CreateJournalVoucherDto {
+  /** Source details for voucher lines */
+  sourceDetails?: JournalVoucherSourceDetailDto[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -8528,6 +8575,8 @@ export interface CreateJournalVoucherDto {
 }
 
 export interface UpdateJournalVoucherDto {
+  /** Source details for voucher lines */
+  sourceDetails?: JournalVoucherSourceDetailDto[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -13240,8 +13289,6 @@ export interface AdvanceToSupplierResponseDto {
   /** @nullable */
   disbursementType?: string | null;
   /** @nullable */
-  disbursementType?: string | null;
-  /** @nullable */
   disbursementAccountId?: string | null;
   /** @nullable */
   creditAccountId?: string | null;
@@ -13382,8 +13429,6 @@ export interface CreateAdvanceToSupplierDto {
   partyName?: string;
   /** Disbursement type ID */
   disbursementTypeId?: string;
-  /** Legacy expense type name alias */
-  disbursementType?: string;
   /** Disbursement type name snapshot */
   disbursementType?: string;
   /** Linked chart account ID */
@@ -13464,8 +13509,6 @@ export interface UpdateAdvanceToSupplierDto {
   partyName?: string;
   /** Disbursement type ID */
   disbursementTypeId?: string;
-  /** Legacy expense type name alias */
-  disbursementType?: string;
   /** Disbursement type name snapshot */
   disbursementType?: string;
   /** Linked chart account ID */
@@ -13575,11 +13618,9 @@ export interface CreateCashAdvanceDto {
      * @minimum 1
      */
   branchUnitId?: number;
-  /** Default expense type ID */
+  /** Default disbursement type ID */
   disbursementTypeId?: string;
-  /** Expense type name snapshot */
-  disbursementType?: string;
-  /** Disbursement type alias */
+  /** Disbursement type name snapshot */
   disbursementType?: string;
   /** Linked chart account ID */
   disbursementAccountId?: string;
@@ -13650,20 +13691,15 @@ export interface CashAdvanceRecordResponseDto {
   projectName?: string;
   projectRef?: string;
   /**
-     * Default expense type ID
+     * Default disbursement type ID
      * @nullable
      */
   disbursementTypeId?: string | null;
   /**
-     * Expense type name snapshot
+     * Disbursement type name snapshot
      * @nullable
      */
   disbursementTypeSnapshot?: string | null;
-  /**
-     * Expense type name
-     * @nullable
-     */
-  disbursementType?: string | null;
   /**
      * Disbursement type name
      * @nullable
@@ -13781,11 +13817,9 @@ export interface UpdateCashAdvanceDto {
      * @minimum 1
      */
   branchUnitId?: number;
-  /** Default expense type ID */
+  /** Default disbursement type ID */
   disbursementTypeId?: string;
-  /** Expense type name snapshot */
-  disbursementType?: string;
-  /** Disbursement type alias */
+  /** Disbursement type name snapshot */
   disbursementType?: string;
   /** Linked chart account ID */
   disbursementAccountId?: string;
@@ -13977,6 +14011,11 @@ export interface CashVoucherRecordResponseDto {
   branchUnitId?: number | null;
   /** Voucher Sequence Number */
   voucherNo: string;
+  /**
+     * Temporary Transaction Number
+     * @nullable
+     */
+  temporaryTransactionNo?: string | null;
   /** Document Date (YYYY-MM-DD) */
   documentDate: string;
   /**
@@ -14096,8 +14135,6 @@ export interface CashVoucherRecordResponseDto {
      * @nullable
      */
   updatedAt?: string | null;
-  /** @nullable */
-  temporaryTransactionNo?: string | null;
 }
 
 export interface CashVoucherPaginationMetaDto {
@@ -14211,9 +14248,15 @@ export interface CashVoucherDetailDto {
      * @maxLength 80
      * @nullable
      */
+  vatType?: string | null;
+  /**
+     * Tax ID for INPUT VAT. Send the selected tax ID when VAT codes are shared by multiple tax records.
+     * @nullable
+     */
   vatTypeId?: number | null;
   /**
-     * VAT Code
+     * Legacy VAT code fallback when vatTypeId is absent; resolved among Purchases INPUT VAT records
+     * @deprecated
      * @maxLength 80
      * @nullable
      */
@@ -14225,6 +14268,11 @@ export interface CashVoucherDetailDto {
   /**
      * ATC Code
      * @maxLength 80
+     * @nullable
+     */
+  atcCode?: string | null;
+  /**
+     * Tax ID for EWT/CWT
      * @nullable
      */
   atcId?: number | null;
@@ -14285,10 +14333,6 @@ export interface CashVoucherDetailDto {
      * @nullable
      */
   checkStatus?: string | null;
-  /** @nullable */
-  vatType?: string | null;
-  /** @nullable */
-  atcCode?: string | null;
 }
 
 /**
@@ -15088,9 +15132,15 @@ export interface DisbursementVoucherDetailDto {
      * @maxLength 80
      * @nullable
      */
+  vatType?: string | null;
+  /**
+     * Tax ID for INPUT VAT. Send the selected tax ID when VAT codes are shared by multiple tax records.
+     * @nullable
+     */
   vatTypeId?: number | null;
   /**
-     * VAT Code
+     * Legacy VAT code fallback when vatTypeId is absent; resolved among Purchases INPUT VAT records
+     * @deprecated
      * @maxLength 80
      * @nullable
      */
@@ -15102,6 +15152,11 @@ export interface DisbursementVoucherDetailDto {
   /**
      * ATC Code
      * @maxLength 80
+     * @nullable
+     */
+  atcCode?: string | null;
+  /**
+     * Tax ID for EWT/CWT
      * @nullable
      */
   atcId?: number | null;
@@ -15162,10 +15217,6 @@ export interface DisbursementVoucherDetailDto {
      * @nullable
      */
   checkStatus?: string | null;
-  /** @nullable */
-  vatType?: string | null;
-  /** @nullable */
-  atcCode?: string | null;
 }
 
 /**
@@ -15696,9 +15747,9 @@ export interface PettyCashVoucherDetailDto {
   atcAmount?: number;
   /** Net Amount Payable (gross amount less ATC/CWT) */
   netPayableAmount?: number;
-  /** Default expense type ID */
+  /** Default disbursement type ID */
   disbursementTypeId?: string;
-  /** Expense type name snapshot */
+  /** Disbursement type name snapshot */
   disbursementTypeSnapshot?: string;
   /** Linked chart account ID */
   disbursementAccountId?: string;
@@ -15707,7 +15758,7 @@ export interface PettyCashVoucherDetailDto {
   /** Account title snapshot */
   accountTitleSnapshot?: string;
   /**
-     * Expense type display name
+     * Disbursement type display name
      * @maxLength 250
      */
   disbursementType?: string;
@@ -16169,16 +16220,17 @@ export interface PettyCashReplenishmentDetailDto {
      */
   particulars?: string;
   /** Gross amount before EWT/CWT */
-  amount?: number;
+  grossAmount?: number;
   /** Net of VAT */
-  netAmount?: number;
+  netOfVatAmount?: number;
   /**
-     * Tax ID for input VAT
+     * Tax ID for INPUT VAT; stored as vatTypeId
      * @nullable
      */
   vatTypeId?: number | null;
   /**
-     * VAT Type
+     * Legacy VAT code fallback when vatTypeId is absent
+     * @deprecated
      * @maxLength 80
      */
   vatType?: string;
@@ -16187,19 +16239,20 @@ export interface PettyCashReplenishmentDetailDto {
   /** VAT Amount */
   vatAmount?: number;
   /**
-     * Tax ID for EWT/CWT
+     * Tax ID for ATC; stored as atcId
      * @nullable
      */
-  ewtId?: number | null;
+  atcId?: number | null;
   /**
-     * EWT Code
+     * ATC code fallback when atcId is absent
+     * @deprecated
      * @maxLength 80
      */
-  ewtCode?: string;
-  /** EWT Percent */
-  ewtPercent?: number;
-  /** EWT Amount */
-  ewtAmount?: number;
+  atcCode?: string;
+  /** ATC rate */
+  atcRate?: number;
+  /** ATC amount */
+  atcAmount?: number;
   /** Net Payable Amount (gross amount less EWT/CWT) */
   netPayableAmount?: number;
   /** Responsibility Center ID */
@@ -16403,7 +16456,7 @@ export interface PettyCashReplenishmentCopyFromCandidateDetailDto {
   /** Gross amount */
   amount: number;
   /** Net amount */
-  netAmount: number;
+  netOfVatAmount: number;
   /**
      * VAT type/code
      * @nullable
@@ -16417,11 +16470,16 @@ export interface PettyCashReplenishmentCopyFromCandidateDetailDto {
      * EWT code
      * @nullable
      */
-  ewtCode?: string | null;
+  atcCode?: string | null;
+  /**
+     * ATC tax ID
+     * @nullable
+     */
+  atcId?: number | null;
   /** EWT percent */
-  ewtPercent: number;
+  atcRate: number;
   /** EWT amount */
-  ewtAmount: number;
+  atcAmount: number;
   /** Net payable amount for this line */
   netPayableAmount: number;
   /**
@@ -16771,8 +16829,8 @@ export interface RevolvingFundDetailDto {
   grossAmount?: number;
   /** Net Payable Amount */
   netPayableAmount?: number;
-  /** Net Amount */
-  netAmount?: number;
+  /** Amount excluding VAT (gross amount less VAT) */
+  netOfVatAmount?: number;
   /**
      * Tax ID for input VAT
      * @nullable
@@ -16788,19 +16846,19 @@ export interface RevolvingFundDetailDto {
   /** VAT Amount */
   vatAmount?: number;
   /**
-     * Tax ID for EWT/CWT
+     * Tax ID for ATC/CWT
      * @nullable
      */
-  ewtId?: number | null;
+  atcId?: number | null;
   /**
-     * EWT Code
+     * ATC Code
      * @maxLength 80
      */
-  ewtCode?: string;
-  /** EWT Percent */
-  ewtPercent?: number;
-  /** EWT Amount */
-  ewtAmount?: number;
+  atcCode?: string;
+  /** ATC Percent */
+  atcRate?: number;
+  /** ATC Amount */
+  atcAmount?: number;
   /** Responsibility Center ID */
   responsibilityCenterId?: string;
   /**
@@ -16834,7 +16892,7 @@ export type RevolvingFundResponseDtoStatus = typeof RevolvingFundResponseDtoStat
 export const RevolvingFundResponseDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -17002,6 +17060,11 @@ export interface RevolvingFundCopyFromCandidateDetailDto {
      * @nullable
      */
   vatType?: string | null;
+  /**
+     * Input VAT tax ID
+     * @nullable
+     */
+  vatTypeId?: number | null;
   /** VAT percent */
   vatPercent: number;
   /** VAT amount */
@@ -17011,6 +17074,11 @@ export interface RevolvingFundCopyFromCandidateDetailDto {
      * @nullable
      */
   ewtCode?: string | null;
+  /**
+     * EWT tax ID
+     * @nullable
+     */
+  ewtId?: number | null;
   /** EWT percent */
   ewtPercent: number;
   /** EWT amount */
@@ -17048,11 +17116,6 @@ export interface RevolvingFundCopyFromCandidateDetailDto {
   responsibilityCenter?: string | null;
   /**
      * Disbursement type name
-     * @nullable
-     */
-  disbursementType?: string | null;
-  /**
-     * Expense type name alias
      * @nullable
      */
   disbursementType?: string | null;
@@ -17159,7 +17222,7 @@ export type CreateRevolvingFundDtoStatus = typeof CreateRevolvingFundDtoStatus[k
 export const CreateRevolvingFundDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -17238,7 +17301,7 @@ export type UpdateRevolvingFundDtoStatus = typeof UpdateRevolvingFundDtoStatus[k
 export const UpdateRevolvingFundDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -17317,7 +17380,7 @@ export type UpdateRevolvingFundStatusDtoStatus = typeof UpdateRevolvingFundStatu
 export const UpdateRevolvingFundStatusDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -17403,12 +17466,10 @@ export interface RevolvingFundReplenishmentDetailDto {
      * @maxLength 500
      */
   particulars?: string;
-  /** Net Amount */
-  netAmount?: number;
+  /** Net of VAT */
+  netOfVatAmount?: number;
   /** Gross Amount */
   grossAmount?: number;
-  /** Amount alias */
-  amount?: number;
   /** Net Payable Amount */
   netPayableAmount?: number;
   /**
@@ -17426,19 +17487,19 @@ export interface RevolvingFundReplenishmentDetailDto {
   /** VAT Amount */
   vatAmount?: number;
   /**
-     * Tax ID for EWT/CWT
+     * Tax ID for ATC
      * @nullable
      */
-  ewtId?: number | null;
+  atcId?: number | null;
   /**
      * EWT Code
      * @maxLength 80
      */
-  ewtCode?: string;
-  /** EWT Percent */
-  ewtPercent?: number;
-  /** EWT Amount */
-  ewtAmount?: number;
+  atcCode?: string;
+  /** ATC rate */
+  atcRate?: number;
+  /** ATC Amount */
+  atcAmount?: number;
   /** Responsibility Center ID */
   responsibilityCenterId?: string;
   /**
@@ -17472,7 +17533,7 @@ export type RevolvingFundReplenishmentResponseDtoStatus = typeof RevolvingFundRe
 export const RevolvingFundReplenishmentResponseDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -17630,7 +17691,7 @@ export interface RevolvingFundReplenishmentCopyFromCandidateDetailDto {
   /** Gross amount */
   amount: number;
   /** Net amount */
-  netAmount: number;
+  netOfVatAmount: number;
   /**
      * VAT type/code
      * @nullable
@@ -17644,11 +17705,16 @@ export interface RevolvingFundReplenishmentCopyFromCandidateDetailDto {
      * EWT code
      * @nullable
      */
-  ewtCode?: string | null;
+  atcCode?: string | null;
+  /**
+     * ATC tax ID
+     * @nullable
+     */
+  atcId?: number | null;
   /** EWT percent */
-  ewtPercent: number;
+  atcRate: number;
   /** EWT amount */
-  ewtAmount: number;
+  atcAmount: number;
   /** Disburse amount for this line */
   disburseAmount: number;
   /**
@@ -17772,7 +17838,7 @@ export type CreateRevolvingFundReplenishmentDtoStatus = typeof CreateRevolvingFu
 export const CreateRevolvingFundReplenishmentDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -17851,7 +17917,7 @@ export type UpdateRevolvingFundReplenishmentDtoStatus = typeof UpdateRevolvingFu
 export const UpdateRevolvingFundReplenishmentDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -17930,7 +17996,7 @@ export type UpdateRevolvingFundReplenishmentStatusDtoStatus = typeof UpdateRevol
 export const UpdateRevolvingFundReplenishmentStatusDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -18021,11 +18087,6 @@ export interface RequestForPaymentResponseDto {
      */
   partyAddress?: string | null;
   /**
-     * Bank ID
-     * @nullable
-     */
-  bankId?: string | null;
-  /**
      * Terms ID
      * @nullable
      */
@@ -18045,6 +18106,11 @@ export interface RequestForPaymentResponseDto {
      * @nullable
      */
   paymentTypeName?: string | null;
+  /**
+     * Bank ID
+     * @nullable
+     */
+  bankId?: string | null;
   /**
      * Bank Account Number Snapshot
      * @nullable
@@ -24689,7 +24755,7 @@ export type RevolvingFundControllerFindAllV1Status = typeof RevolvingFundControl
 export const RevolvingFundControllerFindAllV1Status = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
@@ -24800,7 +24866,7 @@ export type RevolvingFundReplenishmentControllerFindAllV1Status = typeof Revolvi
 export const RevolvingFundReplenishmentControllerFindAllV1Status = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
+  SAVED: 'SAVED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',

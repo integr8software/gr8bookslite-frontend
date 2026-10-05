@@ -17,6 +17,7 @@ import { usePartyLookup } from "@/app/src/hooks/modules/party-management/usePart
 import { FormatTinNumber } from "@/app/src/data/shared/tax/TaxData";
 import { createDisbursementVoucherFormValues } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
 import { fetchDisbursementVoucherById, fetchDisbursementVoucherList } from "@/app/src/services/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherApi";
+import { CustomizeReportQueryKeys } from "@/app/src/services/modules/system-administration/customized-reports/CustomizeReportQueryKeys";
 import { createDisbursementVoucherCustomizeReportData } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/reports/DisbursementVoucherCustomizedReport";
 import {
   AccountsPayableVoucherStandardDocumentPreset,
@@ -163,7 +164,7 @@ export function useCustomizeReportDesigner() {
   const [selectedReportId, setSelectedReportId] = useState(DefaultCustomizeReportModuleId);
   const [selectedDvPreviewId, setSelectedDvPreviewId] = useState("");
   const dvPreviewListQuery = useQuery({
-    queryKey: ["customize-report", "dv-preview-list", activeCompanyId, activeBranchId],
+    queryKey: CustomizeReportQueryKeys.disbursementVouchers(activeCompanyId, activeBranchId),
     queryFn: () => fetchDisbursementVoucherList({ branchUnitId: activeBranchId ?? undefined, limit: 500 }),
     enabled: selectedReportId === DisbursementVoucherReportId && activeCompanyId !== null && activeBranchId !== null,
   });
@@ -172,7 +173,7 @@ export function useCustomizeReportDesigner() {
     ? selectedDvPreviewId
     : dvPreviewRecords[0]?.id ?? "";
   const dvPreviewRecordQuery = useQuery({
-    queryKey: ["customize-report", "dv-preview-record", activeCompanyId, activeBranchId, activeDvPreviewId],
+    queryKey: CustomizeReportQueryKeys.disbursementVoucher(activeDvPreviewId, activeCompanyId, activeBranchId),
     queryFn: () => fetchDisbursementVoucherById(activeDvPreviewId),
     enabled: selectedReportId === DisbursementVoucherReportId && activeCompanyId !== null && activeBranchId !== null && Boolean(activeDvPreviewId),
   });

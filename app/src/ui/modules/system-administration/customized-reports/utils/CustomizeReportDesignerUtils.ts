@@ -453,6 +453,48 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
     };
   }
 
+  if (report.id === "accounts-payable-accounts-payable-voucher") {
+    return {
+      ...data,
+      companyName: "",
+      companyAddress: "",
+      companyTin: "",
+      companyWebsite: "",
+      companyContactLine: "",
+      logoImageUrl: "",
+      reportTitle: "ACCOUNTS PAYABLE VOUCHER",
+      documentSubtitle: "",
+      documentNo: "",
+      documentDate: "",
+      dueDate: "",
+      status: "",
+      partyName: "",
+      address: "",
+      contactPerson: "",
+      contactNo: "",
+      termsOfPayment: "",
+      currency: "",
+      exchangeRate: "",
+      payableAccount: "",
+      projectName: "",
+      costCenter: "",
+      amountInWords: "",
+      totalGrossWithCurrency: "",
+      totalNetWithCurrency: "",
+      totalVatWithCurrency: "",
+      totalEwtWithCurrency: "",
+      totalAmountWithCurrency: "",
+      preparedBy: "",
+      verifiedBy: "",
+      approvedBy: "",
+      referenceCodeImage: "",
+      remarks: "",
+      generatedAt: "",
+      items: [],
+      accountingEntries: [],
+    };
+  }
+
   return {
     ...data,
     documentNo: isDisbursementVoucher ? data.documentNo : `${report.documentPrefix}-2026-0001`,
@@ -519,6 +561,7 @@ export function buildReportTemplate(
   lines: CustomizeReportLine[],
   pageSetup: CustomizeReportPageSetup,
   tableSetup: CustomizeReportTableSetup,
+  afterItemsHtml = "",
 ) {
   const visibleColumns = tableSetup.columns.filter((column) => column.visible);
   const isPurchaseRequestLayout = fields.some((field) => field.id === "pr-logo");
@@ -697,6 +740,7 @@ export function buildReportTemplate(
 				{{/each}}
 			</tbody>
 		</table>
+		${afterItemsHtml}
 		${endFields.length || endLines.length ? `<div class="report-end-section">${endSectionLines}${endSectionFields}</div>` : ""}
 	</div>
 	</td></tr></tbody>

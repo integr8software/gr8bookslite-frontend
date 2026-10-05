@@ -11,6 +11,7 @@ import type {
   CustomizeReportTableSetup,
 } from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportTypes";
 import { PurchaseOrderStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PurchaseOrderStandardDocumentPreset";
+import { AccountsPayableVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/AccountsPayableVoucherStandardDocumentPreset";
 
 export const CustomizeReportStorageKey = "gr8booksneo.customizeReport.layout.v1";
 
@@ -3084,6 +3085,10 @@ export function getDefaultCustomizeReportLayout(reportId?: string | null): Custo
     return PurchaseOrderStandardDocumentPreset;
   }
 
+  if (reportId === "accounts-payable-accounts-payable-voucher") {
+    return AccountsPayableVoucherStandardDocumentPreset;
+  }
+
   return {
     fields: CustomizeReportFields,
     lines: CustomizeReportLines,
@@ -4282,7 +4287,13 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
   const templates = CustomizeReportPresetTemplates.filter(
     (template) => template.id !== "crimson-purchase-order" || reportId === "purchasing-purchase-order",
   ).map((template) =>
-    template.id === "standard-document" && reportId === "purchasing-purchase-order"
+    template.id === "standard-document" && reportId === "accounts-payable-accounts-payable-voucher"
+      ? {
+          ...template,
+          description: "APV document with supplier and transaction details, expense and accounting entries, totals, approvals, and reference code.",
+          layout: AccountsPayableVoucherStandardDocumentPreset,
+        }
+      : template.id === "standard-document" && reportId === "purchasing-purchase-order"
       ? {
           ...template,
           id: "standard-document",
@@ -4293,7 +4304,7 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
       : template,
   );
 
-  if (reportId !== "purchasing-purchase-order") {
+  if (reportId !== "purchasing-purchase-order" && reportId !== "accounts-payable-accounts-payable-voucher") {
     return templates;
   }
 

@@ -247,7 +247,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
         branchId: activeBranchId,
         branchName: activeBranchName,
       });
-      queryClient.invalidateQueries({ queryKey: ["revolving-fund", "audit-trail", savedRecord.id] });
+      queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.auditTrail(savedRecord.id) });
       const isSavedStatus = savedRecord?.status === RevolvingFundStatuses.Saved;
       const actionVerb = mode === RevolvingFundActionModes.Add
         ? (isSavedStatus ? "saved" : "submitted")
@@ -276,8 +276,8 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
         branchName: activeBranchName,
       }, `Revolving Fund ${updatedRecord.transactionNo} status changed to ${updatedRecord?.status ?? status}.`);
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
-      queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "RF", params.recordId] });
-      queryClient.invalidateQueries({ queryKey: ["revolving-fund", "audit-trail", params.recordId] });
+      queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory("RF", params.recordId) });
+      queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.auditTrail(params.recordId) });
       queryClient.setQueryData(RevolvingFundQueryKeys.record(params.recordId), updatedRecord);
       setValues((cur) => ({ ...cur, status: updatedRecord?.status ?? status }));
       toast.success(`Revolving Fund marked as ${updatedRecord?.status ?? status}.`);

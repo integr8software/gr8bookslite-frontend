@@ -24,4 +24,6 @@ export const JournalVoucherQueryKeys = {
     branchUnitId?: number | null,
   ) => [...JournalVoucherQueryKeys.all(companyId, branchUnitId), "copy-from", source] as const,
   records: (companyId?: number | null, branchUnitId?: number | null) => JournalVoucherQueryKeys.list(companyId, branchUnitId),
+  maintenanceTypes: (companyId?: number | null) => ["journal-voucher", "maintenance-types", companyId] as const,
+  voucherMaintenanceTypes: (companyId?: number | null) => ["voucher-maintenance-types", companyId] as const,
 };

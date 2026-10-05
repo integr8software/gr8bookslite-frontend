@@ -4,4 +4,6 @@ export const PettyCashReplenishmentQueryKeys = {
     [...PettyCashReplenishmentQueryKeys.all, "records", companyId, branchUnitId, query] as const,
   list: (filters?: unknown) => [...PettyCashReplenishmentQueryKeys.all, "list", filters] as const,
   record: (recordId?: string) => [...PettyCashReplenishmentQueryKeys.all, recordId] as const,
+  auditTrail: (recordId?: string | number | null) =>
+    [...PettyCashReplenishmentQueryKeys.all, "audit-trail", recordId !== undefined && recordId !== null ? String(recordId) : recordId] as const,
 };

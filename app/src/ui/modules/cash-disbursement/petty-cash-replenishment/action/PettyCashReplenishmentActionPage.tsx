@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
 import { PettyCashReplenishmentLink, PettyCashReplenishmentStatuses } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { usePettyCashReplenishmentActionPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentActionPage";
@@ -33,12 +32,7 @@ import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
-import {
-  GetApprovalTransactionHistory,
-  GetApprovalTransactions,
-} from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
-import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
-import { fetchPettyCashReplenishmentAuditTrail } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
+import { ModuleScopePcr, usePettyCashReplenishmentApprovalAudit } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentApprovalAudit";
 import { recordPettyCashReplenishmentAuditLog } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentAuditLog";
 
 export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashReplenishmentActionMode }) {
@@ -63,30 +57,10 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
   const activeBranchName = useAppStore((state) => state.activeBranchName);
   const companyQuery = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined);
   const company = companyQuery.data;
-  const { signatories } = useFormSignatories("PCR");
-  const hasApprovalSetup = useHasActiveApprovalWorkflow("PCR");
+  const { signatories } = useFormSignatories(ModuleScopePcr);
+  const hasApprovalSetup = useHasActiveApprovalWorkflow(ModuleScopePcr);
   const approvalActions = usePettyCashReplenishmentApprovalActions();
-  const approvalTransactionsQuery = useQuery({
-    queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId),
-    queryFn: GetApprovalTransactions,
-    enabled: activeCompanyId !== null && Boolean(page.record),
-    placeholderData: [],
-  });
-  const approvalTransaction = approvalTransactionsQuery.data?.find(
-    (transaction) =>
-      transaction.moduleScope === "PCR" &&
-      (transaction.referenceId === page.record?.id || transaction.referenceNo === page.record?.transactionNo),
-  );
-  const approvalHistoryQuery = useQuery({
-    queryKey: ["approval-management", "transaction-history", "PCR", page.record?.id],
-    queryFn: () => GetApprovalTransactionHistory({ moduleId: "PCR", referenceId: String(page.record?.id) }),
-    enabled: Boolean(page.record?.id),
-  });
-  const auditTrailQuery = useQuery({
-    queryKey: ["petty-cash-replenishment", "audit-trail", page.record?.id],
-    queryFn: () => fetchPettyCashReplenishmentAuditTrail(String(page.record?.id)),
-    enabled: Boolean(activeCompanyId && page.record?.id),
-  });
+  const { approvalHistory, approvalTransaction, auditTrail } = usePettyCashReplenishmentApprovalAudit(page.record);
   const confirmationActions = usePettyCashReplenishmentConfirmation({
     approvalActions,
     approvalTransaction,
@@ -168,7 +142,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
           onOpenResponsibilityCenterDrawer={handleOpenResponsibilityCenterDrawer}
         />
         <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel compact layout="three-column" moduleScope="PCR" moduleName="Petty Cash Replenishment"
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleScope={ModuleScopePcr} moduleName="Petty Cash Replenishment"
             attachments={<PettyCashReplenishmentFileAttachmentFields page={page} />}
             approvalDetails={hasApprovalSetup && page.values.status === PettyCashReplenishmentStatuses.ForApproval && approvalTransaction ?
               <PettyCashReplenishmentApprovalDetail
@@ -182,46 +156,8 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
                 transaction={approvalTransaction}
               /> : undefined
             }
-            approvalHistory={(() => {
-              const events = approvalHistoryQuery.data?.filter((event) => /Approved|Disapproved|Approval/i.test(event.label)) ?? [];
-              if (events.length) {
-                return events.map((event) => ({
-                  label: event.label,
-                  detail: `${event.actor} · ${new Date(event.createdAt).toLocaleString()}${event.remarks ? ` · ${event.remarks}` : ""}`,
-                }));
-              }
-              if (!approvalTransaction) {
-                return [{ label: "No approval history", detail: "This replenishment has not been submitted for approval." }];
-              }
-              return [
-                { label: "Submitted for approval", detail: new Date(approvalTransaction.requestedAt).toLocaleString(), completed: true },
-                ...approvalTransaction.approvers
-                  .slice()
-                  .sort((first, second) => first.sequence - second.sequence)
-                  .map((approver) => ({
-                    label: approver.status,
-                    detail: `Level ${approver.sequence} · ${approver.name}${approver.approvedAt ? ` · ${new Date(approver.approvedAt).toLocaleString()}` : ""}${approver.remarks ? ` · ${approver.remarks}` : ""}`,
-                    active: approver.userId === approvalTransaction.currentApproverId,
-                    completed: approver.status.toLowerCase() === "approved",
-                  })),
-              ];
-            })()}
-            auditTrail={
-              auditTrailQuery.data?.length
-                ? auditTrailQuery.data.map((event) => ({
-                    label: event.label,
-                    detail: `${event.actor} · ${new Date(event.createdAt).toLocaleString()}${event.remarks ? ` · ${event.remarks}` : ""}`,
-                  }))
-                : page.record
-                  ? [
-                      {
-                        label: "Created",
-                        detail: `${page.record.createdBy} · ${new Date(page.record.createdAt).toLocaleString()}`,
-                        completed: true,
-                      },
-                    ]
-                  : [{ label: "Not saved", detail: "Audit events will appear after this replenishment is saved." }]
-            }
+            approvalHistory={approvalHistory}
+            auditTrail={auditTrail}
           />
         </ModuleSection>
       </section>

@@ -27,9 +27,9 @@ export function useRevolvingFundApprovalActions() {
       );
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: ["approval-management", "transaction-history", updatedTransaction.moduleScope, updatedTransaction.referenceId],
+          queryKey: ApprovalManagementQueryKeys.transactionHistory(updatedTransaction.moduleScope, updatedTransaction.referenceId),
         }),
-        queryClient.invalidateQueries({ queryKey: ["revolving-fund", "audit-trail", updatedTransaction.referenceId] }),
+        queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.auditTrail(updatedTransaction.referenceId) }),
         queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all }),
       ]);
       toast.success(action === "approve" ? "Transaction approved." : "Transaction disapproved.");

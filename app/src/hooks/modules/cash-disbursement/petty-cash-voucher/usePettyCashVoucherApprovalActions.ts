@@ -27,9 +27,9 @@ export function usePettyCashVoucherApprovalActions() {
       );
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: ["approval-management", "transaction-history", updatedTransaction.moduleScope, updatedTransaction.referenceId],
+          queryKey: ApprovalManagementQueryKeys.transactionHistory(updatedTransaction.moduleScope, updatedTransaction.referenceId),
         }),
-        queryClient.invalidateQueries({ queryKey: ["petty-cash-voucher", "audit-trail", updatedTransaction.referenceId] }),
+        queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.auditTrail(updatedTransaction.referenceId) }),
         queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all }),
       ]);
       toast.success(action === "approve" ? "Transaction approved." : "Transaction disapproved.");

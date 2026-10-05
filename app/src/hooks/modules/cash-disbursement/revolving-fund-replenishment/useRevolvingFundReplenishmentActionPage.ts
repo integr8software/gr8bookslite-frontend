@@ -52,10 +52,12 @@ import {
 } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherCopyFromData";
 import { generateDocumentRangeRemarks } from "@/app/src/utils/document-range.util";
 
+const ModuleScopeRfr = "RFR";
+
 export function useRevolvingFundReplenishmentActionPage(options: { mode: RevolvingFundReplenishmentActionMode; onSaved?: () => void }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const hasApprovalSetup = useHasActiveApprovalWorkflow("RFR");
+  const hasApprovalSetup = useHasActiveApprovalWorkflow(ModuleScopeRfr);
   const transactionCurrency = useTransactionCurrency();
   const params = useParams<{ recordId?: string }>();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
@@ -305,8 +307,8 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
         branchName: activeBranchName,
       });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
-      queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "RFR", savedRecord.id] });
-      queryClient.invalidateQueries({ queryKey: ["revolving-fund-replenishment", "audit-trail", savedRecord.id] });
+      queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory(ModuleScopeRfr, savedRecord.id) });
+      queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.auditTrail(savedRecord.id) });
       const isSavedStatus = savedRecord?.status === RevolvingFundReplenishmentStatuses.Saved;
       const actionVerb = mode === RevolvingFundReplenishmentActionModes.Add
         ? (isSavedStatus ? "saved" : "submitted")

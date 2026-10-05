@@ -19,7 +19,7 @@ export function useCashVoucherApprovalAudit(record?: CashVoucherRecord) {
     (item.referenceId === record?.id || item.referenceNo === record?.voucherNo),
   );
   const approvalHistoryQuery = useQuery({
-    queryKey: ["approval-management", "transaction-history", "CV", record?.id],
+    queryKey: ApprovalManagementQueryKeys.transactionHistory("CV", record?.id),
     queryFn: () => GetApprovalTransactionHistory({ moduleId: "CV", referenceId: String(record?.id) }),
     enabled: Boolean(record?.id),
   });

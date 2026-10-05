@@ -98,7 +98,7 @@ export function useJournalVoucherFormPage() {
     enabled: activeCompanyId !== null && activeBranchId !== null && !isReadonly,
   });
   const maintenanceTypesQuery = useQuery({
-    queryKey: ["journal-voucher", "maintenance-types", activeCompanyId],
+    queryKey: JournalVoucherQueryKeys.maintenanceTypes(activeCompanyId),
     queryFn: fetchJournalVoucherMaintenanceTypes,
     enabled: activeCompanyId !== null,
   });

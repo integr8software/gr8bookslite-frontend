@@ -4,4 +4,6 @@ export const RevolvingFundQueryKeys = {
     [...RevolvingFundQueryKeys.all, "records", companyId, branchUnitId, query] as const,
   list: (filters?: unknown) => [...RevolvingFundQueryKeys.all, "list", filters] as const,
   record: (recordId?: string) => [...RevolvingFundQueryKeys.all, recordId] as const,
+  auditTrail: (recordId?: string | number | null) =>
+    [...RevolvingFundQueryKeys.all, "audit-trail", recordId !== undefined && recordId !== null ? String(recordId) : recordId] as const,
 };

@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
 import { PettyCashVoucherLink, PettyCashVoucherStatuses } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import { createEwtOptions, createVatOptions } from "@/app/src/data/shared/tax/TaxData";
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
@@ -34,12 +33,7 @@ import { PettyCashVoucherEntrySection } from "@/app/src/ui/modules/cash-disburse
 import { PettyCashVoucherNotFound } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherNotFound";
 import { PettyCashVoucherReportPreview } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/reports/PettyCashVoucherReportPreview";
 import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
-import {
-  GetApprovalTransactionHistory,
-  GetApprovalTransactions,
-} from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
-import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
-import { fetchPettyCashVoucherAuditTrail } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
+import { ModuleScopePcv, usePettyCashVoucherApprovalAudit } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherApprovalAudit";
 import { recordPettyCashVoucherAuditLog } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherAuditLog";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
@@ -47,7 +41,7 @@ import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/u
 
 export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFormMode } = {}) {
   const router = useRouter();
-  const hasApprovalSetup = useHasActiveApprovalWorkflow("PCV");
+  const hasApprovalSetup = useHasActiveApprovalWorkflow(ModuleScopePcv);
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
   const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
   const [confirmation, setConfirmation] = useState<PettyCashVoucherConfirmationAction | null>(null);
@@ -90,30 +84,10 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
     if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
     setConfirmation(null);
   }
-  const approvalTransactionsQuery = useQuery({
-    queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId),
-    queryFn: GetApprovalTransactions,
-    enabled: activeCompanyId !== null && Boolean(page.record),
-    placeholderData: [],
-  });
-  const auditTrailQuery = useQuery({
-    queryKey: ["petty-cash-voucher", "audit-trail", page.record?.id],
-    queryFn: () => fetchPettyCashVoucherAuditTrail(String(page.record?.id)),
-    enabled: Boolean(activeCompanyId && page.record?.id),
-  });
-  const approvalTransaction = approvalTransactionsQuery.data?.find(
-    (transaction) =>
-      transaction.moduleScope === "PCV" &&
-      (transaction.referenceId === page.record?.id || transaction.referenceNo === page.record?.transactionNo),
-  );
+  const { approvalHistory, approvalTransaction, auditTrail } = usePettyCashVoucherApprovalAudit(page.record);
   const confirmationActions = usePettyCashVoucherConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page });
-  const approvalHistoryQuery = useQuery({
-    queryKey: ["approval-management", "transaction-history", "PCV", page.record?.id],
-    queryFn: () => GetApprovalTransactionHistory({ moduleId: "PCV", referenceId: String(page.record?.id) }),
-    enabled: Boolean(page.record?.id),
-  });
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
-  const { signatories } = useFormSignatories("PCV");
+  const { signatories } = useFormSignatories(ModuleScopePcv);
 
   if (page.isRecordMissing) return <PettyCashVoucherNotFound />;
 
@@ -154,7 +128,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
           onOpenSupplierDrawer={actionHandlers.handleOpenSupplierDrawer}
         />
         <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel compact layout="three-column" moduleScope="PCV" moduleName="Petty Cash Voucher"
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleScope={ModuleScopePcv} moduleName="Petty Cash Voucher"
             attachments={<PettyCashVoucherFileAttachmentFields page={page} />}
             approvalDetails={hasApprovalSetup && page.values.status === PettyCashVoucherStatuses.ForApproval && approvalTransaction ?
               <PettyCashVoucherApprovalDetail
@@ -168,44 +142,8 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
                 transaction={approvalTransaction}
               /> : undefined
             }
-            approvalHistory={(() => {
-              const events = approvalHistoryQuery.data?.filter((event) => /Approved|Disapproved|Approval/i.test(event.label)) ?? [];
-              if (events.length)
-                return events.map((event) => ({
-                  label: event.label,
-                  detail: `${event.actor} · ${new Date(event.createdAt).toLocaleString()}${event.remarks ? ` · ${event.remarks}` : ""}`,
-                }));
-              if (!approvalTransaction)
-                return [{ label: "No approval history", detail: "This transaction has not been submitted for approval." }];
-              return [
-                { label: "Submitted for approval", detail: new Date(approvalTransaction.requestedAt).toLocaleString(), completed: true },
-                ...approvalTransaction.approvers
-                  .slice()
-                  .sort((first, second) => first.sequence - second.sequence)
-                  .map((approver) => ({
-                    label: approver.status,
-                    detail: `Level ${approver.sequence} · ${approver.name}${approver.approvedAt ? ` · ${new Date(approver.approvedAt).toLocaleString()}` : ""}${approver.remarks ? ` · ${approver.remarks}` : ""}`,
-                    active: approver.userId === approvalTransaction.currentApproverId,
-                    completed: approver.status.toLowerCase() === "approved",
-                  })),
-              ];
-            })()}
-            auditTrail={
-              auditTrailQuery.data?.length
-                ? auditTrailQuery.data.map((event) => ({
-                    label: event.label,
-                    detail: `${event.actor} · ${new Date(event.createdAt).toLocaleString()}${event.remarks ? ` · ${event.remarks}` : ""}`,
-                  }))
-                : page.record
-                  ? [
-                      {
-                        label: "Created",
-                        detail: `${page.record.createdBy} · ${new Date(page.record.createdAt).toLocaleString()}`,
-                        completed: true,
-                      },
-                    ]
-                  : [{ label: "Not saved", detail: "Audit events will appear after this voucher is saved." }]
-            }
+            approvalHistory={approvalHistory}
+            auditTrail={auditTrail}
           />
         </ModuleSection>
       </section>

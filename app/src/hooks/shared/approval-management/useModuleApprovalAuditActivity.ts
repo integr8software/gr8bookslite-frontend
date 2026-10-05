@@ -18,7 +18,7 @@ export function useModuleApprovalAuditActivity(moduleScope?: string, moduleName?
     retry: false,
   });
   const history = useQuery({
-    queryKey: ["approval-management", "transaction-history", companyId, moduleScope, recordId],
+    queryKey: ApprovalManagementQueryKeys.scopedTransactionHistory(companyId, moduleScope, recordId),
     queryFn: () => GetApprovalTransactionHistory({ moduleId: moduleScope!, referenceId: recordId! }),
     enabled: enabled && companyId !== null,
     retry: false,

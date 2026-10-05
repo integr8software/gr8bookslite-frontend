@@ -300,8 +300,8 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
         branchName: activeBranchName,
       });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
-      queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "PCR", savedRecord.id] });
-      queryClient.invalidateQueries({ queryKey: ["petty-cash-replenishment", "audit-trail", savedRecord.id] });
+      queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory("PCR", savedRecord.id) });
+      queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.auditTrail(savedRecord.id) });
       toast.success(`Petty Cash Replenishment ${mode === PettyCashReplenishmentActionModes.Add ? "created" : "updated"} successfully.`);
       if (options.onSaved) {
         options.onSaved();

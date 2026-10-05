@@ -146,7 +146,7 @@ export function useApprovalTransactions() {
           );
         }
         void queryClient.invalidateQueries({
-          queryKey: ["approval-management", "transaction-history", updatedTransaction.moduleScope, updatedTransaction.referenceId],
+          queryKey: ApprovalManagementQueryKeys.transactionHistory(updatedTransaction.moduleScope, updatedTransaction.referenceId),
         });
         queryClient.setQueryData<ApprovalTransactionApiRecord[]>(ApprovalManagementQueryKeys.transactions(activeCompanyId), (transactions = []) =>
           transactions.map((transaction) => (transaction.id === updatedTransaction.id ? updatedTransaction : transaction)),

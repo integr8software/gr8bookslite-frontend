@@ -282,7 +282,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
         branchName: activeBranchName,
       }, `Petty Cash Voucher ${updatedRecord.transactionNo} status changed to ${finalStatus}.`);
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
-      queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "PCV", params.recordId] });
+      queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory("PCV", params.recordId) });
       queryClient.setQueryData(PettyCashVoucherQueryKeys.record(params.recordId), updatedRecord);
       setValues((cur) => ({ ...cur, status: finalStatus }));
       toast.success(`Petty Cash Voucher marked as ${finalStatus}.`);

@@ -1,33 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type RefObject } from "react";
-import {
-  DefaultFieldColor,
-  DefaultFontFamily,
-  MaxZoom,
-  MinZoom,
-  ZoomStep,
-} from "@/app/src/ui/modules/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
-import type {
-  AlignmentGuide,
-  CanvasSelectionRect,
-  SelectedElementKey,
-} from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportDesignerTypes";
-import type {
-  CustomizeReportField,
-  CustomizeReportLine,
-  CustomizeReportMarginSetup,
-  CustomizeReportPageSetup,
-  CustomizeReportTableColumn,
-  CustomizeReportTableColumnKey,
-  CustomizeReportTableSetup,
-} from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportTypes";
-import {
-  formatCurrency,
-  getFieldPreviewValue,
-  getReportEndSectionPreviewOffset,
-  getSelectedElementKey,
-  getTableBorderSetup,
-  normalizeCustomizeReportValue,
-} from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
+import { DefaultFieldColor, DefaultFontFamily, MaxZoom, MinZoom, ZoomStep } from "@/app/src/ui/modules/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
+import type { AlignmentGuide, CanvasSelectionRect, SelectedElementKey } from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportDesignerTypes";
+import type { CustomizeReportField, CustomizeReportLine, CustomizeReportMarginSetup, CustomizeReportPageSetup, CustomizeReportTableColumn, CustomizeReportTableColumnKey, CustomizeReportTableSetup } from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportTypes";
+import { formatCurrency, getFieldPreviewValue, getReportEndSectionPreviewOffset, getSelectedElementKey, getTableBorderSetup, normalizeCustomizeReportValue } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
 import { createCustomizeReportCodeDataUrl } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
 
 type ResizeHandle = "nw" | "ne" | "sw" | "se";
@@ -57,10 +32,7 @@ type CustomizeReportDesignerCanvasProps = {
   onLogoFileDrop: (file: File, fieldId: string) => void;
   onFieldInlineEditStart: (field: CustomizeReportField) => void;
   onFieldInlineTextChange: (fieldId: string, value: string) => void;
-  onTableColumnChange: (
-    columnKey: CustomizeReportTableColumnKey,
-    updater: (column: CustomizeReportTableColumn) => CustomizeReportTableColumn,
-  ) => void;
+  onTableColumnChange: (columnKey: CustomizeReportTableColumnKey, updater: (column: CustomizeReportTableColumn) => CustomizeReportTableColumn) => void;
   onFieldPointerDown: (event: PointerEvent<HTMLDivElement>, field: CustomizeReportField) => void;
   onLinePointerDown: (event: PointerEvent<HTMLButtonElement>, line: CustomizeReportLine) => void;
   onPointerMove: (event: PointerEvent<HTMLButtonElement | HTMLDivElement>) => void;
@@ -70,37 +42,12 @@ type CustomizeReportDesignerCanvasProps = {
 };
 
 export function CustomizeReportDesignerCanvas({
-  alignmentGuides,
-  canvasScrollRef,
-  canvasSelectionRect,
-  fields,
-  gridSize,
-  lines,
-  marginSetup,
-  onCanvasPointerDown,
-  onCanvasPointerMove,
-  onCanvasPointerUp,
-  onElementSelect,
-  onLogoFileDrop,
-  onFieldInlineEditStart,
-  onFieldInlineTextChange,
-  onFieldPointerDown,
-  onLinePointerDown,
-  onPointerMove,
-  onPointerUp,
-  onResizePointerDown,
-  onTableColumnChange,
-  onTablePointerDown,
-  onZoomChange,
-  pageSetup,
-  reportData,
-  isPurchaseRequestReport,
-  selectedElementSet,
-  selectedElementType,
-  selectedFieldId,
-  snapToGrid,
-  tableSetup,
-  zoom,
+  alignmentGuides, canvasScrollRef, canvasSelectionRect, fields, gridSize, lines, marginSetup,
+  onCanvasPointerDown, onCanvasPointerMove, onCanvasPointerUp, onElementSelect, onLogoFileDrop,
+  onFieldInlineEditStart, onFieldInlineTextChange, onFieldPointerDown, onLinePointerDown,
+  onPointerMove, onPointerUp, onResizePointerDown, onTableColumnChange, onTablePointerDown,
+  onZoomChange, pageSetup, reportData, isPurchaseRequestReport, selectedElementSet,
+  selectedElementType, selectedFieldId, snapToGrid, tableSetup, zoom,
 }: CustomizeReportDesignerCanvasProps) {
   const [editingFieldId, setEditingFieldId] = useState<string | null>(null);
   const [editingTableColumnKey, setEditingTableColumnKey] = useState<CustomizeReportTableColumnKey | null>(null);
@@ -894,21 +841,13 @@ function ReportFieldElement({
       onPointerCancel={onPointerUp}
       role="button"
       style={{
-        left: field.x,
-        top: field.y + previewOffset,
-        width: field.width,
-        height: field.height,
-        fontSize: field.fontSize,
-        fontFamily: field.fontFamily || DefaultFontFamily,
-        fontWeight: field.bold ? 700 : 400,
-        fontStyle: field.italic ? "italic" : "normal",
-        color: field.color || DefaultFieldColor,
-        backgroundColor: field.backgroundColor,
+        left: field.x, top: field.y + previewOffset, width: field.width, height: field.height,
+        fontSize: field.fontSize, fontFamily: field.fontFamily || DefaultFontFamily,
+        fontWeight: field.bold ? 700 : 400, fontStyle: field.italic ? "italic" : "normal",
+        color: field.color || DefaultFieldColor, backgroundColor: field.backgroundColor,
         boxShadow: field.id === "purpose" ? "inset 0 0 0 1px #cbd5e1" : undefined,
-        textDecoration: field.underline ? "underline" : "none",
-        textAlign: field.align,
-        lineHeight: fieldLineHeight,
-        zIndex: field.zIndex ?? 1,
+        textDecoration: field.underline ? "underline" : "none", textAlign: field.align,
+        lineHeight: fieldLineHeight, zIndex: field.zIndex ?? 1,
       }}
       tabIndex={0}
     >
@@ -948,14 +887,10 @@ function ReportFieldElement({
           }}
           onPointerDown={(event) => event.stopPropagation()}
           style={{
-            color: field.color || DefaultFieldColor,
-            fontFamily: field.fontFamily || DefaultFontFamily,
-            fontSize: field.fontSize,
-            fontStyle: field.italic ? "italic" : "normal",
-            fontWeight: field.bold ? 700 : 400,
-            lineHeight: fieldLineHeight,
-            textAlign: field.align,
-            textDecoration: field.underline ? "underline" : "none",
+            color: field.color || DefaultFieldColor, fontFamily: field.fontFamily || DefaultFontFamily,
+            fontSize: field.fontSize, fontStyle: field.italic ? "italic" : "normal",
+            fontWeight: field.bold ? 700 : 400, lineHeight: fieldLineHeight,
+            textAlign: field.align, textDecoration: field.underline ? "underline" : "none",
           }}
           value={String(previewValue)}
         />

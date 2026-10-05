@@ -10,13 +10,14 @@ import {
   fetchPettyCashVoucherCopyDocuments,
 } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherCopyFromService";
 import type { PettyCashVoucherActionPageState } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
+import { PettyCashVoucherQueryKeys } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
 
 export function usePettyCashVoucherCopyFrom(page: PettyCashVoucherActionPageState) {
   const companyId = useAppStore((state) => state.activeCompanyId);
   const branchUnitId = useAppStore((state) => state.activeBranchId);
   const [isApplying, setIsApplying] = useState(false);
   const query = useQuery({
-    queryKey: ["petty-cash-voucher", "incoming-copy-from", companyId, branchUnitId],
+    queryKey: PettyCashVoucherQueryKeys.incomingCopyFrom(companyId, branchUnitId),
     queryFn: () => fetchPettyCashVoucherCopyDocuments(branchUnitId),
     enabled: page.mode === "add" && companyId !== null,
   });

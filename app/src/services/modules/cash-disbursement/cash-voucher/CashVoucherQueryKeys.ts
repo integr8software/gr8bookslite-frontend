@@ -16,4 +16,9 @@ export const CashVoucherQueryKeys = {
   terms: (companyId?: number | null) => [...CashVoucherQueryKeys.all, QueryLookupScope, "terms", companyId] as const,
   defaultAccounts: (companyId?: number | null) => [...CashVoucherQueryKeys.all, QueryLookupScope, "default-accounts", companyId] as const,
   disbursementTypes: (companyId?: number | null) => [...CashVoucherQueryKeys.all, QueryLookupScope, "expense-types", companyId] as const,
+  voucherMaintenanceTypes: (companyId?: number | null) => ["voucher-maintenance-types", companyId] as const,
+  referenceCashAdvances: (companyId?: number | null, cashAdvanceNumbers?: unknown) =>
+    [...CashVoucherQueryKeys.all, "reference-cash-advances", companyId, cashAdvanceNumbers] as const,
+  referenceReplenishments: (companyId?: number | null, replenishmentNumbers?: unknown) =>
+    [...CashVoucherQueryKeys.all, "reference-replenishments", companyId, replenishmentNumbers] as const,
 };

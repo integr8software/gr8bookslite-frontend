@@ -8,6 +8,7 @@ import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { fetchCashAdvanceList } from "@/app/src/services/modules/cash-disbursement/cash-advance/CashAdvanceApi";
 import { fetchPettyCashReplenishmentList } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
 import type { CashVoucherFormValues } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
+import { CashVoucherQueryKeys } from "@/app/src/services/modules/cash-disbursement/cash-voucher/CashVoucherQueryKeys";
 
 export function useCashVoucherReferenceRows(values: CashVoucherFormValues) {
   const companyId = useAppStore((state) => state.activeCompanyId);
@@ -17,7 +18,7 @@ export function useCashVoucherReferenceRows(values: CashVoucherFormValues) {
   const cashAdvanceNumbers = references.flatMap((reference) => reference.cashAdvanceNumber ? [reference.cashAdvanceNumber] : []);
 
   const cashAdvancesQuery = useQuery({
-    queryKey: ["cash-voucher", "reference-cash-advances", companyId, cashAdvanceNumbers],
+    queryKey: CashVoucherQueryKeys.referenceCashAdvances(companyId, cashAdvanceNumbers),
     queryFn: async () => {
       const records = await Promise.all(cashAdvanceNumbers.map(async (number) => {
         const response = await fetchCashAdvanceList({ search: number, limit: 100 });
@@ -29,7 +30,7 @@ export function useCashVoucherReferenceRows(values: CashVoucherFormValues) {
   });
 
   const replenishmentsQuery = useQuery({
-    queryKey: ["cash-voucher", "reference-replenishments", companyId, replenishmentNumbers],
+    queryKey: CashVoucherQueryKeys.referenceReplenishments(companyId, replenishmentNumbers),
     queryFn: async () => {
       const records = await Promise.all(
         replenishmentNumbers.map(async (number) => {

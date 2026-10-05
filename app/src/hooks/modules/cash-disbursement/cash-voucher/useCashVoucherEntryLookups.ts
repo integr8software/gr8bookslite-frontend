@@ -14,6 +14,7 @@ import {
 } from "@/app/src/data/shared/tax/TaxData";
 import { FetchChartAccountsTree } from "@/app/src/services/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsApi";
 import { ChartsOfAccountsQueryKeys } from "@/app/src/services/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsQueryKeys";
+import { CashVoucherQueryKeys } from "@/app/src/services/modules/cash-disbursement/cash-voucher/CashVoucherQueryKeys";
 import { fetchJournalVoucherMaintenanceTypes } from "@/app/src/services/modules/general-journal/journal-voucher/JournalVoucherService";
 import { createPaymentVoucherMaintenanceTypeAccountOptions } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherMaintenanceTypeData";
 import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
@@ -51,7 +52,7 @@ export function useCashVoucherEntryLookups({
   });
   const taxCodesQuery = useAlphanumericTaxCodes();
   const maintenanceTypesQuery = useQuery({
-    queryKey: ["voucher-maintenance-types", activeCompanyId],
+    queryKey: CashVoucherQueryKeys.voucherMaintenanceTypes(activeCompanyId),
     queryFn: fetchJournalVoucherMaintenanceTypes,
     enabled: activeCompanyId !== null,
   });

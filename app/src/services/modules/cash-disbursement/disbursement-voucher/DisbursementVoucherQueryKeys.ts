@@ -15,4 +15,9 @@ export const DisbursementVoucherQueryKeys = {
     [...DisbursementVoucherQueryKeys.all, QueryLookupScope, "responsibility-centers", companyId] as const,
   terms: (companyId?: number | null) => [...DisbursementVoucherQueryKeys.all, QueryLookupScope, "terms", companyId] as const,
   disbursementTypes: (companyId?: number | null) => [...DisbursementVoucherQueryKeys.all, QueryLookupScope, "expense-types", companyId] as const,
+  voucherMaintenanceTypes: (companyId?: number | null) => ["voucher-maintenance-types", companyId] as const,
+  referenceCashAdvances: (companyId?: number | null, cashAdvanceNumbers?: unknown) =>
+    [...DisbursementVoucherQueryKeys.all, "reference-cash-advances", companyId, cashAdvanceNumbers] as const,
+  referenceReplenishments: (companyId?: number | null, replenishmentNumbers?: unknown) =>
+    [...DisbursementVoucherQueryKeys.all, "reference-replenishments", companyId, replenishmentNumbers] as const,
 };

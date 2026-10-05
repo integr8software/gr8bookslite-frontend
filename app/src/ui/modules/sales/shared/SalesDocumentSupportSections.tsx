@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { SalesApprovalHistoryResponseDto } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 import { useSalesDocumentSupportQueries } from "@/app/src/hooks/modules/sales/shared/useSalesDocumentSupportQueries";
 import {
   ModuleApprovalAuditPanel,
@@ -112,7 +113,7 @@ export function SalesDocumentFinancialSummary({
   );
 }
 
-function makeApprovalTimeline(history?: import("@/app/src/services/modules/sales/shared/SalesDocumentSupportApi").SalesDocumentApprovalHistoryResponse["history"]): ModuleApprovalTimelineItem[] {
+function makeApprovalTimeline(history?: SalesApprovalHistoryResponseDto["history"]): ModuleApprovalTimelineItem[] {
   if (!history) return [];
   const items: ModuleApprovalTimelineItem[] = [];
   if (history.createdAt)

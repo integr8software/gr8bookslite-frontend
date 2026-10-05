@@ -1,29 +1,18 @@
 import { OrvalApiClient } from "@/app/src/services/shared/api/OrvalApiClient";
-
-export type SalesDocumentApprovalHistoryResponse = {
-  history?: {
-    createdAt?: string | null;
-    submittedAt?: string | null;
-    status?: string;
-    postedAt?: string | null;
-    disapprovedAt?: string | null;
-    approvers?: { name: string; sequence: number; status: string; approvedAt?: string | null; remarks?: string | null }[];
-  };
-};
-
-export type SalesDocumentAuditTrailResponse = {
-  events?: { action: string; description: string; actorName: string; timestamp: string }[];
-};
+import type {
+  SalesApprovalHistoryResponseDto,
+  SalesAuditTrailResponseDto,
+} from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 
 export function fetchSalesDocumentApprovalHistory(apiPath: string, recordId: string) {
-  return OrvalApiClient<SalesDocumentApprovalHistoryResponse>({
+  return OrvalApiClient<SalesApprovalHistoryResponseDto>({
     url: `${apiPath}/${encodeURIComponent(recordId)}/approval-history`,
     method: "GET",
   });
 }
 
 export function fetchSalesDocumentAuditTrail(apiPath: string, recordId: string) {
-  return OrvalApiClient<SalesDocumentAuditTrailResponse>({
+  return OrvalApiClient<SalesAuditTrailResponseDto>({
     url: `${apiPath}/${encodeURIComponent(recordId)}/audit-trail`,
     method: "GET",
   });

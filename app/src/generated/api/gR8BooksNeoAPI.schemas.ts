@@ -1243,6 +1243,8 @@ export const CreateManualCheckoutSessionDtoPurpose = {
   ONBOARDING: 'ONBOARDING',
   ADDITIONAL_COMPANY: 'ADDITIONAL_COMPANY',
   RENEWAL: 'RENEWAL',
+  ADDITIONAL_USER: 'ADDITIONAL_USER',
+  ADDITIONAL_BRANCH: 'ADDITIONAL_BRANCH',
 } as const;
 
 export type CreateManualCheckoutSessionDtoBillingCycle = typeof CreateManualCheckoutSessionDtoBillingCycle[keyof typeof CreateManualCheckoutSessionDtoBillingCycle];
@@ -1291,6 +1293,8 @@ export const BillingPaymentAttemptResponseDtoPurpose = {
   ONBOARDING: 'ONBOARDING',
   RENEWAL: 'RENEWAL',
   ADDITIONAL_COMPANY: 'ADDITIONAL_COMPANY',
+  ADDITIONAL_USER: 'ADDITIONAL_USER',
+  ADDITIONAL_BRANCH: 'ADDITIONAL_BRANCH',
 } as const;
 
 export type BillingPaymentAttemptResponseDtoStatus = typeof BillingPaymentAttemptResponseDtoStatus[keyof typeof BillingPaymentAttemptResponseDtoStatus];
@@ -1888,6 +1892,13 @@ export interface UpdateWorkspaceCompanyDto {
   reportStartDate?: string;
   reportEndDate?: string;
   website?: string;
+}
+
+export type WorkspaceCompanyTemporaryLogoResponseDtoLogo = { [key: string]: unknown };
+
+export interface WorkspaceCompanyTemporaryLogoResponseDto {
+  message: string;
+  logo: WorkspaceCompanyTemporaryLogoResponseDtoLogo;
 }
 
 export type WorkspaceCompanyLogoUploadResponseDtoLogo = { [key: string]: unknown };
@@ -2690,6 +2701,14 @@ export const TermResponseDtoDateMode = {
   YEAR: 'YEAR',
 } as const;
 
+export type TermResponseDtoDownpaymentType = typeof TermResponseDtoDownpaymentType[keyof typeof TermResponseDtoDownpaymentType];
+
+
+export const TermResponseDtoDownpaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  AMOUNT: 'AMOUNT',
+} as const;
+
 export type TermResponseDtoStatus = typeof TermResponseDtoStatus[keyof typeof TermResponseDtoStatus];
 
 
@@ -2707,7 +2726,7 @@ export interface TermResponseDto {
   dateMode: TermResponseDtoDateMode;
   period: number;
   downpayment: number;
-  downpaymentType: 'PERCENTAGE' | 'AMOUNT';
+  downpaymentType: TermResponseDtoDownpaymentType;
   status: TermResponseDtoStatus;
   /** @nullable */
   createdBy: string | null;
@@ -2768,6 +2787,14 @@ export const TermLookupOptionResponseDtoDateMode = {
   YEAR: 'YEAR',
 } as const;
 
+export type TermLookupOptionResponseDtoDownpaymentType = typeof TermLookupOptionResponseDtoDownpaymentType[keyof typeof TermLookupOptionResponseDtoDownpaymentType];
+
+
+export const TermLookupOptionResponseDtoDownpaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  AMOUNT: 'AMOUNT',
+} as const;
+
 export type TermLookupOptionResponseDtoStatus = typeof TermLookupOptionResponseDtoStatus[keyof typeof TermLookupOptionResponseDtoStatus];
 
 
@@ -2783,7 +2810,7 @@ export interface TermLookupOptionResponseDto {
   dateMode: TermLookupOptionResponseDtoDateMode;
   period: number;
   downpayment: number;
-  downpaymentType: 'PERCENTAGE' | 'AMOUNT';
+  downpaymentType: TermLookupOptionResponseDtoDownpaymentType;
   status: TermLookupOptionResponseDtoStatus;
 }
 
@@ -2812,6 +2839,14 @@ export const CreateTermDtoDateMode = {
   YEAR: 'YEAR',
 } as const;
 
+export type CreateTermDtoDownpaymentType = typeof CreateTermDtoDownpaymentType[keyof typeof CreateTermDtoDownpaymentType];
+
+
+export const CreateTermDtoDownpaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  AMOUNT: 'AMOUNT',
+} as const;
+
 export type CreateTermDtoStatus = typeof CreateTermDtoStatus[keyof typeof CreateTermDtoStatus];
 
 
@@ -2829,13 +2864,13 @@ export interface CreateTermDto {
   dateMode: CreateTermDtoDateMode;
   /** @minimum 0 */
   period: number;
+  downpaymentType?: CreateTermDtoDownpaymentType;
   /**
-     * Downpayment percentage.
+     * Downpayment percentage or exact amount, based on downpaymentType.
      * @minimum 0
      * @maximum 100
      */
   downpayment?: number;
-  downpaymentType?: 'PERCENTAGE' | 'AMOUNT';
   status?: CreateTermDtoStatus;
 }
 
@@ -2873,6 +2908,14 @@ export const UpdateTermDtoDateMode = {
   YEAR: 'YEAR',
 } as const;
 
+export type UpdateTermDtoDownpaymentType = typeof UpdateTermDtoDownpaymentType[keyof typeof UpdateTermDtoDownpaymentType];
+
+
+export const UpdateTermDtoDownpaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  AMOUNT: 'AMOUNT',
+} as const;
+
 export type UpdateTermDtoStatus = typeof UpdateTermDtoStatus[keyof typeof UpdateTermDtoStatus];
 
 
@@ -2890,13 +2933,13 @@ export interface UpdateTermDto {
   dateMode?: UpdateTermDtoDateMode;
   /** @minimum 0 */
   period?: number;
+  downpaymentType?: UpdateTermDtoDownpaymentType;
   /**
-     * Downpayment percentage.
+     * Downpayment percentage or exact amount, based on downpaymentType.
      * @minimum 0
      * @maximum 100
      */
   downpayment?: number;
-  downpaymentType?: 'PERCENTAGE' | 'AMOUNT';
   status?: UpdateTermDtoStatus;
 }
 
@@ -4350,8 +4393,7 @@ export interface CreatePartyDto {
   nationality?: string | null;
   /** @nullable */
   memberRegistrationDate?: string | null;
-  /** @minItems 1 */
-  addresses: CreatePartyAddressDto[];
+  addresses?: CreatePartyAddressDto[];
   /**
      * @maxLength 80
      * @nullable
@@ -4582,7 +4624,6 @@ export interface UpdatePartyDto {
   nationality?: string | null;
   /** @nullable */
   memberRegistrationDate?: string | null;
-  /** @minItems 1 */
   addresses?: CreatePartyAddressDto[];
   /**
      * @maxLength 80
@@ -7156,6 +7197,8 @@ export const TransactionNumberSequenceResponseDtoStatus = {
 } as const;
 
 export interface TransactionNumberSequenceResponseDto {
+  /** Current counter used to generate temporary transaction numbers. */
+  temporaryCurrentNumber: number;
   id: number;
   moduleId: number;
   moduleCode: string;
@@ -7166,7 +7209,6 @@ export interface TransactionNumberSequenceResponseDto {
   padding: number;
   startingNumber: number;
   currentNumber: number;
-  temporaryCurrentNumber: number;
   scope: TransactionNumberSequenceResponseDtoScope;
   /** @nullable */
   branchUnitId: number | null;
@@ -7233,6 +7275,11 @@ export interface UpdateTransactionNumberSequenceDto {
 export interface SaveTransactionNumberSequenceResponseDto {
   message: string;
   sequence: TransactionNumberSequenceResponseDto;
+}
+
+export interface ResetTransactionNumberSequenceDto {
+  /** @minimum 0 */
+  startingNumber: number;
 }
 
 export interface UpdateModuleFieldDto {
@@ -7391,6 +7438,57 @@ export const UpdateOcrStatusDtoStatus = {
 
 export interface UpdateOcrStatusDto {
   status: UpdateOcrStatusDtoStatus;
+}
+
+export type CustomizedReportLayoutResponseDtoLayout = { [key: string]: unknown };
+
+export interface CustomizedReportLayoutResponseDto {
+  id: string;
+  companyId: number;
+  branchUnitId: number;
+  moduleCode: string;
+  layout: CustomizedReportLayoutResponseDtoLayout;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomizedReportLayoutContainerResponseDto {
+  report: CustomizedReportLayoutResponseDto;
+}
+
+export type SaveCustomizedReportLayoutDtoLayout = { [key: string]: unknown };
+
+export interface SaveCustomizedReportLayoutDto {
+  /**
+     * Branch where this report layout applies.
+     * @minimum 1
+     */
+  branchUnitId: number;
+  layout: SaveCustomizedReportLayoutDtoLayout;
+}
+
+export interface PreviewCustomizedReportDto {
+  /** Purchase Request ID. Required when moduleCode is PR. */
+  purchaseRequestId?: string;
+  /** Purchase Order ID. Required when moduleCode is PO. */
+  purchaseOrderId?: string;
+  /** Accounts Payable Voucher ID. Required when moduleCode is APV. */
+  accountsPayableVoucherId?: string;
+  /** @minimum 1 */
+  branchUnitId?: number;
+}
+
+/**
+ * Server-generated transaction data for the report renderer.
+ */
+export type CustomizedReportPreviewResponseDtoData = { [key: string]: unknown };
+
+export interface CustomizedReportPreviewResponseDto {
+  moduleCode: string;
+  layout: CustomizedReportLayoutResponseDto;
+  /** Server-generated transaction data for the report renderer. */
+  data: CustomizedReportPreviewResponseDtoData;
 }
 
 export interface AlternateCandidateDto {
@@ -9020,6 +9118,8 @@ export interface ServiceInvoiceJournalEntryResponseDto {
   refNo?: string | null;
 }
 
+export type ServiceInvoiceResponseDtoAttachmentsItem = { [key: string]: unknown };
+
 export type ServiceInvoiceResponseDtoStatus = typeof ServiceInvoiceResponseDtoStatus[keyof typeof ServiceInvoiceResponseDtoStatus];
 
 
@@ -9081,6 +9181,7 @@ export interface ServiceInvoiceResponseDto {
   receivableAccountTitle: string;
   /** @nullable */
   remarks?: string | null;
+  attachments: ServiceInvoiceResponseDtoAttachmentsItem[];
   status: ServiceInvoiceResponseDtoStatus;
   details: ServiceInvoiceDetailResponseDto[];
   journalEntries: ServiceInvoiceJournalEntryResponseDto[];
@@ -9135,6 +9236,43 @@ export interface ServiceInvoiceNumberSuggestionResponseDto {
 export interface ServiceInvoiceContainerResponseDto {
   invoice: ServiceInvoiceResponseDto;
   permissions: ServiceInvoicePermissionsResponseDto;
+}
+
+export interface SalesApprovalHistoryApproverDto {
+  name: string;
+  sequence: number;
+  status: string;
+  /** @nullable */
+  approvedAt?: string | null;
+  /** @nullable */
+  remarks?: string | null;
+}
+
+export interface SalesApprovalHistoryDetailsDto {
+  createdAt: string;
+  /** @nullable */
+  submittedAt?: string | null;
+  status: string;
+  /** @nullable */
+  postedAt?: string | null;
+  /** @nullable */
+  disapprovedAt?: string | null;
+  approvers: SalesApprovalHistoryApproverDto[];
+}
+
+export interface SalesApprovalHistoryResponseDto {
+  history: SalesApprovalHistoryDetailsDto;
+}
+
+export interface SalesAuditTrailEventDto {
+  action: string;
+  description: string;
+  actorName: string;
+  timestamp: string;
+}
+
+export interface SalesAuditTrailResponseDto {
+  events: SalesAuditTrailEventDto[];
 }
 
 export interface ServiceInvoiceDetailDto {
@@ -9259,7 +9397,10 @@ export interface ServiceInvoiceJournalEntryDto {
   refNo?: string | null;
 }
 
+export type CreateServiceInvoiceDtoAttachmentsItem = { [key: string]: unknown };
+
 export interface CreateServiceInvoiceDto {
+  attachments?: CreateServiceInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -9384,7 +9525,10 @@ export interface SaveServiceInvoiceResponseDto {
   message: string;
 }
 
+export type UpdateServiceInvoiceDtoAttachmentsItem = { [key: string]: unknown };
+
 export interface UpdateServiceInvoiceDto {
+  attachments?: UpdateServiceInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -9584,6 +9728,8 @@ export interface BillingInvoiceJournalEntryResponseDto {
   refNo?: string | null;
 }
 
+export type SalesBillingInvoiceResponseDtoAttachmentsItem = { [key: string]: unknown };
+
 export type SalesBillingInvoiceResponseDtoStatus = typeof SalesBillingInvoiceResponseDtoStatus[keyof typeof SalesBillingInvoiceResponseDtoStatus];
 
 
@@ -9645,6 +9791,7 @@ export interface SalesBillingInvoiceResponseDto {
   receivableAccountTitle: string;
   /** @nullable */
   remarks?: string | null;
+  attachments: SalesBillingInvoiceResponseDtoAttachmentsItem[];
   status: SalesBillingInvoiceResponseDtoStatus;
   details: BillingInvoiceDetailResponseDto[];
   journalEntries: BillingInvoiceJournalEntryResponseDto[];
@@ -9823,7 +9970,10 @@ export interface BillingInvoiceJournalEntryDto {
   refNo?: string | null;
 }
 
+export type CreateBillingInvoiceDtoAttachmentsItem = { [key: string]: unknown };
+
 export interface CreateBillingInvoiceDto {
+  attachments?: CreateBillingInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -9948,7 +10098,10 @@ export interface SaveSalesBillingInvoiceResponseDto {
   message: string;
 }
 
+export type UpdateBillingInvoiceDtoAttachmentsItem = { [key: string]: unknown };
+
 export interface UpdateBillingInvoiceDto {
+  attachments?: UpdateBillingInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -10148,6 +10301,8 @@ export interface BillingStatementJournalEntryResponseDto {
   refNo?: string | null;
 }
 
+export type BillingStatementResponseDtoAttachmentsItem = { [key: string]: unknown };
+
 export type BillingStatementResponseDtoStatus = typeof BillingStatementResponseDtoStatus[keyof typeof BillingStatementResponseDtoStatus];
 
 
@@ -10209,6 +10364,7 @@ export interface BillingStatementResponseDto {
   receivableAccountTitle: string;
   /** @nullable */
   remarks?: string | null;
+  attachments: BillingStatementResponseDtoAttachmentsItem[];
   status: BillingStatementResponseDtoStatus;
   details: BillingStatementDetailResponseDto[];
   journalEntries: BillingStatementJournalEntryResponseDto[];
@@ -10387,7 +10543,10 @@ export interface BillingStatementJournalEntryDto {
   refNo?: string | null;
 }
 
+export type CreateBillingStatementDtoAttachmentsItem = { [key: string]: unknown };
+
 export interface CreateBillingStatementDto {
+  attachments?: CreateBillingStatementDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -10512,7 +10671,10 @@ export interface SaveBillingStatementResponseDto {
   message: string;
 }
 
+export type UpdateBillingStatementDtoAttachmentsItem = { [key: string]: unknown };
+
 export interface UpdateBillingStatementDto {
+  attachments?: UpdateBillingStatementDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -10712,6 +10874,8 @@ export interface BillingJournalEntryResponseDto {
   refNo?: string | null;
 }
 
+export type BillingResponseDtoAttachmentsItem = { [key: string]: unknown };
+
 export type BillingResponseDtoStatus = typeof BillingResponseDtoStatus[keyof typeof BillingResponseDtoStatus];
 
 
@@ -10773,6 +10937,7 @@ export interface BillingResponseDto {
   receivableAccountTitle: string;
   /** @nullable */
   remarks?: string | null;
+  attachments: BillingResponseDtoAttachmentsItem[];
   status: BillingResponseDtoStatus;
   details: BillingDetailResponseDto[];
   journalEntries: BillingJournalEntryResponseDto[];
@@ -10951,7 +11116,10 @@ export interface BillingJournalEntryDto {
   refNo?: string | null;
 }
 
+export type CreateBillingDtoAttachmentsItem = { [key: string]: unknown };
+
 export interface CreateBillingDto {
+  attachments?: CreateBillingDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -11076,7 +11244,10 @@ export interface SaveBillingResponseDto {
   message: string;
 }
 
+export type UpdateBillingDtoAttachmentsItem = { [key: string]: unknown };
+
 export interface UpdateBillingDto {
+  attachments?: UpdateBillingDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -11213,6 +11384,56 @@ export const UpdateBillingStatusDtoStatus = {
 
 export interface UpdateBillingStatusDto {
   status: UpdateBillingStatusDtoStatus;
+}
+
+export type SalesInvoiceRecordResponseDtoFormValues = { [key: string]: unknown };
+
+export type SalesInvoiceRecordResponseDtoAttachmentsItem = { [key: string]: unknown };
+
+export interface SalesInvoiceRecordResponseDto {
+  id: string;
+  transactionNo: string;
+  customerName: string;
+  invoiceDate: string;
+  dueDate: string;
+  grossAmount: number;
+  status: string;
+  formValues: SalesInvoiceRecordResponseDtoFormValues;
+  attachments: SalesInvoiceRecordResponseDtoAttachmentsItem[];
+}
+
+export interface SalesInvoiceListResponseDto {
+  invoices: SalesInvoiceRecordResponseDto[];
+}
+
+export interface SalesInvoiceContainerResponseDto {
+  invoice: SalesInvoiceRecordResponseDto;
+}
+
+export type SaveSalesInvoiceDtoFormValues = { [key: string]: unknown };
+
+export type SaveSalesInvoiceDtoAttachmentsItem = { [key: string]: unknown };
+
+export interface SaveSalesInvoiceDto {
+  /** @minimum 1 */
+  branchUnitId: number;
+  /** @maxLength 80 */
+  transactionNo: string;
+  /** @maxLength 255 */
+  customerName: string;
+  invoiceDate: string;
+  dueDate: string;
+  /** @minimum 0 */
+  grossAmount: number;
+  /** @maxLength 40 */
+  status: string;
+  formValues: SaveSalesInvoiceDtoFormValues;
+  attachments?: SaveSalesInvoiceDtoAttachmentsItem[];
+}
+
+export interface SaveSalesInvoiceResponseDto {
+  invoice: SalesInvoiceRecordResponseDto;
+  message: string;
 }
 
 export interface OfficialReceiptDetailResponseDto {
@@ -11812,6 +12033,68 @@ export interface CollectionReceiptListResponseDto {
   statistics: CollectionReceiptStatisticsResponseDto;
   pagination: CollectionReceiptPaginationResponseDto;
   permissions: CollectionReceiptPermissionsResponseDto;
+}
+
+export interface CollectionReceiptCopyFromCandidateDetailDto {
+  id: string;
+  lineNumber: number;
+  description: string;
+  /** @nullable */
+  particulars?: string | null;
+  amount: number;
+  grossAmount: number;
+  netAmount: number;
+  vatAmount: number;
+  ewtAmount: number;
+  /** @nullable */
+  responsibilityCenter?: string | null;
+}
+
+export type CollectionReceiptCopyFromCandidateDtoSource = typeof CollectionReceiptCopyFromCandidateDtoSource[keyof typeof CollectionReceiptCopyFromCandidateDtoSource];
+
+
+export const CollectionReceiptCopyFromCandidateDtoSource = {
+  Billing: 'Billing',
+  Billing_Invoice: 'Billing Invoice',
+  Billing_Statement: 'Billing Statement',
+} as const;
+
+export interface CollectionReceiptCopyFromCandidateDto {
+  id: string;
+  source: CollectionReceiptCopyFromCandidateDtoSource;
+  sourceNo: string;
+  transactionNo: string;
+  /** @nullable */
+  invoiceNo?: string | null;
+  documentDate: string;
+  branchUnitId: number;
+  /** @nullable */
+  partyId?: string | null;
+  partyCode: string;
+  partyName: string;
+  currency: string;
+  exchangeRate: number;
+  amount: number;
+  grossAmount: number;
+  /** @nullable */
+  remarks?: string | null;
+  details: CollectionReceiptCopyFromCandidateDetailDto[];
+}
+
+export interface PaginationMetaDto {
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 1 */
+  limit: number;
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 0 */
+  totalPages: number;
+}
+
+export interface CollectionReceiptCopyFromCandidatesResponseDto {
+  records: CollectionReceiptCopyFromCandidateDto[];
+  pagination: PaginationMetaDto;
 }
 
 export interface CollectionReceiptNumberSuggestionResponseDto {
@@ -13154,17 +13437,6 @@ export interface AdvanceToSupplierCopyFromCandidateDto {
   details: AdvanceToSupplierCopyFromCandidateDetailDto[];
 }
 
-export interface PaginationMetaDto {
-  /** @minimum 1 */
-  page: number;
-  /** @minimum 1 */
-  limit: number;
-  /** @minimum 0 */
-  total: number;
-  /** @minimum 0 */
-  totalPages: number;
-}
-
 export interface AdvanceToSupplierCopyFromCandidatesResponseDto {
   records: AdvanceToSupplierCopyFromCandidateDto[];
   /** Pagination metadata */
@@ -14476,6 +14748,11 @@ export interface DisbursementVoucherRecordResponseDto {
   branchUnitId?: number | null;
   /** Voucher Sequence Number */
   voucherNo: string;
+  /**
+     * Temporary identifier used until approval
+     * @nullable
+     */
+  temporaryId?: string | null;
   /** Voucher Date (YYYY-MM-DD) */
   voucherDate: string;
   /**
@@ -15833,28 +16110,28 @@ export interface PettyCashReplenishmentDetailDto {
      * @maxLength 80
      */
   voucherNo?: string;
-  /** Supplier / Party ID */
-  partyId?: string;
   /**
-     * Custodian Code Snapshot
+     * PCV Custodian Code Snapshot
      * @maxLength 80
      */
   custodianCodeSnapshot?: string;
   /**
-     * Custodian Name Snapshot
+     * PCV Custodian Name Snapshot
      * @maxLength 255
      */
   custodianNameSnapshot?: string;
   /**
-     * Custodian Code alias
+     * PCV Custodian Code alias
      * @maxLength 80
      */
   custodianCode?: string;
   /**
-     * Custodian Name alias
+     * PCV Custodian Name alias
      * @maxLength 255
      */
   custodianName?: string;
+  /** Supplier / Party ID */
+  partyId?: string;
   /**
      * Supplier Code Snapshot
      * @maxLength 80
@@ -18010,6 +18287,8 @@ export interface PurchaseRequestResponseDto {
   branchUnitId: number;
   branchName: string;
   transNo: string;
+  /** @nullable */
+  temporaryId?: string | null;
   prDate: string;
   partyId: string;
   partyCode: string;
@@ -18116,6 +18395,7 @@ export interface PurchaseRequestItemDto {
 }
 
 export interface CreatePurchaseRequestDto {
+  /** Keep the purchase request in Draft status. */
   saveAsDraft?: boolean;
   /** @minimum 1 */
   branchUnitId?: number;
@@ -18180,6 +18460,7 @@ export interface CreatePurchaseRequestDto {
 }
 
 export interface UpdatePurchaseRequestDto {
+  /** Keep the purchase request in Draft status. */
   saveAsDraft?: boolean;
   /** @minimum 1 */
   branchUnitId?: number;
@@ -18390,6 +18671,8 @@ export interface PurchaseOrderResponseDto {
   purchaseType: string[];
   vatInclusiveMode: string;
   transNo: string;
+  /** @nullable */
+  temporaryId?: string | null;
   poDate: string;
   /** @nullable */
   dateNeeded?: string | null;
@@ -18776,8 +19059,6 @@ cityMunicipalityCode?: string;
  */
 limit?: number;
 };
-
-
 export type WorkspaceCompaniesControllerGetManagementSummaryV1Params = {
 includeUsers?: string;
 };
@@ -19704,6 +19985,10 @@ export const PartyMaintenanceControllerFindOptionsV1IncludeDetails = {
 
 export type BankMasterfileControllerFindAllV1Params = {
 /**
+ * Include inactive bank accounts in the results.
+ */
+includeInactive?: boolean;
+/**
  * @maxLength 120
  */
 search?: string;
@@ -19755,6 +20040,10 @@ export const BankMasterfileControllerFindAllV1SortDirection = {
 } as const;
 
 export type BankMasterfileControllerFindOptionsV1Params = {
+/**
+ * Include inactive bank accounts in the results.
+ */
+includeInactive?: boolean;
 /**
  * @maxLength 120
  */
@@ -20953,6 +21242,14 @@ page?: number;
  * @maximum 100
  */
 limit?: number;
+};
+
+export type CustomizedReportsControllerFindLayoutV1Params = {
+/**
+ * Optional branch used to select the layout.
+ * @minimum 1
+ */
+branchUnitId?: number;
 };
 
 export type AccountsPayableVoucherControllerFindAllV1Params = {
@@ -22861,6 +23158,44 @@ export const CollectionReceiptControllerFindAllV1SortDirection = {
   desc: 'desc',
 } as const;
 
+export type CollectionReceiptControllerFindCopyFromCandidatesV1Params = {
+source: CollectionReceiptControllerFindCopyFromCandidatesV1Source;
+/**
+ * @minimum 1
+ */
+branchUnitId?: number;
+/**
+ * @maxLength 40
+ */
+partyId?: string;
+/**
+ * @maxLength 80
+ */
+partyCode?: string;
+/**
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+};
+
+export type CollectionReceiptControllerFindCopyFromCandidatesV1Source = typeof CollectionReceiptControllerFindCopyFromCandidatesV1Source[keyof typeof CollectionReceiptControllerFindCopyFromCandidatesV1Source];
+
+
+export const CollectionReceiptControllerFindCopyFromCandidatesV1Source = {
+  billing: 'billing',
+  'billing-invoice': 'billing-invoice',
+  'billing-statement': 'billing-statement',
+} as const;
+
 export type CollectionReceiptControllerSuggestTransactionNumberV1Params = {
 /**
  * @minimum 1
@@ -24591,6 +24926,14 @@ limit?: number;
  */
 branchUnitId?: number;
 search?: string;
+};
+
+export type PurchaseRequestControllerGetAuditTrailV1Params = {
+all?: string;
+};
+
+export type PurchaseRequestControllerRecordViewV1Params = {
+mode?: string;
 };
 
 export type PurchaseOrderControllerFindCopyFromCandidatesV1Params = {

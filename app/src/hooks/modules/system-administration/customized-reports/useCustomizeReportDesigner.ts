@@ -14,6 +14,12 @@ import { useAuthProfileQuery } from "@/app/src/hooks/auth/useAuthProfileQuery";
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
 import { FormatTinNumber } from "@/app/src/data/shared/tax/TaxData";
 import {
+  AccountsPayableVoucherStandardDocumentPreset,
+  getAccountsPayableVoucherPostTableTemplate,
+  getAccountsPayableVoucherTableSetup,
+  isLegacyAccountsPayableVoucherLayout,
+} from "@/app/src/data/modules/system-administration/customized-reports/AccountsPayableVoucherStandardDocumentPreset";
+import {
   DefaultCustomizeReportModuleId,
   DefaultGridSize,
   DefaultMarginSetup,
@@ -97,6 +103,7 @@ const CustomizeReportElementTypes = {
 const CustomizeReportTableElementId = "items-table";
 const PurchaseRequestReportId = "purchasing-purchase-request";
 const PurchaseOrderReportId = "purchasing-purchase-order";
+const AccountsPayableVoucherReportId = "accounts-payable-accounts-payable-voucher";
 const BackendReportModuleCodes: Partial<Record<string, string>> = {
   "accounts-payable-accounts-payable-voucher": "APV",
   [PurchaseRequestReportId]: "PR",
@@ -179,6 +186,10 @@ export function useCustomizeReportDesigner() {
   }, [selectedPresetTemplateId, selectedReportId]);
 
   function getSelectedReportTableSetup(tableSetup?: CustomizeReportTableSetup) {
+    if (selectedReportId === AccountsPayableVoucherReportId) {
+      return getAccountsPayableVoucherTableSetup(tableSetup);
+    }
+
     if (selectedReportId === PurchaseRequestReportId) {
       return getPurchaseRequestCustomizeReportTableSetup(tableSetup);
     }
@@ -229,7 +240,11 @@ export function useCustomizeReportDesigner() {
   }
 
   function restoreLayoutSnapshot(layout: CustomizeReportLayout) {
-    const nextLayout = cloneLayout(layout);
+    const nextLayout = cloneLayout(
+      selectedReportId === AccountsPayableVoucherReportId && isLegacyAccountsPayableVoucherLayout(layout)
+        ? AccountsPayableVoucherStandardDocumentPreset
+        : layout,
+    );
     const restoredFields =
       selectedReportId === PurchaseRequestReportId
         ? migratePurchaseRequestCustomizeReportFields(
@@ -358,6 +373,10 @@ export function useCustomizeReportDesigner() {
         return;
       }
 
+      if (selectedReportId === AccountsPayableVoucherReportId && isLegacyAccountsPayableVoucherLayout(defaultLayout)) {
+        defaultLayout = AccountsPayableVoucherStandardDocumentPreset;
+      }
+
       const layoutFields =
         selectedReportId === PurchaseRequestReportId
           ? migratePurchaseRequestCustomizeReportFields(
@@ -481,10 +500,38 @@ export function useCustomizeReportDesigner() {
       };
     }
 
+    if (selectedReport?.id === AccountsPayableVoucherReportId) {
+      return {
+        ...data,
+        companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
+        companyAddress: workspaceCompany?.address ?? "",
+        companyTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : "",
+        companyWebsite: workspaceCompany?.website ?? "",
+        companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
+        logoImageUrl: workspaceCompany?.logoUrl || companyLogoUrl,
+        referenceCodeImage: createCustomizeReportCodeDataUrl(
+          fields.find((field) => field.binding === "referenceCodeImage")?.codeFormat || "qrcode",
+          String(data.documentNo ?? ""),
+        ),
+      };
+    }
+
     return data;
   }, [activeBranchName, activeCompany?.companyName, companyLogoUrl, fields, selectedReport, tableSetup.previewRows, workspaceCompany]);
 
-  const templatePreview = useMemo(() => buildReportTemplate(fields, lines, pageSetup, tableSetup), [fields, lines, pageSetup, tableSetup]);
+  const templatePreview = useMemo(
+    () =>
+      buildReportTemplate(
+        fields,
+        lines,
+        pageSetup,
+        tableSetup,
+        selectedReportId === AccountsPayableVoucherReportId && fields.some((field) => field.id.startsWith("apv-standard-"))
+          ? getAccountsPayableVoucherPostTableTemplate(tableSetup)
+          : "",
+      ),
+    [fields, lines, pageSetup, selectedReportId, tableSetup],
+  );
   const { handlePreviewPdf, isRendering } = useCustomizeReportPdfPreview({
     pageSetup,
     reportData,

@@ -61,7 +61,7 @@ export function PettyCashVoucherDetailsFields({
   return (
     <div className="grid min-w-0 gap-3 xl:grid-cols-2">
       <ModuleSection collapsible number={1} title="General Information" className="@container min-w-0">
-        <div className="grid min-w-0 gap-3 [&>div>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div>div]:grid-cols-[6.5rem_minmax(0,1fr)]">
+        <div className="grid min-w-0 gap-3 [&>div>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div>div]:grid-cols-[10rem_minmax(0,1fr)]">
           <div className="min-w-0 @min-[700px]:col-span-2">
             <TransactionField label="Party/Requestor Name" error={page.errors.partyName} isRequired>
               <AppAdvancedDropdown

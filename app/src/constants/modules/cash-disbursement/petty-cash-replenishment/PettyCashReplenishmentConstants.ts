@@ -340,15 +340,15 @@ export const PettyCashReplenishmentAccountingColumnLabels: Record<PettyCashReple
   responsibilityCenter: "Responsibility Center Name",
 };
 export const PettyCashReplenishmentAccountingColumnWidths: Record<PettyCashReplenishmentAccountingColumnId, number> = {
-  pettyCashNo: 170,
-  date: 140,
-  supplierName: 200,
-  particulars: 220,
-  accountCode: 150,
-  accountTitle: 220,
-  debit: 140,
-  credit: 140,
-  responsibilityCenter: 200,
+  pettyCashNo: 130,
+  date: 110,
+  supplierName: 160,
+  particulars: 170,
+  accountCode: 120,
+  accountTitle: 170,
+  debit: 110,
+  credit: 110,
+  responsibilityCenter: 160,
 };
 export const PettyCashReplenishmentProtectedAccountingColumnIds = new Set<PettyCashReplenishmentAccountingColumnId>([
   "pettyCashNo",

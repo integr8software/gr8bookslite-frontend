@@ -1590,17 +1590,17 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         const vatRate = detail.vatType ? getVatRateFromCode(detail.vatType, taxCodes) : "0%";
         const vatPercent = storedVatPercent || getVatPercentFromRate(vatRate);
         const storedEwtPercent = getHydratedDisbursementVoucherEwtPercent({
-          ewtPercent: detail.ewtPercent,
-          ewtCode: detail.ewtCode,
+          ewtPercent: detail.atcRate,
+          ewtCode: detail.atcCode,
         });
-        const ewtPercent = storedEwtPercent || (detail.ewtCode ? getEwtPercentFromCode(detail.ewtCode, taxCodes) : 0);
+        const ewtPercent = storedEwtPercent || (detail.atcCode ? getEwtPercentFromCode(detail.atcCode, taxCodes) : 0);
         const copiedTaxDetails = syncTaxDetailsAmount(
           {
             ...createTaxDetails(grossAmount, `${vatPercent}%`),
             vatCode: detail.vatType || "",
             vatType: detail.vatType || "",
             vatPercent,
-            ewtCode: detail.ewtCode || "",
+            ewtCode: detail.atcCode || "",
             ewtPercent,
           },
           grossAmount,
@@ -1616,7 +1616,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           disbursementType: detail.disbursementType || "",
           credit: 0,
           debit: disburseAmount,
-          ewtCode: detail.ewtCode || "",
+          ewtCode: detail.atcCode || "",
           particulars,
           partyCode: detail.supplierCode || pcr.partyCode,
           partyName: detail.supplierName || pcr.partyName,

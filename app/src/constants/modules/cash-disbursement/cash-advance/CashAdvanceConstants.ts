@@ -111,7 +111,7 @@ export function getCashAdvanceStatusDialogCopy(
       confirmLabel: "Delete Draft",
       cancelLabel: "Keep Draft",
       description: "This saved draft will be deleted and removed from the active draft list.",
-      iconTone: "danger" as const,
+      iconTone: "cancel" as const,
       pendingLabel: "Deleting Draft...",
       title: "Delete Cash Advance Draft?",
       tone: "danger" as const,

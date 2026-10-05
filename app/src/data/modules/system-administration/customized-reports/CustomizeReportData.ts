@@ -13,6 +13,15 @@ import type {
 import { DefaultTableColumns } from "@/app/src/ui/modules/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
 import { PurchaseOrderStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PurchaseOrderStandardDocumentPreset";
 import { AccountsPayableVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/AccountsPayableVoucherStandardDocumentPreset";
+import { PettyCashVoucherStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
+import { PettyCashReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
+import { RevolvingFundStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundStandardDocumentPreset";
+import { RevolvingFundReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentStandardDocumentPreset";
+import { CashVoucherStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherStandardDocumentPreset";
+import { DisbursementVoucherStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherStandardDocumentPreset";
+import { CashAdvanceStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/cash-advance/CashAdvanceStandardDocumentPreset";
+import { RequestForPaymentStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/request-for-payment/RequestForPaymentStandardDocumentPreset";
+import { AdvancesToSuppliersStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersStandardDocumentPreset";
 
 export const CustomizeReportStorageKey = "gr8booksneo.customizeReport.layout.v1";
 
@@ -1386,7 +1395,11 @@ export function migratePurchaseRequestCustomizeReportFields(fields: CustomizeRep
 
     const isDuplicateDefaultBrand =
       ((field.id === "pr-values" && field.x === 606 && field.y === 27 && field.width === 142 && field.binding === "companyName") ||
-        (field.id === "pr-values-tagline" && field.x === 606 && field.y === 78 && field.width === 142 && field.binding === "companyWebsite")) &&
+        (field.id === "pr-values-tagline" &&
+          field.x === 606 &&
+          field.y === 78 &&
+          field.width === 142 &&
+          field.binding === "companyWebsite")) &&
       !field.value;
     if (isDuplicateDefaultBrand) {
       return { ...field, visible: false };
@@ -1405,8 +1418,7 @@ export function migratePurchaseRequestCustomizeReportFields(fields: CustomizeRep
     const legacyBrandingValue = legacyReferenceBranding[field.id];
     const matchesPreviousGeometry =
       previousGeometry && Object.entries(previousGeometry).every(([key, value]) => field[key as keyof CustomizeReportField] === value);
-    const matchesReferenceBranding =
-      legacyBrandingValue === undefined || (field.binding === "" && field.value === legacyBrandingValue);
+    const matchesReferenceBranding = legacyBrandingValue === undefined || (field.binding === "" && field.value === legacyBrandingValue);
     const matchesUnalignedDetailField =
       ["pr-requested-label", "pr-detail-colons"].includes(field.id) &&
       field.lineHeight === undefined &&
@@ -2285,7 +2297,8 @@ export const PurchaseOrderCustomizeReportFields: CustomizeReportField[] = [
     atEndOfReport: true,
   }),
   purchaseOrderField("po-supplier-acknowledgment", "Supplier Acknowledgment", {
-    value: "By signing this Purchase Order, the Supplier acknowledges and agrees to the terms and conditions\nstated herein and attached at the back of this document.",
+    value:
+      "By signing this Purchase Order, the Supplier acknowledges and agrees to the terms and conditions\nstated herein and attached at the back of this document.",
     type: "text",
     x: 53,
     y: 291,
@@ -2892,10 +2905,7 @@ export const PurchaseOrderCustomizeReportLines: CustomizeReportLine[] = [
   }),
 ];
 
-export function migratePurchaseOrderCustomizeReportLines(
-  lines: CustomizeReportLine[],
-  isStandardDocument = false,
-): CustomizeReportLine[] {
+export function migratePurchaseOrderCustomizeReportLines(lines: CustomizeReportLine[], isStandardDocument = false): CustomizeReportLine[] {
   const defaultLinesById = new Map(PurchaseOrderCustomizeReportLines.map((line) => [line.id, line]));
   const injectedLegacyLineIds = new Set([
     "po-header-title-divider",
@@ -3074,33 +3084,36 @@ export const PurchaseOrderCustomizeReportLayout: CustomizeReportLayout = {
 };
 
 export function getDefaultCustomizeReportLayout(reportId?: string | null): CustomizeReportLayout {
-	if (reportId && ReceiptCustomizeReportModuleIds.includes(reportId as (typeof ReceiptCustomizeReportModuleIds)[number])) {
-		return ReceiptCustomizeReportLayout;
-	}
-	if (reportId === "cash-disbursement-cash-voucher") {
-		return getCashVoucherCustomizeReportLayout();
-	}
-	if (reportId === "cash-disbursement-petty-cash-voucher") {
-		return getPettyCashVoucherCustomizeReportLayout();
-	}
-	if (reportId === "cash-disbursement-petty-cash-replenishment") {
-		return getPettyCashReplenishmentCustomizeReportLayout();
-	}
-	if (reportId === "cash-disbursement-revolving-fund") {
-		return getRevolvingFundCustomizeReportLayout();
-	}
-	if (reportId === "cash-disbursement-revolving-fund-replenishment") {
-		return getRevolvingFundReplenishmentCustomizeReportLayout();
-	}
-	if (reportId === "cash-disbursement-cash-advance") {
-		return getCashAdvanceCustomizeReportLayout();
-	}
-	if (reportId === "cash-disbursement-request-for-payment") {
-		return getRequestForPaymentCustomizeReportLayout();
-	}
-	if (reportId === "cash-disbursement-advances-to-suppliers") {
-		return getAdvancesToSuppliersCustomizeReportLayout();
-	}
+  if (reportId && ReceiptCustomizeReportModuleIds.includes(reportId as (typeof ReceiptCustomizeReportModuleIds)[number])) {
+    return ReceiptCustomizeReportLayout;
+  }
+  if (reportId === "cash-disbursement-disbursement-voucher") {
+    return DisbursementVoucherStandardDocumentPreset;
+  }
+  if (reportId === "cash-disbursement-cash-voucher") {
+    return CashVoucherStandardDocumentPreset;
+  }
+  if (reportId === "cash-disbursement-petty-cash-voucher") {
+    return PettyCashVoucherStandardDocumentPreset;
+  }
+  if (reportId === "cash-disbursement-petty-cash-replenishment") {
+    return PettyCashReplenishmentStandardDocumentPreset;
+  }
+  if (reportId === "cash-disbursement-revolving-fund") {
+    return RevolvingFundStandardDocumentPreset;
+  }
+  if (reportId === "cash-disbursement-revolving-fund-replenishment") {
+    return RevolvingFundReplenishmentStandardDocumentPreset;
+  }
+  if (reportId === "cash-disbursement-cash-advance") {
+    return CashAdvanceStandardDocumentPreset;
+  }
+  if (reportId === "cash-disbursement-request-for-payment") {
+    return RequestForPaymentStandardDocumentPreset;
+  }
+  if (reportId === "cash-disbursement-advances-to-suppliers") {
+    return AdvancesToSuppliersStandardDocumentPreset;
+  }
 
   if (reportId === PurchaseRequestReportId) {
     return PurchaseRequestCustomizeReportLayout;
@@ -3121,1120 +3134,231 @@ export function getDefaultCustomizeReportLayout(reportId?: string | null): Custo
   };
 }
 
-function getCashVoucherCustomizeReportLayout(): CustomizeReportLayout {
-	return {
-		fields: CustomizeReportFields.map((field) => ({ ...field })),
-		lines: CustomizeReportLines.map((line) => ({ ...line })),
-		pageSetup: { ...CustomizeReportDefaultPageSetup },
-	};
-}
-
-const PettyCashVoucherInfoBackground: CustomizeReportLine = {
-	id: "voucher-info-background",
-	label: "Voucher Info Background",
-	x: 540,
-	y: 119,
-	length: 248,
-	thickness: 57,
-	orientation: "horizontal",
-	color: "#e8f6fc",
-	visible: true,
-	zIndex: 0,
-};
-
-export function normalizePettyCashVoucherLayout(layout: CustomizeReportLayout, renamePartyName = true): CustomizeReportLayout {
-	const headerDefaults = getPettyCashVoucherCustomizeReportLayout().fields.filter((field) =>
-		field.id === "companyEmail" || field.id === "companyWebsite",
-	);
-	const hasOldSpacing = layout.fields.some((field) => field.id === "amount-words-label" && field.y === 487)
-		&& layout.lines.some((line) => line.id === "signature-top" && line.y === 616);
-	const spacedFields = hasOldSpacing
-		? layout.fields.map((field) => ({ ...field, y: field.y - (field.y >= 626 ? 40 : field.y >= 487 ? 20 : 0) }))
-		: layout.fields;
-	const hasUncompressedPreviewGap = (layout.tableSetup?.previewRows === 1 || layout.tableSetup?.previewRows === 2)
-		&& spacedFields.some((field) => field.id === "amount-words-label" && field.y === 467);
-	const notesFontSize = spacedFields.find((field) => field.id === "notes")?.fontSize ?? 7;
-	const fields = spacedFields.map((field) => {
-		if (renamePartyName && (field.id === "payee-name-label" || field.id === "partyName")) {
-			return {
-				...field,
-				...(field.label === "Name" ? { label: "Party/Requestor Name" } : {}),
-				...(field.id === "payee-name-label" && field.value === "Name" ? { value: "Party/Requestor Name" } : {}),
-			};
-		}
-		if (hasUncompressedPreviewGap && field.y >= 467) return { ...field, y: field.y - 30 };
-		if (field.id === "payee-heading" && field.x === 32 && (field.y === 207 || field.y === 209)) {
-			return { ...field, y: 209, width: 340, align: "left" as const };
-		}
-		if (field.id === "fund-heading" && field.x === 394 && (field.y === 207 || field.y === 209)) {
-			return { ...field, y: 209, width: 360, align: "left" as const };
-		}
-		if ((field.id === "notes-heading" || field.id === "notes") && field.x === 38) {
-			return { ...field, x: 32 };
-		}
-		if (field.id === "generated-at" && field.x === 520 && field.y === 762) {
-			return { ...field, y: 757, fontSize: notesFontSize };
-		}
-		if (field.id === "generated-from" || field.id === "generated-at") {
-			return { ...field, fontSize: notesFontSize };
-		}
-		return field;
-	});
-	if (renamePartyName) {
-		for (const headerField of headerDefaults) {
-			if (!fields.some((field) => field.id === headerField.id)) fields.push(headerField);
-		}
-	}
-	const spacedLines = hasOldSpacing
-		? layout.lines.map((line) => ({ ...line, y: line.y - (line.y >= 616 ? 40 : line.y >= 480 ? 20 : 0) }))
-		: layout.lines;
-	const lines = spacedLines
-		.filter((line) => !line.id.startsWith("notes-box-"))
-		.map((line) => {
-			if (renamePartyName && line.id === "company-divider" && line.y === 104) return { ...line, y: 117 };
-			return hasUncompressedPreviewGap && line.y >= 460 ? { ...line, y: line.y - 30 } : line;
-		});
-	return {
-		...layout,
-		fields,
-		lines: lines.some((line) => line.id === PettyCashVoucherInfoBackground.id)
-			|| !lines.some((line) => line.id === "voucher-info-top")
-			? lines
-			: [{ ...PettyCashVoucherInfoBackground }, ...lines],
-		tableSetup: layout.tableSetup
-			? {
-				...layout.tableSetup,
-				...(layout.tableSetup.previewRows === 2 ? { previewRows: 1 } : {}),
-				...(layout.tableSetup.rowHeight === 30 ? { rowHeight: 27 } : {}),
-			}
-			: layout.tableSetup,
-	};
-}
-
-function getPettyCashVoucherCustomizeReportLayout(): CustomizeReportLayout {
-	const pageSetup = { ...CustomizeReportDefaultPageSetup };
-	const width = pageSetup.width;
-	const blue = "#57c4e5";
-	const paleBlue = "#e8f6fc";
-	const borderBlue = "#b8e8f7";
-	const field = (
-		id: string, label: string, binding: string, x: number, y: number, fieldWidth: number,
-		fontSize = 9, align: CustomizeReportField["align"] = "left", bold = false, value?: string,
-	): CustomizeReportField => ({
-		id, label, binding, type: "text", x, y, width: fieldWidth, height: 20,
-		fontSize, align, bold, visible: true, color: "#17243b", ...(value !== undefined ? { value } : {}),
-	});
-	const label = (id: string, text: string, x: number, y: number, fieldWidth: number, fontSize = 8) =>
-		field(id, text, "", x, y, fieldWidth, fontSize, "left", true, text);
-	const bound = (id: string, text: string, binding: string, x: number, y: number, fieldWidth: number, fontSize = 8, bold = false, align: CustomizeReportField["align"] = "left") =>
-		field(id, text, binding, x, y, fieldWidth, fontSize, align, bold);
-	const line = (id: string, x: number, y: number, length: number, orientation: "horizontal" | "vertical", color = borderBlue, thickness = 1): CustomizeReportLine => ({
-		id, label: id.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" "), x, y, length, orientation, color, thickness, visible: true,
-	});
-	const border = (id: string, x: number, y: number, boxWidth: number, boxHeight: number): CustomizeReportLine[] => [
-		line(`${id}-top`, x, y, boxWidth, "horizontal"),
-		line(`${id}-bottom`, x, y + boxHeight, boxWidth, "horizontal"),
-		line(`${id}-left`, x, y, boxHeight, "vertical"),
-		line(`${id}-right`, x + boxWidth, y, boxHeight, "vertical"),
-	];
-	const fields: CustomizeReportField[] = [
-		{ id: "companyLogo", label: "Company Logo", binding: "companyLogo", type: "image", x: 30, y: 24, width: 90, height: 58, fontSize: 9, align: "left", bold: false, visible: true },
-		field("companyName", "Company Name", "companyName", 135, 23, width - 270, 14, "center", true),
-		field("companyAddress", "Company Address", "companyAddress", 135, 42, width - 270, 8, "center"),
-		field("vatRegTin", "VAT REG TIN", "vatRegTin", 135, 57, width - 270, 8, "center"),
-		field("telephoneNo", "Telephone No", "telephoneNo", 135, 72, width - 270, 8, "center"),
-		field("companyEmail", "Email", "companyEmail", 135, 86, width - 270, 8, "center"),
-		field("companyWebsite", "Website", "companyWebsite", 135, 99, width - 270, 8, "center"),
-		field("reportTitle", "Report Title", "reportTitle", 30, 125, 420, 21, "left", true),
-		{ ...label("pcv-no-label", "PCV No.", 548, 123, 42), height: 16 }, { ...bound("documentNo", "PCV No.", "documentNo", 594, 123, 188, 9, true), height: 16 },
-		{ ...label("pcv-date-label", "PCV Date", 548, 141, 42), height: 16 }, { ...bound("documentDate", "PCV Date", "documentDate", 594, 141, 188, 9), height: 16 },
-		{ ...label("status-label", "Status", 548, 159, 42), height: 16 }, { ...bound("status", "Status", "status", 594, 159, 188, 9), height: 16 },
-		label("payee-heading", "PAYEE / CLAIMANT INFORMATION", 32, 209, 340, 9),
-		label("payee-name-label", "Party/Requestor Name", 38, 232, 108), bound("partyName", "Party/Requestor Name", "partyName", 153, 232, 197),
-		label("responsibility-label", "Responsibility Center", 38, 254, 108), bound("responsibilityCenter", "Responsibility Center", "responsibilityCenter", 153, 254, 197),
-		label("project-label", "Project", 38, 276, 108), bound("projectName", "Project", "projectName", 153, 276, 197),
-		label("remarks-label", "Remarks", 38, 298, 108), bound("remarks", "Remarks", "remarks", 153, 298, 197),
-		label("fund-heading", "PETTY CASH FUND INFORMATION", 394, 209, 360, 9),
-		label("fund-label", "Petty Cash Fund", 400, 232, 116), bound("pettyCashFund", "Petty Cash Fund", "pettyCashFund", 520, 232, 250),
-		label("currency-label", "Currency", 400, 254, 116), bound("currency", "Currency", "currency", 520, 254, 250),
-		label("exchange-label", "Exchange Rate", 400, 276, 116), bound("exchangeRate", "Exchange Rate", "exchangeRate", 520, 276, 250),
-		label("amount-words-label", "Amount in Words:", 32, 437, 350, 9), bound("amountInWords", "Amount in Words", "amountInWords", 32, 454, 365, 9),
-		label("gross-label", "Gross Amount", 508, 437, 150), bound("totalGrossAmount", "Gross Amount", "totalGrossAmount", 658, 437, 120, 9, false, "right"),
-		label("less-vat-label", "Less: VAT Amount", 508, 460, 150), bound("totalVatAmount", "VAT Amount", "totalVatAmount", 658, 460, 120, 9, false, "right"),
-		label("less-ewt-label", "Less: EWT Amount", 508, 483, 150), bound("totalEwtAmount", "EWT Amount", "totalEwtAmount", 658, 483, 120, 9, false, "right"),
-		label("net-amount-label", "Net Amount", 508, 506, 150, 10), bound("totalNetAmount", "Net Amount", "totalNetAmount", 658, 506, 120, 10, true, "right"),
-		label("prepared-label", "Prepared by:", 40, 556, 220, 8), bound("preparedBy", "Prepared by", "preparedBy", 40, 611, 220, 8),
-		label("checked-label", "Checked by:", 293, 556, 220, 8), bound("verifiedBy", "Checked by", "verifiedBy", 293, 611, 220, 8),
-		label("approved-label", "Approved by:", 546, 556, 220, 8), bound("approvedBy", "Approved by", "approvedBy", 546, 611, 220, 8),
-		label("notes-heading", "Notes:", 32, 692, 450, 8),
-		{
-			...field("notes", "Notes", "", 32, 708, 455, 7, "left", false,
-				"1. Original receipts must be attached to this voucher.\n2. Claims are subject to company policies and approval.\n3. This is a system generated document. No signature is required if electronically approved."),
-			height: 42,
-		},
-		field("generated-from", "Generated From", "", 520, 717, 268, 7, "right", false, "Generated from Gr8Books Neo"),
-		bound("generated-at", "Generated At", "generatedAt", 520, 727, 268, 7, false, "right"),
-	];
-	const columns: CustomizeReportTableSetup["columns"] = [
-		{ key: "lineNo", label: "#", width: 24, visible: true, align: "center", headerAlign: "center" },
-		{ key: "date", label: "Date", width: 48, visible: true, align: "center", headerAlign: "center" },
-		{ key: "supplierName", label: "Supplier/Payee Name", width: 86, visible: true, align: "left", headerAlign: "center" },
-		{ key: "account", label: "Account", width: 58, visible: false, align: "left", headerAlign: "center" },
-		{ key: "particulars", label: "Particulars", width: 72, visible: true, align: "left", headerAlign: "center" },
-		{ key: "grossAmount", label: "Gross Amount", width: 60, visible: true, align: "right", headerAlign: "center" },
-		{ key: "vatType", label: "VAT Type", width: 44, visible: true, align: "center", headerAlign: "center" },
-		{ key: "vatRate", label: "VAT Rate", width: 38, visible: true, align: "right", headerAlign: "center" },
-		{ key: "vatAmount", label: "VAT Amount", width: 55, visible: true, align: "right", headerAlign: "center" },
-		{ key: "ewtCode", label: "EWT Code", width: 48, visible: true, align: "center", headerAlign: "center" },
-		{ key: "ewtRate", label: "EWT Rate", width: 38, visible: true, align: "right", headerAlign: "center" },
-		{ key: "ewtAmount", label: "EWT Amount", width: 55, visible: true, align: "right", headerAlign: "center" },
-		{ key: "netAmount", label: "Net of VAT", width: 60, visible: true, align: "right", headerAlign: "center" },
-		{ key: "costCenter", label: "Cost Center", width: 70, visible: false, align: "left", headerAlign: "center" },
-	];
-	return {
-		fields,
-		lines: [
-			line("company-divider", 30, 117, width - 60, "horizontal", "#64748b"),
-			line("report-title-underline", 30, 154, 414, "horizontal", blue, 2),
-			{ ...PettyCashVoucherInfoBackground },
-			line("voucher-info-top", 540, 119, 248, "horizontal"),
-			line("voucher-info-bottom", 540, 176, 248, "horizontal"),
-			line("voucher-info-left", 540, 119, 58, "vertical"),
-			line("voucher-info-right", 788, 119, 58, "vertical"),
-			...border("claimant-card", 30, 204, 350, 110),
-			{ ...line("claimant-card-header-fill", 30, 204, 350, "horizontal", paleBlue, 22), zIndex: 0 },
-			...border("claimant-card-header", 30, 204, 350, 22).map((headerLine) => ({ ...headerLine, zIndex: 2 })),
-			...border("fund-card", 392, 204, 396, 88),
-			{ ...line("fund-card-header-fill", 392, 204, 396, "horizontal", paleBlue, 22), zIndex: 0 },
-			...border("fund-card-header", 392, 204, 396, 22).map((headerLine) => ({ ...headerLine, zIndex: 2 })),
-			line("claimant-row-1", 30, 248, 350, "horizontal"), line("claimant-row-2", 30, 270, 350, "horizontal"),
-			line("claimant-row-3", 30, 292, 350, "horizontal"), line("claimant-label-divider", 148, 226, 88, "vertical"),
-			line("fund-row-1", 392, 248, 396, "horizontal"), line("fund-row-2", 392, 270, 396, "horizontal"),
-			line("fund-label-divider", 514, 226, 66, "vertical"),
-			...border("summary-box", 502, 430, 286, 94),
-			line("summary-vat", 502, 453, 286, "horizontal"), line("summary-ewt", 502, 476, 286, "horizontal"),
-			line("summary-net", 502, 499, 286, "horizontal", borderBlue, 1),
-			line("summary-net-fill", 502, 500, 286, "horizontal", paleBlue, 23),
-			line("signature-top", 30, 546, width - 60, "horizontal"),
-			line("signature-line-1", 45, 604, 223, "horizontal", "#64748b"),
-			line("signature-line-2", 298, 604, 223, "horizontal", "#64748b"),
-			line("signature-line-3", 551, 604, 223, "horizontal", "#64748b"),
-			line("signature-divider-left", 30, 546, 96, "vertical"),
-			line("signature-divider-1", 283, 546, 96, "vertical"),
-			line("signature-divider-2", 536, 546, 96, "vertical"),
-			line("signature-divider-right", 787, 546, 96, "vertical"),
-			line("signature-bottom", 30, 642, 758, "horizontal"),
-		],
-		pageSetup,
-		tableSetup: {
-		x: 30, y: 328, width: width - 60, fontSize: 7, previewRows: 1, rowHeight: 27,
-			showBorders: true, showHeader: true, headerBackgroundColor: paleBlue,
-				excludedDefaultColumnKeys: ["payee", "debit", "credit"],
-			preserveColumnOrder: true,
-			cellPaddingX: 2,
-			footerRow: {
-				label: "TOTAL", labelColSpan: 4, labelAlign: "right", backgroundColor: paleBlue,
-				cells: { grossAmount: "totalGrossAmount", vatAmount: "totalVatAmount", ewtAmount: "totalEwtAmount", netAmount: "totalNetAmount" },
-			},
-			borderSetup: { top: true, right: true, bottom: true, left: true, insideHorizontal: true, insideVertical: true },
-			columns,
-		},
-		marginSetup: { visible: true, top: 24, right: 24, bottom: 24, left: 24 },
-	};
-}
-
-function getPettyCashReplenishmentCustomizeReportLayout(): CustomizeReportLayout {
-	const width = 1056;
-	const navy = "#102044";
-	const blue = "#2384c3";
-	const paleBlue = "#e7f4fd";
-	const border = "#c6deed";
-	const notesFontSize = 9;
-	const field = (
-		id: string, label: string, binding: string, x: number, y: number, fieldWidth: number,
-		height = 18, fontSize = 10, bold = false, align: CustomizeReportField["align"] = "left",
-		options: Partial<CustomizeReportField> = {},
-	): CustomizeReportField => ({
-		id, label, binding, type: "text", x, y, width: fieldWidth, height, fontSize, align, bold,
-		visible: true, color: navy, ...options,
-	});
-	const text = (id: string, value: string, x: number, y: number, fieldWidth: number, options: Partial<CustomizeReportField> = {}) =>
-		field(id, value, "", x, y, fieldWidth, 18, 10, false, "left", { value, ...options });
-	const line = (
-		id: string, x: number, y: number, length: number, orientation: CustomizeReportLine["orientation"],
-		color = border, thickness = 1, atEndOfReport = false,
-	): CustomizeReportLine => ({ id, label: id, x, y, length, orientation, color, thickness, visible: true, atEndOfReport });
-	const box = (id: string, x: number, y: number, boxWidth: number, boxHeight: number, atEndOfReport = false): CustomizeReportLine[] => [
-		line(`${id}-top`, x, y, boxWidth, "horizontal", border, 1, atEndOfReport),
-		line(`${id}-bottom`, x, y + boxHeight, boxWidth, "horizontal", border, 1, atEndOfReport),
-		line(`${id}-left`, x, y, boxHeight, "vertical", border, 1, atEndOfReport),
-		line(`${id}-right`, x + boxWidth, y, boxHeight, "vertical", border, 1, atEndOfReport),
-	];
-	const endField = (id: string, label: string, binding: string, x: number, y: number, fieldWidth: number, options: Partial<CustomizeReportField> = {}) =>
-		field(id, label, binding, x, y, fieldWidth, 18, 10, false, "left", { atEndOfReport: true, ...options });
-	return {
-		pageSetup: { ...CustomizeReportDefaultPageSetup, format: "Letter", orientation: "landscape", width, height: 816 },
-		fields: [
-			{ id: "pcr-company-logo", label: "Company Logo", binding: "companyLogo", type: "image", x: 26, y: 17, width: 274, height: 85, fontSize: 10, align: "left", bold: false, visible: true },
-			field("companyName", "Company Name", "companyName", 321, 15, 425, 21, 16, true, "center"),
-			field("companyAddress", "Company Address", "companyAddress", 321, 36, 425, 14, 11, false, "center"),
-			field("vatRegTin", "VAT REG TIN", "vatRegTin", 321, 50, 425, 14, 11, false, "center"),
-			field("telephoneNo", "Tel", "telephoneNo", 321, 64, 425, 14, 11, false, "center"),
-			field("companyEmail", "Email", "companyEmail", 321, 78, 425, 14, 11, false, "center"),
-			field("companyWebsite", "Website", "companyWebsite", 321, 92, 425, 14, 11, false, "center"),
-			text("pcr-no-label", "PCR No.", 690, 170, 75, { bold: true }),
-			field("documentNo", "PCR No.", "documentNo", 770, 170, 245),
-			text("pcr-date-label", "PCR Date", 690, 195, 75, { bold: true }),
-			field("documentDate", "PCR Date", "documentDate", 770, 195, 245),
-			text("pcr-status-label", "Status", 690, 220, 75, { bold: true }),
-			field("status", "Status", "status", 770, 220, 245),
-			field("reportTitle", "Report Title", "reportTitle", 26, 118, width - 52, 39, 25, true, "center"),
-			text("pcr-custodian-heading", "CUSTODIAN INFORMATION", 37, 170, 430, { bold: true }),
-			text("pcr-custodian-label", "Party/Custodian Name", 37, 195, 120, { bold: true }),
-			field("custodianName", "Party/Custodian Name", "custodianName", 164, 195, 310),
-			text("pcr-remarks-label", "Remarks", 37, 220, 120, { bold: true }),
-			field("remarks", "Remarks", "remarks", 164, 220, 310),
-			endField("pcr-amount-words-label", "Amount in Words", "", 27, 11, 300, { value: "Amount in Words:", bold: true }),
-			endField("amountInWords", "Amount in Words", "amountInWords", 27, 29, 700, { fontSize: 11 }),
-			endField("pcr-gross-label", "Gross Amount", "", 674, 15, 220, { value: "Gross Amount" }),
-			endField("totalGrossAmount", "Gross Amount", "totalGrossAmount", 930, 15, 90, { align: "right" }),
-			endField("pcr-vat-label", "Less: VAT Amount", "", 674, 39, 220, { value: "Less: VAT Amount" }),
-			endField("totalVatAmount", "VAT Amount", "totalVatAmount", 930, 39, 90, { align: "right" }),
-			endField("pcr-ewt-label", "Less: EWT Amount", "", 674, 62, 220, { value: "Less: EWT Amount" }),
-			endField("totalEwtAmount", "EWT Amount", "totalEwtAmount", 930, 62, 90, { align: "right" }),
-			endField("pcr-total-label", "Net Amount", "", 674, 85, 220, { value: "Net Amount", bold: true }),
-			endField("totalAmount", "Net Amount", "totalAmount", 930, 85, 90, { align: "right", bold: true }),
-			endField("pcr-prepared-label", "Prepared by", "", 38, 137, 300, { value: "Prepared by:", bold: true }),
-			endField("pcr-checked-label", "Checked by", "", 372, 137, 300, { value: "Checked by:", bold: true }),
-			endField("pcr-approved-label", "Approved by", "", 707, 137, 300, { value: "Approved by:", bold: true }),
-			endField("preparedBy", "Prepared by", "preparedBy", 38, 189, 300, { bold: true }),
-			endField("verifiedBy", "Checked by", "verifiedBy", 372, 189, 300, { bold: true }),
-			endField("approvedBy", "Approved by", "approvedBy", 707, 189, 300, { bold: true }),
-			endField("preparedPosition", "Prepared by Position", "preparedPosition", 38, 207, 300),
-			endField("verifiedPosition", "Checked by Position", "verifiedPosition", 372, 207, 300),
-			endField("approvedPosition", "Approved by Position", "approvedPosition", 707, 207, 300),
-			endField("pcr-notes-heading", "Notes", "", 28, 244, 300, { value: "Notes:", bold: true }),
-			endField("pcr-notes", "Notes", "", 28, 261, 710, {
-				value: "1. This report serves as a summary of petty cash vouchers for replenishment.\n2. All original receipts must be attached to the corresponding PCVs.\n3. Prepared from Gr8Books Neo. This is a system generated report.",
-				height: 48, fontSize: notesFontSize,
-			}),
-			endField("pcr-generated-from", "Generated From", "", 774, 261, 256, { value: "Generated from Gr8Books Neo", align: "right", fontSize: notesFontSize }),
-			endField("generatedAt", "Generated At", "generatedAt", 774, 273, 256, { align: "right", fontSize: notesFontSize }),
-		],
-		lines: [
-			line("pcr-voucher-info-fill", 680, 166, 350, "horizontal", paleBlue, 76),
-			line("pcr-header-rule", 26, 108, width - 52, "horizontal", navy),
-			{ ...line("pcr-info-fill", 26, 166, 460, "horizontal", "#ffffff", 76), zIndex: 0 },
-			line("pcr-info-heading-fill", 26, 166, 460, "horizontal", paleBlue, 24),
-			...box("pcr-info", 26, 166, 460, 76),
-			line("pcr-info-heading-bottom", 26, 190, 460, "horizontal"),
-			line("pcr-info-row-bottom", 26, 216, 460, "horizontal"),
-			line("pcr-info-label-divider", 156, 190, 52, "vertical"),
-			line("pcr-summary-total-fill", 664, 80, 366, "horizontal", paleBlue, 25, true),
-			...box("pcr-summary", 664, 11, 366, 94, true),
-			line("pcr-summary-row-1", 664, 34, 366, "horizontal", border, 1, true),
-			line("pcr-summary-row-2", 664, 57, 366, "horizontal", border, 1, true),
-			line("pcr-summary-row-3", 664, 80, 366, "horizontal", border, 1, true),
-			...box("pcr-prepared", 26, 126, 334, 102, true),
-			...box("pcr-checked", 360, 126, 335, 102, true),
-			...box("pcr-approved", 695, 126, 335, 102, true),
-			line("pcr-prepared-signature", 38, 184, 310, "horizontal", navy, 1, true),
-			line("pcr-checked-signature", 372, 184, 310, "horizontal", navy, 1, true),
-			line("pcr-approved-signature", 707, 184, 310, "horizontal", navy, 1, true),
-		],
-		tableSetup: {
-			x: 26, y: 270, width: width - 52, fontSize: 10, previewRows: 1, rowHeight: 27,
-			showBorders: true, showHeader: true, headerBackgroundColor: paleBlue, cellPaddingX: 6,
-			preserveColumnOrder: true,
-			footerRow: {
-				label: "TOTAL", labelColSpan: 4, labelAlign: "right", backgroundColor: paleBlue,
-				cells: { grossAmount: "totalGrossAmount", netAmount: "totalNetAmount", vatAmount: "totalVatAmount", ewtAmount: "totalEwtAmount" },
-			},
-			borderSetup: { top: true, right: true, bottom: true, left: true, insideHorizontal: true, insideVertical: true },
-			columns: [
-				{ key: "date", label: "PCV Date", width: 86, visible: true, align: "left" },
-				{ key: "pettyCashNo", label: "PCV No.", width: 92, visible: true, align: "left" },
-				{ key: "supplierName", label: "Supplier/Payee Name", width: 145, visible: true, align: "left" },
-				{ key: "disbursementType", label: "Disbursement Type", width: 140, visible: true, align: "left" },
-				{ key: "grossAmount", label: "Gross Amount", width: 95, visible: true, align: "right" },
-				{ key: "netAmount", label: "Net of VAT", width: 90, visible: true, align: "right" },
-				{ key: "vatAmount", label: "VAT Amount", width: 90, visible: true, align: "right" },
-				{ key: "ewtAmount", label: "EWT Amount", width: 90, visible: true, align: "right" },
-				{ key: "particulars", label: "Particulars", width: 150, visible: true, align: "left" },
-			],
-		},
-		marginSetup: { visible: true, top: 20, right: 20, bottom: 20, left: 20 },
-	};
-}
-
-export function normalizePettyCashReplenishmentLayout(layout: CustomizeReportLayout): CustomizeReportLayout {
-	const hasOldDefault = layout.lines.length === 0 && layout.tableSetup?.y === 285
-		&& layout.fields.some((field) => field.id === "preparedBy" && field.y === 685)
-		&& layout.fields.some((field) => field.id === "amountInWords" && field.y === 590);
-	if (hasOldDefault) return getPettyCashReplenishmentCustomizeReportLayout();
-
-	const brandFieldIds = new Set(["pcr-brand-name", "pcr-brand-neo", "pcr-brand-tagline"]);
-	const removedFieldIds = new Set(["pcr-slogan", "pcr-slogan-tagline", "pcr-fund-label", "pettyCashFund", "pcr-generated-label"]);
-	const hasSideBySideEndSection = layout.fields.some((field) => field.id === "pcr-prepared-label" && field.y === 66)
-		&& layout.lines.some((line) => line.id === "pcr-summary-top" && line.y === 57);
-	const hasVoucherHeader = layout.fields.some((field) => field.id === "pcr-no-label");
-	const defaults = getPettyCashReplenishmentCustomizeReportLayout();
-	const logoField = defaults.fields.find((field) => field.id === "pcr-company-logo")!;
-	const generatedFromField = defaults.fields.find((field) => field.id === "pcr-generated-from")!;
-	const websiteField = defaults.fields.find((field) => field.id === "companyWebsite")!;
-	const hasOldHeaderSpacing = layout.fields.some((field) => field.id === "companyAddress" && field.x === 321 && field.y === 37)
-		&& layout.fields.some((field) => field.id === "companyEmail" && field.x === 321 && field.y === 89);
-	const fields = layout.fields
-		.filter((field) => !brandFieldIds.has(field.id) && !removedFieldIds.has(field.id))
-		.map((field) => {
-			if (hasOldHeaderSpacing && ["companyAddress", "vatRegTin", "telephoneNo", "companyEmail"].includes(field.id)) {
-				const defaultField = defaults.fields.find((candidate) => candidate.id === field.id)!;
-				return { ...field, y: defaultField.y, height: defaultField.height };
-			}
-			if (field.id === "pcr-company-logo") return { ...field, type: "image" as const, binding: "companyLogo", src: undefined };
-			if ((field.id === "pcr-remarks-label" || field.id === "remarks") && field.y === 219) return { ...field, y: 195 };
-			if (field.id === "pcr-no-label") return { ...field, x: 690, y: 170, width: 75 };
-			if (field.id === "documentNo") return { ...field, x: 770, y: 170, width: 245 };
-			if (field.id === "pcr-date-label") return { ...field, x: 690, y: 195, width: 75 };
-			if (field.id === "documentDate") return { ...field, x: 770, y: 195, width: 245 };
-			if (field.id === "pcr-status-label") return { ...field, x: 690, y: 220, width: 75 };
-			if (field.id === "status") return { ...field, x: 770, y: 220, width: 245 };
-			if (field.id === "pcr-custodian-heading") return { ...field, x: 37, y: 170, width: 430 };
-			if (field.id === "pcr-custodian-label") return {
-				...field,
-				label: field.label === "Custodian Name" ? "Party/Custodian Name" : field.label,
-				value: field.value === "Custodian Name" ? "Party/Custodian Name" : field.value,
-				x: 37, y: 195, width: 120,
-			};
-			if (field.id === "custodianName") return {
-				...field,
-				label: field.label === "Custodian Name" ? "Party/Custodian Name" : field.label,
-				x: 164, y: 195, width: 310,
-			};
-			if (field.id === "pcr-remarks-label") return { ...field, x: 37, y: 220, width: 120 };
-			if (field.id === "remarks") return { ...field, x: 164, y: 220, width: 310 };
-			if (field.id === "generatedAt" && field.x === 899 && field.y === 218) {
-				return { ...field, x: 774, y: 273, width: 256, fontSize: 9, align: "right" as const };
-			}
-			if (field.id === "generatedAt" && field.x === 774 && field.y === 278) {
-				return { ...field, y: 273 };
-			}
-			return field;
-		});
-	if (!fields.some((field) => field.id === "pcr-company-logo")) fields.unshift(logoField);
-	if (!fields.some((field) => field.id === "pcr-generated-from")) fields.push(generatedFromField);
-
-	const lines = layout.lines
-		.filter((line) => line.id !== "pcr-slogan-rule")
-		.map((line) => {
-			if (line.id === "pcr-info-fill") return { ...line, x: 26, y: 166, length: 460, thickness: 76, zIndex: 0 };
-			if (line.id === "pcr-info-top") return { ...line, x: 26, y: 166, length: 460 };
-			if (line.id === "pcr-info-bottom") return { ...line, x: 26, y: 242, length: 460 };
-			if (line.id === "pcr-info-left") return { ...line, x: 26, y: 166, length: 76 };
-			if (line.id === "pcr-info-right") return { ...line, x: 486, y: 166, length: 76 };
-			return line;
-		});
-	const endFieldIds = new Set(defaults.fields.filter((field) => field.atEndOfReport).map((field) => field.id));
-	endFieldIds.add("pcr-summary-heading");
-	const reportFields = hasSideBySideEndSection
-		? [...fields.filter((field) => !endFieldIds.has(field.id)), ...defaults.fields.filter((field) => field.atEndOfReport)]
-		: fields;
-	const voucherHeaderFieldIds = new Set(["pcr-no-label", "documentNo", "pcr-date-label", "documentDate", "pcr-status-label", "status"]);
-	const headerDefaults = defaults.fields.filter((field) => field.id === "pcr-custodian-heading");
-	const withLeftHeader = fields.some((field) => field.id === "pcr-custodian-heading")
-		? reportFields
-		: [...reportFields, ...headerDefaults];
-	const currentFields = hasVoucherHeader
-		? withLeftHeader
-		: [
-			...withLeftHeader.filter((field) => !voucherHeaderFieldIds.has(field.id)),
-			...defaults.fields.filter((field) => voucherHeaderFieldIds.has(field.id)),
-		];
-	const notesFontSize = currentFields.find((field) => field.id === "pcr-notes")?.fontSize ?? 9;
-	const standardizedFields = currentFields.map((field) =>
-		field.id === "pcr-generated-from" || field.id === "generatedAt" ? { ...field, fontSize: notesFontSize } : field,
-	);
-	if (!standardizedFields.some((field) => field.id === websiteField.id)) standardizedFields.push(websiteField);
-	const reportLines = hasSideBySideEndSection
-		? [
-			...lines.filter((line) => !(line.atEndOfReport && /^pcr-(summary|prepared|checked|approved)/.test(line.id))),
-			...defaults.lines.filter((line) => line.atEndOfReport),
-		]
-		: lines;
-	const voucherInfoLines = defaults.lines.filter((line) => line.id.startsWith("pcr-voucher-info-"));
-	const infoLines = defaults.lines.filter((line) => line.id.startsWith("pcr-info-"));
-	const currentLines = [
-		...reportLines.filter((line) => !line.id.startsWith("pcr-voucher-info-") && !line.id.startsWith("pcr-info-")),
-		...infoLines,
-		...voucherInfoLines,
-	];
-	return {
-		...layout,
-		fields: standardizedFields,
-		lines: currentLines,
-		tableSetup: layout.tableSetup
-			? {
-				...layout.tableSetup,
-				...(layout.tableSetup.y === 253 || layout.tableSetup.y === 230 || layout.tableSetup.y === 250 ? { y: 270 } : {}),
-				...(layout.tableSetup.previewRows === 7 ? { previewRows: 1 } : {}),
-			}
-			: layout.tableSetup,
-	};
-}
-
-function getRevolvingFundCustomizeReportLayout(): CustomizeReportLayout {
-	const layout = getPettyCashVoucherCustomizeReportLayout();
-	return {
-		...layout,
-		fields: layout.fields.filter((field) => field.id !== "companyEmail" && field.id !== "companyWebsite").map((field) => {
-			if (field.id === "payee-name-label") return { ...field, value: "Name", label: "Name" };
-			if (field.id === "partyName") return { ...field, label: "Name" };
-			if (field.id === "pcv-no-label") return { ...field, value: "RF No.", label: "RF No." };
-			if (field.id === "documentNo") return { ...field, label: "RF No." };
-			if (field.id === "pcv-date-label") return { ...field, value: "RF Date", label: "RF Date" };
-			if (field.id === "documentDate") return { ...field, label: "RF Date" };
-			if (field.id === "fund-heading") return { ...field, value: "REVOLVING FUND INFORMATION", label: "REVOLVING FUND INFORMATION" };
-			if (field.id === "fund-label") return { ...field, value: "Revolving Fund", label: "Revolving Fund" };
-			if (field.id === "pettyCashFund") return { ...field, label: "Revolving Fund" };
-			return field;
-		}),
-		lines: layout.lines.map((line) => line.id === "company-divider" ? { ...line, y: 104 } : line),
-	};
-}
-
-function getRevolvingFundReplenishmentCustomizeReportLayout(): CustomizeReportLayout {
-	const layout = getPettyCashReplenishmentCustomizeReportLayout();
-	const previousHeaderPositions: Record<string, number> = {
-		companyAddress: 37,
-		vatRegTin: 55,
-		telephoneNo: 72,
-		companyEmail: 89,
-	};
-	return {
-		...layout,
-		fields: layout.fields.filter((field) => field.id !== "companyWebsite").map((field) => {
-			if (field.id in previousHeaderPositions) return {
-				...field, y: previousHeaderPositions[field.id], height: 17,
-				...(field.id === "telephoneNo" ? { label: "Telephone No." } : {}),
-			};
-			if (field.id === "pcr-no-label") return { ...field, value: "RFR No.", label: "RFR No." };
-			if (field.id === "documentNo") return { ...field, label: "RFR No." };
-			if (field.id === "pcr-date-label") return { ...field, value: "RFR Date", label: "RFR Date" };
-			if (field.id === "documentDate") return { ...field, label: "RFR Date" };
-			if (field.id === "reportTitle") return { ...field, value: "REVOLVING FUND REPLENISHMENT REPORT", label: "Report Title" };
-			return field;
-		}),
-		tableSetup: layout.tableSetup
-			? {
-					...layout.tableSetup,
-					columns: layout.tableSetup.columns.map((col) => {
-						if (col.key === "date") return { ...col, label: "RF Date" };
-						if (col.key === "pettyCashNo") return { ...col, label: "RF No." };
-						return col;
-					}),
-				}
-			: layout.tableSetup,
-	};
-}
-
-function fundReportField(
-	id: string, label: string, binding: string, x: number, y: number, fieldWidth: number,
-	fontSize = 11, align: CustomizeReportField["align"] = "left", bold = false,
-): CustomizeReportField {
-	return {
-		id, label, binding, type: "text", x, y, width: fieldWidth, height: 24,
-		fontSize, align, bold, visible: true,
-	};
-}
-
-function fundReportHeader(width: number): CustomizeReportField[] {
-	return [
-		fundReportField("companyName", "Company Name", "companyName", 220, 25, width - 440, 18, "center", true),
-		fundReportField("companyAddress", "Company Address", "companyAddress", 175, 52, width - 350, 9, "center"),
-		fundReportField("vatRegTin", "VAT REG TIN", "vatRegTin", 220, 70, width - 440, 9, "center"),
-		fundReportField("telephoneNo", "Telephone No", "telephoneNo", 220, 88, width - 440, 9, "center"),
-		fundReportField("reportTitle", "Report Title", "reportTitle", 35, 126, width - 70, 22, "center", true),
-	];
-}
-
-function getFundVoucherCustomizeReportLayout(documentNoLabel: string, fundLabel: string): CustomizeReportLayout {
-	const pageSetup = { ...CustomizeReportDefaultPageSetup };
-	const width = pageSetup.width;
-	const fields: CustomizeReportField[] = [
-		...fundReportHeader(width),
-		fundReportField("documentNo", documentNoLabel, "documentNo", width - 245, 172, 205, 12, "right", true),
-		fundReportField("documentDate", "Date", "documentDate", width - 245, 198, 205, 10, "right"),
-		fundReportField("partyName", "Payee / Claimant", "partyName", 38, 172, 380, 12, "left", true),
-		fundReportField("pettyCashFund", fundLabel, "pettyCashFund", 38, 199, 380),
-		fundReportField("remarks", "Remarks", "remarks", 38, 225, width - 76),
-		fundReportField("amountInWords", "Amount in Words", "amountInWords", 38, 710, width - 360),
-		{ ...fundReportField("totalLabel", "Total Label", "", width - 295, 710, 90, 10, "right", true), value: "Cash Released:" },
-		fundReportField("totalAmount", "Cash Released", "totalAmount", width - 195, 710, 155, 13, "right", true),
-		fundReportField("preparedBy", "Prepared By", "preparedBy", 40, 820, 190, 11, "center"),
-		fundReportField("verifiedBy", "Checked By", "verifiedBy", Math.round(width / 2) - 95, 820, 190, 11, "center"),
-		fundReportField("approvedBy", "Approved By", "approvedBy", width - 230, 820, 190, 11, "center"),
-	];
-	const columns: CustomizeReportTableSetup["columns"] = [
-		{ key: "date", label: "Date", width: 65, visible: true, align: "left" },
-		{ key: "supplierName", label: "Supplier / Payee", width: 105, visible: true, align: "left" },
-		{ key: "particulars", label: "Particulars", width: 135, visible: true, align: "left" },
-		{ key: "grossAmount", label: "Gross", width: 70, visible: true, align: "right" },
-		{ key: "vatType", label: "VAT", width: 48, visible: true, align: "left" },
-		{ key: "vatAmount", label: "VAT Amount", width: 80, visible: true, align: "right" },
-		{ key: "ewtCode", label: "EWT", width: 55, visible: true, align: "left" },
-		{ key: "ewtAmount", label: "EWT Amount", width: 80, visible: true, align: "right" },
-		{ key: "netAmount", label: "Net of VAT", width: 80, visible: true, align: "right" },
-	];
-	return {
-		fields,
-		lines: [],
-		pageSetup,
-		tableSetup: {
-			x: 35, y: 285, width: width - 70, fontSize: 8,
-			previewRows: 4, rowHeight: 30, showBorders: true, showHeader: true,
-			borderSetup: { top: true, right: true, bottom: true, left: true, insideHorizontal: true, insideVertical: true },
-			columns,
-		},
-		marginSetup: { visible: true, top: 25, right: 25, bottom: 25, left: 25 },
-	};
-}
-
-function getFundReplenishmentCustomizeReportLayout(dateLabel: string, referenceLabel: string, fundLabel: string): CustomizeReportLayout {
-	const pageSetup = { ...CustomizeReportDefaultPageSetup, orientation: "landscape" as const, width: 1056, height: 816 };
-	const width = pageSetup.width;
-	const fields: CustomizeReportField[] = [
-		...fundReportHeader(width),
-		fundReportField("documentNo", "Replenishment No.", "documentNo", width - 245, 172, 205, 12, "right", true),
-		fundReportField("documentDate", "Date", "documentDate", width - 245, 198, 205, 10, "right"),
-		fundReportField("partyName", "Custodian Name", "partyName", 38, 172, 380, 12, "left", true),
-		fundReportField("pettyCashFund", fundLabel, "pettyCashFund", 38, 199, 380),
-		fundReportField("remarks", "Remarks", "remarks", 38, 225, width - 76),
-		fundReportField("amountInWords", "Amount in Words", "amountInWords", 38, 590, width - 360),
-		{ ...fundReportField("totalLabel", "Total Label", "", width - 295, 590, 90, 10, "right", true), value: "Total:" },
-		fundReportField("totalAmount", "Replenishment Amount", "totalAmount", width - 195, 590, 155, 13, "right", true),
-		fundReportField("preparedBy", "Prepared By", "preparedBy", 40, 685, 190, 11, "center"),
-		fundReportField("verifiedBy", "Checked By", "verifiedBy", Math.round(width / 2) - 95, 685, 190, 11, "center"),
-		fundReportField("approvedBy", "Approved By", "approvedBy", width - 230, 685, 190, 11, "center"),
-	];
-	const columns: CustomizeReportTableSetup["columns"] = [
-		{ key: "date", label: dateLabel, width: 90, visible: true, align: "left" },
-		{ key: "pettyCashNo", label: referenceLabel, width: 90, visible: true, align: "left" },
-		{ key: "supplierName", label: "Supplier / Payee", width: 150, visible: true, align: "left" },
-		{ key: "disbursementType", label: "Disbursement Type", width: 140, visible: true, align: "left" },
-		{ key: "grossAmount", label: "Gross", width: 90, visible: true, align: "right" },
-		{ key: "netAmount", label: "Net of VAT", width: 90, visible: true, align: "right" },
-		{ key: "vatAmount", label: "VAT Amount", width: 90, visible: true, align: "right" },
-		{ key: "ewtAmount", label: "EWT Amount", width: 90, visible: true, align: "right" },
-		{ key: "particulars", label: "Particulars", width: 140, visible: true, align: "left" },
-	];
-	return {
-		fields,
-		lines: [],
-		pageSetup,
-		tableSetup: {
-			x: 35, y: 285, width: width - 70, fontSize: 10,
-			previewRows: 4, rowHeight: 30, showBorders: true, showHeader: true,
-			borderSetup: { top: true, right: true, bottom: true, left: true, insideHorizontal: true, insideVertical: true },
-			columns,
-		},
-		marginSetup: { visible: true, top: 25, right: 25, bottom: 25, left: 25 },
-	};
-}
-
-function cashDisbursementField(
-	id: string, label: string, binding: string, x: number, y: number, width: number,
-	fontSize = 11, bold = false,
-): CustomizeReportField {
-	return { id, label, binding, type: "text", x, y, width, height: 22, fontSize, align: "left", bold, visible: true };
-}
-
-function cashDisbursementLabel(id: string, label: string, x: number, y: number, width: number, bold = false): CustomizeReportField {
-	return { ...cashDisbursementField(id, label, "", x, y, width, 10, bold), value: label };
-}
-
-function cashDisbursementHeader(title: string, width: number): CustomizeReportField[] {
-	return [
-		cashDisbursementField("companyName", "Company Name", "companyName", 190, 24, width - 380, 17, true),
-		cashDisbursementField("companyAddress", "Company Address", "companyAddress", 190, 49, width - 380, 9),
-		cashDisbursementField("vatRegTin", "VAT REG TIN", "vatRegTin", 190, 68, width - 380, 9),
-		cashDisbursementField("telephoneNo", "Telephone No", "telephoneNo", 190, 87, width - 380, 9),
-		{ ...cashDisbursementField("reportTitle", title, "reportTitle", 32, 124, width - 64, 22, true), height: 34 },
-	];
-}
-
-function cashDisbursementTable(
-	width: number, y: number, columns: CustomizeReportTableSetup["columns"],
-): CustomizeReportTableSetup {
-	const configuredColumns = DefaultTableColumns.map((defaultColumn) =>
-		columns.find((column) => column.key === defaultColumn.key) ?? { ...defaultColumn, visible: false },
-	);
-	const customColumns = columns.filter((column) => !DefaultTableColumns.some((defaultColumn) => defaultColumn.key === column.key));
-	return {
-		x: 32, y, width: width - 64, fontSize: 9, previewRows: 5, rowHeight: 30,
-		showBorders: true, showHeader: true,
-		borderSetup: { top: true, right: true, bottom: true, left: true, insideHorizontal: true, insideVertical: true },
-		columns: [...configuredColumns, ...customColumns],
-	};
-}
-
-function getCashAdvanceCustomizeReportLayout(): CustomizeReportLayout {
-	const width = 1056;
-	const navy = "#102044";
-	const blue = "#2384c3";
-	const paleBlue = "#dff2fc";
-	const border = "#c6deed";
-	const field = (
-		id: string, label: string, binding: string, x: number, y: number, fieldWidth: number,
-		fontSize = 10, bold = false, options: Partial<CustomizeReportField> = {},
-	): CustomizeReportField => ({
-		id, label, binding, type: "text", x, y, width: fieldWidth, height: 18, fontSize,
-		align: "left", bold, visible: true, color: navy, ...options,
-	});
-	const text = (id: string, value: string, x: number, y: number, fieldWidth: number, options: Partial<CustomizeReportField> = {}) =>
-		field(id, value, "", x, y, fieldWidth, 10, false, { value, ...options });
-	const line = (
-		id: string, x: number, y: number, length: number, orientation: CustomizeReportLine["orientation"],
-		color = border, thickness = 1, atEndOfReport = false,
-	): CustomizeReportLine => ({ id, label: id, x, y, length, orientation, color, thickness, visible: true, atEndOfReport });
-	const box = (id: string, x: number, y: number, boxWidth: number, boxHeight: number, atEndOfReport = false): CustomizeReportLine[] => [
-		line(`${id}-top`, x, y, boxWidth, "horizontal", border, 1, atEndOfReport),
-		line(`${id}-bottom`, x, y + boxHeight, boxWidth, "horizontal", border, 1, atEndOfReport),
-		line(`${id}-left`, x, y, boxHeight, "vertical", border, 1, atEndOfReport),
-		line(`${id}-right`, x + boxWidth, y, boxHeight, "vertical", border, 1, atEndOfReport),
-	];
-	const endField = (id: string, label: string, binding: string, x: number, y: number, fieldWidth: number, options: Partial<CustomizeReportField> = {}) =>
-		field(id, label, binding, x, y, fieldWidth, 10, false, { atEndOfReport: true, ...options });
-	return {
-		pageSetup: { ...CustomizeReportDefaultPageSetup, format: "Letter", orientation: "landscape", width, height: 816 },
-		fields: [
-			text("ca-brand-name", "Gr8Books", 27, 24, 198, { fontSize: 30, height: 41, bold: true }),
-			text("ca-brand-neo", "Neo", 209, 26, 90, { fontSize: 29, height: 39, bold: true, color: blue }),
-			text("ca-brand-tagline", "Smart Accounting for a Brighter Business", 28, 66, 275, { fontSize: 10 }),
-			field("companyName", "Company Name", "companyName", 322, 15, 422, 16, true, { align: "center", height: 20 }),
-			field("companyAddress", "Company Address", "companyAddress", 322, 36, 422, 10, false, { align: "center", height: 18 }),
-			field("vatRegTin", "VAT REG TIN", "vatRegTin", 322, 54, 422, 10, false, { align: "center" }),
-			field("telephoneNo", "Telephone No.", "telephoneNo", 322, 71, 422, 10, false, { align: "center" }),
-			field("companyEmail", "Email", "companyEmail", 322, 87, 422, 10, false, { align: "center" }),
-			field("companyWebsite", "Website", "companyWebsite", 322, 99, 422, 10, false, { align: "center", height: 13 }),
-			text("ca-slogan", "People\nProcess\nTechnology", 873, 16, 154, { fontSize: 15, height: 62, bold: true }),
-			text("ca-slogan-tagline", "for a Better Tomorrow", 873, 78, 160, { fontSize: 10 }),
-			field("reportTitle", "Report Title", "reportTitle", 28, 120, 600, 29, true, { height: 43 }),
-			text("ca-no-label", "CA No.", 764, 140, 95, { bold: true }),
-			field("documentNo", "CA No.", "documentNo", 870, 137, 153, 20, true, { height: 31 }),
-			text("employee-heading", "Employee Information", 38, 181, 300, { bold: true, fontSize: 12 }),
-			text("project-heading", "Project / Account Information", 365, 181, 370, { bold: true, fontSize: 12 }),
-			text("employee-code-label", "Employee Code", 39, 211, 115),
-			text("employee-name-label", "Employee Name", 39, 233, 115),
-			text("department-label", "Department", 39, 255, 115),
-			text("position-label", "Position", 39, 277, 115),
-			field("employeeCode", "Employee Code", "employeeCode", 163, 211, 180),
-			field("partyName", "Employee Name", "partyName", 163, 233, 180),
-			field("department", "Department", "department", 163, 255, 180),
-			field("position", "Position", "position", 163, 277, 180),
-			text("project-code-label", "Project Code", 366, 211, 105),
-			text("project-name-label", "Project Name", 366, 233, 105),
-			text("account-label", "Default Account", 366, 255, 105),
-			text("center-label", "Cost Center", 366, 277, 105),
-			text("purpose-label", "Purpose", 366, 295, 105),
-			field("projectCode", "Project Code", "projectCode", 483, 211, 248),
-			field("projectName", "Project Name", "projectName", 483, 233, 248),
-			field("accountTitle", "Default Account", "accountTitle", 483, 255, 248),
-			field("costCenter", "Cost Center", "costCenter", 483, 277, 248),
-			field("ca-purpose", "Purpose", "purpose", 483, 295, 248, 10, false, { height: 31 }),
-			text("ca-date-label", "CA Date", 764, 187, 110),
-			text("liquidation-label", "Required Liquidation Date", 764, 212, 145),
-			text("status-label", "Status", 764, 237, 110),
-			field("documentDate", "CA Date", "documentDate", 914, 187, 112),
-			field("liquidationDate", "Required Liquidation Date", "liquidationDate", 914, 212, 112),
-			field("status", "Status", "status", 914, 237, 112),
-			text("details-heading", "Cash Advance Details", 38, 338, 400, { bold: true, fontSize: 12 }),
-			endField("terms-heading", "Terms and Conditions", "", 38, 17, 630, { value: "Terms and Conditions", bold: true, fontSize: 12 }),
-			endField("terms", "Terms and Conditions", "terms", 39, 43, 622, { height: 79, fontSize: 10 }),
-			endField("total-label", "Total Cash Advance Amount", "", 695, 18, 210, { value: "Total Cash Advance Amount", bold: true }),
-			endField("totalAmount", "Total Cash Advance Amount", "totalAmount", 894, 15, 128, { fontSize: 19, bold: true, align: "right", height: 31 }),
-			endField("requested-label", "Requested By", "", 38, 133, 225, { value: "Requested By:", bold: true }),
-			endField("checked-label", "Checked By", "", 288, 133, 225, { value: "Checked By:", bold: true }),
-			endField("approved-label", "Approved By", "", 538, 133, 225, { value: "Approved By:", bold: true }),
-			endField("received-label", "Received By", "", 788, 133, 225, { value: "Received By:", bold: true }),
-			endField("preparedBy", "Requested By", "preparedBy", 38, 193, 225, { bold: true }),
-			endField("verifiedBy", "Checked By", "verifiedBy", 288, 193, 225, { bold: true }),
-			endField("approvedBy", "Approved By", "approvedBy", 538, 193, 225, { bold: true }),
-			endField("receivedBy", "Received By", "receivedBy", 788, 193, 225, { bold: true }),
-			endField("preparedPosition", "Requested By Position", "preparedPosition", 38, 211, 225),
-			endField("verifiedPosition", "Checked By Position", "verifiedPosition", 288, 211, 225),
-			endField("approvedPosition", "Approved By Position", "approvedPosition", 538, 211, 225),
-			endField("receivedPosition", "Received By Position", "receivedPosition", 788, 211, 225),
-			endField("requestedDate", "Requested Date", "requestedDate", 38, 230, 225),
-			endField("attachments-label", "Attachments", "", 28, 252, 120, { value: "Attachments:", bold: true }),
-			endField("attachments", "Attachments", "attachments", 156, 252, 870),
-		],
-		lines: [
-			line("ca-slogan-rule", 855, 16, 83, "vertical", blue),
-			line("header-rule", 28, 114, width - 56, "horizontal", blue),
-			line("ca-no-fill", 752, 135, 276, "horizontal", "#edf8fe", 40),
-			...box("ca-no", 752, 135, 276, 40),
-			line("employee-heading-fill", 28, 177, 321, "horizontal", paleBlue, 26),
-			line("project-heading-fill", 357, 177, 386, "horizontal", paleBlue, 26),
-			...box("employee-card", 28, 177, 321, 153),
-			...box("project-card", 357, 177, 386, 153),
-			line("details-heading-fill", 28, 334, width - 56, "horizontal", paleBlue, 26),
-			...box("details-heading", 28, 334, width - 56, 26),
-			line("terms-heading-fill", 28, 12, 641, "horizontal", paleBlue, 27, true),
-			line("total-fill", 683, 12, 345, "horizontal", paleBlue, 40, true),
-			...box("terms", 28, 12, 641, 108, true),
-			...box("total", 683, 12, 345, 40, true),
-			...box("requested", 28, 128, 246, 117, true),
-			...box("checked", 279, 128, 246, 117, true),
-			...box("approved", 530, 128, 246, 117, true),
-			...box("received", 781, 128, 246, 117, true),
-			line("requested-signature", 38, 185, 225, "horizontal", navy, 1, true),
-			line("checked-signature", 288, 185, 225, "horizontal", navy, 1, true),
-			line("approved-signature", 538, 185, 225, "horizontal", navy, 1, true),
-			line("received-signature", 788, 185, 225, "horizontal", navy, 1, true),
-		],
-		tableSetup: {
-			x: 28, y: 360, width: width - 56, fontSize: 10, previewRows: 5, rowHeight: 28,
-			showBorders: true, showHeader: true, headerBackgroundColor: "#eef8fe", cellPaddingX: 6,
-			preserveColumnOrder: true,
-			borderSetup: { top: true, right: true, bottom: true, left: true, insideHorizontal: true, insideVertical: true },
-			columns: [
-				{ key: "lineNo", label: "#", width: 42, visible: true, align: "center", headerAlign: "center" },
-				{ key: "expenseCategory", label: "Expense Category", width: 176, visible: true, align: "left", headerAlign: "center" },
-				{ key: "particulars", label: "Description / Particulars", width: 302, visible: true, align: "left", headerAlign: "center" },
-				{ key: "dateNeeded", label: "Date Needed", width: 127, visible: true, align: "center", headerAlign: "center" },
-				{ key: "amount", label: "Amount (PHP)", width: 139, visible: true, align: "right", headerAlign: "center" },
-				{ key: "remarks", label: "Remarks", width: 214, visible: true, align: "left", headerAlign: "center" },
-			],
-		},
-		marginSetup: { visible: true, top: 20, right: 20, bottom: 20, left: 20 },
-	};
-}
-
-export function normalizeCashAdvanceLayout(layout: CustomizeReportLayout): CustomizeReportLayout {
-	const isOldDefault = layout.lines.length === 1 && layout.lines[0]?.id === "header-rule"
-		&& layout.tableSetup?.y === 350
-		&& layout.fields.some((field) => field.id === "employee-code-label" && field.y === 185)
-		&& layout.fields.some((field) => field.id === "attachments-label" && field.y === 755);
-	return isOldDefault ? getCashAdvanceCustomizeReportLayout() : layout;
-}
-
-function getRequestForPaymentCustomizeReportLayout(): CustomizeReportLayout {
-	const width = CustomizeReportDefaultPageSetup.width;
-	return {
-		pageSetup: { ...CustomizeReportDefaultPageSetup },
-		fields: [
-			...cashDisbursementHeader("Request for Payment", width),
-			cashDisbursementLabel("rfp-number-label", "RFP No.", 515, 145, 240, true),
-			cashDisbursementLabel("rfp-date-label", "Request Date", 515, 174, 240),
-			cashDisbursementLabel("rfp-needed-label", "Date Needed", 515, 202, 240),
-			cashDisbursementLabel("rfp-status-label", "Status", 515, 230, 240),
-			cashDisbursementLabel("rfp-payee-label", "Payee", 36, 151, 440, true),
-			cashDisbursementLabel("rfp-address-label", "Address", 36, 184, 440),
-			cashDisbursementLabel("rfp-tin-label", "TIN", 36, 210, 440),
-			cashDisbursementLabel("rfp-method-label", "Payment Type", 36, 236, 440),
-			cashDisbursementLabel("rfp-project-label", "Project", 36, 262, 440),
-			cashDisbursementLabel("rfp-remarks-label", "Remarks", 36, 292, 440),
-			cashDisbursementField("documentNo", "RFP No.", "documentNo", 515, 166, 240, 13, true),
-			cashDisbursementField("documentDate", "Request Date", "documentDate", 515, 192, 240),
-			cashDisbursementField("dateNeeded", "Date Needed", "dateNeeded", 515, 218, 240),
-			cashDisbursementField("status", "Status", "status", 515, 244, 240),
-			cashDisbursementField("partyName", "Payee", "partyName", 36, 174, 440, 12, true),
-			cashDisbursementField("partyAddress", "Address", "partyAddress", 36, 200, 440),
-			cashDisbursementField("partyTin", "TIN", "partyTin", 36, 226, 440),
-			cashDisbursementField("paymentType", "Payment Type", "paymentType", 36, 252, 440),
-			cashDisbursementField("projectName", "Project", "projectName", 36, 278, 440),
-			cashDisbursementField("remarks", "Remarks", "remarks", 36, 305, 720),
-			cashDisbursementField("amountInWords", "Amount in Words", "amountInWords", 36, 730, 480),
-			cashDisbursementField("totalAmount", "Total Requested", "totalAmount", 540, 730, 215, 15, true),
-			cashDisbursementField("preparedBy", "Requested By", "preparedBy", 36, 830, 210),
-			cashDisbursementField("verifiedBy", "Checked By", "verifiedBy", 292, 830, 210),
-			cashDisbursementField("approvedBy", "Approved By", "approvedBy", 548, 830, 210),
-		],
-		lines: [],
-		tableSetup: cashDisbursementTable(width, 365, [
-			{ key: "date", label: "Date", width: 85, visible: true, align: "left" },
-			{ key: "refType", label: "Reference Type", width: 105, visible: true, align: "left" },
-			{ key: "refNumber", label: "Reference No.", width: 110, visible: true, align: "left" },
-			{ key: "particulars", label: "Particulars", width: 240, visible: true, align: "left" },
-			{ key: "costCenter", label: "Cost Center", width: 110, visible: true, align: "left" },
-			{ key: "amount", label: "Amount", width: 110, visible: true, align: "right" },
-		]),
-		marginSetup: { visible: true, top: 28, right: 28, bottom: 28, left: 28 },
-	};
-}
-
-function getAdvancesToSuppliersCustomizeReportLayout(): CustomizeReportLayout {
-	const width = CustomizeReportDefaultPageSetup.width;
-	return {
-		pageSetup: { ...CustomizeReportDefaultPageSetup },
-		fields: [
-			...cashDisbursementHeader("Advances to Suppliers", width),
-			cashDisbursementLabel("ats-number-label", "Advance No.", 515, 145, 240, true),
-			cashDisbursementLabel("ats-date-label", "Advance Date", 515, 174, 240),
-			cashDisbursementLabel("ats-status-label", "Status", 515, 202, 240),
-			cashDisbursementLabel("ats-supplier-label", "Supplier", 36, 151, 440, true),
-			cashDisbursementLabel("ats-code-label", "Supplier Code", 36, 184, 440),
-			cashDisbursementLabel("ats-project-label", "Project", 36, 210, 440),
-			cashDisbursementLabel("ats-center-label", "Cost Center", 36, 236, 440),
-			cashDisbursementLabel("ats-details-heading", "Advance Details", 36, 290, 440, true),
-			cashDisbursementLabel("ats-po-label", "Purchase Order Reference", 36, 302, 330),
-			cashDisbursementLabel("ats-po-amount-label", "Purchase Order Amount", 36, 328, 330),
-			cashDisbursementLabel("ats-type-label", "Advance Type", 36, 354, 330),
-			cashDisbursementLabel("ats-percent-label", "Advance Percentage", 36, 380, 330),
-			cashDisbursementLabel("ats-account-label", "Advance Account", 36, 406, 330),
-			cashDisbursementLabel("ats-remarks-label", "Remarks", 36, 432, 330),
-			cashDisbursementField("documentNo", "Advance No.", "documentNo", 515, 166, 240, 13, true),
-			cashDisbursementField("documentDate", "Advance Date", "documentDate", 515, 192, 240),
-			cashDisbursementField("status", "Status", "status", 515, 218, 240),
-			cashDisbursementField("partyName", "Supplier", "partyName", 36, 174, 440, 12, true),
-			cashDisbursementField("partyCode", "Supplier Code", "partyCode", 36, 200, 440),
-			cashDisbursementField("projectName", "Project", "projectName", 36, 226, 440),
-			cashDisbursementField("costCenter", "Cost Center", "costCenter", 36, 252, 440),
-			cashDisbursementField("poReference", "Purchase Order Reference", "poReference", 278, 317, 480),
-			cashDisbursementField("totalPoAmount", "Purchase Order Amount", "totalPoAmount", 278, 343, 480),
-			cashDisbursementField("advancePaymentType", "Advance Type", "advancePaymentType", 278, 369, 480),
-			cashDisbursementField("advancePaymentPercentage", "Advance Percentage", "advancePaymentPercentage", 278, 395, 480),
-			cashDisbursementField("accountTitle", "Advance Account", "accountTitle", 278, 421, 480),
-			cashDisbursementField("remarks", "Remarks", "remarks", 278, 447, 480),
-			cashDisbursementField("amountInWords", "Amount in Words", "amountInWords", 36, 565, 480),
-			cashDisbursementField("totalAmount", "Advance Payment Amount", "totalAmount", 540, 565, 215, 15, true),
-			cashDisbursementField("preparedBy", "Prepared By", "preparedBy", 36, 695, 210),
-			cashDisbursementField("verifiedBy", "Checked By", "verifiedBy", 292, 695, 210),
-			cashDisbursementField("approvedBy", "Approved By", "approvedBy", 548, 695, 210),
-		],
-		lines: [
-			{ id: "advance-separator", label: "Advance details separator", x: 36, y: 490, length: width - 72, thickness: 1, orientation: "horizontal", color: "#3186ac", visible: true },
-		],
-		tableSetup: { ...cashDisbursementTable(width, 900, []), previewRows: 0, rowHeight: 0, showBorders: false, showHeader: false },
-		marginSetup: { visible: true, top: 28, right: 28, bottom: 28, left: 28 },
-	};
-}
-
 export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
-	{
-		id: "cash-receipt-official-receipt",
-		label: "Official Receipt",
-		moduleCode: "OR",
-		category: "Cash Receipt",
-		reportTitle: "Official Receipt",
-		documentPrefix: "OR",
-	},
-	{
-		id: "cash-receipt-collection-receipt",
-		label: "Collection Receipt",
-		moduleCode: "CR",
-		category: "Cash Receipt",
-		reportTitle: "Collection Receipt",
-		documentPrefix: "CR",
-	},
-	{
-		id: "cash-receipt-acknowledgement-receipt",
-		label: "Acknowledgement Receipt",
-		moduleCode: "AR",
-		category: "Cash Receipt",
-		reportTitle: "Acknowledgement Receipt",
-		documentPrefix: "AR",
-	},
-	{
-		id: "cash-receipt-provisional-receipt",
-		label: "Provisional Receipt",
-		moduleCode: "PVR",
-		category: "Cash Receipt",
-		reportTitle: "Provisional Receipt",
-		documentPrefix: "PVR",
-	},
-	{
-		id: "cash-disbursement-disbursement-voucher",
-		label: "Disbursement Voucher",
-		moduleCode: "DV",
-		category: "Cash Disbursement",
-		reportTitle: "Disbursement Voucher",
-		documentPrefix: "DV",
-	},
-	{
-		id: "cash-disbursement-cash-voucher",
-		label: "Cash Voucher",
-		moduleCode: "CV",
-		category: "Cash Disbursement",
-		reportTitle: "Cash Voucher",
-		documentPrefix: "CV",
-	},
-	{
-		id: "cash-disbursement-cash-advance",
-		label: "Cash Advance",
-		moduleCode: "CA",
-		category: "Cash Disbursement",
-		reportTitle: "Cash Advance",
-		documentPrefix: "CA",
-	},
-	{
-		id: "cash-disbursement-petty-cash-voucher",
-		label: "Petty Cash Voucher",
-		moduleCode: "PCV",
-		category: "Cash Disbursement",
-		reportTitle: "Petty Cash Voucher",
-		documentPrefix: "PCV",
-	},
-	{
-		id: "cash-disbursement-petty-cash-replenishment",
-		label: "Petty Cash Replenishment",
-		moduleCode: "PCR",
-		category: "Cash Disbursement",
-		reportTitle: "Petty Cash Replenishment Report",
-		documentPrefix: "PCR",
-	},
-	{
-		id: "cash-disbursement-revolving-fund",
-		label: "Revolving Fund",
-		moduleCode: "RF",
-		category: "Cash Disbursement",
-		reportTitle: "Revolving Fund Voucher",
-		documentPrefix: "RF",
-	},
-	{
-		id: "cash-disbursement-revolving-fund-replenishment",
-		label: "Revolving Fund Replenishment",
-		moduleCode: "RFR",
-		category: "Cash Disbursement",
-		reportTitle: "Revolving Fund Replenishment Report",
-		documentPrefix: "RFR",
-	},
-	{
-		id: "cash-disbursement-request-for-payment",
-		label: "Request For Payment",
-		moduleCode: "RFP",
-		category: "Cash Disbursement",
-		reportTitle: "Request For Payment",
-		documentPrefix: "RFP",
-	},
-	{
-		id: "cash-disbursement-advances-to-suppliers",
-		label: "Advances To Suppliers",
-		moduleCode: "ATS",
-		category: "Cash Disbursement",
-		reportTitle: "Advances To Suppliers",
-		documentPrefix: "ATS",
-	},
-	{
-		id: "sales-sales-quotation",
-		label: "Sales Quotation",
-		moduleCode: "SQ",
-		category: "Sales",
-		reportTitle: "Sales Quotation",
-		documentPrefix: "SQ",
-	},
-	{
-		id: "sales-sales-invoice",
-		label: "Sales Invoice",
-		moduleCode: "SI",
-		category: "Sales",
-		reportTitle: "Sales Invoice",
-		documentPrefix: "SI",
-	},
-	{
-		id: "sales-billing-invoice",
-		label: "Billing Invoice",
-		moduleCode: "BI",
-		category: "Sales",
-		reportTitle: "Billing Invoice",
-		documentPrefix: "BI",
-	},
-	{
-		id: "sales-service-invoice",
-		label: "Service Invoice",
-		moduleCode: "SVI",
-		category: "Sales",
-		reportTitle: "Service Invoice",
-		documentPrefix: "SVI",
-	},
-	{
-		id: "accounts-payable-accounts-payable-voucher",
-		label: "Accounts Payable Voucher",
-		moduleCode: "APV",
-		category: "Accounts Payable",
-		reportTitle: "Accounts Payable Voucher",
-		documentPrefix: "APV",
-	},
-	{
-		id: "purchasing-purchase-request",
-		label: "Purchase Request",
-		moduleCode: "PR",
-		category: "Purchasing",
-		reportTitle: "Purchase Request",
-		documentPrefix: "PR",
-	},
-	{
-		id: "purchasing-canvass-form",
-		label: "Canvass Form",
-		moduleCode: "CF",
-		category: "Purchasing",
-		reportTitle: "Canvass Form",
-		documentPrefix: "CF",
-	},
-	{
-		id: "purchasing-purchase-order",
-		label: "Purchase Order",
-		moduleCode: "PO",
-		category: "Purchasing",
-		reportTitle: "Purchase Order",
-		documentPrefix: "PO",
-	},
-	{
-		id: "inventory-receiving-report",
-		label: "Receiving Report",
-		moduleCode: "RR",
-		category: "Inventory",
-		reportTitle: "Receiving Report",
-		documentPrefix: "RR",
-	},
-	{
-		id: "inventory-goods-receipt",
-		label: "Goods Receipt",
-		moduleCode: "GR",
-		category: "Inventory",
-		reportTitle: "Goods Receipt",
-		documentPrefix: "GR",
-	},
-	{
-		id: "inventory-inventory-count",
-		label: "Inventory Count",
-		moduleCode: "INC",
-		category: "Inventory",
-		reportTitle: "Inventory Count",
-		documentPrefix: "INC",
-	},
-	{
-		id: "inventory-material-request",
-		label: "Material Request",
-		moduleCode: "MR",
-		category: "Inventory",
-		reportTitle: "Material Request",
-		documentPrefix: "MR",
-	},
-	{
-		id: "inventory-pick-list",
-		label: "Pick List",
-		moduleCode: "PL",
-		category: "Inventory",
-		reportTitle: "Pick List",
-		documentPrefix: "PL",
-	},
-	{
-		id: "inventory-goods-issue",
-		label: "Goods Issue",
-		moduleCode: "GI",
-		category: "Inventory",
-		reportTitle: "Goods Issue",
-		documentPrefix: "GI",
-	},
-	{
-		id: "inventory-delivery-receipt",
-		label: "Delivery Receipt",
-		moduleCode: "DR",
-		category: "Inventory",
-		reportTitle: "Delivery Receipt",
-		documentPrefix: "DR",
-	},
+  {
+    id: "cash-receipt-official-receipt",
+    label: "Official Receipt",
+    moduleCode: "OR",
+    category: "Cash Receipt",
+    reportTitle: "Official Receipt",
+    documentPrefix: "OR",
+  },
+  {
+    id: "cash-receipt-collection-receipt",
+    label: "Collection Receipt",
+    moduleCode: "CR",
+    category: "Cash Receipt",
+    reportTitle: "Collection Receipt",
+    documentPrefix: "CR",
+  },
+  {
+    id: "cash-receipt-acknowledgement-receipt",
+    label: "Acknowledgement Receipt",
+    moduleCode: "AR",
+    category: "Cash Receipt",
+    reportTitle: "Acknowledgement Receipt",
+    documentPrefix: "AR",
+  },
+  {
+    id: "cash-receipt-provisional-receipt",
+    label: "Provisional Receipt",
+    moduleCode: "PVR",
+    category: "Cash Receipt",
+    reportTitle: "Provisional Receipt",
+    documentPrefix: "PVR",
+  },
+  {
+    id: "cash-disbursement-disbursement-voucher",
+    label: "Disbursement Voucher",
+    moduleCode: "DV",
+    category: "Cash Disbursement",
+    reportTitle: "Disbursement Voucher",
+    documentPrefix: "DV",
+  },
+  {
+    id: "cash-disbursement-cash-voucher",
+    label: "Cash Voucher",
+    moduleCode: "CV",
+    category: "Cash Disbursement",
+    reportTitle: "Cash Voucher",
+    documentPrefix: "CV",
+  },
+  {
+    id: "cash-disbursement-cash-advance",
+    label: "Cash Advance",
+    moduleCode: "CA",
+    category: "Cash Disbursement",
+    reportTitle: "Cash Advance",
+    documentPrefix: "CA",
+  },
+  {
+    id: "cash-disbursement-petty-cash-voucher",
+    label: "Petty Cash Voucher",
+    moduleCode: "PCV",
+    category: "Cash Disbursement",
+    reportTitle: "Petty Cash Voucher",
+    documentPrefix: "PCV",
+  },
+  {
+    id: "cash-disbursement-petty-cash-replenishment",
+    label: "Petty Cash Replenishment",
+    moduleCode: "PCR",
+    category: "Cash Disbursement",
+    reportTitle: "Petty Cash Replenishment Report",
+    documentPrefix: "PCR",
+  },
+  {
+    id: "cash-disbursement-revolving-fund",
+    label: "Revolving Fund",
+    moduleCode: "RF",
+    category: "Cash Disbursement",
+    reportTitle: "Revolving Fund Voucher",
+    documentPrefix: "RF",
+  },
+  {
+    id: "cash-disbursement-revolving-fund-replenishment",
+    label: "Revolving Fund Replenishment",
+    moduleCode: "RFR",
+    category: "Cash Disbursement",
+    reportTitle: "Revolving Fund Replenishment Report",
+    documentPrefix: "RFR",
+  },
+  {
+    id: "cash-disbursement-request-for-payment",
+    label: "Request For Payment",
+    moduleCode: "RFP",
+    category: "Cash Disbursement",
+    reportTitle: "Request For Payment",
+    documentPrefix: "RFP",
+  },
+  {
+    id: "cash-disbursement-advances-to-suppliers",
+    label: "Advances To Suppliers",
+    moduleCode: "ATS",
+    category: "Cash Disbursement",
+    reportTitle: "Advances To Suppliers",
+    documentPrefix: "ATS",
+  },
+  {
+    id: "sales-sales-quotation",
+    label: "Sales Quotation",
+    moduleCode: "SQ",
+    category: "Sales",
+    reportTitle: "Sales Quotation",
+    documentPrefix: "SQ",
+  },
+  {
+    id: "sales-sales-invoice",
+    label: "Sales Invoice",
+    moduleCode: "SI",
+    category: "Sales",
+    reportTitle: "Sales Invoice",
+    documentPrefix: "SI",
+  },
+  {
+    id: "sales-billing-invoice",
+    label: "Billing Invoice",
+    moduleCode: "BI",
+    category: "Sales",
+    reportTitle: "Billing Invoice",
+    documentPrefix: "BI",
+  },
+  {
+    id: "sales-service-invoice",
+    label: "Service Invoice",
+    moduleCode: "SVI",
+    category: "Sales",
+    reportTitle: "Service Invoice",
+    documentPrefix: "SVI",
+  },
+  {
+    id: "accounts-payable-accounts-payable-voucher",
+    label: "Accounts Payable Voucher",
+    moduleCode: "APV",
+    category: "Accounts Payable",
+    reportTitle: "Accounts Payable Voucher",
+    documentPrefix: "APV",
+  },
+  {
+    id: "purchasing-purchase-request",
+    label: "Purchase Request",
+    moduleCode: "PR",
+    category: "Purchasing",
+    reportTitle: "Purchase Request",
+    documentPrefix: "PR",
+  },
+  {
+    id: "purchasing-canvass-form",
+    label: "Canvass Form",
+    moduleCode: "CF",
+    category: "Purchasing",
+    reportTitle: "Canvass Form",
+    documentPrefix: "CF",
+  },
+  {
+    id: "purchasing-purchase-order",
+    label: "Purchase Order",
+    moduleCode: "PO",
+    category: "Purchasing",
+    reportTitle: "Purchase Order",
+    documentPrefix: "PO",
+  },
+  {
+    id: "inventory-receiving-report",
+    label: "Receiving Report",
+    moduleCode: "RR",
+    category: "Inventory",
+    reportTitle: "Receiving Report",
+    documentPrefix: "RR",
+  },
+  {
+    id: "inventory-goods-receipt",
+    label: "Goods Receipt",
+    moduleCode: "GR",
+    category: "Inventory",
+    reportTitle: "Goods Receipt",
+    documentPrefix: "GR",
+  },
+  {
+    id: "inventory-inventory-count",
+    label: "Inventory Count",
+    moduleCode: "INC",
+    category: "Inventory",
+    reportTitle: "Inventory Count",
+    documentPrefix: "INC",
+  },
+  {
+    id: "inventory-material-request",
+    label: "Material Request",
+    moduleCode: "MR",
+    category: "Inventory",
+    reportTitle: "Material Request",
+    documentPrefix: "MR",
+  },
+  {
+    id: "inventory-pick-list",
+    label: "Pick List",
+    moduleCode: "PL",
+    category: "Inventory",
+    reportTitle: "Pick List",
+    documentPrefix: "PL",
+  },
+  {
+    id: "inventory-goods-issue",
+    label: "Goods Issue",
+    moduleCode: "GI",
+    category: "Inventory",
+    reportTitle: "Goods Issue",
+    documentPrefix: "GI",
+  },
+  {
+    id: "inventory-delivery-receipt",
+    label: "Delivery Receipt",
+    moduleCode: "DR",
+    category: "Inventory",
+    reportTitle: "Delivery Receipt",
+    documentPrefix: "DR",
+  },
 ];
 
 export const CustomizeReportFields: CustomizeReportField[] = [
@@ -5268,18 +4392,20 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
     template.id === "standard-document" && reportId === "accounts-payable-accounts-payable-voucher"
       ? {
           ...template,
-          description: "APV document with supplier and transaction details, expense and accounting entries, totals, approvals, and reference code.",
+          description:
+            "APV document with supplier and transaction details, expense and accounting entries, totals, approvals, and reference code.",
           layout: AccountsPayableVoucherStandardDocumentPreset,
         }
       : template.id === "standard-document" && reportId === "purchasing-purchase-order"
-      ? {
-          ...template,
-          id: "standard-document",
-          name: "Standard Document",
-          description: "Purchase order document with company header, transaction details, item table, totals, approvals, and reference code.",
-          layout: PurchaseOrderStandardDocumentPreset,
-        }
-      : template,
+        ? {
+            ...template,
+            id: "standard-document",
+            name: "Standard Document",
+            description:
+              "Purchase order document with company header, transaction details, item table, totals, approvals, and reference code.",
+            layout: PurchaseOrderStandardDocumentPreset,
+          }
+        : template,
   );
 
   if (reportId !== "purchasing-purchase-order" && reportId !== "accounts-payable-accounts-payable-voucher") {

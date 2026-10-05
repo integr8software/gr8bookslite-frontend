@@ -1371,11 +1371,11 @@ export function useCashVoucherActionPage() {
         if (disburseAmount <= 0) return [];
         const grossAmount = scalePaymentVoucherCopyAmount(detail.amount, ratio, roundHydratedCashVoucherAmount);
         const storedVatPercent = Number(detail.vatPercent || 0);
-        const storedEwtPercent = Number(detail.ewtPercent || 0);
+        const storedEwtPercent = Number(detail.atcRate || 0);
         const vatPercent = storedVatPercent || (detail.vatType ? getVatPercentFromRate(getVatRateFromCode(detail.vatType, taxCodes)) : 0);
-        const ewtPercent = storedEwtPercent || (detail.ewtCode ? getEwtPercentFromCode(detail.ewtCode, taxCodes) : 0);
+        const ewtPercent = storedEwtPercent || (detail.atcCode ? getEwtPercentFromCode(detail.atcCode, taxCodes) : 0);
         const vatAmount = scalePaymentVoucherCopyAmount(detail.vatAmount, ratio, roundHydratedCashVoucherAmount);
-        const ewtAmount = scalePaymentVoucherCopyAmount(detail.ewtAmount, ratio, roundHydratedCashVoucherAmount);
+        const ewtAmount = scalePaymentVoucherCopyAmount(detail.atcAmount, ratio, roundHydratedCashVoucherAmount);
         const responsibilityCenter = detail.responsibilityCenter || pcr.projectCode || pcr.projectName || "";
         const particulars = detail.particulars || pcr.remarks || `Payment for PCR ${pcr.transactionNo}`;
         const disbursementAccount = findReplenishmentDetailDisbursementAccount(defaultAccounts, detail.disbursementType);
@@ -1386,7 +1386,7 @@ export function useCashVoucherActionPage() {
           disbursementType: detail.disbursementType || "",
           credit: 0,
           debit: disburseAmount,
-          ewtCode: detail.ewtCode || "",
+          ewtCode: detail.atcCode || "",
           particulars,
           partyCode: detail.supplierCode || pcr.partyCode,
           partyName: detail.supplierName || pcr.partyName,
@@ -1398,12 +1398,12 @@ export function useCashVoucherActionPage() {
             ...createTaxDetails(grossAmount, `${vatPercent}%`),
             amount: disburseAmount,
             grossAmount,
-            netAmount: scalePaymentVoucherCopyAmount(detail.netAmount, ratio, roundHydratedCashVoucherAmount),
+            netAmount: scalePaymentVoucherCopyAmount(detail.netOfVatAmount, ratio, roundHydratedCashVoucherAmount),
             vatCode: detail.vatType || "",
             vatType: detail.vatType || "",
             vatPercent,
             vatAmount,
-            ewtCode: detail.ewtCode || "",
+            ewtCode: detail.atcCode || "",
             ewtPercent,
             ewtAmount,
             refId,

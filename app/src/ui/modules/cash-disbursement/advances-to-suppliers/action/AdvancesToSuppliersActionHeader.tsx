@@ -165,12 +165,10 @@ export function AdvancesToSuppliersActionHeader({ onPreview, page }: { onPreview
               }
               cancelLabel={statusDialogCopy?.cancelLabel ?? "Cancel"}
               iconTone={
-                statusDialogCopy?.iconTone ??
                 (confirmation === "save" ? (isSaveAction ? "save" : "update") : confirmation === "draft" ? "save" : undefined)
               }
               isPending={page.isSubmitting}
               pendingLabel={
-                statusDialogCopy?.pendingLabel ??
                 (confirmation === "save" && !isSaveAction ? "Updating..." : "Saving...")
               }
               tone={

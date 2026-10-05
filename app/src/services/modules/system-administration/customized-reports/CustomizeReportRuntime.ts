@@ -27,8 +27,9 @@ export function getCustomizedReportPreviewHeight(layout: CustomizeReportLayout, 
         0,
       ) - Math.min(...endFields.map((field) => field.y), ...endLines.map((line) => line.y), 0)
     : 0;
+  const endSectionMarginTop = layout.fields.some((field) => field.id === "pcr-amount-words-label") ? 10 : 0;
 
-  return Math.ceil(Math.max(layout.pageSetup.height, tableHeight + endSectionHeight, fieldHeight) + 24);
+  return Math.ceil(Math.max(layout.pageSetup.height, tableHeight + endSectionHeight + endSectionMarginTop, fieldHeight) + 24);
 }
 
 function getTemplate(layout: CustomizeReportLayout) {

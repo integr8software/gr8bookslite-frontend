@@ -206,7 +206,6 @@ export type PettyCashVoucherItem = {
   disbursementTypeId?: string;
   accountCode?: string;
   accountTitle?: string;
-  disbursementType?: string;
   date: string;
   partyId?: string;
   supplierCode: string;
@@ -237,7 +236,6 @@ export type PettyCashVoucherItemColumnId = Exclude<
   | "partyId"
   | "disbursementTypeId"
   | "remarks"
-  | "disbursementType"
   | "grossAmount"
   | "accountCode"
   | "accountTitle"

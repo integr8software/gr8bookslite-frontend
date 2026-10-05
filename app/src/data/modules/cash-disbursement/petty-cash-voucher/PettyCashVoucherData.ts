@@ -693,7 +693,7 @@ export function getPettyCashVoucherStatusDialogCopy(
       confirmLabel: "Delete Draft",
       cancelLabel: "Keep Draft",
       description: "This saved draft will be deleted and removed from the active draft list.",
-      iconTone: "delete" as const,
+      iconTone: "cancel" as const,
       pendingLabel: "Deleting Draft...",
       title: "Delete Petty Cash Voucher Draft?",
       tone: "danger" as const,

@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
-import { getDefaultCustomizeReportLayout, normalizeCashAdvanceLayout, normalizePettyCashReplenishmentLayout, normalizePettyCashVoucherLayout } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
+import { getDefaultCustomizeReportLayout } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
+import { normalizeCashAdvanceLayout } from "@/app/src/data/modules/cash-disbursement/cash-advance/CashAdvanceStandardDocumentPreset";
+import { normalizePettyCashReplenishmentLayout } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
+import { normalizePettyCashVoucherLayout } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
 import { GetCustomizedReportLayout } from "@/app/src/services/modules/system-administration/customized-reports/CustomizeReportApi";
 import type { CustomizeReportLayout } from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportTypes";
 import { getReportStorageKey, isSavedLayout } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
@@ -24,7 +27,9 @@ function getDesignerLayout(reportId: string): CustomizeReportLayout {
 function getCurrentReportLayout(reportId: string, layout: CustomizeReportLayout): CustomizeReportLayout {
   if (reportId === "cash-disbursement-cash-advance") return normalizeCashAdvanceLayout(layout);
   if (reportId === "cash-disbursement-petty-cash-voucher") return normalizePettyCashVoucherLayout(layout);
-  if (reportId === "cash-disbursement-petty-cash-replenishment") return normalizePettyCashReplenishmentLayout(layout);
+  if (reportId === "cash-disbursement-petty-cash-replenishment" || reportId === "cash-disbursement-revolving-fund-replenishment") {
+    return normalizePettyCashReplenishmentLayout(layout);
+  }
   if (reportId === "cash-disbursement-revolving-fund") return normalizePettyCashVoucherLayout(layout, false);
   return layout;
 }

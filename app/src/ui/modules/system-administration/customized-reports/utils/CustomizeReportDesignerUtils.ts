@@ -801,6 +801,7 @@ export function buildReportTemplate(
   const repeatedHeaderLines = lines.filter((line) => line.visible && line.repeatOnEveryPage);
   const endFields = fields.filter((field) => field.visible && field.atEndOfReport);
   const endLines = lines.filter((line) => line.visible && line.atEndOfReport);
+  const endSectionMarginTop = fields.some((field) => field.id === "pcr-amount-words-label") ? 10 : 0;
   const hasRepeatedHeader = repeatedHeaderFields.length > 0 || repeatedHeaderLines.length > 0;
   const headerHeight = hasRepeatedHeader ? (pageSetup.headerHeight ?? 104) : 0;
   // Designer coordinates include the header; PDF body coordinates start below it.
@@ -937,7 +938,7 @@ export function buildReportTemplate(
 		.report-image { position: absolute; object-fit: contain; }
 		.report-code { position: absolute; object-fit: contain; }
 		.report-line { position: absolute; }
-		.report-end-section { position: relative; width: ${pageSetup.width}px; height: ${endSectionHeight}px; break-inside: avoid; page-break-inside: avoid; }
+		.report-end-section { position: relative; width: ${pageSetup.width}px; height: ${endSectionHeight}px; margin-top: ${endSectionMarginTop}px; break-inside: avoid; page-break-inside: avoid; }
 		.items-table-anchor { height: ${Math.max(0, tableSetup.y - headerHeight)}px; }
 		.items-table { position: relative; margin-left: ${tableSetup.x}px; width: ${tableSetup.width}px; border-collapse: separate; border-spacing: 0; break-inside: auto; page-break-inside: auto; font-family: ${tableSetup.fontFamily || DefaultFontFamily}; font-size: ${tableSetup.fontSize}px; color: ${tableSetup.color || DefaultFieldColor}; font-style: ${tableSetup.italic ? "italic" : "normal"}; font-weight: ${tableSetup.bold ? 700 : 400}; text-decoration: ${tableSetup.underline ? "underline" : "none"}; }
 		.items-table thead { display: table-header-group; }

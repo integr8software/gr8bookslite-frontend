@@ -9,6 +9,7 @@ import {
 import { createCashVoucherFormValues } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherData";
 import type {
   CashVoucherTransactionRecord,
+  CashVoucherConfirmationAction,
   CashVoucherFormMode,
   CashVoucherRecord,
   CashVoucherStatus,

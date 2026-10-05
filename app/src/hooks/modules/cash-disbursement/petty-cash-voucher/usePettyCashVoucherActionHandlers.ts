@@ -49,7 +49,6 @@ export function usePettyCashVoucherActionHandlers({
         page.updateItem(pendingDisbursementTypeItemId, {
           disbursementType: name,
           disbursementTypeId: String(record?.id ?? ""),
-          disbursementType: name,
           type: name,
           accountCode,
           accountTitle,

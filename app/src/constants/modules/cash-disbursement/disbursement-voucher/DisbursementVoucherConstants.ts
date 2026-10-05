@@ -316,7 +316,6 @@ export function getDisbursementVoucherStatusDialogCopy(
 
   if (
     actionOrStatus === "undoDisapproval" ||
-    actionOrStatus === "undoDisapprove" ||
     (actionOrStatus === DisbursementVoucherStatuses.ForApproval && currentStatus === DisbursementVoucherStatuses.Disapproved)
   ) {
     return {

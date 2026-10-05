@@ -45,10 +45,10 @@ import {
   migratePurchaseOrderCustomizeReportLines,
   getPurchaseRequestCustomizeReportTableSetup,
   migratePurchaseRequestCustomizeReportFields,
-  normalizeCashAdvanceLayout,
-  normalizePettyCashVoucherLayout,
-  normalizePettyCashReplenishmentLayout,
 } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
+import { normalizeCashAdvanceLayout } from "@/app/src/data/modules/cash-disbursement/cash-advance/CashAdvanceStandardDocumentPreset";
+import { normalizePettyCashVoucherLayout } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
+import { normalizePettyCashReplenishmentLayout } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
 import { useCustomizeReportPdfPreview } from "@/app/src/hooks/modules/system-administration/customized-reports/useCustomizeReportPdfPreview";
 import { createCustomizeReportCodeDataUrl } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
 import type {
@@ -108,16 +108,16 @@ const PurchaseRequestReportId = "purchasing-purchase-request";
 const PurchaseOrderReportId = "purchasing-purchase-order";
 const AccountsPayableVoucherReportId = "accounts-payable-accounts-payable-voucher";
 const BackendReportModuleCodes: Partial<Record<string, string>> = {
-	"accounts-payable-accounts-payable-voucher": "APV",
-	"cash-disbursement-cash-voucher": "CV",
-	"cash-disbursement-cash-advance": "CA",
-	"cash-disbursement-petty-cash-voucher": "PCV",
-	"cash-disbursement-petty-cash-replenishment": "PCR",
-	"cash-disbursement-revolving-fund": "RF",
-	"cash-disbursement-revolving-fund-replenishment": "RFR",
-	"cash-disbursement-request-for-payment": "RFP",
-	"cash-disbursement-advances-to-suppliers": "ATS",
-	"purchasing-purchase-request": "PR",
+  "accounts-payable-accounts-payable-voucher": "APV",
+  "cash-disbursement-cash-voucher": "CV",
+  "cash-disbursement-cash-advance": "CA",
+  "cash-disbursement-petty-cash-voucher": "PCV",
+  "cash-disbursement-petty-cash-replenishment": "PCR",
+  "cash-disbursement-revolving-fund": "RF",
+  "cash-disbursement-revolving-fund-replenishment": "RFR",
+  "cash-disbursement-request-for-payment": "RFP",
+  "cash-disbursement-advances-to-suppliers": "ATS",
+  "purchasing-purchase-request": "PR",
   "purchasing-purchase-order": "PO",
 };
 
@@ -193,12 +193,13 @@ export function useCustomizeReportDesigner() {
   }
 
   function getPreviewBounds(excludedElementId?: string) {
-    return getVisibleElementBounds(fields, lines, tableSetup, excludedElementId, selectedReportId === PurchaseRequestReportId)
-      .map((bounds) => {
+    return getVisibleElementBounds(fields, lines, tableSetup, excludedElementId, selectedReportId === PurchaseRequestReportId).map(
+      (bounds) => {
         const field = fields.find((item) => item.id === bounds.id);
         const line = lines.find((item) => item.id === bounds.id);
         return { ...bounds, y: bounds.y + getPreviewOffset(field?.atEndOfReport || line?.atEndOfReport) };
-      });
+      },
+    );
   }
 
   useEffect(() => {
@@ -244,9 +245,7 @@ export function useCustomizeReportDesigner() {
     }
     if (selectedReportId === PurchaseRequestReportId) {
       const defaultBorderLines = getDefaultCustomizeReportLayout(selectedReportId).lines.filter(
-        (line) => line.id.startsWith("pr-page-border-") ||
-          line.id === "pr-signature-outer-left" ||
-          line.id === "pr-signature-outer-right",
+        (line) => line.id.startsWith("pr-page-border-") || line.id === "pr-signature-outer-left" || line.id === "pr-signature-outer-right",
       );
       const savedLineIds = new Set(layout.lines.map((line) => line.id));
 
@@ -296,12 +295,14 @@ export function useCustomizeReportDesigner() {
       const configuredColumn = configuredColumns.find((column) => column.key === key);
       const column = configuredColumn || defaultColumn;
       if (!column) return [];
-      return [{
-        ...defaultColumn,
-        ...column,
-        ...(key === "particulars" ? { visible: true } : {}),
-        ...(["account", "costCenter"].includes(key) ? { visible: false } : {}),
-      }];
+      return [
+        {
+          ...defaultColumn,
+          ...column,
+          ...(key === "particulars" ? { visible: true } : {}),
+          ...(["account", "costCenter"].includes(key) ? { visible: false } : {}),
+        },
+      ];
     });
     const preferredColumnKeySet = new Set(preferredColumnKeys);
     const fieldPositions: Record<string, { x: number; y: number; width?: number; height?: number }> = {
@@ -329,9 +330,13 @@ export function useCustomizeReportDesigner() {
     const normalizedLayout = normalizePettyCashVoucherLayout(layout);
     const lines = normalizedLayout.lines.map((line) => {
       const position = linePositions[line.id];
-      const label = line.label === line.id
-        ? line.id.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ")
-        : line.label;
+      const label =
+        line.label === line.id
+          ? line.id
+              .split("-")
+              .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+              .join(" ")
+          : line.label;
       const isHeaderFill = line.id === "claimant-card-header-fill" || line.id === "fund-card-header-fill";
       const isHeaderBorder = /^(claimant|fund)-card-header-(top|bottom|left|right)$/.test(line.id);
       return {
@@ -347,7 +352,10 @@ export function useCustomizeReportDesigner() {
         const position = linePositions[id];
         lines.push({
           id,
-          label: id.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" "),
+          label: id
+            .split("-")
+            .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+            .join(" "),
           ...position,
           orientation: "vertical",
           color: "#b8e8f7",
@@ -622,7 +630,9 @@ export function useCustomizeReportDesigner() {
         companyContactLine: [
           workspaceCompany?.contactNumber ? `Contact: ${workspaceCompany.contactNumber}` : "",
           workspaceCompany?.website ? `Website: ${workspaceCompany.website}` : "",
-        ].filter(Boolean).join("  |  "),
+        ]
+          .filter(Boolean)
+          .join("  |  "),
         logoImageUrl: workspaceCompany?.logoUrl || companyLogoUrl,
         companyTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : "",
         items: Array.from({ length: tableSetup.previewRows }, () => ({})),
@@ -1377,11 +1387,12 @@ export function useCustomizeReportDesigner() {
       const pageMaxX = Math.max(...dragState.groupOrigins.map((origin) => origin.x + origin.width));
       const groupDisplayBounds = dragState.groupOrigins.map((origin) => {
         const { type, id } = parseSelectedElementKey(origin.key);
-        const element = type === CustomizeReportElementTypes.Field
-          ? fields.find((field) => field.id === id)
-          : type === CustomizeReportElementTypes.Line
-            ? lines.find((line) => line.id === id)
-            : null;
+        const element =
+          type === CustomizeReportElementTypes.Field
+            ? fields.find((field) => field.id === id)
+            : type === CustomizeReportElementTypes.Line
+              ? lines.find((line) => line.id === id)
+              : null;
         return { ...origin, displayY: origin.y + getPreviewOffset(element?.atEndOfReport) };
       });
       const pageMinY = Math.min(...groupDisplayBounds.map((origin) => origin.displayY));
@@ -1638,10 +1649,18 @@ export function useCustomizeReportDesigner() {
     }
 
     const fieldKeys = fields
-      .filter((field) => field.visible && boundsIntersectSelection({ ...getFieldBounds(field), y: field.y + getPreviewOffset(field.atEndOfReport) }, selectionRect))
+      .filter(
+        (field) =>
+          field.visible &&
+          boundsIntersectSelection({ ...getFieldBounds(field), y: field.y + getPreviewOffset(field.atEndOfReport) }, selectionRect),
+      )
       .map((field) => getSelectedElementKey(CustomizeReportElementTypes.Field, field.id));
     const lineKeys = lines
-      .filter((line) => line.visible && boundsIntersectSelection({ ...getLineBounds(line), y: line.y + getPreviewOffset(line.atEndOfReport) }, selectionRect))
+      .filter(
+        (line) =>
+          line.visible &&
+          boundsIntersectSelection({ ...getLineBounds(line), y: line.y + getPreviewOffset(line.atEndOfReport) }, selectionRect),
+      )
       .map((line) => getSelectedElementKey(CustomizeReportElementTypes.Line, line.id));
     const tableKey = getSelectedElementKey(CustomizeReportElementTypes.Table, CustomizeReportTableElementId);
     const tableKeys = boundsIntersectSelection(getTableBounds(tableSetup, selectedReportId === PurchaseRequestReportId), selectionRect)

@@ -93,7 +93,7 @@ function accountsPayableVoucher(record: AccountsPayableVoucherRecord): PettyCash
     lines: record.expenseLines.map((line) => ({
       amount: Number(line.totalAmountDue) || Number(line.amount) || 0,
       particulars: line.particulars || record.remarks,
-      disbursementType: line.disbursementType,
+      disbursementType: line.expenseType,
       responsibilityCenterName: line.responsibilityCenter,
       supplierCode: line.partyCode || record.partyCode,
       supplierName: line.partyName || record.partyName,

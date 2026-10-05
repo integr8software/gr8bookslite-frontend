@@ -125,6 +125,9 @@ export const AdvancesToSuppliersConfirmationDialogTitles: Record<AdvancesToSuppl
   approve: "Approve Advances to Suppliers?",
   disapprove: "Disapprove Advances to Suppliers?",
   cancel: "Cancel Advances to Suppliers?",
+  returnDraft: "Return Advances to Suppliers to Draft?",
+  undoDisapproval: "Undo Advances to Suppliers Disapproval?",
+  deleteDraft: "Delete Advances to Suppliers Draft?",
 };
 
 export const AdvancesToSuppliersConfirmationDialogConfirmLabels: Record<AdvancesToSuppliersConfirmationAction, string> = {
@@ -133,6 +136,9 @@ export const AdvancesToSuppliersConfirmationDialogConfirmLabels: Record<Advances
   approve: "Approve",
   disapprove: "Disapprove",
   cancel: "Cancel",
+  returnDraft: "Return to Draft",
+  undoDisapproval: "Undo Disapproval",
+  deleteDraft: "Delete Draft",
 };
 
 export function canEditAdvancesToSuppliers(status: AdvancesToSuppliersStatus) {

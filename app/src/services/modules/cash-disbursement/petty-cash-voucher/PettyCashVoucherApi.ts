@@ -181,7 +181,6 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
       partyId: d.partyId ?? "",
       disbursementType,
       disbursementTypeId: d.disbursementTypeId ?? "",
-      disbursementType: disbursementType,
       accountCode: d.accountCodeSnapshot ?? "",
       accountTitle: d.accountTitleSnapshot ?? "",
       date: d.itemDate || d.date ? String(d.itemDate || d.date).split("T")[0] : "",

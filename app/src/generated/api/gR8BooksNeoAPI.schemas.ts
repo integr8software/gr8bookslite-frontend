@@ -1243,6 +1243,8 @@ export const CreateManualCheckoutSessionDtoPurpose = {
   ONBOARDING: 'ONBOARDING',
   ADDITIONAL_COMPANY: 'ADDITIONAL_COMPANY',
   RENEWAL: 'RENEWAL',
+  ADDITIONAL_USER: 'ADDITIONAL_USER',
+  ADDITIONAL_BRANCH: 'ADDITIONAL_BRANCH',
 } as const;
 
 export type CreateManualCheckoutSessionDtoBillingCycle = typeof CreateManualCheckoutSessionDtoBillingCycle[keyof typeof CreateManualCheckoutSessionDtoBillingCycle];
@@ -1291,6 +1293,8 @@ export const BillingPaymentAttemptResponseDtoPurpose = {
   ONBOARDING: 'ONBOARDING',
   RENEWAL: 'RENEWAL',
   ADDITIONAL_COMPANY: 'ADDITIONAL_COMPANY',
+  ADDITIONAL_USER: 'ADDITIONAL_USER',
+  ADDITIONAL_BRANCH: 'ADDITIONAL_BRANCH',
 } as const;
 
 export type BillingPaymentAttemptResponseDtoStatus = typeof BillingPaymentAttemptResponseDtoStatus[keyof typeof BillingPaymentAttemptResponseDtoStatus];
@@ -1581,6 +1585,166 @@ export interface CreateMasterPlanAndPackageDto {
   usageRules?: MasterPlanUsageRuleDto[];
   discountTiers?: MasterPlanDiscountTierDto[];
   systemCodes: string[];
+}
+
+export interface MasterDefaultRoleModuleItemDto {
+  moduleCode: string;
+  canView: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canCancel: boolean;
+  canUncancel: boolean;
+  canExport: boolean;
+  actions: string[];
+}
+
+export type MasterDefaultRoleItemDtoApplicability = typeof MasterDefaultRoleItemDtoApplicability[keyof typeof MasterDefaultRoleItemDtoApplicability];
+
+
+export const MasterDefaultRoleItemDtoApplicability = {
+  ALL: 'ALL',
+  NEW_ONLY: 'NEW_ONLY',
+  SELECTED: 'SELECTED',
+} as const;
+
+export type MasterDefaultRoleItemDtoStatus = typeof MasterDefaultRoleItemDtoStatus[keyof typeof MasterDefaultRoleItemDtoStatus];
+
+
+export const MasterDefaultRoleItemDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface MasterDefaultRoleItemDto {
+  id: number;
+  code: string;
+  name: string;
+  /** @nullable */
+  description: string | null;
+  applicability: MasterDefaultRoleItemDtoApplicability;
+  isActive: boolean;
+  status: MasterDefaultRoleItemDtoStatus;
+  systemCodes: string[];
+  systemNames: string[];
+  moduleCount: number;
+  modules: MasterDefaultRoleModuleItemDto[];
+  selectedCompanyIds: number[];
+  selectedCompanyNames: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MasterDefaultRoleListResponseDto {
+  roles: MasterDefaultRoleItemDto[];
+}
+
+export interface MasterDefaultRoleContextModuleDto {
+  id: number;
+  code: string;
+  name: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  icon: string | null;
+  systemCode: string;
+  supportedActions: string[];
+}
+
+export interface MasterDefaultRoleContextSystemDto {
+  id: number;
+  code: string;
+  name: string;
+  /** @nullable */
+  description: string | null;
+  modules: MasterDefaultRoleContextModuleDto[];
+}
+
+export interface MasterDefaultRoleContextCompanyDto {
+  id: number;
+  name: string;
+  code: string;
+}
+
+export interface MasterDefaultRoleContextResponseDto {
+  systems: MasterDefaultRoleContextSystemDto[];
+  companies: MasterDefaultRoleContextCompanyDto[];
+}
+
+export interface MasterDefaultRoleDetailResponseDto {
+  role: MasterDefaultRoleItemDto;
+}
+
+export interface MasterDefaultRolePermissionItemDto {
+  moduleCode: string;
+  canView?: boolean;
+  canCreate?: boolean;
+  canUpdate?: boolean;
+  canCancel?: boolean;
+  canUncancel?: boolean;
+  canExport?: boolean;
+}
+
+export type CreateMasterDefaultRoleDtoApplicability = typeof CreateMasterDefaultRoleDtoApplicability[keyof typeof CreateMasterDefaultRoleDtoApplicability];
+
+
+export const CreateMasterDefaultRoleDtoApplicability = {
+  ALL: 'ALL',
+  NEW_ONLY: 'NEW_ONLY',
+  SELECTED: 'SELECTED',
+} as const;
+
+export interface CreateMasterDefaultRoleDto {
+  /** @maxLength 100 */
+  code?: string;
+  /** @maxLength 150 */
+  name: string;
+  /** @maxLength 500 */
+  description?: string;
+  applicability: CreateMasterDefaultRoleDtoApplicability;
+  isActive?: boolean;
+  systemCodes: string[];
+  permissions: MasterDefaultRolePermissionItemDto[];
+  companyIds?: number[];
+  syncToCompanies?: boolean;
+}
+
+export type UpdateMasterDefaultRoleDtoApplicability = typeof UpdateMasterDefaultRoleDtoApplicability[keyof typeof UpdateMasterDefaultRoleDtoApplicability];
+
+
+export const UpdateMasterDefaultRoleDtoApplicability = {
+  ALL: 'ALL',
+  NEW_ONLY: 'NEW_ONLY',
+  SELECTED: 'SELECTED',
+} as const;
+
+export interface UpdateMasterDefaultRoleDto {
+  /** @maxLength 150 */
+  name?: string;
+  /** @maxLength 500 */
+  description?: string;
+  applicability?: UpdateMasterDefaultRoleDtoApplicability;
+  isActive?: boolean;
+  systemCodes?: string[];
+  permissions?: MasterDefaultRolePermissionItemDto[];
+  companyIds?: number[];
+  syncToCompanies?: boolean;
+}
+
+export interface UpdateMasterDefaultRoleStatusDto {
+  isActive: boolean;
+}
+
+export interface PropagateMasterDefaultRoleResponseDto {
+  success: boolean;
+  roleId: number;
+  roleName: string;
+  propagatedCompanyCount: number;
+  message: string;
+}
+
+export interface DeleteMasterDefaultRoleResponseDto {
+  success: boolean;
+  message: string;
 }
 
 export interface WorkspaceCompanyCreatedByResponseDto {
@@ -1888,6 +2052,13 @@ export interface UpdateWorkspaceCompanyDto {
   reportStartDate?: string;
   reportEndDate?: string;
   website?: string;
+}
+
+export type WorkspaceCompanyTemporaryLogoResponseDtoLogo = { [key: string]: unknown };
+
+export interface WorkspaceCompanyTemporaryLogoResponseDto {
+  message: string;
+  logo: WorkspaceCompanyTemporaryLogoResponseDtoLogo;
 }
 
 export type WorkspaceCompanyLogoUploadResponseDtoLogo = { [key: string]: unknown };
@@ -2690,6 +2861,14 @@ export const TermResponseDtoDateMode = {
   YEAR: 'YEAR',
 } as const;
 
+export type TermResponseDtoDownpaymentType = typeof TermResponseDtoDownpaymentType[keyof typeof TermResponseDtoDownpaymentType];
+
+
+export const TermResponseDtoDownpaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  AMOUNT: 'AMOUNT',
+} as const;
+
 export type TermResponseDtoStatus = typeof TermResponseDtoStatus[keyof typeof TermResponseDtoStatus];
 
 
@@ -2707,7 +2886,7 @@ export interface TermResponseDto {
   dateMode: TermResponseDtoDateMode;
   period: number;
   downpayment: number;
-  downpaymentType: 'PERCENTAGE' | 'AMOUNT';
+  downpaymentType: TermResponseDtoDownpaymentType;
   status: TermResponseDtoStatus;
   /** @nullable */
   createdBy: string | null;
@@ -2768,6 +2947,14 @@ export const TermLookupOptionResponseDtoDateMode = {
   YEAR: 'YEAR',
 } as const;
 
+export type TermLookupOptionResponseDtoDownpaymentType = typeof TermLookupOptionResponseDtoDownpaymentType[keyof typeof TermLookupOptionResponseDtoDownpaymentType];
+
+
+export const TermLookupOptionResponseDtoDownpaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  AMOUNT: 'AMOUNT',
+} as const;
+
 export type TermLookupOptionResponseDtoStatus = typeof TermLookupOptionResponseDtoStatus[keyof typeof TermLookupOptionResponseDtoStatus];
 
 
@@ -2783,7 +2970,7 @@ export interface TermLookupOptionResponseDto {
   dateMode: TermLookupOptionResponseDtoDateMode;
   period: number;
   downpayment: number;
-  downpaymentType: 'PERCENTAGE' | 'AMOUNT';
+  downpaymentType: TermLookupOptionResponseDtoDownpaymentType;
   status: TermLookupOptionResponseDtoStatus;
 }
 
@@ -2812,6 +2999,14 @@ export const CreateTermDtoDateMode = {
   YEAR: 'YEAR',
 } as const;
 
+export type CreateTermDtoDownpaymentType = typeof CreateTermDtoDownpaymentType[keyof typeof CreateTermDtoDownpaymentType];
+
+
+export const CreateTermDtoDownpaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  AMOUNT: 'AMOUNT',
+} as const;
+
 export type CreateTermDtoStatus = typeof CreateTermDtoStatus[keyof typeof CreateTermDtoStatus];
 
 
@@ -2829,13 +3024,13 @@ export interface CreateTermDto {
   dateMode: CreateTermDtoDateMode;
   /** @minimum 0 */
   period: number;
+  downpaymentType?: CreateTermDtoDownpaymentType;
   /**
-     * Downpayment percentage.
+     * Downpayment percentage or exact amount, based on downpaymentType.
      * @minimum 0
      * @maximum 100
      */
   downpayment?: number;
-  downpaymentType?: 'PERCENTAGE' | 'AMOUNT';
   status?: CreateTermDtoStatus;
 }
 
@@ -2873,6 +3068,14 @@ export const UpdateTermDtoDateMode = {
   YEAR: 'YEAR',
 } as const;
 
+export type UpdateTermDtoDownpaymentType = typeof UpdateTermDtoDownpaymentType[keyof typeof UpdateTermDtoDownpaymentType];
+
+
+export const UpdateTermDtoDownpaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  AMOUNT: 'AMOUNT',
+} as const;
+
 export type UpdateTermDtoStatus = typeof UpdateTermDtoStatus[keyof typeof UpdateTermDtoStatus];
 
 
@@ -2890,13 +3093,13 @@ export interface UpdateTermDto {
   dateMode?: UpdateTermDtoDateMode;
   /** @minimum 0 */
   period?: number;
+  downpaymentType?: UpdateTermDtoDownpaymentType;
   /**
-     * Downpayment percentage.
+     * Downpayment percentage or exact amount, based on downpaymentType.
      * @minimum 0
      * @maximum 100
      */
   downpayment?: number;
-  downpaymentType?: 'PERCENTAGE' | 'AMOUNT';
   status?: UpdateTermDtoStatus;
 }
 
@@ -4348,8 +4551,7 @@ export interface CreatePartyDto {
   nationality?: string | null;
   /** @nullable */
   memberRegistrationDate?: string | null;
-  /** @minItems 1 */
-  addresses: CreatePartyAddressDto[];
+  addresses?: CreatePartyAddressDto[];
   /**
      * @maxLength 80
      * @nullable
@@ -4588,7 +4790,6 @@ export interface UpdatePartyDto {
   nationality?: string | null;
   /** @nullable */
   memberRegistrationDate?: string | null;
-  /** @minItems 1 */
   addresses?: CreatePartyAddressDto[];
   /**
      * @maxLength 80
@@ -7248,6 +7449,11 @@ export interface SaveTransactionNumberSequenceResponseDto {
   sequence: TransactionNumberSequenceResponseDto;
 }
 
+export interface ResetTransactionNumberSequenceDto {
+  /** @minimum 0 */
+  startingNumber: number;
+}
+
 export interface UpdateModuleFieldDto {
   /** @minimum 1 */
   id: number;
@@ -7404,6 +7610,57 @@ export const UpdateOcrStatusDtoStatus = {
 
 export interface UpdateOcrStatusDto {
   status: UpdateOcrStatusDtoStatus;
+}
+
+export type CustomizedReportLayoutResponseDtoLayout = { [key: string]: unknown };
+
+export interface CustomizedReportLayoutResponseDto {
+  id: string;
+  companyId: number;
+  branchUnitId: number;
+  moduleCode: string;
+  layout: CustomizedReportLayoutResponseDtoLayout;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomizedReportLayoutContainerResponseDto {
+  report: CustomizedReportLayoutResponseDto;
+}
+
+export type SaveCustomizedReportLayoutDtoLayout = { [key: string]: unknown };
+
+export interface SaveCustomizedReportLayoutDto {
+  /**
+     * Branch where this report layout applies.
+     * @minimum 1
+     */
+  branchUnitId: number;
+  layout: SaveCustomizedReportLayoutDtoLayout;
+}
+
+export interface PreviewCustomizedReportDto {
+  /** Purchase Request ID. Required when moduleCode is PR. */
+  purchaseRequestId?: string;
+  /** Purchase Order ID. Required when moduleCode is PO. */
+  purchaseOrderId?: string;
+  /** Accounts Payable Voucher ID. Required when moduleCode is APV. */
+  accountsPayableVoucherId?: string;
+  /** @minimum 1 */
+  branchUnitId?: number;
+}
+
+/**
+ * Server-generated transaction data for the report renderer.
+ */
+export type CustomizedReportPreviewResponseDtoData = { [key: string]: unknown };
+
+export interface CustomizedReportPreviewResponseDto {
+  moduleCode: string;
+  layout: CustomizedReportLayoutResponseDto;
+  /** Server-generated transaction data for the report renderer. */
+  data: CustomizedReportPreviewResponseDtoData;
 }
 
 export interface AlternateCandidateDto {
@@ -11827,6 +12084,68 @@ export interface CollectionReceiptListResponseDto {
   permissions: CollectionReceiptPermissionsResponseDto;
 }
 
+export interface CollectionReceiptCopyFromCandidateDetailDto {
+  id: string;
+  lineNumber: number;
+  description: string;
+  /** @nullable */
+  particulars?: string | null;
+  amount: number;
+  grossAmount: number;
+  netAmount: number;
+  vatAmount: number;
+  ewtAmount: number;
+  /** @nullable */
+  responsibilityCenter?: string | null;
+}
+
+export type CollectionReceiptCopyFromCandidateDtoSource = typeof CollectionReceiptCopyFromCandidateDtoSource[keyof typeof CollectionReceiptCopyFromCandidateDtoSource];
+
+
+export const CollectionReceiptCopyFromCandidateDtoSource = {
+  Billing: 'Billing',
+  Billing_Invoice: 'Billing Invoice',
+  Billing_Statement: 'Billing Statement',
+} as const;
+
+export interface CollectionReceiptCopyFromCandidateDto {
+  id: string;
+  source: CollectionReceiptCopyFromCandidateDtoSource;
+  sourceNo: string;
+  transactionNo: string;
+  /** @nullable */
+  invoiceNo?: string | null;
+  documentDate: string;
+  branchUnitId: number;
+  /** @nullable */
+  partyId?: string | null;
+  partyCode: string;
+  partyName: string;
+  currency: string;
+  exchangeRate: number;
+  amount: number;
+  grossAmount: number;
+  /** @nullable */
+  remarks?: string | null;
+  details: CollectionReceiptCopyFromCandidateDetailDto[];
+}
+
+export interface PaginationMetaDto {
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 1 */
+  limit: number;
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 0 */
+  totalPages: number;
+}
+
+export interface CollectionReceiptCopyFromCandidatesResponseDto {
+  records: CollectionReceiptCopyFromCandidateDto[];
+  pagination: PaginationMetaDto;
+}
+
 export interface CollectionReceiptNumberSuggestionResponseDto {
   branchUnitId: number;
   inputMode: string;
@@ -13167,17 +13486,6 @@ export interface AdvanceToSupplierCopyFromCandidateDto {
   details: AdvanceToSupplierCopyFromCandidateDetailDto[];
 }
 
-export interface PaginationMetaDto {
-  /** @minimum 1 */
-  page: number;
-  /** @minimum 1 */
-  limit: number;
-  /** @minimum 0 */
-  total: number;
-  /** @minimum 0 */
-  totalPages: number;
-}
-
 export interface AdvanceToSupplierCopyFromCandidatesResponseDto {
   records: AdvanceToSupplierCopyFromCandidateDto[];
   /** Pagination metadata */
@@ -14489,6 +14797,11 @@ export interface DisbursementVoucherRecordResponseDto {
   branchUnitId?: number | null;
   /** Voucher Sequence Number */
   voucherNo: string;
+  /**
+     * Temporary identifier used until approval
+     * @nullable
+     */
+  temporaryId?: string | null;
   /** Voucher Date (YYYY-MM-DD) */
   voucherDate: string;
   /**
@@ -15846,28 +16159,28 @@ export interface PettyCashReplenishmentDetailDto {
      * @maxLength 80
      */
   voucherNo?: string;
-  /** Supplier / Party ID */
-  partyId?: string;
   /**
-     * Custodian Code Snapshot
+     * PCV Custodian Code Snapshot
      * @maxLength 80
      */
   custodianCodeSnapshot?: string;
   /**
-     * Custodian Name Snapshot
+     * PCV Custodian Name Snapshot
      * @maxLength 255
      */
   custodianNameSnapshot?: string;
   /**
-     * Custodian Code alias
+     * PCV Custodian Code alias
      * @maxLength 80
      */
   custodianCode?: string;
   /**
-     * Custodian Name alias
+     * PCV Custodian Name alias
      * @maxLength 255
      */
   custodianName?: string;
+  /** Supplier / Party ID */
+  partyId?: string;
   /**
      * Supplier Code Snapshot
      * @maxLength 80
@@ -18023,6 +18336,8 @@ export interface PurchaseRequestResponseDto {
   branchUnitId: number;
   branchName: string;
   transNo: string;
+  /** @nullable */
+  temporaryId?: string | null;
   prDate: string;
   partyId: string;
   partyCode: string;
@@ -18129,6 +18444,7 @@ export interface PurchaseRequestItemDto {
 }
 
 export interface CreatePurchaseRequestDto {
+  /** Keep the purchase request in Draft status. */
   saveAsDraft?: boolean;
   /** @minimum 1 */
   branchUnitId?: number;
@@ -18193,6 +18509,7 @@ export interface CreatePurchaseRequestDto {
 }
 
 export interface UpdatePurchaseRequestDto {
+  /** Keep the purchase request in Draft status. */
   saveAsDraft?: boolean;
   /** @minimum 1 */
   branchUnitId?: number;
@@ -18403,6 +18720,8 @@ export interface PurchaseOrderResponseDto {
   purchaseType: string[];
   vatInclusiveMode: string;
   transNo: string;
+  /** @nullable */
+  temporaryId?: string | null;
   poDate: string;
   /** @nullable */
   dateNeeded?: string | null;
@@ -18790,6 +19109,29 @@ cityMunicipalityCode?: string;
 limit?: number;
 };
 
+export type MasterDefaultRolesControllerListDefaultRolesV1Params = {
+search?: string;
+system?: string;
+applicability?: MasterDefaultRolesControllerListDefaultRolesV1Applicability;
+status?: MasterDefaultRolesControllerListDefaultRolesV1Status;
+};
+
+export type MasterDefaultRolesControllerListDefaultRolesV1Applicability = typeof MasterDefaultRolesControllerListDefaultRolesV1Applicability[keyof typeof MasterDefaultRolesControllerListDefaultRolesV1Applicability];
+
+
+export const MasterDefaultRolesControllerListDefaultRolesV1Applicability = {
+  ALL: 'ALL',
+  NEW_ONLY: 'NEW_ONLY',
+  SELECTED: 'SELECTED',
+} as const;
+
+export type MasterDefaultRolesControllerListDefaultRolesV1Status = typeof MasterDefaultRolesControllerListDefaultRolesV1Status[keyof typeof MasterDefaultRolesControllerListDefaultRolesV1Status];
+
+
+export const MasterDefaultRolesControllerListDefaultRolesV1Status = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
 
 export type WorkspaceCompaniesControllerGetManagementSummaryV1Params = {
 includeUsers?: string;
@@ -19717,6 +20059,10 @@ export const PartyMaintenanceControllerFindOptionsV1IncludeDetails = {
 
 export type BankMasterfileControllerFindAllV1Params = {
 /**
+ * Include inactive bank accounts in the results.
+ */
+includeInactive?: boolean;
+/**
  * @maxLength 120
  */
 search?: string;
@@ -19768,6 +20114,10 @@ export const BankMasterfileControllerFindAllV1SortDirection = {
 } as const;
 
 export type BankMasterfileControllerFindOptionsV1Params = {
+/**
+ * Include inactive bank accounts in the results.
+ */
+includeInactive?: boolean;
 /**
  * @maxLength 120
  */
@@ -20966,6 +21316,14 @@ page?: number;
  * @maximum 100
  */
 limit?: number;
+};
+
+export type CustomizedReportsControllerFindLayoutV1Params = {
+/**
+ * Optional branch used to select the layout.
+ * @minimum 1
+ */
+branchUnitId?: number;
 };
 
 export type AccountsPayableVoucherControllerFindAllV1Params = {
@@ -22874,6 +23232,44 @@ export const CollectionReceiptControllerFindAllV1SortDirection = {
   desc: 'desc',
 } as const;
 
+export type CollectionReceiptControllerFindCopyFromCandidatesV1Params = {
+source: CollectionReceiptControllerFindCopyFromCandidatesV1Source;
+/**
+ * @minimum 1
+ */
+branchUnitId?: number;
+/**
+ * @maxLength 40
+ */
+partyId?: string;
+/**
+ * @maxLength 80
+ */
+partyCode?: string;
+/**
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+};
+
+export type CollectionReceiptControllerFindCopyFromCandidatesV1Source = typeof CollectionReceiptControllerFindCopyFromCandidatesV1Source[keyof typeof CollectionReceiptControllerFindCopyFromCandidatesV1Source];
+
+
+export const CollectionReceiptControllerFindCopyFromCandidatesV1Source = {
+  billing: 'billing',
+  'billing-invoice': 'billing-invoice',
+  'billing-statement': 'billing-statement',
+} as const;
+
 export type CollectionReceiptControllerSuggestTransactionNumberV1Params = {
 /**
  * @minimum 1
@@ -24667,3 +25063,4 @@ page?: number;
  */
 limit?: number;
 };
+

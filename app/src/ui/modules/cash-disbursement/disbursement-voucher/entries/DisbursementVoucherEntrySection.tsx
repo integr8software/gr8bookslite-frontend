@@ -1,8 +1,7 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import {
   DefaultDisbursementEntryColumnWidths,
   DisbursementEntryColumnLabels,
-  DisbursementVoucherExpenseEntryView,
 } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryConstants";
 import {
   applyVoucherPartyToEntryUpdates,
@@ -10,17 +9,13 @@ import {
 import { useDisbursementVoucherEntryLookups } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucherEntryLookups";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import type {
-  DisbursementEntryView,
   VoucherDataEntryProps,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryTypes";
 import type { DisbursementLineEntry } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import { DisbursementVoucherAccountingEntryTable } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherAccountingEntryTable";
 import { createDisbursementAccountingEntryColumns } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherEntryColumns";
 import { DisbursementVoucherDetailEntryTable } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherDetailEntryTable";
-import {
-  DisbursementVoucherEntryTabs,
-  DisbursementVoucherAccountingEntryView,
-} from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherEntryTabs";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   const {
@@ -57,7 +52,6 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   const isDebitMemo =
     paymentTypeRecord?.type === "Debit Memo" || (paymentMethod ?? "").trim().toLowerCase().includes("debit memo");
 
-  const [entryView, setEntryView] = useState<DisbursementEntryView>(DisbursementVoucherExpenseEntryView);
   const {
     chartAccounts,
     ewtOptions,
@@ -140,58 +134,59 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     ],
   );
 
-  if (entryView === DisbursementVoucherAccountingEntryView) {
-    return (
-      <DisbursementVoucherAccountingEntryTable
-        accountingColumns={accountingColumns}
-        accountingRows={entries}
-        errors={errors}
-        isDebitMemo={isDebitMemo}
-        isMultiCheckNumber={isMultiCheckNumber}
-        isReadonly={isReadonly}
-        title={<DisbursementVoucherEntryTabs activeTab={entryView} onTabChange={setEntryView} />}
-        totalCredit={totalCredit}
-        totalDebit={totalDebit}
-        variance={variance}
-        onAddEntries={onAddEntries}
-        onClearEntries={onClearEntries}
-        onDuplicateEntry={onDuplicateEntry}
-        onInsertEntry={onInsertEntry}
-        onMoveEntry={onMoveEntry}
-        onRemoveEntry={onRemoveEntry}
-      />
-    );
-  }
-
   return (
-    <DisbursementVoucherDetailEntryTable
-      accountingColumns={accountingColumns}
-      canAddExpenseType={canAddExpenseType}
-      canAddResponsibilityCenter={canAddResponsibilityCenter}
-      errors={errors}
-      ewtOptions={ewtOptions}
-      expenseAccounts={expenseAccounts}
-      expenseRows={expenseRows}
-      isDebitMemo={isDebitMemo}
-      isMultiCheckNumber={isMultiCheckNumber}
-      isReadonly={isReadonly}
-      title={<DisbursementVoucherEntryTabs activeTab={entryView} onTabChange={setEntryView} />}
-      onAddEntries={onAddEntries}
-      onAddExpenseType={onAddExpenseType}
-      onAddResponsibilityCenter={onAddResponsibilityCenter}
-      onClearEntries={onClearEntries}
-      onDisbursementTypeLookupOpen={handleDisbursementTypeLookupOpen}
-      onDuplicateEntry={onDuplicateEntry}
-      onInsertEntry={onInsertEntry}
-      onMoveEntry={onMoveEntry}
-      onRemoveEntry={onRemoveEntry}
-      onResponsibilityCenterLookupOpen={handleResponsibilityCenterLookupOpen}
-      onTaxLookupOpen={handleTaxLookupOpen}
-      responsibilityCenterOptions={responsibilityCenterOptions}
-      taxCodes={taxCodes}
-      updateExpenseEntryFields={updateExpenseEntryFields}
-      vatOptions={vatOptions}
-    />
+    <div className="grid gap-4">
+      <ModuleSection number={4} title="Disbursement Details" flush collapsible>
+        <DisbursementVoucherDetailEntryTable
+          accountingColumns={accountingColumns}
+          canAddExpenseType={canAddExpenseType}
+          canAddResponsibilityCenter={canAddResponsibilityCenter}
+          errors={errors}
+          ewtOptions={ewtOptions}
+          expenseAccounts={expenseAccounts}
+          expenseRows={expenseRows}
+          isDebitMemo={isDebitMemo}
+          isMultiCheckNumber={isMultiCheckNumber}
+          isReadonly={isReadonly}
+          title="Disbursement Details"
+          onAddEntries={onAddEntries}
+          onAddExpenseType={onAddExpenseType}
+          onAddResponsibilityCenter={onAddResponsibilityCenter}
+          onClearEntries={onClearEntries}
+          onDisbursementTypeLookupOpen={handleDisbursementTypeLookupOpen}
+          onDuplicateEntry={onDuplicateEntry}
+          onInsertEntry={onInsertEntry}
+          onMoveEntry={onMoveEntry}
+          onRemoveEntry={onRemoveEntry}
+          onResponsibilityCenterLookupOpen={handleResponsibilityCenterLookupOpen}
+          onTaxLookupOpen={handleTaxLookupOpen}
+          responsibilityCenterOptions={responsibilityCenterOptions}
+          taxCodes={taxCodes}
+          updateExpenseEntryFields={updateExpenseEntryFields}
+          vatOptions={vatOptions}
+        />
+      </ModuleSection>
+      <ModuleSection number={5} title="Accounting Entries" flush collapsible>
+        <DisbursementVoucherAccountingEntryTable
+          accountingColumns={accountingColumns}
+          accountingRows={entries}
+          errors={errors}
+          isDebitMemo={isDebitMemo}
+          isMultiCheckNumber={isMultiCheckNumber}
+          isReadonly={isReadonly}
+          title="Accounting Entries"
+          totalCredit={totalCredit}
+          totalDebit={totalDebit}
+          variance={variance}
+          onAddEntries={onAddEntries}
+          onClearEntries={onClearEntries}
+          onDuplicateEntry={onDuplicateEntry}
+          onInsertEntry={onInsertEntry}
+          onMoveEntry={onMoveEntry}
+          onRemoveEntry={onRemoveEntry}
+        />
+      </ModuleSection>
+    </div>
   );
 }
 

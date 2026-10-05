@@ -306,41 +306,39 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onUpdateField={voucherAction.updateField}
       />
       <ModuleReferenceTable rows={referenceRows} number={3} collapsible />
-      <ModuleSection number={4} title="Accounting Entries" flush collapsible>
-        <DisbursementVoucherEntrySection
-          bankAccount={voucherAction.selectedBankAccount}
-          canAddExpenseType={voucherAction.defaultAccountStore.permissions.canCreate}
-          canAddPartyName={voucherAction.partyStore.permissions.canCreate}
-          canAddResponsibilityCenter={voucherAction.responsibilityCenterStore.permissions.canCreate}
-          chartAccountOptions={voucherAction.chartAccountOptions}
-          defaultAccounts={voucherAction.defaultAccounts}
-          entries={voucherAction.values.lineEntries}
-          errors={voucherAction.errors}
-          isMultiCheckNumber={Boolean(voucherAction.values.paymentDetails.isMultiCheckNumber)}
-          isReadonly={voucherAction.isReadonly}
-          partyCode={voucherAction.values.partyCode}
-          partyName={voucherAction.values.partyName}
-          paymentMethod={voucherAction.values.paymentMethod}
-          paymentTypeRecord={voucherAction.selectedPaymentTypeRecord}
-          partyOptions={voucherAction.partyOptions}
-          responsibilityCenterOptions={voucherAction.responsibilityCenterOptions}
-          totalCredit={voucherAction.totalCredit}
-          totalDebit={voucherAction.totalDebit}
-          onAddEntries={voucherAction.handleAddEntries}
-          onAddExpenseType={() => voucherAction.setIsDisbursementTypeDrawerOpen(true)}
-          onAddPartyName={() => voucherAction.setIsPartyNameDrawerOpen(true)}
-          onAddResponsibilityCenter={voucherAction.handleOpenResponsibilityCenterDrawer}
-          onClearEntries={voucherAction.handleClearEntries}
-          onDuplicateEntry={voucherAction.handleDuplicateEntry}
-          onInsertEntry={voucherAction.handleInsertEntry}
-          onMoveEntry={voucherAction.handleMoveEntry}
-          onRemoveEntry={voucherAction.handleRemoveEntry}
-          onReplaceEntries={voucherAction.handleReplaceLineEntries}
-          onUpdateEntry={voucherAction.handleUpdateEntry}
-          onUpdateEntryFields={voucherAction.handleUpdateEntryFields}
-        />
-      </ModuleSection>
-      <ModuleSection number={5} title="Attachments, Approval & Audit" flush collapsible>
+      <DisbursementVoucherEntrySection
+        bankAccount={voucherAction.selectedBankAccount}
+        canAddExpenseType={voucherAction.defaultAccountStore.permissions.canCreate}
+        canAddPartyName={voucherAction.partyStore.permissions.canCreate}
+        canAddResponsibilityCenter={voucherAction.responsibilityCenterStore.permissions.canCreate}
+        chartAccountOptions={voucherAction.chartAccountOptions}
+        defaultAccounts={voucherAction.defaultAccounts}
+        entries={voucherAction.values.lineEntries}
+        errors={voucherAction.errors}
+        isMultiCheckNumber={Boolean(voucherAction.values.paymentDetails.isMultiCheckNumber)}
+        isReadonly={voucherAction.isReadonly}
+        partyCode={voucherAction.values.partyCode}
+        partyName={voucherAction.values.partyName}
+        paymentMethod={voucherAction.values.paymentMethod}
+        paymentTypeRecord={voucherAction.selectedPaymentTypeRecord}
+        partyOptions={voucherAction.partyOptions}
+        responsibilityCenterOptions={voucherAction.responsibilityCenterOptions}
+        totalCredit={voucherAction.totalCredit}
+        totalDebit={voucherAction.totalDebit}
+        onAddEntries={voucherAction.handleAddEntries}
+        onAddExpenseType={() => voucherAction.setIsDisbursementTypeDrawerOpen(true)}
+        onAddPartyName={() => voucherAction.setIsPartyNameDrawerOpen(true)}
+        onAddResponsibilityCenter={voucherAction.handleOpenResponsibilityCenterDrawer}
+        onClearEntries={voucherAction.handleClearEntries}
+        onDuplicateEntry={voucherAction.handleDuplicateEntry}
+        onInsertEntry={voucherAction.handleInsertEntry}
+        onMoveEntry={voucherAction.handleMoveEntry}
+        onRemoveEntry={voucherAction.handleRemoveEntry}
+        onReplaceEntries={voucherAction.handleReplaceLineEntries}
+        onUpdateEntry={voucherAction.handleUpdateEntry}
+        onUpdateEntryFields={voucherAction.handleUpdateEntryFields}
+      />
+      <ModuleSection number={6} title="Attachments, Approval & Audit" flush collapsible>
         <ModuleApprovalAuditPanel
           compact
           layout="three-column"

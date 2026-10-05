@@ -232,7 +232,7 @@ export function AccountsPayableVoucherExpenseTable({
         columnResetLabel="Default"
         columnOptions={columnOptions}
         description=""
-        emptyRowLabel="entry"
+        emptyRowLabel="APV row"
         error={page.errors.expenseLines}
         isDraggable
         isReadonly={isReadonly}

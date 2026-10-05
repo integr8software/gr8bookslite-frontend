@@ -235,7 +235,7 @@ export function AccountsPayableVoucherAccountingTable({
         columnResetLabel="Default"
         columnOptions={columnOptions}
         description=""
-        emptyRowLabel="entry"
+        emptyRowLabel="row"
         error={page.errors.accountingEntries ?? page.errors.balance}
         canConfigureColumnsWhenReadonly
         summaryEndContent={

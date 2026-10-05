@@ -101,6 +101,14 @@ export const MainMasterNavigationSections: MainNavigationSection[] = [
     "master-module-systems",
   ),
   directSection(
+    "master-default-roles-section",
+    "Default Roles",
+    "/master/default-roles",
+    "user",
+    "workspace.platform.settings",
+    "master-default-roles",
+  ),
+  directSection(
     "master-subscription-section",
     "Subscription",
     "/master/subscriptions",

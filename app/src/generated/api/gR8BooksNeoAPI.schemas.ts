@@ -1587,6 +1587,166 @@ export interface CreateMasterPlanAndPackageDto {
   systemCodes: string[];
 }
 
+export interface MasterDefaultRoleModuleItemDto {
+  moduleCode: string;
+  canView: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canCancel: boolean;
+  canUncancel: boolean;
+  canExport: boolean;
+  actions: string[];
+}
+
+export type MasterDefaultRoleItemDtoApplicability = typeof MasterDefaultRoleItemDtoApplicability[keyof typeof MasterDefaultRoleItemDtoApplicability];
+
+
+export const MasterDefaultRoleItemDtoApplicability = {
+  ALL: 'ALL',
+  NEW_ONLY: 'NEW_ONLY',
+  SELECTED: 'SELECTED',
+} as const;
+
+export type MasterDefaultRoleItemDtoStatus = typeof MasterDefaultRoleItemDtoStatus[keyof typeof MasterDefaultRoleItemDtoStatus];
+
+
+export const MasterDefaultRoleItemDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface MasterDefaultRoleItemDto {
+  id: number;
+  code: string;
+  name: string;
+  /** @nullable */
+  description: string | null;
+  applicability: MasterDefaultRoleItemDtoApplicability;
+  isActive: boolean;
+  status: MasterDefaultRoleItemDtoStatus;
+  systemCodes: string[];
+  systemNames: string[];
+  moduleCount: number;
+  modules: MasterDefaultRoleModuleItemDto[];
+  selectedCompanyIds: number[];
+  selectedCompanyNames: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MasterDefaultRoleListResponseDto {
+  roles: MasterDefaultRoleItemDto[];
+}
+
+export interface MasterDefaultRoleContextModuleDto {
+  id: number;
+  code: string;
+  name: string;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  icon: string | null;
+  systemCode: string;
+  supportedActions: string[];
+}
+
+export interface MasterDefaultRoleContextSystemDto {
+  id: number;
+  code: string;
+  name: string;
+  /** @nullable */
+  description: string | null;
+  modules: MasterDefaultRoleContextModuleDto[];
+}
+
+export interface MasterDefaultRoleContextCompanyDto {
+  id: number;
+  name: string;
+  code: string;
+}
+
+export interface MasterDefaultRoleContextResponseDto {
+  systems: MasterDefaultRoleContextSystemDto[];
+  companies: MasterDefaultRoleContextCompanyDto[];
+}
+
+export interface MasterDefaultRoleDetailResponseDto {
+  role: MasterDefaultRoleItemDto;
+}
+
+export interface MasterDefaultRolePermissionItemDto {
+  moduleCode: string;
+  canView?: boolean;
+  canCreate?: boolean;
+  canUpdate?: boolean;
+  canCancel?: boolean;
+  canUncancel?: boolean;
+  canExport?: boolean;
+}
+
+export type CreateMasterDefaultRoleDtoApplicability = typeof CreateMasterDefaultRoleDtoApplicability[keyof typeof CreateMasterDefaultRoleDtoApplicability];
+
+
+export const CreateMasterDefaultRoleDtoApplicability = {
+  ALL: 'ALL',
+  NEW_ONLY: 'NEW_ONLY',
+  SELECTED: 'SELECTED',
+} as const;
+
+export interface CreateMasterDefaultRoleDto {
+  /** @maxLength 100 */
+  code?: string;
+  /** @maxLength 150 */
+  name: string;
+  /** @maxLength 500 */
+  description?: string;
+  applicability: CreateMasterDefaultRoleDtoApplicability;
+  isActive?: boolean;
+  systemCodes: string[];
+  permissions: MasterDefaultRolePermissionItemDto[];
+  companyIds?: number[];
+  syncToCompanies?: boolean;
+}
+
+export type UpdateMasterDefaultRoleDtoApplicability = typeof UpdateMasterDefaultRoleDtoApplicability[keyof typeof UpdateMasterDefaultRoleDtoApplicability];
+
+
+export const UpdateMasterDefaultRoleDtoApplicability = {
+  ALL: 'ALL',
+  NEW_ONLY: 'NEW_ONLY',
+  SELECTED: 'SELECTED',
+} as const;
+
+export interface UpdateMasterDefaultRoleDto {
+  /** @maxLength 150 */
+  name?: string;
+  /** @maxLength 500 */
+  description?: string;
+  applicability?: UpdateMasterDefaultRoleDtoApplicability;
+  isActive?: boolean;
+  systemCodes?: string[];
+  permissions?: MasterDefaultRolePermissionItemDto[];
+  companyIds?: number[];
+  syncToCompanies?: boolean;
+}
+
+export interface UpdateMasterDefaultRoleStatusDto {
+  isActive: boolean;
+}
+
+export interface PropagateMasterDefaultRoleResponseDto {
+  success: boolean;
+  roleId: number;
+  roleName: string;
+  propagatedCompanyCount: number;
+  message: string;
+}
+
+export interface DeleteMasterDefaultRoleResponseDto {
+  success: boolean;
+  message: string;
+}
+
 export interface WorkspaceCompanyCreatedByResponseDto {
   id: number;
   name: string;
@@ -19059,6 +19219,31 @@ cityMunicipalityCode?: string;
  */
 limit?: number;
 };
+
+export type MasterDefaultRolesControllerListDefaultRolesV1Params = {
+search?: string;
+system?: string;
+applicability?: MasterDefaultRolesControllerListDefaultRolesV1Applicability;
+status?: MasterDefaultRolesControllerListDefaultRolesV1Status;
+};
+
+export type MasterDefaultRolesControllerListDefaultRolesV1Applicability = typeof MasterDefaultRolesControllerListDefaultRolesV1Applicability[keyof typeof MasterDefaultRolesControllerListDefaultRolesV1Applicability];
+
+
+export const MasterDefaultRolesControllerListDefaultRolesV1Applicability = {
+  ALL: 'ALL',
+  NEW_ONLY: 'NEW_ONLY',
+  SELECTED: 'SELECTED',
+} as const;
+
+export type MasterDefaultRolesControllerListDefaultRolesV1Status = typeof MasterDefaultRolesControllerListDefaultRolesV1Status[keyof typeof MasterDefaultRolesControllerListDefaultRolesV1Status];
+
+
+export const MasterDefaultRolesControllerListDefaultRolesV1Status = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
 export type WorkspaceCompaniesControllerGetManagementSummaryV1Params = {
 includeUsers?: string;
 };
@@ -24997,3 +25182,4 @@ page?: number;
  */
 limit?: number;
 };
+

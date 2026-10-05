@@ -27,8 +27,10 @@ import type {
 import type {
   CollectionReceiptContainerResponseDto,
   CollectionReceiptControllerFindAllV1Params,
+  CollectionReceiptControllerFindCopyFromCandidatesV1Params,
   CollectionReceiptControllerFindOneV1Params,
   CollectionReceiptControllerSuggestTransactionNumberV1Params,
+  CollectionReceiptCopyFromCandidatesResponseDto,
   CollectionReceiptListResponseDto,
   CollectionReceiptNumberSuggestionResponseDto,
   CreateCollectionReceiptDto,
@@ -216,6 +218,99 @@ export const useCollectionReceiptControllerCreateV1 = <TError = unknown,
       return useMutation(getCollectionReceiptControllerCreateV1MutationOptions(options), queryClient);
     }
     /**
+ * @summary List available billing sources for Collection Receipt Copy From
+ */
+export const collectionReceiptControllerFindCopyFromCandidatesV1 = (
+    params: CollectionReceiptControllerFindCopyFromCandidatesV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<CollectionReceiptCopyFromCandidatesResponseDto>(
+      {url: `/api/v1/cash-receipt/collection-receipt/copy-from/candidates`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getCollectionReceiptControllerFindCopyFromCandidatesV1QueryKey = (params?: CollectionReceiptControllerFindCopyFromCandidatesV1Params,) => {
+    return [
+    `/api/v1/cash-receipt/collection-receipt/copy-from/candidates`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getCollectionReceiptControllerFindCopyFromCandidatesV1QueryOptions = <TData = Awaited<ReturnType<typeof collectionReceiptControllerFindCopyFromCandidatesV1>>, TError = unknown>(params: CollectionReceiptControllerFindCopyFromCandidatesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerFindCopyFromCandidatesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCollectionReceiptControllerFindCopyFromCandidatesV1QueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof collectionReceiptControllerFindCopyFromCandidatesV1>>> = ({ signal }) => collectionReceiptControllerFindCopyFromCandidatesV1(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerFindCopyFromCandidatesV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CollectionReceiptControllerFindCopyFromCandidatesV1QueryResult = NonNullable<Awaited<ReturnType<typeof collectionReceiptControllerFindCopyFromCandidatesV1>>>
+export type CollectionReceiptControllerFindCopyFromCandidatesV1QueryError = unknown
+
+
+export function useCollectionReceiptControllerFindCopyFromCandidatesV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerFindCopyFromCandidatesV1>>, TError = unknown>(
+ params: CollectionReceiptControllerFindCopyFromCandidatesV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerFindCopyFromCandidatesV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof collectionReceiptControllerFindCopyFromCandidatesV1>>,
+          TError,
+          Awaited<ReturnType<typeof collectionReceiptControllerFindCopyFromCandidatesV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCollectionReceiptControllerFindCopyFromCandidatesV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerFindCopyFromCandidatesV1>>, TError = unknown>(
+ params: CollectionReceiptControllerFindCopyFromCandidatesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerFindCopyFromCandidatesV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof collectionReceiptControllerFindCopyFromCandidatesV1>>,
+          TError,
+          Awaited<ReturnType<typeof collectionReceiptControllerFindCopyFromCandidatesV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCollectionReceiptControllerFindCopyFromCandidatesV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerFindCopyFromCandidatesV1>>, TError = unknown>(
+ params: CollectionReceiptControllerFindCopyFromCandidatesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerFindCopyFromCandidatesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List available billing sources for Collection Receipt Copy From
+ */
+
+export function useCollectionReceiptControllerFindCopyFromCandidatesV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerFindCopyFromCandidatesV1>>, TError = unknown>(
+ params: CollectionReceiptControllerFindCopyFromCandidatesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerFindCopyFromCandidatesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCollectionReceiptControllerFindCopyFromCandidatesV1QueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Suggest a collection receipt transaction number
  */
 export const collectionReceiptControllerSuggestTransactionNumberV1 = (

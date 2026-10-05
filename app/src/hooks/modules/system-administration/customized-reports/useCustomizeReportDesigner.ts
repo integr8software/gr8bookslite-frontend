@@ -14,6 +14,12 @@ import { useAuthProfileQuery } from "@/app/src/hooks/auth/useAuthProfileQuery";
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
 import { FormatTinNumber } from "@/app/src/data/shared/tax/TaxData";
 import {
+  AccountsPayableVoucherStandardDocumentPreset,
+  getAccountsPayableVoucherPostTableTemplate,
+  getAccountsPayableVoucherTableSetup,
+  isLegacyAccountsPayableVoucherLayout,
+} from "@/app/src/data/modules/system-administration/customized-reports/AccountsPayableVoucherStandardDocumentPreset";
+import {
   DefaultCustomizeReportModuleId,
   DefaultGridSize,
   DefaultMarginSetup,
@@ -30,11 +36,11 @@ import {
   CustomizeReportFields,
   CustomizeReportLines,
   CustomizeReportModuleOptions,
-  CustomizeReportPresetTemplates,
   CustomizeReportSampleData,
   CustomizeReportStorageKey,
   PurchaseRequestDefaultGroupId,
   getDefaultCustomizeReportLayout,
+  getCustomizeReportPresetTemplates,
   migratePurchaseOrderCustomizeReportFields,
   migratePurchaseOrderCustomizeReportLines,
   getPurchaseRequestCustomizeReportTableSetup,
@@ -100,6 +106,7 @@ const CustomizeReportElementTypes = {
 const CustomizeReportTableElementId = "items-table";
 const PurchaseRequestReportId = "purchasing-purchase-request";
 const PurchaseOrderReportId = "purchasing-purchase-order";
+const AccountsPayableVoucherReportId = "accounts-payable-accounts-payable-voucher";
 const BackendReportModuleCodes: Partial<Record<string, string>> = {
 	"accounts-payable-accounts-payable-voucher": "APV",
 	"cash-disbursement-cash-voucher": "CV",
@@ -136,6 +143,7 @@ type ClipboardElement =
 export function useCustomizeReportDesigner() {
   const accessToken = useAppStore((state) => state.accessToken);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const activeCompany = authProfileQuery.data?.companies?.find(
@@ -156,7 +164,9 @@ export function useCustomizeReportDesigner() {
     getSelectedElementKey(CustomizeReportElementTypes.Field, CustomizeReportFields[0].id),
   ]);
   const [selectedReportId, setSelectedReportId] = useState(DefaultCustomizeReportModuleId);
-  const [selectedPresetTemplateId, setSelectedPresetTemplateId] = useState(CustomizeReportPresetTemplates[0].id);
+  const [selectedPresetTemplateId, setSelectedPresetTemplateId] = useState(
+    getCustomizeReportPresetTemplates(DefaultCustomizeReportModuleId)[0]?.id ?? "",
+  );
   const [alignmentGuides, setAlignmentGuides] = useState<AlignmentGuide[]>([]);
   const [snapToGrid, setSnapToGrid] = useState(true);
   const [gridSize, setGridSize] = useState(DefaultGridSize);
@@ -191,7 +201,19 @@ export function useCustomizeReportDesigner() {
       });
   }
 
+  useEffect(() => {
+    const availablePresets = getCustomizeReportPresetTemplates(selectedReportId);
+
+    if (!availablePresets.some((template) => template.id === selectedPresetTemplateId)) {
+      setSelectedPresetTemplateId(availablePresets[0]?.id ?? "");
+    }
+  }, [selectedPresetTemplateId, selectedReportId]);
+
   function getSelectedReportTableSetup(tableSetup?: CustomizeReportTableSetup) {
+    if (selectedReportId === AccountsPayableVoucherReportId) {
+      return getAccountsPayableVoucherTableSetup(tableSetup);
+    }
+
     if (selectedReportId === PurchaseRequestReportId) {
       return getPurchaseRequestCustomizeReportTableSetup(tableSetup);
     }
@@ -212,6 +234,12 @@ export function useCustomizeReportDesigner() {
       return normalizeCashAdvanceLayout(layout);
     }
     if (selectedReportId === "cash-disbursement-petty-cash-replenishment") {
+      return normalizePettyCashReplenishmentLayout(layout);
+    }
+    if (selectedReportId === "cash-disbursement-revolving-fund") {
+      return normalizePettyCashVoucherLayout(layout, false);
+    }
+    if (selectedReportId === "cash-disbursement-revolving-fund-replenishment") {
       return normalizePettyCashReplenishmentLayout(layout);
     }
     if (selectedReportId === PurchaseRequestReportId) {
@@ -393,7 +421,11 @@ export function useCustomizeReportDesigner() {
   }
 
   function restoreLayoutSnapshot(layout: CustomizeReportLayout) {
-    const nextLayout = cloneLayout(normalizeLayoutForSelectedReport(layout));
+    const sourceLayout =
+      selectedReportId === AccountsPayableVoucherReportId && isLegacyAccountsPayableVoucherLayout(layout)
+        ? AccountsPayableVoucherStandardDocumentPreset
+        : layout;
+    const nextLayout = cloneLayout(normalizeLayoutForSelectedReport(sourceLayout));
 
     setFields(nextLayout.fields);
     setLines(nextLayout.lines);
@@ -505,7 +537,11 @@ export function useCustomizeReportDesigner() {
         return;
       }
 
-      const nextLayout = normalizeLayoutForSelectedReport(defaultLayout);
+      const sourceLayout =
+        selectedReportId === AccountsPayableVoucherReportId && isLegacyAccountsPayableVoucherLayout(defaultLayout)
+          ? AccountsPayableVoucherStandardDocumentPreset
+          : defaultLayout;
+      const nextLayout = normalizeLayoutForSelectedReport(sourceLayout);
 
       setFields(nextLayout.fields);
       setLines(nextLayout.lines);
@@ -579,8 +615,10 @@ export function useCustomizeReportDesigner() {
     if (selectedReport?.id === PurchaseOrderReportId) {
       return {
         ...data,
+        branchName: activeBranchName ?? "",
         companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
         companyAddress: workspaceCompany?.address ?? "",
+        companyWebsite: workspaceCompany?.website ?? "",
         companyContactLine: [
           workspaceCompany?.contactNumber ? `Contact: ${workspaceCompany.contactNumber}` : "",
           workspaceCompany?.website ? `Website: ${workspaceCompany.website}` : "",
@@ -599,6 +637,7 @@ export function useCustomizeReportDesigner() {
         companyTinLine: workspaceCompany?.tin ? `TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
         companyAddress: workspaceCompany?.address ?? "",
         companyWebsite: workspaceCompany?.website ?? "",
+        telephoneNo: workspaceCompany?.contactNumber ?? "",
         companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
         logoImageUrl: workspaceCompany?.logoUrl ?? companyLogoUrl,
         referenceCodeImage: createCustomizeReportCodeDataUrl(
@@ -619,11 +658,38 @@ export function useCustomizeReportDesigner() {
         companyEmail: workspaceCompany?.email ? `Email: ${workspaceCompany.email}` : "",
       };
     }
+    if (selectedReport?.id === AccountsPayableVoucherReportId) {
+      return {
+        ...data,
+        companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
+        companyAddress: workspaceCompany?.address ?? "",
+        companyTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : "",
+        companyWebsite: workspaceCompany?.website ?? "",
+        companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
+        logoImageUrl: workspaceCompany?.logoUrl || companyLogoUrl,
+        referenceCodeImage: createCustomizeReportCodeDataUrl(
+          fields.find((field) => field.binding === "referenceCodeImage")?.codeFormat || "qrcode",
+          String(data.documentNo ?? ""),
+        ),
+      };
+    }
 
     return data;
-  }, [activeCompany?.companyName, companyLogoUrl, fields, selectedReport, tableSetup.previewRows, workspaceCompany]);
+  }, [activeBranchName, activeCompany?.companyName, companyLogoUrl, fields, selectedReport, tableSetup.previewRows, workspaceCompany]);
 
-  const templatePreview = useMemo(() => buildReportTemplate(fields, lines, pageSetup, tableSetup), [fields, lines, pageSetup, tableSetup]);
+  const templatePreview = useMemo(
+    () =>
+      buildReportTemplate(
+        fields,
+        lines,
+        pageSetup,
+        tableSetup,
+        selectedReportId === AccountsPayableVoucherReportId && fields.some((field) => field.id.startsWith("apv-standard-"))
+          ? getAccountsPayableVoucherPostTableTemplate(tableSetup)
+          : "",
+      ),
+    [fields, lines, pageSetup, selectedReportId, tableSetup],
+  );
   const { handlePreviewPdf, isRendering } = useCustomizeReportPdfPreview({
     pageSetup,
     reportData,
@@ -1748,7 +1814,9 @@ export function useCustomizeReportDesigner() {
   }
 
   function handleApplyPresetTemplate() {
-    const selectedTemplate = CustomizeReportPresetTemplates.find((template) => template.id === selectedPresetTemplateId);
+    const selectedTemplate = getCustomizeReportPresetTemplates(selectedReportId).find(
+      (template) => template.id === selectedPresetTemplateId,
+    );
 
     if (!selectedTemplate) {
       toast.error("Select a preset template before applying.");

@@ -96,6 +96,10 @@ export function getTableSetupWithDefaults(
 }
 
 export function getPurchaseOrderCustomizeReportTableSetup(tableSetup?: CustomizeReportTableSetup) {
+  if (tableSetup?.columns.some((column) => column.key === "discountRate")) {
+    return getTableSetupWithDefaults(tableSetup, tableSetup.columns);
+  }
+
   const legacyTable = tableSetup?.x === 29 && tableSetup.y === 370 && tableSetup.width === 737;
   const previousColumnWidths: Record<string, number> = {
     lineNo: 61,
@@ -528,19 +532,24 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
     return {
       ...data,
       companyName: "",
+      branchName: "",
       vatRegTin: "",
       companyAddress: "",
+      companyWebsite: "",
       companyContactLine: "",
       logoImageUrl: "",
       telephoneNo: "",
       reportTitle: "PURCHASE ORDER",
+      documentSubtitle: "",
       purchaseType: "",
       documentNo: "",
       documentDate: "",
       deliveryDate: "",
+      status: "",
       partyName: "",
       contactPerson: "",
       contactNo: "",
+      emailAddress: "",
       address: "",
       amountExVat: "",
       discountAmount: "",
@@ -548,16 +557,71 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
       totalVatAmount: "",
       totalAmount: "",
       currency: "",
+      companyTin: "",
       totalAmountWithCurrency: "",
+      totalGrossWithCurrency: "",
+      discountWithCurrency: "",
+      vatWithCurrency: "",
       currencySymbol: "",
       projectCode: "",
       projectName: "",
+      reference: "",
+      remarks: "",
+      termsOfPayment: "",
+      termsAndConditions: "",
+      reviewedBy: "",
+      referenceCodeImage: "",
+      verificationLabel: "",
+      generatedFooter: "",
+      amountInWords: "",
       purpose: "",
       preparedBy: "",
       verifiedBy: "",
       recommendedBy: "",
       approvedBy: "",
       items: [],
+    };
+  }
+
+  if (report.id === "accounts-payable-accounts-payable-voucher") {
+    return {
+      ...data,
+      companyName: "",
+      companyAddress: "",
+      companyTin: "",
+      companyWebsite: "",
+      companyContactLine: "",
+      logoImageUrl: "",
+      reportTitle: "ACCOUNTS PAYABLE VOUCHER",
+      documentSubtitle: "",
+      documentNo: "",
+      documentDate: "",
+      dueDate: "",
+      status: "",
+      partyName: "",
+      address: "",
+      contactPerson: "",
+      contactNo: "",
+      termsOfPayment: "",
+      currency: "",
+      exchangeRate: "",
+      payableAccount: "",
+      projectName: "",
+      costCenter: "",
+      amountInWords: "",
+      totalGrossWithCurrency: "",
+      totalNetWithCurrency: "",
+      totalVatWithCurrency: "",
+      totalEwtWithCurrency: "",
+      totalAmountWithCurrency: "",
+      preparedBy: "",
+      verifiedBy: "",
+      approvedBy: "",
+      referenceCodeImage: "",
+      remarks: "",
+      generatedAt: "",
+      items: [],
+      accountingEntries: [],
     };
   }
 
@@ -727,8 +791,10 @@ export function buildReportTemplate(
   lines: CustomizeReportLine[],
   pageSetup: CustomizeReportPageSetup,
   tableSetup: CustomizeReportTableSetup,
+  afterItemsHtml = "",
 ) {
   const visibleColumns = tableSetup.columns.filter((column) => column.visible);
+  const isPurchaseRequestLayout = fields.some((field) => field.id === "pr-logo");
   const pdfFooterReservedHeight = 22;
   const tableBorderCss = getTableBorderCss(tableSetup);
   const repeatedHeaderFields = fields.filter((field) => field.visible && field.repeatOnEveryPage);
@@ -866,7 +932,7 @@ export function buildReportTemplate(
 		.report-page { position: relative; width: ${pageSetup.width}px; min-height: ${printablePageHeight}px; overflow: visible; background: #fff; }
 		.report-field { position: absolute; overflow: hidden; line-height: 1.25; white-space: pre-wrap; }
 		.pr-status-field { display: flex; align-items: center; }
-		.pr-purpose-field { border: 1px solid #cbd5e1; padding: 7px 10px; }
+		.pr-purpose-field { border: ${isPurchaseRequestLayout ? "0" : "1px solid #cbd5e1"}; padding: 7px 10px; }
 		.pr-signature-heading { display: flex; align-items: center; padding: 0 9px; }
 		.report-image { position: absolute; object-fit: contain; }
 		.report-code { position: absolute; object-fit: contain; }
@@ -914,6 +980,7 @@ export function buildReportTemplate(
 				${tableFooter}
 			</tbody>
 		</table>
+		${afterItemsHtml}
 		${endFields.length || endLines.length ? `<div class="report-end-section">${endSectionLines}${endSectionFields}</div>` : ""}
 	</div>
 	</td></tr></tbody>

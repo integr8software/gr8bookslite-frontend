@@ -66,7 +66,7 @@ export function DisbursementVoucherDetailsFields({
   return (
     <div className="grid min-w-0 gap-4 xl:grid-cols-2">
       <ModuleSection number={1} title="Supplier & Payment Information" collapsible>
-        <div className="grid min-w-0 gap-x-8 gap-y-4 xl:grid-cols-2">
+        <div className="transaction-compact-fields grid min-w-0 gap-2.5 xl:grid-cols-2">
           <TransactionField label="Party Name" error={errors.partyName} isRequired>
             <AppLookupDropdown
               value={values.partyCode}
@@ -173,7 +173,7 @@ export function DisbursementVoucherDetailsFields({
                 value={values.remarks}
                 readOnly={isReadonly}
                 onChange={(event) => onUpdateField("remarks", event.target.value)}
-                className={`${TransactionFieldClassName} min-h-28 max-w-full resize py-3`}
+                className={`${TransactionFieldClassName} min-h-24 max-w-full resize py-3`}
                 counterMode="used"
                 placeholder="Optional Remarks"
               />
@@ -183,7 +183,7 @@ export function DisbursementVoucherDetailsFields({
       </ModuleSection>
       <ModuleSection number={2} title="Voucher Information" collapsible>
         {bankInformation ?? (
-          <div className="grid min-w-0 gap-x-8 gap-y-4 md:grid-cols-2">
+          <div className="transaction-compact-fields grid min-w-0 gap-2.5 md:grid-cols-2">
             <TransactionTextField value={values.voucherNo} isReadonly isRequired label="DV No." error={errors.voucherNo} onValueChange={() => undefined} placeholder="Auto Generated DV Transaction Number" />
             <TransactionTextField value={values.voucherDate} isReadonly={isReadonly} isRequired label="DV Date" error={errors.voucherDate} type="date" onValueChange={(value) => onUpdateField("voucherDate", value)} />
             <TransactionTextField value={values.status} isReadonly label="Status" error={errors.status} onValueChange={() => undefined} />

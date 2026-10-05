@@ -135,7 +135,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
   }
 
   return (
-    <div className="flex max-w-full flex-col overflow-hidden bg-white text-darknavy">
+    <div className="flex h-dvh min-h-0 max-w-full flex-col overflow-hidden bg-white text-darknavy">
       <MainActivityLogger breadcrumbs={breadcrumbs} currentBranch={currentBranch} />
       <MainNavigationProgress />
 

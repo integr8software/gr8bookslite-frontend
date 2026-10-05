@@ -1,12 +1,12 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ModuleDataEntryActionGroup } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryActionGroup";
 import { ModuleDataEntryError } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryError";
 import { ModuleDataEntryFooter } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryFooter";
 import { ModuleDataEntryHeader } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryHeader";
 import { ModuleDataEntryTable } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryTable";
-import { formatEntryCountLabel } from "@/app/src/ui/shared/module/module-data-entry/utils";
+import { clampColumnWidth, formatEntryCountLabel } from "@/app/src/ui/shared/module/module-data-entry/utils";
 import type { ModuleDataEntryProps } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 
 export type {
@@ -37,6 +37,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   toolbarActions = [],
   canConfigureColumnsWhenReadonly = false,
   canManageRowsWhenReadonly = false,
+  stickySummaryRow = true,
   isDraggable = false,
   isReadonly,
   hideHeader = false,
@@ -72,6 +73,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   const [openAddMenu, setOpenAddMenu] = useState<"footer" | "header" | null>(null);
   const [openClearMenu, setOpenClearMenu] = useState<"footer" | "header" | null>(null);
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
+  const [resizedColumnWidths, setResizedColumnWidths] = useState<Record<string, number>>({});
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const shouldScrollToBottomAfterAddRef = useRef(false);
   const canEditRows = !isReadonly;
@@ -91,6 +93,18 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   const hasExportActions = Boolean(onExport) || exportOptions.length > 0;
   const shouldShowActions = hasHeaderActions || hasExportActions;
   const entryCountLabel = formatEntryCountLabel(rows.length, emptyRowLabel);
+  const displayColumns = useMemo(
+    () => columns.map((column) => ({ ...column, width: resizedColumnWidths[column.id] ?? column.width })),
+    [columns, resizedColumnWidths],
+  );
+
+  const handleUpdateColumnWidth = useCallback(
+    (columnId: string, width: number) => {
+      setResizedColumnWidths((currentWidths) => ({ ...currentWidths, [columnId]: clampColumnWidth(width) }));
+      onUpdateColumnWidth?.(columnId, width);
+    },
+    [onUpdateColumnWidth],
+  );
 
   function isNearScrollBottom() {
     const scrollContainer = scrollContainerRef.current;
@@ -99,8 +113,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
       return false;
     }
 
-    const bottomDistance =
-      scrollContainer.scrollHeight - scrollContainer.scrollTop - scrollContainer.clientHeight;
+    const bottomDistance = scrollContainer.scrollHeight - scrollContainer.scrollTop - scrollContainer.clientHeight;
 
     return bottomDistance <= 64;
   }
@@ -141,7 +154,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         onToggleColumnRequired={onToggleColumnRequired}
         onToggleColumnVisibility={onToggleColumnVisibility}
         onUpdateColumnHeader={onUpdateColumnHeader}
-        onUpdateColumnWidth={onUpdateColumnWidth}
+        onUpdateColumnWidth={handleUpdateColumnWidth}
         onAddOpenChange={(isOpen) => {
           setOpenAddMenu(isOpen ? placement : null);
           if (isOpen) {
@@ -176,7 +189,9 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   }, [rows.length]);
 
   return (
-    <section className={`overflow-hidden ${isSquare ? "rounded-none" : "rounded-lg"} border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5`}>
+    <section
+      className={`module-data-entry-compact overflow-hidden ${isSquare ? "rounded-none" : "rounded-lg"} border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5`}
+    >
       {!hideHeader ? (
         <ModuleDataEntryHeader
           actions={renderActions("header")}
@@ -186,10 +201,11 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         />
       ) : null}
       <ModuleDataEntryTable
-        columns={columns}
+        columns={displayColumns}
         emptyRowLabel={emptyRowLabel}
         getCellValue={getCellValue}
         canConfigureColumnsWhenReadonly={canConfigureColumnsWhenReadonly}
+        stickySummaryRow={stickySummaryRow}
         isDraggable={isDraggable}
         isReadonly={isReadonly}
         isRowNumberColumnFixed={isRowNumberColumnFixed}
@@ -209,23 +225,15 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         onMoveRow={onMoveRow}
         onPasteCells={onPasteCells}
         onHideColumn={
-          onRemoveColumn
-            ? undefined
-            : onToggleColumnVisibility
-              ? (columnId) => onToggleColumnVisibility(columnId, false)
-              : undefined
+          onRemoveColumn ? undefined : onToggleColumnVisibility ? (columnId) => onToggleColumnVisibility(columnId, false) : undefined
         }
         onRemoveColumn={onRemoveColumn}
         onRemoveRow={onRemoveRow}
         onUpdateColumnHeader={onUpdateColumnHeader}
-        onUpdateColumnWidth={onUpdateColumnWidth}
+        onUpdateColumnWidth={handleUpdateColumnWidth}
       />
       {!hideFooter ? (
-        <ModuleDataEntryFooter
-          actions={renderActions("footer")}
-          details={footerDetails}
-          entryCountLabel={entryCountLabel}
-        />
+        <ModuleDataEntryFooter actions={renderActions("footer")} details={footerDetails} entryCountLabel={entryCountLabel} />
       ) : null}
       {error ? <ModuleDataEntryError error={error} /> : null}
     </section>

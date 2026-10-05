@@ -316,15 +316,15 @@ export function usePurchaseRequestFormPage() {
     toast.success("Source transaction copied.");
   }
 
-  async function handleSubmit(saveAsDraft = false) {
+  async function handleSubmit(saveAsDraft = false, navigateAfterSave = true): Promise<string | undefined> {
     if (isReadonly || isSubmittingRef.current) {
-      return;
+      return undefined;
     }
 
     const releaseSubmitLock = acquireModuleActionLock(`purchasing:purchase-request:submit:${mode}:${params.recordId ?? values.transNo}`);
 
     if (!releaseSubmitLock) {
-      return;
+      return undefined;
     }
 
     isSubmittingRef.current = true;
@@ -337,7 +337,7 @@ export function usePurchaseRequestFormPage() {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();
-      return;
+      return undefined;
     }
 
     try {
@@ -358,12 +358,19 @@ export function usePurchaseRequestFormPage() {
       }
 
       draft.clearDraft();
-      router.push(`${PurchaseRequestHref}/view/${nextRequest.id}`);
+      if (navigateAfterSave) {
+        router.push(`${PurchaseRequestHref}/view/${nextRequest.id}`);
+      }
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+      releaseSubmitLock();
+      return nextRequest.id;
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not save the purchase request. Please try again.");
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();
+      return undefined;
     }
   }
 

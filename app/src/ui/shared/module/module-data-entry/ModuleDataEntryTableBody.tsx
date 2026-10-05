@@ -128,7 +128,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 								draggable={canEditRows && isDraggable}
 								onDragStart={() => onStartRowDrag(row.id)}
 								className={joinClasses(
-									"inline-flex h-8 min-w-7 items-center justify-center rounded-md px-1 text-xs font-semibold text-darknavy/70",
+								"inline-flex h-8 min-w-7 items-center justify-center rounded-md px-1 text-xs font-semibold text-darknavy/70",
 									canEditRows &&
 										isDraggable &&
 										"cursor-grab hover:bg-skyblue/10 hover:text-darknavy active:cursor-grabbing",

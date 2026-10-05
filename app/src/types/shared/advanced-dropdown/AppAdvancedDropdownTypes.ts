@@ -21,6 +21,8 @@ export type AppAdvancedDropdownOptionView = "grid" | "list";
 
 export type AppAdvancedDropdownSelectionMode = "single" | "multiple";
 
+import type { CSSProperties } from "react";
+
 export type AppAdvancedDropdownProps = {
 	addAction?: AppAdvancedDropdownAddAction;
 	"aria-describedby"?: string;
@@ -30,6 +32,8 @@ export type AppAdvancedDropdownProps = {
 	ariaInvalid?: boolean;
 	ariaLabelledBy?: string;
 	className?: string;
+	centerContent?: boolean;
+	controlStyle?: CSSProperties;
 	disabled?: boolean;
 	emptyMessage?: string;
 	id?: string;

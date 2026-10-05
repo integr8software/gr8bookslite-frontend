@@ -73,6 +73,8 @@ export function AppAdvancedDropdown({
 	ariaInvalid,
 	ariaLabelledBy,
 	className,
+	centerContent = false,
+	controlStyle,
 	disabled = false,
 	emptyMessage = "No options found.",
 	id,
@@ -623,6 +625,7 @@ export function AppAdvancedDropdown({
 			<div
 				ref={controlRef}
 				id={controlId}
+				style={controlStyle}
 				role="combobox"
 				aria-controls={listboxId}
 				aria-activedescendant={isOpen ? activeOptionId : undefined}
@@ -657,8 +660,8 @@ export function AppAdvancedDropdown({
 						className={joinClasses(
 							"min-w-0 flex-1",
 							isMultiple
-								? "flex max-h-20 flex-wrap items-center gap-1.5 overflow-y-auto pr-1"
-								: "grid",
+								? joinClasses("flex max-h-20 flex-wrap items-center gap-1.5 overflow-y-auto pr-1", centerContent && "justify-center")
+								: joinClasses("grid", centerContent && "justify-items-center text-center"),
 						)}
 					>
 						{selectedOptions.length > 0 ? (
@@ -677,6 +680,7 @@ export function AppAdvancedDropdown({
 									disabled={disabled}
 									option={selectedOptions[0]}
 									showDetails={showSelectedDetails}
+									centerContent={centerContent}
 								/>
 							)
 						) : (
@@ -684,6 +688,7 @@ export function AppAdvancedDropdown({
 								title={placeholder}
 								className={joinClasses(
 									"app-advanced-dropdown-placeholder block truncate px-0.5 text-darknavy/35",
+									centerContent && "w-full text-center",
 									isMultiple ? "py-1.5" : "py-1",
 									disabled && "text-darknavy/32",
 								)}

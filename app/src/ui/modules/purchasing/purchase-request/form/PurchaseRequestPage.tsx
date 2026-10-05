@@ -2,10 +2,15 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter, useSearchParams } from "next/navigation";
+import toast from "react-hot-toast";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { WorkspaceAuditLogsHref } from "@/app/src/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { PurchaseRequestHref } from "@/app/src/constants/modules/purchasing/purchase-request/PurchaseRequestConstants";
+import { PurchaseOrderHref } from "@/app/src/constants/modules/purchasing/purchase-order/PurchaseOrderConstants";
+import { AccountsPayableVoucherHref } from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
+import { getDisbursementVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { ResponsibilityCenterInitialFormValues } from "@/app/src/data/modules/financial-maintenance/responsibility-center/ResponsibilityCenterData";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { getDefaultPartyPurchaseType } from "@/app/src/data/modules/party-management/PartyPurchaseTypeData";
@@ -19,6 +24,9 @@ import type { PartyAddress, PartyInformationRecord } from "@/app/src/types/modul
 import type { ProjectMaintenance } from "@/app/src/types/modules/project-maintenance/ProjectMaintenanceTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import { usePurchaseRequestFormPage } from "@/app/src/hooks/modules/purchasing/purchase-request/usePurchaseRequestFormPage";
+import { usePurchaseOrderStore } from "@/app/src/hooks/modules/purchasing/purchase-order/usePurchaseOrder";
+import { useAccountsPayableVoucherStore } from "@/app/src/hooks/modules/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
+import { useDisbursementVoucherStore } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
 import { usePurchaseRequestApprovalHistory } from "@/app/src/hooks/modules/purchasing/purchase-request/usePurchaseRequestApprovalHistory";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
@@ -31,6 +39,8 @@ import { PurchaseRequestPreviewDrawer } from "@/app/src/ui/modules/purchasing/pu
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 import { ModuleReferenceTable } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
+import { ModuleTransactionTracker } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionTracker";
+import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
 import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 import { PurchaseRequestFileAttachmentFields } from "@/app/src/ui/modules/purchasing/purchase-request/action/PurchaseRequestFileAttachmentFields";
 import { applyPurchaseRequestOcr } from "@/app/src/services/ocr/mappers/PurchaseRequestOcrMapper";
@@ -57,6 +67,41 @@ export function PurchaseRequestActionPage() {
 
 function PurchaseRequestActionPageInner() {
   const page = usePurchaseRequestFormPage();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const purchaseOrderStore = usePurchaseOrderStore();
+  const accountsPayableVoucherStore = useAccountsPayableVoucherStore();
+  const disbursementVoucherStore = useDisbursementVoucherStore();
+  const workflowApvId = searchParams.get("workflowApvId") ?? "";
+  const workflowDvId = searchParams.get("workflowDvId") ?? "";
+  const relatedPurchaseOrder = purchaseOrderStore.orders.find(
+    (order) =>
+      (Boolean(page.existingRequest?.id) && order.purchaseRequestId === page.existingRequest?.id) ||
+      (Boolean(page.values.transNo.trim()) && order.prNo.trim().toLowerCase() === page.values.transNo.trim().toLowerCase()),
+  );
+  const relatedApv = useMemo(() => {
+    const workflowApv = accountsPayableVoucherStore.records.find((voucher) => voucher.id === workflowApvId);
+    if (workflowApv) return workflowApv;
+    if (!relatedPurchaseOrder) return undefined;
+    const purchaseOrderRefs = [relatedPurchaseOrder.id, relatedPurchaseOrder.transNo];
+    return accountsPayableVoucherStore.records.find((voucher) =>
+      purchaseOrderRefs.some((reference) =>
+        referenceMatches(voucher.referenceNo, reference) ||
+        voucher.expenseLines.some((line) => referenceMatches(line.referenceNo, reference)),
+      ),
+    );
+  }, [accountsPayableVoucherStore.records, relatedPurchaseOrder, workflowApvId]);
+  const relatedDv = useMemo(() => {
+    const workflowDv = disbursementVoucherStore.vouchers.find((voucher) => voucher.id === workflowDvId);
+    if (workflowDv) return workflowDv;
+    if (!relatedApv) return undefined;
+    return disbursementVoucherStore.vouchers.find((voucher) =>
+      voucher.referenceModule.toLowerCase().includes("accounts payable voucher") &&
+      (referenceMatches(voucher.voucherReferenceNo, relatedApv.transactionNo) ||
+        referenceMatches(voucher.invoiceReferenceNo, relatedApv.transactionNo) ||
+        referenceMatches(voucher.voucherReferenceNo, `APV:${relatedApv.transactionNo}`)),
+    );
+  }, [disbursementVoucherStore.vouchers, relatedApv, workflowDvId]);
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const partyStore = usePartyManagementStore();
@@ -66,6 +111,89 @@ function PurchaseRequestActionPageInner() {
     page.existingRequest?.id,
     page.mode !== "add",
   );
+  async function handleTrackerStepClick(step: { code: string; href?: string }) {
+    if (step.code === "PR") return;
+    if ((step.code === "PO" || step.code === "APV" || step.code === "DV") && page.values.status !== "Posted") {
+      const requestId = page.isReadonly || page.values.status === "For Approval"
+        ? page.existingRequest?.id
+        : await page.handleSubmit(false, false);
+      if (!requestId) return;
+
+      const nextStepHref = relatedPurchaseOrder
+        ? `${PurchaseOrderHref}/view/${relatedPurchaseOrder.id}`
+        : `${PurchaseOrderHref}/add?sourcePurchaseRequestId=${encodeURIComponent(requestId)}`;
+      const nextStep = new URL(nextStepHref, window.location.origin);
+      nextStep.searchParams.set("workflowPurchaseRequestNo", page.values.transNo);
+      for (const key of ["workflowApvId", "workflowApvNo", "workflowDvId", "workflowDvNo"]) {
+        const value = searchParams.get(key);
+        if (value) nextStep.searchParams.set(key, value);
+      }
+      showApprovalRequiredToast({
+        moduleCode: "PR",
+        moduleLabel: "Purchase Request",
+        documentNo: page.values.transNo,
+        referenceId: requestId,
+        returnTo: `${nextStep.pathname}${nextStep.search}`,
+        navigate: router.push,
+      });
+      return;
+    }
+    if (step.code === "APV") {
+      if (relatedApv) {
+        router.push(`${AccountsPayableVoucherHref}/view/${relatedApv.id}`);
+        return;
+      }
+      if (!relatedPurchaseOrder) {
+        toast.error("Create a Purchase Order from this Purchase Request before proceeding to an AP Voucher.");
+        return;
+      }
+      const target = new URL(`${PurchaseOrderHref}/view/${relatedPurchaseOrder.id}`, window.location.origin);
+      for (const key of ["workflowApvId", "workflowApvNo", "workflowDvId", "workflowDvNo"]) {
+        const value = searchParams.get(key);
+        if (value) target.searchParams.set(key, value);
+      }
+      target.searchParams.set("workflowPurchaseRequestNo", page.values.transNo);
+      router.push(`${target.pathname}${target.search}`);
+      return;
+    }
+    if (step.code === "DV") {
+      if (relatedDv) {
+        router.push(getDisbursementVoucherViewLink(relatedDv.id));
+        return;
+      }
+      toast.error("Create a Purchase Order and AP Voucher before proceeding to a Disbursement Voucher.");
+      return;
+    }
+
+    if (step.code === "PO") {
+      if (page.isReadonly && page.existingRequest?.id) {
+        if (relatedPurchaseOrder) {
+          const target = new URL(`${PurchaseOrderHref}/view/${relatedPurchaseOrder.id}`, window.location.origin);
+          for (const key of ["workflowApvId", "workflowApvNo", "workflowDvId", "workflowDvNo"]) {
+            const value = searchParams.get(key);
+            if (value) target.searchParams.set(key, value);
+          }
+          router.push(`${target.pathname}${target.search}`);
+          return;
+        }
+        const target = new URL(`${PurchaseOrderHref}/add?sourcePurchaseRequestId=${encodeURIComponent(page.existingRequest.id)}`, window.location.origin);
+        for (const key of ["workflowPurchaseOrderNo", "workflowApvId", "workflowApvNo", "workflowDvId", "workflowDvNo"]) {
+          const value = searchParams.get(key);
+          if (value) target.searchParams.set(key, value);
+        }
+        router.push(`${target.pathname}${target.search}`);
+        return;
+      }
+
+      const requestId = await page.handleSubmit(false, false);
+      if (requestId) {
+        router.push(`${PurchaseOrderHref}/add?sourcePurchaseRequestId=${encodeURIComponent(requestId)}`);
+      }
+      return;
+    }
+
+    if (step.href) router.push(step.href);
+  }
   const approvalTransactionsQuery = useQuery({
     queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId),
     queryFn: GetApprovalTransactions,
@@ -229,6 +357,45 @@ function PurchaseRequestActionPageInner() {
           setIsSaveDialogOpen(true);
         }}
         onDiscardDraft={() => setIsDiscardDialogOpen(true)}
+      />
+
+      <ModuleTransactionTracker
+        currentStep="PR"
+        onStepClick={handleTrackerStepClick}
+        steps={[
+          {
+            code: "PR",
+            label: "Purchase Request",
+            documentNo: page.values.transNo,
+            href: page.existingRequest?.id ? `${PurchaseRequestHref}/view/${page.existingRequest.id}` : undefined,
+          },
+          {
+            code: "PO",
+            label: "Purchase Order",
+            documentNo: relatedPurchaseOrder?.transNo || searchParams.get("workflowPurchaseOrderNo") || undefined,
+            href: relatedPurchaseOrder
+              ? `${PurchaseOrderHref}/view/${relatedPurchaseOrder.id}`
+              : page.existingRequest?.id
+                ? `${PurchaseOrderHref}/add?sourcePurchaseRequestId=${encodeURIComponent(page.existingRequest.id)}`
+                : undefined,
+          },
+          {
+            code: "APV",
+            label: "AP Voucher",
+            documentNo: relatedApv?.transactionNo || searchParams.get("workflowApvNo") || undefined,
+            href: relatedApv
+              ? `${AccountsPayableVoucherHref}/view/${relatedApv.id}`
+              : workflowApvId
+                ? `${AccountsPayableVoucherHref}/view/${workflowApvId}`
+                : undefined,
+          },
+          {
+            code: "DV",
+            label: "Disbursement Voucher",
+            documentNo: relatedDv?.voucherNo || searchParams.get("workflowDvNo") || undefined,
+            href: relatedDv ? getDisbursementVoucherViewLink(relatedDv.id) : undefined,
+          },
+        ]}
       />
 
       <PurchaseRequestDetailsForm
@@ -506,6 +673,16 @@ function buildPurchaseRequestApprovalTimeline({
   }
 
   return events;
+}
+
+function referenceMatches(references: string | null | undefined, candidate: string): boolean {
+  const normalizedCandidate = candidate.trim().toLowerCase();
+  if (!normalizedCandidate || !references) return false;
+
+  return references.split(/[;,]/).some((reference) => {
+    const normalizedReference = reference.trim().toLowerCase();
+    return normalizedReference === normalizedCandidate || normalizedReference.endsWith(`:${normalizedCandidate}`);
+  });
 }
 
 function createPartyOptions(records: PartyInformationRecord[]): AppAdvancedDropdownOption[] {

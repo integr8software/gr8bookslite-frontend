@@ -57,7 +57,6 @@ import {
   type ModuleDataEntryColumnOption,
 } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
 import { clampColumnWidth } from "@/app/src/ui/shared/module/module-data-entry/utils";
-import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { createEwtOptions, createVatOptions } from "@/app/src/ui/shared/transaction-setup/AppTaxRateDialog";
 import { useMemo, useState } from "react";
 
@@ -240,7 +239,7 @@ export function AccountsPayableVoucherAccountingTable({
         error={page.errors.accountingEntries ?? page.errors.balance}
         canConfigureColumnsWhenReadonly
         footerDetails={
-          <span className={joinClasses("text-sm font-semibold", page.accountingTotals.isBalanced ? "text-emerald-700" : "text-coralpink")}>
+          <span className="text-sm font-semibold text-darknavy">
             Variance: {formatAccountsPayableVoucherAmount(Math.abs(page.accountingTotals.variance))}
           </span>
         }

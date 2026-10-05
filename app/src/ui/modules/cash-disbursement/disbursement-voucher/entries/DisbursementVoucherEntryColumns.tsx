@@ -39,6 +39,7 @@ export function createDisbursementAccountingEntryColumns({
   columnLabels,
   columnWidths,
   ewtOptions,
+  expenseAccounts,
   isReadonly,
   onAccountTitleLookupOpen,
   onAddPartyName,
@@ -82,7 +83,8 @@ export function createDisbursementAccountingEntryColumns({
             onUpdateEntryFields(entry.id, {
               accountCode: account?.accountNumber ?? "",
               accountName: account?.accountName ?? "",
-              ...(account ? {} : { disbursementType: "" }),
+              disbursementType:
+                expenseAccounts.find((expenseAccount) => expenseAccount.accountNumber === account?.accountNumber)?.accountName ?? "",
             })
           }
         />
@@ -108,7 +110,7 @@ export function createDisbursementAccountingEntryColumns({
       renderCell: (entry) => (
         <ModuleDataEntryReadonlyCell
           align="right"
-          value={Number(entry.credit) !== 0 ? formatAmount(entry.credit) : "0.00"}
+          value={Number(entry.credit) === 0 ? null : formatAmount(entry.credit)}
         />
       ),
     },
@@ -313,7 +315,7 @@ export function createDisbursementAccountingEntryColumns({
           placeholder="Select VAT Type"
           searchPlaceholder="Search VAT Type"
           readOnly={isReadonly}
-          value={isGeneratedVatEntry(entry) ? (entry.vatType ?? entry.taxDetails?.vatCode ?? "") : ""}
+          value={entry.vatType || entry.taxDetails?.vatCode || ""}
           onOpen={onTaxLookupOpen}
           onChange={(value) => onUpdateEntry(entry.id, "vatType", String(value ?? ""))}
         />
@@ -333,7 +335,7 @@ export function createDisbursementAccountingEntryColumns({
           placeholder="Select EWT Code"
           searchPlaceholder="Search tax name, code, rate, or description"
           readOnly={isReadonly}
-          value={isGeneratedEwtEntry(entry) ? (entry.ewtCode ?? entry.taxDetails?.ewtCode ?? "") : ""}
+          value={entry.ewtCode || entry.taxDetails?.ewtCode || ""}
           onOpen={onTaxLookupOpen}
           onChange={(value) => onUpdateEntry(entry.id, "ewtCode", String(value ?? ""))}
         />

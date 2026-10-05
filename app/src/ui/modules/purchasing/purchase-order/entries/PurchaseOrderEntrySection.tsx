@@ -100,6 +100,18 @@ export function PurchaseOrderEntrySection({
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const atcOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
   const totals = useMemo(() => getPurchaseOrderTotals({ items: rows }), [rows]);
+  const quantityTotals = useMemo(
+    () =>
+      rows.reduce(
+        (current, row) => ({
+          poQuantity: current.poQuantity + (Number(row.quantity) || 0),
+          prQuantity: current.prQuantity + (Number(row.prQuantity) || 0),
+        }),
+        { poQuantity: 0, prQuantity: 0 },
+      ),
+    [rows],
+  );
+  const weightedAveragePrice = quantityTotals.poQuantity > 0 ? totals.grossAmount / quantityTotals.poQuantity : 0;
   const allColumns = useMemo<ModuleDataEntryColumn<PurchaseOrderItem>[]>(
     () =>
       createPurchaseOrderLineColumns(
@@ -276,11 +288,14 @@ export function PurchaseOrderEntrySection({
         isReadonly={isReadonly}
         rows={rows}
         summaryCells={{
+          cost: formatPurchaseOrderAmount(weightedAveragePrice),
           ewt: formatPurchaseOrderAmount(totals.ewtAmount),
           discountAmount: formatPurchaseOrderAmount(totals.discountAmount),
           grossAmount: formatPurchaseOrderAmount(totals.grossAmount),
           netAmount: formatPurchaseOrderAmount(totals.netAmount),
           netOfVatAmount: formatPurchaseOrderAmount(totals.netOfVatAmount),
+          prQuantity: formatPurchaseOrderAmount(quantityTotals.prQuantity),
+          quantity: formatPurchaseOrderAmount(quantityTotals.poQuantity),
           vatAmount: formatPurchaseOrderAmount(totals.vatAmount),
         }}
         summaryRowHeader="Totals"
@@ -294,6 +309,13 @@ export function PurchaseOrderEntrySection({
         onInsertRow={insertRow}
         onMoveRow={moveRow}
         onRemoveRow={removeRow}
+        onResetColumns={() =>
+          setLineColumnIdsByPurchaseType((current) => {
+            const next = { ...current };
+            delete next[purchaseTypeKey];
+            return next;
+          })
+        }
         onToggleColumnVisibility={(columnId, isVisible) =>
           setLineColumnIdsByPurchaseType((current) => ({
             ...current,

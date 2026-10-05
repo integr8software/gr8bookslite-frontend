@@ -8,8 +8,7 @@ export const PurchaseRequestStatusFilterOptions = [
   { label: "All", value: "all" },
   { label: "Draft", value: "Draft" },
   { label: "For Approval", value: "For Approval" },
-  { label: "Approved", value: "Posted" },
-  { label: "Converted to PO", value: "Converted to PO" },
+  { label: "Posted", value: "Posted" },
   { label: "Disapproved", value: "Disapproved" },
   { label: "Cancelled", value: "Cancelled" },
 ] as const;

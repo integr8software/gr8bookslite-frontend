@@ -14,6 +14,7 @@ import {
 } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
+import { ModuleTransactionViewActions } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionViewActions";
 
 export function PurchaseOrderFormHeader({
 	copyFromRecords,
@@ -39,24 +40,22 @@ export function PurchaseOrderFormHeader({
 			}
 			actions={
 				<>
-					<Link
-						href={PurchaseOrderHref}
-						className={moduleHeaderActionClassNames.secondary}
-					>
-						<ArrowLeft className="h-4 w-4" aria-hidden="true" />
-						Back
-					</Link>
-					<ReportPreviewAction onPreview={onPreview} />
 					{mode === "view" ? (
-						<Link
-							href={`${PurchaseOrderHref}/edit/${recordId ?? ""}`}
-							className={moduleHeaderActionClassNames.primary}
-						>
-							<Save className="h-4 w-4" aria-hidden="true" />
-							Edit
-						</Link>
+						<ModuleTransactionViewActions
+							backHref={PurchaseOrderHref}
+							onPreview={onPreview}
+							editHref={`${PurchaseOrderHref}/edit/${recordId ?? ""}`}
+						/>
 					) : (
 						<>
+							<Link
+								href={PurchaseOrderHref}
+								className={moduleHeaderActionClassNames.secondary}
+							>
+								<ArrowLeft className="h-4 w-4" aria-hidden="true" />
+								Back
+							</Link>
+							<ReportPreviewAction onPreview={onPreview} />
 							<AppCopyFromDropdown
 								lockedPartyName={values.vceName}
 								records={copyFromRecords}

@@ -10,22 +10,18 @@ import type {
   DisbursementVoucherRecord,
   DisbursementVoucherStatus,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
-import type { VoucherReportPreviewFormat } from "@/app/src/types/shared/reports/ReportTypes";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
-import { VoucherReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { DisbursementVoucherActionHistory } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherActionHistory";
 
 export function DisbursementVoucherStatusActions({
   onRequestStatusConfirmation,
   onUpdateStatus,
-  onPreview,
   transaction,
   voucher,
 }: {
   onRequestStatusConfirmation: (status: DisbursementVoucherStatus) => void;
   onUpdateStatus?: (status: DisbursementVoucherStatus) => void;
-  onPreview?: (format: VoucherReportPreviewFormat) => void;
   transaction?: DisbursementTransactionRecord;
   voucher?: DisbursementVoucherRecord;
 }) {
@@ -38,12 +34,10 @@ export function DisbursementVoucherStatusActions({
   return (
     <>
       <div className="flex items-center gap-2 lg:hidden">
-        {onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}
         <DisbursementVoucherActionHistory transaction={transaction} voucher={voucher} />
         <ModuleActionMenu items={actions} label="Disbursement voucher actions" />
       </div>
       <div className="hidden flex-wrap gap-2 lg:flex">
-        {onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}
         <DisbursementVoucherActionHistory transaction={transaction} voucher={voucher} />
         {actions.map((action) => {
           if (action.type === "button") {

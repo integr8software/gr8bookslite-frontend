@@ -340,7 +340,7 @@ export function createAutomaticAccountingEntries(
           accountName: options.bankAccount?.accountTitle ?? "",
         };
     const accountCode = creditAccount.accountCode || existingCreditEntry?.accountCode || "";
-    const accountName = creditAccount.accountName || existingCreditEntry?.accountName || (isCash ? "Cash on Hand" : "Cash in Bank");
+    const accountName = creditAccount.accountName || existingCreditEntry?.accountName || "";
     const paymentEntryAmounts = getSignedAccountingEntryAmounts(totalDisbursementAmount, "credit");
     const settlementText = options.generatedRemarksOverrides?.["auto-payment-credit-current"] ??
       options.generatedRemarksOverrides?.["auto-credit-current"] ??

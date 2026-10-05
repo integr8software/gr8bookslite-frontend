@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Edit3 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import {
   DisbursementVoucherLink,
   DisbursementVoucherStatuses,
@@ -23,6 +23,7 @@ import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleSta
 import { VoucherReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
 import { DisbursementVoucherStatusActions } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherStatusActions";
+import { ModuleTransactionViewActions } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionViewActions";
 
 export function DisbursementVoucherActionHeader({
   mode,
@@ -97,21 +98,21 @@ export function DisbursementVoucherActionHeader({
               />
             ) : null}
             {mode === "view" ? (
-              <>
+              <ModuleTransactionViewActions
+                backHref={returnLink}
+                onBack={onBack}
+                previewAction={onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}
+                editHref={transaction && voucher && canEditDisbursementVoucherStatus(voucher.status)
+                  ? getDisbursementVoucherEditLink(transaction.id)
+                  : undefined}
+              >
                 <DisbursementVoucherStatusActions
                   transaction={transaction}
                   voucher={voucher}
                   onRequestStatusConfirmation={setStatusToConfirm}
                   onUpdateStatus={onUpdateStatus}
-                  onPreview={onPreview}
                 />
-                {transaction && voucher && canEditDisbursementVoucherStatus(voucher.status) ? (
-                  <Link href={getDisbursementVoucherEditLink(transaction.id)} className={moduleHeaderActionClassNames.primary}>
-                    <Edit3 className="h-4 w-4" aria-hidden="true" />
-                    Edit
-                  </Link>
-                ) : null}
-              </>
+              </ModuleTransactionViewActions>
             ) : (
               <span className="inline-flex shrink-0 items-center gap-2">
                 {onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}

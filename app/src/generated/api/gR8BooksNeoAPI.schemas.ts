@@ -7166,6 +7166,7 @@ export interface TransactionNumberSequenceResponseDto {
   padding: number;
   startingNumber: number;
   currentNumber: number;
+  temporaryCurrentNumber: number;
   scope: TransactionNumberSequenceResponseDtoScope;
   /** @nullable */
   branchUnitId: number | null;

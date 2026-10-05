@@ -306,7 +306,7 @@ function getConfirmButtonClassName({ isDisabled, isPending, tone }: { isDisabled
   }
 
   if (tone === AppDialogSuccessTone) {
-    return `${baseClassName} ${disabledClassName} ${pendingClassName} bg-emerald-500 text-white hover:bg-emerald-500/90 focus-visible:ring-emerald-500/35`;
+    return `${baseClassName} ${disabledClassName} ${pendingClassName} app-dialog-primary-button`;
   }
 
   if (tone === AppDialogDeactivateTone) {

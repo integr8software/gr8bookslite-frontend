@@ -1,4 +1,4 @@
-import { Eye, GripVertical, MoreVertical } from "lucide-react";
+import { Eye, MoreVertical } from "lucide-react";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 export type ModuleReferenceRow = {
@@ -38,17 +38,20 @@ export function ModuleReferenceTable({
         <div className="overflow-x-auto">
           <table className="w-max min-w-full table-fixed border-separate border-spacing-0 text-left text-sm text-darknavy">
             <thead>
-              <tr className="bg-skyblue/14 text-xs font-semibold text-darknavy">
-                <th className="sticky top-0 z-40 w-[5rem] min-w-[5rem] border border-skyblue/20 bg-skyblue/14 px-2 py-2 text-center text-darknavy shadow-sm">
+              <tr className="bg-skyblue/14 text-sm font-semibold text-darknavy">
+                <th
+                  className="sticky top-0 z-40 w-[5rem] min-w-[5rem] border border-skyblue/20 bg-skyblue/14 px-2 py-0 text-center text-darknavy shadow-sm"
+                  style={{ backgroundColor: "color-mix(in srgb, var(--skyblue) 14%, var(--offwhite))" }}
+                >
                   No.
                 </th>
                 {columns.map((column) => (
                   <th
                     key={column.id}
-                    className={`${column.className} sticky top-0 z-40 border border-skyblue/20 bg-skyblue/14 px-3 py-2 text-darknavy shadow-sm`}
+                    className={`${column.className} sticky top-0 z-40 border border-skyblue/20 bg-skyblue/14 px-3 py-0 text-darknavy shadow-sm`}
+                    style={{ backgroundColor: "color-mix(in srgb, var(--skyblue) 14%, var(--offwhite))" }}
                   >
-                    <div className="relative flex min-h-9 w-full items-center gap-1.5">
-                      <GripVertical className="h-4 w-4 shrink-0 text-darknavy/55" aria-hidden="true" />
+                    <div className="relative flex min-h-8 w-full items-center gap-1.5">
                       <span className="min-w-0 flex-1 truncate">{column.label}</span>
                     </div>
                   </th>
@@ -59,24 +62,24 @@ export function ModuleReferenceTable({
               {rows.length ? (
                 rows.map((row, index) => (
                   <tr key={`${row.moduleRefNo}-${index}`} className="bg-white">
-                    <td className="app-theme-field-readonly relative w-[5rem] min-w-[5rem] border px-2 py-1 text-center text-xs font-semibold">
+                    <td className="app-theme-field-readonly relative w-[5rem] min-w-[5rem] border px-2 py-0 text-center text-xs font-semibold">
                       <MoreVertical className="absolute left-1.5 top-1/2 h-4 w-4 -translate-y-1/2 text-darknavy/30" aria-hidden="true" />
                       {index + 1}
                     </td>
                     <td className="app-theme-field border p-0 align-middle">
-                      <div className="flex h-10 items-center px-3">{row.moduleRefNo}</div>
+                      <div className="flex h-8 items-center px-3">{row.moduleRefNo}</div>
                     </td>
                     <td className="app-theme-field border p-0 align-middle">
-                      <div className="flex h-10 items-center px-3">{row.otherRefNo || "-"}</div>
+                      <div className="flex h-8 items-center px-3">{row.otherRefNo || "-"}</div>
                     </td>
                     <td className="app-theme-field border p-0 align-middle">
-                      <div className="flex h-10 items-center px-3">{row.sourceModule || "-"}</div>
+                      <div className="flex h-8 items-center px-3">{row.sourceModule || "-"}</div>
                     </td>
                     <td className="app-theme-field border p-0 align-middle">
-                      <div className="flex h-10 items-center px-3">{row.referenceDate || "-"}</div>
+                      <div className="flex h-8 items-center px-3">{row.referenceDate || "-"}</div>
                     </td>
                     <td className="app-theme-field border p-0 align-middle">
-                      <div className="flex h-10 items-center px-3">
+                      <div className="flex h-8 items-center px-3">
                         {row.onView ? (
                           <button
                             type="button"

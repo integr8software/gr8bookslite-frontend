@@ -21,13 +21,13 @@ export function ModuleDataEntryColumnHeader<TRow>({
   const isAutoWidth = column.widthMode === "auto";
 
   return (
-    <div className="relative flex min-h-9 w-full items-center gap-1.5">
+    <div className="relative flex min-h-8 w-full items-center gap-1.5">
       {onMoveColumn ? (
         <span
           draggable
           onDragStart={() => onStartColumnDrag(column.id)}
           title={`Drag ${column.header} column`}
-          className="inline-flex h-8 w-5 shrink-0 cursor-grab items-center justify-center text-darknavy/55 transition hover:text-darknavy active:cursor-grabbing"
+          className="inline-flex h-7 w-5 shrink-0 cursor-grab items-center justify-center text-darknavy/55 transition hover:text-darknavy active:cursor-grabbing"
           aria-label={`Drag ${column.header} column`}
         >
           <GripVertical className="h-4 w-4" aria-hidden="true" />

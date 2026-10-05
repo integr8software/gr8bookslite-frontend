@@ -52,15 +52,16 @@ export function ModuleDataEntryTableHeader<TRow>({
 
   return (
     <thead>
-      <tr className="bg-skyblue/14 text-xs font-semibold text-darknavy">
+      <tr className="bg-skyblue/14 text-sm font-semibold text-darknavy">
         <th
           data-row-number-header
           className={joinClasses(
-            "sticky top-0 z-40 w-[5rem] min-w-[5rem] border border-skyblue/20 bg-skyblue/14 px-2 py-2 text-center text-darknavy shadow-sm",
+            "sticky top-0 z-50 w-[5rem] min-w-[5rem] border border-skyblue/20 bg-skyblue/14 px-2 py-0 text-center text-darknavy shadow-sm",
             isRowNumberColumnFixed && "left-0 z-50",
           )}
+          style={{ backgroundColor: "color-mix(in srgb, var(--skyblue) 14%, var(--offwhite))" }}
         >
-          No.
+          <div className="relative flex min-h-8 w-full items-center justify-center gap-1.5">No.</div>
         </th>
         {columns.map((column) => (
           <th
@@ -75,15 +76,20 @@ export function ModuleDataEntryTableHeader<TRow>({
             onDrop={() => onColumnDrop(column.id)}
             className={joinClasses(
               column.widthClassName,
-              "sticky top-0 z-40 border border-skyblue/20 bg-skyblue/14 px-3 py-2 text-darknavy shadow-sm transition",
-              isColumnSelected(selection, column.id) && "bg-skyblue/22 ring-2 ring-inset ring-skyblue/35",
+              "sticky top-0 z-50 border border-skyblue/20 bg-skyblue/14 px-3 py-0 text-darknavy shadow-sm transition",
+              isColumnSelected(selection, column.id) && "bg-[#d9f1f7] ring-2 ring-inset ring-skyblue/35",
               draggedColumnId === column.id && "opacity-60",
               columnDropTargetId === column.id &&
                 (isDropAfter(draggedColumnId, column.id, orderedColumnIds)
                   ? "border-r-4 border-r-coralpink"
                   : "border-l-4 border-l-coralpink"),
             )}
-            style={createColumnWidthStyle(getColumnDisplayWidth(column))}
+            style={{
+              ...createColumnWidthStyle(getColumnDisplayWidth(column)),
+              backgroundColor: isColumnSelected(selection, column.id)
+                ? "#d9f1f7"
+                : "color-mix(in srgb, var(--skyblue) 14%, var(--offwhite))",
+            }}
           >
             {canEditColumns ? (
               <ModuleDataEntryColumnHeader
@@ -94,7 +100,9 @@ export function ModuleDataEntryTableHeader<TRow>({
                 onUpdateColumnWidth={onUpdateColumnWidth}
               />
             ) : (
-              column.header
+              <div className="relative flex min-h-8 w-full items-center gap-1.5">
+                <span className="min-w-0 flex-1 truncate">{column.header}</span>
+              </div>
             )}
           </th>
         ))}

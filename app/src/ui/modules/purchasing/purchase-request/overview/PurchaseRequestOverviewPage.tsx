@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Ban, CheckCircle2, ClipboardList, FileClock, Plus, Search, ShoppingCart, Timer } from "lucide-react";
+import { Ban, CheckCircle2, ClipboardList, FileClock, Plus, Search, Timer, XCircle } from "lucide-react";
 import {
   PurchaseRequestHref,
   PurchaseRequestStatusFilterOptions,
@@ -19,7 +19,6 @@ import {
 } from "@/app/src/ui/shared/module/module-table/ModuleTableToolbar";
 import { PurchaseRequestRecordActions } from "@/app/src/ui/modules/purchasing/purchase-request/overview/PurchaseRequestRecordActions";
 import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
-import { usePurchaseOrderStore } from "@/app/src/hooks/modules/purchasing/purchase-order/usePurchaseOrder";
 import { AmountRangePicker } from "@/app/src/ui/shared/amount-range-picker/AmountRangePicker";
 import { DateRangePicker } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
 
@@ -41,13 +40,8 @@ export function PurchaseRequestOverviewPage() {
     statusFilter,
     table,
   } = usePurchaseRequestListPage();
-  const { orders } = usePurchaseOrderStore();
   const rows = filteredRequests;
-  const isConverted = (requestId: string, requestNo: string) =>
-    orders.some((order) => order.purchaseRequestId === requestId || order.prNo === requestNo);
-  const convertedCount = requests.filter((request) => isConverted(request.id, request.transNo)).length;
-  const count = (status: string) =>
-    requests.filter((request) => request.status === status && !isConverted(request.id, request.transNo)).length;
+  const count = (status: string) => requests.filter((request) => request.status === status).length;
 
   return (
     <section className="grid gap-5">
@@ -102,22 +96,22 @@ export function PurchaseRequestOverviewPage() {
             onClick: () => setStatusFilter("For Approval"),
           },
           {
-            label: "Approved",
+            label: "Posted",
             value: count("Posted"),
-            summary: "Approved requests",
+            summary: "Approved and posted requests",
             icon: CheckCircle2,
             tone: "emerald",
             isActive: statusFilter === "Posted",
             onClick: () => setStatusFilter("Posted"),
           },
           {
-            label: "Converted to PO",
-            value: convertedCount,
-            summary: "With purchase order",
-            icon: ShoppingCart,
-            tone: "violet",
-            isActive: statusFilter === "Converted to PO",
-            onClick: () => setStatusFilter("Converted to PO"),
+            label: "Disapproved",
+            value: count("Disapproved"),
+            summary: "Not approved",
+            icon: XCircle,
+            tone: "red",
+            isActive: statusFilter === "Disapproved",
+            onClick: () => setStatusFilter("Disapproved"),
           },
           {
             label: "Cancelled",
@@ -175,7 +169,6 @@ export function PurchaseRequestOverviewPage() {
             <PurchaseRequestRecordActions
               key={id}
               request={original}
-              convertedPoNo={orders.find((order) => order.purchaseRequestId === original.id || order.prNo === original.transNo)?.transNo}
             />
           )}
         />

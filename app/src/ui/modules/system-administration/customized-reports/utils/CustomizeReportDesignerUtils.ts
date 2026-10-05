@@ -351,7 +351,7 @@ export function getFieldPreviewValue(field: CustomizeReportField, data: Record<s
     return formatCurrency(value);
   }
 
-  return String(value ?? field.label);
+  return String(value ?? (field.id.startsWith("dv-standard-") ? "" : field.label));
 }
 
 export function getReportStorageKey(reportId: string) {

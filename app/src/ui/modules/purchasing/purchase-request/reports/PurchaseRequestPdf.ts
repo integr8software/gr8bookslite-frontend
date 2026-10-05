@@ -3,6 +3,7 @@ import pdfFonts from "pdfmake/build/vfs_fonts";
 import toast from "react-hot-toast";
 import {
   CustomizeReportModuleOptions,
+  cleanPurchaseRequestCustomizeReportLines,
   getDefaultCustomizeReportLayout,
   getPurchaseRequestCustomizeReportTableSetup,
   migratePurchaseRequestCustomizeReportFields,
@@ -110,17 +111,9 @@ function getPurchaseRequestCustomizeReportLayout(itemCount: number) {
       if (isSavedLayout(parsedLayout)) {
         const savedFieldIds = new Set(parsedLayout.fields.map((field) => field.id));
         const newDefaultFields = defaultLayout.fields.filter((field) => field.id === "vatRegTin" && !savedFieldIds.has(field.id));
-        const savedLineIds = new Set(parsedLayout.lines.map((line) => line.id));
-        const newDefaultLines = defaultLayout.lines.filter(
-          (line) =>
-            (line.id === "pr-signature-outer-left" ||
-              line.id === "pr-signature-outer-right") &&
-            !savedLineIds.has(line.id),
-        );
-
         return compactPurchaseRequestLayout({
           ...parsedLayout,
-          lines: [...parsedLayout.lines, ...newDefaultLines],
+          lines: cleanPurchaseRequestCustomizeReportLines(parsedLayout.lines),
           fields: migratePurchaseRequestCustomizeReportFields([
             ...parsedLayout.fields.filter((field) => !isPurchaseRequestTableSummaryField(field.id)),
             ...newDefaultFields,
@@ -161,7 +154,7 @@ function compactPurchaseRequestLayout(layout: CustomizeReportLayout, itemCount: 
     tableSetup,
     fields: layout.fields.map((field) => (field.y >= reservedTableBottom ? { ...field, y: field.y + rowOffset } : field)),
     lines: layout.lines.map((line) => {
-      if (line.id.startsWith("pr-page-border-") || line.y < reservedTableBottom) {
+      if (line.y < reservedTableBottom) {
         return line;
       }
 
@@ -205,7 +198,7 @@ function buildPurchaseRequestReportTemplate(layout: CustomizeReportLayout) {
     .replace(
       "</head>",
       `<style>
-        .pr-table-summary-row td { height:${tableSetup.rowHeight}px; padding:0 8px; background:#eef3fb; border-top:1px solid #cbd5e1; border-bottom:1px solid #cbd5e1; font-weight:700; }
+        .pr-table-summary-row td { height:${tableSetup.rowHeight}px; padding:0 8px; background:#eef3fb; font-weight:700; }
         .pr-table-total-label { color:#12305f; text-align:right; }
         .pr-table-total-amount { color:#12305f; font-size:13px; text-align:right; }
       </style></head>`,
@@ -222,6 +215,7 @@ function createPurchaseRequestCustomizeReportData(record: PurchaseRequestRecord,
     companyTinLine: record.vatRegTin ? `TIN: ${FormatTinNumber(record.vatRegTin)}` : "",
     companyAddress: record.companyAddress,
     telephoneNo: record.telephoneNo,
+    companyWebsite: record.companyWebsite || "",
     companyContactLine: [record.telephoneNo, record.companyWebsite].filter(Boolean).join("  |  "),
     reportTitle: "PURCHASE REQUEST",
     logoImageUrl: record.logoImageUrl,

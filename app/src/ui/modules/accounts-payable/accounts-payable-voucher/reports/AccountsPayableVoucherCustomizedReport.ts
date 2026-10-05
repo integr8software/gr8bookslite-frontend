@@ -4,7 +4,14 @@ import {
   getDefaultCustomizeReportLayout,
 } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
 import {
+  AccountsPayableVoucherStandardDocumentPreset,
+  getAccountsPayableVoucherPostTableTemplate,
+  getAccountsPayableVoucherTableSetup,
+  isLegacyAccountsPayableVoucherLayout,
+} from "@/app/src/data/modules/system-administration/customized-reports/AccountsPayableVoucherStandardDocumentPreset";
+import {
   formatAccountsPayableVoucherAmountInWords,
+  formatAccountsPayableVoucherReportAccount,
   formatAccountsPayableVoucherReportAmount,
   formatAccountsPayableVoucherReportDate,
   getAccountsPayableVoucherReportParticulars,
@@ -19,14 +26,22 @@ import {
   getMarginSetupWithDefaults,
   getPageSetupWithDefaults,
   getReportStorageKey,
-  getTableSetupWithDefaults,
   isSavedLayout,
 } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
+import { createCustomizeReportCodeDataUrl } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
 
 const AccountsPayableVoucherReportId = "accounts-payable-accounts-payable-voucher";
 const AccountsPayableVoucherModuleCode = "APV";
 
-type AccountsPayableVoucherReportContext = { branchName?: string | null; companyName?: string | null };
+type AccountsPayableVoucherReportContext = {
+  branchName?: string | null;
+  companyName?: string | null;
+  companyAddress?: string | null;
+  companyContactNumber?: string | null;
+  companyWebsite?: string | null;
+  companyLogoUrl?: string | null;
+  companyTin?: string | null;
+};
 
 export async function loadAccountsPayableVoucherCustomizeReportLayout(branchUnitId?: number | null) {
   if (branchUnitId) {
@@ -66,14 +81,16 @@ export function createAccountsPayableVoucherCustomizeReportPreviewHtml(
   context: AccountsPayableVoucherReportContext = {},
 ) {
   const pageSetup = getPageSetupWithDefaults(layout.pageSetup);
-  const template = buildReportTemplate(layout.fields, layout.lines, pageSetup, getTableSetupWithDefaults(layout.tableSetup));
-  const data = createAccountsPayableVoucherCustomizeReportData(values, context);
-  const rowsPattern = /{{#each items}}([\s\S]*?){{\/each}}/g;
-  const rowTemplate = template.match(rowsPattern)?.[0]?.replace(/^{{#each items}}|{{\/each}}$/g, "") ?? "";
-  const rows = data.items.map((item) => rowTemplate.replace(/{{([^{}]+)}}/g, (_match, key: string) => escapeValue(item[key.trim()]))).join("");
-  return template
-    .replace(rowsPattern, rows)
-    .replace(/{{([^{}]+)}}/g, (_match, key: string) => escapeValue(data[key.trim()]))
+  const tableSetup = getAccountsPayableVoucherTableSetup(layout.tableSetup);
+  const template = buildReportTemplate(
+    layout.fields,
+    layout.lines,
+    pageSetup,
+    tableSetup,
+    layout.fields.some((field) => field.id.startsWith("apv-standard-")) ? getAccountsPayableVoucherPostTableTemplate(tableSetup) : "",
+  );
+  const data = createAccountsPayableVoucherCustomizeReportData(values, context, layout);
+  return renderAccountsPayableVoucherPreview(template, data)
     .replace("</head>", "<style>html,body{min-width:100%;background:#f8fafc}.report-page{margin-left:auto;margin-right:auto}</style></head>");
 }
 
@@ -87,8 +104,15 @@ export async function openAccountsPayableVoucherCustomizedReportPdf(
   try {
     const layout = await loadAccountsPayableVoucherCustomizeReportLayout(branchUnitId);
     const pageSetup = getPageSetupWithDefaults(layout.pageSetup);
-    const template = buildReportTemplate(layout.fields, layout.lines, pageSetup, getTableSetupWithDefaults(layout.tableSetup));
-    const data = createAccountsPayableVoucherCustomizeReportData(values, context);
+    const tableSetup = getAccountsPayableVoucherTableSetup(layout.tableSetup);
+    const template = buildReportTemplate(
+      layout.fields,
+      layout.lines,
+      pageSetup,
+      tableSetup,
+      layout.fields.some((field) => field.id.startsWith("apv-standard-")) ? getAccountsPayableVoucherPostTableTemplate(tableSetup) : "",
+    );
+    const data = createAccountsPayableVoucherCustomizeReportData(values, context, layout);
     const pdf = await RenderCustomizeReportPdf({
       template,
       data,
@@ -107,18 +131,30 @@ export async function openAccountsPayableVoucherCustomizedReportPdf(
 function createAccountsPayableVoucherCustomizeReportData(
   values: AccountsPayableVoucherFormValues,
   context: AccountsPayableVoucherReportContext,
-): Record<string, unknown> & { items: Array<Record<string, unknown>> } {
+  layout: CustomizeReportLayout,
+): Record<string, unknown> & { items: Array<Record<string, unknown>>; accountingEntries: Array<Record<string, unknown>> } {
   const totals = getAccountsPayableVoucherReportTotals(values);
+  const currencySymbol = values.currency === "PHP" ? "₱" : values.currency || "";
+  const withCurrency = (amount: number) => `${currencySymbol} ${formatAccountsPayableVoucherReportAmount(amount)}`.trim();
+  const referenceCodeField = layout.fields.find((field) => field.binding === "referenceCodeImage" && field.visible);
   return {
-    companyName: context.companyName || "Your Company Name Here",
-    vatRegTin: "000-000-000-000",
-    companyAddress: "",
-    telephoneNo: "",
+    companyName: context.companyName || "",
+    companyTin: context.companyTin || "",
+    vatRegTin: context.companyTin || "",
+    companyAddress: context.companyAddress || "",
+    companyWebsite: context.companyWebsite || "",
+    companyContactLine: [context.companyContactNumber, context.companyWebsite].filter(Boolean).join("  |  "),
+    logoImageUrl: context.companyLogoUrl || "",
+    referenceCodeImage: referenceCodeField
+      ? createCustomizeReportCodeDataUrl(referenceCodeField.codeFormat || "qrcode", values.transactionNo || "")
+      : "",
     reportTitle: "ACCOUNTS PAYABLE VOUCHER",
+    documentSubtitle: values.payableType || "",
     documentNo: values.transactionNo,
     transactionNo: values.transactionNo,
     documentDate: formatAccountsPayableVoucherReportDate(values.documentDate),
     dueDate: formatAccountsPayableVoucherReportDate(values.dueDate),
+    status: values.status || "",
     partyCode: values.partyCode,
     partyName: values.partyName,
     address: values.address,
@@ -132,6 +168,8 @@ function createAccountsPayableVoucherCustomizeReportData(
     remarks: values.remarks,
     terms: values.terms,
     termsOfPayment: values.terms,
+    payableAccount: formatAccountsPayableVoucherReportAccount(values.creditAccountCode, values.creditAccountTitle),
+    costCenter: values.responsibilityCenter,
     payableType: values.payableType,
     projectCode: values.projectCode,
     projectName: values.projectName,
@@ -140,6 +178,7 @@ function createAccountsPayableVoucherCustomizeReportData(
     exchangeRate: values.exchangeRate,
     creditAccountCode: values.creditAccountCode,
     creditAccountTitle: values.creditAccountTitle,
+    generatedAt: new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date()),
     preparedBy: "",
     verifiedBy: "",
     approvedBy: "",
@@ -149,9 +188,17 @@ function createAccountsPayableVoucherCustomizeReportData(
     totalNetAmount: formatAccountsPayableVoucherReportAmount(totals.netAmount),
     totalVatAmount: formatAccountsPayableVoucherReportAmount(totals.vatAmount),
     totalEwtAmount: formatAccountsPayableVoucherReportAmount(totals.ewtAmount),
+    totalGrossWithCurrency: withCurrency(totals.grossAmount),
+    totalNetWithCurrency: withCurrency(totals.netAmount),
+    totalVatWithCurrency: withCurrency(totals.vatAmount),
+    totalEwtWithCurrency: withCurrency(totals.ewtAmount),
+    totalAmountWithCurrency: withCurrency(totals.voucherAmount),
     totalDebit: formatAccountsPayableVoucherReportAmount(totals.totalDebit),
     totalCredit: formatAccountsPayableVoucherReportAmount(totals.totalCredit),
-    items: values.expenseLines.map((line) => ({
+    items: values.expenseLines.map((line, index) => ({
+      lineNo: String(line.lineNumber || index + 1),
+      expenseType: line.expenseType,
+      grossAmount: formatAccountsPayableVoucherReportAmount(line.amount),
       account: line.expenseAccountCode,
       accountTitle: line.expenseType,
       payee: line.partyName || values.partyName,
@@ -173,11 +220,34 @@ function createAccountsPayableVoucherCustomizeReportData(
       responsibilityCenter: line.responsibilityCenter,
       referenceNo: line.referenceNo,
     })),
+    accountingEntries: values.accountingEntries.map((entry, index) => ({
+      lineNo: String(entry.lineNumber || index + 1),
+      accountCode: entry.accountCode,
+      accountTitle: entry.accountTitle,
+      debit: entry.debit ? formatAccountsPayableVoucherReportAmount(entry.debit) : "",
+      credit: entry.credit ? formatAccountsPayableVoucherReportAmount(entry.credit) : "",
+      projectName: values.projectName,
+      costCenter: entry.responsibilityCenter,
+    })),
   };
 }
 
 function withMarginDefaults(layout: CustomizeReportLayout): CustomizeReportLayout {
-  return { ...layout, marginSetup: getMarginSetupWithDefaults(layout.marginSetup) };
+  const currentLayout = isLegacyAccountsPayableVoucherLayout(layout) ? AccountsPayableVoucherStandardDocumentPreset : layout;
+  return { ...currentLayout, marginSetup: getMarginSetupWithDefaults(currentLayout.marginSetup) };
+}
+
+function renderAccountsPayableVoucherPreview(
+  template: string,
+  data: Record<string, unknown> & { items: Array<Record<string, unknown>>; accountingEntries: Array<Record<string, unknown>> },
+) {
+  return template
+    .replace(/{{#each (items|accountingEntries)}}([\s\S]*?){{\/each}}/g, (_match, collection: "items" | "accountingEntries", rowTemplate: string) =>
+      data[collection]
+        .map((row) => rowTemplate.replace(/{{([^{}]+)}}/g, (_token, key: string) => escapeValue(row[key.trim()])))
+        .join(""),
+    )
+    .replace(/{{([^{}]+)}}/g, (_match, key: string) => escapeValue(data[key.trim()]));
 }
 
 function escapeValue(value: unknown) {

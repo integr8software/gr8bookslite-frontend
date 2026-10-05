@@ -1,4 +1,5 @@
 import toast from "react-hot-toast";
+import { formatAccountsPayableVoucherAmountInWords } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherReportData";
 import {
   CustomizeReportModuleOptions,
   getDefaultCustomizeReportLayout,
@@ -8,8 +9,7 @@ import {
 import {
   formatPurchaseOrderAmount,
   formatPurchaseOrderDate,
-  getPurchaseOrderItemGrossAmount,
-  getPurchaseOrderItemNetAmount,
+  getPurchaseOrderItemAmounts,
   getPurchaseOrderTotals,
 } from "@/app/src/data/modules/purchasing/purchase-order/PurchaseOrderData";
 import { GetCustomizedReportLayout } from "@/app/src/services/modules/system-administration/customized-reports/CustomizeReportApi";
@@ -24,6 +24,7 @@ import {
   getReportStorageKey,
   isSavedLayout,
 } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
+import { createCustomizeReportCodeDataUrl } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
 
 const PurchaseOrderReportId = "purchasing-purchase-order";
 const PurchaseOrderModuleCode = "PO";
@@ -57,7 +58,7 @@ export async function openPurchaseOrderCustomizedReportPdf(
     const template = buildReportTemplate(layout.fields, layout.lines, pageSetup, tableSetup);
     const pdfBlob = await RenderCustomizeReportPdf({
       template,
-      data: createPurchaseOrderCustomizeReportData(record, context),
+      data: createPurchaseOrderCustomizeReportData(record, context, layout),
       fileName: `${report?.documentPrefix ?? PurchaseOrderModuleCode}-${record.transNo}-custom-report`,
       page: {
         format: pageSetup.format,
@@ -127,7 +128,7 @@ export function createPurchaseOrderCustomizeReportPreviewHtml(
   const pageSetup = getPageSetupWithDefaults(layout.pageSetup);
   const tableSetup = getPurchaseOrderCustomizeReportTableSetup(layout.tableSetup);
   const template = buildReportTemplate(layout.fields, layout.lines, pageSetup, tableSetup);
-  const data = createPurchaseOrderCustomizeReportData(record, context);
+  const data = createPurchaseOrderCustomizeReportData(record, context, layout);
   const itemsPattern = /{{#each items}}([\s\S]*?){{\/each}}/g;
   const itemTemplate = template.match(itemsPattern)?.[0]?.replace(/^{{#each items}}|{{\/each}}$/g, "") ?? "";
   const rows = data.items
@@ -151,16 +152,23 @@ export function createPurchaseOrderCustomizeReportPreviewHtml(
 function createPurchaseOrderCustomizeReportData(
   record: PurchaseOrderRecord,
   context: PurchaseOrderReportContext,
+  layout: CustomizeReportLayout,
 ): PurchaseOrderCustomizeReportData {
   const totals = getPurchaseOrderTotals(record);
   const documentDate = formatPurchaseOrderDate(record.documentDate);
   const deliveryDate = formatPurchaseOrderDate(record.deliveryDate);
+  const currencySymbol = record.currency === "PHP" ? "₱" : record.currency;
+  const withCurrency = (amount: number) => `${currencySymbol} ${formatPurchaseOrderAmount(amount)}`.trim();
+  const generatedAt = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date());
+  const referenceCodeField = layout.fields.find((field) => field.binding === "referenceCodeImage" && field.visible);
 
   return {
     companyName: context.companyName || "",
+    branchName: context.branchName || "",
     companyTin: context.companyTin || "",
     vatRegTin: "",
     companyAddress: context.companyAddress || "",
+    companyWebsite: context.companyWebsite || "",
     companyContactLine: [
       context.companyContactNumber ? `Contact: ${context.companyContactNumber}` : "",
       context.companyWebsite ? `Website: ${context.companyWebsite}` : "",
@@ -170,6 +178,7 @@ function createPurchaseOrderCustomizeReportData(
     logoImageUrl: context.companyLogoUrl || "",
     telephoneNo: "",
     reportTitle: "PURCHASE ORDER",
+    documentSubtitle: record.purchaseType || "",
     purchaseType:
       typeof record.purchaseType === "string" && record.purchaseType.trim()
         ? /^purchase of /i.test(record.purchaseType.trim())
@@ -179,27 +188,41 @@ function createPurchaseOrderCustomizeReportData(
     documentNo: record.transNo,
     documentDate,
     deliveryDate,
+    status: record.status || "",
     checkVoucherDate: `Purchase Order Date: ${documentDate}`,
     checkDmNo: deliveryDate ? `Delivery Date: ${deliveryDate}` : "",
     refNo: record.prNo ? `PR No.: ${record.prNo}` : "",
     partyName: record.vceName || record.vceCode,
-    amountInWords: "",
+    amountInWords: formatAccountsPayableVoucherAmountInWords(totals.netAmount, record.currency),
     purpose: record.remarks || record.projectName,
     address: record.address,
+    emailAddress: record.emailAddress,
     contactNo: record.contactNo,
     contactPerson: record.contactPerson,
     termsOfPayment: record.termsOfPayment,
     currency: record.currency,
-    currencySymbol: record.currency === "PHP" ? "₱" : record.currency,
+    currencySymbol,
     projectCode: record.projectCode,
     projectName: record.projectName,
+    reference: record.prNo ? `PR ${record.prNo}` : "",
+    remarks: record.remarks,
+    termsAndConditions: "",
+    reviewedBy: "",
+    referenceCodeImage: referenceCodeField
+      ? createCustomizeReportCodeDataUrl(referenceCodeField.codeFormat || "barcode", record.transNo)
+      : "",
+    verificationLabel: record.transNo ? `PO ${record.transNo}` : "",
+    generatedFooter: `Generated from Gr8Books Neo  |  ${generatedAt}`,
     warehouse: context.branchName || record.projectName,
     preparedBy: "",
     verifiedBy: "",
     recommendedBy: "",
     approvedBy: "",
     totalAmount: formatPurchaseOrderAmount(totals.netAmount),
-    totalAmountWithCurrency: `${record.currency === "PHP" ? "₱" : record.currency} ${formatPurchaseOrderAmount(totals.netAmount)}`.trim(),
+    totalAmountWithCurrency: withCurrency(totals.netAmount),
+    totalGrossWithCurrency: withCurrency(totals.grossAmount),
+    discountWithCurrency: withCurrency(totals.discountAmount),
+    vatWithCurrency: withCurrency(totals.vatAmount),
     totalGrossAmount: formatPurchaseOrderAmount(totals.grossAmount),
     totalVatAmount: formatPurchaseOrderAmount(totals.vatAmount),
     amountExVat: formatPurchaseOrderAmount(totals.grossAmount),
@@ -207,8 +230,9 @@ function createPurchaseOrderCustomizeReportData(
     netBeforeVatAmount: formatPurchaseOrderAmount(totals.netOfVatAmount),
     totalCredit: "",
     items: record.items.map<Record<string, string>>((item, index) => {
-      const grossAmount = getPurchaseOrderItemGrossAmount(item);
-      const netAmount = getPurchaseOrderItemNetAmount(item);
+      const itemAmounts = getPurchaseOrderItemAmounts(item);
+      const grossAmount = itemAmounts.grossAmount;
+      const netAmount = itemAmounts.netAmount;
 
       return {
         lineNo: String(index + 1),
@@ -229,7 +253,8 @@ function createPurchaseOrderCustomizeReportData(
         cost: formatPurchaseOrderAmount(item.cost),
         grossAmount: formatPurchaseOrderAmount(grossAmount),
         discountAmount: formatPurchaseOrderAmount(item.discountAmount),
-        vatAmount: formatPurchaseOrderAmount(item.vatAmount),
+        discountRate: formatPurchaseOrderAmount(item.discountRate),
+        vatAmount: formatPurchaseOrderAmount(itemAmounts.vatAmount),
         netAmount: formatPurchaseOrderAmount(netAmount),
         amount: formatPurchaseOrderAmount(netAmount),
         prNo: item.linePrNo || record.prNo,
@@ -243,7 +268,10 @@ function withMarginDefaults(layout: CustomizeReportLayout): CustomizeReportLayou
   return {
     ...layout,
     fields: migratePurchaseOrderCustomizeReportFields(layout.fields),
-    lines: migratePurchaseOrderCustomizeReportLines(layout.lines),
+    lines: migratePurchaseOrderCustomizeReportLines(
+      layout.lines,
+      layout.fields.some((field) => field.id.startsWith("po-standard-")),
+    ),
     marginSetup: getMarginSetupWithDefaults(layout.marginSetup),
   };
 }

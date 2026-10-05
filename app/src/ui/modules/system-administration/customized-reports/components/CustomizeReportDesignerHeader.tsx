@@ -10,7 +10,7 @@ import {
 } from "@/app/src/ui/modules/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
 import {
   CustomizeReportModuleOptions,
-  CustomizeReportPresetTemplates,
+  getCustomizeReportPresetTemplates,
 } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
 import type { CustomizeReportModuleOption } from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportTypes";
 import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
@@ -61,6 +61,11 @@ export function CustomizeReportDesignerHeader({
   selectedReportId,
   zoom,
 }: CustomizeReportDesignerHeaderProps) {
+  const availablePresetTemplates = getCustomizeReportPresetTemplates(selectedReportId);
+  const activePresetTemplateId = availablePresetTemplates.some((template) => template.id === selectedPresetTemplateId)
+    ? selectedPresetTemplateId
+    : availablePresetTemplates[0]?.id ?? "";
+
   return (
     <section className="mb-4 rounded-md border border-slate-200 bg-white shadow-sm">
       <div className="grid gap-4 p-4 lg:grid-cols-[minmax(220px,1fr)_auto] lg:items-start">
@@ -161,9 +166,9 @@ export function CustomizeReportDesignerHeader({
             <select
               className={`${ReportToolbarSelectClassName} w-full`}
               onChange={(event) => onSelectedPresetTemplateIdChange(event.target.value)}
-              value={selectedPresetTemplateId}
+              value={activePresetTemplateId}
             >
-              {CustomizeReportPresetTemplates.map((template) => (
+              {availablePresetTemplates.map((template) => (
                 <option key={template.id} value={template.id}>
                   {template.name}
                 </option>
@@ -173,7 +178,7 @@ export function CustomizeReportDesignerHeader({
               className={`${ToolbarButtonClassName} px-2.5`}
               onClick={onPresetTemplateApply}
               title={
-                CustomizeReportPresetTemplates.find((template) => template.id === selectedPresetTemplateId)?.description ||
+                availablePresetTemplates.find((template) => template.id === activePresetTemplateId)?.description ||
                 "Apply preset template"
               }
               type="button"

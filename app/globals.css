@@ -222,14 +222,17 @@ h6 {
   background-color: var(--surface-tertiary) !important;
 }
 
-.permission-neutral-control {
+.permission-neutral-control,
+.active-neutral-control {
   background-color: var(--permission-control-bg);
   border-color: var(--permission-control-border);
   color: var(--permission-control-text);
 }
 
 .permission-neutral-control:not(:disabled):hover,
-label.permission-neutral-control:hover {
+.active-neutral-control:not(:disabled):hover,
+label.permission-neutral-control:hover,
+label.active-neutral-control:hover {
   background-color: var(--permission-control-hover-bg);
   border-color: var(--permission-control-hover-border);
 }
@@ -917,7 +920,7 @@ select:not(:focus):not([aria-invalid="true"]),
 .app-dialog-status-icon--save,
 .app-dialog-status-icon--undo,
 .app-dialog-status-icon--update {
-	color: rgb(var(--skyblue-rgb));
+  color: rgb(var(--skyblue-rgb));
 }
 
 .app-dialog-status-icon--success .app-dialog-status-icon-mark {

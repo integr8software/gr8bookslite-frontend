@@ -183,10 +183,12 @@ export function useWorkspaceUserActionForm(
 		}
 
 		const targetCompany = companies.find((c) => c.id === companyId);
+		const allRoles = targetCompany?.roles ?? [];
+		const directRoles = allRoles.filter(
+			(r) => String(r.unitId) === String(branchId),
+		);
 		const branchApplicableRoles =
-			targetCompany?.roles?.filter(
-				(r) => String(r.unitId) === String(branchId) || !r.unitId,
-			) ?? [];
+			directRoles.length > 0 ? directRoles : allRoles.filter((r) => !r.unitId);
 		const defaultRoleId =
 			branchApplicableRoles.length === 1
 				? branchApplicableRoles[0].id

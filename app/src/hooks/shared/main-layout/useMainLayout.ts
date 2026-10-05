@@ -77,6 +77,7 @@ const DefaultExpandedKeys = [
   "master-announcement-section",
   "master-subscriber-management-section",
   "master-plan-and-packages-section",
+  "master-default-roles-section",
   "master-subscription-section",
   "master-invoices-section",
   "master-promotions-section",

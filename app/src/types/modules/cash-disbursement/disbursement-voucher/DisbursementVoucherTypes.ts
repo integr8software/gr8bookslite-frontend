@@ -411,10 +411,7 @@ export type DisbursementVoucherReportPreviewProps = {
   isOpen: boolean;
   values: DisbursementVoucherFormValues;
   onClose: () => void;
-  onGeneratePdf: () => void;
 };
-
-export type DisbursementVoucherPdfText = string | Array<string | { text: string; bold?: boolean }>;
 
 export type DisbursementVoucherGeneratedAccount = {
   accountCode: string;

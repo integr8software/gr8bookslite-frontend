@@ -18,7 +18,7 @@ import { PettyCashReplenishmentStandardDocumentPreset } from "@/app/src/data/mod
 import { RevolvingFundStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundStandardDocumentPreset";
 import { RevolvingFundReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentStandardDocumentPreset";
 import { CashVoucherStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherStandardDocumentPreset";
-import { DisbursementVoucherStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherStandardDocumentPreset";
+import { DisbursementVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/DisbursementVoucherStandardDocumentPreset";
 import { CashAdvanceStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/cash-advance/CashAdvanceStandardDocumentPreset";
 import { RequestForPaymentStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/request-for-payment/RequestForPaymentStandardDocumentPreset";
 import { AdvancesToSuppliersStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersStandardDocumentPreset";
@@ -3084,6 +3084,10 @@ export const PurchaseOrderCustomizeReportLayout: CustomizeReportLayout = {
 };
 
 export function getDefaultCustomizeReportLayout(reportId?: string | null): CustomizeReportLayout {
+  if (reportId === "cash-disbursement-disbursement-voucher") {
+    return DisbursementVoucherStandardDocumentPreset;
+  }
+
   if (reportId && ReceiptCustomizeReportModuleIds.includes(reportId as (typeof ReceiptCustomizeReportModuleIds)[number])) {
     return ReceiptCustomizeReportLayout;
   }
@@ -3907,7 +3911,7 @@ export const CustomizeReportPresetTemplates: CustomizeReportPresetTemplate[] = [
   {
     id: "standard-document",
     name: "Standard Document",
-    description: "Header details, item table, total amount, and two signatories.",
+    description: "Company header, document details, dynamic entries, totals, approvals, and reference code.",
     layout: {
       fields: CustomizeReportFields,
       lines: CustomizeReportLines,
@@ -4389,7 +4393,13 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
   const templates = CustomizeReportPresetTemplates.filter(
     (template) => template.id !== "crimson-purchase-order" || reportId === "purchasing-purchase-order",
   ).map((template) =>
-    template.id === "standard-document" && reportId === "accounts-payable-accounts-payable-voucher"
+    template.id === "standard-document" && reportId === "cash-disbursement-disbursement-voucher"
+      ? {
+          ...template,
+          description: "DV document with payee and payment information, accounting entries, totals, approvals, and reference code.",
+          layout: DisbursementVoucherStandardDocumentPreset,
+        }
+      : template.id === "standard-document" && reportId === "accounts-payable-accounts-payable-voucher"
       ? {
           ...template,
           description:
@@ -4408,7 +4418,7 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
         : template,
   );
 
-  if (reportId !== "purchasing-purchase-order" && reportId !== "accounts-payable-accounts-payable-voucher") {
+  if (reportId !== "purchasing-purchase-order" && reportId !== "accounts-payable-accounts-payable-voucher" && reportId !== "cash-disbursement-disbursement-voucher") {
     return templates;
   }
 

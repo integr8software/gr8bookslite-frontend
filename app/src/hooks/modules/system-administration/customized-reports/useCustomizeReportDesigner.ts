@@ -9,16 +9,23 @@ import {
   useState,
 } from "react";
 import toast from "react-hot-toast";
+import { useQuery } from "@tanstack/react-query";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useAuthProfileQuery } from "@/app/src/hooks/auth/useAuthProfileQuery";
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
+import { usePartyLookup } from "@/app/src/hooks/modules/party-management/usePartyLookup";
 import { FormatTinNumber } from "@/app/src/data/shared/tax/TaxData";
+import { createDisbursementVoucherFormValues } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
+import { fetchDisbursementVoucherById, fetchDisbursementVoucherList } from "@/app/src/services/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherApi";
+import { CustomizeReportQueryKeys } from "@/app/src/services/modules/system-administration/customized-reports/CustomizeReportQueryKeys";
+import { createDisbursementVoucherCustomizeReportData } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/reports/DisbursementVoucherCustomizedReport";
 import {
   AccountsPayableVoucherStandardDocumentPreset,
   getAccountsPayableVoucherPostTableTemplate,
   getAccountsPayableVoucherTableSetup,
   isLegacyAccountsPayableVoucherLayout,
 } from "@/app/src/data/modules/system-administration/customized-reports/AccountsPayableVoucherStandardDocumentPreset";
+import { DisbursementVoucherStandardDocumentPreset, getDisbursementVoucherTableSetup } from "@/app/src/data/modules/system-administration/customized-reports/DisbursementVoucherStandardDocumentPreset";
 import {
   DefaultCustomizeReportModuleId,
   DefaultGridSize,
@@ -107,7 +114,9 @@ const CustomizeReportTableElementId = "items-table";
 const PurchaseRequestReportId = "purchasing-purchase-request";
 const PurchaseOrderReportId = "purchasing-purchase-order";
 const AccountsPayableVoucherReportId = "accounts-payable-accounts-payable-voucher";
+const DisbursementVoucherReportId = "cash-disbursement-disbursement-voucher";
 const BackendReportModuleCodes: Partial<Record<string, string>> = {
+  [DisbursementVoucherReportId]: "DV",
   "accounts-payable-accounts-payable-voucher": "APV",
   "cash-disbursement-cash-voucher": "CV",
   "cash-disbursement-cash-advance": "CA",
@@ -164,6 +173,27 @@ export function useCustomizeReportDesigner() {
     getSelectedElementKey(CustomizeReportElementTypes.Field, CustomizeReportFields[0].id),
   ]);
   const [selectedReportId, setSelectedReportId] = useState(DefaultCustomizeReportModuleId);
+  const [selectedDvPreviewId, setSelectedDvPreviewId] = useState("");
+  const dvPreviewListQuery = useQuery({
+    queryKey: CustomizeReportQueryKeys.disbursementVouchers(activeCompanyId, activeBranchId),
+    queryFn: () => fetchDisbursementVoucherList({ branchUnitId: activeBranchId ?? undefined, limit: 500 }),
+    enabled: selectedReportId === DisbursementVoucherReportId && activeCompanyId !== null && activeBranchId !== null,
+  });
+  const dvPreviewRecords = dvPreviewListQuery.data?.data ?? [];
+  const activeDvPreviewId = dvPreviewRecords.some((record) => record.id === selectedDvPreviewId)
+    ? selectedDvPreviewId
+    : dvPreviewRecords[0]?.id ?? "";
+  const dvPreviewRecordQuery = useQuery({
+    queryKey: CustomizeReportQueryKeys.disbursementVoucher(activeDvPreviewId, activeCompanyId, activeBranchId),
+    queryFn: () => fetchDisbursementVoucherById(activeDvPreviewId),
+    enabled: selectedReportId === DisbursementVoucherReportId && activeCompanyId !== null && activeBranchId !== null && Boolean(activeDvPreviewId),
+  });
+  const dvPreviewPartyCode = dvPreviewRecordQuery.data?.partyCode ?? "";
+  const dvPreviewPartyQuery = usePartyLookup(
+    { detail: "complete", search: dvPreviewPartyCode },
+    { enabled: selectedReportId === DisbursementVoucherReportId && Boolean(dvPreviewPartyCode), staleTime: 0 },
+  );
+  const dvPreviewPartyName = dvPreviewPartyQuery.data?.find((party) => party.partyCode === dvPreviewPartyCode)?.partyName;
   const [selectedPresetTemplateId, setSelectedPresetTemplateId] = useState(
     getCustomizeReportPresetTemplates(DefaultCustomizeReportModuleId)[0]?.id ?? "",
   );
@@ -211,6 +241,9 @@ export function useCustomizeReportDesigner() {
   }, [selectedPresetTemplateId, selectedReportId]);
 
   function getSelectedReportTableSetup(tableSetup?: CustomizeReportTableSetup) {
+    if (selectedReportId === DisbursementVoucherReportId) {
+      return getDisbursementVoucherTableSetup(tableSetup);
+    }
     if (selectedReportId === AccountsPayableVoucherReportId) {
       return getAccountsPayableVoucherTableSetup(tableSetup);
     }
@@ -620,6 +653,69 @@ export function useCustomizeReportDesigner() {
   const reportData = useMemo(() => {
     const data = selectedReport ? getReportData(CustomizeReportSampleData, selectedReport) : CustomizeReportSampleData;
 
+    if (selectedReport?.id === DisbursementVoucherReportId) {
+      if (dvPreviewRecordQuery.data && !dvPreviewPartyQuery.isFetching) {
+        const voucherValues = createDisbursementVoucherFormValues(undefined, dvPreviewRecordQuery.data);
+        const currentVoucherValues = dvPreviewPartyName
+          ? {
+              ...voucherValues,
+              partyName: dvPreviewPartyName,
+              lineEntries: voucherValues.lineEntries.map((entry) => entry.partyCode === voucherValues.partyCode
+                ? { ...entry, partyName: dvPreviewPartyName }
+                : entry),
+            }
+          : voucherValues;
+        return createDisbursementVoucherCustomizeReportData(
+          currentVoucherValues,
+          { fields, lines, pageSetup, tableSetup, marginSetup },
+          {
+            companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
+            companyAddress: workspaceCompany?.address ?? "",
+            companyTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : "",
+            companyContactNumber: workspaceCompany?.contactNumber ?? "",
+            companyWebsite: workspaceCompany?.website ?? "",
+            companyLogoUrl: workspaceCompany?.logoUrl || companyLogoUrl,
+          },
+        );
+      }
+      return {
+        companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
+        companyAddress: workspaceCompany?.address ?? "",
+        companyTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : "",
+        companyWebsite: workspaceCompany?.website ?? "",
+        companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
+        companyTagline: "",
+        logoImageUrl: workspaceCompany?.logoUrl || companyLogoUrl,
+        reportTitle: "DISBURSEMENT VOUCHER",
+        documentSubtitle: "",
+        documentNo: "",
+        documentDate: "",
+        checkDmNo: "",
+        checkDmDate: "",
+        status: "",
+        partyName: "",
+        referenceModule: "",
+        refNo: "",
+        invoiceReferenceNo: "",
+        paymentType: "",
+        paymentFrom: "",
+        currencyDetails: "",
+        projectAndCostCenter: "",
+        totalDebit: "",
+        totalCredit: "",
+        balanceStatus: "",
+        variance: "",
+        amountInWords: "",
+        preparedBy: "",
+        verifiedBy: "",
+        approvedBy: "",
+        remarks: "",
+        generatedAt: "",
+        referenceCodeImage: "",
+        items: [],
+      };
+    }
+
     if (selectedReport?.id === PurchaseOrderReportId) {
       return {
         ...data,
@@ -685,7 +781,7 @@ export function useCustomizeReportDesigner() {
     }
 
     return data;
-  }, [activeBranchName, activeCompany?.companyName, companyLogoUrl, fields, selectedReport, tableSetup.previewRows, workspaceCompany]);
+  }, [activeBranchName, activeCompany?.companyName, companyLogoUrl, dvPreviewPartyName, dvPreviewPartyQuery.isFetching, dvPreviewRecordQuery.data, fields, lines, marginSetup, pageSetup, selectedReport, tableSetup, workspaceCompany]);
 
   const templatePreview = useMemo(
     () =>
@@ -2551,6 +2647,11 @@ export function useCustomizeReportDesigner() {
     marginSetup,
     pageSetup,
     reportData,
+    dvPreviewRecords,
+    dvPreviewIsLoading: dvPreviewListQuery.isLoading || dvPreviewRecordQuery.isLoading || dvPreviewPartyQuery.isFetching,
+    dvPreviewError: dvPreviewListQuery.isError || dvPreviewRecordQuery.isError || dvPreviewPartyQuery.isError,
+    selectedDvPreviewId: activeDvPreviewId,
+    setSelectedDvPreviewId,
     selectedElementKeys,
     selectedElementSet,
     selectedElementType,

@@ -18,7 +18,6 @@ import { PettyCashReplenishmentDetailsFields } from "@/app/src/ui/modules/cash-d
 import { PettyCashReplenishmentEntrySection } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentEntrySection";
 import { PettyCashReplenishmentNotFound } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/action/PettyCashReplenishmentNotFound";
 import { PettyCashReplenishmentReportPreview } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/reports/PettyCashReplenishmentReportPreview";
-import { openPettyCashReplenishmentPdf } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/reports/PettyCashReplenishmentPdf";
 import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
@@ -39,6 +38,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     onSaved: () => router.push(PettyCashReplenishmentLink),
   });
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
   const companyQuery = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined);
   const company = companyQuery.data;
   const { signatories } = useFormSignatories("PCR");
@@ -139,10 +139,10 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
       <PettyCashReplenishmentReportPreview
         isOpen={page.isPreviewOpen}
         onClose={() => page.setIsPreviewOpen(false)}
-        onGeneratePdf={() => openPettyCashReplenishmentPdf(page.values, signatories, company)}
         page={page}
         signatories={signatories}
         company={company}
+        branchUnitId={activeBranchId}
       />
     </>
   );

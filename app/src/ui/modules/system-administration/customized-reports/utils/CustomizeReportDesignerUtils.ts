@@ -354,8 +354,8 @@ export function getFieldPreviewValue(field: CustomizeReportField, data: Record<s
   return String(value ?? field.label);
 }
 
-export function getReportStorageKey(reportId: string) {
-  return `${CustomizeReportStorageKey}.${reportId}`;
+export function getReportStorageKey(reportId: string, branchUnitId?: number | null) {
+  return `${CustomizeReportStorageKey}.${reportId}${branchUnitId ? `.branch.${branchUnitId}` : ""}`;
 }
 
 export function getReportData(data: CustomizeReportSampleDataType, report: CustomizeReportModuleOption) {
@@ -697,6 +697,7 @@ export function buildReportTemplate(
 		.pr-purpose-field { border: ${isPurchaseRequestLayout ? "0" : "1px solid #cbd5e1"}; padding: 7px 10px; }
 		.pr-signature-heading { display: flex; align-items: center; padding: 0 9px; }
 		.report-image { position: absolute; object-fit: contain; }
+		.report-page img[src=""] { display: none; }
 		.report-code { position: absolute; object-fit: contain; }
 		.report-line { position: absolute; }
 		.report-end-section { position: relative; width: ${pageSetup.width}px; height: ${endSectionHeight}px; break-inside: avoid; page-break-inside: avoid; }

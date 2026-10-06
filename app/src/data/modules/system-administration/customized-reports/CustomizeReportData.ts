@@ -12,6 +12,7 @@ import type {
 } from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportTypes";
 import { PurchaseOrderStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PurchaseOrderStandardDocumentPreset";
 import { AccountsPayableVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/AccountsPayableVoucherStandardDocumentPreset";
+import { PettyCashReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
 import { DisbursementVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/DisbursementVoucherStandardDocumentPreset";
 
 export const CustomizeReportStorageKey = "gr8booksneo.customizeReport.layout.v1";
@@ -3094,6 +3095,10 @@ export function getDefaultCustomizeReportLayout(reportId?: string | null): Custo
     return AccountsPayableVoucherStandardDocumentPreset;
   }
 
+  if (reportId === "cash-disbursement-petty-cash-replenishment") {
+    return PettyCashReplenishmentStandardDocumentPreset;
+  }
+
   return {
     fields: CustomizeReportFields,
     lines: CustomizeReportLines,
@@ -3141,6 +3146,14 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
     category: "Cash Disbursement",
     reportTitle: "Disbursement Voucher",
     documentPrefix: "DV",
+  },
+  {
+    id: "cash-disbursement-petty-cash-replenishment",
+    label: "Petty Cash Replenishment",
+    moduleCode: "PCR",
+    category: "Cash Disbursement",
+    reportTitle: "Petty Cash Replenishment Report",
+    documentPrefix: "PCR",
   },
   {
     id: "sales-sales-quotation",
@@ -4304,6 +4317,12 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
           description: "APV document with supplier and transaction details, expense and accounting entries, totals, approvals, and reference code.",
           layout: AccountsPayableVoucherStandardDocumentPreset,
         }
+      : template.id === "standard-document" && reportId === "cash-disbursement-petty-cash-replenishment"
+      ? {
+          ...template,
+          description: "Landscape replenishment report with voucher details, tax totals, signatures, and summary.",
+          layout: PettyCashReplenishmentStandardDocumentPreset,
+        }
       : template.id === "standard-document" && reportId === "purchasing-purchase-order"
       ? {
           ...template,
@@ -4315,7 +4334,14 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
       : template,
   );
 
-  if (reportId !== "purchasing-purchase-order" && reportId !== "accounts-payable-accounts-payable-voucher" && reportId !== "cash-disbursement-disbursement-voucher") {
+  const standardDocumentFirstReportIds = new Set([
+    "purchasing-purchase-order",
+    "accounts-payable-accounts-payable-voucher",
+    "cash-disbursement-petty-cash-replenishment",
+    "cash-disbursement-disbursement-voucher",
+  ]);
+
+  if (!standardDocumentFirstReportIds.has(reportId)) {
     return templates;
   }
 

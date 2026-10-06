@@ -644,13 +644,15 @@ export function useCustomizeReportDesigner() {
         return position ? { ...field, x: position.x, y: position.y } : field;
       }),
     );
-    setLines((currentLines) =>
-      currentLines.map((line) => {
+    setLines((currentLines) => {
+      const nextLines = currentLines.map((line) => {
         const position = nextPositions.get(getSelectedElementKey(CustomizeReportElementTypes.Line, line.id));
 
         return position ? { ...line, x: position.x, y: position.y } : line;
-      }),
-    );
+      });
+
+      return nextLines;
+    });
 
     const tablePosition = nextPositions.get(getSelectedElementKey(CustomizeReportElementTypes.Table, CustomizeReportTableElementId));
 

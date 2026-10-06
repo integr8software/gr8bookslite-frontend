@@ -4323,7 +4323,14 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
       : template,
   );
 
-  if (reportId !== "purchasing-purchase-order" && reportId !== "accounts-payable-accounts-payable-voucher" && reportId !== "cash-disbursement-petty-cash-replenishment") {
+  const standardDocumentFirstReportIds = new Set([
+    "purchasing-purchase-order",
+    "accounts-payable-accounts-payable-voucher",
+    "cash-disbursement-petty-cash-replenishment",
+    "cash-disbursement-disbursement-voucher",
+  ]);
+
+  if (!standardDocumentFirstReportIds.has(reportId)) {
     return templates;
   }
 

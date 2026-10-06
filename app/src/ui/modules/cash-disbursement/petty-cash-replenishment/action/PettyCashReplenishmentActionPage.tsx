@@ -222,6 +222,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
         page={page}
         signatories={signatories}
         company={company}
+        branchUnitId={activeBranchId}
       />
     </>
   );

@@ -14,10 +14,11 @@ import { DefaultTableColumns } from "@/app/src/ui/modules/system-administration/
 import { PurchaseOrderStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PurchaseOrderStandardDocumentPreset";
 import { AccountsPayableVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/AccountsPayableVoucherStandardDocumentPreset";
 import { PettyCashVoucherStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
-import { PettyCashReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
+import { PettyCashReplenishmentStandardDocumentPreset as PettyCashReplenishmentModulePreset } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
 import { RevolvingFundStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundStandardDocumentPreset";
 import { RevolvingFundReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentStandardDocumentPreset";
 import { CashVoucherStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherStandardDocumentPreset";
+import { PettyCashReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
 import { DisbursementVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/DisbursementVoucherStandardDocumentPreset";
 import { CashAdvanceStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/cash-advance/CashAdvanceStandardDocumentPreset";
 import { RequestForPaymentStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/request-for-payment/RequestForPaymentStandardDocumentPreset";
@@ -3101,7 +3102,7 @@ export function getDefaultCustomizeReportLayout(reportId?: string | null): Custo
     return PettyCashVoucherStandardDocumentPreset;
   }
   if (reportId === "cash-disbursement-petty-cash-replenishment") {
-    return PettyCashReplenishmentStandardDocumentPreset;
+    return PettyCashReplenishmentModulePreset;
   }
   if (reportId === "cash-disbursement-revolving-fund") {
     return RevolvingFundStandardDocumentPreset;
@@ -3129,6 +3130,10 @@ export function getDefaultCustomizeReportLayout(reportId?: string | null): Custo
 
   if (reportId === "accounts-payable-accounts-payable-voucher") {
     return AccountsPayableVoucherStandardDocumentPreset;
+  }
+
+  if (reportId === "cash-disbursement-petty-cash-replenishment") {
+    return PettyCashReplenishmentModulePreset;
   }
 
   return {
@@ -4406,6 +4411,12 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
             "APV document with supplier and transaction details, expense and accounting entries, totals, approvals, and reference code.",
           layout: AccountsPayableVoucherStandardDocumentPreset,
         }
+      : template.id === "standard-document" && reportId === "cash-disbursement-petty-cash-replenishment"
+      ? {
+          ...template,
+          description: "Landscape replenishment report with voucher details, tax totals, signatures, and summary.",
+          layout: PettyCashReplenishmentStandardDocumentPreset,
+        }
       : template.id === "standard-document" && reportId === "purchasing-purchase-order"
         ? {
             ...template,
@@ -4418,7 +4429,14 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
         : template,
   );
 
-  if (reportId !== "purchasing-purchase-order" && reportId !== "accounts-payable-accounts-payable-voucher" && reportId !== "cash-disbursement-disbursement-voucher") {
+  const standardDocumentFirstReportIds = new Set([
+    "purchasing-purchase-order",
+    "accounts-payable-accounts-payable-voucher",
+    "cash-disbursement-petty-cash-replenishment",
+    "cash-disbursement-disbursement-voucher",
+  ]);
+
+  if (!standardDocumentFirstReportIds.has(reportId)) {
     return templates;
   }
 

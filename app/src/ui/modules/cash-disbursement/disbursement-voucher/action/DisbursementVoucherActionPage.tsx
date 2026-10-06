@@ -26,7 +26,6 @@ import { DisbursementVoucherEntrySection } from "@/app/src/ui/modules/cash-disbu
 import { DisbursementVoucherDetailsFields } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherDetailsFields";
 import { DisbursementVoucherFileAttachmentFields } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherFileAttachmentFields";
 import { DisbursementVoucherNotFound } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherNotFound";
-import { openDisbursementVoucherPdf } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/reports/DisbursementVoucherPdf";
 import { DisbursementVoucherReportPreview } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/reports/DisbursementVoucherReportPreview";
 import { AppSkeleton, AppSkeletonCard } from "@/app/src/ui/shared/app/AppSkeleton";
 import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
@@ -227,7 +226,6 @@ function DisbursementVoucherActionDialogs({ voucherAction }: { voucherAction: Di
         isOpen={voucherAction.isReportPreviewOpen}
         values={voucherAction.values}
         onClose={() => voucherAction.setIsReportPreviewOpen(false)}
-        onGeneratePdf={() => openDisbursementVoucherPdf(voucherAction.values)}
       />
       <PaymentTypeDrawer
         isOpen={!voucherAction.isReadonly && voucherAction.isPaymentTypeDrawerOpen}

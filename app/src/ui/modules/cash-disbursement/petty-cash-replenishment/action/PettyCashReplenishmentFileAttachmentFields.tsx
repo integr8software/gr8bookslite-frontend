@@ -3,7 +3,7 @@ import { TransactionFileAttachmentFields } from "@/app/src/ui/shared/transaction
 
 export function PettyCashReplenishmentFileAttachmentFields({ page }: { page: PettyCashReplenishmentActionPageState }) {
   return (
-    <TransactionFileAttachmentFields compact showPurposeSelector
+    <TransactionFileAttachmentFields compact
       inputId="petty-cash-replenishment-attachments"
       inputName="pettyCashFundReplenishmentAttachments"
       uploadTitle="Upload Petty Cash Replenishment Documents"

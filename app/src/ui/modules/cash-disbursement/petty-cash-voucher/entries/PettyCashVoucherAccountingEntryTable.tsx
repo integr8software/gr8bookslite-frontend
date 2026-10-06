@@ -26,7 +26,7 @@ import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 
 export function PettyCashVoucherAccountingEntryTable({
   rows,
-  title,
+  title = "Accounting Entries",
   totalCredit,
   totalDebit,
   variance,

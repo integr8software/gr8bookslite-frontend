@@ -142,7 +142,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
           onOpenResponsibilityCenterDrawer={handleOpenResponsibilityCenterDrawer}
         />
         <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel compact layout="three-column" moduleScope={ModuleScopePcr} moduleName="Petty Cash Replenishment"
+          <ModuleApprovalAuditPanel compact layout="three-column"
             attachments={<PettyCashReplenishmentFileAttachmentFields page={page} />}
             approvalDetails={hasApprovalSetup && page.values.status === PettyCashReplenishmentStatuses.ForApproval && approvalTransaction ?
               <PettyCashReplenishmentApprovalDetail

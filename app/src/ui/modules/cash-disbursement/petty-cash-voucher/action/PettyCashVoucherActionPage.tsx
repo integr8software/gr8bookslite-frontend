@@ -128,7 +128,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
           onOpenSupplierDrawer={actionHandlers.handleOpenSupplierDrawer}
         />
         <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel compact layout="three-column" moduleScope={ModuleScopePcv} moduleName="Petty Cash Voucher"
+          <ModuleApprovalAuditPanel compact layout="three-column"
             attachments={<PettyCashVoucherFileAttachmentFields page={page} />}
             approvalDetails={hasApprovalSetup && page.values.status === PettyCashVoucherStatuses.ForApproval && approvalTransaction ?
               <PettyCashVoucherApprovalDetail

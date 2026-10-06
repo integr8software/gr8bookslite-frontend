@@ -135,8 +135,7 @@ export function PettyCashReplenishmentAccountingEntryTable({
   }
 
   return (
-    <ModuleDataEntry enableColumnHeaderActions={false} enableColumnResize collapsible collapseOnHeaderClick
-      sectionNumber={4}
+    <ModuleDataEntry
       title={title}
       emptyRowLabel="row"
       columns={columns}

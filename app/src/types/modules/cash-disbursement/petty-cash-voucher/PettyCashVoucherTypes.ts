@@ -193,6 +193,7 @@ export type PettyCashVoucherDetailEntryTableProps = {
 };
 export type PettyCashVoucherAccountingEntryTableProps = {
   rows: PettyCashVoucherAccountingEntry[];
+  title?: string;
   totalCredit: number;
   totalDebit: number;
   variance: number;

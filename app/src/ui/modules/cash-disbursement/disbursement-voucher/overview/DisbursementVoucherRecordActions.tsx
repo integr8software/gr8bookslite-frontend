@@ -43,9 +43,37 @@ export function DisbursementVoucherRecordActions({
   const status = row.voucher?.status ?? row.transaction.status;
   const canEdit = row.voucher && canEditDisbursementVoucherStatus(status);
 
-  const statusDialogCopy = dialogAction
-    ? getDisbursementVoucherStatusDialogCopy(dialogAction, recordLabel, status)
-    : null;
+  const statusDialogCopy = dialogAction === "returnDraft"
+    ? {
+        title: "Return Disbursement Voucher to Draft?",
+        description: `This will return ${recordLabel} to Draft for editing and resubmission.`,
+        confirmLabel: "Return to Draft",
+        pendingLabel: "Returning to Draft...",
+        iconTone: "undo" as const,
+        tone: "question" as const,
+      }
+    : dialogAction === "deleteDraft"
+      ? {
+          title: "Delete Disbursement Voucher Draft?",
+          description: `This will delete the draft ${recordLabel}.`,
+          confirmLabel: "Delete Draft",
+          pendingLabel: "Deleting Draft...",
+          iconTone: "cancel" as const,
+          tone: "danger" as const,
+        }
+      : dialogAction
+        ? getDisbursementVoucherStatusDialogCopy(
+            dialogAction === "approve"
+              ? DisbursementVoucherStatuses.Posted
+              : dialogAction === "disapprove"
+                ? DisbursementVoucherStatuses.Disapproved
+                : dialogAction === "undoDisapproval"
+                  ? DisbursementVoucherStatuses.ForApproval
+                  : DisbursementVoucherStatuses.Cancelled,
+            recordLabel,
+            status,
+          )
+        : null;
 
   const items: ModuleActionMenuItem[] = [];
 
@@ -149,7 +177,7 @@ export function DisbursementVoucherRecordActions({
           isOpen
           title={statusDialogCopy.title}
           description={statusDialogCopy.description}
-          cancelLabel={statusDialogCopy.cancelLabel ?? "Cancel"}
+          cancelLabel="Cancel"
           confirmLabel={statusDialogCopy.confirmLabel}
           iconTone={statusDialogCopy.iconTone}
           pendingLabel={statusDialogCopy.pendingLabel}

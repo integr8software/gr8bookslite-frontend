@@ -1,11 +1,6 @@
-"use client";
-
 import type { ReactNode } from "react";
-import { useParams } from "next/navigation";
 import { Check, ChevronDown, X } from "lucide-react";
 import Link from "next/link";
-import { WorkspaceAuditLogsHref } from "@/app/src/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
-import { useModuleApprovalAuditActivity } from "@/app/src/hooks/shared/approval-management/useModuleApprovalAuditActivity";
 import { joinClasses, moduleAccentClassNames } from "@/app/src/ui/shared/module/module-table/utils";
 
 export type ModuleApprovalTimelineItem = {
@@ -17,9 +12,8 @@ export type ModuleApprovalTimelineItem = {
 	timestamp?: string | null;
 };
 
-export type ModuleApprovalAuditPanelProps = {
+type ModuleApprovalAuditPanelProps = {
 	attachments?: ReactNode;
-	approvalDetails?: ReactNode;
 	currentApprover?: string;
 	approvalLevel?: string;
 	remarks?: string;
@@ -30,14 +24,10 @@ export type ModuleApprovalAuditPanelProps = {
 	layout?: "default" | "three-column";
 	auditTrailTotalCount?: number;
 	auditTrailHref?: string;
-	moduleScope?: string;
-	moduleName?: string;
-	recordId?: string;
 };
 
 export function ModuleApprovalAuditPanel({
 	attachments,
-	approvalDetails: customApprovalDetails,
 	approvalHistory = [],
 	auditTrail = [],
 	approvalLevel = "Level 1",
@@ -48,26 +38,10 @@ export function ModuleApprovalAuditPanel({
 	layout = "default",
 	auditTrailTotalCount,
 	auditTrailHref,
-	moduleScope,
-	moduleName,
-	recordId,
 }: ModuleApprovalAuditPanelProps) {
-	const params = useParams();
-	const routeRecordId = params?.recordId;
-	const effectiveRecordId = recordId ?? (typeof routeRecordId === "string" ? routeRecordId : undefined);
-	const activity = useModuleApprovalAuditActivity(moduleScope, moduleName, effectiveRecordId);
-	const isUnsavedModule = Boolean(moduleScope && moduleName && !effectiveRecordId);
-	const visibleApprovalHistory = activity.enabled
-		? activity.approvalHistory
-		: isUnsavedModule
-			? [{ label: "No approval history", detail: "Approval history will appear after saving." }]
-			: approvalHistory;
-	const visibleAuditTrail = activity.enabled || isUnsavedModule ? activity.auditTrail : auditTrail;
-	const visibleAuditTrailTotalCount = activity.enabled ? activity.auditTrailTotalCount : isUnsavedModule ? 0 : auditTrailTotalCount;
-	const visibleAuditTrailHref = auditTrailHref ?? (moduleName ? `${WorkspaceAuditLogsHref}?module=${encodeURIComponent(moduleName)}&dateRange=all` : undefined);
 	const hasAttachments = attachments !== undefined && attachments !== null;
 	const isThreeColumn = layout === "three-column";
-	const defaultApprovalDetails = (
+	const approvalDetails = (
 		<div className={`grid min-w-0 rounded-lg ${isThreeColumn ? "grid-cols-1 border-0 bg-transparent p-0" : "border border-slate-200 bg-white sm:grid-cols-2"} ${compact ? "gap-3 p-3" : "gap-5 p-4 sm:p-5"}`}>
 			<ReadonlyApprovalField compact={compact} label="Current Approver" value={currentApprover} />
 			<ReadonlyApprovalField compact={compact} label="Approval Level" value={approvalLevel} />
@@ -85,21 +59,21 @@ export function ModuleApprovalAuditPanel({
 			</label>
 		</div>
 	);
-	const approvalHistoryPanel = <TimelinePanel verticalLayout={isThreeColumn} title="Approval History" items={visibleApprovalHistory} emptyLabel="No approval activity" />;
+	const approvalHistoryPanel = <TimelinePanel verticalLayout={isThreeColumn} title="Approval History" items={approvalHistory} emptyLabel="No approval activity" />;
 	const auditTrailPanel = (
 		<TimelinePanel
 			verticalLayout={isThreeColumn}
 			title="Audit Trail"
-			items={visibleAuditTrail}
+			items={auditTrail}
 			emptyLabel="No audit activity"
 			activityMarkers
-			totalCount={visibleAuditTrailTotalCount}
-			auditTrailHref={visibleAuditTrailHref}
+			totalCount={auditTrailTotalCount}
+			auditTrailHref={auditTrailHref}
 		/>
 	);
 
 	return (
-		<div className={`grid min-w-0 items-stretch ${compact ? "gap-3 p-3" : "gap-5 p-4 sm:p-5"} ${hasAttachments ? (isThreeColumn ? "lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)_minmax(0,0.85fr)]" : "xl:grid-cols-[minmax(26rem,0.95fr)_minmax(0,1.65fr)]") : "xl:grid-cols-1"}`}>
+		<div className={`grid min-w-0 items-stretch ${compact ? "gap-3 p-3" : "gap-5 p-4 sm:p-5"} ${hasAttachments ? (isThreeColumn ? "xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)_minmax(0,0.85fr)]" : "xl:grid-cols-[minmax(26rem,0.95fr)_minmax(0,1.65fr)]") : isThreeColumn ? "xl:grid-cols-2" : "xl:grid-cols-1"}`}>
 			{hasAttachments ? (
 				<div className={`min-w-0 self-start ${isThreeColumn ? "" : "rounded-lg border border-slate-200 bg-white"} ${compact ? (isThreeColumn ? "" : "p-3") : "p-4"}`}>
 					<div className="mb-3 text-sm font-semibold text-darknavy/75">Attachments</div>
@@ -108,15 +82,12 @@ export function ModuleApprovalAuditPanel({
 			) : null}
 			{isThreeColumn ? (
 				<>
-					<div className="min-w-0 lg:border-l lg:border-slate-200 lg:pl-4">
-						{approvalHistoryPanel}
-					</div>
-					<div className="min-w-0 lg:border-l lg:border-slate-200 lg:pl-4">{auditTrailPanel}</div>
-					{customApprovalDetails !== undefined ? <div className={joinClasses("min-w-0 lg:border-t lg:border-slate-200 lg:pt-3", hasAttachments ? "lg:col-span-3" : "")}>{customApprovalDetails}</div> : null}
+					<div className="min-w-0 xl:border-l xl:border-slate-200 xl:pl-4">{approvalHistoryPanel}</div>
+					<div className="min-w-0 xl:border-l xl:border-slate-200 xl:pl-4">{auditTrailPanel}</div>
 				</>
 			) : (
 				<div className="grid min-w-0 content-start gap-3 self-start">
-					{customApprovalDetails !== undefined ? customApprovalDetails : defaultApprovalDetails}
+					{approvalDetails}
 					<div className={`grid min-w-0 rounded-lg border border-slate-200 bg-white sm:grid-cols-2 ${compact ? "gap-3 p-3" : "gap-5 p-4 sm:p-5"}`}>
 						{approvalHistoryPanel}
 						{auditTrailPanel}
@@ -155,7 +126,7 @@ function TimelinePanel({
 }) {
 	return (
 		<div className={`min-w-0 ${verticalLayout ? "" : "border-l border-slate-200 pl-4"}`}>
-			<div className={joinClasses("mb-3 border-b pb-2 text-sm font-bold", moduleAccentClassNames.iconText, "border-[rgb(var(--skyblue-rgb)/0.35)]")}>{title}</div>
+			<div className={joinClasses("mb-3 border-b pb-2 font-bold", verticalLayout ? "text-base" : "text-sm", moduleAccentClassNames.iconText, "border-[rgb(var(--skyblue-rgb)/0.35)]")}>{title}</div>
 			{items.length > 0 ? (
 				<ol className="relative ms-3 border-s border-slate-300">
 					{items.map((item, index) => (

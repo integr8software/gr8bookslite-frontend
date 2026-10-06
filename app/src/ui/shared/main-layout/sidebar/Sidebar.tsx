@@ -177,20 +177,10 @@ export function MainSidebar({
 				"[data-main-sidebar-active-item='true']",
 			);
 
-			if (!activeItem) {
-				return;
-			}
-
-			const containerBounds = scrollContainer.getBoundingClientRect();
-			const itemBounds = activeItem.getBoundingClientRect();
-			if (itemBounds.top >= containerBounds.top && itemBounds.bottom <= containerBounds.bottom) {
-				return;
-			}
-
-			scrollContainer.scrollTo({
-				top: scrollContainer.scrollTop + itemBounds.top - containerBounds.top -
-					(scrollContainer.clientHeight - itemBounds.height) / 2,
+			activeItem?.scrollIntoView({
 				behavior: "smooth",
+				block: "center",
+				inline: "nearest",
 			});
 		}, 360);
 		pendingAutoScrollTimeoutRef.current = timeoutId;
@@ -517,7 +507,7 @@ export function MainSidebar({
 			data-spotlight-id="workspace-sidebar"
 			onPointerDownCapture={suppressAutoScrollFromSidebarInteraction}
 			className={joinClasses(
-				"fixed inset-y-0 left-0 z-50 w-72 transform-gpu overflow-hidden border-r border-darknavy/10 bg-white shadow-[18px_0_45px_rgba(33,39,56,0.10)] will-change-transform motion-reduce:transition-none lg:bottom-0 lg:top-[3.25rem] lg:z-20 lg:h-auto lg:shadow-none",
+				"fixed inset-y-0 left-0 z-50 w-78 transform-gpu overflow-hidden border-r border-darknavy/10 bg-white shadow-[18px_0_45px_rgba(33,39,56,0.10)] will-change-transform motion-reduce:transition-none lg:bottom-0 lg:top-[3.25rem] lg:z-20 lg:h-auto lg:shadow-none",
 				isTransitionEnabled &&
 					"transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]",
 				isOpen
@@ -528,7 +518,7 @@ export function MainSidebar({
 						),
 			)}
 		>
-			<div className="flex h-full min-h-0 w-72 flex-col">
+			<div className="flex h-full min-h-0 w-78 flex-col">
 				<div className="flex items-center justify-between border-b border-darknavy/10 px-4 py-4">
 					<Link
 						href={homeHref}
@@ -569,9 +559,7 @@ export function MainSidebar({
 
 				<div
 					ref={scrollContainerRef}
-					onWheelCapture={suppressAutoScrollFromSidebarInteraction}
-					onTouchStartCapture={suppressAutoScrollFromSidebarInteraction}
-					className="main-sidebar-navigation-scrollbar min-h-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-4"
+					className="main-sidebar-navigation-scrollbar-hidden min-h-0 flex-1 scroll-smooth overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-4"
 				>
 					<DndContext
 						sensors={sensors}

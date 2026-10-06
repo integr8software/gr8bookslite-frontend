@@ -229,7 +229,7 @@ function SalesJournalAccountEntries({
 			emptyRowLabel="entry"
 			error={page.errors.lines ?? page.errors.balance}
 			exportOptions={EntryExportOptions}
-			footerDetails={
+			summaryEndContent={
 				<div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-darknavy">
 					<span
 						className={

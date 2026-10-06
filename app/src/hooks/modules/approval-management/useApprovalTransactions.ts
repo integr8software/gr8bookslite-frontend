@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getCoreRowModel, getPaginationRowModel, useReactTable } from "@tanstack/react-table";
 import toast from "react-hot-toast";
@@ -9,6 +10,9 @@ import {
   GetApprovalTransactions,
 } from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
 import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
+import { PurchaseOrderQueryKeys } from "@/app/src/services/modules/purchasing/purchase-order/PurchaseOrderQueryKeys";
+import { PurchaseRequestQueryKeys } from "@/app/src/services/modules/purchasing/purchase-request/PurchaseRequestQueryKeys";
+import { ApprovalManagementHref } from "@/app/src/constants/modules/approval-management/ApprovalManagementConstants";
 import {
   AllApproversFilter,
   AllModulesFilter,
@@ -27,7 +31,6 @@ import type {
   ApprovalTransactionRow,
 } from "@/app/src/types/modules/approval-management/ApprovalTransactionTypes";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
-import { recordPettyCashVoucherAuditLog } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherAuditLog";
 
 type ApprovalTransactionAction = "approve" | "disapprove";
 type ApprovalTransactionActionVariables = Parameters<typeof ApproveApprovalTransaction>[0];
@@ -39,10 +42,15 @@ export type ApprovalTransactionActionDialogState = {
 };
 
 export function useApprovalTransactions() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const deepLinkModuleCode = searchParams.get("moduleCode") ?? "APV";
+  const deepLinkReferenceId = searchParams.get("referenceId");
+  const deepLinkReferenceNo = searchParams.get("referenceNo");
+  const returnTo = searchParams.get("returnTo");
+  const handledDeepLinkRef = useRef<string | null>(null);
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-  const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const [query, setQuery] = useState("");
   const [selectedModuleCode, setSelectedModuleCode] = useState(AllModulesFilter);
   const [selectedRuleId, setSelectedRuleId] = useState(AllRulesFilter);
@@ -62,6 +70,30 @@ export function useApprovalTransactions() {
     placeholderData: [],
   });
   const rows = useMemo(() => (transactionsQuery.data ?? []).map(mapApprovalTransactionRow), [transactionsQuery.data]);
+
+  useEffect(() => {
+    const deepLinkKey = `${deepLinkModuleCode}:${deepLinkReferenceId ?? ""}`;
+    // Do not consume a deep link from cached approval data: a newly submitted
+    // PO may not be in that cache until this page's network refresh completes.
+    if (!deepLinkReferenceId || !transactionsQuery.isFetchedAfterMount || handledDeepLinkRef.current === deepLinkKey) {
+      return;
+    }
+
+    handledDeepLinkRef.current = deepLinkKey;
+    const targetTransaction = rows.find(
+      (row) => row.moduleScope === deepLinkModuleCode && row.referenceId === deepLinkReferenceId,
+    );
+
+    setSelectedModuleCode(deepLinkModuleCode);
+    setQuery(targetTransaction?.referenceNo ?? deepLinkReferenceNo ?? "");
+    if (targetTransaction) {
+      setPreviewTransaction(targetTransaction);
+    }
+
+    const returnQuery = returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : "";
+    router.replace(`${ApprovalManagementHref}/approval-transactions${returnQuery}`, { scroll: false });
+  }, [deepLinkModuleCode, deepLinkReferenceId, deepLinkReferenceNo, returnTo, router, rows, transactionsQuery.isFetchedAfterMount]);
+
   const moduleOptions = useMemo(() => createModuleOptions(rows, modulesQuery.data ?? []), [modulesQuery.data, rows]);
   const ruleOptions = useMemo(() => createRuleOptions(rows, selectedModuleCode), [rows, selectedModuleCode]);
   const approverOptions = useMemo(
@@ -80,7 +112,7 @@ export function useApprovalTransactions() {
       ),
     [query, rows, selectedApproverId, selectedModuleCode, selectedRuleId],
   );
-  const approveMutation = useTransactionStatusMutation("approve", ApproveApprovalTransaction, closeActionSurfaces);
+  const approveMutation = useTransactionStatusMutation("approve", ApproveApprovalTransaction, closeAfterApproval);
   const disapproveMutation = useTransactionStatusMutation("disapprove", DisapproveApprovalTransaction, closeActionSurfaces);
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.
@@ -136,21 +168,17 @@ export function useApprovalTransactions() {
   ) {
     return useMutation({
       mutationFn,
-      onSuccess: (updatedTransaction) => {
-        if (updatedTransaction.moduleScope === "PCV" && updatedTransaction.referenceId) {
-          recordPettyCashVoucherAuditLog(
-            "UPDATE",
-            { id: updatedTransaction.referenceId, transactionNo: updatedTransaction.referenceNo },
-            { branchId: activeBranchId, branchName: activeBranchName },
-            `Petty Cash Voucher ${updatedTransaction.referenceNo} was ${action === "approve" ? "approved" : "disapproved"}.`,
-          );
-        }
-        void queryClient.invalidateQueries({
-          queryKey: ApprovalManagementQueryKeys.transactionHistory(updatedTransaction.moduleScope, updatedTransaction.referenceId),
-        });
+      onSuccess: async (updatedTransaction) => {
         queryClient.setQueryData<ApprovalTransactionApiRecord[]>(ApprovalManagementQueryKeys.transactions(activeCompanyId), (transactions = []) =>
           transactions.map((transaction) => (transaction.id === updatedTransaction.id ? updatedTransaction : transaction)),
         );
+        if (action === "approve") {
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: PurchaseOrderQueryKeys.orders() }),
+            queryClient.invalidateQueries({ queryKey: PurchaseOrderQueryKeys.recordPrefix() }),
+            queryClient.invalidateQueries({ queryKey: PurchaseRequestQueryKeys.requests() }),
+          ]);
+        }
         toast.success(`Transaction ${action === "approve" ? "approved" : "disapproved"}.`);
         onDone();
       },
@@ -197,5 +225,12 @@ export function useApprovalTransactions() {
   function closeActionSurfaces() {
     setPreviewTransaction(null);
     setActionDialog(null);
+  }
+
+  function closeAfterApproval() {
+    closeActionSurfaces();
+    if (returnTo?.startsWith("/") && !returnTo.startsWith("//")) {
+      router.push(returnTo);
+    }
   }
 }

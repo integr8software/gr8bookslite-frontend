@@ -92,12 +92,12 @@ export function useSalesInvoiceActionForm(
   const initialRecord = null;
   const [loadedRecord, setLoadedRecord] = useState<SalesInvoiceRecord | null>(initialRecord);
   const [isRecordMissing, setIsRecordMissing] = useState(false);
-  const branchUnitId = useAppStore((state) => state.activeBranchId);
   const [values, setValues] = useState<SalesInvoiceFormValues>(() =>
     initialRecord
       ? createSalesInvoiceFormValuesFromRecord(initialRecord)
       : createSalesInvoiceFormValues(),
   );
+  const branchUnitId = useAppStore((state) => state.activeBranchId);
   useEffect(() => {
     if (mode === "add" || !recordId) return;
     let cancelled = false;

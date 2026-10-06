@@ -26,6 +26,7 @@ import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 
 export function PettyCashVoucherAccountingEntryTable({
   rows,
+  title,
   totalCredit,
   totalDebit,
   variance,
@@ -130,11 +131,10 @@ export function PettyCashVoucherAccountingEntryTable({
   }, [rows]);
 
   return (
-    <ModuleDataEntry enableColumnHeaderActions={false} enableColumnResize collapsible collapseOnHeaderClick
-      sectionNumber={4}
-      title="Accounting Entries"
-      emptyRowLabel="row"
-      footerDetails={
+    <ModuleDataEntry
+      title={title}
+      emptyRowLabel="entry"
+      summaryEndContent={
         <span className={joinClasses("text-sm font-semibold", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>
           Variance: {formatPettyCashVoucherAmount(variance)}
         </span>

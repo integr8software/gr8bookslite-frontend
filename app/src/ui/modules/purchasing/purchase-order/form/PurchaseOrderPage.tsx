@@ -2,6 +2,8 @@
 
 import { Suspense, useMemo } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import toast from "react-hot-toast";
 import { ArrowLeft } from "lucide-react";
 import { PurchaseOrderHref } from "@/app/src/constants/modules/purchasing/purchase-order/PurchaseOrderConstants";
 import { usePurchaseOrderFormPage } from "@/app/src/hooks/modules/purchasing/purchase-order/usePurchaseOrderFormPage";
@@ -29,6 +31,14 @@ import { PurchaseOrderReportPreview } from "@/app/src/ui/modules/purchasing/purc
 import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 import { ModuleReferenceTable } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
+import { ModuleTransactionTracker } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionTracker";
+import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
+import {
+  AccountsPayableVoucherHref,
+  AccountsPayableVoucherModuleCode,
+} from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
+import { getDisbursementVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { PurchaseRequestHref } from "@/app/src/constants/modules/purchasing/purchase-request/PurchaseRequestConstants";
 import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 import { PurchaseOrderFileAttachmentFields } from "@/app/src/ui/modules/purchasing/purchase-order/action/PurchaseOrderFileAttachmentFields";
 import { applyPurchaseOrderOcr } from "@/app/src/services/ocr/mappers/PurchaseOrderOcrMapper";
@@ -36,6 +46,8 @@ import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-mai
 import { createProjectCodeLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
 import { useTransactionAuditTrail } from "@/app/src/hooks/shared/audit-logs/useTransactionAuditTrail";
 import { WorkspaceAuditLogsHref } from "@/app/src/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
+import { useAccountsPayableVoucherStore } from "@/app/src/hooks/modules/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
+import { useDisbursementVoucherStore } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
 
 export function PurchaseOrderActionPage() {
   return (
@@ -47,6 +59,134 @@ export function PurchaseOrderActionPage() {
 
 function PurchaseOrderActionPageInner() {
   const page = usePurchaseOrderFormPage();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const apvRecords = useAccountsPayableVoucherStore((state) => state.records);
+  const disbursementVouchers = useDisbursementVoucherStore((state) => state.vouchers);
+  const workflowPurchaseOrderId = page.existingOrder?.id ?? page.recordId;
+  const workflowApvId = searchParams.get("workflowApvId") ?? "";
+  const workflowApvNo = searchParams.get("workflowApvNo") ?? "";
+  const workflowDvId = searchParams.get("workflowDvId") ?? "";
+  const workflowDvNo = searchParams.get("workflowDvNo") ?? "";
+  const linkedApv = apvRecords.find(
+    (record) =>
+      record.id === workflowApvId ||
+      referenceMatches(record.referenceNo, page.values.transNo) ||
+      referenceMatches(record.referenceNo, workflowPurchaseOrderId ?? "") ||
+      record.expenseLines.some(
+        (line) => referenceMatches(line.referenceNo, page.values.transNo) || referenceMatches(line.referenceNo, workflowPurchaseOrderId ?? ""),
+      ),
+  );
+  const linkedApvId = workflowApvId || linkedApv?.id || "";
+  const linkedApvNo = workflowApvNo || linkedApv?.transactionNo || "";
+  const linkedDv = disbursementVouchers.find(
+    (voucher) =>
+      voucher.id === workflowDvId ||
+      (Boolean(linkedApvNo) &&
+        voucher.referenceModule.toLowerCase().includes("accounts payable voucher") &&
+        (referenceMatches(voucher.voucherReferenceNo, linkedApvNo) ||
+          referenceMatches(voucher.invoiceReferenceNo, linkedApvNo))),
+  );
+  const linkedDvId = workflowDvId || linkedDv?.id || "";
+  const linkedDvNo = workflowDvNo || linkedDv?.voucherNo || "";
+  function getApvAddHref(orderId: string) {
+    const query = new URLSearchParams({ sourcePurchaseOrderId: orderId, sourcePurchaseOrderNo: page.values.transNo });
+    const purchaseRequestId = page.existingOrder?.purchaseRequestId ?? page.sourcePurchaseRequestId;
+    if (purchaseRequestId) query.set("sourcePurchaseRequestId", purchaseRequestId);
+    if (page.values.prNo) query.set("sourcePurchaseRequestNo", page.values.prNo);
+    return `${AccountsPayableVoucherHref}/add?${query.toString()}`;
+  }
+  function pushTrackerHref(href: string) {
+    const target = new URL(href, window.location.origin);
+    if (page.values.transNo) target.searchParams.set("workflowPurchaseOrderNo", page.values.transNo);
+    if (page.values.prNo) target.searchParams.set("workflowPurchaseRequestNo", page.values.prNo);
+    if (workflowPurchaseOrderId) target.searchParams.set("workflowPurchaseOrderId", workflowPurchaseOrderId);
+    const purchaseRequestId = page.existingOrder?.purchaseRequestId ?? page.sourcePurchaseRequestId;
+    if (purchaseRequestId) target.searchParams.set("workflowPurchaseRequestId", purchaseRequestId);
+    if (linkedApvId) target.searchParams.set("workflowApvId", linkedApvId);
+    if (linkedApvNo) target.searchParams.set("workflowApvNo", linkedApvNo);
+    if (linkedDvId) target.searchParams.set("workflowDvId", linkedDvId);
+    if (linkedDvNo) target.searchParams.set("workflowDvNo", linkedDvNo);
+    router.push(`${target.pathname}${target.search}`);
+  }
+  async function handleTrackerStepClick(step: { code: string; href?: string }) {
+    if ((step.code === AccountsPayableVoucherModuleCode || step.code === "DV") && page.values.status !== "Posted") {
+      const orderId = page.isReadonly || page.values.status === "For Approval"
+        ? workflowPurchaseOrderId
+        : await page.handleSubmit(false);
+      if (!orderId) return;
+
+      const nextStep = new URL(
+        linkedApvId
+          ? `${AccountsPayableVoucherHref}/view/${linkedApvId}`
+          : getApvAddHref(orderId),
+        window.location.origin,
+      );
+      if (linkedApvId) nextStep.searchParams.set("workflowApvId", linkedApvId);
+      if (linkedApvNo) nextStep.searchParams.set("workflowApvNo", linkedApvNo);
+      if (linkedDvId) nextStep.searchParams.set("workflowDvId", linkedDvId);
+      if (linkedDvNo) nextStep.searchParams.set("workflowDvNo", linkedDvNo);
+      if (page.values.transNo) nextStep.searchParams.set("workflowPurchaseOrderNo", page.values.transNo);
+      if (page.values.prNo) nextStep.searchParams.set("workflowPurchaseRequestNo", page.values.prNo);
+      if (workflowPurchaseOrderId) nextStep.searchParams.set("workflowPurchaseOrderId", workflowPurchaseOrderId);
+      const purchaseRequestId = page.existingOrder?.purchaseRequestId ?? page.sourcePurchaseRequestId;
+      if (purchaseRequestId) nextStep.searchParams.set("workflowPurchaseRequestId", purchaseRequestId);
+
+      showApprovalRequiredToast({
+        moduleCode: "PO",
+        moduleLabel: "Purchase Order",
+        documentNo: page.values.transNo,
+        referenceId: orderId,
+        returnTo: `${nextStep.pathname}${nextStep.search}`,
+        navigate: router.push,
+      });
+      return;
+    }
+
+    if (step.code === "DV" && !linkedApvId) {
+      toast.error("Create an AP Voucher from this Purchase Order before proceeding to a Disbursement Voucher.");
+      return;
+    }
+
+    if (step.code === "DV" && linkedDvId) {
+      pushTrackerHref(getDisbursementVoucherViewLink(linkedDvId));
+      return;
+    }
+
+    if (step.code === "DV" && linkedApvId) {
+      pushTrackerHref(`${AccountsPayableVoucherHref}/view/${linkedApvId}`);
+      return;
+    }
+
+    if (page.isReadonly) {
+      if (step.href) pushTrackerHref(step.href);
+      return;
+    }
+
+    if (step.code === "PO") return;
+
+    if (step.code === "PR") {
+      const purchaseRequestId = page.existingOrder?.purchaseRequestId ?? page.sourcePurchaseRequestId;
+      if (!purchaseRequestId) return;
+      const orderId = await page.handleSubmit(false);
+      if (orderId) pushTrackerHref(`${PurchaseRequestHref}/view/${purchaseRequestId}`);
+      return;
+    }
+
+    if (step.code === AccountsPayableVoucherModuleCode) {
+      const orderId = await page.handleSubmit(false);
+      if (orderId) {
+        router.push(
+          linkedApvId
+            ? `${AccountsPayableVoucherHref}/view/${linkedApvId}`
+            : getApvAddHref(orderId),
+        );
+      }
+      return;
+    }
+
+    if (step.href) pushTrackerHref(step.href);
+  }
   const audit = useTransactionAuditTrail("Purchase Order", page.existingOrder?.id);
   const partyStore = usePartyManagementStore();
   const projectOptionsQuery = useProjectMaintenanceLookup();
@@ -66,11 +206,25 @@ function PurchaseOrderActionPageInner() {
     [page.values.projectCode, page.values.projectName, projectOptionsQuery.data],
   );
   const referenceRows = useMemo(() => {
+    const linkedPurchaseRequestNo = page.existingOrder?.prNo || page.values.prNo;
     const references = [
-      ...(page.values.prNo ? page.values.prNo.split(/[;,]/) : []),
+      ...(linkedPurchaseRequestNo ? linkedPurchaseRequestNo.split(/[;,]/) : []),
       ...page.values.items.flatMap((item) => [item.linePrNo, item.canvassNo]),
-    ];
-    return [...new Set(references.map((reference) => reference.trim()).filter(Boolean))].map((reference, index) => ({
+    ].map((reference) => reference.trim()).filter(Boolean);
+    const uniqueReferences = [...new Set(references)];
+    const approvedPurchaseRequestNos = new Set(
+      uniqueReferences
+        .filter((reference) => !/TMP-/i.test(reference) && /^PR/i.test(reference))
+        .map((reference) => reference.toLowerCase()),
+    );
+    const visibleReferences = uniqueReferences.filter((reference) => {
+      if (!/^PR.*TMP-/i.test(reference)) return true;
+      if (linkedPurchaseRequestNo && !/TMP-/i.test(linkedPurchaseRequestNo)) return false;
+      const permanentReference = reference.replace(/TMP-/i, "").toLowerCase();
+      return !approvedPurchaseRequestNos.has(permanentReference);
+    });
+
+    return visibleReferences.map((reference, index) => ({
       moduleRefNo: reference,
       sourceModule: reference.toLowerCase().startsWith("cf") ? "Canvass Form" : "Purchase Request",
       otherRefNo: "-",
@@ -95,6 +249,45 @@ function PurchaseOrderActionPageInner() {
         onCopyFromSource={page.copyFromSourceRecords}
         onPreview={() => page.setShowPreview(true)}
         onSubmit={page.handleSubmit}
+      />
+
+      <ModuleTransactionTracker
+        currentStep="PO"
+        onStepClick={handleTrackerStepClick}
+        steps={[
+          {
+            code: "PR",
+            label: "Purchase Request",
+            documentNo: page.existingOrder?.prNo ?? page.values.prNo,
+            href: page.existingOrder?.purchaseRequestId || page.sourcePurchaseRequestId
+              ? `${PurchaseRequestHref}/view/${page.existingOrder?.purchaseRequestId ?? page.sourcePurchaseRequestId}`
+              : undefined,
+          },
+          {
+            code: "PO",
+            label: "Purchase Order",
+            documentNo: page.values.transNo,
+            href: page.existingOrder?.id ? `${PurchaseOrderHref}/view/${page.existingOrder.id}` : undefined,
+          },
+          {
+            code: AccountsPayableVoucherModuleCode,
+            label: "AP Voucher",
+            documentNo: linkedApvNo || undefined,
+            href: linkedApvId
+              ? `${AccountsPayableVoucherHref}/view/${linkedApvId}`
+              : page.isReadonly
+                ? undefined
+                : workflowPurchaseOrderId
+                ? getApvAddHref(workflowPurchaseOrderId)
+                : undefined,
+          },
+          {
+            code: "DV",
+            label: "Disbursement Voucher",
+            documentNo: linkedDvNo || undefined,
+            href: linkedDvId ? getDisbursementVoucherViewLink(linkedDvId) : undefined,
+          },
+        ]}
       />
 
       <PurchaseOrderDetailsForm
@@ -241,6 +434,16 @@ function PurchaseOrderActionPageInner() {
       <PurchaseOrderReportPreview isOpen={page.showPreview} record={page.previewRecord} onClose={() => page.setShowPreview(false)} />
     </section>
   );
+}
+
+function referenceMatches(references: string | null | undefined, candidate: string): boolean {
+  const normalizedCandidate = candidate.trim().toLowerCase();
+  if (!normalizedCandidate || !references) return false;
+
+  return references.split(/[;,]/).some((reference) => {
+    const normalizedReference = reference.trim().toLowerCase();
+    return normalizedReference === normalizedCandidate || normalizedReference.endsWith(`:${normalizedCandidate}`);
+  });
 }
 
 function createPartyOptions(

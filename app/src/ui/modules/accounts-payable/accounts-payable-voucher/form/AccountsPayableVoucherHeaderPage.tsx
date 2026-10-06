@@ -6,6 +6,7 @@ import type { useAccountsPayableVoucherFormPage } from "@/app/src/hooks/modules/
 import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
+import { ModuleTransactionViewActions } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionViewActions";
 import { ArrowLeft, Ban, Save } from "lucide-react";
 import Link from "next/link";
 
@@ -38,38 +39,43 @@ export function AccountsPayableVoucherHeaderPage({ onPreview, page }: AccountsPa
       actionsClassName="items-center gap-1"
       actions={
         <>
-          <Link href={AccountsPayableVoucherHref} className={moduleHeaderActionClassNames.secondary}>
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back
-          </Link>
-          {onPreview ? <ReportPreviewAction onPreview={onPreview} /> : null}
-          {page.mode === "view" && page.existingRecord ? (
-            <Link href={`${AccountsPayableVoucherHref}/edit/${page.existingRecord.id}`} className={moduleHeaderActionClassNames.primary}>
-              Edit
-            </Link>
-          ) : null}
-          {!page.isReadonly && page.mode !== "view" ? (
+          {page.mode === "view" ? (
+            <ModuleTransactionViewActions
+              backHref={AccountsPayableVoucherHref}
+              onPreview={onPreview}
+              editHref={page.existingRecord ? `${AccountsPayableVoucherHref}/edit/${page.existingRecord.id}` : undefined}
+            />
+          ) : (
             <>
-              <AppCopyFromDropdown
-                lockedPartyName={page.values.partyName || undefined}
-                records={page.purchaseOrderCopyRecords}
-                restrictToSameParty
-                selectionMode="multiple"
-                sources={["Purchase Order", "Journal Voucher"]}
-                onApply={page.copyFromPurchaseOrder}
-              />
-              {page.mode === "edit" ? (
-                <button type="button" className={moduleHeaderActionClassNames.danger} onClick={() => page.setIsCancelDialogOpen(true)}>
-                  <Ban className="h-4 w-4" aria-hidden="true" />
-                  Cancel
-                </button>
+              <Link href={AccountsPayableVoucherHref} className={moduleHeaderActionClassNames.secondary}>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Back
+              </Link>
+              {onPreview ? <ReportPreviewAction onPreview={onPreview} /> : null}
+              {!page.isReadonly ? (
+                <>
+                  <AppCopyFromDropdown
+                    lockedPartyName={page.values.partyName || undefined}
+                    records={page.purchaseOrderCopyRecords}
+                    restrictToSameParty
+                    selectionMode="multiple"
+                    sources={["Purchase Order"]}
+                    onApply={page.copyFromPurchaseOrder}
+                  />
+                  {page.mode === "edit" ? (
+                    <button type="button" className={moduleHeaderActionClassNames.danger} onClick={() => page.setIsCancelDialogOpen(true)}>
+                      <Ban className="h-4 w-4" aria-hidden="true" />
+                      Cancel
+                    </button>
+                  ) : null}
+                  <button type="submit" className={moduleHeaderActionClassNames.primary} disabled={page.isMutating}>
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                    Save
+                  </button>
+                </>
               ) : null}
-              <button type="submit" className={moduleHeaderActionClassNames.primary} disabled={page.isMutating}>
-                <Save className="h-4 w-4" aria-hidden="true" />
-                Save
-              </button>
             </>
-          ) : null}
+          )}
         </>
       }
     />

@@ -1,12 +1,12 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ModuleDataEntryActionGroup } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryActionGroup";
 import { ModuleDataEntryError } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryError";
 import { ModuleDataEntryFooter } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryFooter";
 import { ModuleDataEntryHeader } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryHeader";
 import { ModuleDataEntryTable } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryTable";
-import { formatEntryCountLabel } from "@/app/src/ui/shared/module/module-data-entry/utils";
+import { clampColumnWidth, formatEntryCountLabel } from "@/app/src/ui/shared/module/module-data-entry/utils";
 import type { ModuleDataEntryProps } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 
 export type {
@@ -27,25 +27,18 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   columnResetLabel,
   columnOptions = [],
   columns,
-  collapsible = false,
-  collapseOnHeaderClick = false,
-  defaultCollapsed = false,
   description,
   emptyRowLabel = "line",
   error,
   exportOptions = [],
   footerDetails,
-  hideDataEntryHeader = false,
-  sectionNumber,
-  showFooter = true,
-  showFooterActions = true,
   summaryCells,
+  summaryEndContent,
   summaryRowHeader,
   toolbarActions = [],
   canConfigureColumnsWhenReadonly = false,
   canManageRowsWhenReadonly = false,
-  enableColumnHeaderActions = true,
-  enableColumnResize = false,
+  stickySummaryRow = true,
   isDraggable = false,
   isReadonly,
   hideHeader = false,
@@ -81,8 +74,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   const [openAddMenu, setOpenAddMenu] = useState<"footer" | "header" | null>(null);
   const [openClearMenu, setOpenClearMenu] = useState<"footer" | "header" | null>(null);
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
-  const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
-  const contentId = useId();
+  const [resizedColumnWidths, setResizedColumnWidths] = useState<Record<string, number>>({});
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const shouldScrollToBottomAfterAddRef = useRef(false);
   const canEditRows = !isReadonly;
@@ -102,17 +94,18 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   const hasExportActions = Boolean(onExport) || exportOptions.length > 0;
   const shouldShowActions = hasHeaderActions || hasExportActions;
   const entryCountLabel = formatEntryCountLabel(rows.length, emptyRowLabel);
-  const canCollapse = collapsible && !hideDataEntryHeader && !hideHeader;
-  const isContentCollapsed = canCollapse && isCollapsed;
-  const lockedColumnIds = new Set(
-    columnOptions.filter((option) => option.isHideable === false).map((option) => option.id),
+  const displayColumns = useMemo(
+    () => columns.map((column) => ({ ...column, width: resizedColumnWidths[column.id] ?? column.width })),
+    [columns, resizedColumnWidths],
   );
-  const tableColumns = lockedColumnIds.size
-    ? columns.map((column) => ({
-        ...column,
-        isHideable: column.isHideable !== false && !lockedColumnIds.has(column.id),
-      }))
-    : columns;
+
+  const handleUpdateColumnWidth = useCallback(
+    (columnId: string, width: number) => {
+      setResizedColumnWidths((currentWidths) => ({ ...currentWidths, [columnId]: clampColumnWidth(width) }));
+      onUpdateColumnWidth?.(columnId, width);
+    },
+    [onUpdateColumnWidth],
+  );
 
   function isNearScrollBottom() {
     const scrollContainer = scrollContainerRef.current;
@@ -121,8 +114,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
       return false;
     }
 
-    const bottomDistance =
-      scrollContainer.scrollHeight - scrollContainer.scrollTop - scrollContainer.clientHeight;
+    const bottomDistance = scrollContainer.scrollHeight - scrollContainer.scrollTop - scrollContainer.clientHeight;
 
     return bottomDistance <= 64;
   }
@@ -163,7 +155,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         onToggleColumnRequired={onToggleColumnRequired}
         onToggleColumnVisibility={onToggleColumnVisibility}
         onUpdateColumnHeader={onUpdateColumnHeader}
-        onUpdateColumnWidth={onUpdateColumnWidth}
+        onUpdateColumnWidth={handleUpdateColumnWidth}
         onAddOpenChange={(isOpen) => {
           setOpenAddMenu(isOpen ? placement : null);
           if (isOpen) {
@@ -198,66 +190,54 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   }, [rows.length]);
 
   return (
-    <section className={`min-w-0 overflow-hidden ${isSquare ? "rounded-none" : "rounded-lg"} border border-slate-200/90 bg-white shadow-[0_2px_8px_rgba(33,39,56,0.05)]`}>
-      {!hideDataEntryHeader && !hideHeader ? (
+    <section
+      className={`module-data-entry-compact overflow-hidden ${isSquare ? "rounded-none" : "rounded-lg"} border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5`}
+    >
+      {!hideHeader ? (
         <ModuleDataEntryHeader
           actions={renderActions("header")}
           description={description}
           entryCountLabel={entryCountLabel}
-          collapsible={canCollapse}
-          collapseOnHeaderClick={canCollapse && collapseOnHeaderClick}
-          contentId={contentId}
-          isCollapsed={isContentCollapsed}
-          onToggle={() => setIsCollapsed((collapsed) => !collapsed)}
-          sectionNumber={sectionNumber}
           title={title}
         />
       ) : null}
-      <div id={contentId} hidden={isContentCollapsed}>
-        <ModuleDataEntryTable
-          columns={tableColumns}
-          emptyRowLabel={emptyRowLabel}
-          getCellValue={getCellValue}
-          canConfigureColumnsWhenReadonly={canConfigureColumnsWhenReadonly}
-          isDraggable={isDraggable}
-          isReadonly={isReadonly}
-          isRowNumberColumnFixed={isRowNumberColumnFixed}
-          rows={rows}
-          scrollContainerRef={scrollContainerRef}
-          summaryCells={summaryCells}
-          summaryRowHeader={summaryRowHeader}
-          onAddRows={handleAddRows}
-          onAutoColumnWidth={enableColumnHeaderActions ? onAutoColumnWidth : undefined}
-          onClearCell={onClearCell}
-          onSelectedRowChange={setSelectedRowId}
-          onClearRow={onClearRow}
-          onDuplicateRow={onDuplicateRow}
-          onFitColumnWidth={enableColumnHeaderActions || enableColumnResize ? onFitColumnWidth : undefined}
-          onInsertRow={onInsertRow}
-          onMoveColumn={enableColumnHeaderActions ? onMoveColumn : undefined}
-          onMoveRow={onMoveRow}
-          onPasteCells={onPasteCells}
-          onHideColumn={
-            enableColumnHeaderActions && onRemoveColumn
-              ? undefined
-              : enableColumnHeaderActions && onToggleColumnVisibility
-                ? (columnId) => onToggleColumnVisibility(columnId, false)
-                : undefined
-          }
-          onRemoveColumn={enableColumnHeaderActions ? onRemoveColumn : undefined}
-          onRemoveRow={onRemoveRow}
-          onUpdateColumnHeader={enableColumnHeaderActions ? onUpdateColumnHeader : undefined}
-          onUpdateColumnWidth={enableColumnHeaderActions || enableColumnResize ? onUpdateColumnWidth : undefined}
-        />
-        {showFooter && !hideFooter ? (
-          <ModuleDataEntryFooter
-            actions={showFooterActions ? renderActions("footer") : undefined}
-            details={footerDetails}
-            entryCountLabel={entryCountLabel}
-          />
-        ) : null}
-        {error ? <ModuleDataEntryError error={error} /> : null}
-      </div>
+      <ModuleDataEntryTable
+        columns={displayColumns}
+        emptyRowLabel={emptyRowLabel}
+        getCellValue={getCellValue}
+        canConfigureColumnsWhenReadonly={canConfigureColumnsWhenReadonly}
+        stickySummaryRow={stickySummaryRow}
+        isDraggable={isDraggable}
+        isReadonly={isReadonly}
+        isRowNumberColumnFixed={isRowNumberColumnFixed}
+        rows={rows}
+        scrollContainerRef={scrollContainerRef}
+        summaryCells={summaryCells}
+        summaryEndContent={summaryEndContent}
+        summaryRowHeader={summaryRowHeader}
+        onAddRows={handleAddRows}
+        onAutoColumnWidth={onAutoColumnWidth}
+        onClearCell={onClearCell}
+        onSelectedRowChange={setSelectedRowId}
+        onClearRow={onClearRow}
+        onDuplicateRow={onDuplicateRow}
+        onFitColumnWidth={onFitColumnWidth}
+        onInsertRow={onInsertRow}
+        onMoveColumn={onMoveColumn}
+        onMoveRow={onMoveRow}
+        onPasteCells={onPasteCells}
+        onHideColumn={
+          onRemoveColumn ? undefined : onToggleColumnVisibility ? (columnId) => onToggleColumnVisibility(columnId, false) : undefined
+        }
+        onRemoveColumn={onRemoveColumn}
+        onRemoveRow={onRemoveRow}
+        onUpdateColumnHeader={onUpdateColumnHeader}
+        onUpdateColumnWidth={handleUpdateColumnWidth}
+      />
+      {!hideFooter && footerDetails ? (
+        <ModuleDataEntryFooter details={footerDetails} />
+      ) : null}
+      {error ? <ModuleDataEntryError error={error} /> : null}
     </section>
   );
 }

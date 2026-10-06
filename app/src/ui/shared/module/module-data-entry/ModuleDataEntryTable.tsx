@@ -46,12 +46,14 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   emptyRowLabel,
   getCellValue,
   canConfigureColumnsWhenReadonly,
+  stickySummaryRow = true,
   isDraggable,
   isReadonly,
   isRowNumberColumnFixed,
   rows,
   scrollContainerRef,
   summaryCells,
+  summaryEndContent,
   summaryRowHeader,
   onAddRows,
   onAutoColumnWidth,
@@ -90,14 +92,9 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   } | null>(null);
   const canEditRows = !isReadonly;
   const canEditColumns =
-    (canEditRows || canConfigureColumnsWhenReadonly) && Boolean(onMoveColumn || onHideColumn || onRemoveColumn || onUpdateColumnHeader || onUpdateColumnWidth);
+    (canEditRows || canConfigureColumnsWhenReadonly) && Boolean(onMoveColumn || onHideColumn || onRemoveColumn || onUpdateColumnHeader);
   const shouldEnableVerticalScroll = rows.length > 8;
   const displayColumns = useMemo(() => createFullWidthColumns(columns, containerWidth), [columns, containerWidth]);
-  const minimumTableWidth = 56 + displayColumns.reduce(
-    (width, column) => width + clampColumnWidth(getColumnDisplayWidth(column) ?? 160),
-    0,
-  );
-  const hasHorizontalOverflow = containerWidth > 0 && minimumTableWidth > containerWidth;
 
   const updateRowMenuPosition = useCallback((rowId: string) => {
     const trigger = rowMenuTriggerRefs.current.get(rowId);
@@ -471,12 +468,6 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (!canEditRows) {
-      setOpenMenuRowId(null);
-    }
-  }, [canEditRows]);
-
   useLayoutEffect(() => {
     if (!openMenuRowId) {
       return;
@@ -566,15 +557,12 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
         tableRef.current = node;
         scrollContainerRef.current = node;
       }}
-      className={`${shouldEnableVerticalScroll ? "max-h-[30rem] overflow-y-auto" : "overflow-y-hidden"} ${hasHorizontalOverflow ? "overflow-x-auto" : "overflow-x-hidden"}`}
+      className={shouldEnableVerticalScroll ? "max-h-[30rem] overflow-auto" : "overflow-x-auto overflow-y-hidden"}
       data-module-data-entry-table
       onKeyDown={handleGridKeyDown}
       onPaste={handleGridPaste}
     >
-      <table
-        className="table-fixed border-separate border-spacing-0 text-left text-sm text-darknavy"
-        style={{ width: Math.max(minimumTableWidth, containerWidth - 2) }}
-      >
+      <table className="w-max min-w-full table-fixed border-separate border-spacing-0 text-left text-sm text-darknavy">
         <ModuleDataEntryTableHeader
           canEditColumns={canEditColumns}
           columnDropTargetId={columnDropTargetId}
@@ -641,20 +629,34 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
           onStartRowDrag={setDraggedRowId}
         />
         {summaryCells ? (
-          <tfoot className="sticky bottom-0 z-20 bg-offwhite text-sm font-semibold text-darknavy">
+          <tfoot
+            className={`${stickySummaryRow ? "sticky bottom-0 z-50 bg-offwhite" : "bg-offwhite/80"} text-sm font-semibold text-darknavy`}
+          >
             <tr>
-              <td className="sticky left-0 z-30 w-14 min-w-14 max-w-14 border-t border-darknavy/10 bg-offwhite px-1 py-1.5 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
+              <td className="sticky left-0 z-30 w-[5rem] min-w-[5rem] max-w-[5rem] border-t border-darknavy/10 bg-offwhite/90 px-2 py-3 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
                 {summaryRowHeader}
               </td>
-              {displayColumns.map((column) => (
-                <td
-                  key={column.id}
-                  className="border-t border-darknavy/10 px-1.5 py-1.5 text-right"
-                  style={createColumnWidthStyle(getColumnDisplayWidth(column))}
-                >
-                  {summaryCells[column.id] ?? null}
-                </td>
-              ))}
+              {displayColumns.map((column, index) => {
+                const isLastColumn = index === displayColumns.length - 1;
+                const cellSummary = summaryCells[column.id];
+
+                return (
+                  <td
+                    key={column.id}
+                    className="border-t border-darknavy/10 px-3 py-3 text-right"
+                    style={createColumnWidthStyle(getColumnDisplayWidth(column))}
+                  >
+                    {isLastColumn && summaryEndContent ? (
+                      <div className="flex items-center justify-end gap-3">
+                        {cellSummary}
+                        <span className="whitespace-nowrap">{summaryEndContent}</span>
+                      </div>
+                    ) : (
+                      cellSummary ?? null
+                    )}
+                  </td>
+                );
+              })}
             </tr>
           </tfoot>
         ) : null}
@@ -671,9 +673,8 @@ function createFullWidthColumns<TRow>(
     return columns;
   }
 
-  const rowNumberColumnWidth = 56;
-  const tableEdgeAllowance = 2;
-  const availableWidth = Math.max(0, containerWidth - rowNumberColumnWidth - tableEdgeAllowance);
+  const rowNumberColumnWidth = 80;
+  const availableWidth = Math.max(0, containerWidth - rowNumberColumnWidth);
   const columnWidths = columns.map((column) => clampColumnWidth(column.width ?? 160));
   const totalColumnWidth = columnWidths.reduce((totalWidth, width) => totalWidth + width, 0);
 

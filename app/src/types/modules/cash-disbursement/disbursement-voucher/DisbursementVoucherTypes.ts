@@ -57,7 +57,6 @@ export type DisbursementVoucherPartyDropdownOption = AppAdvancedDropdownOption &
   defaultBankAccountNo?: string;
   vatCode?: string;
   ewtCode?: string;
-  atcId?: string;
 };
 
 export type DisbursementVoucherLookupValues = {
@@ -82,8 +81,14 @@ export type DisbursementVoucherCopySource =
   | "Accounts Payable Voucher"
   | "Advances to Suppliers"
   | "Cash Advance"
+  | "Cash Advance Liquidation"
+  | "Cash Advance Multiple Entry"
+  | "Cash Advance Multiple Entry Liquidation"
+  | "Petty Cash Voucher"
   | "Petty Cash Replenishment"
+  | "Revolving Fund"
   | "Revolving Fund Replenishment"
+  | "Revolving Fund Return"
   | "Purchase Order"
   | "Purchase Journal"
   | "Receiving Report"
@@ -160,7 +165,6 @@ export type DisbursementLineEntry = {
   accountCode: string;
   accountName: string;
   disbursementType?: string;
-  disbursementTypeId?: string;
   checkDate?: string;
   checkNo?: string;
   checkStatus?: string;
@@ -169,8 +173,6 @@ export type DisbursementLineEntry = {
   responsibilityCenter?: string;
   refId?: string;
   vatType?: string;
-  vatTypeId?: string;
-  atcId?: string;
   ewtCode?: string;
   particulars: string;
   remarks?: string;
@@ -213,7 +215,6 @@ export type DisbursementVoucherRecord = {
   transactionId: string;
   voucherNo: string;
   voucherDate: string;
-  temporaryTransactionNo?: string | null;
   paymentMethod: DisbursementPaymentMethod;
   disbursementType: DisbursementType;
   currency: VoucherCurrency;
@@ -235,13 +236,6 @@ export type DisbursementVoucherRecord = {
   paymentDetails: DisbursementVoucherPaymentDetails;
   preparedBy: string;
   lineEntries: DisbursementLineEntry[];
-  journalEntries?: Array<{
-    accountCode: string; accountTitle: string; particulars?: string | null;
-    partyCode?: string | null; partyName?: string | null;
-    responsibilityCenter?: string | null; refNo?: string | null;
-    vatType?: string | null; atcCode?: string | null;
-    debit: number; credit: number;
-  }>;
   attachments: DisbursementAttachment[];
   status: DisbursementVoucherStatus;
   history: DisbursementVoucherHistoryEntry[];
@@ -261,9 +255,9 @@ export type DisbursementVoucherStoreState = {
   transactions: DisbursementTransactionRecord[];
   vouchers: DisbursementVoucherRecord[];
   addTransaction: (transaction: DisbursementTransactionRecord) => void;
-  updateTransaction: (transaction: DisbursementTransactionRecord, reason?: string) => void;
+  updateTransaction: (transaction: DisbursementTransactionRecord) => void;
   addVoucher: (voucher: DisbursementVoucherRecord) => void;
-  updateVoucher: (voucher: DisbursementVoucherRecord, reason?: string) => void;
+  updateVoucher: (voucher: DisbursementVoucherRecord) => void;
   deleteVoucher: (voucherId: string) => void;
   isLoading: boolean;
   lastSyncedAt: number;
@@ -355,7 +349,6 @@ export type DisbursementVoucherActionHeaderProps = {
   copyFromRecords?: AppCopyFromRecord[];
   copyFromSources?: string[];
   partyName?: string;
-  hasApprovalSetup?: boolean;
   hasDiscardableChanges: boolean;
   mode: DisbursementVoucherActionMode;
   isSubmitting?: boolean;
@@ -371,7 +364,6 @@ export type DisbursementVoucherActionHeaderProps = {
   onPreview?: (format: VoucherReportPreviewFormat) => void;
   onSaveDraft?: () => void;
   onSubmit?: () => void;
-  onUpdateStatus?: (status: DisbursementVoucherStatus, reason?: string) => void;
 };
 
 export type DisbursementVoucherDetailsFormProps = {

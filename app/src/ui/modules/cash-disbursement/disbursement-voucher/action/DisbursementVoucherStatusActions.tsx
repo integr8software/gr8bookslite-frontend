@@ -4,37 +4,28 @@ import {
   canApproveDisbursementVoucherStatus,
   canCancelDisbursementVoucherStatus,
   canDisapproveDisbursementVoucherStatus,
-  canReturnToDraftDisbursementVoucherStatus,
-  canUndoDisapprovalDisbursementVoucherStatus,
 } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import type {
   DisbursementTransactionRecord,
   DisbursementVoucherRecord,
   DisbursementVoucherStatus,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
-import type { VoucherReportPreviewFormat } from "@/app/src/types/shared/reports/ReportTypes";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
-import { VoucherReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { DisbursementVoucherActionHistory } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherActionHistory";
 
 export function DisbursementVoucherStatusActions({
-  hasApprovalSetup,
   onRequestStatusConfirmation,
   onUpdateStatus,
-  onPreview,
   transaction,
   voucher,
 }: {
-  hasApprovalSetup?: boolean;
   onRequestStatusConfirmation: (status: DisbursementVoucherStatus) => void;
   onUpdateStatus?: (status: DisbursementVoucherStatus) => void;
-  onPreview?: (format: VoucherReportPreviewFormat) => void;
   transaction?: DisbursementTransactionRecord;
   voucher?: DisbursementVoucherRecord;
 }) {
   const actions = createDisbursementVoucherStatusActionItems({
-    hasApprovalSetup,
     onRequestStatusConfirmation,
     onUpdateStatus,
     transaction,
@@ -43,12 +34,10 @@ export function DisbursementVoucherStatusActions({
   return (
     <>
       <div className="flex items-center gap-2 lg:hidden">
-        {onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}
         <DisbursementVoucherActionHistory transaction={transaction} voucher={voucher} />
         <ModuleActionMenu items={actions} label="Disbursement voucher actions" />
       </div>
       <div className="hidden flex-wrap gap-2 lg:flex">
-        {onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}
         <DisbursementVoucherActionHistory transaction={transaction} voucher={voucher} />
         {actions.map((action) => {
           if (action.type === "button") {
@@ -63,72 +52,51 @@ export function DisbursementVoucherStatusActions({
 }
 
 function createDisbursementVoucherStatusActionItems({
-  hasApprovalSetup,
   onRequestStatusConfirmation,
   onUpdateStatus,
   transaction,
   voucher,
 }: {
-  hasApprovalSetup?: boolean;
   onRequestStatusConfirmation: (status: DisbursementVoucherStatus) => void;
   onUpdateStatus?: (status: DisbursementVoucherStatus) => void;
   transaction?: DisbursementTransactionRecord;
   voucher?: DisbursementVoucherRecord;
 }) {
   const status = voucher?.status ?? transaction?.status ?? DisbursementVoucherStatuses.Open;
-  const actions: ModuleActionMenuItem[] = [];
-
-  if (canApproveDisbursementVoucherStatus(status) && Boolean(hasApprovalSetup)) {
-    actions.push({
-      disabled: !onUpdateStatus,
-      icon: ThumbsUp,
-      label: "Approve",
-      onSelect: () => onRequestStatusConfirmation(DisbursementVoucherStatuses.Posted),
+  const isPosted = status === DisbursementVoucherStatuses.Posted;
+  const isDisapproved = status === DisbursementVoucherStatuses.Disapproved;
+  const isCancelled = status === DisbursementVoucherStatuses.Cancelled;
+  const approvalUndoStatus: DisbursementVoucherStatus = DisbursementVoucherStatuses.ForApproval;
+  const cancelStatus: DisbursementVoucherStatus = isCancelled
+    ? voucher
+      ? DisbursementVoucherStatuses.Draft
+      : DisbursementVoucherStatuses.ForApproval
+    : DisbursementVoucherStatuses.Cancelled;
+  const actions: ModuleActionMenuItem[] = [
+    {
+      disabled: !onUpdateStatus || !canApproveDisbursementVoucherStatus(status),
+      icon: isPosted ? Undo2 : ThumbsUp,
+      label: isPosted ? "Undo Approved" : "Approve",
+      onSelect: () => onRequestStatusConfirmation(isPosted ? approvalUndoStatus : DisbursementVoucherStatuses.Posted),
       type: "button",
-    });
-  }
-
-  if (canDisapproveDisbursementVoucherStatus(status) && Boolean(hasApprovalSetup)) {
-    actions.push({
-      disabled: !onUpdateStatus,
-      icon: ThumbsDown,
-      label: "Disapprove",
-      tone: "danger",
-      onSelect: () => onRequestStatusConfirmation(DisbursementVoucherStatuses.Disapproved),
+    },
+    {
+      disabled: !onUpdateStatus || !canDisapproveDisbursementVoucherStatus(status),
+      icon: isDisapproved ? Undo2 : ThumbsDown,
+      label: isDisapproved ? "Undo Disapproved" : "Disapprove",
+      onSelect: () => onRequestStatusConfirmation(isDisapproved ? approvalUndoStatus : DisbursementVoucherStatuses.Disapproved),
+      tone: isDisapproved ? "default" : "danger",
       type: "button",
-    });
-  }
-
-  if (canReturnToDraftDisbursementVoucherStatus(status) && Boolean(hasApprovalSetup)) {
-    actions.push({
-      disabled: !onUpdateStatus,
-      icon: Undo2,
-      label: "Return to Draft",
-      onSelect: () => onRequestStatusConfirmation(DisbursementVoucherStatuses.Draft),
+    },
+    {
+      disabled: !onUpdateStatus || !canCancelDisbursementVoucherStatus(status),
+      icon: isCancelled ? Undo2 : Ban,
+      label: isCancelled ? "Undo Cancelled" : "Cancel",
+      onSelect: () => onRequestStatusConfirmation(cancelStatus),
+      tone: isCancelled ? "default" : "warning",
       type: "button",
-    });
-  }
-
-  if (canUndoDisapprovalDisbursementVoucherStatus(status) && Boolean(hasApprovalSetup)) {
-    actions.push({
-      disabled: !onUpdateStatus,
-      icon: Undo2,
-      label: "Undo Disapproval",
-      onSelect: () => onRequestStatusConfirmation(DisbursementVoucherStatuses.ForApproval),
-      type: "button",
-    });
-  }
-
-  if (canCancelDisbursementVoucherStatus(status)) {
-    actions.push({
-      disabled: !onUpdateStatus,
-      icon: Ban,
-      label: "Cancel",
-      tone: "danger",
-      onSelect: () => onRequestStatusConfirmation(DisbursementVoucherStatuses.Cancelled),
-      type: "button",
-    });
-  }
+    },
+  ];
 
   return actions;
 }
@@ -158,7 +126,7 @@ function getStatusActionButtonClassName(action: Extract<ModuleActionMenuItem, { 
     return moduleStatusActionClassNames.cancel;
   }
 
-  if (action.label === "Return to Draft" || action.label === "Undo Disapproval") {
+  if (action.label === "Undo Approved" || action.label === "Undo Disapproved" || action.label === "Undo Cancelled") {
     return moduleStatusActionClassNames.undo;
   }
 

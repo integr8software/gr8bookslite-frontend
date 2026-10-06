@@ -12,7 +12,6 @@ import {
 } from "@tanstack/react-table";
 import type { PurchaseRequestRecord } from "@/app/src/types/modules/purchasing/purchase-request/PurchaseRequestTypes";
 import { usePurchaseRequestStore } from "@/app/src/hooks/modules/purchasing/purchase-request/usePurchaseRequest";
-import { usePurchaseOrderStore } from "@/app/src/hooks/modules/purchasing/purchase-order/usePurchaseOrder";
 import { getPurchaseRequestTotal } from "@/app/src/data/modules/purchasing/purchase-request/PurchaseRequestData";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import type { AmountRangeValue } from "@/app/src/ui/shared/amount-range-picker/AmountRangePicker";
@@ -20,7 +19,6 @@ import type { DateRangeValue } from "@/app/src/ui/shared/date-range-picker/DateR
 
 export function usePurchaseRequestListPage() {
   const { isLoading, isRefreshing, lastSyncedAt, refreshRecords, requests } = usePurchaseRequestStore();
-  const { orders } = usePurchaseOrderStore();
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
@@ -49,16 +47,11 @@ export function usePurchaseRequestListPage() {
           .join(" ")
           .toLowerCase()
           .includes(normalizedQuery) &&
-        (statusFilter === "all" ||
-          (statusFilter === "Converted to PO"
-            ? orders.some((order) => order.purchaseRequestId === request.id || order.prNo === request.transNo)
-            : request.status === statusFilter &&
-              (statusFilter !== "Posted" ||
-                !orders.some((order) => order.purchaseRequestId === request.id || order.prNo === request.transNo)))) &&
+        (statusFilter === "all" || request.status === statusFilter) &&
         isDateInRange(request.prDate, dateRange) &&
         isAmountInRange(getPurchaseRequestTotal(request), amountRange),
     );
-  }, [amountRange, dateRange, orders, query, requests, statusFilter]);
+  }, [amountRange, dateRange, query, requests, statusFilter]);
   const columns = useMemo<ColumnDef<PurchaseRequestRecord>[]>(
     () => [
       createColumn("transNo", "PR No.", "w-[9%]"),

@@ -126,7 +126,7 @@ export function CashVoucherAccountingEntryTable({
       title={title}
       emptyRowLabel="row"
       error={errors.lineEntries}
-      footerDetails={
+      summaryEndContent={
         <span
           className={joinClasses(
             "text-sm font-semibold",

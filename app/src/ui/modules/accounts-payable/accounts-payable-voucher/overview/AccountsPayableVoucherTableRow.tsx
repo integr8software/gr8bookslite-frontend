@@ -13,8 +13,8 @@ import type {
 import { ModuleTableActions } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
 import { getColumnMetaClassName, joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import type { Row } from "@tanstack/react-table";
 import { Ban, Edit3, PackageCheck, ThumbsDown, Undo2, XCircle } from "lucide-react";
 import Link from "next/link";

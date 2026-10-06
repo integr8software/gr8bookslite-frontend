@@ -110,7 +110,8 @@ export function ModuleTable<TData>({
     <div
       className={joinClasses(
         "isolate overflow-hidden bg-white",
-        variant === "standalone" && "rounded-sm border border-darknavy/10 shadow-sm shadow-darknavy/5",
+        density === "compact" && "module-table-density-compact",
+        variant === "standalone" && "rounded-lg border border-darknavy/10 shadow-sm shadow-darknavy/5",
         rootClassName,
       )}
     >

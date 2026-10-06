@@ -93,6 +93,7 @@ export type DisbursementEntryFieldsUpdater = (entryId: string, updates: Partial<
 export type DisbursementAccountingEntryColumnsParams = {
   canAddPartyName: boolean;
   chartAccounts: ModuleChartAccount[];
+  expenseAccounts: ModuleChartAccount[];
   columnLabels: Record<DisbursementEntryColumnId, string>;
   columnWidths: Record<DisbursementEntryColumnId, number>;
   ewtOptions?: AppAdvancedDropdownOption[];

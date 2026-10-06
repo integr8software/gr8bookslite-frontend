@@ -8,6 +8,7 @@ import type {
   DisbursementVoucherRecord,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import { ModuleHistoryDialog } from "@/app/src/ui/shared/module/dialogs/ModuleHistoryDialog";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function DisbursementVoucherActionHistory({
   transaction,
@@ -25,7 +26,7 @@ export function DisbursementVoucherActionHistory({
         type="button"
         disabled={!transaction && !voucher}
         onClick={() => setIsOpen(true)}
-        className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-darknavy/10 bg-white px-4 text-sm font-semibold text-darknavy/70 shadow-sm shadow-darknavy/5 transition hover:bg-skyblue/10 hover:text-darknavy focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:opacity-45"
+        className={`${moduleHeaderActionClassNames.secondary} disabled:cursor-not-allowed disabled:opacity-45`}
         aria-label="Open disbursement voucher history"
       >
         <History className="h-4 w-4" aria-hidden="true" />

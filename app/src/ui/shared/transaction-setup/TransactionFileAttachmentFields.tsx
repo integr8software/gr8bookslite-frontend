@@ -18,10 +18,7 @@ import type {
   TransactionAttachment,
   TransactionAttachmentPurpose,
 } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
-import {
-  joinClasses,
-  moduleAccentClassNames,
-} from "@/app/src/ui/shared/module/module-table/utils";
+import { joinClasses, moduleAccentClassNames } from "@/app/src/ui/shared/module/module-table/utils";
 import { formatFileSize } from "@/app/src/utils/file.util";
 import { extractOcrDocumentApi } from "@/app/src/services/ocr/OcrApi";
 import { OcrReviewDialog } from "@/app/src/ui/shared/transaction-setup/OcrReviewDialog";
@@ -34,7 +31,6 @@ type TransactionFileAttachmentFieldsProps<TAttachment extends TransactionAttachm
   isReadonly: boolean;
   uploadTitle: string;
   compact?: boolean;
-  showPurposeSelector?: boolean;
   enableOcr?: boolean;
   moduleCode?: string;
   onAttachmentsChange: (attachments: TAttachment[]) => void;
@@ -53,7 +49,6 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
   isReadonly,
   uploadTitle,
   compact = false,
-  showPurposeSelector = false,
   enableOcr = false,
   moduleCode = "",
   onAttachmentsChange,
@@ -63,7 +58,6 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
   const [selectedReviewAttachment, setSelectedReviewAttachment] = useState<TransactionAttachment | null>(null);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const attachmentsRef = useRef<TAttachment[]>(attachments);
   useEffect(() => {
     attachmentsRef.current = attachments.map((attachment) => {
@@ -129,7 +123,6 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
       return;
     }
 
-    if (input) input.value = "";
     const isOcrUpload = enableOcr && uploadPurpose === PURPOSE_OCR;
     const acceptedFiles = isOcrUpload ? files.filter(isSupportedOcrFile) : files;
     const unsupportedFiles = isOcrUpload ? files.filter((file) => !isSupportedOcrFile(file)) : [];
@@ -143,6 +136,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
     }
 
     if (acceptedFiles.length === 0) {
+      if (input) input.value = "";
       return;
     }
 
@@ -163,6 +157,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
 
       const initialCombined = [...attachmentsRef.current, ...nextAttachments];
       updateAttachments(initialCombined);
+      if (input) input.value = "";
 
       // If OCR is enabled and purpose is 'ocr', trigger scan for each new file concurrently
       if (enableOcr && uploadPurpose === PURPOSE_OCR && moduleCode) {
@@ -185,13 +180,13 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
     await handleFiles(Array.from(input.files ?? []), input);
   }
 
-  function handleDragOver(event: DragEvent<HTMLButtonElement>) {
+  function handleDragOver(event: DragEvent<HTMLLabelElement>) {
     event.preventDefault();
     event.dataTransfer.dropEffect = isReadonly ? "none" : "copy";
     if (!isReadonly) setIsDraggingFiles(true);
   }
 
-  function handleDragLeave(event: DragEvent<HTMLButtonElement>) {
+  function handleDragLeave(event: DragEvent<HTMLLabelElement>) {
     const relatedTarget = event.relatedTarget;
     if (relatedTarget instanceof Node && event.currentTarget.contains(relatedTarget)) {
       return;
@@ -199,7 +194,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
     setIsDraggingFiles(false);
   }
 
-  async function handleDrop(event: DragEvent<HTMLButtonElement>) {
+  async function handleDrop(event: DragEvent<HTMLLabelElement>) {
     event.preventDefault();
     setIsDraggingFiles(false);
     if (isReadonly) return;
@@ -239,26 +234,25 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
   }
 
   return (
-    <section className={joinClasses("min-w-0 font-sans", compact ? "" : "rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5")}>
+    <section
+      className={joinClasses(
+        "min-w-0 font-sans",
+        compact ? "" : "rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5",
+      )}
+    >
       <div className={compact ? "space-y-3" : "space-y-4"}>
         {/* Purpose selection when OCR is enabled */}
-        {(enableOcr || showPurposeSelector) && !isReadonly ? (
+        {enableOcr && !isReadonly ? (
           <div className={joinClasses("rounded-lg bg-offwhite/40", compact ? "p-2" : "border border-darknavy/10 p-3")}>
-            <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-              <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-darknavy">
-                Upload Purpose
-              </span>
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <span className="text-xs font-bold text-darknavy uppercase tracking-wider">Upload Purpose</span>
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  disabled={!enableOcr}
-                  title={!enableOcr ? "OCR extraction is not available for this module" : undefined}
                   onClick={() => setUploadPurpose(PURPOSE_OCR)}
                   className={joinClasses(
                     "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition",
-                    !enableOcr
-                      ? "cursor-not-allowed border border-darknavy/10 bg-white text-darknavy/35"
-                      : uploadPurpose === PURPOSE_OCR
+                    uploadPurpose === PURPOSE_OCR
                       ? moduleAccentClassNames.button
                       : "border border-darknavy/10 bg-white text-darknavy/70 hover:bg-offwhite",
                   )}
@@ -290,15 +284,13 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
         ) : null}
 
         {/* Upload Zone */}
-        <button
-          type="button"
-          disabled={isReadonly}
-          onClick={() => fileInputRef.current?.click()}
+        <label
+          htmlFor={inputId}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           className={joinClasses(
-            "flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-darknavy/20 bg-offwhite/35 text-center transition",
+            "flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-darknavy/20 bg-offwhite/35 text-center transition",
             compact ? "min-h-20 gap-1 p-3" : "min-h-28 gap-2 p-5",
             isReadonly
               ? "cursor-not-allowed border-darknavy/20 bg-offwhite/35 opacity-60"
@@ -307,7 +299,12 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
                 : "border-darknavy/20 bg-offwhite/35 hover:border-skyblue/55 hover:bg-skyblue/5",
           )}
         >
-          <span className={joinClasses("flex items-center justify-center rounded-full bg-skyblue/10 text-skyblue", compact ? "h-7 w-7" : "h-10 w-10")}>
+          <span
+            className={joinClasses(
+              "flex items-center justify-center rounded-full bg-skyblue/10 text-skyblue",
+              compact ? "h-7 w-7" : "h-10 w-10",
+            )}
+          >
             {enableOcr && uploadPurpose === PURPOSE_OCR ? (
               <Sparkles className={compact ? "h-4 w-4" : "h-5 w-5"} aria-hidden="true" />
             ) : (
@@ -315,9 +312,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
             )}
           </span>
           <span className={joinClasses("font-semibold text-darknavy", compact ? "text-xs" : "text-sm")}>
-            {enableOcr && uploadPurpose === PURPOSE_OCR
-              ? "Upload Document for OCR Extraction"
-              : uploadTitle}
+            {enableOcr && uploadPurpose === PURPOSE_OCR ? "Upload Document for OCR Extraction" : uploadTitle}
           </span>
           <span className={joinClasses("text-darknavy/55", compact ? "text-[10px]" : "text-xs")}>
             {isDraggingFiles
@@ -326,26 +321,26 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
                 ? "Drop or select multiple PDF, JPEG, or PNG invoice/receipt files."
                 : "Drop or choose one or more supporting documents."}
           </span>
-        </button>
-        <input
-          ref={fileInputRef}
-          id={inputId}
-          name={inputName}
-          type="file"
-          multiple
-          accept={
-            enableOcr && uploadPurpose === PURPOSE_OCR
-              ? "application/pdf,image/jpeg,image/png"
-              : undefined
-          }
-          disabled={isReadonly}
-          hidden
-          onChange={handleFileChange}
-        />
+          <input
+            id={inputId}
+            name={inputName}
+            type="file"
+            multiple
+            accept={enableOcr && uploadPurpose === PURPOSE_OCR ? "application/pdf,image/jpeg,image/png" : undefined}
+            disabled={isReadonly}
+            className="sr-only"
+            onChange={handleFileChange}
+          />
+        </label>
 
         {/* Attachments List */}
         <div className={compact ? "" : "rounded-lg border border-darknavy/10"}>
-          <div className={joinClasses("flex items-center justify-between border-b border-darknavy/10 font-semibold text-darknavy", compact ? "px-3 py-2 text-xs" : "px-4 py-3 text-sm")}>
+          <div
+            className={joinClasses(
+              "flex items-center justify-between border-b border-darknavy/10 font-semibold text-darknavy",
+              compact ? "px-3 py-2 text-xs" : "px-4 py-3 text-sm",
+            )}
+          >
             <div className="flex items-center gap-2">
               <Paperclip className="h-4 w-4 text-skyblue" aria-hidden="true" />
               Attachments
@@ -495,9 +490,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
               })}
             </ul>
           ) : (
-            <p className={joinClasses("text-darknavy/55", compact ? "px-3 py-3 text-xs" : "px-4 py-5 text-sm")}>
-              No files attached yet.
-            </p>
+            <p className={joinClasses("text-darknavy/55", compact ? "px-3 py-3 text-xs" : "px-4 py-5 text-sm")}>No files attached yet.</p>
           )}
         </div>
       </div>
@@ -529,12 +522,6 @@ function formatAttachmentSizeLabel(attachment: TransactionAttachment) {
   return formatFileSize(attachment.size ?? 0);
 }
 
-function formatConfidence(value: number | undefined) {
-  return typeof value === "number" && Number.isFinite(value)
-    ? ` (${value.toFixed(0)}%)`
-    : "";
-}
-
 function isSupportedOcrFile(file: File) {
   const mimeType = file.type.toLowerCase();
   if (mimeType) {
@@ -543,6 +530,10 @@ function isSupportedOcrFile(file: File) {
 
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
   return OCR_SUPPORTED_EXTENSIONS.has(extension);
+}
+
+function formatConfidence(value: number | undefined) {
+  return typeof value === "number" && Number.isFinite(value) ? ` (${value.toFixed(0)}%)` : "";
 }
 
 function readFileAsDataUrl(file: File) {

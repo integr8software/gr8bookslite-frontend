@@ -60,7 +60,7 @@ export function ModuleSection({
 								{number}
 							</span>
 						) : null}
-						<h2 className="truncate text-base font-bold tracking-[-0.01em] text-darknavy" style={{ fontFamily: "var(--font-body)" }}>{title}</h2>
+						<h2 className="truncate text-base font-bold tracking-[-0.01em] text-darknavy sm:text-[1.05rem]">{title}</h2>
 						<ChevronDown className={joinClasses("ml-auto h-4 w-4 shrink-0 text-darknavy/55 transition-transform", isCollapsed && "-rotate-90")} aria-hidden="true" />
 					</button>
 				) : (
@@ -76,7 +76,7 @@ export function ModuleSection({
 								{number}
 							</span>
 						) : null}
-						<h2 className="truncate text-base font-bold tracking-[-0.01em] text-darknavy" style={{ fontFamily: "var(--font-body)" }}>{title}</h2>
+						<h2 className="truncate text-base font-bold tracking-[-0.01em] text-darknavy sm:text-[1.05rem]">{title}</h2>
 					</div>
 				)}
 				{actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}

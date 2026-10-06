@@ -146,7 +146,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
   }
 
   return (
-    <div className="flex h-dvh max-w-full flex-col overflow-hidden bg-white text-darknavy">
+    <div className="flex h-dvh min-h-0 max-w-full flex-col overflow-hidden bg-white text-darknavy">
       <MainActivityLogger breadcrumbs={breadcrumbs} currentBranch={currentBranch} />
       <MainNavigationProgress />
 
@@ -193,12 +193,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
         onToggleSidebar={toggleSidebar}
       />
 
-      <div
-        className={joinClasses(
-          "relative flex min-h-0 max-w-full flex-1",
-          mobileTopbarOffsetClassName,
-        )}
-      >
+      <div className={joinClasses("relative flex min-h-0 flex-1 max-w-full", mobileTopbarOffsetClassName)}>
         <button
           type="button"
           aria-label="Close sidebar overlay"
@@ -232,13 +227,12 @@ function MainLayoutContent({ children }: MainLayoutProps) {
 
         <main
           className={joinClasses(
-			"isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden bg-offwhite px-3 py-4 motion-reduce:transition-none sm:px-5 lg:px-6",
+            "flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden bg-offwhite px-3 py-4 motion-reduce:transition-none sm:px-5 lg:px-6",
             isSidebarTransitionEnabled && "transition-[margin] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]",
-            (isSidebarOpen || !isSidebarTransitionEnabled) && "lg:ml-72",
+            (isSidebarOpen || !isSidebarTransitionEnabled) && "lg:ml-78",
             isNotificationsOpen && "xl:mr-88",
           )}
         >
-
           <MainPageHeader breadcrumbs={breadcrumbs} />
           <div className="min-w-0 w-full">{shouldShowBranchContent ? children : <NoBranchAccess companyName={currentCompany.name} />}</div>
           <div className="mt-auto w-full pt-4">
@@ -249,7 +243,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
         <aside
           data-main-notifications-root
           className={joinClasses(
-            "fixed bottom-0 right-0 top-16 z-20 hidden overflow-hidden border-l border-darknavy/10 bg-white transition-[width,opacity,transform,border-color] duration-200 ease-out will-change-[width,opacity,transform] motion-reduce:transition-none xl:block",
+            "fixed bottom-0 right-0 top-[3.25rem] z-20 hidden overflow-hidden border-l border-darknavy/10 bg-white transition-[width,opacity,transform,border-color] duration-200 ease-out will-change-[width,opacity,transform] motion-reduce:transition-none xl:block",
             isNotificationsOpen ? "w-88 translate-x-0 opacity-100" : "pointer-events-none w-0 translate-x-3 border-transparent opacity-0",
           )}
         >

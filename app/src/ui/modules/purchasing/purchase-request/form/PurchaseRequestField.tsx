@@ -122,6 +122,8 @@ export function PurchaseRequestSupplierFields({
         <PurchaseRequestFieldShell controlId="purchase-request-purchase-type" label="Purchase Type" isRequired>
           <AppAdvancedDropdown
             id="purchase-request-purchase-type"
+            centerContent
+            controlStyle={{ display: "flex", alignItems: "center" }}
             disabled={isReadonly}
             emptyMessage="No matching purchase type found."
             isSearchable={false}

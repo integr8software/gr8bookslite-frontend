@@ -2,14 +2,34 @@ import type { PurchaseRequestStatus } from "@/app/src/types/modules/purchasing/p
 
 export const PurchaseRequestHref = "/purchasing/purchase-request";
 
+export const PurchaseRequestWorkflowQueryParams = {
+  apvId: "workflowApvId",
+  apvNo: "workflowApvNo",
+  dvId: "workflowDvId",
+  dvNo: "workflowDvNo",
+  purchaseOrderNo: "workflowPurchaseOrderNo",
+  purchaseRequestNo: "workflowPurchaseRequestNo",
+} as const;
+
+export const PurchaseRequestDownstreamWorkflowQueryParamKeys = [
+  PurchaseRequestWorkflowQueryParams.apvId,
+  PurchaseRequestWorkflowQueryParams.apvNo,
+  PurchaseRequestWorkflowQueryParams.dvId,
+  PurchaseRequestWorkflowQueryParams.dvNo,
+] as const;
+
+export const PurchaseRequestWorkflowQueryParamKeys = [
+  PurchaseRequestWorkflowQueryParams.purchaseOrderNo,
+  ...PurchaseRequestDownstreamWorkflowQueryParamKeys,
+] as const;
+
 export const PurchaseRequestTablePaginationStorageKey = "purchasing.purchase-request";
 
 export const PurchaseRequestStatusFilterOptions = [
   { label: "All", value: "all" },
   { label: "Draft", value: "Draft" },
   { label: "For Approval", value: "For Approval" },
-  { label: "Approved", value: "Posted" },
-  { label: "Converted to PO", value: "Converted to PO" },
+  { label: "Posted", value: "Posted" },
   { label: "Disapproved", value: "Disapproved" },
   { label: "Cancelled", value: "Cancelled" },
 ] as const;

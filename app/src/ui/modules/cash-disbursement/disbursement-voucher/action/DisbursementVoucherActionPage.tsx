@@ -6,7 +6,10 @@ import {
   DisbursementVoucherCopySources,
   DisbursementVoucherStatuses,
 } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { AccountsPayableVoucherModuleCode } from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
+import { WorkspaceAuditLogsHref } from "@/app/src/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { useDisbursementVoucherActionPage } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucherActionPage";
+import { useTransactionAuditTrail } from "@/app/src/hooks/shared/audit-logs/useTransactionAuditTrail";
 import type {
   DisbursementVoucherActionMode,
   DisbursementVoucherActionPageState,
@@ -18,17 +21,27 @@ import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dia
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
 import { DisbursementVoucherActionHeader } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherActionHeader";
-import { DisbursementVoucherReferenceSection } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherReferenceSection";
 import { DisbursementVoucherBankInformationFields } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherBankInformationFields";
+import { getPaymentTypeDetailKind } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherPaymentFields";
 import { DisbursementVoucherEntrySection } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherEntrySection";
 import { DisbursementVoucherDetailsFields } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherDetailsFields";
 import { DisbursementVoucherFileAttachmentFields } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherFileAttachmentFields";
-import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 import { DisbursementVoucherNotFound } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherNotFound";
 import { openDisbursementVoucherPdf } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/reports/DisbursementVoucherPdf";
 import { DisbursementVoucherReportPreview } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/reports/DisbursementVoucherReportPreview";
 import { AppSkeleton, AppSkeletonCard } from "@/app/src/ui/shared/app/AppSkeleton";
+import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
+import { ModuleReferenceTable, type ModuleReferenceRow } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
+import { ModuleTransactionTracker } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionTracker";
+import { getDisbursementVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { AccountsPayableVoucherHref } from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
+import { PurchaseOrderHref } from "@/app/src/constants/modules/purchasing/purchase-order/PurchaseOrderConstants";
+import { PurchaseRequestHref } from "@/app/src/constants/modules/purchasing/purchase-request/PurchaseRequestConstants";
+import { useRouter } from "next/navigation";
+import { useAccountsPayableVoucherStore } from "@/app/src/hooks/modules/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
+import { usePurchaseOrderStore } from "@/app/src/hooks/modules/purchasing/purchase-order/usePurchaseOrder";
+import { usePurchaseRequestStore } from "@/app/src/hooks/modules/purchasing/purchase-request/usePurchaseRequest";
 
 export function DisbursementVoucherActionPage({ mode }: { mode: DisbursementVoucherActionMode }) {
   return (
@@ -74,13 +87,129 @@ function DisbursementVoucherActionShell({
 }
 
 function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: DisbursementVoucherActionPageState }) {
+  const router = useRouter();
+  const apvRecords = useAccountsPayableVoucherStore((state) => state.records);
+  const purchaseOrders = usePurchaseOrderStore((state) => state.orders);
+  const purchaseRequests = usePurchaseRequestStore((state) => state.requests);
+  const paymentDetailKind = getPaymentTypeDetailKind(voucherAction.values.paymentMethod, voucherAction.selectedPaymentTypeRecord);
+  const requiresBankInformation = paymentDetailKind !== "" && paymentDetailKind !== "cash";
+  const voucherReferenceNumbers = voucherAction.values.voucherReferenceNo
+    .split(/[;,]/)
+    .map((reference) => reference.trim())
+    .filter(Boolean);
+  const sourceApvRecord = voucherAction.sourceApvId
+    ? voucherAction.copyFromRecords.find(
+        (record) => record.source === "Accounts Payable Voucher" && record.id.endsWith(`:${voucherAction.sourceApvId}`),
+      )
+    : undefined;
+  const sourceApvReference = sourceApvRecord?.sourceNo ? `APV:${sourceApvRecord.sourceNo}` : "";
+  const linkedReferenceNumbers =
+    sourceApvReference && !voucherReferenceNumbers.some((reference) => reference.toLowerCase() === sourceApvReference.toLowerCase())
+      ? [...voucherReferenceNumbers, sourceApvReference]
+      : voucherReferenceNumbers;
+  const referenceRows: ModuleReferenceRow[] = linkedReferenceNumbers.map((reference) => {
+    const separatorIndex = reference.indexOf(":");
+    const sourcePrefix = separatorIndex >= 0 ? reference.slice(0, separatorIndex).trim() : "";
+    const moduleRefNo = separatorIndex >= 0 ? reference.slice(separatorIndex + 1).trim() : reference;
+    const sourceRecord = voucherAction.copyFromRecords.find(
+      (record) =>
+        record.sourceNo?.trim().toLowerCase() === moduleRefNo.toLowerCase() &&
+        (sourcePrefix !== AccountsPayableVoucherModuleCode || record.source === "Accounts Payable Voucher"),
+    );
+
+    return {
+      moduleRefNo,
+      sourceModule: sourceRecord?.source ?? (sourcePrefix === AccountsPayableVoucherModuleCode ? "Accounts Payable Voucher" : voucherAction.values.referenceModule),
+      referenceDate: sourceRecord?.documentDate || "-",
+    };
+  });
+  const referencedApvNo =
+    sourceApvRecord?.sourceNo ??
+    voucherReferenceNumbers.find((reference) => reference.toUpperCase().startsWith("APV:"))?.slice(4);
+  const linkedApv = apvRecords.find(
+    (record) =>
+      record.id === voucherAction.sourceApvId ||
+      (Boolean(referencedApvNo) && record.transactionNo.trim().toLowerCase() === referencedApvNo?.trim().toLowerCase()) ||
+      referenceMatches(voucherAction.values.voucherReferenceNo, record.transactionNo) ||
+      referenceMatches(voucherAction.values.invoiceReferenceNo, record.transactionNo),
+  );
+  const apvDocumentNo = linkedApv?.transactionNo ?? referencedApvNo;
+  const linkedPurchaseOrder = linkedApv
+    ? purchaseOrders.find(
+        (order) =>
+          referenceMatches(linkedApv.referenceNo, order.transNo) ||
+          referenceMatches(linkedApv.referenceNo, order.id) ||
+          linkedApv.expenseLines.some(
+            (line) => referenceMatches(line.referenceNo, order.transNo) || referenceMatches(line.referenceNo, order.id),
+          ),
+      )
+    : undefined;
+  const linkedPurchaseRequest = linkedPurchaseOrder
+    ? purchaseRequests.find(
+        (request) =>
+          request.id === linkedPurchaseOrder.purchaseRequestId ||
+          request.transNo.trim().toLowerCase() === linkedPurchaseOrder.prNo.trim().toLowerCase(),
+      )
+    : undefined;
+  async function handleTrackerStepClick(step: { code: string; href?: string }) {
+    if (step.code === "DV") return;
+    if (step.code === AccountsPayableVoucherModuleCode && !step.href) return;
+    if (!step.href) return;
+    if (!voucherAction.isReadonly && !(await voucherAction.saveForWorkflow())) return;
+    const target = new URL(step.href, window.location.origin);
+    const dvId = voucherAction.existingVoucher?.id ?? voucherAction.selectedTransaction?.id;
+    if (dvId) target.searchParams.set("workflowDvId", dvId);
+    if (voucherAction.values.voucherNo) target.searchParams.set("workflowDvNo", voucherAction.values.voucherNo);
+    const apvId = linkedApv?.id ?? voucherAction.sourceApvId;
+    if (apvId) target.searchParams.set("workflowApvId", apvId);
+    if (apvDocumentNo) target.searchParams.set("workflowApvNo", apvDocumentNo);
+    if (voucherAction.sourcePurchaseOrderNo) target.searchParams.set("workflowPurchaseOrderNo", voucherAction.sourcePurchaseOrderNo);
+    if (voucherAction.sourcePurchaseRequestNo) target.searchParams.set("workflowPurchaseRequestNo", voucherAction.sourcePurchaseRequestNo);
+    router.push(`${target.pathname}${target.search}`);
+  }
+  const audit = useTransactionAuditTrail(
+    "Disbursement Voucher",
+    voucherAction.existingVoucher?.id ?? voucherAction.selectedTransaction?.id,
+  );
+  const auditTrailHref = `${WorkspaceAuditLogsHref}?module=${encodeURIComponent("Disbursement Voucher")}&dateRange=all`;
+  const status = voucherAction.values.status;
+  const approvalHistory = [
+    {
+      label: "Voucher created",
+      detail: "Disbursement voucher was created.",
+      completed: true,
+    },
+    {
+      label: status === DisbursementVoucherStatuses.Draft ? "Submit for approval" : "Submitted for approval",
+      detail: status === DisbursementVoucherStatuses.Draft ? "Waiting for submission." : "Voucher entered the approval workflow.",
+      completed: status !== DisbursementVoucherStatuses.Draft,
+      active: status === DisbursementVoucherStatuses.Draft,
+    },
+    {
+      label:
+        status === DisbursementVoucherStatuses.Posted
+          ? "Approved"
+          : status === DisbursementVoucherStatuses.Disapproved
+            ? "Disapproved"
+            : status === DisbursementVoucherStatuses.Cancelled
+              ? "Cancelled"
+              : "Approval routing",
+      detail:
+        status === DisbursementVoucherStatuses.ForApproval
+          ? "Waiting for an approver to be assigned."
+          : `Current transaction status: ${status}.`,
+      completed: status === DisbursementVoucherStatuses.Posted,
+      rejected: status === DisbursementVoucherStatuses.Disapproved,
+      active: status === DisbursementVoucherStatuses.ForApproval,
+    },
+  ];
+
   return (
     <>
       <DisbursementVoucherActionHeader
         copyFromRecords={voucherAction.copyFromRecords}
         copyFromSources={DisbursementVoucherCopySources}
         partyName={voucherAction.values.partyName}
-        hasApprovalSetup={voucherAction.hasApprovalSetup}
         hasDiscardableChanges={voucherAction.hasDiscardableChanges}
         mode={voucherAction.isReadonly ? "view" : voucherAction.mode}
         isSubmitting={voucherAction.isSubmitting}
@@ -95,39 +224,67 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onCopyFrom={voucherAction.handleCopyFrom}
         onPreview={() => voucherAction.setIsReportPreviewOpen(true)}
         onSaveDraft={() => voucherAction.requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.Draft)}
-        onSubmit={() =>
-          voucherAction.requestDisbursementVoucherSubmit(
-            voucherAction.hasApprovalSetup ? DisbursementVoucherStatuses.ForApproval : DisbursementVoucherStatuses.Posted,
-          )
-        }
-        onUpdateStatus={voucherAction.handleUpdateStatus}
+        onSubmit={() => voucherAction.requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.ForApproval)}
       />
-      <DisbursementVoucherDetailsSection voucherAction={voucherAction} />
-      <ModuleSection collapsible number={7} title="Attachments, Approval & Audit" flush>
-        <ModuleApprovalAuditPanel
-          compact
-          layout="three-column"
-          moduleScope="DV"
-          moduleName="Disbursement Voucher"
-          attachments={
-            <DisbursementVoucherFileAttachmentFields
-              attachments={voucherAction.values.attachments}
-              isReadonly={voucherAction.isReadonly}
-              onAttachmentsChange={(attachments) => voucherAction.updateField("attachments", attachments)}
-            />
-          }
-        />
-      </ModuleSection>
-    </>
-  );
-}
-
-function DisbursementVoucherDetailsSection({ voucherAction }: { voucherAction: DisbursementVoucherActionPageState }) {
-  const values = voucherAction.values;
-
-  return (
-    <>
+      <ModuleTransactionTracker
+        currentStep="DV"
+        onStepClick={handleTrackerStepClick}
+        steps={[
+          {
+            code: "PR",
+            label: "Purchase Request",
+            documentNo: linkedPurchaseRequest?.transNo || voucherAction.sourcePurchaseRequestNo || undefined,
+            href: linkedPurchaseRequest
+              ? `${PurchaseRequestHref}/view/${linkedPurchaseRequest.id}`
+              : voucherAction.sourcePurchaseRequestId
+                ? `${PurchaseRequestHref}/view/${voucherAction.sourcePurchaseRequestId}`
+              : undefined,
+          },
+          {
+            code: "PO",
+            label: "Purchase Order",
+            documentNo: linkedPurchaseOrder?.transNo || voucherAction.sourcePurchaseOrderNo || undefined,
+            href: linkedPurchaseOrder
+              ? `${PurchaseOrderHref}/view/${linkedPurchaseOrder.id}`
+              : voucherAction.sourcePurchaseOrderId
+                ? `${PurchaseOrderHref}/view/${voucherAction.sourcePurchaseOrderId}`
+              : undefined,
+          },
+          {
+            code: AccountsPayableVoucherModuleCode,
+            label: "AP Voucher",
+            documentNo: apvDocumentNo || voucherAction.sourceApvNo || undefined,
+            href: linkedApv?.id || voucherAction.sourceApvId
+              ? `${AccountsPayableVoucherHref}/view/${linkedApv?.id ?? voucherAction.sourceApvId}`
+              : undefined,
+          },
+          {
+            code: "DV",
+            label: "Disbursement Voucher",
+            documentNo: voucherAction.values.voucherNo || undefined,
+            href: voucherAction.existingVoucher?.id
+              ? getDisbursementVoucherViewLink(voucherAction.existingVoucher.id)
+              : undefined,
+          },
+        ]}
+      />
       <DisbursementVoucherDetailsFields
+        bankInformation={requiresBankInformation ? (
+          <DisbursementVoucherBankInformationFields
+            bankAccounts={voucherAction.bankAccounts}
+            canAddBankAccount={voucherAction.bankMasterfileStore.permissions.canCreate}
+            errors={voucherAction.errors}
+            isMultiCheckNumber={Boolean(voucherAction.values.paymentDetails.isMultiCheckNumber)}
+            isReadonly={voucherAction.isReadonly}
+            paymentType={voucherAction.values.paymentMethod}
+            paymentTypeRecord={voucherAction.selectedPaymentTypeRecord}
+            paymentTypeRecords={voucherAction.paymentTypeRecords}
+            values={voucherAction.values}
+            onOpenBankAccountDrawer={() => voucherAction.setIsBankMasterfileDrawerOpen(true)}
+            onUpdateBankAccount={voucherAction.handleBankAccountChange}
+            onUpdatePaymentDetails={voucherAction.updatePaymentDetails}
+          />
+        ) : undefined}
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}
         canAddPaymentType={voucherAction.paymentTypeStore.permissions.canCreate}
         canAddProjectName={voucherAction.projectStore.permissions.canCreate}
@@ -139,7 +296,7 @@ function DisbursementVoucherDetailsSection({ voucherAction }: { voucherAction: D
         paymentTypeOptions={voucherAction.paymentTypeOptions}
         paymentTypeRecords={voucherAction.paymentTypeRecords}
         projectOptions={voucherAction.projectOptions}
-        values={values}
+        values={voucherAction.values}
         onOpenPartyNameDrawer={() => voucherAction.setIsPartyNameDrawerOpen(true)}
         onOpenPaymentTypeDrawer={() => voucherAction.setIsPaymentTypeDrawerOpen(true)}
         onOpenProjectNameDrawer={() => voucherAction.setIsProjectNameDrawerOpen(true)}
@@ -148,42 +305,28 @@ function DisbursementVoucherDetailsSection({ voucherAction }: { voucherAction: D
         onPaymentTypeChange={voucherAction.handlePaymentTypeChange}
         onUpdateField={voucherAction.updateField}
       />
-      <DisbursementVoucherReferenceSection values={values} />
-      <DisbursementVoucherBankInformationFields
-        bankAccounts={voucherAction.bankAccounts}
-        canAddBankAccount={voucherAction.bankMasterfileStore.permissions.canCreate}
-        errors={voucherAction.errors}
-        isMultiCheckNumber={Boolean(values.paymentDetails.isMultiCheckNumber)}
-        isReadonly={voucherAction.isReadonly}
-        paymentType={values.paymentMethod}
-        paymentTypeRecord={voucherAction.selectedPaymentTypeRecord}
-        paymentTypeRecords={voucherAction.paymentTypeRecords}
-        values={values}
-        onOpenBankAccountDrawer={() => voucherAction.setIsBankMasterfileDrawerOpen(true)}
-        onUpdateBankAccount={voucherAction.handleBankAccountChange}
-        onUpdatePaymentDetails={voucherAction.updatePaymentDetails}
-      />
+      <ModuleReferenceTable rows={referenceRows} number={3} collapsible />
       <DisbursementVoucherEntrySection
         bankAccount={voucherAction.selectedBankAccount}
-        canAddDisbursementType={voucherAction.defaultAccountStore.permissions.canCreate}
+        canAddExpenseType={voucherAction.defaultAccountStore.permissions.canCreate}
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}
         canAddResponsibilityCenter={voucherAction.responsibilityCenterStore.permissions.canCreate}
         chartAccountOptions={voucherAction.chartAccountOptions}
         defaultAccounts={voucherAction.defaultAccounts}
-        entries={values.lineEntries}
+        entries={voucherAction.values.lineEntries}
         errors={voucherAction.errors}
-        isMultiCheckNumber={Boolean(values.paymentDetails.isMultiCheckNumber)}
+        isMultiCheckNumber={Boolean(voucherAction.values.paymentDetails.isMultiCheckNumber)}
         isReadonly={voucherAction.isReadonly}
-        partyCode={values.partyCode}
-        partyName={values.partyName}
-        paymentMethod={values.paymentMethod}
+        partyCode={voucherAction.values.partyCode}
+        partyName={voucherAction.values.partyName}
+        paymentMethod={voucherAction.values.paymentMethod}
         paymentTypeRecord={voucherAction.selectedPaymentTypeRecord}
         partyOptions={voucherAction.partyOptions}
         responsibilityCenterOptions={voucherAction.responsibilityCenterOptions}
         totalCredit={voucherAction.totalCredit}
         totalDebit={voucherAction.totalDebit}
         onAddEntries={voucherAction.handleAddEntries}
-        onAddDisbursementType={() => voucherAction.setIsDisbursementTypeDrawerOpen(true)}
+        onAddExpenseType={() => voucherAction.setIsDisbursementTypeDrawerOpen(true)}
         onAddPartyName={() => voucherAction.setIsPartyNameDrawerOpen(true)}
         onAddResponsibilityCenter={voucherAction.handleOpenResponsibilityCenterDrawer}
         onClearEntries={voucherAction.handleClearEntries}
@@ -195,6 +338,26 @@ function DisbursementVoucherDetailsSection({ voucherAction }: { voucherAction: D
         onUpdateEntry={voucherAction.handleUpdateEntry}
         onUpdateEntryFields={voucherAction.handleUpdateEntryFields}
       />
+      <ModuleSection number={6} title="Attachments, Approval & Audit" flush collapsible>
+        <ModuleApprovalAuditPanel
+          compact
+          layout="three-column"
+          currentApprover={status === DisbursementVoucherStatuses.ForApproval ? "Pending approver" : "-"}
+          approvalLevel="Level 1"
+          remarks={voucherAction.values.remarks}
+          approvalHistory={approvalHistory}
+          auditTrail={audit.timeline}
+          auditTrailTotalCount={audit.total}
+          auditTrailHref={auditTrailHref}
+          attachments={
+            <DisbursementVoucherFileAttachmentFields
+              attachments={voucherAction.values.attachments}
+              isReadonly={voucherAction.isReadonly}
+              onAttachmentsChange={(attachments) => voucherAction.updateField("attachments", attachments)}
+            />
+          }
+        />
+      </ModuleSection>
     </>
   );
 }
@@ -252,6 +415,16 @@ function DisbursementVoucherActionDialogs({ voucherAction }: { voucherAction: Di
       />
     </>
   );
+}
+
+function referenceMatches(references: string | null | undefined, candidate: string): boolean {
+  const normalizedCandidate = candidate.trim().toLowerCase();
+  if (!normalizedCandidate || !references) return false;
+
+  return references.split(/[;,]/).some((reference) => {
+    const normalizedReference = reference.trim().toLowerCase();
+    return normalizedReference === normalizedCandidate || normalizedReference.endsWith(`:${normalizedCandidate}`);
+  });
 }
 
 function DisbursementVoucherActionSkeleton() {

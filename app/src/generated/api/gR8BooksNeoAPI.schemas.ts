@@ -7357,6 +7357,8 @@ export const TransactionNumberSequenceResponseDtoStatus = {
 } as const;
 
 export interface TransactionNumberSequenceResponseDto {
+  /** Current counter used to generate temporary transaction numbers. */
+  temporaryCurrentNumber: number;
   id: number;
   moduleId: number;
   moduleCode: string;
@@ -9343,6 +9345,8 @@ export interface ServiceInvoiceJournalEntryResponseDto {
   refNo?: string | null;
 }
 
+export type ServiceInvoiceResponseDtoAttachmentsItem = { [key: string]: unknown };
+
 export type ServiceInvoiceResponseDtoStatus = typeof ServiceInvoiceResponseDtoStatus[keyof typeof ServiceInvoiceResponseDtoStatus];
 
 
@@ -9404,6 +9408,7 @@ export interface ServiceInvoiceResponseDto {
   receivableAccountTitle: string;
   /** @nullable */
   remarks?: string | null;
+  attachments: ServiceInvoiceResponseDtoAttachmentsItem[];
   status: ServiceInvoiceResponseDtoStatus;
   details: ServiceInvoiceDetailResponseDto[];
   journalEntries: ServiceInvoiceJournalEntryResponseDto[];
@@ -9458,6 +9463,43 @@ export interface ServiceInvoiceNumberSuggestionResponseDto {
 export interface ServiceInvoiceContainerResponseDto {
   invoice: ServiceInvoiceResponseDto;
   permissions: ServiceInvoicePermissionsResponseDto;
+}
+
+export interface SalesApprovalHistoryApproverDto {
+  name: string;
+  sequence: number;
+  status: string;
+  /** @nullable */
+  approvedAt?: string | null;
+  /** @nullable */
+  remarks?: string | null;
+}
+
+export interface SalesApprovalHistoryDetailsDto {
+  createdAt: string;
+  /** @nullable */
+  submittedAt?: string | null;
+  status: string;
+  /** @nullable */
+  postedAt?: string | null;
+  /** @nullable */
+  disapprovedAt?: string | null;
+  approvers: SalesApprovalHistoryApproverDto[];
+}
+
+export interface SalesApprovalHistoryResponseDto {
+  history: SalesApprovalHistoryDetailsDto;
+}
+
+export interface SalesAuditTrailEventDto {
+  action: string;
+  description: string;
+  actorName: string;
+  timestamp: string;
+}
+
+export interface SalesAuditTrailResponseDto {
+  events: SalesAuditTrailEventDto[];
 }
 
 export interface ServiceInvoiceDetailDto {
@@ -9582,7 +9624,10 @@ export interface ServiceInvoiceJournalEntryDto {
   refNo?: string | null;
 }
 
+export type CreateServiceInvoiceDtoAttachmentsItem = { [key: string]: unknown };
+
 export interface CreateServiceInvoiceDto {
+  attachments?: CreateServiceInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -9707,7 +9752,10 @@ export interface SaveServiceInvoiceResponseDto {
   message: string;
 }
 
+export type UpdateServiceInvoiceDtoAttachmentsItem = { [key: string]: unknown };
+
 export interface UpdateServiceInvoiceDto {
+  attachments?: UpdateServiceInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -9907,6 +9955,8 @@ export interface BillingInvoiceJournalEntryResponseDto {
   refNo?: string | null;
 }
 
+export type SalesBillingInvoiceResponseDtoAttachmentsItem = { [key: string]: unknown };
+
 export type SalesBillingInvoiceResponseDtoStatus = typeof SalesBillingInvoiceResponseDtoStatus[keyof typeof SalesBillingInvoiceResponseDtoStatus];
 
 
@@ -9968,6 +10018,7 @@ export interface SalesBillingInvoiceResponseDto {
   receivableAccountTitle: string;
   /** @nullable */
   remarks?: string | null;
+  attachments: SalesBillingInvoiceResponseDtoAttachmentsItem[];
   status: SalesBillingInvoiceResponseDtoStatus;
   details: BillingInvoiceDetailResponseDto[];
   journalEntries: BillingInvoiceJournalEntryResponseDto[];
@@ -10146,7 +10197,10 @@ export interface BillingInvoiceJournalEntryDto {
   refNo?: string | null;
 }
 
+export type CreateBillingInvoiceDtoAttachmentsItem = { [key: string]: unknown };
+
 export interface CreateBillingInvoiceDto {
+  attachments?: CreateBillingInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -10271,7 +10325,10 @@ export interface SaveSalesBillingInvoiceResponseDto {
   message: string;
 }
 
+export type UpdateBillingInvoiceDtoAttachmentsItem = { [key: string]: unknown };
+
 export interface UpdateBillingInvoiceDto {
+  attachments?: UpdateBillingInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -10471,6 +10528,8 @@ export interface BillingStatementJournalEntryResponseDto {
   refNo?: string | null;
 }
 
+export type BillingStatementResponseDtoAttachmentsItem = { [key: string]: unknown };
+
 export type BillingStatementResponseDtoStatus = typeof BillingStatementResponseDtoStatus[keyof typeof BillingStatementResponseDtoStatus];
 
 
@@ -10532,6 +10591,7 @@ export interface BillingStatementResponseDto {
   receivableAccountTitle: string;
   /** @nullable */
   remarks?: string | null;
+  attachments: BillingStatementResponseDtoAttachmentsItem[];
   status: BillingStatementResponseDtoStatus;
   details: BillingStatementDetailResponseDto[];
   journalEntries: BillingStatementJournalEntryResponseDto[];
@@ -10710,7 +10770,10 @@ export interface BillingStatementJournalEntryDto {
   refNo?: string | null;
 }
 
+export type CreateBillingStatementDtoAttachmentsItem = { [key: string]: unknown };
+
 export interface CreateBillingStatementDto {
+  attachments?: CreateBillingStatementDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -10835,7 +10898,10 @@ export interface SaveBillingStatementResponseDto {
   message: string;
 }
 
+export type UpdateBillingStatementDtoAttachmentsItem = { [key: string]: unknown };
+
 export interface UpdateBillingStatementDto {
+  attachments?: UpdateBillingStatementDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -11035,6 +11101,8 @@ export interface BillingJournalEntryResponseDto {
   refNo?: string | null;
 }
 
+export type BillingResponseDtoAttachmentsItem = { [key: string]: unknown };
+
 export type BillingResponseDtoStatus = typeof BillingResponseDtoStatus[keyof typeof BillingResponseDtoStatus];
 
 
@@ -11096,6 +11164,7 @@ export interface BillingResponseDto {
   receivableAccountTitle: string;
   /** @nullable */
   remarks?: string | null;
+  attachments: BillingResponseDtoAttachmentsItem[];
   status: BillingResponseDtoStatus;
   details: BillingDetailResponseDto[];
   journalEntries: BillingJournalEntryResponseDto[];
@@ -11274,7 +11343,10 @@ export interface BillingJournalEntryDto {
   refNo?: string | null;
 }
 
+export type CreateBillingDtoAttachmentsItem = { [key: string]: unknown };
+
 export interface CreateBillingDto {
+  attachments?: CreateBillingDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -11399,7 +11471,10 @@ export interface SaveBillingResponseDto {
   message: string;
 }
 
+export type UpdateBillingDtoAttachmentsItem = { [key: string]: unknown };
+
 export interface UpdateBillingDto {
+  attachments?: UpdateBillingDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
   /**
@@ -11536,6 +11611,56 @@ export const UpdateBillingStatusDtoStatus = {
 
 export interface UpdateBillingStatusDto {
   status: UpdateBillingStatusDtoStatus;
+}
+
+export type SalesInvoiceRecordResponseDtoFormValues = { [key: string]: unknown };
+
+export type SalesInvoiceRecordResponseDtoAttachmentsItem = { [key: string]: unknown };
+
+export interface SalesInvoiceRecordResponseDto {
+  id: string;
+  transactionNo: string;
+  customerName: string;
+  invoiceDate: string;
+  dueDate: string;
+  grossAmount: number;
+  status: string;
+  formValues: SalesInvoiceRecordResponseDtoFormValues;
+  attachments: SalesInvoiceRecordResponseDtoAttachmentsItem[];
+}
+
+export interface SalesInvoiceListResponseDto {
+  invoices: SalesInvoiceRecordResponseDto[];
+}
+
+export interface SalesInvoiceContainerResponseDto {
+  invoice: SalesInvoiceRecordResponseDto;
+}
+
+export type SaveSalesInvoiceDtoFormValues = { [key: string]: unknown };
+
+export type SaveSalesInvoiceDtoAttachmentsItem = { [key: string]: unknown };
+
+export interface SaveSalesInvoiceDto {
+  /** @minimum 1 */
+  branchUnitId: number;
+  /** @maxLength 80 */
+  transactionNo: string;
+  /** @maxLength 255 */
+  customerName: string;
+  invoiceDate: string;
+  dueDate: string;
+  /** @minimum 0 */
+  grossAmount: number;
+  /** @maxLength 40 */
+  status: string;
+  formValues: SaveSalesInvoiceDtoFormValues;
+  attachments?: SaveSalesInvoiceDtoAttachmentsItem[];
+}
+
+export interface SaveSalesInvoiceResponseDto {
+  invoice: SalesInvoiceRecordResponseDto;
+  message: string;
 }
 
 export interface OfficialReceiptDetailResponseDto {

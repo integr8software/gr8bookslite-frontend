@@ -4,7 +4,6 @@ import { syncTaxDetailsAmount } from "@/app/src/data/modules/cash-disbursement/d
 import {
   getPartyDefaultEwtCode,
   getPartyDefaultVatCode,
-  getPartyDefaultVatTaxId,
 } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
 import {
   isGeneratedEwtEntry,
@@ -27,12 +26,10 @@ import { ModuleDataEntryReadonlyCell } from "@/app/src/ui/shared/module/module-d
 import { ModuleDataEntryRemarksCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryRemarksCell";
 import { moduleDataEntryDropdownClassName } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryDropdownCell";
 import {
-  findEwtTaxId,
   getEwtPercentFromCode,
   getVatPercentFromRate,
   getVatRateFromCode,
-  getVatTaxOptionValue,
-  getVatTaxSelection,
+  normalizeVatDropdownValue,
 } from "@/app/src/data/shared/tax/TaxData";
 import { formatAmount } from "@/app/src/utils/currency.util";
 
@@ -42,6 +39,7 @@ export function createDisbursementAccountingEntryColumns({
   columnLabels,
   columnWidths,
   ewtOptions,
+  expenseAccounts,
   isReadonly,
   onAccountTitleLookupOpen,
   onAddPartyName,
@@ -85,7 +83,8 @@ export function createDisbursementAccountingEntryColumns({
             onUpdateEntryFields(entry.id, {
               accountCode: account?.accountNumber ?? "",
               accountName: account?.accountName ?? "",
-              ...(account ? {} : { disbursementType: "" }),
+              disbursementType:
+                expenseAccounts.find((expenseAccount) => expenseAccount.accountNumber === account?.accountNumber)?.accountName ?? "",
             })
           }
         />
@@ -111,7 +110,7 @@ export function createDisbursementAccountingEntryColumns({
       renderCell: (entry) => (
         <ModuleDataEntryReadonlyCell
           align="right"
-          value={Number(entry.credit) !== 0 ? formatAmount(entry.credit) : "0.00"}
+          value={Number(entry.credit) === 0 ? null : formatAmount(entry.credit)}
         />
       ),
     },
@@ -235,7 +234,6 @@ export function createDisbursementAccountingEntryColumns({
                 return;
               }
               const vatCode = getPartyDefaultVatCode(selectedParty, taxCodes);
-              const vatTypeId = getPartyDefaultVatTaxId(selectedParty, taxCodes);
               const ewtCode = getPartyDefaultEwtCode(selectedParty, taxCodes);
               const nextTaxRate = vatCode ? getVatRateFromCode(vatCode, taxCodes) : "0%";
               const vatPercent = vatCode ? getVatPercentFromRate(getVatRateFromCode(vatCode, taxCodes)) : 0;
@@ -262,7 +260,6 @@ export function createDisbursementAccountingEntryColumns({
                 taxDetails,
                 taxRate: nextTaxRate,
                 vatType: vatCode,
-                vatTypeId,
               });
             }}
           />
@@ -318,17 +315,9 @@ export function createDisbursementAccountingEntryColumns({
           placeholder="Select VAT Type"
           searchPlaceholder="Search VAT Type"
           readOnly={isReadonly}
-          value={isGeneratedVatEntry(entry) ? getVatTaxOptionValue(taxCodes, entry.vatTypeId, entry.vatType ?? entry.taxDetails?.vatCode ?? "") : ""}
+          value={entry.vatType || entry.taxDetails?.vatCode || ""}
           onOpen={onTaxLookupOpen}
-          onChange={(value) => {
-            const selectedTax = getVatTaxSelection(taxCodes, String(value ?? ""));
-            const vatCode = selectedTax?.taxCode ?? "";
-            onUpdateEntryFields(entry.id, {
-              taxDetails: { ...entry.taxDetails, vatCode, vatType: vatCode },
-              vatType: vatCode,
-              vatTypeId: selectedTax?.id,
-            });
-          }}
+          onChange={(value) => onUpdateEntry(entry.id, "vatType", String(value ?? ""))}
         />
       ),
     },
@@ -346,16 +335,9 @@ export function createDisbursementAccountingEntryColumns({
           placeholder="Select EWT Code"
           searchPlaceholder="Search tax name, code, rate, or description"
           readOnly={isReadonly}
-          value={isGeneratedEwtEntry(entry) ? (entry.ewtCode ?? entry.taxDetails?.ewtCode ?? "") : ""}
+          value={entry.ewtCode || entry.taxDetails?.ewtCode || ""}
           onOpen={onTaxLookupOpen}
-          onChange={(value) => {
-            const code = String(value ?? "");
-            const sourceKey = ewtOptions?.find((option) => option.value === code)?.sourceKey;
-            onUpdateEntryFields(entry.id, {
-              ewtCode: code,
-              atcId: findEwtTaxId(taxCodes, code, typeof sourceKey === "string" ? sourceKey : undefined),
-            });
-          }}
+          onChange={(value) => onUpdateEntry(entry.id, "ewtCode", String(value ?? ""))}
         />
       ),
     },
@@ -364,15 +346,15 @@ export function createDisbursementAccountingEntryColumns({
 
 export function createDisbursementExpenseEntryColumns({
   accountingColumns,
-  canAddDisbursementType,
+  canAddExpenseType,
   canAddResponsibilityCenter,
   ewtOptions,
-  disbursementAccounts,
+  expenseAccounts,
   expenseColumnLabels,
   expenseColumnWidths,
   isReadonly,
   lineErrors = {},
-  onAddDisbursementType,
+  onAddExpenseType,
   onAddResponsibilityCenter,
   onDisbursementTypeLookupOpen,
   onResponsibilityCenterLookupOpen,
@@ -401,21 +383,21 @@ export function createDisbursementExpenseEntryColumns({
       id: "disbursementCode",
       width: expenseColumnWidths.disbursementCode,
     },
-    disbursementType: {
-      header: expenseColumnLabels.disbursementType,
-      id: "disbursementType",
-      width: expenseColumnWidths.disbursementType,
+    expenseType: {
+      header: expenseColumnLabels.expenseType,
+      id: "expenseType",
+      width: expenseColumnWidths.expenseType,
       widthClassName: "w-[18rem]",
       renderCell: (entry) => {
         const isInvalid = Boolean(
-          lineErrors[entry.id]?.disbursementType ||
+          lineErrors[entry.id]?.expenseType ||
           lineErrors[entry.id]?.accountName ||
           lineErrors[entry.id]?.accountCode,
         );
 
         return (
           <ChartAccountDropdown
-            accounts={disbursementAccounts}
+            accounts={expenseAccounts}
             accountCode={entry.accountCode}
             ariaInvalid={isInvalid}
             value={entry.disbursementType || entry.accountName}
@@ -423,10 +405,10 @@ export function createDisbursementExpenseEntryColumns({
             readOnly={isReadonly}
             isClearable
             addAction={
-              canAddDisbursementType && !isReadonly
+              canAddExpenseType && !isReadonly
                 ? {
                     label: "Add Disbursement Type",
-                    onClick: onAddDisbursementType,
+                    onClick: onAddExpenseType,
                   }
                 : undefined
             }
@@ -440,7 +422,6 @@ export function createDisbursementExpenseEntryColumns({
                 accountCode: account?.accountNumber ?? "",
                 accountName: account?.accountTitle || account?.description || account?.accountName || "",
                 disbursementType: account?.accountName ?? "",
-                disbursementTypeId: account?.maintenanceTypeId ?? "",
               })
             }
           />
@@ -515,7 +496,7 @@ export function createDisbursementExpenseEntryColumns({
         return (
           <AppAdvancedDropdown
             ariaInvalid={isInvalid}
-            value={getVatTaxOptionValue(taxCodes, entry.vatTypeId, entry.taxDetails.vatCode)}
+            value={normalizeVatDropdownValue(entry.taxDetails, taxCodes)}
             readOnly={isReadonly}
             isClearable
             options={vatOptions}
@@ -525,9 +506,8 @@ export function createDisbursementExpenseEntryColumns({
             className={moduleDataEntryDropdownClassName}
             onOpen={onTaxLookupOpen}
             onChange={(value) => {
-              const selectedTax = getVatTaxSelection(taxCodes, String(value ?? ""));
-              const nextVatCode = selectedTax?.taxCode ?? "";
-              const nextTaxRate = selectedTax ? `${getVatPercentFromRate(selectedTax.taxRate)}%` : "0%";
+              const nextVatCode = String(value ?? "");
+              const nextTaxRate = getVatRateFromCode(nextVatCode, taxCodes);
               const nextVatPercent = getVatPercentFromRate(nextTaxRate);
               const nextTaxDetails = syncTaxDetailsAmount(
                 {
@@ -543,7 +523,6 @@ export function createDisbursementExpenseEntryColumns({
                 taxDetails: nextTaxDetails,
                 taxRate: nextTaxRate,
                 vatType: nextVatCode,
-                vatTypeId: selectedTax?.id,
               });
             }}
           />
@@ -601,7 +580,6 @@ export function createDisbursementExpenseEntryColumns({
 
               updateExpenseEntryFields(entry.id, {
                 ewtCode: nextEwtCode,
-                atcId: findEwtTaxId(taxCodes, nextEwtCode, String(ewtOptions.find((option) => option.value === nextEwtCode)?.sourceKey ?? "")),
                 taxDetails: nextTaxDetails,
               });
             }}

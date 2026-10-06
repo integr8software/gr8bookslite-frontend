@@ -12,12 +12,9 @@ import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleSta
 
 type PurchaseRequestRecordActionsProps = {
   request: PurchaseRequestRecord;
-  convertedPoNo?: string;
 };
 
-export function PurchaseRequestRecordActions({ request, convertedPoNo }: PurchaseRequestRecordActionsProps) {
-  const status = convertedPoNo ? "Converted to PO" : request.status === "Posted" ? "Approved" : request.status;
-
+export function PurchaseRequestRecordActions({ request }: PurchaseRequestRecordActionsProps) {
   return (
     <tr className="module-table-row border-b border-darknavy/8 text-xs last:border-b-0">
       <td className="px-2 py-2 font-semibold">
@@ -37,8 +34,7 @@ export function PurchaseRequestRecordActions({ request, convertedPoNo }: Purchas
       <td className="px-2 py-2 font-medium">{formatPurchaseRequestCurrency(getPurchaseRequestTotal(request))}</td>
       <td className="px-2 py-2">
         <ModuleStatusBadge
-          className={status === "Converted to PO" ? "border-violet-200 bg-violet-50 text-violet-700" : ""}
-          status={status}
+          status={request.status}
         />
       </td>
       <td className="px-2 py-2">

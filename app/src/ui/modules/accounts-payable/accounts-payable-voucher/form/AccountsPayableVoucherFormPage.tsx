@@ -1,9 +1,14 @@
 "use client";
 
-import { AccountsPayableVoucherPurchaseTransactionType } from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
+import {
+  AccountsPayableVoucherModuleCode,
+  AccountsPayableVoucherPurchaseTransactionType,
+} from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import { calculateAccountsPayableVoucherDueDate } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
 import { createProjectNameLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
 import { useEffect, useMemo, useState, type ChangeEventHandler, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 
 import {
   useAccountsPayableVoucherPartyOptions,
@@ -42,11 +47,19 @@ import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";
 import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 import { ModuleReferenceTable, type ModuleReferenceRow } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
+import { ModuleTransactionTracker } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionTracker";
+import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 import { TransactionFileAttachmentFields } from "@/app/src/ui/shared/transaction-setup/TransactionFileAttachmentFields";
 import { applyAccountsPayableVoucherOcr } from "@/app/src/services/ocr/mappers/AccountsPayableVoucherOcrMapper";
 import { useTransactionAuditTrail } from "@/app/src/hooks/shared/audit-logs/useTransactionAuditTrail";
 import { WorkspaceAuditLogsHref } from "@/app/src/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
+import { AccountsPayableVoucherHref } from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
+import { PurchaseOrderHref } from "@/app/src/constants/modules/purchasing/purchase-order/PurchaseOrderConstants";
+import { PurchaseRequestHref } from "@/app/src/constants/modules/purchasing/purchase-request/PurchaseRequestConstants";
+import { DisbursementVoucherAddLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { getDisbursementVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { useDisbursementVoucherStore } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
 
 const fieldClassName =
   "app-data-entry-field h-11 min-w-0 w-full rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue/45 focus:bg-white focus:ring-4 focus:ring-skyblue/15 disabled:cursor-not-allowed disabled:bg-white disabled:text-darknavy disabled:opacity-60";
@@ -80,7 +93,9 @@ import {
 
 export function AccountsPayableVoucherFormPage() {
   const page = useAccountsPayableVoucherFormPage();
+  const router = useRouter();
   const audit = useTransactionAuditTrail("Accounts Payable Voucher", page.existingRecord?.id);
+  const disbursementVouchers = useDisbursementVoucherStore((state) => state.vouchers);
   const partyStore = usePartyManagementStore();
   const termsMaintenanceStore = useTermsMaintenanceStore();
   const partyOptionsQuery = useAccountsPayableVoucherPartyOptions();
@@ -90,6 +105,87 @@ export function AccountsPayableVoucherFormPage() {
   const termOptionsQuery = useAccountsPayableVoucherTermOptions();
   const taxCodesQuery = useTaxes(PurchaseTaxCodeQuery);
   const [partyAddTarget, setPartyAddTarget] = useState<"header" | AccountsPayableVoucherPartyAddTarget | null>(null);
+  const linkedDisbursementVoucher = disbursementVouchers.find(
+    (voucher) =>
+      voucher.id === page.workflowDvId ||
+      (Boolean(page.existingRecord?.transactionNo) &&
+        voucher.referenceModule.toLowerCase().includes("accounts payable voucher") &&
+        (referenceMatches(voucher.voucherReferenceNo, page.existingRecord!.transactionNo) ||
+          referenceMatches(voucher.invoiceReferenceNo, page.existingRecord!.transactionNo))),
+  );
+  async function handleTrackerStepClick(step: { code: string; href?: string }) {
+    if (step.code === AccountsPayableVoucherModuleCode) return;
+    if (step.code === "DV" && !page.workflowPurchaseOrderId) {
+      toast.error("Copy from a Purchase Order before proceeding to a Disbursement Voucher.");
+      return;
+    }
+
+    if (step.code === "DV" && page.values.status !== "Posted") {
+      const savedApv = page.isReadonly
+        ? page.existingRecord
+          ? { id: page.existingRecord.id, transactionNo: page.existingRecord.transactionNo }
+          : undefined
+        : await page.saveForWorkflow();
+      if (!savedApv) return;
+      const disbursementVoucherQuery = new URLSearchParams({
+        sourceApvId: savedApv.id,
+        sourceApvNo: savedApv.transactionNo,
+      });
+      if (page.workflowPurchaseOrderId) disbursementVoucherQuery.set("sourcePurchaseOrderId", page.workflowPurchaseOrderId);
+      if (page.workflowPurchaseOrderNo) disbursementVoucherQuery.set("sourcePurchaseOrderNo", page.workflowPurchaseOrderNo);
+      if (page.workflowPurchaseRequestId) disbursementVoucherQuery.set("sourcePurchaseRequestId", page.workflowPurchaseRequestId);
+      if (page.workflowPurchaseRequestNo) disbursementVoucherQuery.set("sourcePurchaseRequestNo", page.workflowPurchaseRequestNo);
+      const disbursementVoucherHref = `${DisbursementVoucherAddLink}?${disbursementVoucherQuery.toString()}`;
+      showApprovalRequiredToast({
+        moduleCode: AccountsPayableVoucherModuleCode,
+        moduleLabel: "AP Voucher",
+        documentNo: savedApv.transactionNo,
+        referenceId: savedApv.id,
+        returnTo: disbursementVoucherHref,
+        navigate: router.push,
+      });
+      return;
+    }
+
+    if (page.isReadonly) {
+      if (step.href) {
+        const target = new URL(step.href, window.location.origin);
+        target.searchParams.set("workflowApvNo", page.values.transactionNo);
+        if (page.existingRecord?.id) target.searchParams.set("workflowApvId", page.existingRecord.id);
+        if (page.workflowDvId) target.searchParams.set("workflowDvId", page.workflowDvId);
+        if (page.workflowDvNo) target.searchParams.set("workflowDvNo", page.workflowDvNo);
+        if (page.workflowPurchaseOrderNo) target.searchParams.set("workflowPurchaseOrderNo", page.workflowPurchaseOrderNo);
+        if (page.workflowPurchaseRequestNo) target.searchParams.set("workflowPurchaseRequestNo", page.workflowPurchaseRequestNo);
+        router.push(`${target.pathname}${target.search}`);
+      }
+      return;
+    }
+
+    if (step.code === "DV") {
+      const savedApv = await page.saveForWorkflow();
+      if (!savedApv) return;
+      const query = new URLSearchParams({ sourceApvId: savedApv.id, sourceApvNo: savedApv.transactionNo });
+      if (page.workflowPurchaseOrderId) query.set("sourcePurchaseOrderId", page.workflowPurchaseOrderId);
+      if (page.workflowPurchaseOrderNo) query.set("sourcePurchaseOrderNo", page.workflowPurchaseOrderNo);
+      if (page.workflowPurchaseRequestId) query.set("sourcePurchaseRequestId", page.workflowPurchaseRequestId);
+      if (page.workflowPurchaseRequestNo) query.set("sourcePurchaseRequestNo", page.workflowPurchaseRequestNo);
+      router.push(`${DisbursementVoucherAddLink}?${query.toString()}`);
+      return;
+    }
+
+    if (step.href) {
+      const savedApv = await page.saveForWorkflow();
+      if (!savedApv) return;
+      const target = new URL(step.href, window.location.origin);
+      target.searchParams.set("workflowApvNo", savedApv.transactionNo);
+      target.searchParams.set("workflowApvId", savedApv.id);
+      if (page.workflowDvId) target.searchParams.set("workflowDvId", page.workflowDvId);
+      if (page.workflowDvNo) target.searchParams.set("workflowDvNo", page.workflowDvNo);
+      if (page.workflowPurchaseOrderNo) target.searchParams.set("workflowPurchaseOrderNo", page.workflowPurchaseOrderNo);
+      if (page.workflowPurchaseRequestNo) target.searchParams.set("workflowPurchaseRequestNo", page.workflowPurchaseRequestNo);
+      router.push(`${target.pathname}${target.search}`);
+    }
+  }
   const [isProjectNameDialogOpen, setIsProjectNameDialogOpen] = useState(false);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const [isTermsDialogOpen, setIsTermsDialogOpen] = useState(false);
@@ -348,6 +444,49 @@ export function AccountsPayableVoucherFormPage() {
       <form onSubmit={page.handleSubmit} className="grid gap-5">
         <AccountsPayableVoucherHeaderPage page={page} onPreview={() => setIsReportPreviewOpen(true)} />
 
+        <ModuleTransactionTracker
+          currentStep={AccountsPayableVoucherModuleCode}
+          onStepClick={handleTrackerStepClick}
+          steps={[
+            {
+              code: "PR",
+              label: "Purchase Request",
+              documentNo: page.workflowPurchaseRequestNo,
+              href: page.workflowPurchaseRequestId
+                ? `${PurchaseRequestHref}/view/${page.workflowPurchaseRequestId}`
+                : undefined,
+            },
+            {
+              code: "PO",
+              label: "Purchase Order",
+              documentNo: page.workflowPurchaseOrderNo,
+              href: page.workflowPurchaseOrderId
+                ? `${PurchaseOrderHref}/view/${page.workflowPurchaseOrderId}`
+                : undefined,
+            },
+            {
+              code: AccountsPayableVoucherModuleCode,
+              label: "AP Voucher",
+              documentNo: page.values.transactionNo,
+              href: page.existingRecord?.id
+                ? `${AccountsPayableVoucherHref}/view/${page.existingRecord.id}`
+                : undefined,
+            },
+            {
+              code: "DV",
+              label: "Disbursement Voucher",
+              documentNo: linkedDisbursementVoucher?.voucherNo || page.workflowDvNo || undefined,
+              href: linkedDisbursementVoucher
+                ? getDisbursementVoucherViewLink(linkedDisbursementVoucher.id)
+                : page.isReadonly
+                  ? undefined
+                  : page.existingRecord?.id
+                    ? `${DisbursementVoucherAddLink}?sourceApvId=${encodeURIComponent(page.existingRecord.id)}`
+                    : undefined,
+            },
+          ]}
+        />
+
         <div className="grid gap-4 xl:grid-cols-2">
           <ModuleSection number={1} title="Supplier Information" collapsible>
             <div className="transaction-compact-fields grid min-w-0 gap-2.5">
@@ -536,7 +675,7 @@ export function AccountsPayableVoucherFormPage() {
                 name="transactionNo"
                 value={page.values.transactionNo}
                 error={page.errors.transactionNo}
-                disabled={page.isReadonly}
+                disabled
                 isRequired
                 onChange={page.handleInputChange}
               />
@@ -650,7 +789,7 @@ export function AccountsPayableVoucherFormPage() {
                 isReadonly={page.isReadonly}
                 uploadTitle="Attach Accounts Payable Voucher Files"
                 enableOcr={true}
-                moduleCode="APV"
+                moduleCode={AccountsPayableVoucherModuleCode}
                 onAttachmentsChange={(attachments) => page.updateHeaderField("attachments", attachments)}
                 onOcrApply={(attachments) => {
                   page.applyOcrValues((current) =>
@@ -716,6 +855,16 @@ export function AccountsPayableVoucherFormPage() {
       />
     </>
   );
+}
+
+function referenceMatches(references: string | null | undefined, candidate: string): boolean {
+  const normalizedCandidate = candidate.trim().toLowerCase();
+  if (!normalizedCandidate || !references) return false;
+
+  return references.split(/[;,]/).some((reference) => {
+    const normalizedReference = reference.trim().toLowerCase();
+    return normalizedReference === normalizedCandidate || normalizedReference.endsWith(`:${normalizedCandidate}`);
+  });
 }
 
 type FieldProps = {

@@ -1,6 +1,13 @@
 @import "tailwindcss";
 @source inline("animate-bounce-once");
 
+@layer components {
+  [data-module-data-entry-table] :is(th, td),
+  [data-module-data-entry-table] :is(th, td) * {
+    color: #000 !important;
+  }
+}
+
 :root {
   --darknavy: #212738;
   --coralpink: #f97068;
@@ -14,7 +21,7 @@
   --foreground: var(--darknavy);
   --font-body: "Manrope", Arial, Helvetica, sans-serif;
   --font-heading: "Sora", var(--font-body);
-  --app-root-font-size: 100%;
+  --app-root-font-size: 90%;
   --module-text-xs: 0.75rem;
   --module-text-sm: 0.875rem;
   --module-text-base: 1rem;
@@ -25,7 +32,7 @@
   --input-surface-readonly: rgba(33, 39, 56, 0.04);
   --input-border: rgba(33, 39, 56, 0.2);
   --input-text: rgba(33, 39, 56, 1);
-  --input-text-muted: rgba(33, 39, 56, 0.7);
+  --input-text-muted: #000000;
   --input-placeholder: rgba(33, 39, 56, 0.42);
   --workspace-chart-card-bg: #ffffff;
   --workspace-chart-card-border: rgba(33, 39, 56, 0.1);
@@ -546,41 +553,30 @@ select:-webkit-autofill:focus {
   color: var(--input-text-muted);
 }
 
-.app-switch-readonly {
-  background-color: var(--input-surface-focus);
-  border-color: var(--input-border);
-  color: var(--input-text);
-}
-
 .app-disabled-control:disabled,
 .app-disabled-control[aria-disabled="true"] {
   background-color: color-mix(in srgb, var(--darknavy) 3.5%, var(--background)) !important;
   border-color: var(--input-border) !important;
-  color: color-mix(in srgb, var(--darknavy) 35%, transparent) !important;
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
   box-shadow: none !important;
 }
 
+.app-disabled-control:disabled::placeholder,
 .app-disabled-control[aria-disabled="true"] * {
-  color: var(--input-text) !important;
-}
-
-.app-disabled-control:disabled::placeholder {
-  color: var(--input-placeholder) !important;
+  color: #000000 !important;
 }
 
 :root[data-app-theme="midnight-dark"] .app-disabled-control:disabled,
 :root[data-app-theme="midnight-dark"] .app-disabled-control[aria-disabled="true"] {
   background-color: #161b22 !important;
-  border-color: #30363d !important;
-  color: var(--input-text) !important;
+  border-color: var(--input-border) !important;
+  color: #6e7681 !important;
 }
 
+:root[data-app-theme="midnight-dark"] .app-disabled-control:disabled::placeholder,
 :root[data-app-theme="midnight-dark"] .app-disabled-control[aria-disabled="true"] * {
-  color: var(--input-text) !important;
-}
-
-:root[data-app-theme="midnight-dark"] .app-disabled-control:disabled::placeholder {
-  color: var(--input-placeholder) !important;
+  color: #6e7681 !important;
 }
 
 .app-select-control {
@@ -613,9 +609,9 @@ select.app-select-control:not(:disabled) {
 }
 
 .app-select-control:disabled {
-  background-color: var(--input-surface-focus) !important;
-  color: var(--input-text) !important;
-  -webkit-text-fill-color: var(--input-text) !important;
+  background-color: var(--input-surface-readonly) !important;
+  color: var(--input-text-muted) !important;
+  -webkit-text-fill-color: var(--input-text-muted) !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M5 7.5L10 12.5L15 7.5' stroke='%2394A3B8' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
@@ -664,7 +660,7 @@ select.app-select-control:not(:disabled) {
 
 .app-advanced-dropdown-control[aria-disabled="true"] {
   background-color: #ffffff;
-  color: #212738;
+  color: #000000;
 }
 
 .transaction-compact-fields label {
@@ -694,6 +690,16 @@ select.app-select-control:not(:disabled) {
 .po-project-readonly .app-advanced-dropdown-control[aria-readonly="true"] {
   background-color: var(--input-surface-readonly) !important;
   color: var(--input-text-muted) !important;
+}
+
+.charts-of-accounts-readonly-dropdown .app-advanced-dropdown-control[aria-readonly="true"] {
+  background-color: #ffffff !important;
+  border-color: rgba(33, 39, 56, 0.1) !important;
+  color: #000000 !important;
+}
+
+.charts-of-accounts-readonly-dropdown .app-advanced-dropdown-control[aria-readonly="true"] * {
+  color: #000000 !important;
 }
 
 .app-advanced-dropdown-search-input,
@@ -758,26 +764,13 @@ select.app-select-control:not(:disabled) {
   color: var(--skyblue-contrast) !important;
 }
 
-.app-data-entry-field:read-only {
-  background-color: var(--input-surface-focus) !important;
-  border-color: var(--input-border) !important;
-  color: var(--input-text) !important;
-  opacity: 1 !important;
-  -webkit-text-fill-color: var(--input-text) !important;
-}
-
-.app-data-entry-field:read-only:focus {
-  border-color: var(--input-border) !important;
-  outline: none !important;
-  box-shadow: none !important;
-}
-
+.app-data-entry-field:read-only,
 .app-data-entry-field:disabled {
   background-color: var(--input-surface-readonly) !important;
   border-color: var(--input-border) !important;
-  color: var(--input-text) !important;
+  color: var(--input-text-muted) !important;
   opacity: 1 !important;
-  -webkit-text-fill-color: var(--input-text) !important;
+  -webkit-text-fill-color: var(--input-text-muted) !important;
 }
 
 .transaction-readonly-placeholder::placeholder {
@@ -791,43 +784,18 @@ select.app-select-control:not(:disabled) {
   color: #c9d1d9 !important;
 }
 
-:root[data-app-theme="midnight-dark"] .app-data-entry-field:read-only {
-  background-color: var(--input-surface-focus) !important;
-  border-color: var(--input-border) !important;
-  color: var(--input-text) !important;
-  opacity: 1 !important;
-  -webkit-text-fill-color: var(--input-text) !important;
-}
-
+:root[data-app-theme="midnight-dark"] .app-data-entry-field:read-only,
 :root[data-app-theme="midnight-dark"] .app-data-entry-field:disabled {
   background-color: var(--input-surface-readonly) !important;
   border-color: var(--input-border) !important;
-  color: var(--input-text) !important;
+  color: var(--input-text-muted) !important;
   opacity: 1 !important;
-  -webkit-text-fill-color: var(--input-text) !important;
+  -webkit-text-fill-color: var(--input-text-muted) !important;
 }
 
 :root[data-app-theme="midnight-dark"] .transaction-readonly-placeholder::placeholder {
   color: #6e7681 !important;
   -webkit-text-fill-color: #6e7681 !important;
-}
-
-:is(input, textarea)[readonly]::placeholder {
-  opacity: 0 !important;
-}
-
-.app-advanced-dropdown-control[aria-readonly="true"] .app-advanced-dropdown-placeholder {
-  visibility: hidden;
-}
-
-input[type="date"][readonly] {
-  pointer-events: none;
-}
-
-[data-entry-cell] :is(input, textarea)[readonly] {
-  background-color: #fff !important;
-  color: #000 !important;
-  -webkit-text-fill-color: #000 !important;
 }
 
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(:focus):not([aria-invalid="true"]),
@@ -1361,6 +1329,12 @@ button {
   background-color: #f8fafc;
 }
 
+.module-data-entry-compact [data-entry-cell] :is(input:not([type="checkbox"]), select, .app-advanced-dropdown-control),
+.module-data-entry-compact [data-entry-cell] > .flex.h-10 {
+  height: 2rem !important;
+  min-height: 2rem !important;
+}
+
 .module-table-scrollbar-hidden,
 .main-sidebar-navigation-scrollbar-hidden {
   -ms-overflow-style: none;
@@ -1370,30 +1344,6 @@ button {
 .module-table-scrollbar-hidden::-webkit-scrollbar,
 .main-sidebar-navigation-scrollbar-hidden::-webkit-scrollbar {
   display: none;
-}
-
-.main-sidebar-navigation-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--darknavy) 28%, transparent) transparent;
-}
-
-.main-sidebar-navigation-scrollbar::-webkit-scrollbar {
-  width: 8px;
-}
-
-.main-sidebar-navigation-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.main-sidebar-navigation-scrollbar::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 999px;
-  background-clip: padding-box;
-  background-color: color-mix(in srgb, var(--darknavy) 28%, transparent);
-}
-
-.main-sidebar-navigation-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: color-mix(in srgb, var(--darknavy) 42%, transparent);
 }
 
 .module-table-header th {
@@ -1659,24 +1609,7 @@ button {
 .module-table-row > td {
   font-size: var(--module-text-sm);
   line-height: 1.25rem;
-  padding: 0.5rem 0.75rem;
-}
-
-.module-table-density-compact .module-table-row > td {
-  padding: 0.5rem 0.5rem;
-  padding-left: 2.125rem;
-  font-size: 12px;
-  line-height: 1.25rem;
-}
-
-.module-table-density-compact .module-table-row [aria-haspopup="menu"] {
-  width: 2rem;
-  height: 2rem;
-}
-
-.module-table-density-compact .module-table-header th {
-  padding-left: 0.5rem;
-  padding-right: 0.5rem;
+  padding: 1rem 1.25rem;
 }
 
 .module-table-density-compact .module-table-row > td {

@@ -12,6 +12,7 @@ import type {
 } from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportTypes";
 import { PurchaseOrderStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PurchaseOrderStandardDocumentPreset";
 import { AccountsPayableVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/AccountsPayableVoucherStandardDocumentPreset";
+import { DisbursementVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/DisbursementVoucherStandardDocumentPreset";
 
 export const CustomizeReportStorageKey = "gr8booksneo.customizeReport.layout.v1";
 
@@ -3073,6 +3074,10 @@ export const PurchaseOrderCustomizeReportLayout: CustomizeReportLayout = {
 };
 
 export function getDefaultCustomizeReportLayout(reportId?: string | null): CustomizeReportLayout {
+  if (reportId === "cash-disbursement-disbursement-voucher") {
+    return DisbursementVoucherStandardDocumentPreset;
+  }
+
   if (reportId && ReceiptCustomizeReportModuleIds.includes(reportId as (typeof ReceiptCustomizeReportModuleIds)[number])) {
     return ReceiptCustomizeReportLayout;
   }
@@ -3805,7 +3810,7 @@ export const CustomizeReportPresetTemplates: CustomizeReportPresetTemplate[] = [
   {
     id: "standard-document",
     name: "Standard Document",
-    description: "Header details, item table, total amount, and two signatories.",
+    description: "Company header, document details, dynamic entries, totals, approvals, and reference code.",
     layout: {
       fields: CustomizeReportFields,
       lines: CustomizeReportLines,
@@ -4287,7 +4292,13 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
   const templates = CustomizeReportPresetTemplates.filter(
     (template) => template.id !== "crimson-purchase-order" || reportId === "purchasing-purchase-order",
   ).map((template) =>
-    template.id === "standard-document" && reportId === "accounts-payable-accounts-payable-voucher"
+    template.id === "standard-document" && reportId === "cash-disbursement-disbursement-voucher"
+      ? {
+          ...template,
+          description: "DV document with payee and payment information, accounting entries, totals, approvals, and reference code.",
+          layout: DisbursementVoucherStandardDocumentPreset,
+        }
+      : template.id === "standard-document" && reportId === "accounts-payable-accounts-payable-voucher"
       ? {
           ...template,
           description: "APV document with supplier and transaction details, expense and accounting entries, totals, approvals, and reference code.",
@@ -4304,7 +4315,7 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
       : template,
   );
 
-  if (reportId !== "purchasing-purchase-order" && reportId !== "accounts-payable-accounts-payable-voucher") {
+  if (reportId !== "purchasing-purchase-order" && reportId !== "accounts-payable-accounts-payable-voucher" && reportId !== "cash-disbursement-disbursement-voucher") {
     return templates;
   }
 

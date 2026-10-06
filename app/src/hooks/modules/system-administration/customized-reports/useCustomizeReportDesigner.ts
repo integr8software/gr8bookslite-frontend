@@ -648,8 +648,6 @@ export function useCustomizeReportDesigner() {
 
     return data;
   }, [activeBranchName, activeCompany?.companyName, companyLogoUrl, fields, replenishmentQuery.data, selectedReport, selectedReportId, tableSetup.previewRows, workspaceCompany]);
-  }, [activeBranchName, activeCompany?.companyName, companyLogoUrl, dvPreviewPartyName, dvPreviewPartyQuery.isFetching, dvPreviewRecordQuery.data, fields, lines, marginSetup, pageSetup, selectedReport, tableSetup, workspaceCompany]);
-
   const templatePreview = useMemo(
     () =>
       buildReportTemplate(

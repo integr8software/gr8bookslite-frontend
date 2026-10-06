@@ -85,7 +85,7 @@ export const JournalVoucherCurrencyOptions = ["PHP", "USD", "EUR", "JPY"] as con
 
 export const JournalVoucherActionCopy = {
   add: {
-    title: "Create New Journal Voucher",
+    title: "Add Journal Voucher",
     description: "Encode the voucher header and balanced debit and credit entries.",
   },
   edit: {

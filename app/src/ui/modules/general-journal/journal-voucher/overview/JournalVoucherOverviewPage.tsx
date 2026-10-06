@@ -10,7 +10,7 @@ import {
 } from "@/app/src/constants/modules/general-journal/journal-voucher/JournalVoucherConstants";
 import { useJournalVoucherListPage } from "@/app/src/hooks/modules/general-journal/journal-voucher/useJournalVoucherListPage";
 import type { JournalVoucherStatistics } from "@/app/src/types/modules/general-journal/journal-voucher/JournalVoucherTypes";
-import { JournalVoucherTableRow } from "@/app/src/ui/modules/general-journal/journal-voucher/JournalVoucherTableRow";
+import { JournalVoucherTableRow } from "@/app/src/ui/modules/general-journal/journal-voucher/overview/JournalVoucherTableRow";
 import { AmountRangePicker } from "@/app/src/ui/shared/amount-range-picker/AmountRangePicker";
 import { DateRangePicker } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
@@ -26,7 +26,7 @@ import {
 
 type JournalVoucherStatusFilter = (typeof JournalVoucherStatusFilters)[number];
 
-export function JournalVoucherListPage() {
+export function JournalVoucherOverviewPage() {
   const {
     amountRange,
     dateRange,
@@ -71,7 +71,7 @@ export function JournalVoucherListPage() {
             }}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Create New Journal Voucher
+            Add Journal Voucher
           </Link>
         }
       />

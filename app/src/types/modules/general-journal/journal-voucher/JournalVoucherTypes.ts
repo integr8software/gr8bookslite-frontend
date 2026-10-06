@@ -37,6 +37,18 @@ export type JournalVoucherSourceDetail = {
   accountCode: string;
   accountTitle: string;
   particulars: string;
+  grossAmount?: number;
+  partyName?: string;
+  vatType?: string;
+  vatPercent?: number;
+  netOfVat?: number;
+  vatAmount?: number;
+  atc?: string;
+  atcPercent?: number;
+  atcAmount?: number;
+  netPayableAmount?: number;
+  responsibilityCenter?: string;
+  referenceNo?: string;
   debit: number;
   credit: number;
 };

@@ -8640,6 +8640,30 @@ export interface JournalVoucherSourceDetailDto {
      * @maxLength 500
      */
   particulars?: string;
+  /** Gross amount copied from the source voucher */
+  grossAmount?: number;
+  /** Party name */
+  partyName?: string;
+  /** VAT type */
+  vatType?: string;
+  /** VAT percentage */
+  vatPercent?: number;
+  /** Net amount before VAT */
+  netOfVat?: number;
+  /** VAT amount */
+  vatAmount?: number;
+  /** ATC code */
+  atc?: string;
+  /** ATC percentage */
+  atcPercent?: number;
+  /** ATC amount */
+  atcAmount?: number;
+  /** Net payable amount */
+  netPayableAmount?: number;
+  /** Responsibility center */
+  responsibilityCenter?: string;
+  /** Reference number */
+  referenceNo?: string;
   /** Debit amount */
   debit: number;
   /** Credit amount */

@@ -22,7 +22,7 @@ type AppLimitedTextareaProps = Omit<
 
 export function AppLimitedTextarea({
   counterClassName,
-  counterMode = "compact",
+  counterMode = "used",
   counterPosition = "inside",
   maxLength = AppLimitedTextareaMaxLength,
   placeholder,

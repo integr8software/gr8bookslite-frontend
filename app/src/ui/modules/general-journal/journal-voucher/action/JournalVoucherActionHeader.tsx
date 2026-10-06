@@ -13,15 +13,15 @@ import {
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
 
-type JournalVoucherHeaderPageProps = {
+type JournalVoucherActionHeaderProps = {
   onPreview?: () => void;
   page: ReturnType<typeof useJournalVoucherFormPage>;
 };
 
-export function JournalVoucherHeaderPage({
+export function JournalVoucherActionHeader({
   onPreview,
   page,
-}: JournalVoucherHeaderPageProps) {
+}: JournalVoucherActionHeaderProps) {
   const copy = JournalVoucherActionCopy[page.mode];
   const transactionLabel =
     page.existingRecord?.transactionNo ||

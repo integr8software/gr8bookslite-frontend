@@ -11,18 +11,20 @@ export function ModuleDataEntryColumnHeader<TRow>({
   onMoveColumn,
   onStartColumnDrag,
   onUpdateColumnWidth,
+  showDragHandle = false,
 }: {
   column: ModuleDataEntryColumn<TRow>;
   onFitColumnWidth?: (columnId: string) => void;
   onMoveColumn?: (fromColumnId: string, toColumnId: string) => void;
   onStartColumnDrag: (columnId: string) => void;
   onUpdateColumnWidth?: (columnId: string, width: number) => void;
+  showDragHandle?: boolean;
 }) {
   const isAutoWidth = column.widthMode === "auto";
 
   return (
     <div className="relative flex min-h-8 w-full items-center gap-1.5">
-      {onMoveColumn ? (
+      {showDragHandle && onMoveColumn ? (
         <span
           draggable
           onDragStart={() => onStartColumnDrag(column.id)}

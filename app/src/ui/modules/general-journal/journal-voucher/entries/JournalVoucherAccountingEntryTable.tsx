@@ -39,13 +39,13 @@ import { clampColumnWidth } from "@/app/src/ui/shared/module/module-data-entry/u
 import { MoneyNumberField, formatMoneyNumberInput, parseMoneyNumberInput } from "@/app/src/ui/shared/money/MoneyNumberField";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 
-type JournalVoucherDataEntryTableProps = {
+type JournalVoucherAccountingEntryTableProps = {
   canAddPartyName: boolean;
   onAddPartyName: (lineId: string) => void;
   page: ReturnType<typeof useJournalVoucherFormPage>;
 };
 
-export function JournalVoucherDataEntryTable({ canAddPartyName, onAddPartyName, page }: JournalVoucherDataEntryTableProps) {
+export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddPartyName, page }: JournalVoucherAccountingEntryTableProps) {
   const [columnOrder, setColumnOrder] = useState<JournalVoucherLineColumnId[]>([...JournalVoucherLineColumnIds]);
   const [visibleColumnIds, setVisibleColumnIds] = useState<JournalVoucherLineColumnId[]>([...JournalVoucherLineDefaultVisibleColumnIds]);
   const [columnLabels, setColumnLabels] = useState<Record<JournalVoucherLineColumnId, string>>({ ...JournalVoucherLineColumnLabels });

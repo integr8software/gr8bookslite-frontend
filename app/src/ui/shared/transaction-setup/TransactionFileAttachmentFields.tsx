@@ -328,7 +328,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
             multiple
             accept={enableOcr && uploadPurpose === PURPOSE_OCR ? "application/pdf,image/jpeg,image/png" : undefined}
             disabled={isReadonly}
-            className="sr-only"
+            className="fixed left-0 top-0 h-px w-px opacity-0"
             onChange={handleFileChange}
           />
         </label>

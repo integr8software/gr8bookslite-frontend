@@ -42,6 +42,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   sectionNumber,
   collapsible = false,
   inlineCollapsible = false,
+  integratedHeader = false,
   defaultCollapsed = false,
   collapseOnHeaderClick = false,
   stickySummaryRow = true,
@@ -102,8 +103,8 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   const hasExportActions = Boolean(onExport) || exportOptions.length > 0;
   const shouldShowActions = hasHeaderActions || hasExportActions;
   const entryCountLabel = formatEntryCountLabel(rows.length, emptyRowLabel);
-  const hasInlineCollapse = inlineCollapsible && (collapsible || collapseOnHeaderClick);
-  const hasSectionWrapper = !inlineCollapsible && (sectionNumber !== undefined || collapsible || collapseOnHeaderClick);
+  const hasInlineCollapse = integratedHeader || (inlineCollapsible && (collapsible || collapseOnHeaderClick));
+  const hasSectionWrapper = !inlineCollapsible && !integratedHeader && (sectionNumber !== undefined || collapsible || collapseOnHeaderClick);
   const displayColumns = useMemo(
     () => columns.map((column) => ({ ...column, width: resizedColumnWidths[column.id] ?? column.width })),
     [columns, resizedColumnWidths],
@@ -209,7 +210,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         stickySummaryRow={stickySummaryRow}
         isDraggable={isDraggable}
         isReadonly={isReadonly}
-        isRowNumberColumnFixed={isRowNumberColumnFixed}
+        isRowNumberColumnFixed={isRowNumberColumnFixed || integratedHeader}
         rows={rows}
         scrollContainerRef={scrollContainerRef}
         summaryCells={summaryCells}
@@ -243,7 +244,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
 
   const content = (
     <section
-      className={`module-data-entry-compact overflow-hidden ${hasSectionWrapper ? "" : `${isSquare ? "rounded-none" : "rounded-lg"} border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5`}`}
+      className={`module-data-entry-compact overflow-hidden ${integratedHeader ? "min-w-0 rounded-lg border border-slate-200/90 bg-white shadow-[0_2px_8px_rgba(33,39,56,0.05)]" : hasSectionWrapper ? "" : `${isSquare ? "rounded-none" : "rounded-lg"} border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5`}`}
     >
       {!hideHeader ? (
         <ModuleDataEntryHeader
@@ -253,6 +254,8 @@ export function ModuleDataEntry<TRow extends { id: string }>({
           entryCountLabel={entryCountLabel}
           isCollapsed={isCollapsed}
           onToggleCollapse={hasInlineCollapse ? () => setIsCollapsed((collapsed) => !collapsed) : undefined}
+          sectionNumber={sectionNumber}
+          collapseAtEnd={integratedHeader}
           showTitle={!hasSectionWrapper}
           title={title}
         />

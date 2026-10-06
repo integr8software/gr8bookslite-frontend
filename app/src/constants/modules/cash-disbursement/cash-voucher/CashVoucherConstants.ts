@@ -156,23 +156,21 @@ export const CashVoucherDefaultSorting: SortingState = [{ id: "documentDate", de
 
 // Detail entry table columns
 export const CashVoucherDetailColumns = [
-  { id: "partyCode", label: "Party Code", width: 155, defaultVisible: true, protected: false },
+  { id: "partyCode", label: "Party Code", width: 110, defaultVisible: false, protected: false },
   { id: "partyName", label: "Party Name", width: 220, defaultVisible: true, protected: false },
-  { id: "disbursementCode", label: "Disbursement Code", width: 205, defaultVisible: true, protected: false },
   { id: "disbursementType", label: "Disbursement Type", width: 205, defaultVisible: true, protected: true },
-  { id: "amount", label: "Gross Amount", width: 170, defaultVisible: true, protected: true },
+  { id: "amount", label: "Gross Amount", width: 120, defaultVisible: true, protected: true },
   { id: "vatCode", label: "VAT Type", width: 220, defaultVisible: true, protected: false },
-  { id: "vatPercent", label: "VAT %", width: 115, defaultVisible: false, protected: false },
-  { id: "vatAmount", label: "VAT Amount", width: 155, defaultVisible: true, protected: false },
-  { id: "netAmount", label: "Net of VAT", width: 155, defaultVisible: true, protected: false },
+  { id: "vatPercent", label: "VAT %", width: 75, defaultVisible: false, protected: false },
+  { id: "vatAmount", label: "VAT Amount", width: 125, defaultVisible: false, protected: false },
+  { id: "netAmount", label: "Net of VAT", width: 120, defaultVisible: false, protected: false },
   { id: "ewtCode", label: "EWT Code", width: 175, defaultVisible: true, protected: false },
-  { id: "ewtPercent", label: "EWT %", width: 115, defaultVisible: false, protected: false },
-  { id: "ewtAmount", label: "EWT Amount", width: 155, defaultVisible: true, protected: false },
-  { id: "disburseAmount", label: "Net Disbursement", width: 165, defaultVisible: true, protected: false },
-  { id: "responsibilityCenterCode", label: "Responsibility Center Code", width: 240, defaultVisible: false, protected: false },
+  { id: "ewtPercent", label: "EWT %", width: 75, defaultVisible: false, protected: false },
+  { id: "ewtAmount", label: "EWT Amount", width: 110, defaultVisible: false, protected: false },
+  { id: "disburseAmount", label: "Net Disbursement", width: 140, defaultVisible: true, protected: false },
   { id: "responsibilityCenter", label: "Responsibility Center", width: 235, defaultVisible: false, protected: false },
-  { id: "particulars", label: "Particulars", width: 260, defaultVisible: true, protected: false },
-  { id: "refId", label: "Reference No", width: 170, defaultVisible: true, protected: false },
+  { id: "particulars", label: "Particulars", width: 200, defaultVisible: true, protected: false },
+  { id: "refId", label: "Reference No", width: 140, defaultVisible: true, protected: false },
 ] as const satisfies readonly CashVoucherEntryColumnConfig<CashVoucherDetailColumnId>[];
 
 // Derived order, labels, widths, and visibility settings for detail entries

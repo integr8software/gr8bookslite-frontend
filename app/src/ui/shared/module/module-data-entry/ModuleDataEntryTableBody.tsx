@@ -104,6 +104,14 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 									? "border-b-4 border-b-skyblue"
 									: "border-t-4 border-t-skyblue"),
 						)}
+						style={isRowNumberColumnFixed ? {
+							position: "sticky",
+							left: 0,
+							zIndex: 40,
+							backgroundColor: isRowSelected(selection, row.id)
+								? "color-mix(in srgb, var(--skyblue) 10%, var(--offwhite))"
+								: "var(--offwhite)",
+						} : undefined}
 					>
 						<button
 							ref={(node) => {

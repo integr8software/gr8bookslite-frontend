@@ -557,7 +557,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
         tableRef.current = node;
         scrollContainerRef.current = node;
       }}
-      className={shouldEnableVerticalScroll ? "max-h-[30rem] overflow-auto" : "overflow-x-auto overflow-y-hidden"}
+      className={shouldEnableVerticalScroll ? "isolate max-h-[30rem] overflow-auto" : "isolate overflow-x-auto overflow-y-hidden"}
       data-module-data-entry-table
       onKeyDown={handleGridKeyDown}
       onPaste={handleGridPaste}
@@ -633,7 +633,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
             className={`${stickySummaryRow ? "sticky bottom-0 z-50 bg-offwhite" : "bg-offwhite/80"} text-sm font-semibold text-darknavy`}
           >
             <tr>
-              <td className="sticky left-0 z-30 w-[5rem] min-w-[5rem] max-w-[5rem] border-t border-darknavy/10 bg-offwhite/90 px-2 py-3 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
+              <td className="sticky left-0 z-30 w-[5rem] min-w-[5rem] max-w-[5rem] border-t border-darknavy/10 bg-offwhite px-2 py-3 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
                 {summaryRowHeader}
               </td>
               {displayColumns.map((column, index) => {

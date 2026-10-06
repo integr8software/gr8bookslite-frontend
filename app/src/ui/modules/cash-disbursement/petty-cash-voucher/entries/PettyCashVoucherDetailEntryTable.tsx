@@ -196,7 +196,8 @@ export function PettyCashVoucherDetailEntryTable({
   const effectiveItems = items.length > 0 ? items : [createBlankPettyCashVoucherItem(remarks)];
 
   return (
-    <ModuleDataEntry
+    <ModuleDataEntry integratedHeader
+      sectionNumber={3}
       addButtonLabel="Add Entry"
       title="Petty Cash Details"
       emptyRowLabel="row"

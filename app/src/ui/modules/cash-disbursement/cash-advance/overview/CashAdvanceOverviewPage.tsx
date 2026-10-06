@@ -51,7 +51,7 @@ export function CashAdvanceOverviewPage() {
         }
       />
 
-      <ModuleStatisticCards className="2xl:grid-cols-6" isLoading={isLoading} items={tableState.statisticCards} />
+      <ModuleStatisticCards compact columns="six" isLoading={isLoading} items={tableState.statisticCards} />
 
       <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm" data-spotlight-id="maintenance-table">
         <ModuleTable

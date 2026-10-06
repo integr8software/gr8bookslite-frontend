@@ -41,7 +41,7 @@ export function PettyCashReplenishmentDetailsFields({
 
   return (
     <div className="grid min-w-0 gap-3 xl:grid-cols-2">
-      <ModuleSection collapsible number={1} title="General Information" className="@container min-w-0">
+      <ModuleSection collapsible number={1} title="General Information" className="transaction-compact-fields @container min-w-0">
         <div className="grid min-w-0 gap-3 [&>div>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div>div]:grid-cols-[10rem_minmax(0,1fr)]">
           <TransactionField label="Party/Custodian Name" error={page.errors.partyName} isRequired>
             <AppLookupDropdown
@@ -112,7 +112,7 @@ export function PettyCashReplenishmentDetailsFields({
           ) : null}
         </div>
       </ModuleSection>
-      <ModuleSection collapsible number={2} title="Voucher Information" className="@container min-w-0">
+      <ModuleSection collapsible number={2} title="Voucher Information" className="transaction-compact-fields @container min-w-0">
         <div className="grid min-w-0 content-start gap-3 [&>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div]:grid-cols-[6.5rem_minmax(0,1fr)]">
           <TransactionTextField
             value={page.values.transactionNo}

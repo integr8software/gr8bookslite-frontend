@@ -49,7 +49,6 @@ export type CashVoucherAccountingColumnId =
   | "credit";
 
 export type CashVoucherDetailColumnId =
-  | "disbursementCode"
   | "disbursementType"
   | "amount"
   | "netAmount"
@@ -64,7 +63,6 @@ export type CashVoucherDetailColumnId =
   | "partyName"
   | "particulars"
   | "responsibilityCenter"
-  | "responsibilityCenterCode"
   | "refId";
 
 export type CashVoucherEntryColumnConfig<TId extends string> = {

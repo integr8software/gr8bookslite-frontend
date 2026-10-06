@@ -135,7 +135,8 @@ export function PettyCashReplenishmentAccountingEntryTable({
   }
 
   return (
-    <ModuleDataEntry
+    <ModuleDataEntry integratedHeader
+      sectionNumber={4}
       title={title}
       emptyRowLabel="row"
       columns={columns}

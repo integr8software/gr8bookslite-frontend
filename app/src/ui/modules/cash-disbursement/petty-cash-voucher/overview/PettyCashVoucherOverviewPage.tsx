@@ -45,7 +45,7 @@ export function PettyCashVoucherOverviewPage() {
           </Link>
         }
       />
-      <ModuleStatisticCards className="2xl:grid-cols-6" isLoading={page.isLoading} items={page.statisticCards} />
+      <ModuleStatisticCards compact columns="six" isLoading={page.isLoading} items={page.statisticCards} />
       <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm" data-spotlight-id="maintenance-table">
         <ModuleTable
           variant="embedded"

@@ -65,7 +65,7 @@ export function ModuleDataEntryColumnHeader<TRow>({
             document.addEventListener("pointermove", handlePointerMove);
             document.addEventListener("pointerup", handlePointerUp);
           }}
-          className={joinClasses("absolute -right-3 inset-y-[-0.5rem] z-70 w-2 cursor-col-resize touch-none transition hover:bg-citron/80")}
+          className={joinClasses("absolute -right-3 inset-y-[-0.5rem] z-70 w-2 cursor-col-resize touch-none transition hover:bg-slate-300/80")}
         />
       ) : null}
     </div>

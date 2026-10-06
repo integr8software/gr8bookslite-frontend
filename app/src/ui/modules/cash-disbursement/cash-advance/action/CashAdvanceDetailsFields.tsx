@@ -53,7 +53,7 @@ export function CashAdvanceDetailsFields({
 
   return (
     <div className="grid gap-3 xl:grid-cols-2">
-      <ModuleSection collapsible number={1} title="General Information">
+      <ModuleSection collapsible number={1} title="General Information" className="transaction-compact-fields">
         <div>
           <div className="grid min-w-0 gap-3">
             <TransactionField label="Party Name" error={errors.partyName} isRequired>
@@ -135,7 +135,7 @@ export function CashAdvanceDetailsFields({
         </div>
       </ModuleSection>
 
-      <ModuleSection collapsible number={2} title="Transaction Information">
+      <ModuleSection collapsible number={2} title="Transaction Information" className="transaction-compact-fields">
         <div className="grid min-w-0 content-start gap-3 2xl:grid-cols-2">
           <TransactionTextField
             value={values.transNo}

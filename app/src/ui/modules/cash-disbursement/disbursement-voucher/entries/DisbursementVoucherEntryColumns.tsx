@@ -377,12 +377,6 @@ export function createDisbursementExpenseEntryColumns({
       id: "partyName",
       width: expenseColumnWidths.partyName,
     },
-    disbursementCode: {
-      ...accountingColumns.accountCode,
-      header: expenseColumnLabels.disbursementCode,
-      id: "disbursementCode",
-      width: expenseColumnWidths.disbursementCode,
-    },
     expenseType: {
       header: expenseColumnLabels.expenseType,
       id: "expenseType",
@@ -422,6 +416,7 @@ export function createDisbursementExpenseEntryColumns({
                 accountCode: account?.accountNumber ?? "",
                 accountName: account?.accountTitle || account?.description || account?.accountName || "",
                 disbursementType: account?.accountName ?? "",
+                ...(!account ? { particulars: "", remarks: "" } : {}),
               })
             }
           />
@@ -615,12 +610,6 @@ export function createDisbursementExpenseEntryColumns({
       header: expenseColumnLabels.particulars,
       id: "particulars",
       width: expenseColumnWidths.particulars,
-    },
-    responsibilityCenterCode: {
-      ...accountingColumns.responsibilityCenterCode,
-      header: expenseColumnLabels.responsibilityCenterCode,
-      id: "responsibilityCenterCode",
-      width: expenseColumnWidths.responsibilityCenterCode,
     },
     responsibilityCenter: {
       header: expenseColumnLabels.responsibilityCenter,

@@ -39,7 +39,7 @@ export function ModuleStatisticCards({
     <div className={joinClasses(getStatisticGridClassName(items.length, columns), className)} {...props}>
       {items.map((item) =>
         isLoading ? (
-          <ModuleStatisticCardSkeleton className={item.className} key={String(item.label)} />
+          <ModuleStatisticCardSkeleton className={item.className} compact={compact} key={String(item.label)} />
         ) : (
           <ModuleStatisticCard compact={compact} item={item} key={String(item.label)} />
         ),
@@ -131,21 +131,24 @@ function ModuleStatisticCard({ compact, item }: { compact: boolean; item: Module
   return <div className={cardClassName}>{content}</div>;
 }
 
-function ModuleStatisticCardSkeleton({ className }: { className?: string }) {
+function ModuleStatisticCardSkeleton({ className, compact }: { className?: string; compact: boolean }) {
   return (
     <div
       className={joinClasses(
-        "module-statistic-card rounded-lg border border-darknavy/10 bg-white p-5 shadow-sm shadow-darknavy/5",
+        joinClasses(
+          "module-statistic-card rounded-lg border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5",
+          compact ? "p-3" : "p-5",
+        ),
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-4">
+      <div className={joinClasses("flex items-center justify-between", compact ? "gap-2" : "gap-4")}>
         <div className="min-w-0 flex-1">
           <AppSkeleton className="h-4 w-24 rounded-md" />
-          <AppSkeleton className="mt-3 h-8 w-16 rounded-md" />
-          <AppSkeleton className="mt-2 h-3 w-32 rounded-md" />
+          <AppSkeleton className={joinClasses(compact ? "mt-1" : "mt-3", "h-8 w-16 rounded-md")} />
+          <AppSkeleton className={joinClasses(compact ? "mt-1" : "mt-2", "h-3 w-32 rounded-md")} />
         </div>
-        <AppSkeleton className="h-14 w-14 shrink-0 rounded-full" />
+        <AppSkeleton className={joinClasses("shrink-0 rounded-full", compact ? "h-10 w-10" : "h-14 w-14")} />
       </div>
     </div>
   );

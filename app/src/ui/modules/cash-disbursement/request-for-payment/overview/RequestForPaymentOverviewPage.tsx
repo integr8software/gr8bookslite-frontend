@@ -44,7 +44,7 @@ export function RequestForPaymentOverviewPage() {
         }
       />
 
-      <ModuleStatisticCards className="2xl:grid-cols-6" items={page.statisticCards} />
+      <ModuleStatisticCards compact columns="six" items={page.statisticCards} />
 
       <div
         className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm"

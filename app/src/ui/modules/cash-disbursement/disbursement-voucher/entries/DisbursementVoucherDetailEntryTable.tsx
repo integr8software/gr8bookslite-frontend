@@ -199,9 +199,9 @@ export function DisbursementVoucherDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry enableColumnHeaderActions={false} enableColumnResize collapsible collapseOnHeaderClick
+    <ModuleDataEntry integratedHeader enableColumnHeaderActions={false} enableColumnResize collapsible collapseOnHeaderClick
       addButtonLabel="Add Entry"
-      sectionNumber={5}
+      sectionNumber={4}
       title={title}
       emptyRowLabel="row"
       error={errors.lineEntries}

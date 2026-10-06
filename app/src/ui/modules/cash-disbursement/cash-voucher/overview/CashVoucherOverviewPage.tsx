@@ -94,7 +94,7 @@ export function CashVoucherOverviewPage() {
         }
       />
 
-      <ModuleStatisticCards className="2xl:grid-cols-6" isLoading={isLoading} items={previewTable.statisticCards} />
+      <ModuleStatisticCards compact columns="six" isLoading={isLoading} items={previewTable.statisticCards} />
 
       <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm" data-spotlight-id="maintenance-table">
         <ModuleTable

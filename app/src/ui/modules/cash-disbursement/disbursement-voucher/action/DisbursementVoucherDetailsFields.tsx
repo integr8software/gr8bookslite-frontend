@@ -65,7 +65,7 @@ export function DisbursementVoucherDetailsFields({
 
   return (
     <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-      <ModuleSection number={1} title="Supplier & Payment Information" collapsible>
+      <ModuleSection number={1} title="Supplier & Payment Information" collapsible className="transaction-compact-fields">
         <div className="transaction-compact-fields grid min-w-0 gap-2.5 xl:grid-cols-2">
           <TransactionField label="Party Name" error={errors.partyName} isRequired>
             <AppLookupDropdown
@@ -181,7 +181,7 @@ export function DisbursementVoucherDetailsFields({
           </div>
         </div>
       </ModuleSection>
-      <ModuleSection number={2} title="Voucher Information" collapsible>
+      <ModuleSection number={2} title="Voucher Information" collapsible className="transaction-compact-fields">
         {bankInformation ?? (
           <div className="transaction-compact-fields grid min-w-0 gap-2.5 md:grid-cols-2">
             <TransactionTextField value={values.voucherNo} isReadonly isRequired label="DV No." error={errors.voucherNo} onValueChange={() => undefined} placeholder="Auto Generated DV Transaction Number" />

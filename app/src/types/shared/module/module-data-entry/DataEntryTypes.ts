@@ -98,6 +98,7 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   sectionNumber?: number | string;
   collapsible?: boolean;
   inlineCollapsible?: boolean;
+  integratedHeader?: boolean;
   defaultCollapsed?: boolean;
   collapseOnHeaderClick?: boolean;
   addColumnOptions?: ModuleDataEntryAddColumnOption[];

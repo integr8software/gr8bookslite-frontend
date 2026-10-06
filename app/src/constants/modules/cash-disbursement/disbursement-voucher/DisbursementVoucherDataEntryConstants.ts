@@ -15,7 +15,6 @@ export const DisbursementAccountingAmountColumnIds = new Set<DisbursementAccount
 export const DefaultExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [
   "partyCode",
   "partyName",
-  "disbursementCode",
   "disbursementType",
   "amount",
   "vatCode",
@@ -26,7 +25,6 @@ export const DefaultExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [
   "ewtPercent",
   "ewtAmount",
   "disburseAmount",
-  "responsibilityCenterCode",
   "responsibilityCenter",
   "checkNo",
   "checkStatus",
@@ -39,9 +37,12 @@ export const DefaultVisibleExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [
   ...DefaultExpenseEntryColumnOrder.filter(
     (columnId) =>
       columnId !== "checkDate" &&
+      columnId !== "partyCode" &&
       columnId !== "vatPercent" &&
+      columnId !== "vatAmount" &&
+      columnId !== "netAmount" &&
       columnId !== "ewtPercent" &&
-      columnId !== "responsibilityCenterCode" &&
+      columnId !== "ewtAmount" &&
       columnId !== "responsibilityCenter",
   ),
 ];
@@ -85,7 +86,6 @@ export const DefaultDisbursementAccountingGridColumnWidths: Record<DisbursementA
 };
 
 export const ExpenseEntryColumnLabels: Record<ExpenseEntryColumnId, string> = {
-  disbursementCode: "Disbursement Code",
   disbursementType: "Disbursement Type",
   amount: "Gross Amount",
   checkDate: "Check Date",
@@ -104,30 +104,27 @@ export const ExpenseEntryColumnLabels: Record<ExpenseEntryColumnId, string> = {
   particulars: "Particulars",
   refId: "Reference No",
   responsibilityCenter: "Responsibility Center",
-  responsibilityCenterCode: "Responsibility Center Code",
 };
 
 export const DefaultExpenseEntryColumnWidths: Record<ExpenseEntryColumnId, number> = {
-  partyCode: 155,
+  partyCode: 110,
   partyName: 220,
-  disbursementCode: 205,
   disbursementType: 205,
-  amount: 170,
+  amount: 120,
   checkDate: 155,
   checkNo: 150,
   checkStatus: 170,
-  netAmount: 155,
+  netAmount: 120,
   vatCode: 220,
-  vatPercent: 115,
-  vatAmount: 155,
+  vatPercent: 75,
+  vatAmount: 125,
   ewtCode: 175,
-  ewtPercent: 115,
-  ewtAmount: 155,
-  disburseAmount: 165,
-  responsibilityCenterCode: 240,
+  ewtPercent: 75,
+  ewtAmount: 110,
+  disburseAmount: 140,
   responsibilityCenter: 235,
-  particulars: 260,
-  refId: 170,
+  particulars: 200,
+  refId: 140,
 };
 
 export const DefaultDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = [

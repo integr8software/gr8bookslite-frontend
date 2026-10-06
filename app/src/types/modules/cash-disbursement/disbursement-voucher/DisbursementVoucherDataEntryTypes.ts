@@ -32,7 +32,6 @@ export type DisbursementEntryColumnId =
   | "credit";
 
 export type ExpenseEntryColumnId =
-  | "disbursementCode"
   | "disbursementType"
   | "amount"
   | "checkDate"
@@ -50,7 +49,6 @@ export type ExpenseEntryColumnId =
   | "partyName"
   | "particulars"
   | "responsibilityCenter"
-  | "responsibilityCenterCode"
   | "refId";
 
 export type VoucherDataEntryProps = {

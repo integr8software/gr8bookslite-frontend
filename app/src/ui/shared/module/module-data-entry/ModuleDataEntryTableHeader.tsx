@@ -59,7 +59,10 @@ export function ModuleDataEntryTableHeader<TRow>({
             "sticky top-0 z-50 w-[5rem] min-w-[5rem] border border-skyblue/20 bg-skyblue/14 px-2 py-0 text-center text-darknavy shadow-sm",
             isRowNumberColumnFixed && "left-0 z-50",
           )}
-          style={{ backgroundColor: "color-mix(in srgb, var(--skyblue) 14%, var(--offwhite))" }}
+          style={{
+            ...(isRowNumberColumnFixed ? { position: "sticky", left: 0, zIndex: 60 } : {}),
+            backgroundColor: "color-mix(in srgb, var(--skyblue) 14%, var(--offwhite))",
+          }}
         >
           <div className="relative flex min-h-8 w-full items-center justify-center gap-1.5">No.</div>
         </th>

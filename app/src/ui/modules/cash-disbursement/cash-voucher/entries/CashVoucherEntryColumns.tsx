@@ -330,12 +330,6 @@ export function createCashVoucherExpenseEntryColumns({
       id: "partyName",
       width: expenseColumnWidths.partyName,
     },
-    disbursementCode: {
-      ...accountingColumns.accountCode,
-      header: expenseColumnLabels.disbursementCode,
-      id: "disbursementCode",
-      width: expenseColumnWidths.disbursementCode,
-    },
     disbursementType: {
       header: expenseColumnLabels.disbursementType,
       id: "disbursementType",
@@ -374,6 +368,7 @@ export function createCashVoucherExpenseEntryColumns({
                 accountName: account?.accountTitle || account?.description || account?.accountName || "",
                 disbursementType: account?.accountName ?? "",
                 disbursementTypeId: account?.maintenanceTypeId ?? "",
+                ...(!account ? { particulars: "", remarks: "" } : {}),
               })
             }
           />
@@ -544,12 +539,6 @@ export function createCashVoucherExpenseEntryColumns({
       header: expenseColumnLabels.particulars,
       id: "particulars",
       width: expenseColumnWidths.particulars,
-    },
-    responsibilityCenterCode: {
-      ...accountingColumns.responsibilityCenterCode,
-      header: expenseColumnLabels.responsibilityCenterCode,
-      id: "responsibilityCenterCode",
-      width: expenseColumnWidths.responsibilityCenterCode,
     },
     responsibilityCenter: {
       header: expenseColumnLabels.responsibilityCenter,

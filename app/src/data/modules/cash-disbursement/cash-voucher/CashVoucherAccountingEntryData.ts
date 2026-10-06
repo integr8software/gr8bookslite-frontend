@@ -408,7 +408,6 @@ export function getCashVoucherEntryColumnText(
 ) {
   switch (columnId) {
     case "accountCode":
-    case "disbursementCode":
       return entry.accountCode ?? "";
     case "accountName":
     case "disbursementType":

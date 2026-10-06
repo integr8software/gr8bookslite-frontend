@@ -8,7 +8,7 @@ import {
   requestForPaymentControllerRemoveV1,
   requestForPaymentControllerSuggestTransactionNumberV1,
   requestForPaymentControllerUpdateStatusV1,
-  requestForPaymentControllerUpdateV1,
+  requestForPaymentControllerUpdatePutV1,
 } from "@/app/src/generated/api/request-for-payment/request-for-payment";
 import type {
   CreateRequestForPaymentDto,
@@ -189,7 +189,7 @@ export async function createRequestForPaymentApi(values: RequestForPaymentFormVa
   return mapRecord(response);
 }
 export async function updateRequestForPaymentApi(id: string, values: RequestForPaymentFormValues, status: RequestForPaymentStatus) {
-  const response = await requestForPaymentControllerUpdateV1(id, toPayload(values, status) as UpdateRequestForPaymentDto);
+  const response = await requestForPaymentControllerUpdatePutV1(id, toPayload(values, status) as UpdateRequestForPaymentDto);
   return mapRecord(response);
 }
 export async function updateRequestForPaymentStatusApi(id: string, status: RequestForPaymentStatus, reason?: string) {

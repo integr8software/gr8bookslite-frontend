@@ -9,7 +9,7 @@ import {
   pettyCashReplenishmentControllerRemoveV1,
   pettyCashReplenishmentControllerSuggestTransactionNumberV1,
   pettyCashReplenishmentControllerUpdateStatusV1,
-  pettyCashReplenishmentControllerUpdateV1,
+  pettyCashReplenishmentControllerUpdatePutV1,
 } from "@/app/src/generated/api/petty-cash-replenishment/petty-cash-replenishment";
 import { fetchTransactionNumber } from "@/app/src/services/shared/transaction-number/TransactionNumberApi";
 import { PettyCashReplenishmentStatuses } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
@@ -474,7 +474,7 @@ export async function updatePettyCashReplenishmentApi(
   values: PettyCashReplenishmentFormValues,
 ): Promise<PettyCashReplenishmentRecord> {
   const payload = mapPettyCashReplenishmentFormValuesToUpdateDto(values);
-  const response = (await pettyCashReplenishmentControllerUpdateV1(id, payload)) as PettyCashReplenishmentResponseDto;
+  const response = (await pettyCashReplenishmentControllerUpdatePutV1(id, payload)) as PettyCashReplenishmentResponseDto;
   return mapPettyCashReplenishmentRecordFromDto(response);
 }
 

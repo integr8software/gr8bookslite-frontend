@@ -9,7 +9,7 @@ import {
   pettyCashVoucherControllerRemoveV1,
   pettyCashVoucherControllerSuggestTransactionNumberV1,
   pettyCashVoucherControllerUpdateStatusV1,
-  pettyCashVoucherControllerUpdateV1,
+  pettyCashVoucherControllerUpdatePutV1,
 } from "@/app/src/generated/api/petty-cash-voucher/petty-cash-voucher";
 import { fetchTransactionNumber } from "@/app/src/services/shared/transaction-number/TransactionNumberApi";
 import { PettyCashVoucherStatuses } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
@@ -450,7 +450,7 @@ export async function updatePettyCashVoucherApi(
   taxCodes: AlphanumericTaxCode[] = [],
 ): Promise<PettyCashVoucherRecord> {
   const payload = mapPettyCashVoucherFormValuesToUpdateDto(values, taxCodes);
-  const response = (await pettyCashVoucherControllerUpdateV1(id, payload)) as PettyCashVoucherResponseDto;
+  const response = (await pettyCashVoucherControllerUpdatePutV1(id, payload)) as PettyCashVoucherResponseDto;
   return mapPettyCashVoucherRecordFromDto(response);
 }
 

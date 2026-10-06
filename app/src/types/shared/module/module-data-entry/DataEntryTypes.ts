@@ -95,6 +95,11 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   hideHeader?: boolean;
   hideFooter?: boolean;
   isSquare?: boolean;
+  sectionNumber?: number | string;
+  collapsible?: boolean;
+  inlineCollapsible?: boolean;
+  defaultCollapsed?: boolean;
+  collapseOnHeaderClick?: boolean;
   addColumnOptions?: ModuleDataEntryAddColumnOption[];
   columnOptions?: ModuleDataEntryColumnOption[];
   getCellValue?: (row: TRow, columnId: string) => string;

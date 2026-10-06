@@ -9,7 +9,7 @@ import {
   revolvingFundReplenishmentControllerRemoveV1,
   revolvingFundReplenishmentControllerSuggestTransactionNumberV1,
   revolvingFundReplenishmentControllerUpdateStatusV1,
-  revolvingFundReplenishmentControllerUpdateV1,
+  revolvingFundReplenishmentControllerUpdatePutV1,
 } from "@/app/src/generated/api/revolving-fund-replenishment/revolving-fund-replenishment";
 import { fetchTransactionNumber } from "@/app/src/services/shared/transaction-number/TransactionNumberApi";
 import { RevolvingFundReplenishmentStatuses } from "@/app/src/constants/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
@@ -478,7 +478,7 @@ export async function updateRevolvingFundReplenishmentApi(
   values: RevolvingFundReplenishmentFormValues,
 ): Promise<RevolvingFundReplenishmentRecord> {
   const payload = mapRevolvingFundReplenishmentFormValuesToUpdateDto(values);
-  const response = (await revolvingFundReplenishmentControllerUpdateV1(id, payload)) as RevolvingFundReplenishmentResponseDto;
+  const response = (await revolvingFundReplenishmentControllerUpdatePutV1(id, payload)) as RevolvingFundReplenishmentResponseDto;
   return mapRevolvingFundReplenishmentRecordFromDto(response);
 }
 

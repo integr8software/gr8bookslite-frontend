@@ -27,7 +27,6 @@ import {
   createAdvancesToSuppliersApi,
   fetchAdvancesToSuppliersById,
   fetchNextAdvancesToSuppliersNumber,
-  submitAdvancesToSuppliersApprovalApi,
   updateAdvancesToSuppliersApi,
   updateAdvancesToSuppliersStatusApi,
 } from "@/app/src/services/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersApi";
@@ -335,7 +334,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
           : await createAdvancesToSuppliersApi({ ...values, status });
       const nextRecord =
         status === AdvancesToSuppliersStatuses.ForApproval && savedRecord.id
-          ? await submitAdvancesToSuppliersApprovalApi(savedRecord.id)
+          ? await updateAdvancesToSuppliersStatusApi(savedRecord.id, status)
           : savedRecord;
       recordAdvancesToSuppliersAuditLog(record ? "UPDATE" : "CREATE", nextRecord, {
         branchId: activeBranchId,
@@ -370,10 +369,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     const releaseActionLock = acquireModuleActionLock(`cash-disbursement:advances-to-suppliers:status:${record.id}:${status}`);
     if (!releaseActionLock) return false;
     try {
-      const nextRecord =
-        status === AdvancesToSuppliersStatuses.ForApproval
-          ? await submitAdvancesToSuppliersApprovalApi(record.id)
-          : await updateAdvancesToSuppliersStatusApi(record.id, status, reason);
+      const nextRecord = await updateAdvancesToSuppliersStatusApi(record.id, status, reason);
       recordAdvancesToSuppliersAuditLog("UPDATE", nextRecord, {
         branchId: activeBranchId,
         branchName: activeBranchName,

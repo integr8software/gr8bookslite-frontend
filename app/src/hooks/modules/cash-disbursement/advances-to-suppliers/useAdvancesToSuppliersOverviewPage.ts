@@ -26,7 +26,6 @@ import {
 import {
   deleteAdvancesToSuppliersApi,
   fetchAdvancesToSuppliersList,
-  submitAdvancesToSuppliersApprovalApi,
   updateAdvancesToSuppliersStatusApi,
 } from "@/app/src/services/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersApi";
 import { AdvancesToSuppliersQueryKeys } from "@/app/src/services/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersQueryKeys";
@@ -78,9 +77,7 @@ export function useAdvancesToSuppliersOverviewPage() {
   }, [allQueryKey, queryClient]);
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, status, reason }: { id: string; status: AdvancesToSuppliersStatus; reason?: string }) => {
-      return status === AdvancesToSuppliersStatuses.ForApproval
-        ? await submitAdvancesToSuppliersApprovalApi(id)
-        : await updateAdvancesToSuppliersStatusApi(id, status, reason);
+      return await updateAdvancesToSuppliersStatusApi(id, status, reason);
     },
     onSuccess: (updatedRecord, variables) => {
       queryClient.setQueryData<AdvancesToSuppliersRecord[]>(recordsQueryKey, (currentRecords = []) =>

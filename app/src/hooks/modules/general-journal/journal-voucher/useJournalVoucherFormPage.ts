@@ -45,7 +45,6 @@ import type {
   JournalVoucherLineField,
   JournalVoucherLookupAccount,
   JournalVoucherLookupTax,
-  JournalVoucherSourceDetail,
 } from "@/app/src/types/modules/general-journal/journal-voucher/JournalVoucherTypes";
 import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup/AppCopyFromTypes";
 import type { ModuleDataEntryClearAction } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
@@ -418,16 +417,6 @@ export function useJournalVoucherFormPage() {
     }
   }
 
-  function updateSourceDetail<K extends keyof JournalVoucherSourceDetail>(index: number, field: K, value: JournalVoucherSourceDetail[K]) {
-    if (isReadonly) return;
-    setValues((current) => ({
-      ...current,
-      sourceDetails: current.sourceDetails.map((detail, detailIndex) =>
-        detailIndex === index ? { ...detail, [field]: value } : detail,
-      ),
-    }));
-  }
-
   function removeLine(lineId: string) {
     if (isReadonly) {
       return;
@@ -624,7 +613,6 @@ export function useJournalVoucherFormPage() {
     updateLine,
     updateCurrencyType,
     updateCurrencyRate,
-    updateSourceDetail,
     values: displayValues,
   };
 }

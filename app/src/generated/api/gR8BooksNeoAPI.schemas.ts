@@ -8642,9 +8642,15 @@ export interface JournalVoucherSourceDetailDto {
   particulars?: string;
   /** Gross amount copied from the source voucher */
   grossAmount?: number;
-  /** Party name */
+  /**
+     * Party name
+     * @maxLength 250
+     */
   partyName?: string;
-  /** VAT type */
+  /**
+     * VAT type
+     * @maxLength 100
+     */
   vatType?: string;
   /** VAT percentage */
   vatPercent?: number;
@@ -8652,7 +8658,10 @@ export interface JournalVoucherSourceDetailDto {
   netOfVat?: number;
   /** VAT amount */
   vatAmount?: number;
-  /** ATC code */
+  /**
+     * ATC code
+     * @maxLength 100
+     */
   atc?: string;
   /** ATC percentage */
   atcPercent?: number;
@@ -8660,9 +8669,15 @@ export interface JournalVoucherSourceDetailDto {
   atcAmount?: number;
   /** Net payable amount */
   netPayableAmount?: number;
-  /** Responsibility center */
+  /**
+     * Responsibility center
+     * @maxLength 250
+     */
   responsibilityCenter?: string;
-  /** Reference number */
+  /**
+     * Reference number
+     * @maxLength 250
+     */
   referenceNo?: string;
   /** Debit amount */
   debit: number;
@@ -24116,6 +24131,14 @@ export const AdvancesToSuppliersControllerFindCopyFromCandidatesV1Target = {
   'disbursement-voucher': 'disbursement-voucher',
 } as const;
 
+export type AdvancesToSuppliersControllerGetAuditTrailV1Params = {
+all?: string;
+};
+
+export type AdvancesToSuppliersControllerRecordViewV1Params = {
+mode?: string;
+};
+
 export type CashAdvanceControllerFindAllV1Params = {
 /**
  * @minimum 1
@@ -24195,6 +24218,14 @@ export const CashAdvanceControllerFindCopyFromCandidatesV1Target = {
   'cash-voucher': 'cash-voucher',
   'disbursement-voucher': 'disbursement-voucher',
 } as const;
+
+export type CashAdvanceControllerGetAuditTrailV1Params = {
+all?: string;
+};
+
+export type CashAdvanceControllerRecordViewV1Params = {
+mode?: string;
+};
 
 export type CashVoucherControllerFindAllV1Params = {
 /**
@@ -24389,6 +24420,14 @@ export const CashVoucherControllerSuggestTransactionNumberV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
+
+export type CashVoucherControllerGetAuditTrailV1Params = {
+all?: string;
+};
+
+export type CashVoucherControllerRecordViewV1Params = {
+mode?: string;
+};
 
 export type CashVoucherControllerFindOneV1Params = {
 /**
@@ -24685,6 +24724,14 @@ export const DisbursementVoucherControllerSuggestTransactionNumberV1SortDirectio
   desc: 'desc',
 } as const;
 
+export type DisbursementVoucherControllerGetAuditTrailV1Params = {
+all?: string;
+};
+
+export type DisbursementVoucherControllerRecordViewV1Params = {
+mode?: string;
+};
+
 export type DisbursementVoucherControllerFindOneV1Params = {
 /**
  * Page number
@@ -24897,6 +24944,14 @@ page?: number;
 limit?: number;
 };
 
+export type PettyCashVoucherControllerGetAuditTrailV1Params = {
+all?: string;
+};
+
+export type PettyCashVoucherControllerRecordViewV1Params = {
+mode?: string;
+};
+
 export type PettyCashReplenishmentControllerSuggestTransactionNumberV1Params = {
 branchUnitId?: number;
 };
@@ -25025,6 +25080,14 @@ export const PettyCashReplenishmentControllerFindCopyFromCandidatesV1Target = {
   'disbursement-voucher': 'disbursement-voucher',
 } as const;
 
+export type PettyCashReplenishmentControllerGetAuditTrailV1Params = {
+all?: string;
+};
+
+export type PettyCashReplenishmentControllerRecordViewV1Params = {
+mode?: string;
+};
+
 export type RevolvingFundControllerSuggestTransactionNumberV1Params = {
 branchUnitId?: number;
 };
@@ -25134,6 +25197,14 @@ page?: number;
  * @maximum 500
  */
 limit?: number;
+};
+
+export type RevolvingFundControllerGetAuditTrailV1Params = {
+all?: string;
+};
+
+export type RevolvingFundControllerRecordViewV1Params = {
+mode?: string;
 };
 
 export type RevolvingFundReplenishmentControllerSuggestTransactionNumberV1Params = {
@@ -25264,6 +25335,14 @@ export const RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Target 
   'disbursement-voucher': 'disbursement-voucher',
 } as const;
 
+export type RevolvingFundReplenishmentControllerGetAuditTrailV1Params = {
+all?: string;
+};
+
+export type RevolvingFundReplenishmentControllerRecordViewV1Params = {
+mode?: string;
+};
+
 export type RequestForPaymentControllerSuggestTransactionNumberV1Params = {
 branchUnitId?: number;
 };
@@ -25297,6 +25376,14 @@ export const RequestForPaymentControllerFindAllV1Status = {
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
 } as const;
+
+export type RequestForPaymentControllerGetAuditTrailV1Params = {
+all?: string;
+};
+
+export type RequestForPaymentControllerRecordViewV1Params = {
+mode?: string;
+};
 
 export type PurchaseRequestControllerFindAllV1Params = {
 /**

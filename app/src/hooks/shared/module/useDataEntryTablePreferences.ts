@@ -78,19 +78,15 @@ export function useDataEntryTablePreferences<TColumnId extends string>({
       if (!isVisible && protectedColumnIds?.has(columnId)) {
         return;
       }
-      setVisibleColumnIds((currentIds) => {
-        const nextVisible = toggleVisibleColumnId(
-          currentIds,
-          stateRef.current.columnOrder,
-          columnId,
-          isVisible,
-        );
-        writeDataEntryPreferences(storageKey, {
-          ...stateRef.current,
-          visibleColumnIds: nextVisible,
-        });
-        return nextVisible;
-      });
+      const nextVisible = toggleVisibleColumnId(
+        stateRef.current.visibleColumnIds,
+        stateRef.current.columnOrder,
+        columnId,
+        isVisible,
+      );
+      stateRef.current = { ...stateRef.current, visibleColumnIds: nextVisible };
+      setVisibleColumnIds(nextVisible);
+      writeDataEntryPreferences(storageKey, stateRef.current);
     },
     [protectedColumnIds, storageKey],
   );

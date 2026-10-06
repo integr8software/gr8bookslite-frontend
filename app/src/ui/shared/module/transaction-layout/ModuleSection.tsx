@@ -5,7 +5,7 @@ import {
 	moduleAccentClassNames,
 } from "@/app/src/ui/shared/module/module-table/utils";
 
-export type ModuleSectionProps = ComponentPropsWithoutRef<"section"> & {
+export type ModuleSectionProps = Omit<ComponentPropsWithoutRef<"section">, "title"> & {
 	number?: number | string;
 	title: ReactNode;
 	actions?: ReactNode;

@@ -243,8 +243,9 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
       columns={columns}
       columnResetLabel="Default"
       columnOptions={columnOptions}
-      description="Use the editable entry grid for manual accounting distributions."
-      emptyRowLabel="entry"
+      collapsible
+      inlineCollapsible
+      emptyRowLabel="row"
       error={page.errors.lines ?? page.errors.balance}
       exportOptions={[
         {

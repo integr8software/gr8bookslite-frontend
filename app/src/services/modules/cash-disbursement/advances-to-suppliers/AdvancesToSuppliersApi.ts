@@ -5,10 +5,9 @@ import {
   advancesToSuppliersControllerFindAllV1,
   advancesToSuppliersControllerFindOneV1,
   advancesToSuppliersControllerRemoveV1,
-  advancesToSuppliersControllerSubmitApprovalV1,
   advancesToSuppliersControllerSuggestTransactionNumberV1,
   advancesToSuppliersControllerUpdateStatusV1,
-  advancesToSuppliersControllerUpdateV1,
+  advancesToSuppliersControllerUpdatePutV1,
 } from "@/app/src/generated/api/advances-to-suppliers/advances-to-suppliers";
 import { fetchTransactionNumber } from "@/app/src/services/shared/transaction-number/TransactionNumberApi";
 import type {
@@ -183,15 +182,10 @@ export async function createAdvancesToSuppliersApi(values: AdvancesToSuppliersFo
 }
 
 export async function updateAdvancesToSuppliersApi(id: string, values: AdvancesToSuppliersFormValues): Promise<AdvancesToSuppliersRecord> {
-  const response = (await advancesToSuppliersControllerUpdateV1(
+  const response = (await advancesToSuppliersControllerUpdatePutV1(
     id,
     mapFormValuesToCreateDto(values) as UpdateAdvanceToSupplierDto,
   )) as AdvancesToSuppliersApiResponse;
-  return mapAdvancesToSuppliersRecordFromDto(unwrapAdvancesToSuppliersResponse(response));
-}
-
-export async function submitAdvancesToSuppliersApprovalApi(id: string): Promise<AdvancesToSuppliersRecord> {
-  const response = (await advancesToSuppliersControllerSubmitApprovalV1(id)) as AdvancesToSuppliersApiResponse;
   return mapAdvancesToSuppliersRecordFromDto(unwrapAdvancesToSuppliersResponse(response));
 }
 

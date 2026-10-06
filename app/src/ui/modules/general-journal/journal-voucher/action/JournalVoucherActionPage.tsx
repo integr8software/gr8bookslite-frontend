@@ -10,7 +10,6 @@ import {
   applyJournalVoucherLinePartyTaxDefaults,
   JournalVoucherAccountingEntryTable,
 } from "@/app/src/ui/modules/general-journal/journal-voucher/entries/JournalVoucherAccountingEntryTable";
-import { JournalVoucherJournalDetailsTable } from "@/app/src/ui/modules/general-journal/journal-voucher/entries/JournalVoucherJournalDetailsTable";
 import { JournalVoucherActionHeader } from "@/app/src/ui/modules/general-journal/journal-voucher/action/JournalVoucherActionHeader";
 import { JournalVoucherNotFound } from "@/app/src/ui/modules/general-journal/journal-voucher/action/JournalVoucherNotFound";
 import { openJournalVoucherPdf } from "@/app/src/ui/modules/general-journal/journal-voucher/reports/JournalVoucherPdf";
@@ -39,8 +38,6 @@ export function JournalVoucherActionPage() {
   const isCurrencyRateFocusedRef = useRef(false);
   const currencyOptions = useMemo(() => createJournalVoucherCurrencyDropdownOptions(), []);
   const taxCodes = useMemo(() => journalVoucherLookups.data?.taxCodes ?? [], [journalVoucherLookups.data?.taxCodes]);
-  const vatTypeOptions = taxCodes.filter((tax) => ["INPUT VAT", "OUTPUT VAT"].includes(tax.taxType.toUpperCase()));
-  const atcOptions = taxCodes.filter((tax) => ["EWT", "CWT"].includes(tax.taxType.toUpperCase()));
 
   useEffect(() => {
     if (!isCurrencyRateFocusedRef.current) {
@@ -162,15 +159,9 @@ export function JournalVoucherActionPage() {
           </ModuleSection>
         </div>
 
-        <JournalVoucherJournalDetailsTable page={page} vatTypeOptions={vatTypeOptions} atcOptions={atcOptions} />
+        <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={setPartyAddLineId} page={page} />
 
-        <ModuleSection number={4} title="Accounting Entries" flush collapsible>
-          <div className="min-w-0 p-3 sm:p-4">
-            <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={setPartyAddLineId} page={page} />
-          </div>
-        </ModuleSection>
-
-        <ModuleSection number={5} title="Attachments, Approvals & Audit" flush collapsible>
+        <ModuleSection number={4} title="Attachments, Approvals & Audit" flush collapsible>
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"

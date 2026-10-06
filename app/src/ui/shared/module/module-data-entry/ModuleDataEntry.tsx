@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ModuleDataEntryActionGroup } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryActionGroup";
 import { ModuleDataEntryError } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryError";
 import { ModuleDataEntryFooter } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryFooter";
 import { ModuleDataEntryHeader } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryHeader";
 import { ModuleDataEntryTable } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryTable";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 import { clampColumnWidth, formatEntryCountLabel } from "@/app/src/ui/shared/module/module-data-entry/utils";
 import type { ModuleDataEntryProps } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 
@@ -38,6 +39,11 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   toolbarActions = [],
   canConfigureColumnsWhenReadonly = false,
   canManageRowsWhenReadonly = false,
+  sectionNumber,
+  collapsible = false,
+  inlineCollapsible = false,
+  defaultCollapsed = false,
+  collapseOnHeaderClick = false,
   stickySummaryRow = true,
   isDraggable = false,
   isReadonly,
@@ -74,7 +80,9 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   const [openAddMenu, setOpenAddMenu] = useState<"footer" | "header" | null>(null);
   const [openClearMenu, setOpenClearMenu] = useState<"footer" | "header" | null>(null);
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
+  const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
   const [resizedColumnWidths, setResizedColumnWidths] = useState<Record<string, number>>({});
+  const contentId = useId();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const shouldScrollToBottomAfterAddRef = useRef(false);
   const canEditRows = !isReadonly;
@@ -94,6 +102,8 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   const hasExportActions = Boolean(onExport) || exportOptions.length > 0;
   const shouldShowActions = hasHeaderActions || hasExportActions;
   const entryCountLabel = formatEntryCountLabel(rows.length, emptyRowLabel);
+  const hasInlineCollapse = inlineCollapsible && (collapsible || collapseOnHeaderClick);
+  const hasSectionWrapper = !inlineCollapsible && (sectionNumber !== undefined || collapsible || collapseOnHeaderClick);
   const displayColumns = useMemo(
     () => columns.map((column) => ({ ...column, width: resizedColumnWidths[column.id] ?? column.width })),
     [columns, resizedColumnWidths],
@@ -189,18 +199,8 @@ export function ModuleDataEntry<TRow extends { id: string }>({
     shouldScrollToBottomAfterAddRef.current = false;
   }, [rows.length]);
 
-  return (
-    <section
-      className={`module-data-entry-compact overflow-hidden ${isSquare ? "rounded-none" : "rounded-lg"} border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5`}
-    >
-      {!hideHeader ? (
-        <ModuleDataEntryHeader
-          actions={renderActions("header")}
-          description={description}
-          entryCountLabel={entryCountLabel}
-          title={title}
-        />
-      ) : null}
+  const entryContent = (
+    <>
       <ModuleDataEntryTable
         columns={displayColumns}
         emptyRowLabel={emptyRowLabel}
@@ -238,6 +238,42 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         <ModuleDataEntryFooter details={footerDetails} />
       ) : null}
       {error ? <ModuleDataEntryError error={error} /> : null}
+    </>
+  );
+
+  const content = (
+    <section
+      className={`module-data-entry-compact overflow-hidden ${hasSectionWrapper ? "" : `${isSquare ? "rounded-none" : "rounded-lg"} border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5`}`}
+    >
+      {!hideHeader ? (
+        <ModuleDataEntryHeader
+          actions={renderActions("header")}
+          contentId={hasInlineCollapse ? contentId : undefined}
+          description={description}
+          entryCountLabel={entryCountLabel}
+          isCollapsed={isCollapsed}
+          onToggleCollapse={hasInlineCollapse ? () => setIsCollapsed((collapsed) => !collapsed) : undefined}
+          showTitle={!hasSectionWrapper}
+          title={title}
+        />
+      ) : null}
+      {hasInlineCollapse ? <div id={contentId} hidden={isCollapsed}>{entryContent}</div> : entryContent}
     </section>
   );
+
+  if (hasSectionWrapper) {
+    return (
+      <ModuleSection
+        number={sectionNumber}
+        title={title}
+        flush
+        collapsible
+        defaultCollapsed={defaultCollapsed}
+      >
+        {content}
+      </ModuleSection>
+    );
+  }
+
+  return content;
 }

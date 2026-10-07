@@ -42,7 +42,6 @@ import {
 } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
 import { PettyCashVoucherQueryKeys } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
 import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
-import { recordPettyCashVoucherAuditLog } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherAuditLog";
 
 export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucherFormMode; onSaved?: () => void } = {}) {
   const router = useRouter();
@@ -51,8 +50,6 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const accessToken = useAppStore((state) => state.accessToken);
   const authProfileQuery = useAuthProfileQuery({ accessToken });
-  const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const transactionCurrency = useTransactionCurrency();
   const params = useParams<{ recordId?: string }>();
   const mode = options.mode ?? getPettyCashVoucherFormMode(pathname);
@@ -258,20 +255,17 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
   }
 
   const saveMutation = useMutation({
-    mutationFn: async (submitValues: PettyCashVoucherFormValues) => {
+    mutationFn: async ({ submitValues }: { submitValues: PettyCashVoucherFormValues; navigate: boolean }) => {
       if (mode === PettyCashVoucherFormModes.Add) {
         return await createPettyCashVoucherApi(submitValues, taxCodes);
       }
       return await updatePettyCashVoucherApi(params.recordId!, submitValues, taxCodes);
     },
-    onSuccess: (savedRecord) => {
+    onSuccess: (savedRecord, { navigate }) => {
       queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
       draft.clearDraft();
-      recordPettyCashVoucherAuditLog(mode === PettyCashVoucherFormModes.Add ? "CREATE" : "UPDATE", savedRecord, {
-        branchId: activeBranchId,
-        branchName: activeBranchName,
-      });
       toast.success(`Petty Cash Voucher ${mode === PettyCashVoucherFormModes.Add ? "created" : "updated"} successfully.`);
+      if (!navigate) return;
       if (options.onSaved) {
         options.onSaved();
       } else {
@@ -291,10 +285,6 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
       const finalStatus = updatedRecord.status ?? status;
-      recordPettyCashVoucherAuditLog("UPDATE", updatedRecord, {
-        branchId: activeBranchId,
-        branchName: activeBranchName,
-      }, `Petty Cash Voucher ${updatedRecord.transactionNo} status changed to ${finalStatus}.`);
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory("PCV", params.recordId) });
       queryClient.setQueryData(PettyCashVoucherQueryKeys.record(params.recordId), updatedRecord);
@@ -318,10 +308,26 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     }
 
     try {
-      await saveMutation.mutateAsync(valuesToValidate);
+      await saveMutation.mutateAsync({ submitValues: valuesToValidate, navigate: true });
       return true;
     } catch {
       return false;
+    }
+  }
+
+  async function saveForWorkflow(status: PettyCashVoucherStatus) {
+    if (isReadonly) return record;
+    const submitValues = { ...values, status };
+    const validationErrors = validatePettyCashVoucherForm(submitValues);
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) {
+      toast.error("Please fill in all required fields correctly.");
+      return undefined;
+    }
+    try {
+      return await saveMutation.mutateAsync({ submitValues, navigate: false });
+    } catch {
+      return undefined;
     }
   }
 
@@ -388,6 +394,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     record,
     removeItem,
     save: submit,
+    saveForWorkflow,
     saveDraft: draft.saveDraft,
     setIsPreviewOpen,
     submit,

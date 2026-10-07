@@ -7,6 +7,10 @@
     color: #000 !important;
   }
 
+  [data-module-data-entry-table] td .module-data-entry-readonly-cell a {
+    color: var(--skyblue) !important;
+  }
+
   [data-module-data-entry-table] :is(input, textarea)::placeholder {
     color: #000 !important;
     opacity: 1;
@@ -769,7 +773,14 @@ select.app-select-control:not(:disabled) {
   color: var(--skyblue-contrast) !important;
 }
 
-.app-data-entry-field:read-only,
+.app-data-entry-field:read-only {
+  background-color: var(--input-surface-focus) !important;
+  border-color: var(--input-border) !important;
+  color: var(--input-text) !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: var(--input-text) !important;
+}
+
 .app-data-entry-field:disabled {
   background-color: var(--input-surface-readonly) !important;
   border-color: var(--input-border) !important;
@@ -795,7 +806,14 @@ select.app-select-control:not(:disabled) {
   color: #c9d1d9 !important;
 }
 
-:root[data-app-theme="midnight-dark"] .app-data-entry-field:read-only,
+:root[data-app-theme="midnight-dark"] .app-data-entry-field:read-only {
+  background-color: var(--input-surface-focus) !important;
+  border-color: var(--input-border) !important;
+  color: var(--input-text) !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: var(--input-text) !important;
+}
+
 :root[data-app-theme="midnight-dark"] .app-data-entry-field:disabled {
   background-color: var(--input-surface-readonly) !important;
   border-color: var(--input-border) !important;

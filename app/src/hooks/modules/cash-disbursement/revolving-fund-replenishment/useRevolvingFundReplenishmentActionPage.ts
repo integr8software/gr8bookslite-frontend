@@ -22,7 +22,6 @@ import { hasModuleDraftChanges } from "@/app/src/hooks/shared/module/useModuleDr
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
-import { recordRevolvingFundReplenishmentAuditLog } from "@/app/src/services/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentAuditLog";
 import type {
   RevolvingFundReplenishmentActionMode,
   RevolvingFundReplenishmentActionTab,
@@ -61,7 +60,6 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   const transactionCurrency = useTransactionCurrency();
   const params = useParams<{ recordId?: string }>();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const { mode } = options;
   const isReadonly = mode === RevolvingFundReplenishmentActionModes.View;
@@ -143,7 +141,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
         branchUnitId: activeBranchId,
         partyCode: selectedPartyCode || undefined,
       }),
-    enabled: activeCompanyId !== null && mode === RevolvingFundReplenishmentActionModes.Add,
+    enabled: false,
   });
   const revolvingFundCandidates = useMemo(() => revolvingFundCandidatesQuery.data ?? [], [revolvingFundCandidatesQuery.data]);
   const copiedRevolvingFundReferences = useMemo(
@@ -302,10 +300,6 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     onSuccess: (savedRecord) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.all });
       draft.clearDraft();
-      recordRevolvingFundReplenishmentAuditLog(mode === RevolvingFundReplenishmentActionModes.Add ? "CREATE" : "UPDATE", savedRecord, {
-        branchId: activeBranchId,
-        branchName: activeBranchName,
-      });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory(ModuleScopeRfr, savedRecord.id) });
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.auditTrail(savedRecord.id) });
@@ -350,10 +344,6 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     },
     onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.all });
-      recordRevolvingFundReplenishmentAuditLog("UPDATE", updatedRecord, {
-        branchId: activeBranchId,
-        branchName: activeBranchName,
-      }, `Revolving Fund Replenishment ${updatedRecord.transactionNo} status changed to ${updatedRecord?.status ?? status}.`);
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "RFR", params.recordId] });
       queryClient.invalidateQueries({ queryKey: ["revolving-fund-replenishment", "audit-trail", params.recordId] });

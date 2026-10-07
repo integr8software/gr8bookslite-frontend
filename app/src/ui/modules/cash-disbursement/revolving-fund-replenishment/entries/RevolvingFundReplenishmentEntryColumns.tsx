@@ -60,7 +60,7 @@ export function createRevolvingFundReplenishmentLineColumns({
           type="date"
           value={row.revolvingFundDate}
           readOnly={page.isReadonly}
-          placeholder="Select Date"
+          placeholder=""
           onChange={(value) => page.updateEntry(row.id, { revolvingFundDate: value })}
         />
       ),
@@ -76,7 +76,7 @@ export function createRevolvingFundReplenishmentLineColumns({
           name={context.fieldName}
           value={row.employeeCode ?? row.supplierCode ?? ""}
           readOnly={page.isReadonly}
-          placeholder="Party Code"
+          placeholder=""
           onChange={(value) => page.updateEntry(row.id, { employeeCode: value })}
         />
       ),
@@ -93,7 +93,7 @@ export function createRevolvingFundReplenishmentLineColumns({
           value={row.employee || row.employeeCode || row.supplierName || ""}
           readOnly={true}
           options={employeeOptions}
-          placeholder="Select Employee Name"
+          placeholder=""
           searchPlaceholder="Search Employee Name"
           onOpen={onEmployeeLookupOpen}
           onSearchChange={onEmployeeSearchChange}
@@ -122,7 +122,7 @@ export function createRevolvingFundReplenishmentLineColumns({
           name={context.fieldName}
           value={row.amount}
           readOnly={true}
-          placeholder="0.00"
+          placeholder=""
           onChange={(value) => {
             page.updateEntry(row.id, {
               amount: value,
@@ -142,7 +142,7 @@ export function createRevolvingFundReplenishmentLineColumns({
           name={context.fieldName}
           value={row.responsibilityCenterCode ?? ""}
           readOnly={page.isReadonly}
-          placeholder="Responsibility Code"
+          placeholder=""
           onChange={(value) => page.updateEntry(row.id, { responsibilityCenterCode: value })}
         />
       ),
@@ -159,7 +159,7 @@ export function createRevolvingFundReplenishmentLineColumns({
           value={row.responsibilityCenterCode || row.responsibilityCenter || row.responsibilityCenterName || ""}
           readOnly={page.isReadonly}
           options={responsibilityCenterOptions}
-          placeholder="Select Responsibility Center"
+          placeholder=""
           searchPlaceholder="Search Responsibility Center"
           onOpen={onResponsibilityCenterLookupOpen}
           onSearchChange={onResponsibilityCenterSearchChange}
@@ -215,7 +215,7 @@ export function createRevolvingFundReplenishmentAccountingColumns({
           type="date"
           value={row.date}
           readOnly={isReadonly}
-          placeholder="Select Date"
+          placeholder=""
           onChange={(value) => onUpdateEntry?.(row.id, { date: value })}
         />
       ),
@@ -231,7 +231,7 @@ export function createRevolvingFundReplenishmentAccountingColumns({
           name={context.fieldName}
           value={row.supplierCode ?? ""}
           readOnly={isReadonly}
-          placeholder="Supplier Code"
+          placeholder=""
           onChange={(value) => onUpdateEntry?.(row.id, { supplierCode: value })}
         />
       ),
@@ -250,6 +250,7 @@ export function createRevolvingFundReplenishmentAccountingColumns({
       widthClassName: "w-auto",
       renderCell: (row, _index, context) => (
         <ModuleDataEntryRemarksCell
+          placeholder=""
           inputId={context.fieldId}
           inputName={context.fieldName}
           isReadonly={isReadonly}
@@ -274,7 +275,7 @@ export function createRevolvingFundReplenishmentAccountingColumns({
             name={context.fieldName}
             value={row.accountCode ?? ""}
             readOnly={isReadonly}
-            placeholder="Account Code"
+            placeholder=""
             onChange={(value) => onUpdateEntry?.(row.id, { accountCode: value })}
           />
         ),
@@ -311,7 +312,7 @@ export function createRevolvingFundReplenishmentAccountingColumns({
           name={context.fieldName}
           value={row.responsibilityCenterCode ?? ""}
           readOnly={isReadonly}
-          placeholder="Responsibility Center Code"
+          placeholder=""
           onChange={(value) => onUpdateEntry?.(row.id, { responsibilityCenterCode: value })}
         />
       ),
@@ -328,7 +329,7 @@ export function createRevolvingFundReplenishmentAccountingColumns({
           value={row.responsibilityCenterCode || row.responsibilityCenter || ""}
           readOnly={isReadonly}
           options={responsibilityCenterOptions}
-          placeholder="Select Responsibility Center"
+          placeholder=""
           searchPlaceholder="Search Responsibility Center"
           addAction={
             !isReadonly && canAddResponsibilityCenter && onOpenResponsibilityCenterDrawer

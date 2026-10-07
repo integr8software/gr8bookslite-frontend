@@ -19,7 +19,7 @@ export function usePettyCashVoucherCopyFrom(page: PettyCashVoucherActionPageStat
   const query = useQuery({
     queryKey: PettyCashVoucherQueryKeys.incomingCopyFrom(companyId, branchUnitId),
     queryFn: () => fetchPettyCashVoucherCopyDocuments(branchUnitId),
-    enabled: page.mode === "add" && companyId !== null,
+    enabled: false,
   });
   const records = useMemo(() => {
     const appliedIds = new Set(page.values.items.map((item) => item.copyFromReference).filter(Boolean));

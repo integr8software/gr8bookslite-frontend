@@ -113,24 +113,25 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 								: "var(--offwhite)",
 						} : undefined}
 					>
-						<button
-							ref={(node) => {
-								if (node) {
-									rowMenuTriggerRefs.current.set(row.id, node);
-								} else {
-									rowMenuTriggerRefs.current.delete(row.id);
+						{canEditRows ? (
+							<button
+								ref={(node) => {
+									if (node) {
+										rowMenuTriggerRefs.current.set(row.id, node);
+									} else {
+										rowMenuTriggerRefs.current.delete(row.id);
+									}
+								}}
+								type="button"
+								onClick={() =>
+									onOpenMenuRowChange(openMenuRowId === row.id ? null : row.id)
 								}
-							}}
-							type="button"
-							disabled={!canEditRows}
-							onClick={() =>
-								onOpenMenuRowChange(openMenuRowId === row.id ? null : row.id)
-							}
-							className="absolute left-1 top-1/2 inline-flex h-7 w-5 -translate-y-1/2 items-center justify-center rounded-md bg-transparent text-darknavy/45 transition hover:bg-skyblue/10 hover:text-darknavy disabled:cursor-not-allowed disabled:opacity-30"
-							aria-label={`Open ${emptyRowLabel} ${index + 1} actions`}
-						>
-							<MoreVertical className="h-4 w-4" aria-hidden="true" />
-						</button>
+								className="absolute left-1 top-1/2 inline-flex h-7 w-5 -translate-y-1/2 items-center justify-center rounded-md bg-transparent text-darknavy/45 transition hover:bg-skyblue/10 hover:text-darknavy"
+								aria-label={`Open ${emptyRowLabel} ${index + 1} actions`}
+							>
+								<MoreVertical className="h-4 w-4" aria-hidden="true" />
+							</button>
+						) : null}
 						<div className="flex items-center justify-center">
 							<span
 								draggable={canEditRows && isDraggable}
@@ -146,7 +147,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 								{index + 1}
 							</span>
 						</div>
-						{openMenuRowId === row.id && typeof document !== "undefined"
+						{canEditRows && openMenuRowId === row.id && typeof document !== "undefined"
 							? createPortal(
 									<ModuleDataEntryRowActions
 										canRemove

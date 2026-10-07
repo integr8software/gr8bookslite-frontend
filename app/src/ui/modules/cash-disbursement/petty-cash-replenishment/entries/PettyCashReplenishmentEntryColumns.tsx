@@ -39,7 +39,7 @@ export function createPettyCashReplenishmentLineColumns({
         <ModuleDataEntryReadonlyCell
           value={row.pettyCashVoucherId && row.pettyCashNo ? (
             <Link
-              className="text-skyblue underline underline-offset-2 hover:text-darknavy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-skyblue"
+              className="!text-skyblue underline underline-offset-2 hover:!text-darknavy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-skyblue"
               href={getPettyCashVoucherViewLink(row.pettyCashVoucherId)}
             >
               {row.pettyCashNo}
@@ -60,7 +60,7 @@ export function createPettyCashReplenishmentLineColumns({
           type="date"
           value={row.pettyCashDate}
           readOnly={page.isReadonly}
-          placeholder="Select Date"
+          placeholder=""
           onChange={(value) => page.updateEntry(row.id, { pettyCashDate: value })}
         />
       ),
@@ -77,7 +77,7 @@ export function createPettyCashReplenishmentLineColumns({
           value={row.employee || row.employeeCode || row.supplierName || ""}
           readOnly={true}
           options={employeeOptions}
-          placeholder="Select Employee Name"
+          placeholder=""
           searchPlaceholder="Search Employee Name"
           onOpen={onEmployeeLookupOpen}
           onSearchChange={onEmployeeSearchChange}
@@ -106,7 +106,7 @@ export function createPettyCashReplenishmentLineColumns({
           inputName={context.fieldName}
           isReadonly={page.isReadonly}
           dialogTitle="Particulars"
-          placeholder="Enter Particulars"
+          placeholder=""
           value={row.particulars ?? ""}
           textareaId={`${context.fieldId}-dialog`}
           onChange={(value) => page.updateEntry(row.id, { particulars: value })}
@@ -124,7 +124,7 @@ export function createPettyCashReplenishmentLineColumns({
           name={context.fieldName}
           value={row.amount}
           readOnly={true}
-          placeholder="0.00"
+          placeholder=""
           onChange={(value) => {
             page.updateEntry(row.id, {
               amount: value,
@@ -145,7 +145,7 @@ export function createPettyCashReplenishmentLineColumns({
           value={row.responsibilityCenterCode || row.responsibilityCenter || row.responsibilityCenterName || ""}
           readOnly={page.isReadonly}
           options={responsibilityCenterOptions}
-          placeholder="Select Responsibility Center"
+          placeholder=""
           searchPlaceholder="Search Responsibility Center"
           onOpen={onResponsibilityCenterLookupOpen}
           onSearchChange={onResponsibilityCenterSearchChange}
@@ -201,7 +201,7 @@ export function createPettyCashReplenishmentAccountingColumns({
           type="date"
           value={row.date}
           readOnly={isReadonly}
-          placeholder="Select Date"
+          placeholder=""
           onChange={(value) => onUpdateEntry?.(row.id, { date: value })}
         />
       ),
@@ -224,7 +224,7 @@ export function createPettyCashReplenishmentAccountingColumns({
           inputName={context.fieldName}
           isReadonly={isReadonly}
           dialogTitle="Particulars"
-          placeholder="Enter Particulars"
+          placeholder=""
           value={row.particulars ?? row.remarks ?? ""}
           textareaId={`${context.fieldId}-dialog`}
           onChange={(value) => onUpdateEntry?.(row.id, { particulars: value, remarks: value })}
@@ -245,7 +245,7 @@ export function createPettyCashReplenishmentAccountingColumns({
             name={context.fieldName}
             value={row.accountCode ?? ""}
             readOnly={isReadonly}
-            placeholder="Account Code"
+            placeholder=""
             onChange={(value) => onUpdateEntry?.(row.id, { accountCode: value })}
           />
         ),
@@ -283,7 +283,7 @@ export function createPettyCashReplenishmentAccountingColumns({
           value={row.responsibilityCenterCode || row.responsibilityCenter || ""}
           readOnly={isReadonly}
           options={responsibilityCenterOptions}
-          placeholder="Select Responsibility Center"
+          placeholder=""
           searchPlaceholder="Search Responsibility Center"
           addAction={
             !isReadonly && canAddResponsibilityCenter && onOpenResponsibilityCenterDrawer

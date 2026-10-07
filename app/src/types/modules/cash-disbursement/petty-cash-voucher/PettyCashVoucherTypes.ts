@@ -53,6 +53,7 @@ export type PettyCashVoucherActionHeaderProps = {
   isCopyFromLoading?: boolean;
   onCopyFrom?: (recordIds: string[]) => Promise<unknown> | void;
   onCopyFromRefresh?: () => Promise<unknown> | void;
+  onCopyFromOpen?: () => Promise<unknown> | void;
   confirmation: PettyCashVoucherConfirmationAction | null;
   hasApprovalSetup: boolean;
   isApprovalActionPending?: boolean;

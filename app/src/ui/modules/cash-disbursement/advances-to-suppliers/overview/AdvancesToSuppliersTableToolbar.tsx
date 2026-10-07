@@ -45,7 +45,7 @@ export function AdvancesToSuppliersTableToolbar({
           onChange={page.setStatusFilter}
         />
         <ModuleTableColumnVisibilityButton table={page.table} />
-        <ModuleTableResetButton compact className="px-2" onClick={onRefresh} />
+        <ModuleTableResetButton className="px-2" onClick={onRefresh} />
       </div>
     </ModuleTableToolbar>
   );

@@ -129,7 +129,7 @@ export function createDisbursementAccountingEntryColumns({
           id={context.fieldId}
           name={context.fieldName}
           value={entry.checkNo ?? ""}
-          placeholder={`Enter ${columnLabels.checkNo}`}
+          placeholder=""
           onChange={(value) => onUpdateEntry(entry.id, "checkNo", value)}
           readOnly={isReadonly}
         />
@@ -160,7 +160,7 @@ export function createDisbursementAccountingEntryColumns({
           name={context.fieldName}
           type="date"
           value={entry.checkDate ?? ""}
-          placeholder={`Select ${columnLabels.checkDate}`}
+          placeholder=""
           readOnly={isReadonly}
           onChange={(value) => onUpdateEntry(entry.id, "checkDate", value)}
         />
@@ -285,7 +285,7 @@ export function createDisbursementAccountingEntryColumns({
           id={context.fieldId}
           name={context.fieldName}
           value={entry.refId ?? ""}
-          placeholder={`Enter ${columnLabels.refId}`}
+          placeholder=""
           onChange={(value) => onUpdateEntry(entry.id, "refId", value)}
           readOnly={isReadonly}
         />
@@ -422,7 +422,7 @@ export function createDisbursementExpenseEntryColumns({
                 : undefined
             }
             className={moduleDataEntryDropdownClassName}
-            placeholder="Select Disbursement Type"
+            placeholder=""
             searchPlaceholder="Search Disbursement Type"
             onOpen={onDisbursementTypeLookupOpen}
             onChange={() => undefined}
@@ -456,7 +456,7 @@ export function createDisbursementExpenseEntryColumns({
             id={context.fieldId}
             name={context.fieldName}
             value={entry.taxDetails.grossAmount}
-            placeholder="0.00"
+            placeholder=""
             isInvalid={isInvalid}
             readOnly={isReadonly}
             onChange={(value) => {
@@ -513,7 +513,7 @@ export function createDisbursementExpenseEntryColumns({
             isClearable
             options={vatOptions}
             menuMinWidth={360}
-            placeholder="Select VAT Code"
+            placeholder=""
             searchPlaceholder="Search VAT Code"
             className={moduleDataEntryDropdownClassName}
             onOpen={onTaxLookupOpen}
@@ -577,7 +577,7 @@ export function createDisbursementExpenseEntryColumns({
             isClearable
             options={ewtOptions}
             optionViewToggle
-            placeholder="Select EWT Code"
+            placeholder=""
             searchPlaceholder="Search tax name, code, rate, or description"
             className={moduleDataEntryDropdownClassName}
             onOpen={onTaxLookupOpen}
@@ -666,7 +666,7 @@ export function createDisbursementExpenseEntryColumns({
             className={moduleDataEntryDropdownClassName}
             isClearable
             options={responsibilityCenterOptions}
-            placeholder="Select Responsibility Center"
+            placeholder=""
             searchPlaceholder="Search Responsibility Center"
             readOnly={isReadonly}
             value={entry.responsibilityCenter ?? ""}

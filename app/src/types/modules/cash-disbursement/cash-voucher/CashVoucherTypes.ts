@@ -413,6 +413,7 @@ export type CashVoucherActionHeaderProps = {
   onConfirmSubmit: () => void;
   onCopyFrom?: (recordIds: string[]) => void;
   onCopyFromRefresh?: () => Promise<unknown> | void;
+  onCopyFromOpen?: () => Promise<unknown> | void;
   onPreview?: (format: VoucherReportPreviewFormat) => void;
   onSaveDraft?: () => void;
   onSubmit?: () => void;

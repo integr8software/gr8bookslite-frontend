@@ -39,7 +39,6 @@ import {
 } from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
 import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
 import { fetchRevolvingFundReplenishmentAuditTrail } from "@/app/src/services/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentApi";
-import { recordRevolvingFundReplenishmentAuditLog } from "@/app/src/services/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentAuditLog";
 
 export function RevolvingFundReplenishmentActionPage({ mode }: { mode: RevolvingFundReplenishmentActionMode }) {
   const router = useRouter();
@@ -59,8 +58,6 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
     onSaved: () => router.push(RevolvingFundReplenishmentLink),
   });
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-  const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const companyQuery = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined);
   const company = companyQuery.data;
   const { signatories } = useFormSignatories("RFR");
@@ -93,15 +90,6 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
     if (!confirmation) return;
     const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
     if (!isSuccessful) return;
-    if ((confirmation === "approve" || confirmation === "disapprove") && page.record) {
-      const decision = confirmation === "approve" ? "approved" : "disapproved";
-      recordRevolvingFundReplenishmentAuditLog(
-        "UPDATE",
-        page.record,
-        { branchId: activeBranchId, branchName: activeBranchName },
-        `Revolving Fund Replenishment ${page.record.transactionNo} was ${decision}.`,
-      );
-    }
     if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
     setConfirmation(null);
   }

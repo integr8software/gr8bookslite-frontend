@@ -116,7 +116,7 @@ export function JournalVoucherOverviewPage() {
               </div>
               <div className="grid grid-cols-2 gap-2 xl:w-[7rem]">
                 <ModuleTableColumnVisibilityButton table={table} />
-                <ModuleTableResetButton compact className="px-2" isRefreshing={isRefreshing} onClick={refreshRecords}>
+                <ModuleTableResetButton className="px-2" isRefreshing={isRefreshing} onClick={refreshRecords}>
                   <span className="sr-only">Refresh</span>
                 </ModuleTableResetButton>
               </div>

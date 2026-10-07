@@ -37,6 +37,7 @@ export function DisbursementVoucherActionHeader({
   isCopyFromLoading = false,
   partyName = "",
   onCopyFrom,
+  onCopyFromOpen,
   onCopyFromRefresh,
   onCancelSubmit,
   onConfirmSubmit,
@@ -103,6 +104,7 @@ export function DisbursementVoucherActionHeader({
                 {onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}
                 {mode === "add" && onCopyFrom ? (
                   <AppCopyFromDropdown
+                    onOpen={onCopyFromOpen}
                     isLoading={isCopyFromLoading}
                     enableSourceSearch
                     lockedPartyName={partyName}

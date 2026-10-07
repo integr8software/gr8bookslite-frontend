@@ -248,7 +248,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         partyName: copyFromPartyName,
         target: DisbursementVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: false,
   });
   const apvCopyFromCandidates = useMemo(() => copyFromCandidatesQuery.data ?? [], [copyFromCandidatesQuery.data]);
   const advanceToSupplierCopyFromCandidatesQuery = useQuery({
@@ -266,7 +266,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         partyName: copyFromPartyName,
         target: DisbursementVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: false,
   });
   const atsCopyFromCandidates = useMemo(
     () => advanceToSupplierCopyFromCandidatesQuery.data ?? [],
@@ -287,7 +287,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         partyName: copyFromPartyName,
         target: DisbursementVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: false,
   });
   const cashAdvanceCopyFromCandidates = useMemo(
     () => cashAdvanceCopyFromCandidatesQuery.data ?? [],
@@ -310,10 +310,11 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         branchUnitId: activeBranchId,
         partyCode: sourcePcrId ? undefined : copyFromPartyCode,
         partyName: sourcePcrId ? undefined : copyFromPartyName,
-        search: sourcePcrNo || undefined,
+        search: sourcePcrId ? undefined : sourcePcrNo || undefined,
+        sourceId: sourcePcrId || undefined,
         target: DisbursementVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: activeCompanyId !== null && Boolean(sourcePcrId),
   });
   const pcrCopyFromCandidates = useMemo(
     () => pettyCashReplenishmentCopyFromCandidatesQuery.data ?? [],
@@ -336,7 +337,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         partyName: copyFromPartyName,
         target: DisbursementVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: false,
   });
   const rfrCopyFromCandidates = useMemo(
     () => revolvingFundReplenishmentCopyFromCandidatesQuery.data ?? [],
@@ -367,7 +368,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         partyName: copyFromPartyName,
         target: DisbursementVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: false,
   });
   const journalVoucherCopyFromCandidates = useMemo(
     () => journalVoucherCopyFromCandidatesQuery.data ?? [],

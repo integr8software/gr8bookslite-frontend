@@ -42,14 +42,12 @@ import {
   fetchPettyCashVoucherList,
   updatePettyCashVoucherStatusApi,
 } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
-import { recordPettyCashVoucherAuditLog } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherAuditLog";
 
 const columnHelper = createColumnHelper<PettyCashVoucherRecord>();
 
 export function usePettyCashVoucherOverviewPage() {
   const queryClient = useQueryClient();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const hasApprovalSetup = useHasActiveApprovalWorkflow("PCV");
 
@@ -94,10 +92,6 @@ export function usePettyCashVoucherOverviewPage() {
         queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) }),
       ]);
       const finalStatus = updatedRecord.status ?? status;
-      recordPettyCashVoucherAuditLog("UPDATE", updatedRecord, {
-        branchId: activeBranchId,
-        branchName: activeBranchName,
-      }, `Petty Cash Voucher ${updatedRecord.transactionNo} status changed to ${finalStatus}.`);
       toast.success(`Petty Cash Voucher marked as ${finalStatus}.`);
     },
     onError: (error: unknown) => {
@@ -109,15 +103,8 @@ export function usePettyCashVoucherOverviewPage() {
     mutationFn: async (id: string) => {
       return await deletePettyCashVoucherApi(id);
     },
-    onSuccess: (_, id) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: PettyCashVoucherQueryKeys.all });
-      const deletedRecord = records.find((record) => record.id === id);
-      if (deletedRecord) {
-        recordPettyCashVoucherAuditLog("DELETE", deletedRecord, {
-          branchId: activeBranchId,
-          branchName: activeBranchName,
-        });
-      }
       toast.success("Petty Cash Voucher deleted successfully.");
     },
     onError: (error: unknown) => {

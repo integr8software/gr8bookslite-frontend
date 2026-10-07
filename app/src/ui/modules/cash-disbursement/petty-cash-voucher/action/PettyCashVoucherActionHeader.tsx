@@ -32,6 +32,7 @@ export function PettyCashVoucherActionHeader({
   isCopyFromApplying = false,
   isCopyFromLoading = false,
   onCopyFrom,
+  onCopyFromOpen,
   onCopyFromRefresh,
   confirmation,
   hasApprovalSetup,
@@ -124,6 +125,7 @@ export function PettyCashVoucherActionHeader({
             <ReportPreviewAction onPreview={onPreview} />
             {page.mode === "add" && onCopyFrom ? (
               <AppCopyFromDropdown
+                onOpen={onCopyFromOpen}
                 disabled={isCopyFromApplying}
                 isApplying={isCopyFromApplying}
                 isLoading={isCopyFromLoading}

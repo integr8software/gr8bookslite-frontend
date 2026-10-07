@@ -90,6 +90,7 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
         onCancelSubmit={voucherAction.cancelCashVoucherSubmit}
         onConfirmSubmit={voucherAction.confirmCashVoucherSubmit}
         onCopyFrom={voucherAction.handleCopyFrom}
+        onCopyFromOpen={voucherAction.refreshCopyFromRecords}
         onCopyFromRefresh={voucherAction.refreshCopyFromRecords}
         onPreview={() => voucherAction.setIsReportPreviewOpen(true)}
         onSaveDraft={() => voucherAction.requestCashVoucherSubmit(CashVoucherStatuses.Draft)}

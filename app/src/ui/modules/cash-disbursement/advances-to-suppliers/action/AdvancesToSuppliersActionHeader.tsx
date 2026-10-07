@@ -71,6 +71,7 @@ export function AdvancesToSuppliersActionHeader({ onPreview, page }: { onPreview
             <ReportPreviewAction onPreview={onPreview} />
             {page.mode === "add" ? (
               <AppCopyFromDropdown
+                onOpen={page.refreshCopyFromRecords}
                 isLoading={page.isCopyFromLoading}
                 records={page.purchaseOrderCopyRecords}
                 selectionMode="single"

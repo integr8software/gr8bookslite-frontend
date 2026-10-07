@@ -1,8 +1,10 @@
 "use client";
 
+import toast from "react-hot-toast";
+import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PettyCashVoucherLink, PettyCashVoucherStatuses } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
+import { PettyCashVoucherLink, PettyCashVoucherStatuses, getPettyCashVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import { createEwtOptions, createVatOptions } from "@/app/src/data/shared/tax/TaxData";
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import { usePettyCashVoucherActionPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherActionPage";
@@ -34,11 +36,13 @@ import { PettyCashVoucherNotFound } from "@/app/src/ui/modules/cash-disbursement
 import { PettyCashVoucherReportPreview } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/reports/PettyCashVoucherReportPreview";
 import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import { ModuleScopePcv, usePettyCashVoucherApprovalAudit } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherApprovalAudit";
-import { recordPettyCashVoucherAuditLog } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherAuditLog";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
 import { PettyCashWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/PettyCashWorkflowTracker";
+import { PettyCashReplenishmentAddLink, PettyCashReplenishmentStatuses, getPettyCashReplenishmentViewLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
+import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
+import { fetchPettyCashReplenishmentList } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
 
 export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFormMode } = {}) {
   const router = useRouter();
@@ -57,8 +61,13 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
   const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const page = usePettyCashVoucherActionPage({ mode, onSaved: () => router.push(PettyCashVoucherLink) });
+  const relatedPcrQuery = useQuery({
+    queryKey: ["petty-cash-workflow", "replenishment-for-pcv", activeCompanyId, activeBranchId, page.record?.id],
+    queryFn: () => fetchPettyCashReplenishmentList({ sourcePcvId: page.record!.id, branchUnitId: activeBranchId ?? undefined, limit: 20 }),
+    enabled: activeCompanyId !== null && Boolean(page.record?.id),
+  });
+  const relatedPcr = relatedPcrQuery.data?.data.find((record) => record.status !== PettyCashReplenishmentStatuses.Cancelled);
   const copyFrom = usePettyCashVoucherCopyFrom(page);
   const approvalActions = usePettyCashVoucherApprovalActions();
   const actionHandlers = usePettyCashVoucherActionHandlers({
@@ -73,15 +82,6 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
     if (!confirmation) return;
     const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
     if (!isSuccessful) return;
-    if ((confirmation === "approve" || confirmation === "disapprove") && page.record) {
-      const decision = confirmation === "approve" ? "approved" : "disapproved";
-      recordPettyCashVoucherAuditLog(
-        "UPDATE",
-        page.record,
-        { branchId: activeBranchId, branchName: activeBranchName },
-        `Petty Cash Voucher ${page.record.transactionNo} was ${decision}.`,
-      );
-    }
     if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
     setConfirmation(null);
   }
@@ -89,6 +89,38 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
   const confirmationActions = usePettyCashVoucherConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page });
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
   const { signatories } = useFormSignatories(ModuleScopePcv);
+
+  async function handleTrackerStepClick(step: { code: string }) {
+    if (step.code === "PCV" || page.isSubmitting) return;
+    const savedPcv = page.isReadonly
+      ? page.record
+      : await page.saveForWorkflow(PettyCashVoucherStatuses.ForApproval);
+    if (!savedPcv) return;
+    const query = new URLSearchParams({ sourcePcvId: savedPcv.id, sourcePcvNo: savedPcv.transactionNo });
+    const nextHref = `${PettyCashReplenishmentAddLink}?${query.toString()}`;
+    if (savedPcv.status === PettyCashVoucherStatuses.ForApproval) {
+      if (!page.record) router.replace(getPettyCashVoucherViewLink(savedPcv.id));
+      showApprovalRequiredToast({
+        moduleCode: "PCV",
+        moduleLabel: "Petty Cash Voucher",
+        documentNo: savedPcv.transactionNo,
+        referenceId: savedPcv.id,
+        returnTo: nextHref,
+        navigate: router.push,
+      });
+      return;
+    }
+    if (savedPcv.status !== PettyCashVoucherStatuses.Saved) {
+      toast.error("Save this Petty Cash Voucher before creating a replenishment.");
+      return;
+    }
+    const existingPcrId = relatedPcr?.id ?? new URLSearchParams(window.location.search).get("workflowPcrId");
+    if (existingPcrId) {
+      router.push(getPettyCashReplenishmentViewLink(existingPcrId));
+      return;
+    }
+    router.push(nextHref);
+  }
 
   if (page.isRecordMissing) return <PettyCashVoucherNotFound />;
 
@@ -100,6 +132,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
           isCopyFromApplying={copyFrom.isApplying}
           isCopyFromLoading={copyFrom.isLoading}
           onCopyFrom={copyFrom.apply}
+          onCopyFromOpen={copyFrom.refresh}
           onCopyFromRefresh={copyFrom.refresh}
           confirmation={confirmation}
           hasApprovalSetup={hasApprovalSetup}
@@ -114,7 +147,9 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
         <PettyCashWorkflowTracker
           currentStep="PCV"
           pcv={{ id: page.record?.id, no: page.values.transactionNo }}
-          canCreateReplenishment={mode === "view" && page.record?.status === PettyCashVoucherStatuses.Saved}
+          pcr={relatedPcr ? { id: relatedPcr.id, no: relatedPcr.transactionNo } : undefined}
+          canCreateReplenishment
+          onStepClick={handleTrackerStepClick}
         />
         <PettyCashVoucherDetailsFields
           canAddPartyName={partyStore.permissions.canCreate}

@@ -102,6 +102,7 @@ export function RevolvingFundReplenishmentActionHeader({
             <ReportPreviewAction onPreview={onPreview} />
             {page.mode === "add" ? (
               <AppCopyFromDropdown
+                onOpen={page.refreshCopyFromRecords}
                 isLoading={page.isCopyFromLoading}
                 enableSourceSearch
                 displayMode="petty-cash-voucher"

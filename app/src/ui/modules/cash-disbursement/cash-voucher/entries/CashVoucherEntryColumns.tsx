@@ -219,7 +219,7 @@ export function createCashVoucherAccountingEntryColumns({
           id={context.fieldId}
           name={context.fieldName}
           value={entry.refId ?? ""}
-          placeholder={`Enter ${columnLabels.refId}`}
+          placeholder=""
           onChange={(value) => onUpdateEntry(entry.id, "refId", value)}
           readOnly={isReadonly}
         />
@@ -369,7 +369,7 @@ export function createCashVoucherExpenseEntryColumns({
                 : undefined
             }
             className={moduleDataEntryDropdownClassName}
-            placeholder="Select Disbursement Type"
+            placeholder=""
             searchPlaceholder="Search Disbursement Type"
             onOpen={onDisbursementTypeLookupOpen}
             onChange={() => undefined}
@@ -400,7 +400,7 @@ export function createCashVoucherExpenseEntryColumns({
             id={context.fieldId}
             name={context.fieldName}
             value={entry.taxDetails.grossAmount}
-            placeholder="0.00"
+            placeholder=""
             isInvalid={isInvalid}
             readOnly={isReadonly}
             onChange={(value) => {
@@ -439,7 +439,7 @@ export function createCashVoucherExpenseEntryColumns({
             isClearable
             options={vatOptions}
             menuMinWidth={360}
-            placeholder="Select VAT Code"
+            placeholder=""
             searchPlaceholder="Search VAT Code"
             className={moduleDataEntryDropdownClassName}
             onOpen={onTaxLookupOpen}
@@ -501,7 +501,7 @@ export function createCashVoucherExpenseEntryColumns({
             isClearable
             options={ewtOptions}
             optionViewToggle
-            placeholder="Select EWT Code"
+            placeholder=""
             searchPlaceholder="Search tax name, code, rate, or description"
             className={moduleDataEntryDropdownClassName}
             onOpen={onTaxLookupOpen}
@@ -589,7 +589,7 @@ export function createCashVoucherExpenseEntryColumns({
             className={moduleDataEntryDropdownClassName}
             isClearable
             options={responsibilityCenterOptions}
-            placeholder="Select Responsibility Center"
+            placeholder=""
             searchPlaceholder="Search Responsibility Center"
             readOnly={isReadonly}
             value={entry.responsibilityCenter ?? ""}

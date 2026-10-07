@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { PettyCashReplenishmentLink, PettyCashReplenishmentStatuses } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
+import toast from "react-hot-toast";
+import { PettyCashReplenishmentLink, PettyCashReplenishmentStatuses, getPettyCashReplenishmentViewLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { usePettyCashReplenishmentActionPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentActionPage";
 import { usePettyCashReplenishmentApprovalActions } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentApprovalActions";
@@ -33,8 +34,14 @@ import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
 import { ModuleScopePcr, usePettyCashReplenishmentApprovalAudit } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentApprovalAudit";
-import { recordPettyCashReplenishmentAuditLog } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentAuditLog";
 import { PettyCashWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/PettyCashWorkflowTracker";
+import { getPettyCashVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
+import { CashVoucherAddLink } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { DisbursementVoucherAddLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
+import { useCashVoucherStore } from "@/app/src/hooks/modules/cash-disbursement/cash-voucher/useCashVoucher";
+import { useDisbursementVoucherStore } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
+import { getPettyCashReplenishmentReference } from "@/app/src/hooks/modules/cash-disbursement/shared/usePettyCashWorkflowSource";
 
 export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashReplenishmentActionMode }) {
   const router = useRouter();
@@ -53,9 +60,10 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     mode,
     onSaved: () => router.push(PettyCashReplenishmentLink),
   });
+  const cashVouchers = useCashVoucherStore((state) => state.vouchers);
+  const disbursementVouchers = useDisbursementVoucherStore((state) => state.vouchers);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const companyQuery = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined);
   const company = companyQuery.data;
   const { signatories } = useFormSignatories(ModuleScopePcr);
@@ -69,20 +77,73 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     page,
   });
   const firstPettyCashVoucher = page.values.entries.find((entry) => entry.pettyCashVoucherId || entry.pettyCashNo);
+  const linkedDisbursementVoucher = disbursementVouchers.find((voucher) =>
+    page.record?.transactionNo && getPettyCashReplenishmentReference(voucher.voucherReferenceNo).toLowerCase() === page.record.transactionNo.toLowerCase(),
+  );
+  const linkedCashVoucher = cashVouchers.find((voucher) =>
+    page.record?.transactionNo && getPettyCashReplenishmentReference(voucher.voucherReferenceNo).toLowerCase() === page.record.transactionNo.toLowerCase(),
+  );
+  const linkedPayment = linkedDisbursementVoucher
+    ? { id: linkedDisbursementVoucher.id, no: linkedDisbursementVoucher.voucherNo, kind: "DV" as const }
+    : linkedCashVoucher
+      ? { id: linkedCashVoucher.id, no: linkedCashVoucher.voucherNo, kind: "CV" as const }
+      : undefined;
+
+  async function handleTrackerStepClick(step: { code: string; href?: string }) {
+    if ((step.code === "CV" || step.code === "DV") && step.href) {
+      router.push(step.href);
+      return;
+    }
+    if (step.code !== "PCV" || page.isSubmitting) return;
+    if (!firstPettyCashVoucher?.pettyCashVoucherId) {
+      toast.error("Copy from a Petty Cash Voucher before navigating to its source.");
+      return;
+    }
+    const savedPcr = !page.isReadonly && (page.isDirty || !page.record)
+      ? await page.saveForWorkflow(PettyCashReplenishmentStatuses.ForApproval)
+      : page.record;
+    if (!savedPcr) return;
+    const target = new URL(step.href ?? getPettyCashVoucherViewLink(firstPettyCashVoucher.pettyCashVoucherId), window.location.origin);
+    target.searchParams.set("workflowPcrId", savedPcr.id);
+    target.searchParams.set("workflowPcrNo", savedPcr.transactionNo);
+    router.push(`${target.pathname}${target.search}`);
+  }
+
+  async function handleCreatePayment(kind: "CV" | "DV") {
+    if (page.isSubmitting) return;
+    if (!firstPettyCashVoucher) {
+      toast.error("Copy from a Petty Cash Voucher before creating a payment.");
+      return;
+    }
+    const savedPcr = page.isReadonly
+      ? page.record
+      : await page.saveForWorkflow(PettyCashReplenishmentStatuses.ForApproval);
+    if (!savedPcr) return;
+    const query = new URLSearchParams({ sourcePcrId: savedPcr.id, sourcePcrNo: savedPcr.transactionNo });
+    const nextHref = `${kind === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}?${query.toString()}`;
+    if (savedPcr.status === PettyCashReplenishmentStatuses.ForApproval) {
+      if (!page.record) router.replace(getPettyCashReplenishmentViewLink(savedPcr.id));
+      showApprovalRequiredToast({
+        moduleCode: "PCR",
+        moduleLabel: "Petty Cash Replenishment",
+        documentNo: savedPcr.transactionNo,
+        referenceId: savedPcr.id,
+        returnTo: nextHref,
+        navigate: router.push,
+      });
+      return;
+    }
+    if (savedPcr.status !== PettyCashReplenishmentStatuses.Saved) {
+      toast.error("Save this Petty Cash Replenishment before creating a payment.");
+      return;
+    }
+    router.push(nextHref);
+  }
 
   async function handleConfirmStatusAction() {
     if (!confirmation) return;
     const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
     if (!isSuccessful) return;
-    if ((confirmation === "approve" || confirmation === "disapprove") && page.record) {
-      const decision = confirmation === "approve" ? "approved" : "disapproved";
-      recordPettyCashReplenishmentAuditLog(
-        "UPDATE",
-        page.record,
-        { branchId: activeBranchId, branchName: activeBranchName },
-        `Petty Cash Replenishment ${page.record.transactionNo} was ${decision}.`,
-      );
-    }
     if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
     setConfirmation(null);
   }
@@ -129,7 +190,10 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
           currentStep="PCR"
           pcv={firstPettyCashVoucher ? { id: firstPettyCashVoucher.pettyCashVoucherId, no: firstPettyCashVoucher.pettyCashNo } : undefined}
           pcr={{ id: page.record?.id, no: page.values.transactionNo }}
-          canCreatePayment={mode === "view" && page.record?.status === PettyCashReplenishmentStatuses.Saved}
+          payment={linkedPayment}
+          canCreatePayment={!linkedPayment}
+          onStepClick={handleTrackerStepClick}
+          onCreatePayment={handleCreatePayment}
         />
         <PettyCashReplenishmentDetailsFields
           canAddPartyName={partyStore.permissions.canCreate}

@@ -34,7 +34,6 @@ import {
 } from "@/app/src/services/modules/cash-disbursement/revolving-fund/RevolvingFundApi";
 import { RevolvingFundQueryKeys } from "@/app/src/services/modules/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
 import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
-import { recordRevolvingFundAuditLog } from "@/app/src/services/modules/cash-disbursement/revolving-fund/RevolvingFundAuditLog";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 
@@ -43,8 +42,6 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
   const queryClient = useQueryClient();
   const hasApprovalSetup = useHasActiveApprovalWorkflow("RF");
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-  const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const transactionCurrency = useTransactionCurrency();
   const params = useParams<{ recordId?: string }>();
   const { mode } = options;
@@ -243,10 +240,6 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     onSuccess: (savedRecord) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
       draft.clearDraft();
-      recordRevolvingFundAuditLog(mode === RevolvingFundActionModes.Add ? "CREATE" : "UPDATE", savedRecord, {
-        branchId: activeBranchId,
-        branchName: activeBranchName,
-      });
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.auditTrail(savedRecord.id) });
       const isSavedStatus = savedRecord?.status === RevolvingFundStatuses.Saved;
       const actionVerb = mode === RevolvingFundActionModes.Add
@@ -271,10 +264,6 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     },
     onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
-      recordRevolvingFundAuditLog("UPDATE", updatedRecord, {
-        branchId: activeBranchId,
-        branchName: activeBranchName,
-      }, `Revolving Fund ${updatedRecord.transactionNo} status changed to ${updatedRecord?.status ?? status}.`);
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory("RF", params.recordId) });
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.auditTrail(params.recordId) });

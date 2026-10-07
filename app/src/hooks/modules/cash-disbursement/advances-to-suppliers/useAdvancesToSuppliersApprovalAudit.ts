@@ -12,15 +12,12 @@ import {
 import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
 import { fetchAdvancesToSuppliersAuditTrail } from "@/app/src/services/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersApi";
 import { AdvancesToSuppliersQueryKeys } from "@/app/src/services/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersQueryKeys";
-import { recordAdvancesToSuppliersAuditLog } from "@/app/src/services/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersAuditLog";
 import type { AdvancesToSuppliersActionPageState } from "@/app/src/types/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersTypes";
 
 export const ModuleScopeAts = "ATS";
 
 export function useAdvancesToSuppliersApprovalAudit(page: AdvancesToSuppliersActionPageState) {
   const companyId = useAppStore((state) => state.activeCompanyId);
-  const branchId = useAppStore((state) => state.activeBranchId);
-  const branchName = useAppStore((state) => state.activeBranchName);
   const hasApprovalSetup = useHasActiveApprovalWorkflow(ModuleScopeAts);
   const queryClient = useQueryClient();
   const [isPending, setIsPending] = useState(false);
@@ -87,12 +84,6 @@ export function useAdvancesToSuppliersApprovalAudit(page: AdvancesToSuppliersAct
       } else {
         await DisapproveApprovalTransaction(payload);
       }
-      recordAdvancesToSuppliersAuditLog(
-        "UPDATE",
-        record,
-        { branchId, branchName },
-        `Advances to Suppliers ${record.transactionNo} was ${decision === "approve" ? "approved" : "disapproved"}.`,
-      );
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(companyId) }),
         queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory(ModuleScopeAts, record.id) }),

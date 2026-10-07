@@ -23,7 +23,7 @@ export function CashVoucherTableToolbar({
       <div className="grid grid-cols-[2fr_1fr_1fr] gap-2 md:grid-cols-[minmax(0,1fr)_3.25rem_3.25rem] 2xl:w-[21.5rem]" data-spotlight-id="maintenance-table-options">
         <ModuleTableFilterSelect label="Status" value={previewTable.statusFilter} options={CashVoucherStatusFilterOptions} onChange={(value) => previewTable.setStatusFilter(value as (typeof previewTable.statusOptions)[number])} />
         <ModuleTableColumnVisibilityButton table={previewTable.table} />
-        <ModuleTableResetButton compact className="px-2" onClick={onRefresh} />
+        <ModuleTableResetButton className="px-2" onClick={onRefresh} />
       </div>
     </ModuleTableToolbar>
   );

@@ -51,7 +51,6 @@ import {
 } from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
 import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
 import { fetchRevolvingFundAuditTrail } from "@/app/src/services/modules/cash-disbursement/revolving-fund/RevolvingFundApi";
-import { recordRevolvingFundAuditLog } from "@/app/src/services/modules/cash-disbursement/revolving-fund/RevolvingFundAuditLog";
 
 export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMode }) {
   const router = useRouter();
@@ -74,8 +73,6 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   const responsibilityCenterStore = useResponsibilityCenterStore();
   const taxCodesQuery = useAlphanumericTaxCodes();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-  const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
   const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
@@ -99,15 +96,6 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
     if (!confirmation) return;
     const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
     if (!isSuccessful) return;
-    if ((confirmation === "approve" || confirmation === "disapprove") && page.record) {
-      const decision = confirmation === "approve" ? "approved" : "disapproved";
-      recordRevolvingFundAuditLog(
-        "UPDATE",
-        page.record,
-        { branchId: activeBranchId, branchName: activeBranchName },
-        `Revolving Fund ${page.record.transactionNo} was ${decision}.`,
-      );
-    }
     if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
     setConfirmation(null);
   }

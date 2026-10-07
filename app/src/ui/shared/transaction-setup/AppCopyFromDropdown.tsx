@@ -43,6 +43,7 @@ export function AppCopyFromDropdown({
   displayMode = "default",
   sources,
   onApply,
+  onOpen,
   onRefresh,
 }: {
   disabled?: boolean;
@@ -57,6 +58,7 @@ export function AppCopyFromDropdown({
   displayMode?: "default" | "petty-cash-voucher";
   sources: string[];
   onApply: (recordIds: string[]) => Promise<unknown> | void;
+  onOpen?: () => Promise<unknown> | void;
   onRefresh?: () => Promise<unknown> | void;
 }) {
   const availableSources = useMemo(() => sources.filter((source) => source.trim() !== ""), [sources]);
@@ -263,16 +265,17 @@ export function AppCopyFromDropdown({
       <button
         type="button"
         disabled={disabled || copyIsApplying || availableSources.length === 0}
-        aria-busy={isLoading || copyIsApplying}
+        aria-busy={(isLoading && (isMenuOpen || isDialogOpen)) || copyIsApplying}
         onClick={() => {
           setSourceQuery("");
+          if (!isMenuOpen) void onOpen?.();
           setIsMenuOpen((current) => !current);
         }}
         className={moduleHeaderActionClassNames.secondary}
         aria-expanded={isMenuOpen}
         aria-haspopup="menu"
       >
-        {isLoading || copyIsApplying ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+        {(isLoading && (isMenuOpen || isDialogOpen)) || copyIsApplying ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
         Copy From
         <ChevronDown className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -322,6 +325,7 @@ export function AppCopyFromDropdown({
         filteredRecords={filteredRecords}
         isOpen={isDialogOpen}
         isApplying={copyIsApplying}
+        isLoading={isLoading}
         lockedPartyName={lockedPartyName}
         pagination={pagination}
         selectionMode={selectionMode}
@@ -350,6 +354,7 @@ export function AppCopyFromSourceDialog({
   filteredRecords,
   isOpen,
   isApplying,
+  isLoading = false,
   lockedPartyName,
   pagination,
   selectionMode,
@@ -373,6 +378,7 @@ export function AppCopyFromSourceDialog({
   filteredRecords: AppCopyFromRecord[];
   isOpen: boolean;
   isApplying: boolean;
+  isLoading?: boolean;
   lockedPartyName?: string;
   pagination: PaginationState;
   selectionMode: "multiple" | "single";
@@ -571,9 +577,9 @@ export function AppCopyFromSourceDialog({
       ) : null}
       <ModuleTable
         enableColumnReorder={false}
-        emptyDescription="Try a different source number, party, amount, date, or remarks."
+        emptyDescription={isLoading ? "Fetching available transactions." : "Try a different source number, party, amount, date, or remarks."}
         emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
-        emptyTitle="No transactions found"
+        emptyTitle={isLoading ? "Loading transactions..." : "No transactions found"}
         maxHeightClassName="min-h-0 flex-1"
         minWidthClassName="min-w-[62rem]"
         pageSizeOptions={CopyFromPageSizeOptions}

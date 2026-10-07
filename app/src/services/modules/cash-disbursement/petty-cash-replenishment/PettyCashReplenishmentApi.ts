@@ -94,6 +94,7 @@ export type PettyCashReplenishmentCopyFromCandidate = {
 };
 
 export type FetchPettyCashReplenishmentListParams = {
+  sourcePcvId?: string;
   page?: number;
   limit?: number;
   search?: string;
@@ -397,6 +398,7 @@ export async function fetchPettyCashReplenishmentList(
   params?: FetchPettyCashReplenishmentListParams,
 ): Promise<MappedPettyCashReplenishmentListResponse> {
   const queryParams: PettyCashReplenishmentQueryParams = {
+    sourcePcvId: params?.sourcePcvId,
     page: params?.page,
     limit: params?.limit,
     search: params?.search,
@@ -429,6 +431,7 @@ export async function fetchPettyCashReplenishmentCopyFromCandidates(params: {
   partyCode?: string | null;
   partyName?: string | null;
   search?: string;
+  sourceId?: string;
   target: "cash-voucher" | "disbursement-voucher";
 }) {
   const response = await ApiClient.get<{ records: PettyCashReplenishmentCopyFromCandidate[] }>(
@@ -441,6 +444,7 @@ export async function fetchPettyCashReplenishmentCopyFromCandidates(params: {
         partyCode: params.partyCode,
         partyName: params.partyName,
         search: params.search,
+        sourceId: params.sourceId,
         target: params.target,
       }),
     },

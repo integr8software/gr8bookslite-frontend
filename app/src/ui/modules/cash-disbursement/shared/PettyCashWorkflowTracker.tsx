@@ -1,9 +1,12 @@
-import Link from "next/link";
-import { CashVoucherAddLink } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
+"use client";
+
+import { useState } from "react";
 import { DisbursementVoucherAddLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { getDisbursementVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { getCashVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { PettyCashReplenishmentAddLink, getPettyCashReplenishmentViewLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { getPettyCashVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
-import { ModuleTransactionTracker } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionTracker";
+import { ModuleTransactionTracker, type ModuleTransactionTrackerStep } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionTracker";
 
 type WorkflowDocument = { id?: string; no?: string };
 
@@ -14,6 +17,9 @@ export function PettyCashWorkflowTracker({
   canCreateReplenishment = false,
   canCreatePayment = false,
   paymentNo,
+  payment,
+  onStepClick,
+  onCreatePayment,
 }: {
   currentStep: "PCV" | "PCR" | "DV" | "CV";
   pcv?: WorkflowDocument;
@@ -21,36 +27,42 @@ export function PettyCashWorkflowTracker({
   canCreateReplenishment?: boolean;
   canCreatePayment?: boolean;
   paymentNo?: string;
+  payment?: WorkflowDocument & { kind: "CV" | "DV" };
+  onStepClick?: (step: ModuleTransactionTrackerStep) => void;
+  onCreatePayment?: (kind: "CV" | "DV") => void;
 }) {
+  const [showPaymentChoices, setShowPaymentChoices] = useState(false);
   const pcrSource = pcv?.id ? new URLSearchParams({ sourcePcvId: pcv.id, ...(pcv.no ? { sourcePcvNo: pcv.no } : {}) }) : null;
   const paymentSource = pcr?.id ? new URLSearchParams({ sourcePcrId: pcr.id, ...(pcr.no ? { sourcePcrNo: pcr.no } : {}) }) : null;
   const pcrAddHref = pcrSource ? `${PettyCashReplenishmentAddLink}?${pcrSource}` : undefined;
   const dvAddHref = paymentSource ? `${DisbursementVoucherAddLink}?${paymentSource}` : undefined;
-  const cvAddHref = paymentSource ? `${CashVoucherAddLink}?${paymentSource}` : undefined;
-  const paymentStep = currentStep === "DV" || currentStep === "CV" ? currentStep : "DV/CV";
+  const paymentStep = currentStep === "DV" || currentStep === "CV" ? currentStep : payment?.kind ?? "DV/CV";
+  const paymentHref = payment?.id
+    ? payment.kind === "CV" ? getCashVoucherViewLink(payment.id) : getDisbursementVoucherViewLink(payment.id)
+    : canCreatePayment ? dvAddHref ?? DisbursementVoucherAddLink : undefined;
 
   return (
     <div className="grid gap-2">
       <ModuleTransactionTracker
         label="Petty cash workflow"
         currentStep={currentStep}
+        onStepClick={onStepClick ? (step) => {
+          if (step.code === "DV/CV" && canCreatePayment) {
+            setShowPaymentChoices(true);
+            return;
+          }
+          onStepClick(step);
+        } : undefined}
         steps={[
           { code: "PCV", label: "Petty Cash Voucher", documentNo: pcv?.no, href: currentStep !== "PCV" && pcv?.id ? getPettyCashVoucherViewLink(pcv.id) : undefined },
-          { code: "PCR", label: "Petty Cash Replenishment", documentNo: pcr?.no, href: currentStep !== "PCR" && pcr?.id ? getPettyCashReplenishmentViewLink(pcr.id) : undefined },
-          { code: paymentStep, label: paymentStep === "DV" ? "Disbursement Voucher" : paymentStep === "CV" ? "Cash Voucher" : "Disbursement / Cash Voucher", documentNo: paymentNo },
+          { code: "PCR", label: "Petty Cash Replenishment", documentNo: pcr?.no, href: currentStep !== "PCR" && pcr?.id ? getPettyCashReplenishmentViewLink(pcr.id) : canCreateReplenishment ? pcrAddHref ?? PettyCashReplenishmentAddLink : undefined },
+          { code: paymentStep, label: paymentStep === "DV" ? "Disbursement Voucher" : paymentStep === "CV" ? "Cash Voucher" : "Disbursement / Cash Voucher", documentNo: payment?.no ?? paymentNo, href: paymentHref },
         ]}
       />
-      {canCreateReplenishment && pcrAddHref ? (
-        <div className="flex justify-end">
-          <Link href={pcrAddHref} className="rounded-md border border-skyblue px-3 py-1.5 text-sm font-semibold text-darknavy hover:bg-skyblue/10">
-            Create replenishment from this PCV
-          </Link>
-        </div>
-      ) : null}
-      {canCreatePayment && (dvAddHref || cvAddHref) ? (
+      {canCreatePayment && onCreatePayment && showPaymentChoices ? (
         <div className="flex flex-wrap justify-end gap-2">
-          {dvAddHref ? <Link href={dvAddHref} className="rounded-md border border-skyblue px-3 py-1.5 text-sm font-semibold text-darknavy hover:bg-skyblue/10">Create Disbursement Voucher</Link> : null}
-          {cvAddHref ? <Link href={cvAddHref} className="rounded-md border border-skyblue px-3 py-1.5 text-sm font-semibold text-darknavy hover:bg-skyblue/10">Create Cash Voucher</Link> : null}
+          <button type="button" onClick={() => onCreatePayment("DV")} className="rounded-md border border-skyblue px-3 py-1.5 text-sm font-semibold text-darknavy hover:bg-skyblue/10">Continue to Disbursement Voucher</button>
+          <button type="button" onClick={() => onCreatePayment("CV")} className="rounded-md border border-skyblue px-3 py-1.5 text-sm font-semibold text-darknavy hover:bg-skyblue/10">Continue to Cash Voucher</button>
         </div>
       ) : null}
     </div>

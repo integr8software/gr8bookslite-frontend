@@ -22,7 +22,6 @@ import { acquireModuleActionLock } from "@/app/src/hooks/shared/module/ModuleAct
 import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/module/useModuleDraft";
 import { hasModuleDraftChanges } from "@/app/src/hooks/shared/module/useModuleDraftChanges";
 import { useAdvancesToSuppliersDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/advances-to-suppliers/useAdvancesToSuppliersDetailsLookups";
-import { recordAdvancesToSuppliersAuditLog } from "@/app/src/services/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersAuditLog";
 import {
   createAdvancesToSuppliersApi,
   fetchAdvancesToSuppliersById,
@@ -53,7 +52,6 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
   const { mode } = options;
   const recordId = params.recordId;
   const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const hasApprovalSetup = useHasActiveApprovalWorkflow("ATS");
   const [record, setRecord] = useState<AdvancesToSuppliersRecord | null>(null);
@@ -152,7 +150,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
         branchUnitId: activeBranchId,
         partyCode: values.partyCode,
       }),
-    enabled: mode === AdvancesToSuppliersActionModes.Add && activeCompanyId != null,
+    enabled: false,
   });
   const purchaseOrderCopyCandidates = useMemo(() => purchaseOrderCopyCandidatesQuery.data ?? [], [purchaseOrderCopyCandidatesQuery.data]);
   const purchaseOrderCopyRecords = useMemo(
@@ -336,10 +334,6 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
         status === AdvancesToSuppliersStatuses.ForApproval && savedRecord.id
           ? await updateAdvancesToSuppliersStatusApi(savedRecord.id, status)
           : savedRecord;
-      recordAdvancesToSuppliersAuditLog(record ? "UPDATE" : "CREATE", nextRecord, {
-        branchId: activeBranchId,
-        branchName: activeBranchName,
-      });
       const nextValues = createAdvancesToSuppliersFormValues(nextRecord, "", transactionCurrency.baseCurrencyCode);
       setRecord(nextRecord);
       setValues(nextValues);
@@ -370,10 +364,6 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     if (!releaseActionLock) return false;
     try {
       const nextRecord = await updateAdvancesToSuppliersStatusApi(record.id, status, reason);
-      recordAdvancesToSuppliersAuditLog("UPDATE", nextRecord, {
-        branchId: activeBranchId,
-        branchName: activeBranchName,
-      }, `Advances to Suppliers ${nextRecord.transactionNo} was marked ${status}.`);
       const nextValues = createAdvancesToSuppliersFormValues(nextRecord, "", transactionCurrency.baseCurrencyCode);
       setRecord(nextRecord);
       setValues(nextValues);

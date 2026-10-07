@@ -24950,6 +24950,11 @@ export const PettyCashVoucherControllerFindAllV1SortOrder = {
 
 export type PettyCashVoucherControllerFindCopyFromCandidatesV1Params = {
 /**
+ * Source Petty Cash Voucher ID
+ * @maxLength 40
+ */
+sourceId?: string;
+/**
  * Search term across transaction number, party, or remarks
  * @maxLength 120
  */
@@ -24995,6 +25000,11 @@ branchUnitId?: number;
 };
 
 export type PettyCashReplenishmentControllerFindAllV1Params = {
+/**
+ * Petty Cash Voucher source ID
+ * @maxLength 40
+ */
+sourcePcvId?: string;
 /**
  * Page number
  * @minimum 1
@@ -25068,6 +25078,11 @@ export const PettyCashReplenishmentControllerFindAllV1SortOrder = {
 } as const;
 
 export type PettyCashReplenishmentControllerFindCopyFromCandidatesV1Params = {
+/**
+ * Source Petty Cash Replenishment ID
+ * @maxLength 40
+ */
+sourceId?: string;
 /**
  * Target voucher type
  */

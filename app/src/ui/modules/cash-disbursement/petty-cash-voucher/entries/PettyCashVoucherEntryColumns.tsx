@@ -58,7 +58,7 @@ export function createPettyCashVoucherItemColumns({
         type={type}
         value={String(row[id])}
         readOnly={isReadonly}
-        placeholder={`Enter ${columnLabels[id]}`}
+        placeholder=""
         onChange={(value) => updateItem(row.id, { [id]: value })}
       />
     ),
@@ -78,7 +78,7 @@ export function createPettyCashVoucherItemColumns({
         name={context.fieldName}
         value={row[id]}
         readOnly={isReadonly}
-        placeholder="0.00"
+        placeholder=""
         isInvalid={hasItemErrors && id === "amount" && (parseAmount(String(row[id])) ?? 0) <= 0}
         title={
           hasItemErrors && id === "amount" && (parseAmount(String(row[id])) ?? 0) <= 0 ? "Amount must be greater than zero." : undefined
@@ -103,7 +103,7 @@ export function createPettyCashVoucherItemColumns({
         value={String(row[id])}
         readOnly={isReadonly}
         options={options}
-        placeholder={`Select ${columnLabels[id]}`}
+        placeholder=""
         searchPlaceholder={`Search ${columnLabels[id]}`}
         onChange={(value) => updateItem(row.id, { [id]: value })}
       />
@@ -128,7 +128,7 @@ export function createPettyCashVoucherItemColumns({
           value={row.disbursementType || row.type}
           readOnly={isReadonly}
           options={disbursementTypeOptions}
-          placeholder="Select Disbursement Type"
+          placeholder=""
           searchPlaceholder="Search Disbursement Type"
           isInvalid={hasItemErrors && !row.disbursementType.trim()}
           title={hasItemErrors && !row.disbursementType.trim() ? "Disbursement Type is required." : undefined}
@@ -163,7 +163,7 @@ export function createPettyCashVoucherItemColumns({
           inputName={context.fieldName}
           isReadonly={isReadonly}
           dialogTitle="Particulars"
-          placeholder="Enter Particulars"
+          placeholder=""
           value={row.particulars}
           textareaId={`${context.fieldId}-dialog`}
           onChange={(value) => updateItem(row.id, { particulars: value })}
@@ -188,7 +188,7 @@ export function createPettyCashVoucherItemColumns({
           value={row.supplierCode || row.supplierName}
           readOnly={isReadonly}
           options={supplierOptions}
-          placeholder="Select Supplier/Payee"
+          placeholder=""
           searchPlaceholder="Search Supplier/Payee"
           isInvalid={hasItemErrors && !row.supplierName.trim()}
           title={hasItemErrors && !row.supplierName.trim() ? "Supplier/Payee is required." : undefined}
@@ -230,7 +230,7 @@ export function createPettyCashVoucherItemColumns({
           value={row.vatType}
           readOnly={isReadonly}
           options={vatOptions}
-          placeholder="Select VAT Type"
+          placeholder=""
           searchPlaceholder="Search VAT Type"
           onOpen={onTaxLookupOpen}
           onChange={(value) =>
@@ -268,7 +268,7 @@ export function createPettyCashVoucherItemColumns({
           readOnly={isReadonly}
           options={ewtOptions}
           optionViewToggle
-          placeholder="Select ATC"
+          placeholder=""
           searchPlaceholder="Search ATC name, code, rate, or description"
           onOpen={onTaxLookupOpen}
           onChange={(value) =>
@@ -308,7 +308,7 @@ export function createPettyCashVoucherItemColumns({
           value={row.responsibilityCenterCode}
           readOnly={isReadonly}
           options={responsibilityCenterOptions}
-          placeholder="Select Responsibility Center"
+          placeholder=""
           searchPlaceholder="Search Responsibility Center"
           addAction={
             !isReadonly && canAddResponsibilityCenter && onOpenResponsibilityCenterDrawer
@@ -379,7 +379,7 @@ export function createPettyCashVoucherAccountingColumns(
           inputName={context.fieldName}
           isReadonly
           dialogTitle="Particulars"
-          placeholder="Enter Particulars"
+          placeholder=""
           value={row.particulars}
           textareaId={`${context.fieldId}-dialog`}
           onChange={() => undefined}

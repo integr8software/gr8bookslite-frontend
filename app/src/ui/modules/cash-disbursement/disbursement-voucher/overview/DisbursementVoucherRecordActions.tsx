@@ -99,7 +99,7 @@ export function DisbursementVoucherRecordActions({
     });
   }
 
-  if (canReturnToDraftDisbursementVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+  if (canReturnToDraftDisbursementVoucherStatus(status)) {
     items.push({
       type: "button",
       icon: Undo2,

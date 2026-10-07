@@ -20,6 +20,7 @@ import type {
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import { PettyCashReplenishmentDetailEntryTable } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentDetailEntryTable";
 import { PettyCashReplenishmentAccountingEntryTable } from "@/app/src/ui/modules/cash-disbursement/petty-cash-replenishment/entries/PettyCashReplenishmentAccountingEntryTable";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 export function PettyCashReplenishmentEntrySection({
   canAddSupplierName,
@@ -265,40 +266,44 @@ export function PettyCashReplenishmentEntrySection({
   );
 
   return (
-    <div className="grid gap-3">
-      <PettyCashReplenishmentDetailEntryTable
-        canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
-        canAddSupplierName={canAddSupplierName}
-        employeeOptions={employeeOptions}
-        isReadonly
-        onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
-        onOpenSupplierDrawer={onOpenSupplierDrawer}
-        onResponsibilityCenterLookupOpen={() => {
-          void responsibilityCenterQuery.refetch();
-        }}
-        onSupplierLookupOpen={() => {
-          void supplierLookupQuery.refetch();
-        }}
-        onSupplierSearchChange={setSupplierSearch}
-        page={page}
-        responsibilityCenterOptions={responsibilityCenterOptions}
-        supplierOptions={supplierOptions}
-        title="Petty Cash Vouchers for Replenishment"
-      />
-      <PettyCashReplenishmentAccountingEntryTable
-        canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
-        isReadonly
-        onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
-        onResponsibilityCenterLookupOpen={() => {
-          void responsibilityCenterQuery.refetch();
-        }}
-        onUpdateEntry={handleUpdateAccountingEntry}
-        responsibilityCenterOptions={responsibilityCenterOptions}
-        rows={accountingRows}
-        title="Accounting Entries"
-        totalCredit={accountingTotals.credit}
-        totalDebit={accountingTotals.debit}
-      />
+    <div className="grid gap-5">
+      <ModuleSection number={3} title="Petty Cash Vouchers for Replenishment" flush collapsible>
+        <PettyCashReplenishmentDetailEntryTable
+          canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
+          canAddSupplierName={canAddSupplierName}
+          employeeOptions={employeeOptions}
+          isReadonly
+          onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
+          onOpenSupplierDrawer={onOpenSupplierDrawer}
+          onResponsibilityCenterLookupOpen={() => {
+            void responsibilityCenterQuery.refetch();
+          }}
+          onSupplierLookupOpen={() => {
+            void supplierLookupQuery.refetch();
+          }}
+          onSupplierSearchChange={setSupplierSearch}
+          page={page}
+          responsibilityCenterOptions={responsibilityCenterOptions}
+          supplierOptions={supplierOptions}
+          title="Petty Cash Vouchers for Replenishment"
+        />
+      </ModuleSection>
+      <ModuleSection number={4} title="Accounting Entries" flush collapsible>
+        <PettyCashReplenishmentAccountingEntryTable
+          canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
+          isReadonly
+          onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
+          onResponsibilityCenterLookupOpen={() => {
+            void responsibilityCenterQuery.refetch();
+          }}
+          onUpdateEntry={handleUpdateAccountingEntry}
+          responsibilityCenterOptions={responsibilityCenterOptions}
+          rows={accountingRows}
+          title="Accounting Entries"
+          totalCredit={accountingTotals.credit}
+          totalDebit={accountingTotals.debit}
+        />
+      </ModuleSection>
     </div>
   );
 }

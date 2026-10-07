@@ -164,6 +164,7 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
         />
         <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
           <ModuleApprovalAuditPanel compact layout="three-column" moduleScope="RFR" moduleName="Revolving Fund Replenishment"
+            recordId={page.record?.id}
             attachments={<RevolvingFundReplenishmentFileAttachmentFields page={page} />}
             approvalDetails={hasApprovalSetup && page.values.status === RevolvingFundReplenishmentStatuses.ForApproval && approvalTransaction ?
               <RevolvingFundReplenishmentApprovalDetail

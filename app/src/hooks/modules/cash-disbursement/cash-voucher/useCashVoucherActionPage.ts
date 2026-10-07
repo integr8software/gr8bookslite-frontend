@@ -148,6 +148,9 @@ export function useCashVoucherActionPage() {
   const mode = getCashVoucherFormMode(pathname);
   const params = useParams<{ recordId?: string }>();
   const searchParams = useSearchParams();
+  const sourcePcrId = searchParams.get("sourcePcrId") ?? "";
+  const sourcePcrNo = searchParams.get("sourcePcrNo") ?? "";
+  const autoCopiedPcrIdRef = useRef<string | null>(null);
   const queryClient = useQueryClient();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
@@ -321,12 +324,15 @@ export function useCashVoucherActionPage() {
       activeBranchId,
       copyFromPartyCode,
       copyFromPartyName,
+      sourcePcrId,
+      sourcePcrNo,
     ],
     queryFn: () =>
       fetchPettyCashReplenishmentCopyFromCandidates({
         branchUnitId: activeBranchId,
-        partyCode: copyFromPartyCode,
-        partyName: copyFromPartyName,
+        partyCode: sourcePcrId ? undefined : copyFromPartyCode,
+        partyName: sourcePcrId ? undefined : copyFromPartyName,
+        search: sourcePcrNo || undefined,
         target: CashVoucherCopyFromTarget,
       }),
     enabled: activeCompanyId !== null,
@@ -431,6 +437,8 @@ export function useCashVoucherActionPage() {
     ) as Array<Record<string, unknown>>;
 
     const mappedEntries: CashVoucherLineEntry[] = rawDetails.map((d, index) => {
+      const savedRefId = (d.refId as string) || "";
+      const refId = savedRefId.trim().toUpperCase() === existingVoucher.voucherNo.trim().toUpperCase() ? "" : savedRefId;
       const grossAmount = getHydratedCashVoucherGrossAmount(d);
       const vatPercent = getCashVoucherDetailNumber(d, "vatPercent");
       const ewtPercent = getCashVoucherDetailNumber(d, "ewtPercent");
@@ -442,7 +450,7 @@ export function useCashVoucherActionPage() {
           vatPercent,
           ewtCode: getCashVoucherDetailString(d, "ewtCode"),
           ewtPercent,
-          refId: (d.refId as string) || existingVoucher.voucherNo,
+          refId,
           responsibilityCenter: (d.responsibilityCenter as string) || existingVoucher.costCenter || "",
         },
         grossAmount,
@@ -463,7 +471,7 @@ export function useCashVoucherActionPage() {
         partyCode: (d.partyCode as string) || existingVoucher.partyCode,
         partyName: (d.partyName as string) || existingVoucher.partyName,
         responsibilityCenter: (d.responsibilityCenter as string) || existingVoucher.costCenter || "",
-        refId: (d.refId as string) || existingVoucher.voucherNo,
+        refId,
         checkDate: (d.checkDate as string) || "",
         checkNo: (d.checkNo as string) || "",
         checkStatus: (d.checkStatus as string) || "",
@@ -839,7 +847,7 @@ export function useCashVoucherActionPage() {
   }
 
   function createBlankEntry(): CashVoucherLineEntry {
-    const refId = values.voucherReferenceNo || values.voucherNo || values.transactionId;
+    const refId = "";
     const responsibilityCenter = values.costCenter || "";
 
     return createBlankCashVoucherLineEntry({
@@ -1261,6 +1269,17 @@ export function useCashVoucherActionPage() {
 
     toast.success(`Copied ${selectedApvs.length} Accounts Payable Voucher${selectedApvs.length > 1 ? "s" : ""}.`);
   }
+
+  useEffect(() => {
+    if (mode !== CashVoucherFormModes.Add || !sourcePcrId || autoCopiedPcrIdRef.current === sourcePcrId || !pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess) return;
+    const source = pcrCopyFromCandidates.find((candidate) => candidate.id === sourcePcrId);
+    autoCopiedPcrIdRef.current = sourcePcrId;
+    if (!source) {
+      toast.error("This Petty Cash Replenishment is no longer available for payment.");
+      return;
+    }
+    handleCopyFrom([`${PaymentVoucherCopyPrefixes.PettyCashReplenishment}:${source.id}`]);
+  }, [mode, sourcePcrId, pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess, pcrCopyFromCandidates, handleCopyFrom]);
 
   function copyFromJournalVouchers(selectedRecords: JournalVoucherCopyFromCandidate[]) {
     const selectionError = validatePaymentVoucherCopySelection({
@@ -1746,6 +1765,15 @@ export function useCashVoucherActionPage() {
     handleCloseResponsibilityCenterDrawer();
   }
 
+  const copyFromQueries = [
+    copyFromCandidatesQuery,
+    advanceToSupplierCopyFromCandidatesQuery,
+    cashAdvanceCopyFromCandidatesQuery,
+    pettyCashReplenishmentCopyFromCandidatesQuery,
+    revolvingFundReplenishmentCopyFromCandidatesQuery,
+    journalVoucherCopyFromCandidatesQuery,
+  ];
+
   return {
     discardDraft,
     hasDiscardableChanges: isDirty,
@@ -1753,6 +1781,9 @@ export function useCashVoucherActionPage() {
     currentStatus,
     currencyOptions: transactionCurrency.currencyOptions,
     copyFromRecords,
+    isCopyFromLoading: copyFromQueries.some((query) => query.isFetching),
+    refreshCopyFromRecords: () => Promise.all(copyFromQueries.map((query) => query.refetch())),
+    sourcePcrId,
     defaultAccounts,
     defaultAccountStore,
     errors,

@@ -41,101 +41,108 @@ export function RevolvingFundDetailsFields({
   } = useRevolvingFundDetailsLookups(page.values, partySearch, responsibilityCenterSearch);
 
   return (
-    <div className="grid gap-3 xl:grid-cols-2">
-      <ModuleSection collapsible number={1} title="General Information" className="transaction-compact-fields">
-        <div className="grid min-w-0 gap-3">
-          <TransactionField label="Party Name" error={page.errors.partyName} isRequired>
-            <AppAdvancedDropdown
-              value={page.values.partyCode}
-              options={partyOptions}
-              readOnly={page.isReadonly}
-              placeholder="Select Party Name"
-              searchPlaceholder="Search Party Name"
-              emptyMessage={isPartyLookupLoading ? "Loading Party Name options..." : "No Party Name options found."}
-              addAction={!page.isReadonly && canAddPartyName ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
-              onOpen={handlePartyLookupOpen}
-              onSearchChange={setPartySearch}
-              onChange={(value) => {
-                const code = String(value);
-                const selectedParty = partyOptions.find((option) => option.value === code || option.label === code);
-                const responsibilityCenter = getRevolvingFundPartyResponsibilityCenter(selectedParty, responsibilityCenterOptions);
-
-                page.updateField("partyCode", code);
-                page.updateField("partyId", String(selectedParty?.partyId ?? ""));
-                page.updateField("partyName", selectedParty?.name ?? "");
-                if (!selectedParty) {
-                  page.updateField("responsibilityCenterCode", "");
-                  page.updateField("responsibilityCenter", "");
-                  return;
+    <div className="grid min-w-0 gap-3 xl:grid-cols-2">
+      <ModuleSection collapsible number={1} title="General Information" className="transaction-compact-fields @container min-w-0">
+        <div className="grid min-w-0 gap-3 [&>div>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div>div]:grid-cols-[10rem_minmax(0,1fr)]">
+          <div className="min-w-0 @min-[700px]:col-span-2">
+            <TransactionField label="Party/Requestor Name" error={page.errors.partyName} isRequired>
+              <AppAdvancedDropdown
+                value={page.values.partyCode}
+                options={partyOptions}
+                readOnly={page.isReadonly}
+                placeholder="Select Party/Requestor Name"
+                searchPlaceholder="Search Party/Requestor Name"
+                emptyMessage={isPartyLookupLoading ? "Loading Party/Requestor Name options..." : "No Party/Requestor Name options found."}
+                addAction={
+                  !page.isReadonly && canAddPartyName ? { label: "Add Party/Requestor Name", onClick: onOpenPartyDrawer } : undefined
                 }
-                if (responsibilityCenter.responsibilityCenterCode || responsibilityCenter.responsibilityCenter) {
-                  page.updateField("responsibilityCenterCode", responsibilityCenter.responsibilityCenterCode);
-                  page.updateField("responsibilityCenter", responsibilityCenter.responsibilityCenter);
-                } else {
-                  page.updateField("responsibilityCenterCode", "");
-                  page.updateField("responsibilityCenter", "");
+                onOpen={handlePartyLookupOpen}
+                onSearchChange={setPartySearch}
+                onChange={(value) => {
+                  const code = String(value);
+                  const selectedParty = partyOptions.find((option) => option.value === code || option.label === code);
+                  const responsibilityCenter = getRevolvingFundPartyResponsibilityCenter(selectedParty, responsibilityCenterOptions);
+
+                  page.updateField("partyCode", code);
+                  page.updateField("partyId", String(selectedParty?.partyId ?? ""));
+                  page.updateField("partyName", selectedParty?.name ?? "");
+                  if (!selectedParty) {
+                    page.updateField("responsibilityCenterCode", "");
+                    page.updateField("responsibilityCenter", "");
+                    return;
+                  }
+                  if (responsibilityCenter.responsibilityCenterCode || responsibilityCenter.responsibilityCenter) {
+                    page.updateField("responsibilityCenterCode", responsibilityCenter.responsibilityCenterCode);
+                    page.updateField("responsibilityCenter", responsibilityCenter.responsibilityCenter);
+                  } else {
+                    page.updateField("responsibilityCenterCode", "");
+                    page.updateField("responsibilityCenter", "");
+                  }
+                }}
+              />
+            </TransactionField>
+          </div>
+
+          <div className="min-w-0">
+            <TransactionField label="Responsibility Center">
+              <AppLookupDropdown
+                value={page.values.responsibilityCenterCode}
+                options={responsibilityCenterOptions}
+                readOnly={page.isReadonly}
+                placeholder="Select Responsibility Center"
+                searchPlaceholder="Search Responsibility Center"
+                emptyMessage={
+                  isResponsibilityCenterLookupLoading
+                    ? "Loading Responsibility Center options..."
+                    : "No Responsibility Center options found."
                 }
-              }}
-            />
-          </TransactionField>
+                addAction={
+                  !page.isReadonly && canAddResponsibilityCenter
+                    ? { label: "Add Responsibility Center", onClick: onOpenResponsibilityCenterDrawer }
+                    : undefined
+                }
+                onOpen={handleResponsibilityCenterLookupOpen}
+                onSearchChange={setResponsibilityCenterSearch}
+                onChange={(code, name) => {
+                  page.updateField("responsibilityCenterCode", code);
+                  page.updateField("responsibilityCenter", name);
+                }}
+              />
+            </TransactionField>
+          </div>
 
-          <TransactionField label="Responsibility Center">
-            <AppLookupDropdown
-              value={page.values.responsibilityCenterCode}
-              options={responsibilityCenterOptions}
-              readOnly={page.isReadonly}
-              placeholder="Select Responsibility Center"
-              searchPlaceholder="Search Responsibility Center"
-              emptyMessage={
-                isResponsibilityCenterLookupLoading
-                  ? "Loading Responsibility Center options..."
-                  : "No Responsibility Center options found."
-              }
-              addAction={
-                !page.isReadonly && canAddResponsibilityCenter
-                  ? { label: "Add Responsibility Center", onClick: onOpenResponsibilityCenterDrawer }
-                  : undefined
-              }
-              onOpen={handleResponsibilityCenterLookupOpen}
-              onSearchChange={setResponsibilityCenterSearch}
-              onChange={(code, name) => {
-                page.updateField("responsibilityCenterCode", code);
-                page.updateField("responsibilityCenter", name);
-              }}
-            />
-          </TransactionField>
-
-          <TransactionField label="Project Name">
-            <AppLookupDropdown
-              value={page.values.projectCode}
-              options={projectOptions}
-              readOnly={page.isReadonly}
-              placeholder="Select Project Name"
-              searchPlaceholder="Search Project Name"
-              emptyMessage={isProjectLookupLoading ? "Loading Project Name options..." : "No Project Name options found."}
-              addAction={!page.isReadonly && canAddProjectName ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
-              onOpen={handleProjectLookupOpen}
-              onChange={(code, name) => {
-                page.updateField("projectCode", code);
-                page.updateField("projectName", name);
-                page.updateField("projectId", String(projectOptions.find((option) => option.value === code)?.projectId ?? ""));
-              }}
-            />
-          </TransactionField>
-        </div>
-
-        <div className="mt-3">
-          <TransactionField controlId="revolving-fund-remarks" label="Remarks" error={page.errors.remarks}>
-            <AppLimitedTextarea
-              id="revolving-fund-remarks"
-              name="remarks"
-              value={page.values.remarks}
-              readOnly={page.isReadonly}
-              maxLength={500}
-              onChange={(event) => page.updateField("remarks", event.target.value)}
-              className="resize-y"
-            />
-          </TransactionField>
+          <div className="min-w-0">
+            <TransactionField label="Project Name">
+              <AppLookupDropdown
+                value={page.values.projectCode}
+                options={projectOptions}
+                readOnly={page.isReadonly}
+                placeholder="Select Project Name"
+                searchPlaceholder="Search Project Name"
+                emptyMessage={isProjectLookupLoading ? "Loading Project Name options..." : "No Project Name options found."}
+                addAction={!page.isReadonly && canAddProjectName ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
+                onOpen={handleProjectLookupOpen}
+                onChange={(code, name) => {
+                  page.updateField("projectCode", code);
+                  page.updateField("projectName", name);
+                  page.updateField("projectId", String(projectOptions.find((option) => option.value === code)?.projectId ?? ""));
+                }}
+              />
+            </TransactionField>
+          </div>
+          <div className="min-w-0 @min-[700px]:col-span-2">
+            <TransactionField controlId="revolving-fund-remarks" label="Remarks" error={page.errors.remarks}>
+              <AppLimitedTextarea
+                id="revolving-fund-remarks"
+                name="remarks"
+                value={page.values.remarks}
+                readOnly={page.isReadonly}
+                maxLength={500}
+                onChange={(event) => page.updateField("remarks", event.target.value)}
+                className="resize-y"
+              />
+            </TransactionField>
+          </div>
         </div>
       </ModuleSection>
 
@@ -184,7 +191,7 @@ export function RevolvingFundDetailsFields({
               readOnly={page.isReadonly}
               disabled={page.isExchangeRateLoading && !page.isReadonly}
               onChange={(event) => page.updateField("exchangeRate", formatExchangeRateInput(event.target.value))}
-              className={`${TransactionFieldClassName} text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
+              className={`${TransactionFieldClassName} transaction-exchange-rate text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
               placeholder="0.00"
             />
           </TransactionField>

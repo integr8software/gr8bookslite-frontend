@@ -16,6 +16,7 @@ import { ModuleDataEntryDropdownCell } from "@/app/src/ui/shared/module/module-d
 import { ModuleDataEntryInputCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryInputCell";
 import { ModuleDataEntryMoneyCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryMoneyCell";
 import { ModuleDataEntryReadonlyCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryReadonlyCell";
+import { ModuleDataEntryRemarksCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryRemarksCell";
 import { parseAmount } from "@/app/src/utils/number.util";
 import { findUniquePurchaseInputVatTaxId } from "@/app/src/data/shared/tax/TaxData";
 
@@ -151,7 +152,24 @@ export function createRevolvingFundItemColumns({
         />
       ),
     },
-    particulars: text("particulars"),
+    particulars: {
+      header: columnLabels.particulars,
+      id: "particulars",
+      width: columnWidths.particulars,
+      widthClassName: "w-auto",
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryRemarksCell
+          inputId={context.fieldId}
+          inputName={context.fieldName}
+          isReadonly={isReadonly}
+          dialogTitle="Particulars"
+          placeholder="Enter Particulars"
+          value={row.particulars}
+          textareaId={`${context.fieldId}-dialog`}
+          onChange={(value) => updateItem(row.id, { particulars: value })}
+        />
+      ),
+    },
     amount: money("amount", (row, value) =>
       updateItem(row.id, {
         amount: value,
@@ -313,7 +331,13 @@ export function createRevolvingFundAccountingColumns(
     renderCell: (row) => (
       <ModuleDataEntryReadonlyCell
         align={id === "debit" || id === "credit" ? "right" : "left"}
-        value={id === "accountCode" && isRevolvingFundCashEntry(row) ? "" : row[id] ?? ""}
+        value={
+          (id === "debit" || id === "credit") && Number(row[id]) === 0
+            ? ""
+            : id === "accountCode" && isRevolvingFundCashEntry(row)
+              ? ""
+              : (row[id] ?? "")
+        }
       />
     ),
   });
@@ -325,6 +349,20 @@ export function createRevolvingFundAccountingColumns(
     credit: column("credit"),
     partyCode: column("partyCode"),
     partyName: column("partyName"),
-    particulars: column("particulars"),
+    particulars: {
+      ...column("particulars"),
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryRemarksCell
+          inputId={context.fieldId}
+          inputName={context.fieldName}
+          isReadonly
+          dialogTitle="Particulars"
+          placeholder="Enter Particulars"
+          value={row.particulars}
+          textareaId={`${context.fieldId}-dialog`}
+          onChange={() => undefined}
+        />
+      ),
+    },
   };
 }

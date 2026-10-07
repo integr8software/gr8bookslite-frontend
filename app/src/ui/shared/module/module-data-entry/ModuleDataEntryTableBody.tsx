@@ -98,7 +98,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 							isRowSelected(selection, row.id) &&
 								"bg-skyblue/10 ring-2 ring-inset ring-skyblue/35",
 							isRowNumberColumnFixed &&
-								"sticky left-0 z-40 w-[5rem] min-w-[5rem] bg-offwhite shadow-[6px_0_12px_rgba(33,39,56,0.08)]",
+								"sticky left-0 z-40 w-[4rem] min-w-[4rem] bg-offwhite shadow-[6px_0_12px_rgba(33,39,56,0.08)]",
 							rowDropTargetId === row.id &&
 								(isDropAfter(draggedRowId, row.id, orderedRowIds)
 									? "border-b-4 border-b-skyblue"
@@ -126,7 +126,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 							onClick={() =>
 								onOpenMenuRowChange(openMenuRowId === row.id ? null : row.id)
 							}
-							className="absolute left-1.5 top-1/2 inline-flex h-7 w-6 -translate-y-1/2 items-center justify-center rounded-md bg-transparent text-darknavy/45 transition hover:bg-skyblue/10 hover:text-darknavy disabled:cursor-not-allowed disabled:opacity-30"
+							className="absolute left-1 top-1/2 inline-flex h-7 w-5 -translate-y-1/2 items-center justify-center rounded-md bg-transparent text-darknavy/45 transition hover:bg-skyblue/10 hover:text-darknavy disabled:cursor-not-allowed disabled:opacity-30"
 							aria-label={`Open ${emptyRowLabel} ${index + 1} actions`}
 						>
 							<MoreVertical className="h-4 w-4" aria-hidden="true" />
@@ -232,7 +232,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 											? "border-r-4 border-r-coralpink"
 											: "border-l-4 border-l-coralpink"),
 								)}
-								style={createColumnWidthStyle(getColumnDisplayWidth(column))}
+								style={createColumnWidthStyle(getColumnDisplayWidth(column), column.preserveWidth)}
 							>
 								{isActiveCell ? (
 									<span

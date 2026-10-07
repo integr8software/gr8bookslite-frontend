@@ -1,6 +1,8 @@
 import {
   calculatePettyCashVoucherItemTaxFields,
   getPettyCashVoucherSupplierAutoFill,
+  PettyCashVoucherCashAccountCode,
+  PettyCashVoucherCashAccountTitle,
 } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
 import type {
   PettyCashVoucherAccountingColumnId,
@@ -351,6 +353,11 @@ export function createPettyCashVoucherAccountingColumns(
         value={
           (id === "debit" || id === "credit") && Number(row[id]) === 0
             ? ""
+            : id === "accountCode" &&
+                (row.accountCode === PettyCashVoucherCashAccountCode ||
+                  row.accountTitle.trim().toLowerCase() === PettyCashVoucherCashAccountTitle.toLowerCase() ||
+                  row.accountTitle.trim().toLowerCase() === "cash on hand")
+              ? ""
             : (row[id] ?? "")
         }
       />

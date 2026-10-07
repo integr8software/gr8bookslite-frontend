@@ -36,79 +36,104 @@ export function PettyCashReplenishmentDetailsFields({
   const isRemarksVisible = useModuleFieldVisibility(["Remarks"]);
   const isRemarksReadonly = page.isReadonly || ["Saved", "Cancelled", "Closed"].includes(page.values.status);
   const [partySearch, setPartySearch] = useState("");
-  const { handlePartyLookupOpen, handleProjectLookupOpen, handleResponsibilityCenterLookupOpen, isPartyLookupLoading, isProjectLookupLoading, isResponsibilityCenterLookupLoading, partyOptions, projectOptions, responsibilityCenterOptions } =
-    usePettyCashReplenishmentDetailsLookups(page.values, partySearch);
+  const {
+    handlePartyLookupOpen,
+    handleProjectLookupOpen,
+    handleResponsibilityCenterLookupOpen,
+    isPartyLookupLoading,
+    isProjectLookupLoading,
+    isResponsibilityCenterLookupLoading,
+    partyOptions,
+    projectOptions,
+    responsibilityCenterOptions,
+  } = usePettyCashReplenishmentDetailsLookups(page.values, partySearch);
 
   return (
     <div className="grid min-w-0 gap-3 xl:grid-cols-2">
       <ModuleSection collapsible number={1} title="General Information" className="transaction-compact-fields @container min-w-0">
         <div className="grid min-w-0 gap-3 [&>div>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div>div]:grid-cols-[10rem_minmax(0,1fr)]">
-          <TransactionField label="Party/Custodian Name" error={page.errors.partyName} isRequired>
-            <AppLookupDropdown
-              value={page.values.partyCode}
-              options={partyOptions}
-              readOnly={page.isReadonly}
-              placeholder="Select Party/Custodian Name"
-              searchPlaceholder="Search Party/Custodian Name"
-              emptyMessage={isPartyLookupLoading ? "Loading Party/Custodian Name options..." : "No Party/Custodian Name options found."}
-              addAction={!page.isReadonly && canAddPartyName ? { label: "Add Party/Custodian Name", onClick: onOpenPartyDrawer } : undefined}
-              onOpen={handlePartyLookupOpen}
-              onSearchChange={setPartySearch}
-              onChange={(code, name) => {
-                const party = partyOptions.find((option) => option.value === code);
-                page.selectParty(code, name, party);
-              }}
-            />
-          </TransactionField>
-
-          <TransactionField label="Responsibility Center">
-            <AppAdvancedDropdown
-              value={page.values.responsibilityCenterCode}
-              options={responsibilityCenterOptions}
-              readOnly={page.isReadonly}
-              placeholder="Select Responsibility Center"
-              searchPlaceholder="Search Responsibility Center"
-              emptyMessage={isResponsibilityCenterLookupLoading ? "Loading Responsibility Centers..." : "No Responsibility Centers found."}
-              addAction={!page.isReadonly && canAddResponsibilityCenter ? { label: "Add Responsibility Center", onClick: onOpenResponsibilityCenterDrawer } : undefined}
-              onOpen={handleResponsibilityCenterLookupOpen}
-              onChange={(value) => {
-                const code = String(value);
-                const center = responsibilityCenterOptions.find((option) => option.value === code);
-                page.updateField("responsibilityCenterCode", code);
-                page.updateField("responsibilityCenter", center?.name ?? "");
-              }}
-            />
-          </TransactionField>
-          <TransactionField label="Project Name">
-            <AppLookupDropdown
-              value={page.values.projectCode}
-              options={projectOptions}
-              readOnly={page.isReadonly}
-              placeholder="Select Project Name"
-              searchPlaceholder="Search Project Name"
-              emptyMessage={isProjectLookupLoading ? "Loading projects..." : "No projects found."}
-              addAction={!page.isReadonly && canAddProjectName ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
-              onOpen={handleProjectLookupOpen}
-              onChange={(code, name) => {
-                page.updateField("projectCode", code);
-                page.updateField("projectName", name);
-                page.updateField("projectId", String(projectOptions.find((option) => option.value === code)?.projectId ?? ""));
-              }}
-            />
-          </TransactionField>
-
-          {isRemarksVisible ? (
-            <TransactionField controlId="petty-cash-replenishment-remarks" label="Remarks" error={page.errors.remarks}>
-              <AppLimitedTextarea
-                id="petty-cash-replenishment-remarks"
-                name="remarks"
-                value={page.values.remarks}
-                readOnly={isRemarksReadonly}
-                maxLength={500}
-                onChange={(event) => page.updateField("remarks", event.target.value)}
-                className={`${TransactionFieldClassName} min-h-24 max-w-full resize-y py-3`}
+          <div className="min-w-0 @min-[700px]:col-span-2">
+            <TransactionField label="Party/Custodian Name" error={page.errors.partyName} isRequired>
+              <AppLookupDropdown
+                value={page.values.partyCode}
+                options={partyOptions}
+                readOnly={page.isReadonly}
+                placeholder="Select Party/Custodian Name"
+                searchPlaceholder="Search Party/Custodian Name"
+                emptyMessage={isPartyLookupLoading ? "Loading Party/Custodian Name options..." : "No Party/Custodian Name options found."}
+                addAction={
+                  !page.isReadonly && canAddPartyName ? { label: "Add Party/Custodian Name", onClick: onOpenPartyDrawer } : undefined
+                }
+                onOpen={handlePartyLookupOpen}
+                onSearchChange={setPartySearch}
+                onChange={(code, name) => {
+                  const party = partyOptions.find((option) => option.value === code);
+                  page.selectParty(code, name, party);
+                }}
               />
             </TransactionField>
+          </div>
+
+          <div className="min-w-0">
+            <TransactionField label="Responsibility Center">
+              <AppAdvancedDropdown
+                value={page.values.responsibilityCenterCode}
+                options={responsibilityCenterOptions}
+                readOnly={page.isReadonly}
+                placeholder="Select Responsibility Center"
+                searchPlaceholder="Search Responsibility Center"
+                emptyMessage={
+                  isResponsibilityCenterLookupLoading ? "Loading Responsibility Centers..." : "No Responsibility Centers found."
+                }
+                addAction={
+                  !page.isReadonly && canAddResponsibilityCenter
+                    ? { label: "Add Responsibility Center", onClick: onOpenResponsibilityCenterDrawer }
+                    : undefined
+                }
+                onOpen={handleResponsibilityCenterLookupOpen}
+                onChange={(value) => {
+                  const code = String(value);
+                  const center = responsibilityCenterOptions.find((option) => option.value === code);
+                  page.updateField("responsibilityCenterCode", code);
+                  page.updateField("responsibilityCenter", center?.name ?? "");
+                }}
+              />
+            </TransactionField>
+          </div>
+          <div className="min-w-0">
+            <TransactionField label="Project Name">
+              <AppLookupDropdown
+                value={page.values.projectCode}
+                options={projectOptions}
+                readOnly={page.isReadonly}
+                placeholder="Select Project Name"
+                searchPlaceholder="Search Project Name"
+                emptyMessage={isProjectLookupLoading ? "Loading projects..." : "No projects found."}
+                addAction={!page.isReadonly && canAddProjectName ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
+                onOpen={handleProjectLookupOpen}
+                onChange={(code, name) => {
+                  page.updateField("projectCode", code);
+                  page.updateField("projectName", name);
+                  page.updateField("projectId", String(projectOptions.find((option) => option.value === code)?.projectId ?? ""));
+                }}
+              />
+            </TransactionField>
+          </div>
+
+          {isRemarksVisible ? (
+            <div className="min-w-0 @min-[700px]:col-span-2">
+              <TransactionField controlId="petty-cash-replenishment-remarks" label="Remarks" error={page.errors.remarks}>
+                <AppLimitedTextarea
+                  id="petty-cash-replenishment-remarks"
+                  name="remarks"
+                  value={page.values.remarks}
+                  readOnly={isRemarksReadonly}
+                  maxLength={500}
+                  onChange={(event) => page.updateField("remarks", event.target.value)}
+                  className={`${TransactionFieldClassName} min-h-24 max-w-full resize-y py-3`}
+                />
+              </TransactionField>
+            </div>
           ) : null}
         </div>
       </ModuleSection>

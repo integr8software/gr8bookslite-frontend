@@ -74,6 +74,7 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
         <RequestForPaymentEntrySection page={page} onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer} />
         <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
           <ModuleApprovalAuditPanel compact layout="three-column" moduleScope="RFP" moduleName="Request for Payment"
+            recordId={page.record?.id}
             attachments={<RequestForPaymentFileAttachmentFields page={page} />}
             currentApprover={hasApprovalSetup ? "Pending assignment" : "No approval workflow configured"}
             approvalLevel={hasApprovalSetup ? "Pending" : "—"}

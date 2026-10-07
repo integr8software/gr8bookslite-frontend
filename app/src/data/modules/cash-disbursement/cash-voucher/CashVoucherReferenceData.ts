@@ -15,19 +15,23 @@ const sourceNames: Record<string, string> = {
 
 export function createCashVoucherReferenceRows(values: CashVoucherFormValues) {
   const references = new Set<string>();
+  const ownNumbers = [values.voucherNo, values.transactionId].map((value) => value.trim().toUpperCase()).filter(Boolean);
+  const ownReferences = new Set([...ownNumbers, ...ownNumbers.map((number) => `CV:${number}`)]);
 
   for (const entry of values.lineEntries) {
     const reference = entry.refId?.trim();
-    if (reference) references.add(reference);
+    if (reference && !ownReferences.has(reference.toUpperCase())) references.add(reference);
   }
 
   for (const reference of values.voucherReferenceNo.split(/[;,]/).map((value) => value.trim()).filter(Boolean)) {
-    if (![...references].some((entry) => entry === reference || entry.endsWith(`:${reference}`))) {
+    if (!ownReferences.has(reference.toUpperCase()) && ![...references].some((entry) => entry === reference || entry.endsWith(`:${reference}`))) {
       references.add(reference);
     }
   }
 
   const otherReference = values.invoiceReferenceNo.trim();
+  const referenceModule = values.referenceModule.trim();
+  const fallbackSourceModule = referenceModule === "Employee Advance" ? "Cash Advance" : referenceModule === "Cash Voucher" ? undefined : referenceModule || undefined;
   return Array.from(references, (reference) => {
     const separator = reference.indexOf(":");
     const prefix = separator > 0 ? reference.slice(0, separator).toUpperCase() : "";
@@ -35,10 +39,7 @@ export function createCashVoucherReferenceRows(values: CashVoucherFormValues) {
       moduleRefNo: reference,
       otherRefNo: references.size === 1 && otherReference && otherReference !== reference &&
         !reference.endsWith(`:${otherReference}`) ? otherReference : undefined,
-      sourceModule:
-        sourceNames[prefix] ||
-        (values.referenceModule.trim() === "Employee Advance" ? "Cash Advance" : values.referenceModule.trim()) ||
-        undefined,
+      sourceModule: sourceNames[prefix] || fallbackSourceModule,
     };
   });
 }

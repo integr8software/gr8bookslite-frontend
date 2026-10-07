@@ -50,7 +50,8 @@ export type PettyCashVoucherActionHandlersParams = {
 export type PettyCashVoucherActionHeaderProps = {
   copyFromRecords?: AppCopyFromRecord[];
   isCopyFromApplying?: boolean;
-  onCopyFrom?: (recordIds: string[]) => void;
+  isCopyFromLoading?: boolean;
+  onCopyFrom?: (recordIds: string[]) => Promise<unknown> | void;
   onCopyFromRefresh?: () => Promise<unknown> | void;
   confirmation: PettyCashVoucherConfirmationAction | null;
   hasApprovalSetup: boolean;

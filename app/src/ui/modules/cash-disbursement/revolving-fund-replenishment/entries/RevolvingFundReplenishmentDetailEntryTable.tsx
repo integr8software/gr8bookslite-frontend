@@ -143,9 +143,8 @@ export function RevolvingFundReplenishmentDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry integratedHeader enableColumnHeaderActions={false} enableColumnResize collapsible collapseOnHeaderClick
+    <ModuleDataEntry enableColumnHeaderActions={false} enableColumnResize
       addButtonLabel="Add Entry"
-      sectionNumber={3}
       title={title}
       emptyRowLabel="row"
       error={page.errors.entries}

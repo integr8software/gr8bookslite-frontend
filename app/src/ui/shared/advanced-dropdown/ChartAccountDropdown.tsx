@@ -13,6 +13,7 @@ type ChartAccountDropdownProps = Omit<
 	"options" | "selectionMode" | "value" | "onChange" | "onSelectOption"
 > & {
 	accounts: ModuleChartAccount[];
+	showAccountTypeFallback?: boolean;
 	valueField?: "accountName" | "accountNumber" | "id";
 	value: string;
 	accountCode?: string;
@@ -26,6 +27,7 @@ export function ChartAccountDropdown({
 	emptyMessage = "No chart accounts found.",
 	placeholder = "--Select Account--",
 	searchPlaceholder = "Search account name or code",
+	showAccountTypeFallback = true,
 	showSelectedDetails = false,
 	value,
 	valueField = "accountNumber",
@@ -47,7 +49,7 @@ export function ChartAccountDropdown({
 			),
 		[flatAccounts],
 	);
-	const accountOptions = useMemo(() => createAccountOptions(flatAccounts), [flatAccounts]);
+	const accountOptions = useMemo(() => createAccountOptions(flatAccounts, showAccountTypeFallback), [flatAccounts, showAccountTypeFallback]);
 	const selectedAccount = accountByValue.get(value) ?? (accountCode ? accountByValue.get(accountCode) : undefined);
 	const normalizedValue = selectedAccount?.id ?? value;
 
@@ -75,7 +77,7 @@ export function ChartAccountDropdown({
 	);
 }
 
-function createAccountOptions(accounts: ModuleChartAccount[]): AppAdvancedDropdownOption[] {
+function createAccountOptions(accounts: ModuleChartAccount[], showAccountTypeFallback: boolean): AppAdvancedDropdownOption[] {
 	return accounts
 		.filter(isAccountSelectable)
 		.map((account) => {
@@ -83,7 +85,7 @@ function createAccountOptions(accounts: ModuleChartAccount[]): AppAdvancedDropdo
 				account.description.trim().toLowerCase() ===
 				account.accountName.trim().toLowerCase()
 					? ""
-					: account.description || account.accountType;
+					: account.description || (showAccountTypeFallback ? account.accountType : "");
 
 			return {
 				description,

@@ -237,6 +237,13 @@ export type DisbursementVoucherRecord = {
   paymentDetails: DisbursementVoucherPaymentDetails;
   preparedBy: string;
   lineEntries: DisbursementLineEntry[];
+  journalEntries?: Array<{
+    accountCode: string; accountTitle: string; particulars?: string | null;
+    partyCode?: string | null; partyName?: string | null;
+    responsibilityCenter?: string | null; refNo?: string | null;
+    vatType?: string | null; atcCode?: string | null;
+    debit: number; credit: number;
+  }>;
   attachments: DisbursementAttachment[];
   status: DisbursementVoucherStatus;
   history: DisbursementVoucherHistoryEntry[];
@@ -349,6 +356,7 @@ export type DisbursementVoucherFieldUpdater<TValues> = <TKey extends keyof TValu
 export type DisbursementVoucherActionHeaderProps = {
   copyFromRecords?: AppCopyFromRecord[];
   copyFromSources?: string[];
+  isCopyFromLoading?: boolean;
   partyName?: string;
   hasDiscardableChanges: boolean;
   mode: DisbursementVoucherActionMode;
@@ -362,6 +370,7 @@ export type DisbursementVoucherActionHeaderProps = {
   onCancelSubmit: () => void;
   onConfirmSubmit: () => void;
   onCopyFrom?: (recordIds: string[]) => void;
+  onCopyFromRefresh?: () => Promise<unknown> | void;
   onPreview?: (format: VoucherReportPreviewFormat) => void;
   onSaveDraft?: () => void;
   onSubmit?: () => void;

@@ -102,6 +102,7 @@ export function PettyCashReplenishmentActionHeader({
             <ReportPreviewAction onPreview={onPreview} />
             {page.mode === "add" ? (
               <AppCopyFromDropdown
+                isLoading={page.isCopyFromLoading}
                 enableSourceSearch
                 displayMode="petty-cash-voucher"
                 lockedPartyName={page.values.partyName}
@@ -111,6 +112,7 @@ export function PettyCashReplenishmentActionHeader({
                 showClearSelection
                 sources={["Petty Cash Voucher"]}
                 onApply={page.copyFromPettyCashVoucher}
+                onRefresh={page.refreshCopyFromRecords}
               />
             ) : null}
             {page.mode === "view" && page.record ? (

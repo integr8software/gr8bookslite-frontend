@@ -85,7 +85,7 @@ export function ModuleSection({
 				id={contentId}
 				aria-hidden={collapsible && isCollapsed}
 				className={flush ? "" : "p-4 sm:p-5"}
-				style={collapsible && isCollapsed ? { display: "none" } : undefined}
+				style={collapsible && isCollapsed ? { height: 0, overflow: "hidden", padding: 0, visibility: "hidden" } : undefined}
 			>
 				{children}
 			</div>

@@ -38,6 +38,7 @@ import { recordPettyCashVoucherAuditLog } from "@/app/src/services/modules/cash-
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
+import { PettyCashWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/PettyCashWorkflowTracker";
 
 export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFormMode } = {}) {
   const router = useRouter();
@@ -97,6 +98,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
         <PettyCashVoucherActionHeader
           copyFromRecords={copyFrom.records}
           isCopyFromApplying={copyFrom.isApplying}
+          isCopyFromLoading={copyFrom.isLoading}
           onCopyFrom={copyFrom.apply}
           onCopyFromRefresh={copyFrom.refresh}
           confirmation={confirmation}
@@ -108,6 +110,11 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
           page={page}
           approvalRemarks={approvalRemarks}
           onApprovalRemarksChange={setApprovalRemarks}
+        />
+        <PettyCashWorkflowTracker
+          currentStep="PCV"
+          pcv={{ id: page.record?.id, no: page.values.transactionNo }}
+          canCreateReplenishment={mode === "view" && page.record?.status === PettyCashVoucherStatuses.Saved}
         />
         <PettyCashVoucherDetailsFields
           canAddPartyName={partyStore.permissions.canCreate}
@@ -129,6 +136,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
         />
         <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
           <ModuleApprovalAuditPanel compact layout="three-column"
+            moduleScope="PCV" moduleName="Petty Cash Voucher" recordId={page.record?.id}
             attachments={<PettyCashVoucherFileAttachmentFields page={page} />}
             approvalDetails={hasApprovalSetup && page.values.status === PettyCashVoucherStatuses.ForApproval && approvalTransaction ?
               <PettyCashVoucherApprovalDetail

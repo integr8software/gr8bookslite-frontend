@@ -1,6 +1,9 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { Check, ChevronDown, X } from "lucide-react";
 import Link from "next/link";
+import { useTransactionAuditTrail } from "@/app/src/hooks/shared/audit-logs/useTransactionAuditTrail";
 import { joinClasses, moduleAccentClassNames } from "@/app/src/ui/shared/module/module-table/utils";
 
 export type ModuleApprovalTimelineItem = {
@@ -13,6 +16,9 @@ export type ModuleApprovalTimelineItem = {
 };
 
 type ModuleApprovalAuditPanelProps = {
+	moduleScope?: string;
+	moduleName?: string;
+	recordId?: string;
 	attachments?: ReactNode;
 	approvalDetails?: ReactNode;
 	currentApprover?: string;
@@ -28,6 +34,8 @@ type ModuleApprovalAuditPanelProps = {
 };
 
 export function ModuleApprovalAuditPanel({
+	moduleName,
+	recordId,
 	attachments,
 	approvalDetails: customApprovalDetails,
 	approvalHistory = [],
@@ -41,6 +49,9 @@ export function ModuleApprovalAuditPanel({
 	auditTrailTotalCount,
 	auditTrailHref,
 }: ModuleApprovalAuditPanelProps) {
+	const workspaceAudit = useTransactionAuditTrail(moduleName ?? "", recordId);
+	const displayedAuditTrail = moduleName && recordId ? workspaceAudit.timeline : auditTrail;
+	const displayedAuditTotalCount = moduleName && recordId ? workspaceAudit.total : auditTrailTotalCount;
 	const hasAttachments = attachments !== undefined && attachments !== null;
 	const isThreeColumn = layout === "three-column";
 	const approvalFields = (
@@ -66,10 +77,10 @@ export function ModuleApprovalAuditPanel({
 		<TimelinePanel
 			verticalLayout={isThreeColumn}
 			title="Audit Trail"
-			items={auditTrail}
+			items={displayedAuditTrail}
 			emptyLabel="No audit activity"
 			activityMarkers
-			totalCount={auditTrailTotalCount}
+			totalCount={displayedAuditTotalCount}
 			auditTrailHref={auditTrailHref}
 		/>
 	);

@@ -41,6 +41,7 @@ import { PettyCashReplenishmentQueryKeys } from "@/app/src/services/modules/cash
 import { fetchPettyCashVoucherCopyFromCandidates } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
 import { PettyCashVoucherQueryKeys } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useAuthProfileQuery } from "@/app/src/hooks/auth/useAuthProfileQuery";
 import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
 import { recordPettyCashReplenishmentAuditLog } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentAuditLog";
 import {
@@ -60,6 +61,8 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeBranchName = useAppStore((state) => state.activeBranchName);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const accessToken = useAppStore((state) => state.accessToken);
+  const authProfileQuery = useAuthProfileQuery({ accessToken });
   const { mode } = options;
   const isReadonly = mode === PettyCashReplenishmentActionModes.View;
 
@@ -78,6 +81,9 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   );
   const [errors, setErrors] = useState<PettyCashReplenishmentFormErrors>({});
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [sourcePcvId, setSourcePcvId] = useState("");
+  const [sourcePcvNo, setSourcePcvNo] = useState("");
+  const autoCopiedPcvIdRef = useRef("");
   const hasEditedCurrencyRef = useRef(false);
   const [initialValues, setInitialValues] = useState(values);
   const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
@@ -110,6 +116,8 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   useEffect(() => {
     if (mode === PettyCashReplenishmentActionModes.Add) {
       queueMicrotask(() => void refreshNextTransactionNo());
+      setSourcePcvId(new URLSearchParams(window.location.search).get("sourcePcvId") ?? "");
+      setSourcePcvNo(new URLSearchParams(window.location.search).get("sourcePcvNo") ?? "");
     }
   }, [mode]);
 
@@ -122,6 +130,17 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     values,
   });
 
+  const activeParty = authProfileQuery.data?.activeCompanyId === activeCompanyId ? authProfileQuery.data?.activeParty : null;
+  useEffect(() => {
+    if (mode !== PettyCashReplenishmentActionModes.Add || !activeParty?.partyCode || !activeParty.partyName) return;
+    const applyDefault = (current: PettyCashReplenishmentFormValues) =>
+      current.partyCode || current.partyName
+        ? current
+        : { ...current, partyCode: activeParty.partyCode, partyName: activeParty.partyName };
+    setValues(applyDefault);
+    setInitialValues(applyDefault);
+  }, [mode, activeParty?.partyCode, activeParty?.partyName]);
+
   const totals = useMemo(() => calculatePettyCashReplenishmentTotals(values.entries), [values.entries]);
   const accountingEntries = useMemo(() => createPettyCashReplenishmentAccountingRows(values.entries), [values.entries]);
   const selectedPartyCode = values.partyCode.trim();
@@ -133,11 +152,14 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       activeCompanyId,
       activeBranchId,
       selectedPartyCode,
+      sourcePcvId,
+      sourcePcvNo,
     ],
     queryFn: () =>
       fetchPettyCashVoucherCopyFromCandidates({
         branchUnitId: activeBranchId,
-        partyCode: selectedPartyCode || undefined,
+        partyCode: sourcePcvId ? undefined : selectedPartyCode || undefined,
+        search: sourcePcvNo || undefined,
       }),
     enabled: activeCompanyId !== null && mode === PettyCashReplenishmentActionModes.Add,
   });
@@ -504,6 +526,19 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     toast.success(`Copied ${selectedSources.length} Petty Cash record${selectedSources.length > 1 ? "s" : ""}.`);
   }
 
+  useEffect(() => {
+    if (mode !== PettyCashReplenishmentActionModes.Add || !sourcePcvId || autoCopiedPcvIdRef.current === sourcePcvId || !pettyCashVoucherCandidatesQuery.isSuccess) return;
+    const source = pettyCashVoucherCandidates.find((candidate) => candidate.id === sourcePcvId);
+    autoCopiedPcvIdRef.current = sourcePcvId;
+    if (!source) {
+      toast.error("This Petty Cash Voucher is no longer available for replenishment.");
+      return;
+    }
+    if (!copiedPettyCashReferences.has(source.transactionNo)) {
+      copyFromPettyCash([`${PaymentVoucherCopyPrefixes.PettyCashVoucher}:${source.id}`]);
+    }
+  }, [mode, sourcePcvId, pettyCashVoucherCandidatesQuery.isSuccess, pettyCashVoucherCandidates, copiedPettyCashReferences]);
+
   return {
     accountingEntries,
     duplicateEntry,
@@ -518,6 +553,8 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     closePreview: () => setIsPreviewOpen(false),
     copyFromRecords,
     pettyCashVoucherCopyFromRecords: copyFromRecords,
+    isCopyFromLoading: pettyCashVoucherCandidatesQuery.isFetching,
+    refreshCopyFromRecords: () => pettyCashVoucherCandidatesQuery.refetch(),
     copyFromPettyCashVoucher: copyFromPettyCash,
     currencyOptions: transactionCurrency.currencyOptions,
     discardDraft,

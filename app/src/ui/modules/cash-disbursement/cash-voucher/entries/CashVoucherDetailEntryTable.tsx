@@ -68,7 +68,7 @@ export function CashVoucherDetailEntryTable({
     protectedColumnIds: CashVoucherProtectedDetailColumnIds,
   });
   const displayColumnLabels = useMemo(
-    () => expenseColumnLabels.disbursementType === "Maintenance Type"
+    () => ["Maintenance Type", "Expense/Disbursement Type"].includes(expenseColumnLabels.disbursementType)
       ? { ...expenseColumnLabels, disbursementType: "Disbursement Type" }
       : expenseColumnLabels,
     [expenseColumnLabels],
@@ -179,9 +179,8 @@ export function CashVoucherDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry integratedHeader enableColumnHeaderActions={false} enableColumnResize collapsible collapseOnHeaderClick
+    <ModuleDataEntry enableColumnHeaderActions={false} enableColumnResize
       addButtonLabel="Add Entry"
-      sectionNumber={4}
       title={title}
       emptyRowLabel="row"
       error={errors.lineEntries}

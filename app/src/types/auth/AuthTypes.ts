@@ -166,6 +166,11 @@ export type AuthProfile = {
   companyId?: number | null;
   role?: AuthMembershipRole;
   activeCompanyId: number | null;
+  activeParty?: {
+    partyId: string;
+    partyCode: string;
+    partyName: string;
+  } | null;
   activeAccess: AuthProfileAccess | null;
   access?: AuthProfileAccess | null;
   onboarding: {

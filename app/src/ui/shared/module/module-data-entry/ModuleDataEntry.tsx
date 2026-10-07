@@ -51,7 +51,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   hideHeader = false,
   hideFooter = false,
   isSquare = false,
-  isRowNumberColumnFixed = false,
+  isRowNumberColumnFixed = true,
   rows,
   title,
   onAddColumn,
@@ -112,10 +112,14 @@ export function ModuleDataEntry<TRow extends { id: string }>({
 
   const handleUpdateColumnWidth = useCallback(
     (columnId: string, width: number) => {
-      setResizedColumnWidths((currentWidths) => ({ ...currentWidths, [columnId]: clampColumnWidth(width) }));
+      const column = columns.find((item) => item.id === columnId);
+      setResizedColumnWidths((currentWidths) => ({
+        ...currentWidths,
+        [columnId]: clampColumnWidth(width, column?.preserveWidth ? 70 : undefined),
+      }));
       onUpdateColumnWidth?.(columnId, width);
     },
-    [onUpdateColumnWidth],
+    [columns, onUpdateColumnWidth],
   );
 
   function isNearScrollBottom() {
@@ -133,6 +137,20 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   function handleAddRows(count: number) {
     shouldScrollToBottomAfterAddRef.current = isNearScrollBottom();
     onAddRows(count);
+  }
+
+  function handleResetColumns() {
+    setResizedColumnWidths({});
+    onResetColumns?.();
+  }
+
+  function handleFitColumnWidth(columnId: string) {
+    setResizedColumnWidths((currentWidths) => {
+      const nextWidths = { ...currentWidths };
+      delete nextWidths[columnId];
+      return nextWidths;
+    });
+    onFitColumnWidth?.(columnId);
   }
 
   function renderActions(placement: "footer" | "header") {
@@ -162,7 +180,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         onExport={onExport}
         onImport={onImport}
         onMoveColumn={onMoveColumn}
-        onResetColumns={onResetColumns}
+        onResetColumns={onResetColumns ? handleResetColumns : undefined}
         onToggleColumnRequired={onToggleColumnRequired}
         onToggleColumnVisibility={onToggleColumnVisibility}
         onUpdateColumnHeader={onUpdateColumnHeader}
@@ -222,7 +240,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         onSelectedRowChange={setSelectedRowId}
         onClearRow={onClearRow}
         onDuplicateRow={onDuplicateRow}
-        onFitColumnWidth={onFitColumnWidth}
+        onFitColumnWidth={onFitColumnWidth ? handleFitColumnWidth : undefined}
         onInsertRow={onInsertRow}
         onMoveColumn={onMoveColumn}
         onMoveRow={onMoveRow}

@@ -633,7 +633,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
             className={`${stickySummaryRow ? "sticky bottom-0 z-50 bg-offwhite" : "bg-offwhite/80"} text-sm font-semibold text-darknavy`}
           >
             <tr>
-              <td className="sticky left-0 z-30 w-[5rem] min-w-[5rem] max-w-[5rem] border-t border-darknavy/10 bg-offwhite px-2 py-3 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
+              <td className="sticky left-0 z-30 w-[4rem] min-w-[4rem] max-w-[4rem] border-t border-darknavy/10 bg-offwhite px-2 py-3 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
                 {summaryRowHeader}
               </td>
               {displayColumns.map((column, index) => {
@@ -644,7 +644,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
                   <td
                     key={column.id}
                     className="border-t border-darknavy/10 px-3 py-3 text-right"
-                    style={createColumnWidthStyle(getColumnDisplayWidth(column))}
+                    style={createColumnWidthStyle(getColumnDisplayWidth(column), column.preserveWidth)}
                   >
                     {isLastColumn && summaryEndContent ? (
                       <div className="flex items-center justify-end gap-3">
@@ -673,20 +673,25 @@ function createFullWidthColumns<TRow>(
     return columns;
   }
 
-  const rowNumberColumnWidth = 80;
+  const rowNumberColumnWidth = 64;
   const availableWidth = Math.max(0, containerWidth - rowNumberColumnWidth);
-  const columnWidths = columns.map((column) => clampColumnWidth(column.width ?? 160));
+  const columnWidths = columns.map((column) => column.preserveWidth ? column.width ?? 160 : clampColumnWidth(column.width ?? 160));
   const totalColumnWidth = columnWidths.reduce((totalWidth, width) => totalWidth + width, 0);
+  const stretchableColumnCount = columns.filter((column) => !column.preserveWidth).length;
 
-  if (totalColumnWidth >= availableWidth) {
+  if (totalColumnWidth >= availableWidth || stretchableColumnCount === 0) {
     return columns;
   }
 
   const extraWidth = availableWidth - totalColumnWidth;
-  const extraWidthPerColumn = Math.floor(extraWidth / columns.length);
-  let remainingWidth = extraWidth - extraWidthPerColumn * columns.length;
+  const extraWidthPerColumn = Math.floor(extraWidth / stretchableColumnCount);
+  let remainingWidth = extraWidth - extraWidthPerColumn * stretchableColumnCount;
 
   return columns.map((column, index) => {
+    if (column.preserveWidth) {
+      return column;
+    }
+
     const nextWidth = columnWidths[index] + extraWidthPerColumn + (remainingWidth > 0 ? 1 : 0);
 
     if (remainingWidth > 0) {

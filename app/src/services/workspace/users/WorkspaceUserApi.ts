@@ -1,6 +1,7 @@
 import {
   workspaceUsersControllerCancelInvitationV1,
   workspaceUsersControllerCreateV1,
+  workspaceUsersControllerFindAvailableEmployeePartiesV1,
   workspaceUsersControllerFindAllV1,
   workspaceUsersControllerResendInvitationV1,
   workspaceUsersControllerUpdateV1,
@@ -23,6 +24,13 @@ import type {
   WorkspaceCompanyUserRecord,
   WorkspaceUserStatus,
 } from "@/app/src/types/workspace/WorkspaceCompanyTypes";
+
+export async function GetAvailableWorkspaceEmployeeParties(companyId: string, branchUnitId: string) {
+  return workspaceUsersControllerFindAvailableEmployeePartiesV1(
+    Number(companyId),
+    { branchUnitId: Number(branchUnitId) },
+  );
+}
 
 type WorkspaceUserAssignedUnitApiLike =
   | WorkspaceCompanyUserAssignedUnitApiRecord
@@ -105,6 +113,11 @@ function MapWorkspaceUserFormToRequest(
   const contactNumber = values.contactNumber.trim();
 
   return {
+    partyAssignments: values.partyAssignments?.map((assignment) => ({
+      companyId: Number(assignment.companyId),
+      partyId: assignment.partyId,
+      partyCodeNo: assignment.partyCodeNo,
+    })),
     companyAssignments: values.companyAssignments.map((assignment) => ({
       companyId: Number(assignment.companyId),
       unitIds: assignment.branchIds.map(Number),

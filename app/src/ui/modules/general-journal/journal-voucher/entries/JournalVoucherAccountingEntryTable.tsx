@@ -214,30 +214,6 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
     page.updateLine(rowId, columnId, columnId === "debit" || columnId === "credit" ? 0 : "");
   }
 
-  function createExportRows() {
-    return [
-      visibleColumnOrder.map((columnId) => columnLabels[columnId]),
-      ...page.values.lines.map((line) => visibleColumnOrder.map((columnId) => getLineExportCell(line, columnId))),
-    ];
-  }
-
-  function handleExportCsv() {
-    const csv = createExportRows()
-      .map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(","))
-      .join("\n");
-
-    downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "journal-voucher-entries.csv");
-  }
-
-  function handleExportExcel() {
-    const htmlRows = createExportRows()
-      .map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(String(cell))}</td>`).join("")}</tr>`)
-      .join("");
-    const html = `<!doctype html><html><head><meta charset="utf-8" /></head><body><table>${htmlRows}</table></body></html>`;
-
-    downloadBlob(new Blob([html], { type: "application/vnd.ms-excel;charset=utf-8" }), "journal-voucher-entries.xls");
-  }
-
   return (
     <ModuleDataEntry
       columns={columns}
@@ -247,18 +223,6 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
       inlineCollapsible
       emptyRowLabel="row"
       error={page.errors.lines ?? page.errors.balance}
-      exportOptions={[
-        {
-          id: "csv",
-          label: "CSV",
-          onSelect: handleExportCsv,
-        },
-        {
-          id: "excel",
-          label: "Excel",
-          onSelect: handleExportExcel,
-        },
-      ]}
       summaryEndContent={
         <span className={joinClasses("text-sm font-semibold", page.totals.isBalanced ? "text-emerald-700" : "text-coralpink")}>
           Variance: {formatJournalVoucherAmount(Math.abs(page.totals.variance))}
@@ -850,18 +814,4 @@ function calculateLineColumnFitWidth({
 
 function estimateTextWidth(value: string, padding: number) {
   return clampColumnWidth(value.trim().length * 7.5 + padding);
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
-function escapeHtml(value: string) {
-  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }

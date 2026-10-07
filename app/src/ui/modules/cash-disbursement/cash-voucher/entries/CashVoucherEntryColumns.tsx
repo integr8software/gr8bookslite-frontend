@@ -55,6 +55,7 @@ export function createCashVoucherAccountingEntryColumns({
     accountCode: {
       header: columnLabels.accountCode,
       id: "accountCode",
+      preserveWidth: true,
       width: columnWidths.accountCode,
       widthClassName: "w-[12rem]",
       renderCell: (entry, _rowIndex, context) => (
@@ -75,7 +76,7 @@ export function createCashVoucherAccountingEntryColumns({
           readOnly={isReadonly}
           isClearable
           className={moduleDataEntryDropdownClassName}
-          placeholder="Select Account Title"
+          placeholder=""
           searchPlaceholder="Search Account Title"
           onOpen={onAccountTitleLookupOpen}
           onChange={() => undefined}
@@ -92,19 +93,21 @@ export function createCashVoucherAccountingEntryColumns({
     debit: {
       header: columnLabels.debit,
       id: "debit",
+      preserveWidth: true,
       width: columnWidths.debit,
       widthClassName: "w-[11rem]",
       renderCell: (entry) => (
-        <ModuleDataEntryReadonlyCell align="right" value={Number(entry.debit) !== 0 ? formatAmount(entry.debit) : "0.00"} />
+        <ModuleDataEntryReadonlyCell align="right" value={Number(entry.debit ?? 0) !== 0 ? formatAmount(entry.debit) : null} />
       ),
     },
     credit: {
       header: columnLabels.credit,
       id: "credit",
+      preserveWidth: true,
       width: columnWidths.credit,
       widthClassName: "w-[11rem]",
       renderCell: (entry) => (
-        <ModuleDataEntryReadonlyCell align="right" value={Number(entry.credit) !== 0 ? formatAmount(entry.credit) : "0.00"} />
+        <ModuleDataEntryReadonlyCell align="right" value={Number(entry.credit ?? 0) !== 0 ? formatAmount(entry.credit) : null} />
       ),
     },
     particulars: {
@@ -119,6 +122,7 @@ export function createCashVoucherAccountingEntryColumns({
           value={entry.particulars ?? entry.remarks ?? ""}
           isReadonly={isReadonly}
           dialogTitle="Particulars"
+          placeholder=""
           textareaId={`${context.fieldId}-dialog`}
           onChange={(value) => onUpdateEntry(entry.id, "particulars", value)}
         />
@@ -127,6 +131,7 @@ export function createCashVoucherAccountingEntryColumns({
     partyCode: {
       header: columnLabels.partyCode,
       id: "partyCode",
+      preserveWidth: true,
       width: columnWidths.partyCode,
       widthClassName: "w-[10rem]",
       renderCell: (entry, _rowIndex, context) => (
@@ -158,7 +163,7 @@ export function createCashVoucherAccountingEntryColumns({
             className={moduleDataEntryDropdownClassName}
             isClearable
             options={partyOptions}
-            placeholder="Select Party Name"
+            placeholder=""
             searchPlaceholder="Search Party Name"
             readOnly={isReadonly}
             value={dropdownValue}
@@ -223,6 +228,7 @@ export function createCashVoucherAccountingEntryColumns({
     responsibilityCenterCode: {
       header: columnLabels.responsibilityCenterCode,
       id: "responsibilityCenterCode",
+      preserveWidth: true,
       width: columnWidths.responsibilityCenterCode,
       widthClassName: "w-[11rem]",
       renderCell: (entry) => {
@@ -235,6 +241,7 @@ export function createCashVoucherAccountingEntryColumns({
     responsibilityCenter: {
       header: columnLabels.responsibilityCenter,
       id: "responsibilityCenter",
+      preserveWidth: true,
       width: columnWidths.responsibilityCenter,
       widthClassName: "w-[15rem]",
       renderCell: (entry) => <ModuleDataEntryReadonlyCell value={entry.responsibilityCenter ?? ""} />,
@@ -242,6 +249,7 @@ export function createCashVoucherAccountingEntryColumns({
     vatType: {
       header: columnLabels.vatType,
       id: "vatType",
+      preserveWidth: true,
       width: columnWidths.vatType,
       widthClassName: "w-[18rem]",
       renderCell: (entry) => (
@@ -250,7 +258,7 @@ export function createCashVoucherAccountingEntryColumns({
           isClearable
           menuMinWidth={360}
           options={vatOptions ?? []}
-          placeholder="Select VAT Type"
+          placeholder=""
           searchPlaceholder="Search VAT Type"
           readOnly={isReadonly}
           value={isGeneratedVatEntry(entry) ? getVatTaxOptionValue(taxCodes, entry.vatTypeId, entry.vatType ?? entry.taxDetails?.vatCode ?? "") : ""}
@@ -270,6 +278,7 @@ export function createCashVoucherAccountingEntryColumns({
     ewtCode: {
       header: columnLabels.ewtCode,
       id: "ewtCode",
+      preserveWidth: true,
       width: columnWidths.ewtCode,
       widthClassName: "w-[12rem]",
       renderCell: (entry) => (
@@ -278,7 +287,7 @@ export function createCashVoucherAccountingEntryColumns({
           isClearable
           optionViewToggle
           options={ewtOptions ?? []}
-          placeholder="Select EWT Code"
+          placeholder=""
           searchPlaceholder="Search tax name, code, rate, or description"
           readOnly={isReadonly}
           value={isGeneratedEwtEntry(entry) ? (entry.ewtCode ?? entry.taxDetails?.ewtCode ?? "") : ""}
@@ -322,6 +331,7 @@ export function createCashVoucherExpenseEntryColumns({
       ...accountingColumns.partyCode,
       header: expenseColumnLabels.partyCode,
       id: "partyCode",
+      preserveWidth: true,
       width: expenseColumnWidths.partyCode,
     },
     partyName: {
@@ -343,6 +353,7 @@ export function createCashVoucherExpenseEntryColumns({
         return (
           <ChartAccountDropdown
             accounts={disbursementAccounts}
+            showAccountTypeFallback={false}
             accountCode={entry.accountCode}
             ariaInvalid={isInvalid}
             value={entry.disbursementType || entry.accountName}
@@ -378,6 +389,7 @@ export function createCashVoucherExpenseEntryColumns({
     amount: {
       header: expenseColumnLabels.amount,
       id: "amount",
+      preserveWidth: true,
       width: expenseColumnWidths.amount,
       widthClassName: "w-[10rem]",
       renderCell: (entry, _rowIndex, context) => {
@@ -406,6 +418,7 @@ export function createCashVoucherExpenseEntryColumns({
     netAmount: {
       header: expenseColumnLabels.netAmount,
       id: "netAmount",
+      preserveWidth: true,
       width: expenseColumnWidths.netAmount,
       widthClassName: "w-[9rem]",
       renderCell: (entry) => <ModuleDataEntryReadonlyCell align="right" value={formatAmount(entry.taxDetails.netAmount)} />,
@@ -459,6 +472,7 @@ export function createCashVoucherExpenseEntryColumns({
     vatPercent: {
       header: expenseColumnLabels.vatPercent,
       id: "vatPercent",
+      preserveWidth: true,
       width: expenseColumnWidths.vatPercent,
       widthClassName: "w-[8rem]",
       renderCell: (entry) => <ModuleDataEntryReadonlyCell align="right" value={`${formatAmount(entry.taxDetails.vatPercent)}%`} />,
@@ -466,6 +480,7 @@ export function createCashVoucherExpenseEntryColumns({
     vatAmount: {
       header: expenseColumnLabels.vatAmount,
       id: "vatAmount",
+      preserveWidth: true,
       width: expenseColumnWidths.vatAmount,
       widthClassName: "w-[9rem]",
       renderCell: (entry) => <ModuleDataEntryReadonlyCell align="right" value={formatAmount(entry.taxDetails.vatAmount)} />,
@@ -516,6 +531,7 @@ export function createCashVoucherExpenseEntryColumns({
     ewtPercent: {
       header: expenseColumnLabels.ewtPercent,
       id: "ewtPercent",
+      preserveWidth: true,
       width: expenseColumnWidths.ewtPercent,
       widthClassName: "w-[8rem]",
       renderCell: (entry) => <ModuleDataEntryReadonlyCell align="right" value={`${formatAmount(entry.taxDetails.ewtPercent)}%`} />,
@@ -523,6 +539,7 @@ export function createCashVoucherExpenseEntryColumns({
     ewtAmount: {
       header: expenseColumnLabels.ewtAmount,
       id: "ewtAmount",
+      preserveWidth: true,
       width: expenseColumnWidths.ewtAmount,
       widthClassName: "w-[9rem]",
       renderCell: (entry) => <ModuleDataEntryReadonlyCell align="right" value={formatAmount(entry.taxDetails.ewtAmount)} />,
@@ -539,6 +556,16 @@ export function createCashVoucherExpenseEntryColumns({
       header: expenseColumnLabels.particulars,
       id: "particulars",
       width: expenseColumnWidths.particulars,
+    },
+    responsibilityCenterCode: {
+      header: expenseColumnLabels.responsibilityCenterCode,
+      id: "responsibilityCenterCode",
+      width: expenseColumnWidths.responsibilityCenterCode,
+      widthClassName: "w-[11rem]",
+      renderCell: (entry) => {
+        const selectedCenter = responsibilityCenterOptions.find((option) => option.value === entry.responsibilityCenter);
+        return <ModuleDataEntryReadonlyCell value={selectedCenter?.selectedDetails ?? ""} />;
+      },
     },
     responsibilityCenter: {
       header: expenseColumnLabels.responsibilityCenter,

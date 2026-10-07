@@ -34,6 +34,7 @@ import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFor
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
 import { ModuleScopePcr, usePettyCashReplenishmentApprovalAudit } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-replenishment/usePettyCashReplenishmentApprovalAudit";
 import { recordPettyCashReplenishmentAuditLog } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentAuditLog";
+import { PettyCashWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/PettyCashWorkflowTracker";
 
 export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashReplenishmentActionMode }) {
   const router = useRouter();
@@ -67,6 +68,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     hasApprovalSetup,
     page,
   });
+  const firstPettyCashVoucher = page.values.entries.find((entry) => entry.pettyCashVoucherId || entry.pettyCashNo);
 
   async function handleConfirmStatusAction() {
     if (!confirmation) return;
@@ -123,6 +125,12 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
           approvalRemarks={approvalRemarks}
           onApprovalRemarksChange={setApprovalRemarks}
         />
+        <PettyCashWorkflowTracker
+          currentStep="PCR"
+          pcv={firstPettyCashVoucher ? { id: firstPettyCashVoucher.pettyCashVoucherId, no: firstPettyCashVoucher.pettyCashNo } : undefined}
+          pcr={{ id: page.record?.id, no: page.values.transactionNo }}
+          canCreatePayment={mode === "view" && page.record?.status === PettyCashReplenishmentStatuses.Saved}
+        />
         <PettyCashReplenishmentDetailsFields
           canAddPartyName={partyStore.permissions.canCreate}
           canAddProjectName={projectStore.permissions.canCreate}
@@ -143,6 +151,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
         />
         <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
           <ModuleApprovalAuditPanel compact layout="three-column"
+            moduleScope="PCR" moduleName="Petty Cash Replenishment" recordId={page.record?.id}
             attachments={<PettyCashReplenishmentFileAttachmentFields page={page} />}
             approvalDetails={hasApprovalSetup && page.values.status === PettyCashReplenishmentStatuses.ForApproval && approvalTransaction ?
               <PettyCashReplenishmentApprovalDetail

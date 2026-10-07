@@ -463,6 +463,8 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     partyOptions,
     projectOptions,
     purchaseOrderCopyRecords,
+    isCopyFromLoading: purchaseOrderCopyCandidatesQuery.isFetching,
+    refreshCopyFromRecords: () => purchaseOrderCopyCandidatesQuery.refetch(),
     record,
     refreshRecord,
     responsibilityCenterOptions,

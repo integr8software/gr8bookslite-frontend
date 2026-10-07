@@ -163,6 +163,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
             layout="three-column"
             moduleScope="CA"
             moduleName="Cash Advance"
+            recordId={form.record?.id}
             attachments={
               <CashAdvanceFileAttachmentFields
                 attachments={form.values.attachments}

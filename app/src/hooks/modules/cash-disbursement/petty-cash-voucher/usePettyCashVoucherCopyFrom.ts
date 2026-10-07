@@ -68,5 +68,5 @@ export function usePettyCashVoucherCopyFrom(page: PettyCashVoucherActionPageStat
     }
   }
 
-  return { apply, isApplying, records, refresh: () => query.refetch() };
+  return { apply, isApplying, isLoading: query.isFetching, records, refresh: () => query.refetch() };
 }

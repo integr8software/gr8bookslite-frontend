@@ -674,7 +674,7 @@ export function AppAdvancedDropdown({
 				<div
 					className={joinClasses(
 						"flex items-center gap-2",
-						readOnly ? "pr-0" : canClearSelection ? "pr-14" : "pr-8",
+						readOnly ? "pr-0" : canClearSelection ? "pr-10" : "pr-8",
 						isMultiple ? "min-h-7" : "h-full",
 					)}
 				>
@@ -720,7 +720,7 @@ export function AppAdvancedDropdown({
 						)}
 					</div>
 					{readOnly ? null : (
-						<div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
+						<div className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0">
 							{canClearSelection ? (
 								<button
 									type="button"

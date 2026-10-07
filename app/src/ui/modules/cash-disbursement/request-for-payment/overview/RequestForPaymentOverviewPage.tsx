@@ -52,6 +52,7 @@ export function RequestForPaymentOverviewPage() {
       >
         <ModuleTable
           variant="embedded"
+          density="compact"
           emptyDescription="Adjust the filters or create a new payment request."
           emptyTitle="No Payment Request Transactions Found"
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}

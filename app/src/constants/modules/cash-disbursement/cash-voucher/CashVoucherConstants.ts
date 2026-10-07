@@ -156,21 +156,22 @@ export const CashVoucherDefaultSorting: SortingState = [{ id: "documentDate", de
 
 // Detail entry table columns
 export const CashVoucherDetailColumns = [
-  { id: "partyCode", label: "Party Code", width: 110, defaultVisible: false, protected: false },
-  { id: "partyName", label: "Party Name", width: 220, defaultVisible: true, protected: false },
-  { id: "disbursementType", label: "Disbursement Type", width: 205, defaultVisible: true, protected: true },
+  { id: "partyCode", label: "Party Code", width: 100, defaultVisible: false, protected: false },
+  { id: "partyName", label: "Party Name", width: 180, defaultVisible: true, protected: false },
+  { id: "disbursementType", label: "Disbursement Type", width: 190, defaultVisible: true, protected: true },
   { id: "amount", label: "Gross Amount", width: 120, defaultVisible: true, protected: true },
-  { id: "vatCode", label: "VAT Type", width: 220, defaultVisible: true, protected: false },
-  { id: "vatPercent", label: "VAT %", width: 75, defaultVisible: false, protected: false },
-  { id: "vatAmount", label: "VAT Amount", width: 125, defaultVisible: false, protected: false },
-  { id: "netAmount", label: "Net of VAT", width: 120, defaultVisible: false, protected: false },
-  { id: "ewtCode", label: "EWT Code", width: 175, defaultVisible: true, protected: false },
-  { id: "ewtPercent", label: "EWT %", width: 75, defaultVisible: false, protected: false },
-  { id: "ewtAmount", label: "EWT Amount", width: 110, defaultVisible: false, protected: false },
+  { id: "vatCode", label: "VAT Type", width: 160, defaultVisible: true, protected: false },
+  { id: "vatPercent", label: "VAT %", width: 70, defaultVisible: false, protected: false },
+  { id: "vatAmount", label: "VAT Amount", width: 100, defaultVisible: true, protected: false },
+  { id: "netAmount", label: "Net of VAT", width: 90, defaultVisible: true, protected: false },
+  { id: "ewtCode", label: "EWT Code", width: 125, defaultVisible: true, protected: false },
+  { id: "ewtPercent", label: "EWT %", width: 70, defaultVisible: false, protected: false },
+  { id: "ewtAmount", label: "EWT Amount", width: 115, defaultVisible: true, protected: false },
   { id: "disburseAmount", label: "Net Disbursement", width: 140, defaultVisible: true, protected: false },
-  { id: "responsibilityCenter", label: "Responsibility Center", width: 235, defaultVisible: false, protected: false },
-  { id: "particulars", label: "Particulars", width: 200, defaultVisible: true, protected: false },
-  { id: "refId", label: "Reference No", width: 140, defaultVisible: true, protected: false },
+  { id: "responsibilityCenterCode", label: "Responsibility Center Code", width: 200, defaultVisible: false, protected: false },
+  { id: "responsibilityCenter", label: "Responsibility Center", width: 190, defaultVisible: false, protected: false },
+  { id: "particulars", label: "Particulars", width: 155, defaultVisible: true, protected: false },
+  { id: "refId", label: "Reference No", width: 115, defaultVisible: true, protected: false },
 ] as const satisfies readonly CashVoucherEntryColumnConfig<CashVoucherDetailColumnId>[];
 
 // Derived order, labels, widths, and visibility settings for detail entries
@@ -190,18 +191,18 @@ export const CashVoucherProtectedDetailColumnIds = new Set<CashVoucherDetailColu
 
 // Accounting entry table columns
 export const CashVoucherAccountingColumns = [
-  { id: "partyCode", label: "Party Code", width: 155, defaultVisible: true, protected: false },
+  { id: "partyCode", label: "Party Code", width: 100, defaultVisible: false, protected: false },
   { id: "partyName", label: "Party Name", width: 220, defaultVisible: true, protected: false },
-  { id: "accountCode", label: "Account Code", width: 205, defaultVisible: true, protected: false },
+  { id: "accountCode", label: "Account Code", width: 160, defaultVisible: true, protected: false },
   { id: "accountName", label: "Account Title", width: 220, defaultVisible: true, protected: true },
-  { id: "debit", label: "Debit", width: 135, defaultVisible: true, protected: true },
-  { id: "credit", label: "Credit", width: 135, defaultVisible: true, protected: true },
-  { id: "vatType", label: "VAT Type", width: 220, defaultVisible: true, protected: false },
-  { id: "ewtCode", label: "EWT Code", width: 175, defaultVisible: true, protected: false },
-  { id: "responsibilityCenterCode", label: "Responsibility Center Code", width: 240, defaultVisible: false, protected: false },
-  { id: "responsibilityCenter", label: "Responsibility Center", width: 235, defaultVisible: false, protected: false },
+  { id: "debit", label: "Debit", width: 105, defaultVisible: true, protected: true },
+  { id: "credit", label: "Credit", width: 105, defaultVisible: true, protected: true },
+  { id: "vatType", label: "VAT Type", width: 160, defaultVisible: false, protected: false },
+  { id: "ewtCode", label: "EWT Code", width: 135, defaultVisible: false, protected: false },
+  { id: "responsibilityCenterCode", label: "Responsibility Center Code", width: 200, defaultVisible: false, protected: false },
+  { id: "responsibilityCenter", label: "Responsibility Center", width: 190, defaultVisible: false, protected: false },
   { id: "particulars", label: "Particulars", width: 260, defaultVisible: true, protected: false },
-  { id: "refId", label: "Reference No", width: 170, defaultVisible: true, protected: false },
+  { id: "refId", label: "Reference No", width: 170, defaultVisible: false, protected: false },
 ] as const satisfies readonly CashVoucherEntryColumnConfig<CashVoucherAccountingColumnId>[];
 
 // Derived order, labels, widths, and visibility settings for accounting entries

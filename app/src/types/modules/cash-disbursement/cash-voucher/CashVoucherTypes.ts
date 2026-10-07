@@ -63,6 +63,7 @@ export type CashVoucherDetailColumnId =
   | "partyName"
   | "particulars"
   | "responsibilityCenter"
+  | "responsibilityCenterCode"
   | "refId";
 
 export type CashVoucherEntryColumnConfig<TId extends string> = {
@@ -396,6 +397,7 @@ export type CashVoucherFieldUpdater<TValues> = <TKey extends keyof TValues>(fiel
 export type CashVoucherActionHeaderProps = {
   copyFromRecords?: AppCopyFromRecord[];
   copyFromSources?: string[];
+  isCopyFromLoading?: boolean;
   partyName?: string;
   hasApprovalSetup?: boolean;
   hasDiscardableChanges: boolean;
@@ -410,6 +412,7 @@ export type CashVoucherActionHeaderProps = {
   onCancelSubmit: () => void;
   onConfirmSubmit: () => void;
   onCopyFrom?: (recordIds: string[]) => void;
+  onCopyFromRefresh?: () => Promise<unknown> | void;
   onPreview?: (format: VoucherReportPreviewFormat) => void;
   onSaveDraft?: () => void;
   onSubmit?: () => void;

@@ -428,6 +428,7 @@ export async function fetchPettyCashReplenishmentCopyFromCandidates(params: {
   page?: number;
   partyCode?: string | null;
   partyName?: string | null;
+  search?: string;
   target: "cash-voucher" | "disbursement-voucher";
 }) {
   const response = await ApiClient.get<{ records: PettyCashReplenishmentCopyFromCandidate[] }>(
@@ -439,6 +440,7 @@ export async function fetchPettyCashReplenishmentCopyFromCandidates(params: {
         page: params.page ?? 1,
         partyCode: params.partyCode,
         partyName: params.partyName,
+        search: params.search,
         target: params.target,
       }),
     },

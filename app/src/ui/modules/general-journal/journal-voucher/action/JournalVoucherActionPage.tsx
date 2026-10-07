@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MultiCurrencyCatalog } from "@/app/src/data/modules/system-administration/multi-currency-setup/MultiCurrencySetupData";
+import { WorkspaceAuditLogsHref } from "@/app/src/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { useJournalVoucherLookups } from "@/app/src/hooks/modules/general-journal/journal-voucher/useJournalVoucher";
 import { useJournalVoucherFormPage } from "@/app/src/hooks/modules/general-journal/journal-voucher/useJournalVoucherFormPage";
+import { useTransactionAuditTrail } from "@/app/src/hooks/shared/audit-logs/useTransactionAuditTrail";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 import {
@@ -38,6 +40,30 @@ export function JournalVoucherActionPage() {
   const isCurrencyRateFocusedRef = useRef(false);
   const currencyOptions = useMemo(() => createJournalVoucherCurrencyDropdownOptions(), []);
   const taxCodes = useMemo(() => journalVoucherLookups.data?.taxCodes ?? [], [journalVoucherLookups.data?.taxCodes]);
+  const audit = useTransactionAuditTrail("Journal Voucher", page.existingRecord?.id);
+  const auditTrailHref = `${WorkspaceAuditLogsHref}?module=${encodeURIComponent("Journal Voucher")}&dateRange=all`;
+  const status = page.values.status;
+  const approvalHistory = [
+    {
+      label: "Voucher created",
+      detail: "Journal voucher was created.",
+      completed: Boolean(page.existingRecord),
+      active: !page.existingRecord,
+    },
+    {
+      label: status === "Draft" ? "Submit for approval" : "Submitted for approval",
+      detail: status === "Draft" ? "Waiting for submission." : "Voucher entered the approval workflow.",
+      completed: status !== "Draft",
+      active: status === "Draft" && Boolean(page.existingRecord),
+    },
+    {
+      label: status === "Posted" ? "Approved" : status === "Disapproved" ? "Disapproved" : status === "Cancelled" ? "Cancelled" : "Approval routing",
+      detail: status === "For Approval" ? "Waiting for an approver to be assigned." : `Current transaction status: ${status}.`,
+      completed: status === "Posted",
+      rejected: status === "Disapproved",
+      active: status === "For Approval",
+    },
+  ];
 
   useEffect(() => {
     if (!isCurrencyRateFocusedRef.current) {
@@ -161,14 +187,17 @@ export function JournalVoucherActionPage() {
 
         <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={setPartyAddLineId} page={page} />
 
-        <ModuleSection number={4} title="Attachments, Approvals & Audit" flush collapsible>
+        <ModuleSection number={4} title="Attachments, Approval & Audit" flush collapsible>
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"
-            currentApprover="-"
-            approvalLevel="-"
-            approvalHistory={[{ label: "Approval history is not available for Journal Vouchers." }]}
-            auditTrail={[{ label: "Audit history is not available for Journal Vouchers." }]}
+            currentApprover={status === "For Approval" ? "Pending approver" : "-"}
+            approvalLevel="Level 1"
+            remarks={page.values.remarks}
+            approvalHistory={approvalHistory}
+            auditTrail={audit.timeline}
+            auditTrailTotalCount={audit.total}
+            auditTrailHref={auditTrailHref}
             attachments={<p className="text-sm text-darknavy/60">Attachments are not available for Journal Vouchers.</p>}
           />
         </ModuleSection>

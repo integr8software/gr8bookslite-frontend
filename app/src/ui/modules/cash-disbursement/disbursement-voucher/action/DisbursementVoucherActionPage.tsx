@@ -41,6 +41,8 @@ import { useRouter } from "next/navigation";
 import { useAccountsPayableVoucherStore } from "@/app/src/hooks/modules/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
 import { usePurchaseOrderStore } from "@/app/src/hooks/modules/purchasing/purchase-order/usePurchaseOrder";
 import { usePurchaseRequestStore } from "@/app/src/hooks/modules/purchasing/purchase-request/usePurchaseRequest";
+import { getPettyCashReplenishmentReference, usePettyCashWorkflowSource } from "@/app/src/hooks/modules/cash-disbursement/shared/usePettyCashWorkflowSource";
+import { PettyCashWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/PettyCashWorkflowTracker";
 
 export function DisbursementVoucherActionPage({ mode }: { mode: DisbursementVoucherActionMode }) {
   return (
@@ -87,6 +89,8 @@ function DisbursementVoucherActionShell({
 
 function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: DisbursementVoucherActionPageState }) {
   const router = useRouter();
+  const pettyCashSource = usePettyCashWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourcePcrId);
+  const isPettyCashFlow = Boolean(voucherAction.sourcePcrId || getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const apvRecords = useAccountsPayableVoucherStore((state) => state.records);
   const purchaseOrders = usePurchaseOrderStore((state) => state.orders);
   const purchaseRequests = usePurchaseRequestStore((state) => state.requests);
@@ -102,11 +106,18 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       )
     : undefined;
   const sourceApvReference = sourceApvRecord?.sourceNo ? `APV:${sourceApvRecord.sourceNo}` : "";
+  const ownReferenceNumbers = [voucherAction.values.voucherNo, voucherAction.values.transactionId]
+    .map((number) => number.trim().toUpperCase())
+    .filter(Boolean);
   const linkedReferenceNumbers =
     sourceApvReference && !voucherReferenceNumbers.some((reference) => reference.toLowerCase() === sourceApvReference.toLowerCase())
       ? [...voucherReferenceNumbers, sourceApvReference]
       : voucherReferenceNumbers;
-  const referenceRows: ModuleReferenceRow[] = linkedReferenceNumbers.map((reference) => {
+  const fallbackSourceModule = voucherAction.values.referenceModule === "Disbursement Voucher" ? undefined : voucherAction.values.referenceModule;
+  const referenceRows: ModuleReferenceRow[] = linkedReferenceNumbers.filter((reference) => {
+    const normalized = reference.toUpperCase();
+    return !ownReferenceNumbers.some((number) => normalized === number || normalized === `DV:${number}`);
+  }).map((reference) => {
     const separatorIndex = reference.indexOf(":");
     const sourcePrefix = separatorIndex >= 0 ? reference.slice(0, separatorIndex).trim() : "";
     const moduleRefNo = separatorIndex >= 0 ? reference.slice(separatorIndex + 1).trim() : reference;
@@ -118,7 +129,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
 
     return {
       moduleRefNo,
-      sourceModule: sourceRecord?.source ?? (sourcePrefix === AccountsPayableVoucherModuleCode ? "Accounts Payable Voucher" : voucherAction.values.referenceModule),
+      sourceModule: sourceRecord?.source ?? (sourcePrefix === AccountsPayableVoucherModuleCode ? "Accounts Payable Voucher" : fallbackSourceModule),
       referenceDate: sourceRecord?.documentDate || "-",
     };
   });
@@ -179,15 +190,15 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       completed: true,
     },
     {
-      label: status === DisbursementVoucherStatuses.Draft ? "Submit for approval" : "Submitted for approval",
-      detail: status === DisbursementVoucherStatuses.Draft ? "Waiting for submission." : "Voucher entered the approval workflow.",
+      label: status === DisbursementVoucherStatuses.Draft ? "Submit voucher" : status === DisbursementVoucherStatuses.ForApproval ? "Submitted for approval" : "Voucher saved",
+      detail: status === DisbursementVoucherStatuses.Draft ? "Waiting for submission." : status === DisbursementVoucherStatuses.ForApproval ? "Voucher entered the approval workflow." : "Voucher was saved.",
       completed: status !== DisbursementVoucherStatuses.Draft,
       active: status === DisbursementVoucherStatuses.Draft,
     },
     {
       label:
         status === DisbursementVoucherStatuses.Posted
-          ? "Approved"
+          ? "Posted"
           : status === DisbursementVoucherStatuses.Disapproved
             ? "Disapproved"
             : status === DisbursementVoucherStatuses.Cancelled
@@ -207,6 +218,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     <>
       <DisbursementVoucherActionHeader
         copyFromRecords={voucherAction.copyFromRecords}
+        isCopyFromLoading={voucherAction.isCopyFromLoading}
         copyFromSources={DisbursementVoucherCopySources}
         partyName={voucherAction.values.partyName}
         hasDiscardableChanges={voucherAction.hasDiscardableChanges}
@@ -221,10 +233,19 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onCancelSubmit={voucherAction.cancelDisbursementVoucherSubmit}
         onConfirmSubmit={voucherAction.confirmDisbursementVoucherSubmit}
         onCopyFrom={voucherAction.handleCopyFrom}
+        onCopyFromRefresh={voucherAction.refreshCopyFromRecords}
         onPreview={() => voucherAction.setIsReportPreviewOpen(true)}
         onSaveDraft={() => voucherAction.requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.Draft)}
         onSubmit={() => voucherAction.requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.ForApproval)}
       />
+      {isPettyCashFlow ? (
+        <PettyCashWorkflowTracker
+          currentStep="DV"
+          pcv={pettyCashSource.data?.pcv}
+          pcr={pettyCashSource.data?.pcr ?? { no: getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo) }}
+          paymentNo={voucherAction.values.voucherNo}
+        />
+      ) : (
       <ModuleTransactionTracker
         currentStep="DV"
         onStepClick={handleTrackerStepClick}
@@ -267,6 +288,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
           },
         ]}
       />
+      )}
       <DisbursementVoucherDetailsFields
         bankInformation={requiresBankInformation ? (
           <DisbursementVoucherBankInformationFields
@@ -304,10 +326,10 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onPaymentTypeChange={voucherAction.handlePaymentTypeChange}
         onUpdateField={voucherAction.updateField}
       />
-      <ModuleReferenceTable rows={referenceRows} number={3} collapsible />
+      <ModuleReferenceTable rows={referenceRows} number={3} collapsible matchDataEntrySizing />
       <DisbursementVoucherEntrySection
         bankAccount={voucherAction.selectedBankAccount}
-        canAddExpenseType={voucherAction.defaultAccountStore.permissions.canCreate}
+        canAddDisbursementType={voucherAction.defaultAccountStore.permissions.canCreate}
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}
         canAddResponsibilityCenter={voucherAction.responsibilityCenterStore.permissions.canCreate}
         chartAccountOptions={voucherAction.chartAccountOptions}
@@ -325,7 +347,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         totalCredit={voucherAction.totalCredit}
         totalDebit={voucherAction.totalDebit}
         onAddEntries={voucherAction.handleAddEntries}
-        onAddExpenseType={() => voucherAction.setIsDisbursementTypeDrawerOpen(true)}
+        onAddDisbursementType={() => voucherAction.setIsDisbursementTypeDrawerOpen(true)}
         onAddPartyName={() => voucherAction.setIsPartyNameDrawerOpen(true)}
         onAddResponsibilityCenter={voucherAction.handleOpenResponsibilityCenterDrawer}
         onClearEntries={voucherAction.handleClearEntries}
@@ -342,7 +364,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
           compact
           layout="three-column"
           currentApprover={status === DisbursementVoucherStatuses.ForApproval ? "Pending approver" : "-"}
-          approvalLevel="Level 1"
+          approvalLevel={status === DisbursementVoucherStatuses.ForApproval ? "Level 1" : "-"}
           remarks={voucherAction.values.remarks}
           approvalHistory={approvalHistory}
           auditTrail={audit.timeline}
@@ -378,6 +400,7 @@ function DisbursementVoucherActionDialogs({ voucherAction }: { voucherAction: Di
         isOpen={!voucherAction.isReadonly && voucherAction.isBankMasterfileDrawerOpen}
         mode="add"
         onClose={() => voucherAction.setIsBankMasterfileDrawerOpen(false)}
+        onSaved={(bank) => voucherAction.handleBankAccountChange(bank.accountCode, bank)}
       />
       <PartyManagementDrawer
         isOpen={!voucherAction.isReadonly && voucherAction.isPartyNameDrawerOpen}

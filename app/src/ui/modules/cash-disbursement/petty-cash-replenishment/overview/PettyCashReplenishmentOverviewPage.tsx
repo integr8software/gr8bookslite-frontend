@@ -49,6 +49,7 @@ export function PettyCashReplenishmentOverviewPage() {
       <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm" data-spotlight-id="maintenance-table">
         <ModuleTable
           variant="embedded"
+          density="compact"
           emptyDescription="Try another replenishment no., remarks, date range, amount range, or status."
           emptyTitle="No Petty Cash Replenishments Found"
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}

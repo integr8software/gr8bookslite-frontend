@@ -6,6 +6,11 @@
   [data-module-data-entry-table] :is(th, td) * {
     color: #000 !important;
   }
+
+  [data-module-data-entry-table] :is(input, textarea)::placeholder {
+    color: #000 !important;
+    opacity: 1;
+  }
 }
 
 :root {
@@ -773,6 +778,12 @@ select.app-select-control:not(:disabled) {
   -webkit-text-fill-color: var(--input-text-muted) !important;
 }
 
+.app-data-entry-field.transaction-exchange-rate:read-only {
+  background-color: var(--input-surface-focus) !important;
+  color: var(--input-text) !important;
+  -webkit-text-fill-color: var(--input-text) !important;
+}
+
 .transaction-readonly-placeholder::placeholder {
   color: rgba(33, 39, 56, 0.35) !important;
   -webkit-text-fill-color: rgba(33, 39, 56, 0.35) !important;
@@ -791,6 +802,12 @@ select.app-select-control:not(:disabled) {
   color: var(--input-text-muted) !important;
   opacity: 1 !important;
   -webkit-text-fill-color: var(--input-text-muted) !important;
+}
+
+:root[data-app-theme="midnight-dark"] .app-data-entry-field.transaction-exchange-rate:read-only {
+  background-color: var(--input-surface-focus) !important;
+  color: var(--input-text) !important;
+  -webkit-text-fill-color: var(--input-text) !important;
 }
 
 :root[data-app-theme="midnight-dark"] .transaction-readonly-placeholder::placeholder {
@@ -1333,6 +1350,33 @@ button {
 .module-data-entry-compact [data-entry-cell] > .flex.h-10 {
   height: 2rem !important;
   min-height: 2rem !important;
+}
+
+[data-module-data-entry-table] {
+  scrollbar-color: rgb(var(--skyblue-rgb) / 0.6) transparent;
+  scrollbar-width: thin;
+}
+
+[data-module-data-entry-table]::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+[data-module-data-entry-table]::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+[data-module-data-entry-table]::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgb(var(--skyblue-rgb) / 0.6);
+}
+
+[data-module-data-entry-table]::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--skyblue-rgb) / 0.8);
+}
+
+[data-module-data-entry-table]::-webkit-scrollbar-button {
+  display: none;
 }
 
 .module-table-scrollbar-hidden,

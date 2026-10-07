@@ -71,10 +71,12 @@ export function AdvancesToSuppliersActionHeader({ onPreview, page }: { onPreview
             <ReportPreviewAction onPreview={onPreview} />
             {page.mode === "add" ? (
               <AppCopyFromDropdown
+                isLoading={page.isCopyFromLoading}
                 records={page.purchaseOrderCopyRecords}
                 selectionMode="single"
                 sources={["Purchase Order"]}
                 onApply={page.copyFromPurchaseOrder}
+                onRefresh={page.refreshCopyFromRecords}
               />
             ) : null}
             {page.mode !== "add" ? <AdvancesToSuppliersActionHistory record={page.record ?? undefined} /> : null}

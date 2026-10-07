@@ -108,7 +108,7 @@ function WorkspaceUserDrawerPanel({
 								type="submit"
 								form={WorkspaceUserFormId}
 								data-spotlight-id="workspace-user-drawer-save"
-								disabled={form.isSaving}
+								disabled={form.isSaving || !form.isPartyLookupReady}
 								aria-busy={form.isSaving}
 								className={`${moduleHeaderActionClassNames.primary} disabled:cursor-not-allowed disabled:opacity-60`}
 							>
@@ -154,6 +154,10 @@ function WorkspaceUserDrawerPanel({
 					<div data-spotlight-id="workspace-user-drawer-assignments">
 						<WorkspaceUserAssignmentsSection
 							availableCompanies={form.availableCompanies}
+							availableParties={form.availableParties}
+							isPartyLookupReady={form.isPartyLookupReady}
+							partyLookupError={form.partyLookupError}
+							onRetryPartyLookup={form.retryPartyLookup}
 							branches={form.branches}
 							companies={form.companies}
 							errors={form.errors}
@@ -164,6 +168,8 @@ function WorkspaceUserDrawerPanel({
 							onRemoveCompany={form.removeCompanyAssignment}
 							onSelectedCompanyChange={form.setSelectedCompanyId}
 							onToggleBranch={form.toggleBranchAssignment}
+							onUpdatePartyAssignment={form.updatePartyAssignment}
+							onUpdatePartyCode={form.updatePartyCode}
 							onUpdateBranchRole={form.updateBranchRole}
 							onUpdateCompanyRole={form.updateCompanyRole}
 						/>

@@ -132,8 +132,9 @@ export function useBankMasterfileFormPage(options: BankMasterfileFormPageOptions
 
   async function saveBank(releaseSubmitLock: () => void) {
     try {
+      let savedBank;
       if (mode === "edit" && existingBank) {
-        await updateBank(updateBankMasterfileFromForm(existingBank, values));
+        savedBank = await updateBank(updateBankMasterfileFromForm(existingBank, values));
       } else if (mode === "edit") {
         toast.error("Could not find the bank account to update.");
         isSubmittingRef.current = false;
@@ -141,7 +142,7 @@ export function useBankMasterfileFormPage(options: BankMasterfileFormPageOptions
         releaseSubmitLock();
         return;
       } else {
-        await addBank(values);
+        savedBank = await addBank(values);
         setValues(BankMasterfileInitialFormValues);
         setErrors({});
         refreshNextAccountCode();
@@ -151,7 +152,7 @@ export function useBankMasterfileFormPage(options: BankMasterfileFormPageOptions
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();
-      options.onSaved?.();
+      options.onSaved?.(savedBank);
     } catch {
       isSubmittingRef.current = false;
       setIsSubmitting(false);

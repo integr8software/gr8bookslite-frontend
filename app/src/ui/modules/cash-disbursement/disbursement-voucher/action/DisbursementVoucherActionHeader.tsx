@@ -34,8 +34,10 @@ export function DisbursementVoucherActionHeader({
   onSaveDraft,
   copyFromRecords = [],
   copyFromSources = [],
+  isCopyFromLoading = false,
   partyName = "",
   onCopyFrom,
+  onCopyFromRefresh,
   onCancelSubmit,
   onConfirmSubmit,
   returnLink = DisbursementVoucherLink,
@@ -101,12 +103,14 @@ export function DisbursementVoucherActionHeader({
                 {onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}
                 {mode === "add" && onCopyFrom ? (
                   <AppCopyFromDropdown
+                    isLoading={isCopyFromLoading}
                     enableSourceSearch
                     lockedPartyName={partyName}
                     records={copyFromRecords}
                     restrictToSameParty
                     sources={copyFromSources}
                     onApply={onCopyFrom}
+                    onRefresh={onCopyFromRefresh}
                   />
                 ) : null}
                 <ModuleActionButton

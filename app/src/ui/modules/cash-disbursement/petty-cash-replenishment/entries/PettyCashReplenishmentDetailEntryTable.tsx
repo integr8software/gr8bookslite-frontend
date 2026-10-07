@@ -144,8 +144,7 @@ export function PettyCashReplenishmentDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry integratedHeader
-      sectionNumber={3}
+    <ModuleDataEntry
       addButtonLabel="Add Entry"
       title={title}
       emptyRowLabel="row"

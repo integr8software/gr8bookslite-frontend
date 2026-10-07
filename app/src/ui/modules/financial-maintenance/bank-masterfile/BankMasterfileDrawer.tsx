@@ -15,8 +15,8 @@ import type {
 import { ModuleDrawer, getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { BankMasterfileFields } from "@/app/src/ui/modules/financial-maintenance/bank-masterfile/BankMasterfileFields";
 
-export function BankMasterfileDrawer({ bank, isOpen, mode, onClose }: BankMasterfileDrawerProps) {
-  return <BankMasterfileDrawerPanel key={`${mode}-${bank?.id ?? "new"}`} bank={bank} isOpen={isOpen} mode={mode} onClose={onClose} />;
+export function BankMasterfileDrawer({ bank, isOpen, mode, onClose, onSaved }: BankMasterfileDrawerProps) {
+  return <BankMasterfileDrawerPanel key={`${mode}-${bank?.id ?? "new"}`} bank={bank} isOpen={isOpen} mode={mode} onClose={onClose} onSaved={onSaved} />;
 }
 
 function BankMasterfileDrawerPanel({
@@ -24,17 +24,22 @@ function BankMasterfileDrawerPanel({
   isOpen,
   mode,
   onClose,
+  onSaved,
 }: {
   bank?: BankMasterfile;
   isOpen: boolean;
   mode: BankMasterfileDrawerProps["mode"];
   onClose: () => void;
+  onSaved?: (bank: BankMasterfile) => void;
 }) {
   const page = useBankMasterfileFormPage({
     existingBank: bank,
     isOpen,
     mode,
-    onSaved: onClose,
+    onSaved: (savedBank) => {
+      onSaved?.(savedBank);
+      onClose();
+    },
   });
   const currencySetupRecords = useMultiCurrencySetupStore((state) => state.records);
   const copy = BankMasterfileActionCopy[mode];

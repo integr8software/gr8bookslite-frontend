@@ -136,6 +136,7 @@ export type WorkspaceCompanyUserRecord = {
 
 export type WorkspaceCompanyUserFormValues = {
   companyAssignments: WorkspaceUserCompanyAssignment[];
+  partyAssignments?: { companyId: string; partyId?: string; partyCodeNo?: string }[];
   contactNumber: string;
   email: string;
   name: string;

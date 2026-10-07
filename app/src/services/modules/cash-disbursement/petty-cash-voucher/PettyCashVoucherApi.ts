@@ -362,6 +362,7 @@ export async function fetchPettyCashVoucherCopyFromCandidates(params?: {
   limit?: number;
   page?: number;
   partyCode?: string | null;
+  search?: string;
 }) {
   const response = await ApiClient.get<{
     records: PettyCashVoucherCopyFromSource[];
@@ -374,6 +375,7 @@ export async function fetchPettyCashVoucherCopyFromCandidates(params?: {
         limit: params?.limit ?? 100,
         page: params?.page ?? 1,
         partyCode: params?.partyCode,
+        search: params?.search,
       }),
     },
   );

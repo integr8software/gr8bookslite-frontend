@@ -131,8 +131,7 @@ export function PettyCashVoucherAccountingEntryTable({
   }, [rows]);
 
   return (
-    <ModuleDataEntry integratedHeader
-      sectionNumber={4}
+    <ModuleDataEntry
       title={title}
       emptyRowLabel="entry"
       summaryEndContent={

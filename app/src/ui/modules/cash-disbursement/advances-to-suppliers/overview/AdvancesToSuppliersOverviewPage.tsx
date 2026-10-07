@@ -46,6 +46,7 @@ export function AdvancesToSuppliersOverviewPage() {
       <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm" data-spotlight-id="maintenance-table">
         <ModuleTable
           variant="embedded"
+          density="compact"
           emptyDescription="Adjust the filters or start a new supplier advance."
           emptyTitle="No Advances to Suppliers Found"
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}

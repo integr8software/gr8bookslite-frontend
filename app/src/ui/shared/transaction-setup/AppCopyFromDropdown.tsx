@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getCoreRowModel, getPaginationRowModel, useReactTable, type ColumnDef, type PaginationState } from "@tanstack/react-table";
-import { ChevronDown, Copy, RefreshCw, Search } from "lucide-react";
+import { ChevronDown, Copy, LoaderCircle, RefreshCw, Search } from "lucide-react";
+import toast from "react-hot-toast";
 import { AmountRangePicker, type AmountRangeValue } from "@/app/src/ui/shared/amount-range-picker/AmountRangePicker";
 import { DateRangePicker, type DateRangeValue } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
@@ -31,6 +32,8 @@ const CopyFromPageSizeOptions = [5, 10, 15, 20, 25, 50];
 
 export function AppCopyFromDropdown({
   disabled = false,
+  isLoading = false,
+  isApplying: externalApplying = false,
   enableSourceSearch = false,
   lockedPartyName,
   records,
@@ -43,6 +46,8 @@ export function AppCopyFromDropdown({
   onRefresh,
 }: {
   disabled?: boolean;
+  isLoading?: boolean;
+  isApplying?: boolean;
   enableSourceSearch?: boolean;
   lockedPartyName?: string;
   records: AppCopyFromRecord[];
@@ -51,7 +56,7 @@ export function AppCopyFromDropdown({
   showClearSelection?: boolean;
   displayMode?: "default" | "petty-cash-voucher";
   sources: string[];
-  onApply: (recordIds: string[]) => void;
+  onApply: (recordIds: string[]) => Promise<unknown> | void;
   onRefresh?: () => Promise<unknown> | void;
 }) {
   const availableSources = useMemo(() => sources.filter((source) => source.trim() !== ""), [sources]);
@@ -65,6 +70,8 @@ export function AppCopyFromDropdown({
     pageSize: CopyFromPageSize,
   });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [isApplying, setIsApplying] = useState(false);
+  const copyIsApplying = externalApplying || isApplying;
   const availableSourceSet = useMemo(() => new Set(availableSources), [availableSources]);
   const filteredSources = useMemo(() => {
     const normalizedQuery = sourceQuery.trim().toLowerCase();
@@ -236,20 +243,27 @@ export function AppCopyFromDropdown({
     });
   }
 
-  function applySelection() {
-    if (selectedIds.length === 0) {
+  async function applySelection() {
+    if (selectedIds.length === 0 || copyIsApplying) {
       return;
     }
-
-    onApply(selectedIds);
-    closeDialog();
+    setIsApplying(true);
+    try {
+      await onApply(selectedIds);
+      closeDialog();
+    } catch {
+      toast.error("Could not copy the selected records. Please try again.");
+    } finally {
+      setIsApplying(false);
+    }
   }
 
   return (
     <div className="relative" ref={menuRef}>
       <button
         type="button"
-        disabled={disabled || availableSources.length === 0}
+        disabled={disabled || copyIsApplying || availableSources.length === 0}
+        aria-busy={isLoading || copyIsApplying}
         onClick={() => {
           setSourceQuery("");
           setIsMenuOpen((current) => !current);
@@ -258,14 +272,14 @@ export function AppCopyFromDropdown({
         aria-expanded={isMenuOpen}
         aria-haspopup="menu"
       >
-        <Copy className="h-4 w-4" aria-hidden="true" />
+        {isLoading || copyIsApplying ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
         Copy From
         <ChevronDown className="h-4 w-4" aria-hidden="true" />
       </button>
       {isMenuOpen ? (
         <div
           role="menu"
-          className="absolute right-0 z-[120] mt-2 grid w-80 gap-1 rounded-lg border border-darknavy/10 bg-white p-1.5 text-sm shadow-[0_18px_46px_rgba(33,39,56,0.18)]"
+          className="absolute right-0 z-[120] mt-2 grid w-72 gap-1 rounded-lg border border-darknavy/10 bg-white p-1.5 text-sm shadow-[0_18px_46px_rgba(33,39,56,0.18)]"
         >
           {enableSourceSearch ? (
             <label className="flex h-10 items-center gap-2 rounded-md border border-darknavy/10 bg-white px-3 focus-within:border-skyblue/45 focus-within:ring-2 focus-within:ring-skyblue/15">
@@ -288,7 +302,7 @@ export function AppCopyFromDropdown({
                   type="button"
                   role="menuitem"
                   onClick={() => openSource(source)}
-                  className="flex min-h-10 w-full items-center justify-between gap-3 rounded-md px-3 text-left font-semibold text-darknavy transition hover:bg-skyblue/10 hover:text-darknavy"
+                  className="flex min-h-9 w-full items-center justify-between gap-3 rounded-md px-3 text-left font-semibold text-darknavy transition hover:bg-skyblue/10 hover:text-darknavy"
                 >
                   <span className="min-w-0 truncate">{source}</span>
                 </button>
@@ -307,6 +321,7 @@ export function AppCopyFromDropdown({
         filters={filters}
         filteredRecords={filteredRecords}
         isOpen={isDialogOpen}
+        isApplying={copyIsApplying}
         lockedPartyName={lockedPartyName}
         pagination={pagination}
         selectionMode={selectionMode}
@@ -334,6 +349,7 @@ export function AppCopyFromSourceDialog({
   filters,
   filteredRecords,
   isOpen,
+  isApplying,
   lockedPartyName,
   pagination,
   selectionMode,
@@ -356,6 +372,7 @@ export function AppCopyFromSourceDialog({
   filters: AppCopyFromFiltersValue;
   filteredRecords: AppCopyFromRecord[];
   isOpen: boolean;
+  isApplying: boolean;
   lockedPartyName?: string;
   pagination: PaginationState;
   selectionMode: "multiple" | "single";
@@ -478,11 +495,18 @@ export function AppCopyFromSourceDialog({
   });
 
   async function refreshRecords() {
+    if (isRefreshing || !onRefresh) return;
     setIsRefreshing(true);
     try {
-      await onRefresh?.();
+      const result = await onRefresh();
+      const results = Array.isArray(result) ? result : [result];
+      if (results.some((entry) => entry && typeof entry === "object" && "isError" in entry && entry.isError === true)) {
+        throw new Error("Source refresh failed");
+      }
       setLastRefreshedAt(new Date());
       onPaginationChange((current) => ({ ...current, pageIndex: 0 }));
+    } catch {
+      toast.error("Could not refresh the source records. Please try again.");
     } finally {
       setIsRefreshing(false);
     }
@@ -505,10 +529,10 @@ export function AppCopyFromSourceDialog({
           ? "Select one source transaction to copy into this voucher."
           : "Select one or more source transactions to copy into this voucher."
       }
-      footer={<AppCopyFromFooter displayMode={displayMode} selectedCount={selectedIds.length} onApply={onApply} />}
-      footerClassName="px-5 py-4"
+      footer={<AppCopyFromFooter displayMode={displayMode} isApplying={isApplying} selectedCount={selectedIds.length} onApply={onApply} />}
+      footerClassName="px-4 py-2.5"
       isOpen={isOpen}
-      normalClassName="h-[calc(100dvh-2rem)] max-h-[47rem] max-w-[96rem]"
+      normalClassName="h-[calc(100dvh-2rem)] max-h-[42rem] max-w-[84rem]"
       title={displayMode === "petty-cash-voucher" ? "Select Petty Cash Vouchers" : `Copy From ${activeSource}`}
       titleId="copy-from-dialog-title"
       onClose={onClose}
@@ -551,7 +575,7 @@ export function AppCopyFromSourceDialog({
         emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
         emptyTitle="No transactions found"
         maxHeightClassName="min-h-0 flex-1"
-        minWidthClassName="min-w-[70rem]"
+        minWidthClassName="min-w-[62rem]"
         pageSizeOptions={CopyFromPageSizeOptions}
         paginationDensity="compact"
         paginationLabel="transactions"
@@ -626,7 +650,7 @@ export function AppCopyFromSourceDialog({
         rootClassName="flex min-h-0 flex-1 flex-col rounded-none border-0 shadow-none"
         scrollContainerClassName="min-h-0 flex-1 overflow-auto"
         table={table}
-        toolbar={<AppCopyFromFilters amountLabel={displayMode === "petty-cash-voucher" ? "Gross Amount Range" : "Amount Range"} isRefreshing={isRefreshing} value={filters} onChange={onFiltersChange} onRefresh={refreshRecords} />}
+        toolbar={<AppCopyFromFilters amountLabel={displayMode === "petty-cash-voucher" ? "Gross Amount Range" : "Amount Range"} isRefreshing={isRefreshing} value={filters} onChange={onFiltersChange} onRefresh={onRefresh ? refreshRecords : undefined} />}
         variant="embedded"
       />
     </ModuleResizableDialog>,
@@ -637,7 +661,7 @@ export function AppCopyFromSourceDialog({
 function AppCopyFromDialogActions({ lastRefreshedAt }: { lastRefreshedAt: Date }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="inline-flex h-9 items-center gap-2 rounded-md border border-darknavy/10 bg-white px-3 text-xs font-semibold text-darknavy/58 shadow-sm shadow-darknavy/5">
+      <div className="inline-flex h-8 items-center gap-2 rounded-md border border-darknavy/10 bg-white px-2.5 text-xs font-semibold text-darknavy/58 shadow-sm shadow-darknavy/5">
         <RefreshCw className="h-3.5 w-3.5 text-citron" aria-hidden="true" />
         Live
         <span className="font-medium text-darknavy/42">{formatCopyFromLiveTime(lastRefreshedAt)}</span>
@@ -648,10 +672,12 @@ function AppCopyFromDialogActions({ lastRefreshedAt }: { lastRefreshedAt: Date }
 
 function AppCopyFromFooter({
   displayMode,
+  isApplying,
   selectedCount,
   onApply,
 }: {
   displayMode: "default" | "petty-cash-voucher";
+  isApplying: boolean;
   selectedCount: number;
   onApply: () => void;
 }) {
@@ -663,11 +689,13 @@ function AppCopyFromFooter({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <button
           type="button"
-          disabled={selectedCount === 0}
+          disabled={selectedCount === 0 || isApplying}
+          aria-busy={isApplying}
           onClick={onApply}
-          className="theme-accent-contrast-text inline-flex h-10 items-center justify-center rounded-md bg-skyblue px-5 text-sm font-semibold transition hover:bg-skyblue/85 disabled:cursor-not-allowed disabled:opacity-45"
+          className="theme-accent-contrast-text inline-flex h-9 items-center justify-center gap-2 rounded-md bg-skyblue px-4 text-sm font-semibold transition hover:bg-skyblue/85 disabled:cursor-not-allowed disabled:opacity-45"
         >
-          Apply
+          {isApplying ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+          {isApplying ? "Copying..." : "Apply"}
         </button>
       </div>
     </div>
@@ -695,10 +723,10 @@ export function AppCopyFromFilters({
   }
 
   return (
-    <div className="grid gap-3 border-b border-darknavy/10 px-5 py-4 lg:grid-cols-[minmax(16rem,1fr)_minmax(18rem,22rem)_minmax(18rem,22rem)_auto]">
+    <div className="grid gap-2.5 border-b border-darknavy/10 px-4 py-3 lg:grid-cols-[minmax(16rem,1fr)_minmax(18rem,22rem)_minmax(18rem,22rem)_auto]">
       <label className="relative min-w-0">
         <span className="absolute -top-2 left-3 z-10 bg-white px-1 text-xs font-semibold text-darknavy/70">Search</span>
-        <span className="flex h-12 items-center gap-2 rounded-lg border border-darknavy/10 bg-white px-3 shadow-sm shadow-darknavy/5 transition focus-within:border-skyblue/45 focus-within:ring-4 focus-within:ring-skyblue/15">
+        <span className="flex h-10 items-center gap-2 rounded-lg border border-darknavy/10 bg-white px-3 shadow-sm shadow-darknavy/5 transition focus-within:border-skyblue/45 focus-within:ring-4 focus-within:ring-skyblue/15">
           <Search className="h-4 w-4 text-darknavy/35" aria-hidden="true" />
           <input
             value={value.query}
@@ -709,12 +737,14 @@ export function AppCopyFromFilters({
         </span>
       </label>
       <DateRangePicker
+        className="[&>button]:!h-10"
         label="Date Range"
         panelClassName="z-[150]"
         value={value.dateRange}
         onChange={(dateRange) => updateField("dateRange", dateRange)}
       />
       <AmountRangePicker
+        className="[&>button]:!h-10"
         label={amountLabel}
         panelClassName="z-[150]"
         value={value.amountRange}
@@ -724,7 +754,9 @@ export function AppCopyFromFilters({
         <button
           type="button"
           onClick={onRefresh}
-          className="inline-flex h-12 w-12 items-center justify-center rounded-lg border border-darknavy/10 bg-white text-darknavy/65 shadow-sm shadow-darknavy/5 transition hover:border-skyblue/25 hover:bg-skyblue/8 hover:text-darknavy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/20"
+          disabled={isRefreshing}
+          aria-busy={isRefreshing}
+          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-darknavy/10 bg-white text-darknavy/65 shadow-sm shadow-darknavy/5 transition hover:border-skyblue/25 hover:bg-skyblue/8 hover:text-darknavy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/20 disabled:cursor-wait"
           aria-label="Refresh"
           title="Refresh"
         >

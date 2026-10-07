@@ -67,9 +67,11 @@ export function JournalVoucherActionHeader({
           {!page.isReadonly && page.mode !== "view" ? (
             <>
               <AppCopyFromDropdown
+                isLoading={page.isCopyFromLoading}
                 records={page.copyFromRecords}
                 sources={JournalVoucherCopySources}
                 onApply={page.copyFromPaymentVouchers}
+                onRefresh={page.refreshCopyFromRecords}
               />
               {page.mode === "edit" ? (
                 <button

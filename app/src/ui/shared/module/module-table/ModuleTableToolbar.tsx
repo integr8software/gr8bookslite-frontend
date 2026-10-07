@@ -50,6 +50,7 @@ type ModuleTableFilterSelectProps = Omit<
 
 type ModuleTableResetButtonProps = ComponentPropsWithoutRef<"button"> & {
 	children?: ReactNode;
+	compact?: boolean;
 	isRefreshing?: boolean;
 };
 
@@ -127,6 +128,7 @@ export function ModuleTableFilterSelect({
 export function ModuleTableResetButton({
 	children = "Refresh",
 	className,
+	compact = false,
 	isRefreshing = false,
 	type = "button",
 	...props
@@ -151,7 +153,8 @@ export function ModuleTableResetButton({
 				aria-busy={shouldAnimate}
 				aria-label={buttonProps["aria-label"] ?? tooltipTitle}
 				className={joinClasses(
-					"inline-flex h-12 w-full items-center justify-center rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-semibold text-darknavy/70 shadow-sm shadow-darknavy/5 transition hover:text-darknavy focus-visible:outline-none focus-visible:ring-4",
+					"inline-flex w-full items-center justify-center rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-semibold text-darknavy/70 shadow-sm shadow-darknavy/5 transition hover:text-darknavy focus-visible:outline-none focus-visible:ring-4",
+				compact ? "h-10" : "h-12",
 					moduleAccentClassNames.hoverBorder,
 					moduleAccentClassNames.hoverSoftBackground,
 					moduleAccentClassNames.focusRing,

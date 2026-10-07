@@ -236,16 +236,19 @@ export function createPettyCashReplenishmentAccountingColumns({
       id: "accountCode",
       width: columnWidths.accountCode,
       widthClassName: "w-auto",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryInputCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={row.accountCode ?? ""}
-          readOnly={isReadonly}
-          placeholder="Account Code"
-          onChange={(value) => onUpdateEntry?.(row.id, { accountCode: value })}
-        />
-      ),
+      renderCell: (row, _index, context) =>
+        row.accountTitle.trim().toLowerCase() === "cash" || row.accountTitle.trim().toLowerCase() === "cash on hand" ? (
+          <ModuleDataEntryReadonlyCell value="" />
+        ) : (
+          <ModuleDataEntryInputCell
+            id={context.fieldId}
+            name={context.fieldName}
+            value={row.accountCode ?? ""}
+            readOnly={isReadonly}
+            placeholder="Account Code"
+            onChange={(value) => onUpdateEntry?.(row.id, { accountCode: value })}
+          />
+        ),
     },
     accountTitle: {
       header: columnLabels.accountTitle,

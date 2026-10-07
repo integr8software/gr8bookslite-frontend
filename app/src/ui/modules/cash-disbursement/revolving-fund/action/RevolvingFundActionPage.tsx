@@ -249,6 +249,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
             layout="three-column"
             moduleScope="RF"
             moduleName="Revolving Fund"
+            recordId={page.record?.id}
             attachments={<RevolvingFundFileAttachmentFields page={page} />}
             approvalDetails={
               hasApprovalSetup && page.values.status === RevolvingFundStatuses.ForApproval && approvalTransaction ? (

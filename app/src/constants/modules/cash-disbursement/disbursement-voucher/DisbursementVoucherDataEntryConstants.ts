@@ -25,6 +25,7 @@ export const DefaultExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [
   "ewtPercent",
   "ewtAmount",
   "disburseAmount",
+  "responsibilityCenterCode",
   "responsibilityCenter",
   "checkNo",
   "checkStatus",
@@ -39,10 +40,8 @@ export const DefaultVisibleExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [
       columnId !== "checkDate" &&
       columnId !== "partyCode" &&
       columnId !== "vatPercent" &&
-      columnId !== "vatAmount" &&
-      columnId !== "netAmount" &&
       columnId !== "ewtPercent" &&
-      columnId !== "ewtAmount" &&
+      columnId !== "responsibilityCenterCode" &&
       columnId !== "responsibilityCenter",
   ),
 ];
@@ -104,27 +103,29 @@ export const ExpenseEntryColumnLabels: Record<ExpenseEntryColumnId, string> = {
   particulars: "Particulars",
   refId: "Reference No",
   responsibilityCenter: "Responsibility Center",
+  responsibilityCenterCode: "Responsibility Center Code",
 };
 
 export const DefaultExpenseEntryColumnWidths: Record<ExpenseEntryColumnId, number> = {
-  partyCode: 110,
-  partyName: 220,
-  disbursementType: 205,
+  partyCode: 100,
+  partyName: 180,
+  disbursementType: 190,
   amount: 120,
   checkDate: 155,
   checkNo: 150,
   checkStatus: 170,
-  netAmount: 120,
-  vatCode: 220,
-  vatPercent: 75,
-  vatAmount: 125,
-  ewtCode: 175,
-  ewtPercent: 75,
-  ewtAmount: 110,
+  netAmount: 90,
+  vatCode: 160,
+  vatPercent: 70,
+  vatAmount: 100,
+  ewtCode: 125,
+  ewtPercent: 70,
+  ewtAmount: 115,
   disburseAmount: 140,
-  responsibilityCenter: 235,
-  particulars: 200,
-  refId: 140,
+  responsibilityCenterCode: 200,
+  responsibilityCenter: 190,
+  particulars: 155,
+  refId: 115,
 };
 
 export const DefaultDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = [
@@ -143,9 +144,12 @@ export const DefaultDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = 
 ];
 
 export const DefaultVisibleDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = [
-  ...DefaultDisbursementEntryColumnOrder.filter(
-    (columnId) => columnId !== "responsibilityCenterCode" && columnId !== "responsibilityCenter",
-  ),
+  "partyName",
+  "accountCode",
+  "accountName",
+  "debit",
+  "credit",
+  "particulars",
 ];
 
 export const ProtectedDisbursementEntryColumnIds = new Set<DisbursementEntryColumnId>(["accountName", "debit", "credit"]);
@@ -169,16 +173,16 @@ export const DisbursementEntryColumnLabels: Record<DisbursementEntryColumnId, st
 };
 
 export const DefaultDisbursementEntryColumnWidths: Record<DisbursementEntryColumnId, number> = {
-  partyCode: 155,
+  partyCode: 100,
   partyName: 220,
-  accountCode: 205,
+  accountCode: 160,
   accountName: 220,
-  debit: 135,
-  credit: 135,
-  vatType: 220,
-  ewtCode: 175,
-  responsibilityCenterCode: 240,
-  responsibilityCenter: 235,
+  debit: 105,
+  credit: 105,
+  vatType: 160,
+  ewtCode: 135,
+  responsibilityCenterCode: 200,
+  responsibilityCenter: 190,
   particulars: 260,
   refId: 170,
   checkDate: 155,

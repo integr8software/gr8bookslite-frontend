@@ -20,6 +20,10 @@ const stepIcons: Record<string, LucideIcon> = {
   PO: ShoppingCart,
   APV: FileText,
   DV: WalletCards,
+  CV: WalletCards,
+  PCV: ReceiptText,
+  PCR: ClipboardList,
+  "DV/CV": WalletCards,
 };
 
 export function ModuleTransactionTracker({ steps, currentStep, label = "Transaction workflow", onStepClick }: ModuleTransactionTrackerProps) {

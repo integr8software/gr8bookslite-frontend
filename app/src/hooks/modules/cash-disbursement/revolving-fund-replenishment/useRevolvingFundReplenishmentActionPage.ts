@@ -534,6 +534,8 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     closePreview: () => setIsPreviewOpen(false),
     copyFromRecords,
     revolvingFundCopyFromRecords: copyFromRecords,
+    isCopyFromLoading: revolvingFundCandidatesQuery.isFetching,
+    refreshCopyFromRecords: () => revolvingFundCandidatesQuery.refetch(),
     copyFromRevolvingFund: copyFromRevolvingFund,
     currencyOptions: transactionCurrency.currencyOptions,
     discardDraft,

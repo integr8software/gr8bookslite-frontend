@@ -30,6 +30,7 @@ import { PettyCashVoucherCopySources } from "@/app/src/data/modules/cash-disburs
 export function PettyCashVoucherActionHeader({
   copyFromRecords = [],
   isCopyFromApplying = false,
+  isCopyFromLoading = false,
   onCopyFrom,
   onCopyFromRefresh,
   confirmation,
@@ -124,6 +125,8 @@ export function PettyCashVoucherActionHeader({
             {page.mode === "add" && onCopyFrom ? (
               <AppCopyFromDropdown
                 disabled={isCopyFromApplying}
+                isApplying={isCopyFromApplying}
+                isLoading={isCopyFromLoading}
                 enableSourceSearch
                 lockedPartyName={page.values.partyName}
                 records={copyFromRecords}

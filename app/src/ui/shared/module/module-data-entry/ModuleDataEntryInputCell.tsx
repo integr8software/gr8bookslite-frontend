@@ -1,7 +1,7 @@
 import type { ChangeEvent } from "react";
 
 export const moduleDataEntryInputClassName =
-  "h-8 w-full min-w-0 rounded-none border-0 bg-transparent px-1.5 text-sm font-medium text-darknavy placeholder:text-darknavy/35 shadow-none transition focus:outline-none focus:bg-skyblue/10 focus:ring-2 focus:ring-inset focus:ring-skyblue/35 disabled:cursor-not-allowed disabled:bg-offwhite/45 disabled:text-darknavy/35 read-only:cursor-default read-only:focus:ring-0 read-only:bg-offwhite/45 read-only:text-darknavy/70";
+  "h-8 w-full min-w-0 rounded-none border-0 bg-transparent px-1.5 text-sm font-medium text-darknavy placeholder:text-darknavy/35 shadow-none transition focus:outline-none focus:bg-skyblue/10 focus:ring-2 focus:ring-inset focus:ring-skyblue/35 disabled:cursor-not-allowed disabled:bg-offwhite/45 disabled:text-darknavy/35 read-only:cursor-default read-only:focus:ring-0 read-only:bg-white read-only:text-darknavy";
 
 export function ModuleDataEntryInputCell({
   align = "left",

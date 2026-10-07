@@ -23,6 +23,8 @@ import { openCashVoucherPdf } from "@/app/src/ui/modules/cash-disbursement/cash-
 import { CashVoucherReportPreview } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/reports/CashVoucherReportPreview";
 import { AppSkeleton, AppSkeletonCard } from "@/app/src/ui/shared/app/AppSkeleton";
 import { applyCashVoucherOcr } from "@/app/src/services/ocr/mappers/CashVoucherOcrMapper";
+import { getPettyCashReplenishmentReference, usePettyCashWorkflowSource } from "@/app/src/hooks/modules/cash-disbursement/shared/usePettyCashWorkflowSource";
+import { PettyCashWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/PettyCashWorkflowTracker";
 
 export function CashVoucherActionPage() {
   return (
@@ -66,11 +68,14 @@ function CashVoucherActionShell({ children, voucherAction }: { children: ReactNo
 }
 
 function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVoucherActionPageState }) {
+  const pettyCashSource = usePettyCashWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourcePcrId);
+  const isPettyCashFlow = Boolean(voucherAction.sourcePcrId || getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo));
   return (
     <>
       <CashVoucherActionHeader
         hasApprovalSetup={voucherAction.hasApprovalSetup}
         copyFromRecords={voucherAction.copyFromRecords}
+        isCopyFromLoading={voucherAction.isCopyFromLoading}
         copyFromSources={CashVoucherCopySources}
         partyName={voucherAction.values.partyName}
         hasDiscardableChanges={voucherAction.hasDiscardableChanges}
@@ -85,11 +90,20 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
         onCancelSubmit={voucherAction.cancelCashVoucherSubmit}
         onConfirmSubmit={voucherAction.confirmCashVoucherSubmit}
         onCopyFrom={voucherAction.handleCopyFrom}
+        onCopyFromRefresh={voucherAction.refreshCopyFromRecords}
         onPreview={() => voucherAction.setIsReportPreviewOpen(true)}
         onSaveDraft={() => voucherAction.requestCashVoucherSubmit(CashVoucherStatuses.Draft)}
         onSubmit={() => voucherAction.requestCashVoucherSubmit(voucherAction.hasApprovalSetup ? CashVoucherStatuses.ForApproval : CashVoucherStatuses.Posted)}
         onUpdateStatus={voucherAction.handleUpdateStatus}
       />
+      {isPettyCashFlow ? (
+        <PettyCashWorkflowTracker
+          currentStep="CV"
+          pcv={pettyCashSource.data?.pcv}
+          pcr={pettyCashSource.data?.pcr ?? { no: getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo) }}
+          paymentNo={voucherAction.values.voucherNo}
+        />
+      ) : null}
       <CashVoucherDetailsSection voucherAction={voucherAction} />
       <CashVoucherApprovalAuditSection
         attachments={

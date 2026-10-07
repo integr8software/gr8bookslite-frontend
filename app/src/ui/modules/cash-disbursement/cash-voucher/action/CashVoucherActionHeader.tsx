@@ -39,8 +39,10 @@ export function CashVoucherActionHeader({
   onSaveDraft,
   copyFromRecords = [],
   copyFromSources = [],
+  isCopyFromLoading = false,
   partyName = "",
   onCopyFrom,
+  onCopyFromRefresh,
   onCancelSubmit,
   onConfirmSubmit,
   returnLink = CashVoucherLink,
@@ -116,12 +118,14 @@ export function CashVoucherActionHeader({
                 {onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}
                 {mode === "add" && onCopyFrom ? (
                   <AppCopyFromDropdown
+                    isLoading={isCopyFromLoading}
                     enableSourceSearch
                     lockedPartyName={partyName}
                     records={copyFromRecords}
                     restrictToSameParty
                     sources={copyFromSources}
                     onApply={onCopyFrom}
+                    onRefresh={onCopyFromRefresh}
                   />
                 ) : null}
                 <ModuleActionButton

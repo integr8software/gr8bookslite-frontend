@@ -32,6 +32,7 @@ import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/mod
 import { hasModuleDraftChanges } from "@/app/src/hooks/shared/module/useModuleDraftChanges";
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useAuthProfileQuery } from "@/app/src/hooks/auth/useAuthProfileQuery";
 import {
   createPettyCashVoucherApi,
   fetchNextPettyCashVoucherNo,
@@ -48,6 +49,8 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
   const pathname = usePathname();
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const accessToken = useAppStore((state) => state.accessToken);
+  const authProfileQuery = useAuthProfileQuery({ accessToken });
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeBranchName = useAppStore((state) => state.activeBranchName);
   const transactionCurrency = useTransactionCurrency();
@@ -114,6 +117,17 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     setValues,
     values,
   });
+
+  const activeParty = authProfileQuery.data?.activeCompanyId === activeCompanyId ? authProfileQuery.data?.activeParty : null;
+  useEffect(() => {
+    if (mode !== PettyCashVoucherFormModes.Add || !activeParty?.partyCode || !activeParty.partyName) return;
+    const applyDefault = (current: PettyCashVoucherFormValues) =>
+      current.partyCode || current.partyName
+        ? current
+        : { ...current, partyCode: activeParty.partyCode, partyName: activeParty.partyName };
+    setValues(applyDefault);
+    setInitialValues(applyDefault);
+  }, [mode, activeParty?.partyCode, activeParty?.partyName]);
 
   const totals = useMemo(() => calculatePettyCashVoucherTotals(values.items), [values.items]);
 

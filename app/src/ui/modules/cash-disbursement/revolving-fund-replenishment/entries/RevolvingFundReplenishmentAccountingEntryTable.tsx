@@ -135,8 +135,7 @@ export function RevolvingFundReplenishmentAccountingEntryTable({
   }
 
   return (
-    <ModuleDataEntry integratedHeader enableColumnHeaderActions={false} enableColumnResize collapsible collapseOnHeaderClick
-      sectionNumber={4}
+    <ModuleDataEntry enableColumnHeaderActions={false} enableColumnResize
       title={title}
       emptyRowLabel="row"
       columns={columns}

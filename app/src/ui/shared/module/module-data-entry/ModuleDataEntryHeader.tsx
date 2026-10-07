@@ -26,8 +26,8 @@ export function ModuleDataEntryHeader({
   title: ReactNode;
 }) {
   return (
-    <div className="relative z-50 flex min-h-10 shrink-0 items-center justify-between gap-3 rounded-t-lg border-b border-slate-200/90 bg-slate-50/75 px-3 py-0 sm:px-4">
-      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+    <div className="relative z-50 flex shrink-0 flex-col gap-2 rounded-t-lg border-b border-darknavy/10 bg-white px-3 py-1.5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         {collapseAtEnd && onToggleCollapse ? (
           <button
             type="button"
@@ -49,7 +49,7 @@ export function ModuleDataEntryHeader({
             ) : null}
           </button>
         ) : (
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {showTitle && sectionNumber !== undefined ? (
               <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-center text-xs font-bold leading-none shadow-sm ${moduleAccentClassNames.solidBackground} ${moduleAccentClassNames.solidContrastText}`}>
                 {sectionNumber}
@@ -67,7 +67,7 @@ export function ModuleDataEntryHeader({
                 {title}
                 <ChevronDown className={`h-4 w-4 text-darknavy/55 transition-transform ${isCollapsed ? "-rotate-90" : ""}`} aria-hidden="true" />
               </button>
-              ) : <h2 className="truncate text-base font-bold tracking-[-0.01em] text-darknavy sm:text-[1.05rem]">{title}</h2>
+              ) : <h2 className="truncate text-base font-semibold text-black">{title}</h2>
             ) : null}
             <span className="inline-flex h-6 shrink-0 items-center rounded-full border border-darknavy/10 bg-offwhite px-2.5 text-[11px] font-semibold text-black">
               {entryCountLabel}
@@ -77,7 +77,7 @@ export function ModuleDataEntryHeader({
         {description ? <p className="mt-1 text-sm text-black">{description}</p> : null}
       </div>
       {(actions && !(collapseAtEnd && isCollapsed)) || (collapseAtEnd && onToggleCollapse) ? (
-        <div className="flex shrink-0 items-center justify-end gap-1.5">
+        <div className="flex w-full flex-wrap items-center gap-1.5 lg:w-auto lg:justify-end">
           {actions && !(collapseAtEnd && isCollapsed) ? <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">{actions}</div> : null}
           {collapseAtEnd && onToggleCollapse ? (
             <button

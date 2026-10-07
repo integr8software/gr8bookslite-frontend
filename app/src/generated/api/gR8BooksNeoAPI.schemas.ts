@@ -2103,6 +2103,35 @@ export interface UpdateCompanyUnitDto {
   parentUnitId?: number;
 }
 
+export interface WorkspaceAvailableEmployeePartyResponseDto {
+  id: string;
+  companyId: number;
+  code: string;
+  name: string;
+  isEmployee: boolean;
+}
+
+export type WorkspaceAvailableEmployeePartiesResponseDtoInputMode = typeof WorkspaceAvailableEmployeePartiesResponseDtoInputMode[keyof typeof WorkspaceAvailableEmployeePartiesResponseDtoInputMode];
+
+
+export const WorkspaceAvailableEmployeePartiesResponseDtoInputMode = {
+  AUTO: 'AUTO',
+  MANUAL: 'MANUAL',
+} as const;
+
+export interface WorkspaceAvailableEmployeePartiesResponseDto {
+  inputMode: WorkspaceAvailableEmployeePartiesResponseDtoInputMode;
+  parties: WorkspaceAvailableEmployeePartyResponseDto[];
+}
+
+export interface WorkspaceUserPartyAssignmentDto {
+  /** @minimum 1 */
+  companyId: number;
+  partyId?: string;
+  /** @maxLength 80 */
+  partyCodeNo?: string;
+}
+
 export interface WorkspaceUserUnitAssignmentDto {
   /** @minimum 1 */
   unitId: number;
@@ -2133,6 +2162,7 @@ export interface WorkspaceUserAssignmentDto {
 }
 
 export interface CreateWorkspaceUserDto {
+  partyAssignments?: WorkspaceUserPartyAssignmentDto[];
   /** @minLength 2 */
   name: string;
   email: string;
@@ -2151,6 +2181,7 @@ export interface WorkspaceUserCancelInvitationResponseDto {
 }
 
 export interface UpdateWorkspaceUserDto {
+  partyAssignments?: WorkspaceUserPartyAssignmentDto[];
   /** @minLength 2 */
   name: string;
   email: string;
@@ -7614,7 +7645,8 @@ export interface CustomizedReportLayoutResponseDto {
 }
 
 export interface CustomizedReportLayoutContainerResponseDto {
-  report: CustomizedReportLayoutResponseDto;
+  /** @nullable */
+  report: CustomizedReportLayoutResponseDto | null;
 }
 
 export type SaveCustomizedReportLayoutDtoLayout = { [key: string]: unknown };
@@ -7629,6 +7661,8 @@ export interface SaveCustomizedReportLayoutDto {
 }
 
 export interface PreviewCustomizedReportDto {
+  /** Disbursement Voucher ID. Required when moduleCode is DV. */
+  disbursementVoucherId?: string;
   /** Purchase Request ID. Required when moduleCode is PR. */
   purchaseRequestId?: string;
   /** Purchase Order ID. Required when moduleCode is PO. */
@@ -19470,6 +19504,10 @@ export type WorkspaceCompaniesControllerGetManagementSummaryV1Params = {
 includeUsers?: string;
 };
 
+export type WorkspaceUsersControllerFindAvailableEmployeePartiesV1Params = {
+branchUnitId: number;
+};
+
 export type BranchUsersControllerUpdateRoleV1200 = { [key: string]: unknown };
 
 export type FormSignatoriesControllerResolveV1Params = {
@@ -20253,9 +20291,9 @@ export type PartyMaintenanceControllerFindAllV1PartyType = typeof PartyMaintenan
 
 
 export const PartyMaintenanceControllerFindAllV1PartyType = {
+  EMPLOYEE: 'EMPLOYEE',
   VENDOR: 'VENDOR',
   CUSTOMER: 'CUSTOMER',
-  EMPLOYEE: 'EMPLOYEE',
   MEMBER: 'MEMBER',
 } as const;
 

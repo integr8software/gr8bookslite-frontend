@@ -56,7 +56,7 @@ export function ModuleDataEntryTableHeader<TRow>({
         <th
           data-row-number-header
           className={joinClasses(
-            "sticky top-0 z-50 w-[5rem] min-w-[5rem] border border-skyblue/20 bg-skyblue/14 px-2 py-0 text-center text-darknavy shadow-sm",
+            "sticky top-0 z-50 w-[4rem] min-w-[4rem] border border-skyblue/20 bg-skyblue/14 px-2 py-0 text-center text-darknavy shadow-sm",
             isRowNumberColumnFixed && "left-0 z-50",
           )}
           style={{
@@ -88,7 +88,7 @@ export function ModuleDataEntryTableHeader<TRow>({
                   : "border-l-4 border-l-coralpink"),
             )}
             style={{
-              ...createColumnWidthStyle(getColumnDisplayWidth(column)),
+              ...createColumnWidthStyle(getColumnDisplayWidth(column), column.preserveWidth),
               backgroundColor: isColumnSelected(selection, column.id)
                 ? "#d9f1f7"
                 : "color-mix(in srgb, var(--skyblue) 14%, var(--offwhite))",

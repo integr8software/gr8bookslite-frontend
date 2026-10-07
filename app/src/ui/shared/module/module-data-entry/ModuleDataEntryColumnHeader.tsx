@@ -41,11 +41,42 @@ export function ModuleDataEntryColumnHeader<TRow>({
           role="separator"
           aria-orientation="vertical"
           aria-label={`Resize ${column.header} column`}
-          title={`Drag to resize ${column.header}`}
+          title={`Drag to resize ${column.header}; double-click to fit header and data`}
           onDoubleClick={(event) => {
             event.preventDefault();
             event.stopPropagation();
-            onFitColumnWidth?.(column.id);
+            const header = event.currentTarget.closest("th");
+            const table = header?.closest("table");
+            const context = document.createElement("canvas").getContext("2d");
+
+            if (!header || !table || !context) {
+              onFitColumnWidth?.(column.id);
+              return;
+            }
+
+            context.font = getComputedStyle(header).font;
+            let width = context.measureText(column.header).width + 36;
+
+            for (const body of Array.from(table.tBodies)) {
+              for (const row of Array.from(body.rows)) {
+                const cell = row.cells.item(header.cellIndex);
+                if (!cell) continue;
+
+                const content = cell.querySelector<HTMLElement>("[role='combobox']")
+                  ?? cell.querySelector<HTMLElement>("input:not([type='hidden']), textarea, select")
+                  ?? cell;
+                const value = content instanceof HTMLInputElement || content instanceof HTMLTextAreaElement
+                  ? content.value || content.placeholder
+                  : content instanceof HTMLSelectElement
+                    ? content.selectedOptions[0]?.textContent ?? ""
+                    : content.textContent ?? "";
+
+                context.font = getComputedStyle(content).font;
+                width = Math.max(width, context.measureText(value.trim()).width + (content.getAttribute("role") === "combobox" ? 56 : 24));
+              }
+            }
+
+            onUpdateColumnWidth?.(column.id, clampColumnWidth(Math.ceil(width), column.preserveWidth ? 70 : undefined));
           }}
           onPointerDown={(event) => {
             event.preventDefault();
@@ -54,7 +85,7 @@ export function ModuleDataEntryColumnHeader<TRow>({
             const startWidth = column.width ?? event.currentTarget.closest("th")?.getBoundingClientRect().width ?? 160;
 
             function handlePointerMove(moveEvent: PointerEvent) {
-              onUpdateColumnWidth?.(column.id, clampColumnWidth(startWidth + moveEvent.clientX - startX));
+              onUpdateColumnWidth?.(column.id, clampColumnWidth(startWidth + moveEvent.clientX - startX, column.preserveWidth ? 70 : undefined));
             }
 
             function handlePointerUp() {
@@ -65,7 +96,7 @@ export function ModuleDataEntryColumnHeader<TRow>({
             document.addEventListener("pointermove", handlePointerMove);
             document.addEventListener("pointerup", handlePointerUp);
           }}
-          className={joinClasses("absolute -right-3 inset-y-[-0.5rem] z-70 w-2 cursor-col-resize touch-none transition hover:bg-slate-300/80")}
+          className={joinClasses("absolute -right-3 inset-y-0 z-70 w-2 cursor-col-resize touch-none transition hover:bg-slate-300/80")}
         />
       ) : null}
     </div>

@@ -58,6 +58,9 @@ export function MapWorkspaceAuditLogApiRecord(
 }
 
 function NormalizeModule(value: string) {
+	if (value === "Advances to Supplier") {
+		return "Advances to Suppliers";
+	}
 	if (value.startsWith("txn-setup-")) {
 		return "Transaction Number Setup";
 	}

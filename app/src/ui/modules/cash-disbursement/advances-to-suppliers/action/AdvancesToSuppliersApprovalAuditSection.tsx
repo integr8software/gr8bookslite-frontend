@@ -44,6 +44,7 @@ export function AdvancesToSuppliersApprovalAuditSection({ page }: { page: Advanc
         layout="three-column"
         moduleScope={ModuleScopeAts}
         moduleName="Advances to Suppliers"
+        recordId={record?.id}
         attachments={<AdvancesToSuppliersFileAttachmentFields page={page} />}
         approvalDetails={
           hasApprovalSetup && page.values.status === "For Approval" && transaction ? (

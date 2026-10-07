@@ -49,6 +49,7 @@ export type ExpenseEntryColumnId =
   | "partyName"
   | "particulars"
   | "responsibilityCenter"
+  | "responsibilityCenterCode"
   | "refId";
 
 export type VoucherDataEntryProps = {

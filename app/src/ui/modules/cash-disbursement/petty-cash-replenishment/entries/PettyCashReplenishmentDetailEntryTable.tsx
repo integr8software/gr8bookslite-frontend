@@ -54,14 +54,14 @@ export function PettyCashReplenishmentDetailEntryTable({
   });
   const resolvedColumnLabels = useMemo(
     () =>
-      columnLabels.employee === "Party/Requestor Name"
+      columnLabels.employee === "Party/Custodian Name"
         ? { ...columnLabels, employee: PettyCashReplenishmentEntryColumnLabels.employee }
         : columnLabels,
     [columnLabels],
   );
 
   useEffect(() => {
-    if (columnLabels.employee === "Party/Requestor Name") {
+    if (columnLabels.employee === "Party/Custodian Name") {
       updateColumnHeader("employee", PettyCashReplenishmentEntryColumnLabels.employee);
     }
   }, [columnLabels.employee, updateColumnHeader]);

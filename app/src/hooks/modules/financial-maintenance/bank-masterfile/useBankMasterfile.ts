@@ -15,6 +15,7 @@ import {
   updateBankStatus,
 } from "@/app/src/services/modules/financial-maintenance/bank-masterfile/BankMasterfileApi";
 import { BankMasterfileQueryKeys } from "@/app/src/services/modules/financial-maintenance/bank-masterfile/BankMasterfileQueryKeys";
+import { ChartsOfAccountsQueryKeys } from "@/app/src/services/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsQueryKeys";
 import type {
   BankMasterfile,
   BankMasterfileFormValues,
@@ -96,12 +97,21 @@ export function useBankMasterfileStore<TSelected = BankMasterfileStoreState>(
       queryKey: BankMasterfileQueryKeys.nextAccountCode(companyId),
     });
   }, [companyId, queryClient]);
+  const refreshLinkedChartAccounts = useCallback(
+    () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ChartsOfAccountsQueryKeys.tree(companyId) }),
+        queryClient.invalidateQueries({ queryKey: ChartsOfAccountsQueryKeys.postingAccounts({}) }),
+      ]),
+    [companyId, queryClient],
+  );
   const addBankMutation = useMutation({
     mutationFn: createBank,
-    onSuccess: (savedBank) => {
+    onSuccess: async (savedBank) => {
       void queryClient.invalidateQueries({
         queryKey: BankMasterfileQueryKeys.all(companyId),
       });
+      await refreshLinkedChartAccounts();
 
       const savedCode = savedBank.accountCode?.trim();
       const savedTitle = (savedBank.accountTitle || savedBank.accountName)?.trim();
@@ -119,10 +129,11 @@ export function useBankMasterfileStore<TSelected = BankMasterfileStoreState>(
   });
   const addBanksMutation = useMutation({
     mutationFn: importBanks,
-    onSuccess: () => {
+    onSuccess: async () => {
       void queryClient.invalidateQueries({
         queryKey: BankMasterfileQueryKeys.all(companyId),
       });
+      await refreshLinkedChartAccounts();
       toast.success("Bank accounts imported successfully.");
     },
     onError: (error) => {
@@ -131,10 +142,11 @@ export function useBankMasterfileStore<TSelected = BankMasterfileStoreState>(
   });
   const updateBankMutation = useMutation({
     mutationFn: updateBank,
-    onSuccess: (_, updatedBank) => {
+    onSuccess: async (_, updatedBank) => {
       void queryClient.invalidateQueries({
         queryKey: BankMasterfileQueryKeys.all(companyId),
       });
+      await refreshLinkedChartAccounts();
       toast.success(updatedBank.status === "Active" ? "Bank account updated successfully." : "Bank account updated successfully.");
     },
     onError: (error) => {
@@ -143,10 +155,11 @@ export function useBankMasterfileStore<TSelected = BankMasterfileStoreState>(
   });
   const updateBankStatusMutation = useMutation({
     mutationFn: updateBankStatus,
-    onSuccess: (_, updatedBank) => {
+    onSuccess: async (_, updatedBank) => {
       void queryClient.invalidateQueries({
         queryKey: BankMasterfileQueryKeys.all(companyId),
       });
+      await refreshLinkedChartAccounts();
       toast.success(`Bank account ${updatedBank.status === "Active" ? "activated" : "inactivated"} successfully.`);
     },
     onError: (error) => {

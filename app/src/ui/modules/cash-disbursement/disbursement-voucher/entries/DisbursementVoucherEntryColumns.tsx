@@ -27,6 +27,7 @@ import { ModuleDataEntryReadonlyCell } from "@/app/src/ui/shared/module/module-d
 import { ModuleDataEntryRemarksCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryRemarksCell";
 import { moduleDataEntryDropdownClassName } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryDropdownCell";
 import {
+  findEwtTaxId,
   getEwtPercentFromCode,
   getEwtTaxOptionValue,
   getEwtTaxSelection,
@@ -248,7 +249,8 @@ export function createDisbursementAccountingEntryColumns({
               const ewtCode = getPartyDefaultEwtCode(selectedParty, taxCodes);
               const nextTaxRate = vatCode ? getVatRateFromCode(vatCode, taxCodes) : "0%";
               const vatPercent = vatCode ? getVatPercentFromRate(getVatRateFromCode(vatCode, taxCodes)) : 0;
-              const atcTax = taxCodes.find((tax) => tax.sourceKey === selectedParty?.defaultPurchaseEwtTaxSourceKey && (tax.taxType === "EWT" || tax.taxType === "CWT"));
+              const atcId = findEwtTaxId(taxCodes, ewtCode, selectedParty?.defaultPurchaseEwtTaxSourceKey);
+              const atcTax = taxCodes.find((tax) => tax.id === atcId);
               const ewtPercent = atcTax ? parsePercentage(atcTax.taxRate) : ewtCode ? getEwtPercentFromCode(ewtCode, taxCodes) : 0;
               const taxDetails = syncTaxDetailsAmount(
                 {
@@ -269,7 +271,7 @@ export function createDisbursementAccountingEntryColumns({
                   : (selectedParty?.label ?? ""),
                 partyName: selectedParty?.name ?? "",
                 ewtCode,
-                atcId: atcTax?.id,
+                atcId: atcId || undefined,
                 taxDetails,
                 taxRate: nextTaxRate,
                 vatType: vatCode,

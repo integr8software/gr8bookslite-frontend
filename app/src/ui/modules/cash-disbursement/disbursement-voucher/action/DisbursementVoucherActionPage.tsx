@@ -9,6 +9,7 @@ import {
 import { AccountsPayableVoucherModuleCode } from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import { WorkspaceAuditLogsHref } from "@/app/src/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { useDisbursementVoucherActionPage } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucherActionPage";
+import { useDisbursementVoucherReferenceRows } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucherReferenceRows";
 import { useTransactionAuditTrail } from "@/app/src/hooks/shared/audit-logs/useTransactionAuditTrail";
 import type {
   DisbursementVoucherActionMode,
@@ -34,6 +35,7 @@ import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/Mod
 import { ModuleReferenceTable, type ModuleReferenceRow } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
 import { ModuleTransactionTracker } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionTracker";
 import { getDisbursementVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { getPettyCashReplenishmentViewLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { AccountsPayableVoucherHref } from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import { PurchaseOrderHref } from "@/app/src/constants/modules/purchasing/purchase-order/PurchaseOrderConstants";
 import { PurchaseRequestHref } from "@/app/src/constants/modules/purchasing/purchase-request/PurchaseRequestConstants";
@@ -97,6 +99,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
   const pettyCashSource = usePettyCashWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourcePcrId);
   const revolvingFundSource = useRevolvingFundWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceRfrId);
   const cashAdvanceSource = useCashAdvanceWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceCaNo);
+  const resolvedReferenceRows = useDisbursementVoucherReferenceRows(voucherAction.values);
   const linkedJournal = useCashAdvanceWorkflowJournal("DV", voucherAction.existingVoucher?.voucherNo ?? "");
   const isPettyCashFlow = Boolean(voucherAction.sourcePcrId || getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isRevolvingFundFlow = Boolean(voucherAction.sourceRfrId || getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo));
@@ -136,9 +139,17 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         record.sourceNo?.trim().toLowerCase() === moduleRefNo.toLowerCase() &&
         (sourcePrefix !== AccountsPayableVoucherModuleCode || record.source === "Accounts Payable Voucher"),
     );
+    const linkedReference = resolvedReferenceRows.find((row) => row.moduleRefNo.trim().toLowerCase() === reference.toLowerCase());
+    const workflowPcr = pettyCashSource.data?.pcr;
+    const pcrHref = sourcePrefix.toUpperCase() === "PCR"
+      ? linkedReference?.href ?? (workflowPcr?.no.trim().toLowerCase() === moduleRefNo.toLowerCase()
+        ? getPettyCashReplenishmentViewLink(workflowPcr.id)
+        : undefined)
+      : undefined;
 
     return {
       moduleRefNo,
+      href: pcrHref,
       sourceModule: sourceRecord?.source ?? (sourcePrefix === AccountsPayableVoucherModuleCode ? "Accounts Payable Voucher" : fallbackSourceModule),
       referenceDate: sourceRecord?.documentDate || "-",
     };
@@ -171,6 +182,17 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
           request.transNo.trim().toLowerCase() === linkedPurchaseOrder.prNo.trim().toLowerCase(),
       )
     : undefined;
+  const hasPurchaseWorkflowSource = Boolean(
+    voucherAction.sourceApvId ||
+    voucherAction.sourceApvNo ||
+    referencedApvNo ||
+    voucherAction.sourcePurchaseOrderId ||
+    voucherAction.sourcePurchaseOrderNo ||
+    voucherAction.sourcePurchaseRequestId ||
+    voucherAction.sourcePurchaseRequestNo ||
+    voucherAction.values.referenceModule === "Accounts Payable Voucher" ||
+    voucherAction.values.referenceModule === "Purchase Order",
+  );
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if (step.code === "DV") return;
     if (step.code === AccountsPayableVoucherModuleCode && !step.href) return;
@@ -271,7 +293,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
           journalVoucher={linkedJournal.data ?? undefined}
           canCreateJournal={voucherAction.existingVoucher?.status === "Posted" && !linkedJournal.isLoading && !linkedJournal.data}
         />
-      ) : (
+      ) : hasPurchaseWorkflowSource ? (
       <ModuleTransactionTracker
         currentStep="DV"
         onStepClick={handleTrackerStepClick}
@@ -314,7 +336,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
           },
         ]}
       />
-      )}
+      ) : null}
       <DisbursementVoucherDetailsFields
         bankInformation={requiresBankInformation ? (
           <DisbursementVoucherBankInformationFields

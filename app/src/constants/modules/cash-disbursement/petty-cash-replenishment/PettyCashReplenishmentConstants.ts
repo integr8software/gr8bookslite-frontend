@@ -291,7 +291,7 @@ export const PettyCashReplenishmentDefaultVisibleEntryColumnIds: PettyCashReplen
 export const PettyCashReplenishmentEntryColumnLabels: Record<PettyCashReplenishmentEntryColumnId, string> = {
   pettyCashNo: "PCV No.",
   pettyCashDate: "PCV Date",
-  employee: "Party/Custodian Name",
+  employee: "Party/Requestor Name",
   particulars: "Particulars",
   grossAmount: "Amount",
   responsibilityCenter: "Responsibility Name",

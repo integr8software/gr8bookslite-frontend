@@ -67,9 +67,11 @@ import type { GeneratedAccountingAccount } from "@/app/src/types/modules/cash-di
 import type { TaxDefaultAccountOption } from "@/app/src/types/shared/tax/TaxTypes";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@/app/src/hooks/shared/currency/useTransactionCurrency";
 import {
+  findEwtTaxId,
   getEwtPercentFromCode,
   getVatPercentFromRate,
   getVatRateFromCode,
+  parsePercentage,
   PurchaseTaxTypeCwt,
   PurchaseTaxTypeEwt,
   PurchaseTaxTypeInputVat,
@@ -482,7 +484,9 @@ export function useCashVoucherActionPage() {
         credit: Number(d.credit || 0),
         taxRate: vatPercent > 0 ? `${vatPercent}%` : "0%",
         taxDetails,
+        ewtCode: taxDetails.ewtCode,
         vatTypeId: d.vatTypeId == null ? undefined : String(d.vatTypeId),
+        atcId: d.atcId == null ? undefined : String(d.atcId),
         partyCode: (d.partyCode as string) || existingVoucher.partyCode,
         partyName: (d.partyName as string) || existingVoucher.partyName,
         responsibilityCenter: (d.responsibilityCenter as string) || existingVoucher.costCenter || "",
@@ -815,8 +819,10 @@ export function useCashVoucherActionPage() {
       const selectedParty = partyStore.records.find((record) => record.partyCodeNo === partyCode);
       const vatCode = findPartyTaxCode(taxCodes, selectedParty?.defaultPurchaseInputVatTaxSourceKey, PurchaseTaxTypeVat);
       const ewtCode = findPartyTaxCode(taxCodes, selectedParty?.defaultPurchaseEwtTaxSourceKey, PurchaseTaxTypeEwt);
+      const atcId = findEwtTaxId(taxCodes, ewtCode, selectedParty?.defaultPurchaseEwtTaxSourceKey);
+      const atcTax = taxCodes.find((tax) => tax.id === atcId);
       const vatPercent = vatCode ? getVatPercentFromRate(getVatRateFromCode(vatCode, taxCodes)) : 0;
-      const ewtPercent = ewtCode ? getEwtPercentFromCode(ewtCode, taxCodes) : 0;
+      const ewtPercent = atcTax ? parsePercentage(atcTax.taxRate) : ewtCode ? getEwtPercentFromCode(ewtCode, taxCodes) : 0;
       const nextEntries = current.lineEntries.map((entry) => {
         if (!shouldSyncCashVoucherEntryParty(entry, previousPartyCode, previousPartyName)) {
           return entry;
@@ -830,6 +836,7 @@ export function useCashVoucherActionPage() {
         }
         return {
           ...applyPartyTaxDefaults({ ...entry, partyCode, partyName }, vatCode, ewtCode, vatPercent, ewtPercent),
+          atcId: atcId || undefined,
           vatTypeId: getPartyDefaultVatTaxId(selectedParty, taxCodes),
         };
       });
@@ -905,6 +912,30 @@ export function useCashVoucherActionPage() {
   function handleUpdateEntryFields(entryId: string, updates: Partial<CashVoucherLineEntry>) {
     const sourceEntry = values.lineEntries.find((entry) => entry.id === entryId);
     const isEditableExpenseEntry = sourceEntry !== undefined && !isGeneratedAccountingEntry(sourceEntry);
+    if (sourceEntry && isGeneratedAccountingEntry(sourceEntry) && updates.ewtCode !== undefined && sourceEntry.id.startsWith("auto-ewt-")) {
+      const sourceExpenseEntryId = sourceEntry.id.slice("auto-ewt-".length);
+      const sourceExpenseEntry = values.lineEntries.find((entry) => entry.id === sourceExpenseEntryId && !isGeneratedAccountingEntry(entry));
+      if (sourceExpenseEntry) {
+        handleUpdateEntryFields(sourceExpenseEntry.id, { ewtCode: updates.ewtCode, atcId: updates.atcId });
+        return;
+      }
+    }
+
+    const resolvedUpdates = { ...updates };
+    if (sourceEntry && updates.ewtCode !== undefined) {
+      const ewtCode = String(updates.ewtCode ?? "");
+      const selectedTax = taxCodes.find((tax) => tax.id === String(updates.atcId ?? ""));
+      resolvedUpdates.atcId = updates.atcId;
+      resolvedUpdates.taxDetails = syncTaxDetailsAmount(
+        {
+          ...(updates.taxDetails ?? sourceEntry.taxDetails),
+          ewtCode,
+          ewtPercent: selectedTax ? parsePercentage(selectedTax.taxRate) : getEwtPercentFromCode(ewtCode, taxCodes),
+        },
+        sourceEntry.taxDetails.grossAmount,
+        updates.taxRate ?? sourceEntry.taxRate,
+      );
+    }
     const hasRemarksUpdate =
       Object.prototype.hasOwnProperty.call(updates, "particulars") || Object.prototype.hasOwnProperty.call(updates, "remarks");
     const updatedRemarksValue = updates.particulars !== undefined ? updates.particulars : updates.remarks;
@@ -928,7 +959,7 @@ export function useCashVoucherActionPage() {
 
       const nextEntry = normalizeCashVoucherLineEntryFields({
         ...entry,
-        ...updates,
+        ...resolvedUpdates,
       });
 
       if (Number(nextEntry.debit || 0) > 0) {
@@ -1429,7 +1460,8 @@ export function useCashVoucherActionPage() {
         const storedVatPercent = Number(detail.vatPercent || 0);
         const storedEwtPercent = Number(detail.atcRate || 0);
         const vatPercent = storedVatPercent || (detail.vatType ? getVatPercentFromRate(getVatRateFromCode(detail.vatType, taxCodes)) : 0);
-        const ewtPercent = storedEwtPercent || (detail.atcCode ? getEwtPercentFromCode(detail.atcCode, taxCodes) : 0);
+        const copiedAtcTax = taxCodes.find((tax) => tax.id === String(detail.atcId ?? ""));
+        const ewtPercent = storedEwtPercent || (copiedAtcTax ? parsePercentage(copiedAtcTax.taxRate) : detail.atcCode ? getEwtPercentFromCode(detail.atcCode, taxCodes) : 0);
         const vatAmount = scalePaymentVoucherCopyAmount(detail.vatAmount, ratio, roundHydratedCashVoucherAmount);
         const ewtAmount = scalePaymentVoucherCopyAmount(detail.atcAmount, ratio, roundHydratedCashVoucherAmount);
         const responsibilityCenter = detail.responsibilityCenter || pcr.projectCode || pcr.projectName || "";
@@ -1443,6 +1475,7 @@ export function useCashVoucherActionPage() {
           credit: 0,
           debit: disburseAmount,
           ewtCode: detail.atcCode || "",
+          atcId: detail.atcId == null ? undefined : String(detail.atcId),
           particulars,
           partyCode: detail.supplierCode || pcr.partyCode,
           partyName: detail.supplierName || pcr.partyName,
@@ -1935,8 +1968,14 @@ function applyMissingPartyTaxDefaultsToEntries(
     const currentEwtCode = entry.taxDetails?.ewtCode || entry.ewtCode || "";
     const nextVatCode = currentVatCode || defaultVatCode;
     const nextEwtCode = currentEwtCode || defaultEwtCode;
+    const nextAtcId = entry.atcId || findEwtTaxId(
+      taxCodes,
+      nextEwtCode,
+      !currentEwtCode || currentEwtCode === defaultEwtCode ? selectedParty.defaultPurchaseEwtTaxSourceKey : undefined,
+    ) || undefined;
+    const nextAtcTax = taxCodes.find((tax) => tax.id === nextAtcId);
 
-    if (currentVatCode === nextVatCode && currentEwtCode === nextEwtCode) {
+    if (currentVatCode === nextVatCode && currentEwtCode === nextEwtCode && entry.atcId === nextAtcId) {
       return entry;
     }
 
@@ -1944,7 +1983,11 @@ function applyMissingPartyTaxDefaultsToEntries(
 
     const nextTaxRate = nextVatCode ? getVatRateFromCode(nextVatCode, taxCodes) : entry.taxRate;
     const nextVatPercent = nextVatCode ? getVatPercentFromRate(nextTaxRate) : (entry.taxDetails?.vatPercent ?? 0);
-    const nextEwtPercent = nextEwtCode ? getEwtPercentFromCode(nextEwtCode, taxCodes) : (entry.taxDetails?.ewtPercent ?? 0);
+    const nextEwtPercent = nextAtcTax
+      ? parsePercentage(nextAtcTax.taxRate)
+      : nextEwtCode
+        ? getEwtPercentFromCode(nextEwtCode, taxCodes)
+        : (entry.taxDetails?.ewtPercent ?? 0);
 
     return {
       ...applyPartyTaxDefaults(
@@ -1958,6 +2001,7 @@ function applyMissingPartyTaxDefaultsToEntries(
         nextVatPercent,
         nextEwtPercent,
       ),
+      atcId: nextAtcId,
       taxRate: nextTaxRate,
       vatTypeId: entry.vatTypeId ?? getPartyDefaultVatTaxId(selectedParty, taxCodes),
     };

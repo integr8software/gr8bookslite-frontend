@@ -27,10 +27,13 @@ import { moduleDataEntryDropdownClassName } from "@/app/src/ui/shared/module/mod
 import {
   findEwtTaxId,
   getEwtPercentFromCode,
+  getEwtTaxOptionValue,
+  getEwtTaxSelection,
   getVatPercentFromRate,
   getVatRateFromCode,
   getVatTaxOptionValue,
   getVatTaxSelection,
+  parsePercentage,
 } from "@/app/src/data/shared/tax/TaxData";
 import { formatAmount } from "@/app/src/utils/currency.util";
 
@@ -181,7 +184,9 @@ export function createCashVoucherAccountingEntryColumns({
               const ewtCode = getPartyDefaultEwtCode(selectedParty, taxCodes);
               const nextTaxRate = vatCode ? getVatRateFromCode(vatCode, taxCodes) : "0%";
               const vatPercent = vatCode ? getVatPercentFromRate(getVatRateFromCode(vatCode, taxCodes)) : 0;
-              const ewtPercent = ewtCode ? getEwtPercentFromCode(ewtCode, taxCodes) : 0;
+              const atcId = findEwtTaxId(taxCodes, ewtCode, selectedParty?.defaultPurchaseEwtTaxSourceKey);
+              const atcTax = taxCodes.find((tax) => tax.id === atcId);
+              const ewtPercent = atcTax ? parsePercentage(atcTax.taxRate) : ewtCode ? getEwtPercentFromCode(ewtCode, taxCodes) : 0;
               const taxDetails = syncTaxDetailsAmount(
                 {
                   ...entry.taxDetails,
@@ -199,6 +204,7 @@ export function createCashVoucherAccountingEntryColumns({
                 partyCode: selectedParty?.value.startsWith(CashVoucherAccountingPartyFallbackValuePrefix) ? "" : (selectedParty?.label ?? ""),
                 partyName: selectedParty?.name ?? "",
                 ewtCode,
+                atcId: atcId || undefined,
                 taxDetails,
                 taxRate: nextTaxRate,
                 vatType: vatCode,
@@ -290,14 +296,13 @@ export function createCashVoucherAccountingEntryColumns({
           placeholder=""
           searchPlaceholder="Search tax name, code, rate, or description"
           readOnly={isReadonly}
-          value={isGeneratedEwtEntry(entry) ? (entry.ewtCode ?? entry.taxDetails?.ewtCode ?? "") : ""}
+          value={isGeneratedEwtEntry(entry) ? getEwtTaxOptionValue(taxCodes, entry.atcId, entry.ewtCode ?? entry.taxDetails?.ewtCode ?? "") : ""}
           onOpen={onTaxLookupOpen}
           onChange={(value) => {
-            const code = String(value ?? "");
-            const sourceKey = ewtOptions?.find((option) => option.value === code)?.sourceKey;
+            const selectedTax = getEwtTaxSelection(taxCodes, String(value ?? ""));
             onUpdateEntryFields(entry.id, {
-              ewtCode: code,
-              atcId: findEwtTaxId(taxCodes, code, typeof sourceKey === "string" ? sourceKey : undefined),
+              ewtCode: selectedTax?.officialAtcCode || selectedTax?.atc || selectedTax?.taxCode || "",
+              atcId: selectedTax?.id,
             });
           }}
         />
@@ -496,7 +501,7 @@ export function createCashVoucherExpenseEntryColumns({
         return (
           <AppAdvancedDropdown
             ariaInvalid={isInvalid}
-            value={entry.taxDetails.ewtCode}
+            value={getEwtTaxOptionValue(taxCodes, entry.atcId, entry.taxDetails.ewtCode)}
             readOnly={isReadonly}
             isClearable
             options={ewtOptions}
@@ -506,8 +511,9 @@ export function createCashVoucherExpenseEntryColumns({
             className={moduleDataEntryDropdownClassName}
             onOpen={onTaxLookupOpen}
             onChange={(value) => {
-              const nextEwtCode = String(value ?? "");
-              const nextEwtPercent = getEwtPercentFromCode(nextEwtCode, taxCodes);
+              const selectedTax = getEwtTaxSelection(taxCodes, String(value ?? ""));
+              const nextEwtCode = selectedTax?.officialAtcCode || selectedTax?.atc || selectedTax?.taxCode || "";
+              const nextEwtPercent = selectedTax ? parsePercentage(selectedTax.taxRate) : 0;
               const nextTaxDetails = syncTaxDetailsAmount(
                 {
                   ...entry.taxDetails,
@@ -520,7 +526,7 @@ export function createCashVoucherExpenseEntryColumns({
 
               updateExpenseEntryFields(entry.id, {
                 ewtCode: nextEwtCode,
-                atcId: findEwtTaxId(taxCodes, nextEwtCode, String(ewtOptions?.find((option) => option.value === nextEwtCode)?.sourceKey ?? "")),
+                atcId: selectedTax?.id,
                 taxDetails: nextTaxDetails,
               });
             }}

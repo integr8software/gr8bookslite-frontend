@@ -234,6 +234,7 @@ export function createAutomaticAccountingEntries(
         accountCode: withholdingTaxAccount?.accountCode ?? "",
         accountName: withholdingTaxAccount?.accountName ?? "",
         ewtCode,
+        atcId: expenseEntry.atcId,
         debit: ewtEntryAmounts.debit,
         credit: ewtEntryAmounts.credit,
         id: `auto-ewt-${expenseEntry.id}`,

@@ -72,6 +72,7 @@ import type {
 import type { ChartAccount } from "@/app/src/types/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsTypes";
 import type { BankMasterfile } from "@/app/src/types/modules/financial-maintenance/bank-masterfile/BankMasterfileTypes";
 import { mergeUniqueTextValues } from "@/app/src/utils/string.util";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import type { ResponsibilityCenter } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
 import type { ModuleDataEntryClearAction } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 import type { GeneratedAccountingAccount } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryTypes";
@@ -773,17 +774,19 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   ) {
     const nextPaymentMethod = overrides.paymentMethod ?? values.paymentMethod;
     const bankAccount = overrides.bankAccount !== undefined ? overrides.bankAccount : selectedBankAccount;
+    const chartAccounts = queryClient.getQueryData<ChartAccount[]>(ChartsOfAccountsQueryKeys.tree(activeCompanyId))
+      ?? chartAccountsQuery.data ?? [];
     const hasValidBankPostingAccount =
       !bankAccount ||
       !chartAccountsQuery.isFetched ||
-      isActivePostingChartAccount(chartAccountsQuery.data ?? [], bankAccount.accountCode);
+      isActivePostingChartAccount(chartAccounts, bankAccount.accountCode);
     const bankAccountForPosting =
       bankAccount && chartAccountsQuery.isFetched && !hasValidBankPostingAccount
         ? { ...bankAccount, accountCode: "", accountTitle: "" }
         : bankAccount;
     const entriesWithResolvedExpenseAccounts = entries.map((entry) => {
       if (bankAccount && chartAccountsQuery.isFetched && !hasValidBankPostingAccount && isPaymentCreditEntry(entry)) {
-        const hasValidManualAccount = isActivePostingChartAccount(chartAccountsQuery.data ?? [], entry.accountCode);
+        const hasValidManualAccount = isActivePostingChartAccount(chartAccounts, entry.accountCode);
         if (!hasValidManualAccount) {
           return { ...entry, accountCode: "", accountName: "" };
         }
@@ -1231,15 +1234,17 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       toast.error("No changes to save.");
       return;
     }
+    const chartAccounts = queryClient.getQueryData<ChartAccount[]>(ChartsOfAccountsQueryKeys.tree(activeCompanyId))
+      ?? chartAccountsQuery.data ?? [];
     if (
       status !== DisbursementVoucherStatuses.Draft &&
       selectedBankAccount &&
       chartAccountsQuery.isFetched &&
-      !isActivePostingChartAccount(chartAccountsQuery.data ?? [], selectedBankAccount.accountCode) &&
+      !isActivePostingChartAccount(chartAccounts, selectedBankAccount.accountCode) &&
       !values.lineEntries.some(
         (entry) =>
           isPaymentCreditEntry(entry) &&
-          isActivePostingChartAccount(chartAccountsQuery.data ?? [], entry.accountCode),
+          isActivePostingChartAccount(chartAccounts, entry.accountCode),
       )
     ) {
       toast.error(
@@ -1328,8 +1333,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       setIsSubmitting(false);
       if (navigateAfterSave) router.push(returnLink);
       return true;
-    } catch {
-      toast.error("Could not save the Disbursement Voucher. Please try again.");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Could not save the Disbursement Voucher. Please try again."));
       setPendingSubmitValues(null);
       isSubmittingRef.current = false;
       setIsSubmitting(false);

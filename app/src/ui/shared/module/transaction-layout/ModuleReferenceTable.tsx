@@ -1,8 +1,11 @@
 import { Eye, MoreVertical } from "lucide-react";
+import Link from "next/link";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 export type ModuleReferenceRow = {
   moduleRefNo: string;
+  displayRefNo?: string;
+  href?: string;
   otherRefNo?: string;
   sourceModule?: string;
   referenceDate?: string;
@@ -69,7 +72,15 @@ export function ModuleReferenceTable({
                       {index + 1}
                     </td>
                     <td className="app-theme-field border p-0 align-middle">
-                      <div className="flex h-8 items-center px-3">{row.moduleRefNo}</div>
+                      <div className="flex h-8 items-center px-3">
+                        {row.href ? (
+                          <Link href={row.href} className="font-semibold text-skyblue hover:text-darknavy hover:underline">
+                            {row.displayRefNo || row.moduleRefNo}
+                          </Link>
+                        ) : (
+                          row.displayRefNo || row.moduleRefNo
+                        )}
+                      </div>
                     </td>
                     <td className="app-theme-field border p-0 align-middle">
                       <div className="flex h-8 items-center px-3">{row.otherRefNo || "-"}</div>
@@ -82,7 +93,12 @@ export function ModuleReferenceTable({
                     </td>
                     <td className="app-theme-field border p-0 align-middle">
                       <div className="flex h-8 items-center px-3">
-                        {row.onView ? (
+                        {row.href ? (
+                          <Link href={row.href} className="inline-flex items-center gap-1 font-semibold !text-skyblue hover:!text-darknavy hover:underline">
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            View
+                          </Link>
+                        ) : row.onView ? (
                           <button
                             type="button"
                             onClick={row.onView}

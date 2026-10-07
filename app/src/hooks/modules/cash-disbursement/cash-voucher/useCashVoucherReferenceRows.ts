@@ -53,7 +53,7 @@ export function useCashVoucherReferenceRows(values: CashVoucherFormValues) {
       : undefined;
     return {
       ...row,
-      displayRefNo: reference.displayRefNo,
+      displayRefNo: reference.replenishmentNumber,
       href: cashAdvance
         ? getCashAdvanceViewLink(cashAdvance.id)
         : replenishment ? getPettyCashReplenishmentViewLink(replenishment.id) : undefined,

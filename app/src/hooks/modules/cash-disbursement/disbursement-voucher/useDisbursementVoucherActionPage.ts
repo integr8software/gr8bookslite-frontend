@@ -154,6 +154,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const sourcePcrNo = searchParams.get("sourcePcrNo") ?? "";
   const sourceRfrId = searchParams.get("sourceRfrId") ?? "";
   const sourceRfrNo = searchParams.get("sourceRfrNo") ?? "";
+  const sourceCaNo = searchParams.get("sourceCaNo") ?? "";
   const sourceApvNo = searchParams.get("sourceApvNo") ?? "";
   const sourcePurchaseOrderId = searchParams.get("sourcePurchaseOrderId") ?? "";
   const sourcePurchaseOrderNo = searchParams.get("sourcePurchaseOrderNo") ?? "";
@@ -162,6 +163,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const autoCopiedApvIdRef = useRef<string | null>(null);
   const autoCopiedPcrIdRef = useRef<string | null>(null);
   const autoCopiedRfrIdRef = useRef<string | null>(null);
+  const autoCopiedCaNoRef = useRef<string | null>(null);
   const transactions = useDisbursementVoucherStore((state) => state.transactions);
   const vouchers = useDisbursementVoucherStore((state) => state.vouchers);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
@@ -292,9 +294,15 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       }),
     enabled: false,
   });
+  const workflowCashAdvanceCandidatesQuery = useQuery({
+    queryKey: ["cash-advance-workflow", "disbursement-voucher-candidates", activeCompanyId, activeBranchId, sourceCaNo],
+    queryFn: () => fetchCashAdvanceCopyFromCandidates({ branchUnitId: activeBranchId, search: sourceCaNo, target: DisbursementVoucherCopyFromTarget }),
+    enabled: activeCompanyId !== null && mode === DisbursementVoucherActionModes.Add && Boolean(sourceCaNo),
+  });
   const cashAdvanceCopyFromCandidates = useMemo(
-    () => cashAdvanceCopyFromCandidatesQuery.data ?? [],
-    [cashAdvanceCopyFromCandidatesQuery.data],
+    () => [...(cashAdvanceCopyFromCandidatesQuery.data ?? []), ...(workflowCashAdvanceCandidatesQuery.data ?? [])]
+      .filter((candidate, index, candidates) => candidates.findIndex((item) => item.id === candidate.id) === index),
+    [cashAdvanceCopyFromCandidatesQuery.data, workflowCashAdvanceCandidatesQuery.data],
   );
   const pettyCashReplenishmentCopyFromCandidatesQuery = useQuery({
     queryKey: [
@@ -1651,6 +1659,17 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   }, [copyFromRecords, handleCopyFrom, mode, sourceApvId]);
 
   useEffect(() => {
+    if (mode !== DisbursementVoucherActionModes.Add || !sourceCaNo || autoCopiedCaNoRef.current === sourceCaNo || !workflowCashAdvanceCandidatesQuery.isSuccess) return;
+    autoCopiedCaNoRef.current = sourceCaNo;
+    const sources = cashAdvanceCopyFromCandidates.filter((candidate) => candidate.transactionNo.toLowerCase() === sourceCaNo.toLowerCase());
+    if (!sources.length) {
+      toast.error("This Cash Advance is no longer available for payment.");
+      return;
+    }
+    handleCopyFrom(sources.map((source) => `${PaymentVoucherCopyPrefixes.CashAdvance}:${source.id}`));
+  }, [mode, sourceCaNo, workflowCashAdvanceCandidatesQuery.isSuccess, cashAdvanceCopyFromCandidates, handleCopyFrom]);
+
+  useEffect(() => {
     if (mode !== DisbursementVoucherActionModes.Add || !sourcePcrId || autoCopiedPcrIdRef.current === sourcePcrId || !pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess) return;
     const source = pcrCopyFromCandidates.find((candidate) => candidate.id === sourcePcrId);
     autoCopiedPcrIdRef.current = sourcePcrId;
@@ -2234,6 +2253,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     sourceApvId,
     sourceApvNo,
     sourcePcrId,
+    sourceCaNo,
     sourceRfrId,
     sourcePurchaseOrderId,
     sourcePurchaseOrderNo,

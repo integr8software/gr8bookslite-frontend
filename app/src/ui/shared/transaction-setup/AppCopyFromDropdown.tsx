@@ -31,6 +31,7 @@ const CopyFromPageSize = 10;
 const CopyFromPageSizeOptions = [5, 10, 15, 20, 25, 50];
 
 export function AppCopyFromDropdown({
+  density = "default",
   disabled = false,
   isLoading = false,
   isApplying: externalApplying = false,
@@ -46,6 +47,7 @@ export function AppCopyFromDropdown({
   onOpen,
   onRefresh,
 }: {
+  density?: "default" | "compact";
   disabled?: boolean;
   isLoading?: boolean;
   isApplying?: boolean;
@@ -317,6 +319,7 @@ export function AppCopyFromDropdown({
         </div>
       ) : null}
       <AppCopyFromSourceDialog
+        density={density}
         activePartyDisplayName={activePartyDisplayName}
         activeSource={activeSource}
         disabledIds={disabledIds}
@@ -346,6 +349,7 @@ export function AppCopyFromDropdown({
 }
 
 export function AppCopyFromSourceDialog({
+  density = "default",
   activePartyDisplayName,
   activeSource,
   disabledIds = new Set(),
@@ -370,6 +374,7 @@ export function AppCopyFromSourceDialog({
   onToggleBatch,
   onToggleRecord,
 }: {
+  density?: "default" | "compact";
   activePartyDisplayName?: string;
   activeSource: string;
   disabledIds?: Set<string>;
@@ -576,6 +581,7 @@ export function AppCopyFromSourceDialog({
         </div>
       ) : null}
       <ModuleTable
+        density={density}
         enableColumnReorder={false}
         emptyDescription={isLoading ? "Fetching available transactions." : "Try a different source number, party, amount, date, or remarks."}
         emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}

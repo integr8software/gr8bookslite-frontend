@@ -119,6 +119,7 @@ export function CashVoucherActionHeader({
                 {onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}
                 {mode === "add" && onCopyFrom ? (
                   <AppCopyFromDropdown
+                    density="compact"
                     onOpen={onCopyFromOpen}
                     isLoading={isCopyFromLoading}
                     enableSourceSearch

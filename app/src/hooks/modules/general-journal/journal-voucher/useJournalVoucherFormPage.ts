@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import {
   JournalVoucherHref,
@@ -55,6 +55,9 @@ export function useJournalVoucherFormPage() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useParams<{ recordId?: string }>();
+  const searchParams = useSearchParams();
+  const sourceVoucherKind = searchParams.get("sourceVoucherKind");
+  const sourceVoucherId = searchParams.get("sourceVoucherId") ?? "";
   const records = useJournalVoucherStore((state) => state.records);
   const addRecord = useJournalVoucherStore((state) => state.addRecord);
   const updateRecord = useJournalVoucherStore((state) => state.updateRecord);
@@ -84,6 +87,7 @@ export function useJournalVoucherFormPage() {
   const exchangeRateRequestIdRef = useRef(0);
   const hasAppliedNumberSuggestionRef = useRef(false);
   const hydratedRecordIdRef = useRef<string | null>(null);
+  const autoCopiedVoucherRef = useRef<string | null>(null);
   const displayValues = useMemo(
     () => syncJournalVoucherWithGeneratedTaxLines(values, taxAccountingContext),
     [taxAccountingContext, values],
@@ -457,6 +461,20 @@ export function useJournalVoucherFormPage() {
       toast.error("Unable to load the selected voucher details.");
     }
   }
+
+  useEffect(() => {
+    if (mode !== "add" || !sourceVoucherId || (sourceVoucherKind !== "CV" && sourceVoucherKind !== "DV")) return;
+    const sourceKey = `${sourceVoucherKind}:${sourceVoucherId}`;
+    if (autoCopiedVoucherRef.current === sourceKey) return;
+    const sourceQuery = sourceVoucherKind === "CV" ? cashVoucherCopyFromQuery : disbursementVoucherCopyFromQuery;
+    if (!sourceQuery.isSuccess || !maintenanceTypesQuery.isSuccess || !lookupsQuery.isSuccess) return;
+    autoCopiedVoucherRef.current = sourceKey;
+    if (!sourceQuery.data?.some((voucher) => voucher.id === sourceVoucherId)) {
+      toast.error("This payment voucher is no longer available for Journal Voucher copying.");
+      return;
+    }
+    void copyFromPaymentVouchers([sourceKey]);
+  }, [mode, sourceVoucherKind, sourceVoucherId, cashVoucherCopyFromQuery, disbursementVoucherCopyFromQuery, maintenanceTypesQuery.isSuccess, lookupsQuery.isSuccess]);
 
   function removeLine(lineId: string) {
     if (isReadonly) {

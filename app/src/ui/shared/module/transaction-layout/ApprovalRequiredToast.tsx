@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import { ApprovalManagementHref } from "@/app/src/constants/modules/approval-management/ApprovalManagementConstants";
 
 type ApprovalRequiredToastOptions = {
-  moduleCode: "PR" | "PO" | "APV" | "PCV" | "PCR" | "RF" | "RFR";
+  moduleCode: "PR" | "PO" | "APV" | "CA" | "PCV" | "PCR" | "RF" | "RFR";
   moduleLabel: string;
   documentNo: string;
   referenceId: string;

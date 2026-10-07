@@ -152,8 +152,10 @@ export function useCashVoucherActionPage() {
   const sourcePcrNo = searchParams.get("sourcePcrNo") ?? "";
   const sourceRfrId = searchParams.get("sourceRfrId") ?? "";
   const sourceRfrNo = searchParams.get("sourceRfrNo") ?? "";
+  const sourceCaNo = searchParams.get("sourceCaNo") ?? "";
   const autoCopiedPcrIdRef = useRef<string | null>(null);
   const autoCopiedRfrIdRef = useRef<string | null>(null);
+  const autoCopiedCaNoRef = useRef<string | null>(null);
   const queryClient = useQueryClient();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
@@ -314,9 +316,15 @@ export function useCashVoucherActionPage() {
       }),
     enabled: false,
   });
+  const workflowCashAdvanceCandidatesQuery = useQuery({
+    queryKey: ["cash-advance-workflow", "cash-voucher-candidates", activeCompanyId, activeBranchId, sourceCaNo],
+    queryFn: () => fetchCashAdvanceCopyFromCandidates({ branchUnitId: activeBranchId, search: sourceCaNo, target: CashVoucherCopyFromTarget }),
+    enabled: activeCompanyId !== null && mode === CashVoucherFormModes.Add && Boolean(sourceCaNo),
+  });
   const cashAdvanceCopyFromCandidates = useMemo(
-    () => cashAdvanceCopyFromCandidatesQuery.data ?? [],
-    [cashAdvanceCopyFromCandidatesQuery.data],
+    () => [...(cashAdvanceCopyFromCandidatesQuery.data ?? []), ...(workflowCashAdvanceCandidatesQuery.data ?? [])]
+      .filter((candidate, index, candidates) => candidates.findIndex((item) => item.id === candidate.id) === index),
+    [cashAdvanceCopyFromCandidatesQuery.data, workflowCashAdvanceCandidatesQuery.data],
   );
   const pettyCashReplenishmentCopyFromCandidatesQuery = useQuery({
     queryKey: [
@@ -1278,6 +1286,17 @@ export function useCashVoucherActionPage() {
   }
 
   useEffect(() => {
+    if (mode !== CashVoucherFormModes.Add || !sourceCaNo || autoCopiedCaNoRef.current === sourceCaNo || !workflowCashAdvanceCandidatesQuery.isSuccess) return;
+    autoCopiedCaNoRef.current = sourceCaNo;
+    const sources = cashAdvanceCopyFromCandidates.filter((candidate) => candidate.transactionNo.toLowerCase() === sourceCaNo.toLowerCase());
+    if (!sources.length) {
+      toast.error("This Cash Advance is no longer available for payment.");
+      return;
+    }
+    handleCopyFrom(sources.map((source) => `${PaymentVoucherCopyPrefixes.CashAdvance}:${source.id}`));
+  }, [mode, sourceCaNo, workflowCashAdvanceCandidatesQuery.isSuccess, cashAdvanceCopyFromCandidates, handleCopyFrom]);
+
+  useEffect(() => {
     if (mode !== CashVoucherFormModes.Add || !sourcePcrId || autoCopiedPcrIdRef.current === sourcePcrId || !pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess) return;
     const source = pcrCopyFromCandidates.find((candidate) => candidate.id === sourcePcrId);
     autoCopiedPcrIdRef.current = sourcePcrId;
@@ -1803,6 +1822,7 @@ export function useCashVoucherActionPage() {
     refreshCopyFromRecords: () => Promise.all(copyFromQueries.map((query) => query.refetch())),
     sourcePcrId,
     sourceRfrId,
+    sourceCaNo,
     defaultAccounts,
     defaultAccountStore,
     errors,

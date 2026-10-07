@@ -3,6 +3,7 @@ import {
   journalVoucherControllerFindCopyFromCandidatesV1,
 } from "@/app/src/generated/api/journal-voucher/journal-voucher";
 import type {
+  JournalVoucherControllerFindAllV1Params,
   JournalVoucherControllerFindCopyFromCandidatesV1Params,
   JournalVoucherCopyFromCandidateDto,
 } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
@@ -17,6 +18,8 @@ import type {
 } from "@/app/src/types/modules/general-journal/journal-voucher/JournalVoucherTypes";
 
 export type JournalVoucherListQuery = {
+  sourceVoucherKind?: JournalVoucherControllerFindAllV1Params["sourceVoucherKind"];
+  sourceVoucherNo?: JournalVoucherControllerFindAllV1Params["sourceVoucherNo"];
   amountFrom?: number | null;
   amountTo?: number | null;
   branchUnitId?: number | null;
@@ -155,6 +158,8 @@ export async function fetchJournalVouchers(query: JournalVoucherListQuery = {}):
       limit: query.limit ?? 500,
       page: query.page ?? 1,
       search: query.search,
+      sourceVoucherKind: query.sourceVoucherKind,
+      sourceVoucherNo: query.sourceVoucherNo,
       sortBy: query.sortBy ?? "documentDate",
       sortDirection: query.sortDirection ?? "desc",
       status: query.status && query.status !== "all" ? mapStatusToApi(query.status) : undefined,

@@ -102,6 +102,7 @@ export function PettyCashReplenishmentActionHeader({
             <ReportPreviewAction onPreview={onPreview} />
             {page.mode === "add" ? (
               <AppCopyFromDropdown
+                density="compact"
                 onOpen={page.refreshCopyFromRecords}
                 isLoading={page.isCopyFromLoading}
                 enableSourceSearch

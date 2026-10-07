@@ -21959,6 +21959,11 @@ export const AccountsPayableVoucherControllerFindOneV1SortDirection = {
 } as const;
 
 export type JournalVoucherControllerFindAllV1Params = {
+sourceVoucherKind?: JournalVoucherControllerFindAllV1SourceVoucherKind;
+/**
+ * @maxLength 120
+ */
+sourceVoucherNo?: string;
 /**
  * @maxLength 120
  */
@@ -21984,6 +21989,14 @@ limit?: number;
 sortBy?: JournalVoucherControllerFindAllV1SortBy;
 sortDirection?: JournalVoucherControllerFindAllV1SortDirection;
 };
+
+export type JournalVoucherControllerFindAllV1SourceVoucherKind = typeof JournalVoucherControllerFindAllV1SourceVoucherKind[keyof typeof JournalVoucherControllerFindAllV1SourceVoucherKind];
+
+
+export const JournalVoucherControllerFindAllV1SourceVoucherKind = {
+  CV: 'CV',
+  DV: 'DV',
+} as const;
 
 export type JournalVoucherControllerFindAllV1Status = typeof JournalVoucherControllerFindAllV1Status[keyof typeof JournalVoucherControllerFindAllV1Status];
 
@@ -22019,6 +22032,11 @@ export const JournalVoucherControllerFindAllV1SortDirection = {
 } as const;
 
 export type JournalVoucherControllerSuggestTransactionNumberV1Params = {
+sourceVoucherKind?: JournalVoucherControllerSuggestTransactionNumberV1SourceVoucherKind;
+/**
+ * @maxLength 120
+ */
+sourceVoucherNo?: string;
 /**
  * @maxLength 120
  */
@@ -22044,6 +22062,14 @@ limit?: number;
 sortBy?: JournalVoucherControllerSuggestTransactionNumberV1SortBy;
 sortDirection?: JournalVoucherControllerSuggestTransactionNumberV1SortDirection;
 };
+
+export type JournalVoucherControllerSuggestTransactionNumberV1SourceVoucherKind = typeof JournalVoucherControllerSuggestTransactionNumberV1SourceVoucherKind[keyof typeof JournalVoucherControllerSuggestTransactionNumberV1SourceVoucherKind];
+
+
+export const JournalVoucherControllerSuggestTransactionNumberV1SourceVoucherKind = {
+  CV: 'CV',
+  DV: 'DV',
+} as const;
 
 export type JournalVoucherControllerSuggestTransactionNumberV1Status = typeof JournalVoucherControllerSuggestTransactionNumberV1Status[keyof typeof JournalVoucherControllerSuggestTransactionNumberV1Status];
 
@@ -22128,6 +22154,11 @@ export const JournalVoucherControllerFindCopyFromCandidatesV1Target = {
 } as const;
 
 export type JournalVoucherControllerFindOneV1Params = {
+sourceVoucherKind?: JournalVoucherControllerFindOneV1SourceVoucherKind;
+/**
+ * @maxLength 120
+ */
+sourceVoucherNo?: string;
 /**
  * @maxLength 120
  */
@@ -22153,6 +22184,14 @@ limit?: number;
 sortBy?: JournalVoucherControllerFindOneV1SortBy;
 sortDirection?: JournalVoucherControllerFindOneV1SortDirection;
 };
+
+export type JournalVoucherControllerFindOneV1SourceVoucherKind = typeof JournalVoucherControllerFindOneV1SourceVoucherKind[keyof typeof JournalVoucherControllerFindOneV1SourceVoucherKind];
+
+
+export const JournalVoucherControllerFindOneV1SourceVoucherKind = {
+  CV: 'CV',
+  DV: 'DV',
+} as const;
 
 export type JournalVoucherControllerFindOneV1Status = typeof JournalVoucherControllerFindOneV1Status[keyof typeof JournalVoucherControllerFindOneV1Status];
 

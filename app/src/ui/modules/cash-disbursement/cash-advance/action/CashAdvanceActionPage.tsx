@@ -1,8 +1,17 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { CashAdvanceLink, CashAdvanceStatuses } from "@/app/src/constants/modules/cash-disbursement/cash-advance/CashAdvanceConstants";
+import toast from "react-hot-toast";
+import { CashAdvanceLink, CashAdvanceStatuses, getCashAdvanceViewLink } from "@/app/src/constants/modules/cash-disbursement/cash-advance/CashAdvanceConstants";
+import { CashVoucherAddLink } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { DisbursementVoucherAddLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { getCashAdvanceReference } from "@/app/src/hooks/modules/cash-disbursement/shared/useCashAdvanceWorkflowSource";
+import { useCashVoucherStore } from "@/app/src/hooks/modules/cash-disbursement/cash-voucher/useCashVoucher";
+import { useDisbursementVoucherStore } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
+import { CashAdvanceWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/CashAdvanceWorkflowTracker";
+import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
+import { useCashAdvanceWorkflowJournal } from "@/app/src/hooks/modules/cash-disbursement/shared/useCashAdvanceWorkflowJournal";
 import {
   createCashAdvanceResponsibilityCenterDropdownOptions,
   createCashAdvanceResponsibilityCenterInitialValues,
@@ -50,9 +59,43 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   const [pendingItemPartyRowId, setPendingItemPartyRowId] = useState<string | null>(null);
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
-  const form = useCashAdvanceActionForm(mode, recordId, () => {
-    router.push(CashAdvanceLink);
+  const workflowTargetRef = useRef<"CV" | "DV" | null>(null);
+  const form = useCashAdvanceActionForm(mode, recordId, (savedRecord) => {
+    const target = workflowTargetRef.current;
+    workflowTargetRef.current = null;
+    if (!target) {
+      router.push(CashAdvanceLink);
+      return;
+    }
+    if (savedRecord.status !== CashAdvanceStatuses.Saved) {
+      router.replace(getCashAdvanceViewLink(savedRecord.id));
+      if (savedRecord.status === CashAdvanceStatuses.ForApproval) {
+        showApprovalRequiredToast({
+          moduleCode: "CA", moduleLabel: "Cash Advance", documentNo: savedRecord.transNo,
+          referenceId: savedRecord.id,
+          returnTo: `${target === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}?${new URLSearchParams({ sourceCaNo: savedRecord.transNo })}`,
+          navigate: router.push,
+        });
+      } else {
+        toast.error("Save and approve this Cash Advance before creating a payment voucher.");
+      }
+      return;
+    }
+    const query = new URLSearchParams({ sourceCaNo: savedRecord.transNo });
+    router.push(`${target === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}?${query}`);
   });
+  const cashVouchers = useCashVoucherStore((state) => state.vouchers);
+  const disbursementVouchers = useDisbursementVoucherStore((state) => state.vouchers);
+  const linkedDisbursementVoucher = disbursementVouchers.find((voucher) =>
+    form.record?.transNo && getCashAdvanceReference(voucher.voucherReferenceNo).toLowerCase() === form.record.transNo.toLowerCase() && voucher.status !== "Cancelled",
+  );
+  const linkedCashVoucher = cashVouchers.find((voucher) =>
+    form.record?.transNo && getCashAdvanceReference(voucher.voucherReferenceNo).toLowerCase() === form.record.transNo.toLowerCase() && voucher.status !== "Cancelled",
+  );
+  const linkedPayment = linkedDisbursementVoucher
+    ? { id: linkedDisbursementVoucher.id, no: linkedDisbursementVoucher.voucherNo, kind: "DV" as const }
+    : linkedCashVoucher ? { id: linkedCashVoucher.id, no: linkedCashVoucher.voucherNo, kind: "CV" as const } : undefined;
+  const linkedJournal = useCashAdvanceWorkflowJournal(linkedPayment?.kind ?? "DV", linkedPayment?.no ?? "");
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
   const { signatories } = useFormSignatories("CA");
@@ -113,6 +156,37 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           }}
           onUpdateStatus={form.updateEntryStatus}
           onValidate={form.validateEntry}
+        />
+        <CashAdvanceWorkflowTracker
+          currentStep="CA"
+          cashAdvance={{ id: form.record?.id, no: form.values.transNo }}
+          payment={linkedPayment}
+          journalVoucher={linkedJournal.data ?? undefined}
+          canCreatePayment={!linkedPayment}
+          onCreatePayment={(kind) => {
+            if (form.isSubmitting) return;
+            if (form.record && !form.hasDiscardableChanges) {
+              if (form.record.status !== CashAdvanceStatuses.Saved) {
+                if (form.record.status === CashAdvanceStatuses.ForApproval) {
+                  showApprovalRequiredToast({
+                    moduleCode: "CA", moduleLabel: "Cash Advance", documentNo: form.record.transNo,
+                    referenceId: form.record.id,
+                    returnTo: `${kind === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}?${new URLSearchParams({ sourceCaNo: form.record.transNo })}`,
+                    navigate: router.push,
+                  });
+                } else {
+                  toast.error("Save and approve this Cash Advance before creating a payment voucher.");
+                }
+                return;
+              }
+              router.push(`${kind === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}?${new URLSearchParams({ sourceCaNo: form.record.transNo })}`);
+              return;
+            }
+            workflowTargetRef.current = kind;
+            void form.submitEntry(form.hasApprovalSetup ? CashAdvanceStatuses.ForApproval : CashAdvanceStatuses.Saved).then((saved) => {
+              if (!saved) workflowTargetRef.current = null;
+            });
+          }}
         />
         <CashAdvanceDetailsFields
           currencyOptions={form.currencyOptions}

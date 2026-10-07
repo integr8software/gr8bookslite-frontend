@@ -151,6 +151,7 @@ export async function fetchCashAdvanceCopyFromCandidates(query: {
   branchUnitId?: number | null;
   partyCode?: string;
   partyName?: string;
+  search?: string;
   target: "cash-voucher" | "disbursement-voucher";
 }): Promise<CashAdvanceCopyFromCandidate[]> {
   const params = cleanCopyFromQueryParams({
@@ -159,6 +160,7 @@ export async function fetchCashAdvanceCopyFromCandidates(query: {
     page: 1,
     partyCode: query.partyCode,
     partyName: query.partyName,
+    search: query.search,
     target: query.target,
   }) as CashAdvanceControllerFindCopyFromCandidatesV1Params;
   const response = await cashAdvanceControllerFindCopyFromCandidatesV1(params);

@@ -27,6 +27,9 @@ import { getPettyCashReplenishmentReference, usePettyCashWorkflowSource } from "
 import { PettyCashWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/PettyCashWorkflowTracker";
 import { getRevolvingFundReplenishmentReference, useRevolvingFundWorkflowSource } from "@/app/src/hooks/modules/cash-disbursement/shared/useRevolvingFundWorkflowSource";
 import { RevolvingFundWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/RevolvingFundWorkflowTracker";
+import { getCashAdvanceReference, useCashAdvanceWorkflowSource } from "@/app/src/hooks/modules/cash-disbursement/shared/useCashAdvanceWorkflowSource";
+import { CashAdvanceWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/CashAdvanceWorkflowTracker";
+import { useCashAdvanceWorkflowJournal } from "@/app/src/hooks/modules/cash-disbursement/shared/useCashAdvanceWorkflowJournal";
 
 export function CashVoucherActionPage() {
   return (
@@ -72,8 +75,11 @@ function CashVoucherActionShell({ children, voucherAction }: { children: ReactNo
 function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVoucherActionPageState }) {
   const pettyCashSource = usePettyCashWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourcePcrId);
   const revolvingFundSource = useRevolvingFundWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceRfrId);
+  const cashAdvanceSource = useCashAdvanceWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceCaNo);
+  const linkedJournal = useCashAdvanceWorkflowJournal("CV", voucherAction.existingVoucher?.voucherNo ?? "");
   const isPettyCashFlow = Boolean(voucherAction.sourcePcrId || getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const isRevolvingFundFlow = Boolean(voucherAction.sourceRfrId || getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo));
+  const isCashAdvanceFlow = Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
   return (
     <>
       <CashVoucherActionHeader
@@ -115,6 +121,15 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
           rf={revolvingFundSource.data?.rf}
           rfr={revolvingFundSource.data?.rfr ?? { no: getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo) }}
           paymentNo={voucherAction.values.voucherNo}
+        />
+      ) : null}
+      {isCashAdvanceFlow ? (
+        <CashAdvanceWorkflowTracker
+          currentStep="CV"
+          cashAdvance={cashAdvanceSource.data ?? { no: voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo) }}
+          payment={{ id: voucherAction.existingVoucher?.id, no: voucherAction.values.voucherNo, kind: "CV" }}
+          journalVoucher={linkedJournal.data ?? undefined}
+          canCreateJournal={voucherAction.existingVoucher?.status === "Posted" && !linkedJournal.isLoading && !linkedJournal.data}
         />
       ) : null}
       <CashVoucherDetailsSection voucherAction={voucherAction} />

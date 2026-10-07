@@ -462,7 +462,6 @@ function AddressFields({
                 address.provinceCode,
               )}
               label="Province"
-              required
               id={getAddressControlId(sectionKey, address.id, "provinceCode")}
               options={options.provinceOptions}
               placeholder={
@@ -487,7 +486,6 @@ function AddressFields({
                 address.cityMunicipalityCode,
               )}
               label="City/Municipality"
-              required
               id={getAddressControlId(
                 sectionKey,
                 address.id,
@@ -518,7 +516,6 @@ function AddressFields({
                 address.barangayCode,
               )}
               label="Barangay"
-              required
               id={getAddressControlId(sectionKey, address.id, "barangayCode")}
               options={options.barangayOptions}
               placeholder={

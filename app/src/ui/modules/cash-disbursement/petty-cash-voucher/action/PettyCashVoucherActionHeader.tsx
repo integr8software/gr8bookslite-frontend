@@ -125,6 +125,7 @@ export function PettyCashVoucherActionHeader({
             <ReportPreviewAction onPreview={onPreview} />
             {page.mode === "add" && onCopyFrom ? (
               <AppCopyFromDropdown
+                density="compact"
                 onOpen={onCopyFromOpen}
                 disabled={isCopyFromApplying}
                 isApplying={isCopyFromApplying}

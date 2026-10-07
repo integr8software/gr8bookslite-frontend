@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { fetchCashVoucherById, fetchCashVoucherList } from "@/app/src/services/modules/cash-disbursement/cash-voucher/CashVoucherApi";
+import { fetchDisbursementVoucherById, fetchDisbursementVoucherList } from "@/app/src/services/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherApi";
+import { useCashAdvanceWorkflowSource } from "@/app/src/hooks/modules/cash-disbursement/shared/useCashAdvanceWorkflowSource";
+import { CashAdvanceWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/CashAdvanceWorkflowTracker";
 import { MultiCurrencyCatalog } from "@/app/src/data/modules/system-administration/multi-currency-setup/MultiCurrencySetupData";
 import { WorkspaceAuditLogsHref } from "@/app/src/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { useJournalVoucherLookups } from "@/app/src/hooks/modules/general-journal/journal-voucher/useJournalVoucher";
@@ -31,7 +38,35 @@ import {
 import { formatExchangeRateDisplay, formatExchangeRateInput } from "@/app/src/utils/number.util";
 
 export function JournalVoucherActionPage() {
+  return <Suspense fallback={null}><JournalVoucherActionInner /></Suspense>;
+}
+
+function JournalVoucherActionInner() {
   const page = useJournalVoucherFormPage();
+  const searchParams = useSearchParams();
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const copiedSource = page.values.sourceDetails.find((detail) => detail.source === "CV" || detail.source === "DV");
+  const sourceKind = searchParams.get("sourceVoucherKind") || copiedSource?.source;
+  const sourceId = searchParams.get("sourceVoucherId") ?? "";
+  const sourceNo = searchParams.get("sourceVoucherNo") || copiedSource?.voucherNo || "";
+  const paymentSource = useQuery({
+    queryKey: ["cash-advance-workflow", "journal-source", activeCompanyId, activeBranchId, sourceKind, sourceId, sourceNo],
+    enabled: activeCompanyId !== null && (sourceKind === "CV" || sourceKind === "DV") && Boolean(sourceId || sourceNo),
+    queryFn: async () => {
+      if (sourceKind === "CV") {
+        const voucher = sourceId ? await fetchCashVoucherById(sourceId) :
+          (await fetchCashVoucherList({ branchUnitId: activeBranchId ?? undefined, search: sourceNo, limit: 100 })).data
+            .find((candidate) => candidate.voucherNo.toLowerCase() === sourceNo.toLowerCase());
+        return voucher ? { id: voucher.id, no: voucher.voucherNo, kind: "CV" as const, referenceNo: voucher.voucherReferenceNo } : null;
+      }
+      const voucher = sourceId ? await fetchDisbursementVoucherById(sourceId) :
+        (await fetchDisbursementVoucherList({ branchUnitId: activeBranchId ?? undefined, search: sourceNo, limit: 100 })).data
+          .find((candidate) => candidate.voucherNo.toLowerCase() === sourceNo.toLowerCase());
+      return voucher ? { id: voucher.id, no: voucher.voucherNo, kind: "DV" as const, referenceNo: voucher.voucherReferenceNo } : null;
+    },
+  });
+  const cashAdvanceSource = useCashAdvanceWorkflowSource(paymentSource.data?.referenceNo ?? "");
   const partyStore = usePartyManagementStore();
   const journalVoucherLookups = useJournalVoucherLookups();
   const [partyAddLineId, setPartyAddLineId] = useState<string | null>(null);
@@ -97,6 +132,14 @@ export function JournalVoucherActionPage() {
     <>
       <form onSubmit={page.handleSubmit} className="grid gap-5">
         <JournalVoucherActionHeader page={page} onPreview={() => setIsReportPreviewOpen(true)} />
+        {cashAdvanceSource.data ? (
+          <CashAdvanceWorkflowTracker
+            currentStep="JV"
+            cashAdvance={cashAdvanceSource.data}
+            payment={paymentSource.data ?? undefined}
+            journalVoucher={{ id: page.existingRecord?.id, no: page.values.transactionNo }}
+          />
+        ) : null}
 
         <div className="grid min-w-0 gap-5 xl:grid-cols-2">
           <ModuleSection number={1} title="General Information" flush collapsible>

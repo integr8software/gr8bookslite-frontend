@@ -240,12 +240,20 @@ export function normalizePettyCashReplenishmentLayout(layout: CustomizeReportLay
       if (field.id === "documentDate") return { ...field, x: 770, y: 195, width: 245 };
       if (field.id === "pcr-status-label") return { ...field, x: 690, y: 220, width: 75 };
       if (field.id === "status") return { ...field, x: 770, y: 220, width: 245 };
-      if (field.id === "pcr-custodian-heading") return { ...field, x: 37, y: 170, width: 430 };
+      if (field.id === "pcr-custodian-heading")
+        return {
+          ...field,
+          label: field.label === "PARTY/REQUESTOR INFORMATION" ? "CUSTODIAN INFORMATION" : field.label,
+          value: field.value === "PARTY/REQUESTOR INFORMATION" ? "CUSTODIAN INFORMATION" : field.value,
+          x: 37,
+          y: 170,
+          width: 430,
+        };
       if (field.id === "pcr-custodian-label")
         return {
           ...field,
-          label: field.label === "Custodian Name" ? "Party/Custodian Name" : field.label,
-          value: field.value === "Custodian Name" ? "Party/Custodian Name" : field.value,
+          label: field.label === "Party/Requestor Name" || field.label === "Custodian Name" ? "Party/Custodian Name" : field.label,
+          value: field.value === "Party/Requestor Name" || field.value === "Custodian Name" ? "Party/Custodian Name" : field.value,
           x: 37,
           y: 195,
           width: 120,
@@ -253,7 +261,7 @@ export function normalizePettyCashReplenishmentLayout(layout: CustomizeReportLay
       if (field.id === "custodianName")
         return {
           ...field,
-          label: field.label === "Custodian Name" ? "Party/Custodian Name" : field.label,
+          label: field.label === "Party/Requestor Name" || field.label === "Custodian Name" ? "Party/Custodian Name" : field.label,
           x: 164,
           y: 195,
           width: 310,

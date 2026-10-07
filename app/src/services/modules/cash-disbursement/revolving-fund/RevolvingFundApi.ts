@@ -347,6 +347,7 @@ export async function fetchRevolvingFundCopyFromCandidates(params?: {
   limit?: number;
   page?: number;
   partyCode?: string | null;
+  search?: string;
 }) {
   const response = await ApiClient.get<{ records: RevolvingFundCopyFromCandidate[] }>(
     "/cash-disbursement/revolving-fund/copy-from/candidates",
@@ -356,6 +357,7 @@ export async function fetchRevolvingFundCopyFromCandidates(params?: {
         limit: params?.limit ?? 100,
         page: params?.page ?? 1,
         partyCode: params?.partyCode,
+        search: params?.search,
       }),
     },
   );

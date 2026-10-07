@@ -23,6 +23,8 @@ const stepIcons: Record<string, LucideIcon> = {
   CV: WalletCards,
   PCV: ReceiptText,
   PCR: ClipboardList,
+  RF: ReceiptText,
+  RFR: ClipboardList,
   "DV/CV": WalletCards,
 };
 

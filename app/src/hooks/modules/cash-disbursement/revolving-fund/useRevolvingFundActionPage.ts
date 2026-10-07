@@ -231,13 +231,13 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
   }
 
   const saveMutation = useMutation({
-    mutationFn: async (submitValues: RevolvingFundFormValues) => {
+    mutationFn: async ({ submitValues }: { submitValues: RevolvingFundFormValues; navigate: boolean }) => {
       if (mode === RevolvingFundActionModes.Add) {
         return await createRevolvingFundApi(submitValues, taxCodes);
       }
       return await updateRevolvingFundApi(params.recordId!, submitValues, taxCodes);
     },
-    onSuccess: (savedRecord) => {
+    onSuccess: (savedRecord, { navigate }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
       draft.clearDraft();
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.auditTrail(savedRecord.id) });
@@ -246,6 +246,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
         ? (isSavedStatus ? "saved" : "submitted")
         : "updated";
       toast.success(`Revolving Fund ${actionVerb} successfully.`);
+      if (!navigate) return;
       if (options.onSaved) {
         options.onSaved();
       } else {
@@ -295,10 +296,26 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     }
 
     try {
-      await saveMutation.mutateAsync(valuesToValidate);
+      await saveMutation.mutateAsync({ submitValues: valuesToValidate, navigate: true });
       return true;
     } catch {
       return false;
+    }
+  }
+
+  async function saveForWorkflow(status: RevolvingFundStatus) {
+    if (isReadonly) return record;
+    const submitValues = { ...values, status };
+    const validationErrors = validateRevolvingFundForm(submitValues);
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) {
+      toast.error("Please fill in all required fields correctly.");
+      return undefined;
+    }
+    try {
+      return await saveMutation.mutateAsync({ submitValues, navigate: false });
+    } catch {
+      return undefined;
     }
   }
 
@@ -366,6 +383,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     record,
     removeItem,
     save: submit,
+    saveForWorkflow,
     saveDraft: draft.saveDraft,
     setActiveTab,
     setIsPreviewOpen,

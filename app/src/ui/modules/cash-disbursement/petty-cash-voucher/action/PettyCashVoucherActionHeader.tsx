@@ -195,6 +195,7 @@ export function PettyCashVoucherActionHeader({
                     ? [
                         {
                           label: "Save As Draft",
+                          disabled: isCopyFromApplying,
                           onSelect: () => {
                             if (page.validate(PettyCashVoucherStatuses.Draft)) onConfirmationChange("draft");
                           },

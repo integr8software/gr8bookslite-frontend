@@ -1,9 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { RevolvingFundLink, RevolvingFundStatuses } from "@/app/src/constants/modules/cash-disbursement/revolving-fund/RevolvingFundConstants";
+import { RevolvingFundLink, RevolvingFundStatuses, getRevolvingFundViewLink } from "@/app/src/constants/modules/cash-disbursement/revolving-fund/RevolvingFundConstants";
+import { RevolvingFundReplenishmentAddLink, RevolvingFundReplenishmentStatuses, getRevolvingFundReplenishmentViewLink } from "@/app/src/constants/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
+import { fetchRevolvingFundReplenishmentList } from "@/app/src/services/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentApi";
+import { RevolvingFundWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/RevolvingFundWorkflowTracker";
+import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import {
   getRevolvingFundPartyResponsibilityCenter,
@@ -73,10 +78,17 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   const responsibilityCenterStore = useResponsibilityCenterStore();
   const taxCodesQuery = useAlphanumericTaxCodes();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
   const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
   const page = useRevolvingFundActionPage({ mode, onSaved: () => router.push(RevolvingFundLink) });
+  const relatedRfrQuery = useQuery({
+    queryKey: ["revolving-fund-workflow", "replenishment-for-rf", activeCompanyId, activeBranchId, page.record?.id],
+    queryFn: () => fetchRevolvingFundReplenishmentList({ sourceRfId: page.record!.id, branchUnitId: activeBranchId ?? undefined, limit: 20 }),
+    enabled: activeCompanyId !== null && Boolean(page.record?.id),
+  });
+  const relatedRfr = relatedRfrQuery.data?.data.find((record) => record.status !== RevolvingFundReplenishmentStatuses.Cancelled);
   const approvalActions = useRevolvingFundApprovalActions();
 
   const approvalTransactionsQuery = useQuery({
@@ -112,6 +124,25 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   });
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
   const { signatories } = useFormSignatories("RF");
+
+  async function handleTrackerStepClick(step: { code: string }) {
+    if (step.code !== "RFR" || page.isSubmitting) return;
+    const savedRf = page.isReadonly ? page.record : await page.saveForWorkflow(RevolvingFundStatuses.ForApproval);
+    if (!savedRf) return;
+    const query = new URLSearchParams({ sourceRfId: savedRf.id, sourceRfNo: savedRf.transactionNo });
+    const nextHref = `${RevolvingFundReplenishmentAddLink}?${query}`;
+    if (savedRf.status === RevolvingFundStatuses.ForApproval) {
+      if (!page.record) router.replace(getRevolvingFundViewLink(savedRf.id));
+      showApprovalRequiredToast({ moduleCode: "RF", moduleLabel: "Revolving Fund", documentNo: savedRf.transactionNo, referenceId: savedRf.id, returnTo: nextHref, navigate: router.push });
+      return;
+    }
+    if (savedRf.status !== RevolvingFundStatuses.Saved) {
+      toast.error("Save this Revolving Fund before creating a replenishment.");
+      return;
+    }
+    const existingRfrId = relatedRfr?.id ?? new URLSearchParams(window.location.search).get("workflowRfrId");
+    router.push(existingRfrId ? getRevolvingFundReplenishmentViewLink(existingRfrId) : nextHref);
+  }
 
   if (page.isRecordMissing) return <RevolvingFundNotFound />;
 
@@ -212,6 +243,13 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
           page={page}
           approvalRemarks={approvalRemarks}
           onApprovalRemarksChange={setApprovalRemarks}
+        />
+        <RevolvingFundWorkflowTracker
+          currentStep="RF"
+          rf={{ id: page.record?.id, no: page.values.transactionNo }}
+          rfr={relatedRfr ? { id: relatedRfr.id, no: relatedRfr.transactionNo } : undefined}
+          canCreateReplenishment
+          onStepClick={handleTrackerStepClick}
         />
         <RevolvingFundDetailsFields
           canAddPartyName={partyStore.permissions.canCreate}

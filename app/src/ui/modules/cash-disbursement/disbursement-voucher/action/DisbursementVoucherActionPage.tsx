@@ -43,6 +43,8 @@ import { usePurchaseOrderStore } from "@/app/src/hooks/modules/purchasing/purcha
 import { usePurchaseRequestStore } from "@/app/src/hooks/modules/purchasing/purchase-request/usePurchaseRequest";
 import { getPettyCashReplenishmentReference, usePettyCashWorkflowSource } from "@/app/src/hooks/modules/cash-disbursement/shared/usePettyCashWorkflowSource";
 import { PettyCashWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/PettyCashWorkflowTracker";
+import { getRevolvingFundReplenishmentReference, useRevolvingFundWorkflowSource } from "@/app/src/hooks/modules/cash-disbursement/shared/useRevolvingFundWorkflowSource";
+import { RevolvingFundWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/RevolvingFundWorkflowTracker";
 
 export function DisbursementVoucherActionPage({ mode }: { mode: DisbursementVoucherActionMode }) {
   return (
@@ -90,7 +92,9 @@ function DisbursementVoucherActionShell({
 function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: DisbursementVoucherActionPageState }) {
   const router = useRouter();
   const pettyCashSource = usePettyCashWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourcePcrId);
+  const revolvingFundSource = useRevolvingFundWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceRfrId);
   const isPettyCashFlow = Boolean(voucherAction.sourcePcrId || getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo));
+  const isRevolvingFundFlow = Boolean(voucherAction.sourceRfrId || getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo));
   const apvRecords = useAccountsPayableVoucherStore((state) => state.records);
   const purchaseOrders = usePurchaseOrderStore((state) => state.orders);
   const purchaseRequests = usePurchaseRequestStore((state) => state.requests);
@@ -239,7 +243,14 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onSaveDraft={() => voucherAction.requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.Draft)}
         onSubmit={() => voucherAction.requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.ForApproval)}
       />
-      {isPettyCashFlow ? (
+      {isRevolvingFundFlow ? (
+        <RevolvingFundWorkflowTracker
+          currentStep="DV"
+          rf={revolvingFundSource.data?.rf}
+          rfr={revolvingFundSource.data?.rfr ?? { no: getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo) }}
+          paymentNo={voucherAction.values.voucherNo}
+        />
+      ) : isPettyCashFlow ? (
         <PettyCashWorkflowTracker
           currentStep="DV"
           pcv={pettyCashSource.data?.pcv}

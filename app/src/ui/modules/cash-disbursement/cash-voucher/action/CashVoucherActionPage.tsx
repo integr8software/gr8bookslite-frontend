@@ -25,6 +25,8 @@ import { AppSkeleton, AppSkeletonCard } from "@/app/src/ui/shared/app/AppSkeleto
 import { applyCashVoucherOcr } from "@/app/src/services/ocr/mappers/CashVoucherOcrMapper";
 import { getPettyCashReplenishmentReference, usePettyCashWorkflowSource } from "@/app/src/hooks/modules/cash-disbursement/shared/usePettyCashWorkflowSource";
 import { PettyCashWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/PettyCashWorkflowTracker";
+import { getRevolvingFundReplenishmentReference, useRevolvingFundWorkflowSource } from "@/app/src/hooks/modules/cash-disbursement/shared/useRevolvingFundWorkflowSource";
+import { RevolvingFundWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/RevolvingFundWorkflowTracker";
 
 export function CashVoucherActionPage() {
   return (
@@ -69,7 +71,9 @@ function CashVoucherActionShell({ children, voucherAction }: { children: ReactNo
 
 function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVoucherActionPageState }) {
   const pettyCashSource = usePettyCashWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourcePcrId);
+  const revolvingFundSource = useRevolvingFundWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceRfrId);
   const isPettyCashFlow = Boolean(voucherAction.sourcePcrId || getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo));
+  const isRevolvingFundFlow = Boolean(voucherAction.sourceRfrId || getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo));
   return (
     <>
       <CashVoucherActionHeader
@@ -102,6 +106,14 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
           currentStep="CV"
           pcv={pettyCashSource.data?.pcv}
           pcr={pettyCashSource.data?.pcr ?? { no: getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo) }}
+          paymentNo={voucherAction.values.voucherNo}
+        />
+      ) : null}
+      {isRevolvingFundFlow ? (
+        <RevolvingFundWorkflowTracker
+          currentStep="CV"
+          rf={revolvingFundSource.data?.rf}
+          rfr={revolvingFundSource.data?.rfr ?? { no: getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo) }}
           paymentNo={voucherAction.values.voucherNo}
         />
       ) : null}

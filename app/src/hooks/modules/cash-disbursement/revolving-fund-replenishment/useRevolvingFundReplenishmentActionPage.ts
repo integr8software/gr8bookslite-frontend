@@ -59,9 +59,18 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   const hasApprovalSetup = useHasActiveApprovalWorkflow(ModuleScopeRfr);
   const transactionCurrency = useTransactionCurrency();
   const params = useParams<{ recordId?: string }>();
+  const { mode } = options;
+  const [sourceRfId, setSourceRfId] = useState("");
+  const [sourceRfNo, setSourceRfNo] = useState("");
+  const autoCopiedRfIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (mode !== RevolvingFundReplenishmentActionModes.Add) return;
+    const source = new URLSearchParams(window.location.search);
+    setSourceRfId(source.get("sourceRfId") ?? "");
+    setSourceRfNo(source.get("sourceRfNo") ?? "");
+  }, [mode]);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-  const { mode } = options;
   const isReadonly = mode === RevolvingFundReplenishmentActionModes.View;
 
   const recordQuery = useQuery({
@@ -135,13 +144,16 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
       activeCompanyId,
       activeBranchId,
       selectedPartyCode,
+      sourceRfId,
+      sourceRfNo,
     ],
     queryFn: () =>
       fetchRevolvingFundCopyFromCandidates({
         branchUnitId: activeBranchId,
-        partyCode: selectedPartyCode || undefined,
+        partyCode: sourceRfId ? undefined : selectedPartyCode || undefined,
+        search: sourceRfId ? sourceRfNo || undefined : undefined,
       }),
-    enabled: false,
+    enabled: activeCompanyId !== null && Boolean(sourceRfId && sourceRfNo),
   });
   const revolvingFundCandidates = useMemo(() => revolvingFundCandidatesQuery.data ?? [], [revolvingFundCandidatesQuery.data]);
   const copiedRevolvingFundReferences = useMemo(
@@ -291,13 +303,13 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   }
 
   const saveMutation = useMutation({
-    mutationFn: async (submitValues: RevolvingFundReplenishmentFormValues) => {
+    mutationFn: async ({ submitValues }: { submitValues: RevolvingFundReplenishmentFormValues; navigate: boolean }) => {
       if (mode === RevolvingFundReplenishmentActionModes.Add) {
         return await createRevolvingFundReplenishmentApi(submitValues);
       }
       return await updateRevolvingFundReplenishmentApi(params.recordId!, submitValues);
     },
-    onSuccess: (savedRecord) => {
+    onSuccess: (savedRecord, { navigate }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.all });
       draft.clearDraft();
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
@@ -308,6 +320,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
         ? (isSavedStatus ? "saved" : "submitted")
         : "updated";
       toast.success(`Revolving Fund Replenishment ${actionVerb} successfully.`);
+      if (!navigate) return;
       if (options.onSaved) {
         options.onSaved();
       } else {
@@ -331,10 +344,26 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     }
 
     try {
-      await saveMutation.mutateAsync(nextValues);
+      await saveMutation.mutateAsync({ submitValues: nextValues, navigate: true });
       return true;
     } catch {
       return false;
+    }
+  }
+
+  async function saveForWorkflow(status: RevolvingFundReplenishmentStatus) {
+    if (isReadonly) return record;
+    const submitValues = { ...values, status };
+    const validationErrors = validateRevolvingFundReplenishmentForm(submitValues);
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) {
+      toast.error("Please Fill Up the Required Fields!");
+      return undefined;
+    }
+    try {
+      return await saveMutation.mutateAsync({ submitValues, navigate: false });
+    } catch {
+      return undefined;
     }
   }
 
@@ -509,6 +538,17 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     toast.success(`Copied ${selectedSources.length} Revolving Fund record${selectedSources.length > 1 ? "s" : ""}.`);
   }
 
+  useEffect(() => {
+    if (mode !== RevolvingFundReplenishmentActionModes.Add || !sourceRfId || autoCopiedRfIdRef.current === sourceRfId || !revolvingFundCandidatesQuery.isSuccess) return;
+    const source = revolvingFundCandidates.find((candidate) => candidate.id === sourceRfId && candidate.transactionNo.toLowerCase() === sourceRfNo.toLowerCase());
+    autoCopiedRfIdRef.current = sourceRfId;
+    if (!source) {
+      toast.error("This Revolving Fund is no longer available for replenishment.");
+      return;
+    }
+    copyFromRevolvingFund([`${PaymentVoucherCopyPrefixes.RevolvingFund}:${source.id}`]);
+  }, [mode, sourceRfId, sourceRfNo, revolvingFundCandidatesQuery.isSuccess, revolvingFundCandidates]);
+
   return {
     activeTab,
     accountingEntries,
@@ -546,6 +586,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     record,
     removeEntry,
     save: submit,
+    saveForWorkflow,
     saveDraft: draft.saveDraft,
     selectParty,
     setActiveTab,

@@ -93,6 +93,7 @@ export type RevolvingFundReplenishmentCopyFromCandidate = {
 };
 
 export type FetchRevolvingFundReplenishmentListParams = {
+  sourceRfId?: string;
   page?: number;
   limit?: number;
   search?: string;
@@ -401,6 +402,7 @@ export async function fetchRevolvingFundReplenishmentList(
   params?: FetchRevolvingFundReplenishmentListParams,
 ): Promise<MappedRevolvingFundReplenishmentListResponse> {
   const queryParams: RevolvingFundReplenishmentQueryParams = {
+    sourceRfId: params?.sourceRfId,
     page: params?.page,
     limit: params?.limit,
     search: params?.search,
@@ -432,6 +434,7 @@ export async function fetchRevolvingFundReplenishmentCopyFromCandidates(params: 
   page?: number;
   partyCode?: string | null;
   partyName?: string | null;
+  search?: string;
   target: "cash-voucher" | "disbursement-voucher";
 }) {
   const response = await ApiClient.get<{ records: RevolvingFundReplenishmentCopyFromCandidate[] }>(
@@ -443,6 +446,7 @@ export async function fetchRevolvingFundReplenishmentCopyFromCandidates(params: 
         page: params.page ?? 1,
         partyCode: params.partyCode,
         partyName: params.partyName,
+        search: params.search,
         target: params.target,
       }),
     },

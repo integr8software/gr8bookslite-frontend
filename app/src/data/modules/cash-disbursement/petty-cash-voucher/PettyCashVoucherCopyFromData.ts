@@ -6,6 +6,7 @@ import type {
   PettyCashVoucherFormValues,
   PettyCashVoucherItem,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
+import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup/AppCopyFromTypes";
 
 export const PettyCashVoucherCopySources = [
@@ -25,6 +26,8 @@ export type PettyCashVoucherCopyLine = {
   amount: number;
   particulars: string;
   disbursementType?: string;
+  vatType?: string;
+  ewtCode?: string;
   responsibilityCenterCode?: string;
   responsibilityCenterName?: string;
   supplierCode?: string;
@@ -104,6 +107,7 @@ export function toPettyCashVoucherCopyRecord(document: PettyCashVoucherCopyDocum
 export function applyPettyCashVoucherCopyDocuments(
   current: PettyCashVoucherFormValues,
   documents: PettyCashVoucherCopyDocument[],
+  taxCodes: AlphanumericTaxCode[] = [],
 ): PettyCashVoucherFormValues {
   if (documents.length === 0) return current;
   const first = documents[0];
@@ -112,11 +116,17 @@ export function applyPettyCashVoucherCopyDocuments(
     const sourceLines = lines.length ? lines : [{ amount: document.amount, particulars: document.remarks || document.sourceNo }];
     return sourceLines.map((line): PettyCashVoucherItem => {
       const amount = Math.max(Number(line.amount) || 0, 0).toFixed(2);
+      const vatType = line.vatType?.trim() ?? "";
+      const ewtCode = line.ewtCode?.trim() ?? "";
       return {
         ...createBlankPettyCashVoucherItem(),
         copyFromReference: `${document.source}:${document.id}`,
-        ...calculatePettyCashVoucherItemTaxFields(amount, "", ""),
+        ...calculatePettyCashVoucherItemTaxFields(amount, vatType, ewtCode, taxCodes),
         amount,
+        vatType,
+        vatTypeId: findUniqueTaxId(vatType, taxCodes, "vat"),
+        ewtCode,
+        ewtTaxId: findUniqueTaxId(ewtCode, taxCodes, "ewt"),
         date: document.documentDate,
         disbursementType: line.disbursementType || document.source,
         supplierCode: line.supplierCode || document.partyCode,
@@ -154,4 +164,23 @@ export function applyPettyCashVoucherCopyDocuments(
         .slice(0, 500),
     items: [...existingItems, ...copiedItems],
   };
+}
+
+function findUniqueTaxId(value: string, taxCodes: AlphanumericTaxCode[], kind: "vat" | "ewt") {
+  if (!value) return "";
+  const normalized = value.trim().toLowerCase();
+  const matches = taxCodes.filter((taxCode) => {
+    const taxType = taxCode.taxType.trim().toUpperCase();
+    const transactionType = taxCode.transactionType.trim().toLowerCase();
+    const isPurchaseTax = !transactionType || transactionType === "purchases" || transactionType.includes("purchase") || transactionType.includes("disbursement");
+    const matchesType = kind === "vat"
+      ? taxType === "INPUT VAT" || taxType === "VAT" || taxType.includes("VAT")
+      : taxType === "EWT" || taxType === "CWT" || taxType.includes("WITHHOLDING") || taxType.includes("WT");
+    const codeValues = kind === "vat"
+      ? [taxCode.taxCode, taxCode.taxDescription]
+      : [taxCode.officialAtcCode, taxCode.taxCode, taxCode.atc, taxCode.taxDescription];
+    return isPurchaseTax && matchesType && codeValues.some((code) => code?.trim().toLowerCase() === normalized);
+  });
+  const uniqueIds = new Set(matches.map((taxCode) => taxCode.id));
+  return uniqueIds.size === 1 ? [...uniqueIds][0] : "";
 }

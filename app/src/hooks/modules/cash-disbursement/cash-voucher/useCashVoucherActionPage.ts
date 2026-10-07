@@ -150,7 +150,10 @@ export function useCashVoucherActionPage() {
   const searchParams = useSearchParams();
   const sourcePcrId = searchParams.get("sourcePcrId") ?? "";
   const sourcePcrNo = searchParams.get("sourcePcrNo") ?? "";
+  const sourceRfrId = searchParams.get("sourceRfrId") ?? "";
+  const sourceRfrNo = searchParams.get("sourceRfrNo") ?? "";
   const autoCopiedPcrIdRef = useRef<string | null>(null);
+  const autoCopiedRfrIdRef = useRef<string | null>(null);
   const queryClient = useQueryClient();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
@@ -351,15 +354,18 @@ export function useCashVoucherActionPage() {
       activeBranchId,
       copyFromPartyCode,
       copyFromPartyName,
+      sourceRfrId,
+      sourceRfrNo,
     ],
     queryFn: () =>
       fetchRevolvingFundReplenishmentCopyFromCandidates({
         branchUnitId: activeBranchId,
-        partyCode: copyFromPartyCode,
-        partyName: copyFromPartyName,
+        partyCode: sourceRfrId ? undefined : copyFromPartyCode,
+        partyName: sourceRfrId ? undefined : copyFromPartyName,
+        search: sourceRfrId ? sourceRfrNo || undefined : undefined,
         target: CashVoucherCopyFromTarget,
       }),
-    enabled: false,
+    enabled: activeCompanyId !== null && Boolean(sourceRfrId && sourceRfrNo),
   });
   const rfrCopyFromCandidates = useMemo(
     () => revolvingFundReplenishmentCopyFromCandidatesQuery.data ?? [],
@@ -1282,6 +1288,17 @@ export function useCashVoucherActionPage() {
     handleCopyFrom([`${PaymentVoucherCopyPrefixes.PettyCashReplenishment}:${source.id}`]);
   }, [mode, sourcePcrId, pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess, pcrCopyFromCandidates, handleCopyFrom]);
 
+  useEffect(() => {
+    if (mode !== CashVoucherFormModes.Add || !sourceRfrId || autoCopiedRfrIdRef.current === sourceRfrId || !revolvingFundReplenishmentCopyFromCandidatesQuery.isSuccess) return;
+    const source = rfrCopyFromCandidates.find((candidate) => candidate.id === sourceRfrId && candidate.transactionNo.toLowerCase() === sourceRfrNo.toLowerCase());
+    autoCopiedRfrIdRef.current = sourceRfrId;
+    if (!source) {
+      toast.error("This Revolving Fund Replenishment is no longer available for payment.");
+      return;
+    }
+    handleCopyFrom([`${PaymentVoucherCopyPrefixes.RevolvingFundReplenishment}:${source.id}`]);
+  }, [mode, sourceRfrId, sourceRfrNo, revolvingFundReplenishmentCopyFromCandidatesQuery.isSuccess, rfrCopyFromCandidates, handleCopyFrom]);
+
   function copyFromJournalVouchers(selectedRecords: JournalVoucherCopyFromCandidate[]) {
     const selectionError = validatePaymentVoucherCopySelection({
       copiedReferences: copiedApvReferences,
@@ -1785,6 +1802,7 @@ export function useCashVoucherActionPage() {
     isCopyFromLoading: copyFromQueries.some((query) => query.isFetching),
     refreshCopyFromRecords: () => Promise.all(copyFromQueries.map((query) => query.refetch())),
     sourcePcrId,
+    sourceRfrId,
     defaultAccounts,
     defaultAccountStore,
     errors,

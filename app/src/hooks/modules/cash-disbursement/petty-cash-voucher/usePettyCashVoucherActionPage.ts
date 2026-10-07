@@ -189,7 +189,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
 
   function applyCopyDocuments(documents: PettyCashVoucherCopyDocument[]) {
     if (isReadonly || mode !== PettyCashVoucherFormModes.Add) return;
-    setValues((current) => applyPettyCashVoucherCopyDocuments(current, documents));
+    setValues((current) => applyPettyCashVoucherCopyDocuments(current, documents, taxCodes));
     setErrors((current) => ({ ...current, items: undefined, partyCode: undefined, partyName: undefined }));
   }
 

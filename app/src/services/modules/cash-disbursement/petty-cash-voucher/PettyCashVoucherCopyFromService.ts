@@ -67,11 +67,17 @@ function purchaseOrder(record: PurchaseOrderRecord): PettyCashVoucherCopyDocumen
     remarks: record.remarks,
     projectCode: record.projectCode,
     projectName: record.projectName,
-    lines: record.items.map((item) => ({
-      amount: getPurchaseOrderItemAmounts(item).netAmount,
-      particulars: item.itemName || item.itemCode,
-      responsibilityCenterName: item.responsibilityCenter,
-    })),
+    lines: record.items.map((item) => {
+      const amounts = getPurchaseOrderItemAmounts(item);
+      const isVatInclusive = String(item.vatInclusive ?? "").toLowerCase() === "true";
+      return {
+        amount: amounts.grossAfterDiscount + (isVatInclusive ? 0 : amounts.vatAmount),
+        particulars: item.itemName || item.itemCode,
+        responsibilityCenterName: item.responsibilityCenter,
+        vatType: item.vatType,
+        ewtCode: item.atcCode,
+      };
+    }),
   };
 }
 
@@ -90,14 +96,21 @@ function accountsPayableVoucher(record: AccountsPayableVoucherRecord): PettyCash
     projectCode: record.projectCode,
     projectName: record.projectName,
     responsibilityCenterName: record.responsibilityCenter,
-    lines: record.expenseLines.map((line) => ({
-      amount: Number(line.totalAmountDue) || Number(line.amount) || 0,
-      particulars: line.particulars || record.remarks,
-      disbursementType: line.expenseType,
-      responsibilityCenterName: line.responsibilityCenter,
-      supplierCode: line.partyCode || record.partyCode,
-      supplierName: line.partyName || record.partyName,
-    })),
+    lines: record.expenseLines.map((line) => {
+      const accountingEntry = record.accountingEntries.find(
+        (entry) => entry.accountCode.trim() === line.expenseAccountCode.trim(),
+      );
+      return {
+        amount: Number(line.amount) || 0,
+        particulars: line.particulars || record.remarks,
+        disbursementType: line.expenseType,
+        responsibilityCenterName: line.responsibilityCenter,
+        supplierCode: line.partyCode || record.partyCode,
+        supplierName: line.partyName || record.partyName,
+        vatType: accountingEntry?.vatType ?? "",
+        ewtCode: accountingEntry?.atcCode ?? "",
+      };
+    }),
   };
 }
 

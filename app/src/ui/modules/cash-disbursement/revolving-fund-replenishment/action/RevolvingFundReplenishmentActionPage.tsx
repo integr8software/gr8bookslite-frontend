@@ -1,9 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { RevolvingFundReplenishmentLink, RevolvingFundReplenishmentStatuses } from "@/app/src/constants/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
+import { RevolvingFundReplenishmentLink, RevolvingFundReplenishmentStatuses, getRevolvingFundReplenishmentViewLink } from "@/app/src/constants/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
+import { getRevolvingFundViewLink } from "@/app/src/constants/modules/cash-disbursement/revolving-fund/RevolvingFundConstants";
+import { CashVoucherAddLink } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { DisbursementVoucherAddLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { RevolvingFundWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/RevolvingFundWorkflowTracker";
+import { getRevolvingFundReplenishmentReference } from "@/app/src/hooks/modules/cash-disbursement/shared/useRevolvingFundWorkflowSource";
+import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
+import { useCashVoucherStore } from "@/app/src/hooks/modules/cash-disbursement/cash-voucher/useCashVoucher";
+import { useDisbursementVoucherStore } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { useRevolvingFundReplenishmentActionPage } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund-replenishment/useRevolvingFundReplenishmentActionPage";
 import { useRevolvingFundReplenishmentApprovalActions } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund-replenishment/useRevolvingFundReplenishmentApprovalActions";
@@ -57,6 +66,20 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
     mode,
     onSaved: () => router.push(RevolvingFundReplenishmentLink),
   });
+  const cashVouchers = useCashVoucherStore((state) => state.vouchers);
+  const disbursementVouchers = useDisbursementVoucherStore((state) => state.vouchers);
+  const firstRevolvingFund = page.values.entries.find((entry) => entry.revolvingFundId || entry.revolvingFundNo);
+  const linkedDisbursementVoucher = disbursementVouchers.find((voucher) =>
+    page.record?.transactionNo && getRevolvingFundReplenishmentReference(voucher.voucherReferenceNo).toLowerCase() === page.record.transactionNo.toLowerCase(),
+  );
+  const linkedCashVoucher = cashVouchers.find((voucher) =>
+    page.record?.transactionNo && getRevolvingFundReplenishmentReference(voucher.voucherReferenceNo).toLowerCase() === page.record.transactionNo.toLowerCase(),
+  );
+  const linkedPayment = linkedDisbursementVoucher
+    ? { id: linkedDisbursementVoucher.id, no: linkedDisbursementVoucher.voucherNo, kind: "DV" as const }
+    : linkedCashVoucher
+      ? { id: linkedCashVoucher.id, no: linkedCashVoucher.voucherNo, kind: "CV" as const }
+      : undefined;
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const companyQuery = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined);
   const company = companyQuery.data;
@@ -85,6 +108,48 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
     enabled: Boolean(activeCompanyId && page.record?.id),
   });
   const confirmationActions = useRevolvingFundReplenishmentConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page });
+
+  async function handleTrackerStepClick(step: { code: string; href?: string }) {
+    if ((step.code === "CV" || step.code === "DV") && step.href) {
+      router.push(step.href);
+      return;
+    }
+    if (step.code !== "RF" || page.isSubmitting) return;
+    if (!firstRevolvingFund?.revolvingFundId) {
+      toast.error("Copy from a Revolving Fund before navigating to its source.");
+      return;
+    }
+    const savedRfr = !page.isReadonly && (page.isDirty || !page.record)
+      ? await page.saveForWorkflow(RevolvingFundReplenishmentStatuses.ForApproval)
+      : page.record;
+    if (!savedRfr) return;
+    const target = new URL(step.href ?? getRevolvingFundViewLink(firstRevolvingFund.revolvingFundId), window.location.origin);
+    target.searchParams.set("workflowRfrId", savedRfr.id);
+    target.searchParams.set("workflowRfrNo", savedRfr.transactionNo);
+    router.push(`${target.pathname}${target.search}`);
+  }
+
+  async function handleCreatePayment(kind: "CV" | "DV") {
+    if (page.isSubmitting) return;
+    if (!firstRevolvingFund) {
+      toast.error("Copy from a Revolving Fund before creating a payment.");
+      return;
+    }
+    const savedRfr = page.isReadonly ? page.record : await page.saveForWorkflow(RevolvingFundReplenishmentStatuses.ForApproval);
+    if (!savedRfr) return;
+    const query = new URLSearchParams({ sourceRfrId: savedRfr.id, sourceRfrNo: savedRfr.transactionNo });
+    const nextHref = `${kind === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}?${query}`;
+    if (savedRfr.status === RevolvingFundReplenishmentStatuses.ForApproval) {
+      if (!page.record) router.replace(getRevolvingFundReplenishmentViewLink(savedRfr.id));
+      showApprovalRequiredToast({ moduleCode: "RFR", moduleLabel: "Revolving Fund Replenishment", documentNo: savedRfr.transactionNo, referenceId: savedRfr.id, returnTo: nextHref, navigate: router.push });
+      return;
+    }
+    if (savedRfr.status !== RevolvingFundReplenishmentStatuses.Saved) {
+      toast.error("Save this Revolving Fund Replenishment before creating a payment.");
+      return;
+    }
+    router.push(nextHref);
+  }
 
   async function handleConfirmStatusAction() {
     if (!confirmation) return;
@@ -131,6 +196,15 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
           onPreview={() => page.setIsPreviewOpen(true)}
           approvalRemarks={approvalRemarks}
           onApprovalRemarksChange={setApprovalRemarks}
+        />
+        <RevolvingFundWorkflowTracker
+          currentStep="RFR"
+          rf={firstRevolvingFund ? { id: firstRevolvingFund.revolvingFundId, no: firstRevolvingFund.revolvingFundNo } : undefined}
+          rfr={{ id: page.record?.id, no: page.values.transactionNo }}
+          payment={linkedPayment}
+          canCreatePayment={!linkedPayment}
+          onStepClick={handleTrackerStepClick}
+          onCreatePayment={handleCreatePayment}
         />
         <RevolvingFundReplenishmentDetailsFields
           canAddPartyName={partyStore.permissions.canCreate}

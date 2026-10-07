@@ -25266,6 +25266,11 @@ branchUnitId?: number;
 
 export type RevolvingFundReplenishmentControllerFindAllV1Params = {
 /**
+ * Revolving Fund source ID
+ * @maxLength 40
+ */
+sourceRfId?: string;
+/**
  * Page number
  * @minimum 1
  */

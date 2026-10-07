@@ -86,7 +86,7 @@ export function ModuleReferenceTable({
                           <button
                             type="button"
                             onClick={row.onView}
-                            className="inline-flex items-center gap-1 font-semibold text-darknavy hover:underline"
+                            className="inline-flex items-center gap-1 font-semibold !text-skyblue hover:!text-darknavy hover:underline"
                           >
                             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                             View

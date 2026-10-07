@@ -173,6 +173,7 @@ export type DisbursementLineEntry = {
   responsibilityCenter?: string;
   refId?: string;
   vatType?: string;
+  vatTypeId?: string;
   ewtCode?: string;
   particulars: string;
   remarks?: string;
@@ -180,6 +181,8 @@ export type DisbursementLineEntry = {
   credit: number;
   taxRate: string;
   taxDetails: DisbursementTaxDetails;
+  disbursementTypeId?: string;
+  atcId?: string | number;
   status: "Balanced" | "Pending";
 };
 
@@ -263,9 +266,9 @@ export type DisbursementVoucherStoreState = {
   transactions: DisbursementTransactionRecord[];
   vouchers: DisbursementVoucherRecord[];
   addTransaction: (transaction: DisbursementTransactionRecord) => void;
-  updateTransaction: (transaction: DisbursementTransactionRecord) => void;
+  updateTransaction: (transaction: DisbursementTransactionRecord, reason?: string) => void;
   addVoucher: (voucher: DisbursementVoucherRecord) => void;
-  updateVoucher: (voucher: DisbursementVoucherRecord) => void;
+  updateVoucher: (voucher: DisbursementVoucherRecord, reason?: string) => void;
   deleteVoucher: (voucherId: string) => void;
   isLoading: boolean;
   lastSyncedAt: number;

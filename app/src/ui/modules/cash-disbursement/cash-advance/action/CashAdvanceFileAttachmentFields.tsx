@@ -11,7 +11,7 @@ export function CashAdvanceFileAttachmentFields({
   onAttachmentsChange: (attachments: CashAdvanceFormValues["attachments"]) => void;
 }) {
   return (
-    <TransactionFileAttachmentFields compact showPurposeSelector
+    <TransactionFileAttachmentFields compact
       attachments={attachments}
       inputId="cash-advance-file-attachments"
       inputName="cashAdvanceAttachments"

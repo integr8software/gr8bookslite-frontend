@@ -3,7 +3,7 @@ import { TransactionFileAttachmentFields } from "@/app/src/ui/shared/transaction
 
 export function AdvancesToSuppliersFileAttachmentFields({ page }: { page: AdvancesToSuppliersActionPageState }) {
   return (
-    <TransactionFileAttachmentFields compact showPurposeSelector
+    <TransactionFileAttachmentFields compact
       inputId="advances-to-suppliers-attachments"
       inputName="advancesToSuppliersAttachments"
       uploadTitle="Upload Advances to Suppliers Documents"

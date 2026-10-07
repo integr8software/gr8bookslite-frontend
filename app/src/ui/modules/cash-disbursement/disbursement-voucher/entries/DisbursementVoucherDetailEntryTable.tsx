@@ -199,7 +199,7 @@ export function DisbursementVoucherDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry enableColumnHeaderActions={false} enableColumnResize
+    <ModuleDataEntry
       addButtonLabel="Add Entry"
       title={title}
       emptyRowLabel="row"

@@ -120,7 +120,7 @@ export function CashVoucherAccountingEntryTable({
   const computedVariance = variance ?? Math.abs(computedDebit - computedCredit);
 
   return (
-    <ModuleDataEntry enableColumnHeaderActions={false} enableColumnResize
+    <ModuleDataEntry
       addButtonLabel="Add Entry"
       title={title}
       emptyRowLabel="row"

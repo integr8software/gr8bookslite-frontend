@@ -197,7 +197,7 @@ export function RevolvingFundDetailEntryTable({
   const effectiveItems = items.length > 0 ? items : [createBlankRevolvingFundItem(remarks)];
 
   return (
-    <ModuleDataEntry enableColumnHeaderActions={false} enableColumnResize
+    <ModuleDataEntry
       addButtonLabel="Add Entry"
       title={title}
       emptyRowLabel="row"

@@ -3,7 +3,7 @@ import { TransactionFileAttachmentFields } from "@/app/src/ui/shared/transaction
 
 export function RevolvingFundFileAttachmentFields({ page }: { page: RevolvingFundActionPageState }) {
   return (
-    <TransactionFileAttachmentFields compact showPurposeSelector
+    <TransactionFileAttachmentFields compact
       inputId="revolving-fund-attachments"
       inputName="revolvingFundAttachments"
       uploadTitle="Upload Revolving Fund Documents"

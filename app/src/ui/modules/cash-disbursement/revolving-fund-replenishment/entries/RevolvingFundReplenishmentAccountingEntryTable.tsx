@@ -135,7 +135,7 @@ export function RevolvingFundReplenishmentAccountingEntryTable({
   }
 
   return (
-    <ModuleDataEntry enableColumnHeaderActions={false} enableColumnResize
+    <ModuleDataEntry
       title={title}
       emptyRowLabel="row"
       columns={columns}

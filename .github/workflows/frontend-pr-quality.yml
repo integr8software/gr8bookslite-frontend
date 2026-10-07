@@ -15,7 +15,9 @@ permissions:
 
 concurrency:
   group: frontend-pr-quality-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Keep the current gate alive. A newer push must queue instead of cancelling
+  # the only quality result for this PR.
+  cancel-in-progress: false
 
 jobs:
   maintainer-runner-status:
@@ -44,13 +46,13 @@ jobs:
 
           if [[ "$api_exit" -eq 0 && -n "$runner_name" ]]; then
             online=true
-            message="Runner $runner_name is online."
+            message="The maintainer quality gate is available."
           elif [[ "$api_exit" -ne 0 ]]; then
             online=false
-            message="GitHub could not verify the qa-owner-pc runner."
+            message="The maintainer quality gate is waiting to become available."
           else
             online=false
-            message="The qa-owner-pc runner is offline. The frontend quality gate will remain queued until the maintainer PC reconnects."
+            message="The quality gate is waiting for the maintainer before it can proceed. Keep this PR open; it will continue automatically when available."
           fi
 
           echo "online=$online" >> "$GITHUB_OUTPUT"
@@ -65,17 +67,16 @@ jobs:
         uses: actions/github-script@v8
         env:
           RUNNER_ONLINE: ${{ steps.runner.outputs.online || 'false' }}
-          RUNNER_LABEL: qa-owner-pc
         with:
           script: |
             const marker = "<!-- gr8books-frontend-maintainer-runner-status -->";
             const online = process.env.RUNNER_ONLINE === "true";
             const body = `${marker}
-            ## ${online ? "🟡 Maintainer QA runner online" : "⏸️ Frontend quality gate waiting for maintainer PC"}
+            ## ${online ? "🟡 Maintainer quality gate available" : "⏸️ Quality gate waiting for maintainer"}
 
             ${online
-              ? `The **${process.env.RUNNER_LABEL}** runner is online. The frontend quality gate can start or is already queued.`
-              : `The **${process.env.RUNNER_LABEL}** self-hosted runner is offline. The frontend quality gate will not execute until the maintainer PC reconnects. Keep this PR open; queued work can continue when the runner returns.`}
+              ? "The quality gate can start or is already queued."
+              : "The quality gate is waiting for the maintainer before it can proceed. Keep this PR open; it will continue automatically when available."}
 
             _This status is updated automatically by the workflow._`;
 
@@ -109,7 +110,7 @@ jobs:
   frontend-pr-quality:
     name: Frontend PR Quality
     runs-on: [self-hosted, qa-owner-pc]
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
       - name: Checkout frontend repository
@@ -139,9 +140,12 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ${{ github.workspace }}/.next/cache
-          key: ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json') }}-${{ hashFiles('app/**/*.js', 'app/**/*.jsx', 'app/**/*.ts', 'app/**/*.tsx', 'next.config.*', 'tsconfig*.json') }}
+          # Source changes do not require re-hashing the entire app just to
+          # restore Next.js' incremental cache. Dependencies and build config
+          # are the cache invalidation boundaries.
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json', 'next.config.*', 'tsconfig*.json') }}
           restore-keys: |
-            ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json') }}-
+            ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json', 'next.config.*', 'tsconfig*.json') }}-
 
       - name: Run frontend PR quality analysis
         id: frontend-quality
@@ -246,6 +250,7 @@ jobs:
             const owner = context.repo.owner;
             const repo = context.repo.repo;
             const issueNumber = context.issue.number;
+            const maintainerStatusMarker = "<!-- gr8books-frontend-maintainer-runner-status -->";
 
             const runUrl =
               `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
@@ -317,6 +322,21 @@ jobs:
                 comment.user?.type === "Bot" &&
                 comment.body?.includes(marker)
             );
+
+            const maintainerStatusComment = comments.find(
+              comment => comment.body?.includes(maintainerStatusMarker)
+            );
+
+            if (
+              maintainerStatusComment &&
+              ["success", "failure"].includes(process.env.ANALYSIS_RESULT)
+            ) {
+              await github.rest.issues.deleteComment({
+                owner,
+                repo,
+                comment_id: maintainerStatusComment.id
+              });
+            }
 
             if (existingComment) {
               await github.rest.issues.updateComment({

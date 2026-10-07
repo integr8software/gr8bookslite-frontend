@@ -26,7 +26,7 @@ export function ModuleDataEntryHeader({
   title: ReactNode;
 }) {
   return (
-    <div className="relative z-50 flex shrink-0 flex-col gap-2 rounded-t-lg border-b border-darknavy/10 bg-white px-3 py-1.5 lg:flex-row lg:items-center lg:justify-between">
+    <div className={`relative z-50 flex shrink-0 flex-col gap-2 rounded-t-lg border-b px-3 py-1.5 lg:flex-row lg:items-center lg:justify-between ${collapseAtEnd ? "border-slate-200/90 bg-slate-50/75 lg:h-10 lg:min-h-10 lg:py-0" : "border-darknavy/10 bg-white"}`}>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {collapseAtEnd && onToggleCollapse ? (
           <button
@@ -42,11 +42,9 @@ export function ModuleDataEntryHeader({
               </span>
             ) : null}
             {showTitle ? <span role="heading" aria-level={2} className="min-w-0 truncate text-base font-bold tracking-[-0.01em] text-darknavy sm:text-[1.05rem]">{title}</span> : null}
-            {!isCollapsed ? (
-              <span className="inline-flex h-6 shrink-0 items-center rounded-full border border-darknavy/10 bg-offwhite px-2.5 text-[11px] font-semibold text-black">
+            <span className={`inline-flex h-6 shrink-0 items-center rounded-full border border-darknavy/10 bg-offwhite px-2.5 text-[11px] font-semibold text-black ${isCollapsed ? "invisible" : ""}`}>
                 {entryCountLabel}
-              </span>
-            ) : null}
+            </span>
           </button>
         ) : (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -76,9 +74,9 @@ export function ModuleDataEntryHeader({
         )}
         {description ? <p className="mt-1 text-sm text-black">{description}</p> : null}
       </div>
-      {(actions && !(collapseAtEnd && isCollapsed)) || (collapseAtEnd && onToggleCollapse) ? (
-        <div className="flex w-full flex-wrap items-center gap-1.5 lg:w-auto lg:justify-end">
-          {actions && !(collapseAtEnd && isCollapsed) ? <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">{actions}</div> : null}
+      {(actions || (collapseAtEnd && onToggleCollapse)) ? (
+        <div className="flex w-full flex-wrap items-center justify-end gap-1.5 lg:w-auto">
+          {actions ? <div className={`flex min-w-0 flex-wrap items-center justify-end gap-1.5 ${collapseAtEnd && isCollapsed ? "invisible" : ""}`}>{actions}</div> : null}
           {collapseAtEnd && onToggleCollapse ? (
             <button
               type="button"

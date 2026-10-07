@@ -133,6 +133,10 @@ export function PettyCashVoucherAccountingEntryTable({
   return (
     <ModuleDataEntry
       autoGrow
+      integratedHeader
+      collapsible
+      collapseOnHeaderClick
+      sectionNumber={4}
       title={title}
       emptyRowLabel="entry"
       summaryEndContent={

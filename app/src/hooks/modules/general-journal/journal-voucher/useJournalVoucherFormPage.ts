@@ -127,7 +127,7 @@ export function useJournalVoucherFormPage() {
     enabled: activeCompanyId !== null,
   });
   const copyFromRecords = useMemo<AppCopyFromRecord[]>(() => {
-    const copiedSources = new Set(values.sourceDetails.map((detail) => `${detail.source}:${detail.voucherNo}`));
+    const hasCopiedSource = values.sourceDetails.length > 0;
     const cashVouchers =
       (cashVoucherCopyFromQuery.data ?? [])
         .map((voucher) => ({
@@ -138,8 +138,8 @@ export function useJournalVoucherFormPage() {
           remarks: voucher.remarks,
           source: "Cash Voucher",
           sourceNo: voucher.voucherNo,
-          disabled: copiedSources.has(`CV:${voucher.voucherNo}`),
-          disabledReason: "Already copied to this journal voucher",
+          disabled: hasCopiedSource,
+          disabledReason: hasCopiedSource ? "Only one transaction can be copied to a journal voucher" : undefined,
         }));
     const disbursementVouchers =
       (disbursementVoucherCopyFromQuery.data ?? [])
@@ -151,8 +151,8 @@ export function useJournalVoucherFormPage() {
           remarks: voucher.remarks,
           source: "Disbursement Voucher",
           sourceNo: voucher.voucherNo,
-          disabled: copiedSources.has(`DV:${voucher.voucherNo}`),
-          disabledReason: "Already copied to this journal voucher",
+          disabled: hasCopiedSource,
+          disabledReason: hasCopiedSource ? "Only one transaction can be copied to a journal voucher" : undefined,
         }));
 
     return [...cashVouchers, ...disbursementVouchers];
@@ -326,6 +326,11 @@ export function useJournalVoucherFormPage() {
       return;
     }
 
+    if (recordIds.length !== 1 || values.sourceDetails.length > 0) {
+      toast.error("Only one transaction can be copied to a journal voucher. Clear the entries before copying another.");
+      return;
+    }
+
     const selectedIds = new Set(recordIds);
     const cashVouchers = cashVoucherCopyFromQuery.data?.filter((voucher) => selectedIds.has(`CV:${voucher.id}`)) ?? [];
     const disbursementVouchers =
@@ -381,7 +386,12 @@ export function useJournalVoucherFormPage() {
         const copiedLines = sourceRows.flatMap(({ prefix, voucher }) => {
           const entries = voucher.journalEntries ?? [];
 
-          return entries.map((entry) =>
+          const orderedEntries = [
+            ...entries.filter((entry) => Number(entry.debit || 0) > 0),
+            ...entries.filter((entry) => Number(entry.debit || 0) <= 0),
+          ];
+
+          return orderedEntries.map((entry) =>
             createJournalVoucherLine(current.lines.length + 1, {
               accountCode: entry.accountCode,
               accountTitle: entry.accountTitle,
@@ -580,6 +590,7 @@ export function useJournalVoucherFormPage() {
         lines: renumberJournalVoucherLines(
           nextLines.length > 0 ? nextLines : [createJournalVoucherLine(1, { particulars: current.remarks })],
         ),
+        sourceDetails: action === "all" ? [] : current.sourceDetails,
       };
     });
     setErrors((current) => ({ ...current, balance: undefined, lines: undefined }));

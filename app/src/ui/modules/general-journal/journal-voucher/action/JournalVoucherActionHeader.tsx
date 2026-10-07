@@ -69,6 +69,7 @@ export function JournalVoucherActionHeader({
               <AppCopyFromDropdown
                 isLoading={page.isCopyFromLoading}
                 records={page.copyFromRecords}
+                selectionMode="single"
                 sources={JournalVoucherCopySources}
                 onApply={page.copyFromPaymentVouchers}
                 onRefresh={page.refreshCopyFromRecords}

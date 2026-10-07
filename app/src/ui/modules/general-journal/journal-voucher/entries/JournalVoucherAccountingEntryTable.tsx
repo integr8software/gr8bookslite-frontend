@@ -225,7 +225,7 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
       error={page.errors.lines ?? page.errors.balance}
       summaryEndContent={
         <span className={joinClasses("text-sm font-semibold", page.totals.isBalanced ? "text-emerald-700" : "text-coralpink")}>
-          Variance: {formatJournalVoucherAmount(Math.abs(page.totals.variance))}
+          Variance: {Math.abs(page.totals.variance) > 0.001 ? formatJournalVoucherAmount(Math.abs(page.totals.variance)) : ""}
         </span>
       }
       getCellValue={(line, columnId) => (isJournalVoucherLineColumnId(columnId) ? getLineExportCell(line, columnId) : "")}
@@ -235,8 +235,8 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
       canConfigureColumnsWhenReadonly
       rows={page.values.lines}
       summaryCells={{
-        credit: formatJournalVoucherAmount(page.totals.totalCredit),
-        debit: formatJournalVoucherAmount(page.totals.totalDebit),
+        credit: page.totals.totalCredit ? formatJournalVoucherAmount(page.totals.totalCredit) : "",
+        debit: page.totals.totalDebit ? formatJournalVoucherAmount(page.totals.totalDebit) : "",
       }}
       summaryRowHeader="Totals"
       title="Accounting Entries"
@@ -318,7 +318,6 @@ function renderLineCell(
           placeholder="Select Party Name"
           searchPlaceholder="Search Party Name"
           className={accountingDropdownClassName()}
-          showSelectedDetails
           onChange={(value) => {
             const selectedValue = String(value);
             const party = partyOptions.find((option) => option.value === selectedValue);

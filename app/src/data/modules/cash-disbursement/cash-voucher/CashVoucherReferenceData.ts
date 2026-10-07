@@ -16,10 +16,11 @@ export function createCashVoucherReferenceRows(values: CashVoucherFormValues) {
   const references = new Set<string>();
   const ownNumbers = [values.voucherNo, values.transactionId].map((value) => value.trim().toUpperCase()).filter(Boolean);
   const ownReferences = new Set([...ownNumbers, ...ownNumbers.map((number) => `CV:${number}`)]);
+  const isCashAdvanceCopy = ["Cash Advance", "Employee Advance"].includes(values.referenceModule.trim());
 
   for (const entry of values.lineEntries) {
     const reference = entry.refId?.trim();
-    if (reference && !ownReferences.has(reference.toUpperCase())) references.add(reference);
+    if (reference && !(isCashAdvanceCopy && /^\d+$/.test(reference)) && !ownReferences.has(reference.toUpperCase())) references.add(reference);
   }
 
   for (const reference of values.voucherReferenceNo.split(/[;,]/).map((value) => value.trim()).filter(Boolean)) {

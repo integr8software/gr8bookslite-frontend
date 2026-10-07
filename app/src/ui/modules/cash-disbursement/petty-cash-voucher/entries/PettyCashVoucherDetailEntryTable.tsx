@@ -198,7 +198,11 @@ export function PettyCashVoucherDetailEntryTable({
   return (
     <ModuleDataEntry
       autoGrow
+      integratedHeader
+      collapsible
+      collapseOnHeaderClick
       addButtonLabel="Add Entry"
+      sectionNumber={3}
       title="Petty Cash Details"
       emptyRowLabel="row"
       error={errors.items}

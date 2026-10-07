@@ -1397,14 +1397,26 @@ button {
   display: none;
 }
 
-.module-table-scrollbar-hidden,
-.main-sidebar-navigation-scrollbar-hidden {
+.main-sidebar-navigation-scrollbar {
+  scrollbar-color: rgb(var(--skyblue-rgb) / 0.6) transparent;
+  scrollbar-width: thin;
+}
+
+.main-sidebar-navigation-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.main-sidebar-navigation-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgb(var(--skyblue-rgb) / 0.6);
+}
+
+.module-table-scrollbar-hidden {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-.module-table-scrollbar-hidden::-webkit-scrollbar,
-.main-sidebar-navigation-scrollbar-hidden::-webkit-scrollbar {
+.module-table-scrollbar-hidden::-webkit-scrollbar {
   display: none;
 }
 

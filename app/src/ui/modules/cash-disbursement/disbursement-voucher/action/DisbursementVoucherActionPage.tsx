@@ -149,8 +149,8 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
 
     return {
       moduleRefNo,
-      href: pcrHref,
-      sourceModule: sourceRecord?.source ?? (sourcePrefix === AccountsPayableVoucherModuleCode ? "Accounts Payable Voucher" : fallbackSourceModule),
+      href: linkedReference?.href ?? pcrHref,
+      sourceModule: sourceRecord?.source ?? linkedReference?.sourceModule ?? (sourcePrefix === AccountsPayableVoucherModuleCode ? "Accounts Payable Voucher" : fallbackSourceModule),
       referenceDate: sourceRecord?.documentDate || "-",
     };
   });

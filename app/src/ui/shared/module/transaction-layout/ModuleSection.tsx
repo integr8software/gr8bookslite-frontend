@@ -61,7 +61,6 @@ export function ModuleSection({
 							</span>
 						) : null}
 						<h2 className="truncate text-base font-bold tracking-[-0.01em] text-darknavy sm:text-[1.05rem]">{title}</h2>
-						<ChevronDown className={joinClasses("ml-auto h-4 w-4 shrink-0 text-darknavy/55 transition-transform", isCollapsed && "-rotate-90")} aria-hidden="true" />
 					</button>
 				) : (
 					<div className="flex min-w-0 items-center justify-center gap-2.5">
@@ -80,6 +79,18 @@ export function ModuleSection({
 					</div>
 				)}
 				{actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+				{collapsible ? (
+					<button
+						type="button"
+						aria-controls={contentId}
+						aria-expanded={!isCollapsed}
+						aria-label={isCollapsed ? "Expand section" : "Collapse section"}
+						onClick={() => setIsCollapsed((collapsed) => !collapsed)}
+						className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-darknavy/55 transition hover:bg-offwhite"
+					>
+						<ChevronDown className={joinClasses("h-4 w-4 transition-transform", isCollapsed && "-rotate-90")} aria-hidden="true" />
+					</button>
+				) : null}
 			</header>
 			<div
 				id={contentId}

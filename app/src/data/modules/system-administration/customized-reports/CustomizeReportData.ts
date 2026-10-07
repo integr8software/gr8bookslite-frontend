@@ -13,13 +13,13 @@ import type {
 import { DefaultTableColumns } from "@/app/src/ui/modules/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
 import { PurchaseOrderStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PurchaseOrderStandardDocumentPreset";
 import { AccountsPayableVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/AccountsPayableVoucherStandardDocumentPreset";
-import { PettyCashVoucherStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
 import { PettyCashReplenishmentStandardDocumentPreset as PettyCashReplenishmentModulePreset } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
 import { RevolvingFundStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundStandardDocumentPreset";
 import { RevolvingFundReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentStandardDocumentPreset";
 import { CashVoucherStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherStandardDocumentPreset";
 import { PettyCashReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
 import { CountSheetStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/CountSheetStandardDocumentPreset";
+import { PettyCashVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashVoucherStandardDocumentPreset";
 import { DisbursementVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/DisbursementVoucherStandardDocumentPreset";
 import { CashAdvanceStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/cash-advance/CashAdvanceStandardDocumentPreset";
 import { RequestForPaymentStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/request-for-payment/RequestForPaymentStandardDocumentPreset";
@@ -4410,7 +4410,13 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
   const templates = CustomizeReportPresetTemplates.filter(
     (template) => template.id !== "crimson-purchase-order" || reportId === "purchasing-purchase-order",
   ).map((template) =>
-    template.id === "standard-document" && reportId === "cash-disbursement-disbursement-voucher"
+    template.id === "standard-document" && reportId === "cash-disbursement-petty-cash-voucher"
+      ? {
+          ...template,
+          description: "PCV document with claimant and fund information, item taxes, totals, approvals, and reference code.",
+          layout: PettyCashVoucherStandardDocumentPreset,
+        }
+      : template.id === "standard-document" && reportId === "cash-disbursement-disbursement-voucher"
       ? {
           ...template,
           description: "DV document with payee and payment information, accounting entries, totals, approvals, and reference code.",
@@ -4453,6 +4459,7 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
     "cash-disbursement-petty-cash-replenishment",
     "cash-disbursement-count-sheet",
     "cash-disbursement-petty-cash-count-sheet",
+    "cash-disbursement-petty-cash-voucher",
     "cash-disbursement-disbursement-voucher",
   ]);
 

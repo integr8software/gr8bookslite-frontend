@@ -28,10 +28,13 @@ import { ModuleDataEntryRemarksCell } from "@/app/src/ui/shared/module/module-da
 import { moduleDataEntryDropdownClassName } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryDropdownCell";
 import {
   getEwtPercentFromCode,
+  getEwtTaxOptionValue,
+  getEwtTaxSelection,
   getVatPercentFromRate,
   getVatRateFromCode,
   getVatTaxOptionValue,
   getVatTaxSelection,
+  parsePercentage,
 } from "@/app/src/data/shared/tax/TaxData";
 import { formatAmount } from "@/app/src/utils/currency.util";
 
@@ -245,7 +248,8 @@ export function createDisbursementAccountingEntryColumns({
               const ewtCode = getPartyDefaultEwtCode(selectedParty, taxCodes);
               const nextTaxRate = vatCode ? getVatRateFromCode(vatCode, taxCodes) : "0%";
               const vatPercent = vatCode ? getVatPercentFromRate(getVatRateFromCode(vatCode, taxCodes)) : 0;
-              const ewtPercent = ewtCode ? getEwtPercentFromCode(ewtCode, taxCodes) : 0;
+              const atcTax = taxCodes.find((tax) => tax.sourceKey === selectedParty?.defaultPurchaseEwtTaxSourceKey && (tax.taxType === "EWT" || tax.taxType === "CWT"));
+              const ewtPercent = atcTax ? parsePercentage(atcTax.taxRate) : ewtCode ? getEwtPercentFromCode(ewtCode, taxCodes) : 0;
               const taxDetails = syncTaxDetailsAmount(
                 {
                   ...entry.taxDetails,
@@ -265,6 +269,7 @@ export function createDisbursementAccountingEntryColumns({
                   : (selectedParty?.label ?? ""),
                 partyName: selectedParty?.name ?? "",
                 ewtCode,
+                atcId: atcTax?.id,
                 taxDetails,
                 taxRate: nextTaxRate,
                 vatType: vatCode,
@@ -348,9 +353,15 @@ export function createDisbursementAccountingEntryColumns({
           placeholder=""
           searchPlaceholder="Search tax name, code, rate, or description"
           readOnly={isReadonly}
-          value={entry.ewtCode || entry.taxDetails?.ewtCode || ""}
+          value={getEwtTaxOptionValue(taxCodes, entry.atcId, entry.ewtCode || entry.taxDetails?.ewtCode || "")}
           onOpen={onTaxLookupOpen}
-          onChange={(value) => onUpdateEntry(entry.id, "ewtCode", String(value ?? ""))}
+          onChange={(value) => {
+            const selectedTax = getEwtTaxSelection(taxCodes, String(value ?? ""));
+            onUpdateEntryFields(entry.id, {
+              ewtCode: selectedTax?.officialAtcCode || selectedTax?.atc || selectedTax?.taxCode || "",
+              atcId: selectedTax?.id,
+            });
+          }}
         />
       ),
     },
@@ -572,7 +583,7 @@ export function createDisbursementExpenseEntryColumns({
         return (
           <AppAdvancedDropdown
             ariaInvalid={isInvalid}
-            value={entry.taxDetails.ewtCode}
+            value={getEwtTaxOptionValue(taxCodes, entry.atcId, entry.taxDetails.ewtCode)}
             readOnly={isReadonly}
             isClearable
             options={ewtOptions}
@@ -582,8 +593,9 @@ export function createDisbursementExpenseEntryColumns({
             className={moduleDataEntryDropdownClassName}
             onOpen={onTaxLookupOpen}
             onChange={(value) => {
-              const nextEwtCode = String(value ?? "");
-              const nextEwtPercent = getEwtPercentFromCode(nextEwtCode, taxCodes);
+              const selectedTax = getEwtTaxSelection(taxCodes, String(value ?? ""));
+              const nextEwtCode = selectedTax?.officialAtcCode || selectedTax?.atc || selectedTax?.taxCode || "";
+              const nextEwtPercent = selectedTax ? parsePercentage(selectedTax.taxRate) : 0;
               const nextTaxDetails = syncTaxDetailsAmount(
                 {
                   ...entry.taxDetails,
@@ -596,6 +608,7 @@ export function createDisbursementExpenseEntryColumns({
 
               updateExpenseEntryFields(entry.id, {
                 ewtCode: nextEwtCode,
+                atcId: selectedTax?.id,
                 taxDetails: nextTaxDetails,
               });
             }}

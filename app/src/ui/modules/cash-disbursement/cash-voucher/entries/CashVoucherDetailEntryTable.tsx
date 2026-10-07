@@ -180,6 +180,7 @@ export function CashVoucherDetailEntryTable({
 
   return (
     <ModuleDataEntry
+      autoGrow
       addButtonLabel="Add Entry"
       title={title}
       emptyRowLabel="row"

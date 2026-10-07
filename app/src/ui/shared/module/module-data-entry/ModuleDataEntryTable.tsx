@@ -47,6 +47,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   getCellValue,
   canConfigureColumnsWhenReadonly,
   stickySummaryRow = true,
+  autoGrow = false,
   isDraggable,
   isReadonly,
   isRowNumberColumnFixed,
@@ -93,7 +94,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   const canEditRows = !isReadonly;
   const canEditColumns =
     (canEditRows || canConfigureColumnsWhenReadonly) && Boolean(onMoveColumn || onHideColumn || onRemoveColumn || onUpdateColumnHeader);
-  const shouldEnableVerticalScroll = rows.length > 8;
+  const shouldEnableVerticalScroll = !autoGrow && rows.length > 8;
   const displayColumns = useMemo(() => createFullWidthColumns(columns, containerWidth), [columns, containerWidth]);
 
   const updateRowMenuPosition = useCallback((rowId: string) => {

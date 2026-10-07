@@ -197,6 +197,7 @@ export function PettyCashVoucherDetailEntryTable({
 
   return (
     <ModuleDataEntry
+      autoGrow
       addButtonLabel="Add Entry"
       title="Petty Cash Details"
       emptyRowLabel="row"

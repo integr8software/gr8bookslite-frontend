@@ -46,6 +46,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   defaultCollapsed = false,
   collapseOnHeaderClick = false,
   stickySummaryRow = true,
+  autoGrow = false,
   isDraggable = false,
   isReadonly,
   hideHeader = false,
@@ -226,6 +227,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         getCellValue={getCellValue}
         canConfigureColumnsWhenReadonly={canConfigureColumnsWhenReadonly}
         stickySummaryRow={stickySummaryRow}
+        autoGrow={autoGrow}
         isDraggable={isDraggable}
         isReadonly={isReadonly}
         isRowNumberColumnFixed={isRowNumberColumnFixed || integratedHeader}

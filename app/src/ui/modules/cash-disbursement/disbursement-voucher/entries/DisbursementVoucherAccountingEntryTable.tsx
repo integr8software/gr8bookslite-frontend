@@ -137,6 +137,7 @@ export function DisbursementVoucherAccountingEntryTable({
 
   return (
     <ModuleDataEntry
+      autoGrow
       addButtonLabel="Add Entry"
       title={title}
       emptyRowLabel="row"

@@ -136,6 +136,7 @@ export function RevolvingFundReplenishmentAccountingEntryTable({
 
   return (
     <ModuleDataEntry
+      autoGrow
       title={title}
       emptyRowLabel="row"
       columns={columns}

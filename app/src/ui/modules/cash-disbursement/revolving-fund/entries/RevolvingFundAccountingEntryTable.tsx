@@ -132,6 +132,7 @@ export function RevolvingFundAccountingEntryTable({
 
   return (
     <ModuleDataEntry
+      autoGrow
       title={title}
       emptyRowLabel="entry"
       summaryEndContent={

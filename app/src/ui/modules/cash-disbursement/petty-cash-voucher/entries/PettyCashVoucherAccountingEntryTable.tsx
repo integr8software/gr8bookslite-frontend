@@ -132,6 +132,7 @@ export function PettyCashVoucherAccountingEntryTable({
 
   return (
     <ModuleDataEntry
+      autoGrow
       title={title}
       emptyRowLabel="entry"
       summaryEndContent={

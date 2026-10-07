@@ -12,7 +12,7 @@ import {
   PurchaseTaxTypeEwt,
   PurchaseTaxTypeInputVat,
   PurchaseTaxTypeVat,
-  createEwtOptionsFromDefaultAccounts,
+  createEwtTaxIdOptionsFromDefaultAccounts,
   createVatTaxIdOptionsFromDefaultAccounts,
 } from "@/app/src/data/shared/tax/TaxData";
 import { FetchChartAccountsTree } from "@/app/src/services/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsApi";
@@ -72,10 +72,12 @@ export function useDisbursementVoucherEntryLookups({
   );
   const ewtOptions = useMemo(
     () =>
-      createEwtOptionsFromDefaultAccounts(
-        taxDefaultAccountOptionsQuery.data?.find((group) => group.classification === "purchase-ewt")?.options ?? [],
+      createEwtTaxIdOptionsFromDefaultAccounts(
+        (taxDefaultAccountOptionsQuery.data?.find((group) => group.classification === "purchase-ewt")?.options ?? []).filter(
+          (option) => taxCodes.some((tax) => tax.sourceKey === option.sourceKey && (tax.taxType === PurchaseTaxTypeEwt || tax.taxType === PurchaseTaxTypeCwt)),
+        ),
       ),
-    [taxDefaultAccountOptionsQuery.data],
+    [taxCodes, taxDefaultAccountOptionsQuery.data],
   );
 
   const liveChartAccounts = useMemo(() => createSpecificChartAccountOptions(chartAccountsQuery.data ?? []), [chartAccountsQuery.data]);

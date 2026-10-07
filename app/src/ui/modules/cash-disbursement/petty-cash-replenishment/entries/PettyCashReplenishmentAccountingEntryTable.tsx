@@ -136,6 +136,7 @@ export function PettyCashReplenishmentAccountingEntryTable({
 
   return (
     <ModuleDataEntry
+      autoGrow
       title={title}
       emptyRowLabel="row"
       columns={columns}

@@ -311,6 +311,7 @@ export function createAutomaticAccountingEntries(
         accountCode,
         accountName,
         ewtCode,
+        atcId: expenseEntry.atcId,
         debit: getSignedAccountingEntryAmounts(ewtAmount, "credit").debit,
         credit: getSignedAccountingEntryAmounts(ewtAmount, "credit").credit,
         id: `auto-ewt-${expenseEntry.id}`,

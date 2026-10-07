@@ -158,6 +158,7 @@ export function PettyCashReplenishmentDetailEntryTable({
 
   return (
     <ModuleDataEntry
+      autoGrow
       addButtonLabel="Add Entry"
       title={title}
       emptyRowLabel="row"

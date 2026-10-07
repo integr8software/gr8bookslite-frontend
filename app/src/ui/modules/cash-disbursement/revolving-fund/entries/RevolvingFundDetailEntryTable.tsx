@@ -198,6 +198,7 @@ export function RevolvingFundDetailEntryTable({
 
   return (
     <ModuleDataEntry
+      autoGrow
       addButtonLabel="Add Entry"
       title={title}
       emptyRowLabel="row"

@@ -67,6 +67,6 @@ export function PartyManagementStatisticCards({
   );
 
   return (
-    <ModuleStatisticCards items={statisticCards} className="2xl:grid-cols-6" />
+    <ModuleStatisticCards compact items={statisticCards} className="!gap-3 2xl:grid-cols-6" />
   );
 }

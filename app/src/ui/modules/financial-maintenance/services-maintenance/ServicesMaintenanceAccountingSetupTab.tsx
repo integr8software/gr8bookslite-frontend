@@ -81,6 +81,7 @@ export function ServicesMaintenanceAccountingSetupTab({
           <AppAdvancedDropdown
             value={values.expenseParentCoaId ?? ""}
             disabled={isReadonly || isLoadingExpenseParentOptions}
+            readOnly={isReadonly}
             addAction={
               onOpenExpenseSubAccountDialog
                 ? {
@@ -115,6 +116,7 @@ export function ServicesMaintenanceAccountingSetupTab({
                 onClick: onAddAccountTitle,
               }}
               disabled={isReadonly}
+              readOnly={isReadonly}
               emptyMessage="No active accounts found."
               placeholder="--Select Account Title--"
               searchPlaceholder="Search account title or code"

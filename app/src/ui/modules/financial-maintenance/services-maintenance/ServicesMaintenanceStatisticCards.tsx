@@ -46,5 +46,5 @@ export function ServicesMaintenanceStatisticCards({
     [statistics],
   );
 
-  return <ModuleStatisticCards items={items} isLoading={isLoading} className="xl:grid-cols-4" />;
+  return <ModuleStatisticCards compact items={items} isLoading={isLoading} className="!gap-3 xl:grid-cols-4" />;
 }

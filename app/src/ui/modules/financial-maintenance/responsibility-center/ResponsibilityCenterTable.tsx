@@ -131,6 +131,7 @@ function ResponsibilityCenterListModeTable({
 
   return (
     <ModuleTable
+        density="compact"
       variant="embedded"
       emptyDescription="Add a center to start grouping financial accountability."
       emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}

@@ -15,7 +15,7 @@ export function CreditDebitMaintenanceListPage() {
   const page = useCreditDebitMaintenanceListPage();
   return <section className="grid gap-5">
     <ModuleHeader variant="panel" titleAs="h1" title={CreditDebitMaintenanceTitle} description="Maintain credit and debit memo types, their purposes, and default accounts." eyebrow={<><ReceiptText className="h-3.5 w-3.5" aria-hidden="true" />Accounting master data</>} actionsClassName="w-full justify-start sm:ml-auto sm:w-auto sm:justify-end sm:self-start" actions={page.permissions.canCreate ? <button type="button" className={moduleHeaderActionClassNames.primary} onClick={() => page.setDrawer({ mode: "add" })}><Plus className="h-4 w-4" aria-hidden="true" />Add Memo Type</button> : null} />
-    <ModuleStatisticCards isLoading={page.isLoading} items={[
+    <ModuleStatisticCards compact className="!gap-3" isLoading={page.isLoading} items={[
       { label: "Total Types", value: page.statistics.total, helper: "Credit and debit memo types", icon: Files, tone: "violet" },
       { label: "Credit Types", value: page.statistics.credit, helper: "Customer credits and adjustments", icon: ArrowDownLeft, tone: "blue" },
       { label: "Debit Types", value: page.statistics.debit, helper: "Additional customer charges", icon: ArrowUpRight, tone: "cyan" },
@@ -23,7 +23,7 @@ export function CreditDebitMaintenanceListPage() {
     ]} />
     {page.error ? <div role="alert" className="rounded-lg border border-coralpink/30 bg-white p-4 text-sm text-darknavy">Could not load memo types. {page.error.message} <button type="button" className="font-semibold underline" onClick={page.refresh}>Try again</button></div> : null}
     <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
-      <ModuleTable variant="embedded" table={page.table} tableTitle="Credit & Debit Memo Types" minWidthClassName="min-w-[1100px] table-fixed" paginationStorageKey={CreditDebitMaintenanceStorageKey} isLoading={page.isLoading} isSyncing={page.isRefreshing} lastSyncedAt={page.lastSyncedAt} emptyTitle={page.error ? "Memo Types Unavailable" : "No Memo Types Found"} emptyDescription={page.error ? "Retry loading the records." : "Adjust the filters or add a memo type."} emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />} toolbar={
+      <ModuleTable density="compact" variant="embedded" table={page.table} tableTitle="Credit & Debit Memo Types" minWidthClassName="min-w-[1100px] table-fixed" paginationStorageKey={CreditDebitMaintenanceStorageKey} isLoading={page.isLoading} isSyncing={page.isRefreshing} lastSyncedAt={page.lastSyncedAt} emptyTitle={page.error ? "Memo Types Unavailable" : "No Memo Types Found"} emptyDescription={page.error ? "Retry loading the records." : "Adjust the filters or add a memo type."} emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />} toolbar={
         <ModuleTableToolbar className="min-w-0 !grid-cols-1 !gap-2 rounded-none border-x-0 border-t-0 !p-3 shadow-none sm:!p-3">
           <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(13rem,1fr)_minmax(8rem,0.5fr)_minmax(8rem,0.5fr)_auto]">
             <ModuleTableSearch label="Search memo types" placeholder="Search by memo type, purpose, or account" value={page.query} onChange={page.setQuery} />

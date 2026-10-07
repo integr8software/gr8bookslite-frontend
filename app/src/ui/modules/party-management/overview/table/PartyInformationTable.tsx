@@ -12,6 +12,7 @@ export function PartyInformationTable({ isLoading, isRefreshing, lastSyncedAt, r
   return (
     <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
       <ModuleTable
+        density="compact"
         variant="embedded"
         emptyDescription="Try adjusting the search or filters, or add a new party record."
         emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}

@@ -63,7 +63,7 @@ export function RecurringTransactionsTable({
         <table className="w-full min-w-[1100px] border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-darknavy/10 bg-slate-50/60 text-xs font-semibold text-darknavy/70">
-              <th className="w-10 px-4 py-3.5">
+              <th className="w-10 px-2 py-2">
                 <input
                   type="checkbox"
                   checked={isAllSelected}
@@ -76,16 +76,16 @@ export function RecurringTransactionsTable({
                   className="h-4 w-4 rounded border-darknavy/20 text-blue-600 focus:ring-blue-500"
                 />
               </th>
-              <th className="px-4 py-3.5">Template Name ↕</th>
-              <th className="px-4 py-3.5">Transaction Type</th>
-              <th className="px-4 py-3.5">Party</th>
-              <th className="px-4 py-3.5">Frequency</th>
-              <th className="px-4 py-3.5">Next Run ↓</th>
-              <th className="px-4 py-3.5">Generation Mode</th>
-              <th className="px-4 py-3.5">Amount ↓</th>
-              <th className="px-4 py-3.5">Status</th>
-              <th className="px-4 py-3.5">Last Generated</th>
-              <th className="w-24 px-4 py-3.5 text-center">Actions</th>
+              <th className="px-2 py-2">Template Name ↕</th>
+              <th className="px-2 py-2">Transaction Type</th>
+              <th className="px-2 py-2">Party</th>
+              <th className="px-2 py-2">Frequency</th>
+              <th className="px-2 py-2">Next Run ↓</th>
+              <th className="px-2 py-2">Generation Mode</th>
+              <th className="px-2 py-2">Amount ↓</th>
+              <th className="px-2 py-2">Status</th>
+              <th className="px-2 py-2">Last Generated</th>
+              <th className="w-24 px-2 py-2 text-center">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-darknavy/5 font-medium text-darknavy">
@@ -110,7 +110,7 @@ export function RecurringTransactionsTable({
                   >
                     {/* Checkbox */}
                     <td
-                      className="px-4 py-4"
+                      className="px-2 py-2"
                       onClick={(e) => {
                         e.stopPropagation();
                         onToggleSelectRow(item.id);
@@ -125,7 +125,7 @@ export function RecurringTransactionsTable({
                     </td>
 
                     {/* Template Name */}
-                    <td className="px-4 py-4 font-semibold text-blue-600 hover:underline">
+                    <td className="px-2 py-2 font-semibold text-blue-600 hover:underline">
                       <Link
                         href={RecurringTransactionsEditHref(item.id)}
                         onClick={(e) => e.stopPropagation()}
@@ -135,7 +135,7 @@ export function RecurringTransactionsTable({
                     </td>
 
                     {/* Transaction Type */}
-                    <td className="px-4 py-4">
+                    <td className="px-2 py-2">
                       <div className="flex items-center gap-2">
                         <span className="inline-flex items-center rounded bg-sky-100 px-1.5 py-0.5 text-[11px] font-bold text-sky-800">
                           {item.typeCode}
@@ -145,10 +145,10 @@ export function RecurringTransactionsTable({
                     </td>
 
                     {/* Party */}
-                    <td className="px-4 py-4 text-darknavy/80">{item.party}</td>
+                    <td className="px-2 py-2 text-darknavy/80">{item.party}</td>
 
                     {/* Frequency */}
-                    <td className="px-4 py-4">
+                    <td className="px-2 py-2">
                       <div>
                         <div className="font-semibold text-darknavy">{item.frequency}</div>
                         <div className="text-[11px] text-darknavy/50">Day {item.dayOfMonth}</div>
@@ -156,10 +156,10 @@ export function RecurringTransactionsTable({
                     </td>
 
                     {/* Next Run */}
-                    <td className="px-4 py-4 text-darknavy/80">{item.nextRunDate}</td>
+                    <td className="px-2 py-2 text-darknavy/80">{item.nextRunDate}</td>
 
                     {/* Generation Mode */}
-                    <td className="px-4 py-4">
+                    <td className="px-2 py-2">
                       <span
                         className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${
                           item.generationMode === "Automatic"
@@ -174,12 +174,12 @@ export function RecurringTransactionsTable({
                     </td>
 
                     {/* Amount */}
-                    <td className="px-4 py-4 font-semibold text-darknavy">
+                    <td className="px-2 py-2 font-semibold text-darknavy">
                       {formatPhpAmount(item.amount)}
                     </td>
 
                     {/* Status */}
-                    <td className="px-4 py-4">
+                    <td className="px-2 py-2">
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                           item.status === "Active"
@@ -203,7 +203,7 @@ export function RecurringTransactionsTable({
                     </td>
 
                     {/* Last Generated */}
-                    <td className="px-4 py-4">
+                    <td className="px-2 py-2">
                       <div>
                         <div className="text-darknavy">{item.lastGeneratedDate || "—"}</div>
                         {item.lastGeneratedStatus ? (
@@ -216,7 +216,7 @@ export function RecurringTransactionsTable({
                     </td>
 
                     {/* Actions */}
-                    <td className="px-4 py-4" onClick={(e) => e.stopPropagation()}>
+                    <td className="px-2 py-2" onClick={(e) => e.stopPropagation()}>
                       <div className="relative flex items-center justify-center gap-1.5 text-darknavy/40">
                         <button
                           type="button"

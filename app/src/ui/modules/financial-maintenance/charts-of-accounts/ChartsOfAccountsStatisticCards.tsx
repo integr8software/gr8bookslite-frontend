@@ -71,5 +71,5 @@ export function ChartsOfAccountsStatisticCards({ flatAccounts, isLoading }: Char
     [displayStatistics],
   );
 
-  return <ModuleStatisticCards items={statisticCards} isLoading={isLoading} className="min-w-0 xl:grid-cols-6" />;
+  return <ModuleStatisticCards compact items={statisticCards} isLoading={isLoading} className="!gap-3 min-w-0 xl:grid-cols-6" />;
 }

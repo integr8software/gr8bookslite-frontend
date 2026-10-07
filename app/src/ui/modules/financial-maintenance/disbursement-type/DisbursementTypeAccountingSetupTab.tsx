@@ -61,6 +61,7 @@ export function DisbursementTypeAccountingSetupTab({
           <AppAdvancedDropdown
             value={values.expenseParentCoaId}
             disabled={isReadonly || isLoadingExpenseParentOptions}
+            readOnly={isReadonly}
             options={expenseParentOptions}
             placeholder={isLoadingExpenseParentOptions ? "Loading sub accounts..." : "--Select Sub Account--"}
             searchPlaceholder="Search sub accounts"
@@ -82,6 +83,7 @@ export function DisbursementTypeAccountingSetupTab({
             <ChartAccountDropdown
               accounts={accountOptions}
               disabled={isReadonly}
+              readOnly={isReadonly}
               emptyMessage="No active posting accounts found."
               placeholder="--Select Account Title--"
               searchPlaceholder="Search account title or code"

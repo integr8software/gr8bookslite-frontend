@@ -100,28 +100,28 @@ export function RecurringTransactionsListPage() {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50/70 border-b border-darknavy/10 text-xs font-semibold text-darknavy/70">
                 <tr>
-                  <th className="px-4 py-3">Scheduled Date</th>
-                  <th className="px-4 py-3">Template Name</th>
-                  <th className="px-4 py-3">Type</th>
-                  <th className="px-4 py-3">Party</th>
-                  <th className="px-4 py-3">Amount</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Action</th>
+                  <th className="px-2 py-2">Scheduled Date</th>
+                  <th className="px-2 py-2">Template Name</th>
+                  <th className="px-2 py-2">Type</th>
+                  <th className="px-2 py-2">Party</th>
+                  <th className="px-2 py-2">Amount</th>
+                  <th className="px-2 py-2">Status</th>
+                  <th className="px-2 py-2 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-darknavy/5 font-medium text-darknavy">
                 <tr>
-                  <td className="px-4 py-3 font-semibold">Oct 01, 2025</td>
-                  <td className="px-4 py-3 text-blue-600 font-semibold">Monthly Office Rent</td>
-                  <td className="px-4 py-3">Accounts Payable Voucher</td>
-                  <td className="px-4 py-3">Prime Land Corp.</td>
-                  <td className="px-4 py-3 font-semibold">PHP 120,000.00</td>
-                  <td className="px-4 py-3">
+                  <td className="px-2 py-2 font-semibold">Oct 01, 2025</td>
+                  <td className="px-2 py-2 text-blue-600 font-semibold">Monthly Office Rent</td>
+                  <td className="px-2 py-2">Accounts Payable Voucher</td>
+                  <td className="px-2 py-2">Prime Land Corp.</td>
+                  <td className="px-2 py-2 font-semibold">PHP 120,000.00</td>
+                  <td className="px-2 py-2">
                     <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-700">
                       Scheduled
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-2 py-2 text-right">
                     <button
                       type="button"
                       className="rounded-md bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700"
@@ -131,17 +131,17 @@ export function RecurringTransactionsListPage() {
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-4 py-3 font-semibold">Oct 05, 2025</td>
-                  <td className="px-4 py-3 text-blue-600 font-semibold">Monthly ERP Subscription Billing</td>
-                  <td className="px-4 py-3">Billing Invoice</td>
-                  <td className="px-4 py-3">ABC Trading Co.</td>
-                  <td className="px-4 py-3 font-semibold">PHP 15,000.00</td>
-                  <td className="px-4 py-3">
+                  <td className="px-2 py-2 font-semibold">Oct 05, 2025</td>
+                  <td className="px-2 py-2 text-blue-600 font-semibold">Monthly ERP Subscription Billing</td>
+                  <td className="px-2 py-2">Billing Invoice</td>
+                  <td className="px-2 py-2">ABC Trading Co.</td>
+                  <td className="px-2 py-2 font-semibold">PHP 15,000.00</td>
+                  <td className="px-2 py-2">
                     <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-700">
                       Scheduled
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-2 py-2 text-right">
                     <button
                       type="button"
                       className="rounded-md bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700"
@@ -167,34 +167,34 @@ export function RecurringTransactionsListPage() {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50/70 border-b border-darknavy/10 text-xs font-semibold text-darknavy/70">
                 <tr>
-                  <th className="px-4 py-3">Date Generated</th>
-                  <th className="px-4 py-3">Reference No.</th>
-                  <th className="px-4 py-3">Template</th>
-                  <th className="px-4 py-3">Party</th>
-                  <th className="px-4 py-3">Amount</th>
-                  <th className="px-4 py-3">Status</th>
+                  <th className="px-2 py-2">Date Generated</th>
+                  <th className="px-2 py-2">Reference No.</th>
+                  <th className="px-2 py-2">Template</th>
+                  <th className="px-2 py-2">Party</th>
+                  <th className="px-2 py-2">Amount</th>
+                  <th className="px-2 py-2">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-darknavy/5 font-medium text-darknavy">
                 <tr>
-                  <td className="px-4 py-3">Sep 01, 2025</td>
-                  <td className="px-4 py-3 font-semibold text-blue-600">APV-2025-09-0012</td>
-                  <td className="px-4 py-3">Monthly Office Rent</td>
-                  <td className="px-4 py-3">Prime Land Corp.</td>
-                  <td className="px-4 py-3 font-semibold">PHP 120,000.00</td>
-                  <td className="px-4 py-3">
+                  <td className="px-2 py-2">Sep 01, 2025</td>
+                  <td className="px-2 py-2 font-semibold text-blue-600">APV-2025-09-0012</td>
+                  <td className="px-2 py-2">Monthly Office Rent</td>
+                  <td className="px-2 py-2">Prime Land Corp.</td>
+                  <td className="px-2 py-2 font-semibold">PHP 120,000.00</td>
+                  <td className="px-2 py-2">
                     <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
                       ✓ Successful
                     </span>
                   </td>
                 </tr>
                 <tr>
-                  <td className="px-4 py-3">Sep 05, 2025</td>
-                  <td className="px-4 py-3 font-semibold text-blue-600">INV-2025-09-0044</td>
-                  <td className="px-4 py-3">Monthly ERP Subscription Billing</td>
-                  <td className="px-4 py-3">ABC Trading Co.</td>
-                  <td className="px-4 py-3 font-semibold">PHP 15,000.00</td>
-                  <td className="px-4 py-3">
+                  <td className="px-2 py-2">Sep 05, 2025</td>
+                  <td className="px-2 py-2 font-semibold text-blue-600">INV-2025-09-0044</td>
+                  <td className="px-2 py-2">Monthly ERP Subscription Billing</td>
+                  <td className="px-2 py-2">ABC Trading Co.</td>
+                  <td className="px-2 py-2 font-semibold">PHP 15,000.00</td>
+                  <td className="px-2 py-2">
                     <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
                       ✓ Successful
                     </span>

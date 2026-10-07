@@ -129,6 +129,8 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-disbursement:revolving-fund-replenishment", recordId: params.recordId }),
+    restoreOnMount: mode !== RevolvingFundReplenishmentActionModes.Add ||
+      !(typeof window !== "undefined" && new URLSearchParams(window.location.search).has("sourceRfId")),
     setValues,
     values,
   });

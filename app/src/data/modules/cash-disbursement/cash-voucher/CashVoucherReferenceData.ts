@@ -4,7 +4,6 @@ const sourceNames: Record<string, string> = {
   APV: "Accounts Payable Voucher",
   ATS: "Advances to Suppliers",
   CA: "Cash Advance",
-  CAME: "Cash Advance",
   JV: "Journal Voucher",
   PCR: "Petty Cash Replenishment",
   PCV: "Petty Cash Voucher",

@@ -6,7 +6,7 @@ import { fetchCashAdvanceList } from "@/app/src/services/modules/cash-disburseme
 
 export function getCashAdvanceReference(referenceText: string) {
   return referenceText.split(/[;,]/).map((reference) => reference.trim())
-    .find((reference) => /^(CA|CAME):/i.test(reference))?.split(":").slice(1).join(":").trim() ?? "";
+    .find((reference) => /^CA:/i.test(reference))?.split(":").slice(1).join(":").trim() ?? "";
 }
 
 export function useCashAdvanceWorkflowSource(referenceText: string, sourceCaNo = "") {

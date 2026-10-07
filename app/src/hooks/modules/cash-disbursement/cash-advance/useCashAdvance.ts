@@ -157,8 +157,10 @@ export function useCashAdvanceActionForm(
   recordId?: string,
   onSaved?: (record: CashAdvanceRecord) => void,
 ) {
+  const queryClient = useQueryClient();
   const transactionCurrency = useTransactionCurrency();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const hasApprovalSetup = useHasActiveApprovalWorkflow("CA");
   const [loadedRecord, setLoadedRecord] = useState<CashAdvanceRecord | null>(null);
   const [values, setValues] = useState<CashAdvanceFormValues>(() =>
@@ -351,6 +353,10 @@ export function useCashAdvanceActionForm(
       setValues(refreshedValues);
       setInitialValues(refreshedValues);
       draft.clearDraft();
+      queryClient.setQueryData<CashAdvanceRecord[]>(CashAdvanceQueryKeys.records(activeCompanyId), (current = []) =>
+        [nextRecord, ...current.filter((record) => record.id !== nextRecord.id)],
+      );
+      void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       toast.success(
         status === CashAdvanceStatuses.Draft
           ? "Cash Advance Saved as Draft."

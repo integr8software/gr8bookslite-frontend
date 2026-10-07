@@ -124,6 +124,8 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-disbursement:petty-cash-replenishment", recordId: params.recordId }),
+    restoreOnMount: mode !== PettyCashReplenishmentActionModes.Add ||
+      !(typeof window !== "undefined" && new URLSearchParams(window.location.search).has("sourcePcvId")),
     setValues,
     values,
   });

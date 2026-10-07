@@ -135,7 +135,9 @@ import {
 } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherEntryRowData";
 import {
   buildPaymentVoucherCopyFromRecords,
+  findCashAdvanceCopyCandidates,
   findPaymentVoucherCopyCandidates,
+  getCashAdvanceVoucherCopyReference,
   getEditablePaymentVoucherCopyEntries,
   getPaymentVoucherCopiedDisburseAmount,
   getPaymentVoucherCopyRatio,
@@ -453,6 +455,10 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-disbursement:disbursement-voucher", recordId: params.recordId }),
+    restoreOnMount: mode !== DisbursementVoucherActionModes.Add || !(
+      sourceApvId || sourcePcrId || sourceRfrId || sourceCaNo ||
+      sourcePurchaseOrderId || sourcePurchaseRequestId
+    ),
     setValues,
     values,
   });
@@ -1500,11 +1506,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       return;
     }
 
-    const selectedEmployeeAdvances = findPaymentVoucherCopyCandidates(
-      cashAdvanceCopyFromCandidates,
-      PaymentVoucherCopyPrefixes.CashAdvance,
-      recordIds,
-    );
+    const selectedEmployeeAdvances = findCashAdvanceCopyCandidates(cashAdvanceCopyFromCandidates, recordIds);
     if (selectedEmployeeAdvances.length > 0) {
       copyFromEmployeeAdvances(selectedEmployeeAdvances);
       return;
@@ -1678,7 +1680,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       toast.error("This Cash Advance is no longer available for payment.");
       return;
     }
-    handleCopyFrom(sources.map((source) => `${PaymentVoucherCopyPrefixes.CashAdvance}:${source.id}`));
+    handleCopyFrom([`${PaymentVoucherCopyPrefixes.CashAdvance}:${sources[0].transactionNo}`]);
   }, [mode, sourceCaNo, workflowCashAdvanceCandidatesQuery.isSuccess, cashAdvanceCopyFromCandidates, handleCopyFrom]);
 
   useEffect(() => {
@@ -2049,6 +2051,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
 
   function copyFromEmployeeAdvances(selectedAdvances: CashAdvanceCopyFromCandidate[]) {
     const selectionError = validatePaymentVoucherCopySelection({
+      allowMixedParties: true,
       copiedReferences: copiedApvReferences,
       duplicateMessage: "The selected Employee Advance has already been added.",
       getReferencePrefix: (advance) => advance.referencePrefix,
@@ -2065,9 +2068,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     const firstAdvance = selectedAdvances[0];
     const advanceReferences = selectedAdvances.map((advance) => `${advance.referencePrefix}:${advance.transactionNo}`);
     const copiedEntries: DisbursementLineEntry[] = selectedAdvances.map((advance) => {
-      const refId = `${advance.referencePrefix}:${advance.transactionNo}`;
+      const refId = getCashAdvanceVoucherCopyReference(advance);
       const disburseAmount = Number(advance.availableAmount) || 0;
-      const particulars = advance.remarks || `Payment for ${advance.referencePrefix} ${advance.transactionNo}`;
+      const particulars = advance.details[0]?.particulars || advance.remarks || `Payment for ${advance.referencePrefix} ${advance.transactionNo}`;
 
       return createBlankDisbursementLineEntry({
         accountCode: advance.details[0]?.accountCode || "1130-CA",
@@ -2079,7 +2082,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         partyName: advance.partyName,
         refId,
         remarks: particulars,
-        responsibilityCenter: advance.projectCode || advance.projectName || "",
+        responsibilityCenter: advance.details[0]?.responsibilityCenter || advance.projectCode || advance.projectName || "",
         status: BalancedEntryStatus,
         taxDetails: { ...createTaxDetails(disburseAmount, "0%"), amount: disburseAmount, grossAmount: disburseAmount, refId },
         taxRate: "0%",
@@ -2125,7 +2128,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       partyName: undefined,
       voucherReferenceNo: undefined,
     }));
-    toast.success(`Copied ${selectedAdvances.length} Employee Advance${selectedAdvances.length > 1 ? "s" : ""}.`);
+    const transactionCount = new Set(selectedAdvances.map((advance) => advance.transactionNo)).size;
+    toast.success(`Copied ${transactionCount} Employee Advance${transactionCount > 1 ? "s" : ""}.`);
   }
 
   function copyFromAdvancesToSuppliers(selectedAtsRecords: AdvanceToSupplierCopyFromCandidate[]) {

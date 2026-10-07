@@ -13,6 +13,7 @@ import {
   ReceiptCustomizeReportModuleIds,
   CustomizeReportStorageKey,
 } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
+import { createPettyCashCountSheetReportData } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashCountSheetReportData";
 import type {
   AlignmentGuide,
   ReportElementBounds,
@@ -480,6 +481,13 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
         date: "Sep 22, 2026", pettyCashNo, supplierName, disbursementType, grossAmount: `₱${grossAmount}`,
         netAmount: `₱${netAmount}`, vatAmount: `₱${vatAmount}`, ewtAmount: `₱${ewtAmount}`, particulars,
       })),
+    };
+  }
+
+  if (report.moduleCode === "PCCS" || report.id === "cash-disbursement-petty-cash-count-sheet") {
+    return {
+      ...data,
+      ...createPettyCashCountSheetReportData(),
     };
   }
 

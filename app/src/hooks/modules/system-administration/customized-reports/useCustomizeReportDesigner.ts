@@ -128,6 +128,7 @@ const BackendReportModuleCodes: Partial<Record<string, string>> = {
   "cash-disbursement-cash-advance": "CA",
   "cash-disbursement-petty-cash-voucher": "PCV",
   "cash-disbursement-petty-cash-replenishment": "PCR",
+  "cash-disbursement-petty-cash-count-sheet": "PCCS",
   "cash-disbursement-revolving-fund": "RF",
   "cash-disbursement-revolving-fund-replenishment": "RFR",
   "cash-disbursement-request-for-payment": "RFP",
@@ -563,7 +564,11 @@ export function useCustomizeReportDesigner() {
           }
         } catch {
           // A missing backend layout falls back to the local/default layout.
-          if (selectedReportId === PettyCashReplenishmentReportId && !storedLayout) {
+          if (
+            (selectedReportId === PettyCashReplenishmentReportId ||
+              selectedReportId === "cash-disbursement-petty-cash-count-sheet") &&
+            !storedLayout
+          ) {
             restoreLayoutState(getDefaultCustomizeReportLayout(selectedReportId));
             return;
           }
@@ -794,6 +799,16 @@ export function useCustomizeReportDesigner() {
         vatRegTin: workspaceCompany?.tin ? `VAT REG TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
         telephoneNo: workspaceCompany?.contactNumber ? `Telephone No.: ${workspaceCompany.contactNumber}` : "",
         companyEmail: workspaceCompany?.email ? `Email: ${workspaceCompany.email}` : "",
+      };
+    }
+    if (selectedReport?.id === "cash-disbursement-petty-cash-count-sheet") {
+      return {
+        ...data,
+        companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
+        companyAddress: workspaceCompany?.address ?? "",
+        companyTinLine: workspaceCompany?.tin ? `VAT REG TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
+        companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
+        logoImageUrl: workspaceCompany?.logoUrl || companyLogoUrl,
       };
     }
     if (selectedReport?.id === AccountsPayableVoucherReportId) {

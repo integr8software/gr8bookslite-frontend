@@ -15,6 +15,11 @@ import { createPettyCashReplenishmentReportData } from "@/app/src/data/modules/s
 import { PettyCashReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
 import { fetchPettyCashReplenishmentById, fetchPettyCashReplenishmentList } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
 import { PettyCashReplenishmentQueryKeys } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentQueryKeys";
+import { createPettyCashVoucherFormValues } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
+import { createPettyCashVoucherReportData } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashVoucherReportData";
+import { PettyCashVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashVoucherStandardDocumentPreset";
+import { fetchPettyCashVoucherById, fetchPettyCashVoucherList } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
+import { PettyCashVoucherQueryKeys } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useAuthProfileQuery } from "@/app/src/hooks/auth/useAuthProfileQuery";
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
@@ -117,13 +122,16 @@ const PurchaseRequestReportId = "purchasing-purchase-request";
 const PurchaseOrderReportId = "purchasing-purchase-order";
 const AccountsPayableVoucherReportId = "accounts-payable-accounts-payable-voucher";
 const PettyCashReplenishmentReportId = "cash-disbursement-petty-cash-replenishment";
+const PettyCashVoucherReportId = "cash-disbursement-petty-cash-voucher";
 const DisbursementVoucherReportId = "cash-disbursement-disbursement-voucher";
+const BranchScopedReportIds = new Set([PettyCashReplenishmentReportId, PettyCashVoucherReportId]);
 const BackendReportModuleCodes: Partial<Record<string, string>> = {
   [DisbursementVoucherReportId]: "DV",
   "accounts-payable-accounts-payable-voucher": "APV",
   [PurchaseRequestReportId]: "PR",
   "purchasing-purchase-order": "PO",
   [PettyCashReplenishmentReportId]: "PCR",
+  [PettyCashVoucherReportId]: "PCV",
 };
 
 const CustomizeReportLineOrientations = {
@@ -168,6 +176,17 @@ export function useCustomizeReportDesigner() {
     queryFn: () => fetchPettyCashReplenishmentById(replenishmentId!),
     enabled: selectedReportId === PettyCashReplenishmentReportId && Boolean(replenishmentId),
   });
+  const pettyCashVoucherListQuery = useQuery({
+    queryKey: PettyCashVoucherQueryKeys.list({ branchUnitId: activeBranchId, limit: 1 }),
+    queryFn: () => fetchPettyCashVoucherList({ branchUnitId: activeBranchId ?? undefined, limit: 1 }),
+    enabled: selectedReportId === PettyCashVoucherReportId && Boolean(activeBranchId),
+  });
+  const pettyCashVoucherId = pettyCashVoucherListQuery.data?.data[0]?.id;
+  const pettyCashVoucherQuery = useQuery({
+    queryKey: PettyCashVoucherQueryKeys.record(pettyCashVoucherId),
+    queryFn: () => fetchPettyCashVoucherById(pettyCashVoucherId!),
+    enabled: selectedReportId === PettyCashVoucherReportId && Boolean(pettyCashVoucherId),
+  });
   const companyLogoUrl = activeCompany?.logoPublicUrl ?? "";
   const [fields, setFields] = useState<CustomizeReportField[]>(DisbursementVoucherStandardDocumentPreset.fields);
   const [lines, setLines] = useState<CustomizeReportLine[]>(DisbursementVoucherStandardDocumentPreset.lines);
@@ -180,17 +199,13 @@ export function useCustomizeReportDesigner() {
   const [selectedElementKeys, setSelectedElementKeys] = useState<SelectedElementKey[]>([
     getSelectedElementKey(CustomizeReportElementTypes.Field, DisbursementVoucherStandardDocumentPreset.fields[0].id),
   ]);
-  const [selectedReportId, setSelectedReportId] = useState(DefaultCustomizeReportModuleId);
-  const [selectedDvPreviewId, setSelectedDvPreviewId] = useState("");
   const dvPreviewListQuery = useQuery({
     queryKey: CustomizeReportQueryKeys.disbursementVouchers(activeCompanyId, activeBranchId),
     queryFn: () => fetchDisbursementVoucherList({ branchUnitId: activeBranchId ?? undefined, limit: 500 }),
     enabled: selectedReportId === DisbursementVoucherReportId && activeCompanyId !== null && activeBranchId !== null,
   });
   const dvPreviewRecords = dvPreviewListQuery.data?.data ?? [];
-  const activeDvPreviewId = dvPreviewRecords.some((record) => record.id === selectedDvPreviewId)
-    ? selectedDvPreviewId
-    : dvPreviewRecords[0]?.id ?? "";
+  const activeDvPreviewId = dvPreviewRecords[0]?.id ?? "";
   const dvPreviewRecordQuery = useQuery({
     queryKey: CustomizeReportQueryKeys.disbursementVoucher(activeDvPreviewId, activeCompanyId, activeBranchId),
     queryFn: () => fetchDisbursementVoucherById(activeDvPreviewId),
@@ -252,6 +267,10 @@ export function useCustomizeReportDesigner() {
 
     if (selectedReportId === PettyCashReplenishmentReportId) {
       return getTableSetupWithDefaults(tableSetup ?? PettyCashReplenishmentStandardDocumentPreset.tableSetup, PettyCashReplenishmentStandardDocumentPreset.tableSetup!.columns);
+    }
+
+    if (selectedReportId === PettyCashVoucherReportId) {
+      return getTableSetupWithDefaults(tableSetup ?? PettyCashVoucherStandardDocumentPreset.tableSetup, PettyCashVoucherStandardDocumentPreset.tableSetup!.columns);
     }
 
     return getTableSetupWithDefaults(tableSetup);
@@ -375,7 +394,7 @@ export function useCustomizeReportDesigner() {
 
   useEffect(() => {
     let isCancelled = false;
-    const reportStorageKey = getReportStorageKey(selectedReportId, selectedReportId === PettyCashReplenishmentReportId ? activeBranchId : undefined);
+    const reportStorageKey = getReportStorageKey(selectedReportId, BranchScopedReportIds.has(selectedReportId) ? activeBranchId : undefined);
     const legacyStoredLayout =
       selectedReportId === DefaultCustomizeReportModuleId ? window.localStorage.getItem(CustomizeReportStorageKey) : null;
     const storedLayout = window.localStorage.getItem(reportStorageKey) || legacyStoredLayout;
@@ -393,7 +412,7 @@ export function useCustomizeReportDesigner() {
           }
         } catch {
           // A missing backend layout falls back to the local/default layout.
-          if (selectedReportId === PettyCashReplenishmentReportId && !storedLayout) {
+          if (BranchScopedReportIds.has(selectedReportId) && !storedLayout) {
             restoreLayoutState(getDefaultCustomizeReportLayout(selectedReportId));
             return;
           }
@@ -521,6 +540,18 @@ export function useCustomizeReportDesigner() {
   const canUngroupSelection = selectedGroupIds.length > 0;
 
   const reportData = useMemo(() => {
+    if (selectedReportId === PettyCashVoucherReportId) {
+      const record = pettyCashVoucherQuery.data;
+      const values = createPettyCashVoucherFormValues(record, "", workspaceCompany?.baseCurrencyCode);
+      return {
+        ...createPettyCashVoucherReportData(values, workspaceCompany, record),
+        referenceCodeImage: createCustomizeReportCodeDataUrl(
+          fields.find((field) => field.binding === "referenceCodeImage")?.codeFormat || "qrcode",
+          record?.transactionNo ?? "",
+        ),
+      };
+    }
+
     if (selectedReportId === PettyCashReplenishmentReportId) {
       const values = createPettyCashReplenishmentFormValues(replenishmentQuery.data);
       if (!replenishmentQuery.data) {
@@ -647,7 +678,7 @@ export function useCustomizeReportDesigner() {
     }
 
     return data;
-  }, [activeBranchName, activeCompany?.companyName, companyLogoUrl, fields, replenishmentQuery.data, selectedReport, selectedReportId, tableSetup.previewRows, workspaceCompany]);
+  }, [activeBranchName, activeCompany?.companyName, companyLogoUrl, dvPreviewPartyName, dvPreviewPartyQuery.isFetching, dvPreviewRecordQuery.data, fields, lines, marginSetup, pageSetup, pettyCashVoucherQuery.data, replenishmentQuery.data, selectedReport, selectedReportId, tableSetup, workspaceCompany]);
   const templatePreview = useMemo(
     () =>
       buildReportTemplate(
@@ -1733,7 +1764,7 @@ export function useCustomizeReportDesigner() {
     if (backendModuleCode && activeBranchId) {
       try {
         await SaveCustomizedReportLayout(backendModuleCode, activeBranchId, layout);
-        window.localStorage.setItem(getReportStorageKey(selectedReport.id, selectedReport.id === PettyCashReplenishmentReportId ? activeBranchId : undefined), JSON.stringify(layout));
+        window.localStorage.setItem(getReportStorageKey(selectedReport.id, BranchScopedReportIds.has(selectedReport.id) ? activeBranchId : undefined), JSON.stringify(layout));
         toast.success(`${selectedReport.label} layout saved to the database.`);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Unable to save the report layout.");
@@ -1769,7 +1800,7 @@ export function useCustomizeReportDesigner() {
     }
 
     pushUndoSnapshot();
-    const storageKey = getReportStorageKey(selectedReport.id, selectedReport.id === PettyCashReplenishmentReportId ? activeBranchId : undefined);
+    const storageKey = getReportStorageKey(selectedReport.id, BranchScopedReportIds.has(selectedReport.id) ? activeBranchId : undefined);
     window.localStorage.removeItem(storageKey);
     window.localStorage.setItem(storageKey, JSON.stringify(defaultLayout));
     restoreLayoutSnapshot(defaultLayout);
@@ -2495,11 +2526,6 @@ export function useCustomizeReportDesigner() {
     marginSetup,
     pageSetup,
     reportData,
-    dvPreviewRecords,
-    dvPreviewIsLoading: dvPreviewListQuery.isLoading || dvPreviewRecordQuery.isLoading || dvPreviewPartyQuery.isFetching,
-    dvPreviewError: dvPreviewListQuery.isError || dvPreviewRecordQuery.isError || dvPreviewPartyQuery.isError,
-    selectedDvPreviewId: activeDvPreviewId,
-    setSelectedDvPreviewId,
     selectedElementKeys,
     selectedElementSet,
     selectedElementType,

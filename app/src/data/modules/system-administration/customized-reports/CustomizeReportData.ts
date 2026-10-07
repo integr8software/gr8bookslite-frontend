@@ -13,6 +13,7 @@ import type {
 import { PurchaseOrderStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PurchaseOrderStandardDocumentPreset";
 import { AccountsPayableVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/AccountsPayableVoucherStandardDocumentPreset";
 import { PettyCashReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
+import { PettyCashVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashVoucherStandardDocumentPreset";
 import { DisbursementVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/DisbursementVoucherStandardDocumentPreset";
 
 export const CustomizeReportStorageKey = "gr8booksneo.customizeReport.layout.v1";
@@ -3075,6 +3076,10 @@ export const PurchaseOrderCustomizeReportLayout: CustomizeReportLayout = {
 };
 
 export function getDefaultCustomizeReportLayout(reportId?: string | null): CustomizeReportLayout {
+  if (reportId === "cash-disbursement-petty-cash-voucher") {
+    return PettyCashVoucherStandardDocumentPreset;
+  }
+
   if (reportId === "cash-disbursement-disbursement-voucher") {
     return DisbursementVoucherStandardDocumentPreset;
   }
@@ -3154,6 +3159,14 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
     category: "Cash Disbursement",
     reportTitle: "Petty Cash Replenishment Report",
     documentPrefix: "PCR",
+  },
+  {
+    id: "cash-disbursement-petty-cash-voucher",
+    label: "Petty Cash Voucher",
+    moduleCode: "PCV",
+    category: "Cash Disbursement",
+    reportTitle: "Petty Cash Voucher",
+    documentPrefix: "PCV",
   },
   {
     id: "sales-sales-quotation",
@@ -4305,7 +4318,13 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
   const templates = CustomizeReportPresetTemplates.filter(
     (template) => template.id !== "crimson-purchase-order" || reportId === "purchasing-purchase-order",
   ).map((template) =>
-    template.id === "standard-document" && reportId === "cash-disbursement-disbursement-voucher"
+    template.id === "standard-document" && reportId === "cash-disbursement-petty-cash-voucher"
+      ? {
+          ...template,
+          description: "PCV document with claimant and fund information, item taxes, totals, approvals, and reference code.",
+          layout: PettyCashVoucherStandardDocumentPreset,
+        }
+      : template.id === "standard-document" && reportId === "cash-disbursement-disbursement-voucher"
       ? {
           ...template,
           description: "DV document with payee and payment information, accounting entries, totals, approvals, and reference code.",
@@ -4338,6 +4357,7 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
     "purchasing-purchase-order",
     "accounts-payable-accounts-payable-voucher",
     "cash-disbursement-petty-cash-replenishment",
+    "cash-disbursement-petty-cash-voucher",
     "cash-disbursement-disbursement-voucher",
   ]);
 

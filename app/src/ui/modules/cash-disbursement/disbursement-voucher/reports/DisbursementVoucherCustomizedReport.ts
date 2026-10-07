@@ -57,7 +57,7 @@ export async function loadDisbursementVoucherLayout(branchUnitId?: number | null
   if (branchUnitId) {
     try {
       const saved = await GetCustomizedReportLayout("DV", branchUnitId);
-      if (isSavedLayout(saved.layout)) {
+      if (saved && isSavedLayout(saved.layout)) {
         window.localStorage.setItem(getReportStorageKey(reportId), JSON.stringify(saved.layout));
         return saved.layout;
       }

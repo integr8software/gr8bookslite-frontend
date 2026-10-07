@@ -47,7 +47,7 @@ export async function loadAccountsPayableVoucherCustomizeReportLayout(branchUnit
   if (branchUnitId) {
     try {
       const savedReport = await GetCustomizedReportLayout(AccountsPayableVoucherModuleCode, branchUnitId);
-      if (isSavedLayout(savedReport.layout)) {
+      if (savedReport && isSavedLayout(savedReport.layout)) {
         const layout = withMarginDefaults(savedReport.layout);
         window.localStorage.setItem(getReportStorageKey(AccountsPayableVoucherReportId), JSON.stringify(layout));
         return layout;

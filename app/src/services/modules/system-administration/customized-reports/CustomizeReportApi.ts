@@ -13,7 +13,7 @@ type CustomizedReportLayoutRecord = {
 };
 
 export async function GetCustomizedReportLayout(moduleCode: string, branchUnitId: number) {
-  const response = await ApiClient.get<{ report: CustomizedReportLayoutRecord }>(
+  const response = await ApiClient.get<{ report: CustomizedReportLayoutRecord | null }>(
     `/system-administration/customized-reports/${moduleCode}`,
     { params: { branchUnitId } },
   );

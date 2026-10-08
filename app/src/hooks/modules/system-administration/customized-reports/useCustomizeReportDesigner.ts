@@ -12,6 +12,10 @@ import toast from "react-hot-toast";
 import { useQuery } from "@tanstack/react-query";
 import { createPettyCashReplenishmentFormValues } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
 import { createPettyCashReplenishmentReportData } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashReplenishmentReportData";
+import { createSalesQuotationReportData } from "@/app/src/data/modules/system-administration/customized-reports/SalesQuotationReportData";
+import { SalesQuotationStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/SalesQuotationStandardDocumentPreset";
+import { loadSalesQuotations } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
+import { SalesQuotationStorageKey } from "@/app/src/constants/modules/sales/sales-quotation/SalesQuotationConstants";
 import { PettyCashReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
 import { fetchPettyCashReplenishmentById, fetchPettyCashReplenishmentList } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
 import { PettyCashReplenishmentQueryKeys } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentQueryKeys";
@@ -118,7 +122,9 @@ const PurchaseOrderReportId = "purchasing-purchase-order";
 const AccountsPayableVoucherReportId = "accounts-payable-accounts-payable-voucher";
 const PettyCashReplenishmentReportId = "cash-disbursement-petty-cash-replenishment";
 const DisbursementVoucherReportId = "cash-disbursement-disbursement-voucher";
+const SalesQuotationReportId = "sales-sales-quotation";
 const BackendReportModuleCodes: Partial<Record<string, string>> = {
+  [SalesQuotationReportId]: "SQ",
   [DisbursementVoucherReportId]: "DV",
   "accounts-payable-accounts-payable-voucher": "APV",
   [PurchaseRequestReportId]: "PR",
@@ -180,7 +186,6 @@ export function useCustomizeReportDesigner() {
   const [selectedElementKeys, setSelectedElementKeys] = useState<SelectedElementKey[]>([
     getSelectedElementKey(CustomizeReportElementTypes.Field, DisbursementVoucherStandardDocumentPreset.fields[0].id),
   ]);
-  const [selectedReportId, setSelectedReportId] = useState(DefaultCustomizeReportModuleId);
   const [selectedDvPreviewId, setSelectedDvPreviewId] = useState("");
   const dvPreviewListQuery = useQuery({
     queryKey: CustomizeReportQueryKeys.disbursementVouchers(activeCompanyId, activeBranchId),
@@ -235,6 +240,10 @@ export function useCustomizeReportDesigner() {
   }, [selectedPresetTemplateId, selectedReportId]);
 
   function getSelectedReportTableSetup(tableSetup?: CustomizeReportTableSetup) {
+    if (selectedReportId === SalesQuotationReportId) {
+      const selectedTable = tableSetup ?? SalesQuotationStandardDocumentPreset.tableSetup!;
+      return getTableSetupWithDefaults(selectedTable, selectedTable.columns);
+    }
     if (selectedReportId === DisbursementVoucherReportId) {
       return getDisbursementVoucherTableSetup(tableSetup);
     }
@@ -375,10 +384,12 @@ export function useCustomizeReportDesigner() {
 
   useEffect(() => {
     let isCancelled = false;
-    const reportStorageKey = getReportStorageKey(selectedReportId, selectedReportId === PettyCashReplenishmentReportId ? activeBranchId : undefined);
+    const reportStorageKey = getReportStorageKey(selectedReportId, selectedReportId === PettyCashReplenishmentReportId || selectedReportId === SalesQuotationReportId ? activeBranchId : undefined);
     const legacyStoredLayout =
       selectedReportId === DefaultCustomizeReportModuleId ? window.localStorage.getItem(CustomizeReportStorageKey) : null;
-    const storedLayout = window.localStorage.getItem(reportStorageKey) || legacyStoredLayout;
+    const storedLayout = window.localStorage.getItem(reportStorageKey)
+      || (selectedReportId === SalesQuotationReportId ? window.localStorage.getItem(getReportStorageKey(selectedReportId)) : null)
+      || legacyStoredLayout;
 
     async function restoreLayout() {
       const backendModuleCode = BackendReportModuleCodes[selectedReportId];
@@ -521,6 +532,33 @@ export function useCustomizeReportDesigner() {
   const canUngroupSelection = selectedGroupIds.length > 0;
 
   const reportData = useMemo(() => {
+    if (selectedReportId === SalesQuotationReportId) {
+      let hasStoredQuotations = false;
+      if (typeof window !== "undefined") {
+        try {
+          const stored = JSON.parse(window.localStorage.getItem(SalesQuotationStorageKey) || "null");
+          hasStoredQuotations = Array.isArray(stored) && stored.length > 0;
+        } catch {
+          hasStoredQuotations = false;
+        }
+      }
+      const record = hasStoredQuotations ? loadSalesQuotations()[0] ?? null : null;
+      const quotationData = createSalesQuotationReportData(record, {
+        name: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
+        address: workspaceCompany?.address,
+        tin: workspaceCompany?.tin,
+        contactNumber: workspaceCompany?.contactNumber,
+        website: workspaceCompany?.website,
+        logoUrl: workspaceCompany?.logoUrl || companyLogoUrl,
+      });
+      const codeField = fields.find((field) => field.binding === "referenceCodeImage");
+      return {
+        ...quotationData,
+        referenceCodeImage: codeField?.visible
+          ? createCustomizeReportCodeDataUrl(codeField.codeFormat || "qrcode", quotationData.documentNo)
+          : "",
+      };
+    }
     if (selectedReportId === PettyCashReplenishmentReportId) {
       const values = createPettyCashReplenishmentFormValues(replenishmentQuery.data);
       if (!replenishmentQuery.data) {
@@ -1733,7 +1771,7 @@ export function useCustomizeReportDesigner() {
     if (backendModuleCode && activeBranchId) {
       try {
         await SaveCustomizedReportLayout(backendModuleCode, activeBranchId, layout);
-        window.localStorage.setItem(getReportStorageKey(selectedReport.id, selectedReport.id === PettyCashReplenishmentReportId ? activeBranchId : undefined), JSON.stringify(layout));
+        window.localStorage.setItem(getReportStorageKey(selectedReport.id, selectedReport.id === PettyCashReplenishmentReportId || selectedReport.id === SalesQuotationReportId ? activeBranchId : undefined), JSON.stringify(layout));
         toast.success(`${selectedReport.label} layout saved to the database.`);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Unable to save the report layout.");
@@ -1769,7 +1807,7 @@ export function useCustomizeReportDesigner() {
     }
 
     pushUndoSnapshot();
-    const storageKey = getReportStorageKey(selectedReport.id, selectedReport.id === PettyCashReplenishmentReportId ? activeBranchId : undefined);
+    const storageKey = getReportStorageKey(selectedReport.id, selectedReport.id === PettyCashReplenishmentReportId || selectedReport.id === SalesQuotationReportId ? activeBranchId : undefined);
     window.localStorage.removeItem(storageKey);
     window.localStorage.setItem(storageKey, JSON.stringify(defaultLayout));
     restoreLayoutSnapshot(defaultLayout);

@@ -14,6 +14,7 @@ import { PurchaseOrderStandardDocumentPreset } from "@/app/src/data/modules/syst
 import { AccountsPayableVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/AccountsPayableVoucherStandardDocumentPreset";
 import { PettyCashReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
 import { DisbursementVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/DisbursementVoucherStandardDocumentPreset";
+import { SalesQuotationStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/SalesQuotationStandardDocumentPreset";
 
 export const CustomizeReportStorageKey = "gr8booksneo.customizeReport.layout.v1";
 
@@ -3075,6 +3076,9 @@ export const PurchaseOrderCustomizeReportLayout: CustomizeReportLayout = {
 };
 
 export function getDefaultCustomizeReportLayout(reportId?: string | null): CustomizeReportLayout {
+  if (reportId === "sales-sales-quotation") {
+    return SalesQuotationStandardDocumentPreset;
+  }
   if (reportId === "cash-disbursement-disbursement-voucher") {
     return DisbursementVoucherStandardDocumentPreset;
   }
@@ -4305,7 +4309,13 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
   const templates = CustomizeReportPresetTemplates.filter(
     (template) => template.id !== "crimson-purchase-order" || reportId === "purchasing-purchase-order",
   ).map((template) =>
-    template.id === "standard-document" && reportId === "cash-disbursement-disbursement-voucher"
+    template.id === "standard-document" && reportId === "sales-sales-quotation"
+      ? {
+          ...template,
+          description: "Sales quotation with customer details, item prices, tax summary, remarks, and approvals.",
+          layout: SalesQuotationStandardDocumentPreset,
+        }
+      : template.id === "standard-document" && reportId === "cash-disbursement-disbursement-voucher"
       ? {
           ...template,
           description: "DV document with payee and payment information, accounting entries, totals, approvals, and reference code.",
@@ -4335,6 +4345,7 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
   );
 
   const standardDocumentFirstReportIds = new Set([
+    "sales-sales-quotation",
     "purchasing-purchase-order",
     "accounts-payable-accounts-payable-voucher",
     "cash-disbursement-petty-cash-replenishment",

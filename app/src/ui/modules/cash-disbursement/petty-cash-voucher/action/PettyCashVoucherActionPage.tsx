@@ -1,5 +1,4 @@
 "use client";
-
 import toast from "react-hot-toast";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -43,7 +42,6 @@ import { PettyCashWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement
 import { PettyCashReplenishmentAddLink, PettyCashReplenishmentStatuses, getPettyCashReplenishmentViewLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
 import { fetchPettyCashReplenishmentList } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
-
 export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFormMode } = {}) {
   const router = useRouter();
   const hasApprovalSetup = useHasActiveApprovalWorkflow(ModuleScopePcv);
@@ -77,7 +75,6 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
     taxCodes,
     vatOptions,
   });
-
   async function handleConfirmStatusAction() {
     if (!confirmation) return;
     const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
@@ -89,7 +86,6 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
   const confirmationActions = usePettyCashVoucherConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page });
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
   const { signatories } = useFormSignatories(ModuleScopePcv);
-
   async function handleTrackerStepClick(step: { code: string }) {
     if (step.code === "PCV" || page.isSubmitting) return;
     const savedPcv = page.isReadonly
@@ -121,9 +117,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
     }
     router.push(nextHref);
   }
-
   if (page.isRecordMissing) return <PettyCashVoucherNotFound />;
-
   return (
     <>
       <section className="grid gap-5">
@@ -170,8 +164,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
           onOpenSupplierDrawer={actionHandlers.handleOpenSupplierDrawer}
         />
         <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel compact layout="three-column"
-            moduleScope="PCV" moduleName="Petty Cash Voucher" recordId={page.record?.id}
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Petty Cash Voucher" recordId={page.record?.id}
             attachments={<PettyCashVoucherFileAttachmentFields page={page} />}
             approvalDetails={hasApprovalSetup && page.values.status === PettyCashVoucherStatuses.ForApproval && approvalTransaction ?
               <PettyCashVoucherApprovalDetail

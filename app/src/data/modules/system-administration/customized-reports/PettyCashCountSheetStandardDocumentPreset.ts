@@ -89,10 +89,10 @@ const fields: CustomizeReportField[] = [
   }),
 
   // Report Title
-  field("title", "Report Title", 30, 88, 755, 26, { value: "PETTY CASH COUNT SHEET", fontSize: 18, bold: true, align: "center", color: navy }),
+  field("title", "Report Title", 30, 88, 755, 26, { binding: "reportTitle", fontSize: 18, bold: true, align: "center", color: navy }),
 
   // Header Metadata (Left)
-  field("lbl-fund", "Fund Label", 35, 122, 105, 16, { value: "Petty Cash Fund", bold: true }),
+  field("lbl-fund", "Fund Label", 35, 122, 105, 16, { binding: "fundLabel", bold: true }),
   field("val-fund-sep", "Separator", 140, 122, 10, 16, { value: ":" }),
   field("val-fund", "Petty Cash Fund", 152, 122, 320, 16, { binding: "pettyCashFundName" }),
 
@@ -168,7 +168,7 @@ const fields: CustomizeReportField[] = [
 
   // Section C: Outstanding PCVs Banner
   field("sec-c-title", "Section C Title", 30, 486, 755, 20, {
-    value: "C. OUTSTANDING PETTY CASH VOUCHERS (NOT YET REIMBURSED)",
+    binding: "outstandingSectionLabel",
     backgroundColor: headerBlue,
     bold: true,
     fontSize: 9,
@@ -176,13 +176,13 @@ const fields: CustomizeReportField[] = [
   }),
 
   // Section C Column Headers
-  field("col-c-pcvno", "PCV No Header", 30, 506, 140, 18, { value: "PCV No.", bold: true, align: "center", backgroundColor: "#f8fafc" }),
+  field("col-c-pcvno", "Voucher No Header", 30, 506, 140, 18, { binding: "voucherNoLabel", bold: true, align: "center", backgroundColor: "#f8fafc" }),
   field("col-c-date", "Date Header", 170, 506, 120, 18, { value: "Date", bold: true, align: "center", backgroundColor: "#f8fafc" }),
   field("col-c-payee", "Payee Header", 290, 506, 340, 18, { value: "Payee / Particulars", bold: true, align: "center", backgroundColor: "#f8fafc" }),
   field("col-c-amt", "Amount Header", 630, 506, 155, 18, { value: "Amount (₱)", bold: true, align: "center", backgroundColor: "#f8fafc" }),
 
   // Section C Summary Row
-  field("sec-c-total-lbl", "Total Outstanding PCVs Label", 450, 622, 175, 22, { value: "Total Outstanding PCVs", bold: true, align: "right" }),
+  field("sec-c-total-lbl", "Total Outstanding Vouchers Label", 450, 622, 175, 22, { binding: "outstandingTotalLabel", bold: true, align: "right" }),
   field("sec-c-total-val", "Total Outstanding PCVs", 630, 622, 150, 22, { binding: "totalOutstandingPcvs", bold: true, align: "right" }),
 
   // Section D: Summary
@@ -199,10 +199,10 @@ const fields: CustomizeReportField[] = [
   field("sum-cash-lbl", "Total Cash & Checks Label", 35, 694, 205, 18, { value: "Total Cash & Checks on Hand" }),
   field("sum-cash-val", "Total Cash & Checks Value", 245, 694, 145, 18, { binding: "totalCashAndChecks", align: "right" }),
 
-  field("sum-pcv-lbl", "Less PCVs Label", 35, 712, 205, 18, { value: "Less: Outstanding PCVs" }),
+  field("sum-pcv-lbl", "Less Vouchers Label", 35, 712, 205, 18, { binding: "outstandingLessLabel" }),
   field("sum-pcv-val", "Less PCVs Value", 245, 712, 145, 18, { binding: "totalOutstandingPcvs", align: "right" }),
 
-  field("sum-act-lbl", "Actual Petty Cash Label", 35, 730, 205, 18, { value: "Actual Petty Cash on Hand", bold: true, color: navy }),
+  field("sum-act-lbl", "Actual Fund Label", 35, 730, 205, 18, { binding: "actualFundLabel", bold: true, color: navy }),
   field("sum-act-val", "Actual Petty Cash Value", 245, 730, 145, 18, { binding: "actualPettyCashOnHand", bold: true, align: "right", color: navy }),
 
   field("sum-auth-lbl", "Authorized Amount Label", 35, 748, 205, 18, { value: "Authorized Fund Amount" }),

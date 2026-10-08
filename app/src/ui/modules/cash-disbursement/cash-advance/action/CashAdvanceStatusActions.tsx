@@ -89,7 +89,7 @@ function createCashAdvanceStatusActionItems({
     actions.push({
       disabled: !onUpdateStatus,
       icon: Undo2,
-      label: "Return to Draft",
+      label: "Return for Correction",
       onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.Draft),
       type: "button" as const,
     });
@@ -154,7 +154,7 @@ function getStatusActionButtonClassName(action: Extract<ModuleActionMenuItem, { 
     return moduleStatusActionClassNames.cancel;
   }
 
-  if (action.label === "Return to Draft" || action.label === "Undo Approval" || action.label === "Undo Disapproval") {
+  if (action.label === "Return for Correction" || action.label === "Undo Approval" || action.label === "Undo Disapproval") {
     return moduleStatusActionClassNames.undo;
   }
 

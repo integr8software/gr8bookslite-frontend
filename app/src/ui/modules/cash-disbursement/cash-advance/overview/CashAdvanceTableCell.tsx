@@ -39,7 +39,7 @@ export function renderCashAdvanceTableCell(
     case "updatedAt":
       return formatDate(record.updatedAt);
     case "status":
-      return <div className="flex w-full justify-center"><ModuleStatusBadge status={record.status} /></div>;
+      return <div className="flex w-full justify-center"><ModuleStatusBadge status={record.displayStatus ?? record.status} /></div>;
     case "actions":
       return renderActions();
     default:

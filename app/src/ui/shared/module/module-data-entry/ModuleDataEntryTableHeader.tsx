@@ -79,7 +79,7 @@ export function ModuleDataEntryTableHeader<TRow>({
             onDrop={() => onColumnDrop(column.id)}
             className={joinClasses(
               column.widthClassName,
-              "sticky top-0 z-50 border border-skyblue/20 bg-skyblue/14 px-3 py-0 text-darknavy shadow-sm transition",
+              "sticky top-0 z-50 border border-skyblue/20 bg-skyblue/14 px-3 py-0 text-darknavy shadow-sm transition-colors",
               isColumnSelected(selection, column.id) && "bg-[#d9f1f7] ring-2 ring-inset ring-skyblue/35",
               draggedColumnId === column.id && "opacity-60",
               columnDropTargetId === column.id &&

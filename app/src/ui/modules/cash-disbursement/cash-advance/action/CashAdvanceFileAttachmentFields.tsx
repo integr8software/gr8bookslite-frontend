@@ -17,6 +17,8 @@ export function CashAdvanceFileAttachmentFields({
       inputName="cashAdvanceAttachments"
       isReadonly={isReadonly}
       uploadTitle="Attach Cash Advance Files"
+      enableOcr
+      moduleCode="CA"
       onAttachmentsChange={onAttachmentsChange}
     />
   );

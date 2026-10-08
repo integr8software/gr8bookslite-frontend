@@ -484,7 +484,7 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
     };
   }
 
-  if (report.moduleCode === "PCCS" || report.id === "cash-disbursement-petty-cash-count-sheet") {
+  if (report.moduleCode === "PCCS" || report.id === "cash-disbursement-count-sheet" || report.id === "cash-disbursement-petty-cash-count-sheet") {
     return {
       ...data,
       ...createPettyCashCountSheetReportData(),

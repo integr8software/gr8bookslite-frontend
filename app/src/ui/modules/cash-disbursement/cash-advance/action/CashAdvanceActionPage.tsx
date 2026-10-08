@@ -1,6 +1,6 @@
 "use client";
-
 import { Suspense, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { CashAdvanceLink, CashAdvanceStatuses, getCashAdvanceViewLink } from "@/app/src/constants/modules/cash-disbursement/cash-advance/CashAdvanceConstants";
@@ -12,6 +12,8 @@ import { useDisbursementVoucherStore } from "@/app/src/hooks/modules/cash-disbur
 import { CashAdvanceWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/CashAdvanceWorkflowTracker";
 import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
 import { useCashAdvanceWorkflowJournal } from "@/app/src/hooks/modules/cash-disbursement/shared/useCashAdvanceWorkflowJournal";
+import { GetApprovalTransactionHistory } from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
+import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
 import {
   createCashAdvanceResponsibilityCenterDropdownOptions,
   createCashAdvanceResponsibilityCenterInitialValues,
@@ -38,7 +40,7 @@ import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenan
 import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
-
+import { CashAdvanceSettlementSection } from "@/app/src/ui/modules/cash-disbursement/cash-advance/action/CashAdvanceSettlementSection";
 export function CashAdvanceActionPage({ mode }: { mode: CashAdvanceActionMode }) {
   return (
     <Suspense fallback={null}>
@@ -46,7 +48,6 @@ export function CashAdvanceActionPage({ mode }: { mode: CashAdvanceActionMode })
     </Suspense>
   );
 }
-
 function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   const params = useParams<{ recordId?: string }>();
   const router = useRouter();
@@ -84,6 +85,24 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
     const query = new URLSearchParams({ sourceCaNo: savedRecord.transNo });
     router.push(`${target === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}?${query}`);
   });
+  const approvalHistoryQuery = useQuery({
+    queryKey: ApprovalManagementQueryKeys.transactionHistory("CA", form.record?.id),
+    queryFn: () => GetApprovalTransactionHistory({ moduleId: "CA", referenceId: String(form.record?.id) }),
+    enabled: Boolean(form.record?.id),
+  });
+  const approvalHistory = approvalHistoryQuery.isError
+    ? [{ label: "Approval history unavailable", detail: "Could not load approval activity. Try refreshing.", rejected: true }]
+    : (() => {
+        const events = (approvalHistoryQuery.data ?? [])
+          .filter((event) => /Approved|Disapproved|Approval/i.test(event.label))
+          .map((event) => ({
+            label: event.label,
+            detail: `${event.actor} · ${new Date(event.createdAt).toLocaleString()}${event.remarks ? ` · ${event.remarks}` : ""}`,
+          }));
+        return events.length
+          ? events
+          : [{ label: "No approval history", detail: "This transaction has not been submitted for approval." }];
+      })();
   const cashVouchers = useCashVoucherStore((state) => state.vouchers);
   const disbursementVouchers = useDisbursementVoucherStore((state) => state.vouchers);
   const linkedDisbursementVoucher = disbursementVouchers.find((voucher) =>
@@ -122,17 +141,13 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
     () => createCashAdvanceResponsibilityCenterInitialValues(responsibilityCenterStore.classifications, responsibilityCenterStore.types),
     [responsibilityCenterStore.classifications, responsibilityCenterStore.types],
   );
-
   if (form.isLoading) {
     return null;
   }
-
   if (form.isRecordMissing) {
     return <CashAdvanceNotFound />;
   }
-
   const isReadonly = mode === "view";
-
   return (
     <>
       <section className="grid gap-5">
@@ -235,9 +250,10 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"
-            moduleScope="CA"
             moduleName="Cash Advance"
             recordId={form.record?.id}
+            approvalHistory={approvalHistory}
+            auditTrail={!form.record?.id ? [{ label: "Not saved", detail: "Audit events will appear after this advance is saved." }] : undefined}
             attachments={
               <CashAdvanceFileAttachmentFields
                 attachments={form.values.attachments}
@@ -247,6 +263,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
             }
           />
         </ModuleSection>
+        {mode === "view" && form.record?.id ? <CashAdvanceSettlementSection id={form.record.id} transactionNo={form.record.transNo} /> : null}
       </section>
       {!isReadonly && isPartyDrawerOpen ? (
         <PartyManagementDrawer
@@ -263,7 +280,6 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           }}
           onCreateParty={(record: PartyInformationRecord) => {
             const partyName = getPartyDisplayName(record);
-
             if (pendingAccountingPartyRowId) {
               form.updateAccountingEntries(
                 replaceCashAdvanceRow(form.values.accountingEntries, pendingAccountingPartyRowId, {
@@ -284,7 +300,6 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
               form.updateField("partyCode", record.partyCodeNo);
               form.updateField("partyName", partyName);
             }
-
             setPendingAccountingPartyRowId(null);
             setPendingItemPartyRowId(null);
             setIsPartyDrawerOpen(false);
@@ -324,7 +339,6 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
               }),
             );
           }
-
           setPendingAccountingResponsibilityCenterRowId(null);
           setPendingItemResponsibilityCenterRowId(null);
           setIsResponsibilityCenterDrawerOpen(false);

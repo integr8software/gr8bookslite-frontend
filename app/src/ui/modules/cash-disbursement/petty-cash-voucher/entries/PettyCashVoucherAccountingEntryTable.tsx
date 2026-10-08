@@ -136,6 +136,7 @@ export function PettyCashVoucherAccountingEntryTable({
       integratedHeader
       collapsible
       collapseOnHeaderClick
+      hideAddButton
       sectionNumber={4}
       title={title}
       emptyRowLabel="entry"

@@ -23,6 +23,7 @@ export type {
 
 export function ModuleDataEntry<TRow extends { id: string }>({
   addButtonLabel,
+  hideAddButton = false,
   addColumnOptions = [],
   addMenuActions = [],
   columnResetLabel,
@@ -162,6 +163,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
     return (
       <ModuleDataEntryActionGroup
         addButtonLabel={addButtonLabel}
+        hideAddButton={hideAddButton}
         addColumnOptions={addColumnOptions}
         addMenuActions={addMenuActions}
         align={placement === "footer" ? "right" : "left"}
@@ -280,7 +282,15 @@ export function ModuleDataEntry<TRow extends { id: string }>({
           title={title}
         />
       ) : null}
-      {hasInlineCollapse ? <div id={contentId} hidden={isCollapsed}>{entryContent}</div> : entryContent}
+      {hasInlineCollapse ? (
+        <div
+          id={contentId}
+          aria-hidden={isCollapsed}
+          style={isCollapsed ? { height: 0, overflow: "hidden", padding: 0, visibility: "hidden" } : undefined}
+        >
+          {entryContent}
+        </div>
+      ) : entryContent}
     </section>
   );
 

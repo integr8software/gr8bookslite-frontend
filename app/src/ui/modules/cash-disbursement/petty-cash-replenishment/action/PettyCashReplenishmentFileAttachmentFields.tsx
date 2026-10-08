@@ -7,6 +7,8 @@ export function PettyCashReplenishmentFileAttachmentFields({ page }: { page: Pet
       inputId="petty-cash-replenishment-attachments"
       inputName="pettyCashFundReplenishmentAttachments"
       uploadTitle="Upload Petty Cash Replenishment Documents"
+      enableOcr
+      moduleCode="PCR"
       attachments={page.values.attachments}
       isReadonly={page.isReadonly}
       onAttachmentsChange={(attachments) => page.updateField("attachments", attachments)}

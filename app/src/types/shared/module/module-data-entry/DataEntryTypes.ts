@@ -73,6 +73,7 @@ export type ModuleDataEntrySelection =
 
 export type ModuleDataEntryProps<TRow extends { id: string }> = {
   addButtonLabel?: string;
+  hideAddButton?: boolean;
   addMenuActions?: ModuleDataEntryAddMenuAction[];
   columnResetLabel?: string;
   columns: ModuleDataEntryColumn<TRow>[];

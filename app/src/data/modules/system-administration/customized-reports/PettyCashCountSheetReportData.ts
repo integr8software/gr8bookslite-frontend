@@ -13,7 +13,7 @@ function getSignatory(signatories: FormSignatoryRow[], label: string) {
 
 export function createPettyCashCountSheetReportData(
   values: Partial<Record<
-    "currency" | "companyName" | "companyAddress" | "companyTinLine" | "companyContactLine" | "logoImageUrl" |
+    "currency" | "fundType" | "companyName" | "companyAddress" | "companyTinLine" | "companyContactLine" | "logoImageUrl" |
     "pettyCashFundName" | "custodianName" | "fundCode" | "countedBy" | "countDate" | "countTime" |
     "location" | "remarks" | "preparedByName" | "preparedByTitle" | "preparedAt" |
     "witnessedByName" | "witnessedByTitle" | "witnessedAt" | "approvedByName" | "approvedByTitle" |
@@ -26,6 +26,7 @@ export function createPettyCashCountSheetReportData(
   signatories: FormSignatoryRow[] = [],
 ): Record<string, unknown> {
   const currency = values.currency || company?.baseCurrencyCode || "PHP";
+  const isRevolving = values.fundType === "REVOLVING_FUND";
   const prepared = getSignatory(signatories, "prepared");
   const witnessed = getSignatory(signatories, "witnessed") ?? getSignatory(signatories, "checked");
   const approved = getSignatory(signatories, "approved");
@@ -39,7 +40,13 @@ export function createPettyCashCountSheetReportData(
       values.companyContactLine ||
       "Tel: (02) 8123-4567 | www.fordcomputejisun.com",
     logoImageUrl: company?.logoUrl || values.logoImageUrl || "",
-    reportTitle: "PETTY CASH COUNT SHEET",
+    reportTitle: isRevolving ? "REVOLVING FUND COUNT SHEET" : "PETTY CASH COUNT SHEET",
+    fundLabel: isRevolving ? "Revolving Fund" : "Petty Cash Fund",
+    outstandingSectionLabel: isRevolving ? "C. OUTSTANDING REVOLVING FUNDS (NOT YET REPLENISHED)" : "C. OUTSTANDING PETTY CASH VOUCHERS (NOT YET REIMBURSED)",
+    voucherNoLabel: isRevolving ? "RF No." : "PCV No.",
+    outstandingTotalLabel: isRevolving ? "Total Outstanding RFs" : "Total Outstanding PCVs",
+    outstandingLessLabel: isRevolving ? "Less: Outstanding RFs" : "Less: Outstanding PCVs",
+    actualFundLabel: isRevolving ? "Actual Revolving Fund on Hand" : "Actual Petty Cash on Hand",
     pettyCashFundName: values.pettyCashFundName || "Petty Cash Fund - Main",
     custodianName: values.custodianName || "Dandel Crusem",
     fundCode: values.fundCode || "PCF-001",

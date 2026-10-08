@@ -1,0 +1,157 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
+import { CashVoucherAddLink, getCashVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { DisbursementVoucherAddLink, getDisbursementVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+import { AcknowledgementReceiptHref } from "@/app/src/constants/modules/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { fetchPostingAccountLookupOptions } from "@/app/src/services/modules/financial-maintenance/charts-of-accounts/ChartOfAccountsLookupApi";
+import {
+  cancelCashAdvanceRelease, closeCashAdvanceSettlement, createCashAdvanceLiquidation, fetchCashAdvanceSettlement,
+  linkCashAdvanceSettlementDocument, reopenCashAdvanceForReconciliation, transitionCashAdvanceLiquidation, updateCashAdvanceLiquidation,
+  type LiquidationStatus, type SettlementPurpose,
+} from "@/app/src/services/modules/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
+import { ModuleDataEntry, type ModuleDataEntryColumn } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
+
+type Line = { id: string; accountId: string; amount: string; entrySide: "DEBIT" | "CREDIT"; particulars: string; evidenceRef: string };
+const blankLine = (id = "new-1"): Line => ({ id, accountId: "", amount: "", entrySide: "DEBIT", particulars: "", evidenceRef: "" });
+const money = (value: string) => `₱${Number(value).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const transitions: Partial<Record<LiquidationStatus, LiquidationStatus[]>> = {
+  DRAFT: ["FOR_REVIEW"], FOR_REVIEW: ["FOR_APPROVAL", "RETURNED_FOR_CORRECTION"],
+  FOR_APPROVAL: ["APPROVED", "RETURNED_FOR_CORRECTION", "REJECTED"],
+  RETURNED_FOR_CORRECTION: ["DRAFT"], APPROVED: ["POSTED"], POSTED: ["REVERSED"],
+};
+const label = (status: string) => status.replaceAll("_", " ").toLowerCase().replace(/(^| )\w/g, (letter) => letter.toUpperCase());
+
+export function CashAdvanceSettlementSection({ id, transactionNo }: { id: string; transactionNo: string }) {
+  const queryClient = useQueryClient();
+  const queryKey = ["cash-advance", id, "settlement"];
+  const summary = useQuery({ queryKey, queryFn: () => fetchCashAdvanceSettlement(id) });
+  const accounts = useQuery({ queryKey: ["cash-advance", "posting-accounts"], queryFn: () => fetchPostingAccountLookupOptions() });
+  const [lines, setLines] = useState<Line[]>([blankLine()]);
+  const [isFinal, setIsFinal] = useState(false);
+  const [remarks, setRemarks] = useState("");
+  const [editingBatchId, setEditingBatchId] = useState<string | null>(null);
+  const [documentType, setDocumentType] = useState<"CV" | "DV" | "AR">("CV");
+  const [purpose, setPurpose] = useState<SettlementPurpose>("ADVANCE_RELEASE");
+  const [documentId, setDocumentId] = useState("");
+  const [cancelAmount, setCancelAmount] = useState("");
+  const mutation = useMutation({
+    mutationFn: async (operation: () => Promise<unknown>) => operation(),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey }); toast.success("Cash Advance updated."); },
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const run = (operation: () => Promise<unknown>) => mutation.mutate(operation);
+  const updateLine = (rowId: string, change: Partial<Line>) => setLines((current) => current.map((line) => line.id === rowId ? { ...line, ...change } : line));
+  const accountOptions = accounts.data ?? [];
+  const data = summary.data;
+  const canCreate = Boolean(data?.permissions.canCreate && !data.classificationWarning && data.requestStatus === "Approved" && data.lifecycle === "Open");
+  const createReason = data?.classificationWarning ?? (!data?.permissions.canCreate ? "CA create permission required" : data.requestStatus !== "Approved" ? "Approve the request first" : data.lifecycle !== "Open" ? "CA is closed" : "");
+  const canUpdate = Boolean(data?.permissions.canUpdate && !data.classificationWarning);
+  const canWriteLines = canCreate || Boolean(editingBatchId && canUpdate);
+  const canRelease = Boolean(data && Number(data.amounts.requested) - Number(data.amounts.releaseCancelled) - Number(data.amounts.released) > 0);
+  const columns = useMemo<ModuleDataEntryColumn<Line>[]>(() => [
+    { id: "side", header: "Side", widthClassName: "min-w-[90px]", renderCell: (row) =>
+      <select aria-label="Entry side" disabled={!canWriteLines} className="w-full rounded border p-1" value={row.entrySide} onChange={(event) => updateLine(row.id, { entrySide: event.target.value as "DEBIT" | "CREDIT" })}>
+        <option value="DEBIT">Debit</option><option value="CREDIT">Credit tax</option>
+      </select> },
+    { id: "account", header: "Expense / asset / tax account", widthClassName: "min-w-[220px]", renderCell: (row) =>
+      <select aria-label="Posting account" disabled={!canWriteLines} className="w-full rounded border p-1" value={row.accountId} onChange={(event) => updateLine(row.id, { accountId: event.target.value })}>
+        <option value="">Select account</option>
+        {accountOptions.map((account) => <option key={account.accountId} value={account.accountId}>{account.accountCode} · {account.accountTitle}</option>)}
+      </select> },
+    { id: "amount", header: "Amount", widthClassName: "min-w-[130px]", renderCell: (row) =>
+      <input aria-label="Expense amount" disabled={!canWriteLines} type="number" min="0.01" step="0.01" className="w-full rounded border p-1" value={row.amount} onChange={(event) => updateLine(row.id, { amount: event.target.value })} /> },
+    { id: "evidence", header: "Evidence reference", widthClassName: "min-w-[170px]", renderCell: (row) =>
+      <input aria-label="Evidence reference" disabled={!canWriteLines} className="w-full rounded border p-1" value={row.evidenceRef} onChange={(event) => updateLine(row.id, { evidenceRef: event.target.value })} /> },
+    { id: "particulars", header: "Particulars", widthClassName: "min-w-[200px]", renderCell: (row) =>
+      <input aria-label="Particulars" disabled={!canWriteLines} className="w-full rounded border p-1" value={row.particulars} onChange={(event) => updateLine(row.id, { particulars: event.target.value })} /> },
+  ], [accountOptions, canWriteLines]);
+  const sourceLink = (type: "CV" | "DV" | "AR", documentIdValue: string) =>
+    type === "CV" ? getCashVoucherViewLink(documentIdValue) : type === "DV" ? getDisbursementVoucherViewLink(documentIdValue) : `${AcknowledgementReceiptHref}/view/${documentIdValue}`;
+  const releaseQuery = new URLSearchParams({ sourceCaNo: transactionNo });
+  return (
+    <ModuleSection collapsible number={5} title="Liquidation & settlement">
+      <div className="space-y-5 p-4">
+        {summary.isLoading ? <p>Loading settlement…</p> : summary.isError ? <p role="alert">Settlement is unavailable. Refresh to retry.</p> : data ? <>
+          {data.classificationWarning && <p role="alert" className="rounded border border-amber-300 p-2 text-sm">{data.classificationWarning}</p>}
+          {data.historicalWarning && <p role="alert" className="rounded border border-amber-300 p-2 text-sm">{data.historicalWarning}</p>}
+          <div className="flex flex-wrap gap-2 text-sm"><span>Request: {data.requestStatus}</span><span>Release: {data.releaseStatus}</span><span>Settlement: {data.settlementStatus}</span><span>Lifecycle: {data.lifecycle}</span>{data.overdue && <span>Overdue</span>}</div>
+          <p className="font-medium">{data.displayStatus}{data.outcome ? ` · ${data.outcome}` : ""}</p>
+          <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+            {([["requested", "Requested"], ["approved", "Approved"], ["released", "Released"], ["liquidated", "Liquidated"], ["refunded", "Refunded"], ["reimbursed", "Reimbursed"], ["advanceOutstanding", "Advance outstanding"], ["reimbursementOutstanding", "Reimbursement outstanding"]] as const).map(([key, title]) =>
+              <div key={key} className="rounded border p-2"><dt>{title}</dt><dd className="font-semibold">{money(data.amounts[key])}</dd></div>)}
+          </dl>
+          <div className="flex flex-wrap gap-2 text-sm">
+            {data.permissions.canCreateCv && canUpdate && data.requestStatus === "Approved" && canRelease && data.lifecycle === "Open" ? <Link href={`${CashVoucherAddLink}?${releaseQuery}`} className="underline">Create release CV</Link> : <span title="Approval, open release balance, CA update and CV create permissions required" className="cursor-not-allowed text-slate-400">Create release CV</span>}
+            {data.permissions.canCreateDv && canUpdate && data.requestStatus === "Approved" && canRelease && data.lifecycle === "Open" ? <Link href={`${DisbursementVoucherAddLink}?${releaseQuery}`} className="underline">Create release DV</Link> : <span title="Approval, open release balance, CA update and DV create permissions required" className="cursor-not-allowed text-slate-400">Create release DV</span>}
+            {data.settlementStatus.includes("Reimburs") && <>
+              {data.permissions.canCreateDv && canUpdate ? <Link href={DisbursementVoucherAddLink} className="underline">Create reimbursement DV</Link> : <span title="CA update and DV create permissions required" className="cursor-not-allowed text-slate-400">Create reimbursement DV</span>}
+              {data.permissions.canCreateCv && canUpdate ? <Link href={CashVoucherAddLink} className="underline">Create reimbursement CV</Link> : <span title="CA update and CV create permissions required" className="cursor-not-allowed text-slate-400">Create reimbursement CV</span>}
+            </>}
+            {data.settlementStatus.includes("Refund") && (data.permissions.canCreateAr && canUpdate ? <Link href={`${AcknowledgementReceiptHref}/add`} className="underline">Create refund AR</Link> : <span title="CA update and AR create permissions required" className="cursor-not-allowed text-slate-400">Create refund AR</span>)}
+          </div>
+          <p className="text-xs text-slate-600">Post each voucher or AR with its employee advance or payable journal account, then link its document ID below. Set the voucher reference or AR reference to {transactionNo}. Release vouchers must use Employee Advance Copy From. Drafts and approvals do not move the balance.</p>
+          <div className="rounded border p-3">
+            <h3 className="font-semibold">Linked cash documents</h3>
+            <ul className="mt-2 space-y-1 text-sm">{data.documents.map((document) =>
+              <li key={document.id}><Link className="underline" href={sourceLink(document.type, document.documentId)}>{document.type} {document.number ?? document.documentId}</Link> · {label(document.purpose)} · {money(document.amount)} · {document.effective ? "Posted" : document.status}</li>)}</ul>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <select aria-label="Document purpose" className="rounded border p-2" value={purpose} onChange={(event) => {
+                const next = event.target.value as SettlementPurpose; setPurpose(next); setDocumentType(next === "REFUND" ? "AR" : "CV");
+              }}>
+                <option value="ADVANCE_RELEASE">Advance release</option><option value="REIMBURSEMENT">Reimbursement</option><option value="REFUND">Refund receipt</option>
+              </select>
+              <select aria-label="Document type" className="rounded border p-2" value={documentType} onChange={(event) => setDocumentType(event.target.value as "CV" | "DV" | "AR")}>
+                {(purpose === "REFUND" ? ["AR"] : ["CV", "DV"]).map((type) => <option key={type}>{type}</option>)}
+              </select>
+              <input aria-label="Posted document ID" className="rounded border p-2" placeholder="Posted document ID" value={documentId} onChange={(event) => setDocumentId(event.target.value)} />
+              <button type="button" className="rounded bg-darknavy px-3 py-2 text-white disabled:opacity-50" disabled={!canUpdate || !documentId || mutation.isPending} title={!canUpdate ? "CA update permission required" : !documentId ? "Enter a posted document ID" : ""} onClick={() => run(() => linkCashAdvanceSettlementDocument(id, { documentType, documentId, purpose }))}>Link posted document</button>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <h3 className="font-semibold">Liquidation batches</h3>
+            {data.batches.map((batch) => <div key={batch.id} className="rounded border p-3 text-sm">
+              <div className="flex flex-wrap items-center gap-2"><span>#{batch.id} · {money(batch.amount)} · {label(batch.status)}{batch.isFinal ? " · Final" : " · Interim"}</span>
+                {batch.status === "DRAFT" && <button type="button" className="rounded border px-2 py-1 disabled:opacity-50" disabled={!canUpdate || mutation.isPending} title={!canUpdate ? "CA update permission required" : ""} onClick={() => {
+                  setEditingBatchId(batch.id); setIsFinal(batch.isFinal); setRemarks(batch.remarks ?? "");
+                  setLines(batch.lines.map((line) => ({ id: line.id, accountId: line.accountId, amount: line.amount, entrySide: line.entrySide, particulars: line.particulars ?? "", evidenceRef: line.evidenceRef ?? "" })));
+                }}>Edit draft</button>}
+                {(transitions[batch.status] ?? []).map((next) => <button key={next} type="button" className="rounded border px-2 py-1 disabled:opacity-50" disabled={!canUpdate || mutation.isPending || (next === "APPROVED" && !batch.canApprove)} title={!canUpdate ? "CA update permission required" : next === "APPROVED" && !batch.canApprove ? "Preparer cannot approve their own liquidation" : ""} onClick={() => run(() => transitionCashAdvanceLiquidation(id, batch.id, next))}>{label(next)}</button>)}
+              </div>
+              <ul className="mt-1 text-slate-600">{batch.lines.map((line) => <li key={line.id}>{label(line.entrySide)} {money(line.amount)} · Account #{line.accountId} · {line.evidenceRef}</li>)}</ul>
+            </div>)}
+          </div>
+          <div className="space-y-2">
+            <h3 className="font-semibold">{editingBatchId ? `Edit liquidation #${editingBatchId}` : "New liquidation"}</h3>
+            <ModuleDataEntry rows={lines} columns={columns} title="Expense allocations" isReadonly={!canWriteLines} hideHeader={false}
+              onAddRows={(count) => setLines((current) => [...current, ...Array.from({ length: count }, () => blankLine(crypto.randomUUID()))])}
+              onDuplicateRow={(rowId) => setLines((current) => [...current, { ...current.find((line) => line.id === rowId)!, id: crypto.randomUUID() }])}
+              onInsertRow={(rowId) => setLines((current) => [...current.slice(0, current.findIndex((line) => line.id === rowId)), blankLine(crypto.randomUUID()), ...current.slice(current.findIndex((line) => line.id === rowId))])}
+              onMoveRow={() => undefined}
+              onRemoveRow={(rowId) => setLines((current) => current.filter((line) => line.id !== rowId))} />
+            <label className="flex items-center gap-2"><input type="checkbox" checked={isFinal} onChange={(event) => setIsFinal(event.target.checked)} />Final liquidation</label>
+            <input aria-label="Liquidation remarks" className="w-full rounded border p-2" placeholder="Remarks" value={remarks} onChange={(event) => setRemarks(event.target.value)} />
+            <button type="button" className="rounded bg-darknavy px-3 py-2 text-white disabled:opacity-50" disabled={!canWriteLines || mutation.isPending} title={editingBatchId ? (!canUpdate ? "CA update permission required" : "") : createReason} onClick={() => run(async () => {
+              const input = { isFinal, remarks, lines: lines.map(({ accountId, amount, entrySide, particulars, evidenceRef }) => ({ accountId, amount, entrySide, particulars, evidenceRef })) };
+              if (editingBatchId) await updateCashAdvanceLiquidation(id, editingBatchId, input);
+              else await createCashAdvanceLiquidation(id, input);
+              setLines([blankLine()]); setRemarks(""); setIsFinal(false); setEditingBatchId(null);
+            })}>{editingBatchId ? "Update liquidation draft" : "Save liquidation draft"}</button>
+            {editingBatchId && <button type="button" className="ml-2 rounded border px-3 py-2" onClick={() => { setEditingBatchId(null); setLines([blankLine()]); setRemarks(""); setIsFinal(false); }}>Cancel edit</button>}
+            {!editingBatchId && createReason && <span className="ml-2 text-xs text-slate-600">{createReason}</span>}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input aria-label="Unreleased amount to cancel" className="rounded border p-2" placeholder="Unreleased amount to cancel" value={cancelAmount} onChange={(event) => setCancelAmount(event.target.value)} />
+            <button type="button" className="rounded border px-3 py-2 disabled:opacity-50" disabled={!data.permissions.canCancel || !cancelAmount || mutation.isPending} title={!data.permissions.canCancel ? "CA cancel permission required" : ""} onClick={() => run(() => cancelCashAdvanceRelease(id, cancelAmount))}>Cancel release remainder</button>
+            <button type="button" className="rounded bg-darknavy px-3 py-2 text-white disabled:opacity-50" disabled={!data.canClose || !canUpdate || mutation.isPending} title={!data.canClose ? "Final posting, release and settlement must reconcile" : !canUpdate ? "CA update permission required" : ""} onClick={() => run(() => closeCashAdvanceSettlement(id))}>Close Cash Advance</button>
+            {data.needsReconciliation && <button type="button" className="rounded border px-3 py-2 disabled:opacity-50" disabled={!canUpdate || mutation.isPending} title={!canUpdate ? "CA update permission required" : ""} onClick={() => run(() => reopenCashAdvanceForReconciliation(id))}>Reopen for reconciliation</button>}
+          </div>
+        </> : null}
+      </div>
+    </ModuleSection>
+  );
+}

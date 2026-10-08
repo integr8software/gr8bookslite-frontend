@@ -128,7 +128,7 @@ const BackendReportModuleCodes: Partial<Record<string, string>> = {
   "cash-disbursement-cash-advance": "CA",
   "cash-disbursement-petty-cash-voucher": "PCV",
   "cash-disbursement-petty-cash-replenishment": "PCR",
-  "cash-disbursement-petty-cash-count-sheet": "PCCS",
+  "cash-disbursement-count-sheet": "PCCS",
   "cash-disbursement-revolving-fund": "RF",
   "cash-disbursement-revolving-fund-replenishment": "RFR",
   "cash-disbursement-request-for-payment": "RFP",
@@ -566,7 +566,7 @@ export function useCustomizeReportDesigner() {
           // A missing backend layout falls back to the local/default layout.
           if (
             (selectedReportId === PettyCashReplenishmentReportId ||
-              selectedReportId === "cash-disbursement-petty-cash-count-sheet") &&
+              selectedReportId === "cash-disbursement-count-sheet") &&
             !storedLayout
           ) {
             restoreLayoutState(getDefaultCustomizeReportLayout(selectedReportId));
@@ -801,7 +801,7 @@ export function useCustomizeReportDesigner() {
         companyEmail: workspaceCompany?.email ? `Email: ${workspaceCompany.email}` : "",
       };
     }
-    if (selectedReport?.id === "cash-disbursement-petty-cash-count-sheet") {
+    if (selectedReport?.id === "cash-disbursement-count-sheet") {
       return {
         ...data,
         companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",

@@ -26,7 +26,13 @@ export function ModuleDataEntryHeader({
   title: ReactNode;
 }) {
   return (
-    <div className={`relative z-50 flex shrink-0 flex-col gap-2 rounded-t-lg border-b px-3 py-1.5 lg:flex-row lg:items-center lg:justify-between ${collapseAtEnd ? "border-slate-200/90 bg-slate-50/75 lg:h-10 lg:min-h-10 lg:py-0" : "border-darknavy/10 bg-white"}`}>
+    <div
+      className={`relative z-50 flex shrink-0 flex-col gap-2 rounded-t-lg border-b px-3 py-1.5 sm:px-4 lg:flex-row lg:items-center lg:justify-between ${collapseAtEnd ? "border-slate-200/90 bg-slate-50/75 lg:h-10 lg:min-h-10 lg:py-0" : "border-darknavy/10 bg-white"} ${onToggleCollapse ? "cursor-pointer" : ""}`}
+      onClick={(event) => {
+        if (!onToggleCollapse || (event.target as HTMLElement).closest("button, a, input, select, textarea, [role='separator']")) return;
+        onToggleCollapse();
+      }}
+    >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {collapseAtEnd && onToggleCollapse ? (
           <button
@@ -83,7 +89,7 @@ export function ModuleDataEntryHeader({
               aria-controls={contentId}
               aria-expanded={!isCollapsed}
               onClick={onToggleCollapse}
-              className="inline-flex h-8 w-4 shrink-0 items-center justify-center rounded-md text-darknavy/55 transition hover:bg-offwhite"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-darknavy/55 transition hover:bg-offwhite"
               aria-label={isCollapsed ? "Expand section" : "Collapse section"}
             >
               <ChevronDown className={`h-4 w-4 transition-transform ${isCollapsed ? "-rotate-90" : ""}`} aria-hidden="true" />

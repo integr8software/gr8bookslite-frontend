@@ -1,5 +1,4 @@
 "use client";
-
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
@@ -48,7 +47,6 @@ import {
 } from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
 import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
 import { fetchRevolvingFundReplenishmentAuditTrail } from "@/app/src/services/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentApi";
-
 export function RevolvingFundReplenishmentActionPage({ mode }: { mode: RevolvingFundReplenishmentActionMode }) {
   const router = useRouter();
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
@@ -108,7 +106,6 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
     enabled: Boolean(activeCompanyId && page.record?.id),
   });
   const confirmationActions = useRevolvingFundReplenishmentConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page });
-
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if ((step.code === "CV" || step.code === "DV") && step.href) {
       router.push(step.href);
@@ -128,7 +125,6 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
     target.searchParams.set("workflowRfrNo", savedRfr.transactionNo);
     router.push(`${target.pathname}${target.search}`);
   }
-
   async function handleCreatePayment(kind: "CV" | "DV") {
     if (page.isSubmitting) return;
     if (!firstRevolvingFund) {
@@ -150,7 +146,6 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
     }
     router.push(nextHref);
   }
-
   async function handleConfirmStatusAction() {
     if (!confirmation) return;
     const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
@@ -158,7 +153,6 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
     if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
     setConfirmation(null);
   }
-
   if (page.isRecordMissing) return <RevolvingFundReplenishmentNotFound />;
   function handleCreateParty(record: PartyInformationRecord) {
     page.selectParty(record.partyCodeNo, getPartyDisplayName(record), record);
@@ -225,8 +219,7 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
           onOpenResponsibilityCenterDrawer={handleOpenResponsibilityCenterDrawer}
         />
         <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel compact layout="three-column" moduleScope="RFR" moduleName="Revolving Fund Replenishment"
-            recordId={page.record?.id}
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Revolving Fund Replenishment" recordId={page.record?.id}
             attachments={<RevolvingFundReplenishmentFileAttachmentFields page={page} />}
             approvalDetails={hasApprovalSetup && page.values.status === RevolvingFundReplenishmentStatuses.ForApproval && approvalTransaction ?
               <RevolvingFundReplenishmentApprovalDetail

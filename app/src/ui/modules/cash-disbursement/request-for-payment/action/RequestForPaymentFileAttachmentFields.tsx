@@ -7,6 +7,8 @@ export function RequestForPaymentFileAttachmentFields({ page }: { page: RequestF
       inputId="request-for-payment-attachments"
       inputName="requestForPaymentAttachments"
       uploadTitle="Upload Request for Payment Documents"
+      enableOcr
+      moduleCode="RFP"
       attachments={page.values.attachments}
       isReadonly={page.isReadonly}
       onAttachmentsChange={(attachments) => page.updateField("attachments", attachments)}

@@ -1,9 +1,8 @@
 "use client";
 
 import { GripVertical } from "lucide-react";
-import { clampColumnWidth } from "@/app/src/ui/shared/module/module-data-entry/utils";
+import { clampColumnWidth, type ModuleDataEntryDisplayColumn } from "@/app/src/ui/shared/module/module-data-entry/utils";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
-import type { ModuleDataEntryColumn } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 
 export function ModuleDataEntryColumnHeader<TRow>({
   column,
@@ -13,7 +12,7 @@ export function ModuleDataEntryColumnHeader<TRow>({
   onUpdateColumnWidth,
   showDragHandle = false,
 }: {
-  column: ModuleDataEntryColumn<TRow>;
+  column: ModuleDataEntryDisplayColumn<TRow>;
   onFitColumnWidth?: (columnId: string) => void;
   onMoveColumn?: (fromColumnId: string, toColumnId: string) => void;
   onStartColumnDrag: (columnId: string) => void;
@@ -82,7 +81,7 @@ export function ModuleDataEntryColumnHeader<TRow>({
             event.preventDefault();
             event.stopPropagation();
             const startX = event.clientX;
-            const startWidth = column.width ?? event.currentTarget.closest("th")?.getBoundingClientRect().width ?? 160;
+            const startWidth = column.displayWidth ?? column.width ?? event.currentTarget.closest("th")?.getBoundingClientRect().width ?? 160;
 
             function handlePointerMove(moveEvent: PointerEvent) {
               onUpdateColumnWidth?.(column.id, clampColumnWidth(startWidth + moveEvent.clientX - startX, column.preserveWidth ? 70 : undefined));

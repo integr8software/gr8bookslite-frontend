@@ -276,14 +276,14 @@ export function ModuleDataEntryClearButton({
 					else onClearRows("no-data");
 					onOpenChange(false);
 				}}
-				className="inline-flex h-9 items-center justify-center rounded-l-md rounded-r-none border border-r-0 border-skyblue/20 bg-white px-3 text-xs font-semibold text-darknavy shadow-sm transition hover:border-skyblue/35 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
+				className="inline-flex h-8.5 items-center justify-center rounded-l-md rounded-r-none border border-r-0 border-skyblue/20 bg-white px-2.5 text-xs font-semibold text-darknavy shadow-sm transition hover:border-skyblue/35 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
 			>
 				Clear
 			</button>
 			<button
 				type="button"
 				onClick={() => onOpenChange(!isOpen)}
-				className="inline-flex h-9 w-9 items-center justify-center rounded-l-none rounded-r-md border border-skyblue/20 bg-white text-darknavy shadow-sm transition hover:border-skyblue/35 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
+				className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-l-none rounded-r-md border border-skyblue/20 bg-white text-darknavy shadow-sm transition hover:border-skyblue/35 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
 				aria-expanded={isOpen}
 				aria-haspopup="menu"
 				aria-label="Choose clear option"
@@ -417,7 +417,7 @@ export function ModuleDataEntryAddButton({
 					onAddRows(1);
 					onOpenChange(false);
 				}}
-				className="inline-flex h-9 items-center justify-center gap-1.5 rounded-l-md rounded-r-none bg-skyblue px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-skyblue/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
+				className="inline-flex h-8.5 items-center justify-center gap-1.5 rounded-l-md rounded-r-none bg-skyblue px-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-skyblue/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
 			>
 				<Plus className="h-4 w-4" aria-hidden="true" />
 				{label}
@@ -425,7 +425,7 @@ export function ModuleDataEntryAddButton({
 			<button
 				type="button"
 				onClick={() => onOpenChange(!isOpen)}
-				className="inline-flex h-9 w-9 items-center justify-center rounded-l-none rounded-r-md border-l border-white/25 bg-skyblue text-white shadow-sm transition hover:bg-skyblue/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
+				className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-l-none rounded-r-md border-l border-white/25 bg-skyblue text-white shadow-sm transition hover:bg-skyblue/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
 				aria-expanded={isOpen}
 				aria-haspopup="menu"
 				aria-label="Choose number of lines to add"

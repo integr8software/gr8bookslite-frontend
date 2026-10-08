@@ -1,5 +1,4 @@
 "use client";
-
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RequestForPaymentLink } from "@/app/src/constants/modules/cash-disbursement/request-for-payment/RequestForPaymentConstants";
@@ -24,7 +23,6 @@ import { RequestForPaymentEntrySection } from "@/app/src/ui/modules/cash-disburs
 import { RequestForPaymentNotFound } from "@/app/src/ui/modules/cash-disbursement/request-for-payment/action/RequestForPaymentNotFound";
 import { RequestForPaymentReportPreview } from "@/app/src/ui/modules/cash-disbursement/request-for-payment/reports/RequestForPaymentReportPreview";
 import { openRequestForPaymentPdf } from "@/app/src/ui/modules/cash-disbursement/request-for-payment/reports/RequestForPaymentPdf";
-
 export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentActionMode }) {
   const router = useRouter();
   const hasApprovalSetup = useHasActiveApprovalWorkflow("RFP");
@@ -35,20 +33,16 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
   const [pendingResponsibilityCenterItemId, setPendingResponsibilityCenterItemId] = useState<string | null>(null);
   const partyStore = usePartyManagementStore();
   const page = useRequestForPaymentActionPage({ mode, onSaved: () => router.push(RequestForPaymentLink) });
-
   if (page.isRecordMissing) return <RequestForPaymentNotFound />;
-
   function handleCreateParty(record: PartyInformationRecord) {
     page.updateField("partyCode", record.partyCodeNo);
     page.updateField("partyName", getPartyDisplayName(record));
     setIsPartyDrawerOpen(false);
   }
-
   function handleOpenEntryResponsibilityCenterDrawer(rowId: string) {
     setPendingResponsibilityCenterItemId(rowId);
     setIsEntryResponsibilityCenterDrawerOpen(true);
   }
-
   function handleCreateEntryResponsibilityCenter(center: ResponsibilityCenter) {
     if (pendingResponsibilityCenterItemId) {
       page.updateItem(pendingResponsibilityCenterItemId, {
@@ -59,7 +53,6 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
     setPendingResponsibilityCenterItemId(null);
     setIsEntryResponsibilityCenterDrawerOpen(false);
   }
-
   return (
     <>
       <section className="grid gap-5">
@@ -73,7 +66,7 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
         <ModuleReferenceTable collapsible rows={createRequestForPaymentReferenceRows(page.values.items)} number={3} matchDataEntrySizing />
         <RequestForPaymentEntrySection page={page} onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer} />
         <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel compact layout="three-column" moduleScope="RFP" moduleName="Request for Payment"
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Request for Payment"
             recordId={page.record?.id}
             attachments={<RequestForPaymentFileAttachmentFields page={page} />}
             currentApprover={hasApprovalSetup ? "Pending assignment" : "No approval workflow configured"}
@@ -90,7 +83,6 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
           />
         </ModuleSection>
       </section>
-
       <PartyManagementDrawer
         isOpen={!page.isReadonly && isPartyDrawerOpen}
         isPending={partyStore.isMutating}
@@ -101,7 +93,6 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
         onClose={() => setIsPartyDrawerOpen(false)}
         onCreateParty={handleCreateParty}
       />
-
       <ResponsibilityCenterDrawer
         isOpen={!page.isReadonly && (isResponsibilityCenterDrawerOpen || isEntryResponsibilityCenterDrawerOpen)}
         mode="add"
@@ -120,7 +111,6 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
           }
         }}
       />
-
       <ProjectMaintenanceDrawer
         isOpen={!page.isReadonly && isProjectDrawerOpen}
         mode="add"
@@ -131,7 +121,6 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
           setIsProjectDrawerOpen(false);
         }}
       />
-
       <RequestForPaymentReportPreview
         isOpen={page.isPreviewOpen}
         onClose={() => page.setIsPreviewOpen(false)}

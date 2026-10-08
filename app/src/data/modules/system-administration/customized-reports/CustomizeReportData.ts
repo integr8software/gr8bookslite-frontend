@@ -3105,7 +3105,7 @@ export function getDefaultCustomizeReportLayout(reportId?: string | null): Custo
   if (reportId === "cash-disbursement-petty-cash-replenishment") {
     return PettyCashReplenishmentModulePreset;
   }
-  if (reportId === "cash-disbursement-petty-cash-count-sheet") {
+  if (reportId === "cash-disbursement-count-sheet" || reportId === "cash-disbursement-petty-cash-count-sheet") {
     return PettyCashCountSheetStandardDocumentPreset;
   }
   if (reportId === "cash-disbursement-revolving-fund") {
@@ -3221,11 +3221,11 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
     documentPrefix: "PCR",
   },
   {
-    id: "cash-disbursement-petty-cash-count-sheet",
-    label: "Petty Cash Count Sheet",
+    id: "cash-disbursement-count-sheet",
+    label: "Count Sheet",
     moduleCode: "PCCS",
     category: "Cash Disbursement",
-    reportTitle: "Petty Cash Count Sheet",
+    reportTitle: "Count Sheet",
     documentPrefix: "PCCS",
   },
   {
@@ -4429,7 +4429,7 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
           description: "Landscape replenishment report with voucher details, tax totals, signatures, and summary.",
           layout: PettyCashReplenishmentStandardDocumentPreset,
         }
-      : template.id === "standard-document" && reportId === "cash-disbursement-petty-cash-count-sheet"
+      : template.id === "standard-document" && (reportId === "cash-disbursement-count-sheet" || reportId === "cash-disbursement-petty-cash-count-sheet")
       ? {
           ...template,
           description: "Count sheet with cash denominations, checks on hand, unreimbursed PCVs, and fund reconciliation.",
@@ -4451,6 +4451,7 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
     "purchasing-purchase-order",
     "accounts-payable-accounts-payable-voucher",
     "cash-disbursement-petty-cash-replenishment",
+    "cash-disbursement-count-sheet",
     "cash-disbursement-petty-cash-count-sheet",
     "cash-disbursement-disbursement-voucher",
   ]);

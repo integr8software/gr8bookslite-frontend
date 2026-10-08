@@ -65,6 +65,7 @@ export function createCashAdvanceFormValues(baseCurrencyCode = "PHP"): CashAdvan
     costCenter: "",
     currency: baseCurrencyCode,
     documentDate: today,
+    liquidationDueDate: "",
     exchangeRate: "1.00",
     items: [createBlankCashAdvanceItem()],
     partyCode: "",

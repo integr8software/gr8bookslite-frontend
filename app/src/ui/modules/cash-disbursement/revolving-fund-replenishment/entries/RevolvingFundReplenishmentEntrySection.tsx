@@ -20,7 +20,6 @@ import type {
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import { RevolvingFundReplenishmentDetailEntryTable } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/entries/RevolvingFundReplenishmentDetailEntryTable";
 import { RevolvingFundReplenishmentAccountingEntryTable } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/entries/RevolvingFundReplenishmentAccountingEntryTable";
-import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 export function RevolvingFundReplenishmentEntrySection({
   canAddSupplierName,
@@ -267,43 +266,39 @@ export function RevolvingFundReplenishmentEntrySection({
 
   return (
     <div className="grid gap-5">
-      <ModuleSection number={3} title="Revolving Fund for Replenishment" flush collapsible>
-        <RevolvingFundReplenishmentDetailEntryTable
-          canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
-          canAddSupplierName={canAddSupplierName}
-          employeeOptions={employeeOptions}
-          isReadonly={page.isReadonly}
-          onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
-          onOpenSupplierDrawer={onOpenSupplierDrawer}
-          onResponsibilityCenterLookupOpen={() => {
-            void responsibilityCenterQuery.refetch();
-          }}
-          onSupplierLookupOpen={() => {
-            void supplierLookupQuery.refetch();
-          }}
-          onSupplierSearchChange={setSupplierSearch}
-          page={page}
-          responsibilityCenterOptions={responsibilityCenterOptions}
-          supplierOptions={supplierOptions}
-          title="Revolving Fund for Replenishment"
-        />
-      </ModuleSection>
-      <ModuleSection number={4} title="Accounting Entries" flush collapsible>
-        <RevolvingFundReplenishmentAccountingEntryTable
-          canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
-          isReadonly={page.isReadonly}
-          onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
-          onResponsibilityCenterLookupOpen={() => {
-            void responsibilityCenterQuery.refetch();
-          }}
-          onUpdateEntry={handleUpdateAccountingEntry}
-          responsibilityCenterOptions={responsibilityCenterOptions}
-          rows={accountingRows}
-          title="Accounting Entries"
-          totalCredit={accountingTotals.credit}
-          totalDebit={accountingTotals.debit}
-        />
-      </ModuleSection>
+      <RevolvingFundReplenishmentDetailEntryTable
+        canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
+        canAddSupplierName={canAddSupplierName}
+        employeeOptions={employeeOptions}
+        isReadonly={page.isReadonly}
+        onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
+        onOpenSupplierDrawer={onOpenSupplierDrawer}
+        onResponsibilityCenterLookupOpen={() => {
+          void responsibilityCenterQuery.refetch();
+        }}
+        onSupplierLookupOpen={() => {
+          void supplierLookupQuery.refetch();
+        }}
+        onSupplierSearchChange={setSupplierSearch}
+        page={page}
+        responsibilityCenterOptions={responsibilityCenterOptions}
+        supplierOptions={supplierOptions}
+        title="Revolving Fund for Replenishment"
+    />
+      <RevolvingFundReplenishmentAccountingEntryTable
+        canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
+        isReadonly={page.isReadonly}
+        onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
+        onResponsibilityCenterLookupOpen={() => {
+          void responsibilityCenterQuery.refetch();
+        }}
+        onUpdateEntry={handleUpdateAccountingEntry}
+        responsibilityCenterOptions={responsibilityCenterOptions}
+        rows={accountingRows}
+        title="Accounting Entries"
+        totalCredit={accountingTotals.credit}
+        totalDebit={accountingTotals.debit}
+    />
     </div>
   );
 }

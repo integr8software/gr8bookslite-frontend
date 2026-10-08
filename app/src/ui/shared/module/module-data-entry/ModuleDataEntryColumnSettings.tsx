@@ -118,7 +118,7 @@ export function ModuleDataEntryColumnSettingsButton({
       <button
         type="button"
         onClick={() => setIsOpen((current) => !current)}
-        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-skyblue/20 bg-white px-3 text-xs font-semibold text-darknavy shadow-sm transition hover:border-skyblue/35 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
+        className="inline-flex h-8.5 items-center justify-center gap-1.5 rounded-md border border-skyblue/20 bg-white px-2.5 text-xs font-semibold text-darknavy shadow-sm transition hover:border-skyblue/35 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
         aria-expanded={isOpen}
         aria-haspopup="menu"
       >

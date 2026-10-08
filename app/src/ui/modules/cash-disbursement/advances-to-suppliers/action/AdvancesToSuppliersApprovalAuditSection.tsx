@@ -1,5 +1,4 @@
 "use client";
-
 import { useState } from "react";
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { ModuleScopeAts, useAdvancesToSuppliersApprovalAudit } from "@/app/src/hooks/modules/cash-disbursement/advances-to-suppliers/useAdvancesToSuppliersApprovalAudit";
@@ -9,14 +8,11 @@ import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 import { AdvancesToSuppliersFileAttachmentFields } from "./AdvancesToSuppliersFileAttachmentFields";
-
 type Decision = "approve" | "disapprove";
-
 export function AdvancesToSuppliersApprovalAuditSection({ page }: { page: AdvancesToSuppliersActionPageState }) {
   const [remarks, setRemarks] = useState("");
   const [decision, setDecision] = useState<Decision | null>(null);
   const record = page.record;
-
   const {
     approvalHistory,
     auditTrail,
@@ -27,7 +23,6 @@ export function AdvancesToSuppliersApprovalAuditSection({ page }: { page: Advanc
     isPending,
     transaction,
   } = useAdvancesToSuppliersApprovalAudit(page);
-
   async function confirmDecision() {
     if (!decision) return;
     const ok = await handleDecision(decision, remarks);
@@ -36,13 +31,11 @@ export function AdvancesToSuppliersApprovalAuditSection({ page }: { page: Advanc
       setRemarks("");
     }
   }
-
   return (
     <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
       <ModuleApprovalAuditPanel
         compact
         layout="three-column"
-        moduleScope={ModuleScopeAts}
         moduleName="Advances to Suppliers"
         recordId={record?.id}
         attachments={<AdvancesToSuppliersFileAttachmentFields page={page} />}

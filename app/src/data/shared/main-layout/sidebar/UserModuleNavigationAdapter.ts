@@ -85,6 +85,17 @@ export function MapUserModulesToNavigation(items: AuthUserModuleItem[]): MainNav
 }
 
 function mapItem(item: AuthUserModuleItem): MainNavigationItem {
+  if (item.moduleCode === "PCCS" || item.key === "cash-disbursement-petty-cash-count-sheet") {
+    return {
+      key: "cash-disbursement-count-sheet",
+      label: "Count Sheet",
+      href: "/cash-disbursement/count-sheet",
+      accessKey: getAccessKey(item),
+      permissionCode: item.permissionCode ?? undefined,
+      requiredActions: item.requiredActions?.includes("view") ? ["view"] : undefined,
+      iconName: item.iconName,
+    };
+  }
   if (item.key === "system-administration-approval-management") {
     return {
       key: item.key,

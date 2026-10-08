@@ -15,7 +15,6 @@ import type { DisbursementLineEntry } from "@/app/src/types/modules/cash-disburs
 import { DisbursementVoucherAccountingEntryTable } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherAccountingEntryTable";
 import { createDisbursementAccountingEntryColumns } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherEntryColumns";
 import { DisbursementVoucherDetailEntryTable } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherDetailEntryTable";
-import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   const {
@@ -138,54 +137,50 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
 
   return (
     <div className="grid gap-5">
-      <ModuleSection number={4} title="Disbursement Details" flush collapsible>
-        <DisbursementVoucherDetailEntryTable
-          accountingColumns={detailColumns}
-          canAddDisbursementType={canAddDisbursementType}
-          canAddResponsibilityCenter={canAddResponsibilityCenter}
-          errors={errors}
-          ewtOptions={ewtOptions}
-          disbursementAccounts={disbursementAccounts}
-          expenseRows={expenseRows}
-          isDebitMemo={isDebitMemo}
-          isMultiCheckNumber={isMultiCheckNumber}
-          isReadonly={isReadonly}
-          title="Disbursement Details"
-          onAddEntries={onAddEntries}
-          onAddDisbursementType={onAddDisbursementType}
-          onAddResponsibilityCenter={onAddResponsibilityCenter}
-          onClearEntries={onClearEntries}
-          onDisbursementTypeLookupOpen={handleDisbursementTypeLookupOpen}
-          onDuplicateEntry={onDuplicateEntry}
-          onInsertEntry={onInsertEntry}
-          onMoveEntry={onMoveEntry}
-          onRemoveEntry={onRemoveEntry}
-          onResponsibilityCenterLookupOpen={handleResponsibilityCenterLookupOpen}
-          onTaxLookupOpen={handleTaxLookupOpen}
-          responsibilityCenterOptions={responsibilityCenterOptions}
-          taxCodes={taxCodes}
-          updateExpenseEntryFields={updateExpenseEntryFields}
-          vatOptions={vatOptions}
-        />
-      </ModuleSection>
-      <ModuleSection number={5} title="Accounting Entries" flush collapsible>
-        <DisbursementVoucherAccountingEntryTable
-          accountingColumns={accountingColumns}
-          accountingRows={entries}
-          errors={errors}
-          isReadonly
-          title="Accounting Entries"
-          totalCredit={totalCredit}
-          totalDebit={totalDebit}
-          variance={variance}
-          onAddEntries={onAddEntries}
-          onClearEntries={onClearEntries}
-          onDuplicateEntry={onDuplicateEntry}
-          onInsertEntry={onInsertEntry}
-          onMoveEntry={onMoveEntry}
-          onRemoveEntry={onRemoveEntry}
-        />
-      </ModuleSection>
+      <DisbursementVoucherDetailEntryTable
+        accountingColumns={detailColumns}
+        canAddDisbursementType={canAddDisbursementType}
+        canAddResponsibilityCenter={canAddResponsibilityCenter}
+        errors={errors}
+        ewtOptions={ewtOptions}
+        disbursementAccounts={disbursementAccounts}
+        expenseRows={expenseRows}
+        isDebitMemo={isDebitMemo}
+        isMultiCheckNumber={isMultiCheckNumber}
+        isReadonly={isReadonly}
+        title="Disbursement Details"
+        onAddEntries={onAddEntries}
+        onAddDisbursementType={onAddDisbursementType}
+        onAddResponsibilityCenter={onAddResponsibilityCenter}
+        onClearEntries={onClearEntries}
+        onDisbursementTypeLookupOpen={handleDisbursementTypeLookupOpen}
+        onDuplicateEntry={onDuplicateEntry}
+        onInsertEntry={onInsertEntry}
+        onMoveEntry={onMoveEntry}
+        onRemoveEntry={onRemoveEntry}
+        onResponsibilityCenterLookupOpen={handleResponsibilityCenterLookupOpen}
+        onTaxLookupOpen={handleTaxLookupOpen}
+        responsibilityCenterOptions={responsibilityCenterOptions}
+        taxCodes={taxCodes}
+        updateExpenseEntryFields={updateExpenseEntryFields}
+        vatOptions={vatOptions}
+    />
+      <DisbursementVoucherAccountingEntryTable
+        accountingColumns={accountingColumns}
+        accountingRows={entries}
+        errors={errors}
+        isReadonly
+        title="Accounting Entries"
+        totalCredit={totalCredit}
+        totalDebit={totalDebit}
+        variance={variance}
+        onAddEntries={onAddEntries}
+        onClearEntries={onClearEntries}
+        onDuplicateEntry={onDuplicateEntry}
+        onInsertEntry={onInsertEntry}
+        onMoveEntry={onMoveEntry}
+        onRemoveEntry={onRemoveEntry}
+    />
     </div>
   );
 }

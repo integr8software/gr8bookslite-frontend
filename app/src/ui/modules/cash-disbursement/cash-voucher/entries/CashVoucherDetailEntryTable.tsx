@@ -180,6 +180,10 @@ export function CashVoucherDetailEntryTable({
 
   return (
     <ModuleDataEntry
+      sectionNumber={4}
+      integratedHeader
+      collapsible
+      collapseOnHeaderClick
       autoGrow
       addButtonLabel="Add Entry"
       title={title}

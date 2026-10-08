@@ -132,6 +132,11 @@ export function RevolvingFundAccountingEntryTable({
 
   return (
     <ModuleDataEntry
+      sectionNumber={4}
+      integratedHeader
+      collapsible
+      collapseOnHeaderClick
+      hideAddButton
       autoGrow
       title={title}
       emptyRowLabel="entry"

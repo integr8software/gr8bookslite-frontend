@@ -157,6 +157,14 @@ export function CashAdvanceDetailsFields({
             onValueChange={(value) => onUpdateField("documentDate", value)}
           />
 
+          <TransactionTextField
+            value={values.liquidationDueDate ?? ""}
+            isReadonly={isReadonly}
+            label="Liquidation Due Date"
+            type="date"
+            onValueChange={(value) => onUpdateField("liquidationDueDate", value)}
+          />
+
           <TransactionField controlId="ca-currency" label="Currency" isRequired>
             <AppAdvancedDropdown
               id="ca-currency"

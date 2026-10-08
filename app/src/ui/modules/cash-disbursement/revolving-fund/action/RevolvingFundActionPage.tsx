@@ -1,5 +1,4 @@
 "use client";
-
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
@@ -56,7 +55,6 @@ import {
 } from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
 import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
 import { fetchRevolvingFundAuditTrail } from "@/app/src/services/modules/cash-disbursement/revolving-fund/RevolvingFundApi";
-
 export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMode }) {
   const router = useRouter();
   const hasApprovalSetup = useHasActiveApprovalWorkflow("RF");
@@ -90,7 +88,6 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   });
   const relatedRfr = relatedRfrQuery.data?.data.find((record) => record.status !== RevolvingFundReplenishmentStatuses.Cancelled);
   const approvalActions = useRevolvingFundApprovalActions();
-
   const approvalTransactionsQuery = useQuery({
     queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId),
     queryFn: GetApprovalTransactions,
@@ -103,7 +100,6 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
       (transaction.referenceId === page.record?.id || transaction.referenceNo === page.record?.transactionNo),
   );
   const confirmationActions = useRevolvingFundConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page });
-
   async function handleConfirmStatusAction() {
     if (!confirmation) return;
     const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
@@ -111,7 +107,6 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
     if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
     setConfirmation(null);
   }
-
   const approvalHistoryQuery = useQuery({
     queryKey: ["approval-management", "transaction-history", "RF", page.record?.id],
     queryFn: () => GetApprovalTransactionHistory({ moduleId: "RF", referenceId: String(page.record?.id) }),
@@ -124,7 +119,6 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   });
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
   const { signatories } = useFormSignatories("RF");
-
   async function handleTrackerStepClick(step: { code: string }) {
     if (step.code !== "RFR" || page.isSubmitting) return;
     const savedRf = page.isReadonly ? page.record : await page.saveForWorkflow(RevolvingFundStatuses.ForApproval);
@@ -143,14 +137,11 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
     const existingRfrId = relatedRfr?.id ?? new URLSearchParams(window.location.search).get("workflowRfrId");
     router.push(existingRfrId ? getRevolvingFundReplenishmentViewLink(existingRfrId) : nextHref);
   }
-
   if (page.isRecordMissing) return <RevolvingFundNotFound />;
-
   function handleOpenDisbursementTypeDrawer(rowId: string) {
     setPendingDisbursementTypeItemId(rowId);
     setIsDisbursementTypeDrawerOpen(true);
   }
-
   function handleCreateDisbursementType(record?: DisbursementType) {
     void queryClient.invalidateQueries({ queryKey: DisbursementTypeQueryKeys.all() });
     if (pendingDisbursementTypeItemId) {
@@ -163,7 +154,6 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
         const disbursementAccount = record?.generatedAccounts?.find((account) => account.role === "EXPENSE") ?? record?.generatedAccounts?.[0];
         const accountCode = disbursementAccount?.accountCode || (record as unknown as { accountCode?: string })?.accountCode || "";
         const accountTitle = disbursementAccount?.accountTitle || (record as unknown as { accountTitle?: string })?.accountTitle || "";
-
         page.updateItem(pendingDisbursementTypeItemId, {
           disbursementType: name,
           type: name,
@@ -175,10 +165,8 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
     setPendingDisbursementTypeItemId(null);
     setIsDisbursementTypeDrawerOpen(false);
   }
-
   function handleCreateParty(record: PartyInformationRecord) {
     const responsibilityCenter = getRevolvingFundPartyResponsibilityCenter(record, responsibilityCenterStore.centers);
-
     page.updateField("partyCode", record.partyCodeNo);
     page.updateField("partyName", getPartyDisplayName(record));
     if (responsibilityCenter.responsibilityCenterCode || responsibilityCenter.responsibilityCenter) {
@@ -190,15 +178,12 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
     }
     setIsPartyDrawerOpen(false);
   }
-
   function handleOpenSupplierDrawer(rowId: string) {
     setPendingSupplierItemId(rowId);
     setIsSupplierDrawerOpen(true);
   }
-
   function handleCreateSupplier(record: PartyInformationRecord) {
     void queryClient.invalidateQueries({ queryKey: PartyManagementQueryKeys.all() });
-
     if (pendingSupplierItemId) {
       const currentItem = page.values.items.find((item) => item.id === pendingSupplierItemId);
       const autoFill = getRevolvingFundSupplierAutoFill(record, currentItem, {
@@ -207,18 +192,15 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
         ewtOptions,
         taxCodes,
       });
-
       page.updateItem(pendingSupplierItemId, autoFill);
     }
     setPendingSupplierItemId(null);
     setIsSupplierDrawerOpen(false);
   }
-
   function handleOpenEntryResponsibilityCenterDrawer(rowId: string) {
     setPendingResponsibilityCenterItemId(rowId);
     setIsEntryResponsibilityCenterDrawerOpen(true);
   }
-
   function handleCreateEntryResponsibilityCenter(center: ResponsibilityCenter) {
     if (pendingResponsibilityCenterItemId) {
       page.updateItem(pendingResponsibilityCenterItemId, {
@@ -229,7 +211,6 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
     setPendingResponsibilityCenterItemId(null);
     setIsEntryResponsibilityCenterDrawerOpen(false);
   }
-
   return (
     <>
       <section className="grid gap-5">
@@ -273,7 +254,6 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"
-            moduleScope="RF"
             moduleName="Revolving Fund"
             recordId={page.record?.id}
             attachments={<RevolvingFundFileAttachmentFields page={page} />}

@@ -1,6 +1,6 @@
 "use client";
-
 import { Suspense } from "react";
+import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import {
   DisbursementVoucherCopySources,
@@ -10,7 +10,6 @@ import { AccountsPayableVoucherModuleCode } from "@/app/src/constants/modules/ac
 import { WorkspaceAuditLogsHref } from "@/app/src/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { useDisbursementVoucherActionPage } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucherActionPage";
 import { useDisbursementVoucherReferenceRows } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucherReferenceRows";
-import { useTransactionAuditTrail } from "@/app/src/hooks/shared/audit-logs/useTransactionAuditTrail";
 import type {
   DisbursementVoucherActionMode,
   DisbursementVoucherActionPageState,
@@ -50,7 +49,8 @@ import { RevolvingFundWorkflowTracker } from "@/app/src/ui/modules/cash-disburse
 import { getCashAdvanceReference, useCashAdvanceWorkflowSource } from "@/app/src/hooks/modules/cash-disbursement/shared/useCashAdvanceWorkflowSource";
 import { CashAdvanceWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/CashAdvanceWorkflowTracker";
 import { useCashAdvanceWorkflowJournal } from "@/app/src/hooks/modules/cash-disbursement/shared/useCashAdvanceWorkflowJournal";
-
+import { GetApprovalTransactionHistory } from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
+import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
 export function DisbursementVoucherActionPage({ mode }: { mode: DisbursementVoucherActionMode }) {
   return (
     <Suspense fallback={<DisbursementVoucherActionSkeleton />}>
@@ -58,14 +58,11 @@ export function DisbursementVoucherActionPage({ mode }: { mode: DisbursementVouc
     </Suspense>
   );
 }
-
 function DisbursementVoucherActionInner({ mode }: { mode: DisbursementVoucherActionMode }) {
   const voucherAction = useDisbursementVoucherActionPage(mode);
-
   if (voucherAction.isRecordMissing) {
     return <DisbursementVoucherNotFound />;
   }
-
   return (
     <>
       <DisbursementVoucherActionShell voucherAction={voucherAction}>
@@ -75,7 +72,6 @@ function DisbursementVoucherActionInner({ mode }: { mode: DisbursementVoucherAct
     </>
   );
 }
-
 function DisbursementVoucherActionShell({
   children,
   voucherAction,
@@ -86,14 +82,12 @@ function DisbursementVoucherActionShell({
   if (voucherAction.isReadonly) {
     return <section className="grid min-w-0 gap-5">{children}</section>;
   }
-
   return (
     <form className="grid min-w-0 gap-5" onSubmit={voucherAction.handleSubmit}>
       {children}
     </form>
   );
 }
-
 function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: DisbursementVoucherActionPageState }) {
   const router = useRouter();
   const pettyCashSource = usePettyCashWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourcePcrId);
@@ -146,7 +140,6 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         ? getPettyCashReplenishmentViewLink(workflowPcr.id)
         : undefined)
       : undefined;
-
     return {
       moduleRefNo,
       href: linkedReference?.href ?? pcrHref,
@@ -209,43 +202,33 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     if (voucherAction.sourcePurchaseRequestNo) target.searchParams.set("workflowPurchaseRequestNo", voucherAction.sourcePurchaseRequestNo);
     router.push(`${target.pathname}${target.search}`);
   }
-  const audit = useTransactionAuditTrail(
-    "Disbursement Voucher",
-    voucherAction.existingVoucher?.id ?? voucherAction.selectedTransaction?.id,
-  );
   const auditTrailHref = `${WorkspaceAuditLogsHref}?module=${encodeURIComponent("Disbursement Voucher")}&dateRange=all`;
   const status = voucherAction.values.status;
-  const approvalHistory = [
-    {
-      label: "Voucher created",
-      detail: "Disbursement voucher was created.",
-      completed: true,
-    },
-    {
-      label: status === DisbursementVoucherStatuses.Draft ? "Submit voucher" : status === DisbursementVoucherStatuses.ForApproval ? "Submitted for approval" : "Voucher saved",
-      detail: status === DisbursementVoucherStatuses.Draft ? "Waiting for submission." : status === DisbursementVoucherStatuses.ForApproval ? "Voucher entered the approval workflow." : "Voucher was saved.",
-      completed: status !== DisbursementVoucherStatuses.Draft,
-      active: status === DisbursementVoucherStatuses.Draft,
-    },
-    {
-      label:
-        status === DisbursementVoucherStatuses.Posted
-          ? "Posted"
-          : status === DisbursementVoucherStatuses.Disapproved
-            ? "Disapproved"
-            : status === DisbursementVoucherStatuses.Cancelled
-              ? "Cancelled"
-              : "Approval routing",
-      detail:
-        status === DisbursementVoucherStatuses.ForApproval
-          ? "Waiting for an approver to be assigned."
-          : `Current transaction status: ${status}.`,
-      completed: status === DisbursementVoucherStatuses.Posted,
-      rejected: status === DisbursementVoucherStatuses.Disapproved,
-      active: status === DisbursementVoucherStatuses.ForApproval,
-    },
-  ];
-
+  const approvalHistoryQuery = useQuery({
+    queryKey: ApprovalManagementQueryKeys.transactionHistory(
+      "DV",
+      voucherAction.existingVoucher?.id ?? voucherAction.selectedTransaction?.id,
+    ),
+    queryFn: () => GetApprovalTransactionHistory({
+      moduleId: "DV",
+      referenceId: String(voucherAction.existingVoucher?.id ?? voucherAction.selectedTransaction?.id),
+    }),
+    enabled: Boolean(voucherAction.existingVoucher?.id ?? voucherAction.selectedTransaction?.id),
+  });
+  const approvalHistory = approvalHistoryQuery.isError
+    ? [{ label: "Approval history unavailable", detail: "Could not load approval activity. Try refreshing.", rejected: true }]
+    : (() => {
+        const events = (approvalHistoryQuery.data ?? [])
+          .filter((event) => /Approved|Disapproved|Approval/i.test(event.label))
+          .map((event) => ({
+            label: event.label,
+            detail: `${event.actor} · ${new Date(event.createdAt).toLocaleString()}${event.remarks ? ` · ${event.remarks}` : ""}`,
+          }));
+        return events.length
+          ? events
+          : [{ label: "No approval history", detail: "This transaction has not been submitted for approval." }];
+      })();
+  const disbursementVoucherRecordId = voucherAction.existingVoucher?.id ?? voucherAction.selectedTransaction?.id;
   return (
     <>
       <DisbursementVoucherActionHeader
@@ -411,12 +394,13 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         <ModuleApprovalAuditPanel
           compact
           layout="three-column"
+          moduleName="Disbursement Voucher"
+          recordId={disbursementVoucherRecordId}
           currentApprover={status === DisbursementVoucherStatuses.ForApproval ? "Pending approver" : "-"}
           approvalLevel={status === DisbursementVoucherStatuses.ForApproval ? "Level 1" : "-"}
           remarks={voucherAction.values.remarks}
           approvalHistory={approvalHistory}
-          auditTrail={audit.timeline}
-          auditTrailTotalCount={audit.total}
+          auditTrail={!disbursementVoucherRecordId ? [{ label: "Not saved", detail: "Audit events will appear after this voucher is saved." }] : undefined}
           auditTrailHref={auditTrailHref}
           attachments={
             <DisbursementVoucherFileAttachmentFields
@@ -430,7 +414,6 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     </>
   );
 }
-
 function DisbursementVoucherActionDialogs({ voucherAction }: { voucherAction: DisbursementVoucherActionPageState }) {
   return (
     <>
@@ -485,17 +468,14 @@ function DisbursementVoucherActionDialogs({ voucherAction }: { voucherAction: Di
     </>
   );
 }
-
 function referenceMatches(references: string | null | undefined, candidate: string): boolean {
   const normalizedCandidate = candidate.trim().toLowerCase();
   if (!normalizedCandidate || !references) return false;
-
   return references.split(/[;,]/).some((reference) => {
     const normalizedReference = reference.trim().toLowerCase();
     return normalizedReference === normalizedCandidate || normalizedReference.endsWith(`:${normalizedCandidate}`);
   });
 }
-
 function DisbursementVoucherActionSkeleton() {
   return (
     <section className="grid gap-5 p-6">

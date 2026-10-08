@@ -1,5 +1,4 @@
 "use client";
-
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -42,7 +41,6 @@ import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transactio
 import { useCashVoucherStore } from "@/app/src/hooks/modules/cash-disbursement/cash-voucher/useCashVoucher";
 import { useDisbursementVoucherStore } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
 import { getPettyCashReplenishmentReference } from "@/app/src/hooks/modules/cash-disbursement/shared/usePettyCashWorkflowSource";
-
 export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashReplenishmentActionMode }) {
   const router = useRouter();
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
@@ -88,7 +86,6 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     : linkedCashVoucher
       ? { id: linkedCashVoucher.id, no: linkedCashVoucher.voucherNo, kind: "CV" as const }
       : undefined;
-
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if ((step.code === "CV" || step.code === "DV") && step.href) {
       router.push(step.href);
@@ -108,7 +105,6 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     target.searchParams.set("workflowPcrNo", savedPcr.transactionNo);
     router.push(`${target.pathname}${target.search}`);
   }
-
   async function handleCreatePayment(kind: "CV" | "DV") {
     if (page.isSubmitting) return;
     if (!firstPettyCashVoucher) {
@@ -139,7 +135,6 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     }
     router.push(nextHref);
   }
-
   async function handleConfirmStatusAction() {
     if (!confirmation) return;
     const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
@@ -147,7 +142,6 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
     if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
     setConfirmation(null);
   }
-
   if (page.isRecordMissing) return <PettyCashReplenishmentNotFound />;
   function handleCreateParty(record: PartyInformationRecord) {
     page.selectParty(record.partyCodeNo, getPartyDisplayName(record), record);
@@ -214,8 +208,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
           onOpenResponsibilityCenterDrawer={handleOpenResponsibilityCenterDrawer}
         />
         <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel compact layout="three-column"
-            moduleScope="PCR" moduleName="Petty Cash Replenishment" recordId={page.record?.id}
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Petty Cash Replenishment" recordId={page.record?.id}
             attachments={<PettyCashReplenishmentFileAttachmentFields page={page} />}
             approvalDetails={hasApprovalSetup && page.values.status === PettyCashReplenishmentStatuses.ForApproval && approvalTransaction ?
               <PettyCashReplenishmentApprovalDetail

@@ -7,6 +7,8 @@ export function AdvancesToSuppliersFileAttachmentFields({ page }: { page: Advanc
       inputId="advances-to-suppliers-attachments"
       inputName="advancesToSuppliersAttachments"
       uploadTitle="Upload Advances to Suppliers Documents"
+      enableOcr
+      moduleCode="ATS"
       attachments={page.values.attachments}
       isReadonly={page.isReadonly}
       onAttachmentsChange={(attachments) => page.updateField("attachments", attachments)}

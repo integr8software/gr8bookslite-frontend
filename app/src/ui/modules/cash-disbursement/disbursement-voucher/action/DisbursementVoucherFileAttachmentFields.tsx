@@ -15,6 +15,8 @@ export function DisbursementVoucherFileAttachmentFields({
       inputName={inputName}
       isReadonly={isReadonly}
       uploadTitle={uploadTitle}
+      enableOcr
+      moduleCode="DV"
       onAttachmentsChange={onAttachmentsChange}
     />
   );

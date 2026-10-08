@@ -223,6 +223,7 @@ function mapCashAdvanceValuesToApi(values: CashAdvanceFormValues, options?: Cash
     costCenter: values.costCenter,
     currency: values.currency,
     documentDate: values.documentDate,
+    liquidationDueDate: values.liquidationDueDate || undefined,
     exchangeRate: values.exchangeRate,
     items: (values.items || []).filter((item) => item.partyCode.trim() || item.partyName.trim() || item.amount.trim()),
     partyCode: values.partyCode,
@@ -253,6 +254,7 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
     id: String(record.id ?? ""),
     transNo: String(record.transactionNo ?? record.transNo ?? ""),
     documentDate: String(record.documentDate ?? ""),
+    liquidationDueDate: String(record.liquidationDueDate ?? formValues?.liquidationDueDate ?? ""),
     partyCode: String(record.partyCode ?? ""),
     partyName: String(record.partyName ?? ""),
     projectCode: record.projectCode ? String(record.projectCode) : undefined,
@@ -275,6 +277,7 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
         }
       : undefined,
     status: mapCashAdvanceStatusFromApi(String(record.status ?? "")),
+    displayStatus: record.displayStatus ? String(record.displayStatus) : undefined,
     createdAt: record.createdAt ? String(record.createdAt) : undefined,
     createdBy: record.createdBy ? String(record.createdBy) : undefined,
     updatedAt: record.updatedAt ? String(record.updatedAt) : undefined,

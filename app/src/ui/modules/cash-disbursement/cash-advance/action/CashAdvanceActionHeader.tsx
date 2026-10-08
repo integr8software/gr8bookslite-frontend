@@ -72,7 +72,7 @@ export function CashAdvanceActionHeader({
         <span>
           {mode === "view" ? "View" : "Edit"} Cash Advance | {recordLabel}
         </span>
-        {record?.status ? <ModuleStatusBadge status={record.status} /> : null}
+        {record?.status ? <ModuleStatusBadge status={record.displayStatus ?? record.status} /> : null}
       </span>
     );
 

@@ -7,6 +7,8 @@ export function RevolvingFundReplenishmentFileAttachmentFields({ page }: { page:
       inputId="revolving-fund-replenishment-attachments"
       inputName="revolvingFundFundReplenishmentAttachments"
       uploadTitle="Upload Revolving Fund Replenishment Documents"
+      enableOcr
+      moduleCode="RFR"
       attachments={page.values.attachments}
       isReadonly={page.isReadonly}
       onAttachmentsChange={(attachments) => page.updateField("attachments", attachments)}

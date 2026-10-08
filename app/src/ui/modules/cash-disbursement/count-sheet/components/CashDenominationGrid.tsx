@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import type { PettyCashCountDenominationItem } from "@/app/src/types/modules/cash-disbursement/count-sheet/PettyCashCountSheetTypes";
+import type { PettyCashCountDenominationItem } from "@/app/src/types/modules/cash-disbursement/count-sheet/CountSheetTypes";
 import { formatCurrency } from "@/app/src/utils/currency.util";
 
 type CashDenominationGridProps = {

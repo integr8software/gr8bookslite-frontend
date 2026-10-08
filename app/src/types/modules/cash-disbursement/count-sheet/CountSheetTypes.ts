@@ -23,7 +23,7 @@ export type PettyCashCountVoucherItem = {
   amount: number;
 };
 
-export type PettyCashCountSheetRecord = {
+export type CountSheetRecord = {
   id: string;
   sheetNo: string;
   temporarySheetNo?: string | null;
@@ -65,7 +65,7 @@ export type PettyCashCountSheetRecord = {
   updatedAt?: string | null;
 };
 
-export type PettyCashCountSheetFormValues = {
+export type CountSheetFormValues = {
   id?: string;
   sheetNo: string;
   countDate: string;

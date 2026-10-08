@@ -307,7 +307,7 @@ const lines: CustomizeReportLine[] = [
   line("sig-line-app", 560, 852, 200, false, 1, "#64748b"),
 ];
 
-export const PettyCashCountSheetStandardDocumentPreset: CustomizeReportLayout = {
+export const CountSheetStandardDocumentPreset: CustomizeReportLayout = {
   fields,
   lines,
   pageSetup,

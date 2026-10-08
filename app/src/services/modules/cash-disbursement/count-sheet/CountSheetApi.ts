@@ -1,38 +1,38 @@
 "use client";
 
 import {
-  pettyCashCountSheetControllerCreate0V1,
-  pettyCashCountSheetControllerDelete0V1,
-  pettyCashCountSheetControllerFindAll0V1,
-  pettyCashCountSheetControllerFindOne0V1,
-  pettyCashCountSheetControllerFindUnreimbursedPcvs0V1,
-  pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1,
-  pettyCashCountSheetControllerGetDefaultBank0V1,
-  pettyCashCountSheetControllerSuggestSheetNumber0V1,
-  pettyCashCountSheetControllerUpdate0V1,
+  countSheetControllerCreateV1,
+  countSheetControllerDeleteV1,
+  countSheetControllerFindAllV1,
+  countSheetControllerFindOneV1,
+  countSheetControllerFindUnreimbursedPcvsV1,
+  countSheetControllerFindUnreimbursedRevolvingFundsV1,
+  countSheetControllerGetDefaultBankV1,
+  countSheetControllerSuggestSheetNumberV1,
+  countSheetControllerUpdateV1,
 } from "@/app/src/generated/api/count-sheet/count-sheet";
 import type {
-  CreatePettyCashCountSheetDto,
-  PettyCashCountSheetControllerFindAll0V1Params,
+  CreateCountSheetDto,
+  CountSheetControllerFindAllV1Params,
 } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 import type {
-  PettyCashCountSheetFormValues,
-  PettyCashCountSheetRecord,
+  CountSheetFormValues,
+  CountSheetRecord,
   PettyCashCountVoucherItem,
-} from "@/app/src/types/modules/cash-disbursement/count-sheet/PettyCashCountSheetTypes";
+} from "@/app/src/types/modules/cash-disbursement/count-sheet/CountSheetTypes";
 
-export async function fetchPettyCashCountSheetList(params?: PettyCashCountSheetControllerFindAll0V1Params): Promise<{
-  records: PettyCashCountSheetRecord[];
+export async function fetchCountSheetList(params?: CountSheetControllerFindAllV1Params): Promise<{
+  records: CountSheetRecord[];
   pagination: { page: number; limit: number; total: number; totalPages: number };
 }> {
-  return pettyCashCountSheetControllerFindAll0V1(params);
+  return countSheetControllerFindAllV1(params);
 }
 
-export async function fetchPettyCashCountSheetById(id: string): Promise<PettyCashCountSheetRecord> {
-  return pettyCashCountSheetControllerFindOne0V1(id);
+export async function fetchCountSheetById(id: string): Promise<CountSheetRecord> {
+  return countSheetControllerFindOneV1(id);
 }
 
-function toCreateDto(values: PettyCashCountSheetFormValues): CreatePettyCashCountSheetDto {
+function toCreateDto(values: CountSheetFormValues): CreateCountSheetDto {
   return {
     sheetNo: values.sheetNo,
     countDate: values.countDate,
@@ -65,30 +65,30 @@ function toCreateDto(values: PettyCashCountSheetFormValues): CreatePettyCashCoun
   };
 }
 
-export async function createPettyCashCountSheet(values: PettyCashCountSheetFormValues): Promise<PettyCashCountSheetRecord> {
-  return pettyCashCountSheetControllerCreate0V1(toCreateDto(values));
+export async function createCountSheet(values: CountSheetFormValues): Promise<CountSheetRecord> {
+  return countSheetControllerCreateV1(toCreateDto(values));
 }
 
-export async function updatePettyCashCountSheet(id: string, values: PettyCashCountSheetFormValues): Promise<PettyCashCountSheetRecord> {
-  return pettyCashCountSheetControllerUpdate0V1(id, toCreateDto(values));
+export async function updateCountSheet(id: string, values: CountSheetFormValues): Promise<CountSheetRecord> {
+  return countSheetControllerUpdateV1(id, toCreateDto(values));
 }
 
-export async function deletePettyCashCountSheet(id: string): Promise<{ message: string }> {
-  return pettyCashCountSheetControllerDelete0V1(id);
+export async function deleteCountSheet(id: string): Promise<{ message: string }> {
+  return countSheetControllerDeleteV1(id);
 }
 
 export async function fetchSuggestedSheetNumber(branchUnitId?: number): Promise<{ sheetNo: string; temporarySheetNo?: string }> {
-  return pettyCashCountSheetControllerSuggestSheetNumber0V1({ branchUnitId });
+  return countSheetControllerSuggestSheetNumberV1({ branchUnitId });
 }
 
 export async function fetchDefaultBank(): Promise<{ defaultBank: string | null }> {
-  return pettyCashCountSheetControllerGetDefaultBank0V1();
+  return countSheetControllerGetDefaultBankV1();
 }
 
 export async function fetchUnreimbursedPcvs(search?: string): Promise<{ records: PettyCashCountVoucherItem[] }> {
-  return pettyCashCountSheetControllerFindUnreimbursedPcvs0V1({ search });
+  return countSheetControllerFindUnreimbursedPcvsV1({ search });
 }
 
 export async function fetchUnreimbursedRevolvingFunds(search?: string): Promise<{ records: PettyCashCountVoucherItem[] }> {
-  return pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1({ search });
+  return countSheetControllerFindUnreimbursedRevolvingFundsV1({ search });
 }

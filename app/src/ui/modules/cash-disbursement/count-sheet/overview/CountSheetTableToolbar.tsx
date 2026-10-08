@@ -1,9 +1,9 @@
-import type { usePettyCashCountSheetReport } from "@/app/src/hooks/modules/cash-disbursement/count-sheet/usePettyCashCountSheetReport";
+import type { useCountSheetReport } from "@/app/src/hooks/modules/cash-disbursement/count-sheet/useCountSheetReport";
 import { AmountRangePicker } from "@/app/src/ui/shared/amount-range-picker/AmountRangePicker";
 import { DateRangePicker } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
 import { ModuleTableColumnVisibilityButton, ModuleTableFilterSelect, ModuleTableResetButton, ModuleTableSearch, ModuleTableToolbar } from "@/app/src/ui/shared/module/module-table/ModuleTableToolbar";
 
-type CountSheetTableState = ReturnType<typeof usePettyCashCountSheetReport>;
+type CountSheetTableState = ReturnType<typeof useCountSheetReport>;
 
 export function CountSheetTableToolbar({ page }: { page: CountSheetTableState }) {
   return (

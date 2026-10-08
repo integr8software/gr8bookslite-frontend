@@ -128,7 +128,7 @@ const BackendReportModuleCodes: Partial<Record<string, string>> = {
   "cash-disbursement-cash-advance": "CA",
   "cash-disbursement-petty-cash-voucher": "PCV",
   "cash-disbursement-petty-cash-replenishment": "PCR",
-  "cash-disbursement-count-sheet": "PCCS",
+  "cash-disbursement-count-sheet": "CS",
   "cash-disbursement-revolving-fund": "RF",
   "cash-disbursement-revolving-fund-replenishment": "RFR",
   "cash-disbursement-request-for-payment": "RFP",

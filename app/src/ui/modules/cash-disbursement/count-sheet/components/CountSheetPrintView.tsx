@@ -3,10 +3,10 @@
 import React from "react";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
-import type { PettyCashCountSheetFormValues, PettyCashCountSheetRecord } from "@/app/src/types/modules/cash-disbursement/count-sheet/PettyCashCountSheetTypes";
+import type { CountSheetFormValues, CountSheetRecord } from "@/app/src/types/modules/cash-disbursement/count-sheet/CountSheetTypes";
 
-type PettyCashCountSheetPrintViewProps = {
-  data: PettyCashCountSheetFormValues | PettyCashCountSheetRecord;
+type CountSheetPrintViewProps = {
+  data: CountSheetFormValues | CountSheetRecord;
   companyName?: string;
   companyAddress?: string;
   companyTin?: string;
@@ -14,13 +14,13 @@ type PettyCashCountSheetPrintViewProps = {
   logoUrl?: string;
 };
 
-export function PettyCashCountSheetPrintView({
+export function CountSheetPrintView({
   data,
   companyName = "",
   companyAddress = "",
   companyTin = "",
   companyContact = "",
-}: PettyCashCountSheetPrintViewProps) {
+}: CountSheetPrintViewProps) {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
   const isOver = data.overShortAmount > 0;
@@ -30,7 +30,7 @@ export function PettyCashCountSheetPrintView({
     ? new Date(`${data.countDate.slice(0, 10)}T00:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
     : "";
   const signatoryDateTime = (field: "preparedAt" | "witnessedAt" | "approvedAt") => {
-    const value = field in data ? (data as PettyCashCountSheetRecord)[field] : null;
+    const value = field in data ? (data as CountSheetRecord)[field] : null;
     return value
       ? new Date(value).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" })
       : `${countDate} ${data.countTime}`;

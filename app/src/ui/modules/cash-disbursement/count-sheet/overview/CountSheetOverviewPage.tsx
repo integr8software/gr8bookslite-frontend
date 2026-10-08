@@ -2,19 +2,19 @@
 
 import { FileText, Landmark, Plus, Printer, RefreshCw, Search, Wallet } from "lucide-react";
 import Link from "next/link";
-import { PettyCashCountSheetAddLink, PettyCashCountSheetListLink, PettyCashCountSheetPaginationStorageKey } from "@/app/src/constants/modules/cash-disbursement/count-sheet/PettyCashCountSheetConstants";
-import { usePettyCashCountSheetReport } from "@/app/src/hooks/modules/cash-disbursement/count-sheet/usePettyCashCountSheetReport";
+import { CountSheetAddLink, CountSheetListLink, CountSheetPaginationStorageKey } from "@/app/src/constants/modules/cash-disbursement/count-sheet/CountSheetConstants";
+import { useCountSheetReport } from "@/app/src/hooks/modules/cash-disbursement/count-sheet/useCountSheetReport";
 import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
-import { PettyCashCountSheetPrintView } from "../components/PettyCashCountSheetPrintView";
+import { CountSheetPrintView } from "../components/CountSheetPrintView";
 import { CountSheetTableToolbar } from "./CountSheetTableToolbar";
-import { PettyCashCountSheetReportRow } from "./PettyCashCountSheetReportRow";
+import { CountSheetReportRow } from "./CountSheetReportRow";
 
 const money = (value: number) => `₱${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export function PettyCashCountSheetOverviewPage() {
-  const page = usePettyCashCountSheetReport();
+export function CountSheetOverviewPage() {
+  const page = useCountSheetReport();
   const total = (field: "totalCashAndChecks" | "totalOutstandingPcvs" | "overShortAmount") =>
     page.filteredRecords.reduce((sum, record) => sum + record[field], 0);
   const netOverShort = total("overShortAmount");
@@ -27,7 +27,7 @@ export function PettyCashCountSheetOverviewPage() {
         title="Count Sheet"
         description="Count funds and review reconciliation reports."
         eyebrow={<><Landmark className="h-3.5 w-3.5" aria-hidden="true" /> Cash disbursement reports</>}
-        actions={<Link href={PettyCashCountSheetAddLink} className="inline-flex items-center gap-1.5 rounded-md bg-skyblue px-4 py-2 text-sm font-semibold text-white"><Plus className="h-4 w-4" aria-hidden="true" /> New Count Sheet</Link>}
+        actions={<Link href={CountSheetAddLink} className="inline-flex items-center gap-1.5 rounded-md bg-skyblue px-4 py-2 text-sm font-semibold text-white"><Plus className="h-4 w-4" aria-hidden="true" /> New Count Sheet</Link>}
       />
 
       <ModuleStatisticCards compact isLoading={page.isLoading} items={[
@@ -55,12 +55,12 @@ export function PettyCashCountSheetOverviewPage() {
         lastSyncedAt={page.lastSyncedAt}
         minWidthClassName="min-w-full"
         paginationLabel="count sheets"
-        paginationStorageKey={PettyCashCountSheetPaginationStorageKey}
+        paginationStorageKey={CountSheetPaginationStorageKey}
         table={page.table}
         tableTitle="Count Sheet Reports"
         toolbar={<CountSheetTableToolbar page={page} />}
         useColumnSizing
-        renderRow={(row) => <PettyCashCountSheetReportRow key={row.id} row={row} onPreview={page.setSelectedRecord} onDeleted={page.refreshRecords} />}
+        renderRow={(row) => <CountSheetReportRow key={row.id} row={row} onPreview={page.setSelectedRecord} onDeleted={page.refreshRecords} />}
       />
       </div>
 
@@ -71,11 +71,11 @@ export function PettyCashCountSheetOverviewPage() {
               <strong className="text-sm text-darknavy">{page.selectedRecord.sheetNo}</strong>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1.5 rounded-md bg-skyblue px-3 py-2 text-sm font-semibold text-white"><Printer className="h-4 w-4" aria-hidden="true" /> Print</button>
-                <Link href={`${PettyCashCountSheetListLink}/edit/${page.selectedRecord.id}`} className="rounded-md border border-darknavy/15 px-3 py-2 text-sm font-semibold text-darknavy">Edit</Link>
+                <Link href={`${CountSheetListLink}/edit/${page.selectedRecord.id}`} className="rounded-md border border-darknavy/15 px-3 py-2 text-sm font-semibold text-darknavy">Edit</Link>
                 <button type="button" onClick={() => page.setSelectedRecord(null)} className="rounded-md border border-darknavy/15 px-3 py-2 text-sm font-semibold text-darknavy">Close</button>
               </div>
             </div>
-            <div className="overflow-auto p-4 print:overflow-visible print:p-0"><PettyCashCountSheetPrintView data={page.selectedRecord} /></div>
+            <div className="overflow-auto p-4 print:overflow-visible print:p-0"><CountSheetPrintView data={page.selectedRecord} /></div>
           </div>
         </div>
       ) : null}

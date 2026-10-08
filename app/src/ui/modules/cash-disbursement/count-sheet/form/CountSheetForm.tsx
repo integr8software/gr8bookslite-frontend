@@ -7,37 +7,37 @@ import toast from "react-hot-toast";
 import type {
   PettyCashCountCheckItem,
   PettyCashCountDenominationItem,
-  PettyCashCountSheetFormValues,
+  CountSheetFormValues,
   PettyCashCountVoucherItem,
-} from "@/app/src/types/modules/cash-disbursement/count-sheet/PettyCashCountSheetTypes";
+} from "@/app/src/types/modules/cash-disbursement/count-sheet/CountSheetTypes";
 import {
-  DefaultPettyCashCountSheetFormValues,
-  PettyCashCountSheetListLink,
-} from "@/app/src/constants/modules/cash-disbursement/count-sheet/PettyCashCountSheetConstants";
+  DefaultCountSheetFormValues,
+  CountSheetListLink,
+} from "@/app/src/constants/modules/cash-disbursement/count-sheet/CountSheetConstants";
 import {
-  createPettyCashCountSheet,
+  createCountSheet,
   fetchDefaultBank,
   fetchSuggestedSheetNumber,
-  updatePettyCashCountSheet,
-} from "@/app/src/services/modules/cash-disbursement/count-sheet/PettyCashCountSheetApi";
+  updateCountSheet,
+} from "@/app/src/services/modules/cash-disbursement/count-sheet/CountSheetApi";
 import { CashDenominationGrid } from "../components/CashDenominationGrid";
 import { ChecksOnHandGrid } from "../components/ChecksOnHandGrid";
 import { UnreimbursedPcvModal } from "../components/UnreimbursedPcvModal";
 import { CountSheetSummaryCard } from "../components/CountSheetSummaryCard";
-import { PettyCashCountSheetPrintView } from "../components/PettyCashCountSheetPrintView";
+import { CountSheetPrintView } from "../components/CountSheetPrintView";
 
-type PettyCashCountSheetFormProps = {
-  initialValues?: PettyCashCountSheetFormValues;
+type CountSheetFormProps = {
+  initialValues?: CountSheetFormValues;
   isEdit?: boolean;
 };
 
-export function PettyCashCountSheetForm({
+export function CountSheetForm({
   initialValues,
   isEdit = false,
-}: PettyCashCountSheetFormProps) {
+}: CountSheetFormProps) {
   const router = useRouter();
-  const [form, setForm] = useState<PettyCashCountSheetFormValues>(
-    initialValues || { ...DefaultPettyCashCountSheetFormValues },
+  const [form, setForm] = useState<CountSheetFormValues>(
+    initialValues || { ...DefaultCountSheetFormValues },
   );
   const [defaultBank, setDefaultBank] = useState<string | null>(null);
   const [isPcvModalOpen, setIsPcvModalOpen] = useState(false);
@@ -143,7 +143,7 @@ export function PettyCashCountSheetForm({
 
     try {
       setIsSubmitting(true);
-      const payload: PettyCashCountSheetFormValues = {
+      const payload: CountSheetFormValues = {
         ...form,
         totalCashOnHand,
         totalChecksOnHand,
@@ -155,13 +155,13 @@ export function PettyCashCountSheetForm({
       };
 
       if (isEdit && form.id) {
-        await updatePettyCashCountSheet(form.id, payload);
+        await updateCountSheet(form.id, payload);
         toast.success("Count sheet updated successfully.");
       } else {
-        await createPettyCashCountSheet(payload);
+        await createCountSheet(payload);
         toast.success("Count sheet saved successfully.");
       }
-      router.push(PettyCashCountSheetListLink);
+      router.push(CountSheetListLink);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to save count sheet.");
     } finally {
@@ -176,7 +176,7 @@ export function PettyCashCountSheetForm({
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => router.push(PettyCashCountSheetListLink)}
+            onClick={() => router.push(CountSheetListLink)}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-md border border-slate-200 hover:bg-slate-50 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -231,7 +231,7 @@ export function PettyCashCountSheetForm({
             <input
               type="text"
               value={form.sheetNo}
-              placeholder="PCCS-2026-000001"
+              placeholder="CS-2026-000001"
               onChange={(e) => setForm({ ...form, sheetNo: e.target.value })}
               className="w-full py-1.5 px-3 border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 font-medium text-slate-800"
             />
@@ -243,7 +243,7 @@ export function PettyCashCountSheetForm({
               id="count-sheet-fund-type"
               value={form.fundType}
               onChange={(event) => {
-                const fundType = event.target.value as PettyCashCountSheetFormValues["fundType"];
+                const fundType = event.target.value as CountSheetFormValues["fundType"];
                 setForm((previous) => ({
                   ...previous,
                   fundType,
@@ -533,7 +533,7 @@ export function PettyCashCountSheetForm({
               </div>
             </div>
             <div className="overflow-auto p-4 flex-1 print:p-0 print:overflow-visible">
-              <PettyCashCountSheetPrintView
+              <CountSheetPrintView
                 data={{
                   ...form,
                   totalCashOnHand,

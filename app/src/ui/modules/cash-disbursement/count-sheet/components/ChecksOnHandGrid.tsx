@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Plus, Trash2 } from "lucide-react";
-import type { PettyCashCountCheckItem } from "@/app/src/types/modules/cash-disbursement/count-sheet/PettyCashCountSheetTypes";
+import type { PettyCashCountCheckItem } from "@/app/src/types/modules/cash-disbursement/count-sheet/CountSheetTypes";
 
 type ChecksOnHandGridProps = {
   checks: PettyCashCountCheckItem[];

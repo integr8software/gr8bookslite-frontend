@@ -85,7 +85,7 @@ export function MapUserModulesToNavigation(items: AuthUserModuleItem[]): MainNav
 }
 
 function mapItem(item: AuthUserModuleItem): MainNavigationItem {
-  if (item.moduleCode === "PCCS" || item.key === "cash-disbursement-petty-cash-count-sheet") {
+  if (item.moduleCode === "CS" || item.key === "cash-disbursement-petty-cash-count-sheet") {
     return {
       key: "cash-disbursement-count-sheet",
       label: "Count Sheet",

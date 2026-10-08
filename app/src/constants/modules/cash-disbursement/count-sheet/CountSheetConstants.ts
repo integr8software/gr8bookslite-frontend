@@ -1,17 +1,17 @@
-import { PettyCashCountDenominationItem, PettyCashCountSheetFormValues } from "@/app/src/types/modules/cash-disbursement/count-sheet/PettyCashCountSheetTypes";
+import { PettyCashCountDenominationItem, CountSheetFormValues } from "@/app/src/types/modules/cash-disbursement/count-sheet/CountSheetTypes";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
-import type { PettyCashCountSheetRecord } from "@/app/src/types/modules/cash-disbursement/count-sheet/PettyCashCountSheetTypes";
+import type { CountSheetRecord } from "@/app/src/types/modules/cash-disbursement/count-sheet/CountSheetTypes";
 
-export const PettyCashCountSheetModuleCode = "PCCS";
-export const PettyCashCountSheetModuleTitle = "Count Sheet";
-export const PettyCashCountSheetListLink = "/cash-disbursement/count-sheet";
-export const PettyCashCountSheetAddLink = "/cash-disbursement/count-sheet/add";
-export const PettyCashCountSheetPaginationStorageKey = "gr8booksneo.pccs.pagination.v1";
+export const CountSheetModuleCode = "CS";
+export const CountSheetModuleTitle = "Count Sheet";
+export const CountSheetListLink = "/cash-disbursement/count-sheet";
+export const CountSheetAddLink = "/cash-disbursement/count-sheet/add";
+export const CountSheetPaginationStorageKey = "gr8booksneo.pccs.pagination.v1";
 export const CountSheetTablePreferencesStorageKey = "gr8booksneo:count-sheet:table-preferences";
 export const CountSheetTablePreferencesModuleKey = "cash-disbursement:count-sheet";
 export const CountSheetDefaultSorting: SortingState = [{ id: "countDate", desc: true }];
 
-export const PettyCashCountSheetReportColumns: ColumnDef<PettyCashCountSheetRecord>[] = [
+export const CountSheetReportColumns: ColumnDef<CountSheetRecord>[] = [
   { accessorKey: "sheetNo", header: "Sheet No.", size: 145, meta: { label: "Sheet No." } },
   { accessorKey: "countDate", header: "Count Date", size: 125, meta: { label: "Count Date" } },
   { accessorKey: "fundType", header: "Fund Type", size: 125, meta: { label: "Fund Type" } },
@@ -30,7 +30,7 @@ export const PettyCashCountSheetReportColumns: ColumnDef<PettyCashCountSheetReco
   { id: "actions", header: "Actions", enableHiding: false, enableSorting: false, size: 135, meta: { label: "Actions", className: "text-center" } },
 ];
 
-export const CountSheetDefaultColumnOrder = PettyCashCountSheetReportColumns.map((column) => column.id ?? ("accessorKey" in column ? String(column.accessorKey) : ""));
+export const CountSheetDefaultColumnOrder = CountSheetReportColumns.map((column) => column.id ?? ("accessorKey" in column ? String(column.accessorKey) : ""));
 export const CountSheetDefaultColumnVisibility: Record<string, boolean> = {
   sheetNo: true,
   countDate: true,
@@ -63,7 +63,7 @@ export const DefaultStandardDenominations: PettyCashCountDenominationItem[] = [
   { denomination: 0.25,   label: "0.25",     quantity: 0, amount: 0 },
 ];
 
-export const DefaultPettyCashCountSheetFormValues: PettyCashCountSheetFormValues = {
+export const DefaultCountSheetFormValues: CountSheetFormValues = {
   sheetNo: "",
   countDate: new Date().toISOString().slice(0, 10),
   countTime: "02:00 PM",

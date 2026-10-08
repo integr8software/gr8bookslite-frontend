@@ -19,7 +19,7 @@ import { RevolvingFundStandardDocumentPreset } from "@/app/src/data/modules/cash
 import { RevolvingFundReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentStandardDocumentPreset";
 import { CashVoucherStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherStandardDocumentPreset";
 import { PettyCashReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
-import { PettyCashCountSheetStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashCountSheetStandardDocumentPreset";
+import { CountSheetStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/CountSheetStandardDocumentPreset";
 import { DisbursementVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/DisbursementVoucherStandardDocumentPreset";
 import { CashAdvanceStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/cash-advance/CashAdvanceStandardDocumentPreset";
 import { RequestForPaymentStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/request-for-payment/RequestForPaymentStandardDocumentPreset";
@@ -3106,7 +3106,7 @@ export function getDefaultCustomizeReportLayout(reportId?: string | null): Custo
     return PettyCashReplenishmentModulePreset;
   }
   if (reportId === "cash-disbursement-count-sheet" || reportId === "cash-disbursement-petty-cash-count-sheet") {
-    return PettyCashCountSheetStandardDocumentPreset;
+    return CountSheetStandardDocumentPreset;
   }
   if (reportId === "cash-disbursement-revolving-fund") {
     return RevolvingFundStandardDocumentPreset;
@@ -3223,10 +3223,10 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
   {
     id: "cash-disbursement-count-sheet",
     label: "Count Sheet",
-    moduleCode: "PCCS",
+    moduleCode: "CS",
     category: "Cash Disbursement",
     reportTitle: "Count Sheet",
-    documentPrefix: "PCCS",
+    documentPrefix: "CS",
   },
   {
     id: "cash-disbursement-revolving-fund",
@@ -4433,7 +4433,7 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
       ? {
           ...template,
           description: "Count sheet with cash denominations, checks on hand, unreimbursed PCVs, and fund reconciliation.",
-          layout: PettyCashCountSheetStandardDocumentPreset,
+          layout: CountSheetStandardDocumentPreset,
         }
       : template.id === "standard-document" && reportId === "purchasing-purchase-order"
         ? {

@@ -7685,7 +7685,7 @@ export interface PreviewCustomizedReportDto {
   requestForPaymentId?: string;
   /** Advances To Suppliers ID. Required when moduleCode is ATS. */
   advancesToSuppliersId?: string;
-  /** Petty Cash Count Sheet ID. Required when moduleCode is PCCS. */
+  /** Count Sheet ID. Required when moduleCode is CS. */
   pettyCashCountSheetId?: string;
   /** @minimum 1 */
   branchUnitId?: number;
@@ -13933,6 +13933,79 @@ export interface UpdateAdvanceToSupplierStatusDto {
   reason?: string;
 }
 
+export type CashAdvanceLiquidationLineDtoEntrySide = typeof CashAdvanceLiquidationLineDtoEntrySide[keyof typeof CashAdvanceLiquidationLineDtoEntrySide];
+
+
+export const CashAdvanceLiquidationLineDtoEntrySide = {
+  DEBIT: 'DEBIT',
+  CREDIT: 'CREDIT',
+} as const;
+
+export interface CashAdvanceLiquidationLineDto {
+  accountId: string;
+  /** @pattern ^\d+(\.\d{1,2})?$ */
+  amount: string;
+  entrySide?: CashAdvanceLiquidationLineDtoEntrySide;
+  /** @maxLength 500 */
+  particulars?: string;
+  /** @maxLength 255 */
+  evidenceRef?: string;
+}
+
+export interface CreateCashAdvanceLiquidationDto {
+  isFinal: boolean;
+  /** @maxLength 500 */
+  remarks?: string;
+  lines: CashAdvanceLiquidationLineDto[];
+}
+
+export type CashAdvanceLiquidationTransitionDtoStatus = typeof CashAdvanceLiquidationTransitionDtoStatus[keyof typeof CashAdvanceLiquidationTransitionDtoStatus];
+
+
+export const CashAdvanceLiquidationTransitionDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_REVIEW: 'FOR_REVIEW',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  RETURNED_FOR_CORRECTION: 'RETURNED_FOR_CORRECTION',
+  APPROVED: 'APPROVED',
+  POSTED: 'POSTED',
+  REJECTED: 'REJECTED',
+  REVERSED: 'REVERSED',
+} as const;
+
+export interface CashAdvanceLiquidationTransitionDto {
+  status: CashAdvanceLiquidationTransitionDtoStatus;
+}
+
+export type LinkCashAdvanceDocumentDtoDocumentType = typeof LinkCashAdvanceDocumentDtoDocumentType[keyof typeof LinkCashAdvanceDocumentDtoDocumentType];
+
+
+export const LinkCashAdvanceDocumentDtoDocumentType = {
+  CV: 'CV',
+  DV: 'DV',
+  AR: 'AR',
+} as const;
+
+export type LinkCashAdvanceDocumentDtoPurpose = typeof LinkCashAdvanceDocumentDtoPurpose[keyof typeof LinkCashAdvanceDocumentDtoPurpose];
+
+
+export const LinkCashAdvanceDocumentDtoPurpose = {
+  ADVANCE_RELEASE: 'ADVANCE_RELEASE',
+  REIMBURSEMENT: 'REIMBURSEMENT',
+  REFUND: 'REFUND',
+} as const;
+
+export interface LinkCashAdvanceDocumentDto {
+  documentType: LinkCashAdvanceDocumentDtoDocumentType;
+  documentId: string;
+  purpose: LinkCashAdvanceDocumentDtoPurpose;
+}
+
+export interface CancelCashAdvanceReleaseDto {
+  /** @pattern ^\d+(\.\d{1,2})?$ */
+  amount: string;
+}
+
 export interface CashAdvanceItemDto {
   id?: string;
   partyCode?: string;
@@ -13991,6 +14064,8 @@ export interface CreateCashAdvanceDto {
   currency?: string;
   exchangeRate?: string;
   documentDate: string;
+  /** Liquidation due date */
+  liquidationDueDate?: string;
   transactionNo?: string;
   /** Legacy alias for transactionNo */
   transNo?: string;
@@ -14190,6 +14265,8 @@ export interface UpdateCashAdvanceDto {
   currency?: string;
   exchangeRate?: string;
   documentDate: string;
+  /** Liquidation due date */
+  liquidationDueDate?: string;
   transactionNo?: string;
   /** Legacy alias for transactionNo */
   transNo?: string;
@@ -17277,16 +17354,16 @@ export interface CountSheetListResponseDto {
   pagination: CountSheetPaginationDto;
 }
 
-export type CreatePettyCashCountSheetDtoFundType = typeof CreatePettyCashCountSheetDtoFundType[keyof typeof CreatePettyCashCountSheetDtoFundType];
+export type CreateCountSheetDtoFundType = typeof CreateCountSheetDtoFundType[keyof typeof CreateCountSheetDtoFundType];
 
 
-export const CreatePettyCashCountSheetDtoFundType = {
+export const CreateCountSheetDtoFundType = {
   PETTY_CASH: 'PETTY_CASH',
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
 
-export interface CreatePettyCashCountSheetDto {
-  fundType?: CreatePettyCashCountSheetDtoFundType;
+export interface CreateCountSheetDto {
+  fundType?: CreateCountSheetDtoFundType;
   /** Branch Unit ID */
   branchUnitId?: number;
   /**
@@ -17360,16 +17437,16 @@ export interface CreatePettyCashCountSheetDto {
   vouchers: CountVoucherItemDto[];
 }
 
-export type UpdatePettyCashCountSheetDtoFundType = typeof UpdatePettyCashCountSheetDtoFundType[keyof typeof UpdatePettyCashCountSheetDtoFundType];
+export type UpdateCountSheetDtoFundType = typeof UpdateCountSheetDtoFundType[keyof typeof UpdateCountSheetDtoFundType];
 
 
-export const UpdatePettyCashCountSheetDtoFundType = {
+export const UpdateCountSheetDtoFundType = {
   PETTY_CASH: 'PETTY_CASH',
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
 
-export interface UpdatePettyCashCountSheetDto {
-  fundType?: UpdatePettyCashCountSheetDtoFundType;
+export interface UpdateCountSheetDto {
+  fundType?: UpdateCountSheetDtoFundType;
   /** Branch Unit ID */
   branchUnitId?: number;
   /**
@@ -25495,31 +25572,19 @@ export type PettyCashReplenishmentControllerRecordViewV1Params = {
 mode?: string;
 };
 
-export type PettyCashCountSheetControllerSuggestSheetNumber0V1Params = {
+export type CountSheetControllerSuggestSheetNumberV1Params = {
 branchUnitId?: number;
 };
 
-export type PettyCashCountSheetControllerSuggestSheetNumber1V1Params = {
-branchUnitId?: number;
-};
-
-export type PettyCashCountSheetControllerFindUnreimbursedPcvs0V1Params = {
+export type CountSheetControllerFindUnreimbursedPcvsV1Params = {
 search?: string;
 };
 
-export type PettyCashCountSheetControllerFindUnreimbursedPcvs1V1Params = {
+export type CountSheetControllerFindUnreimbursedRevolvingFundsV1Params = {
 search?: string;
 };
 
-export type PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1Params = {
-search?: string;
-};
-
-export type PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1Params = {
-search?: string;
-};
-
-export type PettyCashCountSheetControllerFindAll0V1Params = {
+export type CountSheetControllerFindAllV1Params = {
 /**
  * Page number
  * @minimum 1
@@ -25557,62 +25622,13 @@ sortBy?: string;
 /**
  * Sort direction
  */
-sortOrder?: PettyCashCountSheetControllerFindAll0V1SortOrder;
+sortOrder?: CountSheetControllerFindAllV1SortOrder;
 };
 
-export type PettyCashCountSheetControllerFindAll0V1SortOrder = typeof PettyCashCountSheetControllerFindAll0V1SortOrder[keyof typeof PettyCashCountSheetControllerFindAll0V1SortOrder];
+export type CountSheetControllerFindAllV1SortOrder = typeof CountSheetControllerFindAllV1SortOrder[keyof typeof CountSheetControllerFindAllV1SortOrder];
 
 
-export const PettyCashCountSheetControllerFindAll0V1SortOrder = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
-export type PettyCashCountSheetControllerFindAll1V1Params = {
-/**
- * Page number
- * @minimum 1
- */
-page?: number;
-/**
- * Limit per page
- * @minimum 1
- */
-limit?: number;
-/**
- * Search term
- */
-search?: string;
-/**
- * Status filter
- */
-status?: string;
-/**
- * Start date filter (YYYY-MM-DD)
- */
-startDate?: string;
-/**
- * End date filter (YYYY-MM-DD)
- */
-endDate?: string;
-/**
- * Branch Unit ID filter
- */
-branchUnitId?: number;
-/**
- * Sort column
- */
-sortBy?: string;
-/**
- * Sort direction
- */
-sortOrder?: PettyCashCountSheetControllerFindAll1V1SortOrder;
-};
-
-export type PettyCashCountSheetControllerFindAll1V1SortOrder = typeof PettyCashCountSheetControllerFindAll1V1SortOrder[keyof typeof PettyCashCountSheetControllerFindAll1V1SortOrder];
-
-
-export const PettyCashCountSheetControllerFindAll1V1SortOrder = {
+export const CountSheetControllerFindAllV1SortOrder = {
   asc: 'asc',
   desc: 'desc',
 } as const;

@@ -13,7 +13,7 @@ import {
   ReceiptCustomizeReportModuleIds,
   CustomizeReportStorageKey,
 } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
-import { createPettyCashCountSheetReportData } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashCountSheetReportData";
+import { createCountSheetReportData } from "@/app/src/data/modules/system-administration/customized-reports/CountSheetReportData";
 import type {
   AlignmentGuide,
   ReportElementBounds,
@@ -484,10 +484,10 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
     };
   }
 
-  if (report.moduleCode === "PCCS" || report.id === "cash-disbursement-count-sheet" || report.id === "cash-disbursement-petty-cash-count-sheet") {
+  if (report.moduleCode === "CS" || report.id === "cash-disbursement-count-sheet" || report.id === "cash-disbursement-petty-cash-count-sheet") {
     return {
       ...data,
-      ...createPettyCashCountSheetReportData(),
+      ...createCountSheetReportData(),
     };
   }
 

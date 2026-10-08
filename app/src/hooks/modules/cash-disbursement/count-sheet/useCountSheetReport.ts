@@ -9,16 +9,16 @@ import {
   useReactTable,
   type PaginationState,
 } from "@tanstack/react-table";
-import { CountSheetDefaultColumnOrder, CountSheetDefaultColumnVisibility, CountSheetDefaultSorting, CountSheetTablePreferencesModuleKey, CountSheetTablePreferencesStorageKey, PettyCashCountSheetReportColumns } from "@/app/src/constants/modules/cash-disbursement/count-sheet/PettyCashCountSheetConstants";
+import { CountSheetDefaultColumnOrder, CountSheetDefaultColumnVisibility, CountSheetDefaultSorting, CountSheetTablePreferencesModuleKey, CountSheetTablePreferencesStorageKey, CountSheetReportColumns } from "@/app/src/constants/modules/cash-disbursement/count-sheet/CountSheetConstants";
 import { useTablePreferences } from "@/app/src/hooks/shared/table-preferences/useTablePreferences";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import type { AmountRangeValue } from "@/app/src/ui/shared/amount-range-picker/AmountRangePicker";
 import type { DateRangeValue } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
 import { isAmountInRange, isDateInRange } from "@/app/src/utils/range.util";
-import { fetchPettyCashCountSheetList } from "@/app/src/services/modules/cash-disbursement/count-sheet/PettyCashCountSheetApi";
-import type { PettyCashCountSheetRecord } from "@/app/src/types/modules/cash-disbursement/count-sheet/PettyCashCountSheetTypes";
+import { fetchCountSheetList } from "@/app/src/services/modules/cash-disbursement/count-sheet/CountSheetApi";
+import type { CountSheetRecord } from "@/app/src/types/modules/cash-disbursement/count-sheet/CountSheetTypes";
 
-export function usePettyCashCountSheetReport() {
+export function useCountSheetReport() {
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
@@ -26,12 +26,12 @@ export function usePettyCashCountSheetReport() {
   const recordsQuery = useQuery({
     queryKey,
     enabled: activeCompanyId !== null,
-    queryFn: async (): Promise<PettyCashCountSheetRecord[]> => {
-      const all: PettyCashCountSheetRecord[] = [];
+    queryFn: async (): Promise<CountSheetRecord[]> => {
+      const all: CountSheetRecord[] = [];
       let page = 1;
       let totalPages = 1;
       do {
-        const result = await fetchPettyCashCountSheetList({ page, limit: 100 });
+        const result = await fetchCountSheetList({ page, limit: 100 });
         all.push(...result.records);
         totalPages = result.pagination.totalPages;
         page += 1;
@@ -57,7 +57,7 @@ export function usePettyCashCountSheetReport() {
     moduleKey: CountSheetTablePreferencesModuleKey,
     storageKey: CountSheetTablePreferencesStorageKey,
   });
-  const [selectedRecord, setSelectedRecord] = useState<PettyCashCountSheetRecord | null>(null);
+  const [selectedRecord, setSelectedRecord] = useState<CountSheetRecord | null>(null);
 
   const statusOptions = useMemo(() => [
     { label: "All statuses", value: "all" },
@@ -78,7 +78,7 @@ export function usePettyCashCountSheetReport() {
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.
   const table = useReactTable({
     data: filteredRecords,
-    columns: PettyCashCountSheetReportColumns,
+    columns: CountSheetReportColumns,
     state: { columnOrder, columnVisibility, pagination, sorting },
     onColumnOrderChange: setColumnOrder,
     onColumnVisibilityChange: setColumnVisibility,

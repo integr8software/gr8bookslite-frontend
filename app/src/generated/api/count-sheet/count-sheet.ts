@@ -25,22 +25,18 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CountSheetControllerFindAllV1Params,
+  CountSheetControllerFindUnreimbursedPcvsV1Params,
+  CountSheetControllerFindUnreimbursedRevolvingFundsV1Params,
+  CountSheetControllerSuggestSheetNumberV1Params,
   CountSheetDefaultBankResponseDto,
   CountSheetDeleteResponseDto,
   CountSheetListResponseDto,
   CountSheetResponseDto,
   CountSheetSuggestionResponseDto,
   CountSheetVoucherCandidatesResponseDto,
-  CreatePettyCashCountSheetDto,
-  PettyCashCountSheetControllerFindAll0V1Params,
-  PettyCashCountSheetControllerFindAll1V1Params,
-  PettyCashCountSheetControllerFindUnreimbursedPcvs0V1Params,
-  PettyCashCountSheetControllerFindUnreimbursedPcvs1V1Params,
-  PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1Params,
-  PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1Params,
-  PettyCashCountSheetControllerSuggestSheetNumber0V1Params,
-  PettyCashCountSheetControllerSuggestSheetNumber1V1Params,
-  UpdatePettyCashCountSheetDto
+  CreateCountSheetDto,
+  UpdateCountSheetDto
 } from '../gR8BooksNeoAPI.schemas';
 
 import { OrvalApiClient } from '../../../services/shared/api/OrvalApiClient';
@@ -68,8 +64,8 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 /**
  * @summary Suggest a Count Sheet sequence number
  */
-export const pettyCashCountSheetControllerSuggestSheetNumber0V1 = (
-    params?: PettyCashCountSheetControllerSuggestSheetNumber0V1Params,
+export const countSheetControllerSuggestSheetNumberV1 = (
+    params?: CountSheetControllerSuggestSheetNumberV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
@@ -84,162 +80,69 @@ export const pettyCashCountSheetControllerSuggestSheetNumber0V1 = (
 
 
 
-export const getPettyCashCountSheetControllerSuggestSheetNumber0V1QueryKey = (params?: PettyCashCountSheetControllerSuggestSheetNumber0V1Params,) => {
+export const getCountSheetControllerSuggestSheetNumberV1QueryKey = (params?: CountSheetControllerSuggestSheetNumberV1Params,) => {
     return [
     `/api/v1/cash-disbursement/count-sheet/sheet-number`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getPettyCashCountSheetControllerSuggestSheetNumber0V1QueryOptions = <TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber0V1>>, TError = unknown>(params?: PettyCashCountSheetControllerSuggestSheetNumber0V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export const getCountSheetControllerSuggestSheetNumberV1QueryOptions = <TData = Awaited<ReturnType<typeof countSheetControllerSuggestSheetNumberV1>>, TError = unknown>(params?: CountSheetControllerSuggestSheetNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerSuggestSheetNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getPettyCashCountSheetControllerSuggestSheetNumber0V1QueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getCountSheetControllerSuggestSheetNumberV1QueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber0V1>>> = ({ signal }) => pettyCashCountSheetControllerSuggestSheetNumber0V1(params, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof countSheetControllerSuggestSheetNumberV1>>> = ({ signal }) => countSheetControllerSuggestSheetNumberV1(params, requestOptions, signal);
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber0V1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerSuggestSheetNumberV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type PettyCashCountSheetControllerSuggestSheetNumber0V1QueryResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber0V1>>>
-export type PettyCashCountSheetControllerSuggestSheetNumber0V1QueryError = unknown
+export type CountSheetControllerSuggestSheetNumberV1QueryResult = NonNullable<Awaited<ReturnType<typeof countSheetControllerSuggestSheetNumberV1>>>
+export type CountSheetControllerSuggestSheetNumberV1QueryError = unknown
 
 
-export function usePettyCashCountSheetControllerSuggestSheetNumber0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber0V1>>, TError = unknown>(
- params: undefined |  PettyCashCountSheetControllerSuggestSheetNumber0V1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber0V1>>, TError, TData>> & Pick<
+export function useCountSheetControllerSuggestSheetNumberV1<TData = Awaited<ReturnType<typeof countSheetControllerSuggestSheetNumberV1>>, TError = unknown>(
+ params: undefined |  CountSheetControllerSuggestSheetNumberV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerSuggestSheetNumberV1>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber0V1>>,
+          Awaited<ReturnType<typeof countSheetControllerSuggestSheetNumberV1>>,
           TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber0V1>>
+          Awaited<ReturnType<typeof countSheetControllerSuggestSheetNumberV1>>
         > , 'initialData'
       >, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerSuggestSheetNumber0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber0V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerSuggestSheetNumber0V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber0V1>>, TError, TData>> & Pick<
+export function useCountSheetControllerSuggestSheetNumberV1<TData = Awaited<ReturnType<typeof countSheetControllerSuggestSheetNumberV1>>, TError = unknown>(
+ params?: CountSheetControllerSuggestSheetNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerSuggestSheetNumberV1>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber0V1>>,
+          Awaited<ReturnType<typeof countSheetControllerSuggestSheetNumberV1>>,
           TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber0V1>>
+          Awaited<ReturnType<typeof countSheetControllerSuggestSheetNumberV1>>
         > , 'initialData'
       >, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerSuggestSheetNumber0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber0V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerSuggestSheetNumber0V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export function useCountSheetControllerSuggestSheetNumberV1<TData = Awaited<ReturnType<typeof countSheetControllerSuggestSheetNumberV1>>, TError = unknown>(
+ params?: CountSheetControllerSuggestSheetNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerSuggestSheetNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Suggest a Count Sheet sequence number
  */
 
-export function usePettyCashCountSheetControllerSuggestSheetNumber0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber0V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerSuggestSheetNumber0V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export function useCountSheetControllerSuggestSheetNumberV1<TData = Awaited<ReturnType<typeof countSheetControllerSuggestSheetNumberV1>>, TError = unknown>(
+ params?: CountSheetControllerSuggestSheetNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerSuggestSheetNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getPettyCashCountSheetControllerSuggestSheetNumber0V1QueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
- * @summary Suggest a Count Sheet sequence number
- */
-export const pettyCashCountSheetControllerSuggestSheetNumber1V1 = (
-    params?: PettyCashCountSheetControllerSuggestSheetNumber1V1Params,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<CountSheetSuggestionResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-count-sheet/sheet-number`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getPettyCashCountSheetControllerSuggestSheetNumber1V1QueryKey = (params?: PettyCashCountSheetControllerSuggestSheetNumber1V1Params,) => {
-    return [
-    `/api/v1/cash-disbursement/petty-cash-count-sheet/sheet-number`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getPettyCashCountSheetControllerSuggestSheetNumber1V1QueryOptions = <TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber1V1>>, TError = unknown>(params?: PettyCashCountSheetControllerSuggestSheetNumber1V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getPettyCashCountSheetControllerSuggestSheetNumber1V1QueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber1V1>>> = ({ signal }) => pettyCashCountSheetControllerSuggestSheetNumber1V1(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber1V1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type PettyCashCountSheetControllerSuggestSheetNumber1V1QueryResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber1V1>>>
-export type PettyCashCountSheetControllerSuggestSheetNumber1V1QueryError = unknown
-
-
-export function usePettyCashCountSheetControllerSuggestSheetNumber1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber1V1>>, TError = unknown>(
- params: undefined |  PettyCashCountSheetControllerSuggestSheetNumber1V1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber1V1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber1V1>>,
-          TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber1V1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerSuggestSheetNumber1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber1V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerSuggestSheetNumber1V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber1V1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber1V1>>,
-          TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber1V1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerSuggestSheetNumber1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber1V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerSuggestSheetNumber1V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Suggest a Count Sheet sequence number
- */
-
-export function usePettyCashCountSheetControllerSuggestSheetNumber1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber1V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerSuggestSheetNumber1V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerSuggestSheetNumber1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getPettyCashCountSheetControllerSuggestSheetNumber1V1QueryOptions(params,options)
+  const queryOptions = getCountSheetControllerSuggestSheetNumberV1QueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -254,7 +157,7 @@ export function usePettyCashCountSheetControllerSuggestSheetNumber1V1<TData = Aw
 /**
  * @summary Get configured Default Bank from Bank Masterfile
  */
-export const pettyCashCountSheetControllerGetDefaultBank0V1 = (
+export const countSheetControllerGetDefaultBankV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -269,161 +172,69 @@ export const pettyCashCountSheetControllerGetDefaultBank0V1 = (
 
 
 
-export const getPettyCashCountSheetControllerGetDefaultBank0V1QueryKey = () => {
+export const getCountSheetControllerGetDefaultBankV1QueryKey = () => {
     return [
     `/api/v1/cash-disbursement/count-sheet/default-bank`
     ] as const;
     }
 
 
-export const getPettyCashCountSheetControllerGetDefaultBank0V1QueryOptions = <TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank0V1>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export const getCountSheetControllerGetDefaultBankV1QueryOptions = <TData = Awaited<ReturnType<typeof countSheetControllerGetDefaultBankV1>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerGetDefaultBankV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getPettyCashCountSheetControllerGetDefaultBank0V1QueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getCountSheetControllerGetDefaultBankV1QueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank0V1>>> = ({ signal }) => pettyCashCountSheetControllerGetDefaultBank0V1(requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof countSheetControllerGetDefaultBankV1>>> = ({ signal }) => countSheetControllerGetDefaultBankV1(requestOptions, signal);
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank0V1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerGetDefaultBankV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type PettyCashCountSheetControllerGetDefaultBank0V1QueryResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank0V1>>>
-export type PettyCashCountSheetControllerGetDefaultBank0V1QueryError = unknown
+export type CountSheetControllerGetDefaultBankV1QueryResult = NonNullable<Awaited<ReturnType<typeof countSheetControllerGetDefaultBankV1>>>
+export type CountSheetControllerGetDefaultBankV1QueryError = unknown
 
 
-export function usePettyCashCountSheetControllerGetDefaultBank0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank0V1>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank0V1>>, TError, TData>> & Pick<
+export function useCountSheetControllerGetDefaultBankV1<TData = Awaited<ReturnType<typeof countSheetControllerGetDefaultBankV1>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerGetDefaultBankV1>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank0V1>>,
+          Awaited<ReturnType<typeof countSheetControllerGetDefaultBankV1>>,
           TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank0V1>>
+          Awaited<ReturnType<typeof countSheetControllerGetDefaultBankV1>>
         > , 'initialData'
       >, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerGetDefaultBank0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank0V1>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank0V1>>, TError, TData>> & Pick<
+export function useCountSheetControllerGetDefaultBankV1<TData = Awaited<ReturnType<typeof countSheetControllerGetDefaultBankV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerGetDefaultBankV1>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank0V1>>,
+          Awaited<ReturnType<typeof countSheetControllerGetDefaultBankV1>>,
           TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank0V1>>
+          Awaited<ReturnType<typeof countSheetControllerGetDefaultBankV1>>
         > , 'initialData'
       >, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerGetDefaultBank0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank0V1>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export function useCountSheetControllerGetDefaultBankV1<TData = Awaited<ReturnType<typeof countSheetControllerGetDefaultBankV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerGetDefaultBankV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Get configured Default Bank from Bank Masterfile
  */
 
-export function usePettyCashCountSheetControllerGetDefaultBank0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank0V1>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export function useCountSheetControllerGetDefaultBankV1<TData = Awaited<ReturnType<typeof countSheetControllerGetDefaultBankV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerGetDefaultBankV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getPettyCashCountSheetControllerGetDefaultBank0V1QueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
- * @summary Get configured Default Bank from Bank Masterfile
- */
-export const pettyCashCountSheetControllerGetDefaultBank1V1 = (
-
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<CountSheetDefaultBankResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-count-sheet/default-bank`, method: 'GET', signal
-    },
-      options);
-    }
-
-
-
-
-export const getPettyCashCountSheetControllerGetDefaultBank1V1QueryKey = () => {
-    return [
-    `/api/v1/cash-disbursement/petty-cash-count-sheet/default-bank`
-    ] as const;
-    }
-
-
-export const getPettyCashCountSheetControllerGetDefaultBank1V1QueryOptions = <TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank1V1>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getPettyCashCountSheetControllerGetDefaultBank1V1QueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank1V1>>> = ({ signal }) => pettyCashCountSheetControllerGetDefaultBank1V1(requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank1V1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type PettyCashCountSheetControllerGetDefaultBank1V1QueryResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank1V1>>>
-export type PettyCashCountSheetControllerGetDefaultBank1V1QueryError = unknown
-
-
-export function usePettyCashCountSheetControllerGetDefaultBank1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank1V1>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank1V1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank1V1>>,
-          TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank1V1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerGetDefaultBank1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank1V1>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank1V1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank1V1>>,
-          TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank1V1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerGetDefaultBank1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank1V1>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get configured Default Bank from Bank Masterfile
- */
-
-export function usePettyCashCountSheetControllerGetDefaultBank1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank1V1>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerGetDefaultBank1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getPettyCashCountSheetControllerGetDefaultBank1V1QueryOptions(options)
+  const queryOptions = getCountSheetControllerGetDefaultBankV1QueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -438,8 +249,8 @@ export function usePettyCashCountSheetControllerGetDefaultBank1V1<TData = Awaite
 /**
  * @summary List unreimbursed PCVs for selection with checkboxes
  */
-export const pettyCashCountSheetControllerFindUnreimbursedPcvs0V1 = (
-    params?: PettyCashCountSheetControllerFindUnreimbursedPcvs0V1Params,
+export const countSheetControllerFindUnreimbursedPcvsV1 = (
+    params?: CountSheetControllerFindUnreimbursedPcvsV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
@@ -454,162 +265,69 @@ export const pettyCashCountSheetControllerFindUnreimbursedPcvs0V1 = (
 
 
 
-export const getPettyCashCountSheetControllerFindUnreimbursedPcvs0V1QueryKey = (params?: PettyCashCountSheetControllerFindUnreimbursedPcvs0V1Params,) => {
+export const getCountSheetControllerFindUnreimbursedPcvsV1QueryKey = (params?: CountSheetControllerFindUnreimbursedPcvsV1Params,) => {
     return [
     `/api/v1/cash-disbursement/count-sheet/unreimbursed-pcvs`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getPettyCashCountSheetControllerFindUnreimbursedPcvs0V1QueryOptions = <TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs0V1>>, TError = unknown>(params?: PettyCashCountSheetControllerFindUnreimbursedPcvs0V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export const getCountSheetControllerFindUnreimbursedPcvsV1QueryOptions = <TData = Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedPcvsV1>>, TError = unknown>(params?: CountSheetControllerFindUnreimbursedPcvsV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedPcvsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getPettyCashCountSheetControllerFindUnreimbursedPcvs0V1QueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getCountSheetControllerFindUnreimbursedPcvsV1QueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs0V1>>> = ({ signal }) => pettyCashCountSheetControllerFindUnreimbursedPcvs0V1(params, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedPcvsV1>>> = ({ signal }) => countSheetControllerFindUnreimbursedPcvsV1(params, requestOptions, signal);
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs0V1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedPcvsV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type PettyCashCountSheetControllerFindUnreimbursedPcvs0V1QueryResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs0V1>>>
-export type PettyCashCountSheetControllerFindUnreimbursedPcvs0V1QueryError = unknown
+export type CountSheetControllerFindUnreimbursedPcvsV1QueryResult = NonNullable<Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedPcvsV1>>>
+export type CountSheetControllerFindUnreimbursedPcvsV1QueryError = unknown
 
 
-export function usePettyCashCountSheetControllerFindUnreimbursedPcvs0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs0V1>>, TError = unknown>(
- params: undefined |  PettyCashCountSheetControllerFindUnreimbursedPcvs0V1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs0V1>>, TError, TData>> & Pick<
+export function useCountSheetControllerFindUnreimbursedPcvsV1<TData = Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedPcvsV1>>, TError = unknown>(
+ params: undefined |  CountSheetControllerFindUnreimbursedPcvsV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedPcvsV1>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs0V1>>,
+          Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedPcvsV1>>,
           TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs0V1>>
+          Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedPcvsV1>>
         > , 'initialData'
       >, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerFindUnreimbursedPcvs0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs0V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindUnreimbursedPcvs0V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs0V1>>, TError, TData>> & Pick<
+export function useCountSheetControllerFindUnreimbursedPcvsV1<TData = Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedPcvsV1>>, TError = unknown>(
+ params?: CountSheetControllerFindUnreimbursedPcvsV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedPcvsV1>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs0V1>>,
+          Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedPcvsV1>>,
           TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs0V1>>
+          Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedPcvsV1>>
         > , 'initialData'
       >, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerFindUnreimbursedPcvs0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs0V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindUnreimbursedPcvs0V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export function useCountSheetControllerFindUnreimbursedPcvsV1<TData = Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedPcvsV1>>, TError = unknown>(
+ params?: CountSheetControllerFindUnreimbursedPcvsV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedPcvsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary List unreimbursed PCVs for selection with checkboxes
  */
 
-export function usePettyCashCountSheetControllerFindUnreimbursedPcvs0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs0V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindUnreimbursedPcvs0V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export function useCountSheetControllerFindUnreimbursedPcvsV1<TData = Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedPcvsV1>>, TError = unknown>(
+ params?: CountSheetControllerFindUnreimbursedPcvsV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedPcvsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getPettyCashCountSheetControllerFindUnreimbursedPcvs0V1QueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
- * @summary List unreimbursed PCVs for selection with checkboxes
- */
-export const pettyCashCountSheetControllerFindUnreimbursedPcvs1V1 = (
-    params?: PettyCashCountSheetControllerFindUnreimbursedPcvs1V1Params,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<CountSheetVoucherCandidatesResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-count-sheet/unreimbursed-pcvs`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getPettyCashCountSheetControllerFindUnreimbursedPcvs1V1QueryKey = (params?: PettyCashCountSheetControllerFindUnreimbursedPcvs1V1Params,) => {
-    return [
-    `/api/v1/cash-disbursement/petty-cash-count-sheet/unreimbursed-pcvs`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getPettyCashCountSheetControllerFindUnreimbursedPcvs1V1QueryOptions = <TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs1V1>>, TError = unknown>(params?: PettyCashCountSheetControllerFindUnreimbursedPcvs1V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getPettyCashCountSheetControllerFindUnreimbursedPcvs1V1QueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs1V1>>> = ({ signal }) => pettyCashCountSheetControllerFindUnreimbursedPcvs1V1(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs1V1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type PettyCashCountSheetControllerFindUnreimbursedPcvs1V1QueryResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs1V1>>>
-export type PettyCashCountSheetControllerFindUnreimbursedPcvs1V1QueryError = unknown
-
-
-export function usePettyCashCountSheetControllerFindUnreimbursedPcvs1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs1V1>>, TError = unknown>(
- params: undefined |  PettyCashCountSheetControllerFindUnreimbursedPcvs1V1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs1V1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs1V1>>,
-          TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs1V1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerFindUnreimbursedPcvs1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs1V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindUnreimbursedPcvs1V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs1V1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs1V1>>,
-          TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs1V1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerFindUnreimbursedPcvs1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs1V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindUnreimbursedPcvs1V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary List unreimbursed PCVs for selection with checkboxes
- */
-
-export function usePettyCashCountSheetControllerFindUnreimbursedPcvs1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs1V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindUnreimbursedPcvs1V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedPcvs1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getPettyCashCountSheetControllerFindUnreimbursedPcvs1V1QueryOptions(params,options)
+  const queryOptions = getCountSheetControllerFindUnreimbursedPcvsV1QueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -624,8 +342,8 @@ export function usePettyCashCountSheetControllerFindUnreimbursedPcvs1V1<TData = 
 /**
  * @summary List unreplenished Revolving Funds for a Count Sheet
  */
-export const pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1 = (
-    params?: PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1Params,
+export const countSheetControllerFindUnreimbursedRevolvingFundsV1 = (
+    params?: CountSheetControllerFindUnreimbursedRevolvingFundsV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
@@ -640,162 +358,69 @@ export const pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1 = (
 
 
 
-export const getPettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1QueryKey = (params?: PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1Params,) => {
+export const getCountSheetControllerFindUnreimbursedRevolvingFundsV1QueryKey = (params?: CountSheetControllerFindUnreimbursedRevolvingFundsV1Params,) => {
     return [
     `/api/v1/cash-disbursement/count-sheet/unreimbursed-revolving-funds`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getPettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1QueryOptions = <TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1>>, TError = unknown>(params?: PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export const getCountSheetControllerFindUnreimbursedRevolvingFundsV1QueryOptions = <TData = Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedRevolvingFundsV1>>, TError = unknown>(params?: CountSheetControllerFindUnreimbursedRevolvingFundsV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedRevolvingFundsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getPettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1QueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getCountSheetControllerFindUnreimbursedRevolvingFundsV1QueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1>>> = ({ signal }) => pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1(params, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedRevolvingFundsV1>>> = ({ signal }) => countSheetControllerFindUnreimbursedRevolvingFundsV1(params, requestOptions, signal);
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedRevolvingFundsV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1QueryResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1>>>
-export type PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1QueryError = unknown
+export type CountSheetControllerFindUnreimbursedRevolvingFundsV1QueryResult = NonNullable<Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedRevolvingFundsV1>>>
+export type CountSheetControllerFindUnreimbursedRevolvingFundsV1QueryError = unknown
 
 
-export function usePettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1>>, TError = unknown>(
- params: undefined |  PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1>>, TError, TData>> & Pick<
+export function useCountSheetControllerFindUnreimbursedRevolvingFundsV1<TData = Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedRevolvingFundsV1>>, TError = unknown>(
+ params: undefined |  CountSheetControllerFindUnreimbursedRevolvingFundsV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedRevolvingFundsV1>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1>>,
+          Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedRevolvingFundsV1>>,
           TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1>>
+          Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedRevolvingFundsV1>>
         > , 'initialData'
       >, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1>>, TError, TData>> & Pick<
+export function useCountSheetControllerFindUnreimbursedRevolvingFundsV1<TData = Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedRevolvingFundsV1>>, TError = unknown>(
+ params?: CountSheetControllerFindUnreimbursedRevolvingFundsV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedRevolvingFundsV1>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1>>,
+          Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedRevolvingFundsV1>>,
           TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1>>
+          Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedRevolvingFundsV1>>
         > , 'initialData'
       >, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export function useCountSheetControllerFindUnreimbursedRevolvingFundsV1<TData = Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedRevolvingFundsV1>>, TError = unknown>(
+ params?: CountSheetControllerFindUnreimbursedRevolvingFundsV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedRevolvingFundsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary List unreplenished Revolving Funds for a Count Sheet
  */
 
-export function usePettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export function useCountSheetControllerFindUnreimbursedRevolvingFundsV1<TData = Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedRevolvingFundsV1>>, TError = unknown>(
+ params?: CountSheetControllerFindUnreimbursedRevolvingFundsV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindUnreimbursedRevolvingFundsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getPettyCashCountSheetControllerFindUnreimbursedRevolvingFunds0V1QueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
- * @summary List unreplenished Revolving Funds for a Count Sheet
- */
-export const pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1 = (
-    params?: PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1Params,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<CountSheetVoucherCandidatesResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-count-sheet/unreimbursed-revolving-funds`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getPettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1QueryKey = (params?: PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1Params,) => {
-    return [
-    `/api/v1/cash-disbursement/petty-cash-count-sheet/unreimbursed-revolving-funds`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getPettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1QueryOptions = <TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1>>, TError = unknown>(params?: PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getPettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1QueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1>>> = ({ signal }) => pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1QueryResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1>>>
-export type PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1QueryError = unknown
-
-
-export function usePettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1>>, TError = unknown>(
- params: undefined |  PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1>>,
-          TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1>>,
-          TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary List unreplenished Revolving Funds for a Count Sheet
- */
-
-export function usePettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getPettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V1QueryOptions(params,options)
+  const queryOptions = getCountSheetControllerFindUnreimbursedRevolvingFundsV1QueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -810,8 +435,8 @@ export function usePettyCashCountSheetControllerFindUnreimbursedRevolvingFunds1V
 /**
  * @summary List Count Sheets with pagination and filters
  */
-export const pettyCashCountSheetControllerFindAll0V1 = (
-    params?: PettyCashCountSheetControllerFindAll0V1Params,
+export const countSheetControllerFindAllV1 = (
+    params?: CountSheetControllerFindAllV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
@@ -826,69 +451,69 @@ export const pettyCashCountSheetControllerFindAll0V1 = (
 
 
 
-export const getPettyCashCountSheetControllerFindAll0V1QueryKey = (params?: PettyCashCountSheetControllerFindAll0V1Params,) => {
+export const getCountSheetControllerFindAllV1QueryKey = (params?: CountSheetControllerFindAllV1Params,) => {
     return [
     `/api/v1/cash-disbursement/count-sheet`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getPettyCashCountSheetControllerFindAll0V1QueryOptions = <TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll0V1>>, TError = unknown>(params?: PettyCashCountSheetControllerFindAll0V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export const getCountSheetControllerFindAllV1QueryOptions = <TData = Awaited<ReturnType<typeof countSheetControllerFindAllV1>>, TError = unknown>(params?: CountSheetControllerFindAllV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getPettyCashCountSheetControllerFindAll0V1QueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getCountSheetControllerFindAllV1QueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll0V1>>> = ({ signal }) => pettyCashCountSheetControllerFindAll0V1(params, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof countSheetControllerFindAllV1>>> = ({ signal }) => countSheetControllerFindAllV1(params, requestOptions, signal);
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll0V1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindAllV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type PettyCashCountSheetControllerFindAll0V1QueryResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll0V1>>>
-export type PettyCashCountSheetControllerFindAll0V1QueryError = unknown
+export type CountSheetControllerFindAllV1QueryResult = NonNullable<Awaited<ReturnType<typeof countSheetControllerFindAllV1>>>
+export type CountSheetControllerFindAllV1QueryError = unknown
 
 
-export function usePettyCashCountSheetControllerFindAll0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll0V1>>, TError = unknown>(
- params: undefined |  PettyCashCountSheetControllerFindAll0V1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll0V1>>, TError, TData>> & Pick<
+export function useCountSheetControllerFindAllV1<TData = Awaited<ReturnType<typeof countSheetControllerFindAllV1>>, TError = unknown>(
+ params: undefined |  CountSheetControllerFindAllV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindAllV1>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll0V1>>,
+          Awaited<ReturnType<typeof countSheetControllerFindAllV1>>,
           TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll0V1>>
+          Awaited<ReturnType<typeof countSheetControllerFindAllV1>>
         > , 'initialData'
       >, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerFindAll0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll0V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindAll0V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll0V1>>, TError, TData>> & Pick<
+export function useCountSheetControllerFindAllV1<TData = Awaited<ReturnType<typeof countSheetControllerFindAllV1>>, TError = unknown>(
+ params?: CountSheetControllerFindAllV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindAllV1>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll0V1>>,
+          Awaited<ReturnType<typeof countSheetControllerFindAllV1>>,
           TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll0V1>>
+          Awaited<ReturnType<typeof countSheetControllerFindAllV1>>
         > , 'initialData'
       >, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerFindAll0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll0V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindAll0V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export function useCountSheetControllerFindAllV1<TData = Awaited<ReturnType<typeof countSheetControllerFindAllV1>>, TError = unknown>(
+ params?: CountSheetControllerFindAllV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary List Count Sheets with pagination and filters
  */
 
-export function usePettyCashCountSheetControllerFindAll0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll0V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindAll0V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export function useCountSheetControllerFindAllV1<TData = Awaited<ReturnType<typeof countSheetControllerFindAllV1>>, TError = unknown>(
+ params?: CountSheetControllerFindAllV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getPettyCashCountSheetControllerFindAll0V1QueryOptions(params,options)
+  const queryOptions = getCountSheetControllerFindAllV1QueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -903,8 +528,8 @@ export function usePettyCashCountSheetControllerFindAll0V1<TData = Awaited<Retur
 /**
  * @summary Create a new Count Sheet
  */
-export const pettyCashCountSheetControllerCreate0V1 = (
-    createPettyCashCountSheetDto: CreatePettyCashCountSheetDto,
+export const countSheetControllerCreateV1 = (
+    createCountSheetDto: CreateCountSheetDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
@@ -912,18 +537,18 @@ export const pettyCashCountSheetControllerCreate0V1 = (
       return OrvalApiClient<CountSheetResponseDto>(
       {url: `/api/v1/cash-disbursement/count-sheet`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: createPettyCashCountSheetDto, signal
+      data: createCountSheetDto, signal
     },
       options);
     }
 
 
 
-export const getPettyCashCountSheetControllerCreate0V1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerCreate0V1>>, TError,{data: CreatePettyCashCountSheetDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerCreate0V1>>, TError,{data: CreatePettyCashCountSheetDto}, TContext> => {
+export const getCountSheetControllerCreateV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof countSheetControllerCreateV1>>, TError,{data: CreateCountSheetDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof countSheetControllerCreateV1>>, TError,{data: CreateCountSheetDto}, TContext> => {
 
-const mutationKey = ['pettyCashCountSheetControllerCreate0V1'];
+const mutationKey = ['countSheetControllerCreateV1'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -933,10 +558,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerCreate0V1>>, {data: CreatePettyCashCountSheetDto}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof countSheetControllerCreateV1>>, {data: CreateCountSheetDto}> = (props) => {
           const {data} = props ?? {};
 
-          return  pettyCashCountSheetControllerCreate0V1(data,requestOptions)
+          return  countSheetControllerCreateV1(data,requestOptions)
         }
 
 
@@ -946,183 +571,27 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PettyCashCountSheetControllerCreate0V1MutationResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerCreate0V1>>>
-    export type PettyCashCountSheetControllerCreate0V1MutationBody = CreatePettyCashCountSheetDto
-    export type PettyCashCountSheetControllerCreate0V1MutationError = unknown
+    export type CountSheetControllerCreateV1MutationResult = NonNullable<Awaited<ReturnType<typeof countSheetControllerCreateV1>>>
+    export type CountSheetControllerCreateV1MutationBody = CreateCountSheetDto
+    export type CountSheetControllerCreateV1MutationError = unknown
 
     /**
  * @summary Create a new Count Sheet
  */
-export const usePettyCashCountSheetControllerCreate0V1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerCreate0V1>>, TError,{data: CreatePettyCashCountSheetDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+export const useCountSheetControllerCreateV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof countSheetControllerCreateV1>>, TError,{data: CreateCountSheetDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof pettyCashCountSheetControllerCreate0V1>>,
+        Awaited<ReturnType<typeof countSheetControllerCreateV1>>,
         TError,
-        {data: CreatePettyCashCountSheetDto},
+        {data: CreateCountSheetDto},
         TContext
       > => {
-      return useMutation(getPettyCashCountSheetControllerCreate0V1MutationOptions(options), queryClient);
-    }
-    /**
- * @summary List Count Sheets with pagination and filters
- */
-export const pettyCashCountSheetControllerFindAll1V1 = (
-    params?: PettyCashCountSheetControllerFindAll1V1Params,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<CountSheetListResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-count-sheet`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getPettyCashCountSheetControllerFindAll1V1QueryKey = (params?: PettyCashCountSheetControllerFindAll1V1Params,) => {
-    return [
-    `/api/v1/cash-disbursement/petty-cash-count-sheet`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getPettyCashCountSheetControllerFindAll1V1QueryOptions = <TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll1V1>>, TError = unknown>(params?: PettyCashCountSheetControllerFindAll1V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getPettyCashCountSheetControllerFindAll1V1QueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll1V1>>> = ({ signal }) => pettyCashCountSheetControllerFindAll1V1(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll1V1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type PettyCashCountSheetControllerFindAll1V1QueryResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll1V1>>>
-export type PettyCashCountSheetControllerFindAll1V1QueryError = unknown
-
-
-export function usePettyCashCountSheetControllerFindAll1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll1V1>>, TError = unknown>(
- params: undefined |  PettyCashCountSheetControllerFindAll1V1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll1V1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll1V1>>,
-          TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll1V1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerFindAll1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll1V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindAll1V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll1V1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll1V1>>,
-          TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll1V1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerFindAll1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll1V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindAll1V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary List Count Sheets with pagination and filters
- */
-
-export function usePettyCashCountSheetControllerFindAll1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll1V1>>, TError = unknown>(
- params?: PettyCashCountSheetControllerFindAll1V1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindAll1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getPettyCashCountSheetControllerFindAll1V1QueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
- * @summary Create a new Count Sheet
- */
-export const pettyCashCountSheetControllerCreate1V1 = (
-    createPettyCashCountSheetDto: CreatePettyCashCountSheetDto,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<CountSheetResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-count-sheet`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: createPettyCashCountSheetDto, signal
-    },
-      options);
-    }
-
-
-
-export const getPettyCashCountSheetControllerCreate1V1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerCreate1V1>>, TError,{data: CreatePettyCashCountSheetDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerCreate1V1>>, TError,{data: CreatePettyCashCountSheetDto}, TContext> => {
-
-const mutationKey = ['pettyCashCountSheetControllerCreate1V1'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerCreate1V1>>, {data: CreatePettyCashCountSheetDto}> = (props) => {
-          const {data} = props ?? {};
-
-          return  pettyCashCountSheetControllerCreate1V1(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PettyCashCountSheetControllerCreate1V1MutationResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerCreate1V1>>>
-    export type PettyCashCountSheetControllerCreate1V1MutationBody = CreatePettyCashCountSheetDto
-    export type PettyCashCountSheetControllerCreate1V1MutationError = unknown
-
-    /**
- * @summary Create a new Count Sheet
- */
-export const usePettyCashCountSheetControllerCreate1V1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerCreate1V1>>, TError,{data: CreatePettyCashCountSheetDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof pettyCashCountSheetControllerCreate1V1>>,
-        TError,
-        {data: CreatePettyCashCountSheetDto},
-        TContext
-      > => {
-      return useMutation(getPettyCashCountSheetControllerCreate1V1MutationOptions(options), queryClient);
+      return useMutation(getCountSheetControllerCreateV1MutationOptions(options), queryClient);
     }
     /**
  * @summary Get a single Count Sheet
  */
-export const pettyCashCountSheetControllerFindOne0V1 = (
+export const countSheetControllerFindOneV1 = (
     id: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -1137,69 +606,69 @@ export const pettyCashCountSheetControllerFindOne0V1 = (
 
 
 
-export const getPettyCashCountSheetControllerFindOne0V1QueryKey = (id: string,) => {
+export const getCountSheetControllerFindOneV1QueryKey = (id: string,) => {
     return [
     `/api/v1/cash-disbursement/count-sheet/${id}`
     ] as const;
     }
 
 
-export const getPettyCashCountSheetControllerFindOne0V1QueryOptions = <TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne0V1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export const getCountSheetControllerFindOneV1QueryOptions = <TData = Awaited<ReturnType<typeof countSheetControllerFindOneV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindOneV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getPettyCashCountSheetControllerFindOne0V1QueryKey(id);
+  const queryKey =  queryOptions?.queryKey ?? getCountSheetControllerFindOneV1QueryKey(id);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne0V1>>> = ({ signal }) => pettyCashCountSheetControllerFindOne0V1(id, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof countSheetControllerFindOneV1>>> = ({ signal }) => countSheetControllerFindOneV1(id, requestOptions, signal);
 
 
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne0V1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindOneV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type PettyCashCountSheetControllerFindOne0V1QueryResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne0V1>>>
-export type PettyCashCountSheetControllerFindOne0V1QueryError = unknown
+export type CountSheetControllerFindOneV1QueryResult = NonNullable<Awaited<ReturnType<typeof countSheetControllerFindOneV1>>>
+export type CountSheetControllerFindOneV1QueryError = unknown
 
 
-export function usePettyCashCountSheetControllerFindOne0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne0V1>>, TError = unknown>(
- id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne0V1>>, TError, TData>> & Pick<
+export function useCountSheetControllerFindOneV1<TData = Awaited<ReturnType<typeof countSheetControllerFindOneV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindOneV1>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne0V1>>,
+          Awaited<ReturnType<typeof countSheetControllerFindOneV1>>,
           TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne0V1>>
+          Awaited<ReturnType<typeof countSheetControllerFindOneV1>>
         > , 'initialData'
       >, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerFindOne0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne0V1>>, TError = unknown>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne0V1>>, TError, TData>> & Pick<
+export function useCountSheetControllerFindOneV1<TData = Awaited<ReturnType<typeof countSheetControllerFindOneV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindOneV1>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne0V1>>,
+          Awaited<ReturnType<typeof countSheetControllerFindOneV1>>,
           TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne0V1>>
+          Awaited<ReturnType<typeof countSheetControllerFindOneV1>>
         > , 'initialData'
       >, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerFindOne0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne0V1>>, TError = unknown>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export function useCountSheetControllerFindOneV1<TData = Awaited<ReturnType<typeof countSheetControllerFindOneV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindOneV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Get a single Count Sheet
  */
 
-export function usePettyCashCountSheetControllerFindOne0V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne0V1>>, TError = unknown>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne0V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+export function useCountSheetControllerFindOneV1<TData = Awaited<ReturnType<typeof countSheetControllerFindOneV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countSheetControllerFindOneV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getPettyCashCountSheetControllerFindOne0V1QueryOptions(id,options)
+  const queryOptions = getCountSheetControllerFindOneV1QueryOptions(id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -1214,9 +683,9 @@ export function usePettyCashCountSheetControllerFindOne0V1<TData = Awaited<Retur
 /**
  * @summary Update an existing Count Sheet
  */
-export const pettyCashCountSheetControllerUpdate0V1 = (
+export const countSheetControllerUpdateV1 = (
     id: string,
-    updatePettyCashCountSheetDto: UpdatePettyCashCountSheetDto,
+    updateCountSheetDto: UpdateCountSheetDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
@@ -1224,18 +693,18 @@ export const pettyCashCountSheetControllerUpdate0V1 = (
       return OrvalApiClient<CountSheetResponseDto>(
       {url: `/api/v1/cash-disbursement/count-sheet/${id}`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
-      data: updatePettyCashCountSheetDto, signal
+      data: updateCountSheetDto, signal
     },
       options);
     }
 
 
 
-export const getPettyCashCountSheetControllerUpdate0V1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerUpdate0V1>>, TError,{id: string;data: UpdatePettyCashCountSheetDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerUpdate0V1>>, TError,{id: string;data: UpdatePettyCashCountSheetDto}, TContext> => {
+export const getCountSheetControllerUpdateV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof countSheetControllerUpdateV1>>, TError,{id: string;data: UpdateCountSheetDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof countSheetControllerUpdateV1>>, TError,{id: string;data: UpdateCountSheetDto}, TContext> => {
 
-const mutationKey = ['pettyCashCountSheetControllerUpdate0V1'];
+const mutationKey = ['countSheetControllerUpdateV1'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1245,10 +714,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerUpdate0V1>>, {id: string;data: UpdatePettyCashCountSheetDto}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof countSheetControllerUpdateV1>>, {id: string;data: UpdateCountSheetDto}> = (props) => {
           const {id,data} = props ?? {};
 
-          return  pettyCashCountSheetControllerUpdate0V1(id,data,requestOptions)
+          return  countSheetControllerUpdateV1(id,data,requestOptions)
         }
 
 
@@ -1258,27 +727,27 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PettyCashCountSheetControllerUpdate0V1MutationResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerUpdate0V1>>>
-    export type PettyCashCountSheetControllerUpdate0V1MutationBody = UpdatePettyCashCountSheetDto
-    export type PettyCashCountSheetControllerUpdate0V1MutationError = unknown
+    export type CountSheetControllerUpdateV1MutationResult = NonNullable<Awaited<ReturnType<typeof countSheetControllerUpdateV1>>>
+    export type CountSheetControllerUpdateV1MutationBody = UpdateCountSheetDto
+    export type CountSheetControllerUpdateV1MutationError = unknown
 
     /**
  * @summary Update an existing Count Sheet
  */
-export const usePettyCashCountSheetControllerUpdate0V1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerUpdate0V1>>, TError,{id: string;data: UpdatePettyCashCountSheetDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+export const useCountSheetControllerUpdateV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof countSheetControllerUpdateV1>>, TError,{id: string;data: UpdateCountSheetDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof pettyCashCountSheetControllerUpdate0V1>>,
+        Awaited<ReturnType<typeof countSheetControllerUpdateV1>>,
         TError,
-        {id: string;data: UpdatePettyCashCountSheetDto},
+        {id: string;data: UpdateCountSheetDto},
         TContext
       > => {
-      return useMutation(getPettyCashCountSheetControllerUpdate0V1MutationOptions(options), queryClient);
+      return useMutation(getCountSheetControllerUpdateV1MutationOptions(options), queryClient);
     }
     /**
  * @summary Delete a Count Sheet
  */
-export const pettyCashCountSheetControllerDelete0V1 = (
+export const countSheetControllerDeleteV1 = (
     id: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -1292,11 +761,11 @@ export const pettyCashCountSheetControllerDelete0V1 = (
 
 
 
-export const getPettyCashCountSheetControllerDelete0V1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerDelete0V1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerDelete0V1>>, TError,{id: string}, TContext> => {
+export const getCountSheetControllerDeleteV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof countSheetControllerDeleteV1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof countSheetControllerDeleteV1>>, TError,{id: string}, TContext> => {
 
-const mutationKey = ['pettyCashCountSheetControllerDelete0V1'];
+const mutationKey = ['countSheetControllerDeleteV1'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1306,10 +775,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerDelete0V1>>, {id: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof countSheetControllerDeleteV1>>, {id: string}> = (props) => {
           const {id} = props ?? {};
 
-          return  pettyCashCountSheetControllerDelete0V1(id,requestOptions)
+          return  countSheetControllerDeleteV1(id,requestOptions)
         }
 
 
@@ -1319,237 +788,20 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PettyCashCountSheetControllerDelete0V1MutationResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerDelete0V1>>>
+    export type CountSheetControllerDeleteV1MutationResult = NonNullable<Awaited<ReturnType<typeof countSheetControllerDeleteV1>>>
 
-    export type PettyCashCountSheetControllerDelete0V1MutationError = unknown
+    export type CountSheetControllerDeleteV1MutationError = unknown
 
     /**
  * @summary Delete a Count Sheet
  */
-export const usePettyCashCountSheetControllerDelete0V1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerDelete0V1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+export const useCountSheetControllerDeleteV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof countSheetControllerDeleteV1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof pettyCashCountSheetControllerDelete0V1>>,
+        Awaited<ReturnType<typeof countSheetControllerDeleteV1>>,
         TError,
         {id: string},
         TContext
       > => {
-      return useMutation(getPettyCashCountSheetControllerDelete0V1MutationOptions(options), queryClient);
-    }
-    /**
- * @summary Get a single Count Sheet
- */
-export const pettyCashCountSheetControllerFindOne1V1 = (
-    id: string,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<CountSheetResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-count-sheet/${id}`, method: 'GET', signal
-    },
-      options);
-    }
-
-
-
-
-export const getPettyCashCountSheetControllerFindOne1V1QueryKey = (id: string,) => {
-    return [
-    `/api/v1/cash-disbursement/petty-cash-count-sheet/${id}`
-    ] as const;
-    }
-
-
-export const getPettyCashCountSheetControllerFindOne1V1QueryOptions = <TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne1V1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getPettyCashCountSheetControllerFindOne1V1QueryKey(id);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne1V1>>> = ({ signal }) => pettyCashCountSheetControllerFindOne1V1(id, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne1V1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type PettyCashCountSheetControllerFindOne1V1QueryResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne1V1>>>
-export type PettyCashCountSheetControllerFindOne1V1QueryError = unknown
-
-
-export function usePettyCashCountSheetControllerFindOne1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne1V1>>, TError = unknown>(
- id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne1V1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne1V1>>,
-          TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne1V1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerFindOne1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne1V1>>, TError = unknown>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne1V1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne1V1>>,
-          TError,
-          Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne1V1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashCountSheetControllerFindOne1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne1V1>>, TError = unknown>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get a single Count Sheet
- */
-
-export function usePettyCashCountSheetControllerFindOne1V1<TData = Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne1V1>>, TError = unknown>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerFindOne1V1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getPettyCashCountSheetControllerFindOne1V1QueryOptions(id,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
- * @summary Update an existing Count Sheet
- */
-export const pettyCashCountSheetControllerUpdate1V1 = (
-    id: string,
-    updatePettyCashCountSheetDto: UpdatePettyCashCountSheetDto,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<CountSheetResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-count-sheet/${id}`, method: 'PUT',
-      headers: {'Content-Type': 'application/json', },
-      data: updatePettyCashCountSheetDto, signal
-    },
-      options);
-    }
-
-
-
-export const getPettyCashCountSheetControllerUpdate1V1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerUpdate1V1>>, TError,{id: string;data: UpdatePettyCashCountSheetDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerUpdate1V1>>, TError,{id: string;data: UpdatePettyCashCountSheetDto}, TContext> => {
-
-const mutationKey = ['pettyCashCountSheetControllerUpdate1V1'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerUpdate1V1>>, {id: string;data: UpdatePettyCashCountSheetDto}> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  pettyCashCountSheetControllerUpdate1V1(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PettyCashCountSheetControllerUpdate1V1MutationResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerUpdate1V1>>>
-    export type PettyCashCountSheetControllerUpdate1V1MutationBody = UpdatePettyCashCountSheetDto
-    export type PettyCashCountSheetControllerUpdate1V1MutationError = unknown
-
-    /**
- * @summary Update an existing Count Sheet
- */
-export const usePettyCashCountSheetControllerUpdate1V1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerUpdate1V1>>, TError,{id: string;data: UpdatePettyCashCountSheetDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof pettyCashCountSheetControllerUpdate1V1>>,
-        TError,
-        {id: string;data: UpdatePettyCashCountSheetDto},
-        TContext
-      > => {
-      return useMutation(getPettyCashCountSheetControllerUpdate1V1MutationOptions(options), queryClient);
-    }
-    /**
- * @summary Delete a Count Sheet
- */
-export const pettyCashCountSheetControllerDelete1V1 = (
-    id: string,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<CountSheetDeleteResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-count-sheet/${id}`, method: 'DELETE', signal
-    },
-      options);
-    }
-
-
-
-export const getPettyCashCountSheetControllerDelete1V1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerDelete1V1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerDelete1V1>>, TError,{id: string}, TContext> => {
-
-const mutationKey = ['pettyCashCountSheetControllerDelete1V1'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pettyCashCountSheetControllerDelete1V1>>, {id: string}> = (props) => {
-          const {id} = props ?? {};
-
-          return  pettyCashCountSheetControllerDelete1V1(id,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PettyCashCountSheetControllerDelete1V1MutationResult = NonNullable<Awaited<ReturnType<typeof pettyCashCountSheetControllerDelete1V1>>>
-
-    export type PettyCashCountSheetControllerDelete1V1MutationError = unknown
-
-    /**
- * @summary Delete a Count Sheet
- */
-export const usePettyCashCountSheetControllerDelete1V1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pettyCashCountSheetControllerDelete1V1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof pettyCashCountSheetControllerDelete1V1>>,
-        TError,
-        {id: string},
-        TContext
-      > => {
-      return useMutation(getPettyCashCountSheetControllerDelete1V1MutationOptions(options), queryClient);
+      return useMutation(getCountSheetControllerDeleteV1MutationOptions(options), queryClient);
     }

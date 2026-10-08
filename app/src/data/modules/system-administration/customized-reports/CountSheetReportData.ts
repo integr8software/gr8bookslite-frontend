@@ -11,7 +11,7 @@ function getSignatory(signatories: FormSignatoryRow[], label: string) {
   return signatories.find((row) => row.label.toLowerCase().includes(label)) ?? null;
 }
 
-export function createPettyCashCountSheetReportData(
+export function createCountSheetReportData(
   values: Partial<Record<
     "currency" | "fundType" | "companyName" | "companyAddress" | "companyTinLine" | "companyContactLine" | "logoImageUrl" |
     "pettyCashFundName" | "custodianName" | "fundCode" | "countedBy" | "countDate" | "countTime" |

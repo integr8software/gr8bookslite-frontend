@@ -1,5 +1,5 @@
 import { flexRender, type Row } from "@tanstack/react-table";
-import type { PettyCashCountSheetRecord } from "@/app/src/types/modules/cash-disbursement/count-sheet/PettyCashCountSheetTypes";
+import type { CountSheetRecord } from "@/app/src/types/modules/cash-disbursement/count-sheet/CountSheetTypes";
 import { getColumnMetaClassName, joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { formatDate } from "@/app/src/utils/date.util";
 import { CountSheetRecordActions } from "./CountSheetRecordActions";
@@ -7,9 +7,9 @@ import { CountSheetRecordActions } from "./CountSheetRecordActions";
 const money = (value: number) => `₱${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const moneyColumns = new Set(["totalCashOnHand", "totalChecksOnHand", "totalOutstandingPcvs", "actualPettyCashOnHand", "overShortAmount"]);
 
-export function PettyCashCountSheetReportRow({ row, onPreview, onDeleted }: {
-  row: Row<PettyCashCountSheetRecord>;
-  onPreview: (record: PettyCashCountSheetRecord) => void;
+export function CountSheetReportRow({ row, onPreview, onDeleted }: {
+  row: Row<CountSheetRecord>;
+  onPreview: (record: CountSheetRecord) => void;
   onDeleted: () => void;
 }) {
   return (

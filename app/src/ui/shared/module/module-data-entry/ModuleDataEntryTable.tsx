@@ -631,10 +631,10 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
         />
         {summaryCells ? (
           <tfoot
-            className={`${stickySummaryRow ? "sticky bottom-0 z-50 bg-offwhite" : "bg-offwhite/80"} text-sm font-semibold text-darknavy`}
+            className={`${stickySummaryRow ? "sticky bottom-0 z-50 " : ""}bg-white text-sm font-semibold text-darknavy`}
           >
             <tr>
-              <td className="sticky left-0 z-30 w-[4rem] min-w-[4rem] max-w-[4rem] border-t border-darknavy/10 bg-offwhite px-2 py-3 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
+              <td className="sticky left-0 z-30 w-[4rem] min-w-[4rem] max-w-[4rem] border-t border-darknavy/10 bg-white px-2 py-3 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
                 {summaryRowHeader}
               </td>
               {displayColumns.map((column, index) => {

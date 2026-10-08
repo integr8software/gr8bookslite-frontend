@@ -8,12 +8,14 @@ type ImageSwatchProps = {
 	children?: ReactNode;
 	className: string;
 	imageUrl?: string;
+	imageFit?: "cover" | "contain";
 };
 
 export function ImageSwatch({
 	children,
 	className,
 	imageUrl,
+	imageFit = "cover",
 }: ImageSwatchProps) {
 	return (
 		<span
@@ -33,7 +35,10 @@ export function ImageSwatch({
 					preload
 					sizes="36px"
 					unoptimized
-					className="absolute inset-0 h-full w-full object-cover"
+					className={joinClasses(
+						"absolute inset-0 h-full w-full",
+						imageFit === "contain" ? "object-contain" : "object-cover",
+					)}
 				/>
 			) : (
 				children

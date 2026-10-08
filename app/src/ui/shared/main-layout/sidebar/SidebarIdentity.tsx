@@ -18,6 +18,7 @@ export function SidebarLogo({
     return (
       <ImageSwatch
         imageUrl={companyLogoUrl}
+        imageFit="contain"
         className="h-9 w-9 rounded-md text-sm font-bold ring-1 ring-darknavy/10"
       >
         {companyBadgeLabel ?? buildSidebarBadgeLabel(companyName)}

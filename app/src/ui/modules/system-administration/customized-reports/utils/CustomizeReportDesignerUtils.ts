@@ -259,11 +259,14 @@ export function getReportEndSectionPreviewOffset(
     ...lines.filter((line) => line.visible && line.atEndOfReport).map((line) => line.y),
   ];
 
-  if (endPositions.length === 0 || Math.min(...endPositions) >= tableSetup.y) return 0;
+  if (endPositions.length === 0) return 0;
 
-  return tableSetup.y + tableSetup.rowHeight * (
+  const tableBottom = tableSetup.y + tableSetup.rowHeight * (
     tableSetup.previewRows + Number(tableSetup.showHeader) + Number(Boolean(tableSetup.footerRow))
   );
+  const endTop = Math.min(...endPositions);
+  if (fields.some((field) => field.id === "pcv-no-label")) return Math.max(0, tableBottom + 16 - endTop);
+  return endTop < tableSetup.y ? tableBottom : 0;
 }
 
 export function getVisibleElementBounds(
@@ -800,6 +803,7 @@ export function buildReportTemplate(
   pageSetup: CustomizeReportPageSetup,
   tableSetup: CustomizeReportTableSetup,
   afterItemsHtml = "",
+  topSpacing = 0,
 ) {
   const visibleColumns = tableSetup.columns.filter((column) => column.visible);
   const isPurchaseRequestLayout = fields.some((field) => field.id === "pr-logo");
@@ -809,11 +813,16 @@ export function buildReportTemplate(
   const repeatedHeaderLines = lines.filter((line) => line.visible && line.repeatOnEveryPage);
   const endFields = fields.filter((field) => field.visible && field.atEndOfReport);
   const endLines = lines.filter((line) => line.visible && line.atEndOfReport);
-  const endSectionMarginTop = fields.some((field) => field.id === "pcr-amount-words-label") ? 10 : 0;
+  const endSectionMarginTop = fields.some((field) => field.id === "pcr-amount-words-label")
+    ? 10
+    : fields.some((field) => field.id === "pcv-no-label") && (endFields.length || endLines.length)
+      ? Math.max(16, Math.min(...endFields.map((field) => field.y), ...endLines.map((line) => line.y))
+        - tableSetup.y - tableSetup.rowHeight * (tableSetup.previewRows + Number(tableSetup.showHeader) + Number(Boolean(tableSetup.footerRow))))
+      : 0;
   const hasRepeatedHeader = repeatedHeaderFields.length > 0 || repeatedHeaderLines.length > 0;
   const headerHeight = hasRepeatedHeader ? (pageSetup.headerHeight ?? 104) : 0;
   // Designer coordinates include the header; PDF body coordinates start below it.
-  const printablePageHeight = Math.max(1, pageSetup.height - headerHeight - pdfFooterReservedHeight);
+  const printablePageHeight = Math.max(1, pageSetup.height - headerHeight - pdfFooterReservedHeight - topSpacing);
   const endTop =
     endFields.length || endLines.length ? Math.min(...endFields.map((field) => field.y), ...endLines.map((line) => line.y)) : 0;
   const endBottom =
@@ -934,7 +943,7 @@ export function buildReportTemplate(
 	<style>
 		@page { size: ${pageSetup.width}px ${pageSetup.height}px; margin: ${headerHeight}px 0 ${pdfFooterReservedHeight}px; }
 		* { box-sizing: border-box; }
-		body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #0f172a; background: #fff; }
+		body { margin: 0; padding-top: ${topSpacing}px; font-family: Arial, Helvetica, sans-serif; color: #0f172a; background: #fff; }
 		.report-document { width: ${pageSetup.width}px; margin-left: auto; margin-right: auto; border-collapse: collapse; border-spacing: 0; table-layout: fixed; }
 		.report-document > thead { display: table-header-group; }
 		.report-document > thead > tr > td, .report-document > tbody > tr > td { padding: 0; vertical-align: top; }

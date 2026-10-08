@@ -1370,6 +1370,19 @@ button {
   min-height: 2rem !important;
 }
 
+.module-data-entry-compact [data-entry-cell]:not([data-selected]),
+.module-data-entry-compact [data-entry-cell] .app-advanced-dropdown-control[aria-readonly="true"] {
+  background-color: var(--input-surface-focus);
+}
+
+.module-data-entry-compact [data-entry-cell][data-selected] {
+  background-color: color-mix(in srgb, var(--skyblue) 8%, var(--input-surface-focus));
+}
+
+.module-data-entry-compact [data-entry-cell][data-active] {
+  background-color: color-mix(in srgb, var(--skyblue) 18%, var(--input-surface-focus));
+}
+
 [data-module-data-entry-table] {
   scrollbar-color: rgb(var(--skyblue-rgb) / 0.6) transparent;
   scrollbar-width: thin;

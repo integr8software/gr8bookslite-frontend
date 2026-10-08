@@ -9,6 +9,10 @@ import {
 
 type ReportData = Record<string, unknown> & { items: Array<Record<string, unknown>> };
 
+function getCashFundTopSpacing(layout: CustomizeReportLayout) {
+  return layout.fields.some((field) => field.id === "pcv-no-label" || field.id === "pcr-no-label") ? 20 : 0;
+}
+
 export function getCustomizedReportPreviewHeight(layout: CustomizeReportLayout, itemCount: number) {
   const tableSetup = getTableSetupWithDefaults(layout.tableSetup);
   const tableHeight = tableSetup.y + tableSetup.rowHeight * (
@@ -25,18 +29,23 @@ export function getCustomizedReportPreviewHeight(layout: CustomizeReportLayout, 
         ...endFields.map((field) => field.y + field.height),
         ...endLines.map((line) => line.y + (line.orientation === "vertical" ? line.length : line.thickness)),
         0,
-      ) - Math.min(...endFields.map((field) => field.y), ...endLines.map((line) => line.y), 0)
+      ) - Math.min(...endFields.map((field) => field.y), ...endLines.map((line) => line.y))
     : 0;
-  const endSectionMarginTop = layout.fields.some((field) => field.id === "pcr-amount-words-label") ? 10 : 0;
+  const endSectionMarginTop = layout.fields.some((field) => field.id === "pcr-amount-words-label")
+    ? 10
+    : layout.fields.some((field) => field.id === "pcv-no-label") && (endFields.length || endLines.length)
+      ? Math.max(16, Math.min(...endFields.map((field) => field.y), ...endLines.map((line) => line.y))
+        - tableSetup.y - tableSetup.rowHeight * (tableSetup.previewRows + Number(tableSetup.showHeader) + Number(Boolean(tableSetup.footerRow))))
+      : 0;
 
-  return Math.ceil(Math.max(layout.pageSetup.height, tableHeight + endSectionHeight + endSectionMarginTop, fieldHeight) + 24);
+  return Math.ceil(Math.max(layout.pageSetup.height, tableHeight + endSectionHeight + endSectionMarginTop, fieldHeight) + getCashFundTopSpacing(layout) + 24);
 }
 
 function getTemplate(layout: CustomizeReportLayout) {
   const page = getPageSetupWithDefaults(layout.pageSetup);
   return {
     page,
-    template: buildReportTemplate(layout.fields, layout.lines, page, getTableSetupWithDefaults(layout.tableSetup)),
+    template: buildReportTemplate(layout.fields, layout.lines, page, getTableSetupWithDefaults(layout.tableSetup), "", getCashFundTopSpacing(layout)),
   };
 }
 

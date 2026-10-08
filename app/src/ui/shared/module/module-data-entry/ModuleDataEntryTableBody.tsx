@@ -98,7 +98,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 							isRowSelected(selection, row.id) &&
 								"bg-skyblue/10 ring-2 ring-inset ring-skyblue/35",
 							isRowNumberColumnFixed &&
-								"sticky left-0 z-40 w-[4rem] min-w-[4rem] bg-offwhite shadow-[6px_0_12px_rgba(33,39,56,0.08)]",
+								"sticky left-0 z-40 w-[4rem] min-w-[4rem] bg-white shadow-[6px_0_12px_rgba(33,39,56,0.08)]",
 							rowDropTargetId === row.id &&
 								(isDropAfter(draggedRowId, row.id, orderedRowIds)
 									? "border-b-4 border-b-skyblue"
@@ -109,8 +109,8 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 							left: 0,
 							zIndex: 40,
 							backgroundColor: isRowSelected(selection, row.id)
-								? "color-mix(in srgb, var(--skyblue) 10%, var(--offwhite))"
-								: "var(--offwhite)",
+								? "color-mix(in srgb, var(--skyblue) 10%, var(--input-surface-focus))"
+								: "var(--input-surface-focus)",
 						} : undefined}
 					>
 						{canEditRows ? (
@@ -203,6 +203,8 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 								data-column-id={column.id}
 								data-column-index={columnIndex}
 								data-entry-cell
+								data-active={isActiveCell || undefined}
+								data-selected={isActiveCell || isSelectedCell || undefined}
 								data-row-id={row.id}
 								data-row-index={index}
 								onClick={(event) => {

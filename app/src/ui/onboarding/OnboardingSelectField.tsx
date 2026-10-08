@@ -20,7 +20,7 @@ export function OnboardingSelectField({
   onChange,
 }: OnboardingSelectFieldProps) {
   const errorId = `${id}-error`;
-  const fieldClassName = `h-12 w-full appearance-none rounded-lg border bg-offwhite px-4 pr-12 text-sm text-darknavy outline-none transition hover:border-skyblue/60 focus:bg-white focus:ring-4 ${errors?.length
+  const fieldClassName = `h-12 w-full appearance-none rounded-lg border bg-white px-4 pr-12 text-sm text-darknavy outline-none transition hover:border-skyblue/60 focus:ring-4 ${errors?.length
     ? "border-coralpink focus:border-coralpink focus:ring-coralpink/20"
     : "border-darknavy/10 focus:border-skyblue focus:ring-skyblue/15"
     }`;

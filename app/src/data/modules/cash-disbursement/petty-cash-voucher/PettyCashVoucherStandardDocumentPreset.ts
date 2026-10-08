@@ -200,7 +200,7 @@ export const PettyCashVoucherStandardDocumentPreset: CustomizeReportLayout = (()
     { key: "costCenter", label: "Cost Center", width: 70, visible: false, align: "left", headerAlign: "center" },
   ];
   return {
-    fields,
+    fields: fields.map((item) => item.y >= 430 ? { ...item, atEndOfReport: true } : item),
     lines: [
       line("company-divider", 30, 117, width - 60, "horizontal", "#64748b"),
       line("report-title-underline", 30, 154, 414, "horizontal", blue, 2),
@@ -236,7 +236,7 @@ export const PettyCashVoucherStandardDocumentPreset: CustomizeReportLayout = (()
       line("signature-divider-2", 536, 546, 96, "vertical"),
       line("signature-divider-right", 787, 546, 96, "vertical"),
       line("signature-bottom", 30, 642, 758, "horizontal"),
-    ],
+    ].map((item) => item.y >= 430 ? { ...item, atEndOfReport: true } : item),
     pageSetup,
     tableSetup: {
       x: 30,
@@ -279,7 +279,10 @@ export function normalizePettyCashVoucherLayout(layout: CustomizeReportLayout, r
     (layout.tableSetup?.previewRows === 1 || layout.tableSetup?.previewRows === 2) &&
     spacedFields.some((field) => field.id === "amount-words-label" && field.y === 467);
   const notesFontSize = spacedFields.find((field) => field.id === "notes")?.fontSize ?? 7;
+  const endFieldIds = new Set(PettyCashVoucherStandardDocumentPreset.fields.filter((field) => field.atEndOfReport).map((field) => field.id));
+  const endLineIds = new Set(PettyCashVoucherStandardDocumentPreset.lines.filter((line) => line.atEndOfReport).map((line) => line.id));
   const fields = spacedFields.map((field) => {
+    field = endFieldIds.has(field.id) ? { ...field, atEndOfReport: true } : field;
     if (renamePartyName && (field.id === "payee-name-label" || field.id === "partyName")) {
       return {
         ...field,
@@ -316,6 +319,7 @@ export function normalizePettyCashVoucherLayout(layout: CustomizeReportLayout, r
   const lines = spacedLines
     .filter((line) => !line.id.startsWith("notes-box-"))
     .map((line) => {
+      line = endLineIds.has(line.id) ? { ...line, atEndOfReport: true } : line;
       if (renamePartyName && line.id === "company-divider" && line.y === 104) return { ...line, y: 117 };
       return hasUncompressedPreviewGap && line.y >= 460 ? { ...line, y: line.y - 30 } : line;
     });

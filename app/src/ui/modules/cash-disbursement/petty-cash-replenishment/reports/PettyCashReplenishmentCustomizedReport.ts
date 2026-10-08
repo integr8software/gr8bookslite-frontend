@@ -1,4 +1,5 @@
 import { getDefaultCustomizeReportLayout } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
+import { normalizePettyCashReplenishmentLayout } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
 import { createPettyCashReplenishmentReportData } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashReplenishmentReportData";
 import { GetCustomizedReportLayout } from "@/app/src/services/modules/system-administration/customized-reports/CustomizeReportApi";
 import { RenderCustomizeReportPdf } from "@/app/src/services/modules/system-administration/customized-reports/CustomizeReportPdfService";
@@ -21,7 +22,7 @@ export async function loadPettyCashReplenishmentLayout(branchUnitId?: number | n
       const saved = await GetCustomizedReportLayout("PCR", branchUnitId);
       if (saved && isSavedLayout(saved.layout)) {
         window.localStorage.setItem(getReportStorageKey(reportId, branchUnitId), JSON.stringify(saved.layout));
-        return saved.layout;
+        return normalizePettyCashReplenishmentLayout(saved.layout);
       }
     } catch {
       // Offline preview can use the layout last saved for this branch.
@@ -32,7 +33,7 @@ export async function loadPettyCashReplenishmentLayout(branchUnitId?: number | n
   if (stored) {
     try {
       const layout: unknown = JSON.parse(stored);
-      if (isSavedLayout(layout)) return layout;
+      if (isSavedLayout(layout)) return normalizePettyCashReplenishmentLayout(layout);
     } catch {
       window.localStorage.removeItem(storageKey);
     }
@@ -47,6 +48,8 @@ function getTemplate(layout: CustomizeReportLayout) {
     layout.lines,
     getPageSetupWithDefaults(layout.pageSetup),
     layout.tableSetup ?? standard.tableSetup!,
+    "",
+    20,
   );
 }
 

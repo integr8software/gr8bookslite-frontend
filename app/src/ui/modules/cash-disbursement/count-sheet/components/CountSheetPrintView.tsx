@@ -20,9 +20,11 @@ export function CountSheetPrintView({
   companyAddress = "",
   companyTin = "",
   companyContact = "",
+  logoUrl,
 }: CountSheetPrintViewProps) {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
+  const reportLogoUrl = logoUrl || company?.logoUrl || "/img/icons/gr8booksneo-logo-wide.png";
   const isOver = data.overShortAmount > 0;
   const isShort = data.overShortAmount < 0;
   const isRevolving = data.fundType === "REVOLVING_FUND";
@@ -39,30 +41,18 @@ export function CountSheetPrintView({
   return (
     <div className="bg-white text-slate-900 p-8 max-w-[850px] mx-auto text-xs font-sans print:p-0 print:max-w-none">
       {/* Header */}
-      <div className="flex items-start justify-between border-b-2 border-slate-900 pb-3 mb-3">
-        {/* Brand Logo */}
-        <div className="w-1/4">
-          <div className="text-xl font-black text-blue-900 tracking-tight flex items-baseline gap-1">
-            <span>Gr8Books</span>
-            <span className="text-sky-500 font-extrabold">Neo</span>
-          </div>
-          <div className="text-[9px] text-slate-600 font-medium tracking-tight">Smart Accounting for a Brighter Business</div>
+      <div className="grid grid-cols-[1fr_2fr_1fr] items-start border-b-2 border-slate-900 pb-3 mb-3">
+        <div>
+          {/* eslint-disable-next-line @next/next/no-img-element -- Print view supports company-hosted logo URLs. */}
+          <img src={reportLogoUrl} alt="Company logo" className="h-16 w-36 object-contain object-left" />
         </div>
 
         {/* Company Details */}
-        <div className="w-2/4 text-center">
+        <div className="text-center">
           <div className="font-bold text-sm text-slate-900 uppercase tracking-wide">{companyName || company?.name}</div>
           <div className="text-[10px] text-slate-600">{companyAddress || company?.address}</div>
           <div className="text-[10px] text-slate-600">{companyTin || company?.tin ? `VAT REG TIN: ${companyTin || company?.tin}` : ""}</div>
           <div className="text-[10px] text-slate-600">{companyContact || [company?.contactNumber, company?.website].filter(Boolean).join(" | ")}</div>
-        </div>
-
-        {/* Tagline */}
-        <div className="w-1/4 text-right border-l-2 border-slate-300 pl-3">
-          <div className="font-bold text-slate-800 text-[11px] leading-tight">People</div>
-          <div className="font-bold text-slate-800 text-[11px] leading-tight">Process</div>
-          <div className="font-bold text-blue-900 text-[11px] leading-tight">Technology</div>
-          <div className="text-[9px] text-slate-500 mt-0.5 leading-tight">for a Better Tomorrow</div>
         </div>
       </div>
 

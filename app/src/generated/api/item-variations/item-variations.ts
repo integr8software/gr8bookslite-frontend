@@ -26,6 +26,9 @@ import type {
 
 import type {
   CreateItemVariationDto,
+  ItemVariationOptionsResponseDto,
+  ItemVariationsListResponseDto,
+  SaveItemVariationResponseDto,
   UpdateItemVariationDto
 } from '../gR8BooksNeoAPI.schemas';
 
@@ -60,7 +63,7 @@ export const itemVariationsControllerFindAllV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<ItemVariationsListResponseDto>(
       {url: `/api/v1/maintenance/item-variations`, method: 'GET', signal
     },
       options);
@@ -152,7 +155,7 @@ export const itemVariationsControllerCreateV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<SaveItemVariationResponseDto>(
       {url: `/api/v1/maintenance/item-variations`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createItemVariationDto, signal
@@ -215,7 +218,7 @@ export const itemVariationsControllerFindOptionsV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<ItemVariationOptionsResponseDto>(
       {url: `/api/v1/maintenance/item-variations/options`, method: 'GET', signal
     },
       options);
@@ -308,7 +311,7 @@ export const itemVariationsControllerUpdateV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<SaveItemVariationResponseDto>(
       {url: `/api/v1/maintenance/item-variations/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateItemVariationDto, signal

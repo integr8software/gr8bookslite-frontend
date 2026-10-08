@@ -226,7 +226,7 @@ function MainLayoutContent({ children }: MainLayoutProps) {
 
         <main
           className={joinClasses(
-            "flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] bg-offwhite px-3 py-4 motion-reduce:transition-none sm:px-5 lg:px-6",
+            "isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] bg-offwhite px-3 py-4 motion-reduce:transition-none sm:px-5 lg:px-6",
             isSidebarTransitionEnabled && "transition-[margin] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]",
             (isSidebarOpen || !isSidebarTransitionEnabled) && "lg:ml-78",
           )}

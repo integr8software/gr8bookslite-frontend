@@ -33,6 +33,7 @@ import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 import { ModuleReferenceTable, type ModuleReferenceRow } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
 import { ModuleTransactionTracker } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionTracker";
+import { ModuleStickyActionHeader } from "@/app/src/ui/shared/module/layout/ModuleStickyActionHeader";
 import { getDisbursementVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { getPettyCashReplenishmentViewLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { AccountsPayableVoucherHref } from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
@@ -231,6 +232,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
   const disbursementVoucherRecordId = voucherAction.existingVoucher?.id ?? voucherAction.selectedTransaction?.id;
   return (
     <>
+      <ModuleStickyActionHeader>
       <DisbursementVoucherActionHeader
         copyFromRecords={voucherAction.copyFromRecords}
         isCopyFromLoading={voucherAction.isCopyFromLoading}
@@ -320,6 +322,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         ]}
       />
       ) : null}
+      </ModuleStickyActionHeader>
       <DisbursementVoucherDetailsFields
         bankInformation={requiresBankInformation ? (
           <DisbursementVoucherBankInformationFields

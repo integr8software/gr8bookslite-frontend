@@ -77,7 +77,7 @@ export async function deleteCountSheet(id: string): Promise<{ message: string }>
   return countSheetControllerDeleteV1(id);
 }
 
-export async function fetchSuggestedSheetNumber(branchUnitId?: number): Promise<{ sheetNo: string; temporarySheetNo?: string }> {
+export async function fetchSuggestedSheetNumber(branchUnitId?: number) {
   return countSheetControllerSuggestSheetNumberV1({ branchUnitId });
 }
 

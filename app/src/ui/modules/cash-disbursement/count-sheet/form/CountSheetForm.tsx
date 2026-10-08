@@ -25,6 +25,8 @@ import { ChecksOnHandGrid } from "../components/ChecksOnHandGrid";
 import { UnreimbursedPcvModal } from "../components/UnreimbursedPcvModal";
 import { CountSheetSummaryCard } from "../components/CountSheetSummaryCard";
 import { CountSheetPrintView } from "../components/CountSheetPrintView";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStickyActionHeader } from "@/app/src/ui/shared/module/layout/ModuleStickyActionHeader";
 
 type CountSheetFormProps = {
   initialValues?: CountSheetFormValues;
@@ -43,6 +45,7 @@ export function CountSheetForm({
   const [isPcvModalOpen, setIsPcvModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPrintModal, setShowPrintModal] = useState(false);
+  const [isManualNumbering, setIsManualNumbering] = useState(false);
 
   // Initialize Default Bank and Suggest Sheet No
   useEffect(() => {
@@ -54,15 +57,14 @@ export function CountSheetForm({
       })
       .catch((err) => console.error("Error fetching default bank", err));
 
-    if (!isEdit && !form.sheetNo) {
-      fetchSuggestedSheetNumber()
-        .then((res) => {
-          if (res?.sheetNo) {
-            setForm((prev) => ({ ...prev, sheetNo: res.sheetNo }));
-          }
-        })
-        .catch((err) => console.error("Error suggesting sheet number", err));
-    }
+    fetchSuggestedSheetNumber()
+      .then((res) => {
+        setIsManualNumbering(res.inputMode === "MANUAL");
+        if (!isEdit && res.sheetNo) {
+          setForm((prev) => ({ ...prev, sheetNo: res.sheetNo }));
+        }
+      })
+      .catch((err) => console.error("Error suggesting sheet number", err));
   }, [isEdit]);
 
   // Real-time auto-reconciliation calculation
@@ -170,55 +172,56 @@ export function CountSheetForm({
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-16">
-      {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-lg border border-slate-200 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => router.push(CountSheetListLink)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-md border border-slate-200 hover:bg-slate-50 transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Back to List
-          </button>
-          <div>
-            <h1 className="text-base font-bold text-slate-900">
-              {isEdit ? `Edit Count Sheet: ${form.sheetNo}` : "New Count Sheet"}
-            </h1>
-            <p className="text-xs text-slate-500">Record physical count, checks on hand, and reconcile fund balance.</p>
-          </div>
-        </div>
+    <div className="space-y-6 pb-16">
+      <ModuleStickyActionHeader bottomGap="6">
+      <ModuleHeader
+        variant="panel"
+        titleAs="h1"
+        title={isEdit ? `Edit Count Sheet | ${form.sheetNo}` : "Add Count Sheet"}
+        description="Record physical count, checks on hand, and reconcile fund balance."
+        actionsClassName="items-center justify-end gap-2"
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => router.push(CountSheetListLink)}
+              className={moduleHeaderActionClassNames.secondary}
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Back
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowPrintModal(true)}
+              className={moduleHeaderActionClassNames.secondary}
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              Preview
+            </button>
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => handleSave("Draft")}
+              className={`${moduleHeaderActionClassNames.secondary} disabled:cursor-not-allowed disabled:opacity-45`}
+            >
+              <Save className="h-4 w-4" aria-hidden="true" />
+              Save Draft
+            </button>
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => handleSave("Submitted")}
+              className={`${moduleHeaderActionClassNames.primary} disabled:cursor-not-allowed disabled:opacity-45`}
+            >
+              <CheckCircle className="h-4 w-4" aria-hidden="true" />
+              Submit Count Sheet
+            </button>
+          </>
+        }
+      />
+      </ModuleStickyActionHeader>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowPrintModal(true)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 px-3.5 py-1.5 rounded-md shadow-2xs hover:bg-slate-50 transition-colors"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            Print / Preview
-          </button>
-          <button
-            type="button"
-            disabled={isSubmitting}
-            onClick={() => handleSave("Draft")}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 px-3.5 py-1.5 rounded-md shadow-2xs transition-colors"
-          >
-            <Save className="w-3.5 h-3.5" />
-            Save Draft
-          </button>
-          <button
-            type="button"
-            disabled={isSubmitting}
-            onClick={() => handleSave("Submitted")}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 px-4 py-1.5 rounded-md shadow-2xs transition-colors"
-          >
-            <CheckCircle className="w-3.5 h-3.5" />
-            Submit Count Sheet
-          </button>
-        </div>
-      </div>
+      <div className="mx-auto max-w-7xl space-y-6">
 
       {/* Header Fields Section */}
       <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-2xs space-y-4">
@@ -231,7 +234,8 @@ export function CountSheetForm({
             <input
               type="text"
               value={form.sheetNo}
-              placeholder="CS-2026-000001"
+              placeholder="Temporary sheet number"
+              readOnly={!isManualNumbering || (isEdit && form.status === "Submitted")}
               onChange={(e) => setForm({ ...form, sheetNo: e.target.value })}
               className="w-full py-1.5 px-3 border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 font-medium text-slate-800"
             />
@@ -548,6 +552,7 @@ export function CountSheetForm({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

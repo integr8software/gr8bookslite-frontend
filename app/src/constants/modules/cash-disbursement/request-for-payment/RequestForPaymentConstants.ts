@@ -27,7 +27,7 @@ export const RequestForPaymentColumnLabels = {
   dateNeeded: "Date Needed",
   partyCode: "Payee Code",
   partyName: "Payee Name",
-  paymentTypeName: "Payment Type",
+  paymentTypeName: "Payment Method",
   responsibilityCenterName: "Responsibility Center",
   amount: "Total Amount",
   remarks: "Remarks",

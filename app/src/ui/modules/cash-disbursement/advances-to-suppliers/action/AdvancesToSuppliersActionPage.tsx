@@ -13,6 +13,7 @@ import type { DisbursementType } from "@/app/src/types/modules/financial-mainten
 import type { AdvancesToSuppliersActionMode } from "@/app/src/types/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersTypes";
 import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 import { AdvancesToSuppliersActionHeader } from "@/app/src/ui/modules/cash-disbursement/advances-to-suppliers/action/AdvancesToSuppliersActionHeader";
+import { ModuleStickyActionHeader } from "@/app/src/ui/shared/module/layout/ModuleStickyActionHeader";
 import { AdvancesToSuppliersApprovalAuditSection } from "@/app/src/ui/modules/cash-disbursement/advances-to-suppliers/action/AdvancesToSuppliersApprovalAuditSection";
 import { AdvancesToSuppliersDetailsFields } from "@/app/src/ui/modules/cash-disbursement/advances-to-suppliers/action/AdvancesToSuppliersDetailsFields";
 import { AdvancesToSuppliersNotFound } from "@/app/src/ui/modules/cash-disbursement/advances-to-suppliers/action/AdvancesToSuppliersNotFound";
@@ -57,7 +58,9 @@ export function AdvancesToSuppliersActionPage({ mode }: { mode: AdvancesToSuppli
   return (
     <>
       <section className="grid gap-5">
+        <ModuleStickyActionHeader>
         <AdvancesToSuppliersActionHeader page={page} onPreview={() => page.setIsPreviewOpen(true)} />
+        </ModuleStickyActionHeader>
         <AdvancesToSuppliersDetailsFields
             canAddDisbursementType={disbursementTypeStore.permissions.canCreate}
             canAddPartyName={partyStore.permissions.canCreate}

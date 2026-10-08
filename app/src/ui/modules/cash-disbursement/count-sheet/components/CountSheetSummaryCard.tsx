@@ -36,11 +36,11 @@ export function CountSheetSummaryCard({
   return (
     <div className="space-y-4">
       {/* Prominent Highlight Ribbon: TOTAL CASH & CHECKS ON HAND (A + B) */}
-      <div className="bg-sky-100/80 border-2 border-sky-300 rounded p-3 flex items-center justify-between shadow-xs">
-        <span className="font-bold text-slate-800 text-xs sm:text-sm tracking-wide">
+      <div className="bg-sky-100/80 border-2 border-sky-300 rounded px-3 py-1.5 flex items-center justify-between shadow-xs">
+        <span className="font-bold text-slate-800 text-xs tracking-wide">
           TOTAL CASH & CHECKS ON HAND (A + B)
         </span>
-        <span className="font-extrabold text-blue-900 text-base sm:text-lg">
+        <span className="font-extrabold text-blue-900 text-sm">
           ₱{totalCashAndChecks.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </span>
       </div>

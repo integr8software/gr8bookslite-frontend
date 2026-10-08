@@ -160,13 +160,13 @@ export function RequestForPaymentDetailsFields({
             type="date"
             onValueChange={(value) => page.updateField("documentDate", value)}
           />
-          <TransactionField label="Payment Type" error={page.errors.paymentTypeId} isRequired>
+          <TransactionField label="Payment Method" error={page.errors.paymentTypeId} isRequired>
             <AppAdvancedDropdown
               value={page.values.paymentTypeId || page.values.paymentTypeName || ""}
               options={paymentTypeOptions}
               readOnly={page.isReadonly}
-              placeholder="Select Payment Type"
-              searchPlaceholder="Search Payment Type"
+              placeholder="Select Payment Method"
+              searchPlaceholder="Search Payment Method"
               onChange={(value) => {
                 const paymentTypeId = String(value ?? "");
                 const type = paymentTypeOptions.find((option) => option.value === paymentTypeId);

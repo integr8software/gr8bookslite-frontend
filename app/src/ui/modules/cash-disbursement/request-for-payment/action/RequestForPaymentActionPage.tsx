@@ -17,6 +17,7 @@ import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/Mod
 import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 import { ModuleReferenceTable } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
 import { RequestForPaymentActionHeader } from "@/app/src/ui/modules/cash-disbursement/request-for-payment/action/RequestForPaymentActionHeader";
+import { ModuleStickyActionHeader } from "@/app/src/ui/shared/module/layout/ModuleStickyActionHeader";
 import { RequestForPaymentDetailsFields } from "@/app/src/ui/modules/cash-disbursement/request-for-payment/action/RequestForPaymentDetailsFields";
 import { RequestForPaymentFileAttachmentFields } from "@/app/src/ui/modules/cash-disbursement/request-for-payment/action/RequestForPaymentFileAttachmentFields";
 import { RequestForPaymentEntrySection } from "@/app/src/ui/modules/cash-disbursement/request-for-payment/entries/RequestForPaymentEntrySection";
@@ -56,7 +57,9 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
   return (
     <>
       <section className="grid gap-5">
+        <ModuleStickyActionHeader>
         <RequestForPaymentActionHeader page={page} onPreview={() => page.setIsPreviewOpen(true)} />
+        </ModuleStickyActionHeader>
         <RequestForPaymentDetailsFields
               page={page}
               onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}

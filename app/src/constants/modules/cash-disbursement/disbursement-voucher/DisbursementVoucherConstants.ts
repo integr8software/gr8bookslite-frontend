@@ -177,7 +177,7 @@ export const DisbursementVoucherTableColumns = [
   },
   {
     key: "paymentType",
-    label: "Payment Type",
+    label: "Payment Method",
     className: "",
     size: TransactionOverviewColumnWidths.paymentType,
   },

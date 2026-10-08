@@ -29,6 +29,7 @@ import { getRevolvingFundReplenishmentReference, useRevolvingFundWorkflowSource 
 import { RevolvingFundWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/RevolvingFundWorkflowTracker";
 import { getCashAdvanceReference, useCashAdvanceWorkflowSource } from "@/app/src/hooks/modules/cash-disbursement/shared/useCashAdvanceWorkflowSource";
 import { CashAdvanceWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/CashAdvanceWorkflowTracker";
+import { ModuleStickyActionHeader } from "@/app/src/ui/shared/module/layout/ModuleStickyActionHeader";
 import { useCashAdvanceWorkflowJournal } from "@/app/src/hooks/modules/cash-disbursement/shared/useCashAdvanceWorkflowJournal";
 
 export function CashVoucherActionPage() {
@@ -82,6 +83,7 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
   const isCashAdvanceFlow = Boolean(voucherAction.sourceCaNo || getCashAdvanceReference(voucherAction.values.voucherReferenceNo));
   return (
     <>
+      <ModuleStickyActionHeader>
       <CashVoucherActionHeader
         hasApprovalSetup={voucherAction.hasApprovalSetup}
         copyFromRecords={voucherAction.copyFromRecords}
@@ -132,6 +134,7 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
           canCreateJournal={voucherAction.existingVoucher?.status === "Posted" && !linkedJournal.isLoading && !linkedJournal.data}
         />
       ) : null}
+      </ModuleStickyActionHeader>
       <CashVoucherDetailsSection voucherAction={voucherAction} />
       <CashVoucherApprovalAuditSection
         attachments={

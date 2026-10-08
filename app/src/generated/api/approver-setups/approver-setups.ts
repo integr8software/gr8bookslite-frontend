@@ -25,9 +25,15 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ApproverSetupModulesResponseDto,
+  ApproverSetupUserResponseDto,
   ApproverSetupsControllerFindAllV1Params,
   ApproverSetupsControllerFindCompanyUsersV1Params,
-  CreateApproverSetupDto
+  ApproverSetupsPaginatedResponseDto,
+  CreateApproverSetupDto,
+  DeleteApproverSetupResponseDto,
+  SaveApproverSetupResponseDto,
+  UpdateApproverSetupStatusDto
 } from '../gR8BooksNeoAPI.schemas';
 
 import { OrvalApiClient } from '../../../services/shared/api/OrvalApiClient';
@@ -62,7 +68,7 @@ export const approverSetupsControllerFindModulesV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<ApproverSetupModulesResponseDto>(
       {url: `/api/v1/approver-setups/modules`, method: 'GET', signal
     },
       options);
@@ -155,7 +161,7 @@ export const approverSetupsControllerFindCompanyUsersV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<ApproverSetupUserResponseDto[]>(
       {url: `/api/v1/approver-setups/users`, method: 'GET',
         params, signal
     },
@@ -248,7 +254,7 @@ export const approverSetupsControllerCreateV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<SaveApproverSetupResponseDto>(
       {url: `/api/v1/approver-setups`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createApproverSetupDto, signal
@@ -311,7 +317,7 @@ export const approverSetupsControllerFindAllV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<ApproverSetupsPaginatedResponseDto>(
       {url: `/api/v1/approver-setups`, method: 'GET',
         params, signal
     },
@@ -405,7 +411,7 @@ export const approverSetupsControllerUpdateV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<SaveApproverSetupResponseDto>(
       {url: `/api/v1/approver-setups/${setupId}`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: createApproverSetupDto, signal
@@ -468,7 +474,7 @@ export const approverSetupsControllerRemoveV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<DeleteApproverSetupResponseDto>(
       {url: `/api/v1/approver-setups/${setupId}`, method: 'DELETE', signal
     },
       options);
@@ -525,12 +531,15 @@ export const useApproverSetupsControllerRemoveV1 = <TError = unknown,
  */
 export const approverSetupsControllerUpdateStatusV1 = (
     setupId: string,
+    updateApproverSetupStatusDto: UpdateApproverSetupStatusDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
 
-      return OrvalApiClient<void>(
-      {url: `/api/v1/approver-setups/${setupId}/status`, method: 'PATCH', signal
+      return OrvalApiClient<SaveApproverSetupResponseDto>(
+      {url: `/api/v1/approver-setups/${setupId}/status`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateApproverSetupStatusDto, signal
     },
       options);
     }
@@ -538,8 +547,8 @@ export const approverSetupsControllerUpdateStatusV1 = (
 
 
 export const getApproverSetupsControllerUpdateStatusV1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approverSetupsControllerUpdateStatusV1>>, TError,{setupId: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof approverSetupsControllerUpdateStatusV1>>, TError,{setupId: string}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approverSetupsControllerUpdateStatusV1>>, TError,{setupId: string;data: UpdateApproverSetupStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof approverSetupsControllerUpdateStatusV1>>, TError,{setupId: string;data: UpdateApproverSetupStatusDto}, TContext> => {
 
 const mutationKey = ['approverSetupsControllerUpdateStatusV1'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -551,10 +560,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approverSetupsControllerUpdateStatusV1>>, {setupId: string}> = (props) => {
-          const {setupId} = props ?? {};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approverSetupsControllerUpdateStatusV1>>, {setupId: string;data: UpdateApproverSetupStatusDto}> = (props) => {
+          const {setupId,data} = props ?? {};
 
-          return  approverSetupsControllerUpdateStatusV1(setupId,requestOptions)
+          return  approverSetupsControllerUpdateStatusV1(setupId,data,requestOptions)
         }
 
 
@@ -565,18 +574,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type ApproverSetupsControllerUpdateStatusV1MutationResult = NonNullable<Awaited<ReturnType<typeof approverSetupsControllerUpdateStatusV1>>>
-
+    export type ApproverSetupsControllerUpdateStatusV1MutationBody = UpdateApproverSetupStatusDto
     export type ApproverSetupsControllerUpdateStatusV1MutationError = unknown
 
     /**
  * @summary Update approver setup status
  */
 export const useApproverSetupsControllerUpdateStatusV1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approverSetupsControllerUpdateStatusV1>>, TError,{setupId: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approverSetupsControllerUpdateStatusV1>>, TError,{setupId: string;data: UpdateApproverSetupStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof approverSetupsControllerUpdateStatusV1>>,
         TError,
-        {setupId: string},
+        {setupId: string;data: UpdateApproverSetupStatusDto},
         TContext
       > => {
       return useMutation(getApproverSetupsControllerUpdateStatusV1MutationOptions(options), queryClient);

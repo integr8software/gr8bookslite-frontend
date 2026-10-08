@@ -2230,6 +2230,59 @@ export interface SaveTablePreferenceDto {
   configuration: SaveTablePreferenceDtoConfiguration;
 }
 
+export interface BranchRolePermissionResponseDto {
+  permissionId: number;
+  permissionCode: string;
+  permissionName: string;
+  moduleCode: string;
+  moduleName: string;
+  canView: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canCancel: boolean;
+  canUncancel: boolean;
+  canExport: boolean;
+  actions: string[];
+}
+
+export interface BranchRoleResponseDto {
+  id: number;
+  code: string;
+  name: string;
+  /** @nullable */
+  description: string | null;
+  roleType: string;
+  scopeLevel: string;
+  isSystem: boolean;
+  isActive: boolean;
+  permissions: BranchRolePermissionResponseDto[];
+}
+
+export interface BranchRoleListResponseDto {
+  roles: BranchRoleResponseDto[];
+}
+
+export interface BranchPermissionCatalogLeafResponseDto {
+  code: string;
+  name: string;
+  permissionCode: string;
+  actions: string[];
+}
+
+export interface BranchPermissionCatalogSectionResponseDto {
+  code: string;
+  name: string;
+  submodules: BranchPermissionCatalogLeafResponseDto[];
+}
+
+export interface BranchPermissionCatalogResponseDto {
+  modules: BranchPermissionCatalogSectionResponseDto[];
+}
+
+export interface BranchRoleContainerResponseDto {
+  role: BranchRoleResponseDto;
+}
+
 export type BranchRolePermissionDtoActionsItem = typeof BranchRolePermissionDtoActionsItem[keyof typeof BranchRolePermissionDtoActionsItem];
 
 
@@ -2247,12 +2300,12 @@ export interface BranchRolePermissionDto {
      * @minLength 2
      * @maxLength 120
      */
-  moduleCode: string;
+  moduleCode?: string;
   /**
      * @minLength 2
      * @maxLength 160
      */
-  moduleName: string;
+  moduleName?: string;
   /**
      * @minLength 1
      * @maxLength 160
@@ -2262,7 +2315,7 @@ export interface BranchRolePermissionDto {
      * @minLength 2
      * @maxLength 160
      */
-  permissionName: string;
+  permissionName?: string;
   actions?: BranchRolePermissionDtoActionsItem[];
   canView?: boolean;
   canCreate?: boolean;
@@ -2287,6 +2340,11 @@ export interface CreateBranchRoleDto {
   permissions: BranchRolePermissionDto[];
 }
 
+export interface SaveBranchRoleResponseDto {
+  role: BranchRoleResponseDto;
+  message: string;
+}
+
 export interface UpdateBranchRoleDto {
   /**
      * @minLength 2
@@ -2304,6 +2362,70 @@ export interface UpdateBranchRoleDto {
 
 export interface UpdateBranchRoleStatusDto {
   isActive: boolean;
+}
+
+export interface BranchUnitResponseDto {
+  id: number;
+  companyId: number;
+  /** @nullable */
+  code: string | null;
+  name: string;
+  /** @nullable */
+  displayName: string | null;
+  type: string;
+}
+
+export interface BranchUserRolePermissionResponseDto {
+  permissionId: number;
+  permissionCode: string;
+  moduleCode: string;
+  moduleName: string;
+  canView: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canCancel: boolean;
+  canUncancel: boolean;
+  canExport: boolean;
+  actions: string[];
+}
+
+export interface BranchUserRoleResponseDto {
+  id: number;
+  code: string;
+  name: string;
+  /** @nullable */
+  description: string | null;
+  roleType: string;
+  scopeLevel: string;
+  isSystem: boolean;
+  permissions: BranchUserRolePermissionResponseDto[];
+}
+
+export interface BranchUserResponseDto {
+  id: number;
+  name: string;
+  email: string;
+  /** @nullable */
+  contactNumber: string | null;
+  status: string;
+  /** @nullable */
+  profileImageUrl: string | null;
+  membershipRole: string;
+  membershipStatus: string;
+  accessScope: string;
+  /** @nullable */
+  lastAccessedAt: string | null;
+  /** @nullable */
+  companyRole: BranchUserRoleResponseDto | null;
+}
+
+export interface BranchUserListResponseDto {
+  unit: BranchUnitResponseDto;
+  users: BranchUserResponseDto[];
+}
+
+export interface BranchUserRolesResponseDto {
+  roles: BranchUserRoleResponseDto[];
 }
 
 export interface UpdateBranchUserRoleDto {
@@ -3278,6 +3400,111 @@ export interface UpdateProjectMaintenanceDto {
   status?: UpdateProjectMaintenanceDtoStatus;
 }
 
+export type ItemVariationValueResponseDtoStatus = typeof ItemVariationValueResponseDtoStatus[keyof typeof ItemVariationValueResponseDtoStatus];
+
+
+export const ItemVariationValueResponseDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface ItemVariationValueResponseDto {
+  id: string;
+  label: string;
+  isUsed: boolean;
+  status: ItemVariationValueResponseDtoStatus;
+}
+
+export type ItemVariationResponseDtoUsage = typeof ItemVariationResponseDtoUsage[keyof typeof ItemVariationResponseDtoUsage];
+
+
+export const ItemVariationResponseDtoUsage = {
+  ITEM_DETAIL: 'ITEM_DETAIL',
+  STOCK_CLASSIFICATION: 'STOCK_CLASSIFICATION',
+  VARIANT: 'VARIANT',
+} as const;
+
+export type ItemVariationResponseDtoStatus = typeof ItemVariationResponseDtoStatus[keyof typeof ItemVariationResponseDtoStatus];
+
+
+export const ItemVariationResponseDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface ItemVariationResponseDto {
+  id: string;
+  code: string;
+  name: string;
+  usage: ItemVariationResponseDtoUsage;
+  values: ItemVariationValueResponseDto[];
+  requiredOnItem: boolean;
+  affectsStock: boolean;
+  status: ItemVariationResponseDtoStatus;
+  /** @nullable */
+  createdBy: string | null;
+  createdAt: string;
+  /** @nullable */
+  updatedBy: string | null;
+  /** @nullable */
+  updatedAt: string | null;
+}
+
+export interface ItemVariationsPermissionsResponseDto {
+  canView: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canExport: boolean;
+  canImport: boolean;
+}
+
+export interface ItemVariationsStatisticsResponseDto {
+  totalVariations: number;
+  activeVariations: number;
+  inactiveVariations: number;
+  totalValues: number;
+  activeValues: number;
+  inactiveValues: number;
+}
+
+export interface ItemVariationsListResponseDto {
+  variations: ItemVariationResponseDto[];
+  permissions: ItemVariationsPermissionsResponseDto;
+  statistics: ItemVariationsStatisticsResponseDto;
+}
+
+export type ItemVariationOptionResponseDtoUsage = typeof ItemVariationOptionResponseDtoUsage[keyof typeof ItemVariationOptionResponseDtoUsage];
+
+
+export const ItemVariationOptionResponseDtoUsage = {
+  ITEM_DETAIL: 'ITEM_DETAIL',
+  STOCK_CLASSIFICATION: 'STOCK_CLASSIFICATION',
+  VARIANT: 'VARIANT',
+} as const;
+
+export type ItemVariationOptionResponseDtoStatus = typeof ItemVariationOptionResponseDtoStatus[keyof typeof ItemVariationOptionResponseDtoStatus];
+
+
+export const ItemVariationOptionResponseDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface ItemVariationOptionResponseDto {
+  id: string;
+  code: string;
+  name: string;
+  usage: ItemVariationOptionResponseDtoUsage;
+  requiredOnItem: boolean;
+  affectsStock: boolean;
+  status: ItemVariationOptionResponseDtoStatus;
+  values: ItemVariationValueResponseDto[];
+}
+
+export interface ItemVariationOptionsResponseDto {
+  variations: ItemVariationOptionResponseDto[];
+}
+
 export type ItemVariationValueDtoStatus = typeof ItemVariationValueDtoStatus[keyof typeof ItemVariationValueDtoStatus];
 
 
@@ -3325,6 +3552,11 @@ export interface CreateItemVariationDto {
   requiredOnItem?: boolean;
   affectsStock?: boolean;
   status?: CreateItemVariationDtoStatus;
+}
+
+export interface SaveItemVariationResponseDto {
+  message: string;
+  variation: ItemVariationResponseDto;
 }
 
 export type UpdateItemVariationDtoUsage = typeof UpdateItemVariationDtoUsage[keyof typeof UpdateItemVariationDtoUsage];
@@ -7338,6 +7570,22 @@ export interface ApprovalTransactionActionDto {
   remarks?: string | null;
 }
 
+export interface ApproverSetupModuleResponseDto {
+  id: number;
+  code: string;
+  name: string;
+}
+
+export interface ApproverSetupModulesResponseDto {
+  modules: ApproverSetupModuleResponseDto[];
+}
+
+export interface ApproverSetupUserResponseDto {
+  id: number;
+  name: string;
+  email: string;
+}
+
 export interface CreateApproverSetupDto {
   approverCondition: string;
   levelName: string;
@@ -7354,6 +7602,44 @@ export interface CreateApproverSetupDto {
      * @maxItems 5
      */
   approverUserIds: number[];
+}
+
+export interface ApproverSetupResponseDto {
+  id: string;
+  approverCondition: string;
+  levelName: string;
+  type: string;
+  status: string;
+  /** @nullable */
+  level: number | null;
+  moduleScope: string;
+  /** @nullable */
+  validUntil: string | null;
+  approvers: ApproverSetupUserResponseDto[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SaveApproverSetupResponseDto {
+  message: string;
+  setup: ApproverSetupResponseDto;
+}
+
+export interface UpdateApproverSetupStatusDto {
+  status: string;
+}
+
+export interface DeleteApproverSetupResponseDto {
+  message: string;
+  id: string;
+}
+
+export interface ApproverSetupsPaginatedResponseDto {
+  items: ApproverSetupResponseDto[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
 }
 
 export interface TransactionNumberBranchResponseDto {
@@ -17211,9 +17497,19 @@ export interface UpdatePettyCashReplenishmentStatusDto {
   reason?: string;
 }
 
+export type CountSheetSuggestionResponseDtoInputMode = typeof CountSheetSuggestionResponseDtoInputMode[keyof typeof CountSheetSuggestionResponseDtoInputMode];
+
+
+export const CountSheetSuggestionResponseDtoInputMode = {
+  AUTO: 'AUTO',
+  MANUAL: 'MANUAL',
+} as const;
+
 export interface CountSheetSuggestionResponseDto {
   sheetNo: string;
-  temporarySheetNo?: string;
+  temporarySheetNo: string;
+  branchUnitId: number;
+  inputMode: CountSheetSuggestionResponseDtoInputMode;
 }
 
 export type CountSheetDefaultBankResponseDtoBankAccount = { [key: string]: unknown };
@@ -17367,7 +17663,7 @@ export interface CreateCountSheetDto {
   /** Branch Unit ID */
   branchUnitId?: number;
   /**
-     * Count Sheet Number
+     * Sheet number. Drafts use a temporary number; submission assigns the final number.
      * @maxLength 80
      */
   sheetNo?: string;
@@ -17450,7 +17746,7 @@ export interface UpdateCountSheetDto {
   /** Branch Unit ID */
   branchUnitId?: number;
   /**
-     * Count Sheet Number
+     * Sheet number. Drafts use a temporary number; submission assigns the final number.
      * @maxLength 80
      */
   sheetNo?: string;
@@ -19899,8 +20195,6 @@ includeUsers?: string;
 export type WorkspaceUsersControllerFindAvailableEmployeePartiesV1Params = {
 branchUnitId: number;
 };
-
-export type BranchUsersControllerUpdateRoleV1200 = { [key: string]: unknown };
 
 export type FormSignatoriesControllerResolveV1Params = {
 unitId: number;

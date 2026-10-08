@@ -11,7 +11,7 @@ const schema = z.object({
   dateNeeded: z.string().min(1, "Select Date Needed."),
   partyCode: z.string().trim().min(1, "Select a Payee."),
   partyName: z.string().trim().min(1, "Select a Payee."),
-  paymentTypeId: z.string().trim().min(1, "Select a Payment Type."),
+  paymentTypeId: z.string().trim().min(1, "Select a Payment Method."),
 });
 
 export function validateRequestForPaymentForm(values: RequestForPaymentFormValues): RequestForPaymentFormErrors {

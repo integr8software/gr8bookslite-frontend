@@ -95,19 +95,19 @@ export function DisbursementVoucherDetailsFields({
             />
           </TransactionField>
           </div>
-          <TransactionField label="Payment Type" error={errors.paymentMethod} isRequired>
+          <TransactionField label="Payment Method" error={errors.paymentMethod} isRequired>
             <AppLookupDropdown
               value={values.paymentMethod}
               options={paymentTypeOptions}
               readOnly={isReadonly}
-              placeholder="Select Payment Type"
-              searchPlaceholder="Search Payment Type"
-              emptyMessage={isPaymentTypeLookupLoading ? "Loading Payment Type options..." : "No Payment Type options found."}
+              placeholder="Select Payment Method"
+              searchPlaceholder="Search Payment Method"
+              emptyMessage={isPaymentTypeLookupLoading ? "Loading Payment Method options..." : "No Payment Method options found."}
               onOpen={handlePaymentTypeLookupOpen}
               addAction={
                 !isReadonly && canAddPaymentType
                   ? {
-                      label: "Add Payment Type",
+                      label: "Add Payment Method",
                       onClick: onOpenPaymentTypeDrawer,
                     }
                   : undefined

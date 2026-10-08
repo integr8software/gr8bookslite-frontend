@@ -7,6 +7,7 @@ import { RevolvingFundLink, RevolvingFundStatuses, getRevolvingFundViewLink } fr
 import { RevolvingFundReplenishmentAddLink, RevolvingFundReplenishmentStatuses, getRevolvingFundReplenishmentViewLink } from "@/app/src/constants/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
 import { fetchRevolvingFundReplenishmentList } from "@/app/src/services/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentApi";
 import { RevolvingFundWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/RevolvingFundWorkflowTracker";
+import { ModuleStickyActionHeader } from "@/app/src/ui/shared/module/layout/ModuleStickyActionHeader";
 import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import {
@@ -214,6 +215,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   return (
     <>
       <section className="grid gap-5">
+        <ModuleStickyActionHeader>
         <RevolvingFundActionHeader
           confirmation={confirmation}
           hasApprovalSetup={hasApprovalSetup}
@@ -232,6 +234,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
           canCreateReplenishment
           onStepClick={handleTrackerStepClick}
         />
+        </ModuleStickyActionHeader>
         <RevolvingFundDetailsFields
           canAddPartyName={partyStore.permissions.canCreate}
           canAddProjectName={projectStore.permissions.canCreate}

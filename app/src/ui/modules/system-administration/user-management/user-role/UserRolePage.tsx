@@ -1,16 +1,10 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { Plus, ShieldCheck } from "lucide-react";
 import { UserRoleHref } from "@/app/src/constants/modules/user-management/UserManagementConstants";
-import {
-  getNextUserStatus,
-  type UserRoleRecord,
-} from "@/app/src/data/modules/system-administration/user-management/UserManagementData";
-import { useBranchUserRoleContext } from "@/app/src/hooks/modules/system-administration/user-management/user-role/useBranchUserRoleContext";
-import { useBranchUserRoles } from "@/app/src/hooks/modules/system-administration/user-management/user-role/useBranchUserRoles";
-import { useUpdateBranchUserRoleStatus } from "@/app/src/hooks/modules/system-administration/user-management/user-role/useUpdateBranchUserRoleStatus";
+import { useUserRoleListPage } from "@/app/src/hooks/modules/system-administration/user-management/user-role/useUserRoleListPage";
 import { UserRoleEmptyState } from "@/app/src/ui/modules/system-administration/user-management/user-role/UserRoleEmptyState";
 import { UserRoleList } from "@/app/src/ui/modules/system-administration/user-management/user-role/UserRoleList";
 import { UserRoleLoading } from "@/app/src/ui/modules/system-administration/user-management/user-role/UserRoleLoading";
@@ -31,43 +25,20 @@ export function UserRolePage() {
 
 function UserRolePageInner() {
   const {
-    accessToken,
-    branchId,
-    branchName,
-    companyName,
-    isLoadingBranchContext,
-  } = useBranchUserRoleContext();
-  const [pendingStatusRole, setPendingStatusRole] =
-    useState<UserRoleRecord | null>(null);
-  const userRolesQuery = useBranchUserRoles({ accessToken, branchId });
-  const statusMutation = useUpdateBranchUserRoleStatus(branchId, () =>
-    setPendingStatusRole(null),
-  );
-  const pendingNextStatus = pendingStatusRole
-    ? getNextUserStatus(pendingStatusRole.status)
-    : "Inactive";
-  const pendingStatusLabel =
-    pendingNextStatus === "Inactive" ? "Set as Inactive" : "Set as Active";
-
-  function handleConfirmStatusChange() {
-    if (!pendingStatusRole) {
-      return;
-    }
-
-    statusMutation.mutate({
-      role: pendingStatusRole,
-      nextStatus: pendingNextStatus,
-    });
-  }
-
-  const userRoles = userRolesQuery.data ?? [];
-  const isLoading = isLoadingBranchContext || userRolesQuery.isLoading;
-  const isMutating = statusMutation.isPending;
-  const addHref = `${UserRoleHref}/add`;
-  const description =
-    branchName && companyName
-      ? `Maintain access role templates for ${branchName} in ${companyName}.`
-      : "Maintain access role templates for the active branch.";
+    addHref,
+    confirmStatusChange,
+    description,
+    isEmpty,
+    isError,
+    isLoading,
+    isMutating,
+    pendingNextStatus,
+    pendingStatusLabel,
+    pendingStatusRole,
+    retryLoad,
+    setPendingStatusRole,
+    userRoles,
+  } = useUserRoleListPage();
 
   return (
     <section className="grid gap-5">
@@ -99,7 +70,21 @@ function UserRolePageInner() {
       />
       {isLoading ? (
         <UserRoleLoading />
-      ) : userRoles.length === 0 ? (
+      ) : isError ? (
+        <div className="grid min-h-48 place-items-center rounded-lg border border-dashed border-darknavy/15 bg-white px-6 py-10 text-center">
+          <div>
+            <h2 className="text-sm font-semibold text-darknavy">Could not load user roles</h2>
+            <p className="mt-1 text-sm text-darknavy/55">Try loading the roles again.</p>
+            <button
+              type="button"
+              className="mt-4 text-sm font-semibold text-darknavy underline underline-offset-4"
+              onClick={() => void retryLoad()}
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      ) : isEmpty ? (
         <UserRoleEmptyState />
       ) : (
         <UserRoleList
@@ -123,7 +108,7 @@ function UserRolePageInner() {
         confirmLabel={pendingStatusLabel}
         tone={pendingNextStatus === "Inactive" ? "danger" : "success"}
         onCancel={() => setPendingStatusRole(null)}
-        onConfirm={handleConfirmStatusChange}
+        onConfirm={confirmStatusChange}
       />
     </section>
   );

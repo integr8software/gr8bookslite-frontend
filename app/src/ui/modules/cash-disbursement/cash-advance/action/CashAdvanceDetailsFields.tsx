@@ -89,22 +89,6 @@ export function CashAdvanceDetailsFields({
             </TransactionField>
 
             <div className="grid min-w-0 gap-3 2xl:grid-cols-2">
-            <TransactionField label="Project Name">
-              <AppLookupDropdown
-                value={values.projectName}
-                options={projectOptions}
-                readOnly={isReadonly}
-                placeholder="Select Project Name"
-                searchPlaceholder="Search Project Name"
-                addAction={!isReadonly ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
-                onChange={(projectName) => {
-                  const project = projectOptions.find((option) => option.value === projectName);
-                  onUpdateField("projectName", projectName);
-                  onUpdateField("projectCode", project?.label === projectName ? "" : String(project?.label ?? ""));
-                }}
-              />
-            </TransactionField>
-
             <TransactionField label="Disbursement Type" error={errors.accountTitle} isRequired>
               <AppLookupDropdown
                 value={values.disbursementTypeId || values.accountCode}
@@ -118,6 +102,22 @@ export function CashAdvanceDetailsFields({
                   onUpdateField("accountCode", String(selectedAccount?.accountCode ?? code));
                   onUpdateField("accountTitle", String(selectedAccount?.disbursementTypeName ?? name));
                   onUpdateField("disbursementTypeId", String(selectedAccount?.disbursementTypeId ?? ""));
+                }}
+              />
+            </TransactionField>
+
+            <TransactionField label="Project Name">
+              <AppLookupDropdown
+                value={values.projectName}
+                options={projectOptions}
+                readOnly={isReadonly}
+                placeholder="Select Project Name"
+                searchPlaceholder="Search Project Name"
+                addAction={!isReadonly ? { label: "Add Project Name", onClick: onOpenProjectDrawer } : undefined}
+                onChange={(projectName) => {
+                  const project = projectOptions.find((option) => option.value === projectName);
+                  onUpdateField("projectName", projectName);
+                  onUpdateField("projectCode", project?.label === projectName ? "" : String(project?.label ?? ""));
                 }}
               />
             </TransactionField>

@@ -38,7 +38,7 @@ function createRequestForPaymentPdfDefinition(values: RequestForPaymentFormValue
             width: "50%",
             stack: [
               { text: [{ text: "Payee: ", bold: true }, values.partyName] },
-              { text: [{ text: "Payment Type: ", bold: true }, values.paymentTypeName || "-"] },
+              { text: [{ text: "Payment Method: ", bold: true }, values.paymentTypeName || "-"] },
               {
                 text: [
                   { text: "Responsibility Center: ", bold: true },

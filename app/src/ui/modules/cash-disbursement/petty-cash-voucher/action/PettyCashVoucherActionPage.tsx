@@ -39,6 +39,7 @@ import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
 import { PettyCashWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/PettyCashWorkflowTracker";
+import { ModuleStickyActionHeader } from "@/app/src/ui/shared/module/layout/ModuleStickyActionHeader";
 import { PettyCashReplenishmentAddLink, PettyCashReplenishmentStatuses, getPettyCashReplenishmentViewLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
 import { fetchPettyCashReplenishmentList } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
@@ -121,6 +122,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
   return (
     <>
       <section className="grid gap-5">
+        <ModuleStickyActionHeader>
         <PettyCashVoucherActionHeader
           copyFromRecords={copyFrom.records}
           isCopyFromApplying={copyFrom.isApplying}
@@ -145,6 +147,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
           canCreateReplenishment
           onStepClick={handleTrackerStepClick}
         />
+        </ModuleStickyActionHeader>
         <PettyCashVoucherDetailsFields
           canAddPartyName={partyStore.permissions.canCreate}
           canAddProjectName={projectStore.permissions.canCreate}

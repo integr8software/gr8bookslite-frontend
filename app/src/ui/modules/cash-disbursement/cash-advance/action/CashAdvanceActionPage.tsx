@@ -10,6 +10,7 @@ import { getCashAdvanceReference } from "@/app/src/hooks/modules/cash-disburseme
 import { useCashVoucherStore } from "@/app/src/hooks/modules/cash-disbursement/cash-voucher/useCashVoucher";
 import { useDisbursementVoucherStore } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
 import { CashAdvanceWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/CashAdvanceWorkflowTracker";
+import { ModuleStickyActionHeader } from "@/app/src/ui/shared/module/layout/ModuleStickyActionHeader";
 import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
 import { useCashAdvanceWorkflowJournal } from "@/app/src/hooks/modules/cash-disbursement/shared/useCashAdvanceWorkflowJournal";
 import { GetApprovalTransactionHistory } from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
@@ -151,6 +152,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   return (
     <>
       <section className="grid gap-5">
+        <ModuleStickyActionHeader>
         <CashAdvanceActionHeader
           availabilityWarning={form.availabilityWarning}
           mode={mode}
@@ -178,6 +180,12 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           payment={linkedPayment}
           journalVoucher={linkedJournal.data ?? undefined}
           canCreatePayment={!linkedPayment}
+          canCreateJournal={Boolean(
+            linkedPayment &&
+            (linkedPayment.kind === "DV" ? linkedDisbursementVoucher?.status === "Posted" : linkedCashVoucher?.status === "Posted") &&
+            !linkedJournal.isLoading &&
+            !linkedJournal.data,
+          )}
           onCreatePayment={(kind) => {
             if (form.isSubmitting) return;
             if (form.record && !form.hasDiscardableChanges) {
@@ -203,6 +211,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
             });
           }}
         />
+        </ModuleStickyActionHeader>
         <CashAdvanceDetailsFields
           currencyOptions={form.currencyOptions}
           errors={form.errors}

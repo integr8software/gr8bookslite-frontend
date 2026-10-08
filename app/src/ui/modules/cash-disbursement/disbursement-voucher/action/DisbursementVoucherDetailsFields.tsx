@@ -65,13 +65,13 @@ export function DisbursementVoucherDetailsFields({
 
   return (
     <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-      <ModuleSection number={1} title="Supplier & Payment Information" collapsible className="transaction-compact-fields">
-        <div className="transaction-compact-fields grid min-w-0 gap-2.5 xl:grid-cols-2">
+      <ModuleSection number={1} title="General and Payment Information" collapsible className="transaction-compact-fields">
+        <div className="transaction-compact-fields grid min-w-0 gap-2.5 2xl:grid-cols-2">
+          <div className="min-w-0 2xl:col-span-2">
           <TransactionField label="Party Name" error={errors.partyName} isRequired>
             <AppLookupDropdown
               value={values.partyCode}
               options={partyOptions}
-              showSelectedDetails
               readOnly={isReadonly}
               placeholder="Select Party Name"
               searchPlaceholder="Search Party Name"
@@ -92,6 +92,27 @@ export function DisbursementVoucherDetailsFields({
                 const partyCode = party?.label ?? code ?? values.partyCode;
                 onPartyChange(partyCode, partyName);
               }}
+            />
+          </TransactionField>
+          </div>
+          <TransactionField label="Payment Type" error={errors.paymentMethod} isRequired>
+            <AppLookupDropdown
+              value={values.paymentMethod}
+              options={paymentTypeOptions}
+              readOnly={isReadonly}
+              placeholder="Select Payment Type"
+              searchPlaceholder="Search Payment Type"
+              emptyMessage={isPaymentTypeLookupLoading ? "Loading Payment Type options..." : "No Payment Type options found."}
+              onOpen={handlePaymentTypeLookupOpen}
+              addAction={
+                !isReadonly && canAddPaymentType
+                  ? {
+                      label: "Add Payment Type",
+                      onClick: onOpenPaymentTypeDrawer,
+                    }
+                  : undefined
+              }
+              onChange={(paymentType) => onPaymentTypeChange(paymentType)}
             />
           </TransactionField>
           <TransactionField label="Project Name">
@@ -118,26 +139,6 @@ export function DisbursementVoucherDetailsFields({
                 onUpdateField("costCenter", project?.label === projectName ? "" : (project?.label ?? ""));
                 onUpdateField("projectCode", project?.label === projectName ? "" : (project?.label ?? ""));
               }}
-            />
-          </TransactionField>
-          <TransactionField label="Payment Type" error={errors.paymentMethod} isRequired>
-            <AppLookupDropdown
-              value={values.paymentMethod}
-              options={paymentTypeOptions}
-              readOnly={isReadonly}
-              placeholder="Select Payment Type"
-              searchPlaceholder="Search Payment Type"
-              emptyMessage={isPaymentTypeLookupLoading ? "Loading Payment Type options..." : "No Payment Type options found."}
-              onOpen={handlePaymentTypeLookupOpen}
-              addAction={
-                !isReadonly && canAddPaymentType
-                  ? {
-                      label: "Add Payment Type",
-                      onClick: onOpenPaymentTypeDrawer,
-                    }
-                  : undefined
-              }
-              onChange={(paymentType) => onPaymentTypeChange(paymentType)}
             />
           </TransactionField>
           <TransactionField label="Currency" error={errors.currency}>
@@ -167,7 +168,7 @@ export function DisbursementVoucherDetailsFields({
               placeholder="0.00"
             />
           </TransactionField>
-          <div className="xl:col-span-2">
+          <div className="2xl:col-span-2">
             <TransactionField label="Remarks" error={errors.remarks}>
               <AppLimitedTextarea
                 value={values.remarks}

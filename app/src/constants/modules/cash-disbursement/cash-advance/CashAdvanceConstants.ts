@@ -320,7 +320,7 @@ export const CashAdvanceItemColumnWidths: Record<string, number> = {
 export const CashAdvanceDetailTablePreferencesStorageKey = "gr8books:cash-advance:detail-table-preferences";
 
 export const CashAdvanceDefaultItemColumnIds = CashAdvanceItemColumnOrder.filter(
-  (columnId) => columnId !== "responsibilityCenterCode" && columnId !== "responsibilityCenter",
+  (columnId) => columnId !== "partyCode" && columnId !== "responsibilityCenterCode" && columnId !== "responsibilityCenter",
 );
 
 export const CashAdvanceProtectedItemColumnIds = new Set(["partyName", "amount"]);

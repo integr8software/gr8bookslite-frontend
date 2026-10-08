@@ -162,6 +162,7 @@ export function DisbursementVoucherPaymentFields({
       {kind === "with-bank" ? (
         <TransactionField label={isDebitMemo ? "Multi Debit Memo No." : "Multi Check No."}>
           <AppSwitch
+            compact
             readOnly={isReadonly}
             value={isMultiCheckNumber}
             falseOption={{ label: "No", value: false }}

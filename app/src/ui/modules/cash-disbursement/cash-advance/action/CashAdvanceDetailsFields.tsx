@@ -88,6 +88,7 @@ export function CashAdvanceDetailsFields({
               />
             </TransactionField>
 
+            <div className="grid min-w-0 gap-3 2xl:grid-cols-2">
             <TransactionField label="Project Name">
               <AppLookupDropdown
                 value={values.projectName}
@@ -120,6 +121,7 @@ export function CashAdvanceDetailsFields({
                 }}
               />
             </TransactionField>
+            </div>
           </div>
           <div className="mt-3">
             <TransactionField label="Remarks">
@@ -157,14 +159,6 @@ export function CashAdvanceDetailsFields({
             onValueChange={(value) => onUpdateField("documentDate", value)}
           />
 
-          <TransactionTextField
-            value={values.liquidationDueDate ?? ""}
-            isReadonly={isReadonly}
-            label="Liquidation Due Date"
-            type="date"
-            onValueChange={(value) => onUpdateField("liquidationDueDate", value)}
-          />
-
           <TransactionField controlId="ca-currency" label="Currency" isRequired>
             <AppAdvancedDropdown
               id="ca-currency"
@@ -192,6 +186,13 @@ export function CashAdvanceDetailsFields({
               placeholder="0.00"
             />
           </TransactionField>
+          <TransactionTextField
+            value={values.liquidationDueDate ?? ""}
+            isReadonly={isReadonly}
+            label="Liquidation Due Date"
+            type="date"
+            onValueChange={(value) => onUpdateField("liquidationDueDate", value)}
+          />
           <TransactionField controlId="ca-status" label="Status">
             <input id="ca-status" value={values.status} readOnly className={TransactionReadOnlyFieldClassName} />
           </TransactionField>

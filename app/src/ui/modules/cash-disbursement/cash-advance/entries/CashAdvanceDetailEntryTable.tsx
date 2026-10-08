@@ -118,7 +118,7 @@ export function CashAdvanceDetailEntryTable({
       rows={rows}
       summaryCells={{ amount: formatCashAdvanceAmount(totalAmount) }}
       summaryRowHeader="Totals"
-      title="Cash Advances Entries"
+      title="List of Cash Advances"
       onAddRows={onAddRows}
       onClearRow={(rowId) =>
         onRowsChange(

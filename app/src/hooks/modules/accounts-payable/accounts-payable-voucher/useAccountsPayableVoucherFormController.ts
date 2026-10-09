@@ -59,6 +59,7 @@ import { formatTransactionDisplayDate } from "@/app/src/utils/date.util";
 const PurchaseTaxCodeQuery = {
   transactionType: AccountsPayableVoucherPurchaseTransactionType,
 } as const;
+const dueDateField = "dueDate" as const;
 
 export function useAccountsPayableVoucherFormController() {
   const page = useAccountsPayableVoucherFormPage();
@@ -289,7 +290,7 @@ export function useAccountsPayableVoucherFormController() {
       page.updateHeaderField("termId", record.termId);
       page.updateHeaderField("terms", record.termName);
       page.updateHeaderField(
-        "dueDate",
+        dueDateField,
         calculateAccountsPayableVoucherDueDate(page.values.documentDate, mapLookupTermToMaintenanceTerm(term)),
       );
     }
@@ -345,7 +346,7 @@ export function useAccountsPayableVoucherFormController() {
     page.updateHeaderField("termId", term.id);
     page.updateHeaderField("terms", term.name);
     page.updateHeaderField(
-      "dueDate",
+      dueDateField,
       calculateAccountsPayableVoucherDueDate(page.values.supplierInvoiceDate || page.values.documentDate, term),
     );
     setIsTermsDialogOpen(false);
@@ -387,7 +388,7 @@ export function useAccountsPayableVoucherFormController() {
     page.updateHeaderField("termId", termId);
     page.updateHeaderField("terms", term?.name ?? "");
     page.updateHeaderField(
-      "dueDate",
+      dueDateField,
       calculateAccountsPayableVoucherDueDate(
         page.values.supplierInvoiceDate || page.values.documentDate,
         mapLookupTermToMaintenanceTerm(term),
@@ -399,7 +400,7 @@ export function useAccountsPayableVoucherFormController() {
     const term = termRecords.find((currentTerm) => currentTerm.id === page.values.termId);
     page.updateHeaderField("documentDate", documentDate);
     page.updateHeaderField(
-      "dueDate",
+      dueDateField,
       calculateAccountsPayableVoucherDueDate(page.values.supplierInvoiceDate || documentDate, mapLookupTermToMaintenanceTerm(term)),
     );
   }
@@ -408,7 +409,7 @@ export function useAccountsPayableVoucherFormController() {
     const term = termRecords.find((currentTerm) => currentTerm.id === page.values.termId);
     page.updateHeaderField("supplierInvoiceDate", supplierInvoiceDate);
     page.updateHeaderField(
-      "dueDate",
+      dueDateField,
       calculateAccountsPayableVoucherDueDate(supplierInvoiceDate || page.values.documentDate, mapLookupTermToMaintenanceTerm(term)),
     );
   }

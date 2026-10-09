@@ -9,6 +9,7 @@ import {
   migratePurchaseRequestCustomizeReportFields,
 } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
 import { RenderCustomizeReportPdf } from "@/app/src/services/modules/system-administration/customized-reports/CustomizeReportPdfService";
+import { GetCustomizedReportLayout } from "@/app/src/services/modules/system-administration/customized-reports/CustomizeReportApi";
 import type { Content, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
 import {
   formatPurchaseRequestDate,
@@ -22,6 +23,7 @@ import type { PurchaseRequestItem, PurchaseRequestRecord } from "@/app/src/types
 import type { CustomizeReportLayout } from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportTypes";
 import { createReportPdfCompanyHeader } from "@/app/src/ui/shared/reports/ReportPdfCompanyHeader";
 import { createCustomizeReportCodeDataUrl } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
+import { fetchAppOrigin } from "@/app/src/services/shared/app/AppOriginApi";
 import {
   buildReportTemplate,
   getMarginSetupWithDefaults,
@@ -41,7 +43,7 @@ export function openPurchaseRequestPdf(record: PurchaseRequestRecord) {
  * The normal pdfmake report remains available through openPurchaseRequestPdf
  * for callers that explicitly need the legacy layout.
  */
-export async function openPurchaseRequestCustomizedReportPdf(record: PurchaseRequestRecord) {
+export async function openPurchaseRequestCustomizedReportPdf(record: PurchaseRequestRecord, options?: { sameTab?: boolean }) {
   const report = CustomizeReportModuleOptions.find((option) => option.id === "purchasing-purchase-request");
 
   if (!report) {
@@ -49,16 +51,19 @@ export async function openPurchaseRequestCustomizedReportPdf(record: PurchaseReq
     return;
   }
 
-  const previewWindow = window.open("", "_blank");
+  const previewWindow = options?.sameTab ? null : window.open("", "_blank");
 
   try {
-    const layout = getPurchaseRequestCustomizeReportLayout(record.items.length);
+    const layout = await getSavedPurchaseRequestCustomizeReportLayout(record);
     const pageSetup = getPageSetupWithDefaults(layout.pageSetup);
     const template = buildPurchaseRequestReportTemplate(layout);
+    const codeFormat = getPurchaseRequestCodeFormat(layout);
+    const qrOrigin = codeFormat === "qrcode" && record.id !== "preview" ? await fetchAppOrigin() : "";
     const pdfBlob = await RenderCustomizeReportPdf({
       template,
-      data: createPurchaseRequestCustomizeReportData(record, getPurchaseRequestCodeFormat(layout)),
-      fileName: `${report.documentPrefix}-${record.transNo}-custom-report`,
+      documentTitle: `${report.label} - ${record.transNo}`,
+      data: createPurchaseRequestCustomizeReportData(record, codeFormat, qrOrigin),
+      fileName: `${report.documentPrefix}-${record.transNo}`,
       page: {
         format: pageSetup.format,
         height: pageSetup.height,
@@ -68,7 +73,9 @@ export async function openPurchaseRequestCustomizedReportPdf(record: PurchaseReq
     });
     const pdfUrl = URL.createObjectURL(pdfBlob);
 
-    if (previewWindow) {
+    if (options?.sameTab) {
+      window.location.replace(pdfUrl);
+    } else if (previewWindow) {
       previewWindow.location.href = pdfUrl;
     } else {
       window.location.href = pdfUrl;
@@ -79,11 +86,11 @@ export async function openPurchaseRequestCustomizedReportPdf(record: PurchaseReq
   }
 }
 
-export function createPurchaseRequestCustomizeReportPreviewHtml(record: PurchaseRequestRecord) {
-  const layout = getPurchaseRequestCustomizeReportLayout(record.items.length);
+export function createPurchaseRequestCustomizeReportPreviewHtml(record: PurchaseRequestRecord, qrOrigin: string) {
+  const layout = getPurchaseRequestCustomizeReportLayout();
   const pageSetup = getPageSetupWithDefaults(layout.pageSetup);
   const template = buildPurchaseRequestReportTemplate(layout);
-  const data = createPurchaseRequestCustomizeReportData(record, getPurchaseRequestCodeFormat(layout));
+  const data = createPurchaseRequestCustomizeReportData(record, getPurchaseRequestCodeFormat(layout), qrOrigin);
   const itemsPattern = /{{#each items}}([\s\S]*?){{\/each}}/g;
   const itemTemplate = template.match(itemsPattern)?.[0]?.replace(/^{{#each items}}|{{\/each}}$/g, "") ?? "";
   const rows = data.items
@@ -99,7 +106,7 @@ export function createPurchaseRequestCustomizeReportPreviewHtml(record: Purchase
   return previewHtml.replace("</head>", "<style>.report-page { margin-inline: auto; }</style></head>");
 }
 
-function getPurchaseRequestCustomizeReportLayout(itemCount: number) {
+function getPurchaseRequestCustomizeReportLayout() {
   const reportId = "purchasing-purchase-request";
   const defaultLayout = getDefaultCustomizeReportLayout(reportId);
   const storedLayout = window.localStorage.getItem(getReportStorageKey(reportId));
@@ -111,7 +118,7 @@ function getPurchaseRequestCustomizeReportLayout(itemCount: number) {
       if (isSavedLayout(parsedLayout)) {
         const savedFieldIds = new Set(parsedLayout.fields.map((field) => field.id));
         const newDefaultFields = defaultLayout.fields.filter((field) => field.id === "vatRegTin" && !savedFieldIds.has(field.id));
-        return compactPurchaseRequestLayout({
+        return flowPurchaseRequestTrailingContent({
           ...parsedLayout,
           lines: cleanPurchaseRequestCustomizeReportLines(parsedLayout.lines),
           fields: migratePurchaseRequestCustomizeReportFields([
@@ -119,47 +126,39 @@ function getPurchaseRequestCustomizeReportLayout(itemCount: number) {
             ...newDefaultFields,
           ]),
           marginSetup: getMarginSetupWithDefaults(parsedLayout.marginSetup),
-        }, itemCount);
+        });
       }
     } catch {
       window.localStorage.removeItem(getReportStorageKey(reportId));
     }
   }
 
-  return compactPurchaseRequestLayout(
-    {
-      ...defaultLayout,
-      fields: migratePurchaseRequestCustomizeReportFields(
-        defaultLayout.fields.filter((field) => !isPurchaseRequestTableSummaryField(field.id)),
-      ),
-    },
-    itemCount,
-  );
+  return flowPurchaseRequestTrailingContent({
+    ...defaultLayout,
+    fields: migratePurchaseRequestCustomizeReportFields(
+      defaultLayout.fields.filter((field) => !isPurchaseRequestTableSummaryField(field.id)),
+    ),
+  });
 }
 
-function compactPurchaseRequestLayout(layout: CustomizeReportLayout, itemCount: number): CustomizeReportLayout {
+function flowPurchaseRequestTrailingContent(layout: CustomizeReportLayout): CustomizeReportLayout {
   const tableSetup = getPurchaseRequestCustomizeReportTableSetup(layout.tableSetup);
-  const reservedRows = Math.max(0, tableSetup.previewRows);
-  const postTableGap = 24;
-  const rowOffset = (itemCount - reservedRows) * tableSetup.rowHeight + postTableGap;
-
-  if (rowOffset === 0) {
-    return layout;
-  }
-
-  const reservedTableBottom = tableSetup.y + tableSetup.rowHeight * (reservedRows + (tableSetup.showHeader ? 1 : 0));
+  const reservedTableBottom = tableSetup.y + tableSetup.rowHeight *
+    (Math.max(0, tableSetup.previewRows) + Number(tableSetup.showHeader));
 
   return {
     ...layout,
     tableSetup,
-    fields: layout.fields.map((field) => (field.y >= reservedTableBottom ? { ...field, y: field.y + rowOffset } : field)),
-    lines: layout.lines.map((line) => {
-      if (line.y < reservedTableBottom) {
-        return line;
-      }
-
-      return { ...line, y: line.y + rowOffset };
-    }),
+    fields: layout.fields.map((field) => (
+      !field.repeatOnEveryPage && field.y >= reservedTableBottom
+        ? { ...field, atEndOfReport: true }
+        : field
+    )),
+    lines: layout.lines.map((line) => (
+      !line.repeatOnEveryPage && line.y >= reservedTableBottom
+        ? { ...line, atEndOfReport: true }
+        : line
+    )),
   };
 }
 
@@ -168,12 +167,21 @@ function isPurchaseRequestTableSummaryField(fieldId: string) {
 }
 
 function getPurchaseRequestCodeFormat(layout: CustomizeReportLayout) {
-  return layout.fields.find((field) => field.id === "pr-barcode")?.codeFormat || "barcode";
+  return layout.fields.find((field) => field.id === "pr-barcode")?.codeFormat || "qrcode";
 }
 
 function buildPurchaseRequestReportTemplate(layout: CustomizeReportLayout) {
   const tableSetup = getPurchaseRequestCustomizeReportTableSetup(layout.tableSetup);
   const template = buildReportTemplate(layout.fields, layout.lines, getPageSetupWithDefaults(layout.pageSetup), tableSetup);
+  const trailingPositions = [
+    ...layout.fields.filter((field) => field.visible && field.atEndOfReport).map((field) => field.y),
+    ...layout.lines.filter((line) => line.visible && line.atEndOfReport).map((line) => line.y),
+  ];
+  const previewTableBottom = tableSetup.y + tableSetup.rowHeight *
+    (Math.max(0, tableSetup.previewRows) + Number(tableSetup.showHeader) + 1);
+  const trailingGap = trailingPositions.length
+    ? Math.max(16, Math.min(80, Math.min(...trailingPositions) - previewTableBottom))
+    : 0;
   const leftSummaryColumns = new Set(["lineNo", "itemCode", "description", "uom", "qty"]);
   const visibleColumns = tableSetup.columns.filter((column) => column.visible);
   const mergedColumnCount = visibleColumns.filter((column) => leftSummaryColumns.has(column.key)).length;
@@ -198,15 +206,18 @@ function buildPurchaseRequestReportTemplate(layout: CustomizeReportLayout) {
     .replace(
       "</head>",
       `<style>
-        .pr-table-summary-row td { height:${tableSetup.rowHeight}px; padding:0 8px; background:#eef3fb; font-weight:700; }
+        .items-table tbody tr:nth-last-child(2) { break-after:avoid-page; page-break-after:avoid; }
+        .pr-table-summary-row { break-inside:avoid; page-break-inside:avoid; }
+        .pr-table-summary-row td { height:${tableSetup.rowHeight}px; padding:0 ${tableSetup.cellPadding ?? 8}px; background:#eef3fb; font-weight:700; }
         .pr-table-total-label { color:#12305f; text-align:right; }
         .pr-table-total-amount { color:#12305f; font-size:13px; text-align:right; }
+        .report-end-section { display:inline-block; vertical-align:top; margin-top:${trailingGap}px; break-inside:avoid-page; page-break-inside:avoid; }
       </style></head>`,
     )
-    .replace("</tbody>", `</tbody><tfoot><tr class="pr-table-summary-row">${summaryCells}</tr></tfoot>`);
+    .replace("{{/each}}", `{{/each}}<tr class="pr-table-summary-row">${summaryCells}</tr>`);
 }
 
-function createPurchaseRequestCustomizeReportData(record: PurchaseRequestRecord, codeFormat: "barcode" | "qrcode") {
+function createPurchaseRequestCustomizeReportData(record: PurchaseRequestRecord, codeFormat: "barcode" | "qrcode", qrOrigin: string) {
   const totalAmount = getPurchaseRequestTotal(record);
 
   return {
@@ -228,6 +239,8 @@ function createPurchaseRequestCustomizeReportData(record: PurchaseRequestRecord,
     purchaseType: record.purchaseType,
     supplier: record.vceName || record.vceCode,
     requiredDate: "—",
+    currencyCode: record.currency || "—",
+    exchangeRate: record.exchangeRate.toFixed(4),
     currencyDetails: `${record.currency || "—"}      EXCHANGE RATE: ${record.exchangeRate.toFixed(4)}`,
     partyName: record.vceName || record.vceCode,
     purpose: record.forDepartment,
@@ -240,7 +253,7 @@ function createPurchaseRequestCustomizeReportData(record: PurchaseRequestRecord,
     approvedBy: record.approvedBy,
     approvedByRole: record.approvedByLabel,
     barcodeText: record.transNo,
-    referenceCodeImage: createCustomizeReportCodeDataUrl(codeFormat, record.transNo),
+    referenceCodeImage: createCustomizeReportCodeDataUrl(codeFormat, getPurchaseRequestReferenceCode(record, codeFormat, qrOrigin)),
     totalAmount: formatPurchaseRequestCurrency(totalAmount),
     tableTotalAmount: formatPurchaseRequestMoney(totalAmount, record.currency),
     totalCredit: "",
@@ -266,6 +279,43 @@ function createPurchaseRequestCustomizeReportData(record: PurchaseRequestRecord,
       remarks: record.remarks,
     })),
   };
+}
+
+async function getSavedPurchaseRequestCustomizeReportLayout(record: PurchaseRequestRecord) {
+  if (record.branchUnitId) {
+    try {
+      const savedReport = await GetCustomizedReportLayout("PR", record.branchUnitId);
+
+      if (savedReport && isSavedLayout(savedReport.layout)) {
+        return flowPurchaseRequestTrailingContent({
+          ...savedReport.layout,
+          lines: cleanPurchaseRequestCustomizeReportLines(savedReport.layout.lines),
+          fields: migratePurchaseRequestCustomizeReportFields(
+            savedReport.layout.fields.filter((field) => !isPurchaseRequestTableSummaryField(field.id)),
+          ),
+          marginSetup: getMarginSetupWithDefaults(savedReport.layout.marginSetup),
+        });
+      }
+    } catch {
+      // Continue with the local or standard layout when no saved layout is available.
+    }
+  }
+
+  return getPurchaseRequestCustomizeReportLayout();
+}
+
+function getPurchaseRequestReferenceCode(record: PurchaseRequestRecord, codeFormat: "barcode" | "qrcode", qrOrigin: string) {
+  if (codeFormat !== "qrcode") {
+    return record.transNo;
+  }
+
+  return qrOrigin && record.id !== "preview"
+    ? getPurchaseRequestQrPdfUrl(record.id, qrOrigin)
+    : "";
+}
+
+export function getPurchaseRequestQrPdfUrl(recordId: string, origin: string) {
+  return new URL(`/purchasing/purchase-request/view/${encodeURIComponent(recordId)}?pdf=1`, origin).toString();
 }
 
 function formatPurchaseRequestLongDate(value: string) {

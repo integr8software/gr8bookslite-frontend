@@ -431,6 +431,8 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
       purchaseType: "",
       supplier: "",
       requiredDate: "",
+      currencyCode: "",
+      exchangeRate: "",
       currencyDetails: "",
       partyName: "",
       purpose: "",
@@ -909,6 +911,10 @@ export function buildReportTemplate(
     .join("");
   const endSectionFields = endFields
     .map((field) => {
+      if (field.id === "pr-barcode") {
+        return `<img class="report-code" src="{{referenceCodeImage}}" alt="${escapeHtml(field.label)}" style="left:${field.x}px;top:${field.y - endTop}px;width:${field.width}px;height:${field.height}px;z-index:${field.zIndex ?? 1};" />`;
+      }
+
       if (field.type === "image") {
         const src = field.src || (field.binding ? `{{${field.binding}}}` : "");
         return src
@@ -917,8 +923,12 @@ export function buildReportTemplate(
       }
 
       const content = field.value !== undefined ? escapeHtml(field.value) : `{{${field.binding}}}`;
-      const alignment = field.verticalAlign === "top" ? "flex-start" : field.verticalAlign === "bottom" ? "flex-end" : "center";
-      return `<div style="position:absolute;left:${field.x}px;top:${field.y - endTop}px;width:${field.width}px;height:${field.height}px;display:flex;flex-direction:column;justify-content:${alignment};text-align:${field.align};overflow:hidden;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.2;font-family:${field.fontFamily || DefaultFontFamily};font-size:${field.fontSize}px;${field.lineHeight ? `line-height:${field.lineHeight}px;` : ""}color:${field.color || DefaultFieldColor};background:${field.backgroundColor || "transparent"};font-weight:${field.bold ? 700 : 400};font-style:${field.italic ? "italic" : "normal"};text-decoration:${field.underline ? "underline" : "none"};">${content}</div>`;
+      const isPurchaseRequestHeading = ["pr-prepared-label", "pr-reviewed-label", "pr-approved-label", "pr-reference-label"].includes(field.id);
+      const alignment = field.verticalAlign === "top" ? "flex-start" : field.verticalAlign === "bottom" ? "flex-end" :
+        isPurchaseRequestLayout && !isPurchaseRequestHeading ? "flex-start" : "center";
+      const padding = isPurchaseRequestLayout && field.id === "purpose" ? "padding:7px 10px;" :
+        isPurchaseRequestHeading ? "padding:0 9px;" : "";
+      return `<div style="position:absolute;left:${field.x}px;top:${field.y - endTop}px;width:${field.width}px;height:${field.height}px;display:flex;flex-direction:column;justify-content:${alignment};text-align:${field.align};overflow:hidden;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.2;font-family:${field.fontFamily || DefaultFontFamily};font-size:${field.fontSize}px;${field.lineHeight ? `line-height:${field.lineHeight}px;` : ""}color:${field.color || DefaultFieldColor};background:${field.backgroundColor || "transparent"};${padding}font-weight:${field.bold ? 700 : 400};font-style:${field.italic ? "italic" : "normal"};text-decoration:${field.underline ? "underline" : "none"};">${content}</div>`;
     })
     .join("");
   const endSectionLines = endLines
@@ -970,7 +980,7 @@ export function buildReportTemplate(
 <body>
 	<table class="report-document" role="presentation">
 	${hasRepeatedHeader ? `<thead><tr><td><!--CUSTOMIZE_REPORT_REPEAT_HEADER_START height="${headerHeight}"--><style>@media print { @page { margin-top: 0; } }</style><div class="report-header" style="position:relative;z-index:3;width:${pageSetup.width}px;height:${headerHeight}px;font-family:Arial,Helvetica,sans-serif;color:#0f172a;background:#fff;">${pageHeaderLines}${pageHeaderFields}</div><!--CUSTOMIZE_REPORT_REPEAT_HEADER_END--></td></tr></thead>` : ""}
-	<tbody><tr><td>
+	<tbody><tr class="report-content-row"><td>
 	<div class="report-page">
 		${positionedLines}
 		${positionedFields}
@@ -1012,6 +1022,7 @@ function getTableBorderCss(tableSetup: CustomizeReportTableSetup) {
     borderSetup.right ? `.items-table tr > *:last-child { border-right: 1px solid ${borderColor}; }` : "",
     borderSetup.insideVertical ? `.items-table tr > *:not(:last-child) { border-right: 1px solid ${borderColor}; }` : "",
     borderSetup.bottom ? `.items-table tbody tr:last-child > * { border-bottom: 1px solid ${borderColor}; }` : "",
+    borderSetup.bottom ? `.items-table tfoot tr:last-child > * { border-bottom: 1px solid ${borderColor}; }` : "",
     borderSetup.insideHorizontal ? `.items-table tbody tr:not(:last-child) > * { border-bottom: 1px solid ${insideBorderColor}; }` : "",
   ];
 

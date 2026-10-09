@@ -290,6 +290,14 @@ function PurchaseRequestActionPageInner() {
       });
   }, [page.existingRequest?.id, page.mode, queryClient]);
 
+  if (page.isQrPdfRequest) {
+    return (
+      <section role="status" className="mx-auto p-8 text-center text-darknavy">
+        {page.qrPdfHasError ? "Unable to load this Purchase Request PDF." : "Opening Purchase Request PDF…"}
+      </section>
+    );
+  }
+
   if (page.needsRecord && !page.existingRequest) {
     return <PurchaseRequestNotFound />;
   }

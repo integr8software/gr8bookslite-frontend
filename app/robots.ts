@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { getDefaultAppOrigin } from "@/app/src/constants/shared/app/AppUrl";
 
 export default function robots(): MetadataRoute.Robots {
 	return {
@@ -15,7 +16,7 @@ export default function robots(): MetadataRoute.Robots {
 		},
 		sitemap: new URL(
 			"/sitemap.xml",
-			process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
+			getDefaultAppOrigin(),
 		).toString(),
 	};
 }

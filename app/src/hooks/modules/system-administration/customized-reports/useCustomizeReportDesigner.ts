@@ -15,6 +15,8 @@ import { createPettyCashReplenishmentReportData } from "@/app/src/data/modules/s
 import { PettyCashReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
 import { fetchPettyCashReplenishmentById, fetchPettyCashReplenishmentList } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
 import { PettyCashReplenishmentQueryKeys } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentQueryKeys";
+import { fetchPettyCashVoucherById, fetchPettyCashVoucherList } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
+import { PettyCashVoucherQueryKeys } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useAuthProfileQuery } from "@/app/src/hooks/auth/useAuthProfileQuery";
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
@@ -121,6 +123,7 @@ const PurchaseOrderReportId = "purchasing-purchase-order";
 const AccountsPayableVoucherReportId = "accounts-payable-accounts-payable-voucher";
 const PettyCashReplenishmentReportId = "cash-disbursement-petty-cash-replenishment";
 const DisbursementVoucherReportId = "cash-disbursement-disbursement-voucher";
+const PettyCashVoucherReportId = "cash-disbursement-petty-cash-voucher";
 const BackendReportModuleCodes: Partial<Record<string, string>> = {
   [DisbursementVoucherReportId]: "DV",
   "accounts-payable-accounts-payable-voucher": "APV",
@@ -575,13 +578,6 @@ export function useCustomizeReportDesigner() {
           }
         } catch {
           // A missing backend layout falls back to the local/default layout.
-          if (
-            (BranchScopedReportIds.has(selectedReportId) || selectedReportId === "cash-disbursement-count-sheet") &&
-            !storedLayout
-          ) {
-            restoreLayoutState(getDefaultCustomizeReportLayout(selectedReportId));
-            return;
-          }
         }
       }
 

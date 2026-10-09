@@ -1,6 +1,7 @@
 import {
   purchaseRequestControllerCreateV1,
   purchaseRequestControllerFindAllV1,
+  purchaseRequestControllerFindOneV1,
   purchaseRequestControllerUpdateV1,
 } from "@/app/src/generated/api/purchase-request/purchase-request";
 import { ApiClient } from "@/app/src/services/shared/api/ApiClient";
@@ -67,47 +68,56 @@ export async function recordPurchaseRequestView(id: string, mode: "edit" | "view
   await ApiClient.post(`/purchasing/purchase-request/${encodeURIComponent(id)}/view`, undefined, { params: { mode } });
 }
 
+export async function fetchPurchaseRequestById(recordId: string): Promise<PurchaseRequestRecord> {
+  const response = await purchaseRequestControllerFindOneV1(recordId);
+
+  return mapPurchaseRequestResponse(response.purchaseRequest);
+}
+
 export function mapPurchaseRequestResponse(response: PurchaseRequestResponseDto): PurchaseRequestRecord {
   const defaults = createPurchaseRequestFormValues();
 
-  return createPurchaseRequestRecord(
-    {
-      ...defaults,
-      vceCode: response.partyCode,
-      vceName: response.partyName,
-      purchaseType: response.purchaseType,
-      transNo: response.transNo,
-      prDate: response.prDate.slice(0, 10),
-      status: mapPurchaseRequestStatus(response.status),
-      currency: response.currency,
-      exchangeRate: response.exchangeRate,
-      bomNo: response.bomNo ?? "",
-      projectCode: response.projectCode ?? "",
-      projectName: response.projectName ?? "",
-      projectResponsibilityCenterId: response.projectResponsibilityCenterId ?? "",
-      vendorAddress: response.vendorAddress ?? "",
-      remarks: response.remarks ?? "",
-      forDepartment: response.forDepartment ?? "",
-      responsibilityCenterId: "",
-      responsibilityCenter: response.forDepartment ?? "",
-      items: response.items.map((item) => ({
-        id: item.id,
-        itemId: item.itemId ?? "",
-        serviceMaintenanceId: item.serviceMaintenanceId ?? "",
-        itemCode: item.itemCode ?? "",
-        barcode: item.barcode ?? "",
-        description: item.description,
-        uom: item.uom ?? "",
-        quantity: item.qty,
-        lotNo: item.lotNo ?? "",
-        expiryDate: "",
-        cost: item.cost,
-        responsibilityCenterId: item.responsibilityCenterId ?? "",
-        responsibilityCenter: item.responsibilityCenter ?? "",
-      })),
-    },
-    response.id,
-  );
+  return {
+    ...createPurchaseRequestRecord(
+      {
+        ...defaults,
+        vceCode: response.partyCode,
+        vceName: response.partyName,
+        purchaseType: response.purchaseType,
+        transNo: response.transNo,
+        prDate: response.prDate.slice(0, 10),
+        status: mapPurchaseRequestStatus(response.status),
+        currency: response.currency,
+        exchangeRate: response.exchangeRate,
+        bomNo: response.bomNo ?? "",
+        projectCode: response.projectCode ?? "",
+        projectName: response.projectName ?? "",
+        projectResponsibilityCenterId: response.projectResponsibilityCenterId ?? "",
+        vendorAddress: response.vendorAddress ?? "",
+        remarks: response.remarks ?? "",
+        forDepartment: response.forDepartment ?? "",
+        responsibilityCenterId: "",
+        responsibilityCenter: response.forDepartment ?? "",
+        items: response.items.map((item) => ({
+          id: item.id,
+          itemId: item.itemId ?? "",
+          serviceMaintenanceId: item.serviceMaintenanceId ?? "",
+          itemCode: item.itemCode ?? "",
+          barcode: item.barcode ?? "",
+          description: item.description,
+          uom: item.uom ?? "",
+          quantity: item.qty,
+          lotNo: item.lotNo ?? "",
+          expiryDate: "",
+          cost: item.cost,
+          responsibilityCenterId: item.responsibilityCenterId ?? "",
+          responsibilityCenter: item.responsibilityCenter ?? "",
+        })),
+      },
+      response.id,
+    ),
+    branchUnitId: response.branchUnitId,
+  };
 }
 
 export async function createPurchaseRequest(

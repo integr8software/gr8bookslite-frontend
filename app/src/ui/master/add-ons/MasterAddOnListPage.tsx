@@ -13,7 +13,7 @@ import { useMasterAddOnListPage } from "@/app/src/hooks/master/add-ons/useMaster
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { AppSkeleton } from "@/app/src/ui/shared/app/AppSkeleton";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { MasterAddOnTable } from "@/app/src/ui/master/add-ons/MasterAddOnTable";

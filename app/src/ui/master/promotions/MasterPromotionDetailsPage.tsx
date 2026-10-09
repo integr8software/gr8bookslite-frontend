@@ -16,9 +16,9 @@ import {
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import type { MasterPromotionStatus } from "@/app/src/types/master/promotions/MasterPromotionTypes";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 import { MasterPromotionStatusBadge } from "@/app/src/ui/master/promotions/MasterPromotionBadges";
 
 type MasterPromotionDetailsPageProps = {

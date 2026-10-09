@@ -2,7 +2,7 @@ import type { Row } from "@tanstack/react-table";
 import type { ReactNode } from "react";
 import type { ItemVariationRecord } from "@/app/src/types/modules/item-management/item-variations/ItemVariationsTypes";
 import { ModuleTableActionButton, ModuleTableActions } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import { getColumnMetaClassName } from "@/app/src/ui/shared/module/module-table/utils";
 
 const MaxVisibleVariationValues = 6;

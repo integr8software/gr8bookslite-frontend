@@ -3,7 +3,7 @@ import { Plus, UserCog } from "lucide-react";
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function UserListHeader({
   addHref,

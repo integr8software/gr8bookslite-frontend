@@ -48,11 +48,11 @@ export function MainPageHeader({ breadcrumbs }: MainPageHeaderProps) {
   }, [openBreadcrumbKey]);
 
   return (
-    <div className="mb-4 flex w-full flex-col gap-2">
+    <div className="sticky top-0 z-70 flex w-full flex-col gap-0.5 bg-offwhite pb-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-4 before:h-4 before:bg-offwhite">
       <nav
         ref={navRef}
         aria-label="Breadcrumb"
-        className="flex min-w-0 flex-wrap items-center gap-1 text-xs font-medium text-darknavy/50"
+        className="flex min-w-0 flex-wrap items-center gap-0.5 text-xs font-medium text-darknavy/50"
       >
         {breadcrumbs.map((breadcrumb, index) => (
           <BreadcrumbItem
@@ -122,7 +122,7 @@ function BreadcrumbItem({
             aria-controls={`breadcrumb-menu-${breadcrumb.key}`}
             onClick={onToggle}
             className={joinClasses(
-              "group flex min-h-7 max-w-62 items-center gap-1 rounded px-1 text-left transition hover:text-darknavy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-darknavy/25 sm:max-w-78",
+              "group flex min-h-5 max-w-62 items-center gap-0.5 rounded px-0.5 text-left transition hover:text-darknavy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-darknavy/25 sm:max-w-78",
               isOpen && "text-darknavy",
             )}
           >
@@ -146,12 +146,12 @@ function BreadcrumbItem({
       ) : !isLast && breadcrumb.href ? (
         <Link
           href={breadcrumb.href}
-          className="group rounded px-1 py-1 transition hover:text-darknavy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-darknavy/25"
+          className="group rounded px-0.5 py-0.5 transition hover:text-darknavy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-darknavy/25"
         >
           {content}
         </Link>
       ) : (
-        <span aria-current={isLast ? "page" : undefined} className="rounded px-1 py-1">
+        <span aria-current={isLast ? "page" : undefined} className="rounded px-0.5 py-0.5">
           {content}
         </span>
       )}

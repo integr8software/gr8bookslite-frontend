@@ -26,11 +26,11 @@ import { formatAmount } from "@/app/src/utils/currency.util";
 
 export function DisbursementVoucherDetailEntryTable({
   accountingColumns,
-  canAddExpenseType,
+  canAddDisbursementType,
   canAddResponsibilityCenter,
   errors,
   ewtOptions,
-  expenseAccounts,
+  disbursementAccounts,
   expenseRows,
   isDebitMemo,
   isMultiCheckNumber,
@@ -38,7 +38,7 @@ export function DisbursementVoucherDetailEntryTable({
   lineErrors,
   title = "",
   onAddEntries,
-  onAddExpenseType,
+  onAddDisbursementType,
   onAddResponsibilityCenter,
   onClearEntries,
   onDisbursementTypeLookupOpen,
@@ -82,6 +82,12 @@ export function DisbursementVoucherDetailEntryTable({
     defaultColumnLabels: defaultExpenseColumnLabels,
     protectedColumnIds: ProtectedExpenseEntryColumnIds,
   });
+  const displayColumnLabels = useMemo(
+    () => ["Maintenance Type", "Expense/Disbursement Type"].includes(expenseColumnLabels.disbursementType)
+      ? { ...expenseColumnLabels, disbursementType: "Disbursement Type" }
+      : expenseColumnLabels,
+    [expenseColumnLabels],
+  );
 
   const hasMultiCheckNumberColumn = Boolean(isMultiCheckNumber);
   const visibleExpenseColumnOrder = expenseColumnOrder.filter((columnId) =>
@@ -92,15 +98,15 @@ export function DisbursementVoucherDetailEntryTable({
     () =>
       createDisbursementExpenseEntryColumns({
         accountingColumns,
-        canAddExpenseType,
+        canAddDisbursementType,
         canAddResponsibilityCenter,
         ewtOptions,
-        expenseAccounts,
-        expenseColumnLabels,
+        disbursementAccounts,
+        expenseColumnLabels: displayColumnLabels,
         expenseColumnWidths,
         isReadonly,
         lineErrors,
-        onAddExpenseType,
+        onAddDisbursementType,
         onAddResponsibilityCenter,
         onDisbursementTypeLookupOpen,
         onResponsibilityCenterLookupOpen,
@@ -112,15 +118,15 @@ export function DisbursementVoucherDetailEntryTable({
       }),
     [
       accountingColumns,
-      canAddExpenseType,
+      canAddDisbursementType,
       canAddResponsibilityCenter,
       ewtOptions,
-      expenseAccounts,
-      expenseColumnLabels,
+      disbursementAccounts,
+      displayColumnLabels,
       expenseColumnWidths,
       isReadonly,
       lineErrors,
-      onAddExpenseType,
+      onAddDisbursementType,
       onAddResponsibilityCenter,
       onDisbursementTypeLookupOpen,
       onResponsibilityCenterLookupOpen,
@@ -140,12 +146,12 @@ export function DisbursementVoucherDetailEntryTable({
           if (!col) return null;
           return {
             ...col,
-            header: expenseColumnLabels[columnId] || col.header,
+            header: displayColumnLabels[columnId] || col.header,
             width: expenseColumnWidths[columnId] ?? col.width,
           };
         })
         .filter((col): col is NonNullable<typeof col> => col !== null),
-    [allExpenseColumns, expenseColumnLabels, expenseColumnWidths, visibleExpenseColumnOrder],
+    [allExpenseColumns, displayColumnLabels, expenseColumnWidths, visibleExpenseColumnOrder],
   );
 
   const expenseColumnOptions = useMemo<ModuleDataEntryColumnOption[]>(
@@ -156,10 +162,10 @@ export function DisbursementVoucherDetailEntryTable({
           id: columnId,
           isHideable: !ProtectedExpenseEntryColumnIds.has(columnId),
           isVisible: MultiCheckColumnIds.has(columnId) ? hasMultiCheckNumberColumn : visibleExpenseColumnIds.includes(columnId),
-          label: expenseColumnLabels[columnId],
+          label: displayColumnLabels[columnId],
           width: expenseColumnWidths[columnId],
         })),
-    [expenseColumnLabels, expenseColumnOrder, expenseColumnWidths, hasMultiCheckNumberColumn, visibleExpenseColumnIds],
+    [displayColumnLabels, expenseColumnOrder, expenseColumnWidths, hasMultiCheckNumberColumn, visibleExpenseColumnIds],
   );
 
   function handleMoveColumn(fromId: string, toId: string) {
@@ -194,15 +200,20 @@ export function DisbursementVoucherDetailEntryTable({
 
   return (
     <ModuleDataEntry
+      sectionNumber={4}
+      integratedHeader
+      collapsible
+      collapseOnHeaderClick
+      autoGrow
       addButtonLabel="Add Entry"
       title={title}
-      emptyRowLabel="entry"
+      emptyRowLabel="row"
       error={errors.lineEntries}
       columns={expenseColumns}
       columnOptions={expenseColumnOptions}
       rows={expenseRows}
       canConfigureColumnsWhenReadonly
-      isDraggable={!isReadonly}
+      isDraggable={false}
       isReadonly={isReadonly}
       onAddRows={onAddEntries}
       onClearRow={(rowId) => updateExpenseEntryFields(rowId, createBlankDisbursementLineEntry({ id: rowId }))}

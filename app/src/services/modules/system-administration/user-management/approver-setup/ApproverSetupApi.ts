@@ -2,8 +2,13 @@ import {
 	approverSetupsControllerCreateV1,
 	approverSetupsControllerFindAllV1,
 	approverSetupsControllerFindCompanyUsersV1,
+	approverSetupsControllerFindModulesV1,
+	approverSetupsControllerRemoveV1,
+	approverSetupsControllerUpdateStatusV1,
+	approverSetupsControllerUpdateV1,
 } from "@/app/src/generated/api/approver-setups/approver-setups";
 import type {
+	ApproverSetupResponseDto,
 	CreateApproverSetupDto,
 } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 import type {
@@ -14,43 +19,9 @@ import type {
 	ApproverSetupRecord,
 	ApproverSetupUser,
 } from "@/app/src/types/modules/system-administration/user-management/approver-setup/ApproverSetupTypes";
-import { OrvalApiClient } from "@/app/src/services/shared/api/OrvalApiClient";
-
-type ApproverSetupResponseDto = {
-	id: string;
-	level?: number | null;
-	levelName: string;
-	moduleScope: string;
-	type?: string | null;
-	approverCondition?: string | null;
-	status?: string | null;
-	updatedAt: string;
-	approvers: Array<{ id: number | string; name: string; email: string }>;
-};
-
-type ApproverSetupApiRecord = ApproverSetupResponseDto & {
-	levelName: string;
-	validUntil?: string | null;
-};
-
-type ApproverSetupMutationPayload = CreateApproverSetupDto & {
-	levelName: string;
-	validUntil?: string;
-};
-
-type ApproverSetupModulesResponse = {
-	modules: Array<{
-		code: string;
-		id: number;
-		name: string;
-	}>;
-};
 
 export async function FetchApproverSetupModules() {
-	const response = await OrvalApiClient<ApproverSetupModulesResponse>({
-		method: "GET",
-		url: "/api/v1/approver-setups/modules",
-	});
+	const response = await approverSetupsControllerFindModulesV1();
 
 	return response.modules.map<ApproverSetupModuleOption>((module) => ({
 		code: module.code,
@@ -64,7 +35,7 @@ export async function FetchApproverSetupUsers(search = "") {
 		page: 1,
 		limit: 100,
 		search: search.trim() || undefined,
-	}) as unknown as Array<{ id: number | string; name: string; email: string }>;
+	});
 
 	return response.map<ApproverSetupUser>((user) => ({
 		id: String(user.id),
@@ -77,16 +48,14 @@ export async function FetchApproverSetups() {
 	const response = await approverSetupsControllerFindAllV1({
 		page: 1,
 		limit: 100,
-	}) as unknown as { items: ApproverSetupApiRecord[] };
+	});
 
-	return response.items.map((record) =>
-		MapApproverSetupApiRecord(record as ApproverSetupApiRecord),
-	);
+	return response.items.map(MapApproverSetupApiRecord);
 }
 
-export async function CreateApproverSetup(payload: ApproverSetupMutationPayload) {
-	const response = await approverSetupsControllerCreateV1(payload) as unknown as { setup: ApproverSetupApiRecord };
-	return MapApproverSetupApiRecord(response.setup as ApproverSetupApiRecord);
+export async function CreateApproverSetup(payload: CreateApproverSetupDto) {
+	const response = await approverSetupsControllerCreateV1(payload);
+	return MapApproverSetupApiRecord(response.setup);
 }
 
 export async function UpdateApproverSetup({
@@ -94,13 +63,9 @@ export async function UpdateApproverSetup({
 	payload,
 }: {
 	id: string;
-	payload: ApproverSetupMutationPayload;
+	payload: CreateApproverSetupDto;
 }) {
-	const response = await OrvalApiClient<{ setup: ApproverSetupApiRecord }>({
-		data: payload,
-		method: "PUT",
-		url: `/api/v1/approver-setups/${encodeURIComponent(id)}`,
-	});
+	const response = await approverSetupsControllerUpdateV1(id, payload);
 
 	return MapApproverSetupApiRecord(response.setup);
 }
@@ -112,26 +77,19 @@ export async function UpdateApproverSetupStatus({
 	id: string;
 	status: string;
 }) {
-	const response = await OrvalApiClient<{ setup: ApproverSetupApiRecord }>({
-		data: { status },
-		method: "PATCH",
-		url: `/api/v1/approver-setups/${encodeURIComponent(id)}/status`,
-	});
+	const response = await approverSetupsControllerUpdateStatusV1(id, { status });
 
 	return MapApproverSetupApiRecord(response.setup);
 }
 
 export async function DeleteApproverSetup(id: string) {
-	await OrvalApiClient<{ id: string; message: string }>({
-		method: "DELETE",
-		url: `/api/v1/approver-setups/${encodeURIComponent(id)}`,
-	});
+	await approverSetupsControllerRemoveV1(id);
 
 	return id;
 }
 
 export function MapApproverSetupApiRecord(
-	record: ApproverSetupApiRecord,
+	record: ApproverSetupResponseDto,
 ): ApproverSetupRecord {
 	const approverUsers = record.approvers.map<ApproverSetupUser>((user) => ({
 		id: String(user.id),

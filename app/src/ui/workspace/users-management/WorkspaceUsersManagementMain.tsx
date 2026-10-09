@@ -17,8 +17,8 @@ import type { WorkspaceCompanyUserRecord } from "@/app/src/types/workspace/Works
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { WorkspaceUsersTable } from "@/app/src/ui/workspace/users-management/WorkspaceUsersTable";
 import { WorkspaceUserDrawer } from "@/app/src/ui/workspace/users-management/WorkspaceUserDrawer";
 import { WorkspaceUsersSpotlightTutorial } from "@/app/src/ui/workspace/users-management/WorkspaceUsersSpotlightTutorial";

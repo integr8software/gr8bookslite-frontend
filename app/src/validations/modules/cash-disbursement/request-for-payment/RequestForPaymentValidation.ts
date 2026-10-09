@@ -6,12 +6,12 @@ import type {
 import { parseAmount } from "@/app/src/utils/number.util";
 
 const schema = z.object({
-  transactionNo: z.string().regex(/^RFP-\d{6}$/, "A valid RFP No. is required."),
+  transactionNo: z.string().trim().min(1, "RFP No. is required."),
   documentDate: z.string().min(1, "Select an RFP Date."),
   dateNeeded: z.string().min(1, "Select Date Needed."),
   partyCode: z.string().trim().min(1, "Select a Payee."),
   partyName: z.string().trim().min(1, "Select a Payee."),
-  paymentMethod: z.enum(["Check", "Cash", "Bank Transfer", "Online"]),
+  paymentTypeId: z.string().trim().min(1, "Select a Payment Method."),
 });
 
 export function validateRequestForPaymentForm(values: RequestForPaymentFormValues): RequestForPaymentFormErrors {

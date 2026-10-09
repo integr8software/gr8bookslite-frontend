@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { WorkspaceUsersManagementHref } from "@/app/src/constants/workspace/WorkspaceCompanyConstants";
 import { InitialWorkspaceCompanyUserFormValues } from "@/app/src/data/workspace/companies/WorkspaceCompanyData";
 import { useWorkspaceCompanyManagementStore } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyManagementStore";
 import { ApiClientError } from "@/app/src/services/shared/api/ApiClient";
+import type { WorkspaceAvailableEmployeePartiesResponseDto } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
+import { GetAvailableWorkspaceEmployeeParties } from "@/app/src/services/workspace/users/WorkspaceUserApi";
 import type {
 	WorkspaceCompanyRecord,
 	WorkspaceCompanyUserFormErrors,
@@ -76,6 +78,37 @@ export function useWorkspaceUserActionForm(
 	const values =
 		draftValues ?? existingUserValues ?? InitialWorkspaceCompanyUserFormValues;
 	const [errors, setErrors] = useState<WorkspaceCompanyUserFormErrors>({});
+	const [availableParties, setAvailableParties] = useState<Record<string, WorkspaceAvailableEmployeePartiesResponseDto>>({});
+	const [loadedPartyLookupScope, setLoadedPartyLookupScope] = useState("");
+	const [failedPartyLookupScope, setFailedPartyLookupScope] = useState("");
+	const [partyLookupRetry, setPartyLookupRetry] = useState(0);
+	const partyLookupScope = values.companyAssignments
+		.filter((assignment) => assignment.branchIds.length > 0)
+		.map((assignment) => `${assignment.companyId}:${assignment.branchIds[0]}`)
+		.join(",");
+	useEffect(() => {
+		if (mode !== "add" || !partyLookupScope) return;
+		let cancelled = false;
+		void Promise.all(partyLookupScope.split(",").map(async (entry) => {
+			const [companyId, branchUnitId] = entry.split(":");
+			const parties = await GetAvailableWorkspaceEmployeeParties(companyId, branchUnitId);
+			return [companyId, parties] as const;
+		})).then((entries) => {
+			if (!cancelled) {
+				setAvailableParties(Object.fromEntries(entries));
+				setLoadedPartyLookupScope(partyLookupScope);
+				setFailedPartyLookupScope("");
+			}
+		}).catch(() => {
+			if (!cancelled) {
+				setAvailableParties({});
+				setFailedPartyLookupScope(partyLookupScope);
+			}
+		});
+		return () => { cancelled = true; };
+	}, [partyLookupScope, mode, partyLookupRetry]);
+	const partyLookupError = failedPartyLookupScope === partyLookupScope && Boolean(partyLookupScope);
+	const isPartyLookupReady = mode !== "add" || !partyLookupScope || (loadedPartyLookupScope === partyLookupScope && !partyLookupError);
 	const [pendingCompanyId, setPendingCompanyId] = useState<string | null>(null);
 
 	const availableCompanies = useMemo(
@@ -102,6 +135,26 @@ export function useWorkspaceUserActionForm(
 
 		setDraftValues((current) => ({ ...(current ?? values), [field]: value }));
 		setErrors((current) => ({ ...current, [field]: undefined }));
+	}
+
+	function updatePartyAssignment(companyId: string, partyId: string) {
+		setDraftValues((current) => ({
+			...(current ?? values),
+			partyAssignments: [
+				...((current ?? values).partyAssignments?.filter((entry) => entry.companyId !== companyId) ?? []),
+				...(partyId ? [{ companyId, partyId }] : []),
+			],
+		}));
+	}
+
+	function updatePartyCode(companyId: string, partyCodeNo: string) {
+		setDraftValues((current) => ({
+			...(current ?? values),
+			partyAssignments: [
+				...((current ?? values).partyAssignments?.filter((entry) => entry.companyId !== companyId) ?? []),
+				{ companyId, partyCodeNo },
+			],
+		}));
 	}
 
 	function addCompanyAssignment() {
@@ -174,6 +227,7 @@ export function useWorkspaceUserActionForm(
 			companyAssignments: (current ?? values).companyAssignments.filter(
 				(assignment) => assignment.companyId !== companyId,
 			),
+			partyAssignments: (current ?? values).partyAssignments?.filter((entry) => entry.companyId !== companyId),
 		}));
 	}
 
@@ -300,6 +354,7 @@ export function useWorkspaceUserActionForm(
 
 			await addCompanyUser({
 				companyAssignments: values.companyAssignments,
+				partyAssignments: values.partyAssignments,
 				contactNumber: values.contactNumber.trim(),
 				email: values.email.trim(),
 				name: values.name.trim(),
@@ -343,6 +398,10 @@ export function useWorkspaceUserActionForm(
 	}
 
 	return {
+		availableParties,
+		isPartyLookupReady,
+		partyLookupError,
+		retryPartyLookup: () => setPartyLookupRetry((current) => current + 1),
 		availableCompanies,
 		branches,
 		canEditEmail,
@@ -365,6 +424,8 @@ export function useWorkspaceUserActionForm(
 		updateBranchRole,
 		updateCompanyRole,
 		updateField,
+		updatePartyAssignment,
+		updatePartyCode,
 		values,
 		confirmCompanyAssignment: addCompanyAssignment,
 	};

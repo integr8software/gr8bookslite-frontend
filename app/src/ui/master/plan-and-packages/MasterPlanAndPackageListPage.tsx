@@ -14,7 +14,7 @@ import { useMasterPlanAndPackageListPage } from "@/app/src/hooks/master/plan-and
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { AppSkeleton } from "@/app/src/ui/shared/app/AppSkeleton";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { MasterPlanAndPackageTable } from "@/app/src/ui/master/plan-and-packages/MasterPlanAndPackageTable";

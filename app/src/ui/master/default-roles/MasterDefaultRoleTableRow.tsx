@@ -13,7 +13,7 @@ import {
 	MasterDefaultRoleCompaniesDisplay,
 	MasterDefaultRoleStatusBadge,
 } from "@/app/src/ui/master/default-roles/MasterDefaultRoleBadges";
-import { ModuleActionMenu } from "@/app/src/ui/shared/module/ModuleActionMenu";
+import { ModuleActionMenu } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 
 export type MasterDefaultRoleTableRowProps = {
 	onSyncToCompanies?: (record: MasterDefaultRoleRecord) => void;

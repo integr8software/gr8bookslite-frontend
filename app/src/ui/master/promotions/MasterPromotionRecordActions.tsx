@@ -6,7 +6,7 @@ import {
 	getMasterPromotionViewHref,
 } from "@/app/src/constants/master/promotions/MasterPromotionConstants";
 import type { MasterPromotionRecord } from "@/app/src/types/master/promotions/MasterPromotionTypes";
-import { ModuleActionMenu } from "@/app/src/ui/shared/module/ModuleActionMenu";
+import { ModuleActionMenu } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 
 type MasterPromotionRecordActionsProps = {
 	record: MasterPromotionRecord;

@@ -16,7 +16,7 @@ import type { UserManagementActionMode } from "@/app/src/types/modules/user-mana
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function UserListFormHeader({
   cancelHref,

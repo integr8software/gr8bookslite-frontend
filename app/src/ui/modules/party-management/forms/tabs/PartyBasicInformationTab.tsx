@@ -124,7 +124,7 @@ export function PartyBasicInformationTab({
               value={values.partyName}
               onChange={onInputChange}
               readOnly={isReadonly}
-              disabled={isDetailsDisabled}
+              disabled={isDetailsDisabled && !isReadonly}
               className={PartyManagementFieldClassName}
             />
           </Field>
@@ -134,7 +134,7 @@ export function PartyBasicInformationTab({
               value={values.tradeName}
               onChange={onInputChange}
               readOnly={isReadonly}
-              disabled={isDetailsDisabled}
+              disabled={isDetailsDisabled && !isReadonly}
               className={PartyManagementFieldClassName}
             />
           </Field>
@@ -149,7 +149,7 @@ export function PartyBasicInformationTab({
               value={values.firstName}
               onChange={onInputChange}
               readOnly={isReadonly}
-              disabled={isDetailsDisabled}
+              disabled={isDetailsDisabled && !isReadonly}
               className={PartyManagementFieldClassName}
             />
           </Field>
@@ -159,7 +159,7 @@ export function PartyBasicInformationTab({
               value={values.middleName}
               onChange={onInputChange}
               readOnly={isReadonly}
-              disabled={isDetailsDisabled}
+              disabled={isDetailsDisabled && !isReadonly}
               className={PartyManagementFieldClassName}
             />
           </Field>
@@ -169,7 +169,7 @@ export function PartyBasicInformationTab({
               value={values.lastName}
               onChange={onInputChange}
               readOnly={isReadonly}
-              disabled={isDetailsDisabled}
+              disabled={isDetailsDisabled && !isReadonly}
               className={PartyManagementFieldClassName}
             />
           </Field>
@@ -179,7 +179,7 @@ export function PartyBasicInformationTab({
               value={values.suffixName}
               onChange={onInputChange}
               readOnly={isReadonly}
-              disabled={isDetailsDisabled}
+              disabled={isDetailsDisabled && !isReadonly}
               className={PartyManagementFieldClassName}
             />
           </Field>
@@ -248,7 +248,7 @@ export function PartyBasicInformationTab({
               value={values.nationality || PartyDefaultNationality}
               onChange={onInputChange}
               readOnly={isReadonly}
-              disabled={isDetailsDisabled}
+              disabled={isDetailsDisabled && !isReadonly}
               className={PartyManagementFieldClassName}
             />
           </Field>
@@ -268,7 +268,7 @@ export function PartyBasicInformationTab({
               value={values.memberRegistrationDate}
               onChange={onInputChange}
               readOnly={isReadonly}
-              disabled={isDetailsDisabled}
+              disabled={isDetailsDisabled && !isReadonly}
               className={PartyManagementFieldClassName}
             />
           </Field>

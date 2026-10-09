@@ -25,7 +25,11 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  BranchPermissionCatalogResponseDto,
+  BranchRoleContainerResponseDto,
+  BranchRoleListResponseDto,
   CreateBranchRoleDto,
+  SaveBranchRoleResponseDto,
   UpdateBranchRoleDto,
   UpdateBranchRoleStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -58,7 +62,7 @@ export const branchRolesControllerFindAllV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<BranchRoleListResponseDto>(
       {url: `/api/v1/company/units/${unitId}/roles`, method: 'GET', signal
     },
       options);
@@ -145,7 +149,7 @@ export const branchRolesControllerCreateV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<SaveBranchRoleResponseDto>(
       {url: `/api/v1/company/units/${unitId}/roles`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createBranchRoleDto, signal
@@ -202,7 +206,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<BranchPermissionCatalogResponseDto>(
       {url: `/api/v1/company/units/${unitId}/roles/permission-catalog`, method: 'GET', signal
     },
       options);
@@ -289,7 +293,7 @@ export const branchRolesControllerFindOneV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<BranchRoleContainerResponseDto>(
       {url: `/api/v1/company/units/${unitId}/roles/${roleId}`, method: 'GET', signal
     },
       options);
@@ -383,7 +387,7 @@ export const branchRolesControllerUpdateV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<SaveBranchRoleResponseDto>(
       {url: `/api/v1/company/units/${unitId}/roles/${roleId}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateBranchRoleDto, signal
@@ -442,7 +446,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<SaveBranchRoleResponseDto>(
       {url: `/api/v1/company/units/${unitId}/roles/${roleId}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateBranchRoleStatusDto, signal

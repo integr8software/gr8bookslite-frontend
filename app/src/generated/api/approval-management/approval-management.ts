@@ -453,6 +453,105 @@ export function useApprovalManagementControllerFindTransactionsV1<TData = Awaite
 
 
 /**
+ * @summary Get approval action history for a transaction module record
+ */
+export const approvalManagementControllerFindTransactionHistoryV1 = (
+    moduleId: string,
+    referenceId: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/system-administration/approval-management/transactions/${moduleId}/${referenceId}/history`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getApprovalManagementControllerFindTransactionHistoryV1QueryKey = (moduleId: string,
+    referenceId: string,) => {
+    return [
+    `/api/v1/system-administration/approval-management/transactions/${moduleId}/${referenceId}/history`
+    ] as const;
+    }
+
+
+export const getApprovalManagementControllerFindTransactionHistoryV1QueryOptions = <TData = Awaited<ReturnType<typeof approvalManagementControllerFindTransactionHistoryV1>>, TError = unknown>(moduleId: string,
+    referenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getApprovalManagementControllerFindTransactionHistoryV1QueryKey(moduleId,referenceId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionHistoryV1>>> = ({ signal }) => approvalManagementControllerFindTransactionHistoryV1(moduleId,referenceId, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: moduleId !== null && moduleId !== undefined && referenceId !== null && referenceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionHistoryV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ApprovalManagementControllerFindTransactionHistoryV1QueryResult = NonNullable<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionHistoryV1>>>
+export type ApprovalManagementControllerFindTransactionHistoryV1QueryError = unknown
+
+
+export function useApprovalManagementControllerFindTransactionHistoryV1<TData = Awaited<ReturnType<typeof approvalManagementControllerFindTransactionHistoryV1>>, TError = unknown>(
+ moduleId: string,
+    referenceId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionHistoryV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof approvalManagementControllerFindTransactionHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof approvalManagementControllerFindTransactionHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApprovalManagementControllerFindTransactionHistoryV1<TData = Awaited<ReturnType<typeof approvalManagementControllerFindTransactionHistoryV1>>, TError = unknown>(
+ moduleId: string,
+    referenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionHistoryV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof approvalManagementControllerFindTransactionHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof approvalManagementControllerFindTransactionHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApprovalManagementControllerFindTransactionHistoryV1<TData = Awaited<ReturnType<typeof approvalManagementControllerFindTransactionHistoryV1>>, TError = unknown>(
+ moduleId: string,
+    referenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get approval action history for a transaction module record
+ */
+
+export function useApprovalManagementControllerFindTransactionHistoryV1<TData = Awaited<ReturnType<typeof approvalManagementControllerFindTransactionHistoryV1>>, TError = unknown>(
+ moduleId: string,
+    referenceId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindTransactionHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getApprovalManagementControllerFindTransactionHistoryV1QueryOptions(moduleId,referenceId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Approve an approval transaction
  */
 export const approvalManagementControllerApproveTransactionV1 = (

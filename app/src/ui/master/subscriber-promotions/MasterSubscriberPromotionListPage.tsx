@@ -7,7 +7,7 @@ import { useMasterSubscriberPromotionListPage } from "@/app/src/hooks/master/sub
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { MasterSubscriberPromotionTable } from "@/app/src/ui/master/subscriber-promotions/MasterSubscriberPromotionTable";
 

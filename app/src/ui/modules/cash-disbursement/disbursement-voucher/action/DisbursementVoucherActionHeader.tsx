@@ -1,28 +1,24 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Edit3 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import {
   DisbursementVoucherLink,
   DisbursementVoucherStatuses,
   canEditDisbursementVoucherStatus,
   getDisbursementVoucherEditLink,
-  getDisbursementVoucherStatusDialogCopy,
   getDisbursementVoucherSubmitDialogCopy,
 } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import type {
   DisbursementVoucherActionHeaderProps,
-  DisbursementVoucherStatus,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { ModuleActionButton } from "@/app/src/ui/shared/module/ModuleActionButton";
-import { ModuleDraftDiscardAction } from "@/app/src/ui/shared/module/ModuleDraftDiscardAction";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleActionButton } from "@/app/src/ui/shared/module/actions/ModuleActionButton";
+import { ModuleDraftDiscardAction } from "@/app/src/ui/shared/module/actions/ModuleDraftDiscardAction";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { VoucherReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
-import { DisbursementVoucherStatusActions } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/action/DisbursementVoucherStatusActions";
+import { ModuleTransactionViewActions } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionViewActions";
 
 export function DisbursementVoucherActionHeader({
   mode,
@@ -33,19 +29,20 @@ export function DisbursementVoucherActionHeader({
   voucher,
   onBack,
   onDiscard,
-  onUpdateStatus,
   onPreview,
   onSubmit,
   onSaveDraft,
   copyFromRecords = [],
   copyFromSources = [],
+  isCopyFromLoading = false,
   partyName = "",
   onCopyFrom,
+  onCopyFromOpen,
+  onCopyFromRefresh,
   onCancelSubmit,
   onConfirmSubmit,
   returnLink = DisbursementVoucherLink,
 }: DisbursementVoucherActionHeaderProps) {
-  const [statusToConfirm, setStatusToConfirm] = useState<DisbursementVoucherStatus | null>(null);
   const transactionLabel = transaction?.transactionNo ?? "Disbursement voucher";
   const recordLabel = voucher?.voucherNo ?? transaction?.transactionNo ?? "this disbursement voucher";
   const isDraftEdit =
@@ -59,7 +56,6 @@ export function DisbursementVoucherActionHeader({
         <span>
           {mode === "view" ? "View" : "Edit"} Disbursement Voucher | {recordLabel}
         </span>
-        {voucher?.status ? <ModuleStatusBadge status={voucher.status} /> : null}
       </span>
     );
   const helperText =
@@ -68,9 +64,6 @@ export function DisbursementVoucherActionHeader({
       : "Complete the voucher header and accounting entries on one page before saving.";
   const submitDialogCopy = pendingSubmitStatus
     ? getDisbursementVoucherSubmitDialogCopy(isDraftEdit ? "add" : mode, pendingSubmitStatus, recordLabel)
-    : null;
-  const statusDialogCopy = statusToConfirm
-    ? getDisbursementVoucherStatusDialogCopy(statusToConfirm, recordLabel, voucher?.status ?? transaction?.status)
     : null;
 
   return (
@@ -84,10 +77,12 @@ export function DisbursementVoucherActionHeader({
         actionsClassName="items-center justify-end gap-2"
         actions={
           <>
-            <Link href={returnLink} className={moduleHeaderActionClassNames.secondary} onClick={onBack}>
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back
-            </Link>
+            {mode !== "view" ? (
+              <Link href={returnLink} className={moduleHeaderActionClassNames.secondary} onClick={onBack}>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Back
+              </Link>
+            ) : null}
             {mode !== "view" && onDiscard ? (
               <ModuleDraftDiscardAction
                 hasChanges={hasDiscardableChanges}
@@ -97,32 +92,28 @@ export function DisbursementVoucherActionHeader({
               />
             ) : null}
             {mode === "view" ? (
-              <>
-                <DisbursementVoucherStatusActions
-                  transaction={transaction}
-                  voucher={voucher}
-                  onRequestStatusConfirmation={setStatusToConfirm}
-                  onUpdateStatus={onUpdateStatus}
-                  onPreview={onPreview}
-                />
-                {transaction && voucher && canEditDisbursementVoucherStatus(voucher.status) ? (
-                  <Link href={getDisbursementVoucherEditLink(transaction.id)} className={moduleHeaderActionClassNames.primary}>
-                    <Edit3 className="h-4 w-4" aria-hidden="true" />
-                    Edit
-                  </Link>
-                ) : null}
-              </>
+              <ModuleTransactionViewActions
+                backHref={returnLink}
+                onPreview={() => onPreview?.("standard")}
+                editHref={transaction && voucher && canEditDisbursementVoucherStatus(voucher.status)
+                  ? getDisbursementVoucherEditLink(transaction.id)
+                  : undefined}
+              />
             ) : (
               <span className="inline-flex shrink-0 items-center gap-2">
                 {onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}
                 {mode === "add" && onCopyFrom ? (
                   <AppCopyFromDropdown
+                    density="compact"
+                    onOpen={onCopyFromOpen}
+                    isLoading={isCopyFromLoading}
                     enableSourceSearch
                     lockedPartyName={partyName}
                     records={copyFromRecords}
                     restrictToSameParty
                     sources={copyFromSources}
                     onApply={onCopyFrom}
+                    onRefresh={onCopyFromRefresh}
                   />
                 ) : null}
                 <ModuleActionButton
@@ -158,23 +149,6 @@ export function DisbursementVoucherActionHeader({
           tone="default"
           onCancel={onCancelSubmit}
           onConfirm={onConfirmSubmit}
-        />
-      ) : null}
-      {statusDialogCopy ? (
-        <AppDialog
-          isOpen
-          title={statusDialogCopy.title}
-          description={statusDialogCopy.description}
-          cancelLabel="Keep Current Status"
-          confirmLabel={statusDialogCopy.confirmLabel}
-          iconTone={statusDialogCopy.iconTone}
-          pendingLabel={statusDialogCopy.pendingLabel}
-          tone={statusDialogCopy.tone}
-          onCancel={() => setStatusToConfirm(null)}
-          onConfirm={() => {
-            if (statusToConfirm) onUpdateStatus?.(statusToConfirm);
-            setStatusToConfirm(null);
-          }}
         />
       ) : null}
     </>

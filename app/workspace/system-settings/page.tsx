@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AppName } from "@/app/src/constants/shared/app/AppConstants";
 import { ModulePreviewPages } from "@/app/src/data/shared/modules/ModulePreviewData";
-import { ModulePreviewPage } from "@/app/src/ui/shared/module/ModulePreviewPage";
+import { ModulePreviewPage } from "@/app/src/ui/shared/module/layout/ModulePreviewPage";
 
 export const metadata: Metadata = {
 	title: `System Settings | ${AppName}`,

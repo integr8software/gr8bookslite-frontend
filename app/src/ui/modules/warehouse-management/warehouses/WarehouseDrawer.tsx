@@ -3,8 +3,8 @@
 import { WarehouseFormPageCopy } from "@/app/src/constants/modules/warehouse-management/warehouses/WarehouseConstants";
 import { useWarehouseFormPage } from "@/app/src/hooks/modules/warehouse-management/warehouses/useWarehouseFormPage";
 import type { WarehouseActionMode, WarehouseRecord } from "@/app/src/types/modules/warehouse-management/warehouses/WarehouseTypes";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
-import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
+import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { WarehouseFields } from "@/app/src/ui/modules/warehouse-management/warehouses/WarehouseFields";
 
 const formId = "warehouse-drawer-form";

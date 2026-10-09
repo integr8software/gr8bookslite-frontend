@@ -3,7 +3,7 @@ import type { DeliveryVehicleModuleConfig } from "@/app/src/types/modules/delive
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 type DeliveryVehicleModuleHeaderProps = {
   config: DeliveryVehicleModuleConfig;

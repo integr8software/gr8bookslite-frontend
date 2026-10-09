@@ -8,7 +8,7 @@ export type AccountTheme = "system" | "classic-light" | "midnight-dark";
 
 export type AccountFontSize = "compact" | "comfortable" | "large";
 
-export type AccountAccentColor = "#57c4e5" | "#3b82f6" | "#14b8a6" | "#22c55e" | "#f97068" | "#f59e0b" | "#a855f7";
+export type AccountAccentColor = "#031a4c" | "#57c4e5" | "#3b82f6" | "#14b8a6" | "#22c55e" | "#f97068" | "#f59e0b" | "#a855f7";
 
 export type AccountNotificationPreference = "all" | "important" | "none";
 

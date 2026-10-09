@@ -12,7 +12,7 @@ import type {
   ChartAccountFormValues,
 } from "@/app/src/types/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsTypes";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";
-import { QuickAddDialog } from "@/app/src/ui/shared/module/QuickAddDialog";
+import { QuickAddDialog } from "@/app/src/ui/shared/module/dialogs/QuickAddDialog";
 
 type ChartAccountQuickAddDialogProps = {
   accountGroup?: string | string[];

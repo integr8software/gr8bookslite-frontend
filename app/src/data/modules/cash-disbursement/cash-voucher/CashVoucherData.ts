@@ -2,14 +2,12 @@ import type {
   CashVoucherAttachment,
   CashVoucherBankAccount,
   CashVoucherPaymentAccount,
-  CashVoucherCopyFromRecord,
   CashVoucherLineEntry,
   CashVoucherPaymentDetails,
   CashVoucherStatus,
   CashVoucherDisplayStatus,
   CashVoucherTaxDetails,
   CashVoucherTransactionRecord,
-  CashVoucherEntryDraft,
   CashVoucherFormValues,
   CashVoucherHistoryEntry,
   CashVoucherRecord,
@@ -21,22 +19,6 @@ import { CashVoucherStatuses } from "@/app/src/constants/modules/cash-disburseme
 import { formatCurrency as formatCurrencyValue, roundCurrency } from "@/app/src/utils/currency.util";
 import { parseFlexibleDate } from "@/app/src/utils/date.util";
 import { parseTaxPercent } from "@/app/src/utils/percentage.util";
-
-export const CashVoucherInitialEntryDraft: CashVoucherEntryDraft = {
-  accountCode: "",
-  accountName: "",
-  ewtCode: "",
-  remarks: "",
-  partyCode: "",
-  partyName: "",
-  refId: "",
-  responsibilityCenter: "",
-  debit: "",
-  credit: "",
-  taxRate: "0%",
-  taxDetails: createTaxDetails(0, "0%"),
-  vatType: "",
-};
 
 export function createBlankCashVoucherLineEntry(overrides: Partial<CashVoucherLineEntry> = {}): CashVoucherLineEntry {
   const refId = overrides.refId ?? "";
@@ -76,8 +58,6 @@ export function ensureCashVoucherLineEntries(entries: CashVoucherLineEntry[]) {
   return entries.length > 0 ? entries : [createBlankCashVoucherLineEntry()];
 }
 
-export const CashVoucherTransactions: CashVoucherTransactionRecord[] = [];
-export const CashVouchers: CashVoucherRecord[] = [];
 
 const LegacyDemoAttachmentNames = new Set([
   "invoice-office-depot.pdf",
@@ -199,15 +179,6 @@ function getGeneratedCashVoucherRemarkPrefixPatterns() {
   ];
 }
 
-export function buildCashVoucherPreviewRows(transactions: CashVoucherTransactionRecord[], vouchers: CashVoucherRecord[]) {
-  const voucherByTransactionId = new Map(vouchers.map((voucher) => [voucher.transactionId, voucher]));
-
-  return transactions.map((transaction) => ({
-    transaction,
-    voucher: voucherByTransactionId.get(transaction.id),
-  }));
-}
-
 export function createCashVoucherFormValues(
   transaction?: CashVoucherTransactionRecord,
   voucher?: CashVoucherRecord,
@@ -285,189 +256,6 @@ function getCashVoucherSourceGrossTotal(entries: CashVoucherLineEntry[]) {
     }, 0);
 }
 
-export function createCashVoucherFromForm(values: CashVoucherFormValues): CashVoucherRecord {
-  const now = new Date().toISOString();
-  const actor = values.preparedBy.trim() || "Current User";
-
-  return {
-    id: `cv-${Date.now()}`,
-    transactionId: values.transactionId,
-    voucherNo: values.voucherNo.trim(),
-    voucherDate: values.voucherDate,
-    paymentMethod: "Cash",
-    disbursementType: values.disbursementType as CashVoucherRecord["disbursementType"],
-    currency: values.currency,
-    exchangeRate: (values.exchangeRate).trim() || "1.00",
-    costCenter: values.projectCode.trim() || values.costCenter.trim(),
-    projectCode: values.projectCode.trim() || values.costCenter.trim(),
-    projectName: values.projectName.trim(),
-    partyCode: values.partyCode.trim(),
-    partyName: values.partyName.trim(),
-    amount: parseMoneyNumberInput(values.amount),
-    taxRate: values.taxRate,
-    taxDetails: syncTaxDetailsAmount(values.taxDetails, parseMoneyNumberInput(values.amount), values.taxRate),
-    remarks: values.remarks.trim(),
-    referenceModule: values.referenceModule.trim(),
-    voucherReferenceNo: values.voucherReferenceNo.trim(),
-    invoiceReferenceNo: values.invoiceReferenceNo.trim(),
-    paymentDueDate: values.paymentDueDate,
-    paymentDetails: normalizePaymentDetails(values.paymentDetails),
-    preparedBy: values.preparedBy.trim(),
-    status: values.status,
-    lineEntries: ensureCashVoucherLineEntries(values.lineEntries),
-    attachments: removeLegacyDemoAttachments(values.attachments),
-    history: createInitialCashVoucherHistory({
-      voucherNo: values.voucherNo.trim(),
-      voucherDate: values.voucherDate,
-      status: values.status,
-    }),
-    createdBy: actor,
-    createdAt: now,
-    updatedBy: actor,
-    updatedAt: now,
-  };
-}
-
-export function createCashVoucherTransactionFromForm(
-  values: CashVoucherFormValues,
-  transaction?: CashVoucherTransactionRecord,
-): CashVoucherTransactionRecord {
-  const now = new Date().toISOString();
-  const actor = values.preparedBy.trim() || "Finance Shared Services";
-
-  return {
-    id: transaction?.id ?? values.transactionId,
-    transactionNo: transaction?.transactionNo ?? (values.transactionId.trim() || createNextTransactionNumber()),
-    payee: values.partyName.trim() || transaction?.payee || "Unnamed Payee",
-    purpose: values.remarks.trim() || transaction?.purpose || "CashVoucher voucher",
-    department: values.projectName.trim() || transaction?.department || "Finance Operations",
-    projectName: values.projectName.trim(),
-    requestedBy: transaction?.requestedBy ?? (values.preparedBy.trim() || "Finance Shared Services"),
-    transactionDate: transaction?.transactionDate ?? values.voucherDate,
-    paymentDueDate: values.paymentDueDate,
-    amount: parseMoneyNumberInput(values.amount),
-    currency: values.currency,
-    paymentMethod: "Cash",
-    disbursementType: values.disbursementType as CashVoucherTransactionRecord["disbursementType"],
-    status: values.status,
-    costCenter: values.projectCode.trim() || values.costCenter.trim(),
-    projectCode: values.projectCode.trim() || values.costCenter.trim(),
-    accountingEntries: ensureCashVoucherLineEntries(values.lineEntries),
-    createdBy: transaction?.createdBy ?? actor,
-    createdAt: transaction?.createdAt ?? now,
-    updatedBy: actor,
-    updatedAt: now,
-  };
-}
-
-export function applyCopyFromRecordToCashVoucherForm(
-  currentValues: CashVoucherFormValues,
-  record: CashVoucherCopyFromRecord,
-): CashVoucherFormValues {
-  return {
-    ...currentValues,
-    transactionId: record.transactionId,
-    paymentMethod: "Cash",
-    disbursementType: record.templateValues.disbursementType,
-    currency: record.templateValues.currency,
-    exchangeRate: record.templateValues.exchangeRate || "1.00",
-    costCenter: record.templateValues.projectCode || record.templateValues.costCenter,
-    projectCode: record.templateValues.projectCode || record.templateValues.costCenter,
-    projectName: record.templateValues.projectName,
-    partyCode: record.templateValues.partyCode,
-    partyName: record.templateValues.partyName,
-    amount: record.templateValues.amount,
-    taxRate: record.templateValues.taxRate,
-    taxDetails: record.templateValues.taxDetails,
-    remarks: record.templateValues.remarks,
-    referenceModule: record.templateValues.referenceModule || record.source,
-    voucherReferenceNo: record.templateValues.voucherReferenceNo,
-    invoiceReferenceNo: record.templateValues.invoiceReferenceNo,
-    paymentDueDate: record.templateValues.paymentDueDate,
-    paymentDetails: record.templateValues.paymentDetails,
-    lineEntries: ensureCashVoucherLineEntries(record.templateValues.lineEntries),
-    attachments: removeLegacyDemoAttachments(record.templateValues.attachments),
-  };
-}
-
-export function applyCopyFromRecordsToCashVoucherForm(
-  currentValues: CashVoucherFormValues,
-  records: CashVoucherCopyFromRecord[],
-): CashVoucherFormValues {
-  if (records.length === 0) {
-    return currentValues;
-  }
-
-  const firstRecord = records[0];
-  if (!firstRecord) {
-    return currentValues;
-  }
-
-  if (records.length === 1) {
-    return applyCopyFromRecordToCashVoucherForm(currentValues, firstRecord);
-  }
-
-  const firstValues = firstRecord.templateValues;
-  const totalAmount = records.reduce((sum, record) => sum + Number(record.templateValues.amount || 0), 0);
-  const sourceNumbers = records.map((record) => record.sourceNo).join(", ");
-  const combinedRemarks = records
-    .map((record) => record.templateValues.remarks || record.remarks)
-    .filter(Boolean)
-    .join("\n");
-  const lineEntries = records.flatMap((record, recordIndex) =>
-    record.templateValues.lineEntries.map((entry) => ({
-      ...entry,
-      id: `${record.id}-${recordIndex}-${entry.id}`,
-      refId: entry.refId || record.sourceNo,
-      taxDetails: {
-        ...entry.taxDetails,
-        refId: entry.taxDetails.refId || entry.refId || record.sourceNo,
-      },
-    })),
-  );
-  const attachments = records.flatMap((record) => removeLegacyDemoAttachments(record.templateValues.attachments));
-
-  return {
-    ...currentValues,
-    transactionId: firstRecord.transactionId,
-    paymentMethod: "Cash",
-    disbursementType: firstValues.disbursementType,
-    currency: firstValues.currency,
-    exchangeRate: firstValues.exchangeRate || "1.00",
-    costCenter: firstValues.projectCode || firstValues.costCenter,
-    projectCode: firstValues.projectCode || firstValues.costCenter,
-    projectName: firstValues.projectName,
-    partyCode: records.every((record) => record.partyCode === firstRecord.partyCode) ? firstValues.partyCode : "",
-    partyName: records.every((record) => record.partyName === firstRecord.partyName) ? firstValues.partyName : "Multiple Parties",
-    amount: totalAmount.toFixed(2),
-    taxRate: firstValues.taxRate,
-    taxDetails: syncTaxDetailsAmount(firstValues.taxDetails, totalAmount, firstValues.taxRate),
-    remarks: combinedRemarks,
-    referenceModule: firstRecord.source,
-    voucherReferenceNo: sourceNumbers,
-    invoiceReferenceNo: sourceNumbers,
-    paymentDueDate: firstValues.paymentDueDate,
-    paymentDetails: firstValues.paymentDetails,
-    lineEntries: ensureCashVoucherLineEntries(lineEntries),
-    attachments,
-  };
-}
-
-export function updateCashVoucherFromForm(voucher: CashVoucherRecord, values: CashVoucherFormValues) {
-  const updatedVoucher = createCashVoucherFromForm(values);
-  const actor = values.preparedBy.trim() || "Current User";
-
-  return {
-    ...updatedVoucher,
-    id: voucher.id,
-    createdBy: voucher.createdBy ?? updatedVoucher.createdBy,
-    createdAt: voucher.createdAt ?? updatedVoucher.createdAt,
-    history: voucher.history,
-    updatedBy: actor,
-    updatedAt: new Date().toISOString(),
-  };
-}
-
 export function createCashVoucherStatusHistoryEntry(
   status: CashVoucherStatus,
   voucherNo: string,
@@ -480,40 +268,6 @@ export function createCashVoucherStatusHistoryEntry(
     createdAt,
     description: getCashVoucherHistoryDescription(status, voucherNo),
     status,
-  };
-}
-
-export function createCashVoucherLineEntry(draft: CashVoucherEntryDraft): CashVoucherLineEntry {
-  const amount = parseMoneyNumberInput(draft.debit) || parseMoneyNumberInput(draft.credit);
-  const taxDetails = syncTaxDetailsAmount(
-    {
-      ...draft.taxDetails,
-      ewtCode: draft.ewtCode?.trim() ?? draft.taxDetails.ewtCode,
-      refId: draft.refId?.trim() ?? draft.taxDetails.refId,
-      responsibilityCenter: draft.responsibilityCenter?.trim() ?? draft.taxDetails.responsibilityCenter,
-      vatType: draft.vatType?.trim() ?? draft.taxDetails.vatType,
-    },
-    amount,
-    draft.taxRate,
-  );
-
-  return {
-    id: `line-${Date.now()}`,
-    accountCode: draft.accountCode.trim(),
-    accountName: draft.accountName.trim(),
-    ewtCode: taxDetails.ewtCode,
-    particulars: (draft.particulars ?? draft.remarks ?? "").trim(),
-    remarks: draft.remarks?.trim() ?? "",
-    partyCode: draft.partyCode?.trim() ?? "",
-    partyName: draft.partyName?.trim() ?? "",
-    refId: taxDetails.refId,
-    responsibilityCenter: taxDetails.responsibilityCenter,
-    debit: parseMoneyNumberInput(draft.debit),
-    credit: parseMoneyNumberInput(draft.credit),
-    taxRate: draft.taxRate,
-    taxDetails,
-    vatType: taxDetails.vatType,
-    status: "Balanced",
   };
 }
 
@@ -667,37 +421,6 @@ export function applyBankAccountToPaymentDetails(
     bankBranch: bankAccount.branch,
     bankName: bankAccount.bankName,
   };
-}
-
-export function applyBankAccountToCashVoucherLineEntries(
-  entries: CashVoucherLineEntry[],
-  bankAccount: CashVoucherBankAccount | null,
-  paymentAccount?: CashVoucherPaymentAccount | null,
-) {
-  if (!bankAccount) {
-    return entries;
-  }
-
-  return entries.map((entry) =>
-    isBankReplaceableCreditEntry(entry)
-      ? {
-          ...entry,
-          accountCode: bankAccount.accountCode,
-          accountName: bankAccount.accountTitle,
-          remarks: createCreditRemarks(undefined, bankAccount, paymentAccount),
-        }
-      : entry,
-  );
-}
-
-function isBankReplaceableCreditEntry(entry: CashVoucherLineEntry) {
-  return (
-    entry.id.startsWith("auto-credit-") ||
-    entry.accountName === "Cash in Bank" ||
-    entry.accountName.startsWith("Cash in Bank - ") ||
-    entry.accountName === "Check CashVoucher Clearing" ||
-    entry.accountName === "Online Payment Clearing"
-  );
 }
 
 export function createTaxDetails(amount: number, taxRate: string): CashVoucherTaxDetails {
@@ -962,21 +685,8 @@ function getCashVoucherHistoryDescription(status: CashVoucherStatus, voucherNo: 
   return `${voucherNo} was returned for approval.`;
 }
 
-export function isCashVoucherForApprovalStatus(status: string) {
-  const displayStatus = getCashVoucherDisplayStatus(status);
-
-  return displayStatus === CashVoucherStatuses.ForApproval;
-}
-
 function todayDateValue() {
   return new Date().toISOString().slice(0, 10);
-}
-
-function createNextTransactionNumber() {
-  const currentYear = new Date().getFullYear();
-  const serial = String(Date.now() % 100000).padStart(5, "0");
-
-  return `TXN-${currentYear}-${serial}`;
 }
 
 function getDebitAccountTemplate(transaction: CashVoucherTransactionRecord) {
@@ -1038,22 +748,6 @@ function getCreditAccountTemplate(
     accountCode: "",
     accountName: "Cash in Bank",
   };
-}
-
-function createCreditRemarks(
-  transaction?: CashVoucherTransactionRecord,
-  bankAccount?: CashVoucherBankAccount | null,
-  paymentAccount?: CashVoucherPaymentAccount | null,
-) {
-  const payee = transaction?.payee ? ` for ${transaction.payee}` : "";
-  const paymentType = paymentAccount?.paymentType ?? transaction?.paymentMethod;
-  const paymentLabel = paymentType ? ` via ${paymentType}` : "";
-
-  if (bankAccount) {
-    return [`Settlement${payee}${paymentLabel}`, bankAccount.bankName, bankAccount.branch].filter(Boolean).join(" - ");
-  }
-
-  return `Settlement${payee}${paymentLabel}`;
 }
 
 function getDefaultTaxRate() {

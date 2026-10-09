@@ -1,6 +1,6 @@
 import { Tags } from "lucide-react";
 import { ItemVariationsHref } from "@/app/src/constants/modules/item-management/item-variations/ItemVariationsConstants";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 
 export function ItemVariationsNotFound() {
 	return (

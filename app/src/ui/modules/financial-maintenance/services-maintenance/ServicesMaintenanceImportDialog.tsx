@@ -19,7 +19,7 @@ import {
 } from "@/app/src/data/modules/financial-maintenance/services-maintenance/ServicesMaintenanceData";
 import { useServicesMaintenanceImportDialog } from "@/app/src/hooks/modules/financial-maintenance/services-maintenance/useServicesMaintenanceImportDialog";
 import type { ServicesMaintenanceImportDialogProps } from "@/app/src/types/modules/financial-maintenance/services-maintenance/ServicesMaintenanceTypes";
-import { ModuleImportDialog } from "@/app/src/ui/shared/module/ModuleImportDialog";
+import { ModuleImportDialog } from "@/app/src/ui/shared/module/dialogs/ModuleImportDialog";
 import {
   ModuleImportEmptyDropzone,
   ModuleImportFooter,
@@ -28,8 +28,8 @@ import {
   ModuleImportProgressPanel,
   ModuleImportRowNumberHeader,
   ModuleImportSelectionHeader,
-} from "@/app/src/ui/shared/module/ModuleImportControls";
-import { ModuleImportResizableColumnHeader } from "@/app/src/ui/shared/module/ModuleImportResizableColumnHeader";
+} from "@/app/src/ui/shared/module/imports/ModuleImportControls";
+import { ModuleImportResizableColumnHeader } from "@/app/src/ui/shared/module/imports/ModuleImportResizableColumnHeader";
 import { ServicesMaintenanceImportPreviewTableRow } from "@/app/src/ui/modules/financial-maintenance/services-maintenance/ServicesMaintenanceImportPreviewTableRow";
 
 export function ServicesMaintenanceImportDialog({

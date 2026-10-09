@@ -1,58 +1,26 @@
-import type { ModuleChartAccount } from "@/app/src/data/shared/accounts/ModuleChartAccountsData";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import {
-  AccountingPartyFallbackValuePrefix,
-  DefaultCashVoucherEntryColumnOrder,
-  DefaultExpenseEntryColumnOrder,
-} from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherDataEntryConstants";
+  CashVoucherAccountingPartyFallbackValuePrefix,
+  CashVoucherDefaultAccountingColumnIds,
+  CashVoucherDefaultDetailColumnIds,
+} from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
 import {
   createBlankCashVoucherLineEntry,
   createTaxDetails,
   syncTaxDetailsAmount,
 } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherData";
 import type {
-  CashVoucherEntryColumnId,
-  ExpenseEntryColumnId,
   GeneratedAccountingAccount,
   GeneratedAccountingAccountMap,
 } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherDataEntryTypes";
 import type {
   CashVoucherLineEntry,
   CashVoucherBankAccount,
+  CashVoucherAccountingColumnId,
+  CashVoucherDetailColumnId,
 } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
-import type { DisbursementType } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
 import type { ModuleDataEntryClearAction } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
-import { calculateFitColumnWidth } from "@/app/src/ui/shared/module/module-data-entry/entryTableState.util";
 import { formatAmount } from "@/app/src/utils/currency.util";
-
-export function createAccountingChartAccountOptions(
-  _entries: CashVoucherLineEntry[],
-  chartAccounts: ModuleChartAccount[],
-): ModuleChartAccount[] {
-  void _entries;
-  return chartAccounts;
-}
-
-export function createDefaultAccountExpenseOptions(defaultAccounts: DisbursementType[]): ModuleChartAccount[] {
-  return defaultAccounts
-    .filter((account) => account.status === "Active" && account.type === "EXPENSE")
-    .flatMap((account) =>
-      account.generatedAccounts
-        .filter((generatedAccount) => generatedAccount.role === "EXPENSE" && generatedAccount.status === "ACTIVE")
-        .map<ModuleChartAccount>((generatedAccount) => ({
-          accountCategory: generatedAccount.accountNature ?? generatedAccount.role,
-          accountName: generatedAccount.accountTitle,
-          accountNumber: generatedAccount.accountCode,
-          accountType: generatedAccount.accountType ?? "Expenses",
-          description: account.disbursementTypeName,
-          id: generatedAccount.chartAccountId,
-          normalBalance: "Debit",
-          statementGroup: "Income Statement",
-          statementSection: generatedAccount.accountNature ?? "Default Account Expense",
-          status: "Active",
-        })),
-    );
-}
 
 export function normalizeCashVoucherLineEntryFields(entry: CashVoucherLineEntry): CashVoucherLineEntry {
   const taxDetails = entry.taxDetails ?? createTaxDetails(0, "0%");
@@ -97,24 +65,19 @@ export function syncCashVoucherLineEntryTaxDetails(entry: CashVoucherLineEntry):
 export function getAccountingPartyFallbackValue(partyName: string) {
   const normalizedPartyName = partyName.trim().toLowerCase();
 
-  return normalizedPartyName ? `${AccountingPartyFallbackValuePrefix}${normalizedPartyName}` : "";
+  return normalizedPartyName ? `${CashVoucherAccountingPartyFallbackValuePrefix}${normalizedPartyName}` : "";
 }
 
-export function isCashVoucherEntryColumnId(columnId: string): columnId is CashVoucherEntryColumnId {
-  return DefaultCashVoucherEntryColumnOrder.includes(columnId as CashVoucherEntryColumnId);
+export function isCashVoucherEntryColumnId(columnId: string): columnId is CashVoucherAccountingColumnId {
+  return CashVoucherDefaultAccountingColumnIds.includes(columnId as CashVoucherAccountingColumnId);
 }
 
-export function isExpenseEntryColumnId(columnId: string): columnId is ExpenseEntryColumnId {
-  return DefaultExpenseEntryColumnOrder.includes(columnId as ExpenseEntryColumnId);
-}
-
-export function isCashOnHandEntry(entry: CashVoucherLineEntry) {
-  return entry.id.startsWith("auto-credit-") || entry.id.startsWith("payment-credit-") || entry.id.startsWith("cash-in-hand-");
+export function isExpenseEntryColumnId(columnId: string): columnId is CashVoucherDetailColumnId {
+  return CashVoucherDefaultDetailColumnIds.includes(columnId as CashVoucherDetailColumnId);
 }
 
 export function isPaymentCreditEntry(entry: CashVoucherLineEntry) {
   return (
-    isCashOnHandEntry(entry) ||
     entry.id.startsWith("auto-credit-") ||
     entry.id.startsWith("payment-credit-") ||
     entry.id.startsWith("cash-in-hand-")
@@ -228,6 +191,7 @@ export function createAutomaticAccountingEntries(
     const vatAmount = Number(expenseEntry.taxDetails.vatAmount || 0);
 
     if (hasNonZeroAccountingAmount(vatAmount)) {
+      const vatEntryAmounts = getSignedAccountingEntryAmounts(vatAmount, "debit");
       const vatCode = expenseEntry.taxDetails.vatCode || expenseEntry.vatType || "";
       const inputVatAccount = findGeneratedAccountingAccount(options.inputVatAccountsByTaxCode, vatCode) ?? options.inputVatAccount;
       const vatText = options.generatedRemarksOverrides?.["auto-input-vat-current"] ?? rowRemarks.inputVat;
@@ -237,8 +201,8 @@ export function createAutomaticAccountingEntries(
         ...commonFields,
         accountCode: inputVatAccount?.accountCode ?? "",
         accountName: inputVatAccount?.accountName ?? "",
-        debit: getSignedAccountingEntryAmounts(vatAmount, "debit").debit,
-        credit: getSignedAccountingEntryAmounts(vatAmount, "debit").credit,
+        debit: vatEntryAmounts.debit,
+        credit: vatEntryAmounts.credit,
         id: `auto-input-vat-${expenseEntry.id}`,
         particulars: vatText,
         remarks: vatText,
@@ -251,12 +215,14 @@ export function createAutomaticAccountingEntries(
         },
         taxRate: "0%",
         vatType: vatCode,
+        vatTypeId: expenseEntry.vatTypeId,
         status: "Balanced",
       });
     }
 
     const ewtAmount = Number(expenseEntry.taxDetails.ewtAmount || 0);
     if (hasNonZeroAccountingAmount(ewtAmount)) {
+      const ewtEntryAmounts = getSignedAccountingEntryAmounts(ewtAmount, "credit");
       const ewtCode = expenseEntry.taxDetails.ewtCode ?? "";
       const withholdingTaxAccount =
         findGeneratedAccountingAccount(options.withholdingTaxAccountsByCode, ewtCode) ?? options.withholdingTaxAccount;
@@ -268,8 +234,9 @@ export function createAutomaticAccountingEntries(
         accountCode: withholdingTaxAccount?.accountCode ?? "",
         accountName: withholdingTaxAccount?.accountName ?? "",
         ewtCode,
-        debit: getSignedAccountingEntryAmounts(ewtAmount, "credit").debit,
-        credit: getSignedAccountingEntryAmounts(ewtAmount, "credit").credit,
+        atcId: expenseEntry.atcId,
+        debit: ewtEntryAmounts.debit,
+        credit: ewtEntryAmounts.credit,
         id: `auto-ewt-${expenseEntry.id}`,
         particulars: ewtText,
         remarks: ewtText,
@@ -436,16 +403,15 @@ export function getExpenseEntryColumnTotal(
   }, 0);
 }
 
-export function getCashVoucherEntryExportCell(
+export function getCashVoucherEntryColumnText(
   entry: CashVoucherLineEntry,
-  columnId: CashVoucherEntryColumnId | ExpenseEntryColumnId | string,
+  columnId: CashVoucherAccountingColumnId | CashVoucherDetailColumnId,
 ) {
   switch (columnId) {
     case "accountCode":
-    case "disbursementCode":
       return entry.accountCode ?? "";
     case "accountName":
-    case "expenseType":
+    case "disbursementType":
       return entry.accountName ?? "";
     case "amount":
       return formatAmount(entry.taxDetails?.grossAmount ?? 0);
@@ -465,12 +431,6 @@ export function getCashVoucherEntryExportCell(
       return formatAmount(entry.taxDetails?.ewtAmount ?? 0);
     case "disburseAmount":
       return formatAmount(entry.taxDetails?.amount ?? 0);
-    case "checkNo":
-      return entry.checkNo ?? "";
-    case "checkStatus":
-      return entry.checkStatus ?? "";
-    case "checkDate":
-      return entry.checkDate ?? "";
     case "particulars":
       return entry.particulars ?? entry.remarks ?? "";
     case "partyCode":
@@ -491,40 +451,6 @@ export function getCashVoucherEntryExportCell(
     default:
       return "";
   }
-}
-
-export function moveEntryColumn<TColumnId extends string>(currentOrder: TColumnId[], fromColumnId: TColumnId, toColumnId: TColumnId) {
-  const fromIndex = currentOrder.indexOf(fromColumnId);
-  const toIndex = currentOrder.indexOf(toColumnId);
-
-  if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) {
-    return currentOrder;
-  }
-
-  const nextOrder = [...currentOrder];
-  const [movedColumn] = nextOrder.splice(fromIndex, 1);
-
-  nextOrder.splice(toIndex, 0, movedColumn);
-  return nextOrder;
-}
-
-export function updateVisibleEntryColumns<TColumnId extends string>(
-  currentVisibleIds: TColumnId[],
-  columnOrder: TColumnId[],
-  columnId: TColumnId,
-  isVisible: boolean,
-) {
-  if (isVisible) {
-    const nextVisibleIds = new Set([...currentVisibleIds, columnId]);
-
-    return columnOrder.filter((currentColumnId) => nextVisibleIds.has(currentColumnId));
-  }
-
-  if (currentVisibleIds.length <= 1) {
-    return currentVisibleIds;
-  }
-
-  return currentVisibleIds.filter((currentColumnId) => currentColumnId !== columnId);
 }
 
 export function shouldClearEntry(entry: CashVoucherLineEntry, action: Exclude<ModuleDataEntryClearAction, "all">) {
@@ -567,25 +493,3 @@ export function disbursementEntryIsComplete(entry: CashVoucherLineEntry) {
     !(parseMoneyNumberInput(entry.debit) > 0 && parseMoneyNumberInput(entry.credit) > 0)
   );
 }
-
-export function estimateCashVoucherEntryTextWidth(value: string, padding: number) {
-  return Math.min(600, Math.max(50, value.trim().length * 7.5 + padding));
-}
-
-export function calculateCashVoucherEntryColumnFitWidth({
-  columnId,
-  columnLabels,
-  entries,
-}: {
-  columnId: CashVoucherEntryColumnId;
-  columnLabels: Record<CashVoucherEntryColumnId, string>;
-  entries: CashVoucherLineEntry[];
-}) {
-  return calculateFitColumnWidth(
-    columnLabels[columnId],
-    entries,
-    columnId,
-    (entry, id) => getCashVoucherEntryExportCell(entry, id as CashVoucherEntryColumnId),
-  );
-}
-

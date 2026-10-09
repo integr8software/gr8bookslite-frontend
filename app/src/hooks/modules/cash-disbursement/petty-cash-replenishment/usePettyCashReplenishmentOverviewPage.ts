@@ -14,6 +14,7 @@ import {
 } from "@tanstack/react-table";
 import { ReceiptText } from "lucide-react";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import {
@@ -31,8 +32,8 @@ import type {
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import type { AmountRangeValue } from "@/app/src/ui/shared/amount-range-picker/AmountRangePicker";
 import type { DateRangeValue } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
-import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@/app/src/ui/shared/module/ModuleStatusBadge";
-import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
+import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@/app/src/utils/percentage.util";
 import { parseAmount } from "@/app/src/utils/number.util";
 import { normalizeLowercaseWhitespace } from "@/app/src/utils/string.util";
@@ -82,15 +83,16 @@ export function usePettyCashReplenishmentOverviewPage() {
   }, [queryClient]);
 
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: PettyCashReplenishmentStatus }) => {
-      return await updatePettyCashReplenishmentStatusApi(id, status);
+    mutationFn: async ({ id, status, reason }: { id: string; status: PettyCashReplenishmentStatus; reason?: string }) => {
+      return await updatePettyCashReplenishmentStatusApi(id, status, reason);
     },
-    onSuccess: (_, { status }) => {
+    onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.all });
-      toast.success(`Petty Cash Replenishment marked as ${status}.`);
+      const finalStatus = updatedRecord?.status ?? status;
+      toast.success(`Petty Cash Replenishment marked as ${finalStatus}.`);
     },
     onError: (error: unknown) => {
-      toast.error(error instanceof Error ? error.message : "Could not update the Petty Cash Replenishment status.");
+      toast.error(getApiErrorMessage(error, "Could not update the Petty Cash Replenishment status."));
     },
   });
 
@@ -102,8 +104,8 @@ export function usePettyCashReplenishmentOverviewPage() {
       queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.all });
       toast.success("Petty Cash Replenishment deleted successfully.");
     },
-    onError: () => {
-      toast.error("Could not delete Petty Cash Replenishment.");
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not delete Petty Cash Replenishment."));
     },
   });
 
@@ -262,8 +264,8 @@ export function usePettyCashReplenishmentOverviewPage() {
     ];
   }, [records, statusFilter]);
 
-  const onUpdateStatus = (record: PettyCashReplenishmentRecord, status: PettyCashReplenishmentStatus) => {
-    updateStatusMutation.mutate({ id: record.id, status });
+  const onUpdateStatus = (record: PettyCashReplenishmentRecord, status: PettyCashReplenishmentStatus, reason?: string) => {
+    updateStatusMutation.mutate({ id: record.id, status, reason });
   };
 
   const onDeleteRecord = (record: PettyCashReplenishmentRecord) => {

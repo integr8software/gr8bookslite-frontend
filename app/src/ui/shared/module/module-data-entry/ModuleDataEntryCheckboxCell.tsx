@@ -18,7 +18,7 @@ export function ModuleDataEntryCheckboxCell({
   return (
     <label
       htmlFor={inputId}
-      className={`flex h-10 w-full items-center justify-center ${
+      className={`flex h-8 w-full items-center justify-center ${
         isReadonly ? "cursor-default bg-darknavy/[0.03]" : "cursor-pointer"
       }`}
       title={label}

@@ -52,7 +52,6 @@ export function PettyCashVoucherDetailEntryTable({
   supplierOptions,
   taxCodes,
   totals,
-  title,
   vatOptions,
 }: PettyCashVoucherDetailEntryTableProps) {
   const {
@@ -198,15 +197,20 @@ export function PettyCashVoucherDetailEntryTable({
 
   return (
     <ModuleDataEntry
+      autoGrow
+      integratedHeader
+      collapsible
+      collapseOnHeaderClick
       addButtonLabel="Add Entry"
-      title={title}
-      emptyRowLabel="entry"
+      sectionNumber={3}
+      title="Petty Cash Details"
+      emptyRowLabel="row"
       error={errors.items}
       columns={columns}
       columnOptions={columnOptions}
       rows={effectiveItems}
       canConfigureColumnsWhenReadonly
-      isDraggable={!isReadonly}
+      isDraggable={false}
       isReadonly={isReadonly}
       onAddRows={onAddItems}
       onClearRow={clearItemRow}

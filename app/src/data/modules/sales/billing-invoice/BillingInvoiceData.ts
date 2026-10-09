@@ -157,6 +157,7 @@ export function createBillingInvoiceFormValues(): BillingInvoiceFormValues {
 
   return {
     accountEntries: [createBlankBillingInvoiceAccountEntry(), createBlankBillingInvoiceAccountEntry()],
+    attachments: [],
     code: "",
     name: "",
     address: "",

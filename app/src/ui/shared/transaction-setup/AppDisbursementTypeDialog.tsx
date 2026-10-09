@@ -641,7 +641,6 @@ function DisbursementTypeFormView({
               aria-invalid={Boolean(errors.description)}
               aria-describedby={errors.description ? `${descriptionInputId}-error` : undefined}
               className={`${fieldClassName} min-h-24 py-3`}
-              counterMode="used"
             />
             {errors.description ? (
               <span id={`${descriptionInputId}-error`} className="text-xs font-semibold text-coralpink">

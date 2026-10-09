@@ -12,7 +12,7 @@ import {
 import { createPortal } from "react-dom";
 import type { Table } from "@tanstack/react-table";
 import { Check, Columns3, GripVertical } from "lucide-react";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import { joinClasses, moduleAccentClassNames } from "@/app/src/ui/shared/module/module-table/utils";
 
 type ModuleTableColumnVisibilityButtonProps<TData> = ComponentPropsWithoutRef<"div"> & {
@@ -198,7 +198,7 @@ export function ModuleTableColumnVisibilityButton<TData>({
           disabled={columns.length === 0}
           onClick={() => setIsOpen((current) => !current)}
           className={joinClasses(
-            "inline-flex h-12 w-full items-center justify-center rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-semibold text-darknavy/70 shadow-sm shadow-darknavy/5 transition hover:text-darknavy focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white",
+			"inline-flex h-12 w-full items-center justify-center rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-semibold text-darknavy/70 shadow-sm shadow-darknavy/5 transition hover:text-darknavy focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white",
             moduleAccentClassNames.hoverBorder,
             moduleAccentClassNames.hoverSoftBackground,
             moduleAccentClassNames.focusRing,

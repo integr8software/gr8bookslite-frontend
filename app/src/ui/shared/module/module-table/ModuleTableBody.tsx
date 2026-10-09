@@ -43,7 +43,7 @@ export function ModuleTableBody<TData>({
 	return (
 		<tbody
 			className={joinClasses(
-				"divide-y divide-darknavy/10 bg-white text-sm text-darknavy/75 [&_tr]:transition-colors [&_td]:px-5 [&_td]:py-6 [&_td:first-child]:pl-6 [&_td:last-child]:pr-6",
+				"divide-y divide-darknavy/10 bg-white text-sm text-darknavy/75 [&_tr]:transition-colors [&_td]:px-2 [&_td]:py-2 [&_td:first-child]:pl-3 [&_td:last-child]:pr-3",
 				moduleAccentClassNames.rowHover,
 			)}
 		>
@@ -62,7 +62,7 @@ function ModuleTableSkeletonRows({
 	return Array.from({ length: rowCount }).map((_, index) => (
 		<tr key={index} className="animate-pulse">
 			{Array.from({ length: columnCount }).map((__, cellIndex) => (
-				<td key={cellIndex} className="px-5 py-6 first:pl-6 last:pr-6">
+				<td key={cellIndex} className="px-2 py-2 first:pl-3 last:pr-3">
 					<div className="h-4 rounded-full bg-darknavy/10" />
 				</td>
 			))}

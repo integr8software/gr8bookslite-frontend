@@ -158,7 +158,7 @@ function createFormValuesFromApi(
 
   return {
     accountingEntries,
-    attachments: [],
+    attachments: (statement as BillingStatementResponseDto & { attachments?: BillingStatementFormValues["attachments"] }).attachments ?? [],
     businessStyle: statement.address ?? statement.businessStyle ?? "",
     code: statement.customerCode,
     contactPerson: statement.contactPerson ?? "",
@@ -345,7 +345,8 @@ function toApiBillingStatementPayload(
     transactionNo: cleanOptional(values.transNo),
     vatAmount: toNumber(values.vatAmount),
     wvatAmount: toNumber(values.wvatAmount),
-  };
+    attachments: values.attachments,
+  } as CreateBillingStatementDto;
 }
 
 function recordToFormValues(record: BillingStatementRecord): BillingStatementFormValues {

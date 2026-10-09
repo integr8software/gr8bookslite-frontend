@@ -4,6 +4,7 @@ import {
   AccountsPayableVoucherBaseCurrencyCode,
   AccountsPayableVoucherHref,
   AccountsPayableVoucherPurchaseTransactionType,
+  AccountsPayableVoucherStatuses,
   canEditAccountsPayableVoucherStatus,
 } from "@/app/src/constants/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import {
@@ -23,6 +24,7 @@ import {
   buildJournalVoucherCopyFromRecords,
 } from "@/app/src/data/modules/general-journal/journal-voucher/JournalVoucherCopyFromData";
 import { getPurchaseOrderTotals } from "@/app/src/data/modules/purchasing/purchase-order/PurchaseOrderData";
+import { PurchaseOrderStatuses } from "@/app/src/constants/modules/purchasing/purchase-order/PurchaseOrderConstants";
 import { findModuleChartAccount } from "@/app/src/data/shared/accounts/ModuleChartAccountsData";
 import {
   createCurrencyCatalogFromReferencesAndRates,
@@ -31,7 +33,6 @@ import {
 import { useAuthProfileQuery } from "@/app/src/hooks/auth/useAuthProfileQuery";
 import {
   useAccountsPayableVoucherExpenseTypeOptions,
-  useAccountsPayableVoucherNumberSuggestion,
   useAccountsPayableVoucherPartyOptions,
   useAccountsPayableVoucherPayableAccountOptions,
   useAccountsPayableVoucherPostingAccountOptions,
@@ -39,6 +40,7 @@ import {
   useAccountsPayableVoucherStore,
   useAccountsPayableVoucherTermOptions,
 } from "@/app/src/hooks/modules/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
+import { useTransactionNumberSetupStore } from "@/app/src/hooks/modules/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { usePurchaseOrderStore } from "@/app/src/hooks/modules/purchasing/purchase-order/usePurchaseOrder";
 import { useMultiCurrencySetupRates } from "@/app/src/hooks/modules/system-administration/multi-currency-setup/useMultiCurrencySetupRates";
 import { useOnboardingReferenceData } from "@/app/src/hooks/onboarding/useOnboardingReferenceData";
@@ -51,16 +53,21 @@ import {
   type JournalVoucherCopyFromCandidate,
 } from "@/app/src/services/modules/general-journal/journal-voucher/JournalVoucherService";
 import { JournalVoucherQueryKeys } from "@/app/src/services/modules/general-journal/journal-voucher/JournalVoucherQueryKeys";
+import {
+  getNextPurchaseTransactionNumberPreview,
+  getPurchaseTransactionNumberSetup,
+} from "@/app/src/services/modules/purchasing/PurchaseTransactionNumbering";
 import type {
   AccountsPayableVoucherAccountingEntryField,
   AccountsPayableVoucherExpenseLineField,
   AccountsPayableVoucherFormErrors,
   AccountsPayableVoucherFormValues,
+  AccountsPayableVoucherRecord,
 } from "@/app/src/types/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import type { ModuleDataEntryClearAction } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup/AppCopyFromTypes";
 import { validateAccountsPayableVoucherForm } from "@/app/src/validations/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherValidation";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import toast from "react-hot-toast";
@@ -94,13 +101,30 @@ import {
 export function useAccountsPayableVoucherFormPage() {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const params = useParams<{ recordId?: string }>();
+  const workflowDvId = searchParams.get("workflowDvId") ?? "";
+  const workflowDvNo = searchParams.get("workflowDvNo") ?? "";
+  const workflowPurchaseOrderNo = searchParams.get("workflowPurchaseOrderNo") ?? searchParams.get("sourcePurchaseOrderNo") ?? "";
+  const workflowPurchaseOrderId = searchParams.get("workflowPurchaseOrderId") ?? "";
+  const workflowPurchaseRequestId = searchParams.get("workflowPurchaseRequestId") ?? searchParams.get("sourcePurchaseRequestId") ?? "";
+  const workflowPurchaseRequestNo = searchParams.get("workflowPurchaseRequestNo") ?? searchParams.get("sourcePurchaseRequestNo") ?? "";
   const recordId = params.recordId;
+  const sourcePurchaseOrderId = searchParams.get("sourcePurchaseOrderId") ?? "";
+  const autoCopiedPurchaseOrderIdRef = useRef<string | null>(null);
   const accessToken = useAppStore((state) => state.accessToken);
   const authProfileQuery = useAuthProfileQuery({ accessToken });
-  const { addRecord, isMutating, records, updateRecord, updateStatus } = useAccountsPayableVoucherStore();
+  const {
+    addRecord,
+    isLoading: isAccountsPayableVoucherRecordsLoading,
+    isMutating,
+    records,
+    updateRecord,
+    updateStatus,
+  } = useAccountsPayableVoucherStore();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const { orders: purchaseOrders } = usePurchaseOrderStore();
+  const transactionNumberSetup = useTransactionNumberSetupStore();
+  const { orders: purchaseOrders, isFetching: isPurchaseOrdersFetching, refreshOrders } = usePurchaseOrderStore();
   const partyOptionsQuery = useAccountsPayableVoucherPartyOptions();
   const termOptionsQuery = useAccountsPayableVoucherTermOptions();
   const expenseTypeOptionsQuery = useAccountsPayableVoucherExpenseTypeOptions();
@@ -128,13 +152,17 @@ export function useAccountsPayableVoucherFormPage() {
   );
   const mode = getActionMode(pathname);
   const activeCompanyId = authProfileQuery.data?.activeCompanyId ?? null;
+  const apvNumberSetup = useMemo(
+    () => getPurchaseTransactionNumberSetup(transactionNumberSetup.setups, "APV", activeBranchId),
+    [activeBranchId, transactionNumberSetup.setups],
+  );
+  const temporaryTransactionNoPreview = getNextPurchaseTransactionNumberPreview(apvNumberSetup);
   const baseCurrencyCode =
     authProfileQuery.data?.companies
       ?.find((company) => company.companyId === activeCompanyId)
       ?.baseCurrencyCode?.trim()
       .toUpperCase() ?? AccountsPayableVoucherBaseCurrencyCode;
   const recordQuery = useAccountsPayableVoucherRecord(recordId);
-  const numberSuggestionQuery = useAccountsPayableVoucherNumberSuggestion(mode === AccountsPayableVoucherAddMode);
   const existingRecord = recordQuery.data ?? records.find((record) => record.id === recordId);
   const referenceData = useOnboardingReferenceData();
   const ratesQuery = useMultiCurrencySetupRates(baseCurrencyCode);
@@ -150,16 +178,18 @@ export function useAccountsPayableVoucherFormPage() {
   const isReadonly =
     mode === AccountsPayableVoucherViewMode ||
     (mode === AccountsPayableVoucherEditMode && (!existingRecord || !canEditAccountsPayableVoucherStatus(existingRecord.status)));
-  const [values, setValues] = useState<AccountsPayableVoucherFormValues>(() =>
-    createAccountsPayableVoucherFormValues(existingRecord, baseCurrencyCode),
-  );
+  const [values, setValues] = useState<AccountsPayableVoucherFormValues>(() => {
+    const initialValues = createAccountsPayableVoucherFormValues(existingRecord, baseCurrencyCode);
+    return mode === AccountsPayableVoucherAddMode
+      ? { ...initialValues, transactionNo: temporaryTransactionNoPreview }
+      : initialValues;
+  });
   const [errors, setErrors] = useState<AccountsPayableVoucherFormErrors>({});
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [pendingSaveValues, setPendingSaveValues] = useState<AccountsPayableVoucherFormValues | null>(null);
   const [isExchangeRateLoading, setIsExchangeRateLoading] = useState(false);
-  const hasAppliedNumberSuggestionRef = useRef(false);
-  const hasEditedTransactionNoRef = useRef(false);
   const hasEditedCurrencyRef = useRef(false);
+  const hasAppliedTemporaryNoPreviewRef = useRef(false);
   const hasAppliedBaseCurrencyRef = useRef(false);
   const hasHydratedExistingRecordRef = useRef(false);
   const exchangeRateRequestIdRef = useRef(0);
@@ -190,7 +220,7 @@ export function useAccountsPayableVoucherFormPage() {
 
       // Exclude purchase orders already referenced in existing active APVs
       records
-        .filter((voucher) => voucher.id !== recordId && voucher.status !== "Cancelled")
+        .filter((voucher) => voucher.id !== recordId && voucher.status !== AccountsPayableVoucherStatuses.Cancelled)
         .forEach((voucher) => {
           if (voucher.referenceNo) {
             voucher.referenceNo.split(/[;,]/).forEach((no) => {
@@ -218,24 +248,39 @@ export function useAccountsPayableVoucherFormPage() {
         }
       });
 
+      const currentPartyName = values.partyName.trim().toLowerCase();
+
       return purchaseOrders
-        .filter(
-          (order) =>
-            order.status !== "Cancelled" &&
-            !usedPurchaseOrderNos.has(order.transNo.trim().toLowerCase()) &&
-            !usedPurchaseOrderNos.has(order.id.trim().toLowerCase()),
-        )
-        .map((order) => ({
-          amount: String(getPurchaseOrderTotals(order).netAmount),
-          documentDate: order.documentDate,
-          id: order.id,
-          partyName: order.vceName,
-          remarks: order.remarks || order.prNo,
-          source: "Purchase Order",
-          sourceNo: order.transNo,
-        }));
+        .filter((order) => order.status !== PurchaseOrderStatuses.Cancelled)
+        .map((order) => {
+          const isAlreadyCopied =
+            usedPurchaseOrderNos.has(order.transNo.trim().toLowerCase()) ||
+            usedPurchaseOrderNos.has(order.id.trim().toLowerCase());
+          const needsApproval = order.status !== "Posted";
+          const isDifferentParty = Boolean(
+            currentPartyName && order.vceName.trim().toLowerCase() !== currentPartyName,
+          );
+
+          return {
+            amount: String(getPurchaseOrderTotals(order).netAmount),
+            documentDate: order.documentDate,
+            disabled: isAlreadyCopied || needsApproval || isDifferentParty,
+            disabledReason: isAlreadyCopied
+              ? "Already copied to an APV"
+              : needsApproval
+                ? "Approve the purchase order before copying it to an APV"
+              : isDifferentParty
+                ? `Different party (${order.vceName})`
+                : "",
+            id: order.id,
+            partyName: order.vceName,
+            remarks: order.remarks || order.prNo,
+            source: "Purchase Order",
+            sourceNo: order.transNo,
+          };
+        });
     },
-    [purchaseOrders, records, recordId, values.referenceNo, values.expenseLines],
+    [purchaseOrders, records, recordId, values.partyName, values.referenceNo, values.expenseLines],
   );
   const copyFromRecords = useMemo(
     () => [...purchaseOrderCopyRecords, ...journalVoucherCopyRecords],
@@ -257,11 +302,23 @@ export function useAccountsPayableVoucherFormPage() {
   }, [existingRecord, mode]);
 
   useEffect(() => {
-    hasAppliedNumberSuggestionRef.current = false;
-    hasEditedTransactionNoRef.current = false;
     hasEditedCurrencyRef.current = false;
     hasAppliedBaseCurrencyRef.current = false;
+    hasAppliedTemporaryNoPreviewRef.current = false;
   }, [mode]);
+
+  useEffect(() => {
+    if (
+      mode !== AccountsPayableVoucherAddMode ||
+      !temporaryTransactionNoPreview ||
+      hasAppliedTemporaryNoPreviewRef.current
+    ) {
+      return;
+    }
+
+    setValues((current) => ({ ...current, transactionNo: temporaryTransactionNoPreview }));
+    hasAppliedTemporaryNoPreviewRef.current = true;
+  }, [mode, temporaryTransactionNoPreview]);
 
   useEffect(() => {
     if (
@@ -281,23 +338,6 @@ export function useAccountsPayableVoucherFormPage() {
     }));
     hasAppliedBaseCurrencyRef.current = true;
   }, [activeCompanyId, authProfileQuery.data, baseCurrencyCode, mode]);
-
-  useEffect(() => {
-    if (
-      mode !== AccountsPayableVoucherAddMode ||
-      !numberSuggestionQuery.data ||
-      hasAppliedNumberSuggestionRef.current ||
-      hasEditedTransactionNoRef.current
-    ) {
-      return;
-    }
-
-    setValues((current) => ({
-      ...current,
-      transactionNo: numberSuggestionQuery.data.transactionNo,
-    }));
-    hasAppliedNumberSuggestionRef.current = true;
-  }, [mode, numberSuggestionQuery.data]);
 
   const displayValues = useMemo(
     () => syncAccountsPayableVoucherWithGeneratedAccountingEntries(values, taxAccountingContext),
@@ -326,10 +366,6 @@ export function useAccountsPayableVoucherFormPage() {
 
     const field = event.target.name as keyof AccountsPayableVoucherFormValues;
     const fieldValue = event.target.value;
-
-    if (field === "transactionNo") {
-      hasEditedTransactionNoRef.current = true;
-    }
 
     if (field === "currency") {
       hasEditedCurrencyRef.current = true;
@@ -444,12 +480,59 @@ export function useAccountsPayableVoucherFormPage() {
       return;
     }
 
-    const order = purchaseOrders.find((record) => recordIds.includes(record.id));
+    let selectedOrders = purchaseOrders.filter((record) => recordIds.includes(record.id));
 
-    if (!order) {
+    if (selectedOrders.length === 0) {
       toast.error("No purchase order was selected.");
       return;
     }
+
+    try {
+      const latestOrders = await refreshOrders();
+      selectedOrders = latestOrders.filter((record) => recordIds.includes(record.id));
+    } catch {
+      toast.error("Could not refresh purchase order status. Please try copying it again.");
+      return;
+    }
+
+    if (selectedOrders.length === 0) {
+      toast.error("The selected purchase order is no longer available.");
+      return;
+    }
+
+    if (selectedOrders.some((order) => order.status !== "Posted")) {
+      toast.error("Approve the purchase order before copying it to an APV.");
+      return;
+    }
+
+    const selectedSourceRecords = purchaseOrderCopyRecords.filter((record) => recordIds.includes(record.id));
+    if (selectedSourceRecords.some((record) => record.disabled && !record.disabledReason?.includes("Approve the purchase order"))) {
+      toast.error("One or more selected purchase orders are already copied or belong to a different party.");
+      return;
+    }
+
+    const selectedPartyNames = new Set(selectedOrders.map((order) => order.vceName.trim().toLowerCase()));
+    const isDifferentFromCurrentParty = selectedOrders.some(
+      (order) => values.partyName.trim() && order.vceName.trim().toLowerCase() !== values.partyName.trim().toLowerCase(),
+    );
+    if (selectedPartyNames.size > 1 || isDifferentFromCurrentParty) {
+      toast.error("Cannot copy purchase orders from different parties.");
+      return;
+    }
+
+    const order = selectedOrders[0];
+    const selectedCurrencies = new Set(selectedOrders.map((selectedOrder) => selectedOrder.currency.trim().toUpperCase()));
+    if (selectedCurrencies.size > 1) {
+      toast.error("Select purchase orders with the same currency.");
+      return;
+    }
+
+    const workflowQuery = new URL(window.location.href);
+    workflowQuery.searchParams.set("workflowPurchaseOrderId", order.id);
+    workflowQuery.searchParams.set("workflowPurchaseOrderNo", order.transNo);
+    if (order.purchaseRequestId) workflowQuery.searchParams.set("workflowPurchaseRequestId", order.purchaseRequestId);
+    if (order.prNo) workflowQuery.searchParams.set("workflowPurchaseRequestNo", order.prNo);
+    router.replace(`${workflowQuery.pathname}${workflowQuery.search}`, { scroll: false });
 
     let expenseAccounts;
     let payableOptions;
@@ -484,7 +567,11 @@ export function useAccountsPayableVoucherFormPage() {
       ...(payableOptions?.accountOptions.employeePayableAccount ?? []),
     ];
     const payableAccount = party?.defaultPayableAccount ? findModuleChartAccount(party.defaultPayableAccount, payableAccounts) : undefined;
-    const copiedExpenseLines = createAccountsPayableVoucherPurchaseOrderLines(order, expenseAccounts, taxAccountingContext.taxCodes);
+    const copiedExpenseLines = selectedOrders
+      .flatMap((selectedOrder) =>
+        createAccountsPayableVoucherPurchaseOrderLines(selectedOrder, expenseAccounts, taxAccountingContext.taxCodes),
+      )
+      .map((line, index) => ({ ...line, lineNumber: index + 1 }));
 
     hasEditedCurrencyRef.current = true;
     setValues((current) => {
@@ -527,9 +614,67 @@ export function useAccountsPayableVoucherFormPage() {
     if (copiedExpenseLines.some((line) => !line.expenseAccountCode)) {
       toast("Purchase order copied. Select an expense type for rows without a matching account.");
     } else {
-      toast.success("Purchase order details copied to the APV.");
+      toast.success(`${selectedOrders.length} purchase order${selectedOrders.length === 1 ? "" : "s"} copied to the APV.`);
     }
   }
+
+  useEffect(() => {
+    if (
+      mode !== AccountsPayableVoucherAddMode ||
+      isReadonly ||
+      !sourcePurchaseOrderId ||
+      isPurchaseOrdersFetching ||
+      isAccountsPayableVoucherRecordsLoading ||
+      autoCopiedPurchaseOrderIdRef.current === sourcePurchaseOrderId ||
+      !purchaseOrders.some((order) => order.id === sourcePurchaseOrderId)
+    ) {
+      return;
+    }
+
+    const sourcePurchaseOrder = purchaseOrders.find((order) => order.id === sourcePurchaseOrderId);
+    if (!sourcePurchaseOrder) return;
+
+    const sourceReferenceNumbers = new Set(
+      [sourcePurchaseOrder.id, sourcePurchaseOrder.transNo].map((reference) => reference.trim().toLowerCase()),
+    );
+    const existingVoucher = records.find((voucher) => {
+      if (voucher.status === AccountsPayableVoucherStatuses.Cancelled) return false;
+
+      const referencedNumbers = [
+        ...voucher.referenceNo.split(/[;,]/),
+        ...(voucher.expenseLines ?? []).map((line) => line.referenceNo ?? ""),
+      ].map((reference) => reference.trim().toLowerCase());
+
+      return referencedNumbers.some((reference) => sourceReferenceNumbers.has(reference));
+    });
+
+    if (existingVoucher) {
+      autoCopiedPurchaseOrderIdRef.current = sourcePurchaseOrderId;
+      const workflowQuery = new URLSearchParams(searchParams.toString());
+      workflowQuery.set("workflowPurchaseOrderId", sourcePurchaseOrder.id);
+      workflowQuery.set("workflowPurchaseOrderNo", sourcePurchaseOrder.transNo);
+      if (sourcePurchaseOrder.purchaseRequestId) {
+        workflowQuery.set("workflowPurchaseRequestId", sourcePurchaseOrder.purchaseRequestId);
+      }
+      if (sourcePurchaseOrder.prNo) workflowQuery.set("workflowPurchaseRequestNo", sourcePurchaseOrder.prNo);
+      router.replace(`${AccountsPayableVoucherHref}/view/${existingVoucher.id}?${workflowQuery.toString()}`, { scroll: false });
+      return;
+    }
+
+    autoCopiedPurchaseOrderIdRef.current = sourcePurchaseOrderId;
+    void copyFromPurchaseOrder([sourcePurchaseOrderId]);
+  }, [
+    copyFromPurchaseOrder,
+    isAccountsPayableVoucherRecordsLoading,
+    isPurchaseOrdersFetching,
+    isReadonly,
+    mode,
+    purchaseOrders,
+    records,
+    router,
+    searchParams,
+    sourcePurchaseOrderId,
+  ]);
 
   function copyFromJournalVouchers(selectedRecords: JournalVoucherCopyFromCandidate[]) {
     if (selectedRecords.length === 0) {
@@ -957,20 +1102,55 @@ export function useAccountsPayableVoucherFormPage() {
     }
 
     try {
+      let savedRecord: AccountsPayableVoucherRecord;
       if (mode === AccountsPayableVoucherEditMode && existingRecord) {
-        await updateRecord(updateAccountsPayableVoucherFromForm(existingRecord, pendingSaveValues));
+        savedRecord = await updateRecord(updateAccountsPayableVoucherFromForm(existingRecord, pendingSaveValues));
       } else if (mode === AccountsPayableVoucherEditMode) {
         toast.error("Could not find the accounts payable voucher to update.");
         return;
       } else {
-        await addRecord(pendingSaveValues);
+        savedRecord = await addRecord(pendingSaveValues);
       }
+
+      setPendingSaveValues(null);
+      router.push(`${AccountsPayableVoucherHref}/view/${savedRecord.id}`);
     } catch {
       return;
     }
+  }
 
-    setPendingSaveValues(null);
-    router.push(AccountsPayableVoucherHref);
+  async function saveForWorkflow(): Promise<{ id: string; transactionNo: string } | undefined> {
+    if (isReadonly) {
+      return existingRecord ? { id: existingRecord.id, transactionNo: existingRecord.transactionNo } : undefined;
+    }
+
+    const submitValues = syncAccountsPayableVoucherWithGeneratedAccountingEntries(values, taxAccountingContext);
+    const nextErrors = validateAccountsPayableVoucherForm(submitValues);
+    if (Object.keys(nextErrors).length > 0) {
+      setValues(submitValues);
+      setErrors(nextErrors);
+      toast.error("Please fix the highlighted accounts payable voucher fields before continuing.");
+      return undefined;
+    }
+
+    try {
+      const savedRecord =
+        mode === AccountsPayableVoucherEditMode && existingRecord
+          ? await updateRecord(updateAccountsPayableVoucherFromForm(existingRecord, submitValues))
+          : mode === AccountsPayableVoucherEditMode
+            ? undefined
+            : await addRecord(submitValues);
+      if (!savedRecord) {
+        toast.error("Could not find the accounts payable voucher to update.");
+        return undefined;
+      }
+
+      setValues({ ...submitValues, transactionNo: savedRecord.transactionNo });
+      setPendingSaveValues(null);
+      return { id: savedRecord.id, transactionNo: savedRecord.transactionNo };
+    } catch {
+      return undefined;
+    }
   }
 
   function handleCancelSaveVoucher() {
@@ -984,7 +1164,7 @@ export function useAccountsPayableVoucherFormPage() {
     }
 
     try {
-      await updateStatus(existingRecord.id, "Cancelled");
+      await updateStatus(existingRecord.id, AccountsPayableVoucherStatuses.Cancelled);
     } catch {
       return;
     }
@@ -1028,6 +1208,14 @@ export function useAccountsPayableVoucherFormPage() {
     }));
   }
 
+  const referencedPurchaseOrderNumbers = (existingRecord?.referenceNo ?? values.referenceNo)
+    .split(/[;,]/)
+    .map((referenceNo) => referenceNo.trim().toLowerCase())
+    .filter(Boolean);
+  const workflowPurchaseOrder =
+    purchaseOrders.find((order) => order.id === sourcePurchaseOrderId) ??
+    purchaseOrders.find((order) => referencedPurchaseOrderNumbers.includes(order.transNo.trim().toLowerCase()));
+
   return {
     accountingTotals,
     addAccountingEntries,
@@ -1046,6 +1234,7 @@ export function useAccountsPayableVoucherFormPage() {
     handleConfirmCancelVoucher,
     handleInputChange,
     handleSubmit,
+    saveForWorkflow,
     hasAccountingEntryItems,
     hasExpenseDetailItems,
     insertAccountingEntry,
@@ -1062,6 +1251,17 @@ export function useAccountsPayableVoucherFormPage() {
     moveAccountingEntry,
     moveExpenseLine,
     needsRecord: mode === AccountsPayableVoucherEditMode || mode === AccountsPayableVoucherViewMode,
+    sourcePurchaseOrderId,
+    workflowPurchaseOrderId: workflowPurchaseOrder?.id || sourcePurchaseOrderId || workflowPurchaseOrderId,
+    workflowPurchaseOrderNo:
+      workflowPurchaseOrder?.transNo ||
+      workflowPurchaseOrderNo ||
+      (existingRecord?.referenceNo ?? values.referenceNo).split(/[;,]/).map((reference) => reference.trim()).find(Boolean) ||
+      "",
+    workflowPurchaseRequestId: workflowPurchaseOrder?.purchaseRequestId || workflowPurchaseRequestId,
+    workflowPurchaseRequestNo: workflowPurchaseOrder?.prNo || workflowPurchaseRequestNo,
+    workflowDvId,
+    workflowDvNo,
     purchaseOrderCopyRecords: copyFromRecords,
     removeAccountingEntry,
     removeExpenseLine,

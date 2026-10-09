@@ -50,10 +50,11 @@ import type {
 } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 import {
   PartyInformationRequiredFieldsToastMessage,
+  clearPartyAddressError,
   validatePartyInformationForm,
   validateTin,
 } from "@/app/src/validations/modules/party-management/PartyManagementValidation";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { PartyInformationDetailsFields } from "@/app/src/ui/modules/party-management/forms/PartyInformationDetailsFields";
 import { ChartAccountQuickAddDialog } from "@/app/src/ui/modules/financial-maintenance/charts-of-accounts/ChartAccountQuickAddDialog";
 import { TermsMaintenanceQuickAddDialog } from "@/app/src/ui/modules/financial-maintenance/terms-maintenance/TermsMaintenanceQuickAddDialog";
@@ -230,7 +231,10 @@ export function PartyManagementDrawer({
       };
     });
     if (field === "addressLine1" || field === "addressLine2") {
-      setErrors((current) => ({ ...current, [field]: undefined }));
+      setErrors((current) => ({
+        ...clearPartyAddressError(current, addressId ?? effectiveValues.activeAddressId),
+        [field]: undefined,
+      }));
     }
   }
 
@@ -276,7 +280,7 @@ export function PartyManagementDrawer({
         ),
       };
     });
-    clearAddressErrors(["addressLine1", "addressLine2", "regionCode", "provinceCode", "cityMunicipalityCode", PartyBarangayCodeField]);
+    clearAddressErrors(["addressLine1", "addressLine2", "regionCode", "provinceCode", "cityMunicipalityCode", PartyBarangayCodeField], targetAddressId);
   }
 
   function handlePartyTypesChange(value: string | string[]) {
@@ -312,7 +316,7 @@ export function PartyManagementDrawer({
         employeePayableAccount: accountingAccounts.employeePayableAccount,
       };
     });
-    setErrors((current) => ({ ...current, partyTypes: undefined }));
+    setErrors((current) => ({ ...current, partyTypes: undefined, addressFields: undefined }));
   }
 
   function openAccountTitleDialog(field: PartyAccountingAccountField) {
@@ -359,7 +363,7 @@ export function PartyManagementDrawer({
         addresses: applySyncedAddressValues(addresses, syncedAddressSources),
       };
     });
-    clearAddressErrors(["regionCode", "provinceCode", "cityMunicipalityCode", PartyBarangayCodeField]);
+    clearAddressErrors(["regionCode", "provinceCode", "cityMunicipalityCode", PartyBarangayCodeField], addressId);
   }
 
   function selectAutocompleteAddress(address: AddressAutocompleteItem, details?: AddressAutocompleteDetails, addressId?: string) {
@@ -392,7 +396,7 @@ export function PartyManagementDrawer({
         addresses: applySyncedAddressValues(addresses, syncedAddressSources),
       };
     });
-    clearAddressErrors(["addressLine1", "addressLine2", "regionCode", "provinceCode", "cityMunicipalityCode", PartyBarangayCodeField]);
+    clearAddressErrors(["addressLine1", "addressLine2", "regionCode", "provinceCode", "cityMunicipalityCode", PartyBarangayCodeField], addressId);
   }
 
   function syncAutocompleteAddressDetails(details: AddressAutocompleteDetails, addressId?: string) {
@@ -417,7 +421,7 @@ export function PartyManagementDrawer({
         addresses: applySyncedAddressValues(addresses, syncedAddressSources),
       };
     });
-    clearAddressErrors(["addressLine1", "addressLine2"]);
+    clearAddressErrors(["addressLine1", "addressLine2"], addressId);
   }
 
   function selectCityMunicipality(value: string | string[], addressId?: string, selectedOption?: AppAdvancedDropdownOption) {
@@ -447,7 +451,7 @@ export function PartyManagementDrawer({
         addresses: applySyncedAddressValues(addresses, syncedAddressSources),
       };
     });
-    clearAddressErrors(["cityMunicipalityCode", PartyBarangayCodeField]);
+    clearAddressErrors(["cityMunicipalityCode", PartyBarangayCodeField], addressId);
   }
 
   function selectBarangay(value: string | string[], addressId?: string, selectedOption?: AppAdvancedDropdownOption) {
@@ -475,12 +479,14 @@ export function PartyManagementDrawer({
         addresses: applySyncedAddressValues(addresses, syncedAddressSources),
       };
     });
-    clearAddressErrors([PartyBarangayCodeField]);
+    clearAddressErrors([PartyBarangayCodeField], addressId);
   }
 
-  function clearAddressErrors(fields: (keyof PartyInformationFormErrors)[]) {
+  function clearAddressErrors(fields: (keyof PartyInformationFormErrors)[], addressId?: string) {
     setErrors((current) => {
-      const nextErrors = { ...current };
+      const nextErrors = {
+        ...clearPartyAddressError(current, addressId ?? effectiveValues.activeAddressId),
+      };
 
       for (const field of fields) {
         nextErrors[field] = undefined;
@@ -559,13 +565,8 @@ export function PartyManagementDrawer({
       setIsTermDialogOpen(false);
       onCreateParty(savedRecord);
       onClose();
-    } catch (error) {
-      if (error instanceof Error) {
-        setErrors((current) => ({
-          ...current,
-          partyName: error.message,
-        }));
-      }
+    } catch {
+      // The save mutation displays the server error.
     }
   }
 
@@ -691,7 +692,7 @@ function createNextPartyCode(records: PartyInformationRecord[]) {
       return Number.isFinite(number) ? Math.max(highest, number) : highest;
     }, 0) + 1;
 
-  return `PTY-${nextNumber.toString().padStart(4, "0")}`;
+  return `PM${nextNumber.toString().padStart(6, "0")}`;
 }
 
 function copyAddressValues(addresses: PartyAddress[], sourceAddressId: string, targetAddressId: string) {

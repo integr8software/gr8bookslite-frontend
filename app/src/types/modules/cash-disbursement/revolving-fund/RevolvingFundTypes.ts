@@ -10,8 +10,41 @@ export type RevolvingFundStatus = "Draft" | "For Approval" | "Saved" | "Disappro
 export type RevolvingFundFormStatus = "Open" | RevolvingFundStatus;
 export type RevolvingFundActionMode = "add" | "edit" | "view";
 export type RevolvingFundActionTab = "details" | "attachments";
-export type RevolvingFundConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "undoApprove" | "undoDisapprove" | "returnDraft" | "cancel" | "uncancelDraft" | "uncancelForApproval" | "uncancelSaved" | "uncancelDisapproved";
+export type RevolvingFundConfirmationAction =
+  | "save"
+  | "draft"
+  | "approve"
+  | "disapprove"
+  | "undoApproval"
+  | "undoDisapproval"
+  | "undoApprove"
+  | "undoDisapprove"
+  | "returnDraft"
+  | "cancel"
+  | "deleteDraft";
 export type RevolvingFundActionPageState = ReturnType<typeof useRevolvingFundActionPage>;
+
+export type RevolvingFundActionHeaderProps = {
+  confirmation: RevolvingFundConfirmationAction | null;
+  hasApprovalSetup: boolean;
+  isApprovalActionPending?: boolean;
+  onConfirm: () => void;
+  onConfirmationChange: (action: RevolvingFundConfirmationAction | null) => void;
+  onPreview: () => void;
+  page: RevolvingFundActionPageState;
+  approvalRemarks?: string;
+  onApprovalRemarksChange?: (remarks: string) => void;
+};
+
+export type RevolvingFundDetailsFieldsProps = {
+  canAddPartyName: boolean;
+  canAddProjectName: boolean;
+  canAddResponsibilityCenter: boolean;
+  onOpenPartyDrawer: () => void;
+  onOpenProjectDrawer: () => void;
+  onOpenResponsibilityCenterDrawer: () => void;
+  page: RevolvingFundActionPageState;
+};
 
 export type RevolvingFundPartyResponsibilityCenterSource = {
   defaultResponsibilityCenterId?: string | null;
@@ -99,7 +132,7 @@ export type RevolvingFundDetailEntryTableProps = {
   supplierOptions: AppAdvancedDropdownOption[];
   totals: RevolvingFundActionPageState["totals"];
   taxCodes: AlphanumericTaxCode[];
-  title: ReactNode;
+  title?: ReactNode;
   vatOptions: AppAdvancedDropdownOption[];
 };
 export type RevolvingFundAccountingEntryTableProps = {
@@ -115,21 +148,21 @@ export type RevolvingFundEntryTab = "items" | "accounting";
 export type RevolvingFundItem = {
   id: string;
   disbursementType: string;
+  disbursementTypeId?: string;
+  partyId?: string;
   accountCode?: string;
   accountTitle?: string;
-  expenseType?: string;
   date: string;
   supplierCode: string;
   supplierName: string;
-  orNo: string;
-  tinNo: string;
   particulars: string;
-  remarks?: string;
   amount: string;
   netAmount: string;
   vatPercent: string;
   vatAmount: string;
+  vatTypeId?: string;
   ewtCode: string;
+  ewtTaxId?: string;
   ewtPercent: string;
   ewtAmount: string;
   disburseAmount: string;
@@ -142,7 +175,7 @@ export type RevolvingFundItem = {
 
 export type RevolvingFundItemColumnId = Exclude<
   keyof RevolvingFundItem,
-  "id" | "remarks" | "expenseType" | "orNo" | "tinNo" | "grossAmount" | "accountCode" | "accountTitle"
+  "id" | "partyId" | "disbursementTypeId" | "grossAmount" | "accountCode" | "accountTitle" | "vatTypeId" | "ewtTaxId"
 >;
 
 export type RevolvingFundFormValues = {
@@ -150,6 +183,7 @@ export type RevolvingFundFormValues = {
   documentDate: string;
   status: RevolvingFundFormStatus;
   partyCode: string;
+  partyId?: string;
   partyName: string;
   responsibilityCenter: string;
   responsibilityCenterCode: string;
@@ -157,6 +191,7 @@ export type RevolvingFundFormValues = {
   exchangeRate: string;
   accountCode: string;
   accountTitle: string;
+  projectId?: string;
   projectCode: string;
   projectName: string;
   remarks: string;
@@ -210,4 +245,4 @@ export type RevolvingFundRecord = {
 };
 
 export type RevolvingFundFormErrors = Partial<Record<keyof RevolvingFundFormValues | "items", string>>;
-export type RevolvingFundUpdateStatusHandler = (record: RevolvingFundRecord, status: RevolvingFundStatus) => void;
+export type RevolvingFundUpdateStatusHandler = (record: RevolvingFundRecord, status: RevolvingFundStatus, reason?: string) => void;

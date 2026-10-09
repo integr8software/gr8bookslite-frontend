@@ -32,6 +32,8 @@ import type {
   BillingInvoiceListResponseDto,
   BillingInvoiceNumberSuggestionResponseDto,
   CreateBillingInvoiceDto,
+  SalesApprovalHistoryResponseDto,
+  SalesAuditTrailResponseDto,
   SaveSalesBillingInvoiceResponseDto,
   UpdateBillingInvoiceDto,
   UpdateBillingInvoiceStatusDto
@@ -442,7 +444,191 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getBillingInvoiceControllerUpdateV1MutationOptions(options), queryClient);
     }
-    export const billingInvoiceControllerUpdateStatusV1 = (
+    /**
+ * @summary Get billing invoice approval history
+ */
+export const billingInvoiceControllerGetApprovalHistoryV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SalesApprovalHistoryResponseDto>(
+      {url: `/api/v1/sales/billing-invoice/${id}/approval-history`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getBillingInvoiceControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/sales/billing-invoice/${id}/approval-history`
+    ] as const;
+    }
+
+
+export const getBillingInvoiceControllerGetApprovalHistoryV1QueryOptions = <TData = Awaited<ReturnType<typeof billingInvoiceControllerGetApprovalHistoryV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingInvoiceControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBillingInvoiceControllerGetApprovalHistoryV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof billingInvoiceControllerGetApprovalHistoryV1>>> = ({ signal }) => billingInvoiceControllerGetApprovalHistoryV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof billingInvoiceControllerGetApprovalHistoryV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BillingInvoiceControllerGetApprovalHistoryV1QueryResult = NonNullable<Awaited<ReturnType<typeof billingInvoiceControllerGetApprovalHistoryV1>>>
+export type BillingInvoiceControllerGetApprovalHistoryV1QueryError = unknown
+
+
+export function useBillingInvoiceControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof billingInvoiceControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingInvoiceControllerGetApprovalHistoryV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof billingInvoiceControllerGetApprovalHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof billingInvoiceControllerGetApprovalHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingInvoiceControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof billingInvoiceControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingInvoiceControllerGetApprovalHistoryV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof billingInvoiceControllerGetApprovalHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof billingInvoiceControllerGetApprovalHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingInvoiceControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof billingInvoiceControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingInvoiceControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get billing invoice approval history
+ */
+
+export function useBillingInvoiceControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof billingInvoiceControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingInvoiceControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBillingInvoiceControllerGetApprovalHistoryV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Get billing invoice audit trail
+ */
+export const billingInvoiceControllerGetAuditTrailV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SalesAuditTrailResponseDto>(
+      {url: `/api/v1/sales/billing-invoice/${id}/audit-trail`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getBillingInvoiceControllerGetAuditTrailV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/sales/billing-invoice/${id}/audit-trail`
+    ] as const;
+    }
+
+
+export const getBillingInvoiceControllerGetAuditTrailV1QueryOptions = <TData = Awaited<ReturnType<typeof billingInvoiceControllerGetAuditTrailV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingInvoiceControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBillingInvoiceControllerGetAuditTrailV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof billingInvoiceControllerGetAuditTrailV1>>> = ({ signal }) => billingInvoiceControllerGetAuditTrailV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof billingInvoiceControllerGetAuditTrailV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BillingInvoiceControllerGetAuditTrailV1QueryResult = NonNullable<Awaited<ReturnType<typeof billingInvoiceControllerGetAuditTrailV1>>>
+export type BillingInvoiceControllerGetAuditTrailV1QueryError = unknown
+
+
+export function useBillingInvoiceControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof billingInvoiceControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingInvoiceControllerGetAuditTrailV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof billingInvoiceControllerGetAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof billingInvoiceControllerGetAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingInvoiceControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof billingInvoiceControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingInvoiceControllerGetAuditTrailV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof billingInvoiceControllerGetAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof billingInvoiceControllerGetAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingInvoiceControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof billingInvoiceControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingInvoiceControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get billing invoice audit trail
+ */
+
+export function useBillingInvoiceControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof billingInvoiceControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingInvoiceControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBillingInvoiceControllerGetAuditTrailV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const billingInvoiceControllerUpdateStatusV1 = (
     id: string,
     updateBillingInvoiceStatusDto: UpdateBillingInvoiceStatusDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal

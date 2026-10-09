@@ -10,7 +10,6 @@ import {
 import type {
   CreateDisbursementVoucherDto,
   CreateDisbursementVoucherDtoStatus,
-  DisbursementTypeOptionResponseDto,
   DisbursementVoucherControllerFindAllV1Params,
   DisbursementVoucherListResponseDto,
   DisbursementVoucherRecordResponseDto,
@@ -18,6 +17,8 @@ import type {
   UpdateDisbursementVoucherDto,
   UpdateDisbursementVoucherDtoStatus,
 } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
+import { findEwtTaxId, resolvePurchaseInputVatTaxId } from "@/app/src/data/shared/tax/TaxData";
+import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 import type {
   DisbursementLineEntry,
   DisbursementVoucherRecord,
@@ -25,7 +26,6 @@ import type {
   DisbursementVoucherPaymentDetails,
   DisbursementAttachment,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
-import { fetchDisbursementTypeOptions } from "@/app/src/services/modules/financial-maintenance/disbursement-type/DisbursementTypeApi";
 
 type ApiDisbursementVoucherStatus = CreateDisbursementVoucherDtoStatus | UpdateDisbursementVoucherDtoStatus | string;
 type ApiDisbursementVoucherLineAmountSource = Partial<DisbursementLineEntry> & {
@@ -33,12 +33,18 @@ type ApiDisbursementVoucherLineAmountSource = Partial<DisbursementLineEntry> & {
   disburseAmount?: number;
   grossAmount?: number;
   netAmount?: number;
+  netOfVatAmount?: number;
   vatCode?: string;
   vatPercent?: number;
   vatAmount?: number;
   ewtCode?: string;
   ewtPercent?: number;
   ewtAmount?: number;
+  atcCode?: string;
+  atcRate?: number;
+  atcAmount?: number;
+  referenceId?: string;
+  netPayableAmount?: number;
 };
 
 export type FetchDisbursementVoucherListParams = {
@@ -84,10 +90,6 @@ export async function fetchNextDisbursementVoucherTransactionNo(branchUnitId?: n
   return response.transactionNo;
 }
 
-export async function fetchDisbursementVoucherExpenseAccountOptions(): Promise<DisbursementTypeOptionResponseDto[]> {
-  return fetchDisbursementTypeOptions("disbursement");
-}
-
 export async function createDisbursementVoucherApi(payload: {
   branchUnitId?: number;
   partyId?: string;
@@ -115,37 +117,43 @@ export async function createDisbursementVoucherApi(payload: {
   remarks?: string;
   status?: DisbursementVoucherStatus;
   details: DisbursementLineEntry[];
-}): Promise<DisbursementVoucherRecord> {
+}, taxCodes: AlphanumericTaxCode[] = []): Promise<DisbursementVoucherRecord> {
   const details = getDisbursementVoucherPayloadDetails(payload.details, payload.status);
   const journalEntries = getDisbursementVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate);
-  const { details: _frontendDetails, ...payloadWithoutDetails } = payload;
+  const { details: _frontendDetails, voucherDate: _voucherDate, ...payloadWithoutDetails } = payload;
   void _frontendDetails;
+  void _voucherDate;
   const transformedPayload: CreateDisbursementVoucherDto = {
     ...payloadWithoutDetails,
+    transactionNo: payload.voucherNo,
+    documentDate: payload.voucherDate,
     amount: payload.amount === undefined ? undefined : Number(payload.amount),
     details: details.map((detail, index) => ({
       id: detail.id,
       lineNumber: index + 1,
       accountCode: detail.accountCode,
       accountTitle: detail.accountName,
+      disbursementTypeSnapshot: detail.disbursementType || "",
+      disbursementTypeId: detail.disbursementTypeId || undefined,
       particulars: detail.particulars || detail.remarks || "",
-      remarks: detail.remarks || detail.particulars || "",
       debit: detail.debit,
       credit: detail.credit,
       grossAmount: detail.taxDetails?.grossAmount ?? detail.debit,
-      netAmount: detail.taxDetails?.netAmount ?? detail.debit,
+      netOfVatAmount: detail.taxDetails?.netAmount ?? detail.debit,
       vatType: detail.taxDetails?.vatType ?? detail.vatType ?? "",
+      vatTypeId: resolvePurchaseInputVatTaxId(taxCodes, detail.vatTypeId, detail.taxDetails?.vatCode ?? ""),
       vatCode: detail.taxDetails?.vatCode ?? "",
       vatPercent: detail.taxDetails?.vatPercent ?? 0,
       vatAmount: detail.taxDetails?.vatAmount ?? 0,
-      ewtCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
-      ewtPercent: detail.taxDetails?.ewtPercent ?? 0,
-      ewtAmount: detail.taxDetails?.ewtAmount ?? 0,
-      disburseAmount: detail.taxDetails?.amount ?? detail.debit,
+      atcCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
+      atcId: Number(detail.atcId || findEwtTaxId(taxCodes, detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "")) || undefined,
+      atcRate: detail.taxDetails?.ewtPercent ?? 0,
+      atcAmount: detail.taxDetails?.ewtAmount ?? 0,
+      netPayableAmount: detail.taxDetails?.amount ?? detail.debit,
       partyCode: detail.partyCode || payload.partyCode,
       partyName: detail.partyName || payload.partyName,
       responsibilityCenter: detail.responsibilityCenter || payload.projectCode || payload.costCenter || "",
-      refId: detail.refId || payload.voucherReferenceNo || payload.voucherNo || "",
+      referenceId: detail.refId || "",
       checkDate: cleanOptional(detail.checkDate),
       checkNo: detail.checkNo,
       checkStatus: detail.checkStatus,
@@ -188,13 +196,16 @@ export async function updateDisbursementVoucherApi(
     status?: DisbursementVoucherStatus;
     details?: DisbursementLineEntry[];
   }>,
+  taxCodes: AlphanumericTaxCode[] = [],
 ): Promise<DisbursementVoucherRecord> {
   const details = payload.details ? getDisbursementVoucherPayloadDetails(payload.details, payload.status) : undefined;
   const journalEntries = details ? getDisbursementVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate) : undefined;
-  const { details: _frontendDetails, ...payloadWithoutDetails } = payload;
+  const { details: _frontendDetails, voucherDate: _voucherDate, ...payloadWithoutDetails } = payload;
   void _frontendDetails;
+  void _voucherDate;
   const transformedPayload: UpdateDisbursementVoucherDto = {
     ...payloadWithoutDetails,
+    documentDate: payload.voucherDate,
     amount: payload.amount === undefined ? undefined : Number(payload.amount),
     ...(details
       ? {
@@ -203,24 +214,27 @@ export async function updateDisbursementVoucherApi(
             lineNumber: index + 1,
             accountCode: detail.accountCode,
             accountTitle: detail.accountName,
+            disbursementTypeSnapshot: detail.disbursementType || "",
+            disbursementTypeId: detail.disbursementTypeId || undefined,
             particulars: detail.particulars || detail.remarks || "",
-            remarks: detail.remarks || detail.particulars || "",
             debit: detail.debit,
             credit: detail.credit,
             grossAmount: detail.taxDetails?.grossAmount ?? detail.debit,
-            netAmount: detail.taxDetails?.netAmount ?? detail.debit,
+            netOfVatAmount: detail.taxDetails?.netAmount ?? detail.debit,
             vatType: detail.taxDetails?.vatType ?? detail.vatType ?? "",
+            vatTypeId: resolvePurchaseInputVatTaxId(taxCodes, detail.vatTypeId, detail.taxDetails?.vatCode ?? ""),
             vatCode: detail.taxDetails?.vatCode ?? "",
             vatPercent: detail.taxDetails?.vatPercent ?? 0,
             vatAmount: detail.taxDetails?.vatAmount ?? 0,
-            ewtCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
-            ewtPercent: detail.taxDetails?.ewtPercent ?? 0,
-            ewtAmount: detail.taxDetails?.ewtAmount ?? 0,
-            disburseAmount: detail.taxDetails?.amount ?? detail.debit,
+            atcCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
+            atcId: Number(detail.atcId || findEwtTaxId(taxCodes, detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "")) || undefined,
+            atcRate: detail.taxDetails?.ewtPercent ?? 0,
+            atcAmount: detail.taxDetails?.ewtAmount ?? 0,
+            netPayableAmount: detail.taxDetails?.amount ?? detail.debit,
             partyCode: detail.partyCode || payload.partyCode,
             partyName: detail.partyName || payload.partyName,
             responsibilityCenter: detail.responsibilityCenter || payload.projectCode || payload.costCenter || "",
-            refId: detail.refId || payload.voucherReferenceNo || "",
+            referenceId: detail.refId || "",
             checkDate: cleanOptional(detail.checkDate),
             checkNo: detail.checkNo,
             checkStatus: detail.checkStatus,
@@ -239,9 +253,11 @@ export async function updateDisbursementVoucherApi(
 export async function updateDisbursementVoucherStatusApi(
   id: string,
   status: DisbursementVoucherStatus,
+  reason?: string,
 ): Promise<DisbursementVoucherRecord> {
   const response = await disbursementVoucherControllerUpdateStatusV1(id, {
     status: mapDisbursementVoucherStatusToApi(status),
+    reason,
   });
   return mapDisbursementVoucherResponseFromApi(response);
 }
@@ -275,6 +291,8 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
     transactionId: record.id,
     lineEntries: rawDetails.map((detail, index) => ({
       id: detail.id ?? `line-${index + 1}`,
+      disbursementType: (detail as typeof detail & { disbursementTypeSnapshot?: string | null }).disbursementTypeSnapshot ?? undefined,
+      disbursementTypeId: detail.disbursementTypeId ?? undefined,
       accountCode: detail.accountCode ?? "",
       accountName: detail.accountName || detail.accountTitle || "",
       checkDate: detail.checkDate ?? undefined,
@@ -283,9 +301,11 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
       partyCode: detail.partyCode ?? undefined,
       partyName: detail.partyName ?? undefined,
       responsibilityCenter: detail.responsibilityCenter ?? undefined,
-      refId: detail.refId ?? undefined,
+      refId: detail.referenceId ?? undefined,
       vatType: detail.vatType ?? undefined,
-      ewtCode: detail.ewtCode ?? undefined,
+      vatTypeId: detail.vatTypeId == null ? undefined : String(detail.vatTypeId),
+      ewtCode: detail.atcCode ?? undefined,
+      atcId: detail.atcId == null ? undefined : String(detail.atcId),
       particulars: detail.particulars ?? "",
       remarks: detail.remarks ?? undefined,
       debit: Number(detail.debit || 0),
@@ -295,16 +315,16 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
         code: detail.vatCode ?? detail.taxDetails?.code ?? "",
         name: detail.vatType ?? detail.taxDetails?.name ?? "",
         responsibilityCenter: detail.responsibilityCenter ?? detail.taxDetails?.responsibilityCenter ?? "",
-        refId: detail.refId ?? detail.taxDetails?.refId ?? "",
+        refId: detail.referenceId ?? detail.taxDetails?.refId ?? "",
         vatType: detail.vatType ?? detail.taxDetails?.vatType ?? "",
         grossAmount: detail.grossAmount ?? detail.taxDetails?.grossAmount ?? Number(detail.debit || 0),
-        netAmount: detail.netAmount ?? detail.taxDetails?.netAmount ?? Number(detail.debit || 0),
+        netAmount: detail.netOfVatAmount ?? detail.netAmount ?? detail.taxDetails?.netAmount ?? Number(detail.debit || 0),
         vatCode: detail.vatCode ?? detail.taxDetails?.vatCode ?? "",
         vatPercent: detail.vatPercent ?? detail.taxDetails?.vatPercent ?? 0,
         vatAmount: detail.vatAmount ?? detail.taxDetails?.vatAmount ?? 0,
-        ewtCode: detail.ewtCode ?? detail.taxDetails?.ewtCode ?? "",
-        ewtPercent: detail.ewtPercent ?? detail.taxDetails?.ewtPercent ?? 0,
-        ewtAmount: detail.ewtAmount ?? detail.taxDetails?.ewtAmount ?? 0,
+        ewtCode: detail.atcCode ?? detail.ewtCode ?? detail.taxDetails?.ewtCode ?? "",
+        ewtPercent: detail.atcRate ?? detail.ewtPercent ?? detail.taxDetails?.ewtPercent ?? 0,
+        ewtAmount: detail.atcAmount ?? detail.ewtAmount ?? detail.taxDetails?.ewtAmount ?? 0,
         amount: getDisbursementVoucherApiLineDisburseAmount(detail),
       },
       status: Number(detail.debit || 0) === Number(detail.credit || 0) ? "Balanced" : "Pending",
@@ -314,7 +334,9 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
     disburseAmount,
     costCenter: record.costCenter ?? "",
     paymentMethod: record.paymentMethod ?? "",
-    disbursementType: record.disbursementType ?? "",
+    disbursementType: (record.details[0] as unknown as { disbursementType?: string | null; disbursementTypeSnapshot?: string | null } | undefined)?.disbursementType
+      ?? (record.details[0] as unknown as { disbursementTypeSnapshot?: string | null } | undefined)?.disbursementTypeSnapshot
+      ?? "",
     currency: record.currency ?? "PHP",
     paymentDetails: (record.paymentDetails as DisbursementVoucherPaymentDetails | null | undefined) ?? createEmptyPaymentDetails(),
     attachments: (record.attachments as DisbursementAttachment[] | null | undefined) ?? [],
@@ -325,7 +347,9 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
     referenceModule: record.referenceModule ?? "",
     voucherReferenceNo: record.voucherReferenceNo ?? "",
     invoiceReferenceNo: record.invoiceReferenceNo ?? "",
-    paymentDueDate: record.paymentDueDate ?? record.voucherDate,
+    voucherDate: record.documentDate,
+    temporaryTransactionNo: record.temporaryTransactionNo,
+    paymentDueDate: record.paymentDueDate ?? record.documentDate,
     projectName: record.projectName ?? "",
     preparedBy: record.preparedBy ?? "",
     remarks: record.remarks ?? "",

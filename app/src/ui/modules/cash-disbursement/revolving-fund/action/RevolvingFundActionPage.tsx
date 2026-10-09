@@ -1,11 +1,19 @@
 "use client";
+import { useRevolvingFundAuditTrail } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund/useRevolvingFundAuditTrail";
+import { useRelatedRevolvingFundReplenishment } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund/useRelatedRevolvingFundReplenishment";
+import { useApprovalTransactionsForRecord } from "@/app/src/hooks/shared/approval-management/useTransactionApprovalHistory";
+import { useTransactionApprovalHistory } from "@/app/src/hooks/shared/approval-management/useTransactionApprovalHistory";
 
 import { useMemo, useState } from "react";
+import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import {
-  RevolvingFundActionTabs,
-  RevolvingFundLink,
-} from "@/app/src/constants/modules/cash-disbursement/revolving-fund/RevolvingFundConstants";
+import { useQueryClient } from "@tanstack/react-query";
+import { RevolvingFundLink, RevolvingFundStatuses, getRevolvingFundViewLink } from "@/app/src/constants/modules/cash-disbursement/revolving-fund/RevolvingFundConstants";
+import { RevolvingFundReplenishmentAddLink, RevolvingFundReplenishmentStatuses, getRevolvingFundReplenishmentViewLink } from "@/app/src/constants/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
+
+import { RevolvingFundWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/RevolvingFundWorkflowTracker";
+import { ModuleStickyActionHeader } from "@/app/src/ui/shared/module/layout/ModuleStickyActionHeader";
+import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import {
   getRevolvingFundPartyResponsibilityCenter,
@@ -14,13 +22,19 @@ import {
 import { createEwtOptions, createVatOptions } from "@/app/src/data/shared/tax/TaxData";
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import { useRevolvingFundActionPage } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund/useRevolvingFundActionPage";
+import { useRevolvingFundConfirmation } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund/useRevolvingFundConfirmation";
+import { useRevolvingFundApprovalActions } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund/useRevolvingFundApprovalActions";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import { useDisbursementTypeStore } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementType";
 import { useProjectMaintenanceStore } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
 import { useResponsibilityCenterStore } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenter";
 import { DisbursementTypeQueryKeys } from "@/app/src/services/modules/financial-maintenance/disbursement-type/DisbursementTypeQueryKeys";
 import { PartyManagementQueryKeys } from "@/app/src/services/modules/party-management/PartyManagementQueryKeys";
-import type { RevolvingFundActionMode } from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
+import type {
+  RevolvingFundActionMode,
+  RevolvingFundConfirmationAction,
+  RevolvingFundStatus,
+} from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
 import type { DisbursementType } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
 import type { ResponsibilityCenter } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
 import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
@@ -28,21 +42,26 @@ import { DisbursementTypeDrawer } from "@/app/src/ui/modules/financial-maintenan
 import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
-import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
 import { RevolvingFundActionHeader } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/action/RevolvingFundActionHeader";
 import { RevolvingFundDetailsFields } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/action/RevolvingFundDetailsFields";
 import { RevolvingFundFileAttachmentFields } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/action/RevolvingFundFileAttachmentFields";
+import { RevolvingFundApprovalDetail } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/action/RevolvingFundApprovalDetail";
 import { RevolvingFundEntrySection } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/entries/RevolvingFundEntrySection";
-import { useQueryClient } from "@tanstack/react-query";
 import { RevolvingFundNotFound } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/action/RevolvingFundNotFound";
 import { RevolvingFundReportPreview } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/reports/RevolvingFundReportPreview";
-import { openRevolvingFundPdf } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/reports/RevolvingFundPdf";
 import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
+import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
+import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 
 export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMode }) {
   const router = useRouter();
   const hasApprovalSetup = useHasActiveApprovalWorkflow("RF");
   const queryClient = useQueryClient();
+  const [confirmation, setConfirmation] = useState<RevolvingFundConfirmationAction | null>(null);
+  const [approvalRemarks, setApprovalRemarks] = useState("");
   const [isDisbursementTypeDrawerOpen, setIsDisbursementTypeDrawerOpen] = useState(false);
   const [pendingDisbursementTypeItemId, setPendingDisbursementTypeItemId] = useState<string | null>(null);
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
@@ -57,17 +76,56 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   const projectStore = useProjectMaintenanceStore();
   const responsibilityCenterStore = useResponsibilityCenterStore();
   const taxCodesQuery = useAlphanumericTaxCodes();
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
   const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
   const page = useRevolvingFundActionPage({ mode, onSaved: () => router.push(RevolvingFundLink) });
+  const relatedRfrQuery = useRelatedRevolvingFundReplenishment(page.record?.id, activeCompanyId, activeBranchId);
+  const relatedRfr = relatedRfrQuery.data?.data.find((record) => record.status !== RevolvingFundReplenishmentStatuses.Cancelled);
+  const approvalActions = useRevolvingFundApprovalActions();
+  const approvalTransactionsQuery = useApprovalTransactionsForRecord(activeCompanyId, Boolean(page.record));
+  const approvalTransaction = approvalTransactionsQuery.data?.find(
+    (transaction) =>
+      transaction.moduleScope === "RF" &&
+      (transaction.referenceId === page.record?.id || transaction.referenceNo === page.record?.transactionNo),
+  );
+  const confirmationActions = useRevolvingFundConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page });
+  async function handleConfirmStatusAction() {
+    if (!confirmation) return;
+    const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
+    if (!isSuccessful) return;
+    if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
+    setConfirmation(null);
+  }
+  const approvalHistoryQuery = useTransactionApprovalHistory("RF", page.record?.id);
+  const auditTrailQuery = useRevolvingFundAuditTrail(page.record?.id, activeCompanyId);
+  const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
+  const { signatories } = useFormSignatories("RF");
+  async function handleTrackerStepClick(step: { code: string }) {
+    if (step.code !== "RFR" || page.isSubmitting) return;
+    const savedRf = page.isReadonly ? page.record : await page.saveForWorkflow(RevolvingFundStatuses.ForApproval);
+    if (!savedRf) return;
+    const query = new URLSearchParams({ sourceRfId: savedRf.id, sourceRfNo: savedRf.transactionNo });
+    const nextHref = `${RevolvingFundReplenishmentAddLink}?${query}`;
+    if (savedRf.status === RevolvingFundStatuses.ForApproval) {
+      if (!page.record) router.replace(getRevolvingFundViewLink(savedRf.id));
+      showApprovalRequiredToast({ moduleCode: "RF", moduleLabel: "Revolving Fund", documentNo: savedRf.transactionNo, referenceId: savedRf.id, returnTo: nextHref, navigate: router.push });
+      return;
+    }
+    if (savedRf.status !== RevolvingFundStatuses.Saved) {
+      toast.error("Save this Revolving Fund before creating a replenishment.");
+      return;
+    }
+    const existingRfrId = relatedRfr?.id ?? new URLSearchParams(window.location.search).get("workflowRfrId");
+    router.push(existingRfrId ? getRevolvingFundReplenishmentViewLink(existingRfrId) : nextHref);
+  }
   if (page.isRecordMissing) return <RevolvingFundNotFound />;
-
   function handleOpenDisbursementTypeDrawer(rowId: string) {
     setPendingDisbursementTypeItemId(rowId);
     setIsDisbursementTypeDrawerOpen(true);
   }
-
   function handleCreateDisbursementType(record?: DisbursementType) {
     void queryClient.invalidateQueries({ queryKey: DisbursementTypeQueryKeys.all() });
     if (pendingDisbursementTypeItemId) {
@@ -77,21 +135,11 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
         (record as unknown as { name?: string })?.name ||
         "";
       if (name) {
-        const expenseAccount =
-          record?.generatedAccounts?.find((account) => account.role === "EXPENSE") ??
-          record?.generatedAccounts?.[0];
-        const accountCode =
-          expenseAccount?.accountCode ||
-          (record as unknown as { accountCode?: string })?.accountCode ||
-          "";
-        const accountTitle =
-          expenseAccount?.accountTitle ||
-          (record as unknown as { accountTitle?: string })?.accountTitle ||
-          "";
-
+        const disbursementAccount = record?.generatedAccounts?.find((account) => account.role === "EXPENSE") ?? record?.generatedAccounts?.[0];
+        const accountCode = disbursementAccount?.accountCode || (record as unknown as { accountCode?: string })?.accountCode || "";
+        const accountTitle = disbursementAccount?.accountTitle || (record as unknown as { accountTitle?: string })?.accountTitle || "";
         page.updateItem(pendingDisbursementTypeItemId, {
           disbursementType: name,
-          expenseType: name,
           type: name,
           accountCode,
           accountTitle,
@@ -103,7 +151,6 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   }
   function handleCreateParty(record: PartyInformationRecord) {
     const responsibilityCenter = getRevolvingFundPartyResponsibilityCenter(record, responsibilityCenterStore.centers);
-
     page.updateField("partyCode", record.partyCodeNo);
     page.updateField("partyName", getPartyDisplayName(record));
     if (responsibilityCenter.responsibilityCenterCode || responsibilityCenter.responsibilityCenter) {
@@ -121,7 +168,6 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   }
   function handleCreateSupplier(record: PartyInformationRecord) {
     void queryClient.invalidateQueries({ queryKey: PartyManagementQueryKeys.all() });
-
     if (pendingSupplierItemId) {
       const currentItem = page.values.items.find((item) => item.id === pendingSupplierItemId);
       const autoFill = getRevolvingFundSupplierAutoFill(record, currentItem, {
@@ -130,7 +176,6 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
         ewtOptions,
         taxCodes,
       });
-
       page.updateItem(pendingSupplierItemId, autoFill);
     }
     setPendingSupplierItemId(null);
@@ -140,7 +185,6 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
     setPendingResponsibilityCenterItemId(rowId);
     setIsEntryResponsibilityCenterDrawerOpen(true);
   }
-
   function handleCreateEntryResponsibilityCenter(center: ResponsibilityCenter) {
     if (pendingResponsibilityCenterItemId) {
       page.updateItem(pendingResponsibilityCenterItemId, {
@@ -151,41 +195,111 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
     setPendingResponsibilityCenterItemId(null);
     setIsEntryResponsibilityCenterDrawerOpen(false);
   }
-
   return (
     <>
       <section className="grid gap-5">
-        <RevolvingFundActionHeader hasApprovalSetup={hasApprovalSetup} page={page} onPreview={() => page.setIsPreviewOpen(true)} />
-        <ModuleTabs
-          activeTab={page.activeTab}
-          ariaLabel="Revolving fund sections"
-          tabs={RevolvingFundActionTabs}
-          onTabChange={page.setActiveTab}
+        <ModuleStickyActionHeader>
+        <RevolvingFundActionHeader
+          confirmation={confirmation}
+          hasApprovalSetup={hasApprovalSetup}
+          isApprovalActionPending={approvalActions.isPending}
+          onConfirm={handleConfirmStatusAction}
+          onConfirmationChange={setConfirmation}
+          onPreview={() => page.setIsPreviewOpen(true)}
+          page={page}
+          approvalRemarks={approvalRemarks}
+          onApprovalRemarksChange={setApprovalRemarks}
         />
-        {page.activeTab === "details" ? (
-          <>
-            <RevolvingFundDetailsFields
-              canAddPartyName={partyStore.permissions.canCreate}
-              canAddProjectName={projectStore.permissions.canCreate}
-              canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
-              page={page}
-              onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
-              onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
-              onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
-            />
-            <RevolvingFundEntrySection
-              canAddDisbursementType={disbursementTypeStore.permissions.canCreate}
-              canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
-              canAddSupplier={partyStore.permissions.canCreate}
-              page={page}
-              onOpenDisbursementTypeDrawer={handleOpenDisbursementTypeDrawer}
-              onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer}
-              onOpenSupplierDrawer={handleOpenSupplierDrawer}
-            />
-          </>
-        ) : (
-          <RevolvingFundFileAttachmentFields page={page} />
-        )}
+        {page.record && (relatedRfrQuery.isLoading ? <p role="status" className="text-sm text-darknavy/60">Loading linked replenishments…</p> : relatedRfrQuery.isError ? <p role="alert" className="text-sm text-darknavy">Could not load linked replenishments. <button type="button" className="underline" onClick={() => void relatedRfrQuery.refetch()}>Retry</button></p> : !relatedRfr ? <p className="text-sm text-darknavy/60">No replenishment is linked to this fund.</p> : null)}
+        <RevolvingFundWorkflowTracker
+          currentStep="RF"
+          rf={{ id: page.record?.id, no: page.values.transactionNo }}
+          rfr={relatedRfr ? { id: relatedRfr.id, no: relatedRfr.transactionNo } : undefined}
+          canCreateReplenishment
+          onStepClick={handleTrackerStepClick}
+        />
+        </ModuleStickyActionHeader>
+        <RevolvingFundDetailsFields
+          canAddPartyName={partyStore.permissions.canCreate}
+          canAddProjectName={projectStore.permissions.canCreate}
+          canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
+          page={page}
+          onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
+          onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
+          onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
+        />
+        <RevolvingFundEntrySection
+          canAddDisbursementType={disbursementTypeStore.permissions.canCreate}
+          canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
+          canAddSupplier={partyStore.permissions.canCreate}
+          page={page}
+          onOpenDisbursementTypeDrawer={handleOpenDisbursementTypeDrawer}
+          onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer}
+          onOpenSupplierDrawer={handleOpenSupplierDrawer}
+        />
+        <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel
+            compact
+            layout="three-column"
+            moduleName="Revolving Fund"
+            recordId={page.record?.id}
+            attachments={<RevolvingFundFileAttachmentFields page={page} />}
+            approvalDetails={
+              hasApprovalSetup && page.values.status === RevolvingFundStatuses.ForApproval && approvalTransaction ? (
+                <RevolvingFundApprovalDetail
+                  hasApprovalSetup={hasApprovalSetup}
+                  isActionPending={approvalActions.isPending}
+                  onRequestConfirmation={(action, remarks) => {
+                    if (remarks !== undefined) setApprovalRemarks(remarks);
+                    setConfirmation(action);
+                  }}
+                  status={page.values.status as RevolvingFundStatus}
+                  transaction={approvalTransaction}
+                />
+              ) : undefined
+            }
+            approvalHistory={(() => {
+              if (approvalHistoryQuery.isFetching && !approvalHistoryQuery.data) return [{ label: "Loading approval history", detail: "Please wait while approval activity loads." }];
+              if (approvalHistoryQuery.isError) return [{ label: "Approval history unavailable", detail: "Could not load approval activity. Try refreshing.", rejected: true }];
+              const events = approvalHistoryQuery.data?.filter((event) => /Approved|Disapproved|Approval/i.test(event.label)) ?? [];
+              if (events.length)
+                return events.map((event) => ({
+                  label: event.label,
+                  detail: `${event.actor} · ${new Date(event.createdAt).toLocaleString()}${event.remarks ? ` · ${event.remarks}` : ""}`,
+                }));
+              if (!approvalTransaction)
+                return [{ label: "No approval history", detail: "This transaction has not been submitted for approval." }];
+              return [
+                { label: "Submitted for approval", detail: new Date(approvalTransaction.requestedAt).toLocaleString(), completed: true },
+                ...approvalTransaction.approvers
+                  .slice()
+                  .sort((first, second) => first.sequence - second.sequence)
+                  .map((approver) => ({
+                    label: approver.status,
+                    detail: `Level ${approver.sequence} · ${approver.name}${approver.approvedAt ? ` · ${new Date(approver.approvedAt).toLocaleString()}` : ""}${approver.remarks ? ` · ${approver.remarks}` : ""}`,
+                    active: approver.userId === approvalTransaction.currentApproverId,
+                    completed: approver.status.toLowerCase() === "approved",
+                  })),
+              ];
+            })()}
+            auditTrail={
+              auditTrailQuery.data?.length
+                ? auditTrailQuery.data.map((event) => ({
+                    label: event.label,
+                    detail: `${event.actor} · ${new Date(event.createdAt).toLocaleString()}${event.remarks ? ` · ${event.remarks}` : ""}`,
+                  }))
+                : page.record
+                  ? [
+                      {
+                        label: "Created",
+                        detail: `${page.record.createdBy} · ${new Date(page.record.createdAt).toLocaleString()}`,
+                        completed: true,
+                      },
+                    ]
+                  : [{ label: "Not saved", detail: "Audit events will appear after this fund is saved." }]
+            }
+          />
+        </ModuleSection>
       </section>
       <PartyManagementDrawer
         isOpen={!page.isReadonly && isPartyDrawerOpen}
@@ -252,8 +366,10 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
       <RevolvingFundReportPreview
         isOpen={page.isPreviewOpen}
         onClose={() => page.setIsPreviewOpen(false)}
-        onGeneratePdf={() => openRevolvingFundPdf(page.values)}
         page={page}
+        signatories={signatories}
+        company={company}
+        vatOptions={vatOptions}
       />
     </>
   );

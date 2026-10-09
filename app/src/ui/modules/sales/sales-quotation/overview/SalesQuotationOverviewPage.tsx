@@ -6,7 +6,7 @@ import {
   SalesQuotationTablePaginationStorageKey,
 } from "@/app/src/constants/modules/sales/sales-quotation/SalesQuotationConstants";
 import { useSalesQuotationOverviewPage } from "@/app/src/hooks/modules/sales/sales-quotation/useSalesQuotationOverviewPage";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import {
   ModuleTableFilterSelect,

@@ -8,6 +8,11 @@ import type {
 } from "@/app/src/types/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 
 export const AccountsPayableVoucherHref = MODULE_ROUTE_MAP.APV;
+export const AccountsPayableVoucherModuleCode = "APV" as const;
+
+export const AccountsPayableVoucherStatuses = {
+  Cancelled: "Cancelled",
+} as const satisfies Record<string, AccountsPayableVoucherStatus>;
 
 export const AccountsPayableVoucherApiPath = "/accounts-payable/accounts-payable-voucher";
 
@@ -17,41 +22,41 @@ export const AccountsPayableVoucherTableColumns = [
   {
     key: "transactionNo",
     label: "Voucher No.",
-    className: "w-[12rem]",
+    className: "w-[12.5%]",
   },
   {
     key: "documentDate",
     label: "Document Date",
-    className: "w-[11rem]",
+    className: "w-[12.5%]",
   },
   {
     key: "partyName",
     label: "Party Name",
-    className: "w-[18rem]",
+    className: "w-[12.5%]",
   },
   {
     key: "remarks",
     label: "Remarks",
-    className: "w-[18rem]",
+    className: "w-[12.5%]",
   },
   {
     key: "amount",
     label: "Amount",
-    className: "w-[11rem] text-right",
+    className: "w-[12.5%]",
   },
   {
     key: "currency",
     label: "Currency",
-    className: "w-[8rem]",
+    className: "w-[12.5%]",
   },
   {
     key: "status",
     label: "Status",
-    className: "w-[10rem]",
+    className: "w-[12.5%]",
   },
   {
     label: "Actions",
-    className: "w-[9rem] text-center",
+    className: "w-[12.5%] text-center",
   },
 ] as const;
 
@@ -68,7 +73,7 @@ export const AccountsPayableVoucherStatusOptions: AccountsPayableVoucherStatus[]
   "For Approval",
   "Draft",
   "Disapproved",
-  "Cancelled",
+  AccountsPayableVoucherStatuses.Cancelled,
   "Closed",
 ];
 
@@ -92,7 +97,7 @@ export function canDisapproveAccountsPayableVoucherStatus(status: AccountsPayabl
 }
 
 export function canCancelAccountsPayableVoucherStatus(status: AccountsPayableVoucherStatus) {
-  return status === "Draft" || status === "For Approval" || status === "Cancelled";
+  return status === "Draft" || status === "For Approval" || status === AccountsPayableVoucherStatuses.Cancelled;
 }
 
 export const AccountsPayableVoucherBaseCurrencyCode = "PHP";
@@ -160,7 +165,7 @@ export const AccountsPayableVoucherExpenseReadonlyVisibleColumnIds = AccountsPay
 );
 
 export const AccountsPayableVoucherExpenseColumnLabels: Record<AccountsPayableVoucherExpenseColumnId, string> = {
-  expenseType: "Expense Type",
+  expenseType: "Maintenance Type",
   particulars: "Particulars",
   amount: "Gross Amount",
   vatAmount: "VAT",

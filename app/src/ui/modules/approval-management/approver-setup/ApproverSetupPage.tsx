@@ -20,7 +20,7 @@ import type {
 	ApproverSetupRecord,
 } from "@/app/src/types/modules/system-administration/user-management/approver-setup/ApproverSetupTypes";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import {
 	ModuleTableFilterSelect,

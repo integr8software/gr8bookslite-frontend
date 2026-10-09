@@ -21,9 +21,9 @@ import type {
   WorkspaceBillingCompanyAccount,
   WorkspaceBillingPaymentMethodRecord,
 } from "@/app/src/types/workspace/billing-and-subscription/WorkspaceBillingSubscriptionTypes";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleInfoTooltip as InfoTooltip } from "@/app/src/ui/shared/module/ModuleInfoTooltip";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleInfoTooltip as InfoTooltip } from "@/app/src/ui/shared/module/feedback/ModuleInfoTooltip";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { WorkspaceBillingSubscriptionRecordActions } from "@/app/src/ui/workspace/billing-and-subscription/WorkspaceBillingSubscriptionRecordActions";
 import {

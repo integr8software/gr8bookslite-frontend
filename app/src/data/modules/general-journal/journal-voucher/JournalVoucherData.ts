@@ -24,6 +24,7 @@ export function createJournalVoucherInitialFormValues(): JournalVoucherFormValue
     currencyRate: 1,
     status: "For Approval",
     lines: [createJournalVoucherLine(1), createJournalVoucherLine(2)],
+    sourceDetails: [],
   };
 }
 
@@ -66,6 +67,7 @@ export function createJournalVoucherFormValues(record?: JournalVoucherRecord): J
     currencyType: record.currencyType,
     currencyRate: record.currencyRate,
     status: record.status,
+    sourceDetails: record.sourceDetails ?? [],
     lines: record.lines.map((line) => ({
       ...line,
       particulars: getParticularsWithRemarksFallback(line.particulars, remarks),

@@ -54,19 +54,6 @@ export function MapUserModulesToNavigation(items: AuthUserModuleItem[]): MainNav
         .filter((child) => !isHiddenModuleItem(child))
         .map(mapItem);
 
-      if (
-        (item.key.includes("system-administration") || item.label.toLowerCase() === "system administration") &&
-        !children.some((child) => child.key.includes("ocr-maintenance") || child.href?.includes("ocr-maintenance"))
-      ) {
-        children.push({
-          key: "system-administration-ocr-maintenance",
-          label: "OCR Maintenance",
-          href: "/system-administration/ocr-maintenance",
-          accessKey: "settings",
-          iconName: "settings",
-        });
-      }
-
       return [
         {
           key: item.key,
@@ -94,28 +81,21 @@ export function MapUserModulesToNavigation(items: AuthUserModuleItem[]): MainNav
     ];
   });
 
-  const hasOcr = sections.some((s) =>
-    s.items.some((child) => child.key.includes("ocr-maintenance") || child.href?.includes("ocr-maintenance")),
-  );
-  if (!hasOcr) {
-    const sysAdminSection = sections.find(
-      (s) => s.key.includes("system-administration") || s.title.toLowerCase() === "system administration",
-    );
-    if (sysAdminSection) {
-      sysAdminSection.items.push({
-        key: "system-administration-ocr-maintenance",
-        label: "OCR Maintenance",
-        href: "/system-administration/ocr-maintenance",
-        accessKey: "settings",
-        iconName: "settings",
-      });
-    }
-  }
-
   return sections;
 }
 
 function mapItem(item: AuthUserModuleItem): MainNavigationItem {
+  if (item.moduleCode === "CS" || item.key === "cash-disbursement-petty-cash-count-sheet") {
+    return {
+      key: "cash-disbursement-count-sheet",
+      label: "Count Sheet",
+      href: "/cash-disbursement/count-sheet",
+      accessKey: getAccessKey(item),
+      permissionCode: item.permissionCode ?? undefined,
+      requiredActions: item.requiredActions?.includes("view") ? ["view"] : undefined,
+      iconName: item.iconName,
+    };
+  }
   if (item.key === "system-administration-approval-management") {
     return {
       key: item.key,
@@ -149,8 +129,8 @@ function mapItem(item: AuthUserModuleItem): MainNavigationItem {
   }
 
   const firstLink = findFirstLink(item);
-  const moduleHref =
-    item.itemType === "LINK" ? getModuleRoute(item.moduleCode) : firstLink ? getModuleRoute(firstLink.moduleCode) : MODULE_ROUTE_FALLBACK;
+  const link = item.itemType === "LINK" ? item : firstLink;
+  const moduleHref = link ? getModuleRoute(link.moduleCode) : MODULE_ROUTE_FALLBACK;
   return {
     key: item.key,
     label: item.label,
@@ -195,6 +175,7 @@ function getAccessKey(item: AuthUserModuleItem): MainAccessKey {
   if (item.key.includes("discount-maintenance")) return "maintenance.discount";
   if (item.key.includes("payment-type")) return "maintenance.paymentType";
   if (item.key.includes("responsibility-center")) return "maintenance.responsibilityCenter";
+  if (item.key.includes("recurring-transactions")) return "maintenance.recurringTransactions";
   if (item.key.includes("terms-maintenance")) return "maintenance.term";
   if (item.key.includes("delivery-vehicle")) return "maintenance.deliveryVehicle";
   if (item.key.includes("warehouse")) return "maintenance.warehouse";

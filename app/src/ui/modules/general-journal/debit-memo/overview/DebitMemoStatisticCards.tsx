@@ -11,7 +11,7 @@ import type {
   DebitMemoStatistics,
   DebitMemoStatusFilter,
 } from "@/app/src/types/modules/general-journal/debit-memo/DebitMemoTypes";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@/app/src/utils/percentage.util";
 
 type DebitMemoStatisticCardsProps = {

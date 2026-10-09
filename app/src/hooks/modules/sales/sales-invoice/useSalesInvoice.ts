@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import {
   getCoreRowModel,
   getPaginationRowModel,
@@ -21,10 +21,8 @@ import {
   createSalesInvoiceFormValuesFromRecord,
   createSalesInvoiceRecordFromForm,
 } from "@/app/src/data/modules/sales/sales-invoice/SalesInvoiceFactories";
-import {
-  getInitialSalesInvoices,
-  writeStoredSalesInvoices,
-} from "@/app/src/data/modules/sales/sales-invoice/SalesInvoiceStorage";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { fetchSalesInvoice, fetchSalesInvoices, saveSalesInvoice, updateSalesInvoiceStatus } from "@/app/src/services/modules/sales/sales-invoice/SalesInvoiceApi";
 import { SalesInvoiceStatusFilters } from "@/app/src/constants/modules/sales/sales-invoice/SalesInvoiceConstants";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import type {
@@ -47,29 +45,28 @@ type SalesInvoiceStoreState = {
 export function useSalesInvoiceStore<TSelected = SalesInvoiceStoreState>(
   selector?: (state: SalesInvoiceStoreState) => TSelected,
 ) {
-  const [invoices, setInvoices] = useState(getInitialSalesInvoices);
-  const [lastSyncedAt] = useState(() => Date.now());
+  const [invoices, setInvoices] = useState<SalesInvoiceRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [lastSyncedAt, setLastSyncedAt] = useState(() => Date.now());
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  useEffect(() => {
+    let cancelled = false;
+    if (activeCompanyId === null) { setInvoices([]); setIsLoading(false); return; }
+    setIsLoading(true);
+    void fetchSalesInvoices().then((records) => {
+      if (!cancelled) { setInvoices(records); setLastSyncedAt(Date.now()); }
+    }).catch(() => { if (!cancelled) toast.error("Could not load sales invoices."); })
+      .finally(() => { if (!cancelled) setIsLoading(false); });
+    return () => { cancelled = true; };
+  }, [activeCompanyId]);
+  const branchUnitId = useAppStore((state) => state.activeBranchId);
   const updateInvoiceStatus = useCallback(
-    (invoice: SalesInvoiceRecord, status: SalesInvoiceStatus) => {
-      setInvoices((currentInvoices) =>
-        persistSalesInvoices(
-          currentInvoices.map((currentInvoice) =>
-            currentInvoice.id === invoice.id
-              ? {
-                  ...currentInvoice,
-                  formValues: currentInvoice.formValues
-                    ? {
-                        ...currentInvoice.formValues,
-                        status,
-                      }
-                    : currentInvoice.formValues,
-                  status,
-                }
-              : currentInvoice,
-          ),
-        ),
-      );
-      toast.success(`Sales invoice marked as ${status}.`);
+    async (invoice: SalesInvoiceRecord, status: SalesInvoiceStatus) => {
+      try {
+        const saved = await updateSalesInvoiceStatus(invoice.id, status);
+        setInvoices((current) => current.map((item) => item.id === saved.id ? saved : item));
+        toast.success(`Sales invoice marked as ${status}.`);
+      } catch { toast.error("Could not update sales invoice status."); }
     },
     [],
   );
@@ -77,11 +74,11 @@ export function useSalesInvoiceStore<TSelected = SalesInvoiceStoreState>(
   const state = useMemo<SalesInvoiceStoreState>(
     () => ({
       invoices,
-      isLoading: false,
+      isLoading,
       lastSyncedAt,
       updateInvoiceStatus,
     }),
-    [invoices, lastSyncedAt, updateInvoiceStatus],
+    [invoices, isLoading, lastSyncedAt, updateInvoiceStatus],
   );
 
   return selector ? selector(state) : (state as TSelected);
@@ -92,16 +89,23 @@ export function useSalesInvoiceActionForm(
   recordId?: string,
   onSaved?: (record: SalesInvoiceRecord) => void,
 ) {
-  const initialRecord =
-    mode === "add"
-      ? null
-      : (getInitialSalesInvoices().find((invoice) => invoice.id === recordId) ?? null);
+  const initialRecord = null;
   const [loadedRecord, setLoadedRecord] = useState<SalesInvoiceRecord | null>(initialRecord);
+  const [isRecordMissing, setIsRecordMissing] = useState(false);
   const [values, setValues] = useState<SalesInvoiceFormValues>(() =>
     initialRecord
       ? createSalesInvoiceFormValuesFromRecord(initialRecord)
       : createSalesInvoiceFormValues(),
   );
+  const branchUnitId = useAppStore((state) => state.activeBranchId);
+  useEffect(() => {
+    if (mode === "add" || !recordId) return;
+    let cancelled = false;
+    void fetchSalesInvoice(recordId).then((record) => {
+      if (!cancelled) { setLoadedRecord(record); setValues(createSalesInvoiceFormValuesFromRecord(record)); }
+    }).catch(() => { if (!cancelled) setIsRecordMissing(true); });
+    return () => { cancelled = true; };
+  }, [mode, recordId]);
 
   function updateField<Key extends keyof SalesInvoiceFormValues>(
     key: Key,
@@ -184,7 +188,7 @@ export function useSalesInvoiceActionForm(
     toast.success("Delivery receipt copied to sales invoice. Add unit prices before saving.");
   }
 
-  function submitInvoice() {
+  async function submitInvoice() {
     const validation = validateSalesInvoiceForm(values);
 
     if (!validation.isValid) {
@@ -196,16 +200,19 @@ export function useSalesInvoiceActionForm(
       values,
       mode === "edit" ? (loadedRecord ?? undefined) : undefined,
     );
-    const nextInvoices = upsertSalesInvoiceRecord(nextRecord);
-
-    writeStoredSalesInvoices(nextInvoices);
-    setLoadedRecord(nextRecord);
-    toast.success(mode === "edit" ? "Sales invoice updated." : "Sales invoice saved.");
-    onSaved?.(nextRecord);
+    if (!branchUnitId) { toast.error("Select an active branch before saving."); return; }
+    try {
+      const saved = await saveSalesInvoice(values, branchUnitId, mode === "edit" ? recordId : undefined);
+      setLoadedRecord(saved);
+      toast.success(mode === "edit" ? "Sales invoice updated." : "Sales invoice saved.");
+      onSaved?.(saved);
+    } catch { toast.error("Could not save sales invoice."); }
   }
 
   return {
     copyFromDeliveryReceipts,
+    isRecordMissing,
+    isLoading: mode !== "add" && !loadedRecord && !isRecordMissing,
     submitInvoice,
     updateField,
     values,
@@ -346,27 +353,6 @@ function createColumn(
     sortingFn,
     meta: { className },
   };
-}
-
-function persistSalesInvoices(invoices: SalesInvoiceRecord[]) {
-  writeStoredSalesInvoices(invoices);
-
-  return invoices;
-}
-
-function upsertSalesInvoiceRecord(record: SalesInvoiceRecord) {
-  const currentInvoices = getInitialSalesInvoices();
-  const existingIndex = currentInvoices.findIndex((invoice) => invoice.id === record.id);
-
-  if (existingIndex === -1) {
-    return persistSalesInvoices([record, ...currentInvoices]);
-  }
-
-  return persistSalesInvoices(
-    currentInvoices.map((currentInvoice) =>
-      currentInvoice.id === record.id ? record : currentInvoice,
-    ),
-  );
 }
 
 function joinUniqueValues(values: string[]) {

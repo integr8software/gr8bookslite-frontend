@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AppName } from "@/app/src/constants/shared/app/AppConstants";
-import { JournalVoucherFormPage } from "@/app/src/ui/modules/general-journal/journal-voucher/JournalVoucherFormPage";
+import { JournalVoucherActionPage } from "@/app/src/ui/modules/general-journal/journal-voucher/action/JournalVoucherActionPage";
 
 const PageTitle = "View Journal Voucher";
 
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default function GeneralJournalJournalVoucherViewPage() {
-  return <JournalVoucherFormPage />;
+  return <JournalVoucherActionPage />;
 }
 
 

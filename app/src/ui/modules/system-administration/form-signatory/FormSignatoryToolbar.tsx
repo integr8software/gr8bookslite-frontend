@@ -11,7 +11,7 @@ import {
 	ModuleTableFilterSelect,
 	ModuleTableToolbar,
 } from "@/app/src/ui/shared/module/module-table/ModuleTableToolbar";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 const EmptyModuleDropdownValue = "__empty_module__";
 

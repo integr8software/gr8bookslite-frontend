@@ -3,10 +3,12 @@ import { TransactionFileAttachmentFields } from "@/app/src/ui/shared/transaction
 
 export function PettyCashVoucherFileAttachmentFields({ page }: { page: PettyCashVoucherActionPageState }) {
   return (
-    <TransactionFileAttachmentFields
+    <TransactionFileAttachmentFields compact
       inputId="petty-cash-voucher-attachments"
       inputName="pettyCashVoucherAttachments"
       uploadTitle="Upload Petty Cash Voucher Documents"
+      enableOcr
+      moduleCode="PCV"
       attachments={page.values.attachments}
       isReadonly={page.isReadonly}
       onAttachmentsChange={(attachments) => page.updateField("attachments", attachments)}

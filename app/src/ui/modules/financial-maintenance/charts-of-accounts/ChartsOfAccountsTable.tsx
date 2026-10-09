@@ -149,6 +149,7 @@ export function ChartsOfAccountsTable(props: ChartsOfAccountsTableProps) {
 
   const table = (
     <ModuleTable
+        density="compact"
       emptyDescription="Adjust the filters or add a new ledger account."
       emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
       emptyTitle="No Account Title Found."

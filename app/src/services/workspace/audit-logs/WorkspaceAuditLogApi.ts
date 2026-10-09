@@ -58,6 +58,9 @@ export function MapWorkspaceAuditLogApiRecord(
 }
 
 function NormalizeModule(value: string) {
+	if (value === "Advances to Supplier") {
+		return "Advances to Suppliers";
+	}
 	if (value.startsWith("txn-setup-")) {
 		return "Transaction Number Setup";
 	}
@@ -66,7 +69,10 @@ function NormalizeModule(value: string) {
 }
 
 function NormalizeAction(value: string): WorkspaceAuditLogAction {
-	const action = WorkspaceAuditLogActions.find((option) => option === value);
+	const normalizedValue = value.toLowerCase();
+	const action = WorkspaceAuditLogActions.find(
+		(option) => option.toLowerCase() === normalizedValue,
+	);
 
 	return action ?? "Update";
 }

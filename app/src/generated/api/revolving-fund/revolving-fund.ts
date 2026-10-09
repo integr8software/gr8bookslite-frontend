@@ -28,6 +28,8 @@ import type {
   CreateRevolvingFundDto,
   RevolvingFundControllerFindAllV1Params,
   RevolvingFundControllerFindCopyFromCandidatesV1Params,
+  RevolvingFundControllerGetAuditTrailV1Params,
+  RevolvingFundControllerRecordViewV1Params,
   RevolvingFundControllerSuggestTransactionNumberV1Params,
   RevolvingFundCopyFromCandidatesResponseDto,
   RevolvingFundListResponseDto,
@@ -402,6 +404,261 @@ export function useRevolvingFundControllerFindCopyFromCandidatesV1<TData = Await
 
 
 /**
+ * @summary Get approval history for a Revolving Fund
+ */
+export const revolvingFundControllerGetApprovalHistoryV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/cash-disbursement/revolving-fund/${id}/approval-history`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getRevolvingFundControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/cash-disbursement/revolving-fund/${id}/approval-history`
+    ] as const;
+    }
+
+
+export const getRevolvingFundControllerGetApprovalHistoryV1QueryOptions = <TData = Awaited<ReturnType<typeof revolvingFundControllerGetApprovalHistoryV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revolvingFundControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getRevolvingFundControllerGetApprovalHistoryV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof revolvingFundControllerGetApprovalHistoryV1>>> = ({ signal }) => revolvingFundControllerGetApprovalHistoryV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof revolvingFundControllerGetApprovalHistoryV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type RevolvingFundControllerGetApprovalHistoryV1QueryResult = NonNullable<Awaited<ReturnType<typeof revolvingFundControllerGetApprovalHistoryV1>>>
+export type RevolvingFundControllerGetApprovalHistoryV1QueryError = unknown
+
+
+export function useRevolvingFundControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof revolvingFundControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof revolvingFundControllerGetApprovalHistoryV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof revolvingFundControllerGetApprovalHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof revolvingFundControllerGetApprovalHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRevolvingFundControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof revolvingFundControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revolvingFundControllerGetApprovalHistoryV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof revolvingFundControllerGetApprovalHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof revolvingFundControllerGetApprovalHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRevolvingFundControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof revolvingFundControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revolvingFundControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get approval history for a Revolving Fund
+ */
+
+export function useRevolvingFundControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof revolvingFundControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revolvingFundControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getRevolvingFundControllerGetApprovalHistoryV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Get Revolving Fund audit trail
+ */
+export const revolvingFundControllerGetAuditTrailV1 = (
+    id: string,
+    params?: RevolvingFundControllerGetAuditTrailV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/cash-disbursement/revolving-fund/${id}/audit-trail`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getRevolvingFundControllerGetAuditTrailV1QueryKey = (id: string,
+    params?: RevolvingFundControllerGetAuditTrailV1Params,) => {
+    return [
+    `/api/v1/cash-disbursement/revolving-fund/${id}/audit-trail`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getRevolvingFundControllerGetAuditTrailV1QueryOptions = <TData = Awaited<ReturnType<typeof revolvingFundControllerGetAuditTrailV1>>, TError = unknown>(id: string,
+    params?: RevolvingFundControllerGetAuditTrailV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revolvingFundControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getRevolvingFundControllerGetAuditTrailV1QueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof revolvingFundControllerGetAuditTrailV1>>> = ({ signal }) => revolvingFundControllerGetAuditTrailV1(id,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof revolvingFundControllerGetAuditTrailV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type RevolvingFundControllerGetAuditTrailV1QueryResult = NonNullable<Awaited<ReturnType<typeof revolvingFundControllerGetAuditTrailV1>>>
+export type RevolvingFundControllerGetAuditTrailV1QueryError = unknown
+
+
+export function useRevolvingFundControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof revolvingFundControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string,
+    params: undefined |  RevolvingFundControllerGetAuditTrailV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof revolvingFundControllerGetAuditTrailV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof revolvingFundControllerGetAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof revolvingFundControllerGetAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRevolvingFundControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof revolvingFundControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string,
+    params?: RevolvingFundControllerGetAuditTrailV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revolvingFundControllerGetAuditTrailV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof revolvingFundControllerGetAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof revolvingFundControllerGetAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRevolvingFundControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof revolvingFundControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string,
+    params?: RevolvingFundControllerGetAuditTrailV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revolvingFundControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get Revolving Fund audit trail
+ */
+
+export function useRevolvingFundControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof revolvingFundControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string,
+    params?: RevolvingFundControllerGetAuditTrailV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revolvingFundControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getRevolvingFundControllerGetAuditTrailV1QueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Record a Revolving Fund view
+ */
+export const revolvingFundControllerRecordViewV1 = (
+    id: string,
+    params?: RevolvingFundControllerRecordViewV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/cash-disbursement/revolving-fund/${id}/view`, method: 'POST',
+        params, signal
+    },
+      options);
+    }
+
+
+
+export const getRevolvingFundControllerRecordViewV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revolvingFundControllerRecordViewV1>>, TError,{id: string;params?: RevolvingFundControllerRecordViewV1Params}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof revolvingFundControllerRecordViewV1>>, TError,{id: string;params?: RevolvingFundControllerRecordViewV1Params}, TContext> => {
+
+const mutationKey = ['revolvingFundControllerRecordViewV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revolvingFundControllerRecordViewV1>>, {id: string;params?: RevolvingFundControllerRecordViewV1Params}> = (props) => {
+          const {id,params} = props ?? {};
+
+          return  revolvingFundControllerRecordViewV1(id,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevolvingFundControllerRecordViewV1MutationResult = NonNullable<Awaited<ReturnType<typeof revolvingFundControllerRecordViewV1>>>
+
+    export type RevolvingFundControllerRecordViewV1MutationError = unknown
+
+    /**
+ * @summary Record a Revolving Fund view
+ */
+export const useRevolvingFundControllerRecordViewV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revolvingFundControllerRecordViewV1>>, TError,{id: string;params?: RevolvingFundControllerRecordViewV1Params}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revolvingFundControllerRecordViewV1>>,
+        TError,
+        {id: string;params?: RevolvingFundControllerRecordViewV1Params},
+        TContext
+      > => {
+      return useMutation(getRevolvingFundControllerRecordViewV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Get Revolving Fund details by ID
  */
 export const revolvingFundControllerFindOneV1 = (
@@ -494,6 +751,70 @@ export function useRevolvingFundControllerFindOneV1<TData = Awaited<ReturnType<t
 
 
 /**
+ * @summary Update existing revolving fund record
+ */
+export const revolvingFundControllerUpdatePutV1 = (
+    id: string,
+    updateRevolvingFundDto: UpdateRevolvingFundDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<RevolvingFundResponseDto>(
+      {url: `/api/v1/cash-disbursement/revolving-fund/${id}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: updateRevolvingFundDto, signal
+    },
+      options);
+    }
+
+
+
+export const getRevolvingFundControllerUpdatePutV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revolvingFundControllerUpdatePutV1>>, TError,{id: string;data: UpdateRevolvingFundDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof revolvingFundControllerUpdatePutV1>>, TError,{id: string;data: UpdateRevolvingFundDto}, TContext> => {
+
+const mutationKey = ['revolvingFundControllerUpdatePutV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revolvingFundControllerUpdatePutV1>>, {id: string;data: UpdateRevolvingFundDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  revolvingFundControllerUpdatePutV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevolvingFundControllerUpdatePutV1MutationResult = NonNullable<Awaited<ReturnType<typeof revolvingFundControllerUpdatePutV1>>>
+    export type RevolvingFundControllerUpdatePutV1MutationBody = UpdateRevolvingFundDto
+    export type RevolvingFundControllerUpdatePutV1MutationError = unknown
+
+    /**
+ * @summary Update existing revolving fund record
+ */
+export const useRevolvingFundControllerUpdatePutV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revolvingFundControllerUpdatePutV1>>, TError,{id: string;data: UpdateRevolvingFundDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revolvingFundControllerUpdatePutV1>>,
+        TError,
+        {id: string;data: UpdateRevolvingFundDto},
+        TContext
+      > => {
+      return useMutation(getRevolvingFundControllerUpdatePutV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Update an existing Revolving Fund
  */
 export const revolvingFundControllerUpdateV1 = (

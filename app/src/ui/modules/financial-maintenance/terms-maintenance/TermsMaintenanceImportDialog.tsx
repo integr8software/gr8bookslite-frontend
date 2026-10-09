@@ -9,7 +9,7 @@ import {
   ModuleImportSelectionColumnWidth,
 } from "@/app/src/constants/shared/module/ModuleImportConstants";
 import { useTermsMaintenanceImportDialog } from "@/app/src/hooks/modules/financial-maintenance/terms-maintenance/useTermsMaintenanceImportDialog";
-import { ModuleImportDialog } from "@/app/src/ui/shared/module/ModuleImportDialog";
+import { ModuleImportDialog } from "@/app/src/ui/shared/module/dialogs/ModuleImportDialog";
 import {
   ModuleImportFooter,
   ModuleImportEmptyDropzone,
@@ -18,8 +18,8 @@ import {
   ModuleImportProgressPanel,
   ModuleImportRowNumberHeader,
   ModuleImportSelectionHeader,
-} from "@/app/src/ui/shared/module/ModuleImportControls";
-import { ModuleImportResizableColumnHeader } from "@/app/src/ui/shared/module/ModuleImportResizableColumnHeader";
+} from "@/app/src/ui/shared/module/imports/ModuleImportControls";
+import { ModuleImportResizableColumnHeader } from "@/app/src/ui/shared/module/imports/ModuleImportResizableColumnHeader";
 
 import {
   TermImportColumnHeaders,

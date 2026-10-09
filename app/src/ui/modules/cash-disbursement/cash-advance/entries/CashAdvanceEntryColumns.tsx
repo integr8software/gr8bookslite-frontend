@@ -53,7 +53,7 @@ export function createCashAdvanceItemColumns({
             name={context.fieldName}
             readOnly={isReadonly}
             options={options}
-            placeholder="Select Employee Name"
+            placeholder=""
             searchPlaceholder="Search Employee Name"
             value={row.partyCode}
             addAction={!isReadonly ? { label: "Add Employee Name", onClick: () => onOpenItemPartyDrawer(row.id) } : undefined}
@@ -97,7 +97,7 @@ export function createCashAdvanceItemColumns({
             name={context.fieldName}
             readOnly={isReadonly}
             value={row.amount}
-            placeholder="0.00"
+            placeholder=""
             isWarning={isExceeded}
             title={warningMessage}
             onChange={(value) => onUpdateEntry(row.id, { amount: value })}
@@ -137,6 +137,7 @@ export function createCashAdvanceItemColumns({
 
         return (
           <ModuleDataEntryMoneyCell
+            placeholder=""
             id={context.fieldId}
             name={context.fieldName}
             readOnly
@@ -192,7 +193,7 @@ export function createCashAdvanceItemColumns({
           name={context.fieldName}
           addAction={!isReadonly ? { label: "Add Responsibility Center", onClick: () => onOpenItemResponsibilityCenterDrawer(row.id) } : undefined}
           options={responsibilityCenterOptions}
-          placeholder="Select Responsibility Center"
+          placeholder=""
           searchPlaceholder="Search Responsibility Center"
           readOnly={isReadonly}
           value={row.responsibilityCenter}
@@ -212,7 +213,7 @@ export function createCashAdvanceItemColumns({
           isReadonly={isReadonly}
           dialogTitle="Particulars"
           value={row.particulars ?? row.remarks ?? ""}
-          placeholder="Enter Particulars"
+          placeholder=""
           textareaId={`${context.fieldId}-dialog`}
           onChange={(value) => onUpdateEntry(row.id, { particulars: value, remarks: value })}
         />
@@ -256,7 +257,7 @@ export function createCashAdvanceAccountingColumns({
           name={context.fieldName}
           readOnly={isReadonly}
           options={accountSelectOptions}
-          placeholder="Select Account Title"
+          placeholder=""
           searchPlaceholder="Search Account Title"
           value={row.accountCode}
           onChange={(nextValue) => {
@@ -278,7 +279,7 @@ export function createCashAdvanceAccountingColumns({
           name={context.fieldName}
           readOnly={isReadonly}
           value={row.credit}
-          placeholder="0.00"
+          placeholder=""
           onChange={(value) => onUpdateEntry(row.id, { credit: value })}
         />
       ),
@@ -294,7 +295,7 @@ export function createCashAdvanceAccountingColumns({
           name={context.fieldName}
           readOnly={isReadonly}
           value={row.debit}
-          placeholder="0.00"
+          placeholder=""
           onChange={(value) => onUpdateEntry(row.id, { debit: value })}
         />
       ),
@@ -318,7 +319,7 @@ export function createCashAdvanceAccountingColumns({
           id={context.fieldId}
           name={context.fieldName}
           options={partySelectOptions}
-          placeholder="Select Employee Name"
+          placeholder=""
           searchPlaceholder="Search Employee Name"
           readOnly={isReadonly}
           value={row.partyCode}
@@ -356,7 +357,7 @@ export function createCashAdvanceAccountingColumns({
           name={context.fieldName}
           addAction={!isReadonly ? { label: "Add Responsibility Center", onClick: () => onOpenAccountingResponsibilityCenterDrawer(row.id) } : undefined}
           options={responsibilityCenterOptions}
-          placeholder="Select Responsibility Center"
+          placeholder=""
           searchPlaceholder="Search Responsibility Center"
           readOnly={isReadonly}
           value={row.responsibilityCenter}
@@ -376,7 +377,7 @@ export function createCashAdvanceAccountingColumns({
           isReadonly={isReadonly}
           dialogTitle="Particulars"
           value={row.particulars ?? row.remarks ?? ""}
-          placeholder="Enter Particulars"
+          placeholder=""
           textareaId={`${context.fieldId}-dialog`}
           onChange={(value) => onUpdateEntry(row.id, { particulars: value, remarks: value })}
         />

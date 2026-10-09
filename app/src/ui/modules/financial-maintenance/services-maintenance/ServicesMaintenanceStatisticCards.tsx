@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { CheckCircle2, CirclePause, ReceiptText, Tags } from "lucide-react";
 import type { ServicesMaintenanceStatistics } from "@/app/src/types/modules/financial-maintenance/services-maintenance/ServicesMaintenanceTypes";
-import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function ServicesMaintenanceStatisticCards({
   isLoading,
@@ -46,5 +46,5 @@ export function ServicesMaintenanceStatisticCards({
     [statistics],
   );
 
-  return <ModuleStatisticCards items={items} isLoading={isLoading} className="xl:grid-cols-4" />;
+  return <ModuleStatisticCards compact items={items} isLoading={isLoading} className="!gap-3 xl:grid-cols-4" />;
 }

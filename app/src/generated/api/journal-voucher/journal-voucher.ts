@@ -375,6 +375,98 @@ export function useJournalVoucherControllerFindLookupOptionsV1<TData = Awaited<R
 
 
 /**
+ * @summary List combined active service, collection, and disbursement maintenance types
+ */
+export const journalVoucherControllerFindMaintenanceTypesV1 = (
+
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/general-journal/journal-voucher/maintenance-types`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getJournalVoucherControllerFindMaintenanceTypesV1QueryKey = () => {
+    return [
+    `/api/v1/general-journal/journal-voucher/maintenance-types`
+    ] as const;
+    }
+
+
+export const getJournalVoucherControllerFindMaintenanceTypesV1QueryOptions = <TData = Awaited<ReturnType<typeof journalVoucherControllerFindMaintenanceTypesV1>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerFindMaintenanceTypesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getJournalVoucherControllerFindMaintenanceTypesV1QueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof journalVoucherControllerFindMaintenanceTypesV1>>> = ({ signal }) => journalVoucherControllerFindMaintenanceTypesV1(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerFindMaintenanceTypesV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type JournalVoucherControllerFindMaintenanceTypesV1QueryResult = NonNullable<Awaited<ReturnType<typeof journalVoucherControllerFindMaintenanceTypesV1>>>
+export type JournalVoucherControllerFindMaintenanceTypesV1QueryError = unknown
+
+
+export function useJournalVoucherControllerFindMaintenanceTypesV1<TData = Awaited<ReturnType<typeof journalVoucherControllerFindMaintenanceTypesV1>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerFindMaintenanceTypesV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof journalVoucherControllerFindMaintenanceTypesV1>>,
+          TError,
+          Awaited<ReturnType<typeof journalVoucherControllerFindMaintenanceTypesV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useJournalVoucherControllerFindMaintenanceTypesV1<TData = Awaited<ReturnType<typeof journalVoucherControllerFindMaintenanceTypesV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerFindMaintenanceTypesV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof journalVoucherControllerFindMaintenanceTypesV1>>,
+          TError,
+          Awaited<ReturnType<typeof journalVoucherControllerFindMaintenanceTypesV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useJournalVoucherControllerFindMaintenanceTypesV1<TData = Awaited<ReturnType<typeof journalVoucherControllerFindMaintenanceTypesV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerFindMaintenanceTypesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List combined active service, collection, and disbursement maintenance types
+ */
+
+export function useJournalVoucherControllerFindMaintenanceTypesV1<TData = Awaited<ReturnType<typeof journalVoucherControllerFindMaintenanceTypesV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerFindMaintenanceTypesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getJournalVoucherControllerFindMaintenanceTypesV1QueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary List available Journal Voucher lines for Copy From
  */
 export const journalVoucherControllerFindCopyFromCandidatesV1 = (

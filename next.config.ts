@@ -2,6 +2,13 @@ import type { NextConfig } from "next";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      { source: "/cash-disbursement/petty-cash-count-sheet/:id(\\d+)", destination: "/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/cash-disbursement/count-sheet/:id(\\d+)", destination: "/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/cash-disbursement/petty-cash-count-sheet/:path*", destination: "/cash-disbursement/count-sheet/:path*", permanent: false },
+    ];
+  },
   poweredByHeader: false,
   allowedDevOrigins: ["192.168.18.190"],
   serverExternalPackages: [

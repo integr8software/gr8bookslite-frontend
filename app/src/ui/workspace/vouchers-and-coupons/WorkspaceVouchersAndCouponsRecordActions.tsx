@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import { getMasterPromotionViewHref } from "@/app/src/constants/master/promotions/MasterPromotionConstants";
 import { WorkspaceBillingSubscriptionHref } from "@/app/src/constants/workspace/billing-and-subscription/WorkspaceBillingSubscriptionConstants";
 import type { WorkspaceVouchersAndCouponsRecord } from "@/app/src/types/workspace/vouchers-and-coupons/WorkspaceVouchersAndCouponsTypes";
-import { ModuleActionMenu } from "@/app/src/ui/shared/module/ModuleActionMenu";
+import { ModuleActionMenu } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 
 type WorkspaceVouchersAndCouponsRecordActionsProps = {
 	record: WorkspaceVouchersAndCouponsRecord;

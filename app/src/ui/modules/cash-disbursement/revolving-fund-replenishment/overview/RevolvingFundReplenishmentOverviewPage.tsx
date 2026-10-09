@@ -13,8 +13,8 @@ import {
 import { useRevolvingFundReplenishmentOverviewPage } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund-replenishment/useRevolvingFundReplenishmentOverviewPage";
 import { RevolvingFundReplenishmentRecordActions } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/overview/RevolvingFundReplenishmentRecordActions";
 import { renderRevolvingFundReplenishmentTableCell } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/overview/RevolvingFundReplenishmentTableCell";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import { getColumnMetaClassName, joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { RevolvingFundReplenishmentTableToolbar } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/overview/RevolvingFundReplenishmentTableToolbar";
@@ -45,10 +45,11 @@ export function RevolvingFundReplenishmentOverviewPage() {
           </Link>
         }
       />
-      <ModuleStatisticCards className="2xl:grid-cols-6" isLoading={page.isLoading} items={page.statisticCards} />
+      <ModuleStatisticCards compact columns="six" isLoading={page.isLoading} items={page.statisticCards} />
       <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm" data-spotlight-id="maintenance-table">
         <ModuleTable
           variant="embedded"
+          density="compact"
           emptyDescription="Try another replenishment no., remarks, date range, amount range, or status."
           emptyTitle="No Revolving Fund Replenishments Found"
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
@@ -73,7 +74,7 @@ export function RevolvingFundReplenishmentOverviewPage() {
                   )}
                 >
                   {renderRevolvingFundReplenishmentTableCell(cell.column.id, row.original, () => (
-                    <RevolvingFundReplenishmentRecordActions hasApprovalSetup={page.hasApprovalSetup} record={row.original} onUpdateStatus={page.updateStatus} />
+                    <RevolvingFundReplenishmentRecordActions hasApprovalSetup={page.hasApprovalSetup} record={row.original} onDeleteRecord={page.onDeleteRecord} onUpdateStatus={page.updateStatus} />
                   )) ?? flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}

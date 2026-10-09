@@ -19,7 +19,7 @@ import {
 } from "@/app/src/data/modules/financial-maintenance/discount-maintenance/DiscountMaintenanceData";
 import { useDiscountMaintenanceImportDialog } from "@/app/src/hooks/modules/financial-maintenance/discount-maintenance/useDiscountMaintenanceImportDialog";
 import type { DiscountMaintenanceImportDialogProps } from "@/app/src/types/modules/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
-import { ModuleImportDialog } from "@/app/src/ui/shared/module/ModuleImportDialog";
+import { ModuleImportDialog } from "@/app/src/ui/shared/module/dialogs/ModuleImportDialog";
 import {
   ModuleImportFooter,
   ModuleImportEmptyDropzone,
@@ -28,8 +28,8 @@ import {
   ModuleImportProgressPanel,
   ModuleImportRowNumberHeader,
   ModuleImportSelectionHeader,
-} from "@/app/src/ui/shared/module/ModuleImportControls";
-import { ModuleImportResizableColumnHeader } from "@/app/src/ui/shared/module/ModuleImportResizableColumnHeader";
+} from "@/app/src/ui/shared/module/imports/ModuleImportControls";
+import { ModuleImportResizableColumnHeader } from "@/app/src/ui/shared/module/imports/ModuleImportResizableColumnHeader";
 import { DiscountMaintenanceImportPreviewTableRow } from "@/app/src/ui/modules/financial-maintenance/discount-maintenance/DiscountMaintenanceImportPreviewTableRow";
 
 export function DiscountMaintenanceImportDialog({

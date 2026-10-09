@@ -5,7 +5,7 @@ import {
   ResponsibilityCenterTitle,
 } from "@/app/src/constants/modules/financial-maintenance/responsibility-center/ResponsibilityCenterConstants";
 import type { ResponsibilityCenterPermissions } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function ResponsibilityCenterHeader({ onAdd, permissions }: { onAdd: () => void; permissions: ResponsibilityCenterPermissions }) {
   return (

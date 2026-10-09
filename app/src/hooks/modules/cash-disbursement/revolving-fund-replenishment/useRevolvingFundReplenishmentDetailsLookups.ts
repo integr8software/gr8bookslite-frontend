@@ -2,12 +2,15 @@
 
 import { useMemo } from "react";
 import { usePartyLookup } from "@/app/src/hooks/modules/party-management/usePartyLookup";
+import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
+import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
+import { createProjectCodeLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
 import type { RevolvingFundReplenishmentFormValues } from "@/app/src/types/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
 import type { PartyLookupOption } from "@/app/src/types/modules/party-management/PartyLookupTypes";
 
 export type RevolvingFundReplenishmentLookupValues = Pick<
   RevolvingFundReplenishmentFormValues,
-  "partyCode" | "partyName"
+  "partyCode" | "partyName" | "projectCode" | "projectName" | "responsibilityCenter" | "responsibilityCenterCode"
 >;
 
 export function useRevolvingFundReplenishmentDetailsLookups(
@@ -19,6 +22,8 @@ export function useRevolvingFundReplenishmentDetailsLookups(
     { detail: "complete", search: trimmedSearch || undefined },
     { staleTime: trimmedSearch ? 0 : undefined },
   );
+  const projectQuery = useProjectMaintenanceLookup();
+  const responsibilityCenterQuery = useResponsibilityCenterLookup();
 
   const partyOptions = useMemo<PartyLookupOption[]>(() => {
     const options = [...(partyQuery.data ?? [])];
@@ -36,11 +41,43 @@ export function useRevolvingFundReplenishmentDetailsLookups(
     return options;
   }, [partyQuery.data, values.partyCode, values.partyName]);
 
+  const projectOptions = useMemo(
+    () => createProjectCodeLookupOptions({
+      currentProjectCode: values.projectCode,
+      currentProjectName: values.projectName,
+      options: projectQuery.data ?? [],
+    }).map((option) => ({
+      ...option,
+      projectId: (projectQuery.data ?? []).find((project) => (project.projectCode || project.projectName) === option.value)?.projectId,
+    })),
+    [projectQuery.data, values.projectCode, values.projectName],
+  );
+
+  const responsibilityCenterOptions = useMemo(() => {
+    const options = [...(responsibilityCenterQuery.data ?? [])];
+    if (values.responsibilityCenterCode && !options.some((option) => option.code === values.responsibilityCenterCode)) {
+      options.unshift({
+        centerId: values.responsibilityCenterCode,
+        code: values.responsibilityCenterCode,
+        name: values.responsibilityCenter || values.responsibilityCenterCode,
+        label: values.responsibilityCenterCode,
+        value: values.responsibilityCenterCode,
+      });
+    }
+    return options;
+  }, [responsibilityCenterQuery.data, values.responsibilityCenter, values.responsibilityCenterCode]);
+
   return {
     handlePartyLookupOpen: () => {
       void partyQuery.refetch();
     },
     isPartyLookupLoading: partyQuery.isLoading,
     partyOptions,
+    projectOptions,
+    responsibilityCenterOptions,
+    isResponsibilityCenterLookupLoading: responsibilityCenterQuery.isLoading,
+    handleResponsibilityCenterLookupOpen: () => { void responsibilityCenterQuery.refetch(); },
+    isProjectLookupLoading: projectQuery.isLoading,
+    handleProjectLookupOpen: () => { void projectQuery.refetch(); },
   };
 }

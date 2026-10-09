@@ -77,6 +77,7 @@ function MapTransactionNumberSequence(sequence: TransactionNumberSequenceRespons
   return {
     branchIds: sequence.scope === "all" ? [] : sequence.branchUnitIds.map((branchUnitId) => String(branchUnitId)),
     currentNumber: sequence.currentNumber,
+    temporaryCurrentNumber: sequence.temporaryCurrentNumber,
     id: String(sequence.moduleId),
     inputMode: sequence.inputMode,
     moduleCode: sequence.moduleCode,

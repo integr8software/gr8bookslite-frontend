@@ -103,7 +103,7 @@ export function Field({
 
   return (
     <div className={joinClasses("grid content-start gap-1.5 self-start", className)}>
-      <label htmlFor={htmlFor} className="text-sm font-semibold text-darknavy/70">
+      <label htmlFor={htmlFor} className="text-sm font-semibold text-darknavy">
         <span>
           {label}
           <ModuleFieldRequiredMark className="text-coralpink" fallbackRequired={required} label={label} leadingSpace />

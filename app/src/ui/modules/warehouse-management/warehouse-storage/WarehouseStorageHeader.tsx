@@ -9,7 +9,7 @@ import {
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function WarehouseStorageHeader() {
   return (

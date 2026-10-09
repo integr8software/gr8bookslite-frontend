@@ -11,7 +11,7 @@ import type {
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 import { formatMoneyNumberDisplayValue, parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
-import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@/app/src/data/shared/tax/TaxData";
+import { findUniquePurchaseInputVatTaxId, getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@/app/src/data/shared/tax/TaxData";
 import { resolvePartyDefaultEwtCode, resolvePartyDefaultVatType } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
 import type { PartyTaxDefaults } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
@@ -31,15 +31,14 @@ export function createBlankRevolvingFundItem(particulars = ""): RevolvingFundIte
     date: todayDateValue(),
     supplierCode: "",
     supplierName: "",
-    orNo: "",
-    tinNo: "",
     particulars: particulars.trim(),
-    remarks: "",
     amount: "",
     netAmount: "",
     vatPercent: "",
     vatAmount: "",
+    vatTypeId: "",
     ewtCode: "",
+    ewtTaxId: "",
     ewtPercent: "",
     ewtAmount: "",
     disburseAmount: "",
@@ -76,10 +75,7 @@ function hasRevolvingFundItemData(item: RevolvingFundItem, defaultParticulars: s
     item.date !== todayDateValue() ? item.date : "",
     item.supplierCode,
     item.supplierName,
-    item.orNo,
-    item.tinNo,
     item.particulars?.trim() === defaultParticulars.trim() ? "" : item.particulars,
-    item.remarks,
     item.amount,
     item.netAmount,
     item.vatPercent,
@@ -237,8 +233,6 @@ export function combineRevolvingFundCashAccountingEntries(
     ...cashRows[0],
     id: "pcf-accounting-cash",
     credit: cashRows.reduce((total, row) => total + parseMoneyNumberInput(row.credit), 0).toFixed(2),
-    partyCode: "",
-    partyName: "",
     particulars: "Disburse Revolving Fund",
   };
   return [...nonCashRows, combinedCashRow];
@@ -256,7 +250,7 @@ export function createRevolvingFundGeneratedTaxParticulars(
   headerRemarks = "",
   fallbackAccountTitle = "",
 ): string {
-  const typeName = item.disbursementType || item.expenseType || item.type || "";
+  const typeName = item.disbursementType || item.disbursementType || item.type || "";
   return (
     getRevolvingFundGeneratedLineParticulars(item, headerRemarks) ||
     typeName.trim() ||
@@ -272,6 +266,8 @@ export function createRevolvingFundAccountingRows(
   vatDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
   ewtDefaultAccountOptions: AppAdvancedDropdownOption[] = [],
   remarks = "",
+  custodianCode = "",
+  custodianName = "",
 ): RevolvingFundAccountingEntry[] {
   const cashAccountCode = defaultAccountCode || RevolvingFundCashAccountCode;
   const cashAccountTitle = defaultAccountTitle || RevolvingFundCashAccountTitle;
@@ -281,7 +277,7 @@ export function createRevolvingFundAccountingRows(
 
   items.forEach((item, index) => {
     const grossAmount = parseMoneyNumberInput(item.grossAmount || item.amount);
-    const typeName = item.disbursementType || item.expenseType || item.type || "";
+    const typeName = item.disbursementType || item.disbursementType || item.type || "";
     if (!typeName && grossAmount <= 0) {
       return;
     }
@@ -297,12 +293,12 @@ export function createRevolvingFundAccountingRows(
         opt.name?.toLowerCase() === typeName.toLowerCase() ||
         opt.label?.toLowerCase() === typeName.toLowerCase(),
     );
-    const expenseAccountCode =
+    const disbursementAccountCode =
       item.accountCode ||
       (matchedOption?.accountCode as string) ||
       matchedOption?.label ||
       "";
-    const expenseAccountTitle =
+    const disbursementAccountTitle =
       item.accountTitle ||
       (matchedOption?.accountTitle as string) ||
       (matchedOption?.description as string) ||
@@ -322,8 +318,8 @@ export function createRevolvingFundAccountingRows(
     // Debits
     debitRows.push({
       id: `${item.id || index}-expense`,
-      accountCode: expenseAccountCode,
-      accountTitle: expenseAccountTitle,
+      accountCode: disbursementAccountCode,
+      accountTitle: disbursementAccountTitle,
       debit: (vatAmount > 0 ? netAmount : grossAmount).toFixed(2),
       credit: "0.00",
       partyCode: commonSupplierCode,
@@ -364,8 +360,8 @@ export function createRevolvingFundAccountingRows(
       accountTitle: cashAccountTitle,
       debit: "0.00",
       credit: disburseAmount.toFixed(2),
-      partyCode: commonSupplierCode,
-      partyName: commonSupplierName,
+      partyCode: custodianCode,
+      partyName: custodianName,
       particulars: cashParticulars,
     });
   });
@@ -382,8 +378,8 @@ export function createRevolvingFundAccountingRows(
         accountTitle: cashAccountTitle,
         debit: "0.00",
         credit: "0.00",
-        partyCode: firstItem?.supplierCode || "",
-        partyName: firstItem?.supplierName || "",
+        partyCode: custodianCode || firstItem?.supplierCode || "",
+        partyName: custodianName || firstItem?.supplierName || "",
         particulars: defaultParticulars || "Disburse Revolving Fund",
       },
     ];
@@ -472,16 +468,22 @@ export function getRevolvingFundSupplierAutoFill(
   // into a party that has no corresponding default configured.
   const vatType = resolvePartyDefaultVatType(taxDefaults, "", vatOptions, taxCodes);
   const ewtCode = resolvePartyDefaultEwtCode(taxDefaults, "", ewtOptions, taxCodes);
+  const vatTypeId = taxCodes.find((tax) => tax.sourceKey === taxDefaults?.defaultPurchaseInputVatTaxSourceKey && tax.taxType === "INPUT VAT")?.id
+    ?? findUniquePurchaseInputVatTaxId(taxCodes, vatType) ?? "";
+  const ewtTaxId = taxCodes.find((tax) => tax.sourceKey === taxDefaults?.defaultPurchaseEwtTaxSourceKey && ["EWT", "CWT"].includes(tax.taxType))?.id ?? "";
   const rc = getRevolvingFundPartyResponsibilityCenter(
     supplier as RevolvingFundPartyResponsibilityCenterSource,
     responsibilityCenters,
   );
 
   return {
+    partyId: String(partyRecord?.id ?? supplierOption?.partyId ?? ""),
     supplierCode,
     supplierName,
     vatType,
+    vatTypeId,
     ewtCode,
+    ewtTaxId,
     responsibilityCenterCode: supplier
       ? rc.responsibilityCenterCode || currentItem?.responsibilityCenterCode || ""
       : "",
@@ -627,6 +629,13 @@ export function getRevolvingFundParticularsWithRemarksFallback(
 
 export function getRevolvingFundReportParticulars(values: RevolvingFundFormValues) {
   return values.items.find((item) => item.particulars.trim())?.particulars.trim() || values.remarks.trim() || "-";
+}
+
+export function getRevolvingFundUncancelStatus(action: string): RevolvingFundStatus {
+  if (action === "uncancelForApproval") return RevolvingFundStatuses.ForApproval;
+  if (action === "uncancelSaved") return RevolvingFundStatuses.Saved;
+  if (action === "uncancelDisapproved") return RevolvingFundStatuses.Disapproved;
+  return RevolvingFundStatuses.Draft;
 }
 
 function getRevolvingFundVatPercent(vatType: string, taxCodes: AlphanumericTaxCode[]) {

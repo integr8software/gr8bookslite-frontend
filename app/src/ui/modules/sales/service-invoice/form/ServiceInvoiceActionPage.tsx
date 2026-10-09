@@ -11,6 +11,9 @@ import { ServiceInvoiceEntrySection } from "@/app/src/ui/modules/sales/service-i
 import { ServiceInvoiceNotFound } from "@/app/src/ui/modules/sales/service-invoice/overview/ServiceInvoiceNotFound";
 import { openServiceInvoicePdf } from "@/app/src/ui/modules/sales/service-invoice/reports/ServiceInvoicePdf";
 import { ServiceInvoiceReportPreview } from "@/app/src/ui/modules/sales/service-invoice/reports/ServiceInvoiceReportPreview";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
+import { ModuleFileAttachmentFields } from "@/app/src/ui/shared/module/attachments/ModuleFileAttachmentFields";
+import { SalesDocumentFinancialSummary, SalesDocumentSupportSections } from "@/app/src/ui/modules/sales/shared/SalesDocumentSupportSections";
 
 export function ServiceInvoiceActionPage() {
   const params = useParams<{ recordId?: string }>();
@@ -37,16 +40,30 @@ export function ServiceInvoiceActionPage() {
           values={invoiceForm.values}
           onSubmit={invoiceForm.submitInvoice}
         />
-        <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
+        <ModuleSection number={1} title="Customer & Invoice Information" collapsible>
           <ServiceInvoiceCustomerFields isReadonly={isReadonly} values={invoiceForm.values} onUpdateField={invoiceForm.updateField} />
-        </section>
-        <ServiceInvoiceEntrySection
-          errors={invoiceForm.errors}
-          isReadonly={isReadonly}
-          values={invoiceForm.values}
-          onAccountingRowsChange={invoiceForm.updateAccountingEntries}
-          onRowsChange={invoiceForm.updateLineEntries}
-        />
+        </ModuleSection>
+        <ModuleSection number={2} title="Invoice Entries & Accounting" collapsible flush>
+          <ServiceInvoiceEntrySection
+            errors={invoiceForm.errors}
+            isReadonly={isReadonly}
+            values={invoiceForm.values}
+            onAccountingRowsChange={invoiceForm.updateAccountingEntries}
+            onRowsChange={invoiceForm.updateLineEntries}
+          />
+        </ModuleSection>
+        <SalesDocumentFinancialSummary grossAmount={invoiceForm.values.grossAmount} netAmount={invoiceForm.values.netAmount} taxAmount={invoiceForm.values.vatAmount} />
+        <ModuleSection number={4} title="Attachments" collapsible>
+          <ModuleFileAttachmentFields
+            attachments={invoiceForm.values.attachments}
+            inputId="service-invoice-attachments"
+            inputName="service-invoice-attachments"
+            isReadonly={isReadonly}
+            title="Attach Service Invoice Files"
+            onAttachmentsChange={(attachments) => invoiceForm.updateField("attachments", attachments)}
+          />
+        </ModuleSection>
+        <SalesDocumentSupportSections apiPath="/sales/service-invoice" recordId={recordId} status={invoiceForm.values.status} />
       </section>
       <ServiceInvoiceReportPreview
         isOpen={isReportPreviewOpen}

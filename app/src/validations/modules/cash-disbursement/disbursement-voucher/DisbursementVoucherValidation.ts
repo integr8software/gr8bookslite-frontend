@@ -8,7 +8,7 @@ import type {
 import type { PaymentTypeRecord } from "@/app/src/types/modules/financial-maintenance/payment-type/PaymentTypeTypes";
 
 export const DisbursementVoucherDetailsValidationSchema = z.object({
-  paymentMethod: z.string().trim().min(1, "Payment Type is required."),
+  paymentMethod: z.string().trim().min(1, "Payment Method is required."),
   partyCode: z.string().trim().min(1, "Party Code is required."),
   partyName: z.string().trim().min(1, "Party Name is required."),
   voucherDate: z.string().trim().min(1, "Select a DV Date."),

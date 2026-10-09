@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import type { ModuleImportMode } from "@/app/src/ui/shared/module/ModuleImportControls";
+import type { ModuleImportMode } from "@/app/src/ui/shared/module/imports/ModuleImportControls";
 import type {
   DeliveryVehicleImportProgress,
   DeliveryVehicleImportPreviewRow,

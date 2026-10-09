@@ -5,6 +5,7 @@ export type ModuleDataEntryColumn<TRow> = {
   header: string;
   id: string;
   isRemovable?: boolean;
+  preserveWidth?: boolean;
   width?: number;
   widthClassName: string;
   widthMode?: "auto" | "fixed";
@@ -72,6 +73,7 @@ export type ModuleDataEntrySelection =
 
 export type ModuleDataEntryProps<TRow extends { id: string }> = {
   addButtonLabel?: string;
+  hideAddButton?: boolean;
   addMenuActions?: ModuleDataEntryAddMenuAction[];
   columnResetLabel?: string;
   columns: ModuleDataEntryColumn<TRow>[];
@@ -81,15 +83,27 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   exportOptions?: ModuleDataEntryExportOption[];
   footerDetails?: ReactNode;
   summaryCells?: Record<string, ReactNode>;
+  summaryEndContent?: ReactNode;
   summaryRowHeader?: ReactNode;
   toolbarActions?: ModuleDataEntryToolbarAction[];
   canConfigureColumnsWhenReadonly?: boolean;
   canManageRowsWhenReadonly?: boolean;
+  stickySummaryRow?: boolean;
+  autoGrow?: boolean;
   isDraggable?: boolean;
   isReadonly: boolean;
   isRowNumberColumnFixed?: boolean;
   rows: TRow[];
   title: ReactNode;
+  hideHeader?: boolean;
+  hideFooter?: boolean;
+  isSquare?: boolean;
+  sectionNumber?: number | string;
+  collapsible?: boolean;
+  inlineCollapsible?: boolean;
+  integratedHeader?: boolean;
+  defaultCollapsed?: boolean;
+  collapseOnHeaderClick?: boolean;
   addColumnOptions?: ModuleDataEntryAddColumnOption[];
   columnOptions?: ModuleDataEntryColumnOption[];
   getCellValue?: (row: TRow, columnId: string) => string;
@@ -122,12 +136,15 @@ export type ModuleDataEntryTableProps<TRow extends { id: string }> = {
   emptyRowLabel: string;
   getCellValue?: (row: TRow, columnId: string) => string;
   canConfigureColumnsWhenReadonly: boolean;
+  stickySummaryRow?: boolean;
+  autoGrow?: boolean;
   isDraggable: boolean;
   isReadonly: boolean;
   isRowNumberColumnFixed: boolean;
   rows: TRow[];
   scrollContainerRef: RefObject<HTMLDivElement | null>;
   summaryCells?: Record<string, ReactNode>;
+  summaryEndContent?: ReactNode;
   summaryRowHeader?: ReactNode;
   onAddRows: (count: number) => void;
   onAutoColumnWidth?: (columnId: string) => void;

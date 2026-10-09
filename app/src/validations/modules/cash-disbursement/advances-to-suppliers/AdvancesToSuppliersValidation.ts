@@ -7,17 +7,17 @@ import type {
 import { AdvancesToSuppliersStatuses } from "@/app/src/constants/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersConstants";
 
 const AdvancesToSuppliersDraftSchema = z.object({
-  transactionNo: z.string().regex(/^ATS-(?:\d{4}-)?\d{6}$/, "A valid ATS No. is required."),
+  transactionNo: z.string().trim().min(1, "ATS No. is required."),
   documentDate: z.string().min(1, "ATS Date is required."),
 });
 
 const AdvancesToSuppliersSchema = z.object({
-  transactionNo: z.string().regex(/^ATS-(?:\d{4}-)?\d{6}$/, "A valid ATS No. is required."),
+  transactionNo: z.string().trim().min(1, "ATS No. is required."),
   documentDate: z.string().min(1, "ATS Date is required."),
   partyCode: z.string().min(1, "Party Code is required."),
   partyName: z.string().min(1, "Party Name is required."),
-  accountCode: z.string().min(1, "Default Account Code is required."),
-  accountTitle: z.string().min(1, "Default Account Title is required."),
+  disbursementType: z.string().min(1, "Disbursement Type is required."),
+  accountCode: z.string().min(1, "Selected Disbursement Type has no linked disbursement account."),
 });
 
 export function validateAdvancesToSuppliersForm(values: AdvancesToSuppliersFormValues): AdvancesToSuppliersFormErrors {

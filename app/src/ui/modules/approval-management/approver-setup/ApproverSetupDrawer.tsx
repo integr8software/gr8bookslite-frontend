@@ -20,7 +20,7 @@ import {
 	AppAdvancedDropdown,
 	type AppAdvancedDropdownOption,
 } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { normalizeSelectedApproverIds } from "@/app/src/validations/modules/system-administration/user-management/approver-setup/ApproverSetupValidation";
 import {
 	ApproverSetupSelectField,

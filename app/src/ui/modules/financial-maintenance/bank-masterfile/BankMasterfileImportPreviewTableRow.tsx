@@ -12,7 +12,7 @@ import {
   ModuleImportCellIssueIcon,
   ModuleImportRowNumberCell,
   isModuleImportTabularPaste,
-} from "@/app/src/ui/shared/module/ModuleImportControls";
+} from "@/app/src/ui/shared/module/imports/ModuleImportControls";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 
 export function BankImportRow({ row, selected, disabled, onToggle, onUpdate, onPasteCell, onMoveRow }: BankImportRowProps) {

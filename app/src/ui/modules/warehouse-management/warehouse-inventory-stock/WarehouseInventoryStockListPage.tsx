@@ -11,7 +11,7 @@ import type { WarehouseInventoryStockMovement } from "@/app/src/types/modules/wa
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { WarehouseInventoryStockTable } from "@/app/src/ui/modules/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockTable";
 import { WarehouseInventoryStockScopeSwitcher } from "@/app/src/ui/modules/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockScopeSwitcher";
 

@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { ItemVariationAssignment, ItemVariationRecord } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
 import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { ItemActiveStatus } from "@/app/src/constants/modules/item-management/items/ItemManagementConstants";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ModuleTableActionButton } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
 
 const MaxItemVariationAssignments = 5;

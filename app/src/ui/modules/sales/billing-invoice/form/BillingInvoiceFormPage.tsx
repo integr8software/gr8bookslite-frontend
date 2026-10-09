@@ -15,6 +15,9 @@ import { BillingInvoiceEntrySection } from "@/app/src/ui/modules/sales/billing-i
 import { BillingInvoiceNotFound } from "@/app/src/ui/modules/sales/billing-invoice/overview/BillingInvoiceNotFound";
 import { openBillingInvoicePdf } from "@/app/src/ui/modules/sales/billing-invoice/reports/BillingInvoicePdf";
 import { BillingInvoiceReportPreview } from "@/app/src/ui/modules/sales/billing-invoice/reports/BillingInvoiceReportPreview";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
+import { ModuleFileAttachmentFields } from "@/app/src/ui/shared/module/attachments/ModuleFileAttachmentFields";
+import { SalesDocumentFinancialSummary, SalesDocumentSupportSections } from "@/app/src/ui/modules/sales/shared/SalesDocumentSupportSections";
 
 export function BillingInvoiceFormPage() {
   const params = useParams<{ recordId?: string }>();
@@ -53,23 +56,32 @@ export function BillingInvoiceFormPage() {
           values={invoiceForm.values}
           onSubmit={invoiceForm.submitInvoice}
         />
-        <BillingInvoiceDetailsForm
-          customerPartyOptions={invoiceForm.customerPartyOptions}
-          isReadonly={isReadonly}
-          responsibilityCenterOptions={invoiceForm.responsibilityCenterOptions}
-          termOptions={invoiceForm.termOptions}
-          values={invoiceForm.values}
-          onUpdateField={invoiceForm.updateField}
-        />
-        <BillingInvoiceEntrySection
-          accountRows={invoiceForm.values.accountEntries}
-          customerPartyOptions={invoiceForm.customerPartyOptions}
-          isReadonly={isReadonly}
-          responsibilityCenterOptions={invoiceForm.responsibilityCenterOptions}
-          rows={invoiceForm.values.lineEntries}
-          onAccountRowsChange={updateAccountEntries}
-          onRowsChange={updateLineEntries}
-        />
+        <ModuleSection number={1} title="Customer & Invoice Information" collapsible>
+          <BillingInvoiceDetailsForm
+            customerPartyOptions={invoiceForm.customerPartyOptions}
+            isReadonly={isReadonly}
+            responsibilityCenterOptions={invoiceForm.responsibilityCenterOptions}
+            termOptions={invoiceForm.termOptions}
+            values={invoiceForm.values}
+            onUpdateField={invoiceForm.updateField}
+          />
+        </ModuleSection>
+        <ModuleSection number={2} title="Invoice Entries & Accounting" collapsible flush>
+          <BillingInvoiceEntrySection
+            accountRows={invoiceForm.values.accountEntries}
+            customerPartyOptions={invoiceForm.customerPartyOptions}
+            isReadonly={isReadonly}
+            responsibilityCenterOptions={invoiceForm.responsibilityCenterOptions}
+            rows={invoiceForm.values.lineEntries}
+            onAccountRowsChange={updateAccountEntries}
+            onRowsChange={updateLineEntries}
+          />
+        </ModuleSection>
+        <SalesDocumentFinancialSummary grossAmount={invoiceForm.values.grossAmount} netAmount={invoiceForm.values.netAmount} taxAmount={invoiceForm.values.vatAmount} />
+        <ModuleSection number={4} title="Attachments" collapsible>
+          <ModuleFileAttachmentFields attachments={invoiceForm.values.attachments} inputId="billing-invoice-attachments" inputName="billing-invoice-attachments" isReadonly={isReadonly} title="Attach Billing Invoice Files" onAttachmentsChange={(attachments) => invoiceForm.updateField("attachments", attachments)} />
+        </ModuleSection>
+        <SalesDocumentSupportSections apiPath="/sales/billing-invoice" recordId={recordId} status={invoiceForm.values.status} />
       </section>
       <BillingInvoiceReportPreview
         isOpen={isReportPreviewOpen}

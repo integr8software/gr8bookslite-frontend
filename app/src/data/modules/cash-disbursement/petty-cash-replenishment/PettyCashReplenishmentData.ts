@@ -16,9 +16,37 @@ import { todayDateValue } from "@/app/src/utils/date.util";
 
 import type { PettyCashReplenishmentAccountingEntry } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
+import type { ResponsibilityCenterLookupOption } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterLookupTypes";
 
 export const PettyCashReplenishmentCashAccountCode = "1010101001";
 export const PettyCashReplenishmentCashAccountTitle = "Cash";
+
+export function formatPettyCashReplenishmentExchangeRate(value: number | string | null | undefined) {
+  if (typeof value === "string" && !value.trim()) return "";
+  const rate = Number(value ?? 1);
+  if (!Number.isFinite(rate)) return String(value);
+  const [wholePart, decimalPart = ""] = rate.toFixed(6).split(".");
+  return `${wholePart}.${decimalPart.replace(/0+$/, "").padEnd(2, "0")}`;
+}
+
+export function getPettyCashReplenishmentPartyResponsibilityCenter(
+  party: { defaultResponsibilityCenterId?: string; defaultResponsibilityCenterName?: string } | null | undefined,
+  centers: ResponsibilityCenterLookupOption[],
+) {
+  const defaultId = party?.defaultResponsibilityCenterId?.trim() ?? "";
+  const defaultName = party?.defaultResponsibilityCenterName?.trim() ?? "";
+  const center = centers.find((option) =>
+    [option.centerId, option.code, option.name].some(
+      (value) =>
+        (defaultId && value?.toLowerCase() === defaultId.toLowerCase()) ||
+        (defaultName && value?.toLowerCase() === defaultName.toLowerCase()),
+    ),
+  );
+  return {
+    responsibilityCenterCode: center?.code ?? defaultId,
+    responsibilityCenter: center?.name ?? defaultName,
+  };
+}
 
 export function normalizePettyCashReplenishmentCashAccountTitle(accountTitle?: string | null) {
   const title = accountTitle?.trim() ?? "";
@@ -86,10 +114,11 @@ export function createPettyCashReplenishmentFormValues(
       responsibilityCenterCode: record.responsibilityCenterCode ?? "",
       projectCode: record.projectCode ?? "",
       projectName: record.projectName ?? "",
+      projectId: record.projectId ?? "",
       accountCode: record.accountCode || PettyCashReplenishmentCashAccountCode,
       accountTitle: normalizePettyCashReplenishmentCashAccountTitle(record.accountTitle),
       currency: record.currency ?? baseCurrencyCode,
-      exchangeRate: record.exchangeRate ?? "1.00",
+      exchangeRate: formatPettyCashReplenishmentExchangeRate(record.exchangeRate),
       remarks,
       entries: record.entries?.length
         ? record.entries.map((entry) => normalizePettyCashReplenishmentEntry(entry, taxCodes, remarks))
@@ -120,6 +149,7 @@ export function createPettyCashReplenishmentFormValues(
     responsibilityCenterCode: "",
     projectCode: "",
     projectName: "",
+    projectId: "",
     accountCode: PettyCashReplenishmentCashAccountCode,
     accountTitle: PettyCashReplenishmentCashAccountTitle,
     currency: baseCurrencyCode,
@@ -171,14 +201,18 @@ export function applyPettyCashVoucherToReplenishmentForm(
         ewtAmount: item.ewtAmount,
         disburseAmount: item.disburseAmount,
         date: item.date || source.documentDate,
-        disbursementType: item.disbursementType || item.expenseType || item.type || "",
+        disbursementType: item.disbursementType || item.disbursementType || item.type || "",
+        disbursementTypeId: item.disbursementTypeId || "",
         ewtCode: item.ewtCode,
+        ewtId: item.ewtTaxId ? Number(item.ewtTaxId) : undefined,
         particulars: item.particulars || item.remarks || source.remarks,
         responsibilityCenterCode: item.responsibilityCenterCode || "",
         responsibilityCenterName: item.responsibilityCenterName || "",
         supplierCode: item.supplierCode,
+        supplierPartyId: item.partyId,
         supplierName: item.supplierName,
         vatType: item.vatType,
+        vatTypeId: item.vatTypeId ? Number(item.vatTypeId) : undefined,
       }))
     : undefined;
 
@@ -191,9 +225,11 @@ export function applyPettyCashVoucherToReplenishmentForm(
       ewtAmount: formatPettyCashReplenishmentAmount(totals.ewtAmount),
       disburseAmount: formatPettyCashReplenishmentAmount(totals.disburseAmount),
       employeeCode: source.partyCode || "",
+      custodianPartyId: source.partyId || "",
       employee: source.partyName || "",
       pettyCashDate: source.documentDate,
       pettyCashNo: source.transactionNo,
+      pettyCashVoucherId: source.id,
       particulars: source.remarks || values.remarks,
       remarks: source.remarks || values.remarks,
       responsibilityCenterCode: sourceValues?.responsibilityCenterCode ?? source.responsibilityCenterCode ?? "",
@@ -209,12 +245,13 @@ export function applyPettyCashVoucherToReplenishmentForm(
     accountCode: source.accountCode || PettyCashReplenishmentCashAccountCode,
     accountTitle: normalizePettyCashReplenishmentCashAccountTitle(source.accountTitle),
     currency: sourceValues?.currency ?? values.currency,
-    exchangeRate: sourceValues?.exchangeRate ?? values.exchangeRate,
+    exchangeRate: formatPettyCashReplenishmentExchangeRate(sourceValues?.exchangeRate ?? values.exchangeRate),
     projectCode: sourceValues?.projectCode ?? "",
     projectName: sourceValues?.projectName ?? "",
+    projectId: sourceValues?.projectId ?? "",
     remarks: source.remarks || values.remarks,
-    responsibilityCenter: sourceValues?.responsibilityCenter ?? "",
-    responsibilityCenterCode: sourceValues?.responsibilityCenterCode ?? "",
+    responsibilityCenter: values.responsibilityCenter,
+    responsibilityCenterCode: values.responsibilityCenterCode,
     entries,
   };
 }
@@ -248,6 +285,7 @@ export function createPettyCashReplenishmentRecord(
     responsibilityCenterCode: values.responsibilityCenterCode,
     projectCode: values.projectCode,
     projectName: values.projectName,
+    projectId: values.projectId,
     currency: values.currency,
     exchangeRate: values.exchangeRate,
     amount: calculatePettyCashReplenishmentTotals(values.entries).totalAmount,
@@ -464,8 +502,8 @@ export function createPettyCashReplenishmentAccountingRows(
             opt.name?.toLowerCase() === typeName.toLowerCase() ||
             opt.label?.toLowerCase() === typeName.toLowerCase(),
         );
-        const expenseAccountCode = String(matchedOption?.accountCode || matchedOption?.label || "");
-        const expenseAccountTitle = String(
+        const disbursementAccountCode = String(matchedOption?.accountCode || matchedOption?.label || "");
+        const disbursementAccountTitle = String(
           matchedOption?.accountTitle || matchedOption?.name || typeName || "Expense",
         );
         const vatAccount = getTaxDefaultAccount(vatDefaultAccountOptions, String(detail.vatType ?? ""));
@@ -486,8 +524,8 @@ export function createPettyCashReplenishmentAccountingRows(
           supplierCode: detailSupplierCode,
           supplierName: detailSupplier,
           particulars: detailParticulars,
-          accountCode: expenseAccountCode,
-          accountTitle: expenseAccountTitle,
+          accountCode: disbursementAccountCode,
+          accountTitle: disbursementAccountTitle,
           debit: (vatAmount > 0 ? netAmount : grossAmount).toFixed(2),
           credit: "0.00",
           responsibilityCenterCode: respCode,
@@ -566,8 +604,8 @@ export function createPettyCashReplenishmentAccountingRows(
         opt.name?.toLowerCase() === typeName.toLowerCase() ||
         opt.label?.toLowerCase() === typeName.toLowerCase(),
     );
-    const expenseAccountCode = String(matchedOption?.accountCode || matchedOption?.label || "");
-    const expenseAccountTitle = String(
+    const disbursementAccountCode = String(matchedOption?.accountCode || matchedOption?.label || "");
+    const disbursementAccountTitle = String(
       matchedOption?.accountTitle || matchedOption?.name || typeName || "Expense",
     );
     const vatAccount = getTaxDefaultAccount(vatDefaultAccountOptions, entry.vatType || "");
@@ -587,8 +625,8 @@ export function createPettyCashReplenishmentAccountingRows(
       supplierCode,
       supplierName,
       particulars: commonParticulars,
-      accountCode: expenseAccountCode,
-      accountTitle: expenseAccountTitle,
+      accountCode: disbursementAccountCode,
+      accountTitle: disbursementAccountTitle,
       debit: (vatAmount > 0 ? netAmount : grossAmount).toFixed(2),
       credit: "0.00",
       responsibilityCenterCode: respCode,

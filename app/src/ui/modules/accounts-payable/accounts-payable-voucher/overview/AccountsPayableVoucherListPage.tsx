@@ -11,8 +11,8 @@ import type { AccountsPayableVoucherStatistics } from "@/app/src/types/modules/a
 import { AccountsPayableVoucherTableRow } from "@/app/src/ui/modules/accounts-payable/accounts-payable-voucher/overview/AccountsPayableVoucherTableRow";
 import { AmountRangePicker } from "@/app/src/ui/shared/amount-range-picker/AmountRangePicker";
 import { DateRangePicker } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import {
   ModuleTableColumnVisibilityButton,
@@ -76,6 +76,7 @@ export function AccountsPayableVoucherListPage() {
       <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
         <ModuleTable
           variant="embedded"
+          density="compact"
           emptyDescription="Try another voucher no., remarks, date range, amount range, or status."
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
           emptyTitle="No accounts payable vouchers found"
@@ -188,7 +189,7 @@ function AccountsPayableVoucherMetrics({
     },
   ];
 
-  return <ModuleStatisticCards items={cards} isLoading={isLoading} className="2xl:grid-cols-6" />;
+  return <ModuleStatisticCards compact columns="six" items={cards} isLoading={isLoading} />;
 }
 
 function formatPercentage(value: number, total: number) {

@@ -35,7 +35,6 @@ import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/mod
 import { acquireModuleActionLock } from "@/app/src/hooks/shared/module/ModuleActionLock";
 import { fetchServicesMaintenanceOptions } from "@/app/src/services/modules/financial-maintenance/services-maintenance/ServicesMaintenanceApi";
 import { ServicesMaintenanceQueryKeys } from "@/app/src/services/modules/financial-maintenance/services-maintenance/ServicesMaintenanceQueryKeys";
-import { recordPurchaseRequestAuditLog } from "@/app/src/services/modules/purchasing/purchase-request/PurchaseRequestAuditLog";
 import {
   createPurchaseRequest,
   discardPurchaseRequestDraft,
@@ -59,7 +58,6 @@ export function usePurchaseRequestFormPage() {
   const itemDescriptionOptions = useItemManagementStore(selectPurchasableItemOptions);
   const accessToken = useAppStore((state) => state.accessToken);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const activeBranchName = useAppStore((state) => state.activeBranchName);
   const transactionNumberSetup = useTransactionNumberSetupStore();
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const companyId = authProfileQuery.data?.activeCompanyId ?? null;
@@ -80,9 +78,9 @@ export function usePurchaseRequestFormPage() {
     return applyAssistantPurchaseRequestPrefill(initialValues, assistantPrefill);
   });
   const [values, setValues] = useState<PurchaseRequestFormValues>(initialValues);
-  const [activeTab, setActiveTab] = useState<"details" | "attachments">("details");
   const [errors, setErrors] = useState<PurchaseRequestFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasCopiedFromSource, setHasCopiedFromSource] = useState(false);
   const isSubmittingRef = useRef(false);
   const [showPreview, setShowPreview] = useState(searchParams.get("preview") === "1");
   const loadedRequestIdRef = useRef<string | null>(null);
@@ -294,6 +292,8 @@ export function usePurchaseRequestFormPage() {
       return;
     }
 
+    setHasCopiedFromSource(true);
+
     const copiedItems = selectedRecords.flatMap((record) =>
       record.items.map((item) => ({
         ...emptyPurchaseRequestItem,
@@ -316,15 +316,15 @@ export function usePurchaseRequestFormPage() {
     toast.success("Source transaction copied.");
   }
 
-  async function handleSubmit(saveAsDraft = false) {
+  async function handleSubmit(saveAsDraft = false, navigateAfterSave = true): Promise<string | undefined> {
     if (isReadonly || isSubmittingRef.current) {
-      return;
+      return undefined;
     }
 
     const releaseSubmitLock = acquireModuleActionLock(`purchasing:purchase-request:submit:${mode}:${params.recordId ?? values.transNo}`);
 
     if (!releaseSubmitLock) {
-      return;
+      return undefined;
     }
 
     isSubmittingRef.current = true;
@@ -337,7 +337,7 @@ export function usePurchaseRequestFormPage() {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();
-      return;
+      return undefined;
     }
 
     try {
@@ -352,26 +352,25 @@ export function usePurchaseRequestFormPage() {
       });
 
       if (mode === "edit") {
-        recordPurchaseRequestAuditLog("UPDATE", nextRequest, {
-          branchId: activeBranchId,
-          branchName: activeBranchName,
-        });
         toast.success(saveAsDraft ? "Purchase request saved as draft." : "Purchase request updated.");
       } else {
-        recordPurchaseRequestAuditLog("CREATE", nextRequest, {
-          branchId: activeBranchId,
-          branchName: activeBranchName,
-        });
         toast.success(saveAsDraft ? "Purchase request saved as draft." : "Purchase request created.");
       }
 
       draft.clearDraft();
-      router.push(`${PurchaseRequestHref}/view/${nextRequest.id}`);
+      if (navigateAfterSave) {
+        router.push(`${PurchaseRequestHref}/view/${nextRequest.id}`);
+      }
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+      releaseSubmitLock();
+      return nextRequest.id;
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not save the purchase request. Please try again.");
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();
+      return undefined;
     }
   }
 
@@ -404,12 +403,12 @@ export function usePurchaseRequestFormPage() {
   }
 
   return {
-    activeTab,
     addItem,
     applyOcrValues,
     copyFromSourceTransactions,
     errors,
     existingRequest,
+    hasCopiedFromSource,
     handleSubmit,
     handleDiscardDraft,
     itemDescriptionOptions,
@@ -421,7 +420,6 @@ export function usePurchaseRequestFormPage() {
     previewRecord,
     removeItem,
     serviceDescriptionOptions: serviceOptionsQuery.data ?? [],
-    setActiveTab,
     setShowPreview,
     showPreview,
     updateField,

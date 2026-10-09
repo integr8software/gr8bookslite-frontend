@@ -98,7 +98,7 @@ export function AccountsPayableVoucherExpenseTable({
     () => mergeLookupAccountOptions(expenseTypeOptionsQuery.data ?? [], page.values.expenseLines.map(createExpenseLineLookupAccount)),
     [expenseTypeOptionsQuery.data, page.values.expenseLines],
   );
-  const expenseTypeEmptyMessage = getLookupAccountEmptyMessage(expenseTypeOptionsQuery, "No expense types found.");
+  const expenseTypeEmptyMessage = getLookupAccountEmptyMessage(expenseTypeOptionsQuery, "No maintenance types found.");
   const taxCodesQuery = useTaxes(PurchaseTaxCodeQuery);
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
@@ -227,11 +227,12 @@ export function AccountsPayableVoucherExpenseTable({
   return (
     <>
       <ModuleDataEntry
+        isSquare
         columns={columns}
         columnResetLabel="Default"
         columnOptions={columnOptions}
         description=""
-        emptyRowLabel="entry"
+        emptyRowLabel="APV row"
         error={page.errors.expenseLines}
         isDraggable
         isReadonly={isReadonly}
@@ -313,8 +314,8 @@ function renderExpenseCell(
           isClearable
           className={entryDropdownClassName(lineErrors.expenseType || lineErrors.expenseAccountCode)}
           ariaInvalid={Boolean(lineErrors.expenseType || lineErrors.expenseAccountCode)}
-          placeholder="Select expense type"
-          searchPlaceholder="Search expense type"
+          placeholder="Select maintenance type"
+          searchPlaceholder="Search maintenance type"
           onChange={() => undefined}
           onSelectAccount={(account) => {
             page.updateExpenseLine(line.id, "expenseAccountId", getSelectableLookupAccountId(account));

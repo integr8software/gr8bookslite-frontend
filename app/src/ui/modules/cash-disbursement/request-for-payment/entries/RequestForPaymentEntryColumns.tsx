@@ -36,7 +36,7 @@ export function createRequestForPaymentItemColumns(
         type={type}
         value={String(row[id] ?? "")}
         readOnly={page.isReadonly}
-        placeholder={`Enter ${labels[id]}`}
+        placeholder=""
         onChange={(value) => page.updateItem(row.id, { [id]: value })}
       />
     ),
@@ -53,7 +53,7 @@ export function createRequestForPaymentItemColumns(
         name={context.fieldName}
         value={row[id]}
         readOnly={page.isReadonly}
-        placeholder="0.00"
+        placeholder=""
         onChange={(value) => page.updateItem(row.id, { [id]: value })}
       />
     ),
@@ -76,7 +76,7 @@ export function createRequestForPaymentItemColumns(
         value={String(row[id] ?? "")}
         readOnly={page.isReadonly}
         options={options}
-        placeholder={`Select ${labels[id]}`}
+        placeholder=""
         searchPlaceholder={`Search ${labels[id]}`}
         addAction={
           addAction

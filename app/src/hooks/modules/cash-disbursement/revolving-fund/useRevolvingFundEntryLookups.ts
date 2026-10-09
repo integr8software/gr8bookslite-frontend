@@ -1,6 +1,10 @@
 import { useMemo } from "react";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
-import { getPartyDefaultEwtCode, getPartyDefaultVatCode } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
+import {
+  createSupplierOptionFromLookup,
+  getPartyDefaultEwtCode,
+  getPartyDefaultVatCode,
+} from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
 import {
   createEwtOptions,
   createEwtOptionsFromDefaultAccounts,
@@ -14,9 +18,7 @@ import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanume
 import { useTaxDefaultAccountOptionGroups } from "@/app/src/hooks/shared/tax/useTaxOptions";
 import { useDisbursementTypeLookup } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementTypeLookup";
 import type { RevolvingFundItem } from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
-import type { PartyLookupOption } from "@/app/src/types/modules/party-management/PartyLookupTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
-import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 
 type UseRevolvingFundEntryLookupsOptions = {
   items: RevolvingFundItem[];
@@ -48,10 +50,9 @@ export function useRevolvingFundEntryLookups({
     trimmedResponsibilityCenterSearch ? { search: trimmedResponsibilityCenterSearch } : {},
     { staleTime: trimmedResponsibilityCenterSearch ? 0 : undefined },
   );
-  const disbursementTypeLookup = useDisbursementTypeLookup(
-    trimmedDisbursementTypeSearch ? { search: trimmedDisbursementTypeSearch } : {},
-    { staleTime: trimmedDisbursementTypeSearch ? 0 : undefined },
-  );
+  const disbursementTypeLookup = useDisbursementTypeLookup(trimmedDisbursementTypeSearch ? { search: trimmedDisbursementTypeSearch } : {}, {
+    staleTime: trimmedDisbursementTypeSearch ? 0 : undefined,
+  });
 
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
@@ -79,7 +80,7 @@ export function useRevolvingFundEntryLookups({
     const extraOptions: AppAdvancedDropdownOption[] = [];
 
     items.forEach((item) => {
-      const value = item.disbursementType || item.expenseType || item.type;
+      const value = item.disbursementType || item.disbursementType || item.type;
       if (value && !existingValues.has(value.toLowerCase())) {
         existingValues.add(value.toLowerCase());
         const isSame = (item.accountTitle || "").trim().toLowerCase() === value.trim().toLowerCase();
@@ -190,20 +191,5 @@ export function useRevolvingFundEntryLookups({
     taxCodes,
     vatDefaultAccountOptions,
     vatOptions,
-  };
-}
-
-function createSupplierOptionFromLookup(option: PartyLookupOption, code: string, taxCodes: AlphanumericTaxCode[]) {
-  return {
-    ...option,
-    defaultPurchaseEwtTaxSourceKey: option.defaultPurchaseEwtTaxSourceKey,
-    defaultPurchaseInputVatTaxSourceKey: option.defaultPurchaseInputVatTaxSourceKey,
-    defaultResponsibilityCenterId: option.defaultResponsibilityCenterId,
-    defaultResponsibilityCenterName: option.defaultResponsibilityCenterName,
-    ewtCode: option.ewtCode || getPartyDefaultEwtCode(option, taxCodes),
-    label: option.label || code,
-    name: option.name || code,
-    vatCode: option.vatCode || getPartyDefaultVatCode(option, taxCodes),
-    value: code,
   };
 }

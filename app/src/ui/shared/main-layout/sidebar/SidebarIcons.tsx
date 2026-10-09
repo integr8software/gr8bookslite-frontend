@@ -285,6 +285,8 @@ function getSidebarItemIcon(item: MainNavigationItem) {
       return Receipt;
     case "maintenance.responsibilityCenter":
       return Target;
+    case "maintenance.recurringTransactions":
+      return CalendarClock;
     default:
       return FileText;
   }

@@ -37,9 +37,9 @@ import type {
 } from "@/app/src/types/workspace/billing-and-subscription/WorkspaceBillingSubscriptionTypes";
 import { BillingMethodSelector } from "@/app/src/ui/billing/BillingMethodSelector";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import {

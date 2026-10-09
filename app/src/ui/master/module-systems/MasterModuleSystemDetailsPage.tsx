@@ -12,8 +12,8 @@ import { useMasterModuleSystemListPage } from "@/app/src/hooks/master/module-sys
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 import { ModuleSystemPageSkeleton } from "@/app/src/ui/master/module-systems/ModuleSystemPageSkeleton";
 import type { MasterModuleSystemDetailsPageProps } from "@/app/src/types/master/module-systems/MasterModuleSystemTypes";
 

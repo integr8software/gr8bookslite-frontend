@@ -5,9 +5,9 @@ import { useWarehouseListPage } from "@/app/src/hooks/modules/warehouse-manageme
 import { WarehouseExportColumns, WarehouseStatusOptions } from "@/app/src/constants/modules/warehouse-management/warehouses/WarehouseConstants";
 import { useMaintenanceAddDrawerSpotlight } from "@/app/src/hooks/modules/useMaintenanceAddDrawerSpotlight";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
-import { ModuleTableSyncStatus } from "@/app/src/ui/shared/module/ModuleTableSyncStatus";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
+import { ModuleTableSyncStatus } from "@/app/src/ui/shared/module/data-display/ModuleTableSyncStatus";
 import {
   ModuleTableColumnVisibilityButton,
   ModuleTableExportButton,

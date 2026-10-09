@@ -25,7 +25,6 @@ export const CashAdvanceTablePaginationStorageKey = "cash-disbursement-cash-adva
 export const CashAdvanceOverviewColumnWidths = {
   ...TransactionOverviewColumnWidths,
   partyName: 220,
-  accountTitle: 230,
   actions: TransactionOverviewColumnWidths.actions,
 } as const;
 
@@ -35,12 +34,11 @@ export const CashAdvanceStatuses = {
   Draft: "Draft",
   ForApproval: "For Approval",
   Open: "Open",
-  Posted: "Posted",
+  Saved: "Saved",
 } as const satisfies Record<string, CashAdvanceStatus>;
 
 export const EditableCashAdvanceStatuses: readonly CashAdvanceStatus[] = [
   CashAdvanceStatuses.Draft,
-  CashAdvanceStatuses.Disapproved,
 ];
 
 export function canEditCashAdvanceStatus(status: CashAdvanceStatus) {
@@ -48,19 +46,38 @@ export function canEditCashAdvanceStatus(status: CashAdvanceStatus) {
 }
 
 export function canApproveCashAdvanceStatus(status: CashAdvanceStatus) {
-  return status === CashAdvanceStatuses.ForApproval || status === CashAdvanceStatuses.Posted;
+  return status === CashAdvanceStatuses.ForApproval;
 }
 
 export function canDisapproveCashAdvanceStatus(status: CashAdvanceStatus) {
-  return status === CashAdvanceStatuses.ForApproval || status === CashAdvanceStatuses.Disapproved;
+  return status === CashAdvanceStatuses.ForApproval;
+}
+
+export function canReturnToDraftCashAdvanceStatus(status: CashAdvanceStatus) {
+  return (
+    status === CashAdvanceStatuses.ForApproval ||
+    status === CashAdvanceStatuses.Disapproved
+  );
+}
+
+export function canUndoApprovalCashAdvanceStatus(status: CashAdvanceStatus) {
+  return status === CashAdvanceStatuses.Saved;
+}
+
+export function canUndoDisapprovalCashAdvanceStatus(status: CashAdvanceStatus) {
+  return status === CashAdvanceStatuses.Disapproved;
 }
 
 export function canCancelCashAdvanceStatus(status: CashAdvanceStatus) {
   return (
-    status === CashAdvanceStatuses.Draft ||
     status === CashAdvanceStatuses.ForApproval ||
-    status === CashAdvanceStatuses.Cancelled
+    status === CashAdvanceStatuses.Saved ||
+    status === CashAdvanceStatuses.Disapproved
   );
+}
+
+export function canDeleteDraftCashAdvanceStatus(status: CashAdvanceStatus) {
+  return status === CashAdvanceStatuses.Draft;
 }
 
 export const CashAdvanceSubmitConfirmationDialogTitles: Record<CashAdvanceSubmitConfirmationAction, string> = {
@@ -77,47 +94,81 @@ export const CashAdvanceSubmitConfirmationDialogConfirmLabels: Record<
 };
 
 export function getCashAdvanceStatusDialogCopy(
-  status: CashAdvanceStatus,
+  actionOrStatus:
+    | CashAdvanceStatus
+    | "approve"
+    | "disapprove"
+    | "returnDraft"
+    | "undoApproval"
+    | "undoDisapproval"
+    | "cancel"
+    | "deleteDraft",
   recordLabel: string,
   currentStatus?: CashAdvanceStatus,
 ) {
-  if (status === CashAdvanceStatuses.ForApproval && currentStatus === CashAdvanceStatuses.Posted) {
+  if (actionOrStatus === "deleteDraft") {
     return {
-      confirmLabel: "Undo Approved",
-      description: `This will undo the approval of ${recordLabel} and return it to For Approval.`,
+      confirmLabel: "Delete Draft",
+      cancelLabel: "Keep Draft",
+      description: "This saved draft will be deleted and removed from the active draft list.",
+      iconTone: "cancel" as const,
+      pendingLabel: "Deleting Draft...",
+      title: "Delete Cash Advance Draft?",
+      tone: "danger" as const,
+    };
+  }
+
+  if (
+    actionOrStatus === "returnDraft" ||
+    (actionOrStatus === CashAdvanceStatuses.Draft && currentStatus !== CashAdvanceStatuses.Draft)
+  ) {
+    const cancelLabel = currentStatus ? `Keep ${currentStatus}` : "Keep Current Status";
+    return {
+      confirmLabel: "Return to Draft",
+      cancelLabel,
+      description: "This transaction will be withdrawn from approval so you can edit and submit it again.",
+      iconTone: "undo" as const,
+      pendingLabel: "Returning to Draft...",
+      title: "Return Cash Advance to Draft?",
+      tone: "question" as const,
+    };
+  }
+
+  if (
+    actionOrStatus === "undoApproval" ||
+    (actionOrStatus === CashAdvanceStatuses.ForApproval && currentStatus === CashAdvanceStatuses.Saved)
+  ) {
+    return {
+      confirmLabel: "Undo Approval",
+      cancelLabel: "Cancel",
+      description: `This will return ${recordLabel} to For Approval for another review.`,
       iconTone: "undo" as const,
       pendingLabel: "Undoing Approval...",
-      title: "Undo Approved Cash Advance?",
+      title: "Undo Cash Advance Approval?",
       tone: "question" as const,
     };
   }
 
-  if (status === CashAdvanceStatuses.ForApproval && currentStatus === CashAdvanceStatuses.Disapproved) {
+  if (
+    actionOrStatus === "undoDisapproval" ||
+    (actionOrStatus === CashAdvanceStatuses.ForApproval && currentStatus === CashAdvanceStatuses.Disapproved)
+  ) {
     return {
-      confirmLabel: "Undo Disapproved",
-      description: `This will undo the disapproval of ${recordLabel} and return it to For Approval.`,
+      confirmLabel: "Undo Disapproval",
+      cancelLabel: "Cancel",
+      description: `This will undo the disapproval of ${recordLabel} and return it to For Approval for another review.`,
       iconTone: "undo" as const,
       pendingLabel: "Undoing Disapproval...",
-      title: "Undo Disapproved Cash Advance?",
+      title: "Undo Cash Advance Disapproval?",
       tone: "question" as const,
     };
   }
 
-  if (currentStatus === CashAdvanceStatuses.Cancelled) {
+  if (actionOrStatus === "approve" || actionOrStatus === CashAdvanceStatuses.Saved) {
     return {
-      confirmLabel: "Undo Cancelled",
-      description: `This will undo the cancellation of ${recordLabel}.`,
-      iconTone: "undo" as const,
-      pendingLabel: "Undoing Cancellation...",
-      title: "Undo Cancelled Cash Advance?",
-      tone: "question" as const,
-    };
-  }
-
-  if (status === CashAdvanceStatuses.Posted) {
-    return {
-      confirmLabel: "Approve Entry",
-      description: `This will approve ${recordLabel} and update its status to Posted.`,
+      confirmLabel: "Approve",
+      cancelLabel: "Cancel",
+      description: `This will approve ${recordLabel}.`,
       iconTone: "approve" as const,
       pendingLabel: "Approving...",
       title: "Approve Cash Advance?",
@@ -125,9 +176,10 @@ export function getCashAdvanceStatusDialogCopy(
     };
   }
 
-  if (status === CashAdvanceStatuses.Disapproved) {
+  if (actionOrStatus === "disapprove" || actionOrStatus === CashAdvanceStatuses.Disapproved) {
     return {
-      confirmLabel: "Disapprove Entry",
+      confirmLabel: "Disapprove",
+      cancelLabel: "Cancel",
       description: `This will mark ${recordLabel} as Disapproved.`,
       iconTone: "disapprove" as const,
       pendingLabel: "Disapproving...",
@@ -137,11 +189,12 @@ export function getCashAdvanceStatusDialogCopy(
   }
 
   return {
-    confirmLabel: "Mark as Cancelled",
-    description: `This will mark ${recordLabel} as Cancelled.`,
+    confirmLabel: "Cancel Transaction",
+    cancelLabel: "Keep Transaction",
+    description: "This transaction will be marked Cancelled and removed from active processing.",
     iconTone: "cancel" as const,
     pendingLabel: "Cancelling...",
-    title: "Make Cash Advance as Cancelled",
+    title: "Cancel Cash Advance?",
     tone: "warning" as const,
   };
 }
@@ -166,7 +219,6 @@ export const CashAdvanceDefaultColumnOrder: ColumnOrderState = [
   "partyCode",
   "partyName",
   "accountCode",
-  "accountTitle",
   "currency",
   "exchangeRate",
   "amount",
@@ -187,8 +239,8 @@ export const CashAdvanceStatusFilterOptions = [
     value: CashAdvanceStatuses.ForApproval,
   },
   {
-    label: "Posted",
-    value: CashAdvanceStatuses.Posted,
+    label: "Saved",
+    value: CashAdvanceStatuses.Saved,
   },
   {
     label: "Disapproved",
@@ -203,7 +255,7 @@ export const CashAdvanceStatusFilterOptions = [
 export const CashAdvanceRecordStatuses = [
   CashAdvanceStatuses.Draft,
   CashAdvanceStatuses.ForApproval,
-  CashAdvanceStatuses.Posted,
+  CashAdvanceStatuses.Saved,
   CashAdvanceStatuses.Disapproved,
   CashAdvanceStatuses.Cancelled,
 ] as const satisfies readonly CashAdvanceStatus[];
@@ -267,14 +319,20 @@ export const CashAdvanceItemColumnWidths: Record<string, number> = {
 
 export const CashAdvanceDetailTablePreferencesStorageKey = "gr8books:cash-advance:detail-table-preferences";
 
-export const CashAdvanceDefaultItemColumnIds = [
-  "partyName",
-  "amount",
-  "cashAdvanceLimit",
-  "totalCashAdvanced",
-  "cashAdvanceBalance",
-];
+export const CashAdvanceDefaultItemColumnIds = CashAdvanceItemColumnOrder.filter(
+  (columnId) => columnId !== "partyCode" && columnId !== "responsibilityCenterCode" && columnId !== "responsibilityCenter",
+);
 
 export const CashAdvanceProtectedItemColumnIds = new Set(["partyName", "amount"]);
 
-export const CashAdvanceDefaultAccountingColumnIds = ["accountTitle", "credit", "debit", "partyName"];
+export const CashAdvanceDefaultAccountingColumnIds = [
+  "accountCode",
+  "accountTitle",
+  "credit",
+  "debit",
+  "partyCode",
+  "partyName",
+  "responsibilityCenterCode",
+  "responsibilityCenter",
+  "particulars",
+].filter((columnId) => columnId !== "responsibilityCenterCode" && columnId !== "responsibilityCenter");

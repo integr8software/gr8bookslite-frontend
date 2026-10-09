@@ -16,8 +16,8 @@ import { useWarehouseAccessRecordFormPage } from "@/app/src/hooks/modules/wareho
 import type { WarehouseAccessDirectoryUser, WarehouseAccessPermission } from "@/app/src/types/modules/warehouse-management/warehouse-access/WarehouseAccessTypes";
 import type { WarehouseModuleFormValues } from "@/app/src/types/modules/warehouse-management/warehouses/WarehouseModuleTypes";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 
 export function WarehouseAccessRecordFormPage() {
   const page = useWarehouseAccessRecordFormPage();

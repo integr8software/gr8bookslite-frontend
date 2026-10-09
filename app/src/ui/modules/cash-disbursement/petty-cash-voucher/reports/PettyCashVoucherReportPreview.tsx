@@ -1,90 +1,80 @@
+import { useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
 import type { PettyCashVoucherActionPageState } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
-import { getPettyCashVoucherReportParticulars } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
+import type { FormSignatoryRow } from "@/app/src/types/modules/system-administration/form-signatory/FormSignatoryTypes";
+import type { CustomizeReportLayout } from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportTypes";
+import type { WorkspaceCompanyRecord } from "@/app/src/types/workspace/WorkspaceCompanyTypes";
 import { ReportPreviewDrawer } from "@/app/src/ui/shared/reports/Reports";
-import { formatCurrency } from "@/app/src/utils/currency.util";
-import { formatDate } from "@/app/src/utils/date.util";
+import {
+  createPettyCashVoucherPreviewHtml,
+  loadPettyCashVoucherLayout,
+  openPettyCashVoucherCustomizedPdf,
+} from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/reports/PettyCashVoucherCustomizedReport";
 
 export function PettyCashVoucherReportPreview({
   isOpen,
   onClose,
-  onGeneratePdf,
   page,
+  company,
+  branchUnitId,
+  signatories,
 }: {
   isOpen: boolean;
   onClose: () => void;
-  onGeneratePdf: () => void;
   page: PettyCashVoucherActionPageState;
+  company?: WorkspaceCompanyRecord;
+  branchUnitId?: number | null;
+  signatories: FormSignatoryRow[];
 }) {
+  const [loadedReport, setLoadedReport] = useState<{ branchId: number | null | undefined; layout: CustomizeReportLayout } | null>(null);
+  const [layoutError, setLayoutError] = useState("");
+  const layout = loadedReport && loadedReport.branchId === branchUnitId ? loadedReport.layout : null;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    setLoadedReport(null);
+    setLayoutError("");
+    void loadPettyCashVoucherLayout(branchUnitId)
+      .then((nextLayout) => {
+        if (!cancelled) setLoadedReport({ branchId: branchUnitId, layout: nextLayout });
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setLayoutError(error instanceof Error ? error.message : "Unable to load the PCV report layout.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [branchUnitId, isOpen]);
+
+  const html = useMemo(
+    () => (layout ? createPettyCashVoucherPreviewHtml(page.values, layout, company, page.record, signatories) : ""),
+    [company, layout, page.record, page.values, signatories],
+  );
+
+  async function handleGeneratePdf() {
+    if (!layout) return;
+    try {
+      await openPettyCashVoucherCustomizedPdf(page.values, layout, company, page.record, signatories);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to generate the PCV report PDF.");
+    }
+  }
+
   return (
     <ReportPreviewDrawer
       isOpen={isOpen}
       eyebrow="Cash disbursement"
       title="Petty Cash Voucher Preview"
-      description="Review the voucher details and entries before printing."
+      description="Review the saved Customize Report layout for this petty cash voucher."
       onClose={onClose}
-      onGeneratePdf={onGeneratePdf}
+      onGeneratePdf={layout ? () => void handleGeneratePdf() : undefined}
     >
-      <article className="mx-auto min-w-[82rem] max-w-7xl bg-white p-12 text-darknavy shadow-sm">
-        <div className="text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-darknavy/55">Gr8Books</p>
-          <h1 className="mt-2 text-2xl font-bold">Petty Cash Voucher</h1>
-          <p className="mt-1 text-sm text-darknavy/60">{page.values.transactionNo}</p>
-        </div>
-        <dl className="mt-10 grid grid-cols-3 gap-4 border-y border-darknavy/10 py-5">
-          <div>
-            <dt className="text-xs font-semibold uppercase text-darknavy/45">Party</dt>
-            <dd className="mt-1 font-semibold">{page.values.partyName}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-semibold uppercase text-darknavy/45">Document Date</dt>
-            <dd className="mt-1 font-semibold">{formatDate(page.values.documentDate)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-semibold uppercase text-darknavy/45">Gross Amount</dt>
-            <dd className="mt-1 font-semibold">{formatCurrency(page.totals.grossAmount)}</dd>
-          </div>
-        </dl>
-        <div className="mt-5 grid gap-2 text-sm">
-          <p><span className="font-bold">PARTICULARS:</span> {getPettyCashVoucherReportParticulars(page.values)}</p>
-          <p><span className="font-bold">FOR:</span> {page.values.remarks.trim() || "-"}</p>
-        </div>
-        <div className="mt-8 overflow-hidden rounded-md border border-darknavy/10">
-          <table className="w-full text-sm">
-            <thead className="bg-offwhite">
-              <tr>
-                <th className="px-3 py-2 text-left">Date</th>
-                <th className="px-3 py-2 text-left">Supplier Name</th>
-                <th className="px-3 py-2 text-right">Gross Amount</th>
-                <th className="px-3 py-2 text-left">VAT Type</th>
-                <th className="px-3 py-2 text-right">VAT Rate</th>
-                <th className="px-3 py-2 text-right">VAT Amount</th>
-                <th className="px-3 py-2 text-left">EWT Code</th>
-                <th className="px-3 py-2 text-right">EWT Rate</th>
-                <th className="px-3 py-2 text-right">EWT Amount</th>
-                <th className="px-3 py-2 text-right">Net of VAT</th>
-                <th className="px-3 py-2 text-left">Particulars</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.values.items.map((item) => (
-                <tr key={item.id} className="border-t border-darknavy/10">
-                  <td className="px-3 py-2">{formatDate(item.date)}</td>
-                  <td className="px-3 py-2">{item.supplierName}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(item.grossAmount.replace(/,/g, "")) || 0)}</td>
-                  <td className="px-3 py-2">{item.vatType}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{item.vatPercent}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(item.vatAmount.replace(/,/g, "")) || 0)}</td>
-                  <td className="px-3 py-2">{item.ewtCode}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{item.ewtPercent}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(item.ewtAmount.replace(/,/g, "")) || 0)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatCurrency(Number(item.netAmount.replace(/,/g, "")) || 0)}</td>
-                  <td className="px-3 py-2">{item.particulars.trim() || page.values.remarks.trim() || "-"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </article>
+      {layout ? (
+        <iframe title={`Customized PCV preview for ${page.values.transactionNo || "draft"}`} srcDoc={html} className="h-[75vh] min-h-[600px] w-full border-0 bg-white" />
+      ) : (
+        <div className="p-10 text-center text-slate-500">{layoutError || "Loading report layout..."}</div>
+      )}
     </ReportPreviewDrawer>
   );
 }

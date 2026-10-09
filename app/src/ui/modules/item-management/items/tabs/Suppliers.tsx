@@ -5,7 +5,7 @@ import { Clock3, GripVertical, Plus } from "lucide-react";
 import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { ItemSupplierAssignment } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
 import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ModuleTableActionButton } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
 
 type ItemSuppliersTableProps = {

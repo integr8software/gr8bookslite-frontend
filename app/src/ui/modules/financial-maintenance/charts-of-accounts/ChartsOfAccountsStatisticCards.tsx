@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { CheckCircle2, CirclePause, Layers3, ListTree, Network, ReceiptText } from "lucide-react";
 import { getAccountPercentage } from "@/app/src/data/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsData";
 import type { ChartsOfAccountsStatisticCardsProps } from "@/app/src/types/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsTypes";
-import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function ChartsOfAccountsStatisticCards({ flatAccounts, isLoading }: ChartsOfAccountsStatisticCardsProps) {
   const displayStatistics = useMemo(() => {
@@ -71,5 +71,5 @@ export function ChartsOfAccountsStatisticCards({ flatAccounts, isLoading }: Char
     [displayStatistics],
   );
 
-  return <ModuleStatisticCards items={statisticCards} isLoading={isLoading} className="min-w-0 xl:grid-cols-6" />;
+  return <ModuleStatisticCards compact items={statisticCards} isLoading={isLoading} className="!gap-3 min-w-0 xl:grid-cols-6" />;
 }

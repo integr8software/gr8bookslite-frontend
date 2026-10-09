@@ -8,7 +8,7 @@ import type { UnitOfMeasurementPermissions } from "@/app/src/types/modules/item-
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function UnitOfMeasurementHeader({
 	onAdd,

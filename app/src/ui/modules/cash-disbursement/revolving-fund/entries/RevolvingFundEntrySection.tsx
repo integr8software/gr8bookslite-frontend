@@ -7,18 +7,9 @@ import {
 } from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundData";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import { useRevolvingFundEntryLookups } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund/useRevolvingFundEntryLookups";
-import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
-import type {
-  RevolvingFundEntrySectionProps,
-  RevolvingFundEntryTab,
-} from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
+import type { RevolvingFundEntrySectionProps } from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
 import { RevolvingFundAccountingEntryTable } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/entries/RevolvingFundAccountingEntryTable";
 import { RevolvingFundDetailEntryTable } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/entries/RevolvingFundDetailEntryTable";
-import {
-  RevolvingFundAccountingEntryView,
-  RevolvingFundEntryTabs,
-  RevolvingFundItemEntryView,
-} from "@/app/src/ui/modules/cash-disbursement/revolving-fund/entries/RevolvingFundEntryTabs";
 
 export function RevolvingFundEntrySection({
   canAddDisbursementType,
@@ -29,13 +20,9 @@ export function RevolvingFundEntrySection({
   onOpenSupplierDrawer,
   page,
 }: RevolvingFundEntrySectionProps) {
-  const [entryView, setEntryView] = useState<RevolvingFundEntryTab>(RevolvingFundItemEntryView);
   const [disbursementTypeSearch, setDisbursementTypeSearch] = useState("");
   const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
   const [supplierSearch, setSupplierSearch] = useState("");
-  const debouncedDisbursementTypeSearch = useDebounce(disbursementTypeSearch, 500);
-  const debouncedResponsibilityCenterSearch = useDebounce(responsibilityCenterSearch, 500);
-  const debouncedSupplierSearch = useDebounce(supplierSearch, 500);
   const {
     disbursementTypeOptions,
     ewtDefaultAccountOptions,
@@ -50,10 +37,10 @@ export function RevolvingFundEntrySection({
     vatDefaultAccountOptions,
     vatOptions,
   } = useRevolvingFundEntryLookups({
-    disbursementTypeSearch: debouncedDisbursementTypeSearch,
+    disbursementTypeSearch,
     items: page.values.items,
-    responsibilityCenterSearch: debouncedResponsibilityCenterSearch,
-    supplierSearch: debouncedSupplierSearch,
+    responsibilityCenterSearch,
+    supplierSearch,
   });
 
   const accountingRows = useMemo(
@@ -66,11 +53,15 @@ export function RevolvingFundEntrySection({
         vatDefaultAccountOptions,
         ewtDefaultAccountOptions,
         page.values.remarks,
+        page.values.partyCode,
+        page.values.partyName,
       ),
     [
       page.values.accountCode,
       page.values.accountTitle,
       page.values.items,
+      page.values.partyCode,
+      page.values.partyName,
       page.values.remarks,
       disbursementTypeOptions,
       ewtDefaultAccountOptions,
@@ -90,57 +81,50 @@ export function RevolvingFundEntrySection({
     [accountingRows],
   );
   const variance = Math.abs(accountingTotals.debit - accountingTotals.credit);
-  const title = <RevolvingFundEntryTabs activeTab={entryView} onTabChange={setEntryView} />;
-
-  if (entryView === RevolvingFundAccountingEntryView) {
-    return (
+  return (
+    <div className="grid gap-5">
+      <RevolvingFundDetailEntryTable
+        canAddDisbursementType={canAddDisbursementType}
+        canAddResponsibilityCenter={canAddResponsibilityCenter}
+        canAddSupplier={canAddSupplier}
+        disbursementTypeOptions={disbursementTypeOptions}
+        errors={page.errors}
+        ewtOptions={ewtOptions}
+        isReadonly={page.isReadonly}
+        items={page.values.items}
+        onAddItems={page.addItems}
+        onClearItems={(action) => page.updateItems(clearRevolvingFundItems(page.values.items, action, page.values.remarks))}
+        onDuplicateItem={page.duplicateItem}
+        onInsertItem={page.insertItem}
+        onMoveItem={page.moveItem}
+        onRemoveItem={page.removeItem}
+        onUpdateItem={page.updateItem}
+        onUpdateItems={page.updateItems}
+        responsibilityCenterOptions={responsibilityCenterOptions}
+        remarks={page.values.remarks}
+        supplierOptions={supplierOptions}
+        taxCodes={taxCodes}
+        totals={page.totals}
+        title="Revolving Fund Details"
+        vatOptions={vatOptions}
+        onDisbursementTypeLookupOpen={handleDisbursementTypeLookupOpen}
+        onOpenDisbursementTypeDrawer={onOpenDisbursementTypeDrawer}
+        onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
+        onOpenSupplierDrawer={onOpenSupplierDrawer}
+        onResponsibilityCenterLookupOpen={handleResponsibilityCenterLookupOpen}
+        onSupplierLookupOpen={handleSupplierLookupOpen}
+        onSupplierSearchChange={setSupplierSearch}
+        onDisbursementTypeSearchChange={setDisbursementTypeSearch}
+        onResponsibilityCenterSearchChange={setResponsibilityCenterSearch}
+        onTaxLookupOpen={handleTaxLookupOpen}
+    />
       <RevolvingFundAccountingEntryTable
         rows={accountingRows}
-        title={title}
+        title="Accounting Entries"
         totalCredit={accountingTotals.credit}
         totalDebit={accountingTotals.debit}
         variance={variance}
-      />
-    );
-  }
-
-  return (
-    <RevolvingFundDetailEntryTable
-      canAddDisbursementType={canAddDisbursementType}
-      canAddResponsibilityCenter={canAddResponsibilityCenter}
-      canAddSupplier={canAddSupplier}
-      disbursementTypeOptions={disbursementTypeOptions}
-      errors={page.errors}
-      ewtOptions={ewtOptions}
-      isReadonly={page.isReadonly}
-      items={page.values.items}
-      onAddItems={page.addItems}
-      onClearItems={(action) =>
-        page.updateItems(clearRevolvingFundItems(page.values.items, action, page.values.remarks))
-      }
-      onDuplicateItem={page.duplicateItem}
-      onInsertItem={page.insertItem}
-      onMoveItem={page.moveItem}
-      onRemoveItem={page.removeItem}
-      onUpdateItem={page.updateItem}
-      onUpdateItems={page.updateItems}
-      responsibilityCenterOptions={responsibilityCenterOptions}
-      remarks={page.values.remarks}
-      supplierOptions={supplierOptions}
-      taxCodes={taxCodes}
-      totals={page.totals}
-      title={title}
-      vatOptions={vatOptions}
-      onDisbursementTypeLookupOpen={handleDisbursementTypeLookupOpen}
-      onOpenDisbursementTypeDrawer={onOpenDisbursementTypeDrawer}
-      onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
-      onOpenSupplierDrawer={onOpenSupplierDrawer}
-      onResponsibilityCenterLookupOpen={handleResponsibilityCenterLookupOpen}
-      onSupplierLookupOpen={handleSupplierLookupOpen}
-      onSupplierSearchChange={setSupplierSearch}
-      onDisbursementTypeSearchChange={setDisbursementTypeSearch}
-      onResponsibilityCenterSearchChange={setResponsibilityCenterSearch}
-      onTaxLookupOpen={handleTaxLookupOpen}
     />
+    </div>
   );
 }

@@ -290,6 +290,7 @@ export function createAutomaticAccountingEntries(
         },
         taxRate: "0%",
         vatType: vatCode,
+        vatTypeId: expenseEntry.vatTypeId,
         status: "Balanced",
       });
     }
@@ -310,6 +311,7 @@ export function createAutomaticAccountingEntries(
         accountCode,
         accountName,
         ewtCode,
+        atcId: expenseEntry.atcId,
         debit: getSignedAccountingEntryAmounts(ewtAmount, "credit").debit,
         credit: getSignedAccountingEntryAmounts(ewtAmount, "credit").credit,
         id: `auto-ewt-${expenseEntry.id}`,
@@ -340,7 +342,7 @@ export function createAutomaticAccountingEntries(
           accountName: options.bankAccount?.accountTitle ?? "",
         };
     const accountCode = creditAccount.accountCode || existingCreditEntry?.accountCode || "";
-    const accountName = creditAccount.accountName || existingCreditEntry?.accountName || (isCash ? "Cash on Hand" : "Cash in Bank");
+    const accountName = creditAccount.accountName || existingCreditEntry?.accountName || "";
     const paymentEntryAmounts = getSignedAccountingEntryAmounts(totalDisbursementAmount, "credit");
     const settlementText = options.generatedRemarksOverrides?.["auto-payment-credit-current"] ??
       options.generatedRemarksOverrides?.["auto-credit-current"] ??
@@ -486,10 +488,9 @@ export function getDisbursementEntryExportCell(
 ) {
   switch (columnId) {
     case "accountCode":
-    case "disbursementCode":
       return entry.accountCode ?? "";
     case "accountName":
-    case "expenseType":
+    case "disbursementType":
       return entry.accountName ?? "";
     case "amount":
       return formatAmount(entry.taxDetails?.grossAmount ?? 0);

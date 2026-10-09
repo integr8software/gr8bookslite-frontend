@@ -7,7 +7,8 @@ import {
   getPurchaseOrderTotals,
   recalculatePurchaseOrderItem,
 } from "@/app/src/data/modules/purchasing/purchase-order/PurchaseOrderData";
-import type { PurchaseOrderAccountingEntry, PurchaseOrderCopySource, PurchaseOrderItem } from "@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes";
+import type { PurchaseOrderAccountingEntry, PurchaseOrderCopySource, PurchaseOrderItem, PurchaseOrderRecord } from "@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes";
+import type { PurchaseRequestRecord } from "@/app/src/types/modules/purchasing/purchase-request/PurchaseRequestTypes";
 import type { PurchasingAccountingColumnId, PurchasingEntryTab } from "@/app/src/types/modules/purchasing/PurchasingAccountingTypes";
 import type { ItemRecord } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
 import type { ServiceMaintenanceOptionResponseDto } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
@@ -38,6 +39,7 @@ import {
   PurchasingAccountingDefaultVisibleColumnIds,
   PurchasingAccountingProtectedColumnIds,
 } from "@/app/src/ui/modules/purchasing/shared/PurchasingAccountingEntryColumns";
+import { TransactionTotalsSummary } from "@/app/src/ui/shared/transaction-setup/TransactionTotalsSummary";
 
 type PurchaseOrderEntrySectionProps = {
 	tab?: PurchasingEntryTab;
@@ -48,6 +50,10 @@ type PurchaseOrderEntrySectionProps = {
   purchaseType: string;
   vatInclusiveMode: "VAT Inc" | "VAT Ex";
   copyFromSource?: PurchaseOrderCopySource;
+  currency: string;
+  currentOrderId?: string;
+  orders: PurchaseOrderRecord[];
+  purchaseRequests: PurchaseRequestRecord[];
   rows: PurchaseOrderItem[];
   serviceDescriptionOptions: ServiceMaintenanceOptionResponseDto[];
   onAccountingRowsChange: (rows: PurchaseOrderAccountingEntry[]) => void;
@@ -65,6 +71,10 @@ export function PurchaseOrderEntrySection({
   purchaseType,
   vatInclusiveMode,
   copyFromSource = "",
+  currency,
+  currentOrderId,
+  orders,
+  purchaseRequests,
   rows,
   serviceDescriptionOptions,
 }: PurchaseOrderEntrySectionProps) {
@@ -100,6 +110,33 @@ export function PurchaseOrderEntrySection({
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const atcOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
   const totals = useMemo(() => getPurchaseOrderTotals({ items: rows }), [rows]);
+  const remainingPrQuantityByEntryId = useMemo(() => {
+    const requestLineQuantities = new Map<string, number>();
+    purchaseRequests.forEach((request) => request.items.forEach((item) => requestLineQuantities.set(item.id, Number(item.quantity) || 0)));
+    rows.forEach((row) => {
+      if (row.purchaseRequestEntryId && !requestLineQuantities.has(row.purchaseRequestEntryId)) {
+        requestLineQuantities.set(row.purchaseRequestEntryId, Number(row.prQuantity) || 0);
+      }
+    });
+
+    const reservedQuantities = new Map<string, number>();
+    orders
+      .filter((order) => order.id !== currentOrderId && ["For Approval", "Posted"].includes(order.status))
+      .forEach((order) => order.items.forEach((item) => {
+        if (!item.purchaseRequestEntryId) return;
+        reservedQuantities.set(
+          item.purchaseRequestEntryId,
+          (reservedQuantities.get(item.purchaseRequestEntryId) ?? 0) + (Number(item.quantity) || 0),
+        );
+      }));
+
+    return new Map(
+      [...requestLineQuantities].map(([entryId, requestQty]) => [
+        entryId,
+        Math.max(requestQty - (reservedQuantities.get(entryId) ?? 0), 0),
+      ]),
+    );
+  }, [currentOrderId, orders, purchaseRequests, rows]);
   const quantityTotals = useMemo(
     () =>
       rows.reduce(
@@ -122,8 +159,9 @@ export function PurchaseOrderEntrySection({
         itemDescriptionOptions,
         atcOptions,
         taxCodes,
+        remainingPrQuantityByEntryId,
       ),
-    [atcOptions, isReadonly, itemDescriptionOptions, purchaseType, serviceDescriptionOptions, taxCodes, updateEntry],
+    [atcOptions, isReadonly, itemDescriptionOptions, purchaseType, remainingPrQuantityByEntryId, serviceDescriptionOptions, taxCodes, updateEntry],
   );
   const columns = useMemo(
     () => allColumns.filter((column) => visibleLineColumnIds.includes(column.id)),
@@ -154,6 +192,7 @@ export function PurchaseOrderEntrySection({
     return (
       <ModuleDataEntry
         isSquare
+        isRowNumberColumnFixed
         columns={visibleAccountingColumns}
         columnOptions={createAccountingColumnOptions(accountingColumns, visibleAccountingColumnIds)}
         description=""
@@ -278,6 +317,7 @@ export function PurchaseOrderEntrySection({
     <section className="grid gap-3">
       <ModuleDataEntry
         isSquare
+        isRowNumberColumnFixed
         columns={columns}
         columnOptions={columnOptions}
         description=""
@@ -295,6 +335,7 @@ export function PurchaseOrderEntrySection({
           netAmount: formatPurchaseOrderAmount(totals.netAmount),
           netOfVatAmount: formatPurchaseOrderAmount(totals.netOfVatAmount),
           prQuantity: formatPurchaseOrderAmount(quantityTotals.prQuantity),
+          remainingPrQty: "",
           quantity: formatPurchaseOrderAmount(quantityTotals.poQuantity),
           vatAmount: formatPurchaseOrderAmount(totals.vatAmount),
         }}
@@ -329,6 +370,17 @@ export function PurchaseOrderEntrySection({
         }
         onUpdateColumnHeader={() => undefined}
         onUpdateColumnWidth={() => undefined}
+      />
+      <TransactionTotalsSummary
+        title="Purchase Order Totals"
+        rows={[
+          { label: "Subtotal (Gross)", value: `${currency} ${formatPurchaseOrderAmount(totals.grossAmount)}` },
+          { label: "Discount", value: `− ${currency} ${formatPurchaseOrderAmount(totals.discountAmount)}` },
+          { label: "VAT", value: `${currency} ${formatPurchaseOrderAmount(totals.vatAmount)}` },
+          { label: "EWT", value: `− ${currency} ${formatPurchaseOrderAmount(totals.ewtAmount)}` },
+        ]}
+        totalLabel="Total PO Amount"
+        totalValue={`${currency} ${formatPurchaseOrderAmount(totals.netAmount)}`}
       />
     </section>
   );

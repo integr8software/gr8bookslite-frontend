@@ -7,6 +7,7 @@ import {
 import { calculateAccountsPayableVoucherDueDate } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
 import { createProjectNameLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
 import { useEffect, useMemo, useState, type ChangeEventHandler, type ReactNode } from "react";
+import { CalendarClock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 
@@ -60,6 +61,10 @@ import { PurchaseRequestHref } from "@/app/src/constants/modules/purchasing/purc
 import { DisbursementVoucherAddLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { getDisbursementVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { useDisbursementVoucherStore } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
+import { formatTransactionDisplayDate } from "@/app/src/utils/date.util";
+import { TransactionDateInput } from "@/app/src/ui/shared/transaction-setup/TransactionFormFields";
+import { PurchaseOrderPaymentScheduleModal } from "@/app/src/ui/modules/purchasing/purchase-order/form/PurchaseOrderPaymentScheduleModal";
+import type { PurchaseOrderTermScheduleContext } from "@/app/src/data/modules/purchasing/purchase-order/PurchaseOrderData";
 
 const fieldClassName =
   "app-data-entry-field h-11 min-w-0 w-full rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue/45 focus:bg-white focus:ring-4 focus:ring-skyblue/15 disabled:cursor-not-allowed disabled:bg-white disabled:text-darknavy disabled:opacity-60";
@@ -189,6 +194,7 @@ export function AccountsPayableVoucherFormPage() {
   const [isProjectNameDialogOpen, setIsProjectNameDialogOpen] = useState(false);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const [isTermsDialogOpen, setIsTermsDialogOpen] = useState(false);
+  const [isPaymentScheduleOpen, setIsPaymentScheduleOpen] = useState(false);
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const partyRecords = useMemo(() => partyOptionsQuery.data ?? [], [partyOptionsQuery.data]);
   const projectRecords = useMemo(() => projectOptionsQuery.data ?? [], [projectOptionsQuery.data]);
@@ -197,6 +203,10 @@ export function AccountsPayableVoucherFormPage() {
     [responsibilityCenterOptionsQuery.data],
   );
   const termRecords = useMemo(() => termOptionsQuery.data ?? [], [termOptionsQuery.data]);
+  const scheduleTerms = useMemo<PurchaseOrderTermScheduleContext[]>(
+    () => termRecords.map((term) => ({ id: term.id, name: term.name, datemode: term.dateMode, period: term.period })),
+    [termRecords],
+  );
   const defaultPayableAccounts = useMemo(
     () =>
       mergePayableAccountOptions(
@@ -242,11 +252,33 @@ export function AccountsPayableVoucherFormPage() {
     page.values.expenseLines.forEach((line) => {
       if (line.referenceNo?.trim()) references.add(line.referenceNo.trim());
     });
-    return Array.from(references).map((referenceNo) => ({
-      moduleRefNo: referenceNo,
-      sourceModule: "Linked transaction",
-    }));
-  }, [page.values.expenseLines, page.values.referenceNo]);
+    const rows = Array.from(references).map((referenceNo) => {
+      const normalizedReference = referenceNo.replace(/^PO\s*:/i, "").trim().toLowerCase();
+      const purchaseOrder = page.purchaseOrderCopyRecords.find(
+        (record) =>
+          record.source === "Purchase Order" &&
+          [record.sourceNo, record.id.split(":").at(-1) ?? record.id].some((candidate) => candidate.trim().toLowerCase() === normalizedReference),
+      );
+
+      return {
+        moduleRefNo: referenceNo,
+        sourceModule: purchaseOrder?.source ?? "Linked transaction",
+        referenceDate: purchaseOrder?.documentDate ? formatTransactionDisplayDate(purchaseOrder.documentDate) : "-",
+        onView: purchaseOrder ? () => router.push(`${PurchaseOrderHref}/view/${purchaseOrder.id}`) : undefined,
+      };
+    });
+
+    if (linkedDisbursementVoucher && !rows.some((row) => row.moduleRefNo === linkedDisbursementVoucher.voucherNo)) {
+      rows.push({
+        moduleRefNo: linkedDisbursementVoucher.voucherNo,
+        sourceModule: "Disbursement Voucher",
+        referenceDate: formatTransactionDisplayDate(linkedDisbursementVoucher.voucherDate),
+        onView: () => router.push(getDisbursementVoucherViewLink(linkedDisbursementVoucher.id)),
+      });
+    }
+
+    return rows;
+  }, [linkedDisbursementVoucher, page.purchaseOrderCopyRecords, page.values.expenseLines, page.values.referenceNo, router]);
 
   useEffect(() => {
     if (page.mode !== "add") return;
@@ -359,7 +391,7 @@ export function AccountsPayableVoucherFormPage() {
   function handleCreateTerm(term: TermsMaintenance) {
     page.updateHeaderField("termId", term.id);
     page.updateHeaderField("terms", term.name);
-    page.updateHeaderField("dueDate", calculateAccountsPayableVoucherDueDate(page.values.documentDate, term));
+    page.updateHeaderField("dueDate", calculateAccountsPayableVoucherDueDate(page.values.supplierInvoiceDate || page.values.documentDate, term));
     setIsTermsDialogOpen(false);
   }
 
@@ -414,7 +446,7 @@ export function AccountsPayableVoucherFormPage() {
     page.updateHeaderField("terms", term?.name ?? "");
     page.updateHeaderField(
       "dueDate",
-      calculateAccountsPayableVoucherDueDate(page.values.documentDate, mapLookupTermToMaintenanceTerm(term)),
+      calculateAccountsPayableVoucherDueDate(page.values.supplierInvoiceDate || page.values.documentDate, mapLookupTermToMaintenanceTerm(term)),
     );
   }
 
@@ -422,7 +454,16 @@ export function AccountsPayableVoucherFormPage() {
     const term = termRecords.find((currentTerm) => currentTerm.id === page.values.termId);
 
     page.updateHeaderField("documentDate", documentDate);
-    page.updateHeaderField("dueDate", calculateAccountsPayableVoucherDueDate(documentDate, mapLookupTermToMaintenanceTerm(term)));
+    page.updateHeaderField("dueDate", calculateAccountsPayableVoucherDueDate(page.values.supplierInvoiceDate || documentDate, mapLookupTermToMaintenanceTerm(term)));
+  }
+
+  function updateSupplierInvoiceDate(supplierInvoiceDate: string) {
+    const term = termRecords.find((currentTerm) => currentTerm.id === page.values.termId);
+    page.updateHeaderField("supplierInvoiceDate", supplierInvoiceDate);
+    page.updateHeaderField(
+      "dueDate",
+      calculateAccountsPayableVoucherDueDate(supplierInvoiceDate || page.values.documentDate, mapLookupTermToMaintenanceTerm(term)),
+    );
   }
 
   function selectProject(projectName: string) {
@@ -489,7 +530,7 @@ export function AccountsPayableVoucherFormPage() {
 
         <div className="grid gap-4 xl:grid-cols-2">
           <ModuleSection number={1} title="Supplier Information" collapsible>
-            <div className="transaction-compact-fields grid min-w-0 gap-2.5">
+            <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 gap-2.5">
               <FieldShell
                 controlId="accounts-payable-voucher-party"
                 label="Party Name"
@@ -569,7 +610,7 @@ export function AccountsPayableVoucherFormPage() {
           </ModuleSection>
 
           <ModuleSection number={2} title="Invoice Information" collapsible>
-            <div className="transaction-compact-fields grid min-w-0 gap-2.5 md:grid-cols-2">
+            <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 gap-2.5 md:grid-cols-2">
             <div className="grid min-w-0 content-start gap-2.5">
               <FieldShell
                 controlId="accounts-payable-voucher-terms"
@@ -602,16 +643,29 @@ export function AccountsPayableVoucherFormPage() {
                 />
               </FieldShell>
 
-              <TextField
-                label="Due Date"
-                name="dueDate"
-                type="date"
-                value={page.values.dueDate}
-                error={page.errors.dueDate}
-                disabled={page.isReadonly}
-                readOnly
-                onChange={page.handleInputChange}
-              />
+              <FieldShell controlId="accounts-payable-voucher-dueDate" label="Due Date" error={page.errors.dueDate}>
+                <TransactionDateInput
+                  id="accounts-payable-voucher-dueDate"
+                  label="Due Date"
+                  value={page.values.dueDate}
+                  readOnly
+                  disabled={page.isReadonly}
+                  onChange={() => undefined}
+                  className={readOnlyFieldClassName}
+                />
+              </FieldShell>
+
+              <FieldShell controlId="accounts-payable-voucher-payment-schedule" label="Payment Schedule">
+                <button
+                  id="accounts-payable-voucher-payment-schedule"
+                  type="button"
+                  onClick={() => setIsPaymentScheduleOpen(true)}
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-darknavy/15 bg-white px-3 text-sm font-semibold text-darknavy shadow-sm transition hover:border-skyblue hover:bg-skyblue/10 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <CalendarClock className="h-4 w-4 text-skyblue" />
+                  <span>{page.values.paymentSchedules.length ? `View Schedule (${page.values.paymentSchedules.length})` : "Payment Schedule"}</span>
+                </button>
+              </FieldShell>
 
               <FieldShell controlId="accounts-payable-voucher-currency" label="Currency" error={page.errors.currency} isRequired>
                 <AppAdvancedDropdown
@@ -679,16 +733,40 @@ export function AccountsPayableVoucherFormPage() {
                 isRequired
                 onChange={page.handleInputChange}
               />
+              <FieldShell controlId="accounts-payable-voucher-documentDate" label="APV Date" error={page.errors.documentDate} isRequired>
+                <TransactionDateInput
+                  id="accounts-payable-voucher-documentDate"
+                  label="APV Date"
+                  value={page.values.documentDate}
+                  disabled={page.isReadonly}
+                  readOnly={page.isReadonly}
+                  onChange={updateDocumentDate}
+                  className={fieldClassName}
+                />
+              </FieldShell>
               <TextField
-                label="APV Date"
-                name="documentDate"
-                type="date"
-                value={page.values.documentDate}
-                error={page.errors.documentDate}
+                label="Supplier Invoice No."
+                name="supplierInvoiceNo"
+                value={page.values.supplierInvoiceNo}
+                error={page.errors.supplierInvoiceNo}
                 disabled={page.isReadonly}
-                isRequired
-                onChange={(event) => updateDocumentDate(event.target.value)}
+                onChange={page.handleInputChange}
               />
+              <FieldShell
+                controlId="accounts-payable-voucher-supplierInvoiceDate"
+                label="Supplier Invoice Date"
+                error={page.errors.supplierInvoiceDate}
+              >
+                <TransactionDateInput
+                  id="accounts-payable-voucher-supplierInvoiceDate"
+                  label="Supplier Invoice Date"
+                  value={page.values.supplierInvoiceDate}
+                  disabled={page.isReadonly}
+                  readOnly={page.isReadonly}
+                  onChange={updateSupplierInvoiceDate}
+                  className={fieldClassName}
+                />
+              </FieldShell>
               <FieldShell controlId="accounts-payable-voucher-projectName" label="Project Name" error={page.errors.projectName}>
                 <AppAdvancedDropdown
                   id="accounts-payable-voucher-projectName"
@@ -801,6 +879,21 @@ export function AccountsPayableVoucherFormPage() {
           />
         </ModuleSection>
       </form>
+
+      <PurchaseOrderPaymentScheduleModal
+        availableTerms={scheduleTerms}
+        currencyCode={page.values.currency}
+        isOpen={isPaymentScheduleOpen}
+        isReadonly={page.isReadonly}
+        poDate={page.values.supplierInvoiceDate || page.values.documentDate}
+        schedules={page.values.paymentSchedules ?? []}
+        termId={page.values.termId}
+        termsOfPayment={page.values.terms}
+        totalAmount={page.expenseTotals.totalAmountDue}
+        totalAmountLabel="Net Payable"
+        onClose={() => setIsPaymentScheduleOpen(false)}
+        onSave={(paymentSchedules) => page.updateHeaderField("paymentSchedules", paymentSchedules)}
+      />
 
       <AppDialog
         isOpen={page.isSaveDialogOpen}

@@ -1,6 +1,3 @@
-import {
-	DeliveryReceiptUomOptions,
-} from "@/app/src/data/modules/inventory/delivery-receipt/DeliveryReceiptData";
 import type { DeliveryReceiptLineEntry } from "@/app/src/types/modules/inventory/delivery-receipt/DeliveryReceiptTypes";
 import {
 	AppAdvancedDropdown,
@@ -31,8 +28,11 @@ type DeliveryReceiptEntryUpdater = (
 export function createDeliveryReceiptLineColumns(
 	isReadonly: boolean,
 	onUpdateEntry: DeliveryReceiptEntryUpdater,
+	uomOptions: AppAdvancedDropdownOption[] = [],
 ): ModuleDataEntryColumn<DeliveryReceiptLineEntry>[] {
 	return DeliveryReceiptEntryColumnConfigs.map((column) => ({
+		...column,
+		options: column.id === "uom" ? uomOptions : column.options,
 		header: column.header,
 		id: column.id,
 		width: column.width,
@@ -165,7 +165,7 @@ const DeliveryReceiptEntryColumnConfigs = [
 	column("Barcode", "barcode", "text", 140, "w-[8.75rem]"),
 	column("Item Name *", "name", "text", 260, "w-[16rem]"),
 	column("DR Qty *", "quantity", "amount", 120, "w-[7.5rem]"),
-	column("UOM *", "uom", "dropdown", 130, "w-[8rem]", DeliveryReceiptUomOptions),
+	column("UOM *", "uom", "dropdown", 130, "w-[8rem]"),
 	column("Expiration Date", "expirationDate", "text", 150, "w-[9.5rem]"),
 	column("Lot No", "lotNo", "text", 130, "w-[8rem]"),
 	column("Color", "color", "text", 120, "w-[7.5rem]"),

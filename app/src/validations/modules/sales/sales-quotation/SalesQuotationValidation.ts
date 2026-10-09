@@ -11,7 +11,7 @@ import type {
 const requiredText = (message: string) => z.string().trim().min(1, message);
 
 export const SalesQuotationItemValidationSchema = z.object({
-	barcode: requiredText("Enter a barcode."),
+	barcode: z.string().trim(),
 	discountAmount: z.coerce.number().finite().min(0),
 	ewtAmount: z.coerce.number().finite().min(0),
 	itemPrice: z.coerce.number().min(0),

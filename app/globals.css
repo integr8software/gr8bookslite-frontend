@@ -686,6 +686,57 @@ select.app-select-control:not(:disabled) {
   font-size: 0.8125rem;
 }
 
+.transaction-compact-fields.purchase-request-compact-fields input:not([type="checkbox"]),
+.transaction-compact-fields.purchase-request-compact-fields .app-advanced-dropdown-control {
+  height: 2rem !important;
+  min-height: 2rem !important;
+  padding-top: 0.25rem !important;
+  padding-bottom: 0.25rem !important;
+  font-size: 0.9375rem !important;
+}
+
+.transaction-compact-fields.purchase-request-compact-fields label,
+.transaction-compact-fields.purchase-request-compact-fields textarea {
+  font-size: 0.9375rem !important;
+}
+
+.transaction-compact-fields.purchase-request-compact-fields .app-advanced-dropdown-control span {
+  font-size: 0.9375rem !important;
+}
+
+.transaction-compact-fields.transaction-square-compact-fields label {
+  font-size: 0.9375rem !important;
+}
+
+.transaction-compact-fields.transaction-square-compact-fields input:not([type="checkbox"]),
+.transaction-compact-fields.transaction-square-compact-fields select,
+.transaction-compact-fields.transaction-square-compact-fields .app-advanced-dropdown-control {
+  height: 2rem !important;
+  min-height: 2rem !important;
+  padding-top: 0.25rem !important;
+  padding-bottom: 0.25rem !important;
+  border-radius: 0 !important;
+  font-size: 0.9375rem !important;
+}
+
+.transaction-compact-fields.transaction-square-compact-fields textarea {
+  min-height: 4rem !important;
+  padding: 0.5rem 0.75rem !important;
+  border-radius: 0 !important;
+  font-size: 0.9375rem !important;
+}
+
+.transaction-compact-fields.transaction-square-compact-fields .app-advanced-dropdown-control span {
+  font-size: 0.9375rem !important;
+}
+
+@media (min-width: 640px) {
+  .purchase-request-currency-rate-row > div:nth-child(2) {
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 0.5rem;
+  }
+}
+
 .transaction-compact-fields .app-advanced-dropdown-control span {
   font-size: 0.8125rem !important;
 }

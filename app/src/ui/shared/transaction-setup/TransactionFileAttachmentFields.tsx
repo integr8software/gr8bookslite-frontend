@@ -58,6 +58,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
   const [selectedReviewAttachment, setSelectedReviewAttachment] = useState<TransactionAttachment | null>(null);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const attachmentsRef = useRef<TAttachment[]>(attachments);
   useEffect(() => {
     attachmentsRef.current = attachments.map((attachment) => {
@@ -180,13 +181,13 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
     await handleFiles(Array.from(input.files ?? []), input);
   }
 
-  function handleDragOver(event: DragEvent<HTMLLabelElement>) {
+  function handleDragOver(event: DragEvent<HTMLButtonElement>) {
     event.preventDefault();
     event.dataTransfer.dropEffect = isReadonly ? "none" : "copy";
     if (!isReadonly) setIsDraggingFiles(true);
   }
 
-  function handleDragLeave(event: DragEvent<HTMLLabelElement>) {
+  function handleDragLeave(event: DragEvent<HTMLButtonElement>) {
     const relatedTarget = event.relatedTarget;
     if (relatedTarget instanceof Node && event.currentTarget.contains(relatedTarget)) {
       return;
@@ -194,7 +195,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
     setIsDraggingFiles(false);
   }
 
-  async function handleDrop(event: DragEvent<HTMLLabelElement>) {
+  async function handleDrop(event: DragEvent<HTMLButtonElement>) {
     event.preventDefault();
     setIsDraggingFiles(false);
     if (isReadonly) return;
@@ -284,13 +285,15 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
         ) : null}
 
         {/* Upload Zone */}
-        <label
-          htmlFor={inputId}
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
+          disabled={isReadonly}
           className={joinClasses(
-            "flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-darknavy/20 bg-offwhite/35 text-center transition",
+            "flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-darknavy/20 bg-offwhite/35 text-center transition font-sans text-darknavy",
             compact ? "min-h-20 gap-1 p-3" : "min-h-28 gap-2 p-5",
             isReadonly
               ? "cursor-not-allowed border-darknavy/20 bg-offwhite/35 opacity-60"
@@ -321,17 +324,18 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
                 ? "Drop or select multiple PDF, JPEG, or PNG invoice/receipt files."
                 : "Drop or choose one or more supporting documents."}
           </span>
-          <input
-            id={inputId}
-            name={inputName}
-            type="file"
-            multiple
-            accept={enableOcr && uploadPurpose === PURPOSE_OCR ? "application/pdf,image/jpeg,image/png" : undefined}
-            disabled={isReadonly}
-            className="fixed left-0 top-0 h-px w-px opacity-0"
-            onChange={handleFileChange}
-          />
-        </label>
+        </button>
+        <input
+          ref={fileInputRef}
+          id={inputId}
+          name={inputName}
+          type="file"
+          multiple
+          accept={enableOcr && uploadPurpose === PURPOSE_OCR ? "application/pdf,image/jpeg,image/png" : undefined}
+          disabled={isReadonly}
+          className="sr-only"
+          onChange={handleFileChange}
+        />
 
         {/* Attachments List */}
         <div className={compact ? "" : "rounded-lg border border-darknavy/10"}>

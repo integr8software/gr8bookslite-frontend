@@ -52,6 +52,7 @@ import { RevolvingFundWorkflowTracker } from "@/app/src/ui/modules/cash-disburse
 import { getCashAdvanceReference, useCashAdvanceWorkflowSource } from "@/app/src/hooks/modules/cash-disbursement/shared/useCashAdvanceWorkflowSource";
 import { CashAdvanceWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/CashAdvanceWorkflowTracker";
 import { useCashAdvanceWorkflowJournal } from "@/app/src/hooks/modules/cash-disbursement/shared/useCashAdvanceWorkflowJournal";
+import { formatTransactionDisplayDate } from "@/app/src/utils/date.util";
 
 export function DisbursementVoucherActionPage({ mode }: { mode: DisbursementVoucherActionMode }) {
   return (
@@ -188,6 +189,38 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     voucherAction.values.referenceModule === "Accounts Payable Voucher" ||
     voucherAction.values.referenceModule === "Purchase Order",
   );
+  const addLinkedReference = (row: ModuleReferenceRow) => {
+    const exists = referenceRows.some(
+      (current) =>
+        current.sourceModule === row.sourceModule &&
+        current.moduleRefNo.trim().toLowerCase() === row.moduleRefNo.trim().toLowerCase(),
+    );
+    if (!exists) referenceRows.push(row);
+  };
+  if (linkedApv) {
+    addLinkedReference({
+      moduleRefNo: linkedApv.transactionNo,
+      sourceModule: "Accounts Payable Voucher",
+      referenceDate: formatTransactionDisplayDate(linkedApv.documentDate),
+      onView: () => router.push(`${AccountsPayableVoucherHref}/view/${linkedApv.id}`),
+    });
+  }
+  if (linkedPurchaseOrder) {
+    addLinkedReference({
+      moduleRefNo: linkedPurchaseOrder.transNo,
+      sourceModule: "Purchase Order",
+      referenceDate: formatTransactionDisplayDate(linkedPurchaseOrder.documentDate),
+      onView: () => router.push(`${PurchaseOrderHref}/view/${linkedPurchaseOrder.id}`),
+    });
+  }
+  if (linkedPurchaseRequest) {
+    addLinkedReference({
+      moduleRefNo: linkedPurchaseRequest.transNo,
+      sourceModule: "Purchase Request",
+      referenceDate: formatTransactionDisplayDate(linkedPurchaseRequest.prDate),
+      onView: () => router.push(`${PurchaseRequestHref}/view/${linkedPurchaseRequest.id}`),
+    });
+  }
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if (step.code === "DV") return;
     if (step.code === AccountsPayableVoucherModuleCode && !step.href) return;
@@ -360,6 +393,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}
         canAddResponsibilityCenter={voucherAction.responsibilityCenterStore.permissions.canCreate}
         chartAccountOptions={voucherAction.chartAccountOptions}
+        currencyCode={voucherAction.values.currency}
         defaultAccounts={voucherAction.defaultAccounts}
         entries={voucherAction.values.lineEntries}
         errors={voucherAction.errors}

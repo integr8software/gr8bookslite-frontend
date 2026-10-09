@@ -34,7 +34,7 @@ export const PurchaseRequestStatusFilterOptions = [
   { label: "Cancelled", value: "Cancelled" },
 ] as const;
 
-export const PurchaseRequestTypeOptions = ["Goods", "Services", "Assets"] as const;
+export const PurchaseRequestTypeOptions = ["Goods", "Services", "Assets", "Goods & Services"] as const;
 
 export const PurchaseRequestStatusOptions: PurchaseRequestStatus[] = ["Draft", "For Approval", "Posted", "Disapproved", "Cancelled"];
 

@@ -35,7 +35,7 @@ export function useTransactionAuditTrail(moduleName: string, recordId?: string) 
 		if (query.isLoading) return [{ label: "Loading audit trail", active: true }];
 		if (query.isError) return [{ label: "Audit trail unavailable", detail: "Could not load activity. Try refreshing.", rejected: true }];
 
-		return matchingRecords.slice(0, 6).reverse().map((record) => ({
+		return matchingRecords.slice(0, 4).reverse().map((record) => ({
 			label: `${AuditActionLabels[record.action] ?? record.action} · ${record.actorName}`,
 			detail: record.description,
 			timestamp: record.createdAt,

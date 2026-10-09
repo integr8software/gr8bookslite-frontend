@@ -12,12 +12,17 @@ import type {
   VoucherDataEntryProps,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryTypes";
 import type { DisbursementLineEntry } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
+import { getExpenseEntryColumnTotal } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
 import { DisbursementVoucherAccountingEntryTable } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherAccountingEntryTable";
 import { createDisbursementAccountingEntryColumns } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherEntryColumns";
 import { DisbursementVoucherDetailEntryTable } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherDetailEntryTable";
+import { TransactionTotalsSummary } from "@/app/src/ui/shared/transaction-setup/TransactionTotalsSummary";
+import { formatAmount } from "@/app/src/utils/currency.util";
 
 export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   const {
+    bankAccount,
+    currencyCode,
     canAddDisbursementType,
     canAddPartyName,
     canAddResponsibilityCenter,
@@ -96,6 +101,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
 
   const { detailColumns, accountingColumns } = useMemo(() => {
     const columnParams = {
+      bankAccount,
       canAddPartyName,
       chartAccounts,
       columnLabels: accountingColumnLabels,
@@ -119,6 +125,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     };
   }, [
     accountingColumnLabels,
+    bankAccount,
     canAddPartyName,
     chartAccounts,
     ewtOptions,
@@ -164,7 +171,17 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         taxCodes={taxCodes}
         updateExpenseEntryFields={updateExpenseEntryFields}
         vatOptions={vatOptions}
-    />
+      />
+      <TransactionTotalsSummary
+        title="Disbursement Voucher Totals"
+        rows={[
+          { label: "Subtotal (Gross)", value: `${currencyCode} ${formatAmount(getExpenseEntryColumnTotal(expenseRows, "amount"))}` },
+          { label: "VAT", value: `${currencyCode} ${formatAmount(getExpenseEntryColumnTotal(expenseRows, "vatAmount"))}` },
+          { label: "EWT", value: `− ${currencyCode} ${formatAmount(getExpenseEntryColumnTotal(expenseRows, "ewtAmount"))}` },
+        ]}
+        totalLabel="Total Disbursement"
+        totalValue={`${currencyCode} ${formatAmount(getExpenseEntryColumnTotal(expenseRows, "disburseAmount"))}`}
+      />
       <DisbursementVoucherAccountingEntryTable
         accountingColumns={accountingColumns}
         accountingRows={entries}
@@ -180,7 +197,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         onInsertEntry={onInsertEntry}
         onMoveEntry={onMoveEntry}
         onRemoveEntry={onRemoveEntry}
-    />
+      />
     </div>
   );
 }

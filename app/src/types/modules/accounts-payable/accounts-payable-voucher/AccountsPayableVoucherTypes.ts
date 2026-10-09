@@ -1,5 +1,6 @@
 import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
 import type { TermsMaintenanceType } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
+import type { PaymentScheduleItem } from "@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes";
 
 export type AccountsPayableVoucherStatus = "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled" | "Closed";
 
@@ -149,6 +150,8 @@ export type AccountsPayableVoucherRecord = {
   branchUnitId?: number;
   transactionNo: string;
   documentDate: string;
+  supplierInvoiceNo: string;
+  supplierInvoiceDate: string;
   partyId?: string;
   partyCode: string;
   partyName: string;
@@ -165,6 +168,7 @@ export type AccountsPayableVoucherRecord = {
   termId: string;
   terms: string;
   dueDate: string;
+  paymentSchedules: PaymentScheduleItem[];
   referenceNo: string;
   creditAccountId?: string;
   creditAccountCode: string;

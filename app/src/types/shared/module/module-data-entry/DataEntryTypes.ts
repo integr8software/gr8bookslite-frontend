@@ -6,6 +6,7 @@ export type ModuleDataEntryColumn<TRow> = {
   id: string;
   isRemovable?: boolean;
   preserveWidth?: boolean;
+  stickyLeft?: boolean;
   width?: number;
   widthClassName: string;
   widthMode?: "auto" | "fixed";

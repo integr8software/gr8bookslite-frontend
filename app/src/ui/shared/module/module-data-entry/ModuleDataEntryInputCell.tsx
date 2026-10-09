@@ -60,8 +60,8 @@ export function ModuleDataEntryInputCell({
         value={displayValue}
         aria-invalid={isInvalid || undefined}
         readOnly={readOnly}
-        placeholder={placeholder}
-        title={title ?? placeholder}
+        placeholder={placeholder === "0.00" ? "" : placeholder}
+        title={title ?? (placeholder === "0.00" ? undefined : placeholder)}
         onChange={(event: ChangeEvent<HTMLInputElement>) => onChange?.(event.target.value)}
         className={`${moduleDataEntryInputClassName} ${alignClass} ${statusClass} ${className ?? ""}`}
       />

@@ -10,6 +10,7 @@ type PurchaseRequestDetailsFormProps = {
   isCopyLocked?: boolean;
   isTransactionNumberReadonly: boolean;
   partyOptions: AppAdvancedDropdownOption[];
+  purchaseTypeOptions: readonly string[];
   projectOptions: AppAdvancedDropdownOption[];
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   values: PurchaseRequestFormValues;
@@ -34,6 +35,7 @@ export function PurchaseRequestDetailsForm({
   onSelectResponsibilityCenter,
   onUpdateField,
   partyOptions,
+  purchaseTypeOptions,
   projectOptions,
   responsibilityCenterOptions,
   values,
@@ -44,6 +46,7 @@ export function PurchaseRequestDetailsForm({
         isCopyLocked={isCopyLocked}
         isTransactionNumberReadonly={isTransactionNumberReadonly}
         partyOptions={partyOptions}
+        purchaseTypeOptions={purchaseTypeOptions}
         projectOptions={projectOptions}
         responsibilityCenterOptions={responsibilityCenterOptions}
         values={values}

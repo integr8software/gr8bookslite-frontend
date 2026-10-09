@@ -126,10 +126,11 @@ export function AccountsPayableVoucherAccountingTable({
   );
   const visibleColumnOrder = columnOrder.filter((columnId) => visibleColumnIds.includes(columnId));
   const particularsEditorEntry = page.values.accountingEntries.find((entry) => entry.id === particularsEditorEntryId) ?? null;
-  const columns: ModuleDataEntryColumn<AccountsPayableVoucherAccountingEntry>[] = visibleColumnOrder.map((columnId) => ({
+  const columns: ModuleDataEntryColumn<AccountsPayableVoucherAccountingEntry>[] = visibleColumnOrder.map((columnId, index) => ({
     header: columnLabels[columnId],
     id: columnId,
     isRemovable: !AccountsPayableVoucherAccountingProtectedColumnIds.has(columnId),
+    stickyLeft: index < 2,
     renderCell: (entry) =>
       renderAccountingCell(
         page,
@@ -231,6 +232,7 @@ export function AccountsPayableVoucherAccountingTable({
     <>
       <ModuleDataEntry
         isSquare
+        isRowNumberColumnFixed
         columns={columns}
         columnResetLabel="Default"
         columnOptions={columnOptions}
@@ -240,7 +242,7 @@ export function AccountsPayableVoucherAccountingTable({
         canConfigureColumnsWhenReadonly
         summaryEndContent={
           <span className="text-sm font-semibold text-darknavy">
-            Variance: {formatAccountsPayableVoucherAmount(Math.abs(page.accountingTotals.variance))}
+            Difference: {formatAccountsPayableVoucherAmount(Math.abs(page.accountingTotals.variance))}
           </span>
         }
         isDraggable

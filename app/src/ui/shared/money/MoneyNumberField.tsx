@@ -39,7 +39,7 @@ export function MoneyNumberField({
 	const inputRef = useRef<HTMLInputElement>(null);
 	const nextSelectionRef = useRef<number | null>(null);
 	const [displayValue, setDisplayValue] = useState(() =>
-		formatMoneyNumberDisplayValue(value, allowNegative),
+		formatMoneyNumberFieldValue(value, allowNegative),
 	);
 
 	useEffect(() => {
@@ -49,7 +49,7 @@ export function MoneyNumberField({
 			return;
 		}
 
-		setDisplayValue(formatMoneyNumberDisplayValue(value, allowNegative));
+		setDisplayValue(formatMoneyNumberFieldValue(value, allowNegative));
 	}, [allowNegative, value]);
 
 	useLayoutEffect(() => {
@@ -77,7 +77,7 @@ export function MoneyNumberField({
 		);
 
 		nextSelectionRef.current = formattedBeforeCaret.length;
-		setDisplayValue(formattedValue);
+		setDisplayValue(formatMoneyNumberFieldValue(formattedValue, allowNegative));
 		onValueChange(formattedValue);
 	}
 
@@ -87,7 +87,7 @@ export function MoneyNumberField({
 			allowNegative,
 		);
 
-		setDisplayValue(formattedValue);
+		setDisplayValue(formatMoneyNumberFieldValue(formattedValue, allowNegative));
 		onValueChange(formattedValue);
 		props.onBlur?.(event);
 	}
@@ -103,4 +103,15 @@ export function MoneyNumberField({
 			onChange={handleChange}
 		/>
 	);
+}
+
+function formatMoneyNumberFieldValue(value: string | number | null | undefined, allowNegative: boolean) {
+	const normalizedValue = String(value ?? "").replace(/,/g, "").trim();
+	const numericValue = Number(normalizedValue);
+
+	if (normalizedValue && Number.isFinite(numericValue) && numericValue === 0) {
+		return "";
+	}
+
+	return formatMoneyNumberDisplayValue(value, allowNegative);
 }

@@ -3,9 +3,8 @@ import {
   calculateDeliveryReceiptTotalQuantity,
   createBlankDeliveryReceiptAccountingEntry,
   formatDeliveryReceiptQuantity,
-  DeliveryReceiptPartyOptions,
-  DeliveryReceiptResponsibilityCenterOptions,
 } from "@/app/src/data/modules/inventory/delivery-receipt/DeliveryReceiptData";
+import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import type {
   DeliveryReceiptAccountingEntry,
   DeliveryReceiptEntryTab,
@@ -36,6 +35,11 @@ type DeliveryReceiptEntrySectionProps = {
   rows: DeliveryReceiptLineEntry[];
   onAccountingRowsChange: (rows: DeliveryReceiptAccountingEntry[]) => void;
   onRowsChange: (rows: DeliveryReceiptLineEntry[]) => void;
+  partyOptions: AppAdvancedDropdownOption[];
+  responsibilityCenterOptions: AppAdvancedDropdownOption[];
+  uomOptions: AppAdvancedDropdownOption[];
+  vatTypeOptions: AppAdvancedDropdownOption[];
+  atcCodeOptions: AppAdvancedDropdownOption[];
 };
 
 export function DeliveryReceiptEntrySection({
@@ -45,6 +49,11 @@ export function DeliveryReceiptEntrySection({
   onAccountingRowsChange,
   onRowsChange,
   rows,
+  partyOptions,
+  responsibilityCenterOptions,
+  uomOptions,
+  vatTypeOptions,
+  atcCodeOptions,
 }: DeliveryReceiptEntrySectionProps) {
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<DeliveryReceiptLineEntry>) => {
@@ -54,8 +63,8 @@ export function DeliveryReceiptEntrySection({
   );
   const totalQuantity = useMemo(() => calculateDeliveryReceiptTotalQuantity(rows), [rows]);
   const columns = useMemo<ModuleDataEntryColumn<DeliveryReceiptLineEntry>[]>(
-    () => createDeliveryReceiptLineColumns(isReadonly, updateEntry),
-    [isReadonly, updateEntry],
+    () => createDeliveryReceiptLineColumns(isReadonly, updateEntry, uomOptions),
+    [isReadonly, updateEntry, uomOptions],
   );
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
@@ -76,10 +85,10 @@ export function DeliveryReceiptEntrySection({
         createBlankRow={createBlankDeliveryReceiptAccountingEntry}
         description="Record delivery receipt accounting distributions."
         fieldOptions={{
-          partyName: DeliveryReceiptPartyOptions,
-          vatType: DeliveryReceiptVatTypeOptions,
-          atcCode: DeliveryReceiptTaxTypeOptions,
-          responsibilityCenter: DeliveryReceiptResponsibilityCenterOptions,
+          partyName: partyOptions,
+          vatType: vatTypeOptions,
+          atcCode: atcCodeOptions,
+          responsibilityCenter: responsibilityCenterOptions,
         }}
         isReadonly={isReadonly}
         readOnlyFields={["partyCode"]}
@@ -89,7 +98,7 @@ export function DeliveryReceiptEntrySection({
           if (columnId !== "partyName") return undefined;
 
           return {
-            partyCode: DeliveryReceiptPartyOptions.find((option) => option.value === value)?.value ?? "",
+            partyCode: partyOptions.find((option) => option.value === value)?.value ?? "",
             partyName: value,
           };
         }}
@@ -136,18 +145,6 @@ export function DeliveryReceiptEntrySection({
     />
   );
 }
-
-const DeliveryReceiptVatTypeOptions = [
-  { name: "VATable", value: "VATable" },
-  { name: "Zero Rated", value: "Zero Rated" },
-  { name: "Exempt", value: "Exempt" },
-];
-
-const DeliveryReceiptTaxTypeOptions = [
-  { name: "None", value: "" },
-  { name: "WI010", value: "WI010", label: "Professional fees" },
-  { name: "WC158", value: "WC158", label: "Goods" },
-];
 
 const EntryExportOptions = [
   { id: "csv", label: "CSV", onSelect: () => undefined },

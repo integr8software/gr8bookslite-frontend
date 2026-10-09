@@ -13,8 +13,8 @@ import {
 import toast from "react-hot-toast";
 import {
   createDeliveryReceiptFormValuesFromRecord,
-  getInitialDeliveryReceipts,
 } from "@/app/src/data/modules/inventory/delivery-receipt/DeliveryReceiptData";
+import { useDeliveryReceiptStore } from "@/app/src/hooks/modules/inventory/delivery-receipt/useDeliveryReceipt";
 import {
   createBlankSalesInvoiceLineItem,
   createSalesInvoiceFormValues,
@@ -89,6 +89,7 @@ export function useSalesInvoiceActionForm(
   recordId?: string,
   onSaved?: (record: SalesInvoiceRecord) => void,
 ) {
+  const deliveryReceiptStore = useDeliveryReceiptStore();
   const initialRecord = null;
   const [loadedRecord, setLoadedRecord] = useState<SalesInvoiceRecord | null>(initialRecord);
   const [isRecordMissing, setIsRecordMissing] = useState(false);
@@ -115,7 +116,7 @@ export function useSalesInvoiceActionForm(
   }
 
   function copyFromDeliveryReceipts(recordIds: string[]) {
-    const selectedReceipts = getInitialDeliveryReceipts().filter((receipt) =>
+    const selectedReceipts = deliveryReceiptStore.receipts.filter((receipt) =>
       recordIds.includes(receipt.id),
     );
 
@@ -211,6 +212,7 @@ export function useSalesInvoiceActionForm(
 
   return {
     copyFromDeliveryReceipts,
+    deliveryReceipts: deliveryReceiptStore.receipts,
     isRecordMissing,
     isLoading: mode !== "add" && !loadedRecord && !isRecordMissing,
     submitInvoice,

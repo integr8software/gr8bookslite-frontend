@@ -23,6 +23,9 @@ export const purchaseOrderSeedRecords: PurchaseOrderRecord[] = [
     currency: "PHP",
     exchangeRate: 1,
     address: "",
+    deliveryAddress: "",
+    deliveryLocation: "",
+    partialDelivery: false,
     contactNo: "",
     contactPerson: "",
     emailAddress: "",
@@ -140,6 +143,9 @@ export function createPurchaseOrderFormValues(record?: PurchaseOrderRecord): Pur
     currency: "PHP",
     exchangeRate: 1,
     address: "",
+    deliveryAddress: "",
+    deliveryLocation: "",
+    partialDelivery: false,
     contactNo: "",
     contactPerson: "",
     emailAddress: "",
@@ -328,6 +334,13 @@ export function formatPurchaseOrderDate(value: string) {
   return year && month && day ? `${month}/${day}/${year}` : value;
 }
 
+export function formatPurchaseOrderDisplayDate(value: string) {
+  if (!value) return "";
+  const date = new Date(`${value.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(date);
+}
+
 export function loadPurchaseOrders() {
   if (typeof window === "undefined") return purchaseOrderSeedRecords;
 
@@ -363,6 +376,9 @@ function normalizePurchaseOrderRecordDefaults(record: Partial<PurchaseOrderRecor
     currency: record.currency ?? "PHP",
     exchangeRate: Number(record.exchangeRate) || 1,
     address: record.address ?? "",
+    deliveryAddress: record.deliveryAddress ?? "",
+    deliveryLocation: record.deliveryLocation ?? "",
+    partialDelivery: Boolean(record.partialDelivery),
     contactNo: record.contactNo ?? "",
     contactPerson: record.contactPerson ?? "",
     emailAddress: record.emailAddress ?? "",

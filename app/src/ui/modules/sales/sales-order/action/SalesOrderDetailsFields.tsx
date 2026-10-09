@@ -51,6 +51,7 @@ export function SalesOrderDetailsFields({
         <SalesQuotationFieldShell controlId="sales-order-contact-person" label="Contact Person">
           <CurrencyExchangeRateRow
             currencyControlId="sales-order-contact-person"
+            fixedExchangeRateLabelColumn
             currencyControl={
               <input
                 id="sales-order-contact-person"
@@ -76,6 +77,7 @@ export function SalesOrderDetailsFields({
         <SalesQuotationFieldShell controlId="sales-order-currency" label="Currency">
           <CurrencyExchangeRateRow
             exchangeRateControlId="sales-order-exchange-rate"
+            fixedExchangeRateLabelColumn
             currencyControl={
               <select
                 id="sales-order-currency"

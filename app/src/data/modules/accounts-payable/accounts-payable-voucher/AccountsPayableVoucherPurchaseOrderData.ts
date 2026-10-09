@@ -3,7 +3,7 @@ import {
   getPurchaseOrderItemAmounts,
   getPurchaseOrderItemNetAmount,
 } from "@/app/src/data/modules/purchasing/purchase-order/PurchaseOrderData";
-import { getEwtPercentFromCode, parsePercentage } from "@/app/src/data/shared/tax/TaxData";
+import { getEwtPercentFromCode, getVatRateFromCode, parsePercentage } from "@/app/src/data/shared/tax/TaxData";
 import type { AccountsPayableVoucherLookupAccount } from "@/app/src/types/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import type { PurchaseOrderRecord } from "@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes";
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
@@ -46,11 +46,12 @@ export function createAccountsPayableVoucherPurchaseOrderLines(
       const ewtPercent = (atcCode ? getEwtPercentFromCode(atcCode, taxCodes) : 0) || parsePercentage(item.ewt);
       const isVatable = String(item.vatable ?? "").toLowerCase() === "true";
       const vatCode = isVatable ? (item.vatType?.trim() || resolveInputVatCode(taxCodes)) : "";
-      const vatPercent = isVatable ? 12 : 0;
-      const totalAmountDue = Math.round((amounts.netAmount - amounts.ewtAmount) * 100) / 100;
+      const vatPercent = isVatable ? parsePercentage(getVatRateFromCode(vatCode, taxCodes)) : 0;
+      const isVatInclusive = String(item.vatInclusive ?? "").toLowerCase() === "true";
+      const invoiceAmount = amounts.grossAfterDiscount + (isVatable && !isVatInclusive ? amounts.vatAmount : 0);
 
       return createAccountsPayableVoucherExpenseLine(index + 1, {
-        amount: amounts.netAmount,
+        amount: invoiceAmount,
         currencyCode: order.currency,
         ewt: atcCode,
         ewtAmount: amounts.ewtAmount,
@@ -58,16 +59,16 @@ export function createAccountsPayableVoucherPurchaseOrderLines(
         exchangeRate: order.exchangeRate,
         expenseAccountId: account?.id,
         expenseAccountCode: account?.accountNumber ?? sourceEntry?.accountCode ?? "",
-        expenseType: account?.accountName ?? sourceEntry?.accountTitle ?? item.itemName ?? "",
+        expenseType: account?.accountName ?? sourceEntry?.accountTitle ?? "",
         netAmount: amounts.netOfVatAmount,
-        particulars: account?.accountName ?? sourceEntry?.accountTitle ?? item.itemName ?? "",
+        particulars: item.itemName.trim() || sourceEntry?.particulars || "",
         partyCode: order.vceCode,
         partyId: order.partyId,
         partyName: order.vceName,
         referenceNo: order.transNo,
         responsibilityCenterId: item.responsibilityCenterId,
         responsibilityCenter: item.responsibilityCenter,
-        totalAmountDue,
+        totalAmountDue: amounts.netAmount,
         vat: vatCode,
         vatAmount: amounts.vatAmount,
         vatPercent,

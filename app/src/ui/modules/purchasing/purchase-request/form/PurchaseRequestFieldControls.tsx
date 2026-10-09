@@ -1,12 +1,16 @@
 import type { ReactNode } from "react";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";
+import { TransactionDateInput } from "@/app/src/ui/shared/transaction-setup/TransactionFormFields";
 
 export const PurchaseRequestFieldClassName =
-  "h-11 w-full min-w-0 rounded-lg border border-darknavy/10 bg-white px-3 text-sm text-darknavy outline-none transition focus:border-skyblue/45 focus:ring-4 focus:ring-skyblue/15 disabled:bg-offwhite/65 disabled:text-darknavy/65";
+  "h-8 w-full min-w-0 rounded-none border border-darknavy/10 bg-white px-3 text-sm text-darknavy outline-none transition focus:border-skyblue/45 focus:ring-4 focus:ring-skyblue/15 disabled:bg-offwhite/65 disabled:text-darknavy/65";
+
+export const PurchaseRequestDropdownClassName =
+  "w-full min-w-0 [&_.app-advanced-dropdown-control]:h-8 [&_.app-advanced-dropdown-control]:rounded-none";
 
 export const PurchaseRequestTextareaClassName =
-  "min-h-24 w-full min-w-0 rounded-lg border border-darknavy/10 bg-white px-3 py-3 text-sm text-darknavy outline-none transition focus:border-skyblue/45 focus:ring-4 focus:ring-skyblue/15 disabled:bg-offwhite/65 disabled:text-darknavy/65";
+  "min-h-20 w-full min-w-0 rounded-none border border-darknavy/10 bg-white px-3 py-2.5 text-sm text-darknavy outline-none transition focus:border-skyblue/45 focus:ring-4 focus:ring-skyblue/15 disabled:bg-offwhite/65 disabled:text-darknavy/65";
 
 export function PurchaseRequestFormField({
   children,
@@ -59,6 +63,7 @@ export function PurchaseRequestTextField({
   id,
   isRequired = false,
   label,
+  maxLength,
   onChange,
   readOnly,
   value,
@@ -66,6 +71,7 @@ export function PurchaseRequestTextField({
   id: string;
   isRequired?: boolean;
   label: string;
+  maxLength?: number;
   onChange: (value: string) => void;
   readOnly: boolean;
   value: string;
@@ -75,6 +81,7 @@ export function PurchaseRequestTextField({
       <input
         id={id}
         value={value ?? ""}
+        maxLength={maxLength}
         readOnly={readOnly}
         onChange={(event) => onChange(event.target.value)}
         className={PurchaseRequestFieldClassName}
@@ -100,12 +107,12 @@ export function PurchaseRequestDateField({
 }) {
   return (
     <PurchaseRequestFieldShell controlId={id} label={label} isRequired={isRequired}>
-      <input
+      <TransactionDateInput
         id={id}
-        type="date"
-        value={value ?? ""}
+        label={label}
+        value={value}
         readOnly={readOnly}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={onChange}
         className={PurchaseRequestFieldClassName}
       />
     </PurchaseRequestFieldShell>
@@ -133,6 +140,7 @@ export function PurchaseRequestSelectField({
     <PurchaseRequestFieldShell controlId={id} label={label} isRequired={isRequired}>
       <AppAdvancedDropdown
         id={id}
+        className={PurchaseRequestDropdownClassName}
         value={value ?? ""}
         readOnly={readOnly}
         options={options.map((option) => ({ name: option, value: option }))}
@@ -174,7 +182,7 @@ export function PurchaseRequestAttachedTextField({
           type="button"
           disabled={readOnly}
           onClick={onAdd}
-          className="inline-flex h-11 w-20 shrink-0 items-center justify-center rounded-lg border border-darknavy/10 border-l-darknavy/20 bg-skyblue/8 px-3 text-sm font-semibold text-skyblue transition hover:border-skyblue/25 hover:bg-skyblue/12 disabled:cursor-not-allowed disabled:opacity-45 sm:rounded-l-none"
+          className="inline-flex h-8 w-20 shrink-0 items-center justify-center rounded-none border border-darknavy/10 border-l-darknavy/20 bg-skyblue/8 px-3 text-sm font-semibold text-skyblue transition hover:border-skyblue/25 hover:bg-skyblue/12 disabled:cursor-not-allowed disabled:opacity-45 sm:rounded-l-none"
         >
           Add
         </button>

@@ -34,7 +34,7 @@ type ItemManagementStoreState = {
   addItemVariation: (variation: ItemVariationRecord) => void;
   addItemBundle: (bundle: ItemBundleRecord) => void;
   addItemSupplier: (supplier: ItemSupplierRecord) => void;
-  addItem: (item: ItemRecord) => Promise<ItemRecord>;
+  addItem: (item: ItemRecord, branchUnitId?: number | null) => Promise<ItemRecord>;
   addPriceList: (priceList: ItemPriceListRecord) => void;
   updateItemVariation: (variation: ItemVariationRecord) => void;
   updateItemBundle: (bundle: ItemBundleRecord) => void;
@@ -169,7 +169,7 @@ export function useItemManagementStore<TSelected = ItemManagementStoreState>(
   }
 
   const addItemMutation = useMutation({
-    mutationFn: createItem,
+    mutationFn: ({ item, branchUnitId }: { item: ItemRecord; branchUnitId?: number | null }) => createItem(item, branchUnitId ?? undefined),
     onError: (error) => toast.error(itemSaveError(error)),
     onSuccess: (item) => {
       updateCachedItems((items) => [...items, item]);
@@ -352,7 +352,7 @@ export function useItemManagementStore<TSelected = ItemManagementStoreState>(
     addItemVariation: (variation) => addItemVariationMutation.mutate(variation),
     addItemBundle: (bundle) => addItemBundleMutation.mutate(bundle),
     addItemSupplier: (supplier) => addItemSupplierMutation.mutate(supplier),
-    addItem: (item) => addItemMutation.mutateAsync(item),
+    addItem: (item, branchUnitId) => addItemMutation.mutateAsync({ item, branchUnitId }),
     addPriceList: (priceList) => addPriceListMutation.mutate(priceList),
     updateItemVariation: (variation) => updateItemVariationMutation.mutate(variation),
     updateItemBundle: (bundle) => updateItemBundleMutation.mutate(bundle),

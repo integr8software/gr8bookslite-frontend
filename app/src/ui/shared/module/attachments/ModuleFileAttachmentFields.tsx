@@ -1,4 +1,6 @@
-import type { ChangeEvent } from "react";
+"use client";
+
+import { useRef, type ChangeEvent } from "react";
 import { Download, FileText, Paperclip, Upload, X } from "lucide-react";
 import type { ModuleFileAttachment } from "@/app/src/types/shared/module/ModuleFileAttachmentTypes";
 
@@ -21,8 +23,11 @@ export function ModuleFileAttachmentFields({
 	title = "Attach files",
 	onAttachmentsChange,
 }: ModuleFileAttachmentFieldsProps) {
+	const fileInputRef = useRef<HTMLInputElement>(null);
+
 	const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-		const files = Array.from(event.currentTarget.files ?? []);
+		const input = event.currentTarget;
+		const files = Array.from(input.files ?? []);
 
 		if (files.length === 0) {
 			return;
@@ -40,7 +45,7 @@ export function ModuleFileAttachmentFields({
 		);
 
 		onAttachmentsChange([...attachments, ...nextAttachments]);
-		event.currentTarget.value = "";
+		input.value = "";
 	};
 
 	const handleRemoveAttachment = (attachmentId: string) => {
@@ -51,10 +56,12 @@ export function ModuleFileAttachmentFields({
 
 	return (
 		<div className="space-y-4">
-			<label
-				htmlFor={inputId}
+			<button
+				type="button"
+				onClick={() => fileInputRef.current?.click()}
+				disabled={isReadonly}
 				className={[
-					"flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-darknavy/20 bg-offwhite/35 p-5 text-center transition",
+					"flex min-h-28 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-darknavy/20 bg-offwhite/35 p-5 text-center transition font-sans text-darknavy",
 					isReadonly
 						? "cursor-not-allowed opacity-60"
 						: "hover:border-primary hover:bg-primary/5",
@@ -65,16 +72,17 @@ export function ModuleFileAttachmentFields({
 				</span>
 				<span className="text-sm font-semibold text-darknavy">{title}</span>
 				<span className="text-xs text-darknavy/55">{description}</span>
-				<input
-					id={inputId}
-					name={inputName}
-					type="file"
-					multiple
-					disabled={isReadonly}
-					className="sr-only"
-					onChange={handleFileChange}
-				/>
-			</label>
+			</button>
+			<input
+				ref={fileInputRef}
+				id={inputId}
+				name={inputName}
+				type="file"
+				multiple
+				disabled={isReadonly}
+				className="sr-only"
+				onChange={handleFileChange}
+			/>
 
 			<div className="rounded-lg border border-darknavy/10">
 				<div className="flex items-center gap-2 border-b border-darknavy/10 px-4 py-3 text-sm font-semibold text-darknavy">

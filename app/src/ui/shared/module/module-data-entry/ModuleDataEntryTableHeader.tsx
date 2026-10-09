@@ -4,6 +4,7 @@ import { ModuleDataEntryColumnHeader } from "@/app/src/ui/shared/module/module-d
 import {
   createColumnWidthStyle,
   getColumnDisplayWidth,
+  getStickyColumnLeftOffset,
   isColumnSelected,
   isDropAfter,
   type ModuleDataEntryDisplayColumn,
@@ -56,17 +57,17 @@ export function ModuleDataEntryTableHeader<TRow>({
         <th
           data-row-number-header
           className={joinClasses(
-            "sticky top-0 z-50 w-[4rem] min-w-[4rem] border border-skyblue/20 bg-skyblue/14 px-2 py-0 text-center text-darknavy shadow-sm",
-            isRowNumberColumnFixed && "left-0 z-50",
+            "sticky top-0 z-[170] w-[5rem] min-w-[5rem] max-w-[5rem] border border-skyblue/20 bg-skyblue/14 px-2 py-0 text-center text-darknavy shadow-sm",
+            isRowNumberColumnFixed && "left-0 z-[170]",
           )}
           style={{
-            ...(isRowNumberColumnFixed ? { position: "sticky", left: 0, zIndex: 60 } : {}),
+            ...(isRowNumberColumnFixed ? { left: 0, position: "sticky" as const, zIndex: 170 } : {}),
             backgroundColor: "color-mix(in srgb, var(--skyblue) 14%, var(--offwhite))",
           }}
         >
           <div className="relative flex min-h-8 w-full items-center justify-center gap-1.5">No.</div>
         </th>
-        {columns.map((column) => (
+        {columns.map((column, index) => (
           <th
             key={column.id}
             onDragEnd={onColumnDragEnd}
@@ -79,7 +80,8 @@ export function ModuleDataEntryTableHeader<TRow>({
             onDrop={() => onColumnDrop(column.id)}
             className={joinClasses(
               column.widthClassName,
-              "sticky top-0 z-50 border border-skyblue/20 bg-skyblue/14 px-3 py-0 text-darknavy shadow-sm transition-colors",
+              "sticky top-0 z-[150] border border-skyblue/20 bg-skyblue/14 px-3 py-0 text-darknavy shadow-sm transition",
+              column.stickyLeft && "z-[160]",
               isColumnSelected(selection, column.id) && "bg-[#d9f1f7] ring-2 ring-inset ring-skyblue/35",
               draggedColumnId === column.id && "opacity-60",
               columnDropTargetId === column.id &&
@@ -89,6 +91,9 @@ export function ModuleDataEntryTableHeader<TRow>({
             )}
             style={{
               ...createColumnWidthStyle(getColumnDisplayWidth(column), column.preserveWidth),
+              ...(column.stickyLeft
+                ? { left: getStickyColumnLeftOffset(columns, index), position: "sticky" as const, zIndex: 160 }
+                : {}),
               backgroundColor: isColumnSelected(selection, column.id)
                 ? "#d9f1f7"
                 : "color-mix(in srgb, var(--skyblue) 14%, var(--offwhite))",

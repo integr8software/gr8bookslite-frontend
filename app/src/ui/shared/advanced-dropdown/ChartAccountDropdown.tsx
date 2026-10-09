@@ -17,6 +17,7 @@ type ChartAccountDropdownProps = Omit<
 	valueField?: "accountName" | "accountNumber" | "id";
 	value: string;
 	accountCode?: string;
+	selectedFallbackOption?: AppAdvancedDropdownOption | null;
 	onChange: (accountId: string) => void;
 	onSelectAccount?: (account: ModuleChartAccount | null) => void;
 };
@@ -26,6 +27,7 @@ export function ChartAccountDropdown({
 	accountCode,
 	emptyMessage = "No chart accounts found.",
 	placeholder = "--Select Account--",
+	selectedFallbackOption,
 	searchPlaceholder = "Search account name or code",
 	showAccountTypeFallback = true,
 	showSelectedDetails = false,
@@ -51,7 +53,18 @@ export function ChartAccountDropdown({
 	);
 	const accountOptions = useMemo(() => createAccountOptions(flatAccounts, showAccountTypeFallback), [flatAccounts, showAccountTypeFallback]);
 	const selectedAccount = accountByValue.get(value) ?? (accountCode ? accountByValue.get(accountCode) : undefined);
-	const normalizedValue = selectedAccount?.id ?? value;
+	const isFallbackSelected = Boolean(
+		selectedFallbackOption &&
+		!selectedAccount &&
+		[value, accountCode].some((selectedValue) =>
+			selectedValue &&
+			[selectedFallbackOption.value, selectedFallbackOption.label, selectedFallbackOption.name].includes(selectedValue),
+		),
+	);
+	const visibleAccountOptions = isFallbackSelected && selectedFallbackOption
+		? [...accountOptions, { ...selectedFallbackOption, disabled: true }]
+		: accountOptions;
+	const normalizedValue = selectedAccount?.id ?? (isFallbackSelected ? selectedFallbackOption?.value ?? value : value);
 
 	function handleChange(nextValue: string | string[]) {
 		const accountValue = Array.isArray(nextValue)
@@ -67,7 +80,7 @@ export function ChartAccountDropdown({
 		<AppAdvancedDropdown
 			{...dropdownProps}
 			emptyMessage={emptyMessage}
-			options={accountOptions}
+			options={visibleAccountOptions}
 			placeholder={placeholder}
 			searchPlaceholder={searchPlaceholder}
 			showSelectedDetails={showSelectedDetails}

@@ -15,6 +15,8 @@ export type ModuleApprovalTimelineItem = {
 	timestamp?: string | null;
 };
 
+const MaxVisibleAuditTrailItems = 4;
+
 type ModuleApprovalAuditPanelProps = {
 	moduleScope?: string;
 	moduleName?: string;
@@ -28,6 +30,7 @@ type ModuleApprovalAuditPanelProps = {
 	approvalHistory?: ModuleApprovalTimelineItem[];
 	auditTrail?: ModuleApprovalTimelineItem[];
 	compact?: boolean;
+	showApprovalDetails?: boolean;
 	layout?: "default" | "three-column";
 	auditTrailTotalCount?: number;
 	auditTrailHref?: string;
@@ -45,6 +48,7 @@ export function ModuleApprovalAuditPanel({
 	remarks = "",
 	onRemarksChange,
 	compact = false,
+	showApprovalDetails = true,
 	layout = "default",
 	auditTrailTotalCount,
 	auditTrailHref,
@@ -103,7 +107,7 @@ export function ModuleApprovalAuditPanel({
 				</>
 			) : (
 				<div className="grid min-w-0 content-start gap-3 self-start">
-					{customApprovalDetails ?? approvalFields}
+					{showApprovalDetails ? (customApprovalDetails ?? approvalFields) : null}
 					<div className={`grid min-w-0 rounded-lg border border-slate-200 bg-white sm:grid-cols-2 ${compact ? "gap-3 p-3" : "gap-5 p-4 sm:p-5"}`}>
 						{approvalHistoryPanel}
 						{auditTrailPanel}
@@ -140,12 +144,14 @@ function TimelinePanel({
 	activityMarkers?: boolean;
 	auditTrailHref?: string;
 }) {
+	const visibleItems = title === "Audit Trail" ? getRecentAuditTrailItems(items) : items;
+
 	return (
 		<div className={`min-w-0 ${verticalLayout ? "" : "border-l border-slate-200 pl-4"}`}>
 			<div className={joinClasses("mb-3 border-b pb-2 font-bold", verticalLayout ? "text-base" : "text-sm", moduleAccentClassNames.iconText, "border-[rgb(var(--skyblue-rgb)/0.35)]")}>{title}</div>
-			{items.length > 0 ? (
+			{visibleItems.length > 0 ? (
 				<ol className="relative ms-3 border-s border-slate-300">
-					{items.map((item, index) => (
+					{visibleItems.map((item, index) => (
 						<li key={`${item.label}-${index}`} className={joinClasses("mb-4 ms-7 text-darknavy/65 last:mb-0", verticalLayout ? "min-h-10 text-sm leading-5" : "min-h-8 text-xs leading-4")}>
 							<span
 								className={joinClasses(
@@ -171,7 +177,7 @@ function TimelinePanel({
 					))}
 				</ol>
 			) : <div className={joinClasses("text-darknavy/45", verticalLayout ? "text-xs" : "text-[10px]")}>{emptyLabel}</div>}
-			{title === "Audit Trail" && totalCount !== undefined && totalCount > 6 && auditTrailHref ? (
+			{title === "Audit Trail" && totalCount !== undefined && totalCount > MaxVisibleAuditTrailItems && auditTrailHref ? (
 				<Link
 					href={auditTrailHref}
 					className="mt-3 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-sky-700 transition hover:bg-sky-50"
@@ -181,6 +187,19 @@ function TimelinePanel({
 			) : null}
 		</div>
 	);
+}
+
+function getRecentAuditTrailItems(items: ModuleApprovalTimelineItem[]) {
+	if (items.length <= MaxVisibleAuditTrailItems) return items;
+
+	const allItemsHaveTimestamps = items.every(
+		(item) => item.timestamp && Number.isFinite(Date.parse(item.timestamp)),
+	);
+	if (!allItemsHaveTimestamps) return items.slice(-MaxVisibleAuditTrailItems);
+
+	return [...items]
+		.sort((first, second) => Date.parse(first.timestamp!) - Date.parse(second.timestamp!))
+		.slice(-MaxVisibleAuditTrailItems);
 }
 
 function formatTimelineTimestamp(value: string) {

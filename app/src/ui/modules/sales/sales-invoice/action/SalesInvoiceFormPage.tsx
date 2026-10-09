@@ -4,7 +4,6 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { SalesInvoiceHref, SalesInvoiceModuleCode } from "@/app/src/constants/modules/sales/sales-invoice/SalesInvoiceConstants";
 import {
-  getInitialDeliveryReceipts,
   isDeliveryReceiptActiveStatus,
 } from "@/app/src/data/modules/inventory/delivery-receipt/DeliveryReceiptData";
 import { useSalesInvoiceActionForm } from "@/app/src/hooks/modules/sales/sales-invoice/useSalesInvoice";
@@ -89,7 +88,7 @@ export function SalesInvoiceFormPage() {
   }, [invoiceForm.values.projectName, invoiceForm.values.projectRef, projects]);
   const deliveryReceiptCopyRecords = useMemo<AppCopyFromRecord[]>(
     () =>
-      getInitialDeliveryReceipts()
+      invoiceForm.deliveryReceipts
         .filter((receipt) => receipt.status === "Posted" && isDeliveryReceiptActiveStatus(receipt.status))
         .map((receipt) => ({
           documentDate: receipt.documentDate,
@@ -99,7 +98,7 @@ export function SalesInvoiceFormPage() {
           source: "Delivery Receipt",
           sourceNo: receipt.transactionNo,
         })),
-    [],
+    [invoiceForm.deliveryReceipts],
   );
 
   if (invoiceForm.isLoading) return null;
@@ -185,10 +184,10 @@ export function SalesInvoiceFormPage() {
                   {
                     moduleRefNo: invoiceForm.values.drNo,
                     sourceModule: "Delivery Receipt",
-                    referenceDate: getInitialDeliveryReceipts().find((record) => record.transactionNo === invoiceForm.values.drNo)
+                    referenceDate: invoiceForm.deliveryReceipts.find((record) => record.transactionNo === invoiceForm.values.drNo)
                       ?.documentDate,
                     onView: () => {
-                      const receipt = getInitialDeliveryReceipts().find((record) => record.transactionNo === invoiceForm.values.drNo);
+                      const receipt = invoiceForm.deliveryReceipts.find((record) => record.transactionNo === invoiceForm.values.drNo);
                       if (receipt) router.push(`${DeliveryReceiptHref}/view/${receipt.id}`);
                     },
                   },

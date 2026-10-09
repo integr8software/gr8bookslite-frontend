@@ -26,6 +26,7 @@ import {
   PurchasingAccountingDefaultVisibleColumnIds,
   PurchasingAccountingProtectedColumnIds,
 } from "@/app/src/ui/modules/purchasing/shared/PurchasingAccountingEntryColumns";
+import { TransactionTotalsSummary } from "@/app/src/ui/shared/transaction-setup/TransactionTotalsSummary";
 
 type PurchaseRequestEntrySectionProps = {
   tab?: PurchasingEntryTab;
@@ -35,6 +36,7 @@ type PurchaseRequestEntrySectionProps = {
   itemDescriptionOptions: ItemRecord[];
   isReadonly: boolean;
   purchaseType?: string;
+  currency: string;
   responsibilityCenters: ResponsibilityCenter[];
   rows: PurchaseRequestItem[];
   serviceDescriptionOptions: ServiceMaintenanceOptionResponseDto[];
@@ -50,6 +52,7 @@ export function PurchaseRequestEntrySection({
   itemDescriptionOptions,
   isReadonly,
   purchaseType,
+  currency,
   responsibilityCenters,
   serviceDescriptionOptions,
   onAccountingRowsChange,
@@ -60,6 +63,7 @@ export function PurchaseRequestEntrySection({
   const [visibleAccountingColumnIds, setVisibleAccountingColumnIds] = useState<PurchasingAccountingColumnId[]>([
     ...PurchasingAccountingDefaultVisibleColumnIds,
   ]);
+  const [visibleLineColumnIds, setVisibleLineColumnIds] = useState<string[] | null>(null);
   const isServices = purchaseType?.toLowerCase() === "services";
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<PurchaseRequestItem>) => {
@@ -85,6 +89,10 @@ export function PurchaseRequestEntrySection({
       ),
     [isReadonly, itemDescriptionOptions, purchaseType, responsibilityCenters, serviceDescriptionOptions, updateEntry],
   );
+  const visibleColumns = useMemo(
+    () => (visibleLineColumnIds === null ? columns : columns.filter((column) => visibleLineColumnIds.includes(column.id))),
+    [columns, visibleLineColumnIds],
+  );
   const totalCost = useMemo(() => rows.reduce((total, row) => total + (Number(row.quantity) || 0) * (Number(row.cost) || 0), 0), [rows]);
   const accountingColumns = useMemo(
     () => createPurchasingAccountingEntryColumns(isReadonly, updateAccountingEntry),
@@ -98,19 +106,19 @@ export function PurchaseRequestEntrySection({
     () =>
       columns.map((column) => ({
         id: column.id,
-        isHideable: !["itemCode", "description", "quantity"].includes(column.id),
-        isVisible: true,
+        isVisible: visibleLineColumnIds === null || visibleLineColumnIds.includes(column.id),
         label: column.header,
         width: column.width,
         widthMode: column.widthMode,
       })),
-    [columns],
+    [columns, visibleLineColumnIds],
   );
 
   if (activeTab === "accounting") {
     return (
       <ModuleDataEntry
         isSquare
+        isRowNumberColumnFixed
         columns={visibleAccountingColumns}
         columnOptions={createAccountingColumnOptions(accountingColumns, visibleAccountingColumnIds)}
         description=""
@@ -210,34 +218,66 @@ export function PurchaseRequestEntrySection({
   }
 
   return (
-    <ModuleDataEntry
-      isSquare
-      stickySummaryRow
-      columns={columns}
-      columnOptions={columnOptions}
-      description=""
-      emptyRowLabel="purchase request row"
-      error={error}
-      exportOptions={[...EntryExportOptions]}
-      isDraggable
-      isReadonly={isReadonly}
-      rows={rows}
-      summaryCells={{ cost: formatPurchaseRequestCurrency(totalCost) }}
-      summaryRowHeader="Totals"
-      title="Purchase Request Details"
-      onAddRows={addRows}
-      onAutoColumnWidth={() => undefined}
-      onClearRows={clearRows}
-      onDuplicateRow={duplicateRow}
-      onFitColumnWidth={() => undefined}
-      onImport={() => undefined}
-      onInsertRow={insertRow}
-      onMoveRow={moveRow}
-      onRemoveRow={removeRow}
-      onToggleColumnVisibility={() => undefined}
-      onUpdateColumnHeader={() => undefined}
-      onUpdateColumnWidth={() => undefined}
-    />
+    <section className="grid gap-3">
+      <ModuleDataEntry
+        isSquare
+        isRowNumberColumnFixed
+        stickySummaryRow
+        columns={visibleColumns}
+        columnOptions={columnOptions}
+        description=""
+        emptyRowLabel="purchase request row"
+        error={error}
+        exportOptions={[...EntryExportOptions]}
+        isDraggable
+        isReadonly={isReadonly}
+        rows={rows}
+        summaryCells={{ cost: formatPurchaseRequestCurrency(totalCost) }}
+        summaryRowHeader="Totals"
+        title="Purchase Request Details"
+        onAddRows={addRows}
+        onAutoColumnWidth={() => undefined}
+        onClearRows={clearRows}
+        onDuplicateRow={duplicateRow}
+        onFitColumnWidth={() => undefined}
+        onImport={() => undefined}
+        onInsertRow={insertRow}
+        onMoveRow={moveRow}
+        onRemoveRow={removeRow}
+        onResetColumns={() => setVisibleLineColumnIds(null)}
+        onToggleColumnVisibility={(columnId, isVisible) =>
+          setVisibleLineColumnIds((current) => {
+            const currentIds = current ?? columns.map((column) => column.id);
+            const column = columns.find((candidate) => candidate.id === columnId);
+
+            if (!column || (!isVisible && currentIds.length <= 1)) {
+              return current;
+            }
+
+            const nextIds = isVisible
+              ? currentIds.includes(columnId)
+                ? currentIds
+                : [...currentIds, columnId]
+              : currentIds.filter((id) => id !== columnId);
+
+            if (nextIds.length === 0) {
+              return current;
+            }
+
+            const orderedIds = columns.map((candidate) => candidate.id).filter((id) => nextIds.includes(id));
+            return orderedIds.length === columns.length ? null : orderedIds;
+          })
+        }
+        onUpdateColumnHeader={() => undefined}
+        onUpdateColumnWidth={() => undefined}
+      />
+      <TransactionTotalsSummary
+        title="Purchase Request Totals"
+        rows={[{ label: "Subtotal (Gross)", value: `${currency} ${formatPurchaseRequestCurrency(totalCost)}` }]}
+        totalLabel="Total PR Amount"
+        totalValue={`${currency} ${formatPurchaseRequestCurrency(totalCost)}`}
+      />
+    </section>
   );
 }
 

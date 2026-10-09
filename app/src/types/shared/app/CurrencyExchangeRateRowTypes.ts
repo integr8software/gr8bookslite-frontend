@@ -9,4 +9,5 @@ export type CurrencyExchangeRateRowProps = {
   exchangeRateControlId?: string;
   exchangeRateError?: string;
   exchangeRateLabel?: string;
+  fixedExchangeRateLabelColumn?: boolean;
 };

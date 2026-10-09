@@ -23,7 +23,6 @@ type ModuleReferenceTableProps = {
 
 const columns = [
   { id: "moduleRefNo", label: "Module Ref No.", className: "min-w-[12rem]" },
-  { id: "otherRefNo", label: "Other Ref No.", className: "min-w-[10rem]" },
   { id: "sourceModule", label: "Source Module", className: "min-w-[12rem]" },
   { id: "referenceDate", label: "Reference Date", className: "min-w-[10rem]" },
   { id: "view", label: "View", className: "min-w-[6rem]" },
@@ -81,9 +80,6 @@ export function ModuleReferenceTable({
                           row.displayRefNo || row.moduleRefNo
                         )}
                       </div>
-                    </td>
-                    <td className="app-theme-field border p-0 align-middle">
-                      <div className="flex h-8 items-center px-3">{row.otherRefNo || "-"}</div>
                     </td>
                     <td className="app-theme-field border p-0 align-middle">
                       <div className="flex h-8 items-center px-3">{row.sourceModule || "-"}</div>

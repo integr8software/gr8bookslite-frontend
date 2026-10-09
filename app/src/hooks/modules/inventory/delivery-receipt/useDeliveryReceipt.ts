@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	getCoreRowModel,
 	getPaginationRowModel,
@@ -16,15 +17,23 @@ import {
 	createDeliveryReceiptFormValues,
 	createDeliveryReceiptFormValuesFromRecord,
 	createDeliveryReceiptRecordFromForm,
-	getInitialDeliveryReceipts,
-	writeStoredDeliveryReceipts,
 } from "@/app/src/data/modules/inventory/delivery-receipt/DeliveryReceiptData";
 import {
-	createPickListFormValuesFromRecord,
-	getInitialPickLists,
-} from "@/app/src/data/modules/inventory/pick-list/PickListData";
+	createDeliveryReceipt,
+	fetchDeliveryReceipt,
+	fetchDeliveryReceipts,
+	updateDeliveryReceipt,
+	updateDeliveryReceiptStatus,
+} from "@/app/src/services/modules/inventory/delivery-receipt/DeliveryReceiptApi";
+import { DeliveryReceiptQueryKeys } from "@/app/src/services/modules/inventory/delivery-receipt/DeliveryReceiptQueryKeys";
 import type { SalesOrderRecord } from "@/app/src/types/modules/sales/sales-order/SalesOrderTypes";
 import { DeliveryReceiptStatusFilters } from "@/app/src/constants/modules/inventory/delivery-receipt/DeliveryReceiptConstants";
+import { useTransactionNumberSetupStore } from "@/app/src/hooks/modules/system-administration/transaction-number-setup/useTransactionNumberSetup";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import {
+	getNextPurchaseTransactionNumberPreview,
+	getPurchaseTransactionNumberSetup,
+} from "@/app/src/services/modules/purchasing/PurchaseTransactionNumbering";
 import type {
 	DeliveryReceiptActionMode,
 	DeliveryReceiptAccountingEntry,
@@ -40,49 +49,71 @@ type DeliveryReceiptStoreState = {
 	isLoading: boolean;
 	lastSyncedAt: number;
 	receipts: DeliveryReceiptRecord[];
+	addReceipt: (values: DeliveryReceiptFormValues, branchUnitId: number) => Promise<DeliveryReceiptRecord>;
+	updateReceipt: (record: DeliveryReceiptRecord, branchUnitId: number) => Promise<DeliveryReceiptRecord>;
 	updateReceiptStatus: (
 		receipt: DeliveryReceiptRecord,
 		status: DeliveryReceiptStatus,
-	) => void;
+	) => Promise<void>;
 };
 
 export function useDeliveryReceiptStore<TSelected = DeliveryReceiptStoreState>(
 	selector?: (state: DeliveryReceiptStoreState) => TSelected,
 ) {
-	const [receipts, setReceipts] = useState(getInitialDeliveryReceipts);
-	const [lastSyncedAt] = useState(() => Date.now());
-	const updateReceiptStatus = useCallback(
-		(receipt: DeliveryReceiptRecord, status: DeliveryReceiptStatus) => {
-			setReceipts((currentReceipts) =>
-				persistDeliveryReceipts(
-					currentReceipts.map((currentReceipt) =>
-						currentReceipt.id === receipt.id
-							? {
-									...currentReceipt,
-									formValues: currentReceipt.formValues
-										? {
-												...currentReceipt.formValues,
-												status,
-											}
-										: currentReceipt.formValues,
-									status,
-								}
-							: currentReceipt,
-					),
-				),
-			);
-			toast.success(`Delivery receipt marked as ${status}.`);
+	const queryClient = useQueryClient();
+	const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+	const queryKey = DeliveryReceiptQueryKeys.receipts(activeCompanyId);
+	const receiptsQuery = useQuery({
+		queryKey,
+		queryFn: fetchDeliveryReceipts,
+		enabled: activeCompanyId !== null,
+	});
+	const createMutation = useMutation({
+		mutationFn: ({ values, branchUnitId }: { values: DeliveryReceiptFormValues; branchUnitId: number }) =>
+			createDeliveryReceipt(values, branchUnitId),
+		onSuccess: (saved) => {
+			queryClient.setQueryData<DeliveryReceiptRecord[]>(queryKey, (current = []) => [saved, ...current]);
 		},
-		[],
+	});
+	const updateMutation = useMutation({
+		mutationFn: ({ record, branchUnitId }: { record: DeliveryReceiptRecord; branchUnitId: number }) =>
+			updateDeliveryReceipt(record, branchUnitId),
+		onSuccess: (saved) => {
+			queryClient.setQueryData<DeliveryReceiptRecord[]>(queryKey, (current = []) =>
+				current.map((receipt) => (receipt.id === saved.id ? saved : receipt)),
+			);
+		},
+	});
+	const statusMutation = useMutation({
+		mutationFn: ({ id, status }: { id: string; status: DeliveryReceiptStatus }) =>
+			updateDeliveryReceiptStatus(id, status),
+		onSuccess: (saved) => {
+			queryClient.setQueryData<DeliveryReceiptRecord[]>(queryKey, (current = []) =>
+				current.map((receipt) => (receipt.id === saved.id ? saved : receipt)),
+			);
+		},
+	});
+	const updateReceiptStatus = useCallback(
+		async (receipt: DeliveryReceiptRecord, status: DeliveryReceiptStatus) => {
+			try {
+				await statusMutation.mutateAsync({ id: receipt.id, status });
+				toast.success(`Delivery receipt marked as ${status}.`);
+			} catch {
+				toast.error("Could not update delivery receipt status.");
+			}
+		},
+		[statusMutation],
 	);
 	const state = useMemo<DeliveryReceiptStoreState>(
 		() => ({
-			isLoading: false,
-			lastSyncedAt,
-			receipts,
+			isLoading: receiptsQuery.isLoading,
+			lastSyncedAt: receiptsQuery.dataUpdatedAt,
+			receipts: receiptsQuery.data ?? [],
+			addReceipt: (values, branchUnitId) => createMutation.mutateAsync({ values, branchUnitId }),
+			updateReceipt: (record, branchUnitId) => updateMutation.mutateAsync({ record, branchUnitId }),
 			updateReceiptStatus,
 		}),
-		[lastSyncedAt, receipts, updateReceiptStatus],
+		[createMutation, receiptsQuery.data, receiptsQuery.dataUpdatedAt, receiptsQuery.isLoading, updateMutation, updateReceiptStatus],
 	);
 
 	return selector ? selector(state) : (state as TSelected);
@@ -93,19 +124,86 @@ export function useDeliveryReceiptActionForm(
 	recordId?: string,
 	onSaved?: (record: DeliveryReceiptRecord) => void,
 ) {
-	const initialRecord =
-		mode === "add"
-			? null
-			: getInitialDeliveryReceipts().find(
-					(receipt) => receipt.id === recordId,
-				) ?? null;
-	const [loadedRecord, setLoadedRecord] =
-		useState<DeliveryReceiptRecord | null>(initialRecord);
-	const [values, setValues] = useState<DeliveryReceiptFormValues>(() =>
-		initialRecord
-			? createDeliveryReceiptFormValuesFromRecord(initialRecord)
-			: createDeliveryReceiptFormValues(),
+	const receiptStore = useDeliveryReceiptStore();
+	const transactionNumberState = useTransactionNumberSetupStore();
+	const activeBranchId = useAppStore((state) => state.activeBranchId);
+	const deliveryReceiptNumberSetup = useMemo(
+		() => getPurchaseTransactionNumberSetup(transactionNumberState.setups, "DR", activeBranchId),
+		[activeBranchId, transactionNumberState.setups],
 	);
+	const temporaryTransactionNumberPreview = getNextPurchaseTransactionNumberPreview(deliveryReceiptNumberSetup);
+	const isTransactionNumberReadonly = mode === "add" && deliveryReceiptNumberSetup?.inputMode === "Auto";
+	const lastAppliedTemporaryNumberRef = useRef(temporaryTransactionNumberPreview);
+	const isSubmittingRef = useRef(false);
+	const [loadedRecord, setLoadedRecord] = useState<DeliveryReceiptRecord | null>(null);
+	const [isRecordMissing, setIsRecordMissing] = useState(false);
+	const [isLoading, setIsLoading] = useState(mode !== "add");
+	const [values, setValues] = useState<DeliveryReceiptFormValues>(() =>
+		createDeliveryReceiptFormValues(temporaryTransactionNumberPreview),
+	);
+
+	useEffect(() => {
+		if (mode === "add") {
+			setLoadedRecord(null);
+			setIsRecordMissing(false);
+			setIsLoading(false);
+			return;
+		}
+		if (!recordId) {
+			setIsRecordMissing(true);
+			setIsLoading(false);
+			return;
+		}
+		let cancelled = false;
+		setIsLoading(true);
+		setIsRecordMissing(false);
+		void fetchDeliveryReceipt(recordId)
+			.then((record) => {
+				if (cancelled) return;
+				setLoadedRecord(record);
+				setValues(createDeliveryReceiptFormValuesFromRecord(record));
+			})
+			.catch(() => {
+				if (!cancelled) setIsRecordMissing(true);
+			})
+			.finally(() => {
+				if (!cancelled) setIsLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [mode, recordId]);
+
+	useEffect(() => {
+		if (mode !== "add") return;
+
+		setValues((current) => {
+			if (
+				current.transactionNo &&
+				current.transactionNo !== lastAppliedTemporaryNumberRef.current &&
+				deliveryReceiptNumberSetup?.inputMode !== "Auto"
+			) {
+				return current;
+			}
+
+			const previousPreview = lastAppliedTemporaryNumberRef.current;
+			lastAppliedTemporaryNumberRef.current = temporaryTransactionNumberPreview;
+			if (current.transactionNo === temporaryTransactionNumberPreview) return current;
+
+			return {
+				...current,
+				transactionNo: temporaryTransactionNumberPreview,
+				accountingEntries: current.accountingEntries.map((entry) => ({
+					...entry,
+					particulars:
+						!entry.particulars || entry.particulars === previousPreview
+							? current.soNo || temporaryTransactionNumberPreview
+							: entry.particulars,
+					refNo: !entry.refNo || entry.refNo === previousPreview ? temporaryTransactionNumberPreview : entry.refNo,
+				})),
+			};
+		});
+	}, [deliveryReceiptNumberSetup?.inputMode, mode, temporaryTransactionNumberPreview]);
 
 	function updateField<Key extends keyof DeliveryReceiptFormValues>(
 		key: Key,
@@ -159,66 +257,12 @@ export function useDeliveryReceiptActionForm(
 			return;
 		}
 
-		const selectedPickLists = getInitialPickLists().filter((pickList) =>
-			recordIds.includes(`pick-list:${pickList.id}`) || recordIds.includes(pickList.id),
-		);
-
-		if (selectedPickLists.length === 0) {
-			toast.error("Select at least one pick list to copy.");
-			return;
-		}
-
-		const pickListValues = selectedPickLists.map(createPickListFormValuesFromRecord);
-		const pickListLines = pickListValues.flatMap((pickList) =>
-			pickList.lineEntries.filter(
-				(lineEntry) =>
-					lineEntry.soNo.trim() ||
-					lineEntry.itemCode.trim() ||
-					lineEntry.itemName.trim() ||
-					lineEntry.plQuantity.trim(),
-			),
-		);
-		const firstPickList = pickListValues[0];
-
-		setValues((current) => ({
-			...current,
-			deliveryDate: firstPickList.deliveryDate || current.deliveryDate,
-			documentDate: firstPickList.documentDate || current.documentDate,
-			driverName: firstPickList.driverName || current.driverName,
-			plateNo: firstPickList.plateNo || current.plateNo,
-			remarks: firstPickList.remarks || current.remarks,
-			soNo:
-				pickListLines.find((lineEntry) => lineEntry.soNo.trim())?.soNo ||
-				current.soNo,
-			vceCode: firstPickList.partyCode || current.vceCode,
-			vceName: firstPickList.partyName || current.vceName,
-			billToCode: firstPickList.partyCode || current.billToCode,
-			billToName: firstPickList.partyName || current.billToName,
-			lineEntries:
-				pickListLines.length > 0
-					? pickListLines.map((lineEntry) =>
-							createBlankDeliveryReceiptLineEntry({
-								itemCode: lineEntry.itemCode,
-								barcode: lineEntry.barcode,
-								name: lineEntry.itemName,
-								description: lineEntry.soNo,
-								quantity: lineEntry.plQuantity,
-								uom: lineEntry.uom,
-								expirationDate: lineEntry.expirationDate,
-								lotNo: lineEntry.lotNo,
-								color: lineEntry.color,
-								brand: lineEntry.brand,
-								size: lineEntry.size,
-								model: lineEntry.model,
-								binNo: lineEntry.binNo,
-							}),
-						)
-					: current.lineEntries,
-		}));
-		toast.success("Pick list copied to delivery receipt.");
+		toast.error("Select an approved Sales Order to copy to this Delivery Receipt.");
 	}, []);
 
-	function submitReceipt() {
+	async function submitReceipt() {
+		if (isSubmittingRef.current) return;
+
 		const validation = validateDeliveryReceiptForm(values);
 
 		if (!validation.isValid) {
@@ -226,25 +270,35 @@ export function useDeliveryReceiptActionForm(
 			return;
 		}
 
-		const nextRecord = createDeliveryReceiptRecordFromForm(
-			values,
-			mode === "edit" ? loadedRecord ?? undefined : undefined,
-		);
-		const nextReceipts = upsertDeliveryReceiptRecord(nextRecord);
-
-		writeStoredDeliveryReceipts(nextReceipts);
-		setLoadedRecord(nextRecord);
-		toast.success(
-			mode === "edit"
-				? "Delivery receipt updated."
-				: "Delivery receipt saved.",
-		);
-		onSaved?.(nextRecord);
+		isSubmittingRef.current = true;
+		try {
+			if (activeBranchId == null) {
+				throw new Error("Select an active branch before saving a Delivery Receipt.");
+			}
+			const savedRecord =
+				mode === "edit" && loadedRecord
+					? await receiptStore.updateReceipt(
+							createDeliveryReceiptRecordFromForm(values, loadedRecord),
+							activeBranchId,
+						)
+					: await receiptStore.addReceipt(values, activeBranchId);
+			const valuesToSave = createDeliveryReceiptFormValuesFromRecord(savedRecord);
+			setLoadedRecord(savedRecord);
+			setValues(valuesToSave);
+			toast.success(mode === "edit" ? "Delivery receipt updated." : "Delivery receipt saved.");
+			onSaved?.(savedRecord);
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Could not save the delivery receipt.");
+		} finally {
+			isSubmittingRef.current = false;
+		}
 	}
 
 	return {
 		copyFromSources,
-		isRecordMissing: mode !== "add" && !initialRecord,
+		isRecordMissing,
+		isLoading,
+		isTransactionNumberReadonly,
 		submitReceipt,
 		updateField,
 		updateAccountingEntries,
@@ -393,29 +447,6 @@ export function useDeliveryReceiptTable(receipts: DeliveryReceiptRecord[]) {
 		statusFilter,
 		table,
 	};
-}
-
-function persistDeliveryReceipts(receipts: DeliveryReceiptRecord[]) {
-	writeStoredDeliveryReceipts(receipts);
-
-	return receipts;
-}
-
-function upsertDeliveryReceiptRecord(record: DeliveryReceiptRecord) {
-	const currentReceipts = getInitialDeliveryReceipts();
-	const existingIndex = currentReceipts.findIndex(
-		(receipt) => receipt.id === record.id,
-	);
-
-	if (existingIndex === -1) {
-		return persistDeliveryReceipts([record, ...currentReceipts]);
-	}
-
-	return persistDeliveryReceipts(
-		currentReceipts.map((receipt) =>
-			receipt.id === record.id ? record : receipt,
-		),
-	);
 }
 
 function isDateInRange(value: string, range: DateRangeValue) {

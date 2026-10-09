@@ -7,7 +7,7 @@ export const PurchaseOrderStorageKey = "gr8books.purchaseOrders";
 export const PurchaseOrderTablePaginationStorageKey =
 	"purchasing.purchase-order";
 
-export const PurchaseOrderTypeOptions = ["Goods", "Services", "Assets"] as const;
+export const PurchaseOrderTypeOptions = ["Goods", "Services", "Mixed", "Assets"] as const;
 
 export const PurchaseOrderCurrencyOptions = ["PHP", "USD", "JPY", "EUR"] as const;
 

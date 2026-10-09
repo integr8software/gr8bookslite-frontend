@@ -1,14 +1,12 @@
-import type { DeliveryReceiptFormValues } from "@/app/src/types/modules/inventory/delivery-receipt/DeliveryReceiptTypes";
+import type {
+	DeliveryReceiptDetailsSection,
+	DeliveryReceiptFormValues,
+} from "@/app/src/types/modules/inventory/delivery-receipt/DeliveryReceiptTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import { DeliveryReceiptCustomerFields } from "@/app/src/ui/modules/inventory/delivery-receipt/action/DeliveryReceiptCustomerFields";
 import { DeliveryReceiptDeliveryFields } from "@/app/src/ui/modules/inventory/delivery-receipt/action/DeliveryReceiptDeliveryFields";
 import type { DeliveryReceiptFieldUpdater } from "@/app/src/ui/modules/inventory/delivery-receipt/action/DeliveryReceiptFieldControls";
 import { DeliveryReceiptFileAttachmentFields } from "@/app/src/ui/modules/inventory/delivery-receipt/action/DeliveryReceiptFileAttachmentFields";
-
-export type DeliveryReceiptDetailsSection =
-	| "customer"
-	| "delivery"
-	| "attachment";
 
 type DeliveryReceiptDetailsFormProps = {
 	isReadonly: boolean;
@@ -67,9 +65,7 @@ export function DeliveryReceiptDetailsForm({
 				<DeliveryReceiptFileAttachmentFields
 					attachments={values.attachments ?? []}
 					isReadonly={isReadonly}
-					onAttachmentsChange={(attachments) =>
-						onUpdateField("attachments", attachments)
-					}
+					onAttachmentsChange={(attachments) => onUpdateField("attachments", attachments)}
 				/>
 			) : null}
 		</div>

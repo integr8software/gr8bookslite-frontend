@@ -3,12 +3,7 @@ import type { ModuleFileAttachment } from "@/app/src/types/shared/module/ModuleF
 
 export type DeliveryReceiptActionMode = "add" | "edit" | "view";
 
-export type DeliveryReceiptStatus =
-	| "Cancelled"
-	| "Disapproved"
-	| "Draft"
-	| "For Approval"
-	| "Posted";
+export type DeliveryReceiptStatus = "Cancelled" | "Disapproved" | "Draft" | "For Approval" | "Posted";
 
 export type DeliveryReceiptAccountingColumnId =
 	| "accountCode"
@@ -24,6 +19,8 @@ export type DeliveryReceiptAccountingColumnId =
 	| "vatType";
 
 export type DeliveryReceiptEntryTab = "accounting" | "delivery";
+
+export type DeliveryReceiptDetailsSection = "customer" | "delivery" | "attachment";
 
 export type DeliveryReceiptRecord = {
 	id: string;

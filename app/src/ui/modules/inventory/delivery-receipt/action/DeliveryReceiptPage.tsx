@@ -2,10 +2,10 @@
 
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { DeliveryReceiptHref } from "@/app/src/constants/modules/inventory/delivery-receipt/DeliveryReceiptConstants";
 import { useDeliveryReceiptActionForm } from "@/app/src/hooks/modules/inventory/delivery-receipt/useDeliveryReceipt";
+import { useDeliveryReceiptPageLookups } from "@/app/src/hooks/modules/inventory/delivery-receipt/useDeliveryReceiptPageLookups";
 import type { DeliveryReceiptActionMode } from "@/app/src/types/modules/inventory/delivery-receipt/DeliveryReceiptTypes";
 import { DeliveryReceiptDetailsForm } from "@/app/src/ui/modules/inventory/delivery-receipt/action/DeliveryReceiptContent";
 import { DeliveryReceiptFormHeader } from "@/app/src/ui/modules/inventory/delivery-receipt/action/DeliveryReceiptPageHeader";
@@ -17,22 +17,10 @@ import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup
 import { SalesOrderHref } from "@/app/src/constants/modules/sales/sales-order/SalesOrderConstants";
 import { SalesInvoiceHref } from "@/app/src/constants/modules/sales/sales-invoice/SalesInvoiceConstants";
 import { useSalesOrderStore } from "@/app/src/hooks/modules/sales/sales-order/useSalesOrder";
-import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
-import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
-import { createProjectNameLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
-import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import { ModuleReferenceTable } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
 import { ModuleTransactionTracker } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionTracker";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
-import { useWarehousesStore } from "@/app/src/hooks/modules/warehouse-management/warehouses/useWarehouses";
-import { useTermsMaintenanceStore } from "@/app/src/hooks/modules/financial-maintenance/terms-maintenance/useTermsMaintenance";
-import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
-import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
-import { fetchUnitsOfMeasurement } from "@/app/src/services/modules/item-management/unit-of-measurement/UnitOfMeasurementApi";
-import { UnitOfMeasurementQueryKeys } from "@/app/src/services/modules/item-management/unit-of-measurement/UnitOfMeasurementQueryKeys";
-import { useTaxDefinitionOptions } from "@/app/src/hooks/shared/tax/useTaxDefinitionOptions";
-import { useTaxes } from "@/app/src/hooks/shared/tax/useTaxOptions";
 
 export function DeliveryReceiptActionPage() {
   const params = useParams<{ recordId?: string }>();
@@ -43,25 +31,24 @@ export function DeliveryReceiptActionPage() {
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const { isFetching: salesOrdersAreFetching, orders: salesOrders } = useSalesOrderStore();
-  const parties = usePartyManagementStore((state) => state.records);
-  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-  const { warehouses } = useWarehousesStore();
-  const { terms } = useTermsMaintenanceStore();
-  const responsibilityCentersQuery = useResponsibilityCenterLookup({ status: "Active" });
-  const unitsQuery = useQuery({
-    enabled: activeCompanyId !== null,
-    queryKey: UnitOfMeasurementQueryKeys.list(),
-    queryFn: fetchUnitsOfMeasurement,
-    retry: false,
-  });
-  const taxDefinitionOptions = useTaxDefinitionOptions({ transactionScope: "SALE" });
-  const taxCodesQuery = useTaxes();
-  const projectOptionsQuery = useProjectMaintenanceLookup();
   const [sourceSalesOrderId, setSourceSalesOrderId] = useState<string | null>(null);
   const appliedSourceOrderRef = useRef<string | null>(null);
   const receiptForm = useDeliveryReceiptActionForm(mode, recordId, (savedReceipt) => {
     router.replace(`${DeliveryReceiptHref}/view/${savedReceipt.id}`);
   });
+  const {
+    parties,
+    partyOptions,
+    projectRecords,
+    projectOptions,
+    warehouseOptions,
+    termOptions,
+    responsibilityCenterOptions,
+    uomOptions,
+    vatTypeOptions,
+    atcCodeOptions,
+    hasNoActiveUnits,
+  } = useDeliveryReceiptPageLookups(receiptForm.values);
   const copySalesOrderRef = useRef(receiptForm.copyFromSources);
   const copyFromRecords = useMemo<AppCopyFromRecord[]>(() => {
     const salesOrderRecords = salesOrders
@@ -78,88 +65,6 @@ export function DeliveryReceiptActionPage() {
   const referencedOrder = useMemo(
     () => salesOrders.find((order) => order.transNo === receiptForm.values.soNo),
     [receiptForm.values.soNo, salesOrders],
-  );
-  const partyOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    const options = parties
-      .filter((party) => party.status === "Active" && party.partyCodeNo.trim())
-      .map((party) => ({
-        label: party.partyCodeNo,
-        name: getPartyDisplayName(party),
-        selectedDetails: party.partyCodeNo,
-        value: party.partyCodeNo,
-      }));
-
-    const code = receiptForm.values.vceCode.trim();
-    const name = receiptForm.values.vceName.trim();
-    if (name && !options.some((option) => option.value === (code || name))) {
-      options.unshift({
-        label: code,
-        name,
-        selectedDetails: code,
-        value: code || name,
-      });
-    }
-
-    return options;
-  }, [parties, receiptForm.values.vceCode, receiptForm.values.vceName]);
-  const projectOptions = useMemo(
-    () =>
-      createProjectNameLookupOptions({
-        currentProjectCode: receiptForm.values.projectRef,
-        currentProjectName: receiptForm.values.projectName,
-        options: projectOptionsQuery.data ?? [],
-      }),
-    [receiptForm.values.projectName, receiptForm.values.projectRef, projectOptionsQuery.data],
-  );
-  const warehouseOptions = useMemo<AppAdvancedDropdownOption[]>(
-    () => [
-      { name: "--Select Warehouse--", value: "" },
-      ...warehouses
-        .filter((warehouse) => warehouse.status === "Active")
-        .map((warehouse) => ({ name: warehouse.name, value: warehouse.name, label: warehouse.code })),
-    ],
-    [warehouses],
-  );
-  const termOptions = useMemo<AppAdvancedDropdownOption[]>(
-    () => [
-      { name: "--Select Terms--", value: "" },
-      ...terms.filter((term) => term.status === "Active").map((term) => ({ name: term.name, value: term.name })),
-    ],
-    [terms],
-  );
-  const responsibilityCenterOptions = useMemo<AppAdvancedDropdownOption[]>(
-    () => (responsibilityCentersQuery.data ?? []).map((center) => ({
-      name: center.name,
-      label: center.code,
-      value: center.code,
-      selectedDetails: center.code,
-    })),
-    [responsibilityCentersQuery.data],
-  );
-  const uomOptions = useMemo<AppAdvancedDropdownOption[]>(
-    () => (unitsQuery.data?.records ?? []).filter((unit) => unit.status === "Active").map((unit) => ({
-      name: unit.symbol,
-      value: unit.symbol,
-      label: unit.name,
-    })),
-    [unitsQuery.data?.records],
-  );
-  const vatTypeOptions = useMemo<AppAdvancedDropdownOption[]>(
-    () => taxDefinitionOptions.options.map((option) => ({ ...option, value: option.value })),
-    [taxDefinitionOptions.options],
-  );
-  const atcCodeOptions = useMemo<AppAdvancedDropdownOption[]>(
-    () => {
-      const uniqueCodes = new Map<string, AppAdvancedDropdownOption>();
-      for (const tax of taxCodesQuery.data ?? []) {
-        const code = tax.officialAtcCode?.trim() || "";
-        if (code && !uniqueCodes.has(code)) {
-          uniqueCodes.set(code, { name: tax.taxDescription || code, label: code, value: code });
-        }
-      }
-      return [...uniqueCodes.values()];
-    },
-    [taxCodesQuery.data],
   );
 
   function selectParty(partyCode: string) {
@@ -188,7 +93,7 @@ export function DeliveryReceiptActionPage() {
   }
 
   function selectProject(projectName: string) {
-    const project = (projectOptionsQuery.data ?? []).find((record) => record.projectName.toLowerCase() === projectName.toLowerCase());
+    const project = projectRecords.find((record) => record.projectName.toLowerCase() === projectName.toLowerCase());
     const option = projectOptions.find((record) => record.value === projectName);
     receiptForm.updateField("projectName", projectName);
     receiptForm.updateField("projectRef", project?.projectCode ?? option?.label ?? "");
@@ -297,6 +202,11 @@ export function DeliveryReceiptActionPage() {
           }
         />
         <ModuleSection number={4} title="Delivery Details" collapsible flush>
+          {hasNoActiveUnits ? (
+            <p role="status" className="px-4 pt-3 text-sm text-darknavy/60">
+              No active units of measurement are available. Add an active unit to choose a UOM.
+            </p>
+          ) : null}
           <DeliveryReceiptEntrySection
             entryView="delivery"
             isReadonly={isReadonly}

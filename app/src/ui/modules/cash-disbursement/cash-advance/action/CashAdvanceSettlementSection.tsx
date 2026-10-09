@@ -1,18 +1,15 @@
 "use client";
+import { useCashAdvanceSettlement } from "@/app/src/hooks/modules/cash-disbursement/cash-advance/useCashAdvanceSettlement";
+import type { LiquidationStatus, SettlementPurpose } from "@/app/src/types/modules/cash-disbursement/cash-advance/CashAdvanceSettlementTypes";
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import toast from "react-hot-toast";
+
 import { CashVoucherAddLink, getCashVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { DisbursementVoucherAddLink, getDisbursementVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { AcknowledgementReceiptHref } from "@/app/src/constants/modules/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
-import { fetchPostingAccountLookupOptions } from "@/app/src/services/modules/financial-maintenance/charts-of-accounts/ChartOfAccountsLookupApi";
-import {
-  cancelCashAdvanceRelease, closeCashAdvanceSettlement, createCashAdvanceLiquidation, fetchCashAdvanceSettlement,
-  linkCashAdvanceSettlementDocument, reopenCashAdvanceForReconciliation, transitionCashAdvanceLiquidation, updateCashAdvanceLiquidation,
-  type LiquidationStatus, type SettlementPurpose,
-} from "@/app/src/services/modules/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
+
+import { cancelCashAdvanceRelease, closeCashAdvanceSettlement, createCashAdvanceLiquidation, linkCashAdvanceSettlementDocument, reopenCashAdvanceForReconciliation, transitionCashAdvanceLiquidation, updateCashAdvanceLiquidation } from "@/app/src/services/modules/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
 import { ModuleDataEntry, type ModuleDataEntryColumn } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
@@ -27,10 +24,7 @@ const transitions: Partial<Record<LiquidationStatus, LiquidationStatus[]>> = {
 const label = (status: string) => status.replaceAll("_", " ").toLowerCase().replace(/(^| )\w/g, (letter) => letter.toUpperCase());
 
 export function CashAdvanceSettlementSection({ id, transactionNo }: { id: string; transactionNo: string }) {
-  const queryClient = useQueryClient();
-  const queryKey = ["cash-advance", id, "settlement"];
-  const summary = useQuery({ queryKey, queryFn: () => fetchCashAdvanceSettlement(id) });
-  const accounts = useQuery({ queryKey: ["cash-advance", "posting-accounts"], queryFn: () => fetchPostingAccountLookupOptions() });
+  const { summary, accounts, mutation, run } = useCashAdvanceSettlement(id);
   const [lines, setLines] = useState<Line[]>([blankLine()]);
   const [isFinal, setIsFinal] = useState(false);
   const [remarks, setRemarks] = useState("");
@@ -39,12 +33,6 @@ export function CashAdvanceSettlementSection({ id, transactionNo }: { id: string
   const [purpose, setPurpose] = useState<SettlementPurpose>("ADVANCE_RELEASE");
   const [documentId, setDocumentId] = useState("");
   const [cancelAmount, setCancelAmount] = useState("");
-  const mutation = useMutation({
-    mutationFn: async (operation: () => Promise<unknown>) => operation(),
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey }); toast.success("Cash Advance updated."); },
-    onError: (error: Error) => toast.error(error.message),
-  });
-  const run = (operation: () => Promise<unknown>) => mutation.mutate(operation);
   const updateLine = (rowId: string, change: Partial<Line>) => setLines((current) => current.map((line) => line.id === rowId ? { ...line, ...change } : line));
   const accountOptions = accounts.data ?? [];
   const data = summary.data;
@@ -110,6 +98,7 @@ export function CashAdvanceSettlementSection({ id, transactionNo }: { id: string
           <p className="text-xs text-slate-600">Post each voucher or AR with its employee advance or payable journal account, then link its document ID below. Set the voucher reference or AR reference to {transactionNo}. Release vouchers must use Employee Advance Copy From. Drafts and approvals do not move the balance.</p>
           <div className="rounded border p-3">
             <h3 className="font-semibold">Linked cash documents</h3>
+            {data.documents.length === 0 && <p className="mt-2 text-sm text-slate-600">No cash documents linked yet.</p>}
             <ul className="mt-2 space-y-1 text-sm">{data.documents.map((document) =>
               <li key={document.id}><Link className="underline" href={sourceLink(document.type, document.documentId)}>{document.type} {document.number ?? document.documentId}</Link> · {label(document.purpose)} · {money(document.amount)} · {document.effective ? "Posted" : document.status}</li>)}</ul>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -127,6 +116,7 @@ export function CashAdvanceSettlementSection({ id, transactionNo }: { id: string
           </div>
           <div className="space-y-2">
             <h3 className="font-semibold">Liquidation batches</h3>
+            {data.batches.length === 0 && <p className="text-sm text-slate-600">No liquidation batches yet.</p>}
             {data.batches.map((batch) => <div key={batch.id} className="rounded border p-3 text-sm">
               <div className="flex flex-wrap items-center gap-2"><span>#{batch.id} · {money(batch.amount)} · {label(batch.status)}{batch.isFinal ? " · Final" : " · Interim"}</span>
                 {batch.status === "DRAFT" && <button type="button" className="rounded border px-2 py-1 disabled:opacity-50" disabled={!canUpdate || mutation.isPending} title={!canUpdate ? "CA update permission required" : ""} onClick={() => {
@@ -140,6 +130,7 @@ export function CashAdvanceSettlementSection({ id, transactionNo }: { id: string
           </div>
           <div className="space-y-2">
             <h3 className="font-semibold">{editingBatchId ? `Edit liquidation #${editingBatchId}` : "New liquidation"}</h3>
+            {accounts.isLoading ? <p role="status" className="text-sm">Loading posting accounts…</p> : accounts.isError ? <p role="alert" className="text-sm">Could not load posting accounts. <button type="button" className="underline" onClick={() => void accounts.refetch()}>Retry</button></p> : accountOptions.length === 0 ? <p className="text-sm text-slate-600">No posting accounts available.</p> : null}
             <ModuleDataEntry rows={lines} columns={columns} title="Expense allocations" isReadonly={!canWriteLines} hideHeader={false}
               onAddRows={(count) => setLines((current) => [...current, ...Array.from({ length: count }, () => blankLine(crypto.randomUUID()))])}
               onDuplicateRow={(rowId) => setLines((current) => [...current, { ...current.find((line) => line.id === rowId)!, id: crypto.randomUUID() }])}
@@ -163,7 +154,7 @@ export function CashAdvanceSettlementSection({ id, transactionNo }: { id: string
             <button type="button" className="rounded bg-darknavy px-3 py-2 text-white disabled:opacity-50" disabled={!data.canClose || !canUpdate || mutation.isPending} title={!data.canClose ? "Final posting, release and settlement must reconcile" : !canUpdate ? "CA update permission required" : ""} onClick={() => run(() => closeCashAdvanceSettlement(id))}>Close Cash Advance</button>
             {data.needsReconciliation && <button type="button" className="rounded border px-3 py-2 disabled:opacity-50" disabled={!canUpdate || mutation.isPending} title={!canUpdate ? "CA update permission required" : ""} onClick={() => run(() => reopenCashAdvanceForReconciliation(id))}>Reopen for reconciliation</button>}
           </div>
-        </> : null}
+        </> : <p>No settlement data available.</p>}
       </div>
     </ModuleSection>
   );

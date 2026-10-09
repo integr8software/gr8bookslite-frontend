@@ -1,6 +1,8 @@
 "use client";
+import { useTransactionApprovalHistory } from "@/app/src/hooks/shared/approval-management/useTransactionApprovalHistory";
+
 import { Suspense, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+
 import { useParams, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { CashAdvanceLink, CashAdvanceStatuses, getCashAdvanceViewLink } from "@/app/src/constants/modules/cash-disbursement/cash-advance/CashAdvanceConstants";
@@ -13,8 +15,7 @@ import { CashAdvanceWorkflowTracker } from "@/app/src/ui/modules/cash-disburseme
 import { ModuleStickyActionHeader } from "@/app/src/ui/shared/module/layout/ModuleStickyActionHeader";
 import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
 import { useCashAdvanceWorkflowJournal } from "@/app/src/hooks/modules/cash-disbursement/shared/useCashAdvanceWorkflowJournal";
-import { GetApprovalTransactionHistory } from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
-import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
+
 import {
   createCashAdvanceResponsibilityCenterDropdownOptions,
   createCashAdvanceResponsibilityCenterInitialValues,
@@ -86,12 +87,10 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
     const query = new URLSearchParams({ sourceCaNo: savedRecord.transNo });
     router.push(`${target === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}?${query}`);
   });
-  const approvalHistoryQuery = useQuery({
-    queryKey: ApprovalManagementQueryKeys.transactionHistory("CA", form.record?.id),
-    queryFn: () => GetApprovalTransactionHistory({ moduleId: "CA", referenceId: String(form.record?.id) }),
-    enabled: Boolean(form.record?.id),
-  });
-  const approvalHistory = approvalHistoryQuery.isError
+  const approvalHistoryQuery = useTransactionApprovalHistory("CA", form.record?.id);
+  const approvalHistory = approvalHistoryQuery.isFetching && !approvalHistoryQuery.data
+    ? [{ label: "Loading approval history", detail: "Please wait while approval activity loads." }]
+    : approvalHistoryQuery.isError
     ? [{ label: "Approval history unavailable", detail: "Could not load approval activity. Try refreshing.", rejected: true }]
     : (() => {
         const events = (approvalHistoryQuery.data ?? [])

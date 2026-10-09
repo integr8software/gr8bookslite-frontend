@@ -1,4 +1,5 @@
 "use client";
+import { PettyCashReplenishmentQueryKeys } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentQueryKeys";
 
 import { useQuery } from "@tanstack/react-query";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
@@ -14,7 +15,7 @@ export function usePettyCashWorkflowSource(referenceText: string, sourcePcrId = 
   const pcrNo = getPettyCashReplenishmentReference(referenceText);
 
   return useQuery({
-    queryKey: ["petty-cash-workflow", activeCompanyId, activeBranchId, sourcePcrId, pcrNo],
+    queryKey: PettyCashReplenishmentQueryKeys.pettyCashSource(activeCompanyId, activeBranchId, sourcePcrId, pcrNo),
     enabled: Boolean(activeCompanyId !== null && (sourcePcrId || pcrNo)),
     queryFn: async () => {
       let record;

@@ -1,6 +1,8 @@
 "use client";
+import { useRelatedPettyCashReplenishment } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/useRelatedPettyCashReplenishment";
+
 import toast from "react-hot-toast";
-import { useQuery } from "@tanstack/react-query";
+
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PettyCashVoucherLink, PettyCashVoucherStatuses, getPettyCashVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
@@ -42,7 +44,7 @@ import { PettyCashWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement
 import { ModuleStickyActionHeader } from "@/app/src/ui/shared/module/layout/ModuleStickyActionHeader";
 import { PettyCashReplenishmentAddLink, PettyCashReplenishmentStatuses, getPettyCashReplenishmentViewLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
-import { fetchPettyCashReplenishmentList } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
+
 export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFormMode } = {}) {
   const router = useRouter();
   const hasApprovalSetup = useHasActiveApprovalWorkflow(ModuleScopePcv);
@@ -61,11 +63,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const page = usePettyCashVoucherActionPage({ mode, onSaved: () => router.push(PettyCashVoucherLink) });
-  const relatedPcrQuery = useQuery({
-    queryKey: ["petty-cash-workflow", "replenishment-for-pcv", activeCompanyId, activeBranchId, page.record?.id],
-    queryFn: () => fetchPettyCashReplenishmentList({ sourcePcvId: page.record!.id, branchUnitId: activeBranchId ?? undefined, limit: 20 }),
-    enabled: activeCompanyId !== null && Boolean(page.record?.id),
-  });
+  const relatedPcrQuery = useRelatedPettyCashReplenishment(page.record?.id, activeCompanyId, activeBranchId);
   const relatedPcr = relatedPcrQuery.data?.data.find((record) => record.status !== PettyCashReplenishmentStatuses.Cancelled);
   const copyFrom = usePettyCashVoucherCopyFrom(page);
   const approvalActions = usePettyCashVoucherApprovalActions();
@@ -88,7 +86,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
   const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
   const { signatories } = useFormSignatories(ModuleScopePcv);
   async function handleTrackerStepClick(step: { code: string }) {
-    if (step.code === "PCV" || page.isSubmitting) return;
+    if (step.code === ModuleScopePcv || page.isSubmitting) return;
     const savedPcv = page.isReadonly
       ? page.record
       : await page.saveForWorkflow(PettyCashVoucherStatuses.ForApproval);
@@ -98,7 +96,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
     if (savedPcv.status === PettyCashVoucherStatuses.ForApproval) {
       if (!page.record) router.replace(getPettyCashVoucherViewLink(savedPcv.id));
       showApprovalRequiredToast({
-        moduleCode: "PCV",
+        moduleCode: ModuleScopePcv,
         moduleLabel: "Petty Cash Voucher",
         documentNo: savedPcv.transactionNo,
         referenceId: savedPcv.id,
@@ -140,8 +138,9 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
           approvalRemarks={approvalRemarks}
           onApprovalRemarksChange={setApprovalRemarks}
         />
+        {page.record && (relatedPcrQuery.isLoading ? <p role="status" className="text-sm text-darknavy/60">Loading linked replenishments…</p> : relatedPcrQuery.isError ? <p role="alert" className="text-sm text-darknavy">Could not load linked replenishments. <button type="button" className="underline" onClick={() => void relatedPcrQuery.refetch()}>Retry</button></p> : !relatedPcr ? <p className="text-sm text-darknavy/60">No replenishment is linked to this voucher.</p> : null)}
         <PettyCashWorkflowTracker
-          currentStep="PCV"
+          currentStep={ModuleScopePcv}
           pcv={{ id: page.record?.id, no: page.values.transactionNo }}
           pcr={relatedPcr ? { id: relatedPcr.id, no: relatedPcr.transactionNo } : undefined}
           canCreateReplenishment

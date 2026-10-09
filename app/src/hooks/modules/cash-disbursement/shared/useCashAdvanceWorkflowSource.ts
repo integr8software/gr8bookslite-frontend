@@ -1,4 +1,5 @@
 "use client";
+import { CashAdvanceQueryKeys } from "@/app/src/services/modules/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 
 import { useQuery } from "@tanstack/react-query";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
@@ -15,7 +16,7 @@ export function useCashAdvanceWorkflowSource(referenceText: string, sourceCaNo =
   const cashAdvanceNo = sourceCaNo || getCashAdvanceReference(referenceText);
 
   return useQuery({
-    queryKey: ["cash-advance-workflow", "source", activeCompanyId, activeBranchId, cashAdvanceNo],
+    queryKey: CashAdvanceQueryKeys.cashAdvanceSource(activeCompanyId, activeBranchId, cashAdvanceNo),
     enabled: activeCompanyId !== null && Boolean(cashAdvanceNo),
     queryFn: async () => {
       const response = await fetchCashAdvanceList({ search: cashAdvanceNo, limit: 100 });

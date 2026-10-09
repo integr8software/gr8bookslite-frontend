@@ -376,8 +376,8 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.all });
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
-      queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "RFR", params.recordId] });
-      queryClient.invalidateQueries({ queryKey: ["revolving-fund-replenishment", "audit-trail", params.recordId] });
+      queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory("RFR", params.recordId) });
+      queryClient.invalidateQueries({ queryKey: RevolvingFundReplenishmentQueryKeys.auditTrail(params.recordId) });
       queryClient.setQueryData(RevolvingFundReplenishmentQueryKeys.record(params.recordId), updatedRecord);
       setValues((current) => ({ ...current, status: updatedRecord?.status ?? status }));
       setInitialValues((current) => ({ ...current, status: updatedRecord?.status ?? status }));

@@ -320,7 +320,7 @@ export function useCashVoucherActionPage() {
     enabled: false,
   });
   const workflowCashAdvanceCandidatesQuery = useQuery({
-    queryKey: ["cash-advance-workflow", "cash-voucher-candidates", activeCompanyId, activeBranchId, sourceCaNo],
+    queryKey: CashVoucherQueryKeys.cashVoucherCandidates(activeCompanyId, activeBranchId, sourceCaNo),
     queryFn: () => fetchCashAdvanceCopyFromCandidates({ branchUnitId: activeBranchId, search: sourceCaNo, target: CashVoucherCopyFromTarget }),
     enabled: activeCompanyId !== null && mode === CashVoucherFormModes.Add && Boolean(sourceCaNo),
   });

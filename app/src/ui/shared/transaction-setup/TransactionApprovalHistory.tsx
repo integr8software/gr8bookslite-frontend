@@ -1,7 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useTransactionApprovalHistory } from "@/app/src/hooks/shared/approval-management/useTransactionApprovalHistory";
+
 import type { ApprovalTransactionApiRecord } from "@/app/src/types/modules/approval-management/ApprovalTransactionTypes";
 import { AppTimeline } from "@/app/src/ui/shared/app/AppTimeline";
-import { GetApprovalTransactionHistory } from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
 
 export function TransactionApprovalHistory({
   moduleId,
@@ -12,11 +12,26 @@ export function TransactionApprovalHistory({
   referenceId?: string;
   transaction?: ApprovalTransactionApiRecord;
 }) {
-  const historyQuery = useQuery({
-    queryKey: ["approval-management", "transaction-history", moduleId, referenceId],
-    queryFn: () => GetApprovalTransactionHistory({ moduleId: moduleId as string, referenceId: referenceId as string }),
-    enabled: Boolean(moduleId && referenceId),
-  });
+  const historyQuery = useTransactionApprovalHistory(moduleId, referenceId);
+  if (historyQuery.isFetching && !historyQuery.data)
+    return (
+      <AppTimeline
+        title="Approval History"
+        events={[{ label: "Loading approval history", detail: "Please wait while approval activity loads." }]}
+      />
+    );
+  if (historyQuery.isError)
+    return (
+      <div role="alert">
+        <AppTimeline
+          title="Approval History"
+          events={[{ label: "Approval history unavailable", detail: "Could not load approval activity." }]}
+        />
+        <button type="button" className="text-darknavy underline" onClick={() => void historyQuery.refetch()}>
+          Retry approval history
+        </button>
+      </div>
+    );
   const approvalEvents = historyQuery.data?.filter((event) => /Approved|Disapproved|Approval/i.test(event.label)) ?? [];
   const events = approvalEvents.length
     ? approvalEvents.map((event) => ({

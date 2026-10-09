@@ -1,4 +1,6 @@
 export const RevolvingFundReplenishmentQueryKeys = {
+  revolvingFundSource: (activeCompanyId: number | null, activeBranchId: number | null, sourceRfrId: string, rfrNo: string) =>
+    ["revolving-fund-workflow", activeCompanyId, activeBranchId, sourceRfrId, rfrNo] as const,
   all: ["revolving-fund-replenishment"] as const,
   records: (companyId?: number | null, branchUnitId?: number | null, query?: unknown) =>
     [...RevolvingFundReplenishmentQueryKeys.all, "records", companyId, branchUnitId, query] as const,

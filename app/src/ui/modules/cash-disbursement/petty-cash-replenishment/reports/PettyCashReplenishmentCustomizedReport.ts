@@ -1,6 +1,6 @@
 import { getDefaultCustomizeReportLayout } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
 import { normalizePettyCashReplenishmentLayout } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
-import { createPettyCashReplenishmentReportData } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashReplenishmentReportData";
+import { createPettyCashReplenishmentReportData } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
 import { GetCustomizedReportLayout } from "@/app/src/services/modules/system-administration/customized-reports/CustomizeReportApi";
 import { RenderCustomizeReportPdf } from "@/app/src/services/modules/system-administration/customized-reports/CustomizeReportPdfService";
 import type { PettyCashReplenishmentFormValues } from "@/app/src/types/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";

@@ -1,6 +1,8 @@
 import { QueryLookupScope } from "@/app/src/constants/shared/query/QueryKeyConstants";
 
 export const CashVoucherQueryKeys = {
+  cashVoucherCandidates: (activeCompanyId: number | null, activeBranchId: number | null, sourceCaNo: string) =>
+    ["cash-advance-workflow", "cash-voucher-candidates", activeCompanyId, activeBranchId, sourceCaNo] as const,
   all: ["cash-voucher"] as const,
   records: (companyId?: number | null, branchUnitId?: number | null, query?: unknown) =>
     [...CashVoucherQueryKeys.all, "records", companyId, branchUnitId, query] as const,

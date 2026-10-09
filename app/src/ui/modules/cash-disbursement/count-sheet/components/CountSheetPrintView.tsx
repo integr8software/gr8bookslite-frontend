@@ -1,4 +1,6 @@
 "use client";
+import { formatAmount } from "@/app/src/utils/currency.util";
+import { formatDate, formatDateTime } from "@/app/src/utils/date.util";
 
 import React from "react";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
@@ -29,12 +31,12 @@ export function CountSheetPrintView({
   const isShort = data.overShortAmount < 0;
   const isRevolving = data.fundType === "REVOLVING_FUND";
   const countDate = data.countDate
-    ? new Date(`${data.countDate.slice(0, 10)}T00:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+    ? formatDate(data.countDate.slice(0, 10), { dateStyle: "long" })
     : "";
   const signatoryDateTime = (field: "preparedAt" | "witnessedAt" | "approvedAt") => {
     const value = field in data ? (data as CountSheetRecord)[field] : null;
     return value
-      ? new Date(value).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" })
+      ? formatDateTime(new Date(value), { timeZone: "Asia/Manila" })
       : `${countDate} ${data.countTime}`;
   };
 
@@ -127,13 +129,13 @@ export function CountSheetPrintView({
               {data.denominations.map((d, i) => (
                 <tr key={i}>
                   <td className="py-0.5 px-2 border-r border-slate-200 font-medium">
-                    {d.label || Number(d.denomination).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                    {d.label || formatAmount(Number(d.denomination))}
                   </td>
                   <td className="py-0.5 px-2 border-r border-slate-200 text-center font-medium">
                     {d.quantity > 0 ? d.quantity : "-"}
                   </td>
                   <td className="py-0.5 px-2 text-right font-medium">
-                    {d.amount > 0 ? Number(d.amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-"}
+                    {d.amount > 0 ? formatAmount(Number(d.amount)) : "-"}
                   </td>
                 </tr>
               ))}
@@ -144,7 +146,7 @@ export function CountSheetPrintView({
                   Total Cash On Hand
                 </td>
                 <td className="py-1 px-2 text-right text-blue-900 font-extrabold">
-                  ₱{data.totalCashOnHand.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  ₱{formatAmount(data.totalCashOnHand)}
                 </td>
               </tr>
             </tfoot>
@@ -178,7 +180,7 @@ export function CountSheetPrintView({
                       <td className="py-0.5 px-2 border-r border-slate-200 font-medium">{c.bankPayee}</td>
                       <td className="py-0.5 px-2 border-r border-slate-200 font-medium">{c.checkNo}</td>
                       <td className="py-0.5 px-2 text-right font-medium">
-                        {Number(c.amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {formatAmount(Number(c.amount))}
                       </td>
                     </tr>
                   ))
@@ -189,7 +191,7 @@ export function CountSheetPrintView({
           <div className="bg-sky-50 border-t border-slate-300 font-bold flex items-center justify-between px-2 py-1 text-[11px]">
             <span className="text-slate-900">Total Checks On Hand</span>
             <span className="text-blue-900 font-extrabold">
-              ₱{data.totalChecksOnHand.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              ₱{formatAmount(data.totalChecksOnHand)}
             </span>
           </div>
         </div>
@@ -199,7 +201,7 @@ export function CountSheetPrintView({
       <div className="border border-sky-300 bg-sky-100/70 p-2 flex items-center justify-between mb-3 text-xs">
         <span className="font-bold text-slate-800 tracking-wider">TOTAL CASH & CHECKS ON HAND (A + B)</span>
         <span className="font-black text-blue-950 text-sm">
-          ₱{data.totalCashAndChecks.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          ₱{formatAmount(data.totalCashAndChecks)}
         </span>
       </div>
 
@@ -231,7 +233,7 @@ export function CountSheetPrintView({
                   <td className="py-0.5 px-2 border-r border-slate-200 text-center font-medium">{v.pcvDate || "-"}</td>
                   <td className="py-0.5 px-2 border-r border-slate-200 font-medium">{v.payeeParticulars}</td>
                   <td className="py-0.5 px-2 text-right font-medium">
-                    {Number(v.amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {formatAmount(Number(v.amount))}
                   </td>
                 </tr>
               ))
@@ -243,7 +245,7 @@ export function CountSheetPrintView({
                 Total Outstanding {isRevolving ? "RFs" : "PCVs"}
               </td>
               <td className="py-1 px-2 text-right text-blue-900 font-extrabold">
-                ₱{data.totalOutstandingPcvs.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                ₱{formatAmount(data.totalOutstandingPcvs)}
               </td>
             </tr>
           </tfoot>
@@ -268,33 +270,33 @@ export function CountSheetPrintView({
               <tr>
                 <td className="py-1 px-2">Total Cash & Checks on Hand</td>
                 <td className="py-1 px-2 text-right font-semibold">
-                  {data.totalCashAndChecks.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {formatAmount(data.totalCashAndChecks)}
                 </td>
               </tr>
               <tr>
                 <td className="py-1 px-2">Less: Outstanding {isRevolving ? "RFs" : "PCVs"}</td>
                 <td className="py-1 px-2 text-right font-semibold">
-                  {data.totalOutstandingPcvs.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {formatAmount(data.totalOutstandingPcvs)}
                 </td>
               </tr>
               <tr className="bg-slate-50 font-bold border-t border-b border-slate-200">
                 <td className="py-1 px-2 text-slate-900">Actual {isRevolving ? "Revolving Fund" : "Petty Cash"} on Hand</td>
                 <td className="py-1 px-2 text-right text-blue-900">
-                  {data.actualPettyCashOnHand.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {formatAmount(data.actualPettyCashOnHand)}
                 </td>
               </tr>
               <tr>
                 <td className="py-1 px-2">Authorized Fund Amount</td>
                 <td className="py-1 px-2 text-right font-semibold">
-                  {data.authorizedFundAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {formatAmount(data.authorizedFundAmount)}
                 </td>
               </tr>
               <tr className="bg-sky-50 font-bold border-t border-slate-300">
                 <td className="py-1 px-2 text-slate-900">Over (Short)</td>
                 <td className="py-1 px-2 text-right font-black text-blue-900">
                   {isShort
-                    ? `(${Math.abs(data.overShortAmount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`
-                    : data.overShortAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    ? `(${formatAmount(Math.abs(data.overShortAmount))})`
+                    : formatAmount(data.overShortAmount)}
                 </td>
               </tr>
             </tbody>

@@ -95,15 +95,16 @@ function MainLayoutContent({ children }: MainLayoutProps) {
     switchToMaster,
     switchToWorkspace,
   } = useMainLayout();
-  const isCompanyBranchAccessLoading = activeNavigationScope === "company" && isBranchLoading;
-  const shouldShowBranchContent = activeNavigationScope !== "company" || hasBranchAccess || isCompanyBranchAccessLoading;
-  const isAdministrationScope = activeNavigationScope !== "company";
+  const isCompanyScope = activeNavigationScope === "company";
+  const isCompanyBranchAccessLoading = isCompanyScope && isBranchLoading;
+  const shouldShowBranchContent = !isCompanyScope || hasBranchAccess || isCompanyBranchAccessLoading;
+  const isAdministrationScope = !isCompanyScope;
   const isSuperAdminSidebarIdentity = currentUser.userRole === "Super Admin";
   const hasCompanySwitcher =
     !isSuperAdminSidebarIdentity &&
     (canAccessMaster || canAccessWorkspace || canSwitchCompany);
   const hasBranchControls =
-    activeNavigationScope === "company" &&
+    isCompanyScope &&
     (branchDropdownItems.length > 0 || isProfileLoading || isTopbarContextLoading);
   const mobileTopbarOffsetClassName = hasCompanySwitcher && hasBranchControls
     ? "pt-[9.8125rem] sm:pt-[6.8125rem] md:pt-[3.25rem]"

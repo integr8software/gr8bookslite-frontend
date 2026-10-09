@@ -1,6 +1,8 @@
 "use client";
+import { useTransactionApprovalHistory } from "@/app/src/hooks/shared/approval-management/useTransactionApprovalHistory";
+
 import { Suspense } from "react";
-import { useQuery } from "@tanstack/react-query";
+
 import type { ReactNode } from "react";
 import {
   DisbursementVoucherCopySources,
@@ -50,8 +52,7 @@ import { RevolvingFundWorkflowTracker } from "@/app/src/ui/modules/cash-disburse
 import { getCashAdvanceReference, useCashAdvanceWorkflowSource } from "@/app/src/hooks/modules/cash-disbursement/shared/useCashAdvanceWorkflowSource";
 import { CashAdvanceWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/CashAdvanceWorkflowTracker";
 import { useCashAdvanceWorkflowJournal } from "@/app/src/hooks/modules/cash-disbursement/shared/useCashAdvanceWorkflowJournal";
-import { GetApprovalTransactionHistory } from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
-import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
+
 export function DisbursementVoucherActionPage({ mode }: { mode: DisbursementVoucherActionMode }) {
   return (
     <Suspense fallback={<DisbursementVoucherActionSkeleton />}>
@@ -205,18 +206,10 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
   }
   const auditTrailHref = `${WorkspaceAuditLogsHref}?module=${encodeURIComponent("Disbursement Voucher")}&dateRange=all`;
   const status = voucherAction.values.status;
-  const approvalHistoryQuery = useQuery({
-    queryKey: ApprovalManagementQueryKeys.transactionHistory(
-      "DV",
-      voucherAction.existingVoucher?.id ?? voucherAction.selectedTransaction?.id,
-    ),
-    queryFn: () => GetApprovalTransactionHistory({
-      moduleId: "DV",
-      referenceId: String(voucherAction.existingVoucher?.id ?? voucherAction.selectedTransaction?.id),
-    }),
-    enabled: Boolean(voucherAction.existingVoucher?.id ?? voucherAction.selectedTransaction?.id),
-  });
-  const approvalHistory = approvalHistoryQuery.isError
+  const approvalHistoryQuery = useTransactionApprovalHistory("DV", voucherAction.existingVoucher?.id ?? voucherAction.selectedTransaction?.id);
+  const approvalHistory = approvalHistoryQuery.isFetching && !approvalHistoryQuery.data
+    ? [{ label: "Loading approval history", detail: "Please wait while approval activity loads." }]
+    : approvalHistoryQuery.isError
     ? [{ label: "Approval history unavailable", detail: "Could not load approval activity. Try refreshing.", rejected: true }]
     : (() => {
         const events = (approvalHistoryQuery.data ?? [])

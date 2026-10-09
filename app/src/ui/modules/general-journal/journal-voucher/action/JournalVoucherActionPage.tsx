@@ -1,11 +1,11 @@
 "use client";
+import { useJournalVoucherPaymentSource } from "@/app/src/hooks/modules/general-journal/journal-voucher/useJournalVoucherPaymentSource";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
-import { fetchCashVoucherById, fetchCashVoucherList } from "@/app/src/services/modules/cash-disbursement/cash-voucher/CashVoucherApi";
-import { fetchDisbursementVoucherById, fetchDisbursementVoucherList } from "@/app/src/services/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherApi";
+
 import { useCashAdvanceWorkflowSource } from "@/app/src/hooks/modules/cash-disbursement/shared/useCashAdvanceWorkflowSource";
 import { CashAdvanceWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/CashAdvanceWorkflowTracker";
 import { MultiCurrencyCatalog } from "@/app/src/data/modules/system-administration/multi-currency-setup/MultiCurrencySetupData";
@@ -50,22 +50,7 @@ function JournalVoucherActionInner() {
   const sourceKind = searchParams.get("sourceVoucherKind") || copiedSource?.source;
   const sourceId = searchParams.get("sourceVoucherId") ?? "";
   const sourceNo = searchParams.get("sourceVoucherNo") || copiedSource?.voucherNo || "";
-  const paymentSource = useQuery({
-    queryKey: ["cash-advance-workflow", "journal-source", activeCompanyId, activeBranchId, sourceKind, sourceId, sourceNo],
-    enabled: activeCompanyId !== null && (sourceKind === "CV" || sourceKind === "DV") && Boolean(sourceId || sourceNo),
-    queryFn: async () => {
-      if (sourceKind === "CV") {
-        const voucher = sourceId ? await fetchCashVoucherById(sourceId) :
-          (await fetchCashVoucherList({ branchUnitId: activeBranchId ?? undefined, search: sourceNo, limit: 100 })).data
-            .find((candidate) => candidate.voucherNo.toLowerCase() === sourceNo.toLowerCase());
-        return voucher ? { id: voucher.id, no: voucher.voucherNo, kind: "CV" as const, referenceNo: voucher.voucherReferenceNo } : null;
-      }
-      const voucher = sourceId ? await fetchDisbursementVoucherById(sourceId) :
-        (await fetchDisbursementVoucherList({ branchUnitId: activeBranchId ?? undefined, search: sourceNo, limit: 100 })).data
-          .find((candidate) => candidate.voucherNo.toLowerCase() === sourceNo.toLowerCase());
-      return voucher ? { id: voucher.id, no: voucher.voucherNo, kind: "DV" as const, referenceNo: voucher.voucherReferenceNo } : null;
-    },
-  });
+  const paymentSource = useJournalVoucherPaymentSource(activeCompanyId, activeBranchId, sourceKind, sourceId, sourceNo);
   const cashAdvanceSource = useCashAdvanceWorkflowSource(paymentSource.data?.referenceNo ?? "");
   const partyStore = usePartyManagementStore();
   const journalVoucherLookups = useJournalVoucherLookups();
@@ -132,6 +117,7 @@ function JournalVoucherActionInner() {
     <>
       <form onSubmit={page.handleSubmit} className="grid gap-5">
         <JournalVoucherActionHeader page={page} onPreview={() => setIsReportPreviewOpen(true)} />
+          {Boolean(sourceId || sourceNo) && (paymentSource.isLoading ? <p role="status" className="text-sm text-darknavy/60">Loading source voucher…</p> : paymentSource.isError ? <p role="alert" className="text-sm text-darknavy">Could not load the source voucher. <button type="button" className="underline" onClick={() => void paymentSource.refetch()}>Retry</button></p> : !paymentSource.data ? <p className="text-sm text-darknavy/60">No matching source voucher was found.</p> : null)}
         {cashAdvanceSource.data ? (
           <CashAdvanceWorkflowTracker
             currentStep="JV"

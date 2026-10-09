@@ -298,7 +298,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     enabled: false,
   });
   const workflowCashAdvanceCandidatesQuery = useQuery({
-    queryKey: ["cash-advance-workflow", "disbursement-voucher-candidates", activeCompanyId, activeBranchId, sourceCaNo],
+    queryKey: DisbursementVoucherQueryKeys.disbursementVoucherCandidates(activeCompanyId, activeBranchId, sourceCaNo),
     queryFn: () => fetchCashAdvanceCopyFromCandidates({ branchUnitId: activeBranchId, search: sourceCaNo, target: DisbursementVoucherCopyFromTarget }),
     enabled: activeCompanyId !== null && mode === DisbursementVoucherActionModes.Add && Boolean(sourceCaNo),
   });

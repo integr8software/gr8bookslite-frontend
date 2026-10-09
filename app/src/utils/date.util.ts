@@ -1,4 +1,6 @@
 type FormatDateTimeOptions = {
+	dateStyle?: Intl.DateTimeFormatOptions["dateStyle"];
+	timeZone?: string;
 	emptyValue?: string;
 	invalidValue?: string;
 	locale?: string;
@@ -238,6 +240,8 @@ export function formatDate(
 		emptyValue = "",
 		invalidValue,
 		locale = "en-PH",
+		dateStyle = "medium",
+		timeZone,
 	}: FormatDateTimeOptions = {},
 ) {
 	if (!value) {
@@ -250,7 +254,8 @@ export function formatDate(
 	}
 
 	return new Intl.DateTimeFormat(locale, {
-		dateStyle: "medium",
+		dateStyle,
+		timeZone,
 	}).format(date);
 }
 
@@ -274,6 +279,8 @@ export function formatDateTime(
 		emptyValue = "",
 		invalidValue,
 		locale = "en-PH",
+		dateStyle = "medium",
+		timeZone,
 	}: FormatDateTimeOptions = {},
 ) {
 	if (!value) {
@@ -286,7 +293,8 @@ export function formatDateTime(
 	}
 
 	return new Intl.DateTimeFormat(locale, {
-		dateStyle: "medium",
+		dateStyle,
+		timeZone,
 		timeStyle: "short",
 	}).format(date);
 }

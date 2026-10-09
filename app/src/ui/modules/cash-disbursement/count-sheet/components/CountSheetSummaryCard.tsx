@@ -1,4 +1,5 @@
 "use client";
+import { formatAmount } from "@/app/src/utils/currency.util";
 
 import React from "react";
 
@@ -41,7 +42,7 @@ export function CountSheetSummaryCard({
           TOTAL CASH & CHECKS ON HAND (A + B)
         </span>
         <span className="font-extrabold text-blue-900 text-sm">
-          ₱{totalCashAndChecks.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          ₱{formatAmount(totalCashAndChecks)}
         </span>
       </div>
 
@@ -63,19 +64,19 @@ export function CountSheetSummaryCard({
               <tr>
                 <td className="py-2 px-3 text-slate-700">Total Cash & Checks on Hand</td>
                 <td className="py-2 px-3 text-right font-medium text-slate-800">
-                  {totalCashAndChecks.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {formatAmount(totalCashAndChecks)}
                 </td>
               </tr>
               <tr>
                 <td className="py-2 px-3 text-slate-700">Less: Outstanding {isRevolving ? "RFs" : "PCVs"}</td>
                 <td className="py-2 px-3 text-right font-medium text-slate-800">
-                  {totalOutstandingPcvs.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {formatAmount(totalOutstandingPcvs)}
                 </td>
               </tr>
               <tr className="bg-slate-50 font-bold border-t border-b border-slate-200">
                 <td className="py-2 px-3 text-slate-900">Actual {isRevolving ? "Revolving Fund" : "Petty Cash"} on Hand</td>
                 <td className="py-2 px-3 text-right text-blue-900 font-bold">
-                  {actualPettyCashOnHand.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {formatAmount(actualPettyCashOnHand)}
                 </td>
               </tr>
               <tr>
@@ -83,7 +84,7 @@ export function CountSheetSummaryCard({
                 <td className="py-1 px-2 text-right">
                   {readOnly ? (
                     <span className="font-medium text-slate-800 py-1 px-1">
-                      {authorizedFundAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {formatAmount(authorizedFundAmount)}
                     </span>
                   ) : (
                     <input
@@ -106,8 +107,8 @@ export function CountSheetSummaryCard({
                     }`}
                   >
                     {isShort
-                      ? `(${Math.abs(overShortAmount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`
-                      : overShortAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      ? `(${formatAmount(Math.abs(overShortAmount))})`
+                      : formatAmount(overShortAmount)}
                   </span>
                 </td>
               </tr>

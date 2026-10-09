@@ -1,4 +1,6 @@
 export const PettyCashVoucherQueryKeys = {
+  replenishmentForPcv: (activeCompanyId: number | null, activeBranchId: number | null, recordId: string | undefined) =>
+    ["petty-cash-workflow", "replenishment-for-pcv", activeCompanyId, activeBranchId, recordId] as const,
   all: ["petty-cash-voucher"] as const,
   records: (companyId?: number | null, branchUnitId?: number | null, query?: unknown) =>
     [...PettyCashVoucherQueryKeys.all, "records", companyId, branchUnitId, query] as const,

@@ -4494,3 +4494,33 @@ export const CustomizeReportSampleData: CustomizeReportSampleDataType = {
     },
   ],
 };
+
+
+export const CashAdvanceReportPreviewItems = [
+  {
+    lineNo: 1,
+    expenseCategory: "Travel Expense",
+    particulars: "Round trip airfare (MNL–Cebu–MNL)",
+    dateNeeded: "09/24/2026",
+    amount: "8,500.00",
+    remarks: "Client meeting",
+  },
+  {
+    lineNo: 2,
+    expenseCategory: "Accommodation",
+    particulars: "Hotel (3 nights)",
+    dateNeeded: "09/24/2026",
+    amount: "6,000.00",
+    remarks: "Sept 25–27, 2026",
+  },
+  {
+    lineNo: 3,
+    expenseCategory: "Meals & Miscellaneous",
+    particulars: "Meals and local transportation",
+    dateNeeded: "09/24/2026",
+    amount: "3,000.00",
+    remarks: "Client meeting",
+  },
+  { lineNo: 4, expenseCategory: "", particulars: "", dateNeeded: "", amount: "", remarks: "" },
+  { lineNo: 5, expenseCategory: "", particulars: "", dateNeeded: "", amount: "", remarks: "" },
+];

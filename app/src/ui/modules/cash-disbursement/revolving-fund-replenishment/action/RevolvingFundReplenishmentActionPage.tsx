@@ -1,8 +1,13 @@
 "use client";
+import { ModuleScopeRfr } from "@/app/src/constants/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
+import { useRevolvingFundReplenishmentAuditTrail } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund-replenishment/useRevolvingFundReplenishmentAuditTrail";
+import { useApprovalTransactionsForRecord } from "@/app/src/hooks/shared/approval-management/useTransactionApprovalHistory";
+import { useTransactionApprovalHistory } from "@/app/src/hooks/shared/approval-management/useTransactionApprovalHistory";
+
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+
 import { RevolvingFundReplenishmentLink, RevolvingFundReplenishmentStatuses, getRevolvingFundReplenishmentViewLink } from "@/app/src/constants/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
 import { getRevolvingFundViewLink } from "@/app/src/constants/modules/cash-disbursement/revolving-fund/RevolvingFundConstants";
 import { CashVoucherAddLink } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
@@ -42,12 +47,7 @@ import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
 import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
-import {
-  GetApprovalTransactionHistory,
-  GetApprovalTransactions,
-} from "@/app/src/services/modules/approval-management/ApprovalManagementApi";
-import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
-import { fetchRevolvingFundReplenishmentAuditTrail } from "@/app/src/services/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentApi";
+
 export function RevolvingFundReplenishmentActionPage({ mode }: { mode: RevolvingFundReplenishmentActionMode }) {
   const router = useRouter();
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
@@ -82,30 +82,17 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const companyQuery = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined);
   const company = companyQuery.data;
-  const { signatories } = useFormSignatories("RFR");
-  const hasApprovalSetup = useHasActiveApprovalWorkflow("RFR");
+  const { signatories } = useFormSignatories(ModuleScopeRfr);
+  const hasApprovalSetup = useHasActiveApprovalWorkflow(ModuleScopeRfr);
   const approvalActions = useRevolvingFundReplenishmentApprovalActions();
-  const approvalTransactionsQuery = useQuery({
-    queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId),
-    queryFn: GetApprovalTransactions,
-    enabled: activeCompanyId !== null && Boolean(page.record),
-    placeholderData: [],
-  });
+  const approvalTransactionsQuery = useApprovalTransactionsForRecord(activeCompanyId, Boolean(page.record));
   const approvalTransaction = approvalTransactionsQuery.data?.find(
     (transaction) =>
-      transaction.moduleScope === "RFR" &&
+      transaction.moduleScope === ModuleScopeRfr &&
       (transaction.referenceId === page.record?.id || transaction.referenceNo === page.record?.transactionNo),
   );
-  const approvalHistoryQuery = useQuery({
-    queryKey: ["approval-management", "transaction-history", "RFR", page.record?.id],
-    queryFn: () => GetApprovalTransactionHistory({ moduleId: "RFR", referenceId: String(page.record?.id) }),
-    enabled: Boolean(page.record?.id),
-  });
-  const auditTrailQuery = useQuery({
-    queryKey: ["revolving-fund-replenishment", "audit-trail", page.record?.id],
-    queryFn: () => fetchRevolvingFundReplenishmentAuditTrail(String(page.record?.id)),
-    enabled: Boolean(activeCompanyId && page.record?.id),
-  });
+  const approvalHistoryQuery = useTransactionApprovalHistory(ModuleScopeRfr, page.record?.id);
+  const auditTrailQuery = useRevolvingFundReplenishmentAuditTrail(page.record?.id, activeCompanyId);
   const confirmationActions = useRevolvingFundReplenishmentConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page });
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if ((step.code === "CV" || step.code === "DV") && step.href) {
@@ -138,7 +125,7 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
     const nextHref = `${kind === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}?${query}`;
     if (savedRfr.status === RevolvingFundReplenishmentStatuses.ForApproval) {
       if (!page.record) router.replace(getRevolvingFundReplenishmentViewLink(savedRfr.id));
-      showApprovalRequiredToast({ moduleCode: "RFR", moduleLabel: "Revolving Fund Replenishment", documentNo: savedRfr.transactionNo, referenceId: savedRfr.id, returnTo: nextHref, navigate: router.push });
+      showApprovalRequiredToast({ moduleCode: ModuleScopeRfr, moduleLabel: "Revolving Fund Replenishment", documentNo: savedRfr.transactionNo, referenceId: savedRfr.id, returnTo: nextHref, navigate: router.push });
       return;
     }
     if (savedRfr.status !== RevolvingFundReplenishmentStatuses.Saved) {
@@ -194,7 +181,7 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
           onApprovalRemarksChange={setApprovalRemarks}
         />
         <RevolvingFundWorkflowTracker
-          currentStep="RFR"
+          currentStep={ModuleScopeRfr}
           rf={firstRevolvingFund ? { id: firstRevolvingFund.revolvingFundId, no: firstRevolvingFund.revolvingFundNo } : undefined}
           rfr={{ id: page.record?.id, no: page.values.transactionNo }}
           payment={linkedPayment}
@@ -237,6 +224,8 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
               /> : undefined
             }
             approvalHistory={(() => {
+              if (approvalHistoryQuery.isFetching && !approvalHistoryQuery.data) return [{ label: "Loading approval history", detail: "Please wait while approval activity loads." }];
+              if (approvalHistoryQuery.isError) return [{ label: "Approval history unavailable", detail: "Could not load approval activity. Try refreshing.", rejected: true }];
               const events = approvalHistoryQuery.data?.filter((event) => /Approved|Disapproved|Approval/i.test(event.label)) ?? [];
               if (events.length) {
                 return events.map((event) => ({

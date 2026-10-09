@@ -1,3 +1,4 @@
+export const ModuleScopeRfr = "RFR";
 import { getModuleRoute } from "@/app/src/data/shared/modules/ModuleCatalogData";
 import type {
   RevolvingFundReplenishmentActionMode,

@@ -377,8 +377,8 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.all });
       const finalStatus = updatedRecord.status ?? status;
       queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
-      queryClient.invalidateQueries({ queryKey: ["approval-management", "transaction-history", "PCR", params.recordId] });
-      queryClient.invalidateQueries({ queryKey: ["petty-cash-replenishment", "audit-trail", params.recordId] });
+      queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory("PCR", params.recordId) });
+      queryClient.invalidateQueries({ queryKey: PettyCashReplenishmentQueryKeys.auditTrail(params.recordId) });
       queryClient.setQueryData(PettyCashReplenishmentQueryKeys.record(params.recordId), updatedRecord);
       setValues((current) => ({ ...current, status: finalStatus }));
       setInitialValues((current) => ({ ...current, status: finalStatus }));

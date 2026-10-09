@@ -8,12 +8,13 @@ import {
   DefaultTableSetup,
 } from "@/app/src/ui/modules/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
 import {
+  CashAdvanceReportPreviewItems,
   CustomizeReportPaperSizes,
   PurchaseOrderCustomizeReportTableSetup,
   ReceiptCustomizeReportModuleIds,
   CustomizeReportStorageKey,
 } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
-import { createCountSheetReportData } from "@/app/src/data/modules/system-administration/customized-reports/CountSheetReportData";
+import { createCountSheetReportData } from "@/app/src/data/modules/system-administration/customized-reports/CountSheetStandardDocumentPreset";
 import type {
   AlignmentGuide,
   ReportElementBounds,
@@ -529,13 +530,7 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
       receivedPosition: "Employee",
       requestedDate: "Date: 09/23/2026",
       attachments: "☐  Itinerary / Quotation       ☐  Booking Confirmation       ☐  Other: _______________",
-      items: [
-        { lineNo: 1, expenseCategory: "Travel Expense", particulars: "Round trip airfare (MNL–Cebu–MNL)", dateNeeded: "09/24/2026", amount: "8,500.00", remarks: "Client meeting" },
-        { lineNo: 2, expenseCategory: "Accommodation", particulars: "Hotel (3 nights)", dateNeeded: "09/24/2026", amount: "6,000.00", remarks: "Sept 25–27, 2026" },
-        { lineNo: 3, expenseCategory: "Meals & Miscellaneous", particulars: "Meals and local transportation", dateNeeded: "09/24/2026", amount: "3,000.00", remarks: "Client meeting" },
-        { lineNo: 4, expenseCategory: "", particulars: "", dateNeeded: "", amount: "", remarks: "" },
-        { lineNo: 5, expenseCategory: "", particulars: "", dateNeeded: "", amount: "", remarks: "" },
-      ],
+      items: CashAdvanceReportPreviewItems.map((item) => ({ ...item })),
     };
   }
 

@@ -1,4 +1,5 @@
 "use client";
+import { RevolvingFundReplenishmentQueryKeys } from "@/app/src/services/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentQueryKeys";
 
 import { useQuery } from "@tanstack/react-query";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
@@ -14,7 +15,7 @@ export function useRevolvingFundWorkflowSource(referenceText: string, sourceRfrI
   const rfrNo = getRevolvingFundReplenishmentReference(referenceText);
 
   return useQuery({
-    queryKey: ["revolving-fund-workflow", activeCompanyId, activeBranchId, sourceRfrId, rfrNo],
+    queryKey: RevolvingFundReplenishmentQueryKeys.revolvingFundSource(activeCompanyId, activeBranchId, sourceRfrId, rfrNo),
     enabled: activeCompanyId !== null && Boolean(sourceRfrId || rfrNo),
     queryFn: async () => {
       let record;

@@ -1,4 +1,5 @@
 "use client";
+import { JournalVoucherQueryKeys } from "@/app/src/services/modules/general-journal/journal-voucher/JournalVoucherQueryKeys";
 
 import { useQuery } from "@tanstack/react-query";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
@@ -9,7 +10,7 @@ export function useCashAdvanceWorkflowJournal(paymentKind: "CV" | "DV", voucherN
   const activeBranchId = useAppStore((state) => state.activeBranchId);
 
   return useQuery({
-    queryKey: ["cash-advance-workflow", "journal-for-payment", activeCompanyId, activeBranchId, paymentKind, voucherNo],
+    queryKey: JournalVoucherQueryKeys.journalForPayment(activeCompanyId, activeBranchId, paymentKind, voucherNo),
     enabled: activeCompanyId !== null && activeBranchId !== null && Boolean(voucherNo),
     refetchOnMount: "always",
     queryFn: async () => {

@@ -1,34 +1,30 @@
-import type {
-	LandingPageFeature,
-  LandingPageHighlight,
-  LandingPageModule,
-} from "@/app/src/types/landing-page/LandingPageTypes";
+import type { LandingPageFeature, LandingPageHighlight, LandingPageModule } from "@/app/src/types/landing-page/LandingPageTypes";
 
 export const FeatureCards = [
-	{
-		icon: "sales",
-		title: "Automated invoicing",
-		text: "Create, send, and reconcile invoices from one connected sales workflow.",
-		bullets: ["Reusable transaction flows", "Connected customer records"],
-	},
-	{
-		icon: "accounting",
-		title: "Tax-ready records",
-		text: "Keep journals, ledgers, and source transactions organized for reporting.",
-		bullets: ["Structured financial records", "Audit-friendly history"],
-	},
-	{
-		icon: "reports",
-		title: "Bank-ready workflows",
-		text: "Bring cash activity and financial records into the same operating view.",
-		bullets: ["Clear transaction status", "Connected chart of accounts"],
-	},
-	{
-		icon: "approvals",
-		title: "Compliance controls",
-		text: "Use approvals, roles, and audit trails to keep work accountable.",
-		bullets: ["Role-based workspace access", "Traceable approval actions"],
-	},
+  {
+    icon: "teams",
+    title: "Connected data",
+    text: "Keep accounting, payroll, and customer records connected in one workspace.",
+    bullets: ["One source of truth", "Less duplicate data entry"],
+  },
+  {
+    icon: "approvals",
+    title: "Automated workflows",
+    text: "Move information from customer activity to transactions, approvals, and reports.",
+    bullets: ["Repeatable processes", "Faster handoffs"],
+  },
+  {
+    icon: "reports",
+    title: "Actionable insights",
+    text: "Turn activity across the business into reports your team can act on.",
+    bullets: ["Cross-platform visibility", "Clear business reports"],
+  },
+  {
+    icon: "approvals",
+    title: "Team control",
+    text: "Give accounting, HR, sales, and management the right access and visibility.",
+    bullets: ["Role-based access", "Traceable activity history"],
+  },
 ] as const satisfies readonly LandingPageFeature[];
 
 export const LandingPageBenefits = [

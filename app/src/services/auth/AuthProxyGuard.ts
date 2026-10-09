@@ -17,6 +17,7 @@ const PublicPathPrefixes = [
   "/forgot-password",
   LOGIN_PATH,
   "/pricing",
+  "/product",
   "/privacy-policy",
   "/refund-policy",
   "/return-and-refund-policy",
@@ -24,6 +25,7 @@ const PublicPathPrefixes = [
   "/terms-of-service",
 ] as const;
 const UnrestrictedPublicPathPrefixes = [
+  "/product",
   "/contact-us",
   "/faq",
   "/privacy-policy",
@@ -36,13 +38,8 @@ export function ResolveAuthProxyResponse(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const accessToken = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
   const isPublicPath = isPublicRoute(pathname);
-  const isInvitationActivationPath = isPathPrefix(
-    pathname,
-    INVITATION_ACTIVATION_PATH,
-  );
-  const isForcedLoginPath =
-    isPathPrefix(pathname, LOGIN_PATH) &&
-    request.nextUrl.searchParams.get("force") === "true";
+  const isInvitationActivationPath = isPathPrefix(pathname, INVITATION_ACTIVATION_PATH);
+  const isForcedLoginPath = isPathPrefix(pathname, LOGIN_PATH) && request.nextUrl.searchParams.get("force") === "true";
 
   if (isUnrestrictedPublicRoute(pathname)) {
     return NextResponse.next();
@@ -79,10 +76,7 @@ function redirectToLogin(request: NextRequest) {
   const loginUrl = new URL(LOGIN_PATH, request.url);
 
   if (shouldPreserveRedirect(request.nextUrl.pathname)) {
-    loginUrl.searchParams.set(
-      "redirect",
-      `${request.nextUrl.pathname}${request.nextUrl.search}`,
-    );
+    loginUrl.searchParams.set("redirect", `${request.nextUrl.pathname}${request.nextUrl.search}`);
   }
 
   return NextResponse.redirect(loginUrl);
@@ -107,9 +101,7 @@ function isPublicRoute(pathname: string) {
 }
 
 function isUnrestrictedPublicRoute(pathname: string) {
-  return UnrestrictedPublicPathPrefixes.some((prefix) =>
-    isPathPrefix(pathname, prefix),
-  );
+  return UnrestrictedPublicPathPrefixes.some((prefix) => isPathPrefix(pathname, prefix));
 }
 
 function shouldPreserveRedirect(pathname: string) {
@@ -122,10 +114,7 @@ function isPathPrefix(pathname: string, prefix: string) {
 
 function handleCompanyManagementRoute(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const segments = pathname
-    .slice(CompanyManagementPath.length)
-    .split("/")
-    .filter(Boolean);
+  const segments = pathname.slice(CompanyManagementPath.length).split("/").filter(Boolean);
 
   if (segments.length === 0) {
     return NextResponse.next();

@@ -1972,13 +1972,17 @@ button {
   width: 100vw;
   max-width: 100vw;
   margin-left: calc(50% - 50vw);
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-block: 1rem;
   background: #ffffff;
 }
 
 .landing-module-marquee {
   display: flex;
   overflow: hidden;
-  padding-block: 0.35rem;
+  justify-content: center;
+  padding-block: 0.15rem;
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
@@ -1987,7 +1991,7 @@ button {
 .landing-module-marquee-track {
   display: flex;
   width: max-content;
-  min-width: 200%;
+  flex-wrap: nowrap;
   gap: 1rem;
   will-change: transform;
 }

@@ -1,6 +1,6 @@
 import { ItemPromotionsHref } from "@/app/src/constants/modules/item-management/item-promotions/ItemPromotionsConstants";
 import type { ItemPromotionListRecord } from "@/app/src/types/modules/item-management/item-promotions/ItemPromotionsTypes";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import {
 	ModuleTableActionButton,
 	ModuleTableActionLink,

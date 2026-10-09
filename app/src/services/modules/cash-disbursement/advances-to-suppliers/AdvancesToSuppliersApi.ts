@@ -5,10 +5,9 @@ import {
   advancesToSuppliersControllerFindAllV1,
   advancesToSuppliersControllerFindOneV1,
   advancesToSuppliersControllerRemoveV1,
-  advancesToSuppliersControllerSubmitApprovalV1,
   advancesToSuppliersControllerSuggestTransactionNumberV1,
   advancesToSuppliersControllerUpdateStatusV1,
-  advancesToSuppliersControllerUpdateV1,
+  advancesToSuppliersControllerUpdatePutV1,
 } from "@/app/src/generated/api/advances-to-suppliers/advances-to-suppliers";
 import { fetchTransactionNumber } from "@/app/src/services/shared/transaction-number/TransactionNumberApi";
 import type {
@@ -131,6 +130,19 @@ export async function fetchAdvancesToSuppliersById(id: string): Promise<Advances
   return mapAdvancesToSuppliersRecordFromDto(unwrapAdvancesToSuppliersResponse(response));
 }
 
+export type AdvancesToSuppliersAuditEvent = {
+  action: string;
+  label: string;
+  actor: string;
+  createdAt: string;
+  remarks: string;
+};
+
+export async function fetchAdvancesToSuppliersAuditTrail(id: string): Promise<AdvancesToSuppliersAuditEvent[]> {
+  const response = await ApiClient.get<AdvancesToSuppliersAuditEvent[]>(`/cash-disbursement/advances-to-suppliers/${id}/audit-trail`);
+  return response.data;
+}
+
 export async function fetchNextAdvancesToSuppliersNumber(): Promise<string> {
   return fetchTransactionNumber(advancesToSuppliersControllerSuggestTransactionNumberV1);
 }
@@ -170,24 +182,21 @@ export async function createAdvancesToSuppliersApi(values: AdvancesToSuppliersFo
 }
 
 export async function updateAdvancesToSuppliersApi(id: string, values: AdvancesToSuppliersFormValues): Promise<AdvancesToSuppliersRecord> {
-  const response = (await advancesToSuppliersControllerUpdateV1(
+  const response = (await advancesToSuppliersControllerUpdatePutV1(
     id,
     mapFormValuesToCreateDto(values) as UpdateAdvanceToSupplierDto,
   )) as AdvancesToSuppliersApiResponse;
   return mapAdvancesToSuppliersRecordFromDto(unwrapAdvancesToSuppliersResponse(response));
 }
 
-export async function submitAdvancesToSuppliersApprovalApi(id: string): Promise<AdvancesToSuppliersRecord> {
-  const response = (await advancesToSuppliersControllerSubmitApprovalV1(id)) as AdvancesToSuppliersApiResponse;
-  return mapAdvancesToSuppliersRecordFromDto(unwrapAdvancesToSuppliersResponse(response));
-}
-
 export async function updateAdvancesToSuppliersStatusApi(
   id: string,
   status: AdvancesToSuppliersStatus,
+  reason?: string,
 ): Promise<AdvancesToSuppliersRecord> {
   const response = (await advancesToSuppliersControllerUpdateStatusV1(id, {
     status: StatusToApi[status] as UpdateAdvanceToSupplierStatusDtoStatus,
+    reason,
   })) as AdvancesToSuppliersApiResponse;
   return mapAdvancesToSuppliersRecordFromDto(unwrapAdvancesToSuppliersResponse(response));
 }
@@ -202,7 +211,9 @@ function mapFormValuesToCreateDto(values: AdvancesToSuppliersFormValues): Create
     partyId: values.partyId,
     partyCode: values.partyCode,
     partyName: values.partyName,
-    creditAccountId: values.accountId,
+    disbursementTypeId: values.disbursementTypeId || undefined,
+    disbursementType: values.disbursementType,
+    disbursementAccountId: values.accountId || undefined,
     accountCode: values.accountCode,
     accountTitle: values.accountTitle,
     responsibilityCenter: values.responsibilityCenter,
@@ -240,6 +251,9 @@ function mapAdvancesToSuppliersRecordFromDto(dto: AdvanceToSupplierResponseDto):
     partyName: dto.partyName,
     accountCode: dto.accountCode,
     accountTitle: dto.accountTitle ?? "",
+    accountId: dto.disbursementAccountId ?? undefined,
+    disbursementTypeId: dto.disbursementTypeId ?? undefined,
+    disbursementType: dto.disbursementType ?? dto.disbursementType ?? "",
     responsibilityCenter: dto.responsibilityCenter ?? "",
     responsibilityCenterCode: dto.responsibilityCenterCode ?? "",
     projectCode: dto.projectCode ?? "",

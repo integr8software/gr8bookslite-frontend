@@ -1,22 +1,19 @@
 import { useMemo } from "react";
 import {
   CashVoucherAccountingTablePreferencesStorageKey,
-  CashVoucherEntryColumnLabels,
-  DefaultCashVoucherEntryColumnOrder,
-  DefaultCashVoucherEntryColumnWidths,
-  DefaultVisibleCashVoucherEntryColumnOrder,
-  MultiCheckColumnIds,
-  ProtectedCashVoucherEntryColumnIds,
-} from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherDataEntryConstants";
+  CashVoucherAccountingColumnLabels,
+  CashVoucherDefaultAccountingColumnIds,
+  CashVoucherAccountingColumnWidths,
+  CashVoucherDefaultVisibleAccountingColumnIds,
+  CashVoucherProtectedAccountingColumnIds,
+} from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
 import {
-  getCashVoucherEntryExportCell,
+  getCashVoucherEntryColumnText,
   isCashVoucherEntryColumnId,
 } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherAccountingEntryData";
 import { useDataEntryTablePreferences } from "@/app/src/hooks/shared/module/useDataEntryTablePreferences";
-import type {
-  CashVoucherAccountingEntryTableProps,
-  CashVoucherEntryColumnId,
-} from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherDataEntryTypes";
+import type { CashVoucherAccountingEntryTableProps } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherDataEntryTypes";
+import type { CashVoucherAccountingColumnId } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
 import { ModuleDataEntry } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
 import type { ModuleDataEntryColumnOption } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
 import { formatAmount } from "@/app/src/utils/currency.util";
@@ -34,9 +31,9 @@ export function CashVoucherAccountingEntryTable({
   onInsertEntry,
   onMoveEntry,
   onRemoveEntry,
-  totalCredit = 0,
-  totalDebit = 0,
-  variance = 0,
+  totalCredit,
+  totalDebit,
+  variance,
 }: CashVoucherAccountingEntryTableProps) {
   const {
     columnOrder: accountingColumnOrder,
@@ -49,19 +46,16 @@ export function CashVoucherAccountingEntryTable({
     handleUpdateColumnWidth: updateColumnWidth,
     handleFitColumnWidth: fitColumnWidth,
     handleResetColumns,
-  } = useDataEntryTablePreferences<CashVoucherEntryColumnId>({
+  } = useDataEntryTablePreferences<CashVoucherAccountingColumnId>({
     storageKey: CashVoucherAccountingTablePreferencesStorageKey,
-    defaultColumnOrder: DefaultCashVoucherEntryColumnOrder,
-    defaultVisibleColumnIds: DefaultVisibleCashVoucherEntryColumnOrder,
-    defaultColumnWidths: DefaultCashVoucherEntryColumnWidths,
-    defaultColumnLabels: CashVoucherEntryColumnLabels,
-    protectedColumnIds: ProtectedCashVoucherEntryColumnIds,
+    defaultColumnOrder: CashVoucherDefaultAccountingColumnIds,
+    defaultVisibleColumnIds: CashVoucherDefaultVisibleAccountingColumnIds,
+    defaultColumnWidths: CashVoucherAccountingColumnWidths,
+    defaultColumnLabels: CashVoucherAccountingColumnLabels,
+    protectedColumnIds: CashVoucherProtectedAccountingColumnIds,
   });
 
-  const hasMultiCheckNumberColumn = false;
-  const visibleAccountingColumnOrder = accountingColumnOrder.filter((columnId) =>
-    MultiCheckColumnIds.has(columnId) ? hasMultiCheckNumberColumn : visibleAccountingColumnIds.includes(columnId),
-  );
+  const visibleAccountingColumnOrder = accountingColumnOrder.filter((columnId) => visibleAccountingColumnIds.includes(columnId));
 
   const columns = useMemo(
     () =>
@@ -81,16 +75,14 @@ export function CashVoucherAccountingEntryTable({
 
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
-      accountingColumnOrder
-        .filter((columnId) => (MultiCheckColumnIds.has(columnId) ? hasMultiCheckNumberColumn : true))
-        .map((columnId) => ({
-          id: columnId,
-          isHideable: !ProtectedCashVoucherEntryColumnIds.has(columnId),
-          isVisible: visibleAccountingColumnIds.includes(columnId),
-          label: accountingColumnLabels[columnId],
-          width: accountingColumnWidths[columnId],
-        })),
-    [accountingColumnLabels, accountingColumnOrder, accountingColumnWidths, hasMultiCheckNumberColumn, visibleAccountingColumnIds],
+      accountingColumnOrder.map((columnId) => ({
+        id: columnId,
+        isHideable: !CashVoucherProtectedAccountingColumnIds.has(columnId),
+        isVisible: visibleAccountingColumnIds.includes(columnId),
+        label: accountingColumnLabels[columnId],
+        width: accountingColumnWidths[columnId],
+      })),
+    [accountingColumnLabels, accountingColumnOrder, accountingColumnWidths, visibleAccountingColumnIds],
   );
 
   function handleMoveColumn(fromId: string, toId: string) {
@@ -119,21 +111,26 @@ export function CashVoucherAccountingEntryTable({
 
   function handleFitColumnWidth(columnId: string) {
     if (isCashVoucherEntryColumnId(columnId)) {
-      fitColumnWidth(columnId, accountingRows, (entry) => getCashVoucherEntryExportCell(entry, columnId));
+      fitColumnWidth(columnId, accountingRows, (entry) => getCashVoucherEntryColumnText(entry, columnId));
     }
   }
 
-  const computedDebit = totalDebit || accountingRows.reduce((sum, r) => sum + Number(r.debit || 0), 0);
-  const computedCredit = totalCredit || accountingRows.reduce((sum, r) => sum + Number(r.credit || 0), 0);
-  const computedVariance = variance !== undefined ? variance : Math.abs(computedDebit - computedCredit);
+  const computedDebit = totalDebit ?? accountingRows.reduce((sum, row) => sum + Number(row.debit || 0), 0);
+  const computedCredit = totalCredit ?? accountingRows.reduce((sum, row) => sum + Number(row.credit || 0), 0);
+  const computedVariance = variance ?? Math.abs(computedDebit - computedCredit);
 
   return (
     <ModuleDataEntry
-      addButtonLabel="Add Entry"
+      sectionNumber={5}
+      integratedHeader
+      collapsible
+      collapseOnHeaderClick
+      hideAddButton
+      autoGrow
       title={title}
-      emptyRowLabel="entry"
+      emptyRowLabel="row"
       error={errors.lineEntries}
-      footerDetails={
+      summaryEndContent={
         <span
           className={joinClasses(
             "text-sm font-semibold",
@@ -147,7 +144,7 @@ export function CashVoucherAccountingEntryTable({
       columnOptions={columnOptions}
       rows={accountingRows}
       canConfigureColumnsWhenReadonly
-      isDraggable={!isReadonly}
+      isDraggable={false}
       isReadonly={isReadonly}
       onAddRows={onAddEntries ?? (() => undefined)}
       onClearRows={onClearEntries}

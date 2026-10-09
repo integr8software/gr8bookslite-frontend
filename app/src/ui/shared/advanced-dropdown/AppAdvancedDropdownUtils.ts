@@ -171,7 +171,7 @@ export function getOptionClassName({
 }) {
 	if (view === AppAdvancedDropdownOptionViewGrid) {
 		return joinClasses(
-			"app-advanced-dropdown-option flex min-h-20 w-full items-start gap-2 rounded-md border p-2 text-left transition",
+			"app-advanced-dropdown-option flex min-h-18 w-full items-start gap-2 rounded-md border p-1 text-left transition",
 			isSelected
 				? "border-skyblue/35 bg-skyblue/10 text-darknavy"
 				: "border-darknavy/10 text-darknavy hover:border-skyblue/25 hover:bg-skyblue/10",
@@ -181,7 +181,7 @@ export function getOptionClassName({
 	}
 
 	return joinClasses(
-		"app-advanced-dropdown-option flex min-h-9 w-full items-center gap-2.5 rounded-md border border-transparent py-1.5 pr-3 text-left transition",
+			"app-advanced-dropdown-option flex min-h-8 w-full items-center gap-2 rounded-md border border-transparent py-0.5 pr-2 text-left transition",
 		hasChildren && !isSelected && level === 0 && "bg-darknavy/[0.025]",
 		isSelected && "text-darknavy",
 		!isSelected && "text-darknavy hover:border-skyblue/15 hover:bg-skyblue/[0.06]",

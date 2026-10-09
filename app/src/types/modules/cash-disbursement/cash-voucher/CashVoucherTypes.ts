@@ -10,7 +10,7 @@ export type CashVoucherStatus = "Open" | "Draft" | "For Approval" | "Posted" | "
 export type CashVoucherDisplayStatus = CashVoucherStatus;
 export type CashVoucherPreviewTableState = ReturnType<typeof useCashVoucherPreviewTable>;
 
-export type CashVoucherTableColumnKey =
+export type CashVoucherListColumnId =
   | "voucherNo"
   | "documentDate"
   | "partyCode"
@@ -26,6 +26,54 @@ export type CashVoucherTableColumnKey =
   | "updatedBy"
   | "updatedAt";
 
+export type CashVoucherListColumnConfig = {
+  id: CashVoucherListColumnId | "actions";
+  label: string;
+  width: number;
+  defaultVisible: boolean;
+  protected: boolean;
+};
+
+export type CashVoucherAccountingColumnId =
+  | "accountCode"
+  | "ewtCode"
+  | "accountName"
+  | "partyCode"
+  | "partyName"
+  | "particulars"
+  | "refId"
+  | "responsibilityCenter"
+  | "responsibilityCenterCode"
+  | "vatType"
+  | "debit"
+  | "credit";
+
+export type CashVoucherDetailColumnId =
+  | "disbursementType"
+  | "amount"
+  | "netAmount"
+  | "vatCode"
+  | "vatPercent"
+  | "vatAmount"
+  | "ewtCode"
+  | "ewtPercent"
+  | "ewtAmount"
+  | "disburseAmount"
+  | "partyCode"
+  | "partyName"
+  | "particulars"
+  | "responsibilityCenter"
+  | "responsibilityCenterCode"
+  | "refId";
+
+export type CashVoucherEntryColumnConfig<TId extends string> = {
+  id: TId;
+  label: string;
+  width: number;
+  defaultVisible: boolean;
+  protected: boolean;
+};
+
 export type CashVoucherPaymentMethod = "Cash";
 
 export type CashVoucherPaymentClassification = "Cash";
@@ -34,15 +82,34 @@ export type CashVoucherType = "Vendor Payment" | "Operating Expense" | "Reimburs
 
 export type VoucherCurrency = "PHP" | "USD" | (string & {});
 
-export type WorkflowStep = "details" | "entries" | "review";
+export type CashVoucherFormMode = "add" | "edit" | "view";
 
-export type CashVoucherActionMode = "add" | "edit" | "view";
+export type CashVoucherConfirmationAction =
+  | "save"
+  | "draft"
+  | "update"
+  | "approve"
+  | "disapprove"
+  | "returnDraft"
+  | "undoApprove"
+  | "undoApproval"
+  | "undoDisapprove"
+  | "undoDisapproval"
+  | "undoCancel"
+  | "cancel"
+  | "deleteDraft";
+
+export type CashVoucherConfirmationDialogConfig = {
+  title: string;
+  confirmLabel: string;
+  cancelLabel?: string;
+  description?: string;
+  pendingLabel: string;
+  iconTone: "save" | "update" | "approve" | "disapprove" | "undo" | "cancel";
+  tone?: "question" | "success" | "danger" | "warning";
+};
 
 export type CashVoucherActionPageState = ReturnType<typeof useCashVoucherActionPage>;
-
-export type CashVoucherActionTab = "details" | "attachments";
-
-export type CashVoucherStatusFilter = "all" | Exclude<CashVoucherStatus, "Open">;
 
 export type CashVoucherPartyDropdownOption = AppAdvancedDropdownOption & {
   defaultPurchaseInputVatTaxSourceKey?: string;
@@ -51,6 +118,7 @@ export type CashVoucherPartyDropdownOption = AppAdvancedDropdownOption & {
   defaultSalesCwtTaxSourceKey?: string;
   vatCode?: string;
   ewtCode?: string;
+  atcId?: string;
 };
 
 export type CashVoucherHistoryEntry = {
@@ -66,14 +134,8 @@ export type CashVoucherCopySource =
   | "Accounts Payable Voucher"
   | "Advances to Suppliers"
   | "Cash Advance"
-  | "Cash Advance Liquidation"
-  | "Cash Advance Multiple Entry"
-  | "Cash Advance Multiple Entry Liquidation"
-  | "Petty Cash Voucher"
   | "Petty Cash Replenishment"
-  | "Revolving Fund"
   | "Revolving Fund Replenishment"
-  | "Revolving Fund Return"
   | "Purchase Order"
   | "Purchase Journal"
   | "Receiving Report"
@@ -150,6 +212,7 @@ export type CashVoucherLineEntry = {
   accountCode: string;
   accountName: string;
   disbursementType?: string;
+  disbursementTypeId?: string;
   checkDate?: string;
   checkNo?: string;
   checkStatus?: string;
@@ -158,6 +221,8 @@ export type CashVoucherLineEntry = {
   responsibilityCenter?: string;
   refId?: string;
   vatType?: string;
+  vatTypeId?: string;
+  atcId?: string;
   ewtCode?: string;
   particulars: string;
   remarks?: string;
@@ -201,6 +266,7 @@ export type CashVoucherRecord = {
   transactionId: string;
   voucherNo: string;
   voucherDate: string;
+  temporaryTransactionNo?: string | null;
   paymentMethod: CashVoucherPaymentMethod;
   disbursementType: CashVoucherType;
   currency: VoucherCurrency;
@@ -222,6 +288,13 @@ export type CashVoucherRecord = {
   paymentDetails: CashVoucherPaymentDetails;
   preparedBy: string;
   lineEntries: CashVoucherLineEntry[];
+  journalEntries?: Array<{
+    accountCode: string; accountTitle: string; particulars?: string | null;
+    partyCode?: string | null; partyName?: string | null;
+    responsibilityCenter?: string | null; refNo?: string | null;
+    vatType?: string | null; atcCode?: string | null;
+    debit: number; credit: number;
+  }>;
   attachments: CashVoucherAttachment[];
   status: CashVoucherStatus;
   history: CashVoucherHistoryEntry[];
@@ -241,9 +314,9 @@ export type CashVoucherStoreState = {
   transactions: CashVoucherTransactionRecord[];
   vouchers: CashVoucherRecord[];
   addTransaction: (transaction: CashVoucherTransactionRecord) => void;
-  updateTransaction: (transaction: CashVoucherTransactionRecord) => void;
+  updateTransaction: (transaction: CashVoucherTransactionRecord, reason?: string) => void;
   addVoucher: (voucher: CashVoucherRecord) => void;
-  updateVoucher: (voucher: CashVoucherRecord) => void;
+  updateVoucher: (voucher: CashVoucherRecord, reason?: string) => void;
   deleteVoucher: (voucherId: string) => void;
   isLoading: boolean;
   lastSyncedAt: number;
@@ -324,9 +397,11 @@ export type CashVoucherFieldUpdater<TValues> = <TKey extends keyof TValues>(fiel
 export type CashVoucherActionHeaderProps = {
   copyFromRecords?: AppCopyFromRecord[];
   copyFromSources?: string[];
+  isCopyFromLoading?: boolean;
   partyName?: string;
+  hasApprovalSetup?: boolean;
   hasDiscardableChanges: boolean;
-  mode: CashVoucherActionMode;
+  mode: CashVoucherFormMode;
   isSubmitting?: boolean;
   returnLink?: string;
   transaction?: CashVoucherTransactionRecord;
@@ -337,10 +412,12 @@ export type CashVoucherActionHeaderProps = {
   onCancelSubmit: () => void;
   onConfirmSubmit: () => void;
   onCopyFrom?: (recordIds: string[]) => void;
+  onCopyFromRefresh?: () => Promise<unknown> | void;
+  onCopyFromOpen?: () => Promise<unknown> | void;
   onPreview?: (format: VoucherReportPreviewFormat) => void;
   onSaveDraft?: () => void;
   onSubmit?: () => void;
-  onUpdateStatus?: (status: CashVoucherStatus) => void;
+  onUpdateStatus?: (status: CashVoucherStatus, reason?: string) => void;
 };
 
 export type CashVoucherDetailsFormProps = {

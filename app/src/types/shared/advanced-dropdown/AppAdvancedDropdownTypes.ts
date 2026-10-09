@@ -21,6 +21,8 @@ export type AppAdvancedDropdownOptionView = "grid" | "list";
 
 export type AppAdvancedDropdownSelectionMode = "single" | "multiple";
 
+import type { CSSProperties } from "react";
+
 export type AppAdvancedDropdownProps = {
 	addAction?: AppAdvancedDropdownAddAction;
 	"aria-describedby"?: string;
@@ -30,6 +32,8 @@ export type AppAdvancedDropdownProps = {
 	ariaInvalid?: boolean;
 	ariaLabelledBy?: string;
 	className?: string;
+	centerContent?: boolean;
+	controlStyle?: CSSProperties;
 	disabled?: boolean;
 	emptyMessage?: string;
 	id?: string;
@@ -45,6 +49,7 @@ export type AppAdvancedDropdownProps = {
 	readOnly?: boolean;
 	removeSelectionOnSelectedOptionClick?: boolean;
 	searchPlaceholder?: string;
+	searchDebounceMs?: number;
 	selectionMode?: AppAdvancedDropdownSelectionMode;
 	showDescriptionTooltip?: boolean;
 	showSelectionIndicator?: boolean;
@@ -60,6 +65,7 @@ export type AppAdvancedDropdownProps = {
 
 export type AppLookupDropdownProps = {
 	addAction?: AppAdvancedDropdownAddAction;
+	className?: string;
 	emptyMessage?: string;
 	id?: string;
 	onChange: (idOrCode: string, name: string) => void;
@@ -67,7 +73,9 @@ export type AppLookupDropdownProps = {
 	placeholder: string;
 	readOnly?: boolean;
 	searchPlaceholder: string;
+	searchDebounceMs?: number;
 	showDescriptionTooltip?: boolean;
+	showSelectedDetails?: boolean;
 	value: string;
 	onOpen?: () => void;
 	onSearchChange?: (query: string) => void;

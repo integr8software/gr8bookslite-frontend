@@ -30,6 +30,8 @@ import type {
   AdvanceToSupplierResponseDto,
   AdvancesToSuppliersControllerFindAllV1Params,
   AdvancesToSuppliersControllerFindCopyFromCandidatesV1Params,
+  AdvancesToSuppliersControllerGetAuditTrailV1Params,
+  AdvancesToSuppliersControllerRecordViewV1Params,
   AdvancesToSuppliersControllerSuggestTransactionNumberV1Params,
   CreateAdvanceToSupplierDto,
   TransactionNumberSuggestionResponseDto,
@@ -402,6 +404,261 @@ export function useAdvancesToSuppliersControllerFindCopyFromCandidatesV1<TData =
 
 
 /**
+ * @summary Get approval history for an Advances to Suppliers record
+ */
+export const advancesToSuppliersControllerGetApprovalHistoryV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/cash-disbursement/advances-to-suppliers/${id}/approval-history`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getAdvancesToSuppliersControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/cash-disbursement/advances-to-suppliers/${id}/approval-history`
+    ] as const;
+    }
+
+
+export const getAdvancesToSuppliersControllerGetApprovalHistoryV1QueryOptions = <TData = Awaited<ReturnType<typeof advancesToSuppliersControllerGetApprovalHistoryV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdvancesToSuppliersControllerGetApprovalHistoryV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof advancesToSuppliersControllerGetApprovalHistoryV1>>> = ({ signal }) => advancesToSuppliersControllerGetApprovalHistoryV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerGetApprovalHistoryV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AdvancesToSuppliersControllerGetApprovalHistoryV1QueryResult = NonNullable<Awaited<ReturnType<typeof advancesToSuppliersControllerGetApprovalHistoryV1>>>
+export type AdvancesToSuppliersControllerGetApprovalHistoryV1QueryError = unknown
+
+
+export function useAdvancesToSuppliersControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof advancesToSuppliersControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerGetApprovalHistoryV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof advancesToSuppliersControllerGetApprovalHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof advancesToSuppliersControllerGetApprovalHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAdvancesToSuppliersControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof advancesToSuppliersControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerGetApprovalHistoryV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof advancesToSuppliersControllerGetApprovalHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof advancesToSuppliersControllerGetApprovalHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAdvancesToSuppliersControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof advancesToSuppliersControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get approval history for an Advances to Suppliers record
+ */
+
+export function useAdvancesToSuppliersControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof advancesToSuppliersControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAdvancesToSuppliersControllerGetApprovalHistoryV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Get audit trail for an Advances to Suppliers record
+ */
+export const advancesToSuppliersControllerGetAuditTrailV1 = (
+    id: string,
+    params?: AdvancesToSuppliersControllerGetAuditTrailV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/cash-disbursement/advances-to-suppliers/${id}/audit-trail`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getAdvancesToSuppliersControllerGetAuditTrailV1QueryKey = (id: string,
+    params?: AdvancesToSuppliersControllerGetAuditTrailV1Params,) => {
+    return [
+    `/api/v1/cash-disbursement/advances-to-suppliers/${id}/audit-trail`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAdvancesToSuppliersControllerGetAuditTrailV1QueryOptions = <TData = Awaited<ReturnType<typeof advancesToSuppliersControllerGetAuditTrailV1>>, TError = unknown>(id: string,
+    params?: AdvancesToSuppliersControllerGetAuditTrailV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdvancesToSuppliersControllerGetAuditTrailV1QueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof advancesToSuppliersControllerGetAuditTrailV1>>> = ({ signal }) => advancesToSuppliersControllerGetAuditTrailV1(id,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerGetAuditTrailV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AdvancesToSuppliersControllerGetAuditTrailV1QueryResult = NonNullable<Awaited<ReturnType<typeof advancesToSuppliersControllerGetAuditTrailV1>>>
+export type AdvancesToSuppliersControllerGetAuditTrailV1QueryError = unknown
+
+
+export function useAdvancesToSuppliersControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof advancesToSuppliersControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string,
+    params: undefined |  AdvancesToSuppliersControllerGetAuditTrailV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerGetAuditTrailV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof advancesToSuppliersControllerGetAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof advancesToSuppliersControllerGetAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAdvancesToSuppliersControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof advancesToSuppliersControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string,
+    params?: AdvancesToSuppliersControllerGetAuditTrailV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerGetAuditTrailV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof advancesToSuppliersControllerGetAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof advancesToSuppliersControllerGetAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAdvancesToSuppliersControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof advancesToSuppliersControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string,
+    params?: AdvancesToSuppliersControllerGetAuditTrailV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get audit trail for an Advances to Suppliers record
+ */
+
+export function useAdvancesToSuppliersControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof advancesToSuppliersControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string,
+    params?: AdvancesToSuppliersControllerGetAuditTrailV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAdvancesToSuppliersControllerGetAuditTrailV1QueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Record an Advances to Suppliers view
+ */
+export const advancesToSuppliersControllerRecordViewV1 = (
+    id: string,
+    params?: AdvancesToSuppliersControllerRecordViewV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/cash-disbursement/advances-to-suppliers/${id}/view`, method: 'POST',
+        params, signal
+    },
+      options);
+    }
+
+
+
+export const getAdvancesToSuppliersControllerRecordViewV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerRecordViewV1>>, TError,{id: string;params?: AdvancesToSuppliersControllerRecordViewV1Params}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerRecordViewV1>>, TError,{id: string;params?: AdvancesToSuppliersControllerRecordViewV1Params}, TContext> => {
+
+const mutationKey = ['advancesToSuppliersControllerRecordViewV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof advancesToSuppliersControllerRecordViewV1>>, {id: string;params?: AdvancesToSuppliersControllerRecordViewV1Params}> = (props) => {
+          const {id,params} = props ?? {};
+
+          return  advancesToSuppliersControllerRecordViewV1(id,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdvancesToSuppliersControllerRecordViewV1MutationResult = NonNullable<Awaited<ReturnType<typeof advancesToSuppliersControllerRecordViewV1>>>
+
+    export type AdvancesToSuppliersControllerRecordViewV1MutationError = unknown
+
+    /**
+ * @summary Record an Advances to Suppliers view
+ */
+export const useAdvancesToSuppliersControllerRecordViewV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerRecordViewV1>>, TError,{id: string;params?: AdvancesToSuppliersControllerRecordViewV1Params}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof advancesToSuppliersControllerRecordViewV1>>,
+        TError,
+        {id: string;params?: AdvancesToSuppliersControllerRecordViewV1Params},
+        TContext
+      > => {
+      return useMutation(getAdvancesToSuppliersControllerRecordViewV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Get Advances to Suppliers details by ID
  */
 export const advancesToSuppliersControllerFindOneV1 = (
@@ -494,6 +751,70 @@ export function useAdvancesToSuppliersControllerFindOneV1<TData = Awaited<Return
 
 
 /**
+ * @summary Update an Advances to Suppliers record
+ */
+export const advancesToSuppliersControllerUpdatePutV1 = (
+    id: string,
+    updateAdvanceToSupplierDto: UpdateAdvanceToSupplierDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<AdvanceToSupplierResponseDto>(
+      {url: `/api/v1/cash-disbursement/advances-to-suppliers/${id}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: updateAdvanceToSupplierDto, signal
+    },
+      options);
+    }
+
+
+
+export const getAdvancesToSuppliersControllerUpdatePutV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerUpdatePutV1>>, TError,{id: string;data: UpdateAdvanceToSupplierDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerUpdatePutV1>>, TError,{id: string;data: UpdateAdvanceToSupplierDto}, TContext> => {
+
+const mutationKey = ['advancesToSuppliersControllerUpdatePutV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof advancesToSuppliersControllerUpdatePutV1>>, {id: string;data: UpdateAdvanceToSupplierDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  advancesToSuppliersControllerUpdatePutV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdvancesToSuppliersControllerUpdatePutV1MutationResult = NonNullable<Awaited<ReturnType<typeof advancesToSuppliersControllerUpdatePutV1>>>
+    export type AdvancesToSuppliersControllerUpdatePutV1MutationBody = UpdateAdvanceToSupplierDto
+    export type AdvancesToSuppliersControllerUpdatePutV1MutationError = unknown
+
+    /**
+ * @summary Update an Advances to Suppliers record
+ */
+export const useAdvancesToSuppliersControllerUpdatePutV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerUpdatePutV1>>, TError,{id: string;data: UpdateAdvanceToSupplierDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof advancesToSuppliersControllerUpdatePutV1>>,
+        TError,
+        {id: string;data: UpdateAdvanceToSupplierDto},
+        TContext
+      > => {
+      return useMutation(getAdvancesToSuppliersControllerUpdatePutV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Update an existing Advances to Suppliers record
  */
 export const advancesToSuppliersControllerUpdateV1 = (
@@ -681,65 +1002,4 @@ export const useAdvancesToSuppliersControllerUpdateStatusV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getAdvancesToSuppliersControllerUpdateStatusV1MutationOptions(options), queryClient);
-    }
-    /**
- * @summary Submit Advances to Suppliers for approval
- */
-export const advancesToSuppliersControllerSubmitApprovalV1 = (
-    id: string,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<AdvanceToSupplierResponseDto>(
-      {url: `/api/v1/cash-disbursement/advances-to-suppliers/${id}/submit-approval`, method: 'POST', signal
-    },
-      options);
-    }
-
-
-
-export const getAdvancesToSuppliersControllerSubmitApprovalV1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerSubmitApprovalV1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerSubmitApprovalV1>>, TError,{id: string}, TContext> => {
-
-const mutationKey = ['advancesToSuppliersControllerSubmitApprovalV1'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof advancesToSuppliersControllerSubmitApprovalV1>>, {id: string}> = (props) => {
-          const {id} = props ?? {};
-
-          return  advancesToSuppliersControllerSubmitApprovalV1(id,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type AdvancesToSuppliersControllerSubmitApprovalV1MutationResult = NonNullable<Awaited<ReturnType<typeof advancesToSuppliersControllerSubmitApprovalV1>>>
-
-    export type AdvancesToSuppliersControllerSubmitApprovalV1MutationError = unknown
-
-    /**
- * @summary Submit Advances to Suppliers for approval
- */
-export const useAdvancesToSuppliersControllerSubmitApprovalV1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerSubmitApprovalV1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof advancesToSuppliersControllerSubmitApprovalV1>>,
-        TError,
-        {id: string},
-        TContext
-      > => {
-      return useMutation(getAdvancesToSuppliersControllerSubmitApprovalV1MutationOptions(options), queryClient);
     }

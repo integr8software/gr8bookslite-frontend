@@ -3,7 +3,6 @@ import { getModuleRoute } from "@/app/src/data/shared/modules/ModuleCatalogData"
 import { TransactionOverviewColumnWidths } from "@/app/src/constants/shared/module/TransactionOverviewConstants";
 import type {
   DisbursementVoucherActionMode,
-  DisbursementVoucherActionTab,
   DisbursementVoucherCopySource,
   DisbursementVoucherPaymentErrorField,
   DisbursementVoucherStatus,
@@ -74,15 +73,6 @@ export const DisbursementVoucherNotFoundCopy = {
   title: "Disbursement record not found",
 } as const;
 
-export const DisbursementVoucherActionTabs: {
-  id: DisbursementVoucherActionTab;
-  label: string;
-}[] = [
-  { id: "details", label: "Voucher Details" },
-  { id: "payment-information", label: "Payment Information" },
-  { id: "attachments", label: "File Attachments" },
-];
-
 export const DisbursementVoucherPaymentInformationErrorFields = [
   "bankAccountCode",
   "checkDate",
@@ -103,7 +93,10 @@ export const DisbursementVoucherStatuses = {
 
 export const DisbursementVoucherAllStatusFilter = "all";
 
-export const EditableDisbursementVoucherStatuses: readonly DisbursementVoucherStatus[] = [DisbursementVoucherStatuses.Draft];
+export const EditableDisbursementVoucherStatuses: readonly DisbursementVoucherStatus[] = [
+  DisbursementVoucherStatuses.Draft,
+  DisbursementVoucherStatuses.Posted,
+];
 
 export const DisbursementVoucherWorkflowSteps = [
   {
@@ -184,7 +177,7 @@ export const DisbursementVoucherTableColumns = [
   },
   {
     key: "paymentType",
-    label: "Payment Type",
+    label: "Payment Method",
     className: "",
     size: TransactionOverviewColumnWidths.paymentType,
   },
@@ -284,6 +277,18 @@ export function canCancelDisbursementVoucherStatus(status: DisbursementVoucherSt
     status === DisbursementVoucherStatuses.ForApproval ||
     status === DisbursementVoucherStatuses.Cancelled
   );
+}
+
+export function canDeleteDraftDisbursementVoucherStatus(status: DisbursementVoucherStatus) {
+  return status === DisbursementVoucherStatuses.Draft;
+}
+
+export function canReturnToDraftDisbursementVoucherStatus(status: DisbursementVoucherStatus) {
+  return status === DisbursementVoucherStatuses.ForApproval || status === DisbursementVoucherStatuses.Disapproved;
+}
+
+export function canUndoDisapprovalDisbursementVoucherStatus(status: DisbursementVoucherStatus) {
+  return status === DisbursementVoucherStatuses.Disapproved;
 }
 
 export function getDisbursementVoucherStatusDialogCopy(

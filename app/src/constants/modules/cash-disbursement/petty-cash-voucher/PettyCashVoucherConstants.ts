@@ -1,62 +1,38 @@
 import { getModuleRoute } from "@/app/src/data/shared/modules/ModuleCatalogData";
 import type {
-  PettyCashVoucherActionMode,
-  PettyCashVoucherActionTab,
+  PettyCashVoucherFormMode,
   PettyCashVoucherAccountingColumnId,
   PettyCashVoucherConfirmationAction,
-  PettyCashVoucherEntryTab,
+  PettyCashVoucherConfirmationDialogConfig,
   PettyCashVoucherFormStatus,
+  PettyCashVoucherEntryColumnConfig,
   PettyCashVoucherItemColumnId,
+  PettyCashVoucherListColumnConfig,
+  PettyCashVoucherListColumnId,
   PettyCashVoucherStatus,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
+import { TransactionOverviewColumnWidths } from "@/app/src/constants/shared/module/TransactionOverviewConstants";
 
+// Module routes
 export const PettyCashVoucherLink = getModuleRoute("PCV");
 export const PettyCashVoucherAddLink = `${PettyCashVoucherLink}/add`;
 export const getPettyCashVoucherEditLink = (recordId: string) => `${PettyCashVoucherLink}/edit/${recordId}`;
 export const getPettyCashVoucherViewLink = (recordId: string) => `${PettyCashVoucherLink}/view/${recordId}`;
 
-export const PettyCashVoucherActionModes = {
+// Persisted table preferences
+export const PettyCashVoucherStorageKey = "cash-disbursement-petty-cash-voucher-records";
+export const PettyCashVoucherPaginationStorageKey = "cash-disbursement-petty-cash-voucher-table";
+export const PettyCashVoucherDetailTablePreferencesStorageKey = "gr8books:petty-cash-voucher:detail-table-preferences-v4";
+export const PettyCashVoucherAccountingTablePreferencesStorageKey = "gr8books:petty-cash-voucher:accounting-table-preferences-v4";
+
+// Form modes and record statuses
+export const PettyCashVoucherFormModes = {
   Add: "add",
   Edit: "edit",
   View: "view",
-} as const satisfies Record<string, PettyCashVoucherActionMode>;
-export const PettyCashVoucherStorageKey = "cash-disbursement-petty-cash-voucher-records";
-export const PettyCashVoucherPaginationStorageKey = "cash-disbursement-petty-cash-voucher-table";
-export const PettyCashVoucherDetailTablePreferencesStorageKey = "gr8books:petty-cash-voucher:detail-table-preferences-v2";
-export const PettyCashVoucherAccountingTablePreferencesStorageKey = "gr8books:petty-cash-voucher:accounting-table-preferences";
-export const PettyCashVoucherCopyFromSources = ["Petty Cash Voucher"] as const;
-export const PettyCashVoucherColumnLabels = {
-  transactionNo: "PCV No.",
-  documentDate: "Document Date",
-  partyCode: "Party Code",
-  partyName: "Party Name",
-  accountCode: "Default Account Code",
-  accountTitle: "Default Account Title",
-  currency: "Currency",
-  exchangeRate: "Exchange Rate",
-  amount: "Gross Amount",
-  remarks: "Remarks",
-  createdBy: "Created By",
-  createdAt: "Date Created",
-  updatedBy: "Updated By",
-  updatedAt: "Date Modified",
-  status: "Status",
-  actions: "Actions",
-} as const;
-export const PettyCashVoucherDefaultVisibleColumnIds = [
-  "transactionNo",
-  "documentDate",
-  "partyName",
-  "amount",
-  "status",
-  "actions",
-] as const;
-export const PettyCashVoucherDefaultColumnVisibility = Object.fromEntries(
-  Object.keys(PettyCashVoucherColumnLabels).map((columnId) => [
-    columnId,
-    PettyCashVoucherDefaultVisibleColumnIds.includes(columnId as (typeof PettyCashVoucherDefaultVisibleColumnIds)[number]),
-  ]),
-);
+} as const satisfies Record<string, PettyCashVoucherFormMode>;
+
+// Record status values and filter options
 export const PettyCashVoucherStatuses = {
   Cancelled: "Cancelled",
   Disapproved: "Disapproved",
@@ -65,119 +41,21 @@ export const PettyCashVoucherStatuses = {
   Open: "Open",
   Saved: "Saved",
 } as const satisfies Record<string, PettyCashVoucherFormStatus>;
-export const PettyCashVoucherConfirmationDialogTitles: Record<PettyCashVoucherConfirmationAction, string> = {
-  save: "Save Petty Cash Voucher?",
-  draft: "Save Petty Cash Voucher as Draft?",
-  approve: "Approve Petty Cash Voucher?",
-  disapprove: "Disapprove Petty Cash Voucher?",
-  undoApprove: "Undo Approved Petty Cash Voucher?",
-  undoDisapprove: "Undo Disapproved Petty Cash Voucher?",
-  returnDraft: "Return Petty Cash Voucher to Draft?",
-  cancel: "Cancel Petty Cash Voucher?",
-  uncancelDraft: "Uncancel Petty Cash Voucher?",
-  uncancelForApproval: "Uncancel Petty Cash Voucher?",
-  uncancelSaved: "Uncancel Petty Cash Voucher?",
-  uncancelDisapproved: "Uncancel Petty Cash Voucher?",
-};
-export const PettyCashVoucherConfirmationDialogConfirmLabels: Record<PettyCashVoucherConfirmationAction, string> = {
-  save: "Save and Submit",
-  draft: "Save as Draft",
-  approve: "Approve",
-  disapprove: "Disapprove",
-  undoApprove: "Undo Approved",
-  undoDisapprove: "Undo Disapproved",
-  returnDraft: "Return to Draft",
-  cancel: "Cancel",
-  uncancelDraft: "Uncancelled",
-  uncancelForApproval: "Uncancelled",
-  uncancelSaved: "Uncancelled",
-  uncancelDisapproved: "Uncancelled",
-};
 
-export function getPettyCashVoucherStatusDialogCopy(
-  action: Exclude<PettyCashVoucherConfirmationAction, "save" | "draft">,
-  recordLabel: string,
-  restoreStatus?: PettyCashVoucherStatus,
-) {
-  if (action === "approve") {
-    return {
-      confirmLabel: "Approve Voucher",
-      description: `This will approve ${recordLabel} and update its status to Saved.`,
-      iconTone: "approve" as const,
-      pendingLabel: "Approving...",
-      title: "Approve Petty Cash Voucher?",
-      tone: "success" as const,
-    };
-  }
-
-  if (action === "disapprove") {
-    return {
-      confirmLabel: "Disapprove Voucher",
-      description: `This will mark ${recordLabel} as Disapproved.`,
-      iconTone: "disapprove" as const,
-      pendingLabel: "Disapproving...",
-      title: "Disapprove Petty Cash Voucher?",
-      tone: "danger" as const,
-    };
-  }
-
-  if (action === "undoApprove" || action === "undoDisapprove") {
-    const isUndoApproval = action === "undoApprove";
-    return {
-      confirmLabel: isUndoApproval ? "Undo Approved" : "Undo Disapproved",
-      description: isUndoApproval
-        ? `This will undo the approval of ${recordLabel} and return it to For Approval.`
-        : `This will undo the disapproval of ${recordLabel} and return it to For Approval.`,
-      iconTone: "undo" as const,
-      pendingLabel: isUndoApproval ? "Undoing Approval..." : "Undoing Disapproval...",
-      title: isUndoApproval ? "Undo Approved Petty Cash Voucher?" : "Undo Disapproved Petty Cash Voucher?",
-      tone: "question" as const,
-    };
-  }
-
-  if (action === "returnDraft") {
-    return {
-      confirmLabel: "Return to Draft",
-      description: `This will return ${recordLabel} to Draft so it can be edited.`,
-      iconTone: "undo" as const,
-      pendingLabel: "Returning to Draft...",
-      title: "Return Petty Cash Voucher to Draft?",
-      tone: "question" as const,
-    };
-  }
-
-  if (action.startsWith("uncancel")) {
-    const targetStatus = restoreStatus ?? PettyCashVoucherStatuses.ForApproval;
-    return {
-      confirmLabel: "Uncancelled",
-      description: `This will restore ${recordLabel} to ${targetStatus.toLowerCase()}.`,
-      iconTone: "undo" as const,
-      pendingLabel: "Restoring...",
-      title: "Uncancel Petty Cash Voucher?",
-      tone: "question" as const,
-    };
-  }
-
-  if (action === "cancel") {
-    return {
-      confirmLabel: "Mark as Cancelled",
-      description: `This will mark ${recordLabel} as Cancelled.`,
-      iconTone: "cancel" as const,
-      pendingLabel: "Cancelling...",
-      title: "Cancel Petty Cash Voucher?",
-      tone: "warning" as const,
-    };
-  }
-
-  return {
-    confirmLabel: "Undo Cancelled",
-    description: `This will undo the cancellation of ${recordLabel}.`,
-    iconTone: "undo" as const,
-    pendingLabel: "Undoing Cancellation...",
-    title: "Undo Cancelled Petty Cash Voucher?",
-    tone: "question" as const,
-  };
-}
+export const PettyCashVoucherFormPageCopy = {
+  add: {
+    title: "Add Petty Cash Voucher",
+    description: "Enter voucher details and disbursement lines before submitting.",
+  },
+  edit: {
+    title: "Edit Petty Cash Voucher",
+    description: "Update voucher details, disbursement lines, and supporting files.",
+  },
+  view: {
+    title: "View Petty Cash Voucher",
+    description: "Review voucher details, disbursement lines, approval, and supporting files.",
+  },
+} as const;
 
 export const PettyCashVoucherRecordStatuses = [
   PettyCashVoucherStatuses.Saved,
@@ -187,9 +65,10 @@ export const PettyCashVoucherRecordStatuses = [
   PettyCashVoucherStatuses.Cancelled,
 ] as const satisfies readonly PettyCashVoucherStatus[];
 
-export const EditablePettyCashVoucherStatuses: readonly PettyCashVoucherStatus[] = [PettyCashVoucherStatuses.Draft];
+export const EditablePettyCashVoucherStatuses: readonly PettyCashVoucherStatus[] = [
+  PettyCashVoucherStatuses.Draft,
+];
 export const PettyCashVoucherAllStatusFilter = "all";
-
 export const PettyCashVoucherStatusFilterOptions = [
   { label: "All statuses", value: PettyCashVoucherAllStatusFilter },
   { label: "Draft", value: PettyCashVoucherStatuses.Draft },
@@ -198,127 +77,155 @@ export const PettyCashVoucherStatusFilterOptions = [
   { label: "Disapproved", value: PettyCashVoucherStatuses.Disapproved },
   { label: "Cancelled", value: PettyCashVoucherStatuses.Cancelled },
 ] as const;
-export const PettyCashVoucherStatusFilters = [PettyCashVoucherAllStatusFilter, ...PettyCashVoucherRecordStatuses] as const;
-export const PettyCashVoucherActionTabs: { id: PettyCashVoucherActionTab; label: string }[] = [
-  { id: "details", label: "Voucher Details" },
-  { id: "attachments", label: "File Attachments" },
-];
-export const PettyCashVoucherEntryTabs: { id: PettyCashVoucherEntryTab; label: string }[] = [
-  { id: "items", label: "Petty Cash Details" },
-  { id: "accounting", label: "Accounting Entries" },
-];
-export const PettyCashVoucherAccountingEntryTab: PettyCashVoucherEntryTab = "accounting";
-export const PettyCashVoucherDefaultItemColumnIds: PettyCashVoucherItemColumnId[] = [
-  "disbursementType",
-  "particulars",
-  "amount",
-  "supplierCode",
-  "supplierName",
-  "vatType",
-  "vatPercent",
-  "netAmount",
-  "vatAmount",
-  "date",
-  "ewtCode",
-  "ewtPercent",
-  "ewtAmount",
-  "disburseAmount",
-  "responsibilityCenterCode",
-  "responsibilityCenterName",
-];
-export const PettyCashVoucherDefaultVisibleItemColumnIds: PettyCashVoucherItemColumnId[] = [
-  "disbursementType",
-  "particulars",
-  "amount",
-  "supplierName",
-  "disburseAmount",
-];
-export const PettyCashVoucherItemColumnLabels: Record<PettyCashVoucherItemColumnId, string> = {
-  disbursementType: "Disbursement Type",
-  particulars: "Particulars",
-  amount: "Gross Amount",
-  supplierCode: "Supplier Code",
-  supplierName: "Supplier/Payee Name",
-  vatType: "VAT Type",
-  vatPercent: "VAT %",
-  netAmount: "Net of VAT",
-  vatAmount: "VAT Amount",
-  date: "Date",
-  ewtCode: "ATC",
-  ewtPercent: "ATC %",
-  ewtAmount: "EWT Amount",
-  responsibilityCenterCode: "Responsibility Center Code",
-  responsibilityCenterName: "Responsibility Center",
-  type: "Disbursement Type",
-  disburseAmount: "Amount",
-};
-export const PettyCashVoucherItemColumnWidths: Record<PettyCashVoucherItemColumnId, number> = {
-  disbursementType: 220,
-  particulars: 240,
-  amount: 170,
-  supplierCode: 190,
-  supplierName: 230,
-  vatType: 175,
-  vatPercent: 120,
-  netAmount: 160,
-  vatAmount: 160,
-  date: 140,
-  ewtCode: 175,
-  ewtPercent: 120,
-  ewtAmount: 160,
-  responsibilityCenterCode: 220,
-  responsibilityCenterName: 240,
-  type: 220,
-  disburseAmount: 165,
-};
-export const PettyCashVoucherProtectedItemColumnIds = new Set<PettyCashVoucherItemColumnId>([
-  "disbursementType",
-  "particulars",
-  "amount",
-  "supplierName",
-  "disburseAmount",
-]);
-export const PettyCashVoucherDefaultAccountingColumnIds: PettyCashVoucherAccountingColumnId[] = [
-  "accountCode",
-  "accountTitle",
-  "debit",
-  "credit",
-  "partyCode",
-  "partyName",
-  "particulars",
-];
-export const PettyCashVoucherDefaultVisibleAccountingColumnIds: PettyCashVoucherAccountingColumnId[] = [
-  "accountCode",
-  "accountTitle",
-  "debit",
-  "credit",
-  "particulars",
-];
-export const PettyCashVoucherAccountingColumnLabels: Record<PettyCashVoucherAccountingColumnId, string> = {
-  accountCode: "Account Code",
-  accountTitle: "Account Title",
-  debit: "Debit",
-  credit: "Credit",
-  partyCode: "Supplier/Payee Code",
-  partyName: "Supplier/Payee Name",
-  particulars: "Particulars",
-};
-export const PettyCashVoucherAccountingColumnWidths: Record<PettyCashVoucherAccountingColumnId, number> = {
-  accountCode: 175,
-  accountTitle: 240,
-  debit: 150,
-  credit: 150,
-  partyCode: 190,
-  partyName: 230,
-  particulars: 260,
-};
-export const PettyCashVoucherProtectedAccountingColumnIds = new Set<PettyCashVoucherAccountingColumnId>([
-  "accountTitle",
-  "debit",
-  "credit",
-  "particulars",
-]);
 
-export function canEditPettyCashVoucher(status: PettyCashVoucherStatus) {
-  return EditablePettyCashVoucherStatuses.includes(status);
+export const PettyCashVoucherStatusFilters = [PettyCashVoucherAllStatusFilter, ...PettyCashVoucherRecordStatuses] as const;
+
+// Confirmation dialog copy
+export const PettyCashVoucherConfirmationDialogCopy: Record<PettyCashVoucherConfirmationAction, PettyCashVoucherConfirmationDialogConfig> =
+  {
+    save: { title: "Save Petty Cash Voucher?", confirmLabel: "Save and Submit" },
+    draft: { title: "Save Petty Cash Voucher as Draft?", confirmLabel: "Save as Draft" },
+    approve: { title: "Approve Petty Cash Voucher?", confirmLabel: "Approve" },
+    disapprove: { title: "Disapprove Petty Cash Voucher?", confirmLabel: "Disapprove" },
+    returnDraft: { title: "Return Petty Cash Voucher to Draft?", confirmLabel: "Return to Draft" },
+    undoApproval: { title: "Undo Petty Cash Voucher Approval?", confirmLabel: "Undo Approval" },
+    undoDisapproval: { title: "Undo Petty Cash Voucher Disapproval?", confirmLabel: "Undo Disapproval" },
+    cancel: { title: "Cancel Petty Cash Voucher?", confirmLabel: "Cancel Transaction" },
+    deleteDraft: { title: "Delete Petty Cash Voucher Draft?", confirmLabel: "Delete Draft" },
+  };
+
+export function canApprovePettyCashVoucher(status: PettyCashVoucherStatus) {
+  return status === PettyCashVoucherStatuses.ForApproval;
 }
+
+export function canDisapprovePettyCashVoucher(status: PettyCashVoucherStatus) {
+  return status === PettyCashVoucherStatuses.ForApproval;
+}
+
+export function canReturnToDraftPettyCashVoucher(status: PettyCashVoucherStatus) {
+  return status === PettyCashVoucherStatuses.ForApproval || status === PettyCashVoucherStatuses.Disapproved;
+}
+
+export function canUndoApprovalPettyCashVoucher(status: PettyCashVoucherStatus) {
+  return status === PettyCashVoucherStatuses.Saved;
+}
+
+export function canUndoDisapprovalPettyCashVoucher(status: PettyCashVoucherStatus) {
+  return status === PettyCashVoucherStatuses.Disapproved;
+}
+
+export function canCancelPettyCashVoucher(status: PettyCashVoucherStatus) {
+  return (
+    status === PettyCashVoucherStatuses.ForApproval ||
+    status === PettyCashVoucherStatuses.Saved ||
+    status === PettyCashVoucherStatuses.Disapproved
+  );
+}
+
+export function canDeleteDraftPettyCashVoucher(status: PettyCashVoucherStatus) {
+  return status === PettyCashVoucherStatuses.Draft;
+}
+
+// List page columns
+export const PettyCashVoucherListColumns = [
+  {
+    id: "transactionNo",
+    label: "PCV No.",
+    width: TransactionOverviewColumnWidths.transactionNumber,
+    defaultVisible: true,
+    protected: false,
+  },
+  {
+    id: "documentDate",
+    label: "Document Date",
+    width: TransactionOverviewColumnWidths.documentDate,
+    defaultVisible: true,
+    protected: false,
+  },
+  { id: "partyCode", label: "Party Code", width: TransactionOverviewColumnWidths.partyCode, defaultVisible: false, protected: false },
+  { id: "partyName", label: "Party/Requestor Name", width: TransactionOverviewColumnWidths.partyName, defaultVisible: true, protected: false },
+  { id: "amount", label: "Amount", width: TransactionOverviewColumnWidths.amount, defaultVisible: true, protected: false },
+  { id: "remarks", label: "Remarks", width: TransactionOverviewColumnWidths.remarks, defaultVisible: false, protected: false },
+  { id: "createdBy", label: "Created By", width: TransactionOverviewColumnWidths.auditUser, defaultVisible: false, protected: false },
+  { id: "createdAt", label: "Date Created", width: TransactionOverviewColumnWidths.auditDate, defaultVisible: false, protected: false },
+  { id: "updatedBy", label: "Updated By", width: TransactionOverviewColumnWidths.auditUser, defaultVisible: false, protected: false },
+  { id: "updatedAt", label: "Date Modified", width: TransactionOverviewColumnWidths.auditDate, defaultVisible: false, protected: false },
+  { id: "status", label: "Status", width: TransactionOverviewColumnWidths.status, defaultVisible: true, protected: false },
+  { id: "actions", label: "Actions", width: TransactionOverviewColumnWidths.actions, defaultVisible: true, protected: false },
+] as const satisfies readonly PettyCashVoucherListColumnConfig[];
+
+// Derived labels and visibility settings for the list page
+export const PettyCashVoucherColumnLabels = Object.fromEntries(PettyCashVoucherListColumns.map(({ id, label }) => [id, label])) as Record<
+  PettyCashVoucherListColumnId,
+  string
+>;
+export const PettyCashVoucherDefaultVisibleColumnIds = PettyCashVoucherListColumns.filter(({ defaultVisible }) => defaultVisible).map(
+  ({ id }) => id,
+);
+export const PettyCashVoucherDefaultColumnVisibility = Object.fromEntries(
+  PettyCashVoucherListColumns.map(({ id, defaultVisible }) => [id, defaultVisible]),
+) as Record<PettyCashVoucherListColumnId, boolean>;
+
+// Petty cash detail entry table columns
+export const PettyCashVoucherDetailColumns = [
+  { id: "supplierCode", label: "Supplier/Payee Code", width: 100, defaultVisible: false, protected: false },
+  { id: "supplierName", label: "Supplier/Payee Name", width: 180, defaultVisible: true, protected: true },
+  { id: "disbursementType", label: "Disbursement Type", width: 190, defaultVisible: true, protected: true },
+  { id: "amount", label: "Gross Amount", width: 120, defaultVisible: true, protected: true },
+  { id: "vatType", label: "VAT Type", width: 160, defaultVisible: true, protected: false },
+  { id: "vatPercent", label: "VAT %", width: 70, defaultVisible: false, protected: false },
+  { id: "vatAmount", label: "VAT Amount", width: 100, defaultVisible: true, protected: false },
+  { id: "netAmount", label: "Net of VAT", width: 90, defaultVisible: true, protected: false },
+  { id: "ewtCode", label: "EWT Code", width: 125, defaultVisible: true, protected: false },
+  { id: "ewtPercent", label: "EWT %", width: 70, defaultVisible: false, protected: false },
+  { id: "ewtAmount", label: "EWT Amount", width: 115, defaultVisible: true, protected: false },
+  { id: "disburseAmount", label: "Net Disbursement", width: 140, defaultVisible: true, protected: true },
+  { id: "responsibilityCenterCode", label: "Responsibility Center Code", width: 200, defaultVisible: false, protected: false },
+  { id: "responsibilityCenterName", label: "Responsibility Center", width: 190, defaultVisible: false, protected: false },
+  { id: "particulars", label: "Particulars", width: 155, defaultVisible: true, protected: false },
+  { id: "date", label: "Date", width: 100, defaultVisible: false, protected: false },
+] as const satisfies readonly PettyCashVoucherEntryColumnConfig<PettyCashVoucherItemColumnId>[];
+
+// Derived order, labels, widths, and visibility settings for detail entries
+export const PettyCashVoucherDefaultItemColumnIds: PettyCashVoucherItemColumnId[] = PettyCashVoucherDetailColumns.map(({ id }) => id);
+export const PettyCashVoucherDefaultVisibleItemColumnIds: PettyCashVoucherItemColumnId[] = PettyCashVoucherDetailColumns.filter(
+  ({ defaultVisible }) => defaultVisible,
+).map(({ id }) => id);
+export const PettyCashVoucherItemColumnLabels = Object.fromEntries([
+  ...PettyCashVoucherDetailColumns.map(({ id, label }) => [id, label]),
+  ["type", "Disbursement Type"],
+]) as Record<PettyCashVoucherItemColumnId, string>;
+export const PettyCashVoucherItemColumnWidths = Object.fromEntries([
+  ...PettyCashVoucherDetailColumns.map(({ id, width }) => [id, width]),
+  ["type", 220],
+]) as Record<PettyCashVoucherItemColumnId, number>;
+export const PettyCashVoucherProtectedItemColumnIds = new Set<PettyCashVoucherItemColumnId>(
+  PettyCashVoucherDetailColumns.filter(({ protected: isProtected }) => isProtected).map(({ id }) => id),
+);
+
+// Accounting entry table columns
+export const PettyCashVoucherAccountingColumns = [
+  { id: "partyCode", label: "Supplier/Payee Code", width: 100, defaultVisible: false, protected: false },
+  { id: "partyName", label: "Supplier/Payee Name", width: 220, defaultVisible: true, protected: false },
+  { id: "accountCode", label: "Account Code", width: 160, defaultVisible: true, protected: false },
+  { id: "accountTitle", label: "Account Title", width: 220, defaultVisible: true, protected: true },
+  { id: "debit", label: "Debit", width: 105, defaultVisible: true, protected: true },
+  { id: "credit", label: "Credit", width: 105, defaultVisible: true, protected: true },
+  { id: "particulars", label: "Particulars", width: 260, defaultVisible: true, protected: true },
+] as const satisfies readonly PettyCashVoucherEntryColumnConfig<PettyCashVoucherAccountingColumnId>[];
+
+// Derived order, labels, widths, and visibility settings for accounting entries
+export const PettyCashVoucherDefaultAccountingColumnIds: PettyCashVoucherAccountingColumnId[] = PettyCashVoucherAccountingColumns.map(
+  ({ id }) => id,
+);
+export const PettyCashVoucherDefaultVisibleAccountingColumnIds: PettyCashVoucherAccountingColumnId[] =
+  PettyCashVoucherAccountingColumns.filter(({ defaultVisible }) => defaultVisible).map(({ id }) => id);
+export const PettyCashVoucherAccountingColumnLabels = Object.fromEntries(
+  PettyCashVoucherAccountingColumns.map(({ id, label }) => [id, label]),
+) as Record<PettyCashVoucherAccountingColumnId, string>;
+export const PettyCashVoucherAccountingColumnWidths = Object.fromEntries(
+  PettyCashVoucherAccountingColumns.map(({ id, width }) => [id, width]),
+) as Record<PettyCashVoucherAccountingColumnId, number>;
+export const PettyCashVoucherProtectedAccountingColumnIds = new Set<PettyCashVoucherAccountingColumnId>(
+  PettyCashVoucherAccountingColumns.filter(({ protected: isProtected }) => isProtected).map(({ id }) => id),
+);

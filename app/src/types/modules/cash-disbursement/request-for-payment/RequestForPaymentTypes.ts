@@ -12,12 +12,14 @@ export type RequestForPaymentStatus =
 
 export type RequestForPaymentFormStatus = "Open" | RequestForPaymentStatus;
 export type RequestForPaymentActionMode = "add" | "edit" | "view";
-export type RequestForPaymentActionTab = "details" | "attachments";
 export type RequestForPaymentConfirmationAction =
   | "save"
   | "draft"
   | "approve"
   | "disapprove"
+  | "returnDraft"
+  | "undoApproval"
+  | "undoDisapproval"
   | "cancel";
 
 export type RequestForPaymentActionPageState = ReturnType<typeof useRequestForPaymentActionPage>;
@@ -35,7 +37,6 @@ export type RequestForPaymentEntrySectionProps = {
 export type RequestForPaymentDetailEntryTableProps = RequestForPaymentEntrySectionProps;
 
 export type RequestForPaymentRefType = "PO" | "Billing" | "Expense" | "Contract" | "Manual";
-export type RequestForPaymentPaymentMethod = "Check" | "Cash" | "Bank Transfer" | "Online";
 
 export type RequestForPaymentItem = {
   id: string;
@@ -60,7 +61,10 @@ export type RequestForPaymentFormValues = {
   partyName: string;
   partyTin?: string;
   partyAddress?: string;
-  paymentMethod: RequestForPaymentPaymentMethod;
+  termId?: string;
+  termName?: string;
+  paymentTypeId?: string;
+  paymentTypeName?: string;
   bankId?: string;
   bankAccountNo?: string;
   bankName?: string;
@@ -82,7 +86,10 @@ export type RequestForPaymentRecord = {
   dateNeeded: string;
   partyCode: string;
   partyName: string;
-  paymentMethod: RequestForPaymentPaymentMethod;
+  termId?: string;
+  termName?: string;
+  paymentTypeId?: string;
+  paymentTypeName?: string;
   responsibilityCenterCode: string;
   responsibilityCenterName: string;
   projectCode?: string;
@@ -106,4 +113,5 @@ export type RequestForPaymentFormErrors = Partial<Record<keyof RequestForPayment
 export type RequestForPaymentUpdateStatusHandler = (
   record: RequestForPaymentRecord,
   status: RequestForPaymentStatus,
+  reason?: string,
 ) => void;

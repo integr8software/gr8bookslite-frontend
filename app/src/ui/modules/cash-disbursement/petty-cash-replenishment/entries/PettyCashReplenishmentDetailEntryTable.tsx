@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   PettyCashReplenishmentDetailTablePreferencesStorageKey,
   PettyCashReplenishmentEntryColumnOrder,
@@ -31,7 +31,7 @@ export function PettyCashReplenishmentDetailEntryTable({
   onResponsibilityCenterSearchChange,
   page,
   responsibilityCenterOptions = [],
-  title = "Petty Cash Voucher Summary",
+  title = "Petty Cash Replenishment",
 }: PettyCashReplenishmentDetailEntryTableProps) {
   const {
     columnOrder,
@@ -52,12 +52,25 @@ export function PettyCashReplenishmentDetailEntryTable({
     defaultColumnLabels: PettyCashReplenishmentEntryColumnLabels,
     protectedColumnIds: PettyCashReplenishmentProtectedEntryColumnIds,
   });
+  const resolvedColumnLabels = useMemo(
+    () =>
+      columnLabels.employee === "Party/Custodian Name"
+        ? { ...columnLabels, employee: PettyCashReplenishmentEntryColumnLabels.employee }
+        : columnLabels,
+    [columnLabels],
+  );
+
+  useEffect(() => {
+    if (columnLabels.employee === "Party/Custodian Name") {
+      updateColumnHeader("employee", PettyCashReplenishmentEntryColumnLabels.employee);
+    }
+  }, [columnLabels.employee, updateColumnHeader]);
 
   const allColumns = useMemo(
     () =>
       createPettyCashReplenishmentLineColumns({
         canAddResponsibilityCenter,
-        columnLabels,
+        columnLabels: resolvedColumnLabels,
         columnWidths,
         employeeOptions,
         onEmployeeLookupOpen,
@@ -70,7 +83,7 @@ export function PettyCashReplenishmentDetailEntryTable({
       }),
     [
       canAddResponsibilityCenter,
-      columnLabels,
+      resolvedColumnLabels,
       columnWidths,
       employeeOptions,
       onEmployeeLookupOpen,
@@ -93,12 +106,12 @@ export function PettyCashReplenishmentDetailEntryTable({
           if (!col) return null;
           return {
             ...col,
-            header: columnLabels[id] || col.header,
+            header: resolvedColumnLabels[id] || col.header,
             width: columnWidths[id] ?? col.width,
           };
         })
         .filter((col): col is NonNullable<typeof col> => col !== null),
-    [allColumns, columnLabels, columnOrder, columnWidths, visibleColumnIds],
+    [allColumns, resolvedColumnLabels, columnOrder, columnWidths, visibleColumnIds],
   );
 
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
@@ -107,10 +120,10 @@ export function PettyCashReplenishmentDetailEntryTable({
         id: columnId,
         isHideable: !PettyCashReplenishmentProtectedEntryColumnIds.has(columnId),
         isVisible: visibleColumnIds.includes(columnId),
-        label: columnLabels[columnId],
+        label: resolvedColumnLabels[columnId],
         width: columnWidths[columnId],
       })),
-    [columnLabels, columnOrder, columnWidths, visibleColumnIds],
+    [resolvedColumnLabels, columnOrder, columnWidths, visibleColumnIds],
   );
 
   function handleMoveColumn(fromId: string, toId: string) {
@@ -145,15 +158,20 @@ export function PettyCashReplenishmentDetailEntryTable({
 
   return (
     <ModuleDataEntry
+      sectionNumber={3}
+      integratedHeader
+      collapsible
+      collapseOnHeaderClick
+      autoGrow
       addButtonLabel="Add Entry"
       title={title}
-      emptyRowLabel="entry"
+      emptyRowLabel="row"
       error={page.errors.entries}
       columns={columns}
       columnOptions={columnOptions}
       rows={page.values.entries}
       canConfigureColumnsWhenReadonly
-      isDraggable={!isReadonly}
+      isDraggable={false}
       isReadonly={isReadonly}
       onAddRows={page.addEntries}
       onClearRow={(rowId) =>

@@ -1,5 +1,7 @@
 import type { DisbursementAttachment } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
+import type { FormSignatoryRow } from "@/app/src/types/modules/system-administration/form-signatory/FormSignatoryTypes";
+import type { WorkspaceCompanyRecord } from "@/app/src/types/workspace/WorkspaceCompanyTypes";
 import type {
   useCashAdvanceActionForm,
   useCashAdvanceTable,
@@ -8,7 +10,7 @@ import type {
 export type CashAdvanceActionMode = "add" | "edit" | "view";
 export type CashAdvanceSubmitConfirmationAction = "save" | "draft";
 
-export type CashAdvanceStatus = "Open" | "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled" | "Closed";
+export type CashAdvanceStatus = "Open" | "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
 
 export type CashAdvanceEmployeeOption = {
   cashAdvanceBalance: string;
@@ -45,10 +47,12 @@ export type CashAdvanceAccountingEntry = {
 export type CashAdvanceFormValues = {
   accountCode: string;
   accountTitle: string;
+  disbursementTypeId?: string;
   attachments: DisbursementAttachment[];
   costCenter: string;
   currency: string;
   documentDate: string;
+  liquidationDueDate?: string;
   exchangeRate: string;
   items: CashAdvanceItem[];
   accountingEntries: CashAdvanceAccountingEntry[];
@@ -68,6 +72,7 @@ export type CashAdvanceRecord = {
   id: string;
   transNo: string;
   documentDate: string;
+  liquidationDueDate?: string;
   partyCode: string;
   partyName: string;
   projectCode?: string;
@@ -75,12 +80,14 @@ export type CashAdvanceRecord = {
   projectRef?: string;
   accountCode: string;
   accountTitle: string;
+  disbursementTypeId?: string;
   costCenter: string;
   currency?: string;
   exchangeRate?: string | number;
   amount: number;
   remarks: string;
   status: CashAdvanceStatus;
+  displayStatus?: string;
   formValues?: CashAdvanceFormValues;
   createdAt?: string;
   createdBy?: string;
@@ -95,9 +102,10 @@ export type CashAdvanceTableState = ReturnType<typeof useCashAdvanceTable>;
 export type CashAdvanceReportPreviewProps = {
   isOpen: boolean;
   onClose: () => void;
-  onGeneratePdf?: () => void;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   values: CashAdvanceFormValues;
+  company?: WorkspaceCompanyRecord;
+  signatories: FormSignatoryRow[];
 };
 
 export type CashAdvanceTab = "items" | "accounting";
@@ -108,7 +116,8 @@ export type CashAdvanceStoreState = {
   isLoading: boolean;
   lastSyncedAt: number;
   refreshRecords: () => void;
-  updateEntryStatus: (record: CashAdvanceRecord, status: CashAdvanceStatus) => void;
+  updateEntryStatus: (record: CashAdvanceRecord, status: CashAdvanceStatus, reason?: string) => void;
+  deleteEntry?: (record: CashAdvanceRecord) => void;
 };
 
 export type CashAdvanceEntrySectionProps = {

@@ -36,6 +36,7 @@ export function TermsMaintenanceTable({
   return (
     <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
       <ModuleTable
+        density="compact"
         variant="embedded"
         emptyDescription="Add a term definition to start managing reporting and payment cycles."
         emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}

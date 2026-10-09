@@ -37,13 +37,13 @@ export function OnboardingFileField({
       </label>
       <label
         htmlFor={id}
-        className={`flex h-12 cursor-pointer overflow-hidden rounded-lg border bg-offwhite transition hover:border-skyblue/60 ${errors?.length ? "border-coralpink" : "border-darknavy/10"
+        className={`flex h-12 cursor-pointer overflow-hidden rounded-lg border bg-white transition hover:border-skyblue/60 ${errors?.length ? "border-coralpink" : "border-darknavy/10"
           }`}
       >
         <span className="flex w-12 items-center justify-center bg-darknavy text-white">
           <ImageUp className="h-5 w-5" />
         </span>
-        <span className="flex min-w-0 flex-1 items-center px-4 text-sm text-darknavy/60">
+        <span className="flex min-w-0 flex-1 items-center px-4 text-sm text-darknavy">
           <span className="truncate">{fileName || "Upload image"}</span>
         </span>
         {hasFile ? (
@@ -73,7 +73,7 @@ export function OnboardingFileField({
         />
       </label>
       {previewUrl ? (
-        <div className="mt-3 rounded-xl border border-darknavy/10 bg-offwhite p-3">
+        <div className="mt-3 rounded-xl border border-darknavy/10 bg-white p-3">
           <div className="relative h-36 w-full overflow-hidden rounded-lg bg-white">
             {/* User-uploaded preview URLs can be blob or backend-hosted values that don't work reliably with next/image. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}

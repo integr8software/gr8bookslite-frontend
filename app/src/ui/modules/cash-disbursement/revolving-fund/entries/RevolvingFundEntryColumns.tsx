@@ -16,7 +16,9 @@ import { ModuleDataEntryDropdownCell } from "@/app/src/ui/shared/module/module-d
 import { ModuleDataEntryInputCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryInputCell";
 import { ModuleDataEntryMoneyCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryMoneyCell";
 import { ModuleDataEntryReadonlyCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryReadonlyCell";
+import { ModuleDataEntryRemarksCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryRemarksCell";
 import { parseAmount } from "@/app/src/utils/number.util";
+import { findUniquePurchaseInputVatTaxId } from "@/app/src/data/shared/tax/TaxData";
 
 export function createRevolvingFundItemColumns({
   canAddDisbursementType,
@@ -56,7 +58,7 @@ export function createRevolvingFundItemColumns({
         type={type}
         value={String(row[id])}
         readOnly={isReadonly}
-        placeholder={`Enter ${columnLabels[id]}`}
+        placeholder=""
         onChange={(value) => updateItem(row.id, { [id]: value })}
       />
     ),
@@ -76,7 +78,7 @@ export function createRevolvingFundItemColumns({
         name={context.fieldName}
         value={row[id]}
         readOnly={isReadonly}
-        placeholder="0.00"
+        placeholder=""
         isInvalid={hasItemErrors && id === "amount" && (parseAmount(String(row[id])) ?? 0) <= 0}
         title={hasItemErrors && id === "amount" && (parseAmount(String(row[id])) ?? 0) <= 0 ? "Amount must be greater than zero." : undefined}
         onChange={(value) => (onChange ? onChange(row, value) : updateItem(row.id, { [id]: value }))}
@@ -99,7 +101,7 @@ export function createRevolvingFundItemColumns({
         value={String(row[id])}
         readOnly={isReadonly}
         options={options}
-        placeholder={`Select ${columnLabels[id]}`}
+        placeholder=""
         searchPlaceholder={`Search ${columnLabels[id]}`}
         onChange={(value) => updateItem(row.id, { [id]: value })}
       />
@@ -121,10 +123,10 @@ export function createRevolvingFundItemColumns({
         <ModuleDataEntryDropdownCell
           id={context.fieldId}
           name={context.fieldName}
-          value={row.disbursementType || row.expenseType || row.type}
+          value={row.disbursementType || row.disbursementType || row.type}
           readOnly={isReadonly}
           options={disbursementTypeOptions}
-          placeholder="Select Disbursement Type"
+          placeholder=""
           searchPlaceholder="Search Disbursement Type"
           isInvalid={hasItemErrors && !row.disbursementType.trim()}
           title={hasItemErrors && !row.disbursementType.trim() ? "Disbursement Type is required." : undefined}
@@ -141,7 +143,7 @@ export function createRevolvingFundItemColumns({
             );
             updateItem(row.id, {
               disbursementType: value,
-              expenseType: value,
+              disbursementTypeId: String(selectedOption?.id ?? ""),
               type: value,
               accountCode: (selectedOption?.accountCode as string) || selectedOption?.label || row.accountCode || "",
               accountTitle: (selectedOption?.accountTitle as string) || selectedOption?.description || row.accountTitle || "",
@@ -150,7 +152,24 @@ export function createRevolvingFundItemColumns({
         />
       ),
     },
-    particulars: text("particulars"),
+    particulars: {
+      header: columnLabels.particulars,
+      id: "particulars",
+      width: columnWidths.particulars,
+      widthClassName: "w-auto",
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryRemarksCell
+          inputId={context.fieldId}
+          inputName={context.fieldName}
+          isReadonly={isReadonly}
+          dialogTitle="Particulars"
+          placeholder=""
+          value={row.particulars}
+          textareaId={`${context.fieldId}-dialog`}
+          onChange={(value) => updateItem(row.id, { particulars: value })}
+        />
+      ),
+    },
     amount: money("amount", (row, value) =>
       updateItem(row.id, {
         amount: value,
@@ -169,7 +188,7 @@ export function createRevolvingFundItemColumns({
           value={row.supplierCode || row.supplierName}
           readOnly={isReadonly}
           options={supplierOptions}
-          placeholder="Select Supplier/Payee"
+          placeholder=""
           searchPlaceholder="Search Supplier/Payee"
           isInvalid={hasItemErrors && !row.supplierName.trim()}
           title={hasItemErrors && !row.supplierName.trim() ? "Supplier/Payee is required." : undefined}
@@ -204,12 +223,13 @@ export function createRevolvingFundItemColumns({
           value={row.vatType}
           readOnly={isReadonly}
           options={vatOptions}
-          placeholder="Select VAT Type"
+          placeholder=""
           searchPlaceholder="Search VAT Type"
           onOpen={onTaxLookupOpen}
           onChange={(value) =>
             updateItem(row.id, {
               vatType: value,
+              vatTypeId: findUniquePurchaseInputVatTaxId(taxCodes, value) ?? "",
               ...calculateRevolvingFundItemTaxFields(row.amount, value, row.ewtCode, taxCodes),
             })
           }
@@ -230,12 +250,17 @@ export function createRevolvingFundItemColumns({
           readOnly={isReadonly}
           options={ewtOptions}
           optionViewToggle
-          placeholder="Select ATC"
+          placeholder=""
           searchPlaceholder="Search ATC name, code, rate, or description"
           onOpen={onTaxLookupOpen}
           onChange={(value) =>
             updateItem(row.id, {
               ewtCode: value,
+              ewtTaxId: (() => {
+                const matches = taxCodes.filter((tax) => ["EWT", "CWT"].includes(tax.taxType.toUpperCase()) &&
+                  [tax.taxCode, tax.officialAtcCode, tax.atc].some((code) => code?.toUpperCase() === value.toUpperCase()));
+                return matches.length === 1 ? matches[0].id : "";
+              })(),
               ...calculateRevolvingFundItemTaxFields(row.amount, row.vatType, value, taxCodes),
             })
           }
@@ -264,7 +289,7 @@ export function createRevolvingFundItemColumns({
           value={row.responsibilityCenterCode}
           readOnly={isReadonly}
           options={responsibilityCenterOptions}
-          placeholder="Select Responsibility Center"
+          placeholder=""
           searchPlaceholder="Search Responsibility Center"
           addAction={
             !isReadonly && canAddResponsibilityCenter && onOpenResponsibilityCenterDrawer
@@ -306,7 +331,13 @@ export function createRevolvingFundAccountingColumns(
     renderCell: (row) => (
       <ModuleDataEntryReadonlyCell
         align={id === "debit" || id === "credit" ? "right" : "left"}
-        value={id === "accountCode" && isRevolvingFundCashEntry(row) ? "" : row[id] ?? ""}
+        value={
+          (id === "debit" || id === "credit") && Number(row[id]) === 0
+            ? ""
+            : id === "accountCode" && isRevolvingFundCashEntry(row)
+              ? ""
+              : (row[id] ?? "")
+        }
       />
     ),
   });
@@ -318,6 +349,20 @@ export function createRevolvingFundAccountingColumns(
     credit: column("credit"),
     partyCode: column("partyCode"),
     partyName: column("partyName"),
-    particulars: column("particulars"),
+    particulars: {
+      ...column("particulars"),
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryRemarksCell
+          inputId={context.fieldId}
+          inputName={context.fieldName}
+          isReadonly
+          dialogTitle="Particulars"
+          placeholder=""
+          value={row.particulars}
+          textareaId={`${context.fieldId}-dialog`}
+          onChange={() => undefined}
+        />
+      ),
+    },
   };
 }

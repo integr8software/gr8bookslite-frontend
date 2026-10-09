@@ -1,6 +1,6 @@
 import { FileX2 } from "lucide-react";
 import { CashAdvanceLink } from "@/app/src/constants/modules/cash-disbursement/cash-advance/CashAdvanceConstants";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 
 export function CashAdvanceNotFound() {
   return (

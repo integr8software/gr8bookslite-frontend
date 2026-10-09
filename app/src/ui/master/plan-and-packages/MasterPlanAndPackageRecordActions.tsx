@@ -6,7 +6,7 @@ import {
 	getMasterPlanAndPackageViewHref,
 } from "@/app/src/constants/master/plan-and-packages/MasterPlanAndPackageConstants";
 import type { MasterPlanAndPackageRecord } from "@/app/src/types/master/plan-and-packages/MasterPlanAndPackageTypes";
-import { ModuleActionMenu } from "@/app/src/ui/shared/module/ModuleActionMenu";
+import { ModuleActionMenu } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 
 type MasterPlanAndPackageRecordActionsProps = {
 	record: MasterPlanAndPackageRecord;

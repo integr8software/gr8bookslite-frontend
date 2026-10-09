@@ -15,7 +15,7 @@ import { PartyInformationActionHeader } from "@/app/src/ui/modules/party-managem
 import { PartyInformationDetailsFields } from "@/app/src/ui/modules/party-management/forms/PartyInformationDetailsFields";
 import { PartyInformationNotFound } from "@/app/src/ui/modules/party-management/forms/PartyInformationNotFound";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { Suspense, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 

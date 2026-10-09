@@ -15,14 +15,11 @@ type CustomizeReportRenderPdfPayload = {
 
 export async function RenderCustomizeReportPdf(payload: CustomizeReportRenderPdfPayload) {
   const data = await embedReportLogo(payload.data);
-  const response = await ApiClient.post<Blob>(
-    "/api/customize-report/render",
-    { ...payload, data },
-    {
-      baseURL: "",
-      responseType: "blob",
-    },
-  );
+  const response = await ApiClient.post<Blob>("/api/customize-report/render", { ...payload, data }, {
+    baseURL: "",
+    responseType: "blob",
+    timeout: 130000,
+  });
 
   return response.data;
 }

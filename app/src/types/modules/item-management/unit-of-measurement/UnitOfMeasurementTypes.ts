@@ -3,8 +3,6 @@ import type { Row, Table } from "@tanstack/react-table";
 
 export type UnitOfMeasurementStatus = "Active" | "Inactive";
 export type UnitOfMeasurementQuantityMode = "Integer" | "Float";
-export type ApiUnitOfMeasurementStatus = "ACTIVE" | "INACTIVE";
-export type ApiUnitOfMeasurementQuantityMode = "INTEGER" | "FLOAT";
 export type UnitOfMeasurementQuantityModeFilter =
 	| "All"
 	| UnitOfMeasurementQuantityMode;
@@ -20,18 +18,6 @@ export type UnitOfMeasurementRecord = {
 	status: UnitOfMeasurementStatus;
 	updatedAt?: string;
 	updatedBy?: string | null;
-};
-
-export type ApiUnitOfMeasurement = {
-	createdAt: string;
-	createdBy: string | null;
-	id: string;
-	name: string;
-	symbol: string;
-	quantityMode: ApiUnitOfMeasurementQuantityMode;
-	status: ApiUnitOfMeasurementStatus;
-	updatedAt: string;
-	updatedBy: string | null;
 };
 
 export type UnitOfMeasurementPermissions = {
@@ -53,20 +39,6 @@ export type UnitOfMeasurementListResponse = {
 	permissions: UnitOfMeasurementPermissions;
 	records: UnitOfMeasurementRecord[];
 	statistics: UnitOfMeasurementStatistics;
-};
-
-export type ApiUnitOfMeasurementListResponse = {
-	permissions: UnitOfMeasurementPermissions;
-	statistics: UnitOfMeasurementStatistics;
-	units: ApiUnitOfMeasurement[];
-};
-
-export type ApiUnitOfMeasurementSaveResponse = {
-	unit: ApiUnitOfMeasurement;
-};
-
-export type ApiUnitOfMeasurementImportResponse = {
-	units: ApiUnitOfMeasurement[];
 };
 
 export type UnitOfMeasurementFormValues = Pick<

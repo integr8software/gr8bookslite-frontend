@@ -8,7 +8,7 @@ import {
   type EditableField,
 } from "@/app/src/hooks/modules/system-administration/field-management/useFieldManagementPage";
 import { joinClasses } from "@/app/src/ui/shared/main-layout/utils";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 
 export function FieldManagementPage() {

@@ -3,13 +3,11 @@
 import Link from "next/link";
 import { Plus, ReceiptText, Search } from "lucide-react";
 import {
-  CashVoucherTablePaginationStorageKey,
+  CashVoucherPaginationStorageKey,
   CashVoucherStatuses,
-  canApproveCashVoucherStatus,
-  canCancelCashVoucherStatus,
-  canDisapproveCashVoucherStatus,
   CashVoucherAddLink,
 } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { canApproveCashVoucherStatus, canCancelCashVoucherStatus, canDisapproveCashVoucherStatus, canUpdateCashVoucherStatus } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherActionData";
 import {
   useCashVoucherPreviewTable,
   useCashVoucherStore,
@@ -21,21 +19,24 @@ import type {
 import { CashVoucherRecordActions } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/overview/CashVoucherRecordActions";
 import { renderCashVoucherTableCell } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/overview/CashVoucherTableCell";
 import { CashVoucherTableToolbar } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/overview/CashVoucherTableToolbar";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import { getColumnMetaClassName, joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 
 export function CashVoucherOverviewPage() {
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("CV");
   const previewRows = useCashVoucherStore((state) => state.previewRows);
   const isLoading = useCashVoucherStore((state) => state.isLoading);
   const lastSyncedAt = useCashVoucherStore((state) => state.lastSyncedAt);
   const refreshRecords = useCashVoucherStore((state) => state.refreshRecords);
   const updateTransaction = useCashVoucherStore((state) => state.updateTransaction);
   const updateVoucher = useCashVoucherStore((state) => state.updateVoucher);
+  const deleteVoucher = useCashVoucherStore((state) => state.deleteVoucher);
   const previewTable = useCashVoucherPreviewTable(previewRows);
 
-  function updatePreviewRowStatus(row: CashVoucherPreviewRow, status: CashVoucherStatus) {
+  function updatePreviewRowStatus(row: CashVoucherPreviewRow, status: CashVoucherStatus, reason?: string) {
     const currentStatus = row.voucher?.status ?? row.transaction.status;
 
     if (!canUpdatePreviewRowStatus(currentStatus, status)) {
@@ -45,21 +46,27 @@ export function CashVoucherOverviewPage() {
     const updatedAt = new Date().toISOString();
 
     if (row.voucher) {
-      updateVoucher({
-        ...row.voucher,
-        status,
-        updatedBy: "Current User",
-        updatedAt,
-      });
+      updateVoucher(
+        {
+          ...row.voucher,
+          status,
+          updatedBy: "Current User",
+          updatedAt,
+        },
+        reason,
+      );
       return;
     }
 
-    updateTransaction({
-      ...row.transaction,
-      status,
-      updatedBy: "Current User",
-      updatedAt,
-    });
+    updateTransaction(
+      {
+        ...row.transaction,
+        status,
+        updatedBy: "Current User",
+        updatedAt,
+      },
+      reason,
+    );
   }
 
   return (
@@ -87,17 +94,18 @@ export function CashVoucherOverviewPage() {
         }
       />
 
-      <ModuleStatisticCards className="2xl:grid-cols-6" isLoading={isLoading} items={previewTable.statisticCards} />
+      <ModuleStatisticCards compact columns="six" isLoading={isLoading} items={previewTable.statisticCards} />
 
       <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm" data-spotlight-id="maintenance-table">
         <ModuleTable
           variant="embedded"
+          density="compact"
           emptyDescription="Try another Voucher No., remarks, date range, amount range, or status."
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
           emptyTitle="No Cash Voucher Transaction Found"
           minWidthClassName="min-w-full"
           paginationLabel="entries"
-          paginationStorageKey={CashVoucherTablePaginationStorageKey}
+          paginationStorageKey={CashVoucherPaginationStorageKey}
           isLoading={isLoading}
           lastSyncedAt={lastSyncedAt}
           table={previewTable.table}
@@ -112,7 +120,17 @@ export function CashVoucherOverviewPage() {
                   className={joinClasses("px-4 py-4 align-middle text-sm text-darknavy", getColumnMetaClassName(cell.column.columnDef.meta))}
                 >
                   {renderCashVoucherTableCell(cell.column.id, row.original, () => (
-                    <CashVoucherRecordActions row={row.original} onUpdateStatus={updatePreviewRowStatus} />
+                    <CashVoucherRecordActions
+                      hasApprovalSetup={hasApprovalSetup}
+                      row={row.original}
+                      onUpdateStatus={updatePreviewRowStatus}
+                      onDeleteRecord={(rowToDelete) => {
+                        const targetId = rowToDelete.voucher?.id ?? rowToDelete.transaction.id;
+                        if (targetId) {
+                          deleteVoucher(targetId);
+                        }
+                      }}
+                    />
                   ))}
                 </td>
               ))}
@@ -125,36 +143,5 @@ export function CashVoucherOverviewPage() {
 }
 
 function canUpdatePreviewRowStatus(currentStatus: CashVoucherStatus, nextStatus: CashVoucherStatus) {
-  if (nextStatus === CashVoucherStatuses.Posted) {
-    return canApproveCashVoucherStatus(currentStatus);
-  }
-
-  if (nextStatus === CashVoucherStatuses.Disapproved) {
-    return canDisapproveCashVoucherStatus(currentStatus);
-  }
-
-  if (nextStatus === CashVoucherStatuses.Cancelled) {
-    return canCancelCashVoucherStatus(currentStatus);
-  }
-
-  if (nextStatus === CashVoucherStatuses.ForApproval) {
-    return (
-      currentStatus === CashVoucherStatuses.Posted ||
-      currentStatus === CashVoucherStatuses.Disapproved ||
-      currentStatus === CashVoucherStatuses.Cancelled
-    );
-  }
-
-  if (
-    nextStatus === CashVoucherStatuses.Draft &&
-    (currentStatus === CashVoucherStatuses.Posted || currentStatus === CashVoucherStatuses.Disapproved)
-  ) {
-    return true;
-  }
-
-  if (nextStatus === CashVoucherStatuses.Draft) {
-    return currentStatus === CashVoucherStatuses.Cancelled;
-  }
-
-  return false;
+  return canUpdateCashVoucherStatus(currentStatus, nextStatus);
 }

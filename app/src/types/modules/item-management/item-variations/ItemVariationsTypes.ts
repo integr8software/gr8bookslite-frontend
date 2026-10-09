@@ -4,10 +4,6 @@ import type { ColumnDef, Table } from "@tanstack/react-table";
 export type ItemVariationStatus = "Active" | "Inactive";
 export type ItemVariationUsage = "Variant" | "Stock Classification" | "Item Detail";
 export type ItemVariationValueStatus = "Active" | "Inactive";
-export type ApiItemVariationStatus = "ACTIVE" | "INACTIVE";
-export type ApiItemVariationUsage = "ITEM_DETAIL" | "STOCK_CLASSIFICATION" | "VARIANT";
-export type ApiItemVariationValueStatus = "ACTIVE" | "INACTIVE";
-
 export type ItemVariationValue = {
   id: string;
   label: string;
@@ -24,28 +20,6 @@ export type ItemVariationRecord = {
   requiredOnItem: boolean;
   affectsStock: boolean;
   status: ItemVariationStatus;
-};
-
-export type ApiItemVariationValue = {
-  id: string;
-  label: string;
-  isUsed: boolean;
-  status: ApiItemVariationValueStatus;
-};
-
-export type ApiItemVariation = {
-  id: string;
-  code: string;
-  name: string;
-  usage: ApiItemVariationUsage;
-  values: ApiItemVariationValue[];
-  requiredOnItem: boolean;
-  affectsStock: boolean;
-  status: ApiItemVariationStatus;
-  createdBy: string | null;
-  createdAt: string;
-  updatedBy: string | null;
-  updatedAt: string | null;
 };
 
 export type ItemVariationFormValues = Pick<ItemVariationRecord, "name" | "values" | "status">;
@@ -73,16 +47,6 @@ export type ItemVariationsListResponse = {
   variations: ItemVariationRecord[];
   permissions: ItemVariationsPermissions;
   statistics: ItemVariationsStatistics;
-};
-
-export type ApiItemVariationsListResponse = {
-  variations: ApiItemVariation[];
-  permissions: ItemVariationsPermissions;
-  statistics: ItemVariationsStatistics;
-};
-
-export type ApiItemVariationSaveResponse = {
-  variation: ApiItemVariation;
 };
 
 export type ItemVariationDrawerMode = "add" | "edit" | "view";

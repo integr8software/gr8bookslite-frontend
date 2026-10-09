@@ -21,16 +21,17 @@ import type {
 import type { CashAdvanceStatus } from "@/app/src/types/modules/cash-disbursement/cash-advance/CashAdvanceTypes";
 import { CashAdvanceStatusActions } from "@/app/src/ui/modules/cash-disbursement/cash-advance/action/CashAdvanceStatusActions";
 import { CashAdvanceActionHistory } from "@/app/src/ui/modules/cash-disbursement/cash-advance/action/CashAdvanceActionHistory";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleActionButton } from "@/app/src/ui/shared/module/ModuleActionButton";
-import { ModuleDraftDiscardAction } from "@/app/src/ui/shared/module/ModuleDraftDiscardAction";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleActionButton } from "@/app/src/ui/shared/module/actions/ModuleActionButton";
+import { ModuleDraftDiscardAction } from "@/app/src/ui/shared/module/actions/ModuleDraftDiscardAction";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 
 export function CashAdvanceActionHeader({
   availabilityWarning,
   mode,
+  hasApprovalSetup,
   hasDiscardableChanges,
   isSubmitting,
   onBack,
@@ -44,6 +45,7 @@ export function CashAdvanceActionHeader({
 }: {
   availabilityWarning?: string | null;
   mode: CashAdvanceActionMode;
+  hasApprovalSetup?: boolean;
   hasDiscardableChanges: boolean;
   isSubmitting?: boolean;
   onBack?: () => void;
@@ -58,14 +60,10 @@ export function CashAdvanceActionHeader({
   const [submitConfirmation, setSubmitConfirmation] = useState<CashAdvanceSubmitConfirmationAction | null>(null);
   const [isAvailabilityWarningOpen, setIsAvailabilityWarningOpen] = useState(false);
   const [statusToConfirm, setStatusToConfirm] = useState<CashAdvanceStatus | null>(null);
+  const [disapprovalReason, setDisapprovalReason] = useState("");
   const recordLabel = record?.transNo ?? "this cash advance";
-  const statusDialogCopy = statusToConfirm
-    ? getCashAdvanceStatusDialogCopy(statusToConfirm, recordLabel, record?.status)
-    : null;
-  const isDraftOrDisapprovedEdit =
-    mode === "edit" &&
-    (record?.status === CashAdvanceStatuses.Draft || record?.status === CashAdvanceStatuses.Disapproved);
-  const isSaveAction = mode === "add" || isDraftOrDisapprovedEdit;
+  const statusDialogCopy = statusToConfirm ? getCashAdvanceStatusDialogCopy(statusToConfirm, recordLabel, record?.status) : null;
+  const isSaveAction = mode === "add";
   const title =
     mode === "add" ? (
       "Add Cash Advance"
@@ -74,12 +72,12 @@ export function CashAdvanceActionHeader({
         <span>
           {mode === "view" ? "View" : "Edit"} Cash Advance | {recordLabel}
         </span>
-        {record?.status ? <ModuleStatusBadge status={record.status} /> : null}
+        {record?.status ? <ModuleStatusBadge status={record.displayStatus ?? record.status} /> : null}
       </span>
     );
 
   const handleSaveClick = () => {
-    const targetStatus = isSaveAction ? CashAdvanceStatuses.ForApproval : undefined;
+    const targetStatus = hasApprovalSetup ? CashAdvanceStatuses.ForApproval : CashAdvanceStatuses.Saved;
     if (onValidate && !onValidate(targetStatus)) {
       return;
     }
@@ -105,12 +103,7 @@ export function CashAdvanceActionHeader({
               Back
             </Link>
             {mode !== "view" && onDiscard ? (
-              <ModuleDraftDiscardAction
-                hasChanges={hasDiscardableChanges}
-                href={CashAdvanceLink}
-                mode={mode}
-                onDiscard={onDiscard}
-              />
+              <ModuleDraftDiscardAction hasChanges={hasDiscardableChanges} href={CashAdvanceLink} mode={mode} onDiscard={onDiscard} />
             ) : null}
             {mode === "view" && record && canEditCashAdvanceStatus(record.status) ? (
               <Link href={getCashAdvanceEditLink(record.id)} className={moduleHeaderActionClassNames.secondary}>
@@ -118,9 +111,7 @@ export function CashAdvanceActionHeader({
                 Edit
               </Link>
             ) : null}
-            {record ? (
-              <CashAdvanceActionHistory record={record} />
-            ) : null}
+            {record ? <CashAdvanceActionHistory record={record} /> : null}
             {onPreview ? <ReportPreviewAction onPreview={onPreview} /> : null}
             {mode !== "view" ? (
               <ModuleActionButton
@@ -128,7 +119,7 @@ export function CashAdvanceActionHeader({
                 label={isSaveAction ? "Save" : "Update"}
                 onAction={handleSaveClick}
                 menuItems={
-                  isSaveAction && onSaveDraft
+                  mode === "add" && onSaveDraft
                     ? [
                         {
                           label: "Save As Draft",
@@ -146,6 +137,7 @@ export function CashAdvanceActionHeader({
             ) : null}
             {mode === "view" && record ? (
               <CashAdvanceStatusActions
+                hasApprovalSetup={hasApprovalSetup}
                 record={record}
                 onRequestStatusConfirmation={setStatusToConfirm}
                 onUpdateStatus={onUpdateStatus}
@@ -158,13 +150,27 @@ export function CashAdvanceActionHeader({
       {submitConfirmation ? (
         <AppDialog
           isOpen
-          title={CashAdvanceSubmitConfirmationDialogTitles[submitConfirmation]}
+          title={
+            submitConfirmation === "save" && mode === "edit"
+              ? "Update Cash Advance?"
+              : CashAdvanceSubmitConfirmationDialogTitles[submitConfirmation]
+          }
           description={
             submitConfirmation === "save"
-              ? "Are you sure you want to save this cash advance for approval?"
+              ? mode === "add"
+                ? hasApprovalSetup
+                  ? "Are you sure you want to save this cash advance for approval?"
+                  : "Are you sure you want to save this cash advance?"
+                : "Are you sure you want to update this cash advance?"
               : "Are you sure you want to save this cash advance as draft?"
           }
-          confirmLabel={CashAdvanceSubmitConfirmationDialogConfirmLabels[submitConfirmation]}
+          confirmLabel={
+            submitConfirmation === "save" && mode === "edit"
+              ? "Update"
+              : submitConfirmation === "save" && !hasApprovalSetup
+                ? "Save"
+                : CashAdvanceSubmitConfirmationDialogConfirmLabels[submitConfirmation]
+          }
           cancelLabel="Cancel"
           iconTone={submitConfirmation === "save" ? "save" : "question"}
           isPending={isSubmitting}
@@ -204,17 +210,39 @@ export function CashAdvanceActionHeader({
           title={statusDialogCopy.title}
           description={statusDialogCopy.description}
           confirmLabel={statusDialogCopy.confirmLabel}
-          cancelLabel="Cancel"
+          cancelLabel={statusDialogCopy.cancelLabel ?? "Cancel"}
           iconTone={statusDialogCopy.iconTone}
           pendingLabel={statusDialogCopy.pendingLabel}
           tone={statusDialogCopy.tone}
+          isConfirmDisabled={statusToConfirm === CashAdvanceStatuses.Disapproved && !disapprovalReason.trim()}
+          content={
+            statusToConfirm === CashAdvanceStatuses.Disapproved ? (
+              <label className="block text-left">
+                <span className="text-xs font-semibold uppercase tracking-wider text-darknavy/70">
+                  Reason for Disapproval <span className="text-rose-500">*</span>
+                </span>
+                <textarea
+                  value={disapprovalReason}
+                  onChange={(e) => setDisapprovalReason(e.target.value)}
+                  placeholder="Enter reason for disapproval..."
+                  rows={3}
+                  className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                />
+              </label>
+            ) : undefined
+          }
           onConfirm={() => {
             if (!statusToConfirm) return;
             const targetStatus = statusToConfirm;
+            const reason = disapprovalReason.trim();
             setStatusToConfirm(null);
-            onUpdateStatus(targetStatus);
+            setDisapprovalReason("");
+            onUpdateStatus(targetStatus, reason);
           }}
-          onCancel={() => setStatusToConfirm(null)}
+          onCancel={() => {
+            setStatusToConfirm(null);
+            setDisapprovalReason("");
+          }}
         />
       ) : null}
     </>

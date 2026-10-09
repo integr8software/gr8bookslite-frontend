@@ -19,4 +19,8 @@ export const AdvancesToSuppliersQueryKeys = {
       partyCode?.trim() || null,
       partyName?.trim() || null,
     ] as const,
+  auditTrail: (recordId?: string | number | null) =>
+    [...AdvancesToSuppliersQueryKeys.all, "audit-trail", recordId !== undefined && recordId !== null ? String(recordId) : recordId] as const,
+  purchaseOrderReference: (companyId?: number | null, reference?: string | null) =>
+    [...AdvancesToSuppliersQueryKeys.all, "purchase-order-reference", companyId, reference] as const,
 };

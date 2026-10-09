@@ -13,6 +13,7 @@ import {
   type VisibilityState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ReceiptText } from "lucide-react";
 import {
@@ -23,8 +24,8 @@ import {
   createCashAdvanceFormValuesFromRecord,
   formatCashAdvanceAmount,
 } from "@/app/src/data/modules/cash-disbursement/cash-advance/CashAdvanceData";
-import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@/app/src/ui/shared/module/ModuleStatusBadge";
-import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
+import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@/app/src/utils/percentage.util";
 import {
   CashAdvanceActionModes,
@@ -58,6 +59,7 @@ import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/mod
 import { hasModuleDraftChanges } from "@/app/src/hooks/shared/module/useModuleDraftChanges";
 import {
   createCashAdvanceApi,
+  deleteCashAdvanceApi,
   fetchCashAdvanceById,
   fetchCashAdvanceList,
   fetchNextCashAdvanceTransactionNo,
@@ -66,6 +68,7 @@ import {
 } from "@/app/src/services/modules/cash-disbursement/cash-advance/CashAdvanceApi";
 import { CashAdvanceQueryKeys } from "@/app/src/services/modules/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 
 const EmptyCashAdvances: CashAdvanceRecord[] = [];
 
@@ -95,31 +98,55 @@ export function useCashAdvanceStore<TSelected = CashAdvanceStoreState>(
   }, [queryClient]);
 
   const updateStatusMutation = useMutation({
-    mutationFn: ({ record, status }: { record: CashAdvanceRecord; status: CashAdvanceStatus }) =>
-      updateCashAdvanceStatusApi(record.id, status),
+    mutationFn: ({ record, status, reason }: { record: CashAdvanceRecord; status: CashAdvanceStatus; reason?: string }) =>
+      updateCashAdvanceStatusApi(record.id, status, reason),
     onSuccess: (updatedRecord, { status }) => {
       queryClient.setQueryData<CashAdvanceRecord[]>(queryKey, (current = []) =>
         current.map((record) => (record.id === updatedRecord.id ? updatedRecord : record)),
       );
       refreshRecords();
-      toast.success(`Cash Advance Marked as ${status}.`);
+      toast.success(`Cash Advance Marked as ${updatedRecord.status ?? status}.`);
     },
-    onError: () => toast.error("Could not update the Cash Advance status."),
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not update the Cash Advance status."));
+    },
+  });
+
+  const deleteEntryMutation = useMutation({
+    mutationFn: (record: CashAdvanceRecord) => deleteCashAdvanceApi(record.id),
+    onSuccess: (_, record) => {
+      queryClient.setQueryData<CashAdvanceRecord[]>(queryKey, (current = []) =>
+        current.filter((item) => item.id !== record.id),
+      );
+      refreshRecords();
+      toast.success("Cash Advance Draft Deleted.");
+    },
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not delete Cash Advance draft."));
+    },
   });
 
   const updateEntryStatus = useCallback(
-    (record: CashAdvanceRecord, status: CashAdvanceStatus) => updateStatusMutation.mutate({ record, status }),
+    (record: CashAdvanceRecord, status: CashAdvanceStatus, reason?: string) =>
+      updateStatusMutation.mutate({ record, status, reason }),
     [updateStatusMutation],
   );
+
+  const deleteEntry = useCallback(
+    (record: CashAdvanceRecord) => deleteEntryMutation.mutate(record),
+    [deleteEntryMutation],
+  );
+
   const state = useMemo<CashAdvanceStoreState>(
     () => ({
+      deleteEntry,
       entries,
       isLoading: entriesQuery.isLoading,
       lastSyncedAt: entriesQuery.dataUpdatedAt,
       refreshRecords,
       updateEntryStatus,
     }),
-    [entries, entriesQuery.dataUpdatedAt, entriesQuery.isLoading, refreshRecords, updateEntryStatus],
+    [deleteEntry, entries, entriesQuery.dataUpdatedAt, entriesQuery.isLoading, refreshRecords, updateEntryStatus],
   );
 
   return selector ? selector(state) : (state as TSelected);
@@ -130,8 +157,11 @@ export function useCashAdvanceActionForm(
   recordId?: string,
   onSaved?: (record: CashAdvanceRecord) => void,
 ) {
+  const queryClient = useQueryClient();
   const transactionCurrency = useTransactionCurrency();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("CA");
   const [loadedRecord, setLoadedRecord] = useState<CashAdvanceRecord | null>(null);
   const [values, setValues] = useState<CashAdvanceFormValues>(() =>
     createCashAdvanceFormValues(transactionCurrency.baseCurrencyCode),
@@ -323,6 +353,10 @@ export function useCashAdvanceActionForm(
       setValues(refreshedValues);
       setInitialValues(refreshedValues);
       draft.clearDraft();
+      queryClient.setQueryData<CashAdvanceRecord[]>(CashAdvanceQueryKeys.records(activeCompanyId), (current = []) =>
+        [nextRecord, ...current.filter((record) => record.id !== nextRecord.id)],
+      );
+      void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       toast.success(
         status === CashAdvanceStatuses.Draft
           ? "Cash Advance Saved as Draft."
@@ -342,7 +376,7 @@ export function useCashAdvanceActionForm(
     }
   }
 
-  async function updateEntryStatus(status: CashAdvanceStatus) {
+  async function updateEntryStatus(status: CashAdvanceStatus, reason?: string) {
     if (!loadedRecord) {
       return;
     }
@@ -350,14 +384,14 @@ export function useCashAdvanceActionForm(
     if (!releaseActionLock) return;
 
     try {
-      const nextRecord = await updateCashAdvanceStatusApi(loadedRecord.id, status);
+      const nextRecord = await updateCashAdvanceStatusApi(loadedRecord.id, status, reason);
       const nextValues = createCashAdvanceFormValuesFromRecord(nextRecord);
       setLoadedRecord(nextRecord);
       setValues(nextValues);
       setInitialValues(nextValues);
-      toast.success(`Cash Advance Marked as ${status}.`);
-    } catch {
-      toast.error("Could not update the Cash Advance. Please try again.");
+      toast.success(`Cash Advance Marked as ${nextRecord.status ?? status}.`);
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, "Could not update the Cash Advance. Please try again."));
     } finally {
       releaseActionLock();
     }
@@ -413,6 +447,7 @@ export function useCashAdvanceActionForm(
     availabilityWarning,
     discardDraft,
     errors,
+    hasApprovalSetup,
     hasDiscardableChanges: isDirty,
     saveDraft: draft.saveDraft,
     currencyOptions: transactionCurrency.currencyOptions,
@@ -492,9 +527,9 @@ export function useCashAdvanceTable(records: CashAdvanceRecord[]) {
       {
         accessorKey: "transNo",
         id: "transNo",
-        header: "Cash Advance No.",
+        header: "CA No.",
         size: CashAdvanceOverviewColumnWidths.transactionNumber,
-        meta: { label: "Cash Advance No." },
+        meta: { label: "CA No." },
       },
       {
         accessorKey: "documentDate",
@@ -523,13 +558,6 @@ export function useCashAdvanceTable(records: CashAdvanceRecord[]) {
         header: "Default Account Code",
         size: CashAdvanceOverviewColumnWidths.accountCode,
         meta: { label: "Default Account Code" },
-      },
-      {
-        accessorKey: "accountTitle",
-        id: "accountTitle",
-        header: "Default Account Title",
-        size: CashAdvanceOverviewColumnWidths.accountTitle,
-        meta: { label: "Default Account Title" },
       },
       {
         accessorFn: (record) => record.currency ?? record.formValues?.currency ?? "PHP",
@@ -658,7 +686,7 @@ export function useCashAdvanceTable(records: CashAdvanceRecord[]) {
   }
 
   const statisticCards = useMemo<ModuleStatisticCardItem[]>(() => {
-    const postedCount = records.filter((record) => record.status === CashAdvanceStatuses.Posted).length;
+    const savedCount = records.filter((record) => record.status === CashAdvanceStatuses.Saved).length;
     const forApprovalCount = records.filter((record) => record.status === CashAdvanceStatuses.ForApproval).length;
     const draftCount = records.filter((record) => record.status === CashAdvanceStatuses.Draft).length;
     const disapprovedCount = records.filter((record) => record.status === CashAdvanceStatuses.Disapproved).length;
@@ -675,14 +703,14 @@ export function useCashAdvanceTable(records: CashAdvanceRecord[]) {
         onClick: () => setStatusFilter(CashAdvanceAllStatusFilter),
       },
       {
-        label: CashAdvanceStatuses.Posted,
-        value: postedCount,
-        summary: formatPartOfTotalPercentage(postedCount, records.length),
-        icon: getModuleStatusMetricIcon(CashAdvanceStatuses.Posted),
-        iconClassName: getModuleStatusMetricIconClassName(CashAdvanceStatuses.Posted),
+        label: CashAdvanceStatuses.Saved,
+        value: savedCount,
+        summary: formatPartOfTotalPercentage(savedCount, records.length),
+        icon: getModuleStatusMetricIcon(CashAdvanceStatuses.Saved),
+        iconClassName: getModuleStatusMetricIconClassName(CashAdvanceStatuses.Saved),
         tone: "emerald",
-        isActive: statusFilter === CashAdvanceStatuses.Posted,
-        onClick: () => setStatusFilter(CashAdvanceStatuses.Posted),
+        isActive: statusFilter === CashAdvanceStatuses.Saved,
+        onClick: () => setStatusFilter(CashAdvanceStatuses.Saved),
       },
       {
         label: CashAdvanceStatuses.ForApproval,

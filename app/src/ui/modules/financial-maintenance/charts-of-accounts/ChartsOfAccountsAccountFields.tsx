@@ -230,7 +230,7 @@ function RequiredTextField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className={[
-          readOnly ? "bg-darknavy/[0.03] text-darknavy/75" : required && submitted && !value ? "border-red-300 ring-2 ring-red-100" : "",
+          !readOnly && required && submitted && !value ? "border-red-300 ring-2 ring-red-100" : "",
           inputClassName ?? "",
         ].join(" ")}
         placeholder={placeholder}
@@ -268,7 +268,6 @@ function ParentAccountField({
     <Field label="Parent Account" error={error} htmlFor={dropdownId} reserveMessageSpace={submitted} required={required}>
       <AppAdvancedDropdown
         ariaInvalid={Boolean(error)}
-        className={readOnly ? "charts-of-accounts-readonly-dropdown" : undefined}
         disabled={disabled}
         emptyMessage="No parent accounts found."
         isClearable
@@ -302,7 +301,7 @@ function PostingAccountField({
     >
       <span>
         <span className="block text-sm font-semibold text-darknavy">Posting Account</span>
-        <span className="text-xs text-darknavy/55">Allows journal entries</span>
+        <span className={disabled ? "text-xs text-darknavy" : "text-xs text-darknavy/55"}>Allows journal entries</span>
       </span>
       <input
         type="checkbox"
@@ -357,7 +356,7 @@ function SelectField({
             onChange(event.target.value);
           }
         }}
-        className={readOnly ? "pointer-events-none cursor-default border-darknavy/10 bg-white text-darknavy/70 shadow-none" : undefined}
+        className={readOnly ? "pointer-events-none cursor-default shadow-none" : undefined}
       >
         {includePlaceholder ? <option value="">--Select {label}--</option> : null}
         {options.map((option) => (
@@ -394,7 +393,7 @@ function DescriptionField({
         maxLength={500}
         className={[
           "app-disabled-control min-h-24 w-full rounded-lg border border-darknavy/10 bg-white px-3 py-2 text-sm text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue/60 focus:ring-4 focus:ring-skyblue/10 disabled:cursor-not-allowed disabled:bg-darknavy/[0.035] disabled:text-darknavy/35 disabled:placeholder:text-darknavy/32",
-          readOnly ? "cursor-default bg-white text-darknavy/70 placeholder:text-darknavy/35" : "",
+          readOnly ? "cursor-default" : "",
         ].join(" ")}
         counterMode="used"
       />
@@ -412,7 +411,7 @@ function ReportsField({ checked, disabled, onChange }: { checked: boolean; disab
     >
       <span>
         <span className="block text-sm font-semibold text-darknavy">Show in Reports</span>
-        <span className="text-xs text-darknavy/55">Include this account in financial statements</span>
+        <span className={disabled ? "text-xs text-darknavy" : "text-xs text-darknavy/55"}>Include this account in financial statements</span>
       </span>
       <input
         type="checkbox"

@@ -15,21 +15,22 @@ import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import {
 	type ModuleStatisticCardItem,
 	ModuleStatisticCards,
-} from "@/app/src/ui/shared/module/ModuleStatisticCards";
+} from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ItemCategoryDrawer } from "@/app/src/ui/modules/item-management/item-category/ItemCategoryDrawer";
 import { ItemCategoryTable } from "@/app/src/ui/modules/item-management/item-category/ItemCategoryTable";
 import { ItemCategoryConfigDescription } from "@/app/src/ui/modules/item-management/item-category/ItemCategoryText";
+import { ItemCategoryActiveStatus } from "@/app/src/constants/modules/item-management/item-category/ItemCategoryConstants";
 
 export function ItemCategoryListPage() {
 	const page = useItemCategoryPage();
 	const hasActiveFilters =
 		page.query.trim().length > 0 ||
 		page.accountingFilter !== "" ||
-		page.statusFilter !== "Active";
+		page.statusFilter !== ItemCategoryActiveStatus;
 	const metrics: ModuleStatisticCardItem[] = [
 		{
 			helper: "All parent and child category records",
@@ -131,22 +132,22 @@ export function ItemCategoryListPage() {
 				isOpen={Boolean(page.pendingStatusRow)}
 				isPending={page.isMutating}
 				title={
-					page.pendingStatusRow?.record.status === "Active"
+					page.pendingStatusRow?.record.status === ItemCategoryActiveStatus
 						? "Set category inactive?"
 						: "Reactivate category?"
 				}
 				description={
-					page.pendingStatusRow?.record.status === "Active"
+					page.pendingStatusRow?.record.status === ItemCategoryActiveStatus
 						? `${page.pendingStatusRow.record.name} will remain in history and references, but will no longer be active for normal selection.`
 						: `${page.pendingStatusRow?.record.name ?? "This category"} will be available for selection again.`
 				}
 				confirmLabel={
-					page.pendingStatusRow?.record.status === "Active"
+					page.pendingStatusRow?.record.status === ItemCategoryActiveStatus
 						? "Set Inactive"
 						: "Reactivate"
 				}
 				tone={
-					page.pendingStatusRow?.record.status === "Active"
+					page.pendingStatusRow?.record.status === ItemCategoryActiveStatus
 						? "deactivate"
 						: "activate"
 				}

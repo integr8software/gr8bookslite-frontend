@@ -26,6 +26,7 @@ export function createAdvancesToSuppliersFormValues(
   if (record?.formValues) {
     return {
       ...record.formValues,
+      disbursementType: record.formValues.disbursementType || record.disbursementType,
       advancePaymentType: record.formValues.advancePaymentType || record.advancePaymentType || "Percentage",
       attachments: record.formValues.attachments.map((attachment) => ({ ...attachment })),
     };
@@ -44,6 +45,9 @@ export function createAdvancesToSuppliersFormValues(
       projectName: record.projectName ?? "",
       accountCode: record.accountCode,
       accountTitle: record.accountTitle,
+      accountId: record.accountId,
+      disbursementTypeId: record.disbursementTypeId,
+      disbursementType: record.disbursementType,
       currency: record.currency ?? baseCurrencyCode,
       exchangeRate: record.exchangeRate ?? "1.00",
       poReference: record.poReference,
@@ -68,6 +72,8 @@ export function createAdvancesToSuppliersFormValues(
     projectName: "",
     accountCode: "",
     accountTitle: "",
+    disbursementTypeId: "",
+    disbursementType: "",
     currency: baseCurrencyCode,
     exchangeRate: "1.00",
     poReference: "",
@@ -103,6 +109,9 @@ export function createAdvancesToSuppliersRecord(
     partyId: values.partyId,
     accountCode: values.accountCode,
     accountTitle: values.accountTitle,
+    accountId: values.accountId,
+    disbursementTypeId: values.disbursementTypeId,
+    disbursementType: values.disbursementType,
     responsibilityCenter: values.responsibilityCenter,
     responsibilityCenterCode: values.responsibilityCenterCode,
     projectCode: values.projectCode,

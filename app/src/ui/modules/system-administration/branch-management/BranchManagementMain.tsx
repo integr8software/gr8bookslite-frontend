@@ -7,7 +7,7 @@ import { useBranchManagementStore } from "@/app/src/hooks/modules/system-adminis
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { BranchManagementSpotlightTutorial } from "@/app/src/ui/modules/system-administration/branch-management/BranchManagementSpotlightTutorial";
 import { BranchManagementTable } from "@/app/src/ui/modules/system-administration/branch-management/BranchManagementTable";
 

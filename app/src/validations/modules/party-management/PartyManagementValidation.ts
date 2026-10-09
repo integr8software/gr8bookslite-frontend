@@ -104,8 +104,7 @@ export const PartyInformationFormSchema = z
     defaultResponsibilityCenterName: z.string().trim(),
     defaultPaymentTypeId: z.string().trim(),
     defaultPaymentTypeName: z.string().trim(),
-    defaultBank: z.string().trim(),
-    defaultBankAccountNo: z.string().trim(),
+    defaultBankAccountId: z.string().trim(),
     tin: z
       .string()
       .trim()
@@ -327,6 +326,22 @@ export function validatePartyInformationForm(values: PartyInformationFormValues)
   }
 
   return errors;
+}
+
+export function clearPartyAddressError(
+  errors: PartyInformationFormErrors,
+  addressId: string,
+): PartyInformationFormErrors {
+  if (!errors.addressFields?.[addressId]) {
+    return errors;
+  }
+
+  const addressFields = { ...errors.addressFields };
+  delete addressFields[addressId];
+  return {
+    ...errors,
+    addressFields: Object.keys(addressFields).length > 0 ? addressFields : undefined,
+  };
 }
 
 function isValidEmail(value: string) {

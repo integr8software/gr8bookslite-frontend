@@ -64,7 +64,7 @@ export function PartyContactInformationTab({
             value={values.contactPerson}
             onChange={onInputChange}
             readOnly={isReadonly}
-            disabled={isDetailsDisabled}
+            disabled={isDetailsDisabled && !isReadonly}
             className={PartyManagementFieldClassName}
             placeholder="Contact person"
           />
@@ -76,7 +76,7 @@ export function PartyContactInformationTab({
             value={values.email}
             onChange={onInputChange}
             readOnly={isReadonly}
-            disabled={isDetailsDisabled}
+            disabled={isDetailsDisabled && !isReadonly}
             className={PartyManagementFieldClassName}
             placeholder="name@example.com"
           />
@@ -94,7 +94,7 @@ export function PartyContactInformationTab({
               }
             }}
             readOnly={isReadonly}
-            disabled={isDetailsDisabled}
+            disabled={isDetailsDisabled && !isReadonly}
             maxLength={16}
             className={PartyManagementFieldClassName}
             placeholder={PhilippineContactNumberPlaceholder}
@@ -107,7 +107,7 @@ export function PartyContactInformationTab({
             inputMode="numeric"
             {...landlineInput}
             readOnly={isReadonly}
-            disabled={isDetailsDisabled}
+            disabled={isDetailsDisabled && !isReadonly}
             className={PartyManagementFieldClassName}
             placeholder="(02) 1231-1223"
           />
@@ -299,7 +299,7 @@ function AddressSection({
       <AddressFields
         address={address}
         disabled={areAddressFieldsDisabled}
-        errors={errors}
+        errors={errors.addressFields?.[address.id] ?? {}}
         options={options}
         sectionKey={sectionKey}
         onAddressInputChange={onAddressInputChange}
@@ -345,7 +345,7 @@ function AddressFields({
 }: {
   address: PartyAddress;
   disabled: boolean;
-  errors: PartyInformationFormErrors;
+  errors: NonNullable<PartyInformationFormErrors["addressFields"]>[string];
   options: PartyAddressOptionSet;
   sectionKey: string;
   onAddressInputChange: ChangeEventHandler<HTMLInputElement>;

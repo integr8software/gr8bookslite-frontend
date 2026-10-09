@@ -3,18 +3,20 @@
 import { useMemo } from "react";
 import { createProjectCodeLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
 import { usePartyLookup } from "@/app/src/hooks/modules/party-management/usePartyLookup";
-import { usePostingAccountLookup } from "@/app/src/hooks/modules/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
+import { useDisbursementTypeLookup } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementTypeLookup";
 import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
 import type { AdvancesToSuppliersFormValues } from "@/app/src/types/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersTypes";
 import type { PartyLookupOption } from "@/app/src/types/modules/party-management/PartyLookupTypes";
-import type { PostingAccountLookupOption } from "@/app/src/types/modules/financial-maintenance/charts-of-accounts/ChartOfAccountsLookupTypes";
+import type { DisbursementTypeLookupOption } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeLookupTypes";
 import type { ResponsibilityCenterLookupOption } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterLookupTypes";
 
 export type AdvancesToSuppliersLookupValues = Pick<
   AdvancesToSuppliersFormValues,
   | "accountCode"
   | "accountTitle"
+  | "disbursementType"
+  | "disbursementTypeId"
   | "partyCode"
   | "partyName"
   | "projectCode"
@@ -39,7 +41,7 @@ export function useAdvancesToSuppliersDetailsLookups(
     },
     { staleTime: trimmedPartySearch ? 0 : undefined },
   );
-  const accountQuery = usePostingAccountLookup(
+  const accountQuery = useDisbursementTypeLookup(
     trimmedAccountSearch ? { search: trimmedAccountSearch } : {},
     { staleTime: trimmedAccountSearch ? 0 : undefined },
   );
@@ -68,39 +70,22 @@ export function useAdvancesToSuppliersDetailsLookups(
     return options;
   }, [partyQuery.data, values.partyCode, values.partyName]);
 
-  const accountOptions = useMemo<PostingAccountLookupOption[]>(() => {
-    const accounts = accountQuery.data ?? [];
-    const supplierAdvanceAccounts = accounts.filter((account) => {
-      const title = String(account.accountTitle ?? account.name ?? "").toLowerCase();
-      return title.includes("advance") || title.includes("supplier") || title.includes("deposit");
-    });
-    const base = supplierAdvanceAccounts.length > 0 ? supplierAdvanceAccounts : accounts;
-    const options = base.map((account) => ({
-      ...account,
-      name: account.accountTitle || account.name,
-      label: account.accountCode || account.label,
-      value: account.accountCode || account.value,
-      description: "",
-      selectedDetails: account.accountCode || account.label,
-    }));
-
-    if (
-      values.accountCode &&
-      !options.some((opt) => opt.value === values.accountCode || opt.label === values.accountCode)
-    ) {
+  const accountOptions = useMemo<DisbursementTypeLookupOption[]>(() => {
+    const options = [...(accountQuery.data ?? [])];
+    if (values.disbursementType && !options.some((opt) => opt.value === values.disbursementType)) {
       options.unshift({
-        accountId: values.accountCode,
+        id: values.disbursementTypeId ?? "",
+        type: "DISBURSEMENT",
+        defaultAccountName: values.disbursementType,
         accountCode: values.accountCode,
-        accountTitle: values.accountTitle || values.accountCode,
-        name: values.accountTitle || values.accountCode,
+        accountTitle: values.accountTitle,
+        name: values.disbursementType,
         label: values.accountCode,
-        value: values.accountCode,
-        description: "",
-        selectedDetails: values.accountCode,
+        value: values.disbursementType,
       });
     }
     return options;
-  }, [accountQuery.data, values.accountCode, values.accountTitle]);
+  }, [accountQuery.data, values.accountCode, values.accountTitle, values.disbursementType, values.disbursementTypeId]);
 
   const responsibilityCenterOptions = useMemo<ResponsibilityCenterLookupOption[]>(() => {
     const base = (responsibilityCenterQuery.data ?? []).filter(

@@ -109,7 +109,7 @@ export function OfficialReceiptEntries({
             ]
           : []
       }
-      footerDetails={
+      summaryEndContent={
         <span
           className={joinClasses(
             "text-sm font-semibold",

@@ -111,7 +111,7 @@ function findAccountById(accounts: ChartAccount[], accountId: string): ChartAcco
 }
 
 function isCashInBankAccount(account: ChartAccount | null | undefined) {
-  const label = account?.accountName
+  const label = (account?.accountName ?? "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();

@@ -63,7 +63,7 @@ for (const [label, binding, y, height] of payeeRows) {
 }
 
 const paymentRows = [
-  ["Payment Type", "paymentType", 314],
+  ["Payment Method", "paymentType", 314],
   ["Payment From", "paymentFrom", 341],
   ["Check/DM Date", "checkDmDate", 368],
   ["Currency / Rate", "currencyDetails", 395],

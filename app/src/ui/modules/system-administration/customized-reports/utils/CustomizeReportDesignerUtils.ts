@@ -8,11 +8,13 @@ import {
   DefaultTableSetup,
 } from "@/app/src/ui/modules/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
 import {
+  CashAdvanceReportPreviewItems,
   CustomizeReportPaperSizes,
   PurchaseOrderCustomizeReportTableSetup,
   ReceiptCustomizeReportModuleIds,
   CustomizeReportStorageKey,
 } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
+import { createCountSheetReportData } from "@/app/src/data/modules/system-administration/customized-reports/CountSheetStandardDocumentPreset";
 import type {
   AlignmentGuide,
   ReportElementBounds,
@@ -57,14 +59,26 @@ export function getTableSetupWithDefaults(
   excludedColumnKeys: string[] = [],
 ) {
   const configuredColumns = tableSetup?.columns || [];
+  const excludedDefaultColumnKeys = new Set(tableSetup?.excludedDefaultColumnKeys || []);
   const fallbackBorderValue = tableSetup?.showBorders ?? DefaultTableSetup.showBorders;
   const fallbackBorderSetup = createUniformTableBorderSetup(fallbackBorderValue);
   const defaultColumnKeys = new Set([...defaultColumns.map((column) => column.key), ...excludedColumnKeys]);
-  const mergedDefaultColumns = defaultColumns.map((defaultColumn) => ({
-    ...defaultColumn,
-    ...(configuredColumns.find((column) => column.key === defaultColumn.key) || {}),
-  }));
-  const customColumns = configuredColumns.filter((column) => !defaultColumnKeys.has(column.key));
+  const mergedDefaultColumns = defaultColumns
+    .filter((column) => !excludedDefaultColumnKeys.has(column.key))
+    .map((defaultColumn) => ({
+      ...defaultColumn,
+      ...(configuredColumns.find((column) => column.key === defaultColumn.key) || {}),
+    }));
+  const customColumns = configuredColumns.filter(
+    (column) => !defaultColumnKeys.has(column.key) && !excludedDefaultColumnKeys.has(column.key),
+  );
+
+  const orderedColumns = configuredColumns
+    .filter((column) => !excludedDefaultColumnKeys.has(column.key))
+    .map((column) => ({
+      ...(DefaultTableColumns.find((defaultColumn) => defaultColumn.key === column.key) || {}),
+      ...column,
+    }));
 
   return {
     ...(tableSetup || DefaultTableSetup),
@@ -79,7 +93,7 @@ export function getTableSetupWithDefaults(
       ...fallbackBorderSetup,
       ...(tableSetup?.borderSetup || {}),
     },
-    columns: [...mergedDefaultColumns, ...customColumns],
+    columns: tableSetup?.preserveColumnOrder ? orderedColumns : [...mergedDefaultColumns, ...customColumns],
   };
 }
 
@@ -176,8 +190,18 @@ export function parseSelectedElementKey(key: SelectedElementKey) {
   return { type, id };
 }
 
-export function escapeHtml(value: string) {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+export function escapeHtml(value: unknown) {
+  return normalizeCustomizeReportValue(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function normalizeCustomizeReportValue(value: unknown) {
+  const text = String(value ?? "");
+  return text.trim() === "-" ? "" : text;
 }
 
 export function isEditableElement(target: EventTarget | null) {
@@ -222,8 +246,28 @@ export function getTableBounds(tableSetup: CustomizeReportTableSetup, includeSum
     width: tableSetup.width,
     height:
       tableSetup.rowHeight *
-      ((tableSetup.previewRows ?? DefaultTableSetup.previewRows) + (tableSetup.showHeader ? 1 : 0) + (includeSummaryRow ? 1 : 0)),
+      ((tableSetup.previewRows ?? DefaultTableSetup.previewRows) + (tableSetup.showHeader ? 1 : 0) + (includeSummaryRow || tableSetup.footerRow ? 1 : 0)),
   };
+}
+
+export function getReportEndSectionPreviewOffset(
+  fields: CustomizeReportField[],
+  lines: CustomizeReportLine[],
+  tableSetup: CustomizeReportTableSetup,
+) {
+  const endPositions = [
+    ...fields.filter((field) => field.visible && field.atEndOfReport).map((field) => field.y),
+    ...lines.filter((line) => line.visible && line.atEndOfReport).map((line) => line.y),
+  ];
+
+  if (endPositions.length === 0) return 0;
+
+  const tableBottom = tableSetup.y + tableSetup.rowHeight * (
+    tableSetup.previewRows + Number(tableSetup.showHeader) + Number(Boolean(tableSetup.footerRow))
+  );
+  const endTop = Math.min(...endPositions);
+  if (fields.some((field) => field.id === "pcv-no-label")) return Math.max(0, tableBottom + 16 - endTop);
+  return endTop < tableSetup.y ? tableBottom : 0;
 }
 
 export function getVisibleElementBounds(
@@ -342,7 +386,7 @@ export function getFieldPreviewValue(field: CustomizeReportField, data: Record<s
   }
 
   if (field.value !== undefined) {
-    return field.value;
+    return normalizeCustomizeReportValue(field.value);
   }
 
   const value = data[field.binding];
@@ -351,7 +395,7 @@ export function getFieldPreviewValue(field: CustomizeReportField, data: Record<s
     return formatCurrency(value);
   }
 
-  return String(value ?? (field.id.startsWith("dv-standard-") ? "" : field.label));
+  return normalizeCustomizeReportValue(value ?? field.label);
 }
 
 export function getReportStorageKey(reportId: string, branchUnitId?: number | null) {
@@ -361,6 +405,11 @@ export function getReportStorageKey(reportId: string, branchUnitId?: number | nu
 export function getReportData(data: CustomizeReportSampleDataType, report: CustomizeReportModuleOption) {
   const isDisbursementVoucher = report.id === "cash-disbursement-disbursement-voucher";
   const isReceiptReport = ReceiptCustomizeReportModuleIds.includes(report.id as (typeof ReceiptCustomizeReportModuleIds)[number]);
+  const isPettyCash = ["PCV", "PCR", "RF", "RFR"].includes(report.moduleCode);
+  const isPettyCashVoucher = report.moduleCode === "PCV";
+  const isCashAdvance = report.moduleCode === "CA";
+  const isRequestForPayment = report.moduleCode === "RFP";
+  const isSupplierAdvance = report.moduleCode === "ATS";
   const isPurchaseRequest = report.id === "purchasing-purchase-request";
 
   if (isPurchaseRequest) {
@@ -395,6 +444,93 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
       totalAmount: "",
       totalCredit: "",
       items: [],
+    };
+  }
+
+  if (report.moduleCode === "PCR") {
+    const sampleRows = [
+      ["PCV-000001", "Easy Trip", "Toll Fee", "330.00", "294.64", "35.36", "5.89", "Site Visit - ACCC"],
+      ["PCV-000002", "Petron", "Gasoline", "350.00", "312.50", "37.50", "3.13", "Site Visit - ACCC"],
+      ["PCV-000003", "Lalamove", "Delivery/Transportation", "100.00", "89.29", "10.71", "1.79", "Pickup of check collection"],
+      ["PCV-000004", "DITO", "Prepaid Load", "199.00", "177.68", "21.32", "3.55", "Prepaid load"],
+      ["PCV-000005", "Jollibee", "Meals / Representation", "500.00", "446.43", "53.57", "4.48", "Representation"],
+    ];
+    return {
+      ...data,
+      companyName: "Sample Company",
+      companyAddress: "Address 123 Sample Street, Sample City",
+      vatRegTin: "VAT REG TIN: 000-000-000-000",
+      telephoneNo: "Tel: 000-000-0000",
+      companyEmail: "Email: accounts@example.com",
+      companyWebsite: "www.example.com",
+      reportTitle: "PETTY CASH REPLENISHMENT REPORT",
+      custodianName: "Sample Custodian",
+      pettyCashFund: "Petty Cash Fund - Main",
+      remarks: "PCV-000001 to PCV-000005",
+      documentDate: "September 22, 2026",
+      amountInWords: "One Thousand Four Hundred Seventy-Nine Pesos Only",
+      preparedBy: "Sample Custodian",
+      preparedPosition: "Petty Cash Custodian",
+      verifiedBy: "Sample Supervisor",
+      verifiedPosition: "Accounting Supervisor",
+      approvedBy: "Sample Manager",
+      approvedPosition: "Finance Manager",
+      generatedAt: "September 22, 2026 05:25 PM",
+      totalGrossAmount: "₱1,479.00",
+      totalNetAmount: "₱1,320.54",
+      totalVatAmount: "₱158.46",
+      totalEwtAmount: "₱18.84",
+      totalAmount: "₱1,460.16",
+      items: sampleRows.map(([pettyCashNo, supplierName, disbursementType, grossAmount, netAmount, vatAmount, ewtAmount, particulars]) => ({
+        date: "Sep 22, 2026", pettyCashNo, supplierName, disbursementType, grossAmount: `₱${grossAmount}`,
+        netAmount: `₱${netAmount}`, vatAmount: `₱${vatAmount}`, ewtAmount: `₱${ewtAmount}`, particulars,
+      })),
+    };
+  }
+
+  if (report.moduleCode === "CS" || report.id === "cash-disbursement-count-sheet" || report.id === "cash-disbursement-petty-cash-count-sheet") {
+    return {
+      ...data,
+      ...createCountSheetReportData(),
+    };
+  }
+
+  if (report.moduleCode === "CA") {
+    return {
+      ...data,
+      companyName: "Sample Company",
+      companyAddress: "123 Sample Street, Sample City",
+      vatRegTin: "VAT REG TIN: 000-000-000-000",
+      telephoneNo: "Tel: 000-000-0000",
+      companyEmail: "Email: accounts@example.com",
+      companyWebsite: "www.example.com",
+      reportTitle: "CASH ADVANCE",
+      documentNo: "CA-000083",
+      documentDate: "September 23, 2026",
+      liquidationDate: "October 7, 2026",
+      status: "Open",
+      employeeCode: "EMP-00015",
+      partyName: "Juan Dela Cruz",
+      department: "Sales and Marketing",
+      position: "Sales Executive",
+      projectCode: "PRJ-2026-001",
+      projectName: "Client Meeting - Cebu",
+      accountTitle: "Cash Advance - Employees",
+      costCenter: "Sales and Marketing",
+      purpose: "Travel and accommodation for client meeting in Cebu",
+      terms: "1. This cash advance shall be used for the purpose stated above.\n2. All expenses shall be supported with official receipts and liquidated on time.\n3. Any unutilized amount shall be returned to the company.\n4. Failure to liquidate on time may result in deduction from salary.",
+      totalAmount: "₱17,500.00",
+      preparedBy: "Juan Dela Cruz",
+      preparedPosition: "Sales Executive",
+      verifiedBy: "Maria Santos",
+      verifiedPosition: "Accounting Staff",
+      approvedBy: "Randel Crusem",
+      approvedPosition: "Operations Manager",
+      receivedBy: "Juan Dela Cruz",
+      receivedPosition: "Employee",
+      requestedDate: "Date: 09/23/2026",
+      attachments: "☐  Itinerary / Quotation       ☐  Booking Confirmation       ☐  Other: _______________",
+      items: CashAdvanceReportPreviewItems.map((item) => ({ ...item })),
     };
   }
 
@@ -497,19 +633,119 @@ export function getReportData(data: CustomizeReportSampleDataType, report: Custo
 
   return {
     ...data,
-    documentNo: isDisbursementVoucher ? data.documentNo : `${report.documentPrefix}-2026-0001`,
+    documentNo: isDisbursementVoucher ? data.documentNo : isPettyCashVoucher ? "PCV-000001" : `${report.documentPrefix}-2026-0001`,
+    documentDate: isPettyCashVoucher
+      ? new Intl.DateTimeFormat("en-US", {
+          timeZone: "Asia/Manila",
+          month: "2-digit",
+          day: "2-digit",
+          year: "numeric",
+        }).format(new Date())
+      : data.documentDate,
     reportTitle: isDisbursementVoucher ? data.reportTitle : report.reportTitle.toUpperCase(),
-    partyName: isReceiptReport ? "Sample Customer" : data.partyName,
+    verifiedBy: isPettyCashVoucher ? "" : data.verifiedBy,
+    approvedBy: isPettyCashVoucher ? "" : data.approvedBy,
+    partyName: isReceiptReport ? "Sample Customer" : isPettyCash ? "Sample Payee" : data.partyName,
     address: isReceiptReport ? "123 Sample Street, Sample City" : "",
     tin: isReceiptReport ? "000-000-000-000" : "",
     businessStyle: isReceiptReport ? "Retail" : "",
-    amountInWords: isReceiptReport ? "ONE THOUSAND PESOS ONLY" : data.amountInWords,
+    amountInWords: isReceiptReport ? "ONE THOUSAND PESOS ONLY" : isPettyCashVoucher ? "Four Hundred Forty-Six Pesos and 43/100 Only" : data.amountInWords,
+    ...(isPettyCashVoucher ? {
+      companyLogo: "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=",
+      companyAddress: "Address 123 Sample Street, Sample City",
+      vatRegTin: "VAT REG TIN: 000-000-000-000",
+      telephoneNo: "Tel: 000-000-0000",
+      companyEmail: "Email: accounts@example.com",
+      companyWebsite: "www.example.com",
+      responsibilityCenter: "Finance and Administration",
+      projectName: "Office Operations",
+      remarks: "Office supplies and operating expenses",
+      currency: "PHP",
+      exchangeRate: "1.0000",
+      generatedAt: new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Manila",
+        month: "long",
+        day: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+      }).format(new Date()),
+      totalGrossAmount: "₱500.00",
+      totalNetAmount: "₱446.43",
+      totalVatAmount: "₱53.57",
+      totalEwtAmount: "₱0.00",
+    } : {}),
     purpose: isReceiptReport ? "invoice payment" : data.purpose,
-    totalAmount: formatCurrency(data.totalAmount),
+    remarks: isPettyCash ? "Sample petty cash expense" : "",
+    pettyCashFund: isPettyCash ? (report.moduleCode === "RF" || report.moduleCode === "RFR" ? "Revolving Fund - Main" : "Petty Cash Fund - Main") : "",
+    status: isPettyCash ? "Posted" : "",
+    employeeCode: isCashAdvance ? "EMP-00015" : "",
+    department: isCashAdvance ? "Sales and Marketing" : "",
+    position: isCashAdvance ? "Sales Executive" : "",
+    liquidationDate: isCashAdvance ? "October 7, 2026" : "",
+    projectCode: isCashAdvance ? "PRJ-2026-001" : "",
+    projectName: isCashAdvance ? "Client Meeting - Cebu" : "",
+    accountTitle: isCashAdvance ? "Cash Advance - Employees" : isSupplierAdvance ? "Advances to Suppliers" : "",
+    costCenter: isCashAdvance ? "Sales and Marketing" : "",
+    terms: isCashAdvance ? "Official receipts are required. Liquidate by the required date." : "",
+    receivedBy: isCashAdvance ? "Juan Dela Cruz" : "",
+    attachments: isCashAdvance ? "Itinerary / Quotation, Booking Confirmation" : "",
+    partyCode: isSupplierAdvance ? "SUP-0001" : "",
+    partyAddress: isRequestForPayment ? "123 Sample Street" : "",
+    partyTin: isRequestForPayment ? "000-000-000-000" : "",
+    paymentType: isRequestForPayment ? "Bank Transfer" : "",
+    dateNeeded: isRequestForPayment ? "October 7, 2026" : "",
+    poReference: isSupplierAdvance ? "PO-2026-0001" : "",
+    totalPoAmount: isSupplierAdvance ? "₱100,000.00" : "",
+    advancePaymentType: isSupplierAdvance ? "Percentage" : "",
+    advancePaymentPercentage: isSupplierAdvance ? "30%" : "",
+    totalAmount: isCashAdvance ? "₱17,500.00" : isSupplierAdvance ? "₱30,000.00" : formatCurrency(data.totalAmount),
     totalCredit: formatCurrency(data.totalCredit),
     items: data.items.map((item) => ({
       ...item,
-      amount: formatMoneyCellValue(item.amount),
+      ...(isPettyCash ? {
+        date: "09/22/2026",
+        pettyCashNo: report.moduleCode === "RFR" ? "RF-000001" : "PCV-000001",
+        supplierName: "Sample Payee",
+        disbursementType: "Expense",
+        particulars: "Sample petty cash expense",
+        grossAmount: "330.00",
+        netAmount: "294.64",
+        vatType: "V3",
+        vatAmount: "35.36",
+        ewtCode: "WC120",
+        ewtAmount: "5.89",
+      } : {}),
+      ...(isPettyCashVoucher ? {
+        account: "Office Supplies Expense",
+        lineNo: 1,
+        supplierName: "Sample Payee",
+        particulars: "Office supplies",
+        grossAmount: "500.00",
+        vatType: "Services (12%)",
+        vatRate: "12.00%",
+        vatAmount: "53.57",
+        ewtCode: "WC 120",
+        ewtRate: "0.00%",
+        ewtAmount: "0.00",
+        netAmount: "446.43",
+      } : {}),
+      ...(isCashAdvance ? {
+        expenseCategory: "Travel Expense",
+        particulars: "Round trip airfare (MNL-Cebu-MNL)",
+        dateNeeded: "09/24/2026",
+        amount: "8,500.00",
+        remarks: "Client meeting",
+      } : {}),
+      ...(isRequestForPayment ? {
+        date: "09/24/2026",
+        refType: "PO",
+        refNumber: "PO-2026-0001",
+        particulars: "Supplier invoice payment",
+        costCenter: "Operations",
+      } : {}),
+      amount: isCashAdvance ? "8,500.00" : formatMoneyCellValue(item.amount),
       credit: formatMoneyCellValue(item.credit),
       debit: formatMoneyCellValue(item.debit),
       unitCost: formatMoneyCellValue(item.unitCost),
@@ -562,6 +798,7 @@ export function buildReportTemplate(
   pageSetup: CustomizeReportPageSetup,
   tableSetup: CustomizeReportTableSetup,
   afterItemsHtml = "",
+  topSpacing = 0,
 ) {
   const visibleColumns = tableSetup.columns.filter((column) => column.visible);
   const isPurchaseRequestLayout = fields.some((field) => field.id === "pr-logo");
@@ -571,10 +808,16 @@ export function buildReportTemplate(
   const repeatedHeaderLines = lines.filter((line) => line.visible && line.repeatOnEveryPage);
   const endFields = fields.filter((field) => field.visible && field.atEndOfReport);
   const endLines = lines.filter((line) => line.visible && line.atEndOfReport);
+  const endSectionMarginTop = fields.some((field) => field.id === "pcr-amount-words-label")
+    ? 10
+    : fields.some((field) => field.id === "pcv-no-label") && (endFields.length || endLines.length)
+      ? Math.max(16, Math.min(...endFields.map((field) => field.y), ...endLines.map((line) => line.y))
+        - tableSetup.y - tableSetup.rowHeight * (tableSetup.previewRows + Number(tableSetup.showHeader) + Number(Boolean(tableSetup.footerRow))))
+      : 0;
   const hasRepeatedHeader = repeatedHeaderFields.length > 0 || repeatedHeaderLines.length > 0;
   const headerHeight = hasRepeatedHeader ? (pageSetup.headerHeight ?? 104) : 0;
   // Designer coordinates include the header; PDF body coordinates start below it.
-  const printablePageHeight = Math.max(1, pageSetup.height - headerHeight - pdfFooterReservedHeight);
+  const printablePageHeight = Math.max(1, pageSetup.height - headerHeight - pdfFooterReservedHeight - topSpacing);
   const endTop =
     endFields.length || endLines.length ? Math.min(...endFields.map((field) => field.y), ...endLines.map((line) => line.y)) : 0;
   const endBottom =
@@ -617,7 +860,7 @@ export function buildReportTemplate(
   const tableHeaderCells = visibleColumns
     .map(
       (column) =>
-        `<th style="width:${column.width}px;text-align:${tableSetup.headerAlign || column.align};">${escapeHtml(column.label)}</th>`,
+        `<th style="width:${column.width}px;text-align:${column.headerAlign || tableSetup.headerAlign || column.align};">${escapeHtml(column.label)}</th>`,
     )
     .join("");
   const tableBodyCells = visibleColumns
@@ -626,6 +869,14 @@ export function buildReportTemplate(
       return `<td${numericClass} style="width:${column.width}px;text-align:${column.align};">{{${column.key}}}</td>`;
     })
     .join("");
+  const tableFooter = tableSetup.footerRow
+    ? `<tr class="items-table-total" style="background:${tableSetup.footerRow.backgroundColor || "#e8f6fc"};">${visibleColumns.map((column, index) => {
+        if (index === 0) return `<td colspan="${Math.min(tableSetup.footerRow!.labelColSpan, visibleColumns.length)}" style="text-align:${tableSetup.footerRow!.labelAlign || "right"};font-weight:700;">${escapeHtml(tableSetup.footerRow!.label)}</td>`;
+        if (index < tableSetup.footerRow!.labelColSpan) return "";
+        const value = tableSetup.footerRow!.cells[column.key];
+        return `<td style="width:${column.width}px;text-align:${column.align};font-weight:700;">${value ? `{{${value}}}` : ""}</td>`;
+      }).join("")}</tr>`
+    : "";
   const positionedLines = lines
     .filter((line) => line.visible && !line.repeatOnEveryPage && !line.atEndOfReport)
     .map((line) => {
@@ -687,7 +938,7 @@ export function buildReportTemplate(
 	<style>
 		@page { size: ${pageSetup.width}px ${pageSetup.height}px; margin: ${headerHeight}px 0 ${pdfFooterReservedHeight}px; }
 		* { box-sizing: border-box; }
-		body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #0f172a; background: #fff; }
+		body { margin: 0; padding-top: ${topSpacing}px; font-family: Arial, Helvetica, sans-serif; color: #0f172a; background: #fff; }
 		.report-document { width: ${pageSetup.width}px; margin-left: auto; margin-right: auto; border-collapse: collapse; border-spacing: 0; table-layout: fixed; }
 		.report-document > thead { display: table-header-group; }
 		.report-document > thead > tr > td, .report-document > tbody > tr > td { padding: 0; vertical-align: top; }
@@ -700,14 +951,15 @@ export function buildReportTemplate(
 		.report-page img[src=""] { display: none; }
 		.report-code { position: absolute; object-fit: contain; }
 		.report-line { position: absolute; }
-		.report-end-section { position: relative; width: ${pageSetup.width}px; height: ${endSectionHeight}px; break-inside: avoid; page-break-inside: avoid; }
+		.report-end-section { position: relative; width: ${pageSetup.width}px; height: ${endSectionHeight}px; margin-top: ${endSectionMarginTop}px; break-inside: avoid; page-break-inside: avoid; }
 		.items-table-anchor { height: ${Math.max(0, tableSetup.y - headerHeight)}px; }
 		.items-table { position: relative; margin-left: ${tableSetup.x}px; width: ${tableSetup.width}px; border-collapse: separate; border-spacing: 0; break-inside: auto; page-break-inside: auto; font-family: ${tableSetup.fontFamily || DefaultFontFamily}; font-size: ${tableSetup.fontSize}px; color: ${tableSetup.color || DefaultFieldColor}; font-style: ${tableSetup.italic ? "italic" : "normal"}; font-weight: ${tableSetup.bold ? 700 : 400}; text-decoration: ${tableSetup.underline ? "underline" : "none"}; }
 		.items-table thead { display: table-header-group; }
 		.items-table tbody { display: table-row-group; }
 		.items-table tr { break-inside: avoid; page-break-inside: avoid; }
-		.items-table th { background: ${tableSetup.headerBackgroundColor || "#f8fafc"}; color: ${tableSetup.headerColor || tableSetup.color || DefaultFieldColor}; height: ${tableSetup.rowHeight}px; padding: 0 ${tableSetup.cellPadding ?? 8}px; font-weight: ${tableSetup.bold ? 700 : 600}; }
-		.items-table td { height: ${tableSetup.rowHeight}px; padding: 0 ${tableSetup.cellPadding ?? 8}px; vertical-align: ${tableSetup.verticalAlign ?? "middle"}; white-space: pre-wrap; overflow-wrap: anywhere; }
+		.items-table th { background: ${tableSetup.headerBackgroundColor || "#f8fafc"}; color: ${tableSetup.headerColor || tableSetup.color || DefaultFieldColor}; height: ${tableSetup.rowHeight}px; padding: 0 ${tableSetup.cellPaddingX ?? tableSetup.cellPadding ?? 8}px; font-weight: ${tableSetup.bold ? 700 : 600}; }
+		.items-table td { height: ${tableSetup.rowHeight}px; padding: 0 ${tableSetup.cellPaddingX ?? tableSetup.cellPadding ?? 8}px; vertical-align: ${tableSetup.verticalAlign ?? "middle"}; white-space: pre-wrap; overflow-wrap: anywhere; }
+		.items-table-total td { height: ${tableSetup.rowHeight}px; padding: 0 ${tableSetup.cellPaddingX ?? tableSetup.cellPadding ?? 8}px; }
 		.items-table .number { text-align: right; }
 		${tableBorderCss}
 		.signature-line { position: absolute; bottom: 94px; width: 220px; border-top: 1px solid #334155; }
@@ -739,6 +991,7 @@ export function buildReportTemplate(
 						${tableBodyCells}
 					</tr>
 				{{/each}}
+				${tableFooter}
 			</tbody>
 		</table>
 		${afterItemsHtml}

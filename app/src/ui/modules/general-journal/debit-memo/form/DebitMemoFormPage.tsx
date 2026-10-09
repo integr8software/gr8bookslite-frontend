@@ -16,7 +16,7 @@ import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { DebitMemoDataEntryTable } from "@/app/src/ui/modules/general-journal/debit-memo/entries/DebitMemoDataEntryTable";
 import { DebitMemoNotFound } from "@/app/src/ui/modules/general-journal/debit-memo/overview/DebitMemoNotFound";
 

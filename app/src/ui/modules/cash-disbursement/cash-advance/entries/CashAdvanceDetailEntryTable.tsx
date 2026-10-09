@@ -102,11 +102,12 @@ export function CashAdvanceDetailEntryTable({
   const totalAmount = useMemo(() => calculateCashAdvanceTotal(rows), [rows]);
 
   return (
-    <ModuleDataEntry
+    <ModuleDataEntry autoGrow integratedHeader collapsible collapseOnHeaderClick
       addButtonLabel="Add Entry"
+      sectionNumber={3}
       columns={columns}
       columnOptions={columnOptions}
-      emptyRowLabel="entry"
+      emptyRowLabel="row"
       footerDetails={
         <span className="text-sm font-semibold text-darknavy">
           Total Amount: {formatCashAdvanceAmount(totalAmount)}
@@ -117,7 +118,7 @@ export function CashAdvanceDetailEntryTable({
       rows={rows}
       summaryCells={{ amount: formatCashAdvanceAmount(totalAmount) }}
       summaryRowHeader="Totals"
-      title="Cash Advance Entries"
+      title="List of Cash Advances"
       onAddRows={onAddRows}
       onClearRow={(rowId) =>
         onRowsChange(

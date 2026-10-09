@@ -26,6 +26,7 @@ import {
   createAutomaticAccountingEntries,
   hasNonZeroAccountingAmount,
   isGeneratedAccountingEntry,
+  isPaymentCreditEntry,
   normalizeDisbursementLineEntryFields,
   shouldSyncDisbursementEntryParty,
   syncDisbursementLineEntryTaxDetails,
@@ -47,6 +48,7 @@ import {
   validateDisbursementVoucherEntries,
 } from "@/app/src/validations/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherValidation";
 import { BankMasterfileStatuses } from "@/app/src/constants/modules/financial-maintenance/bank-masterfile/BankMasterfileConstants";
+import { AccountStatuses } from "@/app/src/constants/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsConstants";
 import { useBankMasterfileStore } from "@/app/src/hooks/modules/financial-maintenance/bank-masterfile/useBankMasterfile";
 import { useDisbursementTypeStore } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementType";
 import { usePaymentTypeStore } from "@/app/src/hooks/modules/financial-maintenance/payment-type/usePaymentType";
@@ -56,11 +58,10 @@ import { useResponsibilityCenterStore } from "@/app/src/hooks/modules/financial-
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import { useTaxDefaultAccountOptionGroups } from "@/app/src/hooks/shared/tax/useTaxOptions";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
-import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@/app/src/data/shared/tax/TaxData";
+import { findEwtTaxId, getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode, parsePercentage } from "@/app/src/data/shared/tax/TaxData";
 import type {
   DisbursementLineEntry,
   DisbursementVoucherActionMode,
-  DisbursementVoucherActionTab,
   DisbursementVoucherBankAccount,
   DisbursementVoucherFormErrors,
   DisbursementVoucherFormValues,
@@ -68,7 +69,10 @@ import type {
   DisbursementVoucherRecord,
   VoucherCurrency,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
+import type { ChartAccount } from "@/app/src/types/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsTypes";
+import type { BankMasterfile } from "@/app/src/types/modules/financial-maintenance/bank-masterfile/BankMasterfileTypes";
 import { mergeUniqueTextValues } from "@/app/src/utils/string.util";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import type { ResponsibilityCenter } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
 import type { ModuleDataEntryClearAction } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
 import type { GeneratedAccountingAccount } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryTypes";
@@ -131,7 +135,9 @@ import {
 } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherEntryRowData";
 import {
   buildPaymentVoucherCopyFromRecords,
+  findCashAdvanceCopyCandidates,
   findPaymentVoucherCopyCandidates,
+  getCashAdvanceVoucherCopyReference,
   getEditablePaymentVoucherCopyEntries,
   getPaymentVoucherCopiedDisburseAmount,
   getPaymentVoucherCopyRatio,
@@ -146,6 +152,21 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const queryClient = useQueryClient();
   const params = useParams<{ recordId?: string }>();
   const searchParams = useSearchParams();
+  const sourceApvId = searchParams.get("sourceApvId") ?? "";
+  const sourcePcrId = searchParams.get("sourcePcrId") ?? "";
+  const sourcePcrNo = searchParams.get("sourcePcrNo") ?? "";
+  const sourceRfrId = searchParams.get("sourceRfrId") ?? "";
+  const sourceRfrNo = searchParams.get("sourceRfrNo") ?? "";
+  const sourceCaNo = searchParams.get("sourceCaNo") ?? "";
+  const sourceApvNo = searchParams.get("sourceApvNo") ?? "";
+  const sourcePurchaseOrderId = searchParams.get("sourcePurchaseOrderId") ?? "";
+  const sourcePurchaseOrderNo = searchParams.get("sourcePurchaseOrderNo") ?? "";
+  const sourcePurchaseRequestId = searchParams.get("sourcePurchaseRequestId") ?? "";
+  const sourcePurchaseRequestNo = searchParams.get("sourcePurchaseRequestNo") ?? "";
+  const autoCopiedApvIdRef = useRef<string | null>(null);
+  const autoCopiedPcrIdRef = useRef<string | null>(null);
+  const autoCopiedRfrIdRef = useRef<string | null>(null);
+  const autoCopiedCaNoRef = useRef<string | null>(null);
   const transactions = useDisbursementVoucherStore((state) => state.transactions);
   const vouchers = useDisbursementVoucherStore((state) => state.vouchers);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
@@ -178,8 +199,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   );
   const [errors, setErrors] = useState<DisbursementVoucherFormErrors>({});
   const [pendingSubmitValues, setPendingSubmitValues] = useState<DisbursementVoucherFormValues | null>(null);
-  const [activeTab, setActiveTab] = useState<DisbursementVoucherActionTab>("details");
   const [isBankMasterfileDrawerOpen, setIsBankMasterfileDrawerOpen] = useState(false);
+  const [createdBankAccount, setCreatedBankAccount] = useState<DisbursementVoucherBankAccount | null>(null);
   const [isDisbursementTypeDrawerOpen, setIsDisbursementTypeDrawerOpen] = useState(false);
   const [isPartyNameDrawerOpen, setIsPartyNameDrawerOpen] = useState(false);
   const [isPaymentTypeDrawerOpen, setIsPaymentTypeDrawerOpen] = useState(false);
@@ -235,7 +256,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         partyName: copyFromPartyName,
         target: DisbursementVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: false,
   });
   const apvCopyFromCandidates = useMemo(() => copyFromCandidatesQuery.data ?? [], [copyFromCandidatesQuery.data]);
   const advanceToSupplierCopyFromCandidatesQuery = useQuery({
@@ -253,7 +274,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         partyName: copyFromPartyName,
         target: DisbursementVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: false,
   });
   const atsCopyFromCandidates = useMemo(
     () => advanceToSupplierCopyFromCandidatesQuery.data ?? [],
@@ -274,11 +295,17 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         partyName: copyFromPartyName,
         target: DisbursementVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: false,
+  });
+  const workflowCashAdvanceCandidatesQuery = useQuery({
+    queryKey: DisbursementVoucherQueryKeys.disbursementVoucherCandidates(activeCompanyId, activeBranchId, sourceCaNo),
+    queryFn: () => fetchCashAdvanceCopyFromCandidates({ branchUnitId: activeBranchId, search: sourceCaNo, target: DisbursementVoucherCopyFromTarget }),
+    enabled: activeCompanyId !== null && mode === DisbursementVoucherActionModes.Add && Boolean(sourceCaNo),
   });
   const cashAdvanceCopyFromCandidates = useMemo(
-    () => cashAdvanceCopyFromCandidatesQuery.data ?? [],
-    [cashAdvanceCopyFromCandidatesQuery.data],
+    () => [...(cashAdvanceCopyFromCandidatesQuery.data ?? []), ...(workflowCashAdvanceCandidatesQuery.data ?? [])]
+      .filter((candidate, index, candidates) => candidates.findIndex((item) => item.id === candidate.id) === index),
+    [cashAdvanceCopyFromCandidatesQuery.data, workflowCashAdvanceCandidatesQuery.data],
   );
   const pettyCashReplenishmentCopyFromCandidatesQuery = useQuery({
     queryKey: [
@@ -289,15 +316,19 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       activeBranchId,
       copyFromPartyCode,
       copyFromPartyName,
+      sourcePcrId,
+      sourcePcrNo,
     ],
     queryFn: () =>
       fetchPettyCashReplenishmentCopyFromCandidates({
         branchUnitId: activeBranchId,
-        partyCode: copyFromPartyCode,
-        partyName: copyFromPartyName,
+        partyCode: sourcePcrId ? undefined : copyFromPartyCode,
+        partyName: sourcePcrId ? undefined : copyFromPartyName,
+        search: sourcePcrId ? undefined : sourcePcrNo || undefined,
+        sourceId: sourcePcrId || undefined,
         target: DisbursementVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: activeCompanyId !== null && Boolean(sourcePcrId),
   });
   const pcrCopyFromCandidates = useMemo(
     () => pettyCashReplenishmentCopyFromCandidatesQuery.data ?? [],
@@ -312,15 +343,18 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       activeBranchId,
       copyFromPartyCode,
       copyFromPartyName,
+      sourceRfrId,
+      sourceRfrNo,
     ],
     queryFn: () =>
       fetchRevolvingFundReplenishmentCopyFromCandidates({
         branchUnitId: activeBranchId,
-        partyCode: copyFromPartyCode,
-        partyName: copyFromPartyName,
+        partyCode: sourceRfrId ? undefined : copyFromPartyCode,
+        partyName: sourceRfrId ? undefined : copyFromPartyName,
+        search: sourceRfrId ? sourceRfrNo || undefined : undefined,
         target: DisbursementVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: activeCompanyId !== null && Boolean(sourceRfrId && sourceRfrNo),
   });
   const rfrCopyFromCandidates = useMemo(
     () => revolvingFundReplenishmentCopyFromCandidatesQuery.data ?? [],
@@ -351,7 +385,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         partyName: copyFromPartyName,
         target: DisbursementVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: false,
   });
   const journalVoucherCopyFromCandidates = useMemo(
     () => journalVoucherCopyFromCandidatesQuery.data ?? [],
@@ -407,7 +441,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     (mode === DisbursementVoucherActionModes.Edit && !canEditDisbursementVoucherStatus(currentStatus));
   const totalDebit = useMemo(() => values.lineEntries.reduce((sum, entry) => sum + entry.debit, 0), [values.lineEntries]);
   const totalCredit = useMemo(() => values.lineEntries.reduce((sum, entry) => sum + entry.credit, 0), [values.lineEntries]);
-  const selectedBankAccount = bankAccounts.find((account) => account.accountCode === values.paymentDetails.bankAccountCode) ?? null;
+  const selectedBankAccount = bankAccounts.find((account) => account.accountCode === values.paymentDetails.bankAccountCode)
+    ?? (createdBankAccount?.accountCode === values.paymentDetails.bankAccountCode ? createdBankAccount : null);
   const selectedPaymentTypeRecord = paymentTypeRecords.find((record) => record.paymentType === values.paymentMethod) ?? null;
   const routePaymentMethod = existingVoucher?.paymentMethod ?? selectedTransaction?.paymentMethod ?? "";
   const isCashVoucherRoute = (mode !== DisbursementVoucherActionModes.Add || Boolean(routeTransactionId)) && routePaymentMethod === "Cash";
@@ -420,6 +455,10 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-disbursement:disbursement-voucher", recordId: params.recordId }),
+    restoreOnMount: mode !== DisbursementVoucherActionModes.Add || !(
+      sourceApvId || sourcePcrId || sourceRfrId || sourceCaNo ||
+      sourcePurchaseOrderId || sourcePurchaseRequestId
+    ),
     setValues,
     values,
   });
@@ -450,6 +489,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     ) as Array<Record<string, unknown>>;
 
     const mappedEntries: DisbursementLineEntry[] = rawDetails.map((d, index) => {
+      const savedRefId = (d.refId as string) || "";
+      const refId = savedRefId.trim().toUpperCase() === existingVoucher.voucherNo.trim().toUpperCase() ? "" : savedRefId;
       const grossAmount = getHydratedDisbursementVoucherGrossAmount(d);
       const vatPercent = getHydratedDisbursementVoucherVatPercent(d);
       const ewtPercent = getHydratedDisbursementVoucherEwtPercent(d);
@@ -463,7 +504,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           vatPercent,
           ewtCode: getDisbursementVoucherDetailString(d, "ewtCode"),
           ewtPercent,
-          refId: (d.refId as string) || existingVoucher.voucherNo,
+          refId,
           responsibilityCenter: (d.responsibilityCenter as string) || existingVoucher.costCenter || "",
         },
         grossAmount,
@@ -480,10 +521,13 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         credit: Number(d.credit || 0),
         taxRate: vatPercent > 0 ? `${vatPercent}%` : "0%",
         taxDetails,
+        ewtCode: taxDetails.ewtCode,
+        vatTypeId: d.vatTypeId == null ? undefined : String(d.vatTypeId),
+        atcId: d.atcId == null ? undefined : String(d.atcId),
         partyCode: isCashInBankEntry ? existingVoucher.partyCode : (d.partyCode as string) || existingVoucher.partyCode,
         partyName: isCashInBankEntry ? existingVoucher.partyName : (d.partyName as string) || existingVoucher.partyName,
         responsibilityCenter: (d.responsibilityCenter as string) || existingVoucher.costCenter || "",
-        refId: (d.refId as string) || existingVoucher.voucherNo,
+        refId,
         checkDate: (d.checkDate as string) || "",
         checkNo: (d.checkNo as string) || "",
         checkStatus: (d.checkStatus as string) || "",
@@ -736,9 +780,42 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   ) {
     const nextPaymentMethod = overrides.paymentMethod ?? values.paymentMethod;
     const bankAccount = overrides.bankAccount !== undefined ? overrides.bankAccount : selectedBankAccount;
+    const chartAccounts = queryClient.getQueryData<ChartAccount[]>(ChartsOfAccountsQueryKeys.tree(activeCompanyId))
+      ?? chartAccountsQuery.data ?? [];
+    const hasValidBankPostingAccount =
+      !bankAccount ||
+      !chartAccountsQuery.isFetched ||
+      isActivePostingChartAccount(chartAccounts, bankAccount.accountCode);
+    const bankAccountForPosting =
+      bankAccount && chartAccountsQuery.isFetched && !hasValidBankPostingAccount
+        ? { ...bankAccount, accountCode: "", accountTitle: "" }
+        : bankAccount;
+    const entriesWithResolvedExpenseAccounts = entries.map((entry) => {
+      if (bankAccount && chartAccountsQuery.isFetched && !hasValidBankPostingAccount && isPaymentCreditEntry(entry)) {
+        const hasValidManualAccount = isActivePostingChartAccount(chartAccounts, entry.accountCode);
+        if (!hasValidManualAccount) {
+          return { ...entry, accountCode: "", accountName: "" };
+        }
+      }
 
-    return createAutomaticAccountingEntries(entries, {
-      bankAccount,
+      const selectedType = entry.disbursementType?.trim();
+      if (!selectedType) return entry;
+
+      const configuredAccount = findReplenishmentDetailExpenseAccount(
+        defaultAccounts as ReplenishmentExpenseAccountSource[],
+        selectedType,
+      );
+      if (!configuredAccount.accountCode) return entry;
+
+      return {
+        ...entry,
+        accountCode: configuredAccount.accountCode,
+        accountName: configuredAccount.accountName,
+      };
+    });
+
+    return createAutomaticAccountingEntries(entriesWithResolvedExpenseAccounts, {
+      bankAccount: bankAccountForPosting,
       blankRemarksEntryIds: Array.from(blankRemarksEntryIdsRef.current),
       generatedRemarksOverrides: generatedRemarksOverridesRef.current,
       inputVatAccountsByTaxCode,
@@ -763,6 +840,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       );
     const defaultVatCode = findPartyTaxCode(taxCodes, selectedParty?.defaultPurchaseInputVatTaxSourceKey, "VAT");
     const defaultEwtCode = findPartyTaxCode(taxCodes, selectedParty?.defaultPurchaseEwtTaxSourceKey, "EWT");
+    const defaultAtcId = findEwtTaxId(taxCodes, defaultEwtCode, selectedParty?.defaultPurchaseEwtTaxSourceKey);
+    const defaultAtcTax = taxCodes.find((tax) => tax.id === defaultAtcId);
     const defaultBank = getOptionalText(selectedParty?.defaultBank);
     const defaultBankAccountNo = getOptionalText(selectedParty?.defaultBankAccountNo);
     const defaultPaymentTypeId = getOptionalText(selectedParty?.defaultPaymentTypeId);
@@ -775,7 +854,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     const isCheck = isCheckPaymentType(defaultPaymentType, defaultPaymentTypeRecord);
     const nextTaxRate = defaultVatCode ? getVatRateFromCode(defaultVatCode, taxCodes) : "0%";
     const vatPercent = defaultVatCode ? getVatPercentFromRate(nextTaxRate) : 0;
-    const ewtPercent = defaultEwtCode ? getEwtPercentFromCode(defaultEwtCode, taxCodes) : 0;
+    const ewtPercent = defaultAtcTax ? parsePercentage(defaultAtcTax.taxRate) : defaultEwtCode ? getEwtPercentFromCode(defaultEwtCode, taxCodes) : 0;
 
     setValues((current) => {
       const previousPartyCode = current.partyCode;
@@ -828,6 +907,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
             vatPercent,
             ewtPercent,
           ),
+          atcId: defaultAtcId || undefined,
           taxRate: nextTaxRate,
         };
       });
@@ -901,8 +981,23 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     syncEntriesForPaymentType(paymentMethod);
   }
 
-  function handleBankAccountChange(accountCode: string) {
-    const bankAccount = bankAccounts.find((account) => account.accountCode === accountCode) ?? null;
+  function handleBankAccountChange(accountCode: string, savedBank?: BankMasterfile) {
+    const bankAccount = savedBank
+      ? {
+          id: savedBank.id,
+          accountCode: savedBank.accountCode,
+          accountTitle: savedBank.accountTitle,
+          bankName: savedBank.bankName,
+          branch: savedBank.branch,
+          accountName: savedBank.accountName,
+          accountNo: savedBank.accountNumber,
+          isDefault: savedBank.isDefault,
+          seriesDigits: savedBank.seriesDigits,
+          seriesEnd: savedBank.seriesEnd,
+          seriesStart: savedBank.seriesStart,
+        }
+      : bankAccounts.find((account) => account.accountCode === accountCode) ?? null;
+    if (savedBank) setCreatedBankAccount(bankAccount);
 
     if (!bankAccount) {
       updatePaymentDetails({
@@ -936,7 +1031,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       bankName: bankAccount.bankName,
       checkNo:
         isCheckPaymentType(values.paymentMethod, selectedPaymentTypeRecord)
-          ? values.paymentDetails.checkNo || createCheckNumberFromBank(bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode))
+          ? (values.paymentDetails.bankAccountCode === accountCode ? values.paymentDetails.checkNo : "") ||
+            createCheckNumberFromBank(bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode))
           : "",
       ...(isSameAsToBank
         ? {
@@ -960,7 +1056,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   }
 
   function createBlankEntry(): DisbursementLineEntry {
-    const refId = values.voucherReferenceNo || selectedTransaction?.transactionNo || values.transactionId;
+    const refId = "";
     const responsibilityCenter = values.costCenter || selectedTransaction?.costCenter || "";
 
     return createBlankDisbursementLineEntry({
@@ -1006,6 +1102,56 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   function handleUpdateEntryFields(entryId: string, updates: Partial<DisbursementLineEntry>) {
     const sourceEntry = values.lineEntries.find((entry) => entry.id === entryId);
     const isEditableExpenseEntry = sourceEntry !== undefined && !isGeneratedAccountingEntry(sourceEntry);
+    if (sourceEntry && isGeneratedAccountingEntry(sourceEntry)) {
+      const sourceExpenseEntryId = updates.vatType !== undefined && sourceEntry.id.startsWith("auto-input-vat-")
+        ? sourceEntry.id.slice("auto-input-vat-".length)
+        : updates.ewtCode !== undefined && sourceEntry.id.startsWith("auto-ewt-")
+          ? sourceEntry.id.slice("auto-ewt-".length)
+          : "";
+      const sourceExpenseEntry = values.lineEntries.find(
+        (entry) => entry.id === sourceExpenseEntryId && !isGeneratedAccountingEntry(entry),
+      );
+
+      if (sourceExpenseEntry) {
+        handleUpdateEntryFields(sourceExpenseEntry.id, {
+          ...(updates.vatType !== undefined ? { vatType: updates.vatType } : {}),
+          ...(updates.ewtCode !== undefined ? { ewtCode: updates.ewtCode, atcId: updates.atcId } : {}),
+        });
+        return;
+      }
+    }
+
+    const resolvedUpdates = { ...updates };
+    if (sourceEntry && updates.vatType !== undefined) {
+      const vatCode = String(updates.vatType ?? "");
+      const taxRate = getVatRateFromCode(vatCode, taxCodes);
+      resolvedUpdates.taxRate = taxRate;
+      resolvedUpdates.taxDetails = syncTaxDetailsAmount(
+        {
+          ...sourceEntry.taxDetails,
+          vatCode,
+          vatPercent: getVatPercentFromRate(taxRate),
+          vatType: vatCode,
+        },
+        sourceEntry.taxDetails.grossAmount,
+        taxRate,
+      );
+    }
+    if (sourceEntry && updates.ewtCode !== undefined) {
+      const ewtCode = String(updates.ewtCode ?? "");
+      const selectedTax = taxCodes.find((tax) => tax.id === String(updates.atcId ?? ""));
+      const taxDetails = resolvedUpdates.taxDetails ?? sourceEntry.taxDetails;
+      resolvedUpdates.atcId = updates.atcId;
+      resolvedUpdates.taxDetails = syncTaxDetailsAmount(
+        {
+          ...taxDetails,
+          ewtCode,
+          ewtPercent: selectedTax ? parsePercentage(selectedTax.taxRate) : getEwtPercentFromCode(ewtCode, taxCodes),
+        },
+        sourceEntry.taxDetails.grossAmount,
+        resolvedUpdates.taxRate ?? sourceEntry.taxRate,
+      );
+    }
     const hasRemarksUpdate =
       Object.prototype.hasOwnProperty.call(updates, "particulars") || Object.prototype.hasOwnProperty.call(updates, "remarks");
     const updatedRemarksValue = updates.particulars !== undefined ? updates.particulars : updates.remarks;
@@ -1029,7 +1175,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
 
       const nextEntry = normalizeDisbursementLineEntryFields({
         ...entry,
-        ...updates,
+        ...resolvedUpdates,
       });
 
       if (Number(nextEntry.debit || 0) > 0) {
@@ -1094,6 +1240,24 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       toast.error("No changes to save.");
       return;
     }
+    const chartAccounts = queryClient.getQueryData<ChartAccount[]>(ChartsOfAccountsQueryKeys.tree(activeCompanyId))
+      ?? chartAccountsQuery.data ?? [];
+    if (
+      status !== DisbursementVoucherStatuses.Draft &&
+      selectedBankAccount &&
+      chartAccountsQuery.isFetched &&
+      !isActivePostingChartAccount(chartAccounts, selectedBankAccount.accountCode) &&
+      !values.lineEntries.some(
+        (entry) =>
+          isPaymentCreditEntry(entry) &&
+          isActivePostingChartAccount(chartAccounts, entry.accountCode),
+      )
+    ) {
+      toast.error(
+        `The account linked to ${selectedBankAccount.accountTitle} is inactive or unavailable. Select an active Account Title in Accounting Entries, or update this bank account in Bank Masterfile.`,
+      );
+      return;
+    }
     const releaseSubmitLock = acquireModuleActionLock(
       `cash-disbursement:disbursement-voucher:submit:${mode}:${params.recordId ?? values.transactionId}`,
     );
@@ -1125,10 +1289,11 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     setPendingSubmitValues(valuesForSubmit);
   }
 
-  async function confirmDisbursementVoucherSubmit() {
-    if (!pendingSubmitValues || isSubmittingRef.current) {
-      return;
-    }
+  async function confirmDisbursementVoucherSubmit(
+    valuesToSubmit: DisbursementVoucherFormValues | null = pendingSubmitValues,
+    navigateAfterSave = true,
+  ): Promise<boolean> {
+    if (!valuesToSubmit || isSubmittingRef.current) return false;
 
     isSubmittingRef.current = true;
     setIsSubmitting(true);
@@ -1136,26 +1301,26 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     try {
       const payload = {
         branchUnitId: activeBranchId ?? undefined,
-        voucherNo: pendingSubmitValues.voucherNo,
-        voucherDate: pendingSubmitValues.voucherDate,
-        paymentDueDate: pendingSubmitValues.paymentDueDate,
-        partyCode: pendingSubmitValues.partyCode,
-        partyName: pendingSubmitValues.partyName,
-        referenceModule: pendingSubmitValues.referenceModule,
-        voucherReferenceNo: pendingSubmitValues.voucherReferenceNo,
-        invoiceReferenceNo: pendingSubmitValues.invoiceReferenceNo,
-        paymentMethod: pendingSubmitValues.paymentMethod,
-        paymentDetails: pendingSubmitValues.paymentDetails,
-        costCenter: pendingSubmitValues.projectCode || pendingSubmitValues.costCenter,
-        projectCode: pendingSubmitValues.projectCode || pendingSubmitValues.costCenter,
-        projectName: pendingSubmitValues.projectName,
-        preparedBy: pendingSubmitValues.preparedBy,
-        currency: pendingSubmitValues.currency,
-        exchangeRate: pendingSubmitValues.exchangeRate,
-        amount: pendingSubmitValues.amount,
-        remarks: pendingSubmitValues.remarks,
-        status: pendingSubmitValues.status,
-        details: pendingSubmitValues.lineEntries,
+        voucherNo: valuesToSubmit.voucherNo,
+        voucherDate: valuesToSubmit.voucherDate,
+        paymentDueDate: valuesToSubmit.paymentDueDate,
+        partyCode: valuesToSubmit.partyCode,
+        partyName: valuesToSubmit.partyName,
+        referenceModule: valuesToSubmit.referenceModule,
+        voucherReferenceNo: valuesToSubmit.voucherReferenceNo,
+        invoiceReferenceNo: valuesToSubmit.invoiceReferenceNo,
+        paymentMethod: valuesToSubmit.paymentMethod,
+        paymentDetails: valuesToSubmit.paymentDetails,
+        costCenter: valuesToSubmit.projectCode || valuesToSubmit.costCenter,
+        projectCode: valuesToSubmit.projectCode || valuesToSubmit.costCenter,
+        projectName: valuesToSubmit.projectName,
+        preparedBy: valuesToSubmit.preparedBy,
+        currency: valuesToSubmit.currency,
+        exchangeRate: valuesToSubmit.exchangeRate,
+        amount: valuesToSubmit.amount,
+        remarks: valuesToSubmit.remarks,
+        status: valuesToSubmit.status,
+        details: valuesToSubmit.lineEntries,
       };
 
       if (mode === DisbursementVoucherActionModes.Edit && existingVoucher) {
@@ -1170,15 +1335,39 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       setPendingSubmitValues(null);
       submitLockReleaseRef.current?.();
       submitLockReleaseRef.current = null;
-      router.push(returnLink);
-    } catch {
-      toast.error("Could not save the Disbursement Voucher. Please try again.");
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+      if (navigateAfterSave) router.push(returnLink);
+      return true;
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Could not save the Disbursement Voucher. Please try again."));
       setPendingSubmitValues(null);
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       submitLockReleaseRef.current?.();
       submitLockReleaseRef.current = null;
+      return false;
     }
+  }
+
+  async function saveForWorkflow(): Promise<boolean> {
+    if (isReadonly) return true;
+    if (isSubmittingRef.current) return false;
+
+    const releaseSubmitLock = acquireModuleActionLock(
+      `cash-disbursement:disbursement-voucher:submit:${mode}:${params.recordId ?? values.transactionId}`,
+    );
+    if (!releaseSubmitLock) return false;
+    submitLockReleaseRef.current = releaseSubmitLock;
+
+    const status = mode === DisbursementVoucherActionModes.Add ? DisbursementVoucherStatuses.Draft : currentStatus;
+    const valuesForSubmit = {
+      ...values,
+      amount: getDisbursementVoucherCopiedDisburseAmount(values.lineEntries).toFixed(2),
+      status,
+      transactionId: values.transactionId.trim(),
+    };
+    return confirmDisbursementVoucherSubmit(valuesForSubmit, false);
   }
 
   function cancelDisbursementVoucherSubmit() {
@@ -1317,11 +1506,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       return;
     }
 
-    const selectedEmployeeAdvances = findPaymentVoucherCopyCandidates(
-      cashAdvanceCopyFromCandidates,
-      PaymentVoucherCopyPrefixes.CashAdvance,
-      recordIds,
-    );
+    const selectedEmployeeAdvances = findCashAdvanceCopyCandidates(cashAdvanceCopyFromCandidates, recordIds);
     if (selectedEmployeeAdvances.length > 0) {
       copyFromEmployeeAdvances(selectedEmployeeAdvances);
       return;
@@ -1455,6 +1640,71 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     toast.success(`Copied ${selectedApvs.length} Accounts Payable Voucher${selectedApvs.length > 1 ? "s" : ""}.`);
   }
 
+  useEffect(() => {
+    if (mode !== DisbursementVoucherActionModes.Add || !sourceApvId || autoCopiedApvIdRef.current === sourceApvId) {
+      return;
+    }
+
+    const sourceRecord = copyFromRecords.find(
+      (record) => record.source === "Accounts Payable Voucher" && record.id.endsWith(`:${sourceApvId}`),
+    );
+    if (!sourceRecord) return;
+
+    if (sourceRecord.sourceNo) {
+      const apvReference = `APV:${sourceRecord.sourceNo}`;
+      setValues((current) => {
+        const hasReference = current.voucherReferenceNo
+          .split(/[;,]/)
+          .some((reference) => reference.trim().toLowerCase() === apvReference.toLowerCase());
+        if (hasReference) return current;
+
+        return {
+          ...current,
+          referenceModule: "Accounts Payable Voucher",
+          voucherReferenceNo: mergeUniqueTextValues(current.voucherReferenceNo, [apvReference]),
+        };
+      });
+    }
+
+    if (sourceRecord.disabled) return;
+
+    autoCopiedApvIdRef.current = sourceApvId;
+    handleCopyFrom([sourceRecord.id]);
+  }, [copyFromRecords, handleCopyFrom, mode, sourceApvId]);
+
+  useEffect(() => {
+    if (mode !== DisbursementVoucherActionModes.Add || !sourceCaNo || autoCopiedCaNoRef.current === sourceCaNo || !workflowCashAdvanceCandidatesQuery.isSuccess) return;
+    autoCopiedCaNoRef.current = sourceCaNo;
+    const sources = cashAdvanceCopyFromCandidates.filter((candidate) => candidate.transactionNo.toLowerCase() === sourceCaNo.toLowerCase());
+    if (!sources.length) {
+      toast.error("This Cash Advance is no longer available for payment.");
+      return;
+    }
+    handleCopyFrom([`${PaymentVoucherCopyPrefixes.CashAdvance}:${sources[0].transactionNo}`]);
+  }, [mode, sourceCaNo, workflowCashAdvanceCandidatesQuery.isSuccess, cashAdvanceCopyFromCandidates, handleCopyFrom]);
+
+  useEffect(() => {
+    if (mode !== DisbursementVoucherActionModes.Add || !sourcePcrId || autoCopiedPcrIdRef.current === sourcePcrId || !pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess) return;
+    const source = pcrCopyFromCandidates.find((candidate) => candidate.id === sourcePcrId);
+    autoCopiedPcrIdRef.current = sourcePcrId;
+    if (!source) {
+      toast.error("This Petty Cash Replenishment is no longer available for disbursement.");
+      return;
+    }
+    handleCopyFrom([`${PaymentVoucherCopyPrefixes.PettyCashReplenishment}:${source.id}`]);
+  }, [mode, sourcePcrId, pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess, pcrCopyFromCandidates, handleCopyFrom]);
+
+  useEffect(() => {
+    if (mode !== DisbursementVoucherActionModes.Add || !sourceRfrId || autoCopiedRfrIdRef.current === sourceRfrId || !revolvingFundReplenishmentCopyFromCandidatesQuery.isSuccess) return;
+    const source = rfrCopyFromCandidates.find((candidate) => candidate.id === sourceRfrId && candidate.transactionNo.toLowerCase() === sourceRfrNo.toLowerCase());
+    autoCopiedRfrIdRef.current = sourceRfrId;
+    if (!source) {
+      toast.error("This Revolving Fund Replenishment is no longer available for disbursement.");
+      return;
+    }
+    handleCopyFrom([`${PaymentVoucherCopyPrefixes.RevolvingFundReplenishment}:${source.id}`]);
+  }, [mode, sourceRfrId, sourceRfrNo, revolvingFundReplenishmentCopyFromCandidatesQuery.isSuccess, rfrCopyFromCandidates, handleCopyFrom]);
+
   function copyFromJournalVouchers(selectedRecords: JournalVoucherCopyFromCandidate[]) {
     const selectionError = validatePaymentVoucherCopySelection({
       copiedReferences: copiedApvReferences,
@@ -1553,8 +1803,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         const particulars = pcr.remarks || `Payment for PCR ${pcr.transactionNo}`;
         return [
           createBlankDisbursementLineEntry({
-            accountCode: pcr.creditAccountCode || "1010101000",
-            accountName: pcr.creditAccountTitle || "Petty Cash Fund",
+            accountCode: "1010101000",
+            accountName: "Petty Cash Fund",
             credit: 0,
             debit: disburseAmount,
             particulars,
@@ -1572,7 +1822,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       }
 
       return sourceDetails.flatMap((detail) => {
-        const disburseAmount = scalePaymentVoucherCopyAmount(detail.disburseAmount, ratio, roundHydratedDisbursementVoucherAmount);
+        const disburseAmount = scalePaymentVoucherCopyAmount(detail.netPayableAmount, ratio, roundHydratedDisbursementVoucherAmount);
         if (disburseAmount <= 0) return [];
         const grossAmount = scalePaymentVoucherCopyAmount(detail.amount, ratio, roundHydratedDisbursementVoucherAmount);
         const storedVatPercent = getHydratedDisbursementVoucherVatPercent({
@@ -1582,17 +1832,18 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         const vatRate = detail.vatType ? getVatRateFromCode(detail.vatType, taxCodes) : "0%";
         const vatPercent = storedVatPercent || getVatPercentFromRate(vatRate);
         const storedEwtPercent = getHydratedDisbursementVoucherEwtPercent({
-          ewtPercent: detail.ewtPercent,
-          ewtCode: detail.ewtCode,
+          ewtPercent: detail.atcRate,
+          ewtCode: detail.atcCode,
         });
-        const ewtPercent = storedEwtPercent || (detail.ewtCode ? getEwtPercentFromCode(detail.ewtCode, taxCodes) : 0);
+        const copiedAtcTax = taxCodes.find((tax) => tax.id === String(detail.atcId ?? ""));
+        const ewtPercent = storedEwtPercent || (copiedAtcTax ? parsePercentage(copiedAtcTax.taxRate) : detail.atcCode ? getEwtPercentFromCode(detail.atcCode, taxCodes) : 0);
         const copiedTaxDetails = syncTaxDetailsAmount(
           {
             ...createTaxDetails(grossAmount, `${vatPercent}%`),
             vatCode: detail.vatType || "",
             vatType: detail.vatType || "",
             vatPercent,
-            ewtCode: detail.ewtCode || "",
+            ewtCode: detail.atcCode || "",
             ewtPercent,
           },
           grossAmount,
@@ -1608,7 +1859,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           disbursementType: detail.disbursementType || "",
           credit: 0,
           debit: disburseAmount,
-          ewtCode: detail.ewtCode || "",
+          ewtCode: detail.atcCode || "",
+          atcId: detail.atcId ?? undefined,
           particulars,
           partyCode: detail.supplierCode || pcr.partyCode,
           partyName: detail.supplierName || pcr.partyName,
@@ -1799,6 +2051,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
 
   function copyFromEmployeeAdvances(selectedAdvances: CashAdvanceCopyFromCandidate[]) {
     const selectionError = validatePaymentVoucherCopySelection({
+      allowMixedParties: true,
       copiedReferences: copiedApvReferences,
       duplicateMessage: "The selected Employee Advance has already been added.",
       getReferencePrefix: (advance) => advance.referencePrefix,
@@ -1815,9 +2068,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     const firstAdvance = selectedAdvances[0];
     const advanceReferences = selectedAdvances.map((advance) => `${advance.referencePrefix}:${advance.transactionNo}`);
     const copiedEntries: DisbursementLineEntry[] = selectedAdvances.map((advance) => {
-      const refId = `${advance.referencePrefix}:${advance.transactionNo}`;
+      const refId = getCashAdvanceVoucherCopyReference(advance);
       const disburseAmount = Number(advance.availableAmount) || 0;
-      const particulars = advance.remarks || `Payment for ${advance.referencePrefix} ${advance.transactionNo}`;
+      const particulars = advance.details[0]?.particulars || advance.remarks || `Payment for ${advance.referencePrefix} ${advance.transactionNo}`;
 
       return createBlankDisbursementLineEntry({
         accountCode: advance.details[0]?.accountCode || "1130-CA",
@@ -1829,7 +2082,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         partyName: advance.partyName,
         refId,
         remarks: particulars,
-        responsibilityCenter: advance.projectCode || advance.projectName || "",
+        responsibilityCenter: advance.details[0]?.responsibilityCenter || advance.projectCode || advance.projectName || "",
         status: BalancedEntryStatus,
         taxDetails: { ...createTaxDetails(disburseAmount, "0%"), amount: disburseAmount, grossAmount: disburseAmount, refId },
         taxRate: "0%",
@@ -1875,7 +2128,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       partyName: undefined,
       voucherReferenceNo: undefined,
     }));
-    toast.success(`Copied ${selectedAdvances.length} Employee Advance${selectedAdvances.length > 1 ? "s" : ""}.`);
+    const transactionCount = new Set(selectedAdvances.map((advance) => advance.transactionNo)).size;
+    toast.success(`Copied ${transactionCount} Employee Advance${transactionCount > 1 ? "s" : ""}.`);
   }
 
   function copyFromAdvancesToSuppliers(selectedAtsRecords: AdvanceToSupplierCopyFromCandidate[]) {
@@ -1967,15 +2221,25 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     toast.success(`Copied ${selectedAtsRecords.length} Advances to Suppliers record${selectedAtsRecords.length > 1 ? "s" : ""}.`);
   }
 
+  const copyFromQueries = [
+    copyFromCandidatesQuery,
+    advanceToSupplierCopyFromCandidatesQuery,
+    cashAdvanceCopyFromCandidatesQuery,
+    pettyCashReplenishmentCopyFromCandidatesQuery,
+    revolvingFundReplenishmentCopyFromCandidatesQuery,
+    journalVoucherCopyFromCandidatesQuery,
+  ];
+
   return {
     discardDraft,
     hasDiscardableChanges: isDirty,
     saveDraft: draft.saveDraft,
-    activeTab,
     bankAccounts,
     chartAccounts: chartAccountsQuery.data ?? [],
     chartAccountOptions: accountOptionsQuery.data ?? [],
     copyFromRecords,
+    isCopyFromLoading: copyFromQueries.some((query) => query.isFetching),
+    refreshCopyFromRecords: () => Promise.all(copyFromQueries.map((query) => query.refetch())),
     currentStatus,
     currencyOptions: transactionCurrency.currencyOptions,
     defaultAccounts,
@@ -2004,6 +2268,15 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     responsibilityCenterOptions,
     responsibilityCenterStore,
     returnLink: isRecordMissing ? DisbursementVoucherLink : returnLink,
+    sourceApvId,
+    sourceApvNo,
+    sourcePcrId,
+    sourceCaNo,
+    sourceRfrId,
+    sourcePurchaseOrderId,
+    sourcePurchaseOrderNo,
+    sourcePurchaseRequestId,
+    sourcePurchaseRequestNo,
     selectedBankAccount,
     selectedPaymentTypeRecord,
     selectedTransaction,
@@ -2032,7 +2305,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     handleUpdateEntry,
     handleUpdateEntryFields,
     handleUpdateStatus,
-    setActiveTab,
     setIsBankMasterfileDrawerOpen,
     setIsDisbursementTypeDrawerOpen,
     setIsPartyNameDrawerOpen,
@@ -2044,6 +2316,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     confirmDisbursementVoucherSubmit,
     pendingSubmitStatus: pendingSubmitValues?.status ?? null,
     requestDisbursementVoucherSubmit,
+    saveForWorkflow,
     updateField,
     updatePaymentDetails,
   };
@@ -2197,6 +2470,19 @@ type ReplenishmentExpenseAccountSource = {
   type: string;
 };
 
+function isActivePostingChartAccount(accounts: ChartAccount[], accountCode?: string | null): boolean {
+  const normalizedCode = accountCode?.trim();
+  if (!normalizedCode) return false;
+
+  return accounts.some((account) =>
+    (account.accountNumber === normalizedCode &&
+      account.status === AccountStatuses.Active &&
+      account.accountLevel === "SPECIFIC" &&
+      account.isPostingAccount) ||
+    isActivePostingChartAccount(account.children ?? [], normalizedCode),
+  );
+}
+
 function findReplenishmentDetailExpenseAccount(
   defaultAccounts: ReplenishmentExpenseAccountSource[],
   disbursementType?: string | null,
@@ -2205,7 +2491,7 @@ function findReplenishmentDetailExpenseAccount(
   const matchedType = normalizedType
     ? defaultAccounts.find(
         (account) =>
-          account.status === "Active" &&
+          account.status === AccountStatuses.Active &&
           account.type === "EXPENSE" &&
           [account.disbursementTypeName, account.description].some((value) => value?.trim().toLowerCase() === normalizedType),
       )

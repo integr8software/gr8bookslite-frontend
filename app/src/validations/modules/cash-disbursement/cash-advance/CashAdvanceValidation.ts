@@ -12,8 +12,8 @@ const CashAdvanceDraftSchema = z.object({
 });
 
 const CashAdvanceSchema = z.object({
-  accountCode: z.string().trim().min(1, "Default Account Code is required."),
-  accountTitle: z.string().trim().min(1, "Default Account Title is required."),
+  accountCode: z.string().trim().min(1, "The selected Disbursement Type has no linked Account Code."),
+  accountTitle: z.string().trim().min(1, "Disbursement Type is required."),
   currency: z.string().trim().min(1, "Currency is required."),
   documentDate: z.string().trim().min(1, "Select a CA Date."),
   exchangeRate: z

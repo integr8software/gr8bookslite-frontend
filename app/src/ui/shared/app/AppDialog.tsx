@@ -34,6 +34,7 @@ export function AppDialog({
   content,
   description,
   iconTone,
+  isConfirmDisabled = false,
   isOpen,
   isPending = false,
   pendingLabel,
@@ -48,7 +49,7 @@ export function AppDialog({
   const [isConfirming, setIsConfirming] = useState(false);
   const isConfirmPending = isPending || isConfirming;
   const resolvedPendingLabel = pendingLabel ?? getDefaultPendingLabel(tone);
-  const canConfirm = !confirmationPhrase || confirmationValue.trim().toLowerCase() === confirmationPhrase.toLowerCase();
+  const canConfirm = !isConfirmDisabled && (!confirmationPhrase || confirmationValue.trim().toLowerCase() === confirmationPhrase.toLowerCase());
   const resolvedIconTone = iconTone === false ? null : (iconTone ?? getDefaultIconTone(tone));
 
   const handleCancel = useCallback(() => {
@@ -306,7 +307,7 @@ function getConfirmButtonClassName({ isDisabled, isPending, tone }: { isDisabled
   }
 
   if (tone === AppDialogSuccessTone) {
-    return `${baseClassName} ${disabledClassName} ${pendingClassName} bg-emerald-500 text-white hover:bg-emerald-500/90 focus-visible:ring-emerald-500/35`;
+    return `${baseClassName} ${disabledClassName} ${pendingClassName} app-dialog-primary-button`;
   }
 
   if (tone === AppDialogDeactivateTone) {

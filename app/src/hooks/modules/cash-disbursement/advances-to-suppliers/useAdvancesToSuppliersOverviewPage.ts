@@ -14,6 +14,7 @@ import {
 import { ReceiptText } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import {
   AdvancesToSuppliersAllStatusFilter,
   AdvancesToSuppliersColumnLabels,
@@ -23,20 +24,21 @@ import {
   AdvancesToSuppliersStatuses,
 } from "@/app/src/constants/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersConstants";
 import {
+  deleteAdvancesToSuppliersApi,
   fetchAdvancesToSuppliersList,
-  submitAdvancesToSuppliersApprovalApi,
   updateAdvancesToSuppliersStatusApi,
 } from "@/app/src/services/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersApi";
 import { AdvancesToSuppliersQueryKeys } from "@/app/src/services/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersQueryKeys";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import type {
   AdvancesToSuppliersRecord,
   AdvancesToSuppliersStatus,
 } from "@/app/src/types/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersTypes";
 import type { AmountRangeValue } from "@/app/src/ui/shared/amount-range-picker/AmountRangePicker";
 import type { DateRangeValue } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
-import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@/app/src/ui/shared/module/ModuleStatusBadge";
-import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
+import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@/app/src/utils/percentage.util";
 import { normalizeLowercaseWhitespace } from "@/app/src/utils/string.util";
 
@@ -46,6 +48,7 @@ const EmptyAdvancesToSuppliersRecords: AdvancesToSuppliersRecord[] = [];
 export function useAdvancesToSuppliersOverviewPage() {
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("ATS");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(AdvancesToSuppliersAllStatusFilter);
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
@@ -73,19 +76,34 @@ export function useAdvancesToSuppliersOverviewPage() {
     void queryClient.invalidateQueries({ queryKey: allQueryKey });
   }, [allQueryKey, queryClient]);
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: AdvancesToSuppliersStatus }) => {
-      return status === AdvancesToSuppliersStatuses.ForApproval
-        ? await submitAdvancesToSuppliersApprovalApi(id)
-        : await updateAdvancesToSuppliersStatusApi(id, status);
+    mutationFn: async ({ id, status, reason }: { id: string; status: AdvancesToSuppliersStatus; reason?: string }) => {
+      return await updateAdvancesToSuppliersStatusApi(id, status, reason);
     },
     onSuccess: (updatedRecord, variables) => {
       queryClient.setQueryData<AdvancesToSuppliersRecord[]>(recordsQueryKey, (currentRecords = []) =>
         currentRecords.map((item) => (item.id === updatedRecord.id ? updatedRecord : item)),
       );
       refreshRecords();
-      toast.success(`Advances to Suppliers Marked as ${variables.status}.`);
+      toast.success(`Advances to Suppliers Marked as ${updatedRecord.status ?? variables.status}.`);
     },
-    onError: () => toast.error("Could not update the Advances to Suppliers status."),
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not update the Advances to Suppliers status."));
+    },
+  });
+  const deleteRecordMutation = useMutation({
+    mutationFn: async (record: AdvancesToSuppliersRecord) => {
+      return await deleteAdvancesToSuppliersApi(record.id);
+    },
+    onSuccess: (_, record) => {
+      queryClient.setQueryData<AdvancesToSuppliersRecord[]>(recordsQueryKey, (currentRecords = []) =>
+        currentRecords.filter((item) => item.id !== record.id),
+      );
+      refreshRecords();
+      toast.success("Advances to Suppliers Draft Deleted.");
+    },
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not delete Advances to Suppliers draft."));
+    },
   });
   const filteredRecords = useMemo(() => {
     const needle = normalizeLowercaseWhitespace(query);
@@ -142,7 +160,8 @@ export function useAdvancesToSuppliersOverviewPage() {
         size: AdvancesToSuppliersOverviewColumnWidths.accountCode,
         meta: { label: AdvancesToSuppliersColumnLabels.accountCode },
       }),
-      columnHelper.accessor("accountTitle", {
+      columnHelper.accessor((record) => record.disbursementType, {
+        id: "accountTitle",
         header: AdvancesToSuppliersColumnLabels.accountTitle,
         size: AdvancesToSuppliersOverviewColumnWidths.accountTitle,
         meta: { label: AdvancesToSuppliersColumnLabels.accountTitle },
@@ -244,13 +263,19 @@ export function useAdvancesToSuppliersOverviewPage() {
     [records, statusFilter],
   );
 
-  function updateStatus(record: AdvancesToSuppliersRecord, status: AdvancesToSuppliersStatus) {
-    updateStatusMutation.mutate({ id: record.id, status });
+  function updateStatus(record: AdvancesToSuppliersRecord, status: AdvancesToSuppliersStatus, reason?: string) {
+    updateStatusMutation.mutate({ id: record.id, status, reason });
+  }
+
+  function deleteRecord(record: AdvancesToSuppliersRecord) {
+    deleteRecordMutation.mutate(record);
   }
 
   return {
     amountRange,
     dateRange,
+    deleteRecord,
+    hasApprovalSetup,
     isLoading: recordsQuery.isLoading,
     lastSyncedAt: recordsQuery.dataUpdatedAt,
     query,

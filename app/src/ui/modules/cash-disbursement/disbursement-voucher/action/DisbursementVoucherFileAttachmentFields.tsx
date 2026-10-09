@@ -9,12 +9,14 @@ export function DisbursementVoucherFileAttachmentFields({
   onAttachmentsChange,
 }: DisbursementVoucherFileAttachmentFieldsProps) {
   return (
-    <TransactionFileAttachmentFields
+    <TransactionFileAttachmentFields compact
       attachments={attachments}
       inputId="disbursement-voucher-file-attachments"
       inputName={inputName}
       isReadonly={isReadonly}
       uploadTitle={uploadTitle}
+      enableOcr
+      moduleCode="DV"
       onAttachmentsChange={onAttachmentsChange}
     />
   );

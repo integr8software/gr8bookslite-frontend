@@ -26,8 +26,6 @@ export function DisbursementVoucherAccountingEntryTable({
   accountingColumns,
   accountingRows,
   errors,
-  isDebitMemo,
-  isMultiCheckNumber,
   isReadonly,
   title,
   onAddEntries,
@@ -40,16 +38,6 @@ export function DisbursementVoucherAccountingEntryTable({
   totalDebit = 0,
   variance = 0,
 }: DisbursementVoucherAccountingEntryTableProps) {
-  const defaultAccountingColumnLabels = useMemo(() => {
-    if (!isDebitMemo) return DisbursementEntryColumnLabels;
-    return {
-      ...DisbursementEntryColumnLabels,
-      checkNo: "Debit Memo No.",
-      checkDate: "Debit Memo Date",
-      checkStatus: "Debit Memo Status",
-    };
-  }, [isDebitMemo]);
-
   const {
     columnOrder: accountingColumnOrder,
     visibleColumnIds: visibleAccountingColumnIds,
@@ -66,13 +54,12 @@ export function DisbursementVoucherAccountingEntryTable({
     defaultColumnOrder: DefaultDisbursementEntryColumnOrder,
     defaultVisibleColumnIds: DefaultVisibleDisbursementEntryColumnOrder,
     defaultColumnWidths: DefaultDisbursementEntryColumnWidths,
-    defaultColumnLabels: defaultAccountingColumnLabels,
+    defaultColumnLabels: DisbursementEntryColumnLabels,
     protectedColumnIds: ProtectedDisbursementEntryColumnIds,
   });
 
-  const hasMultiCheckNumberColumn = Boolean(isMultiCheckNumber);
   const visibleAccountingColumnOrder = accountingColumnOrder.filter((columnId) =>
-    MultiCheckColumnIds.has(columnId) ? hasMultiCheckNumberColumn : visibleAccountingColumnIds.includes(columnId),
+    !MultiCheckColumnIds.has(columnId) && visibleAccountingColumnIds.includes(columnId),
   );
 
   const columns = useMemo(
@@ -94,15 +81,15 @@ export function DisbursementVoucherAccountingEntryTable({
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
       accountingColumnOrder
-        .filter((columnId) => (MultiCheckColumnIds.has(columnId) ? hasMultiCheckNumberColumn : true))
+        .filter((columnId) => !MultiCheckColumnIds.has(columnId))
         .map((columnId) => ({
           id: columnId,
           isHideable: !ProtectedDisbursementEntryColumnIds.has(columnId),
-          isVisible: MultiCheckColumnIds.has(columnId) ? hasMultiCheckNumberColumn : visibleAccountingColumnIds.includes(columnId),
+          isVisible: visibleAccountingColumnIds.includes(columnId),
           label: accountingColumnLabels[columnId],
           width: accountingColumnWidths[columnId],
         })),
-    [accountingColumnLabels, accountingColumnOrder, accountingColumnWidths, hasMultiCheckNumberColumn, visibleAccountingColumnIds],
+    [accountingColumnLabels, accountingColumnOrder, accountingColumnWidths, visibleAccountingColumnIds],
   );
 
   function handleMoveColumn(fromId: string, toId: string) {
@@ -150,11 +137,16 @@ export function DisbursementVoucherAccountingEntryTable({
 
   return (
     <ModuleDataEntry
-      addButtonLabel="Add Entry"
+      sectionNumber={5}
+      integratedHeader
+      collapsible
+      collapseOnHeaderClick
+      hideAddButton
+      autoGrow
       title={title}
-      emptyRowLabel="entry"
+      emptyRowLabel="row"
       error={errors.lineEntries}
-      footerDetails={
+      summaryEndContent={
         <span
           className={joinClasses(
             "text-sm font-semibold",
@@ -168,7 +160,7 @@ export function DisbursementVoucherAccountingEntryTable({
       columnOptions={columnOptions}
       rows={orderedAccountingRows}
       canConfigureColumnsWhenReadonly
-      isDraggable={!isReadonly}
+      isDraggable={false}
       isReadonly={isReadonly}
       onAddRows={onAddEntries ?? (() => undefined)}
       onClearRows={onClearEntries}

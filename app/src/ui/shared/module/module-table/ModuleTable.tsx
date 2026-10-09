@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { ModuleTableBody } from "@/app/src/ui/shared/module/module-table/ModuleTableBody";
 import { ModuleTableHeader } from "@/app/src/ui/shared/module/module-table/ModuleTableHeader";
 import { ModuleTablePagination } from "@/app/src/ui/shared/module/module-table/ModuleTablePagination";
-import { ModuleTableSyncStatus } from "@/app/src/ui/shared/module/ModuleTableSyncStatus";
+import { ModuleTableSyncStatus } from "@/app/src/ui/shared/module/data-display/ModuleTableSyncStatus";
 import type { ModuleTableProps } from "@/app/src/types/shared/module/module-table/ModuleTable.types";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { readModuleTableStoredPagination, writeModuleTableStoredPagination } from "@/app/src/data/shared/module/ModuleTablePaginationData";
@@ -16,6 +16,7 @@ export function ModuleTable<TData>({
   emptyDescription = "Try adjusting your filters or add a new record.",
   emptyIcon,
   emptyTitle = "No records found",
+  density = "default",
   enableColumnReorder = true,
   isLoading = false,
   isSyncing = false,
@@ -109,6 +110,7 @@ export function ModuleTable<TData>({
     <div
       className={joinClasses(
         "isolate overflow-hidden bg-white",
+        density === "compact" && "module-table-density-compact",
         variant === "standalone" && "rounded-lg border border-darknavy/10 shadow-sm shadow-darknavy/5",
         rootClassName,
       )}
@@ -116,7 +118,7 @@ export function ModuleTable<TData>({
       <div
         className={joinClasses(
           stickyToolbarAndHeader &&
-            "sticky z-[60] -mx-px -mt-px w-[calc(100%+2px)] overflow-hidden rounded-t-lg border border-b-0 border-darknavy/10 bg-white",
+            "sticky z-[60] -mx-px -mt-px w-[calc(100%+2px)] overflow-hidden rounded-t-sm border border-b-0 border-darknavy/10 bg-white",
         )}
         style={stickyToolbarAndHeader ? { top: stickyTopOffset } : undefined}
       >

@@ -11,7 +11,7 @@ import {
 import toast from "react-hot-toast";
 import { useQuery } from "@tanstack/react-query";
 import { createPettyCashReplenishmentFormValues } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
-import { createPettyCashReplenishmentReportData } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashReplenishmentReportData";
+import { createPettyCashReplenishmentReportData } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
 import { PettyCashReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
 import { fetchPettyCashReplenishmentById, fetchPettyCashReplenishmentList } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
 import { PettyCashReplenishmentQueryKeys } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentQueryKeys";
@@ -48,7 +48,6 @@ import {
   CustomizeReportFields,
   CustomizeReportLines,
   CustomizeReportModuleOptions,
-  cleanPurchaseRequestCustomizeReportLines,
   CustomizeReportSampleData,
   CustomizeReportStorageKey,
   PurchaseRequestDefaultGroupId,
@@ -59,6 +58,9 @@ import {
   getPurchaseRequestCustomizeReportTableSetup,
   migratePurchaseRequestCustomizeReportFields,
 } from "@/app/src/data/modules/system-administration/customized-reports/CustomizeReportData";
+import { normalizeCashAdvanceLayout } from "@/app/src/data/modules/cash-disbursement/cash-advance/CashAdvanceStandardDocumentPreset";
+import { normalizePettyCashVoucherLayout } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
+import { normalizePettyCashReplenishmentLayout } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
 import { useCustomizeReportPdfPreview } from "@/app/src/hooks/modules/system-administration/customized-reports/useCustomizeReportPdfPreview";
 import { createCustomizeReportCodeDataUrl } from "@/app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
 import type {
@@ -90,6 +92,7 @@ import {
   getPageSetupWithDefaults,
   getPurchaseOrderCustomizeReportTableSetup,
   getReportData,
+  getReportEndSectionPreviewOffset,
   getReportStorageKey,
   getSelectedElementKey,
   getSnappedPosition,
@@ -121,9 +124,17 @@ const DisbursementVoucherReportId = "cash-disbursement-disbursement-voucher";
 const BackendReportModuleCodes: Partial<Record<string, string>> = {
   [DisbursementVoucherReportId]: "DV",
   "accounts-payable-accounts-payable-voucher": "APV",
-  [PurchaseRequestReportId]: "PR",
+  "cash-disbursement-cash-voucher": "CV",
+  "cash-disbursement-cash-advance": "CA",
+  "cash-disbursement-petty-cash-voucher": "PCV",
+  "cash-disbursement-petty-cash-replenishment": "PCR",
+  "cash-disbursement-count-sheet": "CS",
+  "cash-disbursement-revolving-fund": "RF",
+  "cash-disbursement-revolving-fund-replenishment": "RFR",
+  "cash-disbursement-request-for-payment": "RFP",
+  "cash-disbursement-advances-to-suppliers": "ATS",
+  "purchasing-purchase-request": "PR",
   "purchasing-purchase-order": "PO",
-  [PettyCashReplenishmentReportId]: "PCR",
 };
 
 const CustomizeReportLineOrientations = {
@@ -154,8 +165,15 @@ export function useCustomizeReportDesigner() {
   const activeCompany = authProfileQuery.data?.companies?.find(
     (company) => company.companyId === (activeCompanyId ?? authProfileQuery.data?.activeCompanyId),
   );
-  const workspaceCompanyQuery = useWorkspaceCompanyRecord(activeCompany?.companyId ? String(activeCompany.companyId) : undefined);
+  const workspaceCompanyQuery = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined);
   const workspaceCompany = workspaceCompanyQuery.data;
+  const companyLogoUrl = workspaceCompany?.logoUrl || activeCompany?.logoPublicUrl || "";
+  const [fields, setFields] = useState<CustomizeReportField[]>(CustomizeReportFields);
+  const [lines, setLines] = useState<CustomizeReportLine[]>(CustomizeReportLines);
+  const [pageSetup, setPageSetup] = useState<CustomizeReportPageSetup>(CustomizeReportDefaultPageSetup);
+  const [tableSetup, setTableSetup] = useState<CustomizeReportTableSetup>(DefaultTableSetup);
+  const [marginSetup, setMarginSetup] = useState<CustomizeReportMarginSetup>(DefaultMarginSetup);
+  const [selectedFieldId, setSelectedFieldId] = useState(CustomizeReportFields[0].id);
   const [selectedReportId, setSelectedReportId] = useState(DefaultCustomizeReportModuleId);
   const replenishmentListQuery = useQuery({
     queryKey: PettyCashReplenishmentQueryKeys.list({ branchUnitId: activeBranchId, limit: 1 }),
@@ -168,19 +186,11 @@ export function useCustomizeReportDesigner() {
     queryFn: () => fetchPettyCashReplenishmentById(replenishmentId!),
     enabled: selectedReportId === PettyCashReplenishmentReportId && Boolean(replenishmentId),
   });
-  const companyLogoUrl = activeCompany?.logoPublicUrl ?? "";
-  const [fields, setFields] = useState<CustomizeReportField[]>(DisbursementVoucherStandardDocumentPreset.fields);
-  const [lines, setLines] = useState<CustomizeReportLine[]>(DisbursementVoucherStandardDocumentPreset.lines);
-  const [pageSetup, setPageSetup] = useState<CustomizeReportPageSetup>(DisbursementVoucherStandardDocumentPreset.pageSetup);
-  const [tableSetup, setTableSetup] = useState<CustomizeReportTableSetup>(getDisbursementVoucherTableSetup());
-  const [marginSetup, setMarginSetup] = useState<CustomizeReportMarginSetup>(DisbursementVoucherStandardDocumentPreset.marginSetup!);
-  const [selectedFieldId, setSelectedFieldId] = useState(DisbursementVoucherStandardDocumentPreset.fields[0].id);
   const [selectedLineId, setSelectedLineId] = useState<string | null>(null);
   const [selectedElementType, setSelectedElementType] = useState<CustomizeReportElementType>(CustomizeReportElementTypes.Field);
   const [selectedElementKeys, setSelectedElementKeys] = useState<SelectedElementKey[]>([
-    getSelectedElementKey(CustomizeReportElementTypes.Field, DisbursementVoucherStandardDocumentPreset.fields[0].id),
+    getSelectedElementKey(CustomizeReportElementTypes.Field, CustomizeReportFields[0].id),
   ]);
-  const [selectedReportId, setSelectedReportId] = useState(DefaultCustomizeReportModuleId);
   const [selectedDvPreviewId, setSelectedDvPreviewId] = useState("");
   const dvPreviewListQuery = useQuery({
     queryKey: CustomizeReportQueryKeys.disbursementVouchers(activeCompanyId, activeBranchId),
@@ -226,6 +236,20 @@ export function useCustomizeReportDesigner() {
   const canUndo = layoutHistory.past.length > 0;
   const canRedo = layoutHistory.future.length > 0;
 
+  function getPreviewOffset(atEndOfReport?: boolean) {
+    return atEndOfReport ? getReportEndSectionPreviewOffset(fields, lines, tableSetup) : 0;
+  }
+
+  function getPreviewBounds(excludedElementId?: string) {
+    return getVisibleElementBounds(fields, lines, tableSetup, excludedElementId, selectedReportId === PurchaseRequestReportId).map(
+      (bounds) => {
+        const field = fields.find((item) => item.id === bounds.id);
+        const line = lines.find((item) => item.id === bounds.id);
+        return { ...bounds, y: bounds.y + getPreviewOffset(field?.atEndOfReport || line?.atEndOfReport) };
+      },
+    );
+  }
+
   useEffect(() => {
     const availablePresets = getCustomizeReportPresetTemplates(selectedReportId);
 
@@ -259,6 +283,170 @@ export function useCustomizeReportDesigner() {
 
   function getCurrentLayout(): CustomizeReportLayout {
     return cloneLayout({ fields, lines, pageSetup, tableSetup, marginSetup });
+  }
+
+  function normalizeLayoutForSelectedReport(layout: CustomizeReportLayout): CustomizeReportLayout {
+    if (selectedReportId === "cash-disbursement-cash-advance") {
+      return normalizeCashAdvanceLayout(layout);
+    }
+    if (selectedReportId === "cash-disbursement-petty-cash-replenishment") {
+      return normalizePettyCashReplenishmentLayout(layout);
+    }
+    if (selectedReportId === "cash-disbursement-revolving-fund") {
+      return normalizePettyCashVoucherLayout(layout, false);
+    }
+    if (selectedReportId === "cash-disbursement-revolving-fund-replenishment") {
+      return normalizePettyCashReplenishmentLayout(layout);
+    }
+    if (selectedReportId === PurchaseRequestReportId) {
+      const defaultBorderLines = getDefaultCustomizeReportLayout(selectedReportId).lines.filter(
+        (line) => line.id.startsWith("pr-page-border-") || line.id === "pr-signature-outer-left" || line.id === "pr-signature-outer-right",
+      );
+      const savedLineIds = new Set(layout.lines.map((line) => line.id));
+
+      return {
+        ...layout,
+        fields: migratePurchaseRequestCustomizeReportFields(
+          layout.fields.filter((field) => !["pr-nothing-follows", "pr-total-label", "totalAmount"].includes(field.id)),
+        ),
+        lines: [...layout.lines, ...defaultBorderLines.filter((line) => !savedLineIds.has(line.id))],
+        tableSetup: getPurchaseRequestCustomizeReportTableSetup(layout.tableSetup),
+      };
+    }
+
+    if (selectedReportId === PurchaseOrderReportId) {
+      return {
+        ...layout,
+        fields: migratePurchaseOrderCustomizeReportFields(layout.fields),
+        lines: migratePurchaseOrderCustomizeReportLines(layout.lines),
+        tableSetup: getPurchaseOrderCustomizeReportTableSetup(layout.tableSetup),
+      };
+    }
+
+    if (selectedReportId !== "cash-disbursement-petty-cash-voucher" || !layout.tableSetup) {
+      return layout;
+    }
+
+    const preferredColumnKeys = [
+      "lineNo",
+      "date",
+      "supplierName",
+      "account",
+      "particulars",
+      "grossAmount",
+      "vatType",
+      "vatRate",
+      "vatAmount",
+      "ewtCode",
+      "ewtRate",
+      "ewtAmount",
+      "netAmount",
+      "costCenter",
+    ];
+    const defaultColumns = getDefaultCustomizeReportLayout(selectedReportId).tableSetup?.columns || [];
+    const configuredColumns = layout.tableSetup.columns;
+    const orderedColumns = preferredColumnKeys.flatMap((key) => {
+      const defaultColumn = defaultColumns.find((column) => column.key === key);
+      const configuredColumn = configuredColumns.find((column) => column.key === key);
+      const column = configuredColumn || defaultColumn;
+      if (!column) return [];
+      return [
+        {
+          ...defaultColumn,
+          ...column,
+          ...(key === "particulars" ? { visible: true } : {}),
+          ...(["account", "costCenter"].includes(key) ? { visible: false } : {}),
+        },
+      ];
+    });
+    const preferredColumnKeySet = new Set(preferredColumnKeys);
+    const fieldPositions: Record<string, { x: number; y: number; width?: number; height?: number }> = {
+      "pcv-no-label": { x: 548, y: 123, width: 42, height: 16 },
+      documentNo: { x: 594, y: 123, width: 188, height: 16 },
+      "pcv-date-label": { x: 548, y: 141, width: 42, height: 16 },
+      documentDate: { x: 594, y: 141, width: 188, height: 16 },
+      "status-label": { x: 548, y: 159, width: 42, height: 16 },
+      status: { x: 594, y: 159, width: 188, height: 16 },
+    };
+    const linePositions: Record<string, { x: number; y: number; length: number }> = {
+      "voucher-info-bottom": { x: 540, y: 176, length: 248 },
+      "voucher-info-left": { x: 540, y: 119, length: 58 },
+      "voucher-info-right": { x: 788, y: 119, length: 58 },
+      "signature-line-1": { x: 45, y: 634, length: 223 },
+      "signature-line-2": { x: 298, y: 634, length: 223 },
+      "signature-line-3": { x: 551, y: 634, length: 223 },
+      "signature-bottom": { x: 30, y: 672, length: 759 },
+      "signature-divider-left": { x: 30, y: 576, length: 96 },
+      "signature-divider-1": { x: 283, y: 576, length: 96 },
+      "signature-divider-2": { x: 536, y: 576, length: 96 },
+      "signature-divider-right": { x: 787, y: 576, length: 96 },
+    };
+    const signatureDividerIds = ["signature-divider-left", "signature-divider-1", "signature-divider-2", "signature-divider-right"];
+    const normalizedLayout = normalizePettyCashVoucherLayout(layout);
+    const lines = normalizedLayout.lines.map((line) => {
+      const position = linePositions[line.id];
+      const label =
+        line.label === line.id
+          ? line.id
+              .split("-")
+              .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+              .join(" ")
+          : line.label;
+      const isHeaderFill = line.id === "claimant-card-header-fill" || line.id === "fund-card-header-fill";
+      const isHeaderBorder = /^(claimant|fund)-card-header-(top|bottom|left|right)$/.test(line.id);
+      return {
+        ...line,
+        label,
+        ...(position || {}),
+        ...(isHeaderFill ? { zIndex: 0 } : {}),
+        ...(isHeaderBorder ? { zIndex: 2 } : {}),
+      };
+    });
+    for (const id of signatureDividerIds) {
+      if (!lines.some((line) => line.id === id)) {
+        const position = linePositions[id];
+        lines.push({
+          id,
+          label: id
+            .split("-")
+            .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+            .join(" "),
+          ...position,
+          orientation: "vertical",
+          color: "#b8e8f7",
+          thickness: 1,
+          visible: true,
+        });
+      }
+    }
+
+    return {
+      ...normalizedLayout,
+      fields: normalizedLayout.fields.map((field) => {
+        const position = fieldPositions[field.id] || fieldPositions[field.binding];
+        if (!position && field.binding !== "documentNo") return field;
+        return {
+          ...field,
+          ...(position || {}),
+          ...(field.binding === "documentNo" ? { bold: true } : {}),
+        };
+      }),
+      lines,
+      tableSetup: {
+        ...layout.tableSetup,
+        footerRow: layout.tableSetup.footerRow
+          ? { ...layout.tableSetup.footerRow, labelColSpan: 4, labelAlign: "right" }
+          : layout.tableSetup.footerRow,
+        columns: [
+          ...orderedColumns,
+          ...configuredColumns.filter(
+            (column) => !preferredColumnKeySet.has(column.key) && !["payee", "debit", "credit"].includes(column.key),
+          ),
+        ],
+        preserveColumnOrder: true,
+        excludedDefaultColumnKeys: [...new Set([...(layout.tableSetup.excludedDefaultColumnKeys || []), "payee", "debit", "credit"])],
+      },
+    };
   }
 
   const getElementGroupId = useCallback(
@@ -296,31 +484,14 @@ export function useCustomizeReportDesigner() {
   }
 
   function restoreLayoutSnapshot(layout: CustomizeReportLayout) {
-    const nextLayout = cloneLayout(
+    const sourceLayout =
       selectedReportId === AccountsPayableVoucherReportId && isLegacyAccountsPayableVoucherLayout(layout)
         ? AccountsPayableVoucherStandardDocumentPreset
-        : layout,
-    );
-    const restoredFields =
-      selectedReportId === PurchaseRequestReportId
-        ? migratePurchaseRequestCustomizeReportFields(
-            nextLayout.fields.filter((field) => !["pr-nothing-follows", "pr-total-label", "totalAmount"].includes(field.id)),
-          )
-        : selectedReportId === PurchaseOrderReportId
-          ? migratePurchaseOrderCustomizeReportFields(nextLayout.fields)
-          : nextLayout.fields;
-    const restoredLines =
-      selectedReportId === PurchaseRequestReportId
-        ? cleanPurchaseRequestCustomizeReportLines(nextLayout.lines)
-        : selectedReportId === PurchaseOrderReportId
-          ? migratePurchaseOrderCustomizeReportLines(
-              nextLayout.lines,
-              nextLayout.fields.some((field) => field.id.startsWith("po-standard-")),
-            )
-          : nextLayout.lines;
+        : layout;
+    const nextLayout = cloneLayout(normalizeLayoutForSelectedReport(sourceLayout));
 
-    setFields(restoredFields);
-    setLines(restoredLines);
+    setFields(nextLayout.fields);
+    setLines(nextLayout.lines);
     setPageSetup(getPageSetupWithDefaults(nextLayout.pageSetup));
     setTableSetup(getSelectedReportTableSetup(nextLayout.tableSetup));
     setMarginSetup(getMarginSetupWithDefaults(nextLayout.marginSetup));
@@ -337,7 +508,7 @@ export function useCustomizeReportDesigner() {
       }
     }
 
-    const restoredField = restoredFields.find((field) => field.id === selectedFieldId) || restoredFields[0];
+    const restoredField = nextLayout.fields.find((field) => field.id === selectedFieldId) || nextLayout.fields[0];
 
     setSelectedFieldId(restoredField?.id || CustomizeReportFields[0].id);
     setSelectedLineId(null);
@@ -393,7 +564,11 @@ export function useCustomizeReportDesigner() {
           }
         } catch {
           // A missing backend layout falls back to the local/default layout.
-          if (selectedReportId === PettyCashReplenishmentReportId && !storedLayout) {
+          if (
+            (selectedReportId === PettyCashReplenishmentReportId ||
+              selectedReportId === "cash-disbursement-count-sheet") &&
+            !storedLayout
+          ) {
             restoreLayoutState(getDefaultCustomizeReportLayout(selectedReportId));
             return;
           }
@@ -433,38 +608,23 @@ export function useCustomizeReportDesigner() {
         return;
       }
 
-      if (selectedReportId === AccountsPayableVoucherReportId && isLegacyAccountsPayableVoucherLayout(defaultLayout)) {
-        defaultLayout = AccountsPayableVoucherStandardDocumentPreset;
-      }
+      const sourceLayout =
+        selectedReportId === AccountsPayableVoucherReportId && isLegacyAccountsPayableVoucherLayout(defaultLayout)
+          ? AccountsPayableVoucherStandardDocumentPreset
+          : defaultLayout;
+      const nextLayout = normalizeLayoutForSelectedReport(sourceLayout);
 
-      const layoutFields =
-        selectedReportId === PurchaseRequestReportId
-          ? migratePurchaseRequestCustomizeReportFields(
-              defaultLayout.fields.filter((field) => !["pr-nothing-follows", "pr-total-label", "totalAmount"].includes(field.id)),
-            )
-          : selectedReportId === PurchaseOrderReportId
-            ? migratePurchaseOrderCustomizeReportFields(defaultLayout.fields)
-            : defaultLayout.fields;
-      const layoutTableSetup = getSelectedReportTableSetup(defaultLayout.tableSetup);
-      const savedLayoutLines =
-        selectedReportId === PurchaseRequestReportId
-          ? cleanPurchaseRequestCustomizeReportLines(defaultLayout.lines)
-          : selectedReportId === PurchaseOrderReportId
-            ? migratePurchaseOrderCustomizeReportLines(
-                defaultLayout.lines,
-                defaultLayout.fields.some((field) => field.id.startsWith("po-standard-")),
-              )
-            : defaultLayout.lines;
-
-      setFields(layoutFields);
-      setLines(savedLayoutLines);
-      setPageSetup(getPageSetupWithDefaults(defaultLayout.pageSetup));
-      setTableSetup(layoutTableSetup);
-      setMarginSetup(getMarginSetupWithDefaults(defaultLayout.marginSetup));
-      setSelectedFieldId(layoutFields[0]?.id || CustomizeReportFields[0].id);
+      setFields(nextLayout.fields);
+      setLines(nextLayout.lines);
+      setPageSetup(getPageSetupWithDefaults(nextLayout.pageSetup));
+      setTableSetup(getSelectedReportTableSetup(nextLayout.tableSetup));
+      setMarginSetup(getMarginSetupWithDefaults(nextLayout.marginSetup));
+      setSelectedFieldId(nextLayout.fields[0]?.id || CustomizeReportFields[0].id);
       setSelectedLineId(null);
       setSelectedElementType(CustomizeReportElementTypes.Field);
-      setSelectedElementKeys(layoutFields[0] ? [getSelectedElementKey(CustomizeReportElementTypes.Field, layoutFields[0].id)] : []);
+      setSelectedElementKeys(
+        nextLayout.fields[0] ? [getSelectedElementKey(CustomizeReportElementTypes.Field, nextLayout.fields[0].id)] : [],
+      );
       setLayoutHistory({ past: [], future: [] });
     }
 
@@ -630,6 +790,27 @@ export function useCustomizeReportDesigner() {
       };
     }
 
+    if (selectedReport?.id === "cash-disbursement-petty-cash-replenishment") {
+      return {
+        ...data,
+        companyLogo: companyLogoUrl || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=",
+        companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
+        companyAddress: workspaceCompany?.address ?? "",
+        vatRegTin: workspaceCompany?.tin ? `VAT REG TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
+        telephoneNo: workspaceCompany?.contactNumber ? `Telephone No.: ${workspaceCompany.contactNumber}` : "",
+        companyEmail: workspaceCompany?.email ? `Email: ${workspaceCompany.email}` : "",
+      };
+    }
+    if (selectedReport?.id === "cash-disbursement-count-sheet") {
+      return {
+        ...data,
+        companyName: workspaceCompany?.name ?? activeCompany?.companyName ?? "",
+        companyAddress: workspaceCompany?.address ?? "",
+        companyTinLine: workspaceCompany?.tin ? `VAT REG TIN: ${FormatTinNumber(workspaceCompany.tin)}` : "",
+        companyContactLine: [workspaceCompany?.contactNumber, workspaceCompany?.website].filter(Boolean).join("  |  "),
+        logoImageUrl: workspaceCompany?.logoUrl || companyLogoUrl,
+      };
+    }
     if (selectedReport?.id === AccountsPayableVoucherReportId) {
       return {
         ...data,
@@ -1348,8 +1529,18 @@ export function useCustomizeReportDesigner() {
     if (dragState.action === "move" && dragState.groupOrigins && dragState.groupOrigins.length > 1) {
       const pageMinX = Math.min(...dragState.groupOrigins.map((origin) => origin.x));
       const pageMaxX = Math.max(...dragState.groupOrigins.map((origin) => origin.x + origin.width));
-      const pageMinY = Math.min(...dragState.groupOrigins.map((origin) => origin.y));
-      const pageMaxY = Math.max(...dragState.groupOrigins.map((origin) => origin.y + origin.height));
+      const groupDisplayBounds = dragState.groupOrigins.map((origin) => {
+        const { type, id } = parseSelectedElementKey(origin.key);
+        const element =
+          type === CustomizeReportElementTypes.Field
+            ? fields.find((field) => field.id === id)
+            : type === CustomizeReportElementTypes.Line
+              ? lines.find((line) => line.id === id)
+              : null;
+        return { ...origin, displayY: origin.y + getPreviewOffset(element?.atEndOfReport) };
+      });
+      const pageMinY = Math.min(...groupDisplayBounds.map((origin) => origin.displayY));
+      const pageMaxY = Math.max(...groupDisplayBounds.map((origin) => origin.displayY + origin.height));
       const groupDeltaX = clamp(snapValue(deltaX), -pageMinX, pageSetup.width - pageMaxX);
       const groupDeltaY = clamp(snapValue(deltaY), -pageMinY, pageSetup.height - pageMaxY);
       const nextPositions = new Map(
@@ -1435,7 +1626,7 @@ export function useCustomizeReportDesigner() {
       }
 
       nextWidth = clamp(nextWidth, MinFieldWidth, pageSetup.width - nextX);
-      nextHeight = clamp(nextHeight, MinFieldHeight, pageSetup.height - nextY);
+      nextHeight = clamp(nextHeight, MinFieldHeight, pageSetup.height - getPreviewOffset(field.atEndOfReport) - nextY);
 
       setFields((currentFields) =>
         currentFields.map((currentField) =>
@@ -1463,7 +1654,8 @@ export function useCustomizeReportDesigner() {
       const width = line.orientation === CustomizeReportLineOrientations.Horizontal ? line.length : line.thickness;
       const height = line.orientation === CustomizeReportLineOrientations.Horizontal ? line.thickness : line.length;
       const rawX = clamp(snapValue(dragState.originX + deltaX), 0, pageSetup.width - width);
-      const rawY = clamp(snapValue(dragState.originY + deltaY), 0, pageSetup.height - height);
+      const previewOffset = getPreviewOffset(line.atEndOfReport);
+      const rawY = clamp(snapValue(dragState.originY + deltaY + previewOffset), previewOffset, pageSetup.height - height);
       const snappedPosition = getSnappedPosition(
         {
           id: line.id,
@@ -1474,7 +1666,7 @@ export function useCustomizeReportDesigner() {
           width,
           height,
         },
-        getVisibleElementBounds(fields, lines, tableSetup, line.id, selectedReportId === PurchaseRequestReportId),
+        getPreviewBounds(line.id),
         pageSetup,
       );
 
@@ -1485,7 +1677,7 @@ export function useCustomizeReportDesigner() {
             ? {
                 ...currentLine,
                 x: snappedPosition.x,
-                y: snappedPosition.y,
+                y: snappedPosition.y - previewOffset,
               }
             : currentLine,
         ),
@@ -1503,7 +1695,7 @@ export function useCustomizeReportDesigner() {
           x: rawX,
           y: rawY,
         },
-        getVisibleElementBounds(fields, lines, tableSetup, CustomizeReportTableElementId, selectedReportId === PurchaseRequestReportId),
+        getPreviewBounds(CustomizeReportTableElementId),
         pageSetup,
       );
 
@@ -1523,14 +1715,15 @@ export function useCustomizeReportDesigner() {
     }
 
     const rawX = clamp(snapValue(dragState.originX + deltaX), 0, pageSetup.width - field.width);
-    const rawY = clamp(snapValue(dragState.originY + deltaY), 0, pageSetup.height - field.height);
+    const previewOffset = getPreviewOffset(field.atEndOfReport);
+    const rawY = clamp(snapValue(dragState.originY + deltaY + previewOffset), previewOffset, pageSetup.height - field.height);
     const snappedPosition = getSnappedPosition(
       {
         ...getFieldBounds(field),
         x: rawX,
         y: rawY,
       },
-      getVisibleElementBounds(fields, lines, tableSetup, field.id),
+      getPreviewBounds(field.id),
       pageSetup,
     );
 
@@ -1541,7 +1734,7 @@ export function useCustomizeReportDesigner() {
           ? {
               ...currentField,
               x: snappedPosition.x,
-              y: snappedPosition.y,
+              y: snappedPosition.y - previewOffset,
             }
           : currentField,
       ),
@@ -1600,10 +1793,18 @@ export function useCustomizeReportDesigner() {
     }
 
     const fieldKeys = fields
-      .filter((field) => field.visible && boundsIntersectSelection(getFieldBounds(field), selectionRect))
+      .filter(
+        (field) =>
+          field.visible &&
+          boundsIntersectSelection({ ...getFieldBounds(field), y: field.y + getPreviewOffset(field.atEndOfReport) }, selectionRect),
+      )
       .map((field) => getSelectedElementKey(CustomizeReportElementTypes.Field, field.id));
     const lineKeys = lines
-      .filter((line) => line.visible && boundsIntersectSelection(getLineBounds(line), selectionRect))
+      .filter(
+        (line) =>
+          line.visible &&
+          boundsIntersectSelection({ ...getLineBounds(line), y: line.y + getPreviewOffset(line.atEndOfReport) }, selectionRect),
+      )
       .map((line) => getSelectedElementKey(CustomizeReportElementTypes.Line, line.id));
     const tableKey = getSelectedElementKey(CustomizeReportElementTypes.Table, CustomizeReportTableElementId);
     const tableKeys = boundsIntersectSelection(getTableBounds(tableSetup, selectedReportId === PurchaseRequestReportId), selectionRect)

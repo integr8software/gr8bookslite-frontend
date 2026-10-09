@@ -27,9 +27,11 @@ import type {
 import type {
   CreateWorkspaceUserDto,
   UpdateWorkspaceUserDto,
+  WorkspaceAvailableEmployeePartiesResponseDto,
   WorkspaceUserCancelInvitationResponseDto,
   WorkspaceUserMessageResponseDto,
-  WorkspaceUserResponseDto
+  WorkspaceUserResponseDto,
+  WorkspaceUsersControllerFindAvailableEmployeePartiesV1Params
 } from '../gR8BooksNeoAPI.schemas';
 
 import { OrvalApiClient } from '../../../services/shared/api/OrvalApiClient';
@@ -197,7 +199,101 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getWorkspaceUsersControllerCreateV1MutationOptions(options), queryClient);
     }
-    export const workspaceUsersControllerResendInvitationV1 = (
+    export const workspaceUsersControllerFindAvailableEmployeePartiesV1 = (
+    companyId: number,
+    params: WorkspaceUsersControllerFindAvailableEmployeePartiesV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceAvailableEmployeePartiesResponseDto>(
+      {url: `/api/v1/workspace/users/available-parties/${companyId}`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getWorkspaceUsersControllerFindAvailableEmployeePartiesV1QueryKey = (companyId: number,
+    params?: WorkspaceUsersControllerFindAvailableEmployeePartiesV1Params,) => {
+    return [
+    `/api/v1/workspace/users/available-parties/${companyId}`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getWorkspaceUsersControllerFindAvailableEmployeePartiesV1QueryOptions = <TData = Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>, TError = unknown>(companyId: number,
+    params: WorkspaceUsersControllerFindAvailableEmployeePartiesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getWorkspaceUsersControllerFindAvailableEmployeePartiesV1QueryKey(companyId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>> = ({ signal }) => workspaceUsersControllerFindAvailableEmployeePartiesV1(companyId,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: companyId !== null && companyId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type WorkspaceUsersControllerFindAvailableEmployeePartiesV1QueryResult = NonNullable<Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>>
+export type WorkspaceUsersControllerFindAvailableEmployeePartiesV1QueryError = unknown
+
+
+export function useWorkspaceUsersControllerFindAvailableEmployeePartiesV1<TData = Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>, TError = unknown>(
+ companyId: number,
+    params: WorkspaceUsersControllerFindAvailableEmployeePartiesV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>,
+          TError,
+          Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWorkspaceUsersControllerFindAvailableEmployeePartiesV1<TData = Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>, TError = unknown>(
+ companyId: number,
+    params: WorkspaceUsersControllerFindAvailableEmployeePartiesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>,
+          TError,
+          Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWorkspaceUsersControllerFindAvailableEmployeePartiesV1<TData = Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>, TError = unknown>(
+ companyId: number,
+    params: WorkspaceUsersControllerFindAvailableEmployeePartiesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useWorkspaceUsersControllerFindAvailableEmployeePartiesV1<TData = Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>, TError = unknown>(
+ companyId: number,
+    params: WorkspaceUsersControllerFindAvailableEmployeePartiesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getWorkspaceUsersControllerFindAvailableEmployeePartiesV1QueryOptions(companyId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const workspaceUsersControllerResendInvitationV1 = (
     userId: number,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {

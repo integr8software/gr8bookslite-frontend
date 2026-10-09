@@ -7,8 +7,9 @@ import { buildBankMasterfileAccountName } from "@/app/src/data/modules/financial
 import type { BankMasterfileFieldsProps } from "@/app/src/types/modules/financial-maintenance/bank-masterfile/BankMasterfileTypes";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";
+import { preventNonWholeNumberInput, preventNonWholeNumberPaste } from "@/app/src/utils/number.util";
 import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@/app/src/utils/status.util";
-import { FormField, ReadonlyField } from "@/app/src/ui/shared/field-management/ModuleFormField";
+import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
 
 export function BankMasterfileFields({
   accountCode,
@@ -78,20 +79,33 @@ export function BankMasterfileFields({
             ))}
           </select>
         </FormField>
-        <ReadonlyField label="Account Code">
-          {mode === "add" ? (isAccountCodeLoading ? "Loading..." : accountCode || "Auto series") : accountCode}
-        </ReadonlyField>
-        <ReadonlyField label="Account Title">
-          {accountName}
-        </ReadonlyField>
+        <FormField label="Account Code">
+          <input
+            id="bank-masterfile-account-code"
+            name="accountCode"
+            value={mode === "add" ? (isAccountCodeLoading ? "Loading..." : accountCode || "Auto series") : accountCode}
+            readOnly
+          />
+        </FormField>
+        <FormField label="Account Title">
+          <input
+            id="bank-masterfile-account-title"
+            name="accountTitle"
+            value={accountName}
+            readOnly
+          />
+        </FormField>
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
         <FormField label="Series Start" error={errors.seriesStart} required>
           <input
             id="bank-masterfile-series-start"
             name="seriesStart"
+            inputMode="numeric"
             value={values.seriesStart}
             onChange={onInputChange}
+            onKeyDown={preventNonWholeNumberInput}
+            onPaste={preventNonWholeNumberPaste}
             readOnly={isReadonly}
             placeholder="000001"
           />
@@ -100,8 +114,11 @@ export function BankMasterfileFields({
           <input
             id="bank-masterfile-series-end"
             name="seriesEnd"
+            inputMode="numeric"
             value={values.seriesEnd}
             onChange={onInputChange}
+            onKeyDown={preventNonWholeNumberInput}
+            onPaste={preventNonWholeNumberPaste}
             readOnly={isReadonly}
             placeholder="999999"
           />
@@ -111,9 +128,12 @@ export function BankMasterfileFields({
             id="bank-masterfile-series-digits"
             name="seriesDigits"
             type="number"
+            inputMode="numeric"
             min="1"
             value={values.seriesDigits}
             onChange={onInputChange}
+            onKeyDown={preventNonWholeNumberInput}
+            onPaste={preventNonWholeNumberPaste}
             readOnly={isReadonly}
             placeholder="6"
           />

@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Eraser, PenLine, Save } from "lucide-react";
 import type { FormSignatoryRow } from "@/app/src/types/modules/system-administration/form-signatory/FormSignatoryTypes";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 type FormSignatorySignatureMakerProps = {
 	row: FormSignatoryRow | null;

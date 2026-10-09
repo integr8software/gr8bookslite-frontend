@@ -385,7 +385,7 @@ export function CreditMemoDataEntryTable({ page }: CreditMemoDataEntryTableProps
         emptyRowLabel="entry"
         error={page.errors.accountingEntries ?? page.errors.balance}
         canConfigureColumnsWhenReadonly
-        footerDetails={
+        summaryEndContent={
           <span
             className={joinClasses(
               "text-sm font-semibold",

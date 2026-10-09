@@ -36,7 +36,7 @@ export function ModuleDataEntryToolbarButton({
 			type="button"
 			disabled={disabled}
 			onClick={onClick}
-			className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-skyblue/20 bg-white px-3 text-xs font-semibold text-skyblue shadow-sm transition hover:border-skyblue/35 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:opacity-45"
+			className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-skyblue/20 bg-white px-3 text-xs font-semibold text-darknavy shadow-sm transition hover:border-skyblue/35 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:opacity-45"
 		>
 			<Icon className="h-4 w-4" aria-hidden="true" />
 			{label}
@@ -131,7 +131,7 @@ export function ModuleDataEntryExportButton({
 			<button
 				type="button"
 				onClick={() => setIsOpen((current) => !current)}
-				className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-skyblue/20 bg-white px-3 text-xs font-semibold text-skyblue shadow-sm transition hover:border-skyblue/35 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
+				className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-skyblue/20 bg-white px-3 text-xs font-semibold text-darknavy shadow-sm transition hover:border-skyblue/35 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
 				aria-expanded={isOpen}
 				aria-haspopup="menu"
 			>
@@ -189,10 +189,10 @@ function getExportOptionOrder(optionId: string) {
 }
 
 export function ModuleDataEntryClearButton({
-  align = "left",
-  isOpen,
-  onClearSelectedRow,
-  onClearRows,
+	align = "left",
+	isOpen,
+	onClearSelectedRow,
+	onClearRows,
 	onOpenChange,
 }: ModuleDataEntryClearButtonProps) {
 	const triggerRef = useRef<HTMLDivElement>(null);
@@ -276,14 +276,14 @@ export function ModuleDataEntryClearButton({
 					else onClearRows("no-data");
 					onOpenChange(false);
 				}}
-				className="inline-flex h-9 items-center justify-center rounded-l-md rounded-r-none border border-r-0 border-skyblue/20 bg-white px-3 text-xs font-semibold text-skyblue shadow-sm transition hover:border-skyblue/35 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
+				className="inline-flex h-8.5 items-center justify-center rounded-l-md rounded-r-none border border-r-0 border-skyblue/20 bg-white px-2.5 text-xs font-semibold text-darknavy shadow-sm transition hover:border-skyblue/35 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
 			>
 				Clear
 			</button>
 			<button
 				type="button"
 				onClick={() => onOpenChange(!isOpen)}
-				className="inline-flex h-9 w-9 items-center justify-center rounded-l-none rounded-r-md border border-skyblue/20 bg-white text-skyblue shadow-sm transition hover:border-skyblue/35 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
+				className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-l-none rounded-r-md border border-skyblue/20 bg-white text-darknavy shadow-sm transition hover:border-skyblue/35 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
 				aria-expanded={isOpen}
 				aria-haspopup="menu"
 				aria-label="Choose clear option"
@@ -417,7 +417,7 @@ export function ModuleDataEntryAddButton({
 					onAddRows(1);
 					onOpenChange(false);
 				}}
-				className="inline-flex h-9 items-center justify-center gap-1.5 rounded-l-md rounded-r-none bg-skyblue px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-skyblue/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
+				className="inline-flex h-8.5 items-center justify-center gap-1.5 rounded-l-md rounded-r-none bg-skyblue px-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-skyblue/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
 			>
 				<Plus className="h-4 w-4" aria-hidden="true" />
 				{label}
@@ -425,7 +425,7 @@ export function ModuleDataEntryAddButton({
 			<button
 				type="button"
 				onClick={() => onOpenChange(!isOpen)}
-				className="inline-flex h-9 w-9 items-center justify-center rounded-l-none rounded-r-md border-l border-white/25 bg-skyblue text-white shadow-sm transition hover:bg-skyblue/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
+				className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-l-none rounded-r-md border-l border-white/25 bg-skyblue text-white shadow-sm transition hover:bg-skyblue/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
 				aria-expanded={isOpen}
 				aria-haspopup="menu"
 				aria-label="Choose number of lines to add"
@@ -437,57 +437,57 @@ export function ModuleDataEntryAddButton({
 			</button>
 			{isOpen && typeof document !== "undefined" ? (
 				createPortal(
-					<div
-						data-add-rows-menu
-						role="menu"
-						style={menuStyle}
-						className="fixed z-130 grid w-[9.5rem] gap-1 rounded-lg border border-darknavy/10 bg-white p-1.5 text-left shadow-[0_18px_46px_rgba(33,39,56,0.18)]"
-					>
-						{AddLineCounts.map((count) => (
-							<button
-								key={count}
-								type="button"
-								role="menuitem"
-								onClick={() => {
-									onAddRows(count);
-									onOpenChange(false);
-								}}
-								className="flex min-h-9 w-full items-center rounded-md px-3 text-sm font-semibold text-darknavy/72 transition hover:bg-skyblue/10 hover:text-darknavy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/20"
-							>
-								Add {count}
-							</button>
-						))}
-						<button
-							type="button"
-							role="menuitem"
-							onClick={openCustomAddDialog}
-							className="flex min-h-9 w-full items-center gap-2 rounded-md px-3 text-sm font-semibold text-skyblue transition hover:bg-skyblue/10 hover:text-skyblue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/20"
+						<div
+							data-add-rows-menu
+							role="menu"
+							style={menuStyle}
+							className="fixed z-130 grid w-[9.5rem] gap-1 rounded-lg border border-darknavy/10 bg-white p-1.5 text-left shadow-[0_18px_46px_rgba(33,39,56,0.18)]"
 						>
-							<Plus className="h-4 w-4" aria-hidden="true" />
-							Add
-						</button>
-						{actions.map((action) => {
-							const Icon = action.icon;
-
-							return (
+							{AddLineCounts.map((count) => (
 								<button
-									key={action.id}
+									key={count}
 									type="button"
 									role="menuitem"
-									disabled={action.disabled}
 									onClick={() => {
-										action.onSelect();
+										onAddRows(count);
 										onOpenChange(false);
 									}}
-									className="flex min-h-9 w-full items-center gap-2 rounded-md px-3 text-sm font-semibold text-darknavy/72 transition hover:bg-skyblue/10 hover:text-darknavy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:opacity-45"
+									className="flex min-h-9 w-full items-center rounded-md px-3 text-sm font-semibold text-darknavy/72 transition hover:bg-skyblue/10 hover:text-darknavy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/20"
 								>
-									{Icon ? <Icon className="h-4 w-4" aria-hidden="true" /> : null}
-									{action.label}
+									Add {count}
 								</button>
-							);
-						})}
-					</div>,
-					document.body,
+							))}
+							<button
+								type="button"
+								role="menuitem"
+								onClick={openCustomAddDialog}
+								className="flex min-h-9 w-full items-center gap-2 rounded-md px-3 text-sm font-semibold text-skyblue transition hover:bg-skyblue/10 hover:text-skyblue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/20"
+							>
+								<Plus className="h-4 w-4" aria-hidden="true" />
+								Add
+							</button>
+							{actions.map((action) => {
+								const Icon = action.icon;
+
+								return (
+									<button
+										key={action.id}
+										type="button"
+										role="menuitem"
+										disabled={action.disabled}
+										onClick={() => {
+											action.onSelect();
+											onOpenChange(false);
+										}}
+										className="flex min-h-9 w-full items-center gap-2 rounded-md px-3 text-sm font-semibold text-darknavy/72 transition hover:bg-skyblue/10 hover:text-darknavy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/20 disabled:cursor-not-allowed disabled:opacity-45"
+									>
+										{Icon ? <Icon className="h-4 w-4" aria-hidden="true" /> : null}
+										{action.label}
+									</button>
+								);
+							})}
+						</div>,
+						document.body,
 				)
 			) : null}
 			{isCustomAddDialogOpen && typeof document !== "undefined"

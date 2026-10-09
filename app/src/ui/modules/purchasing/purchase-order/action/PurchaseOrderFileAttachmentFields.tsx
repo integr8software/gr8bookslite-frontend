@@ -6,6 +6,7 @@ export type PurchaseOrderFileAttachmentFieldsProps = {
   inputName?: string;
   isReadonly: boolean;
   uploadTitle?: string;
+  compact?: boolean;
   onAttachmentsChange: (attachments: TransactionAttachment[]) => void;
   onOcrApply?: (attachments: TransactionAttachment[]) => void;
 };
@@ -15,6 +16,7 @@ export function PurchaseOrderFileAttachmentFields({
   inputName = "purchaseOrderAttachments",
   isReadonly,
   uploadTitle = "Attach Purchase Order Files",
+  compact = false,
   onAttachmentsChange,
   onOcrApply,
 }: PurchaseOrderFileAttachmentFieldsProps) {
@@ -24,6 +26,7 @@ export function PurchaseOrderFileAttachmentFields({
       inputId="purchase-order-file-attachments"
       inputName={inputName}
       isReadonly={isReadonly}
+      compact={compact}
       uploadTitle={uploadTitle}
       enableOcr={true}
       moduleCode="PO"

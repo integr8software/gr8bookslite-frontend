@@ -1,4 +1,5 @@
 import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup/AppCopyFromTypes";
+import type { ReactNode } from "react";
 import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
 import type { PaymentTypeRecord as AppPaymentTypeRecord } from "@/app/src/types/modules/financial-maintenance/payment-type/PaymentTypeTypes";
 import type { VoucherReportPreviewFormat } from "@/app/src/types/shared/reports/ReportTypes";
@@ -42,8 +43,6 @@ export type WorkflowStep = "details" | "entries" | "review";
 export type DisbursementVoucherActionMode = "add" | "edit" | "view";
 
 export type DisbursementVoucherActionPageState = ReturnType<typeof useDisbursementVoucherActionPage>;
-
-export type DisbursementVoucherActionTab = "details" | "payment-information" | "attachments";
 
 export type DisbursementVoucherStatusFilter = "all" | Exclude<DisbursementVoucherStatus, "Open">;
 
@@ -174,6 +173,7 @@ export type DisbursementLineEntry = {
   responsibilityCenter?: string;
   refId?: string;
   vatType?: string;
+  vatTypeId?: string;
   ewtCode?: string;
   particulars: string;
   remarks?: string;
@@ -181,6 +181,8 @@ export type DisbursementLineEntry = {
   credit: number;
   taxRate: string;
   taxDetails: DisbursementTaxDetails;
+  disbursementTypeId?: string;
+  atcId?: string | number;
   status: "Balanced" | "Pending";
 };
 
@@ -215,6 +217,7 @@ export type DisbursementVoucherRecord = {
   id: string;
   transactionId: string;
   voucherNo: string;
+  temporaryTransactionNo?: string | null;
   voucherDate: string;
   paymentMethod: DisbursementPaymentMethod;
   disbursementType: DisbursementType;
@@ -237,6 +240,13 @@ export type DisbursementVoucherRecord = {
   paymentDetails: DisbursementVoucherPaymentDetails;
   preparedBy: string;
   lineEntries: DisbursementLineEntry[];
+  journalEntries?: Array<{
+    accountCode: string; accountTitle: string; particulars?: string | null;
+    partyCode?: string | null; partyName?: string | null;
+    responsibilityCenter?: string | null; refNo?: string | null;
+    vatType?: string | null; atcCode?: string | null;
+    debit: number; credit: number;
+  }>;
   attachments: DisbursementAttachment[];
   status: DisbursementVoucherStatus;
   history: DisbursementVoucherHistoryEntry[];
@@ -256,9 +266,9 @@ export type DisbursementVoucherStoreState = {
   transactions: DisbursementTransactionRecord[];
   vouchers: DisbursementVoucherRecord[];
   addTransaction: (transaction: DisbursementTransactionRecord) => void;
-  updateTransaction: (transaction: DisbursementTransactionRecord) => void;
+  updateTransaction: (transaction: DisbursementTransactionRecord, reason?: string) => void;
   addVoucher: (voucher: DisbursementVoucherRecord) => void;
-  updateVoucher: (voucher: DisbursementVoucherRecord) => void;
+  updateVoucher: (voucher: DisbursementVoucherRecord, reason?: string) => void;
   deleteVoucher: (voucherId: string) => void;
   isLoading: boolean;
   lastSyncedAt: number;
@@ -349,6 +359,7 @@ export type DisbursementVoucherFieldUpdater<TValues> = <TKey extends keyof TValu
 export type DisbursementVoucherActionHeaderProps = {
   copyFromRecords?: AppCopyFromRecord[];
   copyFromSources?: string[];
+  isCopyFromLoading?: boolean;
   partyName?: string;
   hasDiscardableChanges: boolean;
   mode: DisbursementVoucherActionMode;
@@ -362,13 +373,15 @@ export type DisbursementVoucherActionHeaderProps = {
   onCancelSubmit: () => void;
   onConfirmSubmit: () => void;
   onCopyFrom?: (recordIds: string[]) => void;
+  onCopyFromRefresh?: () => Promise<unknown> | void;
+  onCopyFromOpen?: () => Promise<unknown> | void;
   onPreview?: (format: VoucherReportPreviewFormat) => void;
   onSaveDraft?: () => void;
   onSubmit?: () => void;
-  onUpdateStatus?: (status: DisbursementVoucherStatus) => void;
 };
 
 export type DisbursementVoucherDetailsFormProps = {
+  bankInformation?: ReactNode;
   canAddPartyName: boolean;
   canAddPaymentType: boolean;
   canAddProjectName: boolean;

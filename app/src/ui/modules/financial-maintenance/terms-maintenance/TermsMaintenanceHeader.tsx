@@ -5,7 +5,7 @@ import {
   TermsMaintenanceTitle,
 } from "@/app/src/constants/modules/financial-maintenance/terms-maintenance/TermsMaintenanceConstants";
 import type { TermsMaintenancePermissions } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function TermsMaintenanceHeader({
   onAdd,

@@ -8,7 +8,7 @@ import {
 } from "@/app/src/constants/modules/others/beginning-balance-uploader/BeginningBalanceUploaderConstants";
 import type { useBeginningBalanceUploaderActionPage } from "@/app/src/hooks/modules/others/beginning-balance-uploader/useBeginningBalanceUploaderActionPage";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 
 export function BeginningBalanceUploaderActionHeader({

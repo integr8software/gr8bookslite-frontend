@@ -1,5 +1,5 @@
 import { PartyManagementHref } from "@/app/src/constants/modules/party-management/PartyManagementConstants";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 import { ArrowLeft, UserRound } from "lucide-react";
 
 export function PartyInformationNotFound() {

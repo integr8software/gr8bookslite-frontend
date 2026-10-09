@@ -3,7 +3,7 @@
 import { Building2 } from "lucide-react";
 import { useBranchManagementActionPage } from "@/app/src/hooks/modules/system-administration/branch-management/useBranchManagementActionPage";
 import { BillingNoticeDialog } from "@/app/src/ui/shared/app/BillingNoticeDialog";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { BranchDetailsFields } from "@/app/src/ui/modules/system-administration/branch-management/BranchDetailsFields";
 import { BranchManagementActionActions } from "@/app/src/ui/modules/system-administration/branch-management/BranchManagementActionActions";
 import { BranchNotFound } from "@/app/src/ui/modules/system-administration/branch-management/BranchNotFound";

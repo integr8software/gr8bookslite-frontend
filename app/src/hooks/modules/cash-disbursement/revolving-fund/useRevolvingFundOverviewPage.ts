@@ -29,8 +29,8 @@ import type {
 } from "@/app/src/types/modules/cash-disbursement/revolving-fund/RevolvingFundTypes";
 import type { AmountRangeValue } from "@/app/src/ui/shared/amount-range-picker/AmountRangePicker";
 import type { DateRangeValue } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
-import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@/app/src/ui/shared/module/ModuleStatusBadge";
-import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
+import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@/app/src/utils/percentage.util";
 import { TransactionOverviewColumnWidths } from "@/app/src/constants/shared/module/TransactionOverviewConstants";
 import { parseAmount } from "@/app/src/utils/number.util";
@@ -82,15 +82,22 @@ export function useRevolvingFundOverviewPage() {
   }, [queryClient]);
 
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: RevolvingFundStatus }) => {
-      return await updateRevolvingFundStatusApi(id, status);
+    mutationFn: async ({ id, status, reason }: { id: string; status: RevolvingFundStatus; reason?: string }) => {
+      return await updateRevolvingFundStatusApi(id, status, reason);
     },
-    onSuccess: (_, { status }) => {
+    onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
-      toast.success(`Revolving Fund marked as ${status}.`);
+      toast.success(`Revolving Fund marked as ${updatedRecord?.status ?? status}.`);
     },
     onError: (error: unknown) => {
-      toast.error(error instanceof Error ? error.message : "Could not update the Revolving Fund status.");
+      const serverMessage =
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as { response?: { data?: { message?: string } } }).response?.data?.message === "string"
+          ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
+          : undefined;
+      toast.error(serverMessage ?? (error instanceof Error ? error.message : "Could not update the Revolving Fund status."));
     },
   });
 
@@ -263,8 +270,8 @@ export function useRevolvingFundOverviewPage() {
     ];
   }, [records, statusFilter]);
 
-  const onUpdateStatus = (record: RevolvingFundRecord, status: RevolvingFundStatus) => {
-    updateStatusMutation.mutate({ id: record.id, status });
+  const onUpdateStatus = (record: RevolvingFundRecord, status: RevolvingFundStatus, reason?: string) => {
+    updateStatusMutation.mutate({ id: record.id, status, reason });
   };
 
   const onDeleteRecord = (record: RevolvingFundRecord) => {

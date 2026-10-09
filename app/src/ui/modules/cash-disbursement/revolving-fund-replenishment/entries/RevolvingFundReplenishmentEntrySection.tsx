@@ -6,27 +6,20 @@ import {
 } from "@/app/src/data/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentData";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
-import {
-  createEwtOptionsFromDefaultAccounts,
-  createVatOptionsFromDefaultAccounts,
-} from "@/app/src/data/shared/tax/TaxData";
+import { createEwtOptionsFromDefaultAccounts, createVatOptionsFromDefaultAccounts } from "@/app/src/data/shared/tax/TaxData";
 import { usePostingAccountLookup } from "@/app/src/hooks/modules/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
 import { useDisbursementTypeLookup } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementTypeLookup";
 import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { useVendorLookup } from "@/app/src/hooks/modules/party-management/usePartyLookup";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
-import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import { useTaxDefaultAccountOptionGroups } from "@/app/src/hooks/shared/tax/useTaxOptions";
 import type {
   RevolvingFundReplenishmentAccountingEntry,
   RevolvingFundReplenishmentEntrySectionProps,
-  RevolvingFundReplenishmentEntryTab,
 } from "@/app/src/types/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
-import { RevolvingFundReplenishmentSummaryEntryView } from "@/app/src/constants/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
 import { RevolvingFundReplenishmentDetailEntryTable } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/entries/RevolvingFundReplenishmentDetailEntryTable";
 import { RevolvingFundReplenishmentAccountingEntryTable } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/entries/RevolvingFundReplenishmentAccountingEntryTable";
-import { RevolvingFundReplenishmentEntryTabs } from "@/app/src/ui/modules/cash-disbursement/revolving-fund-replenishment/entries/RevolvingFundReplenishmentEntryTabs";
 
 export function RevolvingFundReplenishmentEntrySection({
   canAddSupplierName,
@@ -34,15 +27,9 @@ export function RevolvingFundReplenishmentEntrySection({
   onOpenSupplierDrawer,
   page,
 }: RevolvingFundReplenishmentEntrySectionProps) {
-  const [entryView, setEntryView] = useState<RevolvingFundReplenishmentEntryTab>(
-    RevolvingFundReplenishmentSummaryEntryView,
-  );
-  const [accountingOverrides, setAccountingOverrides] = useState<
-    Record<string, Partial<RevolvingFundReplenishmentAccountingEntry>>
-  >({});
+  const [accountingOverrides, setAccountingOverrides] = useState<Record<string, Partial<RevolvingFundReplenishmentAccountingEntry>>>({});
   const [supplierSearch, setSupplierSearch] = useState("");
-  const debouncedSupplierSearch = useDebounce(supplierSearch);
-  const trimmedSupplierSearch = debouncedSupplierSearch.trim();
+  const trimmedSupplierSearch = supplierSearch.trim();
 
   const partyRecords = usePartyManagementStore((state) => state.records);
   const supplierLookupQuery = useVendorLookup(
@@ -231,10 +218,7 @@ export function RevolvingFundReplenishmentEntrySection({
     [accountingOverrides, baseAccountingRows],
   );
 
-  function handleUpdateAccountingEntry(
-    rowId: string,
-    updates: Partial<RevolvingFundReplenishmentAccountingEntry>,
-  ) {
+  function handleUpdateAccountingEntry(rowId: string, updates: Partial<RevolvingFundReplenishmentAccountingEntry>) {
     const resolvedUpdates = { ...updates };
 
     if (resolvedUpdates.accountCode !== undefined) {
@@ -254,11 +238,8 @@ export function RevolvingFundReplenishmentEntrySection({
           option.name === resolvedUpdates.responsibilityCenter,
       );
       if (center) {
-        resolvedUpdates.responsibilityCenterCode = String(
-          center.label ?? center.value ?? resolvedUpdates.responsibilityCenterCode,
-        );
-        resolvedUpdates.responsibilityCenter =
-          center.name ?? center.description ?? String(resolvedUpdates.responsibilityCenter);
+        resolvedUpdates.responsibilityCenterCode = String(center.label ?? center.value ?? resolvedUpdates.responsibilityCenterCode);
+        resolvedUpdates.responsibilityCenter = center.name ?? center.description ?? String(resolvedUpdates.responsibilityCenter);
       }
     }
 
@@ -283,37 +264,13 @@ export function RevolvingFundReplenishmentEntrySection({
     [accountingRows],
   );
 
-  const title = (
-    <RevolvingFundReplenishmentEntryTabs
-      activeTab={entryView}
-      onTabChange={setEntryView}
-    />
-  );
-
-  if (entryView === "accounting") {
-    return (
-      <RevolvingFundReplenishmentAccountingEntryTable
-        canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
-        isReadonly={page.isReadonly}
-        onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
-        onResponsibilityCenterLookupOpen={() => {
-          void responsibilityCenterQuery.refetch();
-        }}
-        onUpdateEntry={handleUpdateAccountingEntry}
-        responsibilityCenterOptions={responsibilityCenterOptions}
-        rows={accountingRows}
-        title={title}
-        totalCredit={accountingTotals.credit}
-        totalDebit={accountingTotals.debit}
-      />
-    );
-  }
-
   return (
-    <RevolvingFundReplenishmentDetailEntryTable
+    <div className="grid gap-5">
+      <RevolvingFundReplenishmentDetailEntryTable
         canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
         canAddSupplierName={canAddSupplierName}
         employeeOptions={employeeOptions}
+        isReadonly={page.isReadonly}
         onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
         onOpenSupplierDrawer={onOpenSupplierDrawer}
         onResponsibilityCenterLookupOpen={() => {
@@ -326,7 +283,22 @@ export function RevolvingFundReplenishmentEntrySection({
         page={page}
         responsibilityCenterOptions={responsibilityCenterOptions}
         supplierOptions={supplierOptions}
-        title={title}
-      />
+        title="Revolving Fund for Replenishment"
+    />
+      <RevolvingFundReplenishmentAccountingEntryTable
+        canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
+        isReadonly={page.isReadonly}
+        onOpenResponsibilityCenterDrawer={onOpenResponsibilityCenterDrawer}
+        onResponsibilityCenterLookupOpen={() => {
+          void responsibilityCenterQuery.refetch();
+        }}
+        onUpdateEntry={handleUpdateAccountingEntry}
+        responsibilityCenterOptions={responsibilityCenterOptions}
+        rows={accountingRows}
+        title="Accounting Entries"
+        totalCredit={accountingTotals.credit}
+        totalDebit={accountingTotals.debit}
+    />
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import {
   AdvancesToSuppliersActionModes,
   AdvancesToSuppliersStatuses,
@@ -15,17 +16,16 @@ import {
   formatAdvancesToSuppliersAmount,
 } from "@/app/src/data/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersData";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@/app/src/hooks/shared/currency/useTransactionCurrency";
 import { acquireModuleActionLock } from "@/app/src/hooks/shared/module/ModuleActionLock";
 import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/module/useModuleDraft";
 import { hasModuleDraftChanges } from "@/app/src/hooks/shared/module/useModuleDraftChanges";
-import { useDebounce } from "@/app/src/hooks/shared/useDebounce";
 import { useAdvancesToSuppliersDetailsLookups } from "@/app/src/hooks/modules/cash-disbursement/advances-to-suppliers/useAdvancesToSuppliersDetailsLookups";
 import {
   createAdvancesToSuppliersApi,
   fetchAdvancesToSuppliersById,
   fetchNextAdvancesToSuppliersNumber,
-  submitAdvancesToSuppliersApprovalApi,
   updateAdvancesToSuppliersApi,
   updateAdvancesToSuppliersStatusApi,
 } from "@/app/src/services/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersApi";
@@ -39,7 +39,6 @@ import {
 import { formatCopyReference, normalizeReference } from "@/app/src/utils/reference.util";
 import type {
   AdvancesToSuppliersActionMode,
-  AdvancesToSuppliersActionTab,
   AdvancesToSuppliersFormErrors,
   AdvancesToSuppliersFormValues,
   AdvancesToSuppliersRecord,
@@ -54,12 +53,12 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
   const recordId = params.recordId;
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("ATS");
   const [record, setRecord] = useState<AdvancesToSuppliersRecord | null>(null);
   const [values, setValues] = useState<AdvancesToSuppliersFormValues>(() =>
     createAdvancesToSuppliersFormValues(undefined, "", transactionCurrency.baseCurrencyCode),
   );
   const [errors, setErrors] = useState<AdvancesToSuppliersFormErrors>({});
-  const [activeTab, setActiveTab] = useState<AdvancesToSuppliersActionTab>("details");
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const hasEditedCurrencyRef = useRef(false);
   const isSubmittingRef = useRef(false);
@@ -68,9 +67,6 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
   const [accountSearch, setAccountSearch] = useState("");
   const [partySearch, setPartySearch] = useState("");
   const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
-  const debouncedAccountSearch = useDebounce(accountSearch, 500);
-  const debouncedPartySearch = useDebounce(partySearch, 500);
-  const debouncedResponsibilityCenterSearch = useDebounce(responsibilityCenterSearch, 500);
   const {
     accountOptions,
     handleAccountLookupOpen,
@@ -81,12 +77,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     partyOptions,
     projectOptions,
     responsibilityCenterOptions,
-  } = useAdvancesToSuppliersDetailsLookups(
-    values,
-    debouncedPartySearch,
-    debouncedAccountSearch,
-    debouncedResponsibilityCenterSearch,
-  );
+  } = useAdvancesToSuppliersDetailsLookups(values, partySearch, accountSearch, responsibilityCenterSearch);
   const isReadonly = mode === AdvancesToSuppliersActionModes.View;
   const [initialValues, setInitialValues] = useState(values);
   const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
@@ -159,7 +150,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
         branchUnitId: activeBranchId,
         partyCode: values.partyCode,
       }),
-    enabled: mode === AdvancesToSuppliersActionModes.Add && activeCompanyId != null,
+    enabled: false,
   });
   const purchaseOrderCopyCandidates = useMemo(() => purchaseOrderCopyCandidatesQuery.data ?? [], [purchaseOrderCopyCandidatesQuery.data]);
   const purchaseOrderCopyRecords = useMemo(
@@ -257,11 +248,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
   function copyFromPurchaseOrder(recordIds: string[]) {
     if (isReadonly) return;
 
-    const order = findPaymentVoucherCopyCandidates(
-      purchaseOrderCopyCandidates,
-      PaymentVoucherCopyPrefixes.PurchaseOrder,
-      recordIds,
-    )[0];
+    const order = findPaymentVoucherCopyCandidates(purchaseOrderCopyCandidates, PaymentVoucherCopyPrefixes.PurchaseOrder, recordIds)[0];
 
     if (!order) {
       toast.error("No purchase order was selected.");
@@ -345,7 +332,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
           : await createAdvancesToSuppliersApi({ ...values, status });
       const nextRecord =
         status === AdvancesToSuppliersStatuses.ForApproval && savedRecord.id
-          ? await submitAdvancesToSuppliersApprovalApi(savedRecord.id)
+          ? await updateAdvancesToSuppliersStatusApi(savedRecord.id, status)
           : savedRecord;
       const nextValues = createAdvancesToSuppliersFormValues(nextRecord, "", transactionCurrency.baseCurrencyCode);
       setRecord(nextRecord);
@@ -355,7 +342,9 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
       toast.success(
         status === AdvancesToSuppliersStatuses.Draft
           ? "Advances to Suppliers Saved as Draft."
-          : "Advances to Suppliers Submitted for Approval.",
+          : nextRecord.status === AdvancesToSuppliersStatuses.Posted
+            ? "Advances to Suppliers Saved."
+            : "Advances to Suppliers Submitted for Approval.",
       );
       options.onSaved?.();
       return true;
@@ -369,23 +358,20 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     }
   }
 
-  async function updateStatus(status: AdvancesToSuppliersStatus) {
+  async function updateStatus(status: AdvancesToSuppliersStatus, reason?: string) {
     if (!record) return false;
     const releaseActionLock = acquireModuleActionLock(`cash-disbursement:advances-to-suppliers:status:${record.id}:${status}`);
     if (!releaseActionLock) return false;
     try {
-      const nextRecord =
-        status === AdvancesToSuppliersStatuses.ForApproval
-          ? await submitAdvancesToSuppliersApprovalApi(record.id)
-          : await updateAdvancesToSuppliersStatusApi(record.id, status);
+      const nextRecord = await updateAdvancesToSuppliersStatusApi(record.id, status, reason);
       const nextValues = createAdvancesToSuppliersFormValues(nextRecord, "", transactionCurrency.baseCurrencyCode);
       setRecord(nextRecord);
       setValues(nextValues);
       setInitialValues(nextValues);
-      toast.success(`Advances to Suppliers Marked as ${status}.`);
+      toast.success(`Advances to Suppliers Marked as ${nextRecord.status ?? status}.`);
       return true;
-    } catch {
-      toast.error("Could not update Advances to Suppliers. Please try again.");
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, "Could not update Advances to Suppliers. Please try again."));
       return false;
     } finally {
       releaseActionLock();
@@ -405,6 +391,15 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
       return false;
     }
     return true;
+  }
+
+  async function refreshRecord() {
+    if (!record?.id) return;
+    const nextRecord = await fetchAdvancesToSuppliersById(record.id);
+    const nextValues = createAdvancesToSuppliersFormValues(nextRecord, "", transactionCurrency.baseCurrencyCode);
+    setRecord(nextRecord);
+    setValues(nextValues);
+    setInitialValues(nextValues);
   }
 
   async function resetAddValuesWithNextTransactionNo() {
@@ -437,9 +432,9 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
 
   return {
     discardDraft,
+    hasApprovalSetup,
     hasDiscardableChanges: isDirty,
     saveDraft: draft.saveDraft,
-    activeTab,
     accountOptions,
     currencyOptions: transactionCurrency.currencyOptions,
     errors,
@@ -458,11 +453,13 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     partyOptions,
     projectOptions,
     purchaseOrderCopyRecords,
+    isCopyFromLoading: purchaseOrderCopyCandidatesQuery.isFetching,
+    refreshCopyFromRecords: () => purchaseOrderCopyCandidatesQuery.refetch(),
     record,
+    refreshRecord,
     responsibilityCenterOptions,
     save,
     setAccountSearch,
-    setActiveTab,
     setIsPreviewOpen,
     setPartySearch,
     setResponsibilityCenterSearch,

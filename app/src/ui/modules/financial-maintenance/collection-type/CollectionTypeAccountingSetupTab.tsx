@@ -4,7 +4,7 @@ import type {
   CollectionTypeAccountSetupMode,
 } from "@/app/src/types/modules/financial-maintenance/collection-type/CollectionTypeTypes";
 import { ChartAccountDropdown } from "@/app/src/ui/shared/advanced-dropdown/ChartAccountDropdown";
-import { FormField, ReadonlyField } from "@/app/src/ui/shared/field-management/ModuleFormField";
+import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
 
 export function CollectionTypeAccountingSetupTab({
   accountOptions = [],
@@ -53,9 +53,13 @@ export function CollectionTypeAccountingSetupTab({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <ReadonlyField label="Account Code">{displayedAccountCode}</ReadonlyField>
+        <FormField label="Account Code">
+          <input value={displayedAccountCode} readOnly />
+        </FormField>
         {isAuto ? (
-          <ReadonlyField label="Account Title">{displayedAccountTitle}</ReadonlyField>
+          <FormField label="Account Title">
+            <input value={displayedAccountTitle} readOnly />
+          </FormField>
         ) : (
           <FormField label="Account Title" error={errors.revenueCoaId} required>
             <ChartAccountDropdown

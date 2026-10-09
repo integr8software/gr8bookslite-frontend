@@ -8,7 +8,7 @@ import {
 	XCircle,
 } from "lucide-react";
 import { useMasterAuditLogListPage } from "@/app/src/hooks/master/audit-logs/useMasterAuditLogListPage";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { MasterAuditLogTable } from "@/app/src/ui/master/audit-logs/MasterAuditLogTable";
 

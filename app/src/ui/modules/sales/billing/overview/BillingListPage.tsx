@@ -37,12 +37,12 @@ import { DateRangePicker } from "@/app/src/ui/shared/date-range-picker/DateRange
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import {
   ModuleActionMenu,
   type ModuleActionMenuItem,
-} from "@/app/src/ui/shared/module/ModuleActionMenu";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+} from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import {
   ModuleTableFilterSelect,
@@ -73,7 +73,7 @@ export function BillingListPage() {
         actions={<BillingListHeaderActions />}
       />
 
-      <BillingMetrics records={invoices} />
+      <BillingMetrics records={invoices} onStatusSelect={tableState.setStatusFilter} statusFilter={tableState.statusFilter} />
 
       <ModuleTable
         emptyDescription="Try a different transaction number, customer, invoice, reference, or status."
@@ -183,7 +183,7 @@ const BillingListOverflowItems = [
   },
 ] satisfies ModuleActionMenuItem[];
 
-function BillingMetrics({ records }: { records: BillingRecord[] }) {
+function BillingMetrics({ records, onStatusSelect, statusFilter }: { records: BillingRecord[]; onStatusSelect: (status: BillingStatus | "all") => void; statusFilter: string }) {
   const activeCount = records.filter((record) =>
     isBillingActiveStatus(record.status),
   ).length;
@@ -202,6 +202,8 @@ function BillingMetrics({ records }: { records: BillingRecord[] }) {
           summary: "All time",
           icon: FileText,
           iconClassName: "bg-skyblue/20 text-skyblue",
+          onClick: () => onStatusSelect("all"),
+          isActive: statusFilter === "all",
         },
         {
           label: "Active",
@@ -216,6 +218,8 @@ function BillingMetrics({ records }: { records: BillingRecord[] }) {
           summary: formatBillingPercentage(forApprovalCount, records.length),
           icon: Clock3,
           iconClassName: "bg-offwhite text-darknavy",
+          onClick: () => onStatusSelect("For Approval"),
+          isActive: statusFilter === "For Approval",
         },
         {
           label: "Posted",
@@ -223,6 +227,8 @@ function BillingMetrics({ records }: { records: BillingRecord[] }) {
           summary: formatBillingPercentage(postedCount, records.length),
           icon: CheckCircle2,
           iconClassName: "bg-citron/25 text-darknavy",
+          onClick: () => onStatusSelect("Posted"),
+          isActive: statusFilter === "Posted",
         },
         {
           label: "Disapproved",
@@ -230,6 +236,8 @@ function BillingMetrics({ records }: { records: BillingRecord[] }) {
           summary: formatBillingPercentage(disapprovedCount, records.length),
           icon: XCircle,
           iconClassName: "bg-coralpink/15 text-coralpink",
+          onClick: () => onStatusSelect("Disapproved"),
+          isActive: statusFilter === "Disapproved",
         },
         {
           label: "Cancelled",
@@ -237,6 +245,8 @@ function BillingMetrics({ records }: { records: BillingRecord[] }) {
           summary: formatBillingPercentage(cancelledCount, records.length),
           icon: Ban,
           iconClassName: "bg-skyblue/15 text-skyblue",
+          onClick: () => onStatusSelect("Cancelled"),
+          isActive: statusFilter === "Cancelled",
         },
       ]}
     />

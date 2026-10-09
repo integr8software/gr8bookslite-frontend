@@ -1,25 +1,25 @@
-import { ApiClient } from "@/app/src/services/shared/api/ApiClient";
+import {
+	branchUsersControllerFindAllV1,
+	branchUsersControllerFindAssignableRolesV1,
+	branchUsersControllerUpdateRoleV1,
+} from "@/app/src/generated/api/branch-users/branch-users";
 import type {
-	BranchUserApiResponse,
-	BranchUserRoleApiResponse,
-} from "@/app/src/types/modules/user-management/UserListTypes";
+  BranchUserResponseDto,
+  BranchUserRoleResponseDto,
+} from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 import type { UserManagementRecord } from "@/app/src/types/modules/user-management/UserManagementTypes";
 import type { UserRoleRecord } from "@/app/src/data/modules/system-administration/user-management/UserManagementData";
 
 export async function GetBranchUsers(unitId: string) {
-	const response = await ApiClient.get<BranchUserApiResponse>(
-		`/company/units/${unitId}/users`,
-	);
+	const response = await branchUsersControllerFindAllV1(Number(unitId));
 
-	return response.data.users.map(MapBranchUserApiRecord);
+	return response.users.map(MapBranchUserApiRecord);
 }
 
 export async function GetBranchUserRoles(unitId: string) {
-	const response = await ApiClient.get<{ roles: BranchUserRoleApiResponse[] }>(
-		`/company/units/${unitId}/users/roles`,
-	);
+	const response = await branchUsersControllerFindAssignableRolesV1(Number(unitId));
 
-	return response.data.roles.map(MapBranchUserRoleApiRecord);
+	return response.roles.map(MapBranchUserRoleApiRecord);
 }
 
 export async function UpdateBranchUserRole(
@@ -27,18 +27,19 @@ export async function UpdateBranchUserRole(
 	userId: string,
 	companyRoleId: string,
 ) {
-	const response = await ApiClient.patch<BranchUserApiResponse["users"][number]>(
-		`/company/units/${unitId}/users/${userId}/role`,
+	const response = await branchUsersControllerUpdateRoleV1(
+		Number(unitId),
+		Number(userId),
 		{
 			companyRoleId: companyRoleId ? Number(companyRoleId) : null,
 		},
 	);
 
-	return MapBranchUserApiRecord(response.data);
+	return MapBranchUserApiRecord(response);
 }
 
 function MapBranchUserApiRecord(
-	user: BranchUserApiResponse["users"][number],
+	user: BranchUserResponseDto,
 ): UserManagementRecord {
 	return {
 		contactNumber: user.contactNumber ?? "",
@@ -53,7 +54,7 @@ function MapBranchUserApiRecord(
 }
 
 function MapBranchUserRoleApiRecord(
-	role: BranchUserRoleApiResponse,
+	role: BranchUserRoleResponseDto,
 ): UserRoleRecord {
 	return {
 		accessRoles: role.permissions.flatMap((permission) =>
@@ -64,12 +65,12 @@ function MapBranchUserRoleApiRecord(
 		description: role.description ?? "",
 		id: String(role.id),
 		name: role.name,
-		status: role.isActive === false ? "Inactive" : "Active",
+		status: "Active",
 	};
 }
 
 function MapPermissionActions(
-	permission: BranchUserRoleApiResponse["permissions"][number],
+	permission: BranchUserRoleResponseDto["permissions"][number],
 ) {
 	return permission.actions?.length
 		? permission.actions

@@ -13,6 +13,7 @@ export type ModuleTableProps<TData> = {
 	minWidthClassName?: string;
 	paginationLabel?: string;
 	paginationDensity?: "compact" | "default";
+	density?: "compact" | "default";
 	paginationPageLimit?: number;
 	paginationStorageKey?: string;
 	paginationTotalRows?: number;

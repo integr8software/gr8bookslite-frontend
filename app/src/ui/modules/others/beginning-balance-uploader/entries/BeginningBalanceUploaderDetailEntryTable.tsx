@@ -179,7 +179,7 @@ export function BeginningBalanceUploaderDetailEntryTable({
         emptyRowLabel="entry"
         error={page.errors.rows}
         canConfigureColumnsWhenReadonly
-        footerDetails={
+        summaryEndContent={
           <span
             className={joinClasses(
               "text-sm font-semibold",

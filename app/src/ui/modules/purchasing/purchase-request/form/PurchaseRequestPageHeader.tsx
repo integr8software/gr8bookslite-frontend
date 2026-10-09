@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, FileText, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, FileText, Trash2 } from "lucide-react";
 import {
   PurchaseRequestFormPageCopy,
   PurchaseRequestHref,
@@ -12,10 +12,11 @@ import type {
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
-import { ModuleActionButton } from "@/app/src/ui/shared/module/ModuleActionButton";
+import { ModuleActionButton } from "@/app/src/ui/shared/module/actions/ModuleActionButton";
+import { ModuleTransactionViewActions } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionViewActions";
 
 type PurchaseRequestFormHeaderProps = {
   existingRequestId?: string;
@@ -54,29 +55,26 @@ export function PurchaseRequestFormHeader({
       }
       actions={
         <>
-          <Link href={PurchaseRequestHref} className={moduleHeaderActionClassNames.secondary}>
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back
-          </Link>
-          <ReportPreviewAction onPreview={onPreview} />
           {mode === "view" ? (
-            <>
+            <ModuleTransactionViewActions
+              backHref={PurchaseRequestHref}
+              onPreview={onPreview}
+              editHref={`${PurchaseRequestHref}/edit/${existingRequestId ?? ""}`}
+            >
               {values.status === "Draft" ? (
                 <button type="button" onClick={onDiscardDraft} className={moduleHeaderActionClassNames.danger}>
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                   Discard Draft
                 </button>
               ) : null}
-              <Link
-                href={`${PurchaseRequestHref}/edit/${existingRequestId ?? ""}`}
-                className={moduleHeaderActionClassNames.primary}
-              >
-                <Save className="h-4 w-4" aria-hidden="true" />
-                Edit
-              </Link>
-            </>
+            </ModuleTransactionViewActions>
           ) : (
             <>
+              <Link href={PurchaseRequestHref} className={moduleHeaderActionClassNames.secondary}>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Back
+              </Link>
+              <ReportPreviewAction onPreview={onPreview} />
               {mode === "edit" && values.status === "Draft" ? (
                 <button type="button" onClick={onDiscardDraft} className={moduleHeaderActionClassNames.danger}>
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -104,7 +102,7 @@ export function PurchaseRequestFormHeader({
 
 function getTitle(mode: PurchaseRequestFormMode, transNo: string) {
   if (mode === "add") return PurchaseRequestFormPageCopy.add.title;
-  if (mode === "edit") return `${PurchaseRequestFormPageCopy.edit.title} ${transNo}`;
+  if (mode === "edit") return `${PurchaseRequestFormPageCopy.edit.title} | ${transNo}`;
 
-  return `${PurchaseRequestFormPageCopy.view.title} ${transNo}`;
+  return `${PurchaseRequestFormPageCopy.view.title} | ${transNo}`;
 }

@@ -17,9 +17,9 @@ import { AppSkeleton } from "@/app/src/ui/shared/app/AppSkeleton";
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 import {
 	ModuleTableActionButton,
 	ModuleTableActions,

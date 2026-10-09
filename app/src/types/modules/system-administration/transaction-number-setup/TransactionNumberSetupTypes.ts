@@ -19,6 +19,7 @@ export type TransactionNumberSetupRecord = {
 	padding: number;
 	startingNumber: number;
 	currentNumber: number;
+	temporaryCurrentNumber?: number;
 	scope: TransactionNumberScope;
 	branchIds: string[];
 	status: TransactionNumberStatus;

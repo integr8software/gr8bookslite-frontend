@@ -11,7 +11,7 @@ import {
 } from "@/app/src/hooks/modules/sales/billing-invoice/useBillingInvoice";
 import { AmountRangePicker } from "@/app/src/ui/shared/amount-range-picker/AmountRangePicker";
 import { DateRangePicker } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import {
 	ModuleTableFilterSelect,
@@ -44,7 +44,7 @@ export function BillingInvoiceListPage() {
 				actions={<BillingInvoiceListHeaderActions />}
 			/>
 
-			<BillingInvoiceMetrics records={invoices} />
+			<BillingInvoiceMetrics records={invoices} onStatusSelect={tableState.setStatusFilter} statusFilter={tableState.statusFilter} />
 
 			<ModuleTable
 				emptyDescription="Try a different transaction number, customer, invoice, reference, or status."

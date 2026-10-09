@@ -6,7 +6,7 @@ import type { UnitOfMeasurementStatisticCardsProps } from "@/app/src/types/modul
 import {
 	ModuleStatisticCards,
 	type ModuleStatisticCardItem,
-} from "@/app/src/ui/shared/module/ModuleStatisticCards";
+} from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function UnitOfMeasurementStatisticCards({
 	isLoading,

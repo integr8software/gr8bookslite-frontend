@@ -119,7 +119,7 @@ export function MainTopbar({
 		canShowCompanySwitcher && (canShowBranchSwitcher || canShowBranchSkeleton);
 	const hasMobileWorkspaceControls =
 		canShowCompanySwitcher || canShowBranchSwitcher || canShowBranchSkeleton;
-	const topbarFloatingPanelTopClass = "top-14";
+	const topbarFloatingPanelTopClass = "top-[3.25rem]";
 
 	const closeMobileSidebar = useCallback(() => {
 		if (typeof window !== "undefined" && window.innerWidth < 1024) {
@@ -367,9 +367,9 @@ export function MainTopbar({
 		<header
 			data-main-topbar-root
 			onPointerDownCapture={handleTopbarPointerDownCapture}
-			className="sticky top-0 z-50 border-b border-darknavy/10 bg-white/95 backdrop-blur"
+			className="fixed inset-x-0 top-0 z-50 border-b border-darknavy/10 bg-white/95 backdrop-blur"
 		>
-			<div className="flex h-16 items-center gap-2 px-3 sm:px-4 lg:px-6">
+			<div className="flex h-[3.25rem] items-center gap-1.5 px-2 sm:px-3 lg:px-4">
 				<button
 					type="button"
 					data-main-sidebar-toggle
@@ -498,7 +498,7 @@ export function MainTopbar({
 
 						<div
 							className={joinClasses(
-								"fixed right-2 z-50 w-[calc(100vw-1rem)] max-w-88 origin-top-right transition-[opacity,transform] duration-150 ease-out will-change-[opacity,transform] motion-reduce:transition-none sm:right-4 sm:w-80 sm:max-w-none md:top-18 md:w-96 xl:hidden",
+								"fixed right-2 z-50 w-[min(32rem,calc(100vw-1rem))] origin-top-right transition-[opacity,transform] duration-150 ease-out will-change-[opacity,transform] motion-reduce:transition-none sm:right-4",
 								topbarFloatingPanelTopClass,
 								isNotificationsOpen
 									? "pointer-events-auto translate-y-0 scale-100 opacity-100"
@@ -513,7 +513,7 @@ export function MainTopbar({
 								onMarkAsRead={onMarkNotificationAsRead}
 								onMarkAllAsRead={onMarkAllNotificationsAsRead}
 								onTabChange={onNotificationTabChange}
-								className="max-h-[calc(100vh-5.5rem)] rounded-lg"
+								className="max-h-[calc(100vh-5rem)] rounded-xl"
 							/>
 						</div>
 					</div>

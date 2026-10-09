@@ -1,8 +1,9 @@
-import type { ChangeEvent, ClipboardEventHandler, KeyboardEventHandler } from "react";
+import type { ChangeEvent } from "react";
 import { TermsMaintenanceDatemodeOptions } from "@/app/src/constants/modules/financial-maintenance/terms-maintenance/TermsMaintenanceConstants";
 import type { TermsMaintenanceFieldsProps } from "@/app/src/types/modules/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";
+import { preventNonWholeNumberInput, preventNonWholeNumberPaste } from "@/app/src/utils/number.util";
 import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@/app/src/utils/status.util";
 import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { FormField, ModuleInputDefaultClassName } from "@/app/src/ui/shared/field-management/ModuleFormField";
@@ -110,18 +111,3 @@ export function TermsMaintenanceFields({ errors, isReadonly, values, onInputChan
   );
 }
 
-const blockedPeriodKeys = new Set(["e", "E", "+", "-", "."]);
-
-const preventNonWholeNumberInput: KeyboardEventHandler<HTMLInputElement> = (event) => {
-  if (blockedPeriodKeys.has(event.key)) {
-    event.preventDefault();
-  }
-};
-
-const preventNonWholeNumberPaste: ClipboardEventHandler<HTMLInputElement> = (event) => {
-  const pastedText = event.clipboardData.getData("text");
-
-  if (!/^\d+$/.test(pastedText.trim())) {
-    event.preventDefault();
-  }
-};

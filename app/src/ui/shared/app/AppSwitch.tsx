@@ -5,6 +5,7 @@ export type AppSwitchOption<TValue extends string | boolean> = {
 
 export type AppSwitchProps<TValue extends string | boolean> = {
   className?: string;
+  compact?: boolean;
   disabled?: boolean;
   falseOption: AppSwitchOption<TValue>;
   id?: string;
@@ -16,6 +17,7 @@ export type AppSwitchProps<TValue extends string | boolean> = {
 
 export function AppSwitch<TValue extends string | boolean>({
   className,
+  compact = false,
   disabled = false,
   falseOption,
   id,
@@ -45,9 +47,10 @@ export function AppSwitch<TValue extends string | boolean>({
       disabled={disabled}
       onClick={handleToggle}
       className={[
-        "inline-flex min-h-11 w-full items-center justify-between gap-3 rounded-md border px-3 py-2.5 text-left text-sm font-semibold transition",
+        "inline-flex w-full items-center justify-between border text-left font-semibold transition",
+        compact ? "h-10 min-h-10 gap-2 rounded-lg px-3 text-[0.8125rem]" : "min-h-11 gap-3 rounded-md px-3 py-2.5 text-sm",
         readOnly
-          ? "app-theme-field-readonly shadow-none"
+          ? "app-switch-readonly shadow-none"
           : isChecked
             ? "border-[var(--skyblue)] bg-[rgb(var(--skyblue-rgb)/0.05)] text-darknavy ring-2 ring-[rgb(var(--skyblue-rgb)/0.15)]"
             : "border-darknavy/15 bg-white text-darknavy hover:border-[rgb(var(--skyblue-rgb)/0.55)] hover:bg-[rgb(var(--skyblue-rgb)/0.05)]",
@@ -60,7 +63,7 @@ export function AppSwitch<TValue extends string | boolean>({
       <span>{isChecked ? trueOption.label : falseOption.label}</span>
       <span
         className={[
-          "relative h-6 w-11 shrink-0 rounded-full border transition",
+          `relative shrink-0 rounded-full border transition ${compact ? "h-5 w-9" : "h-6 w-11"}`,
           isChecked
             ? "border-[var(--skyblue)] bg-[var(--skyblue)]"
             : "border-darknavy/15 bg-darknavy/10",
@@ -71,8 +74,8 @@ export function AppSwitch<TValue extends string | boolean>({
       >
         <span
           className={[
-            "absolute top-1/2 h-4 w-4 -translate-y-1/2 rounded-full bg-white shadow-sm transition",
-            isChecked ? "left-6" : "left-1",
+            `absolute top-1/2 -translate-y-1/2 rounded-full bg-white shadow-sm transition ${compact ? "h-3.5 w-3.5" : "h-4 w-4"}`,
+            isChecked ? (compact ? "left-[1.125rem]" : "left-6") : "left-1",
           ]
             .filter(Boolean)
             .join(" ")}

@@ -28,7 +28,7 @@ export function UserRoleForm({
     <form id="user-role-form" onSubmit={onSubmit} className="grid gap-5">
       <div className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm sm:p-5">
         <div className="grid gap-4 lg:grid-cols-2">
-          <UserRoleField label="Name" error={errors.name} required>
+          <UserRoleField label="Role Name" error={errors.name} required>
             <input
               value={values.name}
               onChange={(event) => onUpdateField("name", event.target.value)}

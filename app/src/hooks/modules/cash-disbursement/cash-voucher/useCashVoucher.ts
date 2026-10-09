@@ -11,24 +11,25 @@ import {
 } from "@tanstack/react-table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import { ReceiptText } from "lucide-react";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import {
-  CashVoucherDefaultColumnOrder,
+  CashVoucherDefaultListColumnIds,
   CashVoucherDefaultColumnVisibility,
   CashVoucherDefaultSorting,
   CashVoucherAllStatusFilter,
   CashVoucherRecordStatuses,
   CashVoucherStatusFilters,
   CashVoucherStatuses,
-  CashVoucherTableColumns,
+  CashVoucherListColumns,
   CashVoucherTablePreferencesModuleKey,
   CashVoucherTablePreferencesStorageKey,
 } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
 
 import { CashVoucherQueryKeys } from "@/app/src/services/modules/cash-disbursement/cash-voucher/CashVoucherQueryKeys";
-import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@/app/src/ui/shared/module/ModuleStatusBadge";
-import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
+import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@/app/src/utils/percentage.util";
 import {
   getCashVoucherDisplayAmount,
@@ -40,7 +41,7 @@ import type {
   CashVoucherPreviewRow,
   CashVoucherRecord,
   CashVoucherStatus,
-  CashVoucherTableColumnKey,
+  CashVoucherListColumnId,
   CashVoucherStoreState,
 } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
 import type { DateRangeValue } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
@@ -81,8 +82,8 @@ export function useCashVoucherStore<TSelected = CashVoucherStoreState>(selector?
   }, [queryClient]);
 
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: CashVoucherStatus }) => {
-      return await updateCashVoucherStatusApi(id, status);
+    mutationFn: async ({ id, status, reason }: { id: string; status: CashVoucherStatus; reason?: string }) => {
+      return await updateCashVoucherStatusApi(id, status, reason);
     },
     onSuccess: (updated) => {
       queryClient.setQueryData<CashVoucherRecord[]>(CashVoucherQueryKeys.records(activeCompanyId, activeBranchId), (current = []) =>
@@ -91,8 +92,8 @@ export function useCashVoucherStore<TSelected = CashVoucherStoreState>(selector?
       refreshRecords();
       toast.success("Cash Voucher status updated.");
     },
-    onError: () => {
-      toast.error("Could not update Cash Voucher status. Please try again.");
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not update Cash Voucher status. Please try again."));
     },
   });
 
@@ -106,10 +107,10 @@ export function useCashVoucherStore<TSelected = CashVoucherStoreState>(selector?
         current.filter((v) => v.id !== voucherId),
       );
       refreshRecords();
-      toast.success("Cash Voucher Deleted.");
+      toast.success("Cash Voucher draft deleted.");
     },
-    onError: () => {
-      toast.error("Could not delete Cash Voucher. Please try again.");
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not delete Cash Voucher. Please try again."));
     },
   });
 
@@ -149,17 +150,17 @@ export function useCashVoucherStore<TSelected = CashVoucherStoreState>(selector?
       transactions: previewRows.map((r) => r.transaction),
       vouchers,
       addTransaction: () => undefined,
-      updateTransaction: (transaction) => {
+      updateTransaction: (transaction, reason) => {
         if (transaction.id) {
-          updateStatusMutation.mutate({ id: transaction.id, status: transaction.status });
+          updateStatusMutation.mutate({ id: transaction.id, status: transaction.status, reason });
         }
       },
       addVoucher: () => {
         refreshRecords();
       },
-      updateVoucher: (voucher) => {
+      updateVoucher: (voucher, reason) => {
         if (voucher.id) {
-          updateStatusMutation.mutate({ id: voucher.id, status: voucher.status });
+          updateStatusMutation.mutate({ id: voucher.id, status: voucher.status, reason });
         }
       },
       deleteVoucher: (voucherId) => deleteVoucherMutation.mutate(voucherId),
@@ -197,7 +198,7 @@ export function useCashVoucherPreviewTable(previewRows: CashVoucherPreviewRow[])
     to: "",
   });
   const { columnOrder, columnVisibility, sorting, setColumnOrder, setColumnVisibility, setSorting } = useTablePreferences({
-    defaultColumnOrder: CashVoucherDefaultColumnOrder,
+    defaultColumnOrder: CashVoucherDefaultListColumnIds,
     defaultColumnVisibility: CashVoucherDefaultColumnVisibility,
     defaultSorting: CashVoucherDefaultSorting,
     moduleKey: CashVoucherTablePreferencesModuleKey,
@@ -238,19 +239,24 @@ export function useCashVoucherPreviewTable(previewRows: CashVoucherPreviewRow[])
   );
   const columns = useMemo<ColumnDef<CashVoucherPreviewRow>[]>(
     () =>
-      CashVoucherTableColumns.map((column) => {
-        if (!("key" in column)) {
+      CashVoucherListColumns.map((column) => {
+        if (column.id === "actions") {
           return {
             id: "actions",
             header: column.label,
             enableHiding: false,
             enableSorting: false,
-            size: column.size,
-            meta: { className: column.className, label: column.label },
+            size: column.width,
+            meta: { className: "text-center", label: column.label },
           };
         }
 
-        return createCashVoucherColumn(column.key, column.label, column.className, column.size);
+        return createCashVoucherColumn(
+          column.id,
+          column.label,
+          column.id === "status" ? "text-center" : "",
+          column.width,
+        );
       }),
     [],
   );
@@ -260,7 +266,7 @@ export function useCashVoucherPreviewTable(previewRows: CashVoucherPreviewRow[])
     data: filteredRows,
     columns,
     initialState: {
-      columnOrder: CashVoucherDefaultColumnOrder,
+      columnOrder: CashVoucherDefaultListColumnIds,
       columnVisibility: CashVoucherDefaultColumnVisibility,
       sorting: CashVoucherDefaultSorting,
     },
@@ -402,7 +408,7 @@ function isDateInRange(value: string, range: DateRangeValue) {
 }
 
 function createCashVoucherColumn(
-  key: CashVoucherTableColumnKey,
+  key: CashVoucherListColumnId,
   header: string,
   className: string,
   size: number,
@@ -422,7 +428,7 @@ function createCashVoucherColumn(
   };
 }
 
-function getCashVoucherColumnValue(row: CashVoucherPreviewRow, key: CashVoucherTableColumnKey) {
+function getCashVoucherColumnValue(row: CashVoucherPreviewRow, key: CashVoucherListColumnId) {
   switch (key) {
     case "voucherNo":
       return row.voucher?.voucherNo ?? row.transaction.transactionNo;

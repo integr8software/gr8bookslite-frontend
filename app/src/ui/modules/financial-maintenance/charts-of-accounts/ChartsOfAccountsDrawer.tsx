@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   currentAccountLevelOrDefault,
@@ -30,9 +31,10 @@ import {
 } from "@/app/src/validations/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsValidation";
 import { ChartsOfAccountsForm } from "@/app/src/ui/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsForm";
 import { Button } from "@/app/src/ui/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsControls";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
-import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
+import { getModuleSavePendingLabel } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { AnimatedPendingLabel, AppDialog } from "@/app/src/ui/shared/app/AppDialog";
+import { getErrorMessage } from "@/app/src/utils/error.util";
 
 export function ChartsOfAccountsDrawer({
   account,
@@ -147,7 +149,7 @@ function DrawerPanel({
           ...current,
           accountNumber: "",
         }));
-        setAccountCodeError(error instanceof Error ? error.message : "Could not generate the next account code.");
+        setAccountCodeError(getErrorMessage(error, "Could not generate the next account code."));
       })
       .finally(() => {
         if (isCurrent) {

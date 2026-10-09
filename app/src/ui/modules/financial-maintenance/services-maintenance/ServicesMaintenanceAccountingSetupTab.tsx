@@ -6,7 +6,7 @@ import type {
 } from "@/app/src/types/modules/financial-maintenance/services-maintenance/ServicesMaintenanceTypes";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { ChartAccountDropdown } from "@/app/src/ui/shared/advanced-dropdown/ChartAccountDropdown";
-import { FormField, ReadonlyField } from "@/app/src/ui/shared/field-management/ModuleFormField";
+import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
 
 export function ServicesMaintenanceAccountingSetupTab({
   accountOptions,
@@ -81,6 +81,7 @@ export function ServicesMaintenanceAccountingSetupTab({
           <AppAdvancedDropdown
             value={values.expenseParentCoaId ?? ""}
             disabled={isReadonly || isLoadingExpenseParentOptions}
+            readOnly={isReadonly}
             addAction={
               onOpenExpenseSubAccountDialog
                 ? {
@@ -99,13 +100,13 @@ export function ServicesMaintenanceAccountingSetupTab({
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <ReadonlyField label="Account Code">
-          {displayedAccountCode}
-        </ReadonlyField>
+        <FormField label="Account Code">
+          <input value={displayedAccountCode} readOnly />
+        </FormField>
         {isAuto ? (
-          <ReadonlyField label="Account Title">
-            {displayedAccountTitle}
-          </ReadonlyField>
+          <FormField label="Account Title">
+            <input value={displayedAccountTitle} readOnly />
+          </FormField>
         ) : (
           <FormField label="Account Title" error={errors.revenueCoaId} required>
             <ChartAccountDropdown
@@ -115,6 +116,7 @@ export function ServicesMaintenanceAccountingSetupTab({
                 onClick: onAddAccountTitle,
               }}
               disabled={isReadonly}
+              readOnly={isReadonly}
               emptyMessage="No active accounts found."
               placeholder="--Select Account Title--"
               searchPlaceholder="Search account title or code"

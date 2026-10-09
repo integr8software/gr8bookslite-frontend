@@ -273,6 +273,28 @@ export function createEwtOptions(taxCodes: AlphanumericTaxCode[], transactionTyp
   return Array.from(options.values());
 }
 
+export function findEwtTaxId(taxCodes: AlphanumericTaxCode[], code: string, sourceKey?: string): string {
+  if (!code.trim()) return "";
+
+  const matches = taxCodes.filter((tax) => {
+    const taxType = tax.taxType.trim().toUpperCase();
+    return (taxType === "EWT" || taxType === "CWT") &&
+      [tax.taxCode, tax.officialAtcCode, tax.atc].some((value) => value?.toLowerCase() === code.trim().toLowerCase());
+  });
+
+  const selectedMatch = sourceKey ? matches.find((tax) => tax.sourceKey === sourceKey) : undefined;
+  return selectedMatch?.id ?? (matches.length === 1 ? matches[0].id : "");
+}
+
+export function getEwtTaxSelection(taxCodes: AlphanumericTaxCode[], sourceKey: string) {
+  return taxCodes.find((tax) => tax.sourceKey === sourceKey && (tax.taxType === PurchaseTaxTypeEwt || tax.taxType === PurchaseTaxTypeCwt));
+}
+
+export function getEwtTaxOptionValue(taxCodes: AlphanumericTaxCode[], atcId: string | number | undefined, atcCode: string) {
+  const taxId = atcId == null || atcId === "" ? findEwtTaxId(taxCodes, atcCode) : String(atcId);
+  return taxCodes.find((tax) => tax.id === taxId && (tax.taxType === PurchaseTaxTypeEwt || tax.taxType === PurchaseTaxTypeCwt))?.sourceKey ?? "";
+}
+
 export function createVatOptionsFromDefaultAccounts(taxOptions: TaxDefaultAccountOption[]): AppAdvancedDropdownOption[] {
   const options = new Map<string, AppAdvancedDropdownOption>();
 
@@ -300,6 +322,58 @@ export function createVatOptionsFromDefaultAccounts(taxOptions: TaxDefaultAccoun
   });
 
   return Array.from(options.values());
+}
+
+export function createVatTaxIdOptionsFromDefaultAccounts(taxOptions: TaxDefaultAccountOption[]): AppAdvancedDropdownOption[] {
+  const codeCounts = new Map<string, number>();
+  taxOptions.forEach((option) => codeCounts.set(option.taxCode, (codeCounts.get(option.taxCode) ?? 0) + 1));
+  return taxOptions.map((option) => {
+    const cleanName = stripTrailingTaxRate(option.taxDescription);
+    const rate = option.taxExempt ? "" : formatTaxRate(option.taxRate);
+    const name = rate ? `${cleanName} (${rate})` : cleanName;
+    return {
+      name: codeCounts.get(option.taxCode) === 1 ? name : `${name} [${option.sourceKey}]`,
+      sourceKey: option.sourceKey,
+      taxCode: option.taxCode,
+      value: option.sourceKey,
+    };
+  });
+}
+
+export function getVatTaxSelection(taxCodes: AlphanumericTaxCode[], sourceKey: string) {
+  return taxCodes.find((tax) => tax.sourceKey === sourceKey && tax.taxType.toUpperCase() === PurchaseTaxTypeInputVat && tax.transactionType === "Purchases");
+}
+
+export function findUniquePurchaseInputVatTaxId(taxCodes: AlphanumericTaxCode[], vatCode: string): string | undefined {
+  const normalizedCode = vatCode.trim().toUpperCase();
+  if (!normalizedCode) return undefined;
+  const matches = taxCodes.filter((tax) =>
+    tax.taxType.toUpperCase() === PurchaseTaxTypeInputVat &&
+    tax.transactionType === "Purchases" &&
+    tax.taxCode.trim().toUpperCase() === normalizedCode,
+  );
+  return matches.length === 1 ? matches[0].id : undefined;
+}
+
+export function resolvePurchaseInputVatTaxId(taxCodes: AlphanumericTaxCode[], vatTypeId: string | undefined, vatCode: string): number | undefined {
+  if (vatTypeId) return Number(vatTypeId);
+  const matchingId = findUniquePurchaseInputVatTaxId(taxCodes, vatCode);
+  if (matchingId) return Number(matchingId);
+  const normalizedCode = vatCode.trim().toUpperCase();
+  if (normalizedCode && taxCodes.filter((tax) =>
+    tax.taxType.toUpperCase() === PurchaseTaxTypeInputVat &&
+    tax.transactionType === "Purchases" &&
+    tax.taxCode.trim().toUpperCase() === normalizedCode,
+  ).length > 1) {
+    throw new Error(`VAT code ${vatCode} matches multiple tax records. Select the exact VAT Code in the detail row.`);
+  }
+  return undefined;
+}
+
+export function getVatTaxOptionValue(taxCodes: AlphanumericTaxCode[], vatTypeId: string | undefined, vatCode: string) {
+  if (vatTypeId) return taxCodes.find((tax) => tax.id === vatTypeId)?.sourceKey ?? "";
+  const taxId = findUniquePurchaseInputVatTaxId(taxCodes, vatCode);
+  return taxCodes.find((tax) => tax.id === taxId)?.sourceKey ?? "";
 }
 
 export function createEwtOptionsFromDefaultAccounts(taxOptions: TaxDefaultAccountOption[]): AppAdvancedDropdownOption[] {
@@ -333,4 +407,27 @@ export function createEwtOptionsFromDefaultAccounts(taxOptions: TaxDefaultAccoun
   });
 
   return Array.from(options.values());
+}
+
+export function createEwtTaxIdOptionsFromDefaultAccounts(taxOptions: TaxDefaultAccountOption[]): AppAdvancedDropdownOption[] {
+  const codeCounts = new Map<string, number>();
+  taxOptions.forEach((option) => {
+    const code = option.displayCode || option.taxCode;
+    codeCounts.set(code, (codeCounts.get(code) ?? 0) + 1);
+  });
+
+  return taxOptions.map((option) => {
+    const displayCode = option.displayCode || option.taxCode;
+    const rate = formatTaxRate(option.taxRate);
+    const name = rate ? `${displayCode} (${rate})` : displayCode;
+    const description = option.natureOfIncome?.trim() || option.taxDescription;
+
+    return {
+      description,
+      name: codeCounts.get(displayCode) === 1 ? name : `${name} [${option.sourceKey}]`,
+      sourceKey: option.sourceKey,
+      taxCode: option.taxCode,
+      value: option.sourceKey,
+    };
+  });
 }

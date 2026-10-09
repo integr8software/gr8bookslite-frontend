@@ -11,7 +11,7 @@ import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import {
   ModuleTableSearch,

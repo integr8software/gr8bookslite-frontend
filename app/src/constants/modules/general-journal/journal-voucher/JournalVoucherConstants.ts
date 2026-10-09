@@ -85,7 +85,7 @@ export const JournalVoucherCurrencyOptions = ["PHP", "USD", "EUR", "JPY"] as con
 
 export const JournalVoucherActionCopy = {
   add: {
-    title: "Create New Journal Voucher",
+    title: "Add Journal Voucher",
     description: "Encode the voucher header and balanced debit and credit entries.",
   },
   edit: {
@@ -114,7 +114,9 @@ export const JournalVoucherLineColumnIds = [
 
 export const JournalVoucherProtectedLineColumnIds = new Set<JournalVoucherLineColumnId>(["accountTitle", "debit", "credit"]);
 
-export const JournalVoucherLineDefaultVisibleColumnIds = JournalVoucherLineColumnIds.filter((columnId) => columnId !== "partyCode");
+export const JournalVoucherLineDefaultVisibleColumnIds = JournalVoucherLineColumnIds.filter(
+  (columnId) => columnId !== "partyCode" && columnId !== "accountCode",
+);
 
 export const JournalVoucherLineColumnLabels: Record<JournalVoucherLineColumnId, string> = {
   accountCode: "Account Code",
@@ -131,17 +133,17 @@ export const JournalVoucherLineColumnLabels: Record<JournalVoucherLineColumnId, 
 };
 
 export const JournalVoucherLineColumnWidths: Record<JournalVoucherLineColumnId, number> = {
-  accountCode: 160,
-  accountTitle: 260,
-  debit: 160,
-  credit: 160,
-  partyCode: 150,
-  partyName: 220,
-  particulars: 320,
-  vatType: 190,
-  atcCode: 210,
-  responsibilityCenter: 220,
-  refNo: 160,
+  accountCode: 130,
+  accountTitle: 220,
+  debit: 130,
+  credit: 130,
+  partyCode: 130,
+  partyName: 180,
+  particulars: 240,
+  vatType: 160,
+  atcCode: 170,
+  responsibilityCenter: 180,
+  refNo: 130,
 };
 
 export const JournalVoucherBaseCurrencyCode = "PHP";

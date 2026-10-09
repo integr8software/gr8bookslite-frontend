@@ -52,7 +52,7 @@ export function RevolvingFundDetailEntryTable({
   supplierOptions,
   taxCodes,
   totals,
-  title,
+  title = "Revolving Fund Details",
   vatOptions,
 }: RevolvingFundDetailEntryTableProps) {
   const {
@@ -198,15 +198,20 @@ export function RevolvingFundDetailEntryTable({
 
   return (
     <ModuleDataEntry
+      sectionNumber={3}
+      integratedHeader
+      collapsible
+      collapseOnHeaderClick
+      autoGrow
       addButtonLabel="Add Entry"
       title={title}
-      emptyRowLabel="entry"
+      emptyRowLabel="row"
       error={errors.items}
       columns={columns}
       columnOptions={columnOptions}
       rows={effectiveItems}
       canConfigureColumnsWhenReadonly
-      isDraggable={!isReadonly}
+      isDraggable={false}
       isReadonly={isReadonly}
       onAddRows={onAddItems}
       onClearRow={clearItemRow}

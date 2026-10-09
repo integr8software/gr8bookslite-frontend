@@ -1,20 +1,23 @@
-import { Ban, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Ban, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
 import { RequestForPaymentStatuses } from "@/app/src/constants/modules/cash-disbursement/request-for-payment/RequestForPaymentConstants";
 import type {
   RequestForPaymentConfirmationAction,
   RequestForPaymentRecord,
 } from "@/app/src/types/modules/cash-disbursement/request-for-payment/RequestForPaymentTypes";
-import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/ModuleActionMenu";
-import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
+import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function RequestForPaymentStatusActions({
+  hasApprovalSetup,
   onRequestConfirmation,
   record,
 }: {
+  hasApprovalSetup?: boolean;
   onRequestConfirmation: (action: RequestForPaymentConfirmationAction) => void;
   record?: RequestForPaymentRecord | null;
 }) {
   const actions = createRequestForPaymentStatusActionItems({
+    hasApprovalSetup,
     onRequestConfirmation,
     record,
   });
@@ -38,42 +41,69 @@ export function RequestForPaymentStatusActions({
 }
 
 function createRequestForPaymentStatusActionItems({
+  hasApprovalSetup,
   onRequestConfirmation,
   record,
 }: {
+  hasApprovalSetup?: boolean;
   onRequestConfirmation: (action: RequestForPaymentConfirmationAction) => void;
   record?: RequestForPaymentRecord | null;
 }) {
   const status = record?.status ?? RequestForPaymentStatuses.draft;
   const isCancelled = status === RequestForPaymentStatuses.cancelled;
   const isClosed = status === RequestForPaymentStatuses.closed;
-  const isApproved = status === RequestForPaymentStatuses.approved;
 
-  const actions: ModuleActionMenuItem[] = [
-    {
-      disabled: isApproved || isCancelled || isClosed,
-      icon: ThumbsUp,
-      label: "Approve",
-      onSelect: () => onRequestConfirmation("approve"),
-      type: "button",
-    },
-    {
-      disabled: status === RequestForPaymentStatuses.disapproved || isCancelled || isClosed,
-      icon: ThumbsDown,
-      label: "Disapprove",
-      onSelect: () => onRequestConfirmation("disapprove"),
-      tone: "danger",
-      type: "button",
-    },
-    {
-      disabled: isCancelled || isClosed,
-      icon: Ban,
-      label: "Cancel",
-      onSelect: () => onRequestConfirmation("cancel"),
-      tone: "danger",
-      type: "button",
-    },
-  ];
+  const actions: ModuleActionMenuItem[] = [];
+
+  if (Boolean(hasApprovalSetup)) {
+    actions.push(
+      {
+        disabled: status !== RequestForPaymentStatuses.forApproval,
+        icon: ThumbsUp,
+        label: "Approve",
+        onSelect: () => onRequestConfirmation("approve"),
+        type: "button",
+      },
+      {
+        disabled: status !== RequestForPaymentStatuses.forApproval,
+        icon: ThumbsDown,
+        label: "Disapprove",
+        onSelect: () => onRequestConfirmation("disapprove"),
+        tone: "danger",
+        type: "button",
+      },
+      {
+        disabled: status !== RequestForPaymentStatuses.forApproval && status !== RequestForPaymentStatuses.disapproved,
+        icon: Undo2,
+        label: "Return to Draft",
+        onSelect: () => onRequestConfirmation("returnDraft"),
+        type: "button",
+      },
+      {
+        disabled: status !== RequestForPaymentStatuses.approved,
+        icon: Undo2,
+        label: "Undo Approval",
+        onSelect: () => onRequestConfirmation("undoApproval"),
+        type: "button",
+      },
+      {
+        disabled: status !== RequestForPaymentStatuses.disapproved,
+        icon: Undo2,
+        label: "Undo Disapproval",
+        onSelect: () => onRequestConfirmation("undoDisapproval"),
+        type: "button",
+      },
+    );
+  }
+
+  actions.push({
+    disabled: status === RequestForPaymentStatuses.draft || isCancelled || isClosed,
+    icon: Ban,
+    label: "Cancel",
+    onSelect: () => onRequestConfirmation("cancel"),
+    tone: "danger",
+    type: "button",
+  });
 
   return actions;
 }

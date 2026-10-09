@@ -19,7 +19,7 @@ import type {
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function PartyInformationActionHeader({
 	canSave = true,

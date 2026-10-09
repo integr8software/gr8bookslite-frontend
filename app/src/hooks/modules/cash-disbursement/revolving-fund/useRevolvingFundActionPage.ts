@@ -33,10 +33,15 @@ import {
   updateRevolvingFundStatusApi,
 } from "@/app/src/services/modules/cash-disbursement/revolving-fund/RevolvingFundApi";
 import { RevolvingFundQueryKeys } from "@/app/src/services/modules/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
+import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 
 export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionMode; onSaved?: () => void }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("RF");
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const transactionCurrency = useTransactionCurrency();
   const params = useParams<{ recordId?: string }>();
   const { mode } = options;
@@ -226,16 +231,22 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
   }
 
   const saveMutation = useMutation({
-    mutationFn: async (submitValues: RevolvingFundFormValues) => {
+    mutationFn: async ({ submitValues }: { submitValues: RevolvingFundFormValues; navigate: boolean }) => {
       if (mode === RevolvingFundActionModes.Add) {
-        return await createRevolvingFundApi(submitValues);
+        return await createRevolvingFundApi(submitValues, taxCodes);
       }
-      return await updateRevolvingFundApi(params.recordId!, submitValues);
+      return await updateRevolvingFundApi(params.recordId!, submitValues, taxCodes);
     },
-    onSuccess: () => {
+    onSuccess: (savedRecord, { navigate }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
       draft.clearDraft();
-      toast.success(`Revolving Fund ${mode === RevolvingFundActionModes.Add ? "created" : "updated"} successfully.`);
+      queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.auditTrail(savedRecord.id) });
+      const isSavedStatus = savedRecord?.status === RevolvingFundStatuses.Saved;
+      const actionVerb = mode === RevolvingFundActionModes.Add
+        ? (isSavedStatus ? "saved" : "submitted")
+        : "updated";
+      toast.success(`Revolving Fund ${actionVerb} successfully.`);
+      if (!navigate) return;
       if (options.onSaved) {
         options.onSaved();
       } else {
@@ -249,17 +260,27 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
   });
 
   const updateStatusMutation = useMutation({
-    mutationFn: async (status: RevolvingFundStatus) => {
-      return await updateRevolvingFundStatusApi(params.recordId!, status);
+    mutationFn: async ({ status, reason }: { status: RevolvingFundStatus; reason?: string }) => {
+      return await updateRevolvingFundStatusApi(params.recordId!, status, reason);
     },
-    onSuccess: (updatedRecord, status) => {
+    onSuccess: (updatedRecord, { status }) => {
       queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
+      queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory("RF", params.recordId) });
+      queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.auditTrail(params.recordId) });
       queryClient.setQueryData(RevolvingFundQueryKeys.record(params.recordId), updatedRecord);
-      setValues((cur) => ({ ...cur, status }));
-      toast.success(`Revolving Fund marked as ${status}.`);
+      setValues((cur) => ({ ...cur, status: updatedRecord?.status ?? status }));
+      toast.success(`Revolving Fund marked as ${updatedRecord?.status ?? status}.`);
     },
     onError: (error: unknown) => {
-      toast.error(error instanceof Error ? error.message : "Could not update status.");
+      const serverMessage =
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as { response?: { data?: { message?: string } } }).response?.data?.message === "string"
+          ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
+          : undefined;
+      toast.error(serverMessage ?? (error instanceof Error ? error.message : "Could not update status."));
     },
   });
 
@@ -275,16 +296,32 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     }
 
     try {
-      await saveMutation.mutateAsync(valuesToValidate);
+      await saveMutation.mutateAsync({ submitValues: valuesToValidate, navigate: true });
       return true;
     } catch {
       return false;
     }
   }
 
-  async function handleUpdateStatus(status: RevolvingFundStatus) {
+  async function saveForWorkflow(status: RevolvingFundStatus) {
+    if (isReadonly) return record;
+    const submitValues = { ...values, status };
+    const validationErrors = validateRevolvingFundForm(submitValues);
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) {
+      toast.error("Please fill in all required fields correctly.");
+      return undefined;
+    }
     try {
-      await updateStatusMutation.mutateAsync(status);
+      return await saveMutation.mutateAsync({ submitValues, navigate: false });
+    } catch {
+      return undefined;
+    }
+  }
+
+  async function handleUpdateStatus(status: RevolvingFundStatus, reason?: string) {
+    try {
+      await updateStatusMutation.mutateAsync({ status, reason });
       return true;
     } catch {
       return false;
@@ -330,6 +367,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     duplicateItem,
     errors,
     handleUpdateStatus,
+    hasApprovalSetup,
     hasDiscardableChanges: isDirty,
     insertItem,
     isDirty,
@@ -345,6 +383,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     record,
     removeItem,
     save: submit,
+    saveForWorkflow,
     saveDraft: draft.saveDraft,
     setActiveTab,
     setIsPreviewOpen,

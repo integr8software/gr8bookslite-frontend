@@ -1,4 +1,4 @@
-import { Ban, CheckCircle2, Clock3, PackageCheck } from "lucide-react";
+import { Ban, CheckCircle2, Clock3, PackageCheck, XCircle } from "lucide-react";
 import type { SalesInvoiceStatus } from "@/app/src/types/modules/sales/sales-invoice/SalesInvoiceTypes";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 
@@ -28,6 +28,7 @@ const statusIconByStatus = {
 	Cancelled: Ban,
 	Closed: PackageCheck,
 	Draft: Clock3,
+	Disapproved: XCircle,
 	Pending: Clock3,
 } satisfies Record<SalesInvoiceStatus, typeof CheckCircle2>;
 
@@ -37,5 +38,6 @@ const statusClassNameByStatus = {
 	Cancelled: "bg-darknavy/10 text-darknavy/70",
 	Closed: "bg-skyblue/20 text-darknavy",
 	Draft: "bg-offwhite text-darknavy/70",
+	Disapproved: "bg-coralpink/15 text-coralpink",
 	Pending: "bg-offwhite text-darknavy",
 } satisfies Record<SalesInvoiceStatus, string>;

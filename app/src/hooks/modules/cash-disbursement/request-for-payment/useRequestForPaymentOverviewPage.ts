@@ -14,6 +14,7 @@ import {
 } from "@tanstack/react-table";
 import { ReceiptText } from "lucide-react";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import {
   RequestForPaymentColumnLabels,
   RequestForPaymentDefaultColumnVisibility,
@@ -26,14 +27,15 @@ import {
   RequestForPaymentQueryKeys,
   updateRequestForPaymentStatusApi,
 } from "@/app/src/services/modules/cash-disbursement/request-for-payment/RequestForPaymentService";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import type {
   RequestForPaymentRecord,
   RequestForPaymentStatus,
 } from "@/app/src/types/modules/cash-disbursement/request-for-payment/RequestForPaymentTypes";
 import type { AmountRangeValue } from "@/app/src/ui/shared/amount-range-picker/AmountRangePicker";
 import type { DateRangeValue } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
-import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@/app/src/ui/shared/module/ModuleStatusBadge";
-import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
+import type { ModuleStatisticCardItem } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { formatPartOfTotalPercentage } from "@/app/src/utils/percentage.util";
 import { TransactionOverviewColumnWidths } from "@/app/src/constants/shared/module/TransactionOverviewConstants";
 
@@ -41,6 +43,7 @@ const columnHelper = createColumnHelper<RequestForPaymentRecord>();
 
 export function useRequestForPaymentOverviewPage() {
   const queryClient = useQueryClient();
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("RFP");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
   const [dateRange, setDateRange] = useState<DateRangeValue>({ from: "", to: "" });
@@ -68,14 +71,23 @@ export function useRequestForPaymentOverviewPage() {
   const records = useMemo(() => recordsQuery.data?.data ?? [], [recordsQuery.data?.data]);
 
   const statusMutation = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: RequestForPaymentStatus }) => updateRequestForPaymentStatusApi(id, status),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all }),
-    onError: () => toast.error("Could not update the Request for Payment status."),
+    mutationFn: ({ id, status, reason }: { id: string; status: RequestForPaymentStatus; reason?: string }) =>
+      updateRequestForPaymentStatusApi(id, status, reason),
+    onSuccess: (updatedRecord, { status }) => {
+      void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
+      toast.success(`Request for Payment marked as ${updatedRecord?.status ?? status}.`);
+    },
+    onError: (error: unknown) => {
+      toast.error(getApiErrorMessage(error, "Could not update the Request for Payment status."));
+    },
   });
   const deleteMutation = useMutation({
     mutationFn: deleteRequestForPaymentApi,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all }),
-    onError: () => toast.error("Could not delete the Request for Payment."),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
+      toast.success("Request for Payment draft deleted.");
+    },
+    onError: (error: unknown) => toast.error(error instanceof Error ? error.message : "Could not delete the Request for Payment."),
   });
 
   const filteredRecords = useMemo(
@@ -88,7 +100,7 @@ export function useRequestForPaymentOverviewPage() {
               record.transactionNo,
               record.partyCode,
               record.partyName,
-              record.paymentMethod,
+              record.paymentTypeName,
               record.responsibilityCenterName,
               record.remarks,
             ]
@@ -132,10 +144,10 @@ export function useRequestForPaymentOverviewPage() {
         size: TransactionOverviewColumnWidths.partyName,
         meta: { label: RequestForPaymentColumnLabels.partyName },
       }),
-      columnHelper.accessor("paymentMethod", {
-        header: RequestForPaymentColumnLabels.paymentMethod,
+      columnHelper.accessor("paymentTypeName", {
+        header: RequestForPaymentColumnLabels.paymentTypeName,
         size: 150,
-        meta: { label: RequestForPaymentColumnLabels.paymentMethod },
+        meta: { label: RequestForPaymentColumnLabels.paymentTypeName },
       }),
       columnHelper.accessor("responsibilityCenterName", {
         header: RequestForPaymentColumnLabels.responsibilityCenterName,
@@ -236,14 +248,12 @@ export function useRequestForPaymentOverviewPage() {
     void recordsQuery.refetch();
   }
 
-  function handleUpdateStatus(record: RequestForPaymentRecord, nextStatus: RequestForPaymentStatus) {
-    statusMutation.mutate({ id: record.id, status: nextStatus });
-    toast.success(`Request ${record.transactionNo} marked as ${nextStatus}.`);
+  function handleUpdateStatus(record: RequestForPaymentRecord, nextStatus: RequestForPaymentStatus, reason?: string) {
+    statusMutation.mutate({ id: record.id, status: nextStatus, reason });
   }
 
   function handleDeleteRecord(record: RequestForPaymentRecord) {
     deleteMutation.mutate(record.id);
-    toast.success(`Request ${record.transactionNo} deleted.`);
   }
 
   return {
@@ -253,6 +263,7 @@ export function useRequestForPaymentOverviewPage() {
     filteredCount: filteredRecords.length,
     handleDeleteRecord,
     handleUpdateStatus,
+    hasApprovalSetup,
     lastSyncedAt,
     pagination,
     query,
@@ -279,6 +290,5 @@ function getMetricTone(status: RequestForPaymentStatus) {
   if (status === RequestForPaymentStatuses.forApproval) return "amber" as const;
   if (status === RequestForPaymentStatuses.disapproved) return "red" as const;
   if (status === RequestForPaymentStatuses.cancelled) return "slate" as const;
-  if (status === RequestForPaymentStatuses.closed) return "violet" as const;
   return "blue" as const;
 }

@@ -49,7 +49,7 @@ export type BankMasterfileFormPageOptions = {
   existingBank?: BankMasterfile;
   isOpen?: boolean;
   mode?: BankMasterfileActionMode;
-  onSaved?: () => void;
+  onSaved?: (bank: BankMasterfile) => void;
 };
 
 export type BankMasterfileStoreOptions = {
@@ -122,6 +122,7 @@ export type BankMasterfileDrawerProps = {
   isOpen: boolean;
   mode: BankMasterfileActionMode;
   onClose: () => void;
+  onSaved?: (bank: BankMasterfile) => void;
 };
 
 export type BankMasterfileFieldsProps = {

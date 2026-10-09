@@ -9,6 +9,7 @@ export type ModuleChartAccount = {
 	accountCategory: string;
 	description: string;
 	accountTitle?: string;
+	maintenanceTypeId?: string;
 	status: "Active" | "Inactive";
 	children?: ModuleChartAccount[];
 };

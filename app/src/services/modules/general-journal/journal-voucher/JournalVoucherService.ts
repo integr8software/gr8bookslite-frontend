@@ -3,6 +3,7 @@ import {
   journalVoucherControllerFindCopyFromCandidatesV1,
 } from "@/app/src/generated/api/journal-voucher/journal-voucher";
 import type {
+  JournalVoucherControllerFindAllV1Params,
   JournalVoucherControllerFindCopyFromCandidatesV1Params,
   JournalVoucherCopyFromCandidateDto,
 } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
@@ -12,9 +13,13 @@ import type {
   JournalVoucherStatus,
   JournalVoucherLookupAccount,
   JournalVoucherStatistics,
+  JournalVoucherMaintenanceType,
+  JournalVoucherSourceDetail,
 } from "@/app/src/types/modules/general-journal/journal-voucher/JournalVoucherTypes";
 
 export type JournalVoucherListQuery = {
+  sourceVoucherKind?: JournalVoucherControllerFindAllV1Params["sourceVoucherKind"];
+  sourceVoucherNo?: JournalVoucherControllerFindAllV1Params["sourceVoucherNo"];
   amountFrom?: number | null;
   amountTo?: number | null;
   branchUnitId?: number | null;
@@ -108,6 +113,7 @@ type ApiJournalVoucherListItem = {
 type ApiJournalVoucher = ApiJournalVoucherListItem & {
   companyId: number;
   lines: ApiJournalVoucherLine[];
+  sourceDetails?: JournalVoucherSourceDetail[];
 };
 
 type ApiJournalVoucherListResponse = {
@@ -152,6 +158,8 @@ export async function fetchJournalVouchers(query: JournalVoucherListQuery = {}):
       limit: query.limit ?? 500,
       page: query.page ?? 1,
       search: query.search,
+      sourceVoucherKind: query.sourceVoucherKind,
+      sourceVoucherNo: query.sourceVoucherNo,
       sortBy: query.sortBy ?? "documentDate",
       sortDirection: query.sortDirection ?? "desc",
       status: query.status && query.status !== "all" ? mapStatusToApi(query.status) : undefined,
@@ -200,6 +208,11 @@ export async function fetchJournalVoucherLookups(): Promise<JournalVoucherLookup
     responsibilityCenters: response.data.responsibilityCenters ?? [],
     taxCodes: response.data.taxCodes ?? [],
   };
+}
+
+export async function fetchJournalVoucherMaintenanceTypes(): Promise<JournalVoucherMaintenanceType[]> {
+  const response = await ApiClient.get<{ options: JournalVoucherMaintenanceType[] }>(`${JournalVoucherApiPath}/maintenance-types`);
+  return response.data.options;
 }
 
 export async function fetchJournalVoucherCopyFromCandidates(query: {
@@ -254,6 +267,7 @@ function mapApiJournalVoucherListItem(voucher: ApiJournalVoucherListItem): Journ
     documentDate: voucher.documentDate,
     id: voucher.id,
     lines: [],
+    sourceDetails: [],
     remarks: voucher.remarks ?? "",
     status: mapStatusFromApi(voucher.status),
     totalCredit: toNumber(voucher.totalCredit),
@@ -288,6 +302,7 @@ function mapApiJournalVoucher(voucher: ApiJournalVoucher): JournalVoucherRecord 
       responsibilityCenter: line.responsibilityCenter ?? "",
       vatType: line.vatType ?? "",
     })),
+    sourceDetails: voucher.sourceDetails ?? [],
     remarks,
     status: mapStatusFromApi(voucher.status),
     totalCredit: toNumber(voucher.totalCredit),
@@ -319,6 +334,7 @@ function toApiJournalVoucherPayload(record: JournalVoucherRecord, branchUnitId?:
       responsibilityCenter: cleanOptional(line.responsibilityCenter),
       vatType: cleanOptional(line.vatType),
     })),
+    sourceDetails: record.sourceDetails ?? [],
     remarks,
     transactionNo: cleanOptional(record.transactionNo),
   };

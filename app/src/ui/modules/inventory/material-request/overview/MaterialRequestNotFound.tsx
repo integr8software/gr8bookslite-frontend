@@ -4,7 +4,7 @@ import { MaterialRequestHref } from "@/app/src/constants/modules/inventory/mater
 import {
 	ModuleHeader,
 	moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function MaterialRequestNotFound() {
 	return (

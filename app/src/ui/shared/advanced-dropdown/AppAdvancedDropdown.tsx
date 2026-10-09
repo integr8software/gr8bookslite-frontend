@@ -73,6 +73,8 @@ export function AppAdvancedDropdown({
 	ariaInvalid,
 	ariaLabelledBy,
 	className,
+	centerContent = false,
+	controlStyle,
 	disabled = false,
 	emptyMessage = "No options found.",
 	id,
@@ -88,6 +90,7 @@ export function AppAdvancedDropdown({
 	readOnly = false,
 	removeSelectionOnSelectedOptionClick = true,
 	searchPlaceholder = "Search options",
+	searchDebounceMs = 350,
 	selectionMode = AppAdvancedDropdownSelectionModeSingle,
 	showDescriptionTooltip = false,
 	showSelectionIndicator = true,
@@ -111,6 +114,7 @@ export function AppAdvancedDropdown({
 	const [portalStyle, setPortalStyle] = useState<CSSProperties>({});
 	const menuRef = useRef<HTMLDivElement>(null);
 	const menuInteractionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const searchCallbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const isMenuInteractionActiveRef = useRef(false);
 	const isMenuPointerDownRef = useRef(false);
 	const controlRef = useRef<HTMLDivElement>(null);
@@ -229,6 +233,14 @@ export function AppAdvancedDropdown({
 		return () => {
 			if (menuInteractionTimeoutRef.current) {
 				clearTimeout(menuInteractionTimeoutRef.current);
+			}
+		};
+	}, []);
+
+	useEffect(() => {
+		return () => {
+			if (searchCallbackTimeoutRef.current) {
+				clearTimeout(searchCallbackTimeoutRef.current);
 			}
 		};
 	}, []);
@@ -497,7 +509,19 @@ export function AppAdvancedDropdown({
 
 	function updateSearchQuery(nextQuery: string) {
 		setQuery(nextQuery);
-		onSearchChange?.(nextQuery);
+		if (searchCallbackTimeoutRef.current) {
+			clearTimeout(searchCallbackTimeoutRef.current);
+			searchCallbackTimeoutRef.current = null;
+		}
+		if (!onSearchChange) return;
+		if (searchDebounceMs <= 0) {
+			onSearchChange(nextQuery);
+			return;
+		}
+		searchCallbackTimeoutRef.current = setTimeout(() => {
+			onSearchChange(nextQuery);
+			searchCallbackTimeoutRef.current = null;
+		}, searchDebounceMs);
 	}
 
 	function keepMenuInteractionActive() {
@@ -623,6 +647,7 @@ export function AppAdvancedDropdown({
 			<div
 				ref={controlRef}
 				id={controlId}
+				style={controlStyle}
 				role="combobox"
 				aria-controls={listboxId}
 				aria-activedescendant={isOpen ? activeOptionId : undefined}
@@ -649,7 +674,7 @@ export function AppAdvancedDropdown({
 				<div
 					className={joinClasses(
 						"flex items-center gap-2",
-						readOnly ? "pr-0" : canClearSelection ? "pr-14" : "pr-8",
+						readOnly ? "pr-0" : canClearSelection ? "pr-10" : "pr-8",
 						isMultiple ? "min-h-7" : "h-full",
 					)}
 				>
@@ -657,8 +682,8 @@ export function AppAdvancedDropdown({
 						className={joinClasses(
 							"min-w-0 flex-1",
 							isMultiple
-								? "flex max-h-20 flex-wrap items-center gap-1.5 overflow-y-auto pr-1"
-								: "grid",
+								? joinClasses("flex max-h-20 flex-wrap items-center gap-1.5 overflow-y-auto pr-1", centerContent && "justify-center")
+								: joinClasses("grid", centerContent && "justify-items-center text-center"),
 						)}
 					>
 						{selectedOptions.length > 0 ? (
@@ -677,6 +702,7 @@ export function AppAdvancedDropdown({
 									disabled={disabled}
 									option={selectedOptions[0]}
 									showDetails={showSelectedDetails}
+									centerContent={centerContent}
 								/>
 							)
 						) : (
@@ -684,6 +710,7 @@ export function AppAdvancedDropdown({
 								title={placeholder}
 								className={joinClasses(
 									"app-advanced-dropdown-placeholder block truncate px-0.5 text-darknavy/35",
+									centerContent && "w-full text-center",
 									isMultiple ? "py-1.5" : "py-1",
 									disabled && "text-darknavy/32",
 								)}
@@ -693,7 +720,7 @@ export function AppAdvancedDropdown({
 						)}
 					</div>
 					{readOnly ? null : (
-						<div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
+						<div className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0">
 							{canClearSelection ? (
 								<button
 									type="button"
@@ -728,4 +755,3 @@ export function AppAdvancedDropdown({
 		</div>
 	);
 }
-

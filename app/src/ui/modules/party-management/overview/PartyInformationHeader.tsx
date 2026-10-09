@@ -8,7 +8,7 @@ import type { PartyInformationHeaderProps } from "@/app/src/types/modules/party-
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { Building2, Plus, Upload } from "lucide-react";
 import Link from "next/link";
 

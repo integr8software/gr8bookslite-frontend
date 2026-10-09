@@ -72,6 +72,7 @@ export type BillingInvoiceAccountEntry = {
 };
 
 export type BillingInvoiceFormValues = {
+	attachments: ModuleFileAttachment[];
 	accountEntries: BillingInvoiceAccountEntry[];
 	code: string;
 	name: string;
@@ -145,4 +146,6 @@ export type BillingInvoiceTotals = {
 	vatAmount: number;
 	wvatAmount: number;
 };
+
+import type { ModuleFileAttachment } from "@/app/src/types/shared/module/ModuleFileAttachmentTypes";
 

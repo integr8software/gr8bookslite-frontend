@@ -1,21 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { ClipboardList, Plus, Search } from "lucide-react";
+import { Ban, CheckCircle2, ClipboardList, FileClock, Plus, Search, Timer, XCircle } from "lucide-react";
 import {
   PurchaseOrderHref,
   PurchaseOrderTablePaginationStorageKey,
 } from "@/app/src/constants/modules/purchasing/purchase-order/PurchaseOrderConstants";
 import { usePurchaseOrderListPage } from "@/app/src/hooks/modules/purchasing/purchase-order/usePurchaseOrderListPage";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import { ModuleTableSearch, ModuleTableToolbar } from "@/app/src/ui/shared/module/module-table/ModuleTableToolbar";
 import { PurchaseOrderRecordActions } from "@/app/src/ui/modules/purchasing/purchase-order/overview/PurchaseOrderRecordActions";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function PurchaseOrderOverviewPage() {
-  const { handleConfirmDelete, handleQueryChange, isMutating, lastSyncedAt, pendingDeleteOrder, query, setPendingDeleteOrder, table } =
-    usePurchaseOrderListPage();
+  const {
+    handleConfirmDelete,
+    handleQueryChange,
+    isMutating,
+    lastSyncedAt,
+    orders,
+    pendingDeleteOrder,
+    query,
+    setPendingDeleteOrder,
+    setStatusFilter,
+    statusFilter,
+    table,
+  } = usePurchaseOrderListPage();
+  const count = (status: string) => orders.filter((order) => order.status === status).length;
 
   return (
     <section className="grid gap-5">
@@ -23,7 +36,7 @@ export function PurchaseOrderOverviewPage() {
         variant="panel"
         titleAs="h1"
         title="Purchase Order"
-        description="Prepare supplier purchase orders, amounts, references, and order entries."
+        description="Create and manage supplier purchase orders and order entries."
         eyebrow={
           <>
             <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
@@ -37,14 +50,75 @@ export function PurchaseOrderOverviewPage() {
           </Link>
         }
       />
+      <ModuleStatisticCards
+        compact
+        columns="six"
+        items={[
+          {
+            label: "Total Orders",
+            value: orders.length,
+            summary: "All purchase orders",
+            icon: ClipboardList,
+            tone: "blue",
+            isActive: statusFilter === "all",
+            onClick: () => setStatusFilter("all"),
+          },
+          {
+            label: "Draft",
+            value: count("Draft"),
+            summary: "Not yet submitted",
+            icon: FileClock,
+            tone: "slate",
+            isActive: statusFilter === "Draft",
+            onClick: () => setStatusFilter("Draft"),
+          },
+          {
+            label: "For Approval",
+            value: count("For Approval"),
+            summary: "Awaiting approval",
+            icon: Timer,
+            tone: "amber",
+            isActive: statusFilter === "For Approval",
+            onClick: () => setStatusFilter("For Approval"),
+          },
+          {
+            label: "Approved",
+            value: count("Posted"),
+            summary: "Approved purchase orders",
+            icon: CheckCircle2,
+            tone: "emerald",
+            isActive: statusFilter === "Posted",
+            onClick: () => setStatusFilter("Posted"),
+          },
+          {
+            label: "Disapproved",
+            value: count("Disapproved"),
+            summary: "Disapproved orders",
+            icon: XCircle,
+            tone: "red",
+            isActive: statusFilter === "Disapproved",
+            onClick: () => setStatusFilter("Disapproved"),
+          },
+          {
+            label: "Cancelled",
+            value: count("Cancelled"),
+            summary: "Cancelled orders",
+            icon: Ban,
+            tone: "red",
+            isActive: statusFilter === "Cancelled",
+            onClick: () => setStatusFilter("Cancelled"),
+          },
+        ]}
+      />
       <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
         <ModuleTable
           variant="embedded"
+          density="compact"
           emptyDescription="Try another PO no., supplier, project, or status."
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
           emptyTitle="No purchase orders found"
           lastSyncedAt={lastSyncedAt}
-          minWidthClassName="min-w-[74rem]"
+          minWidthClassName="min-w-[82rem]"
           paginationStorageKey={PurchaseOrderTablePaginationStorageKey}
           table={table}
           tableTitle="Purchase Orders"

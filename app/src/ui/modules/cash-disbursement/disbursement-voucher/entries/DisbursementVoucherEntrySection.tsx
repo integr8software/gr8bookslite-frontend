@@ -1,8 +1,7 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import {
   DefaultDisbursementEntryColumnWidths,
   DisbursementEntryColumnLabels,
-  DisbursementVoucherExpenseEntryView,
 } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryConstants";
 import {
   applyVoucherPartyToEntryUpdates,
@@ -10,21 +9,16 @@ import {
 import { useDisbursementVoucherEntryLookups } from "@/app/src/hooks/modules/cash-disbursement/disbursement-voucher/useDisbursementVoucherEntryLookups";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import type {
-  DisbursementEntryView,
   VoucherDataEntryProps,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryTypes";
 import type { DisbursementLineEntry } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import { DisbursementVoucherAccountingEntryTable } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherAccountingEntryTable";
 import { createDisbursementAccountingEntryColumns } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherEntryColumns";
 import { DisbursementVoucherDetailEntryTable } from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherDetailEntryTable";
-import {
-  DisbursementVoucherEntryTabs,
-  DisbursementVoucherAccountingEntryView,
-} from "@/app/src/ui/modules/cash-disbursement/disbursement-voucher/entries/DisbursementVoucherEntryTabs";
 
 export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   const {
-    canAddExpenseType,
+    canAddDisbursementType,
     canAddPartyName,
     canAddResponsibilityCenter,
     defaultAccounts,
@@ -33,7 +27,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     isMultiCheckNumber,
     isReadonly,
     onAddEntries,
-    onAddExpenseType,
+    onAddDisbursementType,
     onAddPartyName,
     onAddResponsibilityCenter,
     onClearEntries,
@@ -57,11 +51,10 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   const isDebitMemo =
     paymentTypeRecord?.type === "Debit Memo" || (paymentMethod ?? "").trim().toLowerCase().includes("debit memo");
 
-  const [entryView, setEntryView] = useState<DisbursementEntryView>(DisbursementVoucherExpenseEntryView);
   const {
     chartAccounts,
     ewtOptions,
-    expenseAccounts,
+    disbursementAccounts,
     expenseRows,
     handleAccountTitleLookupOpen,
     handleDisbursementTypeLookupOpen,
@@ -101,53 +94,83 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     };
   }, [isDebitMemo]);
 
-  const accountingColumns = useMemo(
-    () =>
-      createDisbursementAccountingEntryColumns({
-        canAddPartyName,
-        chartAccounts,
-        columnLabels: accountingColumnLabels,
-        columnWidths: DefaultDisbursementEntryColumnWidths,
-        ewtOptions,
-        isReadonly,
-        onAccountTitleLookupOpen: handleAccountTitleLookupOpen,
-        onAddPartyName,
-        onTaxLookupOpen: handleTaxLookupOpen,
-        onUpdateEntry,
-        onUpdateEntryFields,
-        partyOptions,
-        responsibilityCenterOptions,
-        taxCodes,
-        vatOptions,
-      }),
-    [
-      accountingColumnLabels,
+  const { detailColumns, accountingColumns } = useMemo(() => {
+    const columnParams = {
       canAddPartyName,
       chartAccounts,
+      columnLabels: accountingColumnLabels,
+      columnWidths: DefaultDisbursementEntryColumnWidths,
       ewtOptions,
-      handleAccountTitleLookupOpen,
-      handleTaxLookupOpen,
+      expenseAccounts: disbursementAccounts,
       isReadonly,
+      onAccountTitleLookupOpen: handleAccountTitleLookupOpen,
       onAddPartyName,
+      onTaxLookupOpen: handleTaxLookupOpen,
       onUpdateEntry,
       onUpdateEntryFields,
       partyOptions,
       responsibilityCenterOptions,
       taxCodes,
       vatOptions,
-    ],
-  );
+    };
+    return {
+      detailColumns: createDisbursementAccountingEntryColumns(columnParams),
+      accountingColumns: createDisbursementAccountingEntryColumns({ ...columnParams, isReadonly: true }),
+    };
+  }, [
+    accountingColumnLabels,
+    canAddPartyName,
+    chartAccounts,
+    ewtOptions,
+    disbursementAccounts,
+    handleAccountTitleLookupOpen,
+    handleTaxLookupOpen,
+    isReadonly,
+    onAddPartyName,
+    onUpdateEntry,
+    onUpdateEntryFields,
+    partyOptions,
+    responsibilityCenterOptions,
+    taxCodes,
+    vatOptions,
+  ]);
 
-  if (entryView === DisbursementVoucherAccountingEntryView) {
-    return (
+  return (
+    <div className="grid gap-5">
+      <DisbursementVoucherDetailEntryTable
+        accountingColumns={detailColumns}
+        canAddDisbursementType={canAddDisbursementType}
+        canAddResponsibilityCenter={canAddResponsibilityCenter}
+        errors={errors}
+        ewtOptions={ewtOptions}
+        disbursementAccounts={disbursementAccounts}
+        expenseRows={expenseRows}
+        isDebitMemo={isDebitMemo}
+        isMultiCheckNumber={isMultiCheckNumber}
+        isReadonly={isReadonly}
+        title="Disbursement Details"
+        onAddEntries={onAddEntries}
+        onAddDisbursementType={onAddDisbursementType}
+        onAddResponsibilityCenter={onAddResponsibilityCenter}
+        onClearEntries={onClearEntries}
+        onDisbursementTypeLookupOpen={handleDisbursementTypeLookupOpen}
+        onDuplicateEntry={onDuplicateEntry}
+        onInsertEntry={onInsertEntry}
+        onMoveEntry={onMoveEntry}
+        onRemoveEntry={onRemoveEntry}
+        onResponsibilityCenterLookupOpen={handleResponsibilityCenterLookupOpen}
+        onTaxLookupOpen={handleTaxLookupOpen}
+        responsibilityCenterOptions={responsibilityCenterOptions}
+        taxCodes={taxCodes}
+        updateExpenseEntryFields={updateExpenseEntryFields}
+        vatOptions={vatOptions}
+    />
       <DisbursementVoucherAccountingEntryTable
         accountingColumns={accountingColumns}
         accountingRows={entries}
         errors={errors}
-        isDebitMemo={isDebitMemo}
-        isMultiCheckNumber={isMultiCheckNumber}
-        isReadonly={isReadonly}
-        title={<DisbursementVoucherEntryTabs activeTab={entryView} onTabChange={setEntryView} />}
+        isReadonly
+        title="Accounting Entries"
         totalCredit={totalCredit}
         totalDebit={totalDebit}
         variance={variance}
@@ -157,39 +180,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         onInsertEntry={onInsertEntry}
         onMoveEntry={onMoveEntry}
         onRemoveEntry={onRemoveEntry}
-      />
-    );
-  }
-
-  return (
-    <DisbursementVoucherDetailEntryTable
-      accountingColumns={accountingColumns}
-      canAddExpenseType={canAddExpenseType}
-      canAddResponsibilityCenter={canAddResponsibilityCenter}
-      errors={errors}
-      ewtOptions={ewtOptions}
-      expenseAccounts={expenseAccounts}
-      expenseRows={expenseRows}
-      isDebitMemo={isDebitMemo}
-      isMultiCheckNumber={isMultiCheckNumber}
-      isReadonly={isReadonly}
-      title={<DisbursementVoucherEntryTabs activeTab={entryView} onTabChange={setEntryView} />}
-      onAddEntries={onAddEntries}
-      onAddExpenseType={onAddExpenseType}
-      onAddResponsibilityCenter={onAddResponsibilityCenter}
-      onClearEntries={onClearEntries}
-      onDisbursementTypeLookupOpen={handleDisbursementTypeLookupOpen}
-      onDuplicateEntry={onDuplicateEntry}
-      onInsertEntry={onInsertEntry}
-      onMoveEntry={onMoveEntry}
-      onRemoveEntry={onRemoveEntry}
-      onResponsibilityCenterLookupOpen={handleResponsibilityCenterLookupOpen}
-      onTaxLookupOpen={handleTaxLookupOpen}
-      responsibilityCenterOptions={responsibilityCenterOptions}
-      taxCodes={taxCodes}
-      updateExpenseEntryFields={updateExpenseEntryFields}
-      vatOptions={vatOptions}
     />
+    </div>
   );
 }
-

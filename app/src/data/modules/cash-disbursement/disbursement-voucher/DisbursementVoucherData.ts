@@ -18,9 +18,10 @@ import type {
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { PaymentTypeRecord } from "@/app/src/types/modules/financial-maintenance/payment-type/PaymentTypeTypes";
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
+import { getPartyDefaultVatTaxId } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
 import { DisbursementVoucherStatuses } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
-import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@/app/src/data/shared/tax/TaxData";
+import { findEwtTaxId, getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@/app/src/data/shared/tax/TaxData";
 import { formatCurrency as formatCurrencyValue, roundCurrency } from "@/app/src/utils/currency.util";
 import { parseFlexibleDate } from "@/app/src/utils/date.util";
 import { parseTaxPercent } from "@/app/src/utils/percentage.util";
@@ -479,8 +480,14 @@ export function applyMissingPartyTaxDefaultsToEntries(
     const currentEwtCode = entry.taxDetails?.ewtCode || entry.ewtCode || "";
     const nextVatCode = currentVatCode || defaultVatCode;
     const nextEwtCode = currentEwtCode || defaultEwtCode;
+    const nextAtcId = entry.atcId || findEwtTaxId(
+      taxCodes,
+      nextEwtCode,
+      !currentEwtCode || currentEwtCode === defaultEwtCode ? selectedParty.defaultPurchaseEwtTaxSourceKey : undefined,
+    ) || undefined;
+    const nextAtcTax = taxCodes.find((tax) => tax.id === String(nextAtcId ?? ""));
 
-    if (currentVatCode === nextVatCode && currentEwtCode === nextEwtCode) {
+    if (currentVatCode === nextVatCode && currentEwtCode === nextEwtCode && entry.atcId === nextAtcId) {
       return entry;
     }
 
@@ -500,7 +507,13 @@ export function applyMissingPartyTaxDefaultsToEntries(
         ? getVatRateFromCode(nextVatCode, taxCodes)
         : entry.taxRate;
     const nextVatPercent = currentVatCode ? currentVatPercent : nextVatCode ? getVatPercentFromRate(nextTaxRate) : 0;
-    const nextEwtPercent = currentEwtCode ? currentEwtPercent : nextEwtCode ? getEwtPercentFromCode(nextEwtCode, taxCodes) : 0;
+    const nextEwtPercent = currentEwtCode
+      ? currentEwtPercent
+      : nextAtcTax
+        ? parseTaxPercent(nextAtcTax.taxRate)
+        : nextEwtCode
+          ? getEwtPercentFromCode(nextEwtCode, taxCodes)
+          : 0;
 
     return {
       ...applyPartyTaxDefaults(
@@ -514,7 +527,9 @@ export function applyMissingPartyTaxDefaultsToEntries(
         nextVatPercent,
         nextEwtPercent,
       ),
+      atcId: nextAtcId || undefined,
       taxRate: nextTaxRate,
+      vatTypeId: entry.vatTypeId ?? getPartyDefaultVatTaxId(selectedParty, taxCodes),
     };
   });
 

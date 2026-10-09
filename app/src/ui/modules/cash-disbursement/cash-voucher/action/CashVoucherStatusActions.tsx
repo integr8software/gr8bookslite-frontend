@@ -1,28 +1,34 @@
 import { Ban, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
 import {
   CashVoucherStatuses,
+} from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
+import {
   canApproveCashVoucherStatus,
   canCancelCashVoucherStatus,
   canDisapproveCashVoucherStatus,
-} from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
+  canReturnToDraftCashVoucherStatus,
+  canUndoDisapprovalCashVoucherStatus,
+} from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherActionData";
 import type {
   CashVoucherTransactionRecord,
   CashVoucherRecord,
   CashVoucherStatus,
 } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
 import type { VoucherReportPreviewFormat } from "@/app/src/types/shared/reports/ReportTypes";
-import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/ModuleActionMenu";
-import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
+import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { VoucherReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { CashVoucherActionHistory } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/action/CashVoucherActionHistory";
 
 export function CashVoucherStatusActions({
+  hasApprovalSetup,
   onRequestStatusConfirmation,
   onUpdateStatus,
   onPreview,
   transaction,
   voucher,
 }: {
+  hasApprovalSetup?: boolean;
   onRequestStatusConfirmation: (status: CashVoucherStatus) => void;
   onUpdateStatus?: (status: CashVoucherStatus) => void;
   onPreview?: (format: VoucherReportPreviewFormat) => void;
@@ -30,6 +36,7 @@ export function CashVoucherStatusActions({
   voucher?: CashVoucherRecord;
 }) {
   const actions = createCashVoucherStatusActionItems({
+    hasApprovalSetup,
     onRequestStatusConfirmation,
     onUpdateStatus,
     transaction,
@@ -58,51 +65,72 @@ export function CashVoucherStatusActions({
 }
 
 function createCashVoucherStatusActionItems({
+  hasApprovalSetup,
   onRequestStatusConfirmation,
   onUpdateStatus,
   transaction,
   voucher,
 }: {
+  hasApprovalSetup?: boolean;
   onRequestStatusConfirmation: (status: CashVoucherStatus) => void;
   onUpdateStatus?: (status: CashVoucherStatus) => void;
   transaction?: CashVoucherTransactionRecord;
   voucher?: CashVoucherRecord;
 }) {
   const status = voucher?.status ?? transaction?.status ?? CashVoucherStatuses.Open;
-  const isPosted = status === CashVoucherStatuses.Posted;
-  const isDisapproved = status === CashVoucherStatuses.Disapproved;
-  const isCancelled = status === CashVoucherStatuses.Cancelled;
-  const approvalUndoStatus: CashVoucherStatus = CashVoucherStatuses.ForApproval;
-  const cancelStatus: CashVoucherStatus = isCancelled
-    ? voucher
-      ? CashVoucherStatuses.Draft
-      : CashVoucherStatuses.ForApproval
-    : CashVoucherStatuses.Cancelled;
-  const actions: ModuleActionMenuItem[] = [
-    {
-      disabled: !onUpdateStatus || !canApproveCashVoucherStatus(status),
-      icon: isPosted ? Undo2 : ThumbsUp,
-      label: isPosted ? "Undo Approved" : "Approve",
-      onSelect: () => onRequestStatusConfirmation(isPosted ? approvalUndoStatus : CashVoucherStatuses.Posted),
+  const actions: ModuleActionMenuItem[] = [];
+
+  if (canApproveCashVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: !onUpdateStatus,
+      icon: ThumbsUp,
+      label: "Approve",
+      onSelect: () => onRequestStatusConfirmation(CashVoucherStatuses.Posted),
       type: "button",
-    },
-    {
-      disabled: !onUpdateStatus || !canDisapproveCashVoucherStatus(status),
-      icon: isDisapproved ? Undo2 : ThumbsDown,
-      label: isDisapproved ? "Undo Disapproved" : "Disapprove",
-      onSelect: () => onRequestStatusConfirmation(isDisapproved ? approvalUndoStatus : CashVoucherStatuses.Disapproved),
-      tone: isDisapproved ? "default" : "danger",
+    });
+  }
+
+  if (canDisapproveCashVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: !onUpdateStatus,
+      icon: ThumbsDown,
+      label: "Disapprove",
+      tone: "danger",
+      onSelect: () => onRequestStatusConfirmation(CashVoucherStatuses.Disapproved),
       type: "button",
-    },
-    {
-      disabled: !onUpdateStatus || !canCancelCashVoucherStatus(status),
-      icon: isCancelled ? Undo2 : Ban,
-      label: isCancelled ? "Undo Cancelled" : "Cancel",
-      onSelect: () => onRequestStatusConfirmation(cancelStatus),
-      tone: isCancelled ? "default" : "warning",
+    });
+  }
+
+  if (canReturnToDraftCashVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: !onUpdateStatus,
+      icon: Undo2,
+      label: "Return to Draft",
+      onSelect: () => onRequestStatusConfirmation(CashVoucherStatuses.Draft),
       type: "button",
-    },
-  ];
+    });
+  }
+
+  if (canUndoDisapprovalCashVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      disabled: !onUpdateStatus,
+      icon: Undo2,
+      label: "Undo Disapproval",
+      onSelect: () => onRequestStatusConfirmation(CashVoucherStatuses.ForApproval),
+      type: "button",
+    });
+  }
+
+  if (canCancelCashVoucherStatus(status)) {
+    actions.push({
+      disabled: !onUpdateStatus,
+      icon: Ban,
+      label: "Cancel",
+      tone: "danger",
+      onSelect: () => onRequestStatusConfirmation(CashVoucherStatuses.Cancelled),
+      type: "button",
+    });
+  }
 
   return actions;
 }
@@ -132,7 +160,7 @@ function getStatusActionButtonClassName(action: Extract<ModuleActionMenuItem, { 
     return moduleStatusActionClassNames.cancel;
   }
 
-  if (action.label === "Undo Approved" || action.label === "Undo Disapproved" || action.label === "Undo Cancelled") {
+  if (action.label === "Return to Draft" || action.label === "Undo Disapproval") {
     return moduleStatusActionClassNames.undo;
   }
 

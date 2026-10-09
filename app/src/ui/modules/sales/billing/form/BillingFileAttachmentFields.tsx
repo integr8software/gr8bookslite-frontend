@@ -1,5 +1,5 @@
 import type { BillingAttachment } from "@/app/src/types/modules/sales/billing/BillingTypes";
-import { ModuleFileAttachmentFields } from "@/app/src/ui/shared/module/ModuleFileAttachmentFields";
+import { ModuleFileAttachmentFields } from "@/app/src/ui/shared/module/attachments/ModuleFileAttachmentFields";
 
 type BillingFileAttachmentFieldsProps = {
 	attachments: BillingAttachment[];

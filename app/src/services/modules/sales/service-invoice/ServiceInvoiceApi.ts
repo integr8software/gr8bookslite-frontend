@@ -168,6 +168,7 @@ function createFormValuesFromApi(
 	const lineEntries = invoice.details.map(mapApiServiceInvoiceDetail);
 
 	return {
+		attachments: (invoice as ServiceInvoiceResponseDto & { attachments?: ServiceInvoiceFormValues["attachments"] }).attachments ?? [],
 		accountingEntries: invoice.journalEntries.map(mapApiJournalEntry),
 		address: invoice.address ?? "",
 		billToName: invoice.billToName ?? "",
@@ -359,7 +360,8 @@ function toApiServiceInvoicePayload(
 		transactionNo: cleanOptional(values.transactionNo),
 		vatAmount: toNumber(values.vatAmount),
 		wvatAmount: toNumber(values.wvatAmount),
-	};
+		attachments: values.attachments,
+	} as CreateServiceInvoiceDto;
 }
 
 function createFormValuesFromRecord(
@@ -369,6 +371,7 @@ function createFormValuesFromRecord(
 
 	return {
 		accountingEntries: [],
+		attachments: [],
 		address: "",
 		billToName: "",
 		businessStyle: "",

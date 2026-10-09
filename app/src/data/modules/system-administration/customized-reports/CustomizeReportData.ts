@@ -10,11 +10,21 @@ import type {
   CustomizeReportSampleData as CustomizeReportSampleDataType,
   CustomizeReportTableSetup,
 } from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportTypes";
+import { DefaultTableColumns } from "@/app/src/ui/modules/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
 import { PurchaseOrderStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PurchaseOrderStandardDocumentPreset";
 import { AccountsPayableVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/AccountsPayableVoucherStandardDocumentPreset";
+import { PettyCashVoucherStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
+import { PettyCashReplenishmentStandardDocumentPreset as PettyCashReplenishmentModulePreset } from "@/app/src/data/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
+import { RevolvingFundStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/revolving-fund/RevolvingFundStandardDocumentPreset";
+import { RevolvingFundReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentStandardDocumentPreset";
+import { CashVoucherStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherStandardDocumentPreset";
 import { PettyCashReplenishmentStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
+import { CountSheetStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/CountSheetStandardDocumentPreset";
 import { DisbursementVoucherStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/DisbursementVoucherStandardDocumentPreset";
 import { SalesQuotationStandardDocumentPreset } from "@/app/src/data/modules/system-administration/customized-reports/SalesQuotationStandardDocumentPreset";
+import { CashAdvanceStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/cash-advance/CashAdvanceStandardDocumentPreset";
+import { RequestForPaymentStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/request-for-payment/RequestForPaymentStandardDocumentPreset";
+import { AdvancesToSuppliersStandardDocumentPreset } from "@/app/src/data/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersStandardDocumentPreset";
 
 export const CustomizeReportStorageKey = "gr8booksneo.customizeReport.layout.v1";
 
@@ -1388,7 +1398,11 @@ export function migratePurchaseRequestCustomizeReportFields(fields: CustomizeRep
 
     const isDuplicateDefaultBrand =
       ((field.id === "pr-values" && field.x === 606 && field.y === 27 && field.width === 142 && field.binding === "companyName") ||
-        (field.id === "pr-values-tagline" && field.x === 606 && field.y === 78 && field.width === 142 && field.binding === "companyWebsite")) &&
+        (field.id === "pr-values-tagline" &&
+          field.x === 606 &&
+          field.y === 78 &&
+          field.width === 142 &&
+          field.binding === "companyWebsite")) &&
       !field.value;
     if (isDuplicateDefaultBrand) {
       return { ...field, visible: false };
@@ -1407,8 +1421,7 @@ export function migratePurchaseRequestCustomizeReportFields(fields: CustomizeRep
     const legacyBrandingValue = legacyReferenceBranding[field.id];
     const matchesPreviousGeometry =
       previousGeometry && Object.entries(previousGeometry).every(([key, value]) => field[key as keyof CustomizeReportField] === value);
-    const matchesReferenceBranding =
-      legacyBrandingValue === undefined || (field.binding === "" && field.value === legacyBrandingValue);
+    const matchesReferenceBranding = legacyBrandingValue === undefined || (field.binding === "" && field.value === legacyBrandingValue);
     const matchesUnalignedDetailField =
       ["pr-requested-label", "pr-detail-colons"].includes(field.id) &&
       field.lineHeight === undefined &&
@@ -2287,7 +2300,8 @@ export const PurchaseOrderCustomizeReportFields: CustomizeReportField[] = [
     atEndOfReport: true,
   }),
   purchaseOrderField("po-supplier-acknowledgment", "Supplier Acknowledgment", {
-    value: "By signing this Purchase Order, the Supplier acknowledges and agrees to the terms and conditions\nstated herein and attached at the back of this document.",
+    value:
+      "By signing this Purchase Order, the Supplier acknowledges and agrees to the terms and conditions\nstated herein and attached at the back of this document.",
     type: "text",
     x: 53,
     y: 291,
@@ -2894,10 +2908,7 @@ export const PurchaseOrderCustomizeReportLines: CustomizeReportLine[] = [
   }),
 ];
 
-export function migratePurchaseOrderCustomizeReportLines(
-  lines: CustomizeReportLine[],
-  isStandardDocument = false,
-): CustomizeReportLine[] {
+export function migratePurchaseOrderCustomizeReportLines(lines: CustomizeReportLine[], isStandardDocument = false): CustomizeReportLine[] {
   const defaultLinesById = new Map(PurchaseOrderCustomizeReportLines.map((line) => [line.id, line]));
   const injectedLegacyLineIds = new Set([
     "po-header-title-divider",
@@ -3086,6 +3097,36 @@ export function getDefaultCustomizeReportLayout(reportId?: string | null): Custo
   if (reportId && ReceiptCustomizeReportModuleIds.includes(reportId as (typeof ReceiptCustomizeReportModuleIds)[number])) {
     return ReceiptCustomizeReportLayout;
   }
+  if (reportId === "cash-disbursement-disbursement-voucher") {
+    return DisbursementVoucherStandardDocumentPreset;
+  }
+  if (reportId === "cash-disbursement-cash-voucher") {
+    return CashVoucherStandardDocumentPreset;
+  }
+  if (reportId === "cash-disbursement-petty-cash-voucher") {
+    return PettyCashVoucherStandardDocumentPreset;
+  }
+  if (reportId === "cash-disbursement-petty-cash-replenishment") {
+    return PettyCashReplenishmentModulePreset;
+  }
+  if (reportId === "cash-disbursement-count-sheet" || reportId === "cash-disbursement-petty-cash-count-sheet") {
+    return CountSheetStandardDocumentPreset;
+  }
+  if (reportId === "cash-disbursement-revolving-fund") {
+    return RevolvingFundStandardDocumentPreset;
+  }
+  if (reportId === "cash-disbursement-revolving-fund-replenishment") {
+    return RevolvingFundReplenishmentStandardDocumentPreset;
+  }
+  if (reportId === "cash-disbursement-cash-advance") {
+    return CashAdvanceStandardDocumentPreset;
+  }
+  if (reportId === "cash-disbursement-request-for-payment") {
+    return RequestForPaymentStandardDocumentPreset;
+  }
+  if (reportId === "cash-disbursement-advances-to-suppliers") {
+    return AdvancesToSuppliersStandardDocumentPreset;
+  }
 
   if (reportId === PurchaseRequestReportId) {
     return PurchaseRequestCustomizeReportLayout;
@@ -3100,7 +3141,7 @@ export function getDefaultCustomizeReportLayout(reportId?: string | null): Custo
   }
 
   if (reportId === "cash-disbursement-petty-cash-replenishment") {
-    return PettyCashReplenishmentStandardDocumentPreset;
+    return PettyCashReplenishmentModulePreset;
   }
 
   return {
@@ -3152,12 +3193,76 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
     documentPrefix: "DV",
   },
   {
+    id: "cash-disbursement-cash-voucher",
+    label: "Cash Voucher",
+    moduleCode: "CV",
+    category: "Cash Disbursement",
+    reportTitle: "Cash Voucher",
+    documentPrefix: "CV",
+  },
+  {
+    id: "cash-disbursement-cash-advance",
+    label: "Cash Advance",
+    moduleCode: "CA",
+    category: "Cash Disbursement",
+    reportTitle: "Cash Advance",
+    documentPrefix: "CA",
+  },
+  {
+    id: "cash-disbursement-petty-cash-voucher",
+    label: "Petty Cash Voucher",
+    moduleCode: "PCV",
+    category: "Cash Disbursement",
+    reportTitle: "Petty Cash Voucher",
+    documentPrefix: "PCV",
+  },
+  {
     id: "cash-disbursement-petty-cash-replenishment",
     label: "Petty Cash Replenishment",
     moduleCode: "PCR",
     category: "Cash Disbursement",
     reportTitle: "Petty Cash Replenishment Report",
     documentPrefix: "PCR",
+  },
+  {
+    id: "cash-disbursement-count-sheet",
+    label: "Count Sheet",
+    moduleCode: "CS",
+    category: "Cash Disbursement",
+    reportTitle: "Count Sheet",
+    documentPrefix: "CS",
+  },
+  {
+    id: "cash-disbursement-revolving-fund",
+    label: "Revolving Fund",
+    moduleCode: "RF",
+    category: "Cash Disbursement",
+    reportTitle: "Revolving Fund Voucher",
+    documentPrefix: "RF",
+  },
+  {
+    id: "cash-disbursement-revolving-fund-replenishment",
+    label: "Revolving Fund Replenishment",
+    moduleCode: "RFR",
+    category: "Cash Disbursement",
+    reportTitle: "Revolving Fund Replenishment Report",
+    documentPrefix: "RFR",
+  },
+  {
+    id: "cash-disbursement-request-for-payment",
+    label: "Request For Payment",
+    moduleCode: "RFP",
+    category: "Cash Disbursement",
+    reportTitle: "Request For Payment",
+    documentPrefix: "RFP",
+  },
+  {
+    id: "cash-disbursement-advances-to-suppliers",
+    label: "Advances To Suppliers",
+    moduleCode: "ATS",
+    category: "Cash Disbursement",
+    reportTitle: "Advances To Suppliers",
+    documentPrefix: "ATS",
   },
   {
     id: "sales-sales-quotation",
@@ -3820,7 +3925,7 @@ export const CustomizeReportLines: CustomizeReportLine[] = [
 export const CustomizeReportPresetTemplates: CustomizeReportPresetTemplate[] = [
   {
     id: "crimson-purchase-order",
-    name: "Crimson Template",
+    name: "Default Template",
     description: "Purchase order layout with supplier, VAT summary, delivery details, and item table.",
     layout: PurchaseOrderCustomizeReportLayout,
   },
@@ -4324,7 +4429,8 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
       : template.id === "standard-document" && reportId === "accounts-payable-accounts-payable-voucher"
       ? {
           ...template,
-          description: "APV document with supplier and transaction details, expense and accounting entries, totals, approvals, and reference code.",
+          description:
+            "APV document with supplier and transaction details, expense and accounting entries, totals, approvals, and reference code.",
           layout: AccountsPayableVoucherStandardDocumentPreset,
         }
       : template.id === "standard-document" && reportId === "cash-disbursement-petty-cash-replenishment"
@@ -4333,15 +4439,22 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
           description: "Landscape replenishment report with voucher details, tax totals, signatures, and summary.",
           layout: PettyCashReplenishmentStandardDocumentPreset,
         }
-      : template.id === "standard-document" && reportId === "purchasing-purchase-order"
+      : template.id === "standard-document" && (reportId === "cash-disbursement-count-sheet" || reportId === "cash-disbursement-petty-cash-count-sheet")
       ? {
           ...template,
-          id: "standard-document",
-          name: "Standard Document",
-          description: "Purchase order document with company header, transaction details, item table, totals, approvals, and reference code.",
-          layout: PurchaseOrderStandardDocumentPreset,
+          description: "Count sheet with cash denominations, checks on hand, unreimbursed PCVs, and fund reconciliation.",
+          layout: CountSheetStandardDocumentPreset,
         }
-      : template,
+      : template.id === "standard-document" && reportId === "purchasing-purchase-order"
+        ? {
+            ...template,
+            id: "standard-document",
+            name: "Standard Document",
+            description:
+              "Purchase order document with company header, transaction details, item table, totals, approvals, and reference code.",
+            layout: PurchaseOrderStandardDocumentPreset,
+          }
+        : template,
   );
 
   const standardDocumentFirstReportIds = new Set([
@@ -4349,6 +4462,8 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
     "purchasing-purchase-order",
     "accounts-payable-accounts-payable-voucher",
     "cash-disbursement-petty-cash-replenishment",
+    "cash-disbursement-count-sheet",
+    "cash-disbursement-petty-cash-count-sheet",
     "cash-disbursement-disbursement-voucher",
   ]);
 
@@ -4390,3 +4505,33 @@ export const CustomizeReportSampleData: CustomizeReportSampleDataType = {
     },
   ],
 };
+
+
+export const CashAdvanceReportPreviewItems = [
+  {
+    lineNo: 1,
+    expenseCategory: "Travel Expense",
+    particulars: "Round trip airfare (MNL–Cebu–MNL)",
+    dateNeeded: "09/24/2026",
+    amount: "8,500.00",
+    remarks: "Client meeting",
+  },
+  {
+    lineNo: 2,
+    expenseCategory: "Accommodation",
+    particulars: "Hotel (3 nights)",
+    dateNeeded: "09/24/2026",
+    amount: "6,000.00",
+    remarks: "Sept 25–27, 2026",
+  },
+  {
+    lineNo: 3,
+    expenseCategory: "Meals & Miscellaneous",
+    particulars: "Meals and local transportation",
+    dateNeeded: "09/24/2026",
+    amount: "3,000.00",
+    remarks: "Client meeting",
+  },
+  { lineNo: 4, expenseCategory: "", particulars: "", dateNeeded: "", amount: "", remarks: "" },
+  { lineNo: 5, expenseCategory: "", particulars: "", dateNeeded: "", amount: "", remarks: "" },
+];

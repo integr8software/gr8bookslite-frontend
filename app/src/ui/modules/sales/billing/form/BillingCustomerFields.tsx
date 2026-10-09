@@ -2,15 +2,17 @@ import { BillingCurrencyOptions } from "@/app/src/data/modules/sales/billing/Bil
 import type { BillingFormValues } from "@/app/src/types/modules/sales/billing/BillingTypes";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
-import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
+import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
 import { MoneyNumberField } from "@/app/src/ui/shared/money/MoneyNumberField";
 import { FieldClassName, FieldShell, type BillingFieldUpdater } from "@/app/src/ui/modules/sales/billing/form/BillingFieldControls";
+import type { BillingDetailsSection } from "@/app/src/ui/modules/sales/billing/form/BillingContent";
 import type { AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 
 type BillingCustomerFieldsProps = {
   customerPartyOptions: AppAdvancedDropdownOption[];
   isReadonly: boolean;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
+  section: BillingDetailsSection;
   termOptions: AppAdvancedDropdownOption[];
   onUpdateField: BillingFieldUpdater<BillingFormValues>;
   values: BillingFormValues;
@@ -21,87 +23,81 @@ export function BillingCustomerFields({
   isReadonly,
   onUpdateField,
   responsibilityCenterOptions,
+  section,
   termOptions,
   values,
 }: BillingCustomerFieldsProps) {
-  return (
-    <div className="grid min-w-0 content-start gap-x-8 gap-y-3 xl:grid-cols-2 2xl:grid-cols-3">
-      <div className="grid min-w-0 content-start gap-3">
-        <FieldShell controlId="billing-name" label="Party Name" isRequired>
-          <AppAdvancedDropdown
-            id="billing-name"
-            value={values.name}
-            readOnly={isReadonly}
-            options={customerPartyOptions}
-            placeholder=""
-            searchPlaceholder="Search customer"
-            onChange={(value) => {
-              const partyName = String(value);
-              const selectedParty = customerPartyOptions.find((option) => option.value === partyName);
-
-              onUpdateField("name", partyName);
-              onUpdateField("code", selectedParty?.label ?? "");
-            }}
-          />
-        </FieldShell>
-        <FieldShell controlId="billing-address" label="Address">
-          <input
+  if (section === "customer") {
+    return (
+      <div className="grid min-w-0 gap-x-5 gap-y-3 lg:grid-cols-2">
+        <div className="grid min-w-0 content-start gap-3">
+          <FieldShell controlId="billing-name" label="Party Name" isRequired>
+            <AppLookupDropdown
+              id="billing-name"
+              value={values.name}
+              readOnly={isReadonly}
+              options={customerPartyOptions}
+              placeholder="Select Party Name"
+              searchPlaceholder="Search customer"
+              showSelectedDetails
+              onChange={(name) => {
+                const selectedParty = customerPartyOptions.find((option) => option.value === name);
+                onUpdateField("name", selectedParty?.name ?? name);
+                onUpdateField("code", String(selectedParty?.selectedDetails ?? selectedParty?.label ?? ""));
+              }}
+            />
+          </FieldShell>
+          <TextField
             id="billing-address"
+            label="Address"
             value={values.address}
             readOnly={isReadonly}
-            onChange={(event) => onUpdateField("address", event.target.value)}
-            className={FieldClassName}
+            onChange={(value) => onUpdateField("address", value)}
           />
-        </FieldShell>
-        <FieldShell controlId="billing-contact-person" label="Contact Person">
-          <input
+          <TextField
             id="billing-contact-person"
+            label="Contact Person"
             value={values.contactPerson}
             readOnly={isReadonly}
-            onChange={(event) => onUpdateField("contactPerson", event.target.value)}
-            className={FieldClassName}
+            onChange={(value) => onUpdateField("contactPerson", value)}
           />
-        </FieldShell>
-        <FieldShell controlId="billing-contact-no" label="Contact No.">
-          <input
+        </div>
+        <div className="grid min-w-0 content-start gap-3">
+          <TextField
             id="billing-contact-no"
+            label="Contact No."
             value={values.contactNo}
             readOnly={isReadonly}
-            onChange={(event) => onUpdateField("contactNo", event.target.value)}
-            className={FieldClassName}
+            onChange={(value) => onUpdateField("contactNo", value)}
           />
-        </FieldShell>
-        <FieldShell controlId="billing-project-name" label="Project Name">
-          <input
+          <TextField
             id="billing-project-name"
+            label="Project Name"
             value={values.projectName}
             readOnly={isReadonly}
-            onChange={(event) => onUpdateField("projectName", event.target.value)}
-            className={FieldClassName}
+            onChange={(value) => onUpdateField("projectName", value)}
           />
-        </FieldShell>
-        <FieldShell controlId="billing-remarks" label="Remarks">
-          <AppLimitedTextarea
-            id="billing-remarks"
-            value={values.remarks}
-            readOnly={isReadonly}
-            onChange={(event) => onUpdateField("remarks", event.target.value)}
-            className={`${FieldClassName} min-h-24 py-3`}
-            counterMode="remaining"
-            maxLength={250}
-          />
-        </FieldShell>
+        </div>
+        <div className="lg:col-span-2">
+          <FieldShell controlId="billing-remarks" label="Remarks">
+            <AppLimitedTextarea
+              id="billing-remarks"
+              value={values.remarks}
+              readOnly={isReadonly}
+              onChange={(event) => onUpdateField("remarks", event.target.value)}
+              className={`${FieldClassName} min-h-20 py-3`}
+              counterMode="remaining"
+              maxLength={250}
+            />
+          </FieldShell>
+        </div>
       </div>
+    );
+  }
+
+  return (
+    <div className="grid min-w-0 gap-x-5 gap-y-3 lg:grid-cols-2">
       <div className="grid min-w-0 content-start gap-3">
-        <FieldShell controlId="billing-code" label="Party Code">
-          <input
-            id="billing-code"
-            value={values.code}
-            readOnly
-            onChange={(event) => onUpdateField("code", event.target.value)}
-            className={FieldClassName}
-          />
-        </FieldShell>
         <FieldShell controlId="billing-terms" label="Terms of Payment">
           <AppAdvancedDropdown
             id="billing-terms"
@@ -113,40 +109,34 @@ export function BillingCustomerFields({
             onChange={(value) => onUpdateField("terms", String(value))}
           />
         </FieldShell>
-        <FieldShell controlId="billing-due-date" label="Due Date">
-          <input
-            id="billing-due-date"
-            type="date"
-            value={values.dueDate}
+        <TextField
+          id="billing-due-date"
+          label="Due Date"
+          type="date"
+          value={values.dueDate}
+          readOnly={isReadonly}
+          onChange={(value) => onUpdateField("dueDate", value)}
+        />
+        <FieldShell controlId="billing-currency" label="Currency">
+          <AppAdvancedDropdown
+            id="billing-currency"
+            className="w-full min-w-0"
+            value={values.currency}
             readOnly={isReadonly}
-            onChange={(event) => onUpdateField("dueDate", event.target.value)}
-            className={FieldClassName}
+            isClearable={false}
+            options={BillingCurrencyOptions}
+            placeholder="Currency"
+            searchPlaceholder="Search currency"
+            onChange={(value) => onUpdateField("currency", String(value))}
           />
         </FieldShell>
-        <FieldShell controlId="billing-currency" label="Currency">
-          <CurrencyExchangeRateRow
-            currencyControl={
-              <AppAdvancedDropdown
-                id="billing-currency"
-                className="w-full min-w-0"
-                value={values.currency}
-                readOnly={isReadonly}
-                isClearable={false}
-                options={BillingCurrencyOptions}
-                placeholder="Currency"
-                searchPlaceholder="Search currency"
-                onChange={(value) => onUpdateField("currency", String(value))}
-              />
-            }
-            exchangeRateControl={
-              <MoneyNumberField
-                id="billing-exchange-rate"
-                value={values.exchangeRate}
-                readOnly={isReadonly}
-                onValueChange={(value) => onUpdateField("exchangeRate", value)}
-                className={`${FieldClassName} text-right tabular-nums`}
-              />
-            }
+        <FieldShell controlId="billing-exchange-rate" label="Exchange Rate">
+          <MoneyNumberField
+            id="billing-exchange-rate"
+            value={values.exchangeRate}
+            readOnly={isReadonly}
+            onValueChange={(value) => onUpdateField("exchangeRate", value)}
+            className={`${FieldClassName} text-right tabular-nums`}
           />
         </FieldShell>
         <FieldShell controlId="billing-res-center" label="Responsibility Center">
@@ -163,52 +153,70 @@ export function BillingCustomerFields({
       </div>
       <div className="grid min-w-0 content-start gap-3">
         <FieldShell controlId="billing-invoice-no" label="Billing No.">
-          <input
-            id="billing-invoice-no"
-            value={values.invoiceNo}
-            readOnly
-            onChange={(event) => onUpdateField("invoiceNo", event.target.value)}
-            className={FieldClassName}
-          />
+          <input id="billing-invoice-no" value={values.invoiceNo} readOnly className={FieldClassName} />
         </FieldShell>
-        <FieldShell controlId="billing-document-date" label="Billing Date" isRequired>
-          <input
-            id="billing-document-date"
-            type="date"
-            value={values.documentDate}
-            readOnly={isReadonly}
-            onChange={(event) => onUpdateField("documentDate", event.target.value)}
-            className={FieldClassName}
-          />
-        </FieldShell>
-        <FieldShell controlId="billing-so-no" label="SQ No.">
-          <input
-            id="billing-so-no"
-            value={values.soNo}
-            readOnly={isReadonly}
-            onChange={(event) => onUpdateField("soNo", event.target.value)}
-            className={FieldClassName}
-          />
-        </FieldShell>
-        <FieldShell controlId="billing-customer-po-no" label="Customer PO Number">
-          <input
-            id="billing-customer-po-no"
-            value={values.poNo}
-            readOnly={isReadonly}
-            onChange={(event) => onUpdateField("poNo", event.target.value)}
-            className={FieldClassName}
-          />
-        </FieldShell>
-        <FieldShell controlId="billing-sales-personnel" label="Sales Personnel">
-          <input
-            id="billing-sales-personnel"
-            value={values.teamAssigned}
-            readOnly={isReadonly}
-            onChange={(event) => onUpdateField("teamAssigned", event.target.value)}
-            className={FieldClassName}
-          />
-        </FieldShell>
+        <TextField
+          id="billing-document-date"
+          label="Billing Date"
+          type="date"
+          isRequired
+          value={values.documentDate}
+          readOnly={isReadonly}
+          onChange={(value) => onUpdateField("documentDate", value)}
+        />
+        <TextField
+          id="billing-so-no"
+          label="SQ No."
+          value={values.soNo}
+          readOnly={isReadonly}
+          onChange={(value) => onUpdateField("soNo", value)}
+        />
+        <TextField
+          id="billing-customer-po-no"
+          label="Customer PO Number"
+          value={values.poNo}
+          readOnly={isReadonly}
+          onChange={(value) => onUpdateField("poNo", value)}
+        />
+        <TextField
+          id="billing-sales-personnel"
+          label="Sales Personnel"
+          value={values.teamAssigned}
+          readOnly={isReadonly}
+          onChange={(value) => onUpdateField("teamAssigned", value)}
+        />
       </div>
     </div>
+  );
+}
+
+function TextField({
+  id,
+  isRequired = false,
+  label,
+  onChange,
+  readOnly,
+  type = "text",
+  value,
+}: {
+  id: string;
+  isRequired?: boolean;
+  label: string;
+  onChange: (value: string) => void;
+  readOnly: boolean;
+  type?: "date" | "text";
+  value: string;
+}) {
+  return (
+    <FieldShell controlId={id} label={label} isRequired={isRequired}>
+      <input
+        id={id}
+        type={type}
+        value={value}
+        readOnly={readOnly}
+        onChange={(event) => onChange(event.target.value)}
+        className={FieldClassName}
+      />
+    </FieldShell>
   );
 }

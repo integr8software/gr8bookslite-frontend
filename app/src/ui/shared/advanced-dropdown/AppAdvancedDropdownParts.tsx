@@ -10,7 +10,7 @@ import type {
 	AppAdvancedDropdownOption,
 	AppAdvancedDropdownOptionView,
 } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import {
 	getOptionClassName,
 	getOptionIndentStyle,
@@ -240,10 +240,12 @@ export function SelectionChip({
 }
 
 export function SelectedSingle({
+	centerContent = false,
 	disabled,
 	option,
 	showDetails,
 }: {
+	centerContent?: boolean;
 	disabled: boolean;
 	option: AppAdvancedDropdownOption;
 	showDetails: boolean;
@@ -251,7 +253,7 @@ export function SelectedSingle({
 	const detailText = option.selectedDetails ?? option.label ?? option.description;
 
 	return (
-		<span className="flex min-w-0 items-center gap-2 px-0.5">
+		<span className={joinClasses("flex min-w-0 items-center gap-2 px-0.5", centerContent && "w-full justify-center text-center")}>
 			<span
 				className={joinClasses("truncate text-sm text-darknavy", disabled && "text-darknavy/45")}
 			>

@@ -40,6 +40,7 @@ import {
 } from "@/app/src/ui/modules/purchasing/shared/PurchasingAccountingEntryColumns";
 
 type PurchaseOrderEntrySectionProps = {
+	tab?: PurchasingEntryTab;
   accountingRows: PurchaseOrderAccountingEntry[];
   error?: string;
   itemDescriptionOptions: ItemRecord[];
@@ -54,6 +55,7 @@ type PurchaseOrderEntrySectionProps = {
 };
 
 export function PurchaseOrderEntrySection({
+	tab = "details",
   accountingRows,
   error,
   itemDescriptionOptions,
@@ -66,7 +68,7 @@ export function PurchaseOrderEntrySection({
   rows,
   serviceDescriptionOptions,
 }: PurchaseOrderEntrySectionProps) {
-  const [activeTab] = useState<PurchasingEntryTab>("details");
+  const activeTab = tab;
   const [lineColumnIdsByPurchaseType, setLineColumnIdsByPurchaseType] = useState<Record<string, string[]>>({});
   const purchaseTypeKey = purchaseType.toLowerCase();
   const sourceHiddenColumnId = copyFromSource === "Purchase Request" ? "canvassNo" : copyFromSource === "Canvass" ? "linePrNo" : "";
@@ -98,6 +100,18 @@ export function PurchaseOrderEntrySection({
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const atcOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
   const totals = useMemo(() => getPurchaseOrderTotals({ items: rows }), [rows]);
+  const quantityTotals = useMemo(
+    () =>
+      rows.reduce(
+        (current, row) => ({
+          poQuantity: current.poQuantity + (Number(row.quantity) || 0),
+          prQuantity: current.prQuantity + (Number(row.prQuantity) || 0),
+        }),
+        { poQuantity: 0, prQuantity: 0 },
+      ),
+    [rows],
+  );
+  const weightedAveragePrice = quantityTotals.poQuantity > 0 ? totals.grossAmount / quantityTotals.poQuantity : 0;
   const allColumns = useMemo<ModuleDataEntryColumn<PurchaseOrderItem>[]>(
     () =>
       createPurchaseOrderLineColumns(
@@ -139,6 +153,7 @@ export function PurchaseOrderEntrySection({
   if (activeTab === "accounting") {
     return (
       <ModuleDataEntry
+        isSquare
         columns={visibleAccountingColumns}
         columnOptions={createAccountingColumnOptions(accountingColumns, visibleAccountingColumnIds)}
         description=""
@@ -262,21 +277,25 @@ export function PurchaseOrderEntrySection({
   return (
     <section className="grid gap-3">
       <ModuleDataEntry
+        isSquare
         columns={columns}
         columnOptions={columnOptions}
         description=""
-        emptyRowLabel="purchase order line"
+        emptyRowLabel="purchase order row"
         error={error}
         exportOptions={[...EntryExportOptions]}
         isDraggable
         isReadonly={isReadonly}
         rows={rows}
         summaryCells={{
+          cost: formatPurchaseOrderAmount(weightedAveragePrice),
           ewt: formatPurchaseOrderAmount(totals.ewtAmount),
           discountAmount: formatPurchaseOrderAmount(totals.discountAmount),
           grossAmount: formatPurchaseOrderAmount(totals.grossAmount),
           netAmount: formatPurchaseOrderAmount(totals.netAmount),
           netOfVatAmount: formatPurchaseOrderAmount(totals.netOfVatAmount),
+          prQuantity: formatPurchaseOrderAmount(quantityTotals.prQuantity),
+          quantity: formatPurchaseOrderAmount(quantityTotals.poQuantity),
           vatAmount: formatPurchaseOrderAmount(totals.vatAmount),
         }}
         summaryRowHeader="Totals"
@@ -290,6 +309,13 @@ export function PurchaseOrderEntrySection({
         onInsertRow={insertRow}
         onMoveRow={moveRow}
         onRemoveRow={removeRow}
+        onResetColumns={() =>
+          setLineColumnIdsByPurchaseType((current) => {
+            const next = { ...current };
+            delete next[purchaseTypeKey];
+            return next;
+          })
+        }
         onToggleColumnVisibility={(columnId, isVisible) =>
           setLineColumnIdsByPurchaseType((current) => ({
             ...current,

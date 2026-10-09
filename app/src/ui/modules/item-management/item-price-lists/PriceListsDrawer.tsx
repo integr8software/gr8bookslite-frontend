@@ -8,8 +8,8 @@ import {
 } from "@/app/src/constants/modules/item-management/item-price-lists/PriceListsConstants";
 import { createPriceListFormValues } from "@/app/src/data/modules/item-management/item-price-lists/PriceListsData";
 import type { PriceListDrawerState, PriceListFormValues } from "@/app/src/types/modules/item-management/item-price-lists/PriceListsTypes";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
-import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
+import { moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { AppSwitch } from "@/app/src/ui/shared/app/AppSwitch";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";
 import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@/app/src/utils/status.util";

@@ -29,7 +29,7 @@ import {
 import { MasterBirReportPeriodLabels } from "@/app/src/constants/master/bir-reports/MasterBirReportConstants";
 import { useMasterBirReportsPage } from "@/app/src/hooks/master/bir-reports/useMasterBirReportsPage";
 import type { MasterBirReportPeriod, MasterBirReportSort, MasterBirReportView } from "@/app/src/types/master/bir-reports/MasterBirReportTypes";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 const Money = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", maximumFractionDigits: 0 });
 

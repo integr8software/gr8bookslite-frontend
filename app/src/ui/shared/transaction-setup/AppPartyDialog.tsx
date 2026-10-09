@@ -581,7 +581,7 @@ function createDialogInitialValues(
 function createNextPartyCode(records: PartyInformationRecord[]) {
   const nextNumber = records.length + 1;
 
-  return `PTY-${nextNumber.toString().padStart(4, "0")}`;
+  return `PM${nextNumber.toString().padStart(6, "0")}`;
 }
 
 function copyAddressValues(addresses: PartyAddress[], sourceAddressId: string, targetAddressId: string) {

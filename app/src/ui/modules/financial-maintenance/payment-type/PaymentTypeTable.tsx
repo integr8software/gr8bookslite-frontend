@@ -36,6 +36,7 @@ export function PaymentTypeTable({
   return (
     <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
       <ModuleTable
+        density="compact"
         variant="embedded"
         emptyDescription="Add a payment type to start managing payment methods for voucher workflows."
         emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}

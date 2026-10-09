@@ -16,9 +16,9 @@ import {
   TextField,
 } from "@/app/src/ui/modules/purchasing/canvass-form/form/CanvassFormFieldControls";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
-import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
 import { MoneyNumberField } from "@/app/src/ui/shared/money/MoneyNumberField";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 type CanvassFormRequestFieldsProps = {
   isReadonly: boolean;
@@ -28,7 +28,8 @@ type CanvassFormRequestFieldsProps = {
 
 export function CanvassFormRequestFields({ isReadonly, onUpdateField, values }: CanvassFormRequestFieldsProps) {
   return (
-    <div className="grid min-w-0 gap-5 xl:grid-cols-2 2xl:grid-cols-3">
+    <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+      <ModuleSection number={1} title="Request Information">
       <div className="grid min-w-0 content-start gap-4">
         <TextField
           id="canvass-form-requested-by"
@@ -52,19 +53,11 @@ export function CanvassFormRequestFields({ isReadonly, onUpdateField, values }: 
           value={values.projectName}
           onChange={(value) => onUpdateField("projectName", value)}
         />
-        <FieldShell controlId="canvass-form-remarks" label="Remarks">
-          <AppLimitedTextarea
-            id="canvass-form-remarks"
-            readOnly={isReadonly}
-            value={values.remarks ?? ""}
-            onChange={(event) => onUpdateField("remarks", event.target.value)}
-            className={`${FieldClassName} min-h-24 resize-none py-3`}
-            counterMode="remaining"
-            maxLength={250}
-          />
-        </FieldShell>
       </div>
+      </ModuleSection>
 
+      <ModuleSection number={2} title="Canvass Information">
+      <div className="grid min-w-0 gap-4 md:grid-cols-2">
       <div className="grid min-w-0 content-start gap-4">
         <SelectField
           id="canvass-form-purchase-type"
@@ -159,6 +152,8 @@ export function CanvassFormRequestFields({ isReadonly, onUpdateField, values }: 
           />
         ) : null}
       </div>
+      </div>
+      </ModuleSection>
     </div>
   );
 }

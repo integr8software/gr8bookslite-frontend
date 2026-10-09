@@ -11,7 +11,7 @@ import {
 import { createPortal } from "react-dom";
 import type { Table } from "@tanstack/react-table";
 import { Check, Download, FileDown, FileSpreadsheet, FileText } from "lucide-react";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import { createCsv } from "@/app/src/ui/shared/module/module-table/ModuleTableExportCsv";
 import { downloadBlob } from "@/app/src/ui/shared/module/module-table/ModuleTableExportDownload";
 import { createXlsxWorkbook } from "@/app/src/ui/shared/module/module-table/ModuleTableExportExcel";

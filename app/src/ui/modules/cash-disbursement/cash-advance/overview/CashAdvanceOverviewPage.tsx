@@ -15,13 +15,15 @@ import {
 import { CashAdvanceRecordActions } from "@/app/src/ui/modules/cash-disbursement/cash-advance/overview/CashAdvanceRecordActions";
 import { CashAdvanceTableToolbar } from "@/app/src/ui/modules/cash-disbursement/cash-advance/overview/CashAdvanceTableToolbar";
 import { renderCashAdvanceTableCell } from "@/app/src/ui/modules/cash-disbursement/cash-advance/overview/CashAdvanceTableCell";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import { getColumnMetaClassName, joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 
 export function CashAdvanceOverviewPage() {
-  const { entries, isLoading, lastSyncedAt, refreshRecords, updateEntryStatus } = useCashAdvanceStore();
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("CA");
+  const { deleteEntry, entries, isLoading, lastSyncedAt, refreshRecords, updateEntryStatus } = useCashAdvanceStore();
   const tableState = useCashAdvanceTable(entries);
 
   return (
@@ -49,12 +51,13 @@ export function CashAdvanceOverviewPage() {
         }
       />
 
-      <ModuleStatisticCards className="2xl:grid-cols-6" isLoading={isLoading} items={tableState.statisticCards} />
+      <ModuleStatisticCards compact columns="six" isLoading={isLoading} items={tableState.statisticCards} />
 
       <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm" data-spotlight-id="maintenance-table">
         <ModuleTable
           variant="embedded"
-          emptyDescription="Try another Cash Advance No., remarks, date range, amount range, or status."
+          density="compact"
+          emptyDescription="Try another CA no., remarks, date range, amount range, or status."
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
           emptyTitle="No Cash Advance Transaction Found"
           minWidthClassName={getTransactionOverviewTableMinWidthClassName(tableState.table.getVisibleLeafColumns().length)}
@@ -71,7 +74,12 @@ export function CashAdvanceOverviewPage() {
               {row.getVisibleCells().map((cell) => (
                 <td key={cell.id} className={joinClasses("px-4 py-4 align-middle text-sm text-darknavy", getColumnMetaClassName(cell.column.columnDef.meta))}>
                   {renderCashAdvanceTableCell(cell.column.id, row.original, () => (
-                    <CashAdvanceRecordActions record={row.original} onUpdateStatus={updateEntryStatus} />
+                    <CashAdvanceRecordActions
+                      hasApprovalSetup={hasApprovalSetup}
+                      record={row.original}
+                      onUpdateStatus={updateEntryStatus}
+                      onDeleteRecord={deleteEntry}
+                    />
                   )) ?? flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}

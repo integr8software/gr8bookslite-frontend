@@ -18,20 +18,19 @@ import type {
   TransactionAttachment,
   TransactionAttachmentPurpose,
 } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
-import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
+import { joinClasses, moduleAccentClassNames } from "@/app/src/ui/shared/module/module-table/utils";
 import { formatFileSize } from "@/app/src/utils/file.util";
 import { extractOcrDocumentApi } from "@/app/src/services/ocr/OcrApi";
 import { OcrReviewDialog } from "@/app/src/ui/shared/transaction-setup/OcrReviewDialog";
 import toast from "react-hot-toast";
 
-type TransactionFileAttachmentFieldsProps<
-  TAttachment extends TransactionAttachment = TransactionAttachment,
-> = {
+type TransactionFileAttachmentFieldsProps<TAttachment extends TransactionAttachment = TransactionAttachment> = {
   attachments: TAttachment[];
   inputId: string;
   inputName: string;
   isReadonly: boolean;
   uploadTitle: string;
+  compact?: boolean;
   enableOcr?: boolean;
   moduleCode?: string;
   onAttachmentsChange: (attachments: TAttachment[]) => void;
@@ -40,47 +39,41 @@ type TransactionFileAttachmentFieldsProps<
 
 const PURPOSE_OCR: TransactionAttachmentPurpose = "ocr";
 const PURPOSE_SUPPORTING: TransactionAttachmentPurpose = "supporting";
-const OCR_SUPPORTED_MIME_TYPES = new Set([
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-]);
+const OCR_SUPPORTED_MIME_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"]);
 const OCR_SUPPORTED_EXTENSIONS = new Set(["pdf", "jpg", "jpeg", "png"]);
 
-export function TransactionFileAttachmentFields<
-  TAttachment extends TransactionAttachment = TransactionAttachment,
->({
+export function TransactionFileAttachmentFields<TAttachment extends TransactionAttachment = TransactionAttachment>({
   attachments,
   inputId,
   inputName,
   isReadonly,
   uploadTitle,
+  compact = false,
   enableOcr = false,
   moduleCode = "",
   onAttachmentsChange,
   onOcrApply,
 }: TransactionFileAttachmentFieldsProps<TAttachment>) {
-  const [uploadPurpose, setUploadPurpose] = useState<TransactionAttachmentPurpose>(
-    enableOcr ? PURPOSE_OCR : PURPOSE_SUPPORTING,
-  );
-  const [selectedReviewAttachment, setSelectedReviewAttachment] =
-    useState<TransactionAttachment | null>(null);
+  const [uploadPurpose, setUploadPurpose] = useState<TransactionAttachmentPurpose>(enableOcr ? PURPOSE_OCR : PURPOSE_SUPPORTING);
+  const [selectedReviewAttachment, setSelectedReviewAttachment] = useState<TransactionAttachment | null>(null);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
 
   const attachmentsRef = useRef<TAttachment[]>(attachments);
   useEffect(() => {
-    attachmentsRef.current = attachments;
+    attachmentsRef.current = attachments.map((attachment) => {
+      const transientAttachment = attachmentsRef.current.find((current) => current.id === attachment.id);
+      return transientAttachment?.file
+        ? ({ ...transientAttachment, ...attachment, file: transientAttachment.file } as TAttachment)
+        : attachment;
+    });
   }, [attachments]);
 
   function updateAttachments(newAttachments: TAttachment[]) {
     attachmentsRef.current = newAttachments;
-    onAttachmentsChange(newAttachments);
+    onAttachmentsChange(newAttachments.map(toPersistedAttachment));
   }
 
-  async function processOcrScan(
-    attachmentToScan: TAttachment,
-    fileObj: File,
-  ) {
+  async function processOcrScan(attachmentToScan: TAttachment, fileObj: File) {
     if (!moduleCode) {
       return;
     }
@@ -95,9 +88,7 @@ export function TransactionFileAttachmentFields<
         if (att.id !== attachmentToScan.id) return att;
         return {
           ...att,
-          status: (result.reviewRequired || result.status === "WARNING"
-            ? "needs_review"
-            : "scanned") as TAttachment["status"],
+          status: (result.reviewRequired || result.status === "WARNING" ? "needs_review" : "scanned") as TAttachment["status"],
           ocrResult: result,
           overallConfidence: result.overallConfidence,
           errorMessage: undefined,
@@ -111,8 +102,7 @@ export function TransactionFileAttachmentFields<
         onOcrApply(updated);
       }
     } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : "Failed to extract document via OCR.";
+      const message = error instanceof Error ? error.message : "Failed to extract document via OCR.";
 
       const updated = attachmentsRef.current.map((att) => {
         if (att.id !== attachmentToScan.id) return att;
@@ -134,12 +124,8 @@ export function TransactionFileAttachmentFields<
     }
 
     const isOcrUpload = enableOcr && uploadPurpose === PURPOSE_OCR;
-    const acceptedFiles = isOcrUpload
-      ? files.filter(isSupportedOcrFile)
-      : files;
-    const unsupportedFiles = isOcrUpload
-      ? files.filter((file) => !isSupportedOcrFile(file))
-      : [];
+    const acceptedFiles = isOcrUpload ? files.filter(isSupportedOcrFile) : files;
+    const unsupportedFiles = isOcrUpload ? files.filter((file) => !isSupportedOcrFile(file)) : [];
 
     if (unsupportedFiles.length > 0) {
       const unsupportedNames = unsupportedFiles.map((file) => file.name).join(", ");
@@ -154,33 +140,38 @@ export function TransactionFileAttachmentFields<
       return;
     }
 
-    const nextAttachments = (await Promise.all(
-      acceptedFiles.map(async (file) => ({
-        dataUrl: await readFileAsDataUrl(file),
-        id: `${file.name}-${file.lastModified}-${file.size}-${Math.random().toString(36).slice(2, 8)}`,
-        lastModified: file.lastModified,
-        name: file.name,
-        size: file.size,
-        type: file.type,
-        purpose: enableOcr ? uploadPurpose : PURPOSE_SUPPORTING,
-        status: enableOcr && uploadPurpose === PURPOSE_OCR ? "scanning" : undefined,
-        file,
-      })),
-    )) as TAttachment[];
+    try {
+      const nextAttachments = (await Promise.all(
+        acceptedFiles.map(async (file) => ({
+          dataUrl: await readFileAsDataUrl(file),
+          id: `${file.name}-${file.lastModified}-${file.size}-${Math.random().toString(36).slice(2, 8)}`,
+          lastModified: file.lastModified,
+          name: file.name,
+          size: file.size,
+          type: file.type,
+          purpose: enableOcr ? uploadPurpose : PURPOSE_SUPPORTING,
+          status: enableOcr && uploadPurpose === PURPOSE_OCR ? "scanning" : undefined,
+          file,
+        })),
+      )) as TAttachment[];
 
-    const initialCombined = [...attachmentsRef.current, ...nextAttachments];
-    updateAttachments(initialCombined);
-    if (input) input.value = "";
+      const initialCombined = [...attachmentsRef.current, ...nextAttachments];
+      updateAttachments(initialCombined);
+      if (input) input.value = "";
 
-    // If OCR is enabled and purpose is 'ocr', trigger scan for each new file concurrently
-    if (enableOcr && uploadPurpose === PURPOSE_OCR && moduleCode) {
-      await Promise.all(
-        nextAttachments.map(async (newAtt) => {
-          if (newAtt.file) {
-            await processOcrScan(newAtt, newAtt.file);
-          }
-        }),
-      );
+      // If OCR is enabled and purpose is 'ocr', trigger scan for each new file concurrently
+      if (enableOcr && uploadPurpose === PURPOSE_OCR && moduleCode) {
+        await Promise.all(
+          nextAttachments.map(async (newAtt) => {
+            if (newAtt.file) {
+              await processOcrScan(newAtt, newAtt.file);
+            }
+          }),
+        );
+      }
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Unable to attach the selected file.";
+      toast.error(message);
     }
   }
 
@@ -243,15 +234,18 @@ export function TransactionFileAttachmentFields<
   }
 
   return (
-    <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
-      <div className="space-y-4">
+    <section
+      className={joinClasses(
+        "min-w-0 font-sans",
+        compact ? "" : "rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5",
+      )}
+    >
+      <div className={compact ? "space-y-3" : "space-y-4"}>
         {/* Purpose selection when OCR is enabled */}
         {enableOcr && !isReadonly ? (
-          <div className="rounded-lg border border-darknavy/10 bg-offwhite/40 p-3">
+          <div className={joinClasses("rounded-lg bg-offwhite/40", compact ? "p-2" : "border border-darknavy/10 p-3")}>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <span className="text-xs font-bold text-darknavy uppercase tracking-wider">
-                Upload Purpose
-              </span>
+              <span className="text-xs font-bold text-darknavy uppercase tracking-wider">Upload Purpose</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -259,7 +253,7 @@ export function TransactionFileAttachmentFields<
                   className={joinClasses(
                     "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition",
                     uploadPurpose === PURPOSE_OCR
-                      ? "bg-skyblue text-white shadow-xs"
+                      ? moduleAccentClassNames.button
                       : "border border-darknavy/10 bg-white text-darknavy/70 hover:bg-offwhite",
                   )}
                 >
@@ -272,7 +266,7 @@ export function TransactionFileAttachmentFields<
                   className={joinClasses(
                     "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition",
                     uploadPurpose === PURPOSE_SUPPORTING
-                      ? "bg-darknavy text-white shadow-xs"
+                      ? moduleAccentClassNames.button
                       : "border border-darknavy/10 bg-white text-darknavy/70 hover:bg-offwhite",
                   )}
                 >
@@ -296,7 +290,8 @@ export function TransactionFileAttachmentFields<
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           className={joinClasses(
-            "flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-5 text-center transition",
+            "flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-darknavy/20 bg-offwhite/35 text-center transition",
+            compact ? "min-h-20 gap-1 p-3" : "min-h-28 gap-2 p-5",
             isReadonly
               ? "cursor-not-allowed border-darknavy/20 bg-offwhite/35 opacity-60"
               : isDraggingFiles
@@ -304,19 +299,22 @@ export function TransactionFileAttachmentFields<
                 : "border-darknavy/20 bg-offwhite/35 hover:border-skyblue/55 hover:bg-skyblue/5",
           )}
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-skyblue/10 text-skyblue">
+          <span
+            className={joinClasses(
+              "flex items-center justify-center rounded-full bg-skyblue/10 text-skyblue",
+              compact ? "h-7 w-7" : "h-10 w-10",
+            )}
+          >
             {enableOcr && uploadPurpose === PURPOSE_OCR ? (
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
+              <Sparkles className={compact ? "h-4 w-4" : "h-5 w-5"} aria-hidden="true" />
             ) : (
-              <Upload className="h-5 w-5" aria-hidden="true" />
+              <Upload className={compact ? "h-4 w-4" : "h-5 w-5"} aria-hidden="true" />
             )}
           </span>
-          <span className="text-sm font-semibold text-darknavy">
-            {enableOcr && uploadPurpose === PURPOSE_OCR
-              ? "Upload Document for OCR Extraction"
-              : uploadTitle}
+          <span className={joinClasses("font-semibold text-darknavy", compact ? "text-xs" : "text-sm")}>
+            {enableOcr && uploadPurpose === PURPOSE_OCR ? "Upload Document for OCR Extraction" : uploadTitle}
           </span>
-          <span className="text-xs text-darknavy/55">
+          <span className={joinClasses("text-darknavy/55", compact ? "text-[10px]" : "text-xs")}>
             {isDraggingFiles
               ? "Drop files to add them"
               : enableOcr && uploadPurpose === PURPOSE_OCR
@@ -328,20 +326,21 @@ export function TransactionFileAttachmentFields<
             name={inputName}
             type="file"
             multiple
-            accept={
-              enableOcr && uploadPurpose === PURPOSE_OCR
-                ? "application/pdf,image/jpeg,image/png"
-                : undefined
-            }
+            accept={enableOcr && uploadPurpose === PURPOSE_OCR ? "application/pdf,image/jpeg,image/png" : undefined}
             disabled={isReadonly}
-            className="sr-only"
+            className="fixed left-0 top-0 h-px w-px opacity-0"
             onChange={handleFileChange}
           />
         </label>
 
         {/* Attachments List */}
-        <div className="rounded-lg border border-darknavy/10">
-          <div className="flex items-center justify-between border-b border-darknavy/10 px-4 py-3 text-sm font-semibold text-darknavy">
+        <div className={compact ? "" : "rounded-lg border border-darknavy/10"}>
+          <div
+            className={joinClasses(
+              "flex items-center justify-between border-b border-darknavy/10 font-semibold text-darknavy",
+              compact ? "px-3 py-2 text-xs" : "px-4 py-3 text-sm",
+            )}
+          >
             <div className="flex items-center gap-2">
               <Paperclip className="h-4 w-4 text-skyblue" aria-hidden="true" />
               Attachments
@@ -351,13 +350,9 @@ export function TransactionFileAttachmentFields<
             </div>
             {enableOcr && attachments.some((a) => a.purpose === PURPOSE_OCR) ? (
               <div className="flex items-center gap-2 text-xs font-normal text-darknavy/60">
-                <span>
-                  OCR Docs: {attachments.filter((a) => a.purpose === PURPOSE_OCR).length}
-                </span>
+                <span>OCR Docs: {attachments.filter((a) => a.purpose === PURPOSE_OCR).length}</span>
                 <span>•</span>
-                <span>
-                  Supporting: {attachments.filter((a) => a.purpose !== PURPOSE_OCR).length}
-                </span>
+                <span>Supporting: {attachments.filter((a) => a.purpose !== PURPOSE_OCR).length}</span>
               </div>
             ) : null}
           </div>
@@ -372,10 +367,7 @@ export function TransactionFileAttachmentFields<
                 const isScanned = attachment.status === "scanned";
 
                 return (
-                  <li
-                    key={attachment.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3"
-                  >
+                  <li key={attachment.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-offwhite text-darknavy/70">
                         {isOcr ? (
@@ -386,16 +378,12 @@ export function TransactionFileAttachmentFields<
                       </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="truncate text-sm font-medium text-darknavy">
-                            {attachment.name}
-                          </p>
+                          <p className="truncate text-sm font-medium text-darknavy">{attachment.name}</p>
                           {/* Purpose Badge */}
                           <span
                             className={joinClasses(
                               "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
-                              isOcr
-                                ? "bg-sky-100 text-sky-800"
-                                : "bg-slate-100 text-slate-700",
+                              isOcr ? "bg-sky-100 text-sky-800" : "bg-slate-100 text-slate-700",
                             )}
                           >
                             {isOcr ? "OCR Document" : "Supporting"}
@@ -415,9 +403,7 @@ export function TransactionFileAttachmentFields<
                                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
                                   <CheckCircle className="h-3 w-3" />
                                   Scanned
-                                  {attachment.overallConfidence
-                                    ? ` (${attachment.overallConfidence.toFixed(0)}%)`
-                                    : ""}
+                                  {formatConfidence(attachment.overallConfidence)}
                                 </span>
                               ) : null}
 
@@ -425,9 +411,7 @@ export function TransactionFileAttachmentFields<
                                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
                                   <AlertTriangle className="h-3 w-3" />
                                   Needs Review
-                                  {attachment.overallConfidence
-                                    ? ` (${attachment.overallConfidence.toFixed(0)}%)`
-                                    : ""}
+                                  {formatConfidence(attachment.overallConfidence)}
                                 </span>
                               ) : null}
 
@@ -446,9 +430,7 @@ export function TransactionFileAttachmentFields<
                           {attachment.type ? ` - ${attachment.type}` : ""}
                         </p>
                         {isFailed && attachment.errorMessage ? (
-                          <p className="text-xs text-red-600 mt-0.5">
-                            {attachment.errorMessage}
-                          </p>
+                          <p className="text-xs text-red-600 mt-0.5">{attachment.errorMessage}</p>
                         ) : null}
                       </div>
                     </div>
@@ -508,9 +490,7 @@ export function TransactionFileAttachmentFields<
               })}
             </ul>
           ) : (
-            <p className="px-4 py-5 text-sm text-darknavy/55">
-              No files attached yet.
-            </p>
+            <p className={joinClasses("text-darknavy/55", compact ? "px-3 py-3 text-xs" : "px-4 py-5 text-sm")}>No files attached yet.</p>
           )}
         </div>
       </div>
@@ -523,6 +503,15 @@ export function TransactionFileAttachmentFields<
       />
     </section>
   );
+}
+
+function toPersistedAttachment<TAttachment extends TransactionAttachment>(attachment: TAttachment) {
+  const { file: _file, ...persistedAttachment } = attachment;
+  if (attachment.file) {
+    const { dataUrl: _dataUrl, ...metadataOnlyAttachment } = persistedAttachment;
+    return metadataOnlyAttachment as TAttachment;
+  }
+  return persistedAttachment as TAttachment;
 }
 
 function formatAttachmentSizeLabel(attachment: TransactionAttachment) {
@@ -541,6 +530,10 @@ function isSupportedOcrFile(file: File) {
 
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
   return OCR_SUPPORTED_EXTENSIONS.has(extension);
+}
+
+function formatConfidence(value: number | undefined) {
+  return typeof value === "number" && Number.isFinite(value) ? ` (${value.toFixed(0)}%)` : "";
 }
 
 function readFileAsDataUrl(file: File) {

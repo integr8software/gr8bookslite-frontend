@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "@/app/src/utils/error.util";
 import {
   createBlankCashVoucherLineEntry,
   createTaxDetails,
@@ -24,16 +25,15 @@ import {
   syncCashVoucherLineEntryTaxDetails,
 } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherAccountingEntryData";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
+import { getPartyDefaultVatTaxId } from "@/app/src/data/shared/tax/PartyTaxDefaultsData";
 import {
-  CashVoucherActionModes,
+  CashVoucherFormModes,
   CashVoucherLink,
   CashVoucherStatuses,
-  canEditCashVoucherStatus,
-} from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
-import {
-  CashDisbursementAccountingGridSessionStorageKey,
+  CashVoucherAccountingGridSessionStorageKey,
   CashVoucherLineEntriesField,
-} from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherDataEntryConstants";
+} from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { canEditCashVoucherStatus } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherActionData";
 import {
   validateCashVoucherDetails,
   validateCashVoucherEntries,
@@ -51,8 +51,7 @@ import { useTaxDefaultAccountOptionGroups } from "@/app/src/hooks/shared/tax/use
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import type {
   CashVoucherLineEntry,
-  CashVoucherActionMode,
-  CashVoucherActionTab,
+  CashVoucherFormMode,
   CashVoucherFormErrors,
   CashVoucherFormValues,
   CashVoucherStatus,
@@ -68,9 +67,11 @@ import type { GeneratedAccountingAccount } from "@/app/src/types/modules/cash-di
 import type { TaxDefaultAccountOption } from "@/app/src/types/shared/tax/TaxTypes";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@/app/src/hooks/shared/currency/useTransactionCurrency";
 import {
+  findEwtTaxId,
   getEwtPercentFromCode,
   getVatPercentFromRate,
   getVatRateFromCode,
+  parsePercentage,
   PurchaseTaxTypeCwt,
   PurchaseTaxTypeEwt,
   PurchaseTaxTypeInputVat,
@@ -89,7 +90,9 @@ import {
 } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherEntryRowData";
 import {
   buildPaymentVoucherCopyFromRecords,
+  findCashAdvanceCopyCandidates,
   findPaymentVoucherCopyCandidates,
+  getCashAdvanceVoucherCopyReference,
   getEditablePaymentVoucherCopyEntries,
   getPaymentVoucherCopiedDisburseAmount,
   getPaymentVoucherCopyRatio,
@@ -99,6 +102,7 @@ import {
   validatePaymentVoucherCopySelection,
 } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherCopyFromData";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
 import { CashVoucherQueryKeys } from "@/app/src/services/modules/cash-disbursement/cash-voucher/CashVoucherQueryKeys";
 import {
   fetchAccountsPayableVoucherCopyFromCandidates,
@@ -141,13 +145,24 @@ import {
 const CashVoucherCopyFromTarget = "cash-voucher";
 const BalancedEntryStatus = "Balanced";
 
-export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
+export function useCashVoucherActionPage() {
   const router = useRouter();
+  const pathname = usePathname();
+  const mode = getCashVoucherFormMode(pathname);
   const params = useParams<{ recordId?: string }>();
   const searchParams = useSearchParams();
+  const sourcePcrId = searchParams.get("sourcePcrId") ?? "";
+  const sourcePcrNo = searchParams.get("sourcePcrNo") ?? "";
+  const sourceRfrId = searchParams.get("sourceRfrId") ?? "";
+  const sourceRfrNo = searchParams.get("sourceRfrNo") ?? "";
+  const sourceCaNo = searchParams.get("sourceCaNo") ?? "";
+  const autoCopiedPcrIdRef = useRef<string | null>(null);
+  const autoCopiedRfrIdRef = useRef<string | null>(null);
+  const autoCopiedCaNoRef = useRef<string | null>(null);
   const queryClient = useQueryClient();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("CV");
   const recordId = params.recordId ?? "";
   const returnLink = createVoucherActionReturnLink(searchParams.get("from"), recordId);
   const transactionCurrency = useTransactionCurrency();
@@ -159,7 +174,6 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
   );
   const [errors, setErrors] = useState<CashVoucherFormErrors>({});
   const [pendingSubmitValues, setPendingSubmitValues] = useState<CashVoucherFormValues | null>(null);
-  const [activeTab, setActiveTab] = useState<CashVoucherActionTab>("details");
   const [isDisbursementTypeDrawerOpen, setIsDisbursementTypeDrawerOpen] = useState(false);
   const [isPartyNameDrawerOpen, setIsPartyNameDrawerOpen] = useState(false);
   const [isProjectNameDrawerOpen, setIsProjectNameDrawerOpen] = useState(false);
@@ -264,7 +278,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
         partyName: copyFromPartyName,
         target: CashVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: false,
   });
   const apvCopyFromCandidates = useMemo(() => copyFromCandidatesQuery.data ?? [], [copyFromCandidatesQuery.data]);
   const advanceToSupplierCopyFromCandidatesQuery = useQuery({
@@ -282,7 +296,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
         partyName: copyFromPartyName,
         target: CashVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: false,
   });
   const atsCopyFromCandidates = useMemo(
     () => advanceToSupplierCopyFromCandidatesQuery.data ?? [],
@@ -303,11 +317,17 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
         partyName: copyFromPartyName,
         target: CashVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: false,
+  });
+  const workflowCashAdvanceCandidatesQuery = useQuery({
+    queryKey: CashVoucherQueryKeys.cashVoucherCandidates(activeCompanyId, activeBranchId, sourceCaNo),
+    queryFn: () => fetchCashAdvanceCopyFromCandidates({ branchUnitId: activeBranchId, search: sourceCaNo, target: CashVoucherCopyFromTarget }),
+    enabled: activeCompanyId !== null && mode === CashVoucherFormModes.Add && Boolean(sourceCaNo),
   });
   const cashAdvanceCopyFromCandidates = useMemo(
-    () => cashAdvanceCopyFromCandidatesQuery.data ?? [],
-    [cashAdvanceCopyFromCandidatesQuery.data],
+    () => [...(cashAdvanceCopyFromCandidatesQuery.data ?? []), ...(workflowCashAdvanceCandidatesQuery.data ?? [])]
+      .filter((candidate, index, candidates) => candidates.findIndex((item) => item.id === candidate.id) === index),
+    [cashAdvanceCopyFromCandidatesQuery.data, workflowCashAdvanceCandidatesQuery.data],
   );
   const pettyCashReplenishmentCopyFromCandidatesQuery = useQuery({
     queryKey: [
@@ -318,15 +338,19 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
       activeBranchId,
       copyFromPartyCode,
       copyFromPartyName,
+      sourcePcrId,
+      sourcePcrNo,
     ],
     queryFn: () =>
       fetchPettyCashReplenishmentCopyFromCandidates({
         branchUnitId: activeBranchId,
-        partyCode: copyFromPartyCode,
-        partyName: copyFromPartyName,
+        partyCode: sourcePcrId ? undefined : copyFromPartyCode,
+        partyName: sourcePcrId ? undefined : copyFromPartyName,
+        search: sourcePcrId ? undefined : sourcePcrNo || undefined,
+        sourceId: sourcePcrId || undefined,
         target: CashVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: activeCompanyId !== null && Boolean(sourcePcrId),
   });
   const pcrCopyFromCandidates = useMemo(
     () => pettyCashReplenishmentCopyFromCandidatesQuery.data ?? [],
@@ -341,15 +365,18 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
       activeBranchId,
       copyFromPartyCode,
       copyFromPartyName,
+      sourceRfrId,
+      sourceRfrNo,
     ],
     queryFn: () =>
       fetchRevolvingFundReplenishmentCopyFromCandidates({
         branchUnitId: activeBranchId,
-        partyCode: copyFromPartyCode,
-        partyName: copyFromPartyName,
+        partyCode: sourceRfrId ? undefined : copyFromPartyCode,
+        partyName: sourceRfrId ? undefined : copyFromPartyName,
+        search: sourceRfrId ? sourceRfrNo || undefined : undefined,
         target: CashVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: activeCompanyId !== null && Boolean(sourceRfrId && sourceRfrNo),
   });
   const rfrCopyFromCandidates = useMemo(
     () => revolvingFundReplenishmentCopyFromCandidatesQuery.data ?? [],
@@ -370,7 +397,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
         partyName: copyFromPartyName,
         target: CashVoucherCopyFromTarget,
       }),
-    enabled: activeCompanyId !== null,
+    enabled: false,
   });
   const journalVoucherCopyFromCandidates = useMemo(
     () => journalVoucherCopyFromCandidatesQuery.data ?? [],
@@ -412,14 +439,14 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
   const recordQuery = useQuery({
     queryKey: CashVoucherQueryKeys.record(recordId, activeCompanyId, activeBranchId),
     queryFn: () => fetchCashVoucherById(recordId),
-    enabled: Boolean(recordId && mode !== CashVoucherActionModes.Add),
+    enabled: Boolean(recordId && mode !== CashVoucherFormModes.Add),
   });
 
   const existingVoucher: CashVoucherRecord | undefined = recordQuery.data;
 
   // Auto-populate values when existing record is loaded
   useEffect(() => {
-    if (!existingVoucher || mode === CashVoucherActionModes.Add) return;
+    if (!existingVoucher || mode === CashVoucherFormModes.Add) return;
 
     const rawDetails: Array<Record<string, unknown>> = (
       existingVoucher.lineEntries && existingVoucher.lineEntries.length > 0
@@ -428,6 +455,8 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
     ) as Array<Record<string, unknown>>;
 
     const mappedEntries: CashVoucherLineEntry[] = rawDetails.map((d, index) => {
+      const savedRefId = (d.refId as string) || "";
+      const refId = savedRefId.trim().toUpperCase() === existingVoucher.voucherNo.trim().toUpperCase() ? "" : savedRefId;
       const grossAmount = getHydratedCashVoucherGrossAmount(d);
       const vatPercent = getCashVoucherDetailNumber(d, "vatPercent");
       const ewtPercent = getCashVoucherDetailNumber(d, "ewtPercent");
@@ -439,7 +468,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
           vatPercent,
           ewtCode: getCashVoucherDetailString(d, "ewtCode"),
           ewtPercent,
-          refId: (d.refId as string) || existingVoucher.voucherNo,
+          refId,
           responsibilityCenter: (d.responsibilityCenter as string) || existingVoucher.costCenter || "",
         },
         grossAmount,
@@ -456,10 +485,13 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
         credit: Number(d.credit || 0),
         taxRate: vatPercent > 0 ? `${vatPercent}%` : "0%",
         taxDetails,
+        ewtCode: taxDetails.ewtCode,
+        vatTypeId: d.vatTypeId == null ? undefined : String(d.vatTypeId),
+        atcId: d.atcId == null ? undefined : String(d.atcId),
         partyCode: (d.partyCode as string) || existingVoucher.partyCode,
         partyName: (d.partyName as string) || existingVoucher.partyName,
         responsibilityCenter: (d.responsibilityCenter as string) || existingVoucher.costCenter || "",
-        refId: (d.refId as string) || existingVoucher.voucherNo,
+        refId,
         checkDate: (d.checkDate as string) || "",
         checkNo: (d.checkNo as string) || "",
         checkStatus: (d.checkStatus as string) || "",
@@ -517,7 +549,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
   }, [existingVoucher, mode]);
 
   useEffect(() => {
-    if (!existingVoucher || mode === CashVoucherActionModes.Add || partyOptions.length === 0 || taxCodes.length === 0) {
+    if (!existingVoucher || mode === CashVoucherFormModes.Add || partyOptions.length === 0 || taxCodes.length === 0) {
       return;
     }
 
@@ -588,27 +620,28 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
 
   // Load next transaction number on create mode
   useEffect(() => {
-    if (mode !== CashVoucherActionModes.Add) return;
+    if (mode !== CashVoucherFormModes.Add) return;
 
     void refreshNextTransactionNo();
   }, [mode]);
 
   const currentStatus = existingVoucher?.status ?? values.status;
   const isReadonly =
-    mode === CashVoucherActionModes.View || (mode === CashVoucherActionModes.Edit && !canEditCashVoucherStatus(currentStatus));
+    mode === CashVoucherFormModes.View || (mode === CashVoucherFormModes.Edit && !canEditCashVoucherStatus(currentStatus));
   const totalDebit = useMemo(() => values.lineEntries.reduce((sum, entry) => sum + entry.debit, 0), [values.lineEntries]);
   const totalCredit = useMemo(() => values.lineEntries.reduce((sum, entry) => sum + entry.credit, 0), [values.lineEntries]);
-  const isRecordMissing = mode !== CashVoucherActionModes.Add && !recordQuery.isLoading && !existingVoucher;
+  const isRecordMissing = mode !== CashVoucherFormModes.Add && !recordQuery.isLoading && !existingVoucher;
   const [initialValues, setInitialValues] = useState(values);
   const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const isDirty =
-    mode === CashVoucherActionModes.Add ? hasModuleDraftChanges(values, initialValues, ["transactionId", "voucherNo"]) : rawIsDirty;
+    mode === CashVoucherFormModes.Add ? hasModuleDraftChanges(values, initialValues, ["transactionId", "voucherNo"]) : rawIsDirty;
   const draft = useModuleDraft({
     enabled: !isReadonly,
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-disbursement:cash-voucher", recordId: params.recordId }),
-    restoreValues: mode === CashVoucherActionModes.Add ? restoreCashVoucherAddDraftValues : undefined,
+    restoreOnMount: mode !== CashVoucherFormModes.Add || !(sourcePcrId || sourceRfrId || sourceCaNo),
+    restoreValues: mode === CashVoucherFormModes.Add ? restoreCashVoucherAddDraftValues : undefined,
     setValues,
     values,
   });
@@ -655,7 +688,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
   function discardDraft() {
     draft.clearDraft();
 
-    if (mode === CashVoucherActionModes.Add) {
+    if (mode === CashVoucherFormModes.Add) {
       void resetAddValuesWithNextTransactionNo();
       return;
     }
@@ -668,7 +701,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
   }, []);
 
   useEffect(() => {
-    if (mode !== CashVoucherActionModes.Add || !transactionCurrency.isBaseCurrencyResolved || hasEditedCurrencyRef.current) {
+    if (mode !== CashVoucherFormModes.Add || !transactionCurrency.isBaseCurrencyResolved || hasEditedCurrencyRef.current) {
       return;
     }
 
@@ -764,6 +797,19 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
     });
   }
 
+  function mergeCopiedEntries(current: CashVoucherFormValues, copiedEntries: CashVoucherLineEntry[]) {
+    const existingEntries = getEditablePaymentVoucherCopyEntries(current.lineEntries, isGeneratedAccountingEntry);
+    const entries = [...existingEntries, ...copiedEntries];
+    const amount = getCashVoucherCopiedDisburseAmount(entries);
+
+    return {
+      amount: amount.toFixed(2),
+      lineEntries: createAutomaticEntriesForPayment(entries),
+      taxDetails: createTaxDetails(amount, "0%"),
+      taxRate: "0%",
+    };
+  }
+
   function handlePartyChange(partyCode: string, partyName: string) {
     if (isReadonly) {
       return;
@@ -775,8 +821,10 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
       const selectedParty = partyStore.records.find((record) => record.partyCodeNo === partyCode);
       const vatCode = findPartyTaxCode(taxCodes, selectedParty?.defaultPurchaseInputVatTaxSourceKey, PurchaseTaxTypeVat);
       const ewtCode = findPartyTaxCode(taxCodes, selectedParty?.defaultPurchaseEwtTaxSourceKey, PurchaseTaxTypeEwt);
+      const atcId = findEwtTaxId(taxCodes, ewtCode, selectedParty?.defaultPurchaseEwtTaxSourceKey);
+      const atcTax = taxCodes.find((tax) => tax.id === atcId);
       const vatPercent = vatCode ? getVatPercentFromRate(getVatRateFromCode(vatCode, taxCodes)) : 0;
-      const ewtPercent = ewtCode ? getEwtPercentFromCode(ewtCode, taxCodes) : 0;
+      const ewtPercent = atcTax ? parsePercentage(atcTax.taxRate) : ewtCode ? getEwtPercentFromCode(ewtCode, taxCodes) : 0;
       const nextEntries = current.lineEntries.map((entry) => {
         if (!shouldSyncCashVoucherEntryParty(entry, previousPartyCode, previousPartyName)) {
           return entry;
@@ -788,7 +836,11 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
             partyName,
           };
         }
-        return applyPartyTaxDefaults({ ...entry, partyCode, partyName }, vatCode, ewtCode, vatPercent, ewtPercent);
+        return {
+          ...applyPartyTaxDefaults({ ...entry, partyCode, partyName }, vatCode, ewtCode, vatPercent, ewtPercent),
+          atcId: atcId || undefined,
+          vatTypeId: getPartyDefaultVatTaxId(selectedParty, taxCodes),
+        };
       });
 
       return {
@@ -819,7 +871,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
   }
 
   function createBlankEntry(): CashVoucherLineEntry {
-    const refId = values.voucherReferenceNo || values.voucherNo || values.transactionId;
+    const refId = "";
     const responsibilityCenter = values.costCenter || "";
 
     return createBlankCashVoucherLineEntry({
@@ -862,6 +914,30 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
   function handleUpdateEntryFields(entryId: string, updates: Partial<CashVoucherLineEntry>) {
     const sourceEntry = values.lineEntries.find((entry) => entry.id === entryId);
     const isEditableExpenseEntry = sourceEntry !== undefined && !isGeneratedAccountingEntry(sourceEntry);
+    if (sourceEntry && isGeneratedAccountingEntry(sourceEntry) && updates.ewtCode !== undefined && sourceEntry.id.startsWith("auto-ewt-")) {
+      const sourceExpenseEntryId = sourceEntry.id.slice("auto-ewt-".length);
+      const sourceExpenseEntry = values.lineEntries.find((entry) => entry.id === sourceExpenseEntryId && !isGeneratedAccountingEntry(entry));
+      if (sourceExpenseEntry) {
+        handleUpdateEntryFields(sourceExpenseEntry.id, { ewtCode: updates.ewtCode, atcId: updates.atcId });
+        return;
+      }
+    }
+
+    const resolvedUpdates = { ...updates };
+    if (sourceEntry && updates.ewtCode !== undefined) {
+      const ewtCode = String(updates.ewtCode ?? "");
+      const selectedTax = taxCodes.find((tax) => tax.id === String(updates.atcId ?? ""));
+      resolvedUpdates.atcId = updates.atcId;
+      resolvedUpdates.taxDetails = syncTaxDetailsAmount(
+        {
+          ...(updates.taxDetails ?? sourceEntry.taxDetails),
+          ewtCode,
+          ewtPercent: selectedTax ? parsePercentage(selectedTax.taxRate) : getEwtPercentFromCode(ewtCode, taxCodes),
+        },
+        sourceEntry.taxDetails.grossAmount,
+        updates.taxRate ?? sourceEntry.taxRate,
+      );
+    }
     const hasRemarksUpdate =
       Object.prototype.hasOwnProperty.call(updates, "particulars") || Object.prototype.hasOwnProperty.call(updates, "remarks");
     const updatedRemarksValue = updates.particulars !== undefined ? updates.particulars : updates.remarks;
@@ -885,7 +961,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
 
       const nextEntry = normalizeCashVoucherLineEntryFields({
         ...entry,
-        ...updates,
+        ...resolvedUpdates,
       });
 
       if (Number(nextEntry.debit || 0) > 0) {
@@ -946,7 +1022,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
 
   function requestCashVoucherSubmit(status: CashVoucherStatus) {
     if (isReadonly || isSubmittingRef.current) return;
-    if (mode === CashVoucherActionModes.Edit && !isDirty && status === currentStatus) {
+    if (mode === CashVoucherFormModes.Edit && !isDirty && status === currentStatus) {
       toast.error("No changes to save.");
       return;
     }
@@ -988,7 +1064,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
     setIsSubmitting(true);
 
     try {
-      if (mode === CashVoucherActionModes.Edit && recordId) {
+      if (mode === CashVoucherFormModes.Edit && recordId) {
         await updateCashVoucherApi(recordId, {
           branchUnitId: activeBranchId ?? undefined,
           voucherDate: pendingSubmitValues.voucherDate,
@@ -1008,7 +1084,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
           remarks: pendingSubmitValues.remarks,
           status: pendingSubmitValues.status,
           details: pendingSubmitValues.lineEntries,
-        });
+        }, taxCodes);
         toast.success("Cash Voucher updated successfully.");
       } else {
         await createCashVoucherApi({
@@ -1030,7 +1106,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
           remarks: pendingSubmitValues.remarks,
           status: pendingSubmitValues.status,
           details: pendingSubmitValues.lineEntries,
-        });
+        }, taxCodes);
         toast.success("Cash Voucher created successfully.");
       }
 
@@ -1039,8 +1115,8 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
       setPendingSubmitValues(null);
       submitLockReleaseRef.current = null;
       router.push(CashVoucherLink);
-    } catch {
-      toast.error("Could not save the Cash Voucher. Please try again.");
+    } catch (error) {
+      toast.error(error instanceof Error && error.message.startsWith("VAT code ") ? error.message : "Could not save the Cash Voucher. Please try again.");
       setPendingSubmitValues(null);
       isSubmittingRef.current = false;
       setIsSubmitting(false);
@@ -1059,10 +1135,10 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
 
   function handleSubmit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
-    requestCashVoucherSubmit(CashVoucherStatuses.ForApproval);
+    requestCashVoucherSubmit(hasApprovalSetup ? CashVoucherStatuses.ForApproval : CashVoucherStatuses.Posted);
   }
 
-  async function handleUpdateStatus(status: CashVoucherStatus) {
+  async function handleUpdateStatus(status: CashVoucherStatus, reason?: string) {
     if (!canUpdateCashVoucherStatus(currentStatus, status)) {
       return;
     }
@@ -1072,14 +1148,15 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
     if (!releaseActionLock) return;
 
     try {
-      await updateCashVoucherStatusApi(actionRecordId, status);
-      setValues((currentValues) => ({ ...currentValues, status }));
+      const updatedVoucher = await updateCashVoucherStatusApi(actionRecordId, status, reason);
+      const finalStatus = updatedVoucher?.status ?? status;
+      setValues((currentValues) => ({ ...currentValues, status: finalStatus }));
       void queryClient.invalidateQueries({ queryKey: CashVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashVoucherQueryKeys.record(actionRecordId, activeCompanyId, activeBranchId) });
-      toast.success(`Cash Voucher status updated to ${status}.`);
+      toast.success(`Cash Voucher status updated to ${finalStatus}.`);
       releaseActionLock();
-    } catch {
-      toast.error("Could not update the Cash Voucher status. Please try again.");
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, "Could not update the Cash Voucher status. Please try again."));
       releaseActionLock();
     }
   }
@@ -1115,11 +1192,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
       return;
     }
 
-    const selectedEmployeeAdvances = findPaymentVoucherCopyCandidates(
-      cashAdvanceCopyFromCandidates,
-      PaymentVoucherCopyPrefixes.CashAdvance,
-      recordIds,
-    );
+    const selectedEmployeeAdvances = findCashAdvanceCopyCandidates(cashAdvanceCopyFromCandidates, recordIds);
     if (selectedEmployeeAdvances.length > 0) {
       copyFromEmployeeAdvances(selectedEmployeeAdvances);
       return;
@@ -1213,26 +1286,18 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
       const nextExchangeRate = String(firstApv.exchangeRate || current.exchangeRate || "1.00");
       const nextVoucherRefNo = mergeUniqueTextValues(current.voucherReferenceNo, apvReferences);
 
-      const existingEditableEntries = getEditablePaymentVoucherCopyEntries(current.lineEntries, isGeneratedAccountingEntry);
-      const mergedEntries = existingEditableEntries.length > 0 ? [...existingEditableEntries, ...copiedEntries] : copiedEntries;
-      const automaticEntries = createAutomaticEntriesForPayment(mergedEntries);
-      const nextAmount = getCashVoucherCopiedDisburseAmount(mergedEntries);
-
       return {
         ...current,
-        amount: nextAmount.toFixed(2),
+        ...mergeCopiedEntries(current, copiedEntries),
         costCenter: nextProjectCode || current.costCenter,
         currency: nextCurrency,
         exchangeRate: nextExchangeRate,
-        lineEntries: automaticEntries,
         partyCode: nextPartyCode,
         partyName: nextPartyName,
         projectCode: nextProjectCode,
         projectName: nextProjectName,
         referenceModule: "Accounts Payable Voucher",
         remarks: nextRemarks,
-        taxDetails: createTaxDetails(nextAmount, "0%"),
-        taxRate: "0%",
         voucherReferenceNo: nextVoucherRefNo,
       };
     });
@@ -1248,6 +1313,39 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
 
     toast.success(`Copied ${selectedApvs.length} Accounts Payable Voucher${selectedApvs.length > 1 ? "s" : ""}.`);
   }
+
+  useEffect(() => {
+    if (mode !== CashVoucherFormModes.Add || !sourceCaNo || autoCopiedCaNoRef.current === sourceCaNo || !workflowCashAdvanceCandidatesQuery.isSuccess) return;
+    autoCopiedCaNoRef.current = sourceCaNo;
+    const sources = cashAdvanceCopyFromCandidates.filter((candidate) => candidate.transactionNo.toLowerCase() === sourceCaNo.toLowerCase());
+    if (!sources.length) {
+      toast.error("This Cash Advance is no longer available for payment.");
+      return;
+    }
+    handleCopyFrom([`${PaymentVoucherCopyPrefixes.CashAdvance}:${sources[0].transactionNo}`]);
+  }, [mode, sourceCaNo, workflowCashAdvanceCandidatesQuery.isSuccess, cashAdvanceCopyFromCandidates, handleCopyFrom]);
+
+  useEffect(() => {
+    if (mode !== CashVoucherFormModes.Add || !sourcePcrId || autoCopiedPcrIdRef.current === sourcePcrId || !pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess) return;
+    const source = pcrCopyFromCandidates.find((candidate) => candidate.id === sourcePcrId);
+    autoCopiedPcrIdRef.current = sourcePcrId;
+    if (!source) {
+      toast.error("This Petty Cash Replenishment is no longer available for payment.");
+      return;
+    }
+    handleCopyFrom([`${PaymentVoucherCopyPrefixes.PettyCashReplenishment}:${source.id}`]);
+  }, [mode, sourcePcrId, pettyCashReplenishmentCopyFromCandidatesQuery.isSuccess, pcrCopyFromCandidates, handleCopyFrom]);
+
+  useEffect(() => {
+    if (mode !== CashVoucherFormModes.Add || !sourceRfrId || autoCopiedRfrIdRef.current === sourceRfrId || !revolvingFundReplenishmentCopyFromCandidatesQuery.isSuccess) return;
+    const source = rfrCopyFromCandidates.find((candidate) => candidate.id === sourceRfrId && candidate.transactionNo.toLowerCase() === sourceRfrNo.toLowerCase());
+    autoCopiedRfrIdRef.current = sourceRfrId;
+    if (!source) {
+      toast.error("This Revolving Fund Replenishment is no longer available for payment.");
+      return;
+    }
+    handleCopyFrom([`${PaymentVoucherCopyPrefixes.RevolvingFundReplenishment}:${source.id}`]);
+  }, [mode, sourceRfrId, sourceRfrNo, revolvingFundReplenishmentCopyFromCandidatesQuery.isSuccess, rfrCopyFromCandidates, handleCopyFrom]);
 
   function copyFromJournalVouchers(selectedRecords: JournalVoucherCopyFromCandidate[]) {
     const selectionError = validatePaymentVoucherCopySelection({
@@ -1289,23 +1387,15 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
     );
 
     setValues((current) => {
-      const existingEditableEntries = getEditablePaymentVoucherCopyEntries(current.lineEntries, isGeneratedAccountingEntry);
-      const mergedEntries = existingEditableEntries.length > 0 ? [...existingEditableEntries, ...copiedEntries] : copiedEntries;
-      const automaticEntries = createAutomaticEntriesForPayment(mergedEntries);
-      const nextAmount = getPaymentVoucherCopiedDisburseAmount(mergedEntries, isGeneratedAccountingEntry, roundHydratedCashVoucherAmount);
-
       return {
         ...current,
-        amount: nextAmount.toFixed(2),
+        ...mergeCopiedEntries(current, copiedEntries),
         currency: firstRecord.currency || current.currency,
         exchangeRate: String(firstRecord.exchangeRate || current.exchangeRate || "1.00"),
-        lineEntries: automaticEntries,
         partyCode: firstRecord.partyCode || current.partyCode,
         partyName: firstRecord.partyName || current.partyName,
         referenceModule: "Journal Voucher",
         remarks: firstRecord.particulars || current.remarks,
-        taxDetails: createTaxDetails(nextAmount, "0%"),
-        taxRate: "0%",
         voucherReferenceNo: mergeUniqueTextValues(
           current.voucherReferenceNo,
           selectedRecords.map((record) => record.id),
@@ -1343,8 +1433,8 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
         const particulars = pcr.remarks || `Payment for PCR ${pcr.transactionNo}`;
         return [
           createBlankCashVoucherLineEntry({
-            accountCode: pcr.creditAccountCode || "1010101000",
-            accountName: pcr.creditAccountTitle || "Petty Cash Fund",
+            accountCode: "1010101000",
+            accountName: "Petty Cash Fund",
             credit: 0,
             debit: disburseAmount,
             particulars,
@@ -1362,26 +1452,28 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
       }
 
       return sourceDetails.flatMap((detail) => {
-        const disburseAmount = scalePaymentVoucherCopyAmount(detail.disburseAmount, ratio, roundHydratedCashVoucherAmount);
+        const disburseAmount = scalePaymentVoucherCopyAmount(detail.netPayableAmount, ratio, roundHydratedCashVoucherAmount);
         if (disburseAmount <= 0) return [];
         const grossAmount = scalePaymentVoucherCopyAmount(detail.amount, ratio, roundHydratedCashVoucherAmount);
         const storedVatPercent = Number(detail.vatPercent || 0);
-        const storedEwtPercent = Number(detail.ewtPercent || 0);
+        const storedEwtPercent = Number(detail.atcRate || 0);
         const vatPercent = storedVatPercent || (detail.vatType ? getVatPercentFromRate(getVatRateFromCode(detail.vatType, taxCodes)) : 0);
-        const ewtPercent = storedEwtPercent || (detail.ewtCode ? getEwtPercentFromCode(detail.ewtCode, taxCodes) : 0);
+        const copiedAtcTax = taxCodes.find((tax) => tax.id === String(detail.atcId ?? ""));
+        const ewtPercent = storedEwtPercent || (copiedAtcTax ? parsePercentage(copiedAtcTax.taxRate) : detail.atcCode ? getEwtPercentFromCode(detail.atcCode, taxCodes) : 0);
         const vatAmount = scalePaymentVoucherCopyAmount(detail.vatAmount, ratio, roundHydratedCashVoucherAmount);
-        const ewtAmount = scalePaymentVoucherCopyAmount(detail.ewtAmount, ratio, roundHydratedCashVoucherAmount);
+        const ewtAmount = scalePaymentVoucherCopyAmount(detail.atcAmount, ratio, roundHydratedCashVoucherAmount);
         const responsibilityCenter = detail.responsibilityCenter || pcr.projectCode || pcr.projectName || "";
         const particulars = detail.particulars || pcr.remarks || `Payment for PCR ${pcr.transactionNo}`;
-        const expenseAccount = findReplenishmentDetailExpenseAccount(defaultAccounts, detail.disbursementType);
+        const disbursementAccount = findReplenishmentDetailDisbursementAccount(defaultAccounts, detail.disbursementType);
 
         return createBlankCashVoucherLineEntry({
-          accountCode: expenseAccount.accountCode,
-          accountName: expenseAccount.accountName,
+          accountCode: disbursementAccount.accountCode,
+          accountName: disbursementAccount.accountName,
           disbursementType: detail.disbursementType || "",
           credit: 0,
           debit: disburseAmount,
-          ewtCode: detail.ewtCode || "",
+          ewtCode: detail.atcCode || "",
+          atcId: detail.atcId == null ? undefined : String(detail.atcId),
           particulars,
           partyCode: detail.supplierCode || pcr.partyCode,
           partyName: detail.supplierName || pcr.partyName,
@@ -1393,12 +1485,12 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
             ...createTaxDetails(grossAmount, `${vatPercent}%`),
             amount: disburseAmount,
             grossAmount,
-            netAmount: scalePaymentVoucherCopyAmount(detail.netAmount, ratio, roundHydratedCashVoucherAmount),
+            netAmount: scalePaymentVoucherCopyAmount(detail.netOfVatAmount, ratio, roundHydratedCashVoucherAmount),
             vatCode: detail.vatType || "",
             vatType: detail.vatType || "",
             vatPercent,
             vatAmount,
-            ewtCode: detail.ewtCode || "",
+            ewtCode: detail.atcCode || "",
             ewtPercent,
             ewtAmount,
             refId,
@@ -1406,23 +1498,18 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
           },
           taxRate: `${vatPercent}%`,
           vatType: detail.vatType || "",
+          vatTypeId: detail.vatTypeId == null ? undefined : String(detail.vatTypeId),
         });
       });
     });
 
     setValues((current) => {
-      const existingEditableEntries = getEditablePaymentVoucherCopyEntries(current.lineEntries, isGeneratedAccountingEntry);
-      const mergedEntries = existingEditableEntries.length > 0 ? [...existingEditableEntries, ...copiedEntries] : copiedEntries;
-      const automaticEntries = createAutomaticEntriesForPayment(mergedEntries);
-      const nextAmount = getCashVoucherCopiedDisburseAmount(mergedEntries);
-
       return {
         ...current,
-        amount: nextAmount.toFixed(2),
+        ...mergeCopiedEntries(current, copiedEntries),
         costCenter: current.projectCode || firstPcr.projectCode || firstPcr.projectName || current.costCenter,
         currency: firstPcr.currency || current.currency || "PHP",
         exchangeRate: String(firstPcr.exchangeRate || current.exchangeRate || "1.00"),
-        lineEntries: automaticEntries,
         partyCode: current.partyCode || firstPcr.partyCode || "",
         partyName: current.partyName || firstPcr.partyName || "",
         projectCode: current.projectCode || firstPcr.projectCode || "",
@@ -1435,8 +1522,6 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
             .filter(Boolean)
             .join("; ") ||
           `Payment for PCR ${pcrNos.join(", ")}`,
-        taxDetails: createTaxDetails(nextAmount, "0%"),
-        taxRate: "0%",
         voucherReferenceNo: mergeUniqueTextValues(current.voucherReferenceNo, pcrReferences),
       };
     });
@@ -1500,11 +1585,11 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
         const disburseAmount = scalePaymentVoucherCopyAmount(detail.disburseAmount, ratio, roundHydratedCashVoucherAmount);
         const responsibilityCenter = detail.responsibilityCenter || rfr.projectCode || rfr.projectName || "";
         const particulars = detail.particulars || rfr.remarks || `Payment for RFR ${rfr.transactionNo}`;
-        const expenseAccount = findReplenishmentDetailExpenseAccount(defaultAccounts, detail.disbursementType);
+        const disbursementAccount = findReplenishmentDetailDisbursementAccount(defaultAccounts, detail.disbursementType);
 
         return createBlankCashVoucherLineEntry({
-          accountCode: expenseAccount.accountCode,
-          accountName: expenseAccount.accountName,
+          accountCode: disbursementAccount.accountCode,
+          accountName: disbursementAccount.accountName,
           credit: 0,
           debit: disburseAmount,
           ewtCode: "",
@@ -1530,18 +1615,12 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
     });
 
     setValues((current) => {
-      const existingEditableEntries = getEditablePaymentVoucherCopyEntries(current.lineEntries, isGeneratedAccountingEntry);
-      const mergedEntries = existingEditableEntries.length > 0 ? [...existingEditableEntries, ...copiedEntries] : copiedEntries;
-      const automaticEntries = createAutomaticEntriesForPayment(mergedEntries);
-      const nextAmount = getCashVoucherCopiedDisburseAmount(mergedEntries);
-
       return {
         ...current,
-        amount: nextAmount.toFixed(2),
+        ...mergeCopiedEntries(current, copiedEntries),
         costCenter: current.projectCode || firstRfr.projectCode || firstRfr.projectName || current.costCenter,
         currency: firstRfr.currency || current.currency || "PHP",
         exchangeRate: String(firstRfr.exchangeRate || current.exchangeRate || "1.00"),
-        lineEntries: automaticEntries,
         partyCode: current.partyCode || firstRfr.partyCode || "",
         partyName: current.partyName || firstRfr.partyName || "",
         projectCode: current.projectCode || firstRfr.projectCode || "",
@@ -1554,8 +1633,6 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
             .filter(Boolean)
             .join("; ") ||
           `Payment for RFR ${rfrNos.join(", ")}`,
-        taxDetails: createTaxDetails(nextAmount, "0%"),
-        taxRate: "0%",
         voucherReferenceNo: mergeUniqueTextValues(current.voucherReferenceNo, rfrReferences),
       };
     });
@@ -1572,11 +1649,12 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
 
   function copyFromEmployeeAdvances(selectedAdvances: CashAdvanceCopyFromCandidate[]) {
     const selectionError = validatePaymentVoucherCopySelection({
+      allowMixedParties: true,
       copiedReferences: copiedApvReferences,
-      duplicateMessage: "The selected Employee Advance has already been added.",
+      duplicateMessage: "The selected Cash Advance has already been added.",
       getReferencePrefix: (advance) => advance.referencePrefix,
-      mixedCurrencyMessage: (currency) => `All selected Employee Advances must have the same Currency ("${currency}").`,
-      mixedPartyMessage: (partyName) => `All selected Employee Advances must belong to the same Party ("${partyName}").`,
+      mixedCurrencyMessage: (currency) => `All selected Cash Advances must have the same Currency ("${currency}").`,
+      mixedPartyMessage: (partyName) => `All selected Cash Advances must belong to the same Party ("${partyName}").`,
       prefix: PaymentVoucherCopyPrefixes.CashAdvance,
       records: selectedAdvances,
     });
@@ -1588,9 +1666,9 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
     const firstAdvance = selectedAdvances[0];
     const advanceReferences = selectedAdvances.map((advance) => `${advance.referencePrefix}:${advance.transactionNo}`);
     const copiedEntries: CashVoucherLineEntry[] = selectedAdvances.map((advance) => {
-      const refId = `${advance.referencePrefix}:${advance.transactionNo}`;
+      const refId = getCashAdvanceVoucherCopyReference(advance);
       const disburseAmount = Number(advance.availableAmount) || 0;
-      const particulars = advance.remarks || `Payment for ${advance.referencePrefix} ${advance.transactionNo}`;
+      const particulars = advance.details[0]?.particulars || advance.remarks || `Payment for ${advance.referencePrefix} ${advance.transactionNo}`;
 
       return createBlankCashVoucherLineEntry({
         accountCode: advance.details[0]?.accountCode || "1130-CA",
@@ -1602,7 +1680,7 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
         partyName: advance.partyName,
         refId,
         remarks: particulars,
-        responsibilityCenter: advance.projectCode || advance.projectName || "",
+        responsibilityCenter: advance.details[0]?.responsibilityCenter || advance.projectCode || advance.projectName || "",
         status: BalancedEntryStatus,
         taxDetails: { ...createTaxDetails(disburseAmount, "0%"), amount: disburseAmount, grossAmount: disburseAmount, refId },
         taxRate: "0%",
@@ -1611,18 +1689,12 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
     });
 
     setValues((current) => {
-      const existingEditableEntries = getEditablePaymentVoucherCopyEntries(current.lineEntries, isGeneratedAccountingEntry);
-      const mergedEntries = existingEditableEntries.length > 0 ? [...existingEditableEntries, ...copiedEntries] : copiedEntries;
-      const automaticEntries = createAutomaticEntriesForPayment(mergedEntries);
-      const nextAmount = getCashVoucherCopiedDisburseAmount(mergedEntries);
-
       return {
         ...current,
-        amount: nextAmount.toFixed(2),
+        ...mergeCopiedEntries(current, copiedEntries),
         costCenter: current.projectCode || firstAdvance.projectCode || firstAdvance.projectName || current.costCenter,
         currency: firstAdvance.currency || current.currency || "PHP",
         exchangeRate: String(firstAdvance.exchangeRate || current.exchangeRate || "1.00"),
-        lineEntries: automaticEntries,
         partyCode: current.partyCode || firstAdvance.partyCode || "",
         partyName: current.partyName || firstAdvance.partyName || "",
         projectCode: current.projectCode || firstAdvance.projectCode || "",
@@ -1635,8 +1707,6 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
             .filter(Boolean)
             .join("; ") ||
           `Payment for Employee Advance ${selectedAdvances.map((advance) => advance.transactionNo).join(", ")}`,
-        taxDetails: createTaxDetails(nextAmount, "0%"),
-        taxRate: "0%",
         voucherReferenceNo: mergeUniqueTextValues(current.voucherReferenceNo, advanceReferences),
       };
     });
@@ -1648,7 +1718,8 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
       partyName: undefined,
       voucherReferenceNo: undefined,
     }));
-    toast.success(`Copied ${selectedAdvances.length} Employee Advance${selectedAdvances.length > 1 ? "s" : ""}.`);
+    const transactionCount = new Set(selectedAdvances.map((advance) => advance.transactionNo)).size;
+    toast.success(`Copied ${transactionCount} Cash Advance${transactionCount > 1 ? "s" : ""}.`);
   }
 
   function copyFromAdvancesToSuppliers(selectedAtsRecords: AdvanceToSupplierCopyFromCandidate[]) {
@@ -1696,18 +1767,12 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
     });
 
     setValues((current) => {
-      const existingEditableEntries = getEditablePaymentVoucherCopyEntries(current.lineEntries, isGeneratedAccountingEntry);
-      const mergedEntries = existingEditableEntries.length > 0 ? [...existingEditableEntries, ...copiedEntries] : copiedEntries;
-      const automaticEntries = createAutomaticEntriesForPayment(mergedEntries);
-      const nextAmount = getCashVoucherCopiedDisburseAmount(mergedEntries);
-
       return {
         ...current,
-        amount: nextAmount.toFixed(2),
+        ...mergeCopiedEntries(current, copiedEntries),
         costCenter: current.projectCode || firstAts.projectCode || firstAts.projectName || current.costCenter,
         currency: firstAts.currency || current.currency || "PHP",
         exchangeRate: String(firstAts.exchangeRate || current.exchangeRate || "1.00"),
-        lineEntries: automaticEntries,
         partyCode: current.partyCode || firstAts.partyCode || "",
         partyName: current.partyName || firstAts.partyName || "",
         projectCode: current.projectCode || firstAts.projectCode || "",
@@ -1720,8 +1785,6 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
             .filter(Boolean)
             .join("; ") ||
           `Payment for ATS ${atsNos.join(", ")}`,
-        taxDetails: createTaxDetails(nextAmount, "0%"),
-        taxRate: "0%",
         voucherReferenceNo: mergeUniqueTextValues(current.voucherReferenceNo, atsReferences),
       };
     });
@@ -1772,18 +1835,32 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
     handleCloseResponsibilityCenterDrawer();
   }
 
+  const copyFromQueries = [
+    copyFromCandidatesQuery,
+    advanceToSupplierCopyFromCandidatesQuery,
+    cashAdvanceCopyFromCandidatesQuery,
+    pettyCashReplenishmentCopyFromCandidatesQuery,
+    revolvingFundReplenishmentCopyFromCandidatesQuery,
+    journalVoucherCopyFromCandidatesQuery,
+  ];
+
   return {
     discardDraft,
     hasDiscardableChanges: isDirty,
     saveDraft: draft.saveDraft,
-    activeTab,
     currentStatus,
     currencyOptions: transactionCurrency.currencyOptions,
     copyFromRecords,
+    isCopyFromLoading: copyFromQueries.some((query) => query.isFetching),
+    refreshCopyFromRecords: () => Promise.all(copyFromQueries.map((query) => query.refetch())),
+    sourcePcrId,
+    sourceRfrId,
+    sourceCaNo,
     defaultAccounts,
     defaultAccountStore,
     errors,
     existingVoucher,
+    hasApprovalSetup,
     isDisbursementTypeDrawerOpen,
     isExchangeRateLoading: transactionCurrency.isExchangeRateLoading,
     isLoading: recordQuery.isLoading,
@@ -1823,7 +1900,6 @@ export function useCashVoucherActionPage(mode: CashVoucherActionMode) {
     handleUpdateEntry,
     handleUpdateEntryFields,
     handleUpdateStatus,
-    setActiveTab,
     setIsDisbursementTypeDrawerOpen,
     setIsPartyNameDrawerOpen,
     setIsProjectNameDrawerOpen,
@@ -1892,8 +1968,14 @@ function applyMissingPartyTaxDefaultsToEntries(
     const currentEwtCode = entry.taxDetails?.ewtCode || entry.ewtCode || "";
     const nextVatCode = currentVatCode || defaultVatCode;
     const nextEwtCode = currentEwtCode || defaultEwtCode;
+    const nextAtcId = entry.atcId || findEwtTaxId(
+      taxCodes,
+      nextEwtCode,
+      !currentEwtCode || currentEwtCode === defaultEwtCode ? selectedParty.defaultPurchaseEwtTaxSourceKey : undefined,
+    ) || undefined;
+    const nextAtcTax = taxCodes.find((tax) => tax.id === nextAtcId);
 
-    if (currentVatCode === nextVatCode && currentEwtCode === nextEwtCode) {
+    if (currentVatCode === nextVatCode && currentEwtCode === nextEwtCode && entry.atcId === nextAtcId) {
       return entry;
     }
 
@@ -1901,7 +1983,11 @@ function applyMissingPartyTaxDefaultsToEntries(
 
     const nextTaxRate = nextVatCode ? getVatRateFromCode(nextVatCode, taxCodes) : entry.taxRate;
     const nextVatPercent = nextVatCode ? getVatPercentFromRate(nextTaxRate) : (entry.taxDetails?.vatPercent ?? 0);
-    const nextEwtPercent = nextEwtCode ? getEwtPercentFromCode(nextEwtCode, taxCodes) : (entry.taxDetails?.ewtPercent ?? 0);
+    const nextEwtPercent = nextAtcTax
+      ? parsePercentage(nextAtcTax.taxRate)
+      : nextEwtCode
+        ? getEwtPercentFromCode(nextEwtCode, taxCodes)
+        : (entry.taxDetails?.ewtPercent ?? 0);
 
     return {
       ...applyPartyTaxDefaults(
@@ -1915,7 +2001,9 @@ function applyMissingPartyTaxDefaultsToEntries(
         nextVatPercent,
         nextEwtPercent,
       ),
+      atcId: nextAtcId,
       taxRate: nextTaxRate,
+      vatTypeId: entry.vatTypeId ?? getPartyDefaultVatTaxId(selectedParty, taxCodes),
     };
   });
 
@@ -2025,11 +2113,11 @@ function applyPartyTaxDefaults(entry: CashVoucherLineEntry, vatCode: string, ewt
 
 function clearAccountingGridSession() {
   if (typeof window !== "undefined") {
-    sessionStorage.removeItem(CashDisbursementAccountingGridSessionStorageKey);
+    sessionStorage.removeItem(CashVoucherAccountingGridSessionStorageKey);
   }
 }
 
-type ReplenishmentExpenseAccountSource = {
+type ReplenishmentDisbursementAccountSource = {
   description?: string | null;
   disbursementTypeName: string;
   generatedAccounts: Array<{
@@ -2042,8 +2130,8 @@ type ReplenishmentExpenseAccountSource = {
   type: string;
 };
 
-function findReplenishmentDetailExpenseAccount(
-  defaultAccounts: ReplenishmentExpenseAccountSource[],
+function findReplenishmentDetailDisbursementAccount(
+  defaultAccounts: ReplenishmentDisbursementAccountSource[],
   disbursementType?: string | null,
 ) {
   const normalizedType = disbursementType?.trim().toLowerCase() ?? "";
@@ -2055,14 +2143,20 @@ function findReplenishmentDetailExpenseAccount(
           [account.disbursementTypeName, account.description].some((value) => value?.trim().toLowerCase() === normalizedType),
       )
     : undefined;
-  const expenseAccount = matchedType?.generatedAccounts.find((account) => account.role === "EXPENSE" && account.status === "ACTIVE");
+  const disbursementAccount = matchedType?.generatedAccounts.find((account) => account.role === "EXPENSE" && account.status === "ACTIVE");
 
   return {
-    accountCode: expenseAccount?.accountCode ?? "",
-    accountName: expenseAccount?.accountTitle ?? disbursementType?.trim() ?? "Expense",
+    accountCode: disbursementAccount?.accountCode ?? "",
+    accountName: disbursementAccount?.accountTitle ?? disbursementType?.trim() ?? "Expense",
   };
 }
 
 function getCashVoucherCopiedDisburseAmount(entries: CashVoucherLineEntry[]) {
   return getPaymentVoucherCopiedDisburseAmount(entries, isGeneratedAccountingEntry, roundHydratedCashVoucherAmount);
+}
+
+function getCashVoucherFormMode(pathname: string): CashVoucherFormMode {
+  if (/\/view(?:\/|$)/.test(pathname)) return CashVoucherFormModes.View;
+  if (/\/edit(?:\/|$)/.test(pathname)) return CashVoucherFormModes.Edit;
+  return CashVoucherFormModes.Add;
 }

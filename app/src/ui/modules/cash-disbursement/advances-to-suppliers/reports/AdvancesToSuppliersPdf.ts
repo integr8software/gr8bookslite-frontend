@@ -37,7 +37,7 @@ function createPdfDefinition(values: AdvancesToSuppliersFormValues): TDocumentDe
       },
       {
         columns: [
-          { text: [{ text: "Total PO Amount: ", bold: true }, formatCurrency(totalPoAmount)] },
+          { text: [{ text: "Basis Amount: ", bold: true }, formatCurrency(totalPoAmount)] },
           { text: [{ text: "Advance Payment Type: ", bold: true }, values.advancePaymentType || "Percentage"] },
         ],
         margin: [0, 0, 0, 12],
@@ -49,7 +49,7 @@ function createPdfDefinition(values: AdvancesToSuppliersFormValues): TDocumentDe
         ],
         margin: [0, 0, 0, 12],
       },
-      { text: [{ text: "Default Account: ", bold: true }, `${values.accountTitle} (${values.accountCode})`], margin: [0, 0, 0, 12] },
+      { text: [{ text: "Disbursement Type: ", bold: true }, values.disbursementType], margin: [0, 0, 0, 12] },
       { text: [{ text: "Remarks: ", bold: true }, values.remarks], margin: [0, 8, 0, 0] },
     ],
   };

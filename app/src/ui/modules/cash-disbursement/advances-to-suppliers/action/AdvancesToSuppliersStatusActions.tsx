@@ -1,20 +1,30 @@
-import { Ban, ThumbsDown, ThumbsUp } from "lucide-react";
-import { AdvancesToSuppliersStatuses } from "@/app/src/constants/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersConstants";
+import { Ban, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import {
+  AdvancesToSuppliersStatuses,
+  canApproveAdvancesToSuppliers,
+  canCancelAdvancesToSuppliers,
+  canDisapproveAdvancesToSuppliers,
+  canReturnToDraftAdvancesToSuppliers,
+  canUndoDisapprovalAdvancesToSuppliers,
+} from "@/app/src/constants/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersConstants";
 import type {
   AdvancesToSuppliersConfirmationAction,
   AdvancesToSuppliersRecord,
 } from "@/app/src/types/modules/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersTypes";
-import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/ModuleActionMenu";
-import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
+import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function AdvancesToSuppliersStatusActions({
+  hasApprovalSetup,
   onRequestConfirmation,
   record,
 }: {
+  hasApprovalSetup?: boolean;
   onRequestConfirmation: (action: AdvancesToSuppliersConfirmationAction) => void;
   record?: AdvancesToSuppliersRecord | null;
 }) {
   const actions = createAdvancesToSuppliersStatusActionItems({
+    hasApprovalSetup,
     onRequestConfirmation,
     record,
   });
@@ -38,40 +48,63 @@ export function AdvancesToSuppliersStatusActions({
 }
 
 function createAdvancesToSuppliersStatusActionItems({
+  hasApprovalSetup,
   onRequestConfirmation,
   record,
 }: {
+  hasApprovalSetup?: boolean;
   onRequestConfirmation: (action: AdvancesToSuppliersConfirmationAction) => void;
   record?: AdvancesToSuppliersRecord | null;
 }) {
   const status = record?.status ?? AdvancesToSuppliersStatuses.Draft;
-  const isCancelled = status === AdvancesToSuppliersStatuses.Cancelled;
-  const isPosted = status === AdvancesToSuppliersStatuses.Posted;
-  const actions: ModuleActionMenuItem[] = [
-    {
-      disabled: isPosted || isCancelled,
+  const actions: ModuleActionMenuItem[] = [];
+
+  if (canApproveAdvancesToSuppliers(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      type: "button",
       icon: ThumbsUp,
       label: "Approve",
       onSelect: () => onRequestConfirmation("approve"),
+    });
+  }
+
+  if (canDisapproveAdvancesToSuppliers(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
       type: "button",
-    },
-    {
-      disabled: status === AdvancesToSuppliersStatuses.Disapproved || isCancelled,
       icon: ThumbsDown,
       label: "Disapprove",
-      onSelect: () => onRequestConfirmation("disapprove"),
       tone: "danger",
+      onSelect: () => onRequestConfirmation("disapprove"),
+    });
+  }
+
+  if (canReturnToDraftAdvancesToSuppliers(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
       type: "button",
-    },
-    {
-      disabled: isCancelled,
+      icon: Undo2,
+      label: "Return to Draft",
+      onSelect: () => onRequestConfirmation("returnDraft"),
+    });
+  }
+
+  if (canUndoDisapprovalAdvancesToSuppliers(status) && Boolean(hasApprovalSetup)) {
+    actions.push({
+      type: "button",
+      icon: Undo2,
+      label: "Undo Disapproval",
+      onSelect: () => onRequestConfirmation("undoDisapproval"),
+    });
+  }
+
+  if (canCancelAdvancesToSuppliers(status)) {
+    actions.push({
+      type: "button",
       icon: Ban,
       label: "Cancel",
-      onSelect: () => onRequestConfirmation("cancel"),
       tone: "danger",
-      type: "button",
-    },
-  ];
+      onSelect: () => onRequestConfirmation("cancel"),
+    });
+  }
 
   return actions;
 }

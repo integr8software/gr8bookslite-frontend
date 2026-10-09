@@ -110,6 +110,7 @@ export function usePartyInformationTabs({
     "contactNo",
     "landline",
     "addresses",
+    "addressFields",
     "addressLine1",
     "addressLine2",
     "regionCode",
@@ -119,8 +120,7 @@ export function usePartyInformationTabs({
   ]);
   const bankErrorCount = countErrors(errors, [
     "defaultPaymentTypeId",
-    "defaultBank",
-    "defaultBankAccountNo",
+    "defaultBankAccountId",
   ]);
   const taxErrorCount = countErrors(errors, [
     "tin",

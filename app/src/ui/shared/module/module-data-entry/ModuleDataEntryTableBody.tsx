@@ -98,37 +98,46 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 							isRowSelected(selection, row.id) &&
 								"bg-skyblue/10 ring-2 ring-inset ring-skyblue/35",
 							isRowNumberColumnFixed &&
-								"sticky left-0 z-40 w-[5rem] min-w-[5rem] bg-offwhite shadow-[6px_0_12px_rgba(33,39,56,0.08)]",
+								"sticky left-0 z-40 w-[4rem] min-w-[4rem] bg-white shadow-[6px_0_12px_rgba(33,39,56,0.08)]",
 							rowDropTargetId === row.id &&
 								(isDropAfter(draggedRowId, row.id, orderedRowIds)
 									? "border-b-4 border-b-skyblue"
 									: "border-t-4 border-t-skyblue"),
 						)}
+						style={isRowNumberColumnFixed ? {
+							position: "sticky",
+							left: 0,
+							zIndex: 40,
+							backgroundColor: isRowSelected(selection, row.id)
+								? "color-mix(in srgb, var(--skyblue) 10%, var(--input-surface-focus))"
+								: "var(--input-surface-focus)",
+						} : undefined}
 					>
-						<button
-							ref={(node) => {
-								if (node) {
-									rowMenuTriggerRefs.current.set(row.id, node);
-								} else {
-									rowMenuTriggerRefs.current.delete(row.id);
+						{canEditRows ? (
+							<button
+								ref={(node) => {
+									if (node) {
+										rowMenuTriggerRefs.current.set(row.id, node);
+									} else {
+										rowMenuTriggerRefs.current.delete(row.id);
+									}
+								}}
+								type="button"
+								onClick={() =>
+									onOpenMenuRowChange(openMenuRowId === row.id ? null : row.id)
 								}
-							}}
-							type="button"
-							disabled={!canEditRows}
-							onClick={() =>
-								onOpenMenuRowChange(openMenuRowId === row.id ? null : row.id)
-							}
-							className="absolute left-1.5 top-1/2 inline-flex h-7 w-6 -translate-y-1/2 items-center justify-center rounded-md bg-transparent text-darknavy/45 transition hover:bg-skyblue/10 hover:text-darknavy disabled:cursor-not-allowed disabled:opacity-30"
-							aria-label={`Open ${emptyRowLabel} ${index + 1} actions`}
-						>
-							<MoreVertical className="h-4 w-4" aria-hidden="true" />
-						</button>
+								className="absolute left-1 top-1/2 inline-flex h-7 w-5 -translate-y-1/2 items-center justify-center rounded-md bg-transparent text-darknavy/45 transition hover:bg-skyblue/10 hover:text-darknavy"
+								aria-label={`Open ${emptyRowLabel} ${index + 1} actions`}
+							>
+								<MoreVertical className="h-4 w-4" aria-hidden="true" />
+							</button>
+						) : null}
 						<div className="flex items-center justify-center">
 							<span
 								draggable={canEditRows && isDraggable}
 								onDragStart={() => onStartRowDrag(row.id)}
 								className={joinClasses(
-									"inline-flex h-8 min-w-7 items-center justify-center rounded-md px-1 text-xs font-semibold text-darknavy/70",
+								"inline-flex h-8 min-w-7 items-center justify-center rounded-md px-1 text-xs font-semibold text-darknavy/70",
 									canEditRows &&
 										isDraggable &&
 										"cursor-grab hover:bg-skyblue/10 hover:text-darknavy active:cursor-grabbing",
@@ -138,7 +147,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 								{index + 1}
 							</span>
 						</div>
-						{openMenuRowId === row.id && typeof document !== "undefined"
+						{canEditRows && openMenuRowId === row.id && typeof document !== "undefined"
 							? createPortal(
 									<ModuleDataEntryRowActions
 										canRemove
@@ -194,6 +203,8 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 								data-column-id={column.id}
 								data-column-index={columnIndex}
 								data-entry-cell
+								data-active={isActiveCell || undefined}
+								data-selected={isActiveCell || isSelectedCell || undefined}
 								data-row-id={row.id}
 								data-row-index={index}
 								onClick={(event) => {
@@ -224,7 +235,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 											? "border-r-4 border-r-coralpink"
 											: "border-l-4 border-l-coralpink"),
 								)}
-								style={createColumnWidthStyle(getColumnDisplayWidth(column))}
+								style={createColumnWidthStyle(getColumnDisplayWidth(column), column.preserveWidth)}
 							>
 								{isActiveCell ? (
 									<span

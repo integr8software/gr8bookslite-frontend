@@ -5,27 +5,27 @@ import Link from "next/link";
 import { ArrowLeft, Edit3 } from "lucide-react";
 import {
   CashVoucherLink,
+  CashVoucherFormPageCopy,
   CashVoucherStatuses,
-  canEditCashVoucherStatus,
   getCashVoucherEditLink,
-  getCashVoucherStatusDialogCopy,
-  getCashVoucherSubmitDialogCopy,
 } from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { canEditCashVoucherStatus, getCashVoucherStatusDialogCopy, getCashVoucherSubmitDialogCopy } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherActionData";
 import type {
   CashVoucherActionHeaderProps,
   CashVoucherStatus,
 } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { ModuleActionButton } from "@/app/src/ui/shared/module/ModuleActionButton";
-import { ModuleDraftDiscardAction } from "@/app/src/ui/shared/module/ModuleDraftDiscardAction";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleActionButton } from "@/app/src/ui/shared/module/actions/ModuleActionButton";
+import { ModuleDraftDiscardAction } from "@/app/src/ui/shared/module/actions/ModuleDraftDiscardAction";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import { VoucherReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
 import { CashVoucherStatusActions } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/action/CashVoucherStatusActions";
 
 export function CashVoucherActionHeader({
   mode,
+  hasApprovalSetup,
   hasDiscardableChanges,
   isSubmitting,
   pendingSubmitStatus,
@@ -39,13 +39,17 @@ export function CashVoucherActionHeader({
   onSaveDraft,
   copyFromRecords = [],
   copyFromSources = [],
+  isCopyFromLoading = false,
   partyName = "",
   onCopyFrom,
+  onCopyFromOpen,
+  onCopyFromRefresh,
   onCancelSubmit,
   onConfirmSubmit,
   returnLink = CashVoucherLink,
 }: CashVoucherActionHeaderProps) {
   const [statusToConfirm, setStatusToConfirm] = useState<CashVoucherStatus | null>(null);
+  const [reason, setReason] = useState("");
   const transactionLabel = transaction?.transactionNo ?? "Cash Voucher";
   const recordLabel = voucher?.voucherNo ?? transaction?.transactionNo ?? "this cash voucher";
   const editableRecordId = voucher?.id ?? transaction?.id;
@@ -53,19 +57,16 @@ export function CashVoucherActionHeader({
   const isSaveAction = mode === "add" || isDraftEdit;
   const title =
     mode === "add" ? (
-      "Add Cash Voucher"
+      CashVoucherFormPageCopy.add.title
     ) : (
       <span className="inline-flex flex-wrap items-center gap-2">
         <span>
-          {mode === "view" ? "View" : "Edit"} Cash Voucher | {recordLabel}
+          {CashVoucherFormPageCopy[mode].title} | {recordLabel}
         </span>
         {voucher?.status ? <ModuleStatusBadge status={voucher.status} /> : null}
       </span>
     );
-  const helperText =
-    mode === "view"
-      ? "Review the transaction source and choose whether to create or update a voucher."
-      : "Complete the voucher header and accounting entries on one page before saving.";
+  const helperText = CashVoucherFormPageCopy[mode].description;
   const submitDialogCopy = pendingSubmitStatus
     ? getCashVoucherSubmitDialogCopy(isDraftEdit ? "add" : mode, pendingSubmitStatus, recordLabel)
     : null;
@@ -99,6 +100,7 @@ export function CashVoucherActionHeader({
             {mode === "view" ? (
               <>
                 <CashVoucherStatusActions
+                  hasApprovalSetup={hasApprovalSetup}
                   transaction={transaction}
                   voucher={voucher}
                   onRequestStatusConfirmation={setStatusToConfirm}
@@ -117,12 +119,16 @@ export function CashVoucherActionHeader({
                 {onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}
                 {mode === "add" && onCopyFrom ? (
                   <AppCopyFromDropdown
+                    density="compact"
+                    onOpen={onCopyFromOpen}
+                    isLoading={isCopyFromLoading}
                     enableSourceSearch
                     lockedPartyName={partyName}
                     records={copyFromRecords}
                     restrictToSameParty
                     sources={copyFromSources}
                     onApply={onCopyFrom}
+                    onRefresh={onCopyFromRefresh}
                   />
                 ) : null}
                 <ModuleActionButton
@@ -165,15 +171,38 @@ export function CashVoucherActionHeader({
           isOpen
           title={statusDialogCopy.title}
           description={statusDialogCopy.description}
-          cancelLabel="Keep Current Status"
+          cancelLabel={statusDialogCopy.cancelLabel ?? "Cancel"}
           confirmLabel={statusDialogCopy.confirmLabel}
           iconTone={statusDialogCopy.iconTone}
           pendingLabel={statusDialogCopy.pendingLabel}
           tone={statusDialogCopy.tone}
-          onCancel={() => setStatusToConfirm(null)}
-          onConfirm={() => {
-            if (statusToConfirm) onUpdateStatus?.(statusToConfirm);
+          isConfirmDisabled={statusToConfirm === CashVoucherStatuses.Disapproved && !reason.trim()}
+          content={
+            statusToConfirm === CashVoucherStatuses.Disapproved ? (
+              <label className="block text-left">
+                <span className="text-xs font-semibold uppercase tracking-wider text-darknavy/70">
+                  Reason for Disapproval <span className="text-rose-500">*</span>
+                </span>
+                <textarea
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Enter reason for disapproval..."
+                  rows={3}
+                  className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                />
+              </label>
+            ) : undefined
+          }
+          onCancel={() => {
             setStatusToConfirm(null);
+            setReason("");
+          }}
+          onConfirm={() => {
+            if (statusToConfirm) {
+              onUpdateStatus?.(statusToConfirm, reason.trim() || undefined);
+            }
+            setStatusToConfirm(null);
+            setReason("");
           }}
         />
       ) : null}

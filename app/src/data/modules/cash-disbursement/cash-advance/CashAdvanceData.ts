@@ -58,12 +58,14 @@ export function createCashAdvanceFormValues(baseCurrencyCode = "PHP"): CashAdvan
   return {
     accountCode: "",
     accountTitle: "",
+    disbursementTypeId: "",
     accountingEntries: [createBlankCashAdvanceAccountingEntry()],
     attachments: [],
     contractNo: "",
     costCenter: "",
     currency: baseCurrencyCode,
     documentDate: today,
+    liquidationDueDate: "",
     exchangeRate: "1.00",
     items: [createBlankCashAdvanceItem()],
     partyCode: "",
@@ -104,6 +106,7 @@ export function createCashAdvanceFormValuesFromRecord(
     ...createCashAdvanceFormValues(),
     accountCode: record.accountCode,
     accountTitle: record.accountTitle,
+    disbursementTypeId: record.disbursementTypeId ?? "",
     costCenter: record.costCenter,
     currency: record.currency ?? "PHP",
     documentDate: record.documentDate,
@@ -258,6 +261,9 @@ export function createCashAdvanceApprovalRecord(record: CashAdvanceRecord | null
 }
 
 function normalizeCashAdvanceStatus(value: string): CashAdvanceStatus {
+  if (value === "Posted") {
+    return CashAdvanceStatuses.Saved;
+  }
   if (value === CashAdvanceStatuses.Open) {
     return CashAdvanceStatuses.ForApproval;
   }
@@ -267,7 +273,7 @@ function normalizeCashAdvanceStatus(value: string): CashAdvanceStatus {
     CashAdvanceStatuses.Disapproved,
     CashAdvanceStatuses.Draft,
     CashAdvanceStatuses.ForApproval,
-    CashAdvanceStatuses.Posted,
+    CashAdvanceStatuses.Saved,
   ];
 
   return statuses.includes(value as CashAdvanceStatus) ? (value as CashAdvanceStatus) : CashAdvanceStatuses.ForApproval;

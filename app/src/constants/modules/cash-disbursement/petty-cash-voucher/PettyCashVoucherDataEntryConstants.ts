@@ -6,31 +6,34 @@ import type {
 
 export const PettyCashVoucherFundDetailsEntryView: PettyCashVoucherEntryView = "items";
 export const PettyCashVoucherAccountingEntryView: PettyCashVoucherEntryView = "accounting";
+export const PettyCashVoucherDetailTablePreferencesStorageKey = "gr8books:petty-cash-voucher:detail-table-preferences";
+export const PettyCashVoucherAccountingTablePreferencesStorageKey = "gr8books:petty-cash-voucher:accounting-table-preferences";
 
 export const DefaultFundDetailsEntryColumnOrder: FundDetailsEntryColumnId[] = [
   "disbursementType",
   "particulars",
   "amount",
   "supplierName",
-  "supplierCode",
   "vatType",
   "vatPercent",
   "netAmount",
   "vatAmount",
-  "date",
   "ewtCode",
   "ewtPercent",
   "ewtAmount",
   "disburseAmount",
-  "responsibilityCenterCode",
   "responsibilityCenterName",
+  "date",
 ];
 
 export const DefaultVisibleFundDetailsEntryColumnOrder: FundDetailsEntryColumnId[] = [
-  "disbursementType",
-  "particulars",
-  "amount",
-  "supplierName",
+  ...DefaultFundDetailsEntryColumnOrder.filter(
+    (columnId) =>
+      columnId !== "vatPercent" &&
+      columnId !== "date" &&
+      columnId !== "ewtPercent" &&
+      columnId !== "responsibilityCenterName",
+  ),
 ];
 
 export const ProtectedFundDetailsEntryColumnIds = new Set<FundDetailsEntryColumnId>([
@@ -45,7 +48,6 @@ export const FundDetailsEntryColumnLabels: Record<FundDetailsEntryColumnId, stri
   particulars: "Particulars",
   amount: "Gross Amount",
   supplierName: "Supplier Name",
-  supplierCode: "Supplier Code",
   vatType: "VAT Type",
   vatPercent: "VAT %",
   netAmount: "Net of VAT",
@@ -54,8 +56,7 @@ export const FundDetailsEntryColumnLabels: Record<FundDetailsEntryColumnId, stri
   ewtCode: "ATC",
   ewtPercent: "ATC %",
   ewtAmount: "EWT Amount",
-  disburseAmount: "Cash Released",
-  responsibilityCenterCode: "Responsibility Center Code",
+  disburseAmount: "Net Amount Payable",
   responsibilityCenterName: "Responsibility Center",
 };
 
@@ -64,7 +65,6 @@ export const DefaultFundDetailsEntryColumnWidths: Record<FundDetailsEntryColumnI
   particulars: 240,
   amount: 170,
   supplierName: 230,
-  supplierCode: 190,
   vatType: 175,
   vatPercent: 120,
   netAmount: 160,
@@ -74,7 +74,6 @@ export const DefaultFundDetailsEntryColumnWidths: Record<FundDetailsEntryColumnI
   ewtPercent: 120,
   ewtAmount: 160,
   disburseAmount: 165,
-  responsibilityCenterCode: 220,
   responsibilityCenterName: 240,
 };
 
@@ -83,17 +82,12 @@ export const DefaultPettyCashVoucherAccountingEntryColumnOrder: PettyCashVoucher
   "accountTitle",
   "debit",
   "credit",
-  "partyCode",
   "partyName",
   "particulars",
 ];
 
 export const DefaultVisiblePettyCashVoucherAccountingEntryColumnOrder: PettyCashVoucherAccountingColumnId[] = [
-  "accountCode",
-  "accountTitle",
-  "debit",
-  "credit",
-  "particulars",
+  ...DefaultPettyCashVoucherAccountingEntryColumnOrder,
 ];
 
 export const ProtectedPettyCashVoucherAccountingColumnIds = new Set<PettyCashVoucherAccountingColumnId>([
@@ -108,7 +102,6 @@ export const PettyCashVoucherAccountingColumnLabels: Record<PettyCashVoucherAcco
   accountTitle: "Account Title",
   debit: "Debit",
   credit: "Credit",
-  partyCode: "Supplier Code",
   partyName: "Supplier Name",
   particulars: "Particulars",
 };
@@ -118,10 +111,6 @@ export const DefaultPettyCashVoucherAccountingEntryColumnWidths: Record<PettyCas
   accountTitle: 240,
   debit: 150,
   credit: 150,
-  partyCode: 190,
   partyName: 230,
   particulars: 260,
 };
-
-export const PettyCashVoucherDetailTablePreferencesStorageKey = "gr8books:petty-cash-voucher:detail-table-preferences-v2";
-export const PettyCashVoucherAccountingTablePreferencesStorageKey = "gr8books:petty-cash-voucher:accounting-table-preferences";

@@ -11,7 +11,7 @@ export function NotificationTabs({
 	onTabChange,
 }: NotificationTabsProps) {
 	return (
-		<div className="grid grid-cols-3 gap-1 border-b border-darknavy/10 bg-darknavy/5 p-2">
+		<div className="grid grid-cols-3 gap-1 border-b border-darknavy/10 bg-darknavy/5 px-2 py-1.5">
 			<TabButton
 				isActive={activeTab === "all"}
 				label="All"

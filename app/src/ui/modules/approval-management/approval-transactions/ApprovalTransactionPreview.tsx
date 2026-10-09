@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { CheckCircle2, ExternalLink, FileText, Route, ThumbsDown, XCircle } from "lucide-react";
-import { ModuleDrawer } from "@/app/src/ui/shared/module/ModuleDrawer";
+import { ModuleDrawer } from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { joinClasses, moduleAccentClassNames } from "@/app/src/ui/shared/module/module-table/utils";
 import { ApprovedStatus } from "@/app/src/constants/modules/approval-management/ApprovalTransactionConstants";
 import { formatApproverStatus, getApprovalTransactionSourceHref } from "@/app/src/data/modules/approval-management/ApprovalTransactionData";
 import type { ApprovalTransactionRow } from "@/app/src/types/modules/approval-management/ApprovalTransactionTypes";
+import { TransactionApprovalHistory } from "@/app/src/ui/shared/transaction-setup/TransactionApprovalHistory";
 
 type Props = {
   isApproving: boolean;
@@ -134,6 +135,13 @@ export function ApprovalTransactionPreview({ isApproving, isDisapproving, onAppr
                   </div>
                 ))}
             </div>
+          </div>
+          <div className="rounded-lg border border-darknavy/10 p-4">
+            <TransactionApprovalHistory
+              moduleId={record.moduleScope}
+              referenceId={record.transaction.referenceId}
+              transaction={record.transaction}
+            />
           </div>
         </div>
       ) : null}

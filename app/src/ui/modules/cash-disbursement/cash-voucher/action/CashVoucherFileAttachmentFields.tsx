@@ -10,7 +10,7 @@ export function CashVoucherFileAttachmentFields({
   onOcrApply,
 }: CashVoucherFileAttachmentFieldsProps) {
   return (
-    <TransactionFileAttachmentFields
+    <TransactionFileAttachmentFields compact
       attachments={attachments}
       inputId="cash-voucher-file-attachments"
       inputName={inputName}

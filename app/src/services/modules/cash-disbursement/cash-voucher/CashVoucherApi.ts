@@ -23,6 +23,8 @@ import { fetchPostingAccountLookupOptions } from "@/app/src/services/modules/fin
 import { fetchResponsibilityCenterLookupOptions } from "@/app/src/services/modules/financial-maintenance/responsibility-center/ResponsibilityCenterLookupApi";
 import { fetchPartyLookupOptions } from "@/app/src/services/modules/party-management/PartyLookupApi";
 import { fetchTransactionNumber } from "@/app/src/services/shared/transaction-number/TransactionNumberApi";
+import { findEwtTaxId, resolvePurchaseInputVatTaxId } from "@/app/src/data/shared/tax/TaxData";
+import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 import type { ResponsibilityCenterLookupOption } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterLookupTypes";
 import type {
   CashVoucherLineEntry,
@@ -130,35 +132,43 @@ export async function createCashVoucherApi(payload: {
   remarks?: string;
   status?: CashVoucherStatus;
   details: CashVoucherLineEntry[];
-}): Promise<CashVoucherRecord> {
+}, taxCodes: AlphanumericTaxCode[] = []): Promise<CashVoucherRecord> {
   const details = getCashVoucherPayloadDetails(payload.details, payload.status);
   const journalEntries = getCashVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate);
+  const { details: _frontendDetails, voucherDate: _voucherDate, ...payloadWithoutFrontendFields } = payload;
+  void _frontendDetails;
+  void _voucherDate;
   const transformedPayload: CreateCashVoucherDto = {
-    ...payload,
+    ...payloadWithoutFrontendFields,
+    transactionNo: payload.voucherNo,
+    documentDate: payload.voucherDate,
     amount: payload.amount === undefined ? undefined : Number(payload.amount),
     details: details.map((detail, index) => ({
       id: detail.id,
       lineNumber: index + 1,
       accountCode: detail.accountCode,
       accountTitle: detail.accountName,
+      disbursementTypeSnapshot: detail.disbursementType || "",
+      disbursementTypeId: detail.disbursementTypeId || undefined,
       particulars: detail.particulars || detail.remarks || "",
-      remarks: detail.remarks || detail.particulars || "",
       debit: detail.debit,
       credit: detail.credit,
       grossAmount: detail.taxDetails?.grossAmount ?? detail.debit,
-      netAmount: detail.taxDetails?.netAmount ?? detail.debit,
+      netOfVatAmount: detail.taxDetails?.netAmount ?? detail.debit,
       vatType: detail.taxDetails?.vatType ?? detail.vatType ?? "",
+      vatTypeId: resolvePurchaseInputVatTaxId(taxCodes, detail.vatTypeId, detail.taxDetails?.vatCode ?? ""),
       vatCode: detail.taxDetails?.vatCode ?? "",
       vatPercent: detail.taxDetails?.vatPercent ?? 0,
       vatAmount: detail.taxDetails?.vatAmount ?? 0,
-      ewtCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
-      ewtPercent: detail.taxDetails?.ewtPercent ?? 0,
-      ewtAmount: detail.taxDetails?.ewtAmount ?? 0,
-      disburseAmount: detail.taxDetails?.amount ?? detail.debit,
+      atcCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
+      atcId: Number(detail.atcId || findEwtTaxId(taxCodes, detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "")) || undefined,
+      atcRate: detail.taxDetails?.ewtPercent ?? 0,
+      atcAmount: detail.taxDetails?.ewtAmount ?? 0,
+      netPayableAmount: detail.taxDetails?.amount ?? detail.debit,
       partyCode: detail.partyCode || payload.partyCode,
       partyName: detail.partyName || payload.partyName,
       responsibilityCenter: detail.responsibilityCenter || payload.projectCode || payload.costCenter || "",
-      refId: detail.refId || payload.voucherReferenceNo || payload.voucherNo || "",
+      referenceId: detail.refId || "",
       checkDate: cleanOptional(detail.checkDate),
       checkNo: detail.checkNo,
       checkStatus: detail.checkStatus,
@@ -199,13 +209,16 @@ export async function updateCashVoucherApi(
     status?: CashVoucherStatus;
     details?: CashVoucherLineEntry[];
   }>,
+  taxCodes: AlphanumericTaxCode[] = [],
 ): Promise<CashVoucherRecord> {
   const details = payload.details ? getCashVoucherPayloadDetails(payload.details, payload.status) : undefined;
   const journalEntries = details ? getCashVoucherPayloadJournalEntries(details, payload.status, payload.currency, payload.exchangeRate) : undefined;
-  const { details: _frontendDetails, ...payloadWithoutDetails } = payload;
+  const { details: _frontendDetails, voucherDate: _voucherDate, ...payloadWithoutDetails } = payload;
   void _frontendDetails;
+  void _voucherDate;
   const transformedPayload: UpdateCashVoucherDto = {
     ...payloadWithoutDetails,
+    documentDate: payload.voucherDate,
     amount: payload.amount === undefined ? undefined : Number(payload.amount),
     ...(details
       ? {
@@ -214,24 +227,27 @@ export async function updateCashVoucherApi(
             lineNumber: index + 1,
             accountCode: detail.accountCode,
             accountTitle: detail.accountName,
+            disbursementTypeSnapshot: detail.disbursementType || "",
+            disbursementTypeId: detail.disbursementTypeId || undefined,
             particulars: detail.particulars || detail.remarks || "",
-            remarks: detail.remarks || detail.particulars || "",
             debit: detail.debit,
             credit: detail.credit,
             grossAmount: detail.taxDetails?.grossAmount ?? detail.debit,
-            netAmount: detail.taxDetails?.netAmount ?? detail.debit,
+            netOfVatAmount: detail.taxDetails?.netAmount ?? detail.debit,
             vatType: detail.taxDetails?.vatType ?? detail.vatType ?? "",
+            vatTypeId: resolvePurchaseInputVatTaxId(taxCodes, detail.vatTypeId, detail.taxDetails?.vatCode ?? ""),
             vatCode: detail.taxDetails?.vatCode ?? "",
             vatPercent: detail.taxDetails?.vatPercent ?? 0,
             vatAmount: detail.taxDetails?.vatAmount ?? 0,
-            ewtCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
-            ewtPercent: detail.taxDetails?.ewtPercent ?? 0,
-            ewtAmount: detail.taxDetails?.ewtAmount ?? 0,
-            disburseAmount: detail.taxDetails?.amount ?? detail.debit,
+            atcCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
+            atcId: Number(detail.atcId || findEwtTaxId(taxCodes, detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "")) || undefined,
+            atcRate: detail.taxDetails?.ewtPercent ?? 0,
+            atcAmount: detail.taxDetails?.ewtAmount ?? 0,
+            netPayableAmount: detail.taxDetails?.amount ?? detail.debit,
             partyCode: detail.partyCode || payload.partyCode,
             partyName: detail.partyName || payload.partyName,
             responsibilityCenter: detail.responsibilityCenter || payload.projectCode || payload.costCenter || "",
-            refId: detail.refId || payload.voucherReferenceNo || "",
+            referenceId: detail.refId || "",
             checkDate: cleanOptional(detail.checkDate),
             checkNo: detail.checkNo,
             checkStatus: detail.checkStatus,
@@ -247,9 +263,10 @@ export async function updateCashVoucherApi(
   return mapCashVoucherResponseFromApi(response);
 }
 
-export async function updateCashVoucherStatusApi(id: string, status: CashVoucherStatus): Promise<CashVoucherRecord> {
+export async function updateCashVoucherStatusApi(id: string, status: CashVoucherStatus, reason?: string): Promise<CashVoucherRecord> {
   const response = await cashVoucherControllerUpdateStatusV1(id, {
     status: mapCashVoucherStatusToApi(status),
+    reason,
   });
   return mapCashVoucherResponseFromApi(response);
 }
@@ -273,12 +290,16 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
     costCenter: record.projectCode ?? record.costCenter ?? "",
     projectCode: record.projectCode ?? record.costCenter ?? "",
     createdBy: record.createdBy ?? undefined,
-    disbursementType: record.disbursementType ?? "",
+    disbursementType: (record.details[0] as unknown as { disbursementType?: string | null; disbursementTypeSnapshot?: string | null } | undefined)?.disbursementType
+      ?? (record.details[0] as unknown as { disbursementTypeSnapshot?: string | null } | undefined)?.disbursementTypeSnapshot
+      ?? "",
     exchangeRate: String(record.exchangeRate ?? "1.00"),
     history: [],
     invoiceReferenceNo: record.invoiceReferenceNo ?? "",
     lineEntries: record.details.map((detail) => ({
       id: detail.id,
+      disbursementType: (detail as typeof detail & { disbursementTypeSnapshot?: string | null }).disbursementTypeSnapshot ?? undefined,
+      disbursementTypeId: (detail as typeof detail & { disbursementTypeId?: string | null }).disbursementTypeId ?? undefined,
       accountCode: detail.accountCode,
       accountName: detail.accountTitle,
       checkDate: detail.checkDate ?? undefined,
@@ -287,9 +308,11 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
       partyCode: detail.partyCode ?? undefined,
       partyName: detail.partyName ?? undefined,
       responsibilityCenter: detail.responsibilityCenter ?? undefined,
-      refId: detail.refId ?? undefined,
+      refId: detail.referenceId ?? undefined,
       vatType: detail.vatType ?? undefined,
-      ewtCode: detail.ewtCode ?? undefined,
+      vatTypeId: detail.vatTypeId == null ? undefined : String(detail.vatTypeId),
+      ewtCode: detail.atcCode ?? undefined,
+      atcId: detail.atcId == null ? undefined : String(detail.atcId),
       particulars: detail.particulars ?? "",
       remarks: detail.remarks ?? undefined,
       debit: detail.debit,
@@ -299,22 +322,24 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
         code: detail.vatCode ?? "",
         name: detail.vatType ?? "",
         responsibilityCenter: detail.responsibilityCenter ?? "",
-        refId: detail.refId ?? "",
+        refId: detail.referenceId ?? "",
         vatType: detail.vatType ?? "",
         grossAmount: detail.grossAmount,
-        netAmount: detail.netAmount,
+        netAmount: detail.netOfVatAmount,
         vatCode: detail.vatCode ?? "",
         vatPercent: detail.vatPercent,
         vatAmount: detail.vatAmount,
-        ewtCode: detail.ewtCode ?? "",
-        ewtPercent: detail.ewtPercent,
-        ewtAmount: detail.ewtAmount,
-        amount: detail.disburseAmount || detail.debit,
+        ewtCode: detail.atcCode ?? "",
+        ewtPercent: detail.atcRate,
+        ewtAmount: detail.atcAmount,
+        amount: detail.netPayableAmount || detail.debit,
       },
       status: detail.debit === detail.credit ? "Balanced" : "Pending",
     })),
     paymentDetails: createEmptyPaymentDetails(),
-    paymentDueDate: record.paymentDueDate ?? record.voucherDate,
+    voucherDate: record.documentDate,
+    temporaryTransactionNo: record.temporaryTransactionNo,
+    paymentDueDate: record.paymentDueDate ?? record.documentDate,
     paymentMethod: record.paymentMethod as CashVoucherRecord["paymentMethod"],
     preparedBy: record.preparedBy ?? "",
     projectName: record.projectName ?? "",

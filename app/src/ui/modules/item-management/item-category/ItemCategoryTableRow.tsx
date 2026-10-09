@@ -11,7 +11,7 @@ import {
   ModuleTableActions,
 } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
 import { getColumnMetaClassName, joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 
 type ItemCategoryTableRowProps = {
   expandedIds: Set<string>;

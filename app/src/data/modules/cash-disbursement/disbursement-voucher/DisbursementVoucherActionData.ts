@@ -26,6 +26,14 @@ export function createInitialDisbursementVoucherFormValues({
 }
 
 export function canUpdateDisbursementVoucherStatus(currentStatus: DisbursementVoucherStatus, nextStatus: DisbursementVoucherStatus) {
+  if (currentStatus === DisbursementVoucherStatuses.Cancelled) {
+    return false;
+  }
+
+  if (currentStatus === DisbursementVoucherStatuses.Posted) {
+    return nextStatus === DisbursementVoucherStatuses.Cancelled;
+  }
+
   if (nextStatus === DisbursementVoucherStatuses.Posted) {
     return canApproveDisbursementVoucherStatus(currentStatus);
   }
@@ -39,23 +47,14 @@ export function canUpdateDisbursementVoucherStatus(currentStatus: DisbursementVo
   }
 
   if (nextStatus === DisbursementVoucherStatuses.ForApproval) {
-    return (
-      currentStatus === DisbursementVoucherStatuses.Draft ||
-      currentStatus === DisbursementVoucherStatuses.Posted ||
-      currentStatus === DisbursementVoucherStatuses.Disapproved ||
-      currentStatus === DisbursementVoucherStatuses.Cancelled
-    );
-  }
-
-  if (
-    nextStatus === DisbursementVoucherStatuses.Draft &&
-    (currentStatus === DisbursementVoucherStatuses.Posted || currentStatus === DisbursementVoucherStatuses.Disapproved)
-  ) {
-    return true;
+    return currentStatus === DisbursementVoucherStatuses.Disapproved;
   }
 
   if (nextStatus === DisbursementVoucherStatuses.Draft) {
-    return currentStatus === DisbursementVoucherStatuses.Cancelled;
+    return (
+      currentStatus === DisbursementVoucherStatuses.ForApproval ||
+      currentStatus === DisbursementVoucherStatuses.Disapproved
+    );
   }
 
   return false;

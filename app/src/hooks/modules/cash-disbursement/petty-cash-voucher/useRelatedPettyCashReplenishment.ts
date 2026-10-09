@@ -1,0 +1,15 @@
+"use client";
+import { PettyCashVoucherQueryKeys } from "@/app/src/services/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
+import { useQuery } from "@tanstack/react-query";
+import { fetchPettyCashReplenishmentList } from "@/app/src/services/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
+export function useRelatedPettyCashReplenishment(
+  recordId: string | undefined,
+  activeCompanyId: number | null,
+  activeBranchId: number | null,
+) {
+  return useQuery({
+    queryKey: PettyCashVoucherQueryKeys.replenishmentForPcv(activeCompanyId, activeBranchId, recordId),
+    queryFn: () => fetchPettyCashReplenishmentList({ sourcePcvId: recordId!, branchUnitId: activeBranchId ?? undefined, limit: 20 }),
+    enabled: activeCompanyId !== null && Boolean(recordId),
+  });
+}

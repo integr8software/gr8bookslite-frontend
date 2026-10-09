@@ -44,6 +44,7 @@ import type {
 } from "@/app/src/types/modules/party-management/PartyManagementTypes";
 import {
   PartyInformationRequiredFieldsToastMessage,
+  clearPartyAddressError,
   validatePartyInformationForm,
   validateTin,
 } from "@/app/src/validations/modules/party-management/PartyManagementValidation";
@@ -259,7 +260,10 @@ export function usePartyManagementAction() {
       };
     });
     if (field === "addressLine1" || field === "addressLine2") {
-      setErrors((current) => ({ ...current, [field]: undefined }));
+      setErrors((current) => ({
+        ...clearPartyAddressError(current, addressId ?? effectiveValues.activeAddressId),
+        [field]: undefined,
+      }));
     }
   }
 
@@ -316,7 +320,7 @@ export function usePartyManagementAction() {
       };
     });
     setErrors((current) => ({
-      ...current,
+      ...clearPartyAddressError(current, targetAddressId),
       addressLine1: undefined,
       addressLine2: undefined,
       barangayCode: undefined,
@@ -375,7 +379,7 @@ export function usePartyManagementAction() {
         employeePayableAccount: accountingAccounts.employeePayableAccount,
       };
     });
-    setErrors((current) => ({ ...current, partyTypes: undefined }));
+    setErrors((current) => ({ ...current, partyTypes: undefined, addressFields: undefined }));
   }
 
   function selectRegion(value: string | string[]) {
@@ -409,7 +413,7 @@ export function usePartyManagementAction() {
       };
     });
     setErrors((current) => ({
-      ...current,
+      ...clearPartyAddressError(current, effectiveValues.activeAddressId),
       barangayCode: undefined,
       cityMunicipalityCode: undefined,
       provinceCode: undefined,
@@ -454,7 +458,7 @@ export function usePartyManagementAction() {
       };
     });
     setErrors((current) => ({
-      ...current,
+      ...clearPartyAddressError(current, addressId ?? effectiveValues.activeAddressId),
       addressLine1: undefined,
       addressLine2: undefined,
       barangayCode: undefined,
@@ -499,7 +503,7 @@ export function usePartyManagementAction() {
       };
     });
     setErrors((current) => ({
-      ...current,
+      ...clearPartyAddressError(current, addressId ?? effectiveValues.activeAddressId),
       barangayCode: undefined,
       cityMunicipalityCode: undefined,
       provinceCode: undefined,
@@ -530,7 +534,7 @@ export function usePartyManagementAction() {
       };
     });
     setErrors((current) => ({
-      ...current,
+      ...clearPartyAddressError(current, addressId ?? effectiveValues.activeAddressId),
       addressLine1: undefined,
       addressLine2: undefined,
     }));
@@ -572,7 +576,7 @@ export function usePartyManagementAction() {
       };
     });
     setErrors((current) => ({
-      ...current,
+      ...clearPartyAddressError(current, addressId ?? effectiveValues.activeAddressId),
       barangayCode: undefined,
       cityMunicipalityCode: undefined,
     }));
@@ -608,7 +612,10 @@ export function usePartyManagementAction() {
         addresses: applySyncedAddressValues(addresses, syncedAddressSources),
       };
     });
-    setErrors((current) => ({ ...current, barangayCode: undefined }));
+    setErrors((current) => ({
+      ...clearPartyAddressError(current, addressId ?? effectiveValues.activeAddressId),
+      barangayCode: undefined,
+    }));
   }
 
   function validateBeforeSubmit() {
@@ -636,13 +643,7 @@ export function usePartyManagementAction() {
       } else {
         await partyManagement.addRecord(createPartyInformationRecord(effectiveValues));
       }
-    } catch (error) {
-      if (error instanceof Error) {
-        setErrors((current) => ({
-          ...current,
-          partyName: error.message,
-        }));
-      }
+    } catch {
       return;
     }
 

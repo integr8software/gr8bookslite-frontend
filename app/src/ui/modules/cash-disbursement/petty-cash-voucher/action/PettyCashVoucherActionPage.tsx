@@ -1,57 +1,57 @@
 "use client";
+import { useRelatedPettyCashReplenishment } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/useRelatedPettyCashReplenishment";
+
+import toast from "react-hot-toast";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  PettyCashVoucherActionTabs,
-  PettyCashVoucherLink,
-} from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
-import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
-import {
-  getPettyCashVoucherPartyResponsibilityCenter,
-  getPettyCashVoucherSupplierAutoFill,
-} from "@/app/src/data/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
+import { PettyCashVoucherLink, PettyCashVoucherStatuses, getPettyCashVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import { createEwtOptions, createVatOptions } from "@/app/src/data/shared/tax/TaxData";
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import { usePettyCashVoucherActionPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherActionPage";
+import { usePettyCashVoucherCopyFrom } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherCopyFrom";
+import { usePettyCashVoucherConfirmation } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherConfirmation";
+import { usePettyCashVoucherApprovalActions } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherApprovalActions";
+import { usePettyCashVoucherActionHandlers } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherActionHandlers";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import { useDisbursementTypeStore } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementType";
 import { useProjectMaintenanceStore } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
 import { useResponsibilityCenterStore } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenter";
-import { DisbursementTypeQueryKeys } from "@/app/src/services/modules/financial-maintenance/disbursement-type/DisbursementTypeQueryKeys";
-import { PartyManagementQueryKeys } from "@/app/src/services/modules/party-management/PartyManagementQueryKeys";
-import type { PettyCashVoucherActionMode } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
-import type { DisbursementType } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
-import type { ResponsibilityCenter } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
-import type { PartyInformationRecord } from "@/app/src/types/modules/party-management/PartyManagementTypes";
+import type {
+  PettyCashVoucherConfirmationAction,
+  PettyCashVoucherFormMode,
+  PettyCashVoucherStatus,
+} from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
 import { DisbursementTypeDrawer } from "@/app/src/ui/modules/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
 import { PartyManagementDrawer } from "@/app/src/ui/modules/party-management/dialogs/PartyManagementDrawer";
 import { ResponsibilityCenterDrawer } from "@/app/src/ui/modules/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@/app/src/ui/modules/project-maintenance/ProjectMaintenanceDrawer";
-import { ModuleTabs } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
+import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 import { PettyCashVoucherActionHeader } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherActionHeader";
 import { PettyCashVoucherDetailsFields } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherDetailsFields";
 import { PettyCashVoucherFileAttachmentFields } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherFileAttachmentFields";
+import { PettyCashVoucherApprovalDetail } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherApprovalDetail";
 import { PettyCashVoucherEntrySection } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/entries/PettyCashVoucherEntrySection";
-import { useQueryClient } from "@tanstack/react-query";
 import { PettyCashVoucherNotFound } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherNotFound";
 import { PettyCashVoucherReportPreview } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/reports/PettyCashVoucherReportPreview";
-import { openPettyCashVoucherPdf } from "@/app/src/ui/modules/cash-disbursement/petty-cash-voucher/reports/PettyCashVoucherPdf";
 import { useHasActiveApprovalWorkflow } from "@/app/src/hooks/shared/approval-management/useHasActiveApprovalWorkflow";
+import { ModuleScopePcv, usePettyCashVoucherApprovalAudit } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherApprovalAudit";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useFormSignatories } from "@/app/src/hooks/shared/form-signatory/useFormSignatories";
+import { useWorkspaceCompanyRecord } from "@/app/src/hooks/workspace/companies/useWorkspaceCompanyRecord";
+import { PettyCashWorkflowTracker } from "@/app/src/ui/modules/cash-disbursement/shared/PettyCashWorkflowTracker";
+import { ModuleStickyActionHeader } from "@/app/src/ui/shared/module/layout/ModuleStickyActionHeader";
+import { PettyCashReplenishmentAddLink, PettyCashReplenishmentStatuses, getPettyCashReplenishmentViewLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
+import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
 
-export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherActionMode }) {
+export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFormMode } = {}) {
   const router = useRouter();
-  const hasApprovalSetup = useHasActiveApprovalWorkflow("PCV");
-  const queryClient = useQueryClient();
-  const [isDisbursementTypeDrawerOpen, setIsDisbursementTypeDrawerOpen] = useState(false);
-  const [pendingDisbursementTypeItemId, setPendingDisbursementTypeItemId] = useState<string | null>(null);
-  const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
-  const [isSupplierDrawerOpen, setIsSupplierDrawerOpen] = useState(false);
-  const [pendingSupplierItemId, setPendingSupplierItemId] = useState<string | null>(null);
+  const hasApprovalSetup = useHasActiveApprovalWorkflow(ModuleScopePcv);
   const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
   const [isResponsibilityCenterDrawerOpen, setIsResponsibilityCenterDrawerOpen] = useState(false);
-  const [isEntryResponsibilityCenterDrawerOpen, setIsEntryResponsibilityCenterDrawerOpen] = useState(false);
-  const [pendingResponsibilityCenterItemId, setPendingResponsibilityCenterItemId] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<PettyCashVoucherConfirmationAction | null>(null);
+  const [approvalRemarks, setApprovalRemarks] = useState("");
   const partyStore = usePartyManagementStore();
   const disbursementTypeStore = useDisbursementTypeStore(undefined, { kind: "disbursement" });
   const projectStore = useProjectMaintenanceStore();
@@ -60,155 +60,150 @@ export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherAct
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
   const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
   const page = usePettyCashVoucherActionPage({ mode, onSaved: () => router.push(PettyCashVoucherLink) });
+  const relatedPcrQuery = useRelatedPettyCashReplenishment(page.record?.id, activeCompanyId, activeBranchId);
+  const relatedPcr = relatedPcrQuery.data?.data.find((record) => record.status !== PettyCashReplenishmentStatuses.Cancelled);
+  const copyFrom = usePettyCashVoucherCopyFrom(page);
+  const approvalActions = usePettyCashVoucherApprovalActions();
+  const actionHandlers = usePettyCashVoucherActionHandlers({
+    ewtOptions,
+    page,
+    responsibilityCenters: responsibilityCenterStore.centers,
+    taxCodes,
+    vatOptions,
+  });
+  async function handleConfirmStatusAction() {
+    if (!confirmation) return;
+    const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
+    if (!isSuccessful) return;
+    if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
+    setConfirmation(null);
+  }
+  const { approvalHistory, approvalTransaction, auditTrail } = usePettyCashVoucherApprovalAudit(page.record);
+  const confirmationActions = usePettyCashVoucherConfirmation({ approvalActions, approvalTransaction, hasApprovalSetup, page });
+  const company = useWorkspaceCompanyRecord(activeCompanyId ? String(activeCompanyId) : undefined).data;
+  const { signatories } = useFormSignatories(ModuleScopePcv);
+  async function handleTrackerStepClick(step: { code: string }) {
+    if (step.code === ModuleScopePcv || page.isSubmitting) return;
+    const savedPcv = page.isReadonly
+      ? page.record
+      : await page.saveForWorkflow(PettyCashVoucherStatuses.ForApproval);
+    if (!savedPcv) return;
+    const query = new URLSearchParams({ sourcePcvId: savedPcv.id, sourcePcvNo: savedPcv.transactionNo });
+    const nextHref = `${PettyCashReplenishmentAddLink}?${query.toString()}`;
+    if (savedPcv.status === PettyCashVoucherStatuses.ForApproval) {
+      if (!page.record) router.replace(getPettyCashVoucherViewLink(savedPcv.id));
+      showApprovalRequiredToast({
+        moduleCode: ModuleScopePcv,
+        moduleLabel: "Petty Cash Voucher",
+        documentNo: savedPcv.transactionNo,
+        referenceId: savedPcv.id,
+        returnTo: nextHref,
+        navigate: router.push,
+      });
+      return;
+    }
+    if (savedPcv.status !== PettyCashVoucherStatuses.Saved) {
+      toast.error("Save this Petty Cash Voucher before creating a replenishment.");
+      return;
+    }
+    const existingPcrId = relatedPcr?.id ?? new URLSearchParams(window.location.search).get("workflowPcrId");
+    if (existingPcrId) {
+      router.push(getPettyCashReplenishmentViewLink(existingPcrId));
+      return;
+    }
+    router.push(nextHref);
+  }
   if (page.isRecordMissing) return <PettyCashVoucherNotFound />;
-
-  function handleOpenDisbursementTypeDrawer(rowId: string) {
-    setPendingDisbursementTypeItemId(rowId);
-    setIsDisbursementTypeDrawerOpen(true);
-  }
-
-  function handleCreateDisbursementType(record?: DisbursementType) {
-    void queryClient.invalidateQueries({ queryKey: DisbursementTypeQueryKeys.all() });
-    if (pendingDisbursementTypeItemId) {
-      const name =
-        record?.disbursementTypeName ||
-        (record as unknown as { defaultAccountName?: string })?.defaultAccountName ||
-        (record as unknown as { name?: string })?.name ||
-        "";
-      if (name) {
-        const expenseAccount =
-          record?.generatedAccounts?.find((account) => account.role === "EXPENSE") ??
-          record?.generatedAccounts?.[0];
-        const accountCode =
-          expenseAccount?.accountCode ||
-          (record as unknown as { accountCode?: string })?.accountCode ||
-          "";
-        const accountTitle =
-          expenseAccount?.accountTitle ||
-          (record as unknown as { accountTitle?: string })?.accountTitle ||
-          "";
-
-        page.updateItem(pendingDisbursementTypeItemId, {
-          disbursementType: name,
-          expenseType: name,
-          type: name,
-          accountCode,
-          accountTitle,
-        });
-      }
-    }
-    setPendingDisbursementTypeItemId(null);
-    setIsDisbursementTypeDrawerOpen(false);
-  }
-  function handleCreateParty(record: PartyInformationRecord) {
-    const responsibilityCenter = getPettyCashVoucherPartyResponsibilityCenter(record, responsibilityCenterStore.centers);
-
-    page.updateField("partyCode", record.partyCodeNo);
-    page.updateField("partyName", getPartyDisplayName(record));
-    if (responsibilityCenter.responsibilityCenterCode || responsibilityCenter.responsibilityCenter) {
-      page.updateField("responsibilityCenterCode", responsibilityCenter.responsibilityCenterCode);
-      page.updateField("responsibilityCenter", responsibilityCenter.responsibilityCenter);
-    } else {
-      page.updateField("responsibilityCenterCode", "");
-      page.updateField("responsibilityCenter", "");
-    }
-    setIsPartyDrawerOpen(false);
-  }
-  function handleOpenSupplierDrawer(rowId: string) {
-    setPendingSupplierItemId(rowId);
-    setIsSupplierDrawerOpen(true);
-  }
-  function handleCreateSupplier(record: PartyInformationRecord) {
-    void queryClient.invalidateQueries({ queryKey: PartyManagementQueryKeys.all() });
-
-    if (pendingSupplierItemId) {
-      const currentItem = page.values.items.find((item) => item.id === pendingSupplierItemId);
-      const autoFill = getPettyCashVoucherSupplierAutoFill(record, currentItem, {
-        responsibilityCenters: responsibilityCenterStore.centers,
-        vatOptions,
-        ewtOptions,
-        taxCodes,
-      });
-
-      page.updateItem(pendingSupplierItemId, autoFill);
-    }
-    setPendingSupplierItemId(null);
-    setIsSupplierDrawerOpen(false);
-  }
-  function handleOpenEntryResponsibilityCenterDrawer(rowId: string) {
-    setPendingResponsibilityCenterItemId(rowId);
-    setIsEntryResponsibilityCenterDrawerOpen(true);
-  }
-
-  function handleCreateEntryResponsibilityCenter(center: ResponsibilityCenter) {
-    if (pendingResponsibilityCenterItemId) {
-      page.updateItem(pendingResponsibilityCenterItemId, {
-        responsibilityCenterCode: center.code,
-        responsibilityCenterName: center.name,
-      });
-    }
-    setPendingResponsibilityCenterItemId(null);
-    setIsEntryResponsibilityCenterDrawerOpen(false);
-  }
-
   return (
     <>
       <section className="grid gap-5">
-        <PettyCashVoucherActionHeader hasApprovalSetup={hasApprovalSetup} page={page} onPreview={() => page.setIsPreviewOpen(true)} />
-        <ModuleTabs
-          activeTab={page.activeTab}
-          ariaLabel="Petty cash voucher sections"
-          tabs={PettyCashVoucherActionTabs}
-          onTabChange={page.setActiveTab}
+        <ModuleStickyActionHeader>
+        <PettyCashVoucherActionHeader
+          copyFromRecords={copyFrom.records}
+          isCopyFromApplying={copyFrom.isApplying}
+          isCopyFromLoading={copyFrom.isLoading}
+          onCopyFrom={copyFrom.apply}
+          onCopyFromOpen={copyFrom.refresh}
+          onCopyFromRefresh={copyFrom.refresh}
+          confirmation={confirmation}
+          hasApprovalSetup={hasApprovalSetup}
+          isApprovalActionPending={approvalActions.isPending}
+          onConfirm={handleConfirmStatusAction}
+          onConfirmationChange={setConfirmation}
+          onPreview={() => page.setIsPreviewOpen(true)}
+          page={page}
+          approvalRemarks={approvalRemarks}
+          onApprovalRemarksChange={setApprovalRemarks}
         />
-        {page.activeTab === "details" ? (
-          <>
-            <PettyCashVoucherDetailsFields
-              canAddPartyName={partyStore.permissions.canCreate}
-              canAddProjectName={projectStore.permissions.canCreate}
-              canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
-              page={page}
-              onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
-              onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
-              onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
-            />
-            <PettyCashVoucherEntrySection
-              canAddDisbursementType={disbursementTypeStore.permissions.canCreate}
-              canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
-              canAddSupplier={partyStore.permissions.canCreate}
-              page={page}
-              onOpenDisbursementTypeDrawer={handleOpenDisbursementTypeDrawer}
-              onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer}
-              onOpenSupplierDrawer={handleOpenSupplierDrawer}
-            />
-          </>
-        ) : (
-          <PettyCashVoucherFileAttachmentFields page={page} />
-        )}
+        {page.record && (relatedPcrQuery.isLoading ? <p role="status" className="text-sm text-darknavy/60">Loading linked replenishments…</p> : relatedPcrQuery.isError ? <p role="alert" className="text-sm text-darknavy">Could not load linked replenishments. <button type="button" className="underline" onClick={() => void relatedPcrQuery.refetch()}>Retry</button></p> : !relatedPcr ? <p className="text-sm text-darknavy/60">No replenishment is linked to this voucher.</p> : null)}
+        <PettyCashWorkflowTracker
+          currentStep={ModuleScopePcv}
+          pcv={{ id: page.record?.id, no: page.values.transactionNo }}
+          pcr={relatedPcr ? { id: relatedPcr.id, no: relatedPcr.transactionNo } : undefined}
+          canCreateReplenishment
+          onStepClick={handleTrackerStepClick}
+        />
+        </ModuleStickyActionHeader>
+        <PettyCashVoucherDetailsFields
+          canAddPartyName={partyStore.permissions.canCreate}
+          canAddProjectName={projectStore.permissions.canCreate}
+          canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
+          page={page}
+          onOpenPartyDrawer={actionHandlers.handleOpenPartyDrawer}
+          onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
+          onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
+        />
+        <PettyCashVoucherEntrySection
+          canAddDisbursementType={disbursementTypeStore.permissions.canCreate}
+          canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
+          canAddSupplier={partyStore.permissions.canCreate}
+          page={page}
+          onOpenDisbursementTypeDrawer={actionHandlers.handleOpenDisbursementTypeDrawer}
+          onOpenResponsibilityCenterDrawer={actionHandlers.handleOpenEntryResponsibilityCenterDrawer}
+          onOpenSupplierDrawer={actionHandlers.handleOpenSupplierDrawer}
+        />
+        <ModuleSection collapsible number={5} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Petty Cash Voucher" recordId={page.record?.id}
+            attachments={<PettyCashVoucherFileAttachmentFields page={page} />}
+            approvalDetails={hasApprovalSetup && page.values.status === PettyCashVoucherStatuses.ForApproval && approvalTransaction ?
+              <PettyCashVoucherApprovalDetail
+                hasApprovalSetup={hasApprovalSetup}
+                isActionPending={approvalActions.isPending}
+                onRequestConfirmation={(action, remarks) => {
+                  if (remarks !== undefined) setApprovalRemarks(remarks);
+                  setConfirmation(action);
+                }}
+                status={page.values.status as PettyCashVoucherStatus}
+                transaction={approvalTransaction}
+              /> : undefined
+            }
+            approvalHistory={approvalHistory}
+            auditTrail={auditTrail}
+          />
+        </ModuleSection>
       </section>
       <PartyManagementDrawer
-        isOpen={!page.isReadonly && isPartyDrawerOpen}
+        isOpen={!page.isReadonly && actionHandlers.isPartyDrawerOpen}
         isPending={partyStore.isMutating}
         records={partyStore.records}
         suggestedPartyType="Employee"
-        title="Add Custodian"
+        title="Add Party/Requestor Name"
         onAddRecord={partyStore.addRecord}
-        onClose={() => setIsPartyDrawerOpen(false)}
-        onCreateParty={handleCreateParty}
+        onClose={actionHandlers.closePartyDrawer}
+        onCreateParty={actionHandlers.handleCreateParty}
       />
       <PartyManagementDrawer
-        isOpen={!page.isReadonly && isSupplierDrawerOpen}
+        isOpen={!page.isReadonly && actionHandlers.isSupplierDrawerOpen}
         isPending={partyStore.isMutating}
         records={partyStore.records}
         suggestedPartyType="Vendor"
         title="Add Supplier/Payee"
         onAddRecord={partyStore.addRecord}
-        onClose={() => {
-          setPendingSupplierItemId(null);
-          setIsSupplierDrawerOpen(false);
-        }}
-        onCreateParty={handleCreateSupplier}
+        onClose={actionHandlers.closeSupplierDrawer}
+        onCreateParty={actionHandlers.handleCreateSupplier}
       />
       <ProjectMaintenanceDrawer
         isOpen={!page.isReadonly && isProjectDrawerOpen}
@@ -217,6 +212,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherAct
         onSaved={(project) => {
           page.updateField("projectCode", project.projectCode);
           page.updateField("projectName", project.projectName);
+          page.updateField("projectId", project.id);
         }}
       />
       <ResponsibilityCenterDrawer
@@ -230,30 +226,26 @@ export function PettyCashVoucherActionPage({ mode }: { mode: PettyCashVoucherAct
         }}
       />
       <ResponsibilityCenterDrawer
-        isOpen={!page.isReadonly && isEntryResponsibilityCenterDrawerOpen}
+        isOpen={!page.isReadonly && actionHandlers.isEntryResponsibilityCenterDrawerOpen}
         mode="add"
-        onClose={() => {
-          setPendingResponsibilityCenterItemId(null);
-          setIsEntryResponsibilityCenterDrawerOpen(false);
-        }}
-        onSaved={handleCreateEntryResponsibilityCenter}
+        onClose={actionHandlers.closeEntryResponsibilityCenterDrawer}
+        onSaved={actionHandlers.handleCreateEntryResponsibilityCenter}
       />
       <DisbursementTypeDrawer
-        isOpen={!page.isReadonly && isDisbursementTypeDrawerOpen}
+        isOpen={!page.isReadonly && actionHandlers.isDisbursementTypeDrawerOpen}
         kind="disbursement"
         mode="add"
         permissions={disbursementTypeStore.permissions}
-        onClose={() => {
-          setPendingDisbursementTypeItemId(null);
-          setIsDisbursementTypeDrawerOpen(false);
-        }}
-        onSaved={handleCreateDisbursementType}
+        onClose={actionHandlers.closeDisbursementTypeDrawer}
+        onSaved={actionHandlers.handleCreateDisbursementType}
       />
       <PettyCashVoucherReportPreview
         isOpen={page.isPreviewOpen}
         onClose={() => page.setIsPreviewOpen(false)}
-        onGeneratePdf={() => openPettyCashVoucherPdf(page.values)}
         page={page}
+        signatories={signatories}
+        company={company}
+        vatOptions={vatOptions}
       />
     </>
   );

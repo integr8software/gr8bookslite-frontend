@@ -5,7 +5,7 @@ import { History } from "lucide-react";
 import { BeginningBalanceUploaderStatuses } from "@/app/src/constants/modules/others/beginning-balance-uploader/BeginningBalanceUploaderConstants";
 import type { BeginningBalanceUploaderRecord } from "@/app/src/types/modules/others/beginning-balance-uploader/BeginningBalanceUploaderTypes";
 import type { ModuleHistoryEntry } from "@/app/src/types/shared/module/ModuleHistoryTypes";
-import { ModuleHistoryDialog } from "@/app/src/ui/shared/module/ModuleHistoryDialog";
+import { ModuleHistoryDialog } from "@/app/src/ui/shared/module/dialogs/ModuleHistoryDialog";
 
 export function BeginningBalanceUploaderActionHistory({
   record,

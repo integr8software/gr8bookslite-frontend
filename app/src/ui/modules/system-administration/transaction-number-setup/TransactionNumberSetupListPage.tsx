@@ -2,7 +2,7 @@
 
 import { ReceiptText } from "lucide-react";
 import { useTransactionNumberSetupListPage } from "@/app/src/hooks/modules/system-administration/transaction-number-setup/useTransactionNumberSetupListPage";
-import { ModuleHeader } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { TransactionNumberSetupCatalog } from "@/app/src/ui/modules/system-administration/transaction-number-setup/TransactionNumberSetupCatalog";
 import { TransactionNumberSetupEditor } from "@/app/src/ui/modules/system-administration/transaction-number-setup/TransactionNumberSetupEditor";
 

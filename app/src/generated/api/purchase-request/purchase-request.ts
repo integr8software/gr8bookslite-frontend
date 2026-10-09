@@ -28,6 +28,8 @@ import type {
   CreatePurchaseRequestDto,
   PurchaseRequestContainerResponseDto,
   PurchaseRequestControllerFindAllV1Params,
+  PurchaseRequestControllerGetAuditTrailV1Params,
+  PurchaseRequestControllerRecordViewV1Params,
   PurchaseRequestListResponseDto,
   PurchaseRequestTypesResponseDto,
   UpdatePurchaseRequestDto,
@@ -305,6 +307,261 @@ export function usePurchaseRequestControllerFindPurchaseTypesV1<TData = Awaited<
 
 
 /**
+ * @summary Get approval history for a purchase request
+ */
+export const purchaseRequestControllerGetApprovalHistoryV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/purchasing/purchase-request/${id}/approval-history`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getPurchaseRequestControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/purchasing/purchase-request/${id}/approval-history`
+    ] as const;
+    }
+
+
+export const getPurchaseRequestControllerGetApprovalHistoryV1QueryOptions = <TData = Awaited<ReturnType<typeof purchaseRequestControllerGetApprovalHistoryV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPurchaseRequestControllerGetApprovalHistoryV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof purchaseRequestControllerGetApprovalHistoryV1>>> = ({ signal }) => purchaseRequestControllerGetApprovalHistoryV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetApprovalHistoryV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PurchaseRequestControllerGetApprovalHistoryV1QueryResult = NonNullable<Awaited<ReturnType<typeof purchaseRequestControllerGetApprovalHistoryV1>>>
+export type PurchaseRequestControllerGetApprovalHistoryV1QueryError = unknown
+
+
+export function usePurchaseRequestControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof purchaseRequestControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetApprovalHistoryV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof purchaseRequestControllerGetApprovalHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof purchaseRequestControllerGetApprovalHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePurchaseRequestControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof purchaseRequestControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetApprovalHistoryV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof purchaseRequestControllerGetApprovalHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof purchaseRequestControllerGetApprovalHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePurchaseRequestControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof purchaseRequestControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get approval history for a purchase request
+ */
+
+export function usePurchaseRequestControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof purchaseRequestControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPurchaseRequestControllerGetApprovalHistoryV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Get audit trail for a purchase request
+ */
+export const purchaseRequestControllerGetAuditTrailV1 = (
+    id: string,
+    params?: PurchaseRequestControllerGetAuditTrailV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/purchasing/purchase-request/${id}/audit-trail`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getPurchaseRequestControllerGetAuditTrailV1QueryKey = (id: string,
+    params?: PurchaseRequestControllerGetAuditTrailV1Params,) => {
+    return [
+    `/api/v1/purchasing/purchase-request/${id}/audit-trail`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPurchaseRequestControllerGetAuditTrailV1QueryOptions = <TData = Awaited<ReturnType<typeof purchaseRequestControllerGetAuditTrailV1>>, TError = unknown>(id: string,
+    params?: PurchaseRequestControllerGetAuditTrailV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPurchaseRequestControllerGetAuditTrailV1QueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof purchaseRequestControllerGetAuditTrailV1>>> = ({ signal }) => purchaseRequestControllerGetAuditTrailV1(id,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetAuditTrailV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PurchaseRequestControllerGetAuditTrailV1QueryResult = NonNullable<Awaited<ReturnType<typeof purchaseRequestControllerGetAuditTrailV1>>>
+export type PurchaseRequestControllerGetAuditTrailV1QueryError = unknown
+
+
+export function usePurchaseRequestControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof purchaseRequestControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string,
+    params: undefined |  PurchaseRequestControllerGetAuditTrailV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetAuditTrailV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof purchaseRequestControllerGetAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof purchaseRequestControllerGetAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePurchaseRequestControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof purchaseRequestControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string,
+    params?: PurchaseRequestControllerGetAuditTrailV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetAuditTrailV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof purchaseRequestControllerGetAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof purchaseRequestControllerGetAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePurchaseRequestControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof purchaseRequestControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string,
+    params?: PurchaseRequestControllerGetAuditTrailV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get audit trail for a purchase request
+ */
+
+export function usePurchaseRequestControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof purchaseRequestControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string,
+    params?: PurchaseRequestControllerGetAuditTrailV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchaseRequestControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPurchaseRequestControllerGetAuditTrailV1QueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Record a purchase request view
+ */
+export const purchaseRequestControllerRecordViewV1 = (
+    id: string,
+    params?: PurchaseRequestControllerRecordViewV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/purchasing/purchase-request/${id}/view`, method: 'POST',
+        params, signal
+    },
+      options);
+    }
+
+
+
+export const getPurchaseRequestControllerRecordViewV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchaseRequestControllerRecordViewV1>>, TError,{id: string;params?: PurchaseRequestControllerRecordViewV1Params}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof purchaseRequestControllerRecordViewV1>>, TError,{id: string;params?: PurchaseRequestControllerRecordViewV1Params}, TContext> => {
+
+const mutationKey = ['purchaseRequestControllerRecordViewV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof purchaseRequestControllerRecordViewV1>>, {id: string;params?: PurchaseRequestControllerRecordViewV1Params}> = (props) => {
+          const {id,params} = props ?? {};
+
+          return  purchaseRequestControllerRecordViewV1(id,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PurchaseRequestControllerRecordViewV1MutationResult = NonNullable<Awaited<ReturnType<typeof purchaseRequestControllerRecordViewV1>>>
+
+    export type PurchaseRequestControllerRecordViewV1MutationError = unknown
+
+    /**
+ * @summary Record a purchase request view
+ */
+export const usePurchaseRequestControllerRecordViewV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchaseRequestControllerRecordViewV1>>, TError,{id: string;params?: PurchaseRequestControllerRecordViewV1Params}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof purchaseRequestControllerRecordViewV1>>,
+        TError,
+        {id: string;params?: PurchaseRequestControllerRecordViewV1Params},
+        TContext
+      > => {
+      return useMutation(getPurchaseRequestControllerRecordViewV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Get a purchase request
  */
 export const purchaseRequestControllerFindOneV1 = (

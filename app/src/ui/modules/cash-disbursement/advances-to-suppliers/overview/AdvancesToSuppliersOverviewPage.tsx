@@ -10,8 +10,8 @@ import {
 import { useAdvancesToSuppliersOverviewPage } from "@/app/src/hooks/modules/cash-disbursement/advances-to-suppliers/useAdvancesToSuppliersOverviewPage";
 import { AdvancesToSuppliersRecordActions } from "@/app/src/ui/modules/cash-disbursement/advances-to-suppliers/overview/AdvancesToSuppliersRecordActions";
 import { renderAdvancesToSuppliersTableCell } from "@/app/src/ui/modules/cash-disbursement/advances-to-suppliers/overview/AdvancesToSuppliersTableCell";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import { getColumnMetaClassName, joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { AdvancesToSuppliersTableToolbar } from "@/app/src/ui/modules/cash-disbursement/advances-to-suppliers/overview/AdvancesToSuppliersTableToolbar";
@@ -42,10 +42,11 @@ export function AdvancesToSuppliersOverviewPage() {
           </Link>
         }
       />
-      <ModuleStatisticCards className="2xl:grid-cols-6" isLoading={page.isLoading} items={page.statisticCards} />
+      <ModuleStatisticCards compact columns="six" isLoading={page.isLoading} items={page.statisticCards} />
       <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm" data-spotlight-id="maintenance-table">
         <ModuleTable
           variant="embedded"
+          density="compact"
           emptyDescription="Adjust the filters or start a new supplier advance."
           emptyTitle="No Advances to Suppliers Found"
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
@@ -70,7 +71,12 @@ export function AdvancesToSuppliersOverviewPage() {
                   )}
                 >
                   {renderAdvancesToSuppliersTableCell(cell.column.id, row.original, () => (
-                    <AdvancesToSuppliersRecordActions record={row.original} onUpdateStatus={page.updateStatus} />
+                    <AdvancesToSuppliersRecordActions
+                      hasApprovalSetup={page.hasApprovalSetup}
+                      record={row.original}
+                      onUpdateStatus={page.updateStatus}
+                      onDeleteRecord={page.deleteRecord}
+                    />
                   )) ?? flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}

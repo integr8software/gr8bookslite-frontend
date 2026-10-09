@@ -52,7 +52,10 @@ export function countErrors(
   errors: PartyInformationFormErrors,
   fields: Array<keyof PartyInformationFormErrors>,
 ) {
-  return fields.filter((field) => Boolean(errors[field])).length;
+  return fields.reduce((count, field) =>
+    count + (field === "addressFields"
+      ? Object.keys(errors.addressFields ?? {}).length
+      : Number(Boolean(errors[field]))), 0);
 }
 
 export function getSingleSelectedValue(value: string | string[]) {

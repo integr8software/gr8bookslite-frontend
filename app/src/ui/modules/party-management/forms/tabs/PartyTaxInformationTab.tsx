@@ -55,7 +55,7 @@ export function PartyTaxInformationTab({
             onChange={handleTinChange}
             onBlur={handleTinBlur}
             readOnly={isReadonly}
-            disabled={isDetailsDisabled}
+            disabled={isDetailsDisabled && !isReadonly}
             className={PartyManagementFieldClassName}
             placeholder="000-000-000-000"
           />

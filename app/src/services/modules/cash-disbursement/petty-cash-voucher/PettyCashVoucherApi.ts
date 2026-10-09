@@ -9,7 +9,7 @@ import {
   pettyCashVoucherControllerRemoveV1,
   pettyCashVoucherControllerSuggestTransactionNumberV1,
   pettyCashVoucherControllerUpdateStatusV1,
-  pettyCashVoucherControllerUpdateV1,
+  pettyCashVoucherControllerUpdatePutV1,
 } from "@/app/src/generated/api/petty-cash-voucher/petty-cash-voucher";
 import { fetchTransactionNumber } from "@/app/src/services/shared/transaction-number/TransactionNumberApi";
 import { PettyCashVoucherStatuses } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
@@ -27,6 +27,7 @@ import type {
   PettyCashVoucherRecord,
   PettyCashVoucherStatus,
 } from "@/app/src/types/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
+import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import {
   calculatePettyCashVoucherTotals,
@@ -57,45 +58,39 @@ type PettyCashVoucherDetailExtras = {
 
 type PettyCashVoucherQueryParams = NonNullable<Parameters<typeof pettyCashVoucherControllerFindAllV1>[0]>;
 export type PettyCashVoucherCopyFromCandidate = {
-  accountCode?: string | null;
-  accountTitle?: string | null;
-  amount: number;
   grossAmount: number;
   ewtAmount: number;
-  cashReleased: number;
   availableAmount: number;
   availableGrossAmount: number;
-  consumedAmount: number;
-  consumedGrossAmount: number;
   currency: string;
   details: Array<{
     date?: string | null;
     disburseAmount: number;
     availableAmount: number;
     availableGrossAmount: number;
-    consumedAmount: number;
-    consumedGrossAmount: number;
     ewtAmount: number;
     ewtCode?: string | null;
+    ewtId?: number | null;
     ewtPercent: number;
     grossAmount: number;
     id: string;
     lineNumber: number;
     netAmount: number;
     particulars?: string | null;
-    remarks?: string | null;
     responsibilityCenter?: string | null;
     responsibilityCenterCode?: string | null;
     responsibilityCenterId?: string | null;
     supplierCode?: string | null;
+    supplierPartyId?: string | null;
     supplierName?: string | null;
     vatAmount: number;
     vatPercent: number;
     vatType?: string | null;
+    vatTypeId?: number | null;
     disbursementType?: string | null;
-    expenseType?: string | null;
+    disbursementTypeId?: string | null;
+    disbursementAccountId?: string | null;
   }>;
-  disburseAmount: number;
   documentDate: string;
   exchangeRate: number;
   id: string;
@@ -103,14 +98,29 @@ export type PettyCashVoucherCopyFromCandidate = {
   partyId?: string | null;
   partyName: string;
   projectCode?: string | null;
+  projectId?: string | null;
   projectName?: string | null;
   remarks?: string | null;
   responsibilityCenter?: string | null;
   responsibilityCenterCode?: string | null;
-  responsibilityCenterId?: string | null;
-  source: "Petty Cash Voucher";
-  sourceNo: string;
   transactionNo: string;
+};
+
+type PettyCashVoucherCopyFromSource = Omit<PettyCashVoucherCopyFromCandidate, "grossAmount" | "ewtAmount" | "availableAmount" | "availableGrossAmount" | "details"> & {
+  details: Array<
+    Omit<
+      PettyCashVoucherCopyFromCandidate["details"][number],
+      "availableAmount" | "availableGrossAmount" | "disburseAmount" | "ewtAmount" | "ewtCode" | "ewtPercent" | "netAmount" | "disbursementTypeId"
+    > & {
+      atcAmount: number;
+      atcCode?: string | null;
+      atcId?: number | null;
+      atcRate: number;
+      disbursementTypeId?: string | null;
+      netOfVatAmount: number;
+      netPayableAmount: number;
+    }
+  >;
 };
 
 export type FetchPettyCashVoucherListParams = {
@@ -126,6 +136,15 @@ export type FetchPettyCashVoucherListParams = {
   branchUnitId?: number;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
+};
+
+export type PettyCashVoucherAuditEvent = {
+  action: string;
+  label: string;
+  referenceNo: string;
+  actor: string;
+  createdAt: string;
+  remarks: string;
 };
 
 type MappedPettyCashVoucherListResponse = Omit<PettyCashVoucherListResponseDto, "items"> & {
@@ -156,26 +175,29 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
   const dtoExtras = dto as PettyCashVoucherResponseDto & PettyCashVoucherResponseExtras;
   const remarks = (dto.remarks ?? "").trim();
   const items: PettyCashVoucherItem[] = (dto.details ?? []).map((d: PettyCashVoucherDetailDto & PettyCashVoucherDetailExtras, index: number) => {
-    const disbursementType = d.expenseType ?? d.type ?? "";
+    const disbursementType = d.disbursementType ?? d.disbursementTypeSnapshot ?? d.type ?? "";
     return {
       id: d.id ? String(d.id) : `item-${index + 1}`,
+      partyId: d.partyId ?? "",
       disbursementType,
-      expenseType: disbursementType,
+      disbursementTypeId: d.disbursementTypeId ?? "",
+      accountCode: d.accountCodeSnapshot ?? "",
+      accountTitle: d.accountTitleSnapshot ?? "",
       date: d.itemDate || d.date ? String(d.itemDate || d.date).split("T")[0] : "",
-      supplierCode: d.supplierCodeSnapshot ?? "",
-      supplierName: d.supplierNameSnapshot ?? "",
-      orNo: d.orNo ?? "",
-      tinNo: d.tinNo ?? "",
+      supplierCode: d.partyCodeSnapshot ?? "",
+      supplierName: d.partyNameSnapshot ?? "",
       particulars: getPettyCashVoucherParticularsWithRemarksFallback(d.particulars, remarks),
-      remarks: d.remarks ?? "",
+      remarks: "",
       amount: String(d.grossAmount ?? 0),
-      netAmount: String(d.netAmount ?? 0),
+      netAmount: String(d.netOfVatAmount ?? 0),
       vatPercent: String(d.vatPercent ?? 0),
       vatAmount: String(d.vatAmount ?? 0),
-      ewtCode: d.ewtCode ?? "",
-      ewtPercent: String(d.ewtPercent ?? 0),
-      ewtAmount: String(d.ewtAmount ?? 0),
-      disburseAmount: String(d.disburseAmount ?? d.grossAmount ?? 0),
+      vatTypeId: d.vatTypeId == null ? "" : String(d.vatTypeId),
+      ewtCode: d.atcCode ?? "",
+      ewtTaxId: d.atcId == null ? "" : String(d.atcId),
+      ewtPercent: String(d.atcRate ?? 0),
+      ewtAmount: String(d.atcAmount ?? 0),
+      disburseAmount: String(d.netPayableAmount ?? d.grossAmount ?? 0),
       type: disbursementType,
       vatType: d.vatType ?? "",
       grossAmount: String(d.grossAmount ?? 0),
@@ -194,7 +216,8 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
     responsibilityCenterCode: dto.responsibilityCenterCodeSnapshot ?? "",
     projectCode: dto.projectCode ?? "",
     projectName: dto.projectName ?? "",
-    accountCode: dto.accountCodeSnapshot || PettyCashVoucherCashAccountCode,
+    projectId: dto.projectId ?? "",
+    accountCode: PettyCashVoucherCashAccountCode,
     accountTitle: dtoExtras.accountTitle || PettyCashVoucherCashAccountTitle,
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
@@ -213,7 +236,8 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
     documentDate: dto.documentDate,
     partyCode: dto.partyCodeSnapshot ?? "",
     partyName: dto.partyNameSnapshot ?? "",
-    accountCode: dto.accountCodeSnapshot || PettyCashVoucherCashAccountCode,
+    partyId: dto.partyId ?? "",
+    accountCode: PettyCashVoucherCashAccountCode,
     accountTitle: dtoExtras.accountTitle || PettyCashVoucherCashAccountTitle,
     currency: dto.currencyCode,
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
@@ -233,12 +257,16 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
   };
 }
 
-export function mapPettyCashVoucherFormValuesToCreateDto(values: PettyCashVoucherFormValues): CreatePettyCashVoucherDto {
+export function mapPettyCashVoucherFormValuesToCreateDto(
+  values: PettyCashVoucherFormValues,
+  taxCodes: AlphanumericTaxCode[] = [],
+): CreatePettyCashVoucherDto {
   const remarks = values.remarks.trim();
   const items =
     values.status === PettyCashVoucherStatuses.Draft ? (values.items ?? []).filter(isPettyCashVoucherItemPopulated) : (values.items ?? []);
   const details = items.map((item, index) => ({
     lineNumber: index + 1,
+    partyId: item.partyId || undefined,
     itemDate: item.date || undefined,
     supplierCode: item.supplierCode,
     supplierName: item.supplierName,
@@ -246,29 +274,33 @@ export function mapPettyCashVoucherFormValuesToCreateDto(values: PettyCashVouche
     responsibilityCenterCode: item.responsibilityCenterCode,
     responsibilityCenter: item.responsibilityCenterName,
     grossAmount: parseMoneyNumberInput(item.grossAmount || item.amount),
+    vatTypeId: item.vatTypeId ? Number(item.vatTypeId) : findPettyCashVoucherVatTaxId(item.vatType, taxCodes),
     vatType: item.vatType,
     vatPercent: parseMoneyNumberInput(item.vatPercent),
     vatAmount: parseMoneyNumberInput(item.vatAmount),
-    netAmount: parseMoneyNumberInput(item.netAmount),
-    ewtCode: item.ewtCode,
-    ewtPercent: parseMoneyNumberInput(item.ewtPercent),
-    ewtAmount: parseMoneyNumberInput(item.ewtAmount),
-    disburseAmount: parseMoneyNumberInput(item.disburseAmount),
-    expenseType: item.disbursementType || item.expenseType || item.type || undefined,
+    netOfVatAmount: parseMoneyNumberInput(item.netAmount),
+    atcId: item.ewtTaxId ? Number(item.ewtTaxId) : findPettyCashVoucherAtcTaxId(item.ewtCode, taxCodes),
+    atcCode: item.ewtCode,
+    atcRate: parseMoneyNumberInput(item.ewtPercent),
+    atcAmount: parseMoneyNumberInput(item.ewtAmount),
+    netPayableAmount: parseMoneyNumberInput(item.disburseAmount),
+    disbursementType: item.disbursementType || item.disbursementType || item.type || undefined,
+    disbursementTypeId: item.disbursementTypeId || undefined,
+    disbursementTypeSnapshot: item.disbursementType || item.disbursementType || item.type || undefined,
   }));
 
-  const cashReleased = details.reduce((sum, d) => sum + (d.disburseAmount || 0), 0);
+  const cashReleased = details.reduce((sum, d) => sum + (d.netPayableAmount || 0), 0);
 
   return {
     transactionNo: values.transactionNo,
     documentDate: values.documentDate,
     partyCode: values.partyCode,
     partyName: values.partyName,
-    accountCode: values.accountCode,
     responsibilityCenterCode: values.responsibilityCenterCode,
     responsibilityCenter: values.responsibilityCenter,
     projectCode: values.projectCode,
     projectName: values.projectName,
+    projectId: values.projectId || undefined,
     currencyCode: values.currency || "PHP",
     exchangeRate: parseMoneyNumberInput(values.exchangeRate) || 1.0,
     amount: cashReleased,
@@ -292,8 +324,11 @@ function isPettyCashVoucherItemPopulated(item: PettyCashVoucherItem) {
   );
 }
 
-export function mapPettyCashVoucherFormValuesToUpdateDto(values: PettyCashVoucherFormValues): UpdatePettyCashVoucherDto {
-  return mapPettyCashVoucherFormValuesToCreateDto(values) as UpdatePettyCashVoucherDto;
+export function mapPettyCashVoucherFormValuesToUpdateDto(
+  values: PettyCashVoucherFormValues,
+  taxCodes: AlphanumericTaxCode[] = [],
+): UpdatePettyCashVoucherDto {
+  return mapPettyCashVoucherFormValuesToCreateDto(values, taxCodes) as UpdatePettyCashVoucherDto;
 }
 
 export async function fetchPettyCashVoucherList(params?: FetchPettyCashVoucherListParams): Promise<MappedPettyCashVoucherListResponse> {
@@ -327,8 +362,13 @@ export async function fetchPettyCashVoucherCopyFromCandidates(params?: {
   limit?: number;
   page?: number;
   partyCode?: string | null;
+  search?: string;
+  sourceId?: string;
 }) {
-  const response = await ApiClient.get<{ records: PettyCashVoucherCopyFromCandidate[] }>(
+  const response = await ApiClient.get<{
+    records: PettyCashVoucherCopyFromSource[];
+    consumedDetails: Array<{ pettyCashNo: string; supplierCode?: string | null; supplierName?: string | null; grossAmount: number; netPayableAmount: number }>;
+  }>(
     "/cash-disbursement/petty-cash-voucher/copy-from/candidates",
     {
       params: cleanCopyFromQueryParams({
@@ -336,11 +376,56 @@ export async function fetchPettyCashVoucherCopyFromCandidates(params?: {
         limit: params?.limit ?? 100,
         page: params?.page ?? 1,
         partyCode: params?.partyCode,
+        search: params?.search,
+        sourceId: params?.sourceId,
       }),
     },
   );
 
-  return response.data.records;
+  const { records, consumedDetails } = response.data;
+  const rounded = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+  const normalize = (value?: string | null) => (value ?? "").trim().toLowerCase();
+  const candidates = records.map((record) => {
+    const sourceReferences = new Set([record.id, record.transactionNo, `PCV:${record.transactionNo}`]);
+    const remaining = new Map<string, { gross: number; disburse: number }>();
+    for (const consumed of consumedDetails) {
+      if (!sourceReferences.has(consumed.pettyCashNo)) continue;
+      const key = `${normalize(consumed.supplierCode)}:${normalize(consumed.supplierName)}`;
+      const current = remaining.get(key) ?? { gross: 0, disburse: 0 };
+      remaining.set(key, { gross: current.gross + consumed.grossAmount, disburse: current.disburse + consumed.netPayableAmount });
+    }
+    const allDetails = record.details.map((detail) => {
+      const key = `${normalize(detail.supplierCode)}:${normalize(detail.supplierName)}`;
+      const used = remaining.get(key) ?? { gross: 0, disburse: 0 };
+      const consumedGrossAmount = rounded(Math.min(Number(detail.grossAmount), used.gross));
+      const consumedAmount = rounded(Math.min(Number(detail.netPayableAmount), used.disburse));
+      used.gross = rounded(used.gross - consumedGrossAmount);
+      used.disburse = rounded(used.disburse - consumedAmount);
+      remaining.set(key, used);
+      return {
+        ...detail,
+        disburseAmount: detail.netPayableAmount,
+        ewtAmount: detail.atcAmount,
+        ewtCode: detail.atcCode,
+        ewtId: detail.atcId,
+        ewtPercent: detail.atcRate,
+        disbursementTypeId: detail.disbursementTypeId,
+        netAmount: detail.netOfVatAmount,
+        availableGrossAmount: rounded(Number(detail.grossAmount) - consumedGrossAmount),
+        availableAmount: rounded(Number(detail.netPayableAmount) - consumedAmount),
+      };
+    });
+    const details = allDetails.filter((detail) => detail.availableGrossAmount > 0 && detail.availableAmount > 0);
+    return {
+      ...record,
+      grossAmount: rounded(record.details.reduce((sum, detail) => sum + Number(detail.grossAmount), 0)),
+      ewtAmount: rounded(record.details.reduce((sum, detail) => sum + Number(detail.atcAmount || 0), 0)),
+      availableAmount: rounded(details.reduce((sum, detail) => sum + detail.availableAmount, 0)),
+      availableGrossAmount: rounded(details.reduce((sum, detail) => sum + detail.availableGrossAmount, 0)),
+      details,
+    };
+  });
+  return candidates.filter((record) => record.availableGrossAmount > 0 && record.availableAmount > 0 && record.details.length > 0);
 }
 
 export async function fetchPettyCashVoucherById(id: string): Promise<PettyCashVoucherRecord> {
@@ -348,29 +433,73 @@ export async function fetchPettyCashVoucherById(id: string): Promise<PettyCashVo
   return mapPettyCashVoucherRecordFromDto(response);
 }
 
+export async function fetchPettyCashVoucherAuditTrail(id: string): Promise<PettyCashVoucherAuditEvent[]> {
+  const response = await ApiClient.get<PettyCashVoucherAuditEvent[]>(`/cash-disbursement/petty-cash-voucher/${id}/audit-trail`);
+  return response.data;
+}
+
 export async function fetchNextPettyCashVoucherNo(branchUnitId?: number): Promise<string> {
   return fetchTransactionNumber(pettyCashVoucherControllerSuggestTransactionNumberV1, { branchUnitId });
 }
 
-export async function createPettyCashVoucherApi(values: PettyCashVoucherFormValues): Promise<PettyCashVoucherRecord> {
-  const payload = mapPettyCashVoucherFormValuesToCreateDto(values);
+export async function createPettyCashVoucherApi(values: PettyCashVoucherFormValues, taxCodes: AlphanumericTaxCode[] = []): Promise<PettyCashVoucherRecord> {
+  const payload = mapPettyCashVoucherFormValuesToCreateDto(values, taxCodes);
   const response = (await pettyCashVoucherControllerCreateV1(payload)) as PettyCashVoucherResponseDto;
   return mapPettyCashVoucherRecordFromDto(response);
 }
 
-export async function updatePettyCashVoucherApi(id: string, values: PettyCashVoucherFormValues): Promise<PettyCashVoucherRecord> {
-  const payload = mapPettyCashVoucherFormValuesToUpdateDto(values);
-  const response = (await pettyCashVoucherControllerUpdateV1(id, payload)) as PettyCashVoucherResponseDto;
+export async function updatePettyCashVoucherApi(
+  id: string,
+  values: PettyCashVoucherFormValues,
+  taxCodes: AlphanumericTaxCode[] = [],
+): Promise<PettyCashVoucherRecord> {
+  const payload = mapPettyCashVoucherFormValuesToUpdateDto(values, taxCodes);
+  const response = (await pettyCashVoucherControllerUpdatePutV1(id, payload)) as PettyCashVoucherResponseDto;
   return mapPettyCashVoucherRecordFromDto(response);
 }
 
-export async function updatePettyCashVoucherStatusApi(id: string, status: PettyCashVoucherStatus): Promise<PettyCashVoucherRecord> {
+export async function updatePettyCashVoucherStatusApi(
+  id: string,
+  status: PettyCashVoucherStatus,
+  reason?: string,
+): Promise<PettyCashVoucherRecord> {
   const apiStatus = StatusToApi[status] as UpdatePettyCashVoucherStatusDtoStatus;
-  const response = (await pettyCashVoucherControllerUpdateStatusV1(id, { status: apiStatus })) as PettyCashVoucherResponseDto;
+  const response = (await pettyCashVoucherControllerUpdateStatusV1(id, { status: apiStatus, reason })) as PettyCashVoucherResponseDto;
   return mapPettyCashVoucherRecordFromDto(response);
 }
 
 export async function deletePettyCashVoucherApi(id: string): Promise<{ success: boolean; message: string }> {
   await pettyCashVoucherControllerRemoveV1(id);
   return { success: true, message: "Deleted successfully" };
+}
+
+function findPettyCashVoucherVatTaxId(vatType: string, taxCodes: AlphanumericTaxCode[]) {
+  const match = taxCodes.find((taxCode) => {
+    const transactionType = taxCode.transactionType.trim().toLowerCase();
+    return (
+      taxCode.taxCode === vatType &&
+      taxCode.taxType.toUpperCase() === "INPUT VAT" &&
+      (!transactionType ||
+        transactionType === "purchases" ||
+        transactionType.includes("purchase") ||
+        transactionType.includes("disbursement"))
+    );
+  });
+  return match ? Number(match.id) : undefined;
+}
+
+function findPettyCashVoucherAtcTaxId(atcCode: string, taxCodes: AlphanumericTaxCode[]) {
+  const match = taxCodes.find((taxCode) => {
+    const taxType = taxCode.taxType.toUpperCase();
+    const transactionType = taxCode.transactionType.trim().toLowerCase();
+    return (
+      (taxCode.officialAtcCode || taxCode.taxCode) === atcCode &&
+      (taxType === "EWT" || taxType === "CWT" || taxType.includes("WITHHOLDING") || taxType.includes("WT")) &&
+      (!transactionType ||
+        transactionType === "purchases" ||
+        transactionType.includes("purchase") ||
+        transactionType.includes("disbursement"))
+    );
+  });
+  return match ? Number(match.id) : undefined;
 }

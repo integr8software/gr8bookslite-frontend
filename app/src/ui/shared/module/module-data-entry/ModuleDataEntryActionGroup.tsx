@@ -20,6 +20,7 @@ import type {
 
 export function ModuleDataEntryActionGroup({
   addButtonLabel,
+  hideAddButton,
   addColumnOptions,
   addMenuActions,
   align = "left",
@@ -49,6 +50,7 @@ export function ModuleDataEntryActionGroup({
   onUpdateColumnWidth,
 }: {
   addButtonLabel?: string;
+  hideAddButton: boolean;
   addColumnOptions: ModuleDataEntryAddColumnOption[];
   addMenuActions: ModuleDataEntryAddMenuAction[];
   align?: "left" | "right";
@@ -127,7 +129,7 @@ export function ModuleDataEntryActionGroup({
           onOpenChange={onClearOpenChange}
         />
       ) : null}
-      {canManageRows ? (
+      {canManageRows && !hideAddButton ? (
         <ModuleDataEntryAddButton
           actions={addMenuActions}
           align={align}

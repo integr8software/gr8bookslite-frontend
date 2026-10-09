@@ -13,8 +13,8 @@ import {
 import { useRevolvingFundOverviewPage } from "@/app/src/hooks/modules/cash-disbursement/revolving-fund/useRevolvingFundOverviewPage";
 import { RevolvingFundRecordActions } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/overview/RevolvingFundRecordActions";
 import { renderRevolvingFundTableCell } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/overview/RevolvingFundTableCell";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import { getColumnMetaClassName, joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { RevolvingFundTableToolbar } from "@/app/src/ui/modules/cash-disbursement/revolving-fund/overview/RevolvingFundTableToolbar";
@@ -45,10 +45,11 @@ export function RevolvingFundOverviewPage() {
           </Link>
         }
       />
-      <ModuleStatisticCards className="2xl:grid-cols-6" isLoading={page.isLoading} items={page.statisticCards} />
+      <ModuleStatisticCards compact columns="six" isLoading={page.isLoading} items={page.statisticCards} />
       <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm" data-spotlight-id="maintenance-table">
         <ModuleTable
           variant="embedded"
+          density="compact"
           emptyDescription="Try another fund no., remarks, date range, amount range, or status."
           emptyTitle="No Revolving Fund Transactions Found"
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
@@ -73,7 +74,7 @@ export function RevolvingFundOverviewPage() {
                   )}
                 >
                   {renderRevolvingFundTableCell(cell.column.id, row.original, () => (
-                    <RevolvingFundRecordActions hasApprovalSetup={page.hasApprovalSetup} record={row.original} onUpdateStatus={page.updateStatus} />
+                    <RevolvingFundRecordActions hasApprovalSetup={page.hasApprovalSetup} record={row.original} onDeleteRecord={page.onDeleteRecord} onUpdateStatus={page.updateStatus} />
                   )) ?? flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}

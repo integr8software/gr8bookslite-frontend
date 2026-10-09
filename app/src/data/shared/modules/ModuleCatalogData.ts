@@ -12,12 +12,24 @@ export const MODULE_ROUTE_FALLBACK = "/not-found";
 
 export const MODULE_ROUTE_MAP = {
   DO: "/dashboard",
+  FRPT: "/reports/financial-reports",
+  ABJ: "/reports/accounting-books-journals",
+  RCOL: "/reports/receivables-collections",
+  PDIS: "/reports/payables-disbursements",
+  CFR: "/reports/cash-fund-reports",
+  SREP: "/reports/sales-reports",
+  PREP: "/reports/purchasing-reports",
+  IREP: "/reports/inventory-reports",
+  RREG: "/reports/registers",
+  TAXR: "/reports/tax-bir-reports",
+  AMR: "/reports/audit-management-reports",
   COA: "/financial-maintenance/charts-of-accounts",
   BM: "/financial-maintenance/bank-masterfile",
   SM: "/financial-maintenance/services-maintenance",
   CDM: "/financial-maintenance/credit-debit-maintenance",
   DTM: "/financial-maintenance/disbursement-type",
   CTM: "/financial-maintenance/collection-type",
+  RT: "/financial-maintenance/recurring-transactions",
   PM: "/party-management",
   PJM: "/project-maintenance",
   I: "/item-management/items",
@@ -63,11 +75,11 @@ export const MODULE_ROUTE_MAP = {
   CA: "/cash-disbursement/cash-advance",
   PCV: "/cash-disbursement/petty-cash-voucher",
   PCR: "/cash-disbursement/petty-cash-replenishment",
+  CS: "/cash-disbursement/count-sheet",
   RF: "/cash-disbursement/revolving-fund",
   RFR: "/cash-disbursement/revolving-fund-replenishment",
   RFP: "/cash-disbursement/request-for-payment",
   ATS: "/cash-disbursement/advances-to-suppliers",
-  RT: "/cash-disbursement/recurring-transactions",
   APV: "/accounts-payable/accounts-payable-voucher",
   JV: "/general-journal/journal-voucher",
   DM: "/general-journal/debit-memo",
@@ -111,6 +123,18 @@ export const MODULE_ROUTE_MAP = {
 
 export const MainModuleCatalogHelperText: Record<string, string> = {
   dashboard: "View company activity, approvals, and performance.",
+  reports: "Preview and export financial and transaction reports.",
+  "reports-financial": "Review core financial statements and ledgers.",
+  "reports-books-journals": "Review accounting books and transaction journals.",
+  "reports-receivables": "Review customer balances, collections, and receivables.",
+  "reports-payables": "Review supplier balances and disbursement activity.",
+  "reports-cash-funds": "Review cash positions, funds, and petty cash activity.",
+  "reports-sales": "Review sales performance and sales transactions.",
+  "reports-purchasing": "Review purchase requests, orders, and receipts.",
+  "reports-inventory": "Review stock balances, movement, and valuation.",
+  "reports-registers": "Review transaction registers.",
+  "reports-tax": "Review tax and BIR reporting data.",
+  "reports-audit-management": "Review audit, exception, and management information.",
   maintenance: "Maintain reusable setup records for company operations.",
   "cash-receipt": "Record and reconcile incoming payments.",
   "cash-disbursement": "Prepare and track outgoing payments.",
@@ -162,8 +186,7 @@ export const MainModuleCatalogHelperText: Record<string, string> = {
   "maintenance-project-maintenance": "Maintain project records used across company transactions and reports.",
   "maintenance-project": "Maintain project records used across company transactions and reports.",
   "system-administration-form-signatory": "Manage authorized signatories for official documents.",
-  "system-administration-customized-reports":
-    "Customize printable report templates, fields, headers, footers, and signatories.",
+  "system-administration-customized-reports": "Customize printable report templates, fields, headers, footers, and signatories.",
   "cash-receipt-official-receipt": "Record official customer payments.",
   "cash-receipt-collection-receipt": "Record collections received from customers.",
   "cash-receipt-acknowledgement-receipt": "Acknowledge received payments before official posting.",
@@ -177,12 +200,13 @@ export const MainModuleCatalogHelperText: Record<string, string> = {
   "cash-disbursement-petty-cash": "Record petty cash vouchers.",
   "cash-disbursement-petty-cash-voucher": "Record petty cash vouchers.",
   "cash-disbursement-petty-cash-replenishment": "Replenish petty cash funds.",
+  "cash-disbursement-count-sheet": "Count petty cash or a revolving fund and generate a reconciliation report.",
   "cash-disbursement-revolving-fund-replenishment": "Replenish revolving funds.",
   "cash-disbursement-revolving-fund": "Manage revolving fund activity.",
   "cash-disbursement-request-for-payment": "Create and track payment requests.",
   "cash-disbursement-request-payment": "Create and track payment requests.",
   "cash-disbursement-advances-to-suppliers": "Record supplier advances before final billing.",
-  "cash-disbursement-recurring-transactions": "Manage recurring cash disbursement transactions.",
+  "maintenance-recurring-transactions": "Manage recurring transactions.",
   "accounts-payable-accounts-payable-voucher": "Create and track supplier payable vouchers.",
   "accounts-payable-voucher": "Create and track supplier payable vouchers.",
   "general-journal-journal-voucher": "Post manual journal entries and adjustments.",
@@ -234,8 +258,7 @@ export const MainModuleCatalogHelperText: Record<string, string> = {
   "maintenance-audit": "Review audit trail activity.",
   "transaction-number-setup": "Configure transaction numbering sequences.",
   "maintenance-mail": "Maintain mail server and notification settings.",
-  "system-administration-ocr-maintenance":
-    "Configure company-wide OCR extraction, confidence thresholds, and document review rules.",
+  "system-administration-ocr-maintenance": "Configure company-wide OCR extraction, confidence thresholds, and document review rules.",
 };
 
 export type ModuleCode = keyof typeof MODULE_ROUTE_MAP;
@@ -243,7 +266,7 @@ export type ModuleCode = keyof typeof MODULE_ROUTE_MAP;
 export function getModuleRoute(moduleCode?: string | null): string {
   if (!moduleCode) return MODULE_ROUTE_FALLBACK;
 
-  return MODULE_ROUTE_MAP[moduleCode as ModuleCode] ?? MODULE_ROUTE_FALLBACK;
+  return MODULE_ROUTE_MAP[moduleCode.trim().toUpperCase() as ModuleCode] ?? MODULE_ROUTE_FALLBACK;
 }
 
 const CrudActions: MainModuleAction[] = ["view", "add", "edit"];
@@ -252,6 +275,19 @@ const ModuleRecordIds = ["1001", "1002", "1003"];
 export const MainModuleCatalogSections: MainNavigationSection[] = [
   section("dashboard", "Dashboard", "/dashboard", "dashboard", "dashboard", [
     moduleItem("dashboard-overview", "Dashboard Overview", "DO", "dashboard", ["view"]),
+  ]),
+  section("reports", "Reports", MODULE_ROUTE_MAP.FRPT, "invoice", "reports", [
+    moduleItem("reports-financial", "Financial Reports", "FRPT", "reports"),
+    moduleItem("reports-books-journals", "Accounting Books & Journals", "ABJ", "reports"),
+    moduleItem("reports-receivables", "Receivables & Collections", "RCOL", "reports"),
+    moduleItem("reports-payables", "Payables & Disbursements", "PDIS", "reports"),
+    moduleItem("reports-cash-funds", "Cash & Fund Reports", "CFR", "reports"),
+    moduleItem("reports-registers", "Registers", "RREG", "reports"),
+    moduleItem("reports-tax", "Tax & BIR Reports", "TAXR", "reports"),
+    moduleItem("reports-audit-management", "Audit & Management Reports", "AMR", "reports"),
+    moduleItem("reports-sales", "Sales Reports", "SREP", "reports"),
+    moduleItem("reports-purchasing", "Purchasing Reports", "PREP", "reports"),
+    moduleItem("reports-inventory", "Inventory Reports", "IREP", "reports"),
   ]),
   section("maintenance", "Maintenance", "/maintenance", "maintenance", "maintenance.chartOfAccounts", [
     moduleItem("maintenance-charts-of-accounts", "Chart of Accounts", "COA", "maintenance.chartOfAccounts"),
@@ -264,6 +300,7 @@ export const MainModuleCatalogSections: MainNavigationSection[] = [
     moduleItem("maintenance-discount-maintenance", "Discount Maintenance", "DSM", "maintenance.discount"),
     moduleItem("maintenance-terms-maintenance", "Terms Maintenance", "TM", "maintenance.term"),
     moduleItem("maintenance-responsibility-center", "Responsibility Center", "RC", "maintenance.responsibilityCenter"),
+    moduleItem("maintenance-recurring-transactions", "Recurring Transactions", "RT", "maintenance.recurringTransactions"),
     moduleItem("maintenance-party-management", "Party Management", "PM", "maintenance.party"),
     moduleItem("maintenance-project-maintenance", "Project Maintenance", "PJM", "maintenance.project"),
     moduleItem("maintenance-items", "Items", "I", "maintenance.item"),
@@ -300,79 +337,20 @@ export const MainModuleCatalogSections: MainNavigationSection[] = [
     moduleItem("cash-receipt-bank-reconciliation", "Bank Reconciliation", "BR", "cashReceipt"),
     moduleItem("cash-receipt-post-dated-check", "Post Dated Check", "PDCW", "cashReceipt"),
   ]),
-  section(
-    "cash-disbursement",
-    "Cash Disbursement",
-    "/cash-disbursement",
-    "cashOut",
-    "cashDisbursement",
-    [
-      moduleItem(
-        "cash-disbursement-disbursement-voucher",
-        "Disbursement Voucher",
-        "DV",
-        "cashDisbursement",
-      ),
-      moduleItem("cash-disbursement-cash-advance", "Cash Advance", "CA", "cashDisbursement"),
-      moduleItem(
-        "cash-disbursement-petty-cash-voucher",
-        "Petty Cash Voucher",
-        "PCV",
-        "cashDisbursement",
-      ),
-      moduleItem(
-        "cash-disbursement-petty-cash-replenishment",
-        "Petty Cash Replenishment",
-        "PCR",
-        "cashDisbursement",
-      ),
-      moduleItem(
-        "cash-disbursement-revolving-fund",
-        "Revolving Fund",
-        "RF",
-        "cashDisbursement",
-      ),
-      moduleItem(
-        "cash-disbursement-revolving-fund-replenishment",
-        "Revolving Replenishment",
-        "RFR",
-        "cashDisbursement",
-      ),
-      moduleItem(
-        "cash-disbursement-request-for-payment",
-        "Request For Payment",
-        "RFP",
-        "cashDisbursement",
-      ),
-      moduleItem(
-        "cash-disbursement-advances-to-suppliers",
-        "Advances To Suppliers",
-        "ATS",
-        "cashDisbursement",
-      ),
-      moduleItem(
-        "cash-disbursement-recurring-transactions",
-        "Recurring Transactions",
-        "RT",
-        "cashDisbursement",
-      ),
-    ],
-  ),
-  section(
-    "accounts-payable",
-    "Accounts Payable",
-    "/accounts-payable",
-    "payable",
-    "accountsPayable",
-    [
-      moduleItem(
-        "accounts-payable-accounts-payable-voucher",
-        "Accounts Payable Voucher",
-        "APV",
-        "accountsPayable",
-      ),
-    ],
-  ),
+  section("cash-disbursement", "Cash Disbursement", "/cash-disbursement", "cashOut", "cashDisbursement", [
+    moduleItem("cash-disbursement-disbursement-voucher", "Disbursement Voucher", "DV", "cashDisbursement"),
+    moduleItem("cash-disbursement-cash-advance", "Cash Advance", "CA", "cashDisbursement"),
+    moduleItem("cash-disbursement-petty-cash-voucher", "Petty Cash Voucher", "PCV", "cashDisbursement"),
+    moduleItem("cash-disbursement-petty-cash-replenishment", "Petty Cash Replenishment", "PCR", "cashDisbursement"),
+    moduleItem("cash-disbursement-count-sheet", "Count Sheet", "CS", "cashDisbursement"),
+    moduleItem("cash-disbursement-revolving-fund", "Revolving Fund", "RF", "cashDisbursement"),
+    moduleItem("cash-disbursement-revolving-fund-replenishment", "Revolving Replenishment", "RFR", "cashDisbursement"),
+    moduleItem("cash-disbursement-request-for-payment", "Request For Payment", "RFP", "cashDisbursement"),
+    moduleItem("cash-disbursement-advances-to-suppliers", "Advances To Suppliers", "ATS", "cashDisbursement"),
+  ]),
+  section("accounts-payable", "Accounts Payable", "/accounts-payable", "payable", "accountsPayable", [
+    moduleItem("accounts-payable-accounts-payable-voucher", "Accounts Payable Voucher", "APV", "accountsPayable"),
+  ]),
   section("general-journal", "General Journal", "/general-journal", "journal", "generalJournal", [
     moduleItem("general-journal-journal-voucher", "Journal Voucher", "JV", "generalJournal"),
     moduleItem("general-journal-debit-memo", "Debit Memo", "DM", "generalJournal"),
@@ -410,68 +388,33 @@ export const MainModuleCatalogSections: MainNavigationSection[] = [
     moduleItem("others-fixed-asset", "Fixed Asset", "FA", "fixedAsset"),
     moduleItem("others-beginning-balance-uploader", "Beginning Balance Uploader", "BBU", "fixedAsset"),
   ]),
-  section(
-    "system-administration",
-    "System Administration",
-    "/system-administration",
-    "settings",
-    "maintenance.users",
-    [
-      group(
-        "maintenance-user-management",
-        "User Management",
-        MODULE_ROUTE_MAP.U,
-        "maintenance.users",
-        [
-          moduleItem("maintenance-users", "Users", "U", "maintenance.users"),
-          moduleItem("maintenance-user-role", "User Role", "UR", "maintenance.users"),
-        ],
-      ),
-      moduleItem("maintenance-audit", "Audit Trail", "AT", "maintenance.audit"),
-      moduleItem("transaction-number-setup", "Transaction Number Setup", "TNS", "settings"),
-      moduleItem(
-        "system-administration-multi-currency-setup",
-        "Multi-Currency Setup",
-        "MCS",
-        "maintenance.currency",
-      ),
-      moduleItem("system-administration-form-signatory", "Form Signatory", "FS", "settings"),
-      moduleItem(
-        "system-administration-customized-reports",
-        "Customize Report",
-        "CRPT",
-        "settings",
-      ),
-      moduleItem(
-        "system-administration-ocr-maintenance",
-        "OCR Maintenance",
-        "OCRM",
-        "settings",
-      ),
-      moduleItem("maintenance-mail", "Mail Maintenance", "MM", "maintenance.mail"),
-    ],
-  ),
-  section(
-    "approval-management",
-    "Approval Management",
-    MODULE_ROUTE_MAP.AM,
-    "approval",
-    "maintenance.approval",
-    [
-      {
-        key: "maintenance-approval-setup",
-        label: "Approver Setup",
-        href: MODULE_ROUTE_MAP.AM,
-        accessKey: "maintenance.approval",
-      },
-      {
-        key: "maintenance-approval-transactions",
-        label: "Approval Transactions",
-        href: `${MODULE_ROUTE_MAP.AM}/approval-transactions`,
-        accessKey: "maintenance.approval",
-      },
-    ],
-  ),
+  section("system-administration", "System Administration", "/system-administration", "settings", "maintenance.users", [
+    group("maintenance-user-management", "User Management", MODULE_ROUTE_MAP.U, "maintenance.users", [
+      moduleItem("maintenance-users", "Users", "U", "maintenance.users"),
+      moduleItem("maintenance-user-role", "User Role", "UR", "maintenance.users"),
+    ]),
+    moduleItem("maintenance-audit", "Audit Trail", "AT", "maintenance.audit"),
+    moduleItem("transaction-number-setup", "Transaction Number Setup", "TNS", "settings"),
+    moduleItem("system-administration-multi-currency-setup", "Multi-Currency Setup", "MCS", "maintenance.currency"),
+    moduleItem("system-administration-form-signatory", "Form Signatory", "FS", "settings"),
+    moduleItem("system-administration-customized-reports", "Customize Report", "CRPT", "settings"),
+    moduleItem("system-administration-ocr-maintenance", "OCR Maintenance", "OCRM", "settings"),
+    moduleItem("maintenance-mail", "Mail Maintenance", "MM", "maintenance.mail"),
+  ]),
+  section("approval-management", "Approval Management", MODULE_ROUTE_MAP.AM, "approval", "maintenance.approval", [
+    {
+      key: "maintenance-approval-setup",
+      label: "Approver Setup",
+      href: MODULE_ROUTE_MAP.AM,
+      accessKey: "maintenance.approval",
+    },
+    {
+      key: "maintenance-approval-transactions",
+      label: "Approval Transactions",
+      href: `${MODULE_ROUTE_MAP.AM}/approval-transactions`,
+      accessKey: "maintenance.approval",
+    },
+  ]),
 ];
 
 export const MainModuleCatalogSearchItems = flattenSections(MainModuleCatalogSections);

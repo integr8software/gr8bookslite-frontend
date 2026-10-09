@@ -7,7 +7,7 @@ import type {
   CollectionReceiptRecord,
   CollectionReceiptStatus,
 } from "@/app/src/types/modules/cash-receipt/collection-receipt/CollectionReceiptTypes";
-import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/ModuleActionMenu";
+import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 import {
   ModuleTableActionButton,
   ModuleTableActionLink,

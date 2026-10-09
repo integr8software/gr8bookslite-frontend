@@ -12,10 +12,12 @@ import type {
 } from "@/app/src/types/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import { ModuleTableActions } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
 import { getColumnMetaClassName, joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
-import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/ModuleActionMenu";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import type { Row } from "@tanstack/react-table";
-import { Ban, CalendarDays, CheckCircle2, Clock3, Edit3, Eye, PackageCheck, ThumbsDown, Undo2, XCircle } from "lucide-react";
+import { Ban, Edit3, PackageCheck, ThumbsDown, Undo2, XCircle } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 type AccountsPayableVoucherTableRowProps = {
@@ -31,12 +33,6 @@ export function AccountsPayableVoucherTableRow({ row, onUpdateStatus }: Accounts
   const approvalUndoStatus: AccountsPayableVoucherStatus = "For Approval";
   const cancelStatus: AccountsPayableVoucherStatus = isCancelled ? "For Approval" : "Cancelled";
   const actionItems: ModuleActionMenuItem[] = [
-    {
-      href: `${AccountsPayableVoucherHref}/view/${record.id}`,
-      icon: Eye,
-      label: "View",
-      type: "link",
-    },
     ...(canEditAccountsPayableVoucherStatus(record.status)
       ? [
           {
@@ -97,10 +93,7 @@ function AccountsPayableVoucherCellContent({
       return <span className="font-semibold">{record.transactionNo}</span>;
     case "documentDate":
       return (
-        <span className="inline-flex items-center gap-2">
-          <CalendarDays className="h-4 w-4 text-skyblue" aria-hidden="true" />
-          {record.documentDate}
-        </span>
+        <span className="whitespace-nowrap">{formatAccountsPayableVoucherDate(record.documentDate)}</span>
       );
     case "partyName":
       return (
@@ -121,10 +114,16 @@ function AccountsPayableVoucherCellContent({
         </>
       );
     case "status":
-      return <AccountsPayableVoucherStatusBadge status={record.status} />;
+      return <ModuleStatusBadge status={record.status} />;
     case "actions":
       return (
         <ModuleTableActions className="w-full !justify-center">
+          <Link
+            className="inline-flex h-8 items-center rounded-md border border-skyblue/25 bg-white px-3 text-xs font-semibold text-skyblue hover:bg-skyblue/5"
+            href={`${AccountsPayableVoucherHref}/view/${record.id}`}
+          >
+            View
+          </Link>
           <ModuleActionMenu items={actionItems} label={`Actions for accounts payable voucher ${record.transactionNo}`} />
         </ModuleTableActions>
       );
@@ -156,40 +155,12 @@ function AccountsPayableVoucherRemarksCell({ remarks }: { remarks: string }) {
   );
 }
 
-function AccountsPayableVoucherTableCell({ className = "text-left", children }: { className?: string; children: ReactNode }) {
-  return <td className={`px-4 py-4 align-middle text-sm text-darknavy ${className}`}>{children}</td>;
+function AccountsPayableVoucherTableCell({ className, children }: { className?: string; children: ReactNode }) {
+  return <td className={joinClasses("px-4 py-4 align-middle text-sm text-darknavy", className)}>{children}</td>;
 }
 
-function AccountsPayableVoucherStatusBadge({ status }: { status: AccountsPayableVoucherStatus }) {
-  const Icon = statusIconByStatus[status];
+function formatAccountsPayableVoucherDate(value: string) {
+  const [year, month, day] = value.split("-");
 
-  return (
-    <span
-      className={joinClasses(
-        "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold",
-        statusClassNameByStatus[status],
-      )}
-    >
-      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-      {status}
-    </span>
-  );
+  return year && month && day ? `${month}/${day}/${year}` : value || "—";
 }
-
-const statusIconByStatus = {
-  Cancelled: Ban,
-  Disapproved: XCircle,
-  Draft: Clock3,
-  "For Approval": CheckCircle2,
-  Posted: PackageCheck,
-  Closed: PackageCheck,
-} satisfies Record<AccountsPayableVoucherStatus, typeof CheckCircle2>;
-
-const statusClassNameByStatus = {
-  Cancelled: "bg-darknavy/10 text-darknavy/70",
-  Closed: "bg-darknavy/10 text-darknavy/70",
-  Disapproved: "bg-coralpink/15 text-coralpink",
-  Draft: "bg-offwhite text-darknavy/70",
-  "For Approval": "bg-citron/25 text-darknavy",
-  Posted: "bg-skyblue/20 text-darknavy",
-} satisfies Record<AccountsPayableVoucherStatus, string>;

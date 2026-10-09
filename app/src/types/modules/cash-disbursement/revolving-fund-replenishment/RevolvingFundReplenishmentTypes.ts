@@ -9,7 +9,18 @@ export type RevolvingFundReplenishmentStatus = "Draft" | "For Approval" | "Saved
 export type RevolvingFundReplenishmentFormStatus = "Open" | RevolvingFundReplenishmentStatus;
 export type RevolvingFundReplenishmentActionMode = "add" | "edit" | "view";
 export type RevolvingFundReplenishmentActionTab = "details" | "attachments";
-export type RevolvingFundReplenishmentConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "undoApprove" | "undoDisapprove" | "returnDraft" | "cancel" | "uncancelDraft" | "uncancelForApproval" | "uncancelSaved" | "uncancelDisapproved";
+export type RevolvingFundReplenishmentConfirmationAction =
+  | "save"
+  | "draft"
+  | "approve"
+  | "disapprove"
+  | "undoApproval"
+  | "undoDisapproval"
+  | "undoApprove"
+  | "undoDisapprove"
+  | "returnDraft"
+  | "cancel"
+  | "deleteDraft";
 export type RevolvingFundReplenishmentActionPageState = ReturnType<typeof useRevolvingFundReplenishmentActionPage>;
 export type RevolvingFundReplenishmentOpenSupplierDrawerHandler = (rowId: string) => void;
 export type RevolvingFundReplenishmentOpenResponsibilityCenterDrawerHandler = (rowId: string) => void;
@@ -22,6 +33,7 @@ export type RevolvingFundReplenishmentEntrySectionProps = {
 };
 export type RevolvingFundReplenishmentDetailEntryTableProps = RevolvingFundReplenishmentEntrySectionProps & {
   title?: ReactNode;
+  isReadonly?: boolean;
   employeeOptions?: AppAdvancedDropdownOption[];
   onEmployeeLookupOpen?: () => void;
   onEmployeeSearchChange?: (search: string) => void;
@@ -34,14 +46,17 @@ export type RevolvingFundReplenishmentDetailEntryTableProps = RevolvingFundReple
   onResponsibilityCenterLookupOpen?: () => void;
   onResponsibilityCenterSearchChange?: (search: string) => void;
 };
-export type RevolvingFundReplenishmentEntryTabsProps = {
-  activeTab: RevolvingFundReplenishmentEntryTab;
-  onTabChange: (tab: RevolvingFundReplenishmentEntryTab) => void;
-};
 export type RevolvingFundReplenishmentOverviewPageState = ReturnType<typeof useRevolvingFundReplenishmentOverviewPage>;
 export type RevolvingFundReplenishmentEntryTab = "summary" | "accounting";
 
 export type RevolvingFundReplenishmentVoucherDetail = {
+  vatTypeId?: string | null;
+  ewtId?: string | null;
+  disbursementTypeId?: string;
+  disbursementAccountId?: string;
+  accountCodeSnapshot?: string;
+  accountTitleSnapshot?: string;
+  supplierPartyId?: string;
   date?: string;
   disbursementType?: string;
   particulars?: string;
@@ -62,8 +77,17 @@ export type RevolvingFundReplenishmentVoucherDetail = {
 };
 
 export type RevolvingFundReplenishmentEntry = {
+  vatTypeId?: string | null;
+  ewtId?: string | null;
   id: string;
+  disbursementTypeId?: string;
+  disbursementAccountId?: string;
+  accountCodeSnapshot?: string;
+  accountTitleSnapshot?: string;
+  custodianPartyId?: string;
+  supplierPartyId?: string;
   revolvingFundNo: string;
+  revolvingFundId?: string;
   revolvingFundDate: string;
   employeeCode?: string;
   employee: string;
@@ -181,9 +205,11 @@ export type RevolvingFundReplenishmentFormValues = {
   documentDate: string;
   status: RevolvingFundReplenishmentFormStatus;
   partyCode: string;
+  partyId?: string;
   partyName: string;
   responsibilityCenter: string;
   responsibilityCenterCode: string;
+  projectId?: string;
   projectCode: string;
   projectName: string;
   accountCode: string;
@@ -226,4 +252,5 @@ export type RevolvingFundReplenishmentFormErrors = Partial<Record<keyof Revolvin
 export type RevolvingFundReplenishmentUpdateStatusHandler = (
   record: RevolvingFundReplenishmentRecord,
   status: RevolvingFundReplenishmentStatus,
+  reason?: string,
 ) => void;

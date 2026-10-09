@@ -136,10 +136,11 @@ export function RequestForPaymentDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry
+    <ModuleDataEntry autoGrow integratedHeader collapsible collapseOnHeaderClick
+      sectionNumber={4}
       addButtonLabel="Add Request Item"
       title="Payment Request Items"
-      emptyRowLabel="item"
+      emptyRowLabel="row"
       error={page.errors.items}
       footerDetails={
         <span className="text-sm font-semibold text-darknavy">
@@ -149,7 +150,8 @@ export function RequestForPaymentDetailEntryTable({
       columns={columns}
       columnOptions={columnOptions}
       rows={page.values.items}
-      isDraggable={!page.isReadonly}
+      canConfigureColumnsWhenReadonly
+      isDraggable={false}
       isReadonly={page.isReadonly}
       onAddRows={page.addItem}
       onClearRow={(rowId) =>

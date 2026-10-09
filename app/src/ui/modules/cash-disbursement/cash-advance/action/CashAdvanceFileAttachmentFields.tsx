@@ -11,12 +11,14 @@ export function CashAdvanceFileAttachmentFields({
   onAttachmentsChange: (attachments: CashAdvanceFormValues["attachments"]) => void;
 }) {
   return (
-    <TransactionFileAttachmentFields
+    <TransactionFileAttachmentFields compact
       attachments={attachments}
       inputId="cash-advance-file-attachments"
       inputName="cashAdvanceAttachments"
       isReadonly={isReadonly}
       uploadTitle="Attach Cash Advance Files"
+      enableOcr
+      moduleCode="CA"
       onAttachmentsChange={onAttachmentsChange}
     />
   );

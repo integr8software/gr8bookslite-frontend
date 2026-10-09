@@ -8,7 +8,7 @@ import type {
   DisbursementTypeTableRowProps,
 } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
 import { ModuleTableActionButton, ModuleTableActions } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import { Badge } from "@/app/src/ui/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsControls";
 import { getColumnMetaClassName } from "@/app/src/ui/shared/module/module-table/utils";
 

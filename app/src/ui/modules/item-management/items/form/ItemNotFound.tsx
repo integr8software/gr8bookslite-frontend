@@ -1,6 +1,6 @@
 import { Package } from "lucide-react";
 import { ItemsHref } from "@/app/src/constants/modules/item-management/items/ItemManagementConstants";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 
 export function ItemNotFound() {
   return (

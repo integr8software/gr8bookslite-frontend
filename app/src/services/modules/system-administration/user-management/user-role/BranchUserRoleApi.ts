@@ -3,39 +3,33 @@ import {
 	type UserRoleFormValues,
 	type UserRoleRecord,
 } from "@/app/src/data/modules/system-administration/user-management/user-role/UserRoleData";
-import { ApiClient } from "@/app/src/services/shared/api/ApiClient";
+import {
+	branchRolesControllerCreateV1,
+	branchRolesControllerFindAllV1,
+	branchRolesControllerFindOneV1,
+	branchRolesControllerGetPermissionCatalogV1,
+	branchRolesControllerUpdateStatusV1,
+	branchRolesControllerUpdateV1,
+} from "@/app/src/generated/api/branch-roles/branch-roles";
 import type {
-	BranchPermissionCatalogApiResponse,
-	BranchUserRoleApiResponse,
-} from "@/app/src/types/modules/user-management/UserListTypes";
-
-type BranchRolePermissionPayload = {
-	permissionCode: string;
-	actions: string[];
-};
-
-type BranchRolePayload = {
-	name: string;
-	description: string | null;
-	permissions: BranchRolePermissionPayload[];
-};
+	BranchRolePermissionDtoActionsItem,
+	BranchRoleResponseDto,
+	CreateBranchRoleDto,
+} from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
+import { BranchRolePermissionDtoActionsItem as BranchRoleAction } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 
 const BranchRoleWriteTimeoutMs = 60000;
 
 export async function GetBranchRoles(unitId: string) {
-	const response = await ApiClient.get<{ roles: BranchUserRoleApiResponse[] }>(
-		`/company/units/${unitId}/roles`,
-	);
+	const response = await branchRolesControllerFindAllV1(Number(unitId));
 
-	return response.data.roles.map(MapBranchRoleApiRecord);
+	return response.roles.map(MapBranchRoleApiRecord);
 }
 
 export async function GetBranchPermissionCatalog(unitId: string) {
-	const response = await ApiClient.get<BranchPermissionCatalogApiResponse>(
-		`/company/units/${unitId}/roles/permission-catalog`,
-	);
+	const response = await branchRolesControllerGetPermissionCatalogV1(Number(unitId));
 
-	return response.data.modules.map((module): UserAccessRoleOption => ({
+	return response.modules.map((module): UserAccessRoleOption => ({
 		value: module.code,
 		label: module.name,
 		children: module.submodules.map((submodule) => ({
@@ -50,11 +44,9 @@ export async function GetBranchRole(
 	unitId: string,
 	roleId: string,
 ) {
-	const response = await ApiClient.get<{ role: BranchUserRoleApiResponse }>(
-		`/company/units/${unitId}/roles/${roleId}`,
-	);
+	const response = await branchRolesControllerFindOneV1(Number(unitId), Number(roleId));
 
-	return MapBranchRoleApiRecord(response.data.role);
+	return MapBranchRoleApiRecord(response.role);
 }
 
 export async function CreateBranchRole(
@@ -62,13 +54,13 @@ export async function CreateBranchRole(
 	values: UserRoleFormValues,
 	permissionCatalog: UserAccessRoleOption[],
 ) {
-	const response = await ApiClient.post<{ role: BranchUserRoleApiResponse }>(
-		`/company/units/${unitId}/roles`,
+	const response = await branchRolesControllerCreateV1(
+		Number(unitId),
 		MapUserRoleFormValuesToPayload(values, permissionCatalog),
 		{ timeout: BranchRoleWriteTimeoutMs },
 	);
 
-	return MapBranchRoleApiRecord(response.data.role);
+	return MapBranchRoleApiRecord(response.role);
 }
 
 export async function UpdateBranchRole(
@@ -77,13 +69,14 @@ export async function UpdateBranchRole(
 	values: UserRoleFormValues,
 	permissionCatalog: UserAccessRoleOption[],
 ) {
-	const response = await ApiClient.patch<{ role: BranchUserRoleApiResponse }>(
-		`/company/units/${unitId}/roles/${roleId}`,
+	const response = await branchRolesControllerUpdateV1(
+		Number(unitId),
+		Number(roleId),
 		MapUserRoleFormValuesToPayload(values, permissionCatalog),
 		{ timeout: BranchRoleWriteTimeoutMs },
 	);
 
-	return MapBranchRoleApiRecord(response.data.role);
+	return MapBranchRoleApiRecord(response.role);
 }
 
 export async function UpdateBranchRoleStatus(
@@ -91,16 +84,17 @@ export async function UpdateBranchRoleStatus(
 	roleId: string,
 	isActive: boolean,
 ) {
-	const response = await ApiClient.patch<{ role: BranchUserRoleApiResponse }>(
-		`/company/units/${unitId}/roles/${roleId}/status`,
+	const response = await branchRolesControllerUpdateStatusV1(
+		Number(unitId),
+		Number(roleId),
 		{ isActive },
 		{ timeout: BranchRoleWriteTimeoutMs },
 	);
 
-	return MapBranchRoleApiRecord(response.data.role);
+	return MapBranchRoleApiRecord(response.role);
 }
 
-function MapBranchRoleApiRecord(role: BranchUserRoleApiResponse): UserRoleRecord {
+function MapBranchRoleApiRecord(role: BranchRoleResponseDto): UserRoleRecord {
 	return {
 		accessRoles: role.permissions.flatMap((permission) =>
 			MapPermissionActions(permission).map(
@@ -115,7 +109,7 @@ function MapBranchRoleApiRecord(role: BranchUserRoleApiResponse): UserRoleRecord
 }
 
 function MapPermissionActions(
-	permission: BranchUserRoleApiResponse["permissions"][number],
+	permission: BranchRoleResponseDto["permissions"][number],
 ) {
 	return permission.actions?.length
 		? permission.actions
@@ -132,7 +126,7 @@ function MapPermissionActions(
 function MapUserRoleFormValuesToPayload(
 	values: UserRoleFormValues,
 	permissionCatalog: UserAccessRoleOption[],
-): BranchRolePayload {
+): CreateBranchRoleDto {
 	return {
 		name: values.name,
 		description: values.description.trim() || null,
@@ -143,7 +137,7 @@ function MapUserRoleFormValuesToPayload(
 function BuildPermissionPayload(
 	accessRoles: string[],
 	permissionCatalog: UserAccessRoleOption[],
-) {
+): CreateBranchRoleDto["permissions"] {
 	const selectedAccessRoles = new Set(accessRoles);
 
 	return permissionCatalog.flatMap((accessModule) =>
@@ -156,9 +150,12 @@ function BuildPermissionPayload(
 				"uncancel",
 				"export",
 			])
-				.filter((action) =>
-					selectedAccessRoles.has(`${submodule.permissionCode}.${action}`),
-				);
+			.filter((action) =>
+				selectedAccessRoles.has(`${submodule.permissionCode}.${action}`),
+			)
+			.filter((action): action is BranchRolePermissionDtoActionsItem =>
+				Object.values(BranchRoleAction).includes(action as BranchRolePermissionDtoActionsItem),
+			);
 
 			if (actions.length === 0) {
 				return [];

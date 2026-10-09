@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { CheckCircle2, CirclePause, FileCog, WalletCards } from "lucide-react";
 import type { DisbursementTypeStatisticCardsProps } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
-import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function DisbursementTypeStatisticCards({ isLoading, statistics }: DisbursementTypeStatisticCardsProps) {
   const statisticCards = useMemo<ModuleStatisticCardItem[]>(
@@ -39,5 +39,5 @@ export function DisbursementTypeStatisticCards({ isLoading, statistics }: Disbur
     [statistics],
   );
 
-  return <ModuleStatisticCards items={statisticCards} isLoading={isLoading} className="xl:grid-cols-4" />;
+  return <ModuleStatisticCards compact items={statisticCards} isLoading={isLoading} className="!gap-3 xl:grid-cols-4" />;
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { formatCashAdvanceAmount } from "@/app/src/data/modules/cash-disbursement/cash-advance/CashAdvanceData";
 import type { CashAdvanceRecord } from "@/app/src/types/modules/cash-disbursement/cash-advance/CashAdvanceTypes";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import { formatDate } from "@/app/src/utils/date.util";
 
 export function renderCashAdvanceTableCell(
@@ -39,7 +39,7 @@ export function renderCashAdvanceTableCell(
     case "updatedAt":
       return formatDate(record.updatedAt);
     case "status":
-      return <div className="flex w-full justify-center"><ModuleStatusBadge status={record.status} /></div>;
+      return <div className="flex w-full justify-center"><ModuleStatusBadge status={record.displayStatus ?? record.status} /></div>;
     case "actions":
       return renderActions();
     default:

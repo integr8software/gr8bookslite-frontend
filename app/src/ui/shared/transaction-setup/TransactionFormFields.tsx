@@ -6,11 +6,11 @@ export const TransactionFieldClassName = [
   "app-data-entry-field h-11 min-w-0 w-full rounded-lg border border-darknavy/10 bg-white px-3",
   "text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35",
   "focus:border-skyblue/45 focus:bg-white focus:ring-4 focus:ring-skyblue/15",
-  "read-only:bg-white read-only:text-darknavy disabled:bg-white disabled:text-darknavy",
+  "read-only:cursor-default read-only:!bg-white read-only:text-darknavy read-only:focus:border-darknavy/10 read-only:focus:outline-none read-only:focus:ring-0 disabled:bg-white disabled:text-darknavy",
 ].join(" ");
 
 export const TransactionReadOnlyFieldClassName =
-  "app-data-entry-field transaction-readonly-placeholder h-11 min-w-0 w-full rounded-lg border border-darknavy/10 bg-darknavy/5 px-3 text-sm font-medium text-darknavy/60 outline-none placeholder:text-darknavy/35";
+	"app-data-entry-field transaction-readonly-placeholder h-11 min-w-0 w-full cursor-default rounded-lg border border-darknavy/10 !bg-white px-3 text-sm font-medium text-darknavy outline-none placeholder:text-darknavy/35 focus:border-darknavy/10 focus:ring-0";
 
 export type TransactionFieldProps = {
   children: ReactNode;
@@ -46,28 +46,30 @@ export function TransactionField({
 
   if (compact) {
     return (
-      <div className="grid min-w-0 gap-2">
+      <div className="grid min-w-0 gap-2 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-start">
         {controlId ? (
-          <label htmlFor={controlId} className="text-sm font-semibold text-darknavy">
+          <label htmlFor={controlId} className="text-sm font-semibold text-darknavy lg:pt-2">
             {labelContent}
           </label>
         ) : (
-          <span className="text-sm font-semibold text-darknavy">{labelContent}</span>
+          <span className="text-sm font-semibold text-darknavy lg:pt-2">{labelContent}</span>
         )}
-        {fieldControl}
-        {error ? <span className="text-xs font-medium text-coralpink">{error}</span> : null}
+        <div className="min-w-0">
+          {fieldControl}
+          {error ? <span className="text-xs font-medium text-coralpink">{error}</span> : null}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="grid min-w-0 gap-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start">
+    <div className="grid min-w-0 gap-2 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-start">
       {controlId ? (
-        <label htmlFor={controlId} className="pt-2 text-sm font-semibold text-darknavy">
+        <label htmlFor={controlId} className="text-sm font-semibold text-darknavy lg:pt-2">
           {labelContent}
         </label>
       ) : (
-        <span className="pt-2 text-sm font-semibold text-darknavy">{labelContent}</span>
+        <span className="text-sm font-semibold text-darknavy lg:pt-2">{labelContent}</span>
       )}
       <div className="min-w-0">
         {fieldControl}
@@ -78,6 +80,7 @@ export function TransactionField({
 }
 
 export type TransactionTextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "onChange" | "readOnly" | "value"> & {
+  compact?: boolean;
   error?: string;
   isMoney?: boolean;
   isReadonly?: boolean;
@@ -88,6 +91,7 @@ export type TransactionTextFieldProps = Omit<InputHTMLAttributes<HTMLInputElemen
 };
 
 export function TransactionTextField({
+  compact = false,
   error,
   isMoney = false,
   isReadonly = false,
@@ -110,7 +114,7 @@ export function TransactionTextField({
     .join(" ");
 
   return (
-    <TransactionField controlId={controlId} label={label} error={error} isRequired={isRequired}>
+    <TransactionField compact={compact} controlId={controlId} label={label} error={error} isRequired={isRequired}>
       {isMoney ? (
         <MoneyNumberField
           {...inputProps}

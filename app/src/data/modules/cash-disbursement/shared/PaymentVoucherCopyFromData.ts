@@ -10,7 +10,6 @@ export const PaymentVoucherCopyPrefixes = {
   AccountsPayableVoucher: "APV",
   AdvancesToSuppliers: "ATS",
   CashAdvance: "CA",
-  CashAdvanceMultipleEntry: "CAME",
   JournalVoucher: "JV",
   PettyCashReplenishment: "PCR",
   PettyCashVoucher: "PCV",
@@ -42,7 +41,7 @@ type PaymentVoucherCopyRecordOptions<TCandidate extends PaymentVoucherCopyCandid
   getReferencePrefix?: (candidate: TCandidate) => string;
   getAmount?: (candidate: TCandidate) => number | string | null | undefined;
   getRemarks?: (candidate: TCandidate) => string;
-  getSource?: (candidate: TCandidate) => string;
+  getSourceNo?: (candidate: TCandidate) => string;
   isAlreadyAdded?: (candidate: TCandidate) => boolean;
 };
 
@@ -79,16 +78,7 @@ export function buildPaymentVoucherCopyFromRecords({
       prefix: PaymentVoucherCopyPrefixes.AdvancesToSuppliers,
       source: "Advances to Suppliers",
     }),
-    ...buildCashDisbursementCopyRecordSet({
-      candidates: cashAdvances,
-      copiedReferences,
-      getReferencePrefix: (advance) => advance.referencePrefix,
-      getSource: (advance) =>
-        advance.referencePrefix === PaymentVoucherCopyPrefixes.CashAdvanceMultipleEntry ? "Cash Advance Multiple Entry" : "Cash Advance",
-      getRemarks: (advance) => advance.remarks || "",
-      prefix: PaymentVoucherCopyPrefixes.CashAdvance,
-      source: "Employee Advance",
-    }),
+    ...buildCashAdvanceCopyFromRecords(cashAdvances, copiedReferences),
     ...journalVouchers.map((journalVoucher) => ({
       amount: formatPaymentVoucherCopyAmount(journalVoucher.availableAmount),
       disabled: copiedReferences.has(journalVoucher.id),
@@ -113,6 +103,40 @@ export function buildPaymentVoucherCopyFromRecords({
       source: "Revolving Fund Replenishment",
     }),
   ];
+}
+
+export function getCashAdvanceVoucherCopyReference(advance: Pick<CashAdvanceCopyFromCandidate, "id">) {
+  return advance.id;
+}
+
+export function findCashAdvanceCopyCandidates(candidates: CashAdvanceCopyFromCandidate[], recordIds: string[]) {
+  return candidates.filter((candidate) =>
+    recordIds.includes(`${PaymentVoucherCopyPrefixes.CashAdvance}:${candidate.transactionNo}`),
+  );
+}
+
+function buildCashAdvanceCopyFromRecords(candidates: CashAdvanceCopyFromCandidate[], copiedReferences: Set<string>): AppCopyFromRecord[] {
+  const groups = new Map<string, CashAdvanceCopyFromCandidate[]>();
+  for (const candidate of candidates) {
+    groups.set(candidate.transactionNo, [...(groups.get(candidate.transactionNo) ?? []), candidate]);
+  }
+
+  return [...groups].map(([transactionNo, details]) => {
+    const first = details[0];
+    const disabled = details.some((detail) => isPaymentVoucherCopyAlreadyAdded(detail, PaymentVoucherCopyPrefixes.CashAdvance, copiedReferences));
+    const availableAmount = details.reduce((sum, detail) => sum + Number(detail.availableAmount || 0), 0);
+    return {
+      amount: formatPaymentVoucherCopyAmount(availableAmount),
+      disabled,
+      disabledReason: disabled ? "Already added" : undefined,
+      documentDate: first.documentDate,
+      id: `${PaymentVoucherCopyPrefixes.CashAdvance}:${transactionNo}`,
+      partyName: first.partyName,
+      remarks: first.remarks ?? undefined,
+      source: "Cash Advance",
+      sourceNo: transactionNo,
+    };
+  });
 }
 
 export function findPaymentVoucherCopyCandidates<TCandidate extends PaymentVoucherCopyCandidate>(
@@ -230,7 +254,7 @@ export function buildCashDisbursementCopyRecordSet<TCandidate extends PaymentVou
   getAmount,
   getReferencePrefix,
   getRemarks,
-  getSource,
+  getSourceNo,
   isAlreadyAdded,
   prefix,
   source,
@@ -252,8 +276,8 @@ export function buildCashDisbursementCopyRecordSet<TCandidate extends PaymentVou
       id: `${prefix}:${candidate.id}`,
       partyName: candidate.partyName || "",
       remarks: getRemarks ? getRemarks(candidate) : candidate.remarks || "",
-      source: getSource ? getSource(candidate) : source,
-      sourceNo: candidate.transactionNo,
+      source,
+      sourceNo: getSourceNo ? getSourceNo(candidate) : candidate.transactionNo,
     };
   });
 }

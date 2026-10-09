@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { Building2, CheckCircle2, CirclePause, FolderKanban, Layers3, Network } from "lucide-react";
 import type { ResponsibilityCenterStatisticCardsProps } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
-import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function ResponsibilityCenterStatisticCards({ isLoading, statistics }: ResponsibilityCenterStatisticCardsProps) {
   const statisticCards = useMemo<ModuleStatisticCardItem[]>(
@@ -54,5 +54,5 @@ export function ResponsibilityCenterStatisticCards({ isLoading, statistics }: Re
     [statistics],
   );
 
-  return <ModuleStatisticCards items={statisticCards} isLoading={isLoading} className="xl:grid-cols-6" />;
+  return <ModuleStatisticCards compact items={statisticCards} isLoading={isLoading} className="!gap-3 xl:grid-cols-6" />;
 }

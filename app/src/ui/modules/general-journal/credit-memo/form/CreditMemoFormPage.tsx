@@ -16,7 +16,7 @@ import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { CreditMemoDataEntryTable } from "@/app/src/ui/modules/general-journal/credit-memo/entries/CreditMemoDataEntryTable";
 import { CreditMemoNotFound } from "@/app/src/ui/modules/general-journal/credit-memo/overview/CreditMemoNotFound";
 

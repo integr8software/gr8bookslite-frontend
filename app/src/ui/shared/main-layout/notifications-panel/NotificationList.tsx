@@ -22,9 +22,9 @@ export function NotificationList({
 	onMarkAsRead,
 }: NotificationListProps) {
 	return (
-		<div className="min-h-0 flex-1 overflow-y-auto p-2.5">
+		<div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-2">
 			{notifications.length ? (
-				<div className="grid gap-1.5">
+				<div className="grid gap-1">
 					{notifications.map((notification) => (
 						<Link
 							key={notification.id}
@@ -34,12 +34,12 @@ export function NotificationList({
 								onClose?.();
 							}}
 							className={joinClasses(
-								"block rounded-md border border-transparent px-2.5 py-2.5 transition hover:bg-skyblue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35",
+								"block rounded-md border border-transparent px-2.5 py-2 transition hover:bg-skyblue/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35",
 								!notification.isRead &&
 									"border-skyblue/10 bg-skyblue/10",
 							)}
 						>
-							<div className="flex items-start gap-2.5">
+							<div className="flex items-start gap-2">
 								<span
 									className={joinClasses(
 										"mt-1 h-2 w-2 shrink-0 rounded-full",
@@ -55,7 +55,7 @@ export function NotificationList({
 									<span className="mt-0.5 block text-xs leading-[1.15rem] text-darknavy/62">
 										{notification.body}
 									</span>
-									<span className="mt-1.5 block text-[11px] font-medium text-darknavy/45">
+									<span className="mt-1 block text-[11px] font-medium text-darknavy/45">
 										{notification.time}
 									</span>
 								</span>

@@ -27,6 +27,8 @@ export const ItemStatusOptions = [
 	"Inactive",
 ] as const satisfies readonly ItemStatus[];
 
+export const ItemCategoryActiveStatus: ItemStatus = "Active";
+
 export const ItemCategoryAccountingStatusOptions = [
 	"Configured",
 	"Inherited",

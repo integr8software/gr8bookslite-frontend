@@ -1,21 +1,10 @@
 import { ServicesMaintenanceServiceTypeOptions } from "@/app/src/constants/modules/financial-maintenance/services-maintenance/ServicesMaintenanceConstants";
 import type { ServicesMaintenanceFieldsProps } from "@/app/src/types/modules/financial-maintenance/services-maintenance/ServicesMaintenanceTypes";
-import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
 
 export function ServicesMaintenanceFields({ errors, isReadonly, values, onInputChange }: ServicesMaintenanceFieldsProps) {
   return (
     <div className="grid gap-5">
-      <FormField label="Service Name" error={errors.serviceName} required>
-        <input
-          id="services-maintenance-service-name"
-          name="serviceName"
-          value={values.serviceName}
-          onChange={onInputChange}
-          readOnly={isReadonly}
-          placeholder="Enter service name"
-        />
-      </FormField>
       <FormField label="Type of Service" error={errors.serviceType} required>
         <select
           id="services-maintenance-service-type"
@@ -31,15 +20,14 @@ export function ServicesMaintenanceFields({ errors, isReadonly, values, onInputC
           ))}
         </select>
       </FormField>
-      <FormField label="Description" error={errors.description}>
-        <AppLimitedTextarea
-          id="services-maintenance-description"
-          name="description"
-          maxLength={500}
-          value={values.description}
+      <FormField label="Service Name" error={errors.serviceName} required>
+        <input
+          id="services-maintenance-service-name"
+          name="serviceName"
+          value={values.serviceName}
           onChange={onInputChange}
           readOnly={isReadonly}
-          counterMode="used"
+          placeholder="Enter service name"
         />
       </FormField>
     </div>

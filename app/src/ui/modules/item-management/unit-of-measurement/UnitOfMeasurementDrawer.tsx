@@ -10,7 +10,7 @@ import type { UnitOfMeasurementDrawerProps } from "@/app/src/types/modules/item-
 import {
 	getModuleSavePendingLabel,
 	ModuleDrawer,
-} from "@/app/src/ui/shared/module/ModuleDrawer";
+} from "@/app/src/ui/shared/module/dialogs/ModuleDrawer";
 import { UnitOfMeasurementFields } from "@/app/src/ui/modules/item-management/unit-of-measurement/UnitOfMeasurementFields";
 
 export function UnitOfMeasurementDrawer({

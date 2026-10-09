@@ -19,7 +19,6 @@ export type FundDetailsEntryColumnId =
   | "particulars"
   | "amount"
   | "supplierName"
-  | "supplierCode"
   | "vatType"
   | "vatPercent"
   | "netAmount"
@@ -29,7 +28,6 @@ export type FundDetailsEntryColumnId =
   | "ewtPercent"
   | "ewtAmount"
   | "disburseAmount"
-  | "responsibilityCenterCode"
   | "responsibilityCenterName";
 
 export type PettyCashVoucherAccountingColumnId =
@@ -37,7 +35,6 @@ export type PettyCashVoucherAccountingColumnId =
   | "accountTitle"
   | "debit"
   | "credit"
-  | "partyCode"
   | "partyName"
   | "particulars";
 

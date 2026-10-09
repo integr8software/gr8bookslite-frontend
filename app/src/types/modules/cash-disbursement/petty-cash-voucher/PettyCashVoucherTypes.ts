@@ -1,17 +1,101 @@
-import type { ReactNode } from "react";
 import type { TransactionAttachment } from "@/app/src/types/shared/transaction-setup/TransactionAttachmentTypes";
 import type { usePettyCashVoucherActionPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherActionPage";
 import type { usePettyCashVoucherOverviewPage } from "@/app/src/hooks/modules/cash-disbursement/petty-cash-voucher/usePettyCashVoucherOverviewPage";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { AlphanumericTaxCode } from "@/app/src/types/shared/tax/AlphanumericTaxCodeTypes";
 import type { ModuleDataEntryClearAction } from "@/app/src/types/shared/module/module-data-entry/DataEntryTypes";
+import type { ResponsibilityCenter } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
+import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup/AppCopyFromTypes";
 
 export type PettyCashVoucherStatus = "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
+export type PettyCashVoucherListColumnId = keyof PettyCashVoucherRecord | "actions";
+export type PettyCashVoucherListColumnConfig = {
+  id: PettyCashVoucherListColumnId;
+  label: string;
+  width: number;
+  defaultVisible: boolean;
+  protected: boolean;
+};
+export type PettyCashVoucherEntryColumnConfig<TId extends string> = {
+  id: TId;
+  label: string;
+  width: number;
+  defaultVisible: boolean;
+  protected: boolean;
+};
 export type PettyCashVoucherFormStatus = "Open" | PettyCashVoucherStatus;
-export type PettyCashVoucherActionMode = "add" | "edit" | "view";
-export type PettyCashVoucherActionTab = "details" | "attachments";
-export type PettyCashVoucherConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "undoApprove" | "undoDisapprove" | "returnDraft" | "cancel" | "uncancelDraft" | "uncancelForApproval" | "uncancelSaved" | "uncancelDisapproved";
+export type PettyCashVoucherFormMode = "add" | "edit" | "view";
+export type PettyCashVoucherConfirmationAction =
+  | "save"
+  | "draft"
+  | "approve"
+  | "disapprove"
+  | "returnDraft"
+  | "undoApproval"
+  | "undoDisapproval"
+  | "cancel"
+  | "deleteDraft";
+export type PettyCashVoucherConfirmationDialogConfig = {
+  title: string;
+  confirmLabel: string;
+};
 export type PettyCashVoucherActionPageState = ReturnType<typeof usePettyCashVoucherActionPage>;
+export type PettyCashVoucherActionHandlersParams = {
+  ewtOptions: AppAdvancedDropdownOption[];
+  page: PettyCashVoucherActionPageState;
+  responsibilityCenters: ResponsibilityCenter[];
+  taxCodes: AlphanumericTaxCode[];
+  vatOptions: AppAdvancedDropdownOption[];
+};
+export type PettyCashVoucherActionHeaderProps = {
+  copyFromRecords?: AppCopyFromRecord[];
+  isCopyFromApplying?: boolean;
+  isCopyFromLoading?: boolean;
+  onCopyFrom?: (recordIds: string[]) => Promise<unknown> | void;
+  onCopyFromRefresh?: () => Promise<unknown> | void;
+  onCopyFromOpen?: () => Promise<unknown> | void;
+  confirmation: PettyCashVoucherConfirmationAction | null;
+  hasApprovalSetup: boolean;
+  isApprovalActionPending?: boolean;
+  onConfirm: () => void;
+  onConfirmationChange: (action: PettyCashVoucherConfirmationAction | null) => void;
+  onPreview: () => void;
+  page: PettyCashVoucherActionPageState;
+  approvalRemarks?: string;
+  onApprovalRemarksChange?: (remarks: string) => void;
+};
+export type PettyCashVoucherDetailsFieldsProps = {
+  canAddPartyName: boolean;
+  canAddProjectName: boolean;
+  canAddResponsibilityCenter: boolean;
+  onOpenPartyDrawer: () => void;
+  onOpenProjectDrawer: () => void;
+  onOpenResponsibilityCenterDrawer: () => void;
+  page: PettyCashVoucherActionPageState;
+};
+
+// Values and callbacks used by the voucher header lookup fields.
+export type PettyCashVoucherLookupValues = Pick<
+  PettyCashVoucherFormValues,
+  "partyCode" | "partyName" | "projectCode" | "projectName" | "responsibilityCenter" | "responsibilityCenterCode"
+>;
+export type PettyCashVoucherLookupField =
+  "partyCode" | "partyName" | "projectCode" | "projectId" | "projectName" | "responsibilityCenter" | "responsibilityCenterCode";
+export type PettyCashVoucherLookupFieldUpdater = <TField extends PettyCashVoucherLookupField>(field: TField, value: string) => void;
+export type PettyCashVoucherDetailsLookupsOptions = {
+  canAddPartyName: boolean;
+  canAddProjectName: boolean;
+  canAddResponsibilityCenter: boolean;
+  isReadonly: boolean;
+  onOpenPartyDrawer: () => void;
+  onOpenProjectDrawer: () => void;
+  onOpenResponsibilityCenterDrawer: () => void;
+  partySearch: string;
+  projectSearch: string;
+  responsibilityCenterSearch: string;
+  updateField: PettyCashVoucherLookupFieldUpdater;
+  values: PettyCashVoucherLookupValues;
+};
 
 export type PettyCashVoucherPartyResponsibilityCenterSource = {
   defaultResponsibilityCenterId?: string | null;
@@ -41,6 +125,14 @@ export type PettyCashVoucherEntrySectionProps = {
   onOpenSupplierDrawer?: PettyCashVoucherOpenSupplierDrawerHandler;
 };
 export type PettyCashVoucherItemUpdater = (entryId: string, updates: Partial<PettyCashVoucherItem>) => void;
+
+// Lookup inputs used by the detail and accounting entry tables.
+export type PettyCashVoucherEntryLookupsOptions = {
+  items: PettyCashVoucherItem[];
+  disbursementTypeSearch?: string;
+  responsibilityCenterSearch?: string;
+  supplierSearch?: string;
+};
 export type PettyCashVoucherItemColumnsParams = {
   hasItemErrors: boolean;
   columnLabels: Record<PettyCashVoucherItemColumnId, string>;
@@ -99,37 +191,37 @@ export type PettyCashVoucherDetailEntryTableProps = {
   supplierOptions: AppAdvancedDropdownOption[];
   totals: PettyCashVoucherActionPageState["totals"];
   taxCodes: AlphanumericTaxCode[];
-  title: ReactNode;
   vatOptions: AppAdvancedDropdownOption[];
 };
 export type PettyCashVoucherAccountingEntryTableProps = {
   rows: PettyCashVoucherAccountingEntry[];
-  title: ReactNode;
+  title?: string;
   totalCredit: number;
   totalDebit: number;
   variance: number;
 };
 export type PettyCashVoucherOverviewPageState = ReturnType<typeof usePettyCashVoucherOverviewPage>;
-export type PettyCashVoucherEntryTab = "items" | "accounting";
 
 export type PettyCashVoucherItem = {
   id: string;
+  copyFromReference?: string;
   disbursementType: string;
+  disbursementTypeId?: string;
   accountCode?: string;
   accountTitle?: string;
-  expenseType?: string;
   date: string;
+  partyId?: string;
   supplierCode: string;
   supplierName: string;
-  orNo: string;
-  tinNo: string;
   particulars: string;
   remarks?: string;
   amount: string;
   netAmount: string;
   vatPercent: string;
   vatAmount: string;
+  vatTypeId?: string;
   ewtCode: string;
+  ewtTaxId?: string;
   ewtPercent: string;
   ewtAmount: string;
   disburseAmount: string;
@@ -142,7 +234,16 @@ export type PettyCashVoucherItem = {
 
 export type PettyCashVoucherItemColumnId = Exclude<
   keyof PettyCashVoucherItem,
-  "id" | "remarks" | "expenseType" | "orNo" | "tinNo" | "grossAmount" | "accountCode" | "accountTitle"
+  "id"
+  | "copyFromReference"
+  | "partyId"
+  | "disbursementTypeId"
+  | "remarks"
+  | "grossAmount"
+  | "accountCode"
+  | "accountTitle"
+  | "vatTypeId"
+  | "ewtTaxId"
 >;
 
 export type PettyCashVoucherFormValues = {
@@ -159,6 +260,7 @@ export type PettyCashVoucherFormValues = {
   accountTitle: string;
   projectCode: string;
   projectName: string;
+  projectId: string;
   remarks: string;
   items: PettyCashVoucherItem[];
   attachments: TransactionAttachment[];
@@ -180,6 +282,7 @@ export type PettyCashVoucherAccountingColumnId = Exclude<keyof PettyCashVoucherA
 
 export type PettyCashVoucherRecord = {
   id: string;
+  partyId?: string;
   transactionNo: string;
   documentDate: string;
   partyCode: string;
@@ -190,6 +293,7 @@ export type PettyCashVoucherRecord = {
   responsibilityCenterCode?: string;
   projectCode?: string;
   projectName?: string;
+  projectId?: string;
   currency?: string;
   exchangeRate?: string;
   grossAmount: number;
@@ -210,4 +314,4 @@ export type PettyCashVoucherRecord = {
 };
 
 export type PettyCashVoucherFormErrors = Partial<Record<keyof PettyCashVoucherFormValues | "items", string>>;
-export type PettyCashVoucherUpdateStatusHandler = (record: PettyCashVoucherRecord, status: PettyCashVoucherStatus) => void;
+export type PettyCashVoucherUpdateStatusHandler = (record: PettyCashVoucherRecord, status: PettyCashVoucherStatus, reason?: string) => void;

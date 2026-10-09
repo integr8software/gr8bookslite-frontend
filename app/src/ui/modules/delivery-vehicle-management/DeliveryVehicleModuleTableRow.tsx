@@ -4,7 +4,7 @@ import type {
   DeliveryVehicleModuleRecord,
 } from "@/app/src/types/modules/delivery-vehicle-management/DeliveryVehicleModuleTypes";
 import { formatDateTime } from "@/app/src/utils/date.util";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import {
   ModuleTableActionButton,
   ModuleTableActions,

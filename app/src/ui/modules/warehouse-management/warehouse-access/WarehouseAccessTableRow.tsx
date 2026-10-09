@@ -2,7 +2,7 @@ import type { Row } from "@tanstack/react-table";
 import { Trash2 } from "lucide-react";
 import { WarehouseAccessHref } from "@/app/src/constants/modules/warehouse-management/warehouse-access/WarehouseAccessConstants";
 import type { WarehouseModuleRecord } from "@/app/src/types/modules/warehouse-management/warehouses/WarehouseModuleTypes";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import {
 	ModuleTableActionButton,
 	ModuleTableActionLink,

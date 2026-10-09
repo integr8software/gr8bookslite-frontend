@@ -25,6 +25,48 @@ export async function fetchPurchaseRequests(): Promise<PurchaseRequestRecord[]> 
   return response.purchaseRequests.map(mapPurchaseRequestResponse);
 }
 
+export type PurchaseRequestApprovalHistory = {
+  createdAt: string;
+  submittedAt: string | null;
+  status: "DRAFT" | "FOR_APPROVAL" | "POSTED" | "DISAPPROVED" | "CANCELLED";
+  postedAt: string | null;
+  disapprovedAt: string | null;
+  approvers: Array<{
+    name: string;
+    sequence: number;
+    status: string;
+    approvedAt: string | null;
+    remarks: string | null;
+  }>;
+};
+
+export async function fetchPurchaseRequestApprovalHistory(id: string): Promise<PurchaseRequestApprovalHistory> {
+  const response = await ApiClient.get<{ history: PurchaseRequestApprovalHistory }>(
+    `/purchasing/purchase-request/${encodeURIComponent(id)}/approval-history`,
+  );
+  return response.data.history;
+}
+
+export type PurchaseRequestAuditEvent = {
+  id: string;
+  action: string;
+  actorName: string;
+  description: string;
+  createdAt: string;
+};
+
+export async function fetchPurchaseRequestAuditTrail(id: string, includeAll = false): Promise<{ events: PurchaseRequestAuditEvent[]; total: number }> {
+  const response = await ApiClient.get<{ events: PurchaseRequestAuditEvent[]; total: number }>(
+    `/purchasing/purchase-request/${encodeURIComponent(id)}/audit-trail`,
+    { params: includeAll ? { all: true } : undefined },
+  );
+  return response.data;
+}
+
+export async function recordPurchaseRequestView(id: string, mode: "edit" | "view") {
+  await ApiClient.post(`/purchasing/purchase-request/${encodeURIComponent(id)}/view`, undefined, { params: { mode } });
+}
+
 export function mapPurchaseRequestResponse(response: PurchaseRequestResponseDto): PurchaseRequestRecord {
   const defaults = createPurchaseRequestFormValues();
 

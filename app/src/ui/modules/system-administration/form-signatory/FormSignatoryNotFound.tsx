@@ -1,6 +1,6 @@
 import { FileSignature } from "lucide-react";
 import { FormSignatoryHref } from "@/app/src/constants/modules/system-administration/form-signatory/FormSignatoryConstants";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 
 export function FormSignatoryNotFound() {
 	return (

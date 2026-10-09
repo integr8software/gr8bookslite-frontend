@@ -308,7 +308,7 @@ function AccountNameCell({
 
             return (
               <span key={index} className="relative block w-5 shrink-0">
-                <span className="absolute bottom-[-1rem] left-1/2 top-[-1rem] border-l border-darknavy/20" />
+                <span className="absolute -bottom-px left-1/2 top-[-1rem] border-l border-darknavy/20" />
                 {isCurrentLevel ? (
                   <>
                     <span className="absolute left-1/2 top-1/2 h-px w-3.5 border-t border-darknavy/20" />

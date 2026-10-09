@@ -4,7 +4,7 @@ import type { PartyManagementStatisticCardsProps } from "@/app/src/types/modules
 import {
   ModuleStatisticCards,
   type ModuleStatisticCardItem,
-} from "@/app/src/ui/shared/module/ModuleStatisticCards";
+} from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import {
   Building2,
   CheckCircle2,
@@ -67,6 +67,6 @@ export function PartyManagementStatisticCards({
   );
 
   return (
-    <ModuleStatisticCards items={statisticCards} className="2xl:grid-cols-6" />
+    <ModuleStatisticCards compact items={statisticCards} className="!gap-3 2xl:grid-cols-6" />
   );
 }

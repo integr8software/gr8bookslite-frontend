@@ -170,7 +170,7 @@ export function ModuleTableHeader<TData>({
 								setDropIndicator(null);
 							}}
 							className={joinClasses(
-								"group relative overflow-hidden bg-slate-50 whitespace-nowrap px-5 py-3 first:pl-6 last:pr-6",
+								"group relative overflow-hidden bg-slate-50 whitespace-nowrap px-5 py-2 first:pl-6 last:pr-6",
 								isCenteredHeader(header) ? "text-center" : "text-left",
 								draggedColumnId === header.column.id &&
 									"bg-skyblue/10 opacity-75",

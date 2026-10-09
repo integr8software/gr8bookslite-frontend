@@ -8,7 +8,7 @@ import {
   cashAdvanceControllerSuggestTransactionNumberV1,
   cashAdvanceControllerUpdateStatusV1,
   cashAdvanceControllerUpdateV1,
-} from "@/app/src/generated/api/cash-advance/cash-advance";
+} from "@/app/src/generated/api/cash-advances/cash-advances";
 import type {
   CashAdvanceControllerFindAllV1Params,
   CashAdvanceControllerFindCopyFromCandidatesV1Params,
@@ -20,7 +20,7 @@ import type {
   UpdateCashAdvanceStatusDtoStatus,
 } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 import { fetchTransactionNumber } from "@/app/src/services/shared/transaction-number/TransactionNumberApi";
-import { fetchPostingAccountLookupOptions } from "@/app/src/services/modules/financial-maintenance/charts-of-accounts/ChartOfAccountsLookupApi";
+import { fetchDisbursementTypeOptions } from "@/app/src/services/modules/financial-maintenance/disbursement-type/DisbursementTypeApi";
 import { fetchResponsibilityCenterLookupOptions } from "@/app/src/services/modules/financial-maintenance/responsibility-center/ResponsibilityCenterLookupApi";
 import { fetchPartyLookupOptions } from "@/app/src/services/modules/party-management/PartyLookupApi";
 import { cleanCopyFromQueryParams } from "@/app/src/utils/query.util";
@@ -67,8 +67,7 @@ export async function fetchCashAdvancePartyOptions() {
       | undefined;
 
     const employeeAdvance = rawAccountingAccounts?.employeeAdvanceAccount;
-    const employeeAdvanceAccountId =
-      employeeAdvance?.id ?? (party.employeeAdvanceAccount ? String(party.employeeAdvanceAccount) : undefined);
+    const employeeAdvanceDisbursementTypeId = party.employeeAdvanceAccount ? String(party.employeeAdvanceAccount) : undefined;
     const employeeAdvanceAccountCode = employeeAdvance?.accountCode ?? undefined;
     const employeeAdvanceAccountTitle = employeeAdvance?.accountTitle ?? undefined;
 
@@ -82,34 +81,33 @@ export async function fetchCashAdvancePartyOptions() {
       cashAdvanceLimit: String(party.cashAdvanceLimit ?? ""),
       totalCashAdvance: String(party.totalCashAdvance ?? "0.00"),
       availableCashAdvance: String(party.availableCashAdvance ?? ""),
-      employeeAdvanceAccountId,
+      employeeAdvanceDisbursementTypeId,
       employeeAdvanceAccountCode,
       employeeAdvanceAccountTitle,
     };
   });
 }
 
-export async function fetchCashAdvanceAccountOptions() {
-  const accounts = await fetchPostingAccountLookupOptions();
+export async function fetchCashAdvanceDisbursementTypeOptions() {
+  const options = await fetchDisbursementTypeOptions("disbursement");
 
-  const arAccounts = accounts.filter(
-    (account) =>
-      account.accountCode.startsWith("1010103") ||
-      account.accountCode === "1010103000" ||
-      account.accountTitle.toLowerCase().includes("receivable") ||
-      account.accountTitle.toLowerCase().includes("advance"),
-  );
-
-  const finalAccounts = arAccounts.length > 0 ? arAccounts : accounts;
-
-  return finalAccounts.map((account) => ({
-    name: account.accountTitle,
-    label: account.accountCode,
-    value: account.accountId,
-    accountId: account.accountId,
-    accountCode: account.accountCode,
-    accountTitle: account.accountTitle,
-  }));
+  return options
+    .filter(
+      (option) =>
+        Boolean(option.chartAccountId) &&
+        Boolean(option.accountCode) &&
+        Boolean(option.accountTitle),
+    )
+    .map((option) => ({
+      name: option.defaultAccountName,
+      label: option.defaultAccountName,
+      value: option.id,
+      accountId: option.chartAccountId ?? undefined,
+      accountCode: option.accountCode ?? "",
+      accountTitle: option.accountTitle ?? "",
+      disbursementTypeId: option.id,
+      disbursementTypeName: option.defaultAccountName,
+    }));
 }
 
 export async function fetchCashAdvanceResponsibilityCenters() {
@@ -153,6 +151,7 @@ export async function fetchCashAdvanceCopyFromCandidates(query: {
   branchUnitId?: number | null;
   partyCode?: string;
   partyName?: string;
+  search?: string;
   target: "cash-voucher" | "disbursement-voucher";
 }): Promise<CashAdvanceCopyFromCandidate[]> {
   const params = cleanCopyFromQueryParams({
@@ -161,6 +160,7 @@ export async function fetchCashAdvanceCopyFromCandidates(query: {
     page: 1,
     partyCode: query.partyCode,
     partyName: query.partyName,
+    search: query.search,
     target: query.target,
   }) as CashAdvanceControllerFindCopyFromCandidatesV1Params;
   const response = await cashAdvanceControllerFindCopyFromCandidatesV1(params);
@@ -201,9 +201,14 @@ export async function submitCashAdvanceApprovalApi(id: string): Promise<CashAdva
   return mapCashAdvanceResponseFromApi(response);
 }
 
-export async function updateCashAdvanceStatusApi(id: string, status: CashAdvanceStatus): Promise<CashAdvanceRecord> {
+export async function updateCashAdvanceStatusApi(
+  id: string,
+  status: CashAdvanceStatus,
+  reason?: string,
+): Promise<CashAdvanceRecord> {
   const response = (await cashAdvanceControllerUpdateStatusV1(id, {
     status: mapCashAdvanceStatusToApi(status) as UpdateCashAdvanceStatusDtoStatus,
+    reason,
   })) as unknown as CashAdvanceSingleResponseDto;
   return mapCashAdvanceResponseFromApi(response);
 }
@@ -212,11 +217,13 @@ function mapCashAdvanceValuesToApi(values: CashAdvanceFormValues, options?: Cash
   return {
     accountCode: values.accountCode,
     accountTitle: values.accountTitle,
+    disbursementTypeId: values.disbursementTypeId || undefined,
     accountingEntries: values.accountingEntries,
     branchUnitId: options?.branchUnitId,
     costCenter: values.costCenter,
     currency: values.currency,
     documentDate: values.documentDate,
+    liquidationDueDate: values.liquidationDueDate || undefined,
     exchangeRate: values.exchangeRate,
     items: (values.items || []).filter((item) => item.partyCode.trim() || item.partyName.trim() || item.amount.trim()),
     partyCode: values.partyCode,
@@ -245,8 +252,9 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
 
   return {
     id: String(record.id ?? ""),
-    transNo: String(record.transNo ?? ""),
+    transNo: String(record.transactionNo ?? record.transNo ?? ""),
     documentDate: String(record.documentDate ?? ""),
+    liquidationDueDate: String(record.liquidationDueDate ?? formValues?.liquidationDueDate ?? ""),
     partyCode: String(record.partyCode ?? ""),
     partyName: String(record.partyName ?? ""),
     projectCode: record.projectCode ? String(record.projectCode) : undefined,
@@ -254,6 +262,7 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
     projectRef,
     accountCode: String(record.accountCode ?? ""),
     accountTitle: String(record.accountTitle ?? ""),
+    disbursementTypeId: String(record.disbursementTypeId ?? ""),
     costCenter: String(record.costCenter ?? ""),
     currency: String(record.currency ?? formValues?.currency ?? "PHP"),
     exchangeRate: (record.exchangeRate as string | number | undefined) ?? formValues?.exchangeRate ?? "1.00",
@@ -268,6 +277,7 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
         }
       : undefined,
     status: mapCashAdvanceStatusFromApi(String(record.status ?? "")),
+    displayStatus: record.displayStatus ? String(record.displayStatus) : undefined,
     createdAt: record.createdAt ? String(record.createdAt) : undefined,
     createdBy: record.createdBy ? String(record.createdBy) : undefined,
     updatedAt: record.updatedAt ? String(record.updatedAt) : undefined,
@@ -277,13 +287,14 @@ function mapCashAdvanceRecordFromApi(rawRecord: Record<string, unknown>): CashAd
 
 function mapCashAdvanceStatusFromApi(status: string): CashAdvanceStatus {
   const statusMap: Record<string, CashAdvanceStatus> = {
-    APPROVED: "Posted",
+    APPROVED: "Saved",
     CANCELLED: "Cancelled",
     CLOSED: "Closed",
     DISAPPROVED: "Disapproved",
     DRAFT: "Draft",
     FOR_APPROVAL: "For Approval",
-    POSTED: "Posted",
+    POSTED: "Saved",
+    Posted: "Saved",
   };
 
   return statusMap[status] ?? (status as CashAdvanceStatus);
@@ -297,7 +308,7 @@ function mapCashAdvanceStatusToApi(status: string): ApiCashAdvanceStatus {
     Draft: "DRAFT",
     "For Approval": "FOR_APPROVAL",
     Open: "DRAFT",
-    Posted: "POSTED",
+    Saved: "POSTED",
   };
 
   return statusMap[status] ?? (status as ApiCashAdvanceStatus);

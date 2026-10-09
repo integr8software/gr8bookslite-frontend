@@ -16,9 +16,37 @@ import { todayDateValue } from "@/app/src/utils/date.util";
 
 import type { RevolvingFundReplenishmentAccountingEntry } from "@/app/src/types/modules/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
+import type { ResponsibilityCenterLookupOption } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterLookupTypes";
 
 export const RevolvingFundReplenishmentCashAccountCode = "1010101001";
 export const RevolvingFundReplenishmentCashAccountTitle = "Cash";
+
+export function formatRevolvingFundReplenishmentExchangeRate(value: number | string | null | undefined) {
+  if (typeof value === "string" && !value.trim()) return "";
+  const rate = Number(value ?? 1);
+  if (!Number.isFinite(rate)) return String(value);
+  const [wholePart, decimalPart = ""] = rate.toFixed(6).split(".");
+  return `${wholePart}.${decimalPart.replace(/0+$/, "").padEnd(2, "0")}`;
+}
+
+export function getRevolvingFundReplenishmentPartyResponsibilityCenter(
+  party: { defaultResponsibilityCenterId?: string; defaultResponsibilityCenterName?: string } | null | undefined,
+  centers: ResponsibilityCenterLookupOption[],
+) {
+  const defaultId = party?.defaultResponsibilityCenterId?.trim() ?? "";
+  const defaultName = party?.defaultResponsibilityCenterName?.trim() ?? "";
+  const center = centers.find((option) =>
+    [option.centerId, option.code, option.name].some(
+      (value) =>
+        (defaultId && value?.toLowerCase() === defaultId.toLowerCase()) ||
+        (defaultName && value?.toLowerCase() === defaultName.toLowerCase()),
+    ),
+  );
+  return {
+    responsibilityCenterCode: center?.code ?? defaultId,
+    responsibilityCenter: center?.name ?? defaultName,
+  };
+}
 
 export function normalizeRevolvingFundReplenishmentCashAccountTitle(accountTitle?: string | null) {
   const title = accountTitle?.trim() ?? "";
@@ -171,12 +199,14 @@ export function applyRevolvingFundToReplenishmentForm(
         ewtAmount: item.ewtAmount,
         disburseAmount: item.disburseAmount,
         date: item.date || source.documentDate,
-        disbursementType: item.disbursementType || item.expenseType || item.type || "",
+        disbursementType: item.disbursementType || item.disbursementType || item.type || "",
+        disbursementTypeId: item.disbursementTypeId || "",
         ewtCode: item.ewtCode,
-        particulars: item.particulars || item.remarks || source.remarks,
+        particulars: item.particulars || source.remarks,
         responsibilityCenterCode: item.responsibilityCenterCode || "",
         responsibilityCenterName: item.responsibilityCenterName || "",
         supplierCode: item.supplierCode,
+        supplierPartyId: item.partyId,
         supplierName: item.supplierName,
         vatType: item.vatType,
       }))
@@ -191,9 +221,11 @@ export function applyRevolvingFundToReplenishmentForm(
       ewtAmount: formatRevolvingFundReplenishmentAmount(totals.ewtAmount),
       disburseAmount: formatRevolvingFundReplenishmentAmount(totals.disburseAmount),
       employeeCode: source.partyCode || "",
+      custodianPartyId: sourceValues?.partyId || "",
       employee: source.partyName || "",
       revolvingFundDate: source.documentDate,
       revolvingFundNo: source.transactionNo,
+      revolvingFundId: source.id,
       particulars: source.remarks || values.remarks,
       remarks: source.remarks || values.remarks,
       responsibilityCenterCode: sourceValues?.responsibilityCenterCode ?? source.responsibilityCenterCode ?? "",
@@ -206,15 +238,17 @@ export function applyRevolvingFundToReplenishmentForm(
 
   return {
     ...values,
+    partyId: sourceValues?.partyId ?? values.partyId ?? "",
     accountCode: source.accountCode || RevolvingFundReplenishmentCashAccountCode,
     accountTitle: normalizeRevolvingFundReplenishmentCashAccountTitle(source.accountTitle),
     currency: sourceValues?.currency ?? values.currency,
     exchangeRate: sourceValues?.exchangeRate ?? values.exchangeRate,
     projectCode: sourceValues?.projectCode ?? "",
+    projectId: sourceValues?.projectId ?? values.projectId ?? "",
     projectName: sourceValues?.projectName ?? "",
     remarks: source.remarks || values.remarks,
-    responsibilityCenter: sourceValues?.responsibilityCenter ?? "",
-    responsibilityCenterCode: sourceValues?.responsibilityCenterCode ?? "",
+    responsibilityCenter: values.responsibilityCenter,
+    responsibilityCenterCode: values.responsibilityCenterCode,
     entries,
   };
 }
@@ -467,8 +501,8 @@ export function createRevolvingFundReplenishmentAccountingRows(
             opt.name?.toLowerCase() === typeName.toLowerCase() ||
             opt.label?.toLowerCase() === typeName.toLowerCase(),
         );
-        const expenseAccountCode = String(matchedOption?.accountCode || matchedOption?.label || "");
-        const expenseAccountTitle = String(
+        const disbursementAccountCode = String(matchedOption?.accountCode || matchedOption?.label || "");
+        const disbursementAccountTitle = String(
           matchedOption?.accountTitle || matchedOption?.description || matchedOption?.name || typeName || "Expense",
         );
         const vatAccount = getTaxDefaultAccount(vatDefaultAccountOptions, String(detail.vatType ?? ""));
@@ -489,8 +523,8 @@ export function createRevolvingFundReplenishmentAccountingRows(
           supplierCode: detailSupplierCode,
           supplierName: detailSupplier,
           particulars: detailParticulars,
-          accountCode: expenseAccountCode,
-          accountTitle: expenseAccountTitle,
+          accountCode: disbursementAccountCode,
+          accountTitle: disbursementAccountTitle,
           debit: (vatAmount > 0 ? netAmount : grossAmount).toFixed(2),
           credit: "0.00",
           responsibilityCenterCode: respCode,
@@ -569,8 +603,8 @@ export function createRevolvingFundReplenishmentAccountingRows(
         opt.name?.toLowerCase() === typeName.toLowerCase() ||
         opt.label?.toLowerCase() === typeName.toLowerCase(),
     );
-    const expenseAccountCode = String(matchedOption?.accountCode || matchedOption?.label || "");
-    const expenseAccountTitle = String(
+    const disbursementAccountCode = String(matchedOption?.accountCode || matchedOption?.label || "");
+    const disbursementAccountTitle = String(
       matchedOption?.accountTitle || matchedOption?.description || matchedOption?.name || typeName || "Expense",
     );
     const vatAccount = getTaxDefaultAccount(vatDefaultAccountOptions, entry.vatType || "");
@@ -590,8 +624,8 @@ export function createRevolvingFundReplenishmentAccountingRows(
       supplierCode,
       supplierName,
       particulars: commonParticulars,
-      accountCode: expenseAccountCode,
-      accountTitle: expenseAccountTitle,
+      accountCode: disbursementAccountCode,
+      accountTitle: disbursementAccountTitle,
       debit: (vatAmount > 0 ? netAmount : grossAmount).toFixed(2),
       credit: "0.00",
       responsibilityCenterCode: respCode,

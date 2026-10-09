@@ -25,7 +25,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  BranchUsersControllerUpdateRoleV1200,
+  BranchUserListResponseDto,
+  BranchUserResponseDto,
+  BranchUserRolesResponseDto,
   UpdateBranchUserRoleDto
 } from '../gR8BooksNeoAPI.schemas';
 
@@ -57,7 +59,7 @@ export const branchUsersControllerFindAllV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<BranchUserListResponseDto>(
       {url: `/api/v1/company/units/${unitId}/users`, method: 'GET', signal
     },
       options);
@@ -143,7 +145,7 @@ export const branchUsersControllerFindAssignableRolesV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<BranchUserRolesResponseDto>(
       {url: `/api/v1/company/units/${unitId}/users/roles`, method: 'GET', signal
     },
       options);
@@ -231,7 +233,7 @@ export const branchUsersControllerUpdateRoleV1 = (
 ) => {
 
 
-      return OrvalApiClient<BranchUsersControllerUpdateRoleV1200>(
+      return OrvalApiClient<BranchUserResponseDto>(
       {url: `/api/v1/company/units/${unitId}/users/${userId}/role`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateBranchUserRoleDto, signal

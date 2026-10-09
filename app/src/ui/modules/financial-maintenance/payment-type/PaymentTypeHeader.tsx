@@ -5,7 +5,7 @@ import {
   PaymentTypeTitle,
 } from "@/app/src/constants/modules/financial-maintenance/payment-type/PaymentTypeConstants";
 import type { PaymentTypePermissions } from "@/app/src/types/modules/financial-maintenance/payment-type/PaymentTypeTypes";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function PaymentTypeHeader({
   onAdd,

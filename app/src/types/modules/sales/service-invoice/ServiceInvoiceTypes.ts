@@ -1,3 +1,5 @@
+import type { ModuleFileAttachment } from "@/app/src/types/shared/module/ModuleFileAttachmentTypes";
+
 export type ServiceInvoiceActionMode = "add" | "edit" | "view";
 
 export type ServiceInvoiceStatus =
@@ -76,6 +78,7 @@ export type ServiceInvoiceAccountingEntry = {
 };
 
 export type ServiceInvoiceFormValues = {
+	attachments: ModuleFileAttachment[];
 	address: string;
 	billToName: string;
 	code: string;

@@ -41,6 +41,7 @@ export function DiscountMaintenanceTable({
   return (
     <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
       <ModuleTable
+        density="compact"
         variant="embedded"
         emptyDescription="Add a discount to start mapping purchase and sales discounts to accounts."
         emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}

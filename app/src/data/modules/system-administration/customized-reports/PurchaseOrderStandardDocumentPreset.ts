@@ -208,4 +208,3 @@ export const PurchaseOrderStandardDocumentPreset: CustomizeReportLayout = {
   },
   marginSetup: { visible: true, top: 20, right: 30, bottom: 22, left: 30 },
 };
-

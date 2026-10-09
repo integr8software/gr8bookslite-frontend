@@ -2,7 +2,7 @@ import type { Row } from "@tanstack/react-table";
 import type { ComponentProps } from "react";
 import type { CreditDebitMaintenanceRecord } from "@/app/src/types/modules/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceTypes";
 import { CreditDebitMaintenanceRecordActions } from "@/app/src/ui/modules/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceRecordActions";
-import { ModuleStatusBadge } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import { getColumnMetaClassName } from "@/app/src/ui/shared/module/module-table/utils";
 
 export function CreditDebitMaintenanceTableRow({ row, ...actions }: { row: Row<CreditDebitMaintenanceRecord> } & Omit<ComponentProps<typeof CreditDebitMaintenanceRecordActions>, "record">) {

@@ -27,6 +27,8 @@ import type {
 import type {
   CreateRequestForPaymentDto,
   RequestForPaymentControllerFindAllV1Params,
+  RequestForPaymentControllerGetAuditTrailV1Params,
+  RequestForPaymentControllerRecordViewV1Params,
   RequestForPaymentControllerSuggestTransactionNumberV1Params,
   RequestForPaymentListResponseDto,
   RequestForPaymentResponseDto,
@@ -307,6 +309,261 @@ export const useRequestForPaymentControllerCreateV1 = <TError = unknown,
       return useMutation(getRequestForPaymentControllerCreateV1MutationOptions(options), queryClient);
     }
     /**
+ * @summary Get approval history for a Request for Payment
+ */
+export const requestForPaymentControllerGetApprovalHistoryV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/cash-disbursement/request-for-payment/${id}/approval-history`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getRequestForPaymentControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/cash-disbursement/request-for-payment/${id}/approval-history`
+    ] as const;
+    }
+
+
+export const getRequestForPaymentControllerGetApprovalHistoryV1QueryOptions = <TData = Awaited<ReturnType<typeof requestForPaymentControllerGetApprovalHistoryV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getRequestForPaymentControllerGetApprovalHistoryV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof requestForPaymentControllerGetApprovalHistoryV1>>> = ({ signal }) => requestForPaymentControllerGetApprovalHistoryV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerGetApprovalHistoryV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type RequestForPaymentControllerGetApprovalHistoryV1QueryResult = NonNullable<Awaited<ReturnType<typeof requestForPaymentControllerGetApprovalHistoryV1>>>
+export type RequestForPaymentControllerGetApprovalHistoryV1QueryError = unknown
+
+
+export function useRequestForPaymentControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerGetApprovalHistoryV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof requestForPaymentControllerGetApprovalHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof requestForPaymentControllerGetApprovalHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRequestForPaymentControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerGetApprovalHistoryV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof requestForPaymentControllerGetApprovalHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof requestForPaymentControllerGetApprovalHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRequestForPaymentControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get approval history for a Request for Payment
+ */
+
+export function useRequestForPaymentControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getRequestForPaymentControllerGetApprovalHistoryV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Get Request for Payment audit trail
+ */
+export const requestForPaymentControllerGetAuditTrailV1 = (
+    id: string,
+    params?: RequestForPaymentControllerGetAuditTrailV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/cash-disbursement/request-for-payment/${id}/audit-trail`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getRequestForPaymentControllerGetAuditTrailV1QueryKey = (id: string,
+    params?: RequestForPaymentControllerGetAuditTrailV1Params,) => {
+    return [
+    `/api/v1/cash-disbursement/request-for-payment/${id}/audit-trail`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getRequestForPaymentControllerGetAuditTrailV1QueryOptions = <TData = Awaited<ReturnType<typeof requestForPaymentControllerGetAuditTrailV1>>, TError = unknown>(id: string,
+    params?: RequestForPaymentControllerGetAuditTrailV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getRequestForPaymentControllerGetAuditTrailV1QueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof requestForPaymentControllerGetAuditTrailV1>>> = ({ signal }) => requestForPaymentControllerGetAuditTrailV1(id,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerGetAuditTrailV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type RequestForPaymentControllerGetAuditTrailV1QueryResult = NonNullable<Awaited<ReturnType<typeof requestForPaymentControllerGetAuditTrailV1>>>
+export type RequestForPaymentControllerGetAuditTrailV1QueryError = unknown
+
+
+export function useRequestForPaymentControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string,
+    params: undefined |  RequestForPaymentControllerGetAuditTrailV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerGetAuditTrailV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof requestForPaymentControllerGetAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof requestForPaymentControllerGetAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRequestForPaymentControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string,
+    params?: RequestForPaymentControllerGetAuditTrailV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerGetAuditTrailV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof requestForPaymentControllerGetAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof requestForPaymentControllerGetAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRequestForPaymentControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string,
+    params?: RequestForPaymentControllerGetAuditTrailV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get Request for Payment audit trail
+ */
+
+export function useRequestForPaymentControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string,
+    params?: RequestForPaymentControllerGetAuditTrailV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getRequestForPaymentControllerGetAuditTrailV1QueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Record a Request for Payment view
+ */
+export const requestForPaymentControllerRecordViewV1 = (
+    id: string,
+    params?: RequestForPaymentControllerRecordViewV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/cash-disbursement/request-for-payment/${id}/view`, method: 'POST',
+        params, signal
+    },
+      options);
+    }
+
+
+
+export const getRequestForPaymentControllerRecordViewV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestForPaymentControllerRecordViewV1>>, TError,{id: string;params?: RequestForPaymentControllerRecordViewV1Params}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestForPaymentControllerRecordViewV1>>, TError,{id: string;params?: RequestForPaymentControllerRecordViewV1Params}, TContext> => {
+
+const mutationKey = ['requestForPaymentControllerRecordViewV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestForPaymentControllerRecordViewV1>>, {id: string;params?: RequestForPaymentControllerRecordViewV1Params}> = (props) => {
+          const {id,params} = props ?? {};
+
+          return  requestForPaymentControllerRecordViewV1(id,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestForPaymentControllerRecordViewV1MutationResult = NonNullable<Awaited<ReturnType<typeof requestForPaymentControllerRecordViewV1>>>
+
+    export type RequestForPaymentControllerRecordViewV1MutationError = unknown
+
+    /**
+ * @summary Record a Request for Payment view
+ */
+export const useRequestForPaymentControllerRecordViewV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestForPaymentControllerRecordViewV1>>, TError,{id: string;params?: RequestForPaymentControllerRecordViewV1Params}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestForPaymentControllerRecordViewV1>>,
+        TError,
+        {id: string;params?: RequestForPaymentControllerRecordViewV1Params},
+        TContext
+      > => {
+      return useMutation(getRequestForPaymentControllerRecordViewV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Get Request for Payment details by ID
  */
 export const requestForPaymentControllerFindOneV1 = (
@@ -399,6 +656,70 @@ export function useRequestForPaymentControllerFindOneV1<TData = Awaited<ReturnTy
 
 
 /**
+ * @summary Update existing request for payment record
+ */
+export const requestForPaymentControllerUpdatePutV1 = (
+    id: string,
+    updateRequestForPaymentDto: UpdateRequestForPaymentDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<RequestForPaymentResponseDto>(
+      {url: `/api/v1/cash-disbursement/request-for-payment/${id}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: updateRequestForPaymentDto, signal
+    },
+      options);
+    }
+
+
+
+export const getRequestForPaymentControllerUpdatePutV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestForPaymentControllerUpdatePutV1>>, TError,{id: string;data: UpdateRequestForPaymentDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestForPaymentControllerUpdatePutV1>>, TError,{id: string;data: UpdateRequestForPaymentDto}, TContext> => {
+
+const mutationKey = ['requestForPaymentControllerUpdatePutV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestForPaymentControllerUpdatePutV1>>, {id: string;data: UpdateRequestForPaymentDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  requestForPaymentControllerUpdatePutV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestForPaymentControllerUpdatePutV1MutationResult = NonNullable<Awaited<ReturnType<typeof requestForPaymentControllerUpdatePutV1>>>
+    export type RequestForPaymentControllerUpdatePutV1MutationBody = UpdateRequestForPaymentDto
+    export type RequestForPaymentControllerUpdatePutV1MutationError = unknown
+
+    /**
+ * @summary Update existing request for payment record
+ */
+export const useRequestForPaymentControllerUpdatePutV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestForPaymentControllerUpdatePutV1>>, TError,{id: string;data: UpdateRequestForPaymentDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestForPaymentControllerUpdatePutV1>>,
+        TError,
+        {id: string;data: UpdateRequestForPaymentDto},
+        TContext
+      > => {
+      return useMutation(getRequestForPaymentControllerUpdatePutV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Update a Request for Payment
  */
 export const requestForPaymentControllerUpdateV1 = (

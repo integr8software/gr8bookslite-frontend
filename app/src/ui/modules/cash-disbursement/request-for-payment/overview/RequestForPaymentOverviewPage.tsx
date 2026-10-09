@@ -10,8 +10,8 @@ import {
 import { useRequestForPaymentOverviewPage } from "@/app/src/hooks/modules/cash-disbursement/request-for-payment/useRequestForPaymentOverviewPage";
 import { RequestForPaymentRecordActions } from "@/app/src/ui/modules/cash-disbursement/request-for-payment/overview/RequestForPaymentRecordActions";
 import { renderRequestForPaymentTableCell } from "@/app/src/ui/modules/cash-disbursement/request-for-payment/overview/RequestForPaymentTableCell";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import { getColumnMetaClassName, joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { RequestForPaymentTableToolbar } from "@/app/src/ui/modules/cash-disbursement/request-for-payment/overview/RequestForPaymentTableToolbar";
@@ -44,7 +44,7 @@ export function RequestForPaymentOverviewPage() {
         }
       />
 
-      <ModuleStatisticCards className="2xl:grid-cols-6" items={page.statisticCards} />
+      <ModuleStatisticCards compact columns="six" items={page.statisticCards} />
 
       <div
         className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm"
@@ -52,6 +52,7 @@ export function RequestForPaymentOverviewPage() {
       >
         <ModuleTable
           variant="embedded"
+          density="compact"
           emptyDescription="Adjust the filters or create a new payment request."
           emptyTitle="No Payment Request Transactions Found"
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
@@ -73,7 +74,12 @@ export function RequestForPaymentOverviewPage() {
                   )}
                 >
                   {renderRequestForPaymentTableCell(cell.column.id, row.original, () => (
-                    <RequestForPaymentRecordActions record={row.original} onUpdateStatus={page.handleUpdateStatus} />
+                    <RequestForPaymentRecordActions
+                      hasApprovalSetup={page.hasApprovalSetup}
+                      record={row.original}
+                      onDeleteRecord={page.handleDeleteRecord}
+                      onUpdateStatus={page.handleUpdateStatus}
+                    />
                   )) ?? flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}

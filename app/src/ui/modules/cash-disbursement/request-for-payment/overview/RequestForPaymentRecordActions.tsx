@@ -1,20 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, Edit3, Eye, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { Ban, Edit3, Eye, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
 import {
   RequestForPaymentStatuses,
+  canApproveRequestForPayment,
+  canCancelRequestForPayment,
+  canDeleteDraftRequestForPayment,
+  canDisapproveRequestForPayment,
   canEditRequestForPayment,
+  canReturnToDraftRequestForPayment,
+  canUndoApprovalRequestForPayment,
+  canUndoDisapprovalRequestForPayment,
   getRequestForPaymentEditLink,
+  getRequestForPaymentStatusDialogCopy,
   getRequestForPaymentViewLink,
 } from "@/app/src/constants/modules/cash-disbursement/request-for-payment/RequestForPaymentConstants";
 import type {
   RequestForPaymentRecord,
-  RequestForPaymentStatus,
   RequestForPaymentUpdateStatusHandler,
 } from "@/app/src/types/modules/cash-disbursement/request-for-payment/RequestForPaymentTypes";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
-import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/ModuleActionMenu";
+import { ModuleActionMenu, type ModuleActionMenuItem } from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
 import {
   ModuleTableActionButton,
   ModuleTableActionLink,
@@ -22,52 +29,96 @@ import {
 } from "@/app/src/ui/shared/module/module-table/ModuleTableActions";
 
 export function RequestForPaymentRecordActions({
+  hasApprovalSetup,
+  onDeleteRecord,
   onUpdateStatus,
   record,
 }: {
+  hasApprovalSetup?: boolean;
   onUpdateStatus: RequestForPaymentUpdateStatusHandler;
+  onDeleteRecord: (record: RequestForPaymentRecord) => void;
   record: RequestForPaymentRecord;
 }) {
-  const [status, setStatus] = useState<RequestForPaymentStatus | null>(null);
-  const isApproved = record.status === RequestForPaymentStatuses.approved;
-  const isDisapproved = record.status === RequestForPaymentStatuses.disapproved;
-  const isCancelled = record.status === RequestForPaymentStatuses.cancelled;
+  const [dialogAction, setDialogAction] = useState<
+    "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
+  >(null);
+  const [reason, setReason] = useState("");
   const canEdit = canEditRequestForPayment(record.status);
 
-  const items: ModuleActionMenuItem[] = [
-    {
+  const statusDialogCopy = dialogAction
+    ? getRequestForPaymentStatusDialogCopy(dialogAction, record.transactionNo, record.status)
+    : null;
+
+  const items: ModuleActionMenuItem[] = [];
+
+  if (canApproveRequestForPayment(record.status) && Boolean(hasApprovalSetup)) {
+    items.push({
       type: "button",
-      icon: isApproved ? Undo2 : ThumbsUp,
-      label: isApproved ? "Undo Approved" : "Approve",
-      disabled: record.status !== RequestForPaymentStatuses.forApproval && !isApproved,
-      onSelect: () =>
-        isApproved
-          ? onUpdateStatus(record, RequestForPaymentStatuses.forApproval)
-          : setStatus(RequestForPaymentStatuses.approved),
-    },
-    {
+      icon: ThumbsUp,
+      label: "Approve",
+      onSelect: () => setDialogAction("approve"),
+    });
+  }
+
+  if (canDisapproveRequestForPayment(record.status) && Boolean(hasApprovalSetup)) {
+    items.push({
       type: "button",
-      icon: isDisapproved ? Undo2 : ThumbsDown,
-      label: isDisapproved ? "Undo Disapproved" : "Disapprove",
-      disabled: record.status !== RequestForPaymentStatuses.forApproval && !isDisapproved,
-      tone: isDisapproved ? "default" : "danger",
-      onSelect: () =>
-        isDisapproved
-          ? onUpdateStatus(record, RequestForPaymentStatuses.forApproval)
-          : setStatus(RequestForPaymentStatuses.disapproved),
-    },
-    {
+      icon: ThumbsDown,
+      label: "Disapprove",
+      tone: "danger",
+      onSelect: () => {
+        setReason("");
+        setDialogAction("disapprove");
+      },
+    });
+  }
+
+  if (canReturnToDraftRequestForPayment(record.status) && Boolean(hasApprovalSetup)) {
+    items.push({
       type: "button",
-      icon: isCancelled ? Undo2 : Ban,
-      label: isCancelled ? "Undo Cancelled" : "Cancel",
-      disabled: record.status === RequestForPaymentStatuses.approved || record.status === RequestForPaymentStatuses.disapproved,
-      tone: isCancelled ? "default" : "danger",
-      onSelect: () =>
-        isCancelled
-          ? onUpdateStatus(record, RequestForPaymentStatuses.draft)
-          : setStatus(RequestForPaymentStatuses.cancelled),
-    },
-  ];
+      icon: Undo2,
+      label: "Return to Draft",
+      onSelect: () => setDialogAction("returnDraft"),
+    });
+  }
+
+  if (canUndoApprovalRequestForPayment(record.status) && Boolean(hasApprovalSetup)) {
+    items.push({
+      type: "button",
+      icon: Undo2,
+      label: "Undo Approval",
+      onSelect: () => setDialogAction("undoApproval"),
+    });
+  }
+
+  if (canUndoDisapprovalRequestForPayment(record.status) && Boolean(hasApprovalSetup)) {
+    items.push({
+      type: "button",
+      icon: Undo2,
+      label: "Undo Disapproval",
+      onSelect: () => setDialogAction("undoDisapproval"),
+    });
+  }
+
+  if (canCancelRequestForPayment(record.status)) {
+    items.push({
+      type: "button",
+      icon: Ban,
+      label: "Cancel",
+      tone: "danger",
+      onSelect: () => setDialogAction("cancel"),
+    });
+  }
+
+  if (canDeleteDraftRequestForPayment(record.status)) {
+    items.push({
+      type: "button",
+      icon: Trash2,
+      label: "Delete Draft",
+      tone: "danger",
+      onSelect: () => setDialogAction("deleteDraft"),
+    });
+  }
 
   return (
     <>
@@ -96,23 +147,59 @@ export function RequestForPaymentRecordActions({
             variant="edit"
           />
         )}
-        <ModuleActionMenu
-          className="[&>button]:h-9 [&>button]:w-9"
-          items={items}
-          label={`More actions for payment request ${record.transactionNo}`}
-        />
+        {items.length > 0 ? (
+          <ModuleActionMenu
+            className="[&>button]:h-9 [&>button]:w-9"
+            items={items}
+            label={`More actions for payment request ${record.transactionNo}`}
+          />
+        ) : null}
       </ModuleTableActions>
-      {status ? (
+      {dialogAction && statusDialogCopy ? (
         <AppDialog
           isOpen
-          title={`Mark as ${status}?`}
-          description={`This will update ${record.transactionNo} to ${status}.`}
-          confirmLabel={`Mark as ${status}`}
-          tone={status === RequestForPaymentStatuses.approved ? "success" : "danger"}
-          onCancel={() => setStatus(null)}
+          title={statusDialogCopy.title}
+          description={statusDialogCopy.description}
+          confirmLabel={statusDialogCopy.confirmLabel}
+          cancelLabel={statusDialogCopy.cancelLabel ?? "Cancel"}
+          tone={statusDialogCopy.tone}
+          isConfirmDisabled={dialogAction === "disapprove" && !reason.trim()}
+          content={
+            dialogAction === "disapprove" ? (
+              <label className="block text-left">
+                <span className="text-xs font-semibold uppercase tracking-wider text-darknavy/70">
+                  Reason for Disapproval <span className="text-rose-500">*</span>
+                </span>
+                <textarea
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Enter reason for disapproval..."
+                  rows={3}
+                  className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                />
+              </label>
+            ) : undefined
+          }
+          onCancel={() => {
+            setDialogAction(null);
+            setReason("");
+          }}
           onConfirm={() => {
-            onUpdateStatus(record, status);
-            setStatus(null);
+            if (dialogAction === "deleteDraft") {
+              onDeleteRecord(record);
+            } else if (dialogAction === "approve") {
+              onUpdateStatus(record, RequestForPaymentStatuses.approved);
+            } else if (dialogAction === "disapprove") {
+              onUpdateStatus(record, RequestForPaymentStatuses.disapproved, reason.trim());
+            } else if (dialogAction === "returnDraft") {
+              onUpdateStatus(record, RequestForPaymentStatuses.draft);
+            } else if (dialogAction === "undoApproval" || dialogAction === "undoDisapproval") {
+              onUpdateStatus(record, RequestForPaymentStatuses.forApproval);
+            } else if (dialogAction === "cancel") {
+              onUpdateStatus(record, RequestForPaymentStatuses.cancelled);
+            }
+            setDialogAction(null);
+            setReason("");
           }}
         />
       ) : null}

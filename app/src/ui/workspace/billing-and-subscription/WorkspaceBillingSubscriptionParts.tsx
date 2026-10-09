@@ -11,7 +11,7 @@ import type {
   WorkspaceBillingPromotionOption,
 } from "@/app/src/types/workspace/billing-and-subscription/WorkspaceBillingSubscriptionTypes";
 import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
-import { ModuleInfoTooltip as InfoTooltip } from "@/app/src/ui/shared/module/ModuleInfoTooltip";
+import { ModuleInfoTooltip as InfoTooltip } from "@/app/src/ui/shared/module/feedback/ModuleInfoTooltip";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";
 

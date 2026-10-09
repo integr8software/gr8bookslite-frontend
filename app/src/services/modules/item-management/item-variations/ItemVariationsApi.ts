@@ -1,12 +1,20 @@
-import { ItemVariationsApiPath } from "@/app/src/constants/modules/item-management/item-variations/ItemVariationsConstants";
-import { ApiClient } from "@/app/src/services/shared/api/ApiClient";
+import {
+  itemVariationsControllerCreateV1,
+  itemVariationsControllerFindAllV1,
+  itemVariationsControllerFindOptionsV1,
+  itemVariationsControllerUpdateV1,
+} from "@/app/src/generated/api/item-variations/item-variations";
 import type {
-  ApiItemVariation,
-  ApiItemVariationSaveResponse,
-  ApiItemVariationStatus,
-  ApiItemVariationUsage,
-  ApiItemVariationValueStatus,
-  ApiItemVariationsListResponse,
+  CreateItemVariationDto,
+  CreateItemVariationDtoStatus,
+  CreateItemVariationDtoUsage,
+  ItemVariationResponseDto,
+  ItemVariationResponseDtoStatus,
+  ItemVariationResponseDtoUsage,
+  ItemVariationValueDtoStatus,
+  ItemVariationValueResponseDtoStatus,
+} from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
+import type {
   ItemVariationFormValues,
   ItemVariationRecord,
   ItemVariationStatus,
@@ -17,23 +25,21 @@ import type {
 import type { ItemVariationRecord as ItemFormVariationRecord } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
 
 export async function fetchItemVariations(): Promise<ItemVariationsListResponse> {
-  const response = await ApiClient.get<ApiItemVariationsListResponse>(ItemVariationsApiPath, {
+  const response = await itemVariationsControllerFindAllV1({
     timeout: 5000,
   });
 
   return {
-    variations: response.data.variations.map(mapApiItemVariation),
-    permissions: response.data.permissions,
-    statistics: response.data.statistics,
+    variations: response.variations.map(mapApiItemVariation),
+    permissions: response.permissions,
+    statistics: response.statistics,
   };
 }
 
 export async function fetchItemVariationOptions(): Promise<ItemFormVariationRecord[]> {
-  const response = await ApiClient.get<ApiItemVariationsListResponse>(
-    `${ItemVariationsApiPath}/options`,
-  );
+  const response = await itemVariationsControllerFindOptionsV1();
 
-  return response.data.variations.map((variation) => ({
+  return response.variations.map((variation) => ({
     id: variation.id,
     code: variation.code,
     name: variation.name,
@@ -50,26 +56,20 @@ export async function fetchItemVariationOptions(): Promise<ItemFormVariationReco
 export async function createItemVariation(
   values: ItemVariationFormValues,
 ): Promise<ItemVariationRecord> {
-  const response = await ApiClient.post<ApiItemVariationSaveResponse>(
-    ItemVariationsApiPath,
-    toApiItemVariationPayload(values),
-  );
+  const response = await itemVariationsControllerCreateV1(toApiItemVariationPayload(values));
 
-  return mapApiItemVariation(response.data.variation);
+  return mapApiItemVariation(response.variation);
 }
 
 export async function updateItemVariation(
   variation: ItemVariationRecord,
 ): Promise<ItemVariationRecord> {
-  const response = await ApiClient.patch<ApiItemVariationSaveResponse>(
-    `${ItemVariationsApiPath}/${variation.id}`,
-    toApiItemVariationPayload(variation),
-  );
+  const response = await itemVariationsControllerUpdateV1(variation.id, toApiItemVariationPayload(variation));
 
-  return mapApiItemVariation(response.data.variation);
+  return mapApiItemVariation(response.variation);
 }
 
-function mapApiItemVariation(variation: ApiItemVariation): ItemVariationRecord {
+function mapApiItemVariation(variation: ItemVariationResponseDto): ItemVariationRecord {
   return {
     id: variation.id,
     code: variation.code,
@@ -87,7 +87,7 @@ function mapApiItemVariation(variation: ApiItemVariation): ItemVariationRecord {
   };
 }
 
-function toApiItemVariationPayload(variation: ItemVariationRecord | ItemVariationFormValues) {
+function toApiItemVariationPayload(variation: ItemVariationRecord | ItemVariationFormValues): CreateItemVariationDto {
   return {
     name: variation.name.trim(),
     usage: "usage" in variation ? mapUsageToApi(variation.usage) : undefined,
@@ -104,29 +104,29 @@ function toApiItemVariationPayload(variation: ItemVariationRecord | ItemVariatio
   };
 }
 
-function mapStatusFromApi(value: ApiItemVariationStatus): ItemVariationStatus {
+function mapStatusFromApi(value: ItemVariationResponseDtoStatus): ItemVariationStatus {
   return value === "ACTIVE" ? "Active" : "Inactive";
 }
 
-function mapStatusToApi(value: ItemVariationStatus): ApiItemVariationStatus {
+function mapStatusToApi(value: ItemVariationStatus): CreateItemVariationDtoStatus {
   return value === "Active" ? "ACTIVE" : "INACTIVE";
 }
 
-function mapValueStatusFromApi(value: ApiItemVariationValueStatus): ItemVariationValueStatus {
+function mapValueStatusFromApi(value: ItemVariationValueResponseDtoStatus): ItemVariationValueStatus {
   return value === "ACTIVE" ? "Active" : "Inactive";
 }
 
-function mapValueStatusToApi(value: ItemVariationValueStatus): ApiItemVariationValueStatus {
+function mapValueStatusToApi(value: ItemVariationValueStatus): ItemVariationValueDtoStatus {
   return value === "Active" ? "ACTIVE" : "INACTIVE";
 }
 
-function mapUsageFromApi(value: ApiItemVariationUsage): ItemVariationUsage {
+function mapUsageFromApi(value: ItemVariationResponseDtoUsage): ItemVariationUsage {
   if (value === "STOCK_CLASSIFICATION") return "Stock Classification";
   if (value === "VARIANT") return "Variant";
   return "Item Detail";
 }
 
-function mapUsageToApi(value: ItemVariationUsage): ApiItemVariationUsage {
+function mapUsageToApi(value: ItemVariationUsage): CreateItemVariationDtoUsage {
   if (value === "Stock Classification") return "STOCK_CLASSIFICATION";
   if (value === "Variant") return "VARIANT";
   return "ITEM_DETAIL";

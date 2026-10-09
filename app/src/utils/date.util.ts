@@ -1,4 +1,6 @@
 type FormatDateTimeOptions = {
+	dateStyle?: Intl.DateTimeFormatOptions["dateStyle"];
+	timeZone?: string;
 	emptyValue?: string;
 	invalidValue?: string;
 	locale?: string;
@@ -238,6 +240,8 @@ export function formatDate(
 		emptyValue = "",
 		invalidValue,
 		locale = "en-PH",
+		dateStyle = "medium",
+		timeZone,
 	}: FormatDateTimeOptions = {},
 ) {
 	if (!value) {
@@ -250,8 +254,23 @@ export function formatDate(
 	}
 
 	return new Intl.DateTimeFormat(locale, {
-		dateStyle: "medium",
+		dateStyle,
+		timeZone,
 	}).format(date);
+}
+
+export function formatBusinessDate(value: string) {
+	const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+	if (isoDate) return `${isoDate[2]}/${isoDate[3]}/${isoDate[1]}`;
+
+	const date = new Date(value);
+	return Number.isNaN(date.getTime())
+		? value
+		: new Intl.DateTimeFormat("en-US", {
+				month: "2-digit",
+				day: "2-digit",
+				year: "numeric",
+			}).format(date);
 }
 
 export function formatDateTime(
@@ -260,6 +279,8 @@ export function formatDateTime(
 		emptyValue = "",
 		invalidValue,
 		locale = "en-PH",
+		dateStyle = "medium",
+		timeZone,
 	}: FormatDateTimeOptions = {},
 ) {
 	if (!value) {
@@ -272,7 +293,8 @@ export function formatDateTime(
 	}
 
 	return new Intl.DateTimeFormat(locale, {
-		dateStyle: "medium",
+		dateStyle,
+		timeZone,
 		timeStyle: "short",
 	}).format(date);
 }

@@ -9,9 +9,7 @@ import type { WarehouseTransferRecord } from "@/app/src/types/modules/warehouse-
 import type { WarehouseStorageRecord } from "@/app/src/types/modules/warehouse-management/warehouse-storage/WarehouseStorageTypes";
 
 export type WarehouseStatus = "Active" | "Inactive";
-export type ApiWarehouseStatus = "ACTIVE" | "INACTIVE";
 export type WarehouseBranchAvailabilityMode = "All Branches" | "Specific Branches" | "Except Branches";
-export type ApiWarehouseBranchAvailabilityMode = "ALL" | "SPECIFIC" | "EXCEPT";
 
 export type WarehouseBranchAvailability = WarehouseBranchAvailabilityMode;
 export type WarehouseViewMode = "list" | "grid";
@@ -41,42 +39,6 @@ export type WarehouseRecord = {
   transfers: WarehouseTransferRecord[];
 };
 
-export type ApiWarehouseBranch = {
-  id: string;
-  code: string;
-  name: string;
-};
-
-export type ApiWarehouse = {
-  id: string;
-  code: string;
-  name: string;
-  branchUnitIds: string[];
-  branchAvailabilityMode?: ApiWarehouseBranchAvailabilityMode;
-  branches: ApiWarehouseBranch[];
-  managerName: string | null;
-  status: ApiWarehouseStatus;
-  address: string | null;
-  contactNo: string | null;
-  description: string | null;
-  createdBy: string | null;
-  createdAt: string;
-  updatedBy: string | null;
-  updatedAt: string;
-};
-
-export type ApiWarehousePayload = {
-  code?: string;
-  name: string;
-  branchUnitIds: string[];
-  branchAvailabilityMode: ApiWarehouseBranchAvailabilityMode;
-  managerName?: string | null;
-  status?: ApiWarehouseStatus;
-  address?: string | null;
-  contactNo?: string | null;
-  description?: string | null;
-};
-
 export type WarehouseStatistics = {
   totalWarehouses: number;
   activeWarehouses: number;
@@ -88,22 +50,6 @@ export type WarehousePermissions = {
   canCreate: boolean;
   canUpdate: boolean;
   canExport: boolean;
-};
-
-export type ApiWarehouseListResponse = {
-  warehouses: ApiWarehouse[];
-  statistics: WarehouseStatistics;
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
-  permissions: WarehousePermissions;
-};
-
-export type ApiWarehouseSaveResponse = {
-  warehouse: ApiWarehouse;
 };
 
 export type WarehouseListResponse = {

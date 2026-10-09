@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { getPettyCashVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import type {
   PettyCashReplenishmentAccountingEntryColumnsParams,
   PettyCashReplenishmentAccountingColumnId,
@@ -33,7 +35,18 @@ export function createPettyCashReplenishmentLineColumns({
       id: "pettyCashNo",
       width: columnWidths.pettyCashNo,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell value={row.pettyCashNo} />,
+      renderCell: (row) => (
+        <ModuleDataEntryReadonlyCell
+          value={row.pettyCashVoucherId && row.pettyCashNo ? (
+            <Link
+              className="!text-skyblue underline underline-offset-2 hover:!text-darknavy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-skyblue"
+              href={getPettyCashVoucherViewLink(row.pettyCashVoucherId)}
+            >
+              {row.pettyCashNo}
+            </Link>
+          ) : row.pettyCashNo}
+        />
+      ),
     },
     pettyCashDate: {
       header: columnLabels.pettyCashDate,
@@ -47,24 +60,8 @@ export function createPettyCashReplenishmentLineColumns({
           type="date"
           value={row.pettyCashDate}
           readOnly={page.isReadonly}
-          placeholder="Select Date"
+          placeholder=""
           onChange={(value) => page.updateEntry(row.id, { pettyCashDate: value })}
-        />
-      ),
-    },
-    employeeCode: {
-      header: columnLabels.employeeCode,
-      id: "employeeCode",
-      width: columnWidths.employeeCode,
-      widthClassName: "w-auto",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryInputCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={row.employeeCode ?? row.supplierCode ?? ""}
-          readOnly={page.isReadonly}
-          placeholder="Party Code"
-          onChange={(value) => page.updateEntry(row.id, { employeeCode: value })}
         />
       ),
     },
@@ -80,7 +77,7 @@ export function createPettyCashReplenishmentLineColumns({
           value={row.employee || row.employeeCode || row.supplierName || ""}
           readOnly={true}
           options={employeeOptions}
-          placeholder="Select Employee Name"
+          placeholder=""
           searchPlaceholder="Search Employee Name"
           onOpen={onEmployeeLookupOpen}
           onSearchChange={onEmployeeSearchChange}
@@ -98,6 +95,24 @@ export function createPettyCashReplenishmentLineColumns({
         />
       ),
     },
+    particulars: {
+      header: columnLabels.particulars,
+      id: "particulars",
+      width: columnWidths.particulars,
+      widthClassName: "w-auto",
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryRemarksCell
+          inputId={context.fieldId}
+          inputName={context.fieldName}
+          isReadonly={page.isReadonly}
+          dialogTitle="Particulars"
+          placeholder=""
+          value={row.particulars ?? ""}
+          textareaId={`${context.fieldId}-dialog`}
+          onChange={(value) => page.updateEntry(row.id, { particulars: value })}
+        />
+      ),
+    },
     grossAmount: {
       header: columnLabels.grossAmount,
       id: "grossAmount",
@@ -109,28 +124,12 @@ export function createPettyCashReplenishmentLineColumns({
           name={context.fieldName}
           value={row.amount}
           readOnly={true}
-          placeholder="0.00"
+          placeholder=""
           onChange={(value) => {
             page.updateEntry(row.id, {
               amount: value,
             });
           }}
-        />
-      ),
-    },
-    responsibilityCenterCode: {
-      header: columnLabels.responsibilityCenterCode,
-      id: "responsibilityCenterCode",
-      width: columnWidths.responsibilityCenterCode,
-      widthClassName: "w-auto",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryInputCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={row.responsibilityCenterCode ?? ""}
-          readOnly={page.isReadonly}
-          placeholder="Responsibility Code"
-          onChange={(value) => page.updateEntry(row.id, { responsibilityCenterCode: value })}
         />
       ),
     },
@@ -146,7 +145,7 @@ export function createPettyCashReplenishmentLineColumns({
           value={row.responsibilityCenterCode || row.responsibilityCenter || row.responsibilityCenterName || ""}
           readOnly={page.isReadonly}
           options={responsibilityCenterOptions}
-          placeholder="Select Responsibility Center"
+          placeholder=""
           searchPlaceholder="Search Responsibility Center"
           onOpen={onResponsibilityCenterLookupOpen}
           onSearchChange={onResponsibilityCenterSearchChange}
@@ -202,24 +201,8 @@ export function createPettyCashReplenishmentAccountingColumns({
           type="date"
           value={row.date}
           readOnly={isReadonly}
-          placeholder="Select Date"
+          placeholder=""
           onChange={(value) => onUpdateEntry?.(row.id, { date: value })}
-        />
-      ),
-    },
-    supplierCode: {
-      header: columnLabels.supplierCode,
-      id: "supplierCode",
-      width: columnWidths.supplierCode,
-      widthClassName: "w-auto",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryInputCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={row.supplierCode ?? ""}
-          readOnly={isReadonly}
-          placeholder="Supplier Code"
-          onChange={(value) => onUpdateEntry?.(row.id, { supplierCode: value })}
         />
       ),
     },
@@ -240,7 +223,8 @@ export function createPettyCashReplenishmentAccountingColumns({
           inputId={context.fieldId}
           inputName={context.fieldName}
           isReadonly={isReadonly}
-          dialogTitle="Particular"
+          dialogTitle="Particulars"
+          placeholder=""
           value={row.particulars ?? row.remarks ?? ""}
           textareaId={`${context.fieldId}-dialog`}
           onChange={(value) => onUpdateEntry?.(row.id, { particulars: value, remarks: value })}
@@ -252,16 +236,19 @@ export function createPettyCashReplenishmentAccountingColumns({
       id: "accountCode",
       width: columnWidths.accountCode,
       widthClassName: "w-auto",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryInputCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={row.accountCode ?? ""}
-          readOnly={isReadonly}
-          placeholder="Account Code"
-          onChange={(value) => onUpdateEntry?.(row.id, { accountCode: value })}
-        />
-      ),
+      renderCell: (row, _index, context) =>
+        row.accountTitle.trim().toLowerCase() === "cash" || row.accountTitle.trim().toLowerCase() === "cash on hand" ? (
+          <ModuleDataEntryReadonlyCell value="" />
+        ) : (
+          <ModuleDataEntryInputCell
+            id={context.fieldId}
+            name={context.fieldName}
+            value={row.accountCode ?? ""}
+            readOnly={isReadonly}
+            placeholder=""
+            onChange={(value) => onUpdateEntry?.(row.id, { accountCode: value })}
+          />
+        ),
     },
     accountTitle: {
       header: columnLabels.accountTitle,
@@ -275,30 +262,14 @@ export function createPettyCashReplenishmentAccountingColumns({
       id: "debit",
       width: columnWidths.debit,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={row.debit} />,
+      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={Number(row.debit) === 0 ? "" : row.debit} />,
     },
     credit: {
       header: columnLabels.credit,
       id: "credit",
       width: columnWidths.credit,
       widthClassName: "w-auto",
-      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={row.credit} />,
-    },
-    responsibilityCenterCode: {
-      header: columnLabels.responsibilityCenterCode,
-      id: "responsibilityCenterCode",
-      width: columnWidths.responsibilityCenterCode,
-      widthClassName: "w-auto",
-      renderCell: (row, _index, context) => (
-        <ModuleDataEntryInputCell
-          id={context.fieldId}
-          name={context.fieldName}
-          value={row.responsibilityCenterCode ?? ""}
-          readOnly={isReadonly}
-          placeholder="Responsibility Center Code"
-          onChange={(value) => onUpdateEntry?.(row.id, { responsibilityCenterCode: value })}
-        />
-      ),
+      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={Number(row.credit) === 0 ? "" : row.credit} />,
     },
     responsibilityCenter: {
       header: columnLabels.responsibilityCenter,
@@ -312,7 +283,7 @@ export function createPettyCashReplenishmentAccountingColumns({
           value={row.responsibilityCenterCode || row.responsibilityCenter || ""}
           readOnly={isReadonly}
           options={responsibilityCenterOptions}
-          placeholder="Select Responsibility Center"
+          placeholder=""
           searchPlaceholder="Search Responsibility Center"
           addAction={
             !isReadonly && canAddResponsibilityCenter && onOpenResponsibilityCenterDrawer

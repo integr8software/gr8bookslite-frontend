@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, Save } from "lucide-react";
 import { PostDatedCheckHref } from "@/app/src/constants/modules/cash-receipt/post-dated-check/PostDatedCheckConstants";
 import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup/AppCopyFromTypes";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
 
 export function PostDatedCheckActionHeader({

@@ -2,7 +2,6 @@
 
 import { DisbursementTypeTypeOptions } from "@/app/src/constants/modules/financial-maintenance/disbursement-type/DisbursementTypeConstants";
 import type { DisbursementTypeFieldsProps } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
-import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
 
 export function DisbursementTypeFields({
@@ -20,19 +19,9 @@ export function DisbursementTypeFields({
         <input
           name="disbursementTypeName"
           value={values.disbursementTypeName}
-          disabled={isReadonly}
-          onChange={onInputChange}
-          placeholder="Enter Expense/Disbursement Type Name"
-        />
-      </FormField>
-
-      <FormField label="Description" error={errors.description}>
-        <AppLimitedTextarea
-          name="description"
-          value={values.description}
           readOnly={isReadonly}
           onChange={onInputChange}
-          counterMode="used"
+          placeholder="Enter Expense/Disbursement Type Name"
         />
       </FormField>
 

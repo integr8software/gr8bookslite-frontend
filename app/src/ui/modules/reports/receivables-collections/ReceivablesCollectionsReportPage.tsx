@@ -1,0 +1,7 @@
+import { ReportGenerator } from "@/app/src/ui/modules/reports/shared/ReportGenerator";
+
+const reports = ["Accounts Receivable Aging", "Statement of Account", "Customer Ledger", "Collection Summary", "Post-Dated Check Reports"];
+
+export function ReceivablesCollectionsReportPage() {
+  return <ReportGenerator section="Receivables & Collections" reports={reports} />;
+}

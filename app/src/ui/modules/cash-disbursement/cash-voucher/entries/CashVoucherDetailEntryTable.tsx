@@ -1,24 +1,21 @@
 import { useMemo } from "react";
 import {
   CashVoucherDetailTablePreferencesStorageKey,
-  DefaultExpenseEntryColumnOrder,
-  DefaultExpenseEntryColumnWidths,
-  DefaultVisibleExpenseEntryColumnOrder,
-  ExpenseEntryColumnLabels,
-  MultiCheckColumnIds,
-  ProtectedExpenseEntryColumnIds,
-} from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherDataEntryConstants";
+  CashVoucherDefaultDetailColumnIds,
+  CashVoucherDetailColumnWidths,
+  CashVoucherDefaultVisibleDetailColumnIds,
+  CashVoucherDetailColumnLabels,
+  CashVoucherProtectedDetailColumnIds,
+} from "@/app/src/constants/modules/cash-disbursement/cash-voucher/CashVoucherConstants";
 import {
-  getCashVoucherEntryExportCell,
+  getCashVoucherEntryColumnText,
   getExpenseEntryColumnTotal,
   isExpenseEntryColumnId,
 } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherAccountingEntryData";
 import { createBlankCashVoucherLineEntry } from "@/app/src/data/modules/cash-disbursement/cash-voucher/CashVoucherData";
 import { useDataEntryTablePreferences } from "@/app/src/hooks/shared/module/useDataEntryTablePreferences";
-import type {
-  CashVoucherDetailEntryTableProps,
-  ExpenseEntryColumnId,
-} from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherDataEntryTypes";
+import type { CashVoucherDetailEntryTableProps } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherDataEntryTypes";
+import type { CashVoucherDetailColumnId } from "@/app/src/types/modules/cash-disbursement/cash-voucher/CashVoucherTypes";
 import { createCashVoucherExpenseEntryColumns } from "@/app/src/ui/modules/cash-disbursement/cash-voucher/entries/CashVoucherEntryColumns";
 import { ModuleDataEntry } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
 import type { ModuleDataEntryColumnOption } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
@@ -26,17 +23,17 @@ import { formatAmount } from "@/app/src/utils/currency.util";
 
 export function CashVoucherDetailEntryTable({
   accountingColumns,
-  canAddExpenseType,
+  canAddDisbursementType,
   canAddResponsibilityCenter,
   errors,
   ewtOptions,
-  expenseAccounts,
+  disbursementAccounts,
   expenseRows,
   isReadonly,
   lineErrors,
   title = "",
   onAddEntries,
-  onAddExpenseType,
+  onAddDisbursementType,
   onAddResponsibilityCenter,
   onDisbursementTypeLookupOpen,
   onResponsibilityCenterLookupOpen,
@@ -62,33 +59,36 @@ export function CashVoucherDetailEntryTable({
     handleUpdateColumnWidth: updateColumnWidth,
     handleFitColumnWidth: fitColumnWidth,
     handleResetColumns,
-  } = useDataEntryTablePreferences<ExpenseEntryColumnId>({
+  } = useDataEntryTablePreferences<CashVoucherDetailColumnId>({
     storageKey: CashVoucherDetailTablePreferencesStorageKey,
-    defaultColumnOrder: DefaultExpenseEntryColumnOrder,
-    defaultVisibleColumnIds: DefaultVisibleExpenseEntryColumnOrder,
-    defaultColumnWidths: DefaultExpenseEntryColumnWidths,
-    defaultColumnLabels: ExpenseEntryColumnLabels,
-    protectedColumnIds: ProtectedExpenseEntryColumnIds,
+    defaultColumnOrder: CashVoucherDefaultDetailColumnIds,
+    defaultVisibleColumnIds: CashVoucherDefaultVisibleDetailColumnIds,
+    defaultColumnWidths: CashVoucherDetailColumnWidths,
+    defaultColumnLabels: CashVoucherDetailColumnLabels,
+    protectedColumnIds: CashVoucherProtectedDetailColumnIds,
   });
-
-  const hasMultiCheckNumberColumn = false;
-  const visibleExpenseColumnOrder = expenseColumnOrder.filter((columnId) =>
-    MultiCheckColumnIds.has(columnId) ? hasMultiCheckNumberColumn : visibleExpenseColumnIds.includes(columnId),
+  const displayColumnLabels = useMemo(
+    () => ["Maintenance Type", "Expense/Disbursement Type"].includes(expenseColumnLabels.disbursementType)
+      ? { ...expenseColumnLabels, disbursementType: "Disbursement Type" }
+      : expenseColumnLabels,
+    [expenseColumnLabels],
   );
+
+  const visibleExpenseColumnOrder = expenseColumnOrder.filter((columnId) => visibleExpenseColumnIds.includes(columnId));
 
   const allExpenseColumns = useMemo(
     () =>
       createCashVoucherExpenseEntryColumns({
         accountingColumns,
-        canAddExpenseType,
+        canAddDisbursementType,
         canAddResponsibilityCenter,
         ewtOptions,
-        expenseAccounts,
-        expenseColumnLabels,
+        disbursementAccounts,
+        expenseColumnLabels: displayColumnLabels,
         expenseColumnWidths,
         isReadonly,
         lineErrors,
-        onAddExpenseType,
+        onAddDisbursementType,
         onAddResponsibilityCenter,
         onDisbursementTypeLookupOpen,
         onResponsibilityCenterLookupOpen,
@@ -100,15 +100,15 @@ export function CashVoucherDetailEntryTable({
       }),
     [
       accountingColumns,
-      canAddExpenseType,
+      canAddDisbursementType,
       canAddResponsibilityCenter,
       ewtOptions,
-      expenseAccounts,
-      expenseColumnLabels,
+      disbursementAccounts,
+      displayColumnLabels,
       expenseColumnWidths,
       isReadonly,
       lineErrors,
-      onAddExpenseType,
+      onAddDisbursementType,
       onAddResponsibilityCenter,
       onDisbursementTypeLookupOpen,
       onResponsibilityCenterLookupOpen,
@@ -128,26 +128,24 @@ export function CashVoucherDetailEntryTable({
           if (!col) return null;
           return {
             ...col,
-            header: expenseColumnLabels[columnId] || col.header,
+            header: displayColumnLabels[columnId] || col.header,
             width: expenseColumnWidths[columnId] ?? col.width,
           };
         })
         .filter((col): col is NonNullable<typeof col> => col !== null),
-    [allExpenseColumns, expenseColumnLabels, expenseColumnWidths, visibleExpenseColumnOrder],
+    [allExpenseColumns, displayColumnLabels, expenseColumnWidths, visibleExpenseColumnOrder],
   );
 
   const expenseColumnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
-      expenseColumnOrder
-        .filter((columnId) => (MultiCheckColumnIds.has(columnId) ? hasMultiCheckNumberColumn : true))
-        .map((columnId) => ({
-          id: columnId,
-          isHideable: !ProtectedExpenseEntryColumnIds.has(columnId),
-          isVisible: visibleExpenseColumnIds.includes(columnId),
-          label: expenseColumnLabels[columnId],
-          width: expenseColumnWidths[columnId],
-        })),
-    [expenseColumnLabels, expenseColumnOrder, expenseColumnWidths, hasMultiCheckNumberColumn, visibleExpenseColumnIds],
+      expenseColumnOrder.map((columnId) => ({
+        id: columnId,
+        isHideable: !CashVoucherProtectedDetailColumnIds.has(columnId),
+        isVisible: visibleExpenseColumnIds.includes(columnId),
+        label: displayColumnLabels[columnId],
+        width: expenseColumnWidths[columnId],
+      })),
+    [displayColumnLabels, expenseColumnOrder, expenseColumnWidths, visibleExpenseColumnIds],
   );
 
   function handleMoveColumn(fromId: string, toId: string) {
@@ -176,21 +174,26 @@ export function CashVoucherDetailEntryTable({
 
   function handleFitColumnWidth(columnId: string) {
     if (isExpenseEntryColumnId(columnId)) {
-      fitColumnWidth(columnId, expenseRows, (entry) => getCashVoucherEntryExportCell(entry, columnId));
+      fitColumnWidth(columnId, expenseRows, (entry) => getCashVoucherEntryColumnText(entry, columnId));
     }
   }
 
   return (
     <ModuleDataEntry
+      sectionNumber={4}
+      integratedHeader
+      collapsible
+      collapseOnHeaderClick
+      autoGrow
       addButtonLabel="Add Entry"
       title={title}
-      emptyRowLabel="entry"
+      emptyRowLabel="row"
       error={errors.lineEntries}
       columns={expenseColumns}
       columnOptions={expenseColumnOptions}
       rows={expenseRows}
       canConfigureColumnsWhenReadonly
-      isDraggable={!isReadonly}
+      isDraggable={false}
       isReadonly={isReadonly}
       onAddRows={onAddEntries}
       onClearRow={(rowId) => updateExpenseEntryFields(rowId, createBlankCashVoucherLineEntry({ id: rowId }))}

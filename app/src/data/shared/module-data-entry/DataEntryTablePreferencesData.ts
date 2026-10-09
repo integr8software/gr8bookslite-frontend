@@ -55,7 +55,10 @@ export function readDataEntryPreferences<TColumnId extends string>({
 
     // Reconstruct valid visible columns
     const visibleColumnIds = Array.isArray(parsed.visibleColumnIds)
-      ? parsed.visibleColumnIds.filter((id) => defaultColumnSet.has(id))
+      ? [
+          ...parsed.visibleColumnIds.filter((id) => defaultColumnSet.has(id)),
+          ...missingColumns.filter((id) => defaultVisibleColumnIds.includes(id) && !parsed.visibleColumnIds?.includes(id)),
+        ]
       : defaultVisibleColumnIds;
 
     // Merge column widths

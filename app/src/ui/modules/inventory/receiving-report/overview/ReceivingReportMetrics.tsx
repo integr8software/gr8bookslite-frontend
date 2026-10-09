@@ -6,7 +6,7 @@ import {
 } from "@/app/src/data/modules/inventory/receiving-report/ReceivingReportData";
 import { ReceivingReportStatuses } from "@/app/src/constants/modules/inventory/receiving-report/ReceivingReportConstants";
 import type { ReceivingReportRecord } from "@/app/src/types/modules/inventory/receiving-report/ReceivingReportTypes";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function ReceivingReportMetrics({
   records,

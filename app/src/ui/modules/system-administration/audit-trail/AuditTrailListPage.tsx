@@ -4,7 +4,7 @@ import { Activity, ListChecks, ListTree } from "lucide-react";
 import { useAuditTrailListPage } from "@/app/src/hooks/modules/system-administration/audit-trail/useAuditTrailListPage";
 import {
 	ModuleHeader,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 import { AuditTrailTable } from "@/app/src/ui/modules/system-administration/audit-trail/AuditTrailTable";
 

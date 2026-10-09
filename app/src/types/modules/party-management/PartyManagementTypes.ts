@@ -80,6 +80,7 @@ export type PartyInformationRecord = {
   defaultResponsibilityCenterName?: string;
   defaultPaymentTypeId?: string;
   defaultPaymentTypeName?: string;
+  defaultBankAccountId?: string;
   defaultBank?: string;
   defaultBankAccountNo?: string;
   tin: string;
@@ -135,8 +136,7 @@ export type PartyInformationFormValues = {
   defaultResponsibilityCenterName: string;
   defaultPaymentTypeId: string;
   defaultPaymentTypeName: string;
-  defaultBank: string;
-  defaultBankAccountNo: string;
+  defaultBankAccountId: string;
   tin: string;
   atcCode: string;
   defaultPurchaseInputVatTaxSourceKey: string;
@@ -167,6 +167,7 @@ export type PartyInformationFormErrors = Partial<{
   memberRegistrationDate: string;
   lastName: string;
   addresses: string;
+  addressFields: Record<string, Partial<Record<"addressLine1" | "addressLine2" | "provinceCode" | "cityMunicipalityCode" | "barangayCode", string>>>;
   addressLine1: string;
   addressLine2: string;
   regionCode: string;
@@ -192,8 +193,7 @@ export type PartyInformationFormErrors = Partial<{
   termId: string;
   defaultResponsibilityCenterId: string;
   defaultPaymentTypeId: string;
-  defaultBank: string;
-  defaultBankAccountNo: string;
+  defaultBankAccountId: string;
   tin: string;
   contactPerson: string;
   email: string;

@@ -8,8 +8,18 @@ import type { usePettyCashReplenishmentOverviewPage } from "@/app/src/hooks/modu
 export type PettyCashReplenishmentStatus = "Draft" | "For Approval" | "Saved" | "Disapproved" | "Cancelled" | "Closed";
 export type PettyCashReplenishmentFormStatus = "Open" | PettyCashReplenishmentStatus;
 export type PettyCashReplenishmentActionMode = "add" | "edit" | "view";
-export type PettyCashReplenishmentActionTab = "details" | "attachments";
-export type PettyCashReplenishmentConfirmationAction = "save" | "draft" | "approve" | "disapprove" | "undoApprove" | "undoDisapprove" | "returnDraft" | "cancel" | "uncancelDraft" | "uncancelForApproval" | "uncancelSaved" | "uncancelDisapproved";
+export type PettyCashReplenishmentConfirmationAction =
+  | "save"
+  | "draft"
+  | "approve"
+  | "disapprove"
+  | "undoApproval"
+  | "undoDisapproval"
+  | "undoApprove"
+  | "undoDisapprove"
+  | "returnDraft"
+  | "cancel"
+  | "deleteDraft";
 export type PettyCashReplenishmentActionPageState = ReturnType<typeof usePettyCashReplenishmentActionPage>;
 export type PettyCashReplenishmentOpenSupplierDrawerHandler = (rowId: string) => void;
 export type PettyCashReplenishmentOpenResponsibilityCenterDrawerHandler = (rowId: string) => void;
@@ -35,14 +45,14 @@ export type PettyCashReplenishmentDetailEntryTableProps = PettyCashReplenishment
   onResponsibilityCenterLookupOpen?: () => void;
   onResponsibilityCenterSearchChange?: (search: string) => void;
 };
-export type PettyCashReplenishmentEntryTabsProps = {
-  activeTab: PettyCashReplenishmentEntryTab;
-  onTabChange: (tab: PettyCashReplenishmentEntryTab) => void;
-};
 export type PettyCashReplenishmentOverviewPageState = ReturnType<typeof usePettyCashReplenishmentOverviewPage>;
-export type PettyCashReplenishmentEntryTab = "summary" | "accounting";
 
 export type PettyCashReplenishmentVoucherDetail = {
+  disbursementTypeId?: string;
+  disbursementAccountId?: string;
+  accountCodeSnapshot?: string;
+  accountTitleSnapshot?: string;
+  supplierPartyId?: string;
   date?: string;
   disbursementType?: string;
   particulars?: string;
@@ -52,9 +62,11 @@ export type PettyCashReplenishmentVoucherDetail = {
   amount?: string | number;
   netAmount?: string | number;
   vatType?: string;
+  vatTypeId?: number | null;
   vatPercent?: string | number;
   vatAmount?: string | number;
   ewtCode?: string;
+  ewtId?: number | null;
   ewtPercent?: string | number;
   ewtAmount?: string | number;
   disburseAmount?: string | number;
@@ -64,7 +76,14 @@ export type PettyCashReplenishmentVoucherDetail = {
 
 export type PettyCashReplenishmentEntry = {
   id: string;
+  disbursementTypeId?: string;
+  disbursementAccountId?: string;
+  accountCodeSnapshot?: string;
+  accountTitleSnapshot?: string;
+  custodianPartyId?: string;
+  supplierPartyId?: string;
   pettyCashNo: string;
+  pettyCashVoucherId?: string;
   pettyCashDate: string;
   employeeCode?: string;
   employee: string;
@@ -75,9 +94,11 @@ export type PettyCashReplenishmentEntry = {
   disbursementType?: string;
   netAmount?: string;
   vatType?: string;
+  vatTypeId?: number | null;
   vatPercent?: string;
   vatAmount?: string;
   ewtCode?: string;
+  ewtId?: number | null;
   ewtPercent?: string;
   ewtAmount?: string;
   disburseAmount?: string;
@@ -89,13 +110,7 @@ export type PettyCashReplenishmentEntry = {
 };
 
 export type PettyCashReplenishmentEntryColumnId =
-  | "pettyCashNo"
-  | "pettyCashDate"
-  | "employeeCode"
-  | "employee"
-  | "grossAmount"
-  | "responsibilityCenterCode"
-  | "responsibilityCenter";
+  "pettyCashNo" | "pettyCashDate" | "employee" | "particulars" | "grossAmount" | "responsibilityCenter";
 
 export type PettyCashReplenishmentAccountingEntry = {
   id: string;
@@ -113,7 +128,7 @@ export type PettyCashReplenishmentAccountingEntry = {
   remarks?: string;
 };
 
-export type PettyCashReplenishmentAccountingColumnId = Exclude<keyof PettyCashReplenishmentAccountingEntry, "id" | "remarks">;
+export type PettyCashReplenishmentAccountingColumnId = Exclude<keyof PettyCashReplenishmentAccountingEntry, "id" | "remarks" | "supplierCode" | "responsibilityCenterCode">;
 
 export type PettyCashReplenishmentDetailEntryColumnsParams = {
   columnLabels: Record<PettyCashReplenishmentEntryColumnId, string>;
@@ -187,6 +202,7 @@ export type PettyCashReplenishmentFormValues = {
   responsibilityCenterCode: string;
   projectCode: string;
   projectName: string;
+  projectId: string;
   accountCode: string;
   accountTitle: string;
   currency: string;
@@ -208,6 +224,7 @@ export type PettyCashReplenishmentRecord = {
   responsibilityCenterCode?: string;
   projectCode?: string;
   projectName?: string;
+  projectId?: string;
   currency?: string;
   exchangeRate?: string;
   amount: number;
@@ -227,4 +244,5 @@ export type PettyCashReplenishmentFormErrors = Partial<Record<keyof PettyCashRep
 export type PettyCashReplenishmentUpdateStatusHandler = (
   record: PettyCashReplenishmentRecord,
   status: PettyCashReplenishmentStatus,
+  reason?: string,
 ) => void;

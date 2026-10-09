@@ -7,7 +7,7 @@ import {
 	WorkspaceUsersManagementHref,
 } from "@/app/src/constants/workspace/WorkspaceCompanyConstants";
 import { useWorkspaceUserActionForm } from "@/app/src/hooks/workspace/users-management/useWorkspaceUserActionForm";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 import { WorkspaceUserDrawer } from "@/app/src/ui/workspace/users-management/WorkspaceUserDrawer";
 import { WorkspaceUsersManagementMain } from "@/app/src/ui/workspace/users-management/WorkspaceUsersManagementMain";
 

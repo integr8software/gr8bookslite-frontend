@@ -5,7 +5,7 @@ import {
   DisbursementTypeTitle,
 } from "@/app/src/constants/modules/financial-maintenance/disbursement-type/DisbursementTypeConstants";
 import type { DisbursementTypePermissions } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/ModuleHeader";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 
 export function DisbursementTypeHeader({
   onAdd,

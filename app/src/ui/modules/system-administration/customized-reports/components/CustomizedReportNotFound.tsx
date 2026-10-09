@@ -1,5 +1,5 @@
 import { FileQuestion } from "lucide-react";
-import { ModuleNotFound } from "@/app/src/ui/shared/module/ModuleNotFound";
+import { ModuleNotFound } from "@/app/src/ui/shared/module/layout/ModuleNotFound";
 
 export function CustomizedReportNotFound() {
   return (

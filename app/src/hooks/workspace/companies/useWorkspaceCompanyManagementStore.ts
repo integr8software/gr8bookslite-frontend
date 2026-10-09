@@ -11,6 +11,7 @@ import {
   type WorkspaceCompanyManagementStoreState,
 } from "@/app/src/hooks/workspace/companies/WorkspaceCompanyManagementTypes";
 import { AuthQueryKeys } from "@/app/src/services/auth/AuthQueryKeys";
+import { PartyManagementQueryKeys } from "@/app/src/services/modules/party-management/PartyManagementQueryKeys";
 import { BillingQueryKeys } from "@/app/src/services/billing/BillingQueryKeys";
 import { CreateSessionQueryOptions } from "@/app/src/services/shared/query/QueryProfiles";
 import {
@@ -222,6 +223,7 @@ export function useWorkspaceCompanyManagementStore<
       void queryClient.invalidateQueries({
         queryKey: WorkspaceCompanyQueryKeys.companies(),
       });
+      void queryClient.invalidateQueries({ queryKey: PartyManagementQueryKeys.all() });
       invalidateManagementSummary();
       toast.success("Workspace user created.");
     },
@@ -252,6 +254,7 @@ export function useWorkspaceCompanyManagementStore<
       void queryClient.invalidateQueries({
         queryKey: WorkspaceCompanyQueryKeys.companies(),
       });
+      void queryClient.invalidateQueries({ queryKey: PartyManagementQueryKeys.all() });
       invalidateManagementSummary();
       toast.success("Workspace user updated.");
     },
@@ -296,6 +299,7 @@ export function useWorkspaceCompanyManagementStore<
       void queryClient.invalidateQueries({
         queryKey: WorkspaceCompanyQueryKeys.companies(),
       });
+      void queryClient.invalidateQueries({ queryKey: PartyManagementQueryKeys.all() });
       invalidateManagementSummary();
       toast.success(response.message || "Invitation cancelled.");
     },

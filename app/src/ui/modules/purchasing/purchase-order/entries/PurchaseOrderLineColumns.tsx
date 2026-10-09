@@ -385,6 +385,19 @@ const ServicesHiddenColumnIds = new Set<PurchaseOrderLineColumnConfig["id"]>([
   "uom",
   "lotNo",
 ]);
+const DefaultVisibleColumnIds = new Set<PurchaseOrderLineColumnConfig["id"]>([
+  "itemCode",
+  "itemName",
+  "uom",
+  "prQuantity",
+  "quantity",
+  "cost",
+  "grossAmount",
+  "discountAmount",
+  "vatAmount",
+  "ewt",
+  "netAmount",
+]);
 
 export function getPurchaseOrderDefaultVisibleColumnIds(purchaseType: string) {
   const normalizedPurchaseType = purchaseType.toLowerCase();
@@ -395,7 +408,9 @@ export function getPurchaseOrderDefaultVisibleColumnIds(purchaseType: string) {
         ? GoodsHiddenColumnIds
         : new Set<PurchaseOrderLineColumnConfig["id"]>();
 
-  return PurchaseOrderLineColumnConfigs.map((column) => column.id).filter((columnId) => !hiddenColumns.has(columnId));
+  return PurchaseOrderLineColumnConfigs.map((column) => column.id).filter(
+    (columnId) => DefaultVisibleColumnIds.has(columnId) && !hiddenColumns.has(columnId),
+  );
 }
 
 function column(

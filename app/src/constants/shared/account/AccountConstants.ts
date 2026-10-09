@@ -110,12 +110,13 @@ export const AccountFontSizeOptions: Array<{
   },
 ];
 
-export const DefaultAccountAccentColor: AccountAccentColor = "#57c4e5";
+export const DefaultAccountAccentColor: AccountAccentColor = "#031a4c";
 
 export const AccountAccentColorOptions: Array<{
   value: AccountAccentColor;
   label: string;
 }> = [
+  { value: "#031a4c", label: "Navy" },
   { value: "#57c4e5", label: "Sky Blue" },
   { value: "#3b82f6", label: "Blue" },
   { value: "#14b8a6", label: "Teal" },

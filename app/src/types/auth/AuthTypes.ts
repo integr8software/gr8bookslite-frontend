@@ -112,7 +112,7 @@ export type AuthUserModuleItem = {
   iconName?: string | null;
   sortOrder?: number;
   moduleId?: number | null;
-  moduleCode?: string | null;
+  moduleCode: string | null;
   legacyRoute?: string | null;
   href?: string | null;
   route?: string | null;
@@ -166,6 +166,11 @@ export type AuthProfile = {
   companyId?: number | null;
   role?: AuthMembershipRole;
   activeCompanyId: number | null;
+  activeParty?: {
+    partyId: string;
+    partyCode: string;
+    partyName: string;
+  } | null;
   activeAccess: AuthProfileAccess | null;
   access?: AuthProfileAccess | null;
   onboarding: {

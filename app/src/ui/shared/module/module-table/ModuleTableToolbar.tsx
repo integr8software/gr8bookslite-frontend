@@ -7,7 +7,7 @@ import {
 	useState,
 } from "react";
 import { RefreshCw, Search } from "lucide-react";
-import { ModuleTooltip } from "@/app/src/ui/shared/module/ModuleTooltip";
+import { ModuleTooltip } from "@/app/src/ui/shared/module/feedback/ModuleTooltip";
 import { ModuleTableColumnVisibilityButton } from "@/app/src/ui/shared/module/module-table/ModuleTableColumnVisibilityButton";
 import {
 	joinClasses,
@@ -151,7 +151,8 @@ export function ModuleTableResetButton({
 				aria-busy={shouldAnimate}
 				aria-label={buttonProps["aria-label"] ?? tooltipTitle}
 				className={joinClasses(
-					"inline-flex h-12 w-full items-center justify-center rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-semibold text-darknavy/70 shadow-sm shadow-darknavy/5 transition hover:text-darknavy focus-visible:outline-none focus-visible:ring-4",
+					"inline-flex w-full items-center justify-center rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-semibold text-darknavy/70 shadow-sm shadow-darknavy/5 transition hover:text-darknavy focus-visible:outline-none focus-visible:ring-4",
+				"h-12",
 					moduleAccentClassNames.hoverBorder,
 					moduleAccentClassNames.hoverSoftBackground,
 					moduleAccentClassNames.focusRing,

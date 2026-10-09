@@ -65,6 +65,7 @@ export function createSalesInvoiceFormValues(): SalesInvoiceFormValues {
         accountTitle: "Sales",
       }),
     ],
+    attachments: [],
     address: "",
     amountDue: "0.00",
     billToCode: "",

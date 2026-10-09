@@ -5,7 +5,7 @@ import type {
 } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeTypes";
 import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { ChartAccountDropdown } from "@/app/src/ui/shared/advanced-dropdown/ChartAccountDropdown";
-import { FormField, ReadonlyField } from "@/app/src/ui/shared/field-management/ModuleFormField";
+import { FormField } from "@/app/src/ui/shared/field-management/ModuleFormField";
 
 export function DisbursementTypeAccountingSetupTab({
   accountOptions = [],
@@ -61,6 +61,7 @@ export function DisbursementTypeAccountingSetupTab({
           <AppAdvancedDropdown
             value={values.expenseParentCoaId}
             disabled={isReadonly || isLoadingExpenseParentOptions}
+            readOnly={isReadonly}
             options={expenseParentOptions}
             placeholder={isLoadingExpenseParentOptions ? "Loading sub accounts..." : "--Select Sub Account--"}
             searchPlaceholder="Search sub accounts"
@@ -70,14 +71,19 @@ export function DisbursementTypeAccountingSetupTab({
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <ReadonlyField label="Account Code">{displayedAccountCode}</ReadonlyField>
+        <FormField label="Account Code">
+          <input value={displayedAccountCode} readOnly />
+        </FormField>
         {isAuto ? (
-          <ReadonlyField label="Account Title">{displayedAccountTitle}</ReadonlyField>
+          <FormField label="Account Title">
+            <input value={displayedAccountTitle} readOnly />
+          </FormField>
         ) : (
           <FormField label="Account Title" error={errors.expenseCoaId} required>
             <ChartAccountDropdown
               accounts={accountOptions}
               disabled={isReadonly}
+              readOnly={isReadonly}
               emptyMessage="No active posting accounts found."
               placeholder="--Select Account Title--"
               searchPlaceholder="Search account title or code"

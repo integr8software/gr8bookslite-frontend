@@ -17,20 +17,23 @@ export const DefaultFundDetailsEntryColumnOrder: FundDetailsEntryColumnId[] = [
   "vatPercent",
   "netAmount",
   "vatAmount",
-  "date",
   "ewtCode",
   "ewtPercent",
   "ewtAmount",
   "disburseAmount",
   "responsibilityCenterCode",
   "responsibilityCenterName",
+  "date",
 ];
 
 export const DefaultVisibleFundDetailsEntryColumnOrder: FundDetailsEntryColumnId[] = [
-  "disbursementType",
-  "particulars",
-  "amount",
-  "supplierName",
+  ...DefaultFundDetailsEntryColumnOrder.filter(
+    (columnId) =>
+      columnId !== "vatPercent" &&
+      columnId !== "date" &&
+      columnId !== "ewtPercent" &&
+      columnId !== "responsibilityCenterName",
+  ),
 ];
 
 export const ProtectedFundDetailsEntryColumnIds = new Set<FundDetailsEntryColumnId>([
@@ -89,11 +92,7 @@ export const DefaultRevolvingFundAccountingEntryColumnOrder: RevolvingFundAccoun
 ];
 
 export const DefaultVisibleRevolvingFundAccountingEntryColumnOrder: RevolvingFundAccountingColumnId[] = [
-  "accountCode",
-  "accountTitle",
-  "debit",
-  "credit",
-  "particulars",
+  ...DefaultRevolvingFundAccountingEntryColumnOrder,
 ];
 
 export const ProtectedRevolvingFundAccountingColumnIds = new Set<RevolvingFundAccountingColumnId>([

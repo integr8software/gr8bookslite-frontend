@@ -10,6 +10,7 @@ import type {
 	WorkspaceCompanyUserFormErrors,
 	WorkspaceCompanyUserFormValues,
 } from "@/app/src/types/workspace/WorkspaceCompanyTypes";
+import type { WorkspaceAvailableEmployeePartiesResponseDto } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 import {
 	WorkspaceManagementFieldClassName,
 	WorkspaceManagementSection,
@@ -29,6 +30,9 @@ const MainLoadingScreen = dynamic(() =>
 
 export function WorkspaceUserAssignmentsSection({
 	availableCompanies,
+	availableParties,
+	isPartyLookupReady,
+	partyLookupError,
 	branches,
 	companies,
 	errors,
@@ -39,9 +43,15 @@ export function WorkspaceUserAssignmentsSection({
 	onRemoveCompany,
 	onSelectedCompanyChange,
 	onToggleBranch,
+	onUpdatePartyAssignment,
+	onUpdatePartyCode,
+	onRetryPartyLookup,
 	onUpdateBranchRole,
 }: {
 	availableCompanies: WorkspaceCompanyRecord[];
+	availableParties: Record<string, WorkspaceAvailableEmployeePartiesResponseDto>;
+	isPartyLookupReady: boolean;
+	partyLookupError: boolean;
 	branches: WorkspaceCompanyBranchRecord[];
 	companies: WorkspaceCompanyRecord[];
 	errors: WorkspaceCompanyUserFormErrors;
@@ -52,6 +62,9 @@ export function WorkspaceUserAssignmentsSection({
 	onRemoveCompany: (companyId: string) => void;
 	onSelectedCompanyChange: (companyId: string) => void;
 	onToggleBranch: (companyId: string, branchId: string) => void;
+	onUpdatePartyAssignment: (companyId: string, partyId: string) => void;
+	onUpdatePartyCode: (companyId: string, partyCodeNo: string) => void;
+	onRetryPartyLookup: () => void;
 	onUpdateBranchRole?: (
 		companyId: string,
 		branchId: string,
@@ -138,6 +151,14 @@ export function WorkspaceUserAssignmentsSection({
 					{errors.companyAssignments}
 				</p>
 			) : null}
+			{partyLookupError ? (
+				<div className="mt-3 flex items-center gap-3 text-sm text-coralpink">
+					<span>Could not load party names or numbering setup.</span>
+					<button type="button" onClick={onRetryPartyLookup} className="font-semibold underline">Retry</button>
+				</div>
+			) : !isPartyLookupReady ? (
+				<p className="mt-3 text-sm text-darknavy/60">Loading party names and numbering setup...</p>
+			) : null}
 
 			<div className="mt-5 grid gap-4">
 				{values.companyAssignments.map((assignment) => {
@@ -174,6 +195,41 @@ export function WorkspaceUserAssignmentsSection({
 									</button>
 								) : null}
 							</div>
+							{!isReadonly && isPartyLookupReady && availableParties[assignment.companyId] ? (
+								<div className="mt-4">
+									<label htmlFor={`workspace-user-party-${assignment.companyId}`} className="mb-1.5 block text-sm font-semibold text-darknavy">
+										Employee party
+									</label>
+									<select
+										id={`workspace-user-party-${assignment.companyId}`}
+										value={values.partyAssignments?.find((entry) => entry.companyId === assignment.companyId)?.partyId ?? ""}
+										onChange={(event) => onUpdatePartyAssignment(assignment.companyId, event.target.value)}
+										className={WorkspaceManagementFieldClassName}
+									>
+										<option value="">Create a new employee party</option>
+										{availableParties[assignment.companyId].parties.map((party) => (
+											<option key={party.id} value={party.id}>{party.name} ({party.code})</option>
+										))}
+									</select>
+									{availableParties[assignment.companyId].inputMode === "MANUAL" &&
+										!values.partyAssignments?.find((entry) => entry.companyId === assignment.companyId)?.partyId ? (
+										<div className="mt-3">
+											<label htmlFor={`workspace-user-party-code-${assignment.companyId}`} className="mb-1.5 block text-sm font-semibold text-darknavy">
+												Party code *
+											</label>
+											<input
+												id={`workspace-user-party-code-${assignment.companyId}`}
+												value={values.partyAssignments?.find((entry) => entry.companyId === assignment.companyId)?.partyCodeNo ?? ""}
+												onChange={(event) => onUpdatePartyCode(assignment.companyId, event.target.value)}
+												className={WorkspaceManagementFieldClassName}
+												maxLength={80}
+												required
+											/>
+										</div>
+									) : null}
+									<p className="mt-1 text-xs text-darknavy/60">Choose an existing unlinked party, or create an employee party when the user is saved.</p>
+								</div>
+							) : null}
 
 							<div className="mt-4 space-y-3">
 								{companyBranches.length === 0 ? (

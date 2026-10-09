@@ -35,8 +35,8 @@ export function AdvancesToSuppliersReportPreview({
           <ReportValue label="Party" value={`${page.values.partyName} (${page.values.partyCode})`} />
           <ReportValue label="Document Date" value={formatDate(page.values.documentDate)} />
           <ReportValue label="PO Reference" value={page.values.poReference} />
-          <ReportValue label="Default Account" value={`${page.values.accountTitle} (${page.values.accountCode})`} />
-          <ReportValue label="Total PO Amount" value={formatCurrency(totalPoAmount)} />
+          <ReportValue label="Disbursement Type" value={page.values.disbursementType} />
+          <ReportValue label="Basis Amount" value={formatCurrency(totalPoAmount)} />
           <ReportValue label="Advance Payment Type" value={page.values.advancePaymentType || "Percentage"} />
           <ReportValue label="Advance Payment (%)" value={`${page.values.advancePaymentPercentage || "0.00"}%`} />
           <ReportValue label="Amount of Advance Payment" value={formatCurrency(amount)} />

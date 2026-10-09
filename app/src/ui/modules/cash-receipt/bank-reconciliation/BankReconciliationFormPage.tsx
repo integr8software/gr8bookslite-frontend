@@ -20,7 +20,7 @@ import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/ModuleHeader";
+} from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { BankReconciliationCheckingTable } from "@/app/src/ui/modules/cash-receipt/bank-reconciliation/BankReconciliationCheckingTable";
 import { BankReconciliationNotFound } from "@/app/src/ui/modules/cash-receipt/bank-reconciliation/BankReconciliationNotFound";
 import { isActiveStatus } from "@/app/src/utils/status.util";

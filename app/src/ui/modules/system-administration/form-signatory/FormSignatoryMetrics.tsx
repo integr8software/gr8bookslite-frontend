@@ -1,5 +1,5 @@
 import { FileSignature, Save, Signature } from "lucide-react";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 type FormSignatoryMetricsProps = {
 	eSignatureCount: number;

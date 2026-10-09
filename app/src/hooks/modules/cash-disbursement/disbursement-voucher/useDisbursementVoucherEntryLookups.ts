@@ -12,12 +12,14 @@ import {
   PurchaseTaxTypeEwt,
   PurchaseTaxTypeInputVat,
   PurchaseTaxTypeVat,
-  createEwtOptionsFromDefaultAccounts,
-  createVatOptionsFromDefaultAccounts,
+  createEwtTaxIdOptionsFromDefaultAccounts,
+  createVatTaxIdOptionsFromDefaultAccounts,
 } from "@/app/src/data/shared/tax/TaxData";
 import { FetchChartAccountsTree } from "@/app/src/services/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsApi";
 import { ChartsOfAccountsQueryKeys } from "@/app/src/services/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsQueryKeys";
-import { useDisbursementTypeLookup } from "@/app/src/hooks/modules/financial-maintenance/disbursement-type/useDisbursementTypeLookup";
+import { DisbursementVoucherQueryKeys } from "@/app/src/services/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherQueryKeys";
+import { fetchJournalVoucherMaintenanceTypes } from "@/app/src/services/modules/general-journal/journal-voucher/JournalVoucherService";
+import { createPaymentVoucherMaintenanceTypeAccountOptions } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherMaintenanceTypeData";
 import { useResponsibilityCenterLookup } from "@/app/src/hooks/modules/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
 import { useAlphanumericTaxCodes } from "@/app/src/hooks/shared/tax/useAlphanumericTaxCodeOptions";
 import { useTaxDefaultAccountOptionGroups } from "@/app/src/hooks/shared/tax/useTaxOptions";
@@ -28,7 +30,6 @@ import type {
   DisbursementVoucherPartyDropdownOption,
 } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { ChartAccount } from "@/app/src/types/modules/financial-maintenance/charts-of-accounts/ChartsOfAccountsTypes";
-import type { DisbursementTypeLookupOption } from "@/app/src/types/modules/financial-maintenance/disbursement-type/DisbursementTypeLookupTypes";
 import type { ResponsibilityCenterLookupOption } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterLookupTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 
@@ -53,31 +54,37 @@ export function useDisbursementVoucherEntryLookups({
     queryFn: FetchChartAccountsTree,
     staleTime: 60_000,
   });
-  const disbursementTypeLookup = useDisbursementTypeLookup({}, { enabled: activeCompanyId !== null });
+  const maintenanceTypesQuery = useQuery({
+    queryKey: DisbursementVoucherQueryKeys.voucherMaintenanceTypes(activeCompanyId),
+    queryFn: fetchJournalVoucherMaintenanceTypes,
+    enabled: activeCompanyId !== null,
+  });
   const responsibilityCenterLookup = useResponsibilityCenterLookup({}, { enabled: activeCompanyId !== null });
   const taxCodesQuery = useAlphanumericTaxCodes();
   const taxDefaultAccountOptionsQuery = useTaxDefaultAccountOptionGroups();
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(
     () =>
-      createVatOptionsFromDefaultAccounts(
+      createVatTaxIdOptionsFromDefaultAccounts(
         taxDefaultAccountOptionsQuery.data?.find((group) => group.classification === "input-purchases")?.options ?? [],
       ),
     [taxDefaultAccountOptionsQuery.data],
   );
   const ewtOptions = useMemo(
     () =>
-      createEwtOptionsFromDefaultAccounts(
-        taxDefaultAccountOptionsQuery.data?.find((group) => group.classification === "purchase-ewt")?.options ?? [],
+      createEwtTaxIdOptionsFromDefaultAccounts(
+        (taxDefaultAccountOptionsQuery.data?.find((group) => group.classification === "purchase-ewt")?.options ?? []).filter(
+          (option) => taxCodes.some((tax) => tax.sourceKey === option.sourceKey && (tax.taxType === PurchaseTaxTypeEwt || tax.taxType === PurchaseTaxTypeCwt)),
+        ),
       ),
-    [taxDefaultAccountOptionsQuery.data],
+    [taxCodes, taxDefaultAccountOptionsQuery.data],
   );
 
   const liveChartAccounts = useMemo(() => createSpecificChartAccountOptions(chartAccountsQuery.data ?? []), [chartAccountsQuery.data]);
   const chartAccounts = useMemo(() => createAccountingChartAccountOptions(entries, liveChartAccounts), [entries, liveChartAccounts]);
-  const expenseAccounts = useMemo(
-    () => createDisbursementTypeAccountOptions(disbursementTypeLookup.data ?? []),
-    [disbursementTypeLookup.data],
+  const disbursementAccounts = useMemo(
+    () => createPaymentVoucherMaintenanceTypeAccountOptions(maintenanceTypesQuery.data ?? []),
+    [maintenanceTypesQuery.data],
   );
   const expenseRows = useMemo(() => entries.filter((entry) => !isGeneratedAccountingEntry(entry)), [entries]);
 
@@ -149,7 +156,7 @@ export function useDisbursementVoucherEntryLookups({
     void chartAccountsQuery.refetch();
   };
   const handleDisbursementTypeLookupOpen = () => {
-    void disbursementTypeLookup.refetch();
+    void maintenanceTypesQuery.refetch();
   };
   const handleResponsibilityCenterLookupOpen = () => {
     void responsibilityCenterLookup.refetch();
@@ -162,7 +169,7 @@ export function useDisbursementVoucherEntryLookups({
   return {
     chartAccounts,
     ewtOptions,
-    expenseAccounts,
+    disbursementAccounts,
     expenseRows,
     handleAccountTitleLookupOpen,
     handleDisbursementTypeLookupOpen,
@@ -223,29 +230,6 @@ function createSpecificChartAccountOptions(accounts: ChartAccount[]): ModuleChar
       ...childOptions,
     ];
   });
-}
-
-function createDisbursementTypeAccountOptions(options: DisbursementTypeLookupOption[]): ModuleChartAccount[] {
-  return options
-    .filter((option) => option.status === "ACTIVE" && option.type === "EXPENSE" && option.chartAccountId && option.accountCode)
-    .map((option) => {
-      const disbursementTypeName = option.defaultAccountName.trim();
-      const accountTitle = (option.accountTitle ?? "").trim();
-
-      return {
-        accountCategory: option.accountNature ?? option.type,
-        accountName: disbursementTypeName,
-        accountNumber: option.accountCode ?? "",
-        accountType: "",
-        accountTitle: accountTitle || disbursementTypeName,
-        description: accountTitle.toLowerCase() !== disbursementTypeName.toLowerCase() ? accountTitle : "",
-        id: option.chartAccountId ?? option.id,
-        normalBalance: option.accountNature === "CREDIT" ? "Credit" : "Debit",
-        statementGroup: "Income Statement",
-        statementSection: option.accountNature ?? "Default Account Expense",
-        status: "Active",
-      };
-    });
 }
 
 function createResponsibilityCenterOptions(

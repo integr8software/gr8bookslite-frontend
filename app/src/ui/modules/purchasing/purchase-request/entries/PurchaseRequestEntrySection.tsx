@@ -12,10 +12,7 @@ import type {
 import type { ItemRecord } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
 import type { ResponsibilityCenter } from "@/app/src/types/modules/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
 import type { ServiceMaintenanceOptionResponseDto } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
-import type {
-  PurchasingAccountingColumnId,
-  PurchasingEntryTab,
-} from "@/app/src/types/modules/purchasing/PurchasingAccountingTypes";
+import type { PurchasingAccountingColumnId, PurchasingEntryTab } from "@/app/src/types/modules/purchasing/PurchasingAccountingTypes";
 import {
   ModuleDataEntry,
   type ModuleDataEntryClearAction,
@@ -31,6 +28,7 @@ import {
 } from "@/app/src/ui/modules/purchasing/shared/PurchasingAccountingEntryColumns";
 
 type PurchaseRequestEntrySectionProps = {
+  tab?: PurchasingEntryTab;
   accountingRows: PurchaseRequestAccountingEntry[];
   defaultResponsibilityCenter?: { id: string; name: string };
   error?: string;
@@ -45,6 +43,7 @@ type PurchaseRequestEntrySectionProps = {
 };
 
 export function PurchaseRequestEntrySection({
+  tab = "details",
   accountingRows,
   defaultResponsibilityCenter,
   error,
@@ -57,29 +56,20 @@ export function PurchaseRequestEntrySection({
   onRowsChange,
   rows,
 }: PurchaseRequestEntrySectionProps) {
-  const [activeTab] = useState<PurchasingEntryTab>("details");
-  const [visibleAccountingColumnIds, setVisibleAccountingColumnIds] = useState<
-    PurchasingAccountingColumnId[]
-  >([...PurchasingAccountingDefaultVisibleColumnIds]);
+  const activeTab = tab;
+  const [visibleAccountingColumnIds, setVisibleAccountingColumnIds] = useState<PurchasingAccountingColumnId[]>([
+    ...PurchasingAccountingDefaultVisibleColumnIds,
+  ]);
   const isServices = purchaseType?.toLowerCase() === "services";
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<PurchaseRequestItem>) => {
-      onRowsChange(
-        rows.map((row) => (row.id === rowId ? normalizeEntry({ ...row, ...updates }) : row)),
-      );
+      onRowsChange(rows.map((row) => (row.id === rowId ? normalizeEntry({ ...row, ...updates }) : row)));
     },
     [onRowsChange, rows],
   );
   const updateAccountingEntry = useCallback(
-    (
-      rowId: string,
-      updates: Partial<Omit<PurchaseRequestAccountingEntry, "id">>,
-    ) => {
-      onAccountingRowsChange(
-        accountingRows.map((row) =>
-          row.id === rowId ? { ...row, ...updates } : row,
-        ),
-      );
+    (rowId: string, updates: Partial<Omit<PurchaseRequestAccountingEntry, "id">>) => {
+      onAccountingRowsChange(accountingRows.map((row) => (row.id === rowId ? { ...row, ...updates } : row)));
     },
     [accountingRows, onAccountingRowsChange],
   );
@@ -95,19 +85,13 @@ export function PurchaseRequestEntrySection({
       ),
     [isReadonly, itemDescriptionOptions, purchaseType, responsibilityCenters, serviceDescriptionOptions, updateEntry],
   );
-  const totalCost = useMemo(
-    () => rows.reduce((total, row) => total + (Number(row.quantity) || 0) * (Number(row.cost) || 0), 0),
-    [rows],
-  );
+  const totalCost = useMemo(() => rows.reduce((total, row) => total + (Number(row.quantity) || 0) * (Number(row.cost) || 0), 0), [rows]);
   const accountingColumns = useMemo(
     () => createPurchasingAccountingEntryColumns(isReadonly, updateAccountingEntry),
     [isReadonly, updateAccountingEntry],
   );
   const visibleAccountingColumns = useMemo(
-    () =>
-      accountingColumns.filter((column) =>
-        visibleAccountingColumnIds.includes(column.id as PurchasingAccountingColumnId),
-      ),
+    () => accountingColumns.filter((column) => visibleAccountingColumnIds.includes(column.id as PurchasingAccountingColumnId)),
     [accountingColumns, visibleAccountingColumnIds],
   );
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
@@ -126,11 +110,9 @@ export function PurchaseRequestEntrySection({
   if (activeTab === "accounting") {
     return (
       <ModuleDataEntry
+        isSquare
         columns={visibleAccountingColumns}
-        columnOptions={createAccountingColumnOptions(
-          accountingColumns,
-          visibleAccountingColumnIds,
-        )}
+        columnOptions={createAccountingColumnOptions(accountingColumns, visibleAccountingColumnIds)}
         description=""
         emptyRowLabel="accounting entry"
         error={error}
@@ -141,61 +123,25 @@ export function PurchaseRequestEntrySection({
         summaryCells={createAccountingSummaryCells(accountingRows)}
         title="Accounting Entries"
         onAddRows={(count) =>
-          onAccountingRowsChange([
-            ...accountingRows,
-            ...Array.from({ length: count }, () =>
-              createBlankPurchaseRequestAccountingEntry(),
-            ),
-          ])
+          onAccountingRowsChange([...accountingRows, ...Array.from({ length: count }, () => createBlankPurchaseRequestAccountingEntry())])
         }
         onAutoColumnWidth={() => undefined}
         onClearRows={(action) =>
-          onAccountingRowsChange(
-            clearAccountingRows(
-              accountingRows,
-              action,
-              createBlankPurchaseRequestAccountingEntry,
-            ),
-          )
+          onAccountingRowsChange(clearAccountingRows(accountingRows, action, createBlankPurchaseRequestAccountingEntry))
         }
         onDuplicateRow={(rowId) =>
-          onAccountingRowsChange(
-            duplicateEntryRow(accountingRows, rowId, () =>
-              createBlankPurchaseRequestAccountingEntry().id,
-            ),
-          )
+          onAccountingRowsChange(duplicateEntryRow(accountingRows, rowId, () => createBlankPurchaseRequestAccountingEntry().id))
         }
         onFitColumnWidth={() => undefined}
         onImport={() => undefined}
         onInsertRow={(rowId, position) =>
-          onAccountingRowsChange(
-            insertEntryRow(
-              accountingRows,
-              rowId,
-              position,
-              createBlankPurchaseRequestAccountingEntry,
-            ),
-          )
+          onAccountingRowsChange(insertEntryRow(accountingRows, rowId, position, createBlankPurchaseRequestAccountingEntry))
         }
-        onMoveRow={(fromRowId, toRowId) =>
-          onAccountingRowsChange(moveEntryRow(accountingRows, fromRowId, toRowId))
-        }
-        onRemoveRow={(rowId) =>
-          onAccountingRowsChange(
-            removeEntryRow(
-              accountingRows,
-              rowId,
-              createBlankPurchaseRequestAccountingEntry,
-            ),
-          )
-        }
+        onMoveRow={(fromRowId, toRowId) => onAccountingRowsChange(moveEntryRow(accountingRows, fromRowId, toRowId))}
+        onRemoveRow={(rowId) => onAccountingRowsChange(removeEntryRow(accountingRows, rowId, createBlankPurchaseRequestAccountingEntry))}
         onToggleColumnVisibility={(columnId, isVisible) =>
           setVisibleAccountingColumnIds((current) =>
-            toggleAccountingColumnVisibility(
-              current,
-              columnId as PurchasingAccountingColumnId,
-              isVisible,
-            ),
+            toggleAccountingColumnVisibility(current, columnId as PurchasingAccountingColumnId, isVisible),
           )
         }
         onUpdateColumnHeader={() => undefined}
@@ -205,12 +151,7 @@ export function PurchaseRequestEntrySection({
   }
 
   function addRows(count: number) {
-    onRowsChange([
-      ...rows,
-      ...Array.from({ length: count }, () =>
-        createBlankPurchaseRequestItem(defaultResponsibilityCenter),
-      ),
-    ]);
+    onRowsChange([...rows, ...Array.from({ length: count }, () => createBlankPurchaseRequestItem(defaultResponsibilityCenter))]);
   }
 
   function clearRows(action: ModuleDataEntryClearAction) {
@@ -244,11 +185,7 @@ export function PurchaseRequestEntrySection({
     if (rowIndex < 0) return;
 
     const nextRows = [...rows];
-    nextRows.splice(
-      position === "above" ? rowIndex : rowIndex + 1,
-      0,
-      createBlankPurchaseRequestItem(defaultResponsibilityCenter),
-    );
+    nextRows.splice(position === "above" ? rowIndex : rowIndex + 1, 0, createBlankPurchaseRequestItem(defaultResponsibilityCenter));
     onRowsChange(nextRows);
   }
 
@@ -269,23 +206,19 @@ export function PurchaseRequestEntrySection({
 
   function removeRow(rowId: string) {
     const nextRows = rows.filter((row) => row.id !== rowId);
-    onRowsChange(
-      nextRows.length > 0
-        ? nextRows
-        : [createBlankPurchaseRequestItem(defaultResponsibilityCenter)],
-    );
+    onRowsChange(nextRows.length > 0 ? nextRows : [createBlankPurchaseRequestItem(defaultResponsibilityCenter)]);
   }
 
   return (
     <ModuleDataEntry
+      isSquare
+      stickySummaryRow
       columns={columns}
       columnOptions={columnOptions}
       description=""
-      emptyRowLabel="purchase request line"
+      emptyRowLabel="purchase request row"
       error={error}
-      exportOptions={[
-        ...EntryExportOptions,
-      ]}
+      exportOptions={[...EntryExportOptions]}
       isDraggable
       isReadonly={isReadonly}
       rows={rows}
@@ -314,9 +247,7 @@ function createAccountingColumnOptions(
 ): ModuleDataEntryColumnOption[] {
   return columns.map((column) => ({
     id: column.id,
-    isHideable: !PurchasingAccountingProtectedColumnIds.has(
-      column.id as PurchasingAccountingColumnId,
-    ),
+    isHideable: !PurchasingAccountingProtectedColumnIds.has(column.id as PurchasingAccountingColumnId),
     isVisible: visibleColumnIds.includes(column.id as PurchasingAccountingColumnId),
     label: column.header,
     width: column.width,
@@ -360,10 +291,7 @@ function clearAccountingRows(
   return nextRows.length > 0 ? nextRows : [createFallbackRow()];
 }
 
-function shouldClearAccountingEntry(
-  entry: PurchaseRequestAccountingEntry,
-  action: Exclude<ModuleDataEntryClearAction, "all">,
-) {
+function shouldClearAccountingEntry(entry: PurchaseRequestAccountingEntry, action: Exclude<ModuleDataEntryClearAction, "all">) {
   const hasData =
     entry.accountCode.trim() !== "" ||
     entry.accountTitle.trim() !== "" ||
@@ -382,11 +310,7 @@ function shouldClearAccountingEntry(
   return !hasData;
 }
 
-function duplicateEntryRow<TRow extends { id: string }>(
-  rows: TRow[],
-  rowId: string,
-  createId: () => string,
-) {
+function duplicateEntryRow<TRow extends { id: string }>(rows: TRow[], rowId: string, createId: () => string) {
   const rowIndex = rows.findIndex((row) => row.id === rowId);
   const row = rows[rowIndex];
   if (!row) return rows;
@@ -395,25 +319,15 @@ function duplicateEntryRow<TRow extends { id: string }>(
   return nextRows;
 }
 
-function insertEntryRow<TRow extends { id: string }>(
-  rows: TRow[],
-  rowId: string,
-  position: "above" | "below",
-  createRow: () => TRow,
-) {
+function insertEntryRow<TRow extends { id: string }>(rows: TRow[], rowId: string, position: "above" | "below", createRow: () => TRow) {
   const rowIndex = rows.findIndex((row) => row.id === rowId);
-  const insertIndex =
-    rowIndex < 0 ? rows.length : rowIndex + (position === "below" ? 1 : 0);
+  const insertIndex = rowIndex < 0 ? rows.length : rowIndex + (position === "below" ? 1 : 0);
   const nextRows = [...rows];
   nextRows.splice(insertIndex, 0, createRow());
   return nextRows;
 }
 
-function moveEntryRow<TRow extends { id: string }>(
-  rows: TRow[],
-  fromRowId: string,
-  toRowId: string,
-) {
+function moveEntryRow<TRow extends { id: string }>(rows: TRow[], fromRowId: string, toRowId: string) {
   const fromIndex = rows.findIndex((row) => row.id === fromRowId);
   const toIndex = rows.findIndex((row) => row.id === toRowId);
   if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return rows;
@@ -424,11 +338,7 @@ function moveEntryRow<TRow extends { id: string }>(
   return nextRows;
 }
 
-function removeEntryRow<TRow extends { id: string }>(
-  rows: TRow[],
-  rowId: string,
-  createFallbackRow: () => TRow,
-) {
+function removeEntryRow<TRow extends { id: string }>(rows: TRow[], rowId: string, createFallbackRow: () => TRow) {
   const nextRows = rows.filter((row) => row.id !== rowId);
   return nextRows.length > 0 ? nextRows : [createFallbackRow()];
 }
@@ -439,9 +349,7 @@ const EntryExportOptions = [
   { id: "pdf", label: "PDF", onSelect: () => undefined },
 ] satisfies ModuleDataEntryExportOption[];
 
-function createBlankPurchaseRequestItem(
-  defaultResponsibilityCenter?: { id: string; name: string },
-): PurchaseRequestItem {
+function createBlankPurchaseRequestItem(defaultResponsibilityCenter?: { id: string; name: string }): PurchaseRequestItem {
   return {
     ...emptyPurchaseRequestItem,
     id: createPurchaseRequestId("item"),
@@ -458,11 +366,7 @@ function normalizeEntry(entry: PurchaseRequestItem): PurchaseRequestItem {
   };
 }
 
-function shouldClearEntry(
-  entry: PurchaseRequestItem,
-  action: Exclude<ModuleDataEntryClearAction, "all">,
-  isServices = false,
-) {
+function shouldClearEntry(entry: PurchaseRequestItem, action: Exclude<ModuleDataEntryClearAction, "all">, isServices = false) {
   const hasData = purchaseRequestEntryHasData(entry);
 
   if (action === "with-data") {

@@ -9,7 +9,7 @@ export type ModuleDataEntryDisplayColumn<TRow> = ModuleDataEntryColumn<TRow> & {
 };
 
 export const moduleDataEntryRowHeaderClassName =
-	"app-theme-field-readonly w-[5rem] min-w-[5rem] border px-2 py-1 text-center text-xs font-semibold";
+	"app-theme-field-readonly w-[4rem] min-w-[4rem] border px-2 py-0 text-center text-xs font-semibold";
 
 export const moduleDataEntryCellClassName =
 	"app-theme-field border p-0 align-middle";
@@ -151,24 +151,25 @@ function parseClipboardCsvRows(text: string) {
 
 const MinimumDataEntryColumnWidth = 112;
 
-export function clampColumnWidth(width: number) {
+export function clampColumnWidth(width: number, minimumWidth = MinimumDataEntryColumnWidth) {
 	return Math.min(
 		800,
 		Math.max(
-			MinimumDataEntryColumnWidth,
-			Math.round(width || MinimumDataEntryColumnWidth),
+			minimumWidth,
+			Math.round(width || minimumWidth),
 		),
 	);
 }
 
 export function createColumnWidthStyle(
 	width?: number,
+	preserveWidth = false,
 ): CSSProperties | undefined {
 	if (!width) {
 		return undefined;
 	}
 
-	const pixelWidth = `${clampColumnWidth(width)}px`;
+	const pixelWidth = `${preserveWidth ? width : clampColumnWidth(width)}px`;
 
 	return {
 		maxWidth: pixelWidth,

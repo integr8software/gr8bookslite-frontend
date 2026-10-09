@@ -2,7 +2,37 @@ import type { PurchaseRequestStatus } from "@/app/src/types/modules/purchasing/p
 
 export const PurchaseRequestHref = "/purchasing/purchase-request";
 
+export const PurchaseRequestWorkflowQueryParams = {
+  apvId: "workflowApvId",
+  apvNo: "workflowApvNo",
+  dvId: "workflowDvId",
+  dvNo: "workflowDvNo",
+  purchaseOrderNo: "workflowPurchaseOrderNo",
+  purchaseRequestNo: "workflowPurchaseRequestNo",
+} as const;
+
+export const PurchaseRequestDownstreamWorkflowQueryParamKeys = [
+  PurchaseRequestWorkflowQueryParams.apvId,
+  PurchaseRequestWorkflowQueryParams.apvNo,
+  PurchaseRequestWorkflowQueryParams.dvId,
+  PurchaseRequestWorkflowQueryParams.dvNo,
+] as const;
+
+export const PurchaseRequestWorkflowQueryParamKeys = [
+  PurchaseRequestWorkflowQueryParams.purchaseOrderNo,
+  ...PurchaseRequestDownstreamWorkflowQueryParamKeys,
+] as const;
+
 export const PurchaseRequestTablePaginationStorageKey = "purchasing.purchase-request";
+
+export const PurchaseRequestStatusFilterOptions = [
+  { label: "All", value: "all" },
+  { label: "Draft", value: "Draft" },
+  { label: "For Approval", value: "For Approval" },
+  { label: "Posted", value: "Posted" },
+  { label: "Disapproved", value: "Disapproved" },
+  { label: "Cancelled", value: "Cancelled" },
+] as const;
 
 export const PurchaseRequestTypeOptions = ["Goods", "Services", "Assets"] as const;
 
@@ -33,4 +63,3 @@ export const PurchaseRequestResponsibilityCenterLabel = "Responsibility Center";
 export const PurchaseRequestResponsibilityCenterPlaceholder = "Select Responsibility Center";
 export const PurchaseRequestResponsibilityCenterSearchPlaceholder = "Search Responsibility Center";
 export const PurchaseRequestAddResponsibilityCenterLabel = "Add Responsibility Center";
-

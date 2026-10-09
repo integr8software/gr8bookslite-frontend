@@ -1,6 +1,6 @@
 import { CheckCircle2, CirclePause, ShieldCheck, Users } from "lucide-react";
 import type { WarehouseModuleRecord } from "@/app/src/types/modules/warehouse-management/warehouses/WarehouseModuleTypes";
-import { ModuleStatisticCards } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 type WarehouseAccessStatisticCardsProps = {
 	isLoading: boolean;

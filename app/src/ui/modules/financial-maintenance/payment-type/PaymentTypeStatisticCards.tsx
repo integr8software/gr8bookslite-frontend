@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { CreditCard, Landmark, ReceiptText, WalletCards } from "lucide-react";
 import type { PaymentTypeStatisticCardsProps } from "@/app/src/types/modules/financial-maintenance/payment-type/PaymentTypeTypes";
-import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/ModuleStatisticCards";
+import { ModuleStatisticCards, type ModuleStatisticCardItem } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 
 export function PaymentTypeStatisticCards({ isLoading, statistics }: PaymentTypeStatisticCardsProps) {
   const statisticCards = useMemo<ModuleStatisticCardItem[]>(
@@ -39,5 +39,5 @@ export function PaymentTypeStatisticCards({ isLoading, statistics }: PaymentType
     [statistics],
   );
 
-  return <ModuleStatisticCards items={statisticCards} isLoading={isLoading} className="xl:grid-cols-4" />;
+  return <ModuleStatisticCards compact items={statisticCards} isLoading={isLoading} className="!gap-3 xl:grid-cols-4" />;
 }

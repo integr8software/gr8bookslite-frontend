@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import {
   calculateDeliveryReceiptTotalQuantity,
   createBlankDeliveryReceiptAccountingEntry,
@@ -19,7 +19,6 @@ import {
   type ModuleDataEntryExportOption,
 } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
 import { AccountingEntryTable } from "@/app/src/ui/shared/accounting-entry/AccountingEntryTable";
-import { DeliveryReceiptEntryTabs } from "@/app/src/ui/modules/inventory/delivery-receipt/entries/DeliveryReceiptEntryTabs";
 import { createDeliveryReceiptLineColumns } from "@/app/src/ui/modules/inventory/delivery-receipt/entries/DeliveryReceiptLineColumns";
 import {
   clearDeliveryReceiptLines,
@@ -32,6 +31,7 @@ import {
 
 type DeliveryReceiptEntrySectionProps = {
   accountingRows: DeliveryReceiptAccountingEntry[];
+  entryView: DeliveryReceiptEntryTab;
   isReadonly: boolean;
   rows: DeliveryReceiptLineEntry[];
   onAccountingRowsChange: (rows: DeliveryReceiptAccountingEntry[]) => void;
@@ -40,12 +40,12 @@ type DeliveryReceiptEntrySectionProps = {
 
 export function DeliveryReceiptEntrySection({
   accountingRows,
+  entryView,
   isReadonly,
   onAccountingRowsChange,
   onRowsChange,
   rows,
 }: DeliveryReceiptEntrySectionProps) {
-  const [activeTab, setActiveTab] = useState<DeliveryReceiptEntryTab>("delivery");
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<DeliveryReceiptLineEntry>) => {
       onRowsChange(rows.map((row) => (row.id === rowId ? { ...row, ...updates } : row)));
@@ -70,7 +70,7 @@ export function DeliveryReceiptEntrySection({
     [columns],
   );
 
-  if (activeTab === "accounting") {
+  if (entryView === "accounting") {
     return (
       <AccountingEntryTable
         createBlankRow={createBlankDeliveryReceiptAccountingEntry}
@@ -84,7 +84,7 @@ export function DeliveryReceiptEntrySection({
         isReadonly={isReadonly}
         readOnlyFields={["partyCode"]}
         rows={accountingRows}
-        title={<DeliveryReceiptEntryTabs activeTab={activeTab} onTabChange={setActiveTab} />}
+        title="Accounting Entries"
         onFieldChange={(_row, columnId, value) => {
           if (columnId !== "partyName") return undefined;
 
@@ -120,7 +120,7 @@ export function DeliveryReceiptEntrySection({
       summaryCells={{
         quantity: formatDeliveryReceiptQuantity(totalQuantity),
       }}
-      title={<DeliveryReceiptEntryTabs activeTab={activeTab} onTabChange={setActiveTab} />}
+      title="Delivery Details"
       onAddRows={addRows}
       onAutoColumnWidth={() => undefined}
       onClearRows={(action: ModuleDataEntryClearAction) => onRowsChange(clearDeliveryReceiptLines(rows, action))}

@@ -9,8 +9,12 @@ import {
   getSalesQuotationItemVatAmount,
 } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
 import type { SalesQuotationItem } from "@/app/src/types/modules/sales/sales-quotation/SalesQuotationTypes";
+import type { ItemRecord } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
+import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
+import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { MoneyNumberField } from "@/app/src/ui/shared/money/MoneyNumberField";
 import type { ModuleDataEntryColumn } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
+import { ModuleDataEntryReadonlyCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryReadonlyCell";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 
 const AmountColumnKind = "amount";
@@ -34,6 +38,7 @@ type SalesQuotationEntryUpdater = (rowId: string, updates: Partial<SalesQuotatio
 export function createSalesQuotationLineColumns(
   isReadonly: boolean,
   onUpdateEntry: SalesQuotationEntryUpdater,
+  itemOptions: ItemRecord[] = [],
 ): ModuleDataEntryColumn<SalesQuotationItem>[] {
   return SalesQuotationEntryColumnConfigs.map((column) => ({
     header: column.header,
@@ -46,6 +51,7 @@ export function createSalesQuotationLineColumns(
         fieldId={context.fieldId}
         fieldName={context.fieldName}
         isReadonly={isReadonly}
+        itemOptions={itemOptions}
         row={row}
         onUpdateEntry={onUpdateEntry}
       />
@@ -58,6 +64,7 @@ function SalesQuotationEntryCell({
   fieldId,
   fieldName,
   isReadonly,
+  itemOptions,
   onUpdateEntry,
   row,
 }: {
@@ -65,34 +72,66 @@ function SalesQuotationEntryCell({
   fieldId: string;
   fieldName: string;
   isReadonly: boolean;
+  itemOptions: ItemRecord[];
   onUpdateEntry: SalesQuotationEntryUpdater;
   row: SalesQuotationItem;
 }) {
   if (column.id === "grossAmount") {
     return (
-      <div className={entryCellDisplayClassName("text-right tabular-nums")}>
-        {formatSalesQuotationCurrency(getSalesQuotationItemAmount(row))}
-      </div>
+      <ModuleDataEntryReadonlyCell align="right" value={formatSalesQuotationCurrency(getSalesQuotationItemAmount(row))} />
     );
   }
 
   if (column.id === "netAmount") {
     return (
-      <div className={entryCellDisplayClassName("justify-end tabular-nums")}>
-        {formatSalesQuotationCurrency(getSalesQuotationItemNetAmount(row))}
-      </div>
+      <ModuleDataEntryReadonlyCell align="right" value={formatSalesQuotationCurrency(getSalesQuotationItemNetAmount(row))} />
     );
   }
 
   if (column.id === "vatAmount") {
     return (
-      <div className={entryCellDisplayClassName("justify-end tabular-nums")}>
-        {formatSalesQuotationCurrency(getSalesQuotationItemVatAmount(row))}
-      </div>
+      <ModuleDataEntryReadonlyCell align="right" value={formatSalesQuotationCurrency(getSalesQuotationItemVatAmount(row))} />
     );
   }
 
   const value = String(row[column.id] ?? "");
+
+  if (column.id === "itemName") {
+    const selectedItem = itemOptions.find(
+      (item) => item.id === row.itemId || item.code === row.itemCode || item.name.trim().toLowerCase() === row.itemName.trim().toLowerCase(),
+    );
+    const options: AppAdvancedDropdownOption[] = itemOptions.map((item) => ({
+      label: `${item.code} · ${item.name}`,
+      name: item.name,
+      value: item.id,
+    }));
+    const selectedValue = selectedItem?.id ?? value;
+
+    if (value && !options.some((option) => option.value === selectedValue)) {
+      options.unshift({ label: value, name: value, value: selectedValue });
+    }
+
+    return (
+      <AppAdvancedDropdown
+        id={fieldId}
+        name={fieldName}
+        value={selectedValue}
+        readOnly={isReadonly}
+        options={options}
+        placeholder="Select item"
+        searchPlaceholder="Search item code or name"
+        className={entryDropdownClassName()}
+        onChange={(nextValue) => {
+          const item = itemOptions.find((option) => option.id === String(nextValue));
+          onUpdateEntry(row.id, item ? getSalesQuotationItemUpdates(item) : clearSalesQuotationItemSelection());
+        }}
+      />
+    );
+  }
+
+  if (["itemCode", "barcode", "itemCategory"].includes(column.id)) {
+    return <ModuleDataEntryReadonlyCell value={value} />;
+  }
 
   if (column.kind === SelectColumnKind) {
     return (
@@ -146,8 +185,34 @@ function entryCellControlClassName(extraClassName?: string) {
   );
 }
 
-function entryCellDisplayClassName(extraClassName?: string) {
-  return joinClasses("flex h-10 w-full items-center px-3 text-sm font-semibold text-darknavy", extraClassName);
+function entryDropdownClassName() {
+  return "[&_.app-advanced-dropdown-control]:h-10 [&_.app-advanced-dropdown-control]:rounded-none [&_.app-advanced-dropdown-control]:border-0 [&_.app-advanced-dropdown-control]:bg-transparent [&_.app-advanced-dropdown-control]:px-3 [&_.app-advanced-dropdown-control]:shadow-none [&_.app-advanced-dropdown-control]:focus:ring-2 [&_.app-advanced-dropdown-control]:focus:ring-inset [&_.app-advanced-dropdown-control]:focus:ring-skyblue/35";
+}
+
+function getSalesQuotationItemUpdates(item: ItemRecord): Partial<SalesQuotationItem> {
+  return {
+    itemId: item.id,
+    itemCode: item.code,
+    barcode: item.barcode,
+    itemName: item.name,
+    itemCategory: item.category,
+    uom: item.uom || "PC",
+    itemPrice: item.sellingPrice,
+    responsibilityCenter: item.responsibilityCenter,
+  };
+}
+
+function clearSalesQuotationItemSelection(): Partial<SalesQuotationItem> {
+  return {
+    itemId: "",
+    itemCode: "",
+    barcode: "",
+    itemName: "",
+    itemCategory: "",
+    uom: "PC",
+    itemPrice: 0,
+    responsibilityCenter: "",
+  };
 }
 
 const SalesQuotationEntryColumnConfigs = [

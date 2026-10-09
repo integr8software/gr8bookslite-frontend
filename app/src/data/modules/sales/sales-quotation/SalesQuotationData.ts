@@ -1,4 +1,3 @@
-import { SalesQuotationStorageKey } from "@/app/src/constants/modules/sales/sales-quotation/SalesQuotationConstants";
 import { FormatTinNumber } from "@/app/src/data/shared/tax/TaxData";
 import type {
   SalesQuotationFormValues,
@@ -15,55 +14,9 @@ const DefaultSalesQuotationPrintHeader = {
   vatRegTin: "000-000-000-000",
 };
 
-export const salesQuotationSeedRecords: SalesQuotationRecord[] = [
-  {
-    id: "pr-000292",
-    ...DefaultSalesQuotationPrintHeader,
-    partyCode: "RMBT0001",
-    partyName: "RMBT Corporation-yes",
-    transNo: "000292",
-    prDate: "2026-03-24",
-    status: "Closed",
-    currency: "PHP",
-    exchangeRate: 1,
-    bomNo: "",
-    projectCode: "",
-    projectName: "",
-    partyAddress: "",
-    remarks: "",
-    forDepartment: "",
-    preparedBy: "",
-    preparedByLabel: "Prepared by",
-    preparedBySignatureFileName: "",
-    preparedBySignatureImageUrl: "",
-    approvedBy: "",
-    approvedByLabel: "Approved by",
-    approvedBySignatureFileName: "",
-    approvedBySignatureImageUrl: "",
-    items: [
-      {
-        id: "pr-000292-item-1",
-        itemCode: "IM0020",
-        barcode: "",
-        itemName: "Topcoat Matte",
-        itemCategory: "",
-        quantity: 10,
-        uom: "PC",
-        itemPrice: 102831,
-        vatAmount: 0,
-        ewtAmount: 0,
-        discountAmount: 0,
-        vatable: "False",
-        vatInclusive: "False",
-        vatType: "",
-        responsibilityCenter: "",
-      },
-    ],
-  },
-];
-
 export const emptySalesQuotationItem: SalesQuotationItem = {
   id: "draft-item",
+  itemId: "",
   itemCode: "",
   barcode: "",
   itemName: "",
@@ -118,7 +71,7 @@ export function createSalesQuotationFormValues(record?: SalesQuotationRecord): S
     ...DefaultSalesQuotationPrintHeader,
     partyCode: "",
     partyName: "",
-    transNo: createNextTransNo(salesQuotationSeedRecords),
+    transNo: "",
     prDate: new Date().toISOString().slice(0, 10),
     status: "Open",
     currency: "PHP",
@@ -251,29 +204,7 @@ export function formatSalesQuotationDate(value: string) {
   return `${month}/${day}/${year}`;
 }
 
-export function loadSalesQuotations() {
-  if (typeof window === "undefined") {
-    return salesQuotationSeedRecords;
-  }
-
-  try {
-    const stored = window.localStorage.getItem(SalesQuotationStorageKey);
-
-    if (!stored) {
-      return salesQuotationSeedRecords;
-    }
-
-    const parsed = JSON.parse(stored) as SalesQuotationRecord[];
-
-    const records = Array.isArray(parsed) && parsed.length > 0 ? parsed.map(normalizeSalesQuotationRecord) : salesQuotationSeedRecords;
-
-    return records;
-  } catch {
-    return salesQuotationSeedRecords;
-  }
-}
-
-function normalizeSalesQuotationRecord(record: SalesQuotationRecord): SalesQuotationRecord {
+export function normalizeSalesQuotationRecord(record: SalesQuotationRecord): SalesQuotationRecord {
   return {
     ...record,
     items: record.items.map((item) => {
@@ -298,25 +229,6 @@ function normalizeSalesQuotationRecord(record: SalesQuotationRecord): SalesQuota
       };
     }),
   };
-}
-
-export function saveSalesQuotations(records: SalesQuotationRecord[]) {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  window.localStorage.setItem(SalesQuotationStorageKey, JSON.stringify(records));
-}
-
-export function createNextTransNo(records: SalesQuotationRecord[]) {
-  const nextNumber =
-    records.reduce((highest, record) => {
-      const numeric = Number.parseInt(record.transNo, 10);
-
-      return Number.isFinite(numeric) ? Math.max(highest, numeric) : highest;
-    }, 291) + 1;
-
-  return nextNumber.toString().padStart(6, "0");
 }
 
 export function createSalesQuotationId(prefix: string) {

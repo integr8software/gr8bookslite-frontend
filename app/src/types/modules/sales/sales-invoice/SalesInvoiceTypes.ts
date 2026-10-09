@@ -109,6 +109,7 @@ export type SalesInvoiceTotals = {
 export type SalesInvoiceActionHeaderProps = {
   copyFromRecords: AppCopyFromRecord[];
   mode: SalesInvoiceActionMode;
+  recordId?: string;
   onCopyFromDeliveryReceipt: (recordIds: string[]) => void;
   values: SalesInvoiceFormValues;
   onPreview: () => void;

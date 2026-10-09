@@ -3,12 +3,15 @@ import type { FormSignatoryRow } from "@/app/src/types/modules/system-administra
 export type SalesQuotationStatus =
 	| "Draft"
 	| "Open"
+	| "For Approval"
 	| "Approved"
+	| "Disapproved"
 	| "Closed"
 	| "Cancelled";
 
 export type SalesQuotationItem = {
 	id: string;
+	itemId?: string;
 	itemCode: string;
 	barcode: string;
 	itemName: string;
@@ -27,6 +30,7 @@ export type SalesQuotationItem = {
 
 export type SalesQuotationRecord = {
 	id: string;
+	branchUnitId?: number;
 	companyAddress: string;
 	companyName: string;
 	logoFileName: string;

@@ -1,4 +1,4 @@
 export const SalesQuotationQueryKeys = {
-	requests: () => ["sales", "sales-quotation", "requests"] as const,
+	requests: (companyId?: number | null) => ["sales", "sales-quotation", "requests", companyId ?? null] as const,
 };
 

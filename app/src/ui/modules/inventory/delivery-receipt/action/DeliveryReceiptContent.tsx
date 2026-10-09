@@ -23,7 +23,7 @@ export function DeliveryReceiptDetailsForm({
 	values,
 }: DeliveryReceiptDetailsFormProps) {
 	return (
-		<section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
+		<div className="min-w-0 p-1">
 			{section === "customer" ? (
 				<DeliveryReceiptCustomerFields
 					isReadonly={isReadonly}
@@ -47,6 +47,6 @@ export function DeliveryReceiptDetailsForm({
 					}
 				/>
 			) : null}
-		</section>
+		</div>
 	);
 }

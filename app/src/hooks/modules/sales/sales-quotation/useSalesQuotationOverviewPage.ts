@@ -1,6 +1,7 @@
 "use client";
 
 import { useDeferredValue, useMemo, useState } from "react";
+import toast from "react-hot-toast";
 import {
   getCoreRowModel,
   getPaginationRowModel,
@@ -62,7 +63,7 @@ export function useSalesQuotationOverviewPage() {
   }, [amountRange, dateRange, deferredQuery, requests, statusFilter]);
   const columns = useMemo<ColumnDef<SalesQuotationRecord>[]>(
     () => [
-      createColumn("transNo", "PR No.", "w-[9rem]"),
+      createColumn("transNo", "SQ No.", "w-[9rem]"),
       createColumn("partyName", "Party", "w-[18rem]"),
       createColumn("prDate", "Date", "w-[10rem]"),
       createColumn("status", "Status", "w-[9rem]"),
@@ -111,17 +112,21 @@ export function useSalesQuotationOverviewPage() {
     table.setPageIndex(0);
   }
 
-  function handleConfirmDelete() {
+  async function handleConfirmDelete() {
     if (!pendingDeleteRequest) {
       return;
     }
 
-    deleteRequest(pendingDeleteRequest.id);
-    recordSalesQuotationAuditLog("DELETE", pendingDeleteRequest, {
-      branchId: activeBranchId,
-      branchName: activeBranchName,
-    });
-    setPendingDeleteRequest(null);
+    try {
+      await deleteRequest(pendingDeleteRequest.id);
+      recordSalesQuotationAuditLog("DELETE", pendingDeleteRequest, {
+        branchId: activeBranchId,
+        branchName: activeBranchName,
+      });
+      setPendingDeleteRequest(null);
+    } catch {
+      toast.error("Could not delete the sales quotation. Please try again.");
+    }
   }
 
   return {

@@ -26,6 +26,9 @@ import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 import { TransactionFileAttachmentFields } from "@/app/src/ui/shared/transaction-setup/TransactionFileAttachmentFields";
 import { SalesDocumentSupportSections } from "@/app/src/ui/modules/sales/shared/SalesDocumentSupportSections";
+import { DeliveryReceiptHref } from "@/app/src/constants/modules/inventory/delivery-receipt/DeliveryReceiptConstants";
+import { ModuleReferenceTable } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
+import { ModuleTransactionTracker } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionTracker";
 
 export function SalesInvoiceFormPage() {
   const params = useParams<{ recordId?: string }>();
@@ -35,7 +38,11 @@ export function SalesInvoiceFormPage() {
   const isReadonly = mode === "view";
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
-  const invoiceForm = useSalesInvoiceActionForm(mode, recordId, () => {
+  const invoiceForm = useSalesInvoiceActionForm(mode, recordId, (savedInvoice) => {
+    if (mode === "add") {
+      router.replace(`${SalesInvoiceHref}/view/${savedInvoice.id}`);
+      return;
+    }
     router.push(SalesInvoiceHref);
   });
   const { records: partyRecords } = usePartyManagementStore();
@@ -83,7 +90,7 @@ export function SalesInvoiceFormPage() {
   const deliveryReceiptCopyRecords = useMemo<AppCopyFromRecord[]>(
     () =>
       getInitialDeliveryReceipts()
-        .filter((receipt) => isDeliveryReceiptActiveStatus(receipt.status))
+        .filter((receipt) => receipt.status === "Posted" && isDeliveryReceiptActiveStatus(receipt.status))
         .map((receipt) => ({
           documentDate: receipt.documentDate,
           id: receipt.id,
@@ -117,10 +124,31 @@ export function SalesInvoiceFormPage() {
         <SalesInvoiceActionHeader
           copyFromRecords={deliveryReceiptCopyRecords}
           mode={mode}
+          recordId={recordId}
           onCopyFromDeliveryReceipt={invoiceForm.copyFromDeliveryReceipts}
           onPreview={() => setIsReportPreviewOpen(true)}
           values={invoiceForm.values}
           onSubmit={invoiceForm.submitInvoice}
+        />
+        <ModuleTransactionTracker
+          currentStep="SI"
+          steps={[
+            { code: "DR", label: "Delivery Receipt", documentNo: invoiceForm.values.drNo || undefined, href: DeliveryReceiptHref },
+            {
+              code: "SI",
+              label: "Sales Invoice",
+              documentNo: invoiceForm.values.transNo,
+              href: recordId ? `${SalesInvoiceHref}/view/${recordId}` : undefined,
+            },
+            {
+              code: "CR",
+              label: "Collection Receipt",
+              href:
+                invoiceForm.values.status === "Approved" && recordId
+                  ? `/cash-receipt/collection-receipt/add?source=sales-invoice&sourceId=${encodeURIComponent(recordId)}&sourceNo=${encodeURIComponent(invoiceForm.values.transNo)}`
+                  : undefined,
+            },
+          ]}
         />
         <div className="grid min-w-0 gap-5 xl:grid-cols-2">
           <ModuleSection number={1} title="Customer Information" collapsible flush>
@@ -148,8 +176,39 @@ export function SalesInvoiceFormPage() {
             </div>
           </ModuleSection>
         </div>
-        <ModuleSection number={3} title="Invoice Entries & Accounting" collapsible flush>
+        <ModuleReferenceTable
+          number={3}
+          collapsible
+          rows={
+            invoiceForm.values.drNo
+              ? [
+                  {
+                    moduleRefNo: invoiceForm.values.drNo,
+                    sourceModule: "Delivery Receipt",
+                    referenceDate: getInitialDeliveryReceipts().find((record) => record.transactionNo === invoiceForm.values.drNo)
+                      ?.documentDate,
+                    onView: () => {
+                      const receipt = getInitialDeliveryReceipts().find((record) => record.transactionNo === invoiceForm.values.drNo);
+                      if (receipt) router.push(`${DeliveryReceiptHref}/view/${receipt.id}`);
+                    },
+                  },
+                ]
+              : []
+          }
+        />
+        <ModuleSection number={4} title="Invoice Items" collapsible flush>
           <SalesInvoiceEntries
+            entryView="items"
+            accountRows={invoiceForm.values.accountEntries}
+            isReadonly={isReadonly}
+            rows={invoiceForm.values.lineItems}
+            onAccountRowsChange={updateAccountEntries}
+            onRowsChange={updateLineItems}
+          />
+        </ModuleSection>
+        <ModuleSection number={5} title="Accounting Entries" collapsible flush>
+          <SalesInvoiceEntries
+            entryView="accounts"
             accountRows={invoiceForm.values.accountEntries}
             isReadonly={isReadonly}
             rows={invoiceForm.values.lineItems}
@@ -158,7 +217,7 @@ export function SalesInvoiceFormPage() {
           />
         </ModuleSection>
         <SalesDocumentSupportSections
-          number={4}
+          number={6}
           apiPath="/sales/sales-invoice"
           recordId={recordId}
           status={invoiceForm.values.status}

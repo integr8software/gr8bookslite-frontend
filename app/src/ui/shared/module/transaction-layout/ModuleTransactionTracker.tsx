@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClipboardList, FileText, ReceiptText, ShoppingCart, WalletCards, ChevronRight, type LucideIcon } from "lucide-react";
+import { ClipboardList, FileText, ReceiptText, ShoppingCart, WalletCards, ChevronRight, PackageCheck, FileCheck2, type LucideIcon } from "lucide-react";
 
 export type ModuleTransactionTrackerStep = {
   code: string;
@@ -16,6 +16,8 @@ type ModuleTransactionTrackerProps = {
 };
 
 const stepIcons: Record<string, LucideIcon> = {
+  B: FileText,
+  CR: ReceiptText,
   PR: ClipboardList,
   PO: ShoppingCart,
   APV: FileText,
@@ -26,9 +28,18 @@ const stepIcons: Record<string, LucideIcon> = {
   RF: ReceiptText,
   RFR: ClipboardList,
   "DV/CV": WalletCards,
+  SQ: FileText,
+  SO: ShoppingCart,
+  DR: PackageCheck,
+  SI: FileCheck2,
 };
 
-export function ModuleTransactionTracker({ steps, currentStep, label = "Transaction workflow", onStepClick }: ModuleTransactionTrackerProps) {
+export function ModuleTransactionTracker({
+  steps,
+  currentStep,
+  label = "Transaction workflow",
+  onStepClick,
+}: ModuleTransactionTrackerProps) {
   return (
     <nav
       aria-label={label}
@@ -92,11 +103,62 @@ export function ModuleTransactionTracker({ steps, currentStep, label = "Transact
                   {content}
                 </div>
               )}
-              {index < steps.length - 1 ? <ChevronRight className="h-5 w-5 shrink-0 text-darknavy/55" aria-hidden="true" /> : null}
+              {index < steps.length - 1 ? (
+                <TransactionTrackerSeparator
+                  currentStep={currentStep}
+                  nextStep={steps[index + 1]!}
+                  onStepClick={onStepClick}
+                  previousStep={step}
+                />
+              ) : null}
             </li>
           );
         })}
       </ol>
     </nav>
   );
+}
+
+function TransactionTrackerSeparator({
+  currentStep,
+  nextStep,
+  onStepClick,
+  previousStep,
+}: {
+  currentStep: string;
+  nextStep: ModuleTransactionTrackerStep;
+  onStepClick?: (step: ModuleTransactionTrackerStep) => void;
+  previousStep?: ModuleTransactionTrackerStep;
+}) {
+  const targetStep = currentStep === nextStep.code ? previousStep : nextStep;
+  const icon = <ChevronRight className="h-5 w-5 shrink-0 text-darknavy/55" aria-hidden="true" />;
+
+  if (!targetStep) return icon;
+
+  if (onStepClick) {
+    return (
+      <button
+        type="button"
+        aria-label={`${currentStep === nextStep.code ? "Back to" : "Continue to"} ${targetStep.label}`}
+        className="grid shrink-0 place-items-center rounded p-1 hover:bg-skyblue/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/40"
+        onClick={() => onStepClick(targetStep)}
+      >
+        {icon}
+      </button>
+    );
+  }
+
+  if (targetStep.href) {
+    return (
+      <Link
+        href={targetStep.href}
+        aria-label={`${currentStep === nextStep.code ? "Back to" : "Continue to"} ${targetStep.label}`}
+        className="grid shrink-0 place-items-center rounded p-1 hover:bg-skyblue/8"
+      >
+        {icon}
+      </Link>
+    );
+  }
+
+  return icon;
 }

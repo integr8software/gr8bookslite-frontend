@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Edit3, Save, X } from "lucide-react";
+import { Save, X } from "lucide-react";
 import {
   CollectionReceiptCopyFromRecords,
   CollectionReceiptCopySources,
@@ -12,6 +12,7 @@ import type {
 import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
+import { ModuleTransactionViewActions } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionViewActions";
 
 type CollectionReceiptActionHeaderProps = {
   baseHref: string;
@@ -59,23 +60,19 @@ export function CollectionReceiptActionHeader({
       actionsClassName="items-center gap-1"
       actions={
         <>
-          <Link href={baseHref} className={moduleHeaderActionClassNames.secondary}>
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back
-          </Link>
-          <ReportPreviewAction onPreview={onPreview} />
-          {mode === "view" && recordId && values.status === "Draft" ? (
-            <Link href={`${baseHref}/edit/${recordId}`} className={moduleHeaderActionClassNames.primary}>
-              <Edit3 className="h-4 w-4" aria-hidden="true" />
-              Edit
-            </Link>
-          ) : null}
-          {mode === "view" ? null : (
+          {mode === "view" ? (
+            <ModuleTransactionViewActions
+              backHref={baseHref}
+              onPreview={onPreview}
+              editHref={recordId && values.status === "Draft" ? `${baseHref}/edit/${recordId}` : undefined}
+            />
+          ) : (
             <>
               <Link href={baseHref} className={moduleHeaderActionClassNames.secondary}>
                 <X className="h-4 w-4" aria-hidden="true" />
                 Cancel
               </Link>
+              <ReportPreviewAction onPreview={onPreview} />
               <AppCopyFromDropdown records={copyFromRecords} sources={copyFromSources} onApply={onCopyFrom} />
               <button type="button" onClick={onSubmit} className={moduleHeaderActionClassNames.primary}>
                 <Save className="h-4 w-4" aria-hidden="true" />

@@ -60,9 +60,9 @@ export function SalesOrderActionHeader({ isPreviewOpen, onTogglePreview, page }:
               Edit
             </Link>
           ) : (
-            <button type="button" onClick={page.save} className={moduleHeaderActionClassNames.primary}>
+            <button type="button" onClick={() => page.save()} disabled={page.isSubmitting} className={moduleHeaderActionClassNames.primary}>
               <Save className="h-4 w-4" aria-hidden="true" />
-              Save
+              {page.isSubmitting ? "Saving…" : "Save"}
             </button>
           )}
         </>

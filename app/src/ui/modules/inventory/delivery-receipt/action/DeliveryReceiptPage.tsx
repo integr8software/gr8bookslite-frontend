@@ -1,22 +1,25 @@
 "use client";
 
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import toast from "react-hot-toast";
 import { DeliveryReceiptHref } from "@/app/src/constants/modules/inventory/delivery-receipt/DeliveryReceiptConstants";
 import { useDeliveryReceiptActionForm } from "@/app/src/hooks/modules/inventory/delivery-receipt/useDeliveryReceipt";
 import { getInitialPickLists } from "@/app/src/data/modules/inventory/pick-list/PickListData";
 import type { DeliveryReceiptActionMode } from "@/app/src/types/modules/inventory/delivery-receipt/DeliveryReceiptTypes";
-import {
-  DeliveryReceiptDetailsForm,
-  type DeliveryReceiptDetailsSection,
-} from "@/app/src/ui/modules/inventory/delivery-receipt/action/DeliveryReceiptContent";
+import { DeliveryReceiptDetailsForm } from "@/app/src/ui/modules/inventory/delivery-receipt/action/DeliveryReceiptContent";
 import { DeliveryReceiptFormHeader } from "@/app/src/ui/modules/inventory/delivery-receipt/action/DeliveryReceiptPageHeader";
 import { DeliveryReceiptEntrySection } from "@/app/src/ui/modules/inventory/delivery-receipt/entries/DeliveryReceiptEntrySection";
 import { DeliveryReceiptNotFound } from "@/app/src/ui/modules/inventory/delivery-receipt/overview/DeliveryReceiptNotFound";
 import { openDeliveryReceiptPdf } from "@/app/src/ui/modules/inventory/delivery-receipt/reports/DeliveryReceiptPdf";
 import { DeliveryReceiptReportPreview } from "@/app/src/ui/modules/inventory/delivery-receipt/reports/DeliveryReceiptReportPreview";
-import { ModuleTabs, type ModuleTabItem } from "@/app/src/ui/shared/module/module-tabs/ModuleTabs";
 import type { AppCopyFromRecord } from "@/app/src/types/shared/transaction-setup/AppCopyFromTypes";
+import { SalesOrderHref } from "@/app/src/constants/modules/sales/sales-order/SalesOrderConstants";
+import { SalesInvoiceHref } from "@/app/src/constants/modules/sales/sales-invoice/SalesInvoiceConstants";
+import { useSalesOrderStore } from "@/app/src/hooks/modules/sales/sales-order/useSalesOrder";
+import { ModuleReferenceTable } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
+import { ModuleTransactionTracker } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionTracker";
+import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 
 export function DeliveryReceiptActionPage() {
   const params = useParams<{ recordId?: string }>();
@@ -25,23 +28,59 @@ export function DeliveryReceiptActionPage() {
   const mode = getModeFromPathname(pathname);
   const isReadonly = mode === "view";
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
-  const [activeTab, setActiveTab] = useState<DeliveryReceiptDetailsSection>("customer");
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
-  const receiptForm = useDeliveryReceiptActionForm(mode, recordId, () => {
-    router.push(DeliveryReceiptHref);
+  const { isFetching: salesOrdersAreFetching, orders: salesOrders } = useSalesOrderStore();
+  const [sourceSalesOrderId, setSourceSalesOrderId] = useState<string | null>(null);
+  const appliedSourceOrderRef = useRef<string | null>(null);
+  const receiptForm = useDeliveryReceiptActionForm(mode, recordId, (savedReceipt) => {
+    router.replace(`${DeliveryReceiptHref}/view/${savedReceipt.id}`);
   });
-  const pickListCopyRecords = useMemo<AppCopyFromRecord[]>(
-    () =>
-      getInitialPickLists().map((pickList) => ({
-        documentDate: pickList.documentDate,
-        id: pickList.id,
-        partyName: pickList.formValues?.partyName ?? "",
-        remarks: pickList.formValues?.remarks,
-        source: "Pick List",
-        sourceNo: pickList.transactionNo,
-      })),
-    [],
+  const copySalesOrderRef = useRef(receiptForm.copyFromSources);
+  const pickListCopyRecords = useMemo<AppCopyFromRecord[]>(() => {
+    const pickListRecords = getInitialPickLists().map((pickList) => ({
+      documentDate: pickList.documentDate,
+      id: `pick-list:${pickList.id}`,
+      partyName: pickList.formValues?.partyName ?? "",
+      remarks: pickList.formValues?.remarks,
+      source: "Pick List",
+      sourceNo: pickList.transactionNo,
+    }));
+    const salesOrderRecords = salesOrders
+      .filter((order) => order.status === "Approved")
+      .map((order) => ({
+        documentDate: order.prDate,
+        id: `sales-order:${order.id}`,
+        partyName: order.partyName,
+        source: "Sales Order",
+        sourceNo: order.transNo,
+      }));
+    return [...salesOrderRecords, ...pickListRecords];
+  }, [salesOrders]);
+  const referencedOrder = useMemo(
+    () => salesOrders.find((order) => order.transNo === receiptForm.values.soNo),
+    [receiptForm.values.soNo, salesOrders],
   );
+
+  useEffect(() => {
+    setSourceSalesOrderId(new URLSearchParams(window.location.search).get("sourceSalesOrderId"));
+  }, []);
+
+  useEffect(() => {
+    if (mode !== "add" || !sourceSalesOrderId || salesOrdersAreFetching || appliedSourceOrderRef.current === sourceSalesOrderId) return;
+    const order = salesOrders.find((record) => record.id === sourceSalesOrderId);
+    if (!order) {
+      appliedSourceOrderRef.current = sourceSalesOrderId;
+      toast.error("The selected Sales Order could not be found.");
+      return;
+    }
+    if (order.status !== "Approved") {
+      appliedSourceOrderRef.current = sourceSalesOrderId;
+      toast.error("Approve the Sales Order before creating a Delivery Receipt.");
+      return;
+    }
+    appliedSourceOrderRef.current = sourceSalesOrderId;
+    copySalesOrderRef.current([`sales-order:${order.id}`], salesOrders);
+  }, [mode, salesOrders, salesOrdersAreFetching, sourceSalesOrderId]);
 
   if (receiptForm.isRecordMissing) {
     return <DeliveryReceiptNotFound />;
@@ -53,25 +92,97 @@ export function DeliveryReceiptActionPage() {
         <DeliveryReceiptFormHeader
           copyFromRecords={pickListCopyRecords}
           mode={mode}
-          onCopyFromPickList={receiptForm.copyFromPickLists}
+          onCopyFrom={(recordIds) => receiptForm.copyFromSources(recordIds, salesOrders)}
           onPreview={() => setIsReportPreviewOpen(true)}
           values={receiptForm.values}
           onSubmit={receiptForm.submitReceipt}
         />
-        <ModuleTabs activeTab={activeTab} ariaLabel="Delivery receipt sections" tabs={DeliveryReceiptTabs} onTabChange={setActiveTab} />
-        <DeliveryReceiptDetailsForm
-          isReadonly={isReadonly}
-          section={activeTab}
-          values={receiptForm.values}
-          onUpdateField={receiptForm.updateField}
+        <ModuleTransactionTracker
+          currentStep="DR"
+          steps={[
+            {
+              code: "SO",
+              label: "Sales Order",
+              documentNo: receiptForm.values.soNo || undefined,
+              href: referencedOrder ? `${SalesOrderHref}/view/${referencedOrder.id}` : SalesOrderHref,
+            },
+            {
+              code: "DR",
+              label: "Delivery Receipt",
+              documentNo: receiptForm.values.transactionNo,
+              href: recordId ? `${DeliveryReceiptHref}/view/${recordId}` : undefined,
+            },
+            { code: "SI", label: "Sales Invoice", href: SalesInvoiceHref },
+          ]}
         />
-        <DeliveryReceiptEntrySection
-          isReadonly={isReadonly}
-          accountingRows={receiptForm.values.accountingEntries}
-          rows={receiptForm.values.lineEntries}
-          onAccountingRowsChange={receiptForm.updateAccountingEntries}
-          onRowsChange={receiptForm.updateLineEntries}
+        <div className="grid min-w-0 gap-5 xl:grid-cols-2">
+          <ModuleSection number={1} title="Customer & Billing Information" collapsible flush>
+            <div className="p-3 sm:p-4">
+              <DeliveryReceiptDetailsForm
+                isReadonly={isReadonly}
+                section="customer"
+                values={receiptForm.values}
+                onUpdateField={receiptForm.updateField}
+              />
+            </div>
+          </ModuleSection>
+          <ModuleSection number={2} title="Delivery & Vehicle Information" collapsible flush>
+            <div className="p-3 sm:p-4">
+              <DeliveryReceiptDetailsForm
+                isReadonly={isReadonly}
+                section="delivery"
+                values={receiptForm.values}
+                onUpdateField={receiptForm.updateField}
+              />
+            </div>
+          </ModuleSection>
+        </div>
+        <ModuleReferenceTable
+          number={3}
+          collapsible
+          rows={
+            receiptForm.values.soNo
+              ? [
+                  {
+                    moduleRefNo: receiptForm.values.soNo,
+                    sourceModule: "Sales Order",
+                    referenceDate: referencedOrder?.prDate,
+                    onView: referencedOrder ? () => router.push(`${SalesOrderHref}/view/${referencedOrder.id}`) : undefined,
+                  },
+                ]
+              : []
+          }
         />
+        <ModuleSection number={4} title="Delivery Details" collapsible flush>
+          <DeliveryReceiptEntrySection
+            entryView="delivery"
+            isReadonly={isReadonly}
+            accountingRows={receiptForm.values.accountingEntries}
+            rows={receiptForm.values.lineEntries}
+            onAccountingRowsChange={receiptForm.updateAccountingEntries}
+            onRowsChange={receiptForm.updateLineEntries}
+          />
+        </ModuleSection>
+        <ModuleSection number={5} title="Accounting Entries" collapsible flush>
+          <DeliveryReceiptEntrySection
+            entryView="accounting"
+            isReadonly={isReadonly}
+            accountingRows={receiptForm.values.accountingEntries}
+            rows={receiptForm.values.lineEntries}
+            onAccountingRowsChange={receiptForm.updateAccountingEntries}
+            onRowsChange={receiptForm.updateLineEntries}
+          />
+        </ModuleSection>
+        <ModuleSection number={6} title="Attachments" collapsible flush>
+          <div className="p-3 sm:p-4">
+            <DeliveryReceiptDetailsForm
+              isReadonly={isReadonly}
+              section="attachment"
+              values={receiptForm.values}
+              onUpdateField={receiptForm.updateField}
+            />
+          </div>
+        </ModuleSection>
       </section>
       <DeliveryReceiptReportPreview
         isOpen={isReportPreviewOpen}
@@ -82,12 +193,6 @@ export function DeliveryReceiptActionPage() {
     </>
   );
 }
-
-const DeliveryReceiptTabs = [
-  { id: "customer", label: "Customer / Billing" },
-  { id: "delivery", label: "Delivery / Vehicle" },
-  { id: "attachment", label: "File Attachment" },
-] satisfies ModuleTabItem<DeliveryReceiptDetailsSection>[];
 
 function getModeFromPathname(pathname: string): DeliveryReceiptActionMode {
   if (pathname.includes("/view/")) {

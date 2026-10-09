@@ -11497,6 +11497,10 @@ export interface BillingResponseDto {
   /** @nullable */
   contactNo?: string | null;
   /** @nullable */
+  responsibilityCenterId?: string | null;
+  /** @nullable */
+  responsibilityCenter?: string | null;
+  /** @nullable */
   businessStyle?: string | null;
   /** @nullable */
   projectCode?: string | null;
@@ -11756,6 +11760,10 @@ export interface CreateBillingDto {
      * @nullable
      */
   contactNo?: string | null;
+  /** @maxLength 40 @nullable */
+  responsibilityCenterId?: string | null;
+  /** @maxLength 150 @nullable */
+  responsibilityCenter?: string | null;
   /**
      * @maxLength 120
      * @nullable
@@ -11884,6 +11892,10 @@ export interface UpdateBillingDto {
      * @nullable
      */
   contactNo?: string | null;
+  /** @maxLength 40 @nullable */
+  responsibilityCenterId?: string | null;
+  /** @maxLength 150 @nullable */
+  responsibilityCenter?: string | null;
   /**
      * @maxLength 120
      * @nullable
@@ -12661,6 +12673,8 @@ export interface CollectionReceiptCopyFromCandidateDto {
   partyCode: string;
   partyName: string;
   currency: string;
+  /** @nullable */
+  responsibilityCenter?: string | null;
   exchangeRate: number;
   amount: number;
   grossAmount: number;

@@ -18,9 +18,11 @@ import {
 	AppCopyFromDropdown,
 	type AppCopyFromRecord,
 } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
+import { ModuleTransactionViewActions } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionViewActions";
 
 type BillingFormHeaderProps = {
 	mode: BillingActionMode;
+	recordId?: string;
 	onPreview: () => void;
 	values: BillingFormValues;
 	onSubmit: () => void;
@@ -28,6 +30,7 @@ type BillingFormHeaderProps = {
 
 export function BillingFormHeader({
 	mode,
+	recordId,
 	onPreview,
 	onSubmit,
 	values,
@@ -54,6 +57,7 @@ export function BillingFormHeader({
 			actions={
 				<BillingHeaderActions
 					mode={mode}
+					recordId={recordId}
 					onPreview={onPreview}
 					onSubmit={onSubmit}
 				/>
@@ -64,10 +68,12 @@ export function BillingFormHeader({
 
 function BillingHeaderActions({
 	mode,
+	recordId,
 	onPreview,
 	onSubmit,
 }: {
 	mode: BillingActionMode;
+	recordId?: string;
 	onPreview: () => void;
 	onSubmit: () => void;
 }) {
@@ -75,16 +81,22 @@ function BillingHeaderActions({
 
 	return (
 		<>
-			<Link
-				href={BillingHref}
-				className={moduleHeaderActionClassNames.secondary}
-			>
-				<ArrowLeft className="h-4 w-4" aria-hidden="true" />
-				Back
-			</Link>
-			<ReportPreviewAction onPreview={onPreview} />
-			{mode === "view" ? null : (
+			{mode === "view" ? (
+				<ModuleTransactionViewActions
+					backHref={BillingHref}
+					onPreview={onPreview}
+					editHref={recordId ? `${BillingHref}/edit/${recordId}` : undefined}
+				/>
+			) : (
 				<>
+					<Link
+						href={BillingHref}
+						className={moduleHeaderActionClassNames.secondary}
+					>
+						<ArrowLeft className="h-4 w-4" aria-hidden="true" />
+						Back
+					</Link>
+					<ReportPreviewAction onPreview={onPreview} />
 					<AppCopyFromDropdown
 						records={BillingCopyFromRecords}
 						sources={["SQ"]}
@@ -98,13 +110,6 @@ function BillingHeaderActions({
 						/>
 					</div>
 					<div className="hidden items-center gap-2 lg:flex">
-						<Link
-							href={BillingHref}
-							className={moduleHeaderActionClassNames.secondary}
-						>
-							<X className="h-4 w-4" aria-hidden="true" />
-							Cancel
-						</Link>
 						<button
 							type="button"
 							onClick={onSubmit}

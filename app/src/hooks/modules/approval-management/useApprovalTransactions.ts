@@ -12,11 +12,14 @@ import {
 import { ApprovalManagementQueryKeys } from "@/app/src/services/modules/approval-management/ApprovalManagementQueryKeys";
 import { PurchaseOrderQueryKeys } from "@/app/src/services/modules/purchasing/purchase-order/PurchaseOrderQueryKeys";
 import { PurchaseRequestQueryKeys } from "@/app/src/services/modules/purchasing/purchase-request/PurchaseRequestQueryKeys";
+import { BillingQueryKeys } from "@/app/src/services/modules/sales/billing/BillingQueryKeys";
+import { SalesQuotationQueryKeys } from "@/app/src/services/modules/sales/sales-quotation/SalesQuotationQueryKeys";
 import { ApprovalManagementHref } from "@/app/src/constants/modules/approval-management/ApprovalManagementConstants";
 import {
   AllApproversFilter,
   AllModulesFilter,
   AllRulesFilter,
+  ApprovedStatus,
 } from "@/app/src/constants/modules/approval-management/ApprovalTransactionConstants";
 import {
   ApprovalTransactionColumns,
@@ -51,6 +54,7 @@ export function useApprovalTransactions() {
   const handledDeepLinkRef = useRef<string | null>(null);
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
   const [query, setQuery] = useState("");
   const [selectedModuleCode, setSelectedModuleCode] = useState(AllModulesFilter);
   const [selectedRuleId, setSelectedRuleId] = useState(AllRulesFilter);
@@ -164,7 +168,7 @@ export function useApprovalTransactions() {
   function useTransactionStatusMutation(
     action: ApprovalTransactionAction,
     mutationFn: (payload: ApprovalTransactionActionVariables) => Promise<ApprovalTransactionApiRecord>,
-    onDone: () => void,
+    onDone: (updatedTransaction: ApprovalTransactionApiRecord) => void,
   ) {
     return useMutation({
       mutationFn,
@@ -179,8 +183,18 @@ export function useApprovalTransactions() {
             queryClient.invalidateQueries({ queryKey: PurchaseRequestQueryKeys.requests() }),
           ]);
         }
-        toast.success(`Transaction ${action === "approve" ? "approved" : "disapproved"}.`);
-        onDone();
+        if (updatedTransaction.moduleScope === "B") {
+          await queryClient.invalidateQueries({ queryKey: BillingQueryKeys.all(activeCompanyId, activeBranchId) });
+        }
+        if (updatedTransaction.moduleScope === "SQ") {
+          await queryClient.invalidateQueries({ queryKey: SalesQuotationQueryKeys.requests(activeCompanyId) });
+        }
+        toast.success(
+          action === "approve" && updatedTransaction.status !== ApprovedStatus
+            ? "Approval recorded. Waiting for the remaining approver(s)."
+            : `Transaction ${action === "approve" ? "approved" : "disapproved"}.`,
+        );
+        onDone(updatedTransaction);
       },
       onError: () => toast.error(`Could not ${action} this transaction.`),
     });
@@ -227,9 +241,9 @@ export function useApprovalTransactions() {
     setActionDialog(null);
   }
 
-  function closeAfterApproval() {
+  function closeAfterApproval(updatedTransaction: ApprovalTransactionApiRecord) {
     closeActionSurfaces();
-    if (returnTo?.startsWith("/") && !returnTo.startsWith("//")) {
+    if (updatedTransaction.status === ApprovedStatus && returnTo?.startsWith("/") && !returnTo.startsWith("//")) {
       router.push(returnTo);
     }
   }

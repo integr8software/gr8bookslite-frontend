@@ -77,6 +77,7 @@ export type CollectionReceiptTotals = {
 };
 
 export type CollectionReceiptCopyFromRecord = AppCopyFromRecord & {
+  sourceRecordId?: string;
   customerName?: string;
   partyCode?: string;
   paymentType?: string;

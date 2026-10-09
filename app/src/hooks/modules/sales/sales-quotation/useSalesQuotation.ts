@@ -1,51 +1,71 @@
 "use client";
 
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { loadSalesQuotations, saveSalesQuotations } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SalesQuotationQueryKeys } from "@/app/src/services/modules/sales/sales-quotation/SalesQuotationQueryKeys";
-import { useOptimisticModuleListMutation } from "@/app/src/hooks/shared/module/useOptimisticModuleListMutation";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import {
+  createSalesQuotation,
+  deleteSalesQuotation,
+  fetchSalesQuotations,
+  updateSalesQuotation,
+} from "@/app/src/services/modules/sales/sales-quotation/SalesQuotationApi";
 import type { SalesQuotationRecord } from "@/app/src/types/modules/sales/sales-quotation/SalesQuotationTypes";
 
 type SalesQuotationStoreState = {
   requests: SalesQuotationRecord[];
-  addRequest: (request: SalesQuotationRecord) => void;
-  updateRequest: (request: SalesQuotationRecord) => void;
-  deleteRequest: (requestId: string) => void;
+  addRequest: (request: SalesQuotationRecord, branchUnitId: number) => Promise<SalesQuotationRecord>;
+  updateRequest: (request: SalesQuotationRecord, branchUnitId: number) => Promise<SalesQuotationRecord>;
+  deleteRequest: (requestId: string) => Promise<void>;
   isLoading: boolean;
+  isFetching: boolean;
   lastSyncedAt: number;
   isMutating: boolean;
 };
 
 export function useSalesQuotationStore<TSelected = SalesQuotationStoreState>(selector?: (state: SalesQuotationStoreState) => TSelected) {
+  const queryClient = useQueryClient();
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const queryKey = SalesQuotationQueryKeys.requests(activeCompanyId);
   const requestsQuery = useQuery({
-    queryKey: SalesQuotationQueryKeys.requests(),
-    queryFn: async () => loadSalesQuotations(),
-    initialData: loadSalesQuotations,
+    queryKey,
+    queryFn: fetchSalesQuotations,
+    enabled: activeCompanyId !== null,
   });
 
-  const saveRequestsMutation = useOptimisticModuleListMutation<SalesQuotationRecord>({
-    errorMessage: "Could not save the sales quotation changes.",
-    getFallbackItems: loadSalesQuotations,
-    persistItems: saveSalesQuotations,
-    queryKey: SalesQuotationQueryKeys.requests(),
+  const createMutation = useMutation({
+    mutationFn: ({ request, branchUnitId }: { request: SalesQuotationRecord; branchUnitId: number }) => createSalesQuotation(request, branchUnitId),
+    onSuccess: (saved) => queryClient.setQueryData<SalesQuotationRecord[]>(queryKey, (current = []) => [saved, ...current]),
+  });
+  const updateMutation = useMutation({
+    mutationFn: ({ request, branchUnitId }: { request: SalesQuotationRecord; branchUnitId: number }) => updateSalesQuotation(request, branchUnitId),
+    onSuccess: (saved) =>
+      queryClient.setQueryData<SalesQuotationRecord[]>(queryKey, (current = []) =>
+        current.map((request) => (request.id === saved.id ? saved : request)),
+      ),
+  });
+  const deleteMutation = useMutation({
+    mutationFn: deleteSalesQuotation,
+    onSuccess: (_result, requestId) =>
+      queryClient.setQueryData<SalesQuotationRecord[]>(queryKey, (current = []) =>
+        current.filter((request) => request.id !== requestId),
+      ),
   });
 
   const state = useMemo<SalesQuotationStoreState>(
     () => ({
-      requests: requestsQuery.data,
-      addRequest: (request) => saveRequestsMutation.mutate((currentRequests) => [request, ...currentRequests]),
-      updateRequest: (request) =>
-        saveRequestsMutation.mutate((currentRequests) =>
-          currentRequests.map((currentRequest) => (currentRequest.id === request.id ? request : currentRequest)),
-        ),
-      deleteRequest: (requestId) =>
-        saveRequestsMutation.mutate((currentRequests) => currentRequests.filter((request) => request.id !== requestId)),
+      requests: requestsQuery.data ?? [],
+      addRequest: (request, branchUnitId) => createMutation.mutateAsync({ request, branchUnitId }),
+      updateRequest: (request, branchUnitId) => updateMutation.mutateAsync({ request, branchUnitId }),
+      deleteRequest: async (requestId) => {
+        await deleteMutation.mutateAsync(requestId);
+      },
       isLoading: requestsQuery.isLoading,
+      isFetching: requestsQuery.isFetching,
       lastSyncedAt: requestsQuery.dataUpdatedAt,
-      isMutating: saveRequestsMutation.isPending,
+      isMutating: createMutation.isPending || updateMutation.isPending || deleteMutation.isPending,
     }),
-    [requestsQuery.data, requestsQuery.dataUpdatedAt, requestsQuery.isLoading, saveRequestsMutation],
+    [createMutation, deleteMutation, requestsQuery.data, requestsQuery.dataUpdatedAt, requestsQuery.isFetching, requestsQuery.isLoading, updateMutation],
   );
 
   return selector ? selector(state) : (state as TSelected);

@@ -112,7 +112,7 @@ export type DeliveryReceiptFormValues = {
 export type DeliveryReceiptFormHeaderProps = {
 	copyFromRecords: AppCopyFromRecord[];
 	mode: DeliveryReceiptActionMode;
-	onCopyFromPickList: (recordIds: string[]) => void;
+	onCopyFrom: (recordIds: string[]) => void;
 	onPreview: () => void;
 	values: DeliveryReceiptFormValues;
 	onSubmit: () => void;

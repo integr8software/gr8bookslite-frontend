@@ -46,7 +46,7 @@ export const CollectionReceiptCopyFromRecords: CollectionReceiptCopyFromRecord[]
 
 export const CollectionReceiptCopySources = [
   "Billing",
-  "Sales invoice",
+  "Sales Invoice",
   "Statement of account",
   "Billing statement",
   "Billing invoice",
@@ -387,14 +387,18 @@ export function calculateCollectionReceiptCwtAmount(entry: CollectionReceiptLine
 }
 
 export function calculateCollectionReceiptNetOfVat(entry: CollectionReceiptLineEntry) {
-  return Math.max(parseMoneyNumberInput(entry.grossReceipt) - calculateCollectionReceiptVatAmount(entry), 0);
+  return roundCollectionReceiptAmount(
+    Math.max(parseMoneyNumberInput(entry.grossReceipt) - calculateCollectionReceiptVatAmount(entry), 0),
+  );
 }
 
 export function calculateCollectionReceiptTotalReceived(entry: CollectionReceiptLineEntry) {
-  return Math.max(parseMoneyNumberInput(entry.grossReceipt) - calculateCollectionReceiptCwtAmount(entry), 0);
+  return roundCollectionReceiptAmount(
+    Math.max(parseMoneyNumberInput(entry.grossReceipt) - calculateCollectionReceiptCwtAmount(entry), 0),
+  );
 }
 
-function roundCollectionReceiptAmount(amount: number) {
+export function roundCollectionReceiptAmount(amount: number) {
   return Math.round((amount + Number.EPSILON) * 100) / 100;
 }
 

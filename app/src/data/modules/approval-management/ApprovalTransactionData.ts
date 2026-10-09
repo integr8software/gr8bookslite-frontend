@@ -18,12 +18,14 @@ import type {
 
 const ApprovalTransactionSourceRoutes: Record<string, string> = {
   APV: MODULE_ROUTE_MAP.APV,
+  B: MODULE_ROUTE_MAP.B,
   CV: MODULE_ROUTE_MAP.CV,
   DV: MODULE_ROUTE_MAP.DV,
   PCV: MODULE_ROUTE_MAP.PCV,
   PCR: MODULE_ROUTE_MAP.PCR,
   RF: MODULE_ROUTE_MAP.RF,
   RFR: MODULE_ROUTE_MAP.RFR,
+  SQ: MODULE_ROUTE_MAP.SQ,
   ATS: MODULE_ROUTE_MAP.ATS,
   CA: MODULE_ROUTE_MAP.CA,
 };
@@ -61,9 +63,7 @@ export function mapApprovalTransactionRow(transaction: ApprovalTransactionApiRec
     ruleName: transaction.ruleName || "Approval rule",
     statusLabel: isDone
       ? DoneStatus
-      : transaction.isSequential
-        ? `Waiting for ${currentApprover?.name ?? transaction.blockerName ?? "approver"}`
-        : "Waiting for anyone",
+      : `Waiting for ${currentApprover?.name ?? transaction.blockerName ?? "approver"}`,
     transaction,
   };
 }

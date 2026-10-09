@@ -23,6 +23,7 @@ import {
 	createPickListFormValuesFromRecord,
 	getInitialPickLists,
 } from "@/app/src/data/modules/inventory/pick-list/PickListData";
+import type { SalesOrderRecord } from "@/app/src/types/modules/sales/sales-order/SalesOrderTypes";
 import { DeliveryReceiptStatusFilters } from "@/app/src/constants/modules/inventory/delivery-receipt/DeliveryReceiptConstants";
 import type {
 	DeliveryReceiptActionMode,
@@ -121,9 +122,45 @@ export function useDeliveryReceiptActionForm(
 		setValues((current) => ({ ...current, accountingEntries }));
 	}
 
-	function copyFromPickLists(recordIds: string[]) {
+	const copyFromSources = useCallback((recordIds: string[], salesOrders: SalesOrderRecord[] = []) => {
+		const selectedSalesOrderIds = recordIds.filter((id) => id.startsWith("sales-order:")).map((id) => id.slice("sales-order:".length));
+		if (selectedSalesOrderIds.length > 0) {
+			const salesOrder = salesOrders.find((order) => selectedSalesOrderIds.includes(order.id));
+			if (!salesOrder) {
+				toast.error("Select an available sales order to copy.");
+				return;
+			}
+			setValues((current) => ({
+				...current,
+				address: salesOrder.partyAddress || current.address,
+				billToCode: salesOrder.partyCode || current.billToCode,
+				billToName: salesOrder.partyName || current.billToName,
+				contactNo: salesOrder.contactNo || current.contactNo,
+				contactPerson: salesOrder.contactPerson || current.contactPerson,
+				currency: salesOrder.currency || current.currency,
+				exchangeRate: String(salesOrder.exchangeRate || current.exchangeRate),
+				projectName: salesOrder.projectName || current.projectName,
+				projectRef: salesOrder.projectCode || current.projectRef,
+				remarks: salesOrder.remarks || current.remarks,
+				soNo: salesOrder.transNo,
+				soDate: salesOrder.prDate || current.soDate,
+				vceCode: salesOrder.partyCode || current.vceCode,
+				vceName: salesOrder.partyName || current.vceName,
+				lineEntries: salesOrder.items.map((item) => createBlankDeliveryReceiptLineEntry({
+					itemCode: item.itemCode,
+					barcode: item.barcode,
+					name: item.itemName,
+					description: item.itemName,
+					quantity: String(item.quantity),
+					uom: item.uom,
+				})),
+			}));
+			toast.success(`Sales order ${salesOrder.transNo} copied to delivery receipt.`);
+			return;
+		}
+
 		const selectedPickLists = getInitialPickLists().filter((pickList) =>
-			recordIds.includes(pickList.id),
+			recordIds.includes(`pick-list:${pickList.id}`) || recordIds.includes(pickList.id),
 		);
 
 		if (selectedPickLists.length === 0) {
@@ -179,7 +216,7 @@ export function useDeliveryReceiptActionForm(
 					: current.lineEntries,
 		}));
 		toast.success("Pick list copied to delivery receipt.");
-	}
+	}, []);
 
 	function submitReceipt() {
 		const validation = validateDeliveryReceiptForm(values);
@@ -206,7 +243,7 @@ export function useDeliveryReceiptActionForm(
 	}
 
 	return {
-		copyFromPickLists,
+		copyFromSources,
 		isRecordMissing: mode !== "add" && !initialRecord,
 		submitReceipt,
 		updateField,

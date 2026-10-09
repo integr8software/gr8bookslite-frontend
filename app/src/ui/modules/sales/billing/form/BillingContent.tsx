@@ -8,6 +8,7 @@ export type BillingDetailsSection = "customer" | "invoice";
 type BillingDetailsFormProps = {
   customerPartyOptions: AppAdvancedDropdownOption[];
   isReadonly: boolean;
+  projectOptions: AppAdvancedDropdownOption[];
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   section: BillingDetailsSection;
   termOptions: AppAdvancedDropdownOption[];
@@ -19,6 +20,7 @@ export function BillingDetailsForm({
   customerPartyOptions,
   isReadonly,
   onUpdateField,
+  projectOptions,
   responsibilityCenterOptions,
   section,
   termOptions,
@@ -29,6 +31,7 @@ export function BillingDetailsForm({
       section={section}
       customerPartyOptions={customerPartyOptions}
       isReadonly={isReadonly}
+      projectOptions={projectOptions}
       responsibilityCenterOptions={responsibilityCenterOptions}
       termOptions={termOptions}
       values={values}

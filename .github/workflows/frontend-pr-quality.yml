@@ -19,6 +19,7 @@ concurrency:
   # the only quality result for this PR.
   cancel-in-progress: false
 
+jobs:
   frontend-pr-quality:
     name: Frontend PR Quality
     runs-on: windows-latest

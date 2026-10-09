@@ -245,7 +245,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
         page={page}
         signatories={signatories}
         company={company}
-        vatOptions={vatOptions}
+        branchUnitId={activeBranchId}
       />
     </>
   );

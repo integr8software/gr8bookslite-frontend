@@ -193,6 +193,17 @@ export function useCustomizeReportDesigner() {
     queryFn: () => fetchPettyCashReplenishmentById(replenishmentId!),
     enabled: selectedReportId === PettyCashReplenishmentReportId && Boolean(replenishmentId),
   });
+  const pettyCashVoucherListQuery = useQuery({
+    queryKey: PettyCashVoucherQueryKeys.list({ branchUnitId: activeBranchId, limit: 1 }),
+    queryFn: () => fetchPettyCashVoucherList({ branchUnitId: activeBranchId ?? undefined, limit: 1 }),
+    enabled: selectedReportId === PettyCashVoucherReportId && Boolean(activeBranchId),
+  });
+  const pettyCashVoucherId = pettyCashVoucherListQuery.data?.data[0]?.id;
+  const pettyCashVoucherQuery = useQuery({
+    queryKey: PettyCashVoucherQueryKeys.record(pettyCashVoucherId),
+    queryFn: () => fetchPettyCashVoucherById(pettyCashVoucherId!),
+    enabled: selectedReportId === PettyCashVoucherReportId && Boolean(pettyCashVoucherId),
+  });
   const [selectedLineId, setSelectedLineId] = useState<string | null>(null);
   const [selectedElementType, setSelectedElementType] = useState<CustomizeReportElementType>(CustomizeReportElementTypes.Field);
   const [selectedElementKeys, setSelectedElementKeys] = useState<SelectedElementKey[]>([
@@ -578,8 +589,7 @@ export function useCustomizeReportDesigner() {
         } catch {
           // A missing backend layout falls back to the local/default layout.
           if (
-            (selectedReportId === PettyCashReplenishmentReportId ||
-              selectedReportId === "cash-disbursement-count-sheet") &&
+            (BranchScopedReportIds.has(selectedReportId) || selectedReportId === "cash-disbursement-count-sheet") &&
             !storedLayout
           ) {
             restoreLayoutState(getDefaultCustomizeReportLayout(selectedReportId));

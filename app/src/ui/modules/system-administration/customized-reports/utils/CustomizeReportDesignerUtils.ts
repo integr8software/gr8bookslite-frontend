@@ -395,6 +395,7 @@ export function getFieldPreviewValue(field: CustomizeReportField, data: Record<s
     return formatCurrency(value);
   }
 
+  return String(value ?? (field.id.startsWith("dv-standard-") || field.id.startsWith("sq-standard-") ? "" : field.label));
   return normalizeCustomizeReportValue(value ?? field.label);
 }
 
@@ -1011,6 +1012,27 @@ export function buildReportTemplate(
 	</table>
 </body>
 </html>`;
+}
+
+export function renderCustomizeReportPreviewHtml(template: string, data: Record<string, unknown>) {
+  const itemsPattern = /{{#each items}}([\s\S]*?){{\/each}}/g;
+  const itemTemplate = template.match(itemsPattern)?.[0]?.replace(/^{{#each items}}|{{\/each}}$/g, "") ?? "";
+  const items = Array.isArray(data.items) ? data.items : [];
+  const rows = items
+    .filter((item): item is Record<string, unknown> => item !== null && typeof item === "object" && !Array.isArray(item))
+    .map((item) => itemTemplate.replace(/{{([^{}]+)}}/g, (_match, key: string) => escapeHtml(String(item[key.trim()] ?? ""))))
+    .join("");
+  const rendered = template
+    .replace(itemsPattern, rows)
+    .replace(/{{([^{}]+)}}/g, (_match, key: string) => escapeHtml(String(data[key.trim()] ?? "")));
+
+  return rendered.replace(
+    "</head>",
+    `<style>
+      html, body { min-width: 100%; background: #f8fafc; }
+      .report-document { margin-left: auto; margin-right: auto; }
+    </style></head>`,
+  );
 }
 
 function getTableBorderCss(tableSetup: CustomizeReportTableSetup) {

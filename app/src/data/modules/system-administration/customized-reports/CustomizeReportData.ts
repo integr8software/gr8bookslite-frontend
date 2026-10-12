@@ -1019,10 +1019,10 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     binding: "",
     value: "",
     type: "text",
-    x: 588,
-    y: 120,
-    width: 178,
-    height: 80,
+    x: 540,
+    y: 118,
+    width: 226,
+    height: 82,
     fontSize: 1,
     backgroundColor: "#edf3fb",
     align: "left",
@@ -1033,11 +1033,11 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     binding: "",
     value: "PR No.",
     type: "text",
-    x: 604,
-    y: 130,
-    width: 48,
+    x: 552,
+    y: 126,
+    width: 50,
     height: 17,
-    fontSize: 11,
+    fontSize: 10,
     color: "#111827",
     align: "left",
     bold: true,
@@ -1045,11 +1045,11 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
   purchaseRequestField("documentNo", "PR Number", {
     binding: "documentNo",
     type: "text",
-    x: 658,
-    y: 126,
-    width: 100,
-    height: 24,
-    fontSize: 18,
+    x: 608,
+    y: 123,
+    width: 146,
+    height: 23,
+    fontSize: 16,
     color: PurchaseRequestNavy,
     align: "left",
     bold: true,
@@ -1058,11 +1058,11 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     binding: "",
     value: "Date",
     type: "text",
-    x: 604,
-    y: 155,
-    width: 48,
+    x: 552,
+    y: 153,
+    width: 50,
     height: 17,
-    fontSize: 11,
+    fontSize: 10,
     color: "#111827",
     align: "left",
     bold: true,
@@ -1070,10 +1070,10 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
   purchaseRequestField("documentDate", "PR Date", {
     binding: "documentDate",
     type: "date",
-    x: 658,
-    y: 154,
-    width: 100,
-    height: 17,
+    x: 608,
+    y: 152,
+    width: 146,
+    height: 18,
     fontSize: 10,
     color: "#111827",
     align: "left",
@@ -1083,11 +1083,11 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
     binding: "",
     value: "Status",
     type: "text",
-    x: 604,
-    y: 180,
-    width: 48,
+    x: 552,
+    y: 178,
+    width: 50,
     height: 17,
-    fontSize: 11,
+    fontSize: 10,
     color: "#111827",
     align: "left",
     bold: true,
@@ -1095,11 +1095,11 @@ export const PurchaseRequestCustomizeReportFields: CustomizeReportField[] = [
   purchaseRequestField("status", "Status", {
     binding: "status",
     type: "text",
-    x: 658,
-    y: 176,
-    width: 100,
+    x: 608,
+    y: 175,
+    width: 146,
     height: 22,
-    fontSize: 12,
+    fontSize: 11,
     color: PurchaseRequestBlue,
     backgroundColor: "#d8ecff",
     align: "center",
@@ -1410,10 +1410,64 @@ export function migratePurchaseRequestCustomizeReportFields(fields: CustomizeRep
     "pr-footer-values": { x: 286, y: 1046, width: 250, height: 18, fontSize: 10 },
     "pr-footer-site": { x: 604, y: 1046, width: 162, height: 18, fontSize: 9 },
   };
+  const previousDocumentBoxGeometry: Record<string, Array<Partial<Pick<CustomizeReportField, "x" | "y" | "width" | "height" | "fontSize">>>> = {
+    "pr-panel-background": [
+      { x: 588, y: 120, width: 178, height: 80, fontSize: 1 },
+      { x: 588, y: 120, width: 178, height: 128, fontSize: 1 },
+    ],
+    "pr-number-label": [
+      { x: 604, y: 124, width: 154, height: 14, fontSize: 10 },
+      { x: 604, y: 130, width: 48, height: 17, fontSize: 11 },
+      { x: 604, y: 137, width: 60, height: 17, fontSize: 10 },
+    ],
+    documentNo: [
+      { x: 604, y: 138, width: 154, height: 18, fontSize: 14 },
+      { x: 658, y: 126, width: 100, height: 24, fontSize: 18 },
+      { x: 664, y: 132, width: 90, height: 24, fontSize: 18 },
+    ],
+    "pr-date-label": [
+      { x: 604, y: 159, width: 38, height: 15, fontSize: 10 },
+      { x: 604, y: 155, width: 48, height: 17, fontSize: 11 },
+      { x: 604, y: 172, width: 60, height: 17, fontSize: 10 },
+    ],
+    documentDate: [
+      { x: 646, y: 159, width: 112, height: 15, fontSize: 9 },
+      { x: 658, y: 154, width: 100, height: 17, fontSize: 10 },
+      { x: 664, y: 171, width: 94, height: 17, fontSize: 10 },
+    ],
+    "pr-status-label": [
+      { x: 604, y: 180, width: 38, height: 15, fontSize: 10 },
+      { x: 604, y: 180, width: 48, height: 17, fontSize: 11 },
+      { x: 604, y: 208, width: 60, height: 17, fontSize: 10 },
+    ],
+    status: [
+      { x: 646, y: 177, width: 112, height: 20, fontSize: 10 },
+      { x: 658, y: 176, width: 100, height: 22, fontSize: 12 },
+      { x: 664, y: 204, width: 90, height: 25, fontSize: 11 },
+    ],
+  };
 
   const migratedFields = fields.map((field) => {
     const previousGeometry = legacyGeometry[field.id];
     const defaultField = defaultFieldsById.get(field.id);
+    const previousDocumentBoxGeometries = previousDocumentBoxGeometry[field.id];
+    const matchesPreviousDocumentBoxGeometry = previousDocumentBoxGeometries?.some((geometry) =>
+      Object.entries(geometry).every(([key, value]) => field[key as keyof CustomizeReportField] === value),
+    );
+
+    if (matchesPreviousDocumentBoxGeometry && defaultField) {
+      return {
+        ...field,
+        x: defaultField.x,
+        y: defaultField.y,
+        width: defaultField.width,
+        height: defaultField.height,
+        fontSize: defaultField.fontSize,
+        backgroundColor: defaultField.backgroundColor,
+        align: defaultField.align,
+      };
+    }
+
     if (field.id === "pr-purpose-label" && field.x === 29 && field.y === 614 && field.width === 170 && defaultField) {
       return { ...field, x: defaultField.x, y: defaultField.y, width: defaultField.width, fontSize: defaultField.fontSize };
     }
@@ -1636,7 +1690,8 @@ function purchaseRequestBoxLines(id: string, label: string, x: number, y: number
   ];
 }
 
-const PurchaseRequestDocumentBoxLines = purchaseRequestBoxLines("pr-document-box", "PR number and status", 588, 120, 178, 80);
+const PreviousPurchaseRequestDocumentBoxLines = purchaseRequestBoxLines("pr-document-box", "PR number and status", 588, 120, 178, 80);
+const PurchaseRequestDocumentBoxLines = purchaseRequestBoxLines("pr-document-box", "PR number and status", 540, 118, 226, 82);
 const PurchaseRequestPurposeBoxLines = purchaseRequestBoxLines("pr-purpose-box", "Purpose and justification", 29, 614, 737, 66);
 
 export const PurchaseRequestCustomizeReportLines: CustomizeReportLine[] = [
@@ -1663,6 +1718,16 @@ export function cleanPurchaseRequestCustomizeReportLines(lines: CustomizeReportL
           .filter((line) => line.id.startsWith("pr-request-panel-") || line.id.startsWith("pr-transaction-panel-"))
           .map((line) => ({ ...line })),
       ];
+  const migratedDocumentBoxLines = panelLines.map((line) => {
+    const previousLine = PreviousPurchaseRequestDocumentBoxLines.find((candidate) => candidate.id === line.id);
+    const defaultLine = PurchaseRequestDocumentBoxLines.find((candidate) => candidate.id === line.id);
+
+    return previousLine && defaultLine &&
+      line.x === previousLine.x && line.y === previousLine.y &&
+      line.length === previousLine.length && line.orientation === previousLine.orientation
+      ? { ...line, x: defaultLine.x, y: defaultLine.y, length: defaultLine.length }
+      : line;
+  });
 
   const defaultFrameGroups = [
     purchaseRequestSignatureLines(),
@@ -1674,7 +1739,7 @@ export function cleanPurchaseRequestCustomizeReportLines(lines: CustomizeReportL
     currentLines.some((line) => line.id === defaultLines[0].id)
       ? currentLines
       : [...currentLines, ...defaultLines.map((line) => ({ ...line }))]
-  ), panelLines);
+  ), migratedDocumentBoxLines);
 }
 
 export const PurchaseRequestCustomizeReportTableSetup: CustomizeReportTableSetup = {

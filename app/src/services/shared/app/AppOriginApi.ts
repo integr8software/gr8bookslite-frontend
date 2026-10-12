@@ -1,7 +1,10 @@
+import axios from "axios";
+
 export async function fetchAppOrigin() {
   try {
-    const response = await fetch("/api/app-origin", { cache: "no-store" });
-    const result: unknown = response.ok ? await response.json() : null;
+    const { data: result } = await axios.get<unknown>("/api/app-origin", {
+      headers: { "Cache-Control": "no-store" },
+    });
 
     if (result && typeof result === "object" && "origin" in result && typeof result.origin === "string") {
       return new URL(result.origin).origin;

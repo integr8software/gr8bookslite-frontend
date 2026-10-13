@@ -44,6 +44,13 @@ type CollectionReceiptCopyFromCandidatesResponse = {
     partyName: string;
     responsibilityCenter?: string | null;
     remarks: string | null;
+    sourceReferences?: Array<{
+      moduleCode: "SQ" | "SO" | "DR";
+      moduleRefNo: string;
+      referenceDate?: string;
+      sourceModule: "Sales Quotation" | "Sales Order" | "Delivery Receipt";
+      sourceRecordId?: string;
+    }>;
     source: string;
     sourceNo: string;
   }>;
@@ -63,6 +70,7 @@ export async function fetchCollectionReceiptCopyFromCandidates(
     sourceRecordId: record.id,
     source: record.source,
     sourceNo: record.sourceNo,
+    sourceReferences: record.sourceReferences ?? [],
     partyName: record.partyName,
     responsibilityCenter: record.responsibilityCenter ?? undefined,
     customerName: record.partyName,

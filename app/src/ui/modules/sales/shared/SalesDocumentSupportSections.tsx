@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { SalesApprovalHistoryResponseDto } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
+import { WorkspaceAuditLogsHref } from "@/app/src/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { useSalesDocumentSupportQueries } from "@/app/src/hooks/modules/sales/shared/useSalesDocumentSupportQueries";
 import {
   ModuleApprovalAuditPanel,
@@ -21,8 +22,12 @@ export function SalesDocumentSupportSections({ number = 5, attachments, apiPath,
   const combinedAttachments = attachments !== undefined;
   const { approvalQuery, auditQuery } = useSalesDocumentSupportQueries(apiPath, recordId);
   const approvalHistory = makeApprovalTimeline(approvalQuery.data?.history);
+  const auditTrailTotalCount = (auditQuery.data as { total?: number } | undefined)?.total;
   const auditTrail = (auditQuery.data?.events ?? []).map((event): ModuleApprovalTimelineItem => ({
-    label: event.action.replaceAll("_", " "),
+    label: event.action
+      .replaceAll("_", " ")
+      .toLowerCase()
+      .replace(/\b[a-z]/g, (letter) => letter.toUpperCase()),
     detail: [event.description, event.actorName].filter(Boolean).join(" · "),
     timestamp: event.timestamp,
   }));
@@ -47,6 +52,8 @@ export function SalesDocumentSupportSections({ number = 5, attachments, apiPath,
             attachments={attachments}
             approvalHistory={approvalHistory}
             auditTrail={auditTrail}
+            auditTrailTotalCount={auditTrailTotalCount}
+            auditTrailHref={WorkspaceAuditLogsHref}
             currentApprover={approvalQuery.data?.history?.approvers?.find((item) => item.status.toUpperCase() === "PENDING")?.name ?? "-"}
             approvalLevel={approvalQuery.data?.history?.approvers?.length ? `Level ${approvalQuery.data.history.approvers.length}` : "-"}
           />
@@ -61,6 +68,8 @@ export function SalesDocumentSupportSections({ number = 5, attachments, apiPath,
         <ModuleApprovalAuditPanel
           approvalHistory={approvalHistory}
           auditTrail={auditTrail}
+          auditTrailTotalCount={auditTrailTotalCount}
+          auditTrailHref={WorkspaceAuditLogsHref}
           currentApprover={
             approvalQuery.data?.history?.approvers?.find((item) => item.status.toUpperCase() === "PENDING")?.name ?? "No pending approver"
           }

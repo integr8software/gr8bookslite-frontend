@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { PartyInformationActiveStatus } from "@/app/src/constants/modules/party-management/PartyManagementConstants";
 import { WarehouseStatusOptions } from "@/app/src/constants/modules/warehouse-management/warehouses/WarehouseConstants";
 import { TermsMaintenanceStatuses } from "@/app/src/constants/modules/financial-maintenance/terms-maintenance/TermsMaintenanceConstants";
-import { ResponsibilityCenterStatuses } from "@/app/src/constants/modules/financial-maintenance/responsibility-center/ResponsibilityCenterConstants";
 import { UnitOfMeasurementActiveStatus } from "@/app/src/constants/modules/item-management/unit-of-measurement/UnitOfMeasurementConstants";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { createProjectNameLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
@@ -25,7 +24,7 @@ export function useDeliveryReceiptPageLookups(values: DeliveryReceiptFormValues)
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const { warehouses } = useWarehousesStore();
   const { terms } = useTermsMaintenanceStore();
-  const responsibilityCentersQuery = useResponsibilityCenterLookup({ status: ResponsibilityCenterStatuses.Active });
+  const responsibilityCentersQuery = useResponsibilityCenterLookup();
   const unitsQuery = useQuery({
     enabled: activeCompanyId !== null,
     queryKey: UnitOfMeasurementQueryKeys.list(),

@@ -8,7 +8,8 @@ import type {
 import {
 	formatSalesQuotationDate,
 	formatSalesQuotationCurrency,
-	getSalesQuotationItemAmount,
+	getSalesQuotationItemGrossOfVat,
+	getSalesQuotationItemNetAmount,
 	getSalesQuotationTotal,
 } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
 import { FormatTinNumber } from "@/app/src/data/shared/tax/TaxData";
@@ -225,7 +226,7 @@ function createItemRow(item: SalesQuotationItem): TableCell[] {
 		bodyCell(formatSalesQuotationQuantity(item.quantity), "right"),
 		bodyCell(formatSalesQuotationCurrency(item.itemPrice), "right"),
 		bodyCell(
-			formatSalesQuotationCurrency(getSalesQuotationItemAmount(item)),
+			formatSalesQuotationCurrency(getSalesQuotationItemNetAmount(item)),
 			"right",
 		),
 	];
@@ -318,7 +319,7 @@ function getSalesQuotationItemPriceTotal(
 	record: Pick<SalesQuotationRecord, "items">,
 ) {
 	return record.items.reduce(
-		(total, item) => total + (Number(item.itemPrice) || 0),
+		(total, item) => total + getSalesQuotationItemGrossOfVat(item),
 		0,
 	);
 }

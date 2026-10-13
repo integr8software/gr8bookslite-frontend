@@ -17,6 +17,16 @@
   }
 }
 
+.sales-invoice-entry .module-data-entry-compact button:has(> svg.lucide-plus),
+.sales-invoice-entry .module-data-entry-compact button:has(> svg.lucide-plus) + button {
+  background-color: #071f55 !important;
+}
+
+.sales-invoice-entry .module-data-entry-compact button:has(> svg.lucide-plus):hover,
+.sales-invoice-entry .module-data-entry-compact button:has(> svg.lucide-plus) + button:hover {
+  background-color: #0b2f78 !important;
+}
+
 :root {
   --darknavy: #212738;
   --coralpink: #f97068;

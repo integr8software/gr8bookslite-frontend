@@ -145,13 +145,16 @@ function TimelinePanel({
 	auditTrailHref?: string;
 }) {
 	const visibleItems = title === "Audit Trail" ? getRecentAuditTrailItems(items) : items;
+	const formattedItems = title === "Audit Trail"
+		? visibleItems.map((item) => ({ ...item, label: formatAuditTrailLabel(item.label) }))
+		: visibleItems;
 
 	return (
 		<div className={`min-w-0 ${verticalLayout ? "" : "border-l border-slate-200 pl-4"}`}>
 			<div className={joinClasses("mb-3 border-b pb-2 font-bold", verticalLayout ? "text-base" : "text-sm", moduleAccentClassNames.iconText, "border-[rgb(var(--skyblue-rgb)/0.35)]")}>{title}</div>
-			{visibleItems.length > 0 ? (
+			{formattedItems.length > 0 ? (
 				<ol className="relative ms-3 border-s border-slate-300">
-					{visibleItems.map((item, index) => (
+					{formattedItems.map((item, index) => (
 						<li key={`${item.label}-${index}`} className={joinClasses("mb-4 ms-7 text-darknavy/65 last:mb-0", verticalLayout ? "min-h-10 text-sm leading-5" : "min-h-8 text-xs leading-4")}>
 							<span
 								className={joinClasses(
@@ -200,6 +203,13 @@ function getRecentAuditTrailItems(items: ModuleApprovalTimelineItem[]) {
 	return [...items]
 		.sort((first, second) => Date.parse(first.timestamp!) - Date.parse(second.timestamp!))
 		.slice(-MaxVisibleAuditTrailItems);
+}
+
+function formatAuditTrailLabel(label: string) {
+	if (label !== label.toUpperCase()) return label;
+
+	const sentence = label.replaceAll("_", " ").toLowerCase();
+	return sentence.replace(/(^|[.!?]\s+)\w/, (match) => match.toUpperCase());
 }
 
 function formatTimelineTimestamp(value: string) {

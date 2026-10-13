@@ -3,14 +3,7 @@ import type { ModuleFileAttachment } from "@/app/src/types/shared/module/ModuleF
 
 export type SalesInvoiceActionMode = "add" | "edit" | "view";
 
-export type SalesInvoiceStatus =
-  | "Active"
-  | "Approved"
-  | "Cancelled"
-  | "Closed"
-  | "Draft"
-  | "Disapproved"
-  | "Pending";
+export type SalesInvoiceStatus = "Active" | "Approved" | "Cancelled" | "Closed" | "Draft" | "Disapproved" | "Pending";
 
 export type SalesInvoiceLineItem = {
   id: string;
@@ -101,8 +94,11 @@ export type SalesInvoiceRecord = {
 
 export type SalesInvoiceTotals = {
   discount: number;
+  ewtAmount: number;
   grossAmount: number;
+  lineTotal: number;
   netAmount: number;
+  netOfVatAmount: number;
   vatAmount: number;
 };
 

@@ -46,20 +46,8 @@ export function DeliveryReceiptDeliveryFields({
 				value={values.documentDate}
 				onChange={(value) => onUpdateField("documentDate", value)}
 			/>
-			<TextField
-				id="delivery-receipt-so-no"
-				label="SO No."
-				readOnly
-				value={values.soNo}
-				onChange={(value) => onUpdateField("soNo", value)}
-			/>
-			<TextField
-				id="delivery-receipt-pl-no"
-				label="PL No"
-				readOnly
-				value={values.plNo}
-				onChange={(value) => onUpdateField("plNo", value)}
-			/>
+			<TextField id="delivery-receipt-so-no" label="SO No." readOnly value={values.soNo} onChange={(value) => onUpdateField("soNo", value)} />
+			<TextField id="delivery-receipt-pl-no" label="PL No" readOnly value={values.plNo} onChange={(value) => onUpdateField("plNo", value)} />
 			<DateField
 				id="delivery-receipt-delivery-date"
 				label="Delivery Date"
@@ -90,7 +78,7 @@ export function DeliveryReceiptDeliveryFields({
 					id="delivery-receipt-branch"
 					value={values.branch}
 					readOnly={isReadonly}
-				options={warehouseOptions}
+					options={warehouseOptions}
 					placeholder="--Select Warehouse--"
 					searchPlaceholder="Search warehouse"
 					onChange={(value) => onUpdateField("branch", String(value))}
@@ -101,7 +89,7 @@ export function DeliveryReceiptDeliveryFields({
 					id="delivery-receipt-terms"
 					value={values.terms}
 					readOnly={isReadonly}
-				options={termOptions}
+					options={termOptions}
 					placeholder="--Select Terms--"
 					searchPlaceholder="Search terms"
 					onChange={(value) => onUpdateField("terms", String(value))}
@@ -133,7 +121,7 @@ export function DeliveryReceiptDeliveryFields({
 					id="delivery-receipt-res-center"
 					value={values.resCenter}
 					readOnly={isReadonly}
-				options={responsibilityCenterOptions}
+					options={responsibilityCenterOptions}
 					placeholder="--Select Responsibility Center--"
 					searchPlaceholder="Search responsibility center"
 					onChange={(value) => onUpdateField("resCenter", String(value))}

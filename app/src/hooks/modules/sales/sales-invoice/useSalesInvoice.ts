@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   getCoreRowModel,
   getPaginationRowModel,
@@ -11,18 +11,28 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
-import {
-  createDeliveryReceiptFormValuesFromRecord,
-} from "@/app/src/data/modules/inventory/delivery-receipt/DeliveryReceiptData";
+import { createDeliveryReceiptFormValuesFromRecord } from "@/app/src/data/modules/inventory/delivery-receipt/DeliveryReceiptData";
 import { useDeliveryReceiptStore } from "@/app/src/hooks/modules/inventory/delivery-receipt/useDeliveryReceipt";
+import { useSalesOrderStore } from "@/app/src/hooks/modules/sales/sales-order/useSalesOrder";
+import { getSalesQuotationItemDiscountAmount } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
 import {
   createBlankSalesInvoiceLineItem,
   createSalesInvoiceFormValues,
   createSalesInvoiceFormValuesFromRecord,
-  createSalesInvoiceRecordFromForm,
 } from "@/app/src/data/modules/sales/sales-invoice/SalesInvoiceFactories";
+import { calculateSalesInvoiceTotals, recalculateSalesInvoiceLineItem } from "@/app/src/data/modules/sales/sales-invoice/SalesInvoiceData";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
-import { fetchSalesInvoice, fetchSalesInvoices, saveSalesInvoice, updateSalesInvoiceStatus } from "@/app/src/services/modules/sales/sales-invoice/SalesInvoiceApi";
+import { useTransactionNumberSetupStore } from "@/app/src/hooks/modules/system-administration/transaction-number-setup/useTransactionNumberSetup";
+import {
+  getNextPurchaseTransactionNumberPreview,
+  getPurchaseTransactionNumberSetup,
+} from "@/app/src/services/modules/purchasing/PurchaseTransactionNumbering";
+import {
+  fetchSalesInvoice,
+  fetchSalesInvoices,
+  saveSalesInvoice,
+  updateSalesInvoiceStatus,
+} from "@/app/src/services/modules/sales/sales-invoice/SalesInvoiceApi";
 import { SalesInvoiceStatusFilters } from "@/app/src/constants/modules/sales/sales-invoice/SalesInvoiceConstants";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import type {
@@ -42,34 +52,46 @@ type SalesInvoiceStoreState = {
   updateInvoiceStatus: (invoice: SalesInvoiceRecord, status: SalesInvoiceStatus) => void;
 };
 
-export function useSalesInvoiceStore<TSelected = SalesInvoiceStoreState>(
-  selector?: (state: SalesInvoiceStoreState) => TSelected,
-) {
+export function useSalesInvoiceStore<TSelected = SalesInvoiceStoreState>(selector?: (state: SalesInvoiceStoreState) => TSelected) {
   const [invoices, setInvoices] = useState<SalesInvoiceRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [lastSyncedAt, setLastSyncedAt] = useState(() => Date.now());
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   useEffect(() => {
     let cancelled = false;
-    if (activeCompanyId === null) { setInvoices([]); setIsLoading(false); return; }
+    if (activeCompanyId === null) {
+      setInvoices([]);
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
-    void fetchSalesInvoices().then((records) => {
-      if (!cancelled) { setInvoices(records); setLastSyncedAt(Date.now()); }
-    }).catch(() => { if (!cancelled) toast.error("Could not load sales invoices."); })
-      .finally(() => { if (!cancelled) setIsLoading(false); });
-    return () => { cancelled = true; };
+    void fetchSalesInvoices()
+      .then((records) => {
+        if (!cancelled) {
+          setInvoices(records);
+          setLastSyncedAt(Date.now());
+        }
+      })
+      .catch(() => {
+        if (!cancelled) toast.error("Could not load sales invoices.");
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [activeCompanyId]);
   const branchUnitId = useAppStore((state) => state.activeBranchId);
-  const updateInvoiceStatus = useCallback(
-    async (invoice: SalesInvoiceRecord, status: SalesInvoiceStatus) => {
-      try {
-        const saved = await updateSalesInvoiceStatus(invoice.id, status);
-        setInvoices((current) => current.map((item) => item.id === saved.id ? saved : item));
-        toast.success(`Sales invoice marked as ${status}.`);
-      } catch { toast.error("Could not update sales invoice status."); }
-    },
-    [],
-  );
+  const updateInvoiceStatus = useCallback(async (invoice: SalesInvoiceRecord, status: SalesInvoiceStatus) => {
+    try {
+      const saved = await updateSalesInvoiceStatus(invoice.id, status);
+      setInvoices((current) => current.map((item) => (item.id === saved.id ? saved : item)));
+      toast.success(`Sales invoice marked as ${status}.`);
+    } catch {
+      toast.error("Could not update sales invoice status.");
+    }
+  }, []);
 
   const state = useMemo<SalesInvoiceStoreState>(
     () => ({
@@ -84,44 +106,83 @@ export function useSalesInvoiceStore<TSelected = SalesInvoiceStoreState>(
   return selector ? selector(state) : (state as TSelected);
 }
 
-export function useSalesInvoiceActionForm(
-  mode: SalesInvoiceActionMode,
-  recordId?: string,
-  onSaved?: (record: SalesInvoiceRecord) => void,
-) {
+export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId?: string, onSaved?: (record: SalesInvoiceRecord) => void) {
   const deliveryReceiptStore = useDeliveryReceiptStore();
+  const salesOrderStore = useSalesOrderStore();
+  const transactionNumberState = useTransactionNumberSetupStore();
+  const branchUnitId = useAppStore((state) => state.activeBranchId);
+  const salesInvoiceNumberSetup = useMemo(
+    () => getPurchaseTransactionNumberSetup(transactionNumberState.setups, "SI", branchUnitId),
+    [branchUnitId, transactionNumberState.setups],
+  );
+  const temporaryTransactionNumberPreview = getNextPurchaseTransactionNumberPreview(salesInvoiceNumberSetup);
+  const isTransactionNumberReadonly = mode === "add" && salesInvoiceNumberSetup?.inputMode === "Auto";
+  const lastAppliedTemporaryNumberRef = useRef(temporaryTransactionNumberPreview);
   const initialRecord = null;
   const [loadedRecord, setLoadedRecord] = useState<SalesInvoiceRecord | null>(initialRecord);
   const [isRecordMissing, setIsRecordMissing] = useState(false);
   const [values, setValues] = useState<SalesInvoiceFormValues>(() =>
     initialRecord
       ? createSalesInvoiceFormValuesFromRecord(initialRecord)
-      : createSalesInvoiceFormValues(),
+      : createSalesInvoiceFormValues(temporaryTransactionNumberPreview),
   );
-  const branchUnitId = useAppStore((state) => state.activeBranchId);
   useEffect(() => {
     if (mode === "add" || !recordId) return;
     let cancelled = false;
-    void fetchSalesInvoice(recordId).then((record) => {
-      if (!cancelled) { setLoadedRecord(record); setValues(createSalesInvoiceFormValuesFromRecord(record)); }
-    }).catch(() => { if (!cancelled) setIsRecordMissing(true); });
-    return () => { cancelled = true; };
+    void fetchSalesInvoice(recordId)
+      .then((record) => {
+        if (!cancelled) {
+          setLoadedRecord(record);
+          setValues(createSalesInvoiceFormValuesFromRecord(record));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setIsRecordMissing(true);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [mode, recordId]);
 
-  function updateField<Key extends keyof SalesInvoiceFormValues>(
-    key: Key,
-    value: SalesInvoiceFormValues[Key],
-  ) {
+  useEffect(() => {
+    if (mode !== "add") return;
+
+    setValues((current) => {
+      const previousPreview = lastAppliedTemporaryNumberRef.current;
+      if (current.transNo && current.transNo !== previousPreview && salesInvoiceNumberSetup?.inputMode !== "Auto") {
+        return current;
+      }
+
+      lastAppliedTemporaryNumberRef.current = temporaryTransactionNumberPreview;
+      if (current.transNo === temporaryTransactionNumberPreview) return current;
+
+      return {
+        ...current,
+        invoiceNo: temporaryTransactionNumberPreview,
+        transNo: temporaryTransactionNumberPreview,
+      };
+    });
+  }, [mode, salesInvoiceNumberSetup?.inputMode, temporaryTransactionNumberPreview]);
+
+  function updateField<Key extends keyof SalesInvoiceFormValues>(key: Key, value: SalesInvoiceFormValues[Key]) {
+    if (key === "transNo" && isTransactionNumberReadonly) return;
+    if (key === "transNo") {
+      setValues((current) => ({ ...current, invoiceNo: String(value), transNo: String(value) }));
+      return;
+    }
     setValues((current) => ({ ...current, [key]: value }));
   }
 
   function copyFromDeliveryReceipts(recordIds: string[]) {
-    const selectedReceipts = deliveryReceiptStore.receipts.filter((receipt) =>
-      recordIds.includes(receipt.id),
-    );
+    const selectedReceipts = deliveryReceiptStore.receipts.filter((receipt) => recordIds.includes(receipt.id));
 
     if (selectedReceipts.length === 0) {
       toast.error("Select at least one delivery receipt to copy.");
+      return;
+    }
+
+    if (selectedReceipts.some((receipt) => receipt.status !== "Posted")) {
+      toast.error("Approve all selected Delivery Receipts before creating a Sales Invoice.");
       return;
     }
 
@@ -129,21 +190,16 @@ export function useSalesInvoiceActionForm(
     const receiptLines = receiptValues.flatMap((receipt) =>
       receipt.lineEntries
         .filter(
-          (lineEntry) =>
-            lineEntry.itemCode.trim() ||
-            lineEntry.name.trim() ||
-            lineEntry.description.trim() ||
-            lineEntry.particulars.trim(),
+          (lineEntry) => lineEntry.itemCode.trim() || lineEntry.name.trim() || lineEntry.description.trim() || lineEntry.particulars.trim(),
         )
         .map((lineEntry) => ({
           lineEntry,
           receiptNo: receipt.transactionNo,
+          soNo: receipt.soNo,
         })),
     );
     const firstReceipt = receiptValues[0];
-    const deliveryReceiptNos = receiptValues
-      .map((receipt) => receipt.transactionNo)
-      .filter(Boolean);
+    const deliveryReceiptNos = receiptValues.map((receipt) => receipt.transactionNo).filter(Boolean);
     const salesOrderNos = receiptValues.map((receipt) => receipt.soNo).filter(Boolean);
     const purchaseOrderNos = receiptValues.map((receipt) => receipt.poNo).filter(Boolean);
 
@@ -160,11 +216,7 @@ export function useSalesInvoiceActionForm(
       exchangeRate: firstReceipt.exchangeRate || current.exchangeRate,
       poNo: joinUniqueValues(purchaseOrderNos) || current.poNo,
       projectRef: firstReceipt.projectRef || current.projectRef,
-      referenceNo:
-        joinUniqueValues(deliveryReceiptNos) ||
-        firstReceipt.soNo ||
-        firstReceipt.poNo ||
-        current.referenceNo,
+      referenceNo: joinUniqueValues(deliveryReceiptNos) || firstReceipt.soNo || firstReceipt.poNo || current.referenceNo,
       remarks: firstReceipt.remarks || current.remarks,
       soDate: firstReceipt.soDate || current.soDate,
       soNo: joinUniqueValues(salesOrderNos) || current.soNo,
@@ -173,47 +225,88 @@ export function useSalesInvoiceActionForm(
       vceName: firstReceipt.vceName || current.vceName,
       lineItems:
         receiptLines.length > 0
-          ? receiptLines.map(({ lineEntry, receiptNo }) =>
-              createBlankSalesInvoiceLineItem({
-                barcode: lineEntry.barcode,
-                itemCode: lineEntry.itemCode,
-                name: lineEntry.name || lineEntry.description,
-                quantity: lineEntry.quantity,
-                refNo: receiptNo,
-                resCenter: lineEntry.responsibilityCenter,
-                uom: lineEntry.uom,
-              }),
-            )
+          ? receiptLines.map(({ lineEntry, receiptNo, soNo }) => {
+              const sourceItem = salesOrderStore.orders
+                .find((order) => order.transNo === soNo)
+                ?.items.find(
+                  (item) =>
+                    item.id === lineEntry.sourceSalesOrderEntryId ||
+                    (item.itemCode === lineEntry.itemCode && item.itemName === lineEntry.name),
+                );
+              const quantity = parseMoneyNumberInput(lineEntry.quantity);
+              const sourceQuantity = sourceItem?.quantity ?? 0;
+              const sourceGross = sourceQuantity * (sourceItem?.itemPrice ?? 0);
+              const deliveredGross = quantity * (sourceItem?.itemPrice ?? 0);
+              const sourceDiscount = sourceItem ? getSalesQuotationItemDiscountAmount(sourceItem) : 0;
+              const proratedDiscount = sourceGross > 0 ? (sourceDiscount * deliveredGross) / sourceGross : 0;
+              const ewtRate = sourceItem?.ewtRate ?? 0;
+
+              return recalculateSalesInvoiceLineItem(
+                createBlankSalesInvoiceLineItem({
+                  barcode: lineEntry.barcode,
+                  discount: proratedDiscount.toFixed(2),
+                  ewtType: ewtRate.toFixed(2),
+                  itemCode: lineEntry.itemCode,
+                  name: lineEntry.name || lineEntry.description,
+                  price: sourceItem ? sourceItem.itemPrice.toFixed(4) : "0.0000",
+                  quantity: lineEntry.quantity,
+                  refNo: receiptNo,
+                  resCenter: lineEntry.responsibilityCenter,
+                  totalSales: deliveredGross.toFixed(2),
+                  uom: lineEntry.uom,
+                  vatInc: sourceItem?.vatInclusive ?? "False",
+                  vatType: sourceItem?.vatType ?? "",
+                  vatable: sourceItem?.vatable ?? "False",
+                  withEwt: ewtRate > 0 ? "True" : "False",
+                }),
+              );
+            })
           : current.lineItems,
     }));
-    toast.success("Delivery receipt copied to sales invoice. Add unit prices before saving.");
+    toast.success("Delivery receipt details copied. Review item prices and taxes before saving.");
   }
 
   async function submitInvoice() {
-    const validation = validateSalesInvoiceForm(values);
+    const lineItems = values.lineItems.map(recalculateSalesInvoiceLineItem);
+    const totals = calculateSalesInvoiceTotals(lineItems);
+    const valuesToSave: SalesInvoiceFormValues = {
+      ...values,
+      amountDue: totals.netAmount.toFixed(2),
+      discount: totals.discount.toFixed(2),
+      ewtAmount: totals.ewtAmount.toFixed(2),
+      invoiceNo: values.transNo,
+      lineItems,
+      totalSales: totals.grossAmount.toFixed(2),
+      vatAmount: totals.vatAmount.toFixed(2),
+    };
+    const validation = validateSalesInvoiceForm(valuesToSave);
 
     if (!validation.isValid) {
       toast.error(validation.message ?? "Review the sales invoice details.");
       return;
     }
 
-    const nextRecord = createSalesInvoiceRecordFromForm(
-      values,
-      mode === "edit" ? (loadedRecord ?? undefined) : undefined,
-    );
-    if (!branchUnitId) { toast.error("Select an active branch before saving."); return; }
+    if (!branchUnitId) {
+      toast.error("Select an active branch before saving.");
+      return;
+    }
     try {
-      const saved = await saveSalesInvoice(values, branchUnitId, mode === "edit" ? recordId : undefined);
+      const saved = await saveSalesInvoice(valuesToSave, branchUnitId, mode === "edit" ? recordId : undefined);
       setLoadedRecord(saved);
       toast.success(mode === "edit" ? "Sales invoice updated." : "Sales invoice saved.");
       onSaved?.(saved);
-    } catch { toast.error("Could not save sales invoice."); }
+    } catch {
+      toast.error("Could not save sales invoice.");
+    }
   }
 
   return {
     copyFromDeliveryReceipts,
     deliveryReceipts: deliveryReceiptStore.receipts,
+    isDeliveryReceiptsLoading: deliveryReceiptStore.isLoading,
+    salesOrders: salesOrderStore.orders,
     isRecordMissing,
+    isTransactionNumberReadonly,
     isLoading: mode !== "add" && !loadedRecord && !isRecordMissing,
     submitInvoice,
     updateField,
@@ -236,20 +329,12 @@ export function useSalesInvoiceTable(invoices: SalesInvoiceRecord[]) {
     to: "",
   });
   const [sorting, setSorting] = useState<SortingState>([{ id: "invoiceDate", desc: true }]);
-  const [statusFilter, setStatusFilterState] =
-    useState<(typeof SalesInvoiceStatusFilters)[number]>("all");
+  const [statusFilter, setStatusFilterState] = useState<(typeof SalesInvoiceStatusFilters)[number]>("all");
   const deferredQuery = useDeferredValue(query);
   const filteredRows = useMemo(
     () =>
       invoices.filter((invoice) => {
-        const searchable = [
-          invoice.invoiceNo,
-          invoice.referenceNo,
-          invoice.customerName,
-          invoice.status,
-        ]
-          .join(" ")
-          .toLowerCase();
+        const searchable = [invoice.invoiceNo, invoice.referenceNo, invoice.customerName, invoice.status].join(" ").toLowerCase();
 
         return (
           searchable.includes(deferredQuery.toLowerCase()) &&

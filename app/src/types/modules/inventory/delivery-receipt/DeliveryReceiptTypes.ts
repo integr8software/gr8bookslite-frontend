@@ -43,6 +43,9 @@ export type DeliveryReceiptLineEntry = {
 	description: string;
 	serialNo: string;
 	quantity: string;
+	sourceSalesOrderEntryId?: string;
+	salesOrderQuantity?: string;
+	remainingQuantity?: string;
 	uom: string;
 	expirationDate: string;
 	lotNo: string;

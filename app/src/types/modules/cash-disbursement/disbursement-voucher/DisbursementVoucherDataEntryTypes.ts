@@ -57,7 +57,6 @@ export type VoucherDataEntryProps = {
   canAddDisbursementType: boolean;
   canAddPartyName: boolean;
   canAddResponsibilityCenter: boolean;
-  currencyCode: string;
   chartAccountOptions?: AppAdvancedDropdownOption[];
   defaultAccounts: DisbursementType[] | DisbursementTypeOptionResponseDto[];
   entries: DisbursementLineEntry[];

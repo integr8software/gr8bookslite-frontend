@@ -13,13 +13,17 @@ import { useCollectionReceiptCopyFrom } from "@/app/src/hooks/modules/cash-recei
 import type { CollectionReceiptModuleConfig } from "@/app/src/hooks/modules/cash-receipt/collection-receipt/useCollectionReceipt";
 import { CollectionReceiptHref } from "@/app/src/constants/modules/cash-receipt/collection-receipt/CollectionReceiptConstants";
 import { BillingHref } from "@/app/src/constants/modules/sales/billing/BillingConstants";
+import { DeliveryReceiptHref } from "@/app/src/constants/modules/inventory/delivery-receipt/DeliveryReceiptConstants";
 import { SalesInvoiceHref } from "@/app/src/constants/modules/sales/sales-invoice/SalesInvoiceConstants";
+import { SalesOrderHref } from "@/app/src/constants/modules/sales/sales-order/SalesOrderConstants";
+import { SalesQuotationHref } from "@/app/src/constants/modules/sales/sales-quotation/SalesQuotationConstants";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import { usePaymentTypeStore } from "@/app/src/hooks/modules/financial-maintenance/payment-type/usePaymentType";
 import type {
   CollectionReceiptActionMode,
   CollectionReceiptCopyFromRecord,
+  CollectionReceiptSourceReference,
 } from "@/app/src/types/modules/cash-receipt/collection-receipt/CollectionReceiptTypes";
 import type {
   DisbursementPaymentMethod,
@@ -122,6 +126,7 @@ export function CollectionReceiptActionPage<TReceipt>({
     (record) => record.source.toLowerCase() === sourceKey && record.sourceRecordId === sourceId,
   ) ?? availableCopyFromRecords.find((record) => record.sourceNo === receiptForm.values.referenceNo);
   const isSalesInvoiceSource = linkedSourceRecord?.source === "Sales Invoice" || sourceKey === "sales invoice";
+  const salesInvoiceSourceReferences = isSalesInvoiceSource ? linkedSourceRecord?.sourceReferences ?? [] : [];
 
   useEffect(() => {
     if (mode !== "add" || !sourceId || !sourceKey || appliedSourceId.current === sourceId) return;
@@ -174,23 +179,31 @@ export function CollectionReceiptActionPage<TReceipt>({
         <ModuleTransactionTracker
           currentStep="CR"
           steps={[
-            isSalesInvoiceSource
-              ? {
-                  code: "SI",
-                  label: "Sales Invoice",
-                  documentNo: linkedSourceRecord?.source === "Sales Invoice" ? linkedSourceRecord.sourceNo : receiptForm.values.referenceNo || sourceNo || undefined,
-                  href: linkedSourceRecord?.source === "Sales Invoice" && linkedSourceRecord.sourceRecordId
-                    ? `${SalesInvoiceHref}/view/${linkedSourceRecord.sourceRecordId}`
-                    : SalesInvoiceHref,
-                }
-              : {
+            ...(isSalesInvoiceSource
+              ? salesInvoiceSourceReferences.map((reference) => ({
+                  code: reference.moduleCode,
+                  label: reference.sourceModule,
+                  documentNo: reference.moduleRefNo,
+                  href: getSalesInvoiceSourceHref(reference),
+                }))
+              : [{
                   code: "B",
                   label: "Billing",
                   documentNo: linkedSourceRecord?.source === "Billing" ? linkedSourceRecord.sourceNo : receiptForm.values.referenceNo || sourceNo || undefined,
                   href: linkedSourceRecord?.source === "Billing" && linkedSourceRecord.sourceRecordId
                     ? `${BillingHref}/view/${linkedSourceRecord.sourceRecordId}`
                     : BillingHref,
-                },
+                }]),
+            ...(isSalesInvoiceSource
+              ? [{
+                  code: "SI",
+                  label: "Sales Invoice",
+                  documentNo: linkedSourceRecord?.source === "Sales Invoice" ? linkedSourceRecord.sourceNo : receiptForm.values.referenceNo || sourceNo || undefined,
+                  href: linkedSourceRecord?.source === "Sales Invoice" && linkedSourceRecord.sourceRecordId
+                    ? `${SalesInvoiceHref}/view/${linkedSourceRecord.sourceRecordId}`
+                    : SalesInvoiceHref,
+                }]
+              : []),
             {
               code: "CR",
               label: receiptLabel,
@@ -235,7 +248,24 @@ export function CollectionReceiptActionPage<TReceipt>({
           number={3}
           collapsible
           rows={
-            receiptForm.values.referenceNo
+            isSalesInvoiceSource && linkedSourceRecord?.source === "Sales Invoice"
+              ? [
+                  ...salesInvoiceSourceReferences.map((reference) => ({
+                    moduleRefNo: reference.moduleRefNo,
+                    sourceModule: reference.sourceModule,
+                    referenceDate: reference.referenceDate,
+                    href: getSalesInvoiceSourceHref(reference),
+                  })),
+                  {
+                    moduleRefNo: linkedSourceRecord.sourceNo,
+                    sourceModule: "Sales Invoice",
+                    referenceDate: linkedSourceRecord.documentDate,
+                    href: linkedSourceRecord.sourceRecordId
+                      ? `${SalesInvoiceHref}/view/${linkedSourceRecord.sourceRecordId}`
+                      : undefined,
+                  },
+                ]
+              : receiptForm.values.referenceNo
               ? [
                   {
                     moduleRefNo: receiptForm.values.referenceNo,
@@ -344,6 +374,16 @@ export function CollectionReceiptActionPage<TReceipt>({
       />
     </>
   );
+}
+
+function getSalesInvoiceSourceHref(reference: CollectionReceiptSourceReference) {
+  if (!reference.sourceRecordId) return undefined;
+  const route = {
+    DR: DeliveryReceiptHref,
+    SO: SalesOrderHref,
+    SQ: SalesQuotationHref,
+  }[reference.moduleCode];
+  return `${route}/view/${reference.sourceRecordId}`;
 }
 
 function getModeFromPathname(pathname: string): CollectionReceiptActionMode {

@@ -31,7 +31,7 @@ export function createBlankDeliveryReceiptLineEntry(
 		name: "",
 		description: "",
 		serialNo: "",
-		quantity: "0.00",
+		quantity: "",
 		uom: "",
 		expirationDate: "",
 		lotNo: "",
@@ -151,9 +151,10 @@ export function createDeliveryReceiptFormValuesFromRecord(
 				...createBlankDeliveryReceiptAccountingEntry(),
 				...entry,
 			})),
-			lineEntries: record.formValues.lineEntries.map((entry) => ({
+			lineEntries: (record.formValues.lineEntries ?? []).map((entry) => ({
 				...createBlankDeliveryReceiptLineEntry(),
 				...entry,
+				quantity: parseMoneyNumberInput(entry.quantity) === 0 ? "" : String(entry.quantity),
 			})),
 		};
 	}
@@ -193,7 +194,11 @@ export function createDeliveryReceiptRecordFromForm(
 		formValues: {
 			...values,
 			accountingEntries: values.accountingEntries.map((entry) => ({ ...entry })),
-			lineEntries: values.lineEntries.map((entry) => ({ ...entry })),
+			lineEntries: values.lineEntries.map((entry) => {
+				const persistedEntry = { ...entry };
+				delete persistedEntry.remainingQuantity;
+				return persistedEntry;
+			}),
 		},
 		referenceNo: values.soNo || values.poNo || values.projectRef,
 		status: normalizeDeliveryReceiptStatus(values.status),
@@ -220,6 +225,8 @@ export function formatDeliveryReceiptDate(value: string) {
 }
 
 export function formatDeliveryReceiptQuantity(value: number) {
+	if (!Number.isFinite(value) || Math.abs(value) < 0.005) return "";
+
 	return value.toLocaleString("en-US", {
 		minimumFractionDigits: 2,
 		maximumFractionDigits: 2,

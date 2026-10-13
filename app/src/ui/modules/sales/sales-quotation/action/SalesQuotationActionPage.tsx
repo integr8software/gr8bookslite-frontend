@@ -12,6 +12,7 @@ import { SalesQuotationNotFound } from "@/app/src/ui/modules/sales/sales-quotati
 import { SalesQuotationReportPreview } from "@/app/src/ui/modules/sales/sales-quotation/reports/SalesQuotationReportPreview";
 import { SalesQuotationDetailsFields } from "@/app/src/ui/modules/sales/sales-quotation/action/SalesQuotationDetailsFields";
 import { SalesQuotationActionHeader } from "@/app/src/ui/modules/sales/sales-quotation/action/SalesQuotationActionHeader";
+import { SalesQuotationFileAttachmentFields } from "@/app/src/ui/modules/sales/sales-quotation/action/SalesQuotationFileAttachmentFields";
 import { SalesQuotationHref } from "@/app/src/constants/modules/sales/sales-quotation/SalesQuotationConstants";
 import { SalesOrderHref } from "@/app/src/constants/modules/sales/sales-order/SalesOrderConstants";
 import { ModuleTransactionTracker } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionTracker";
@@ -20,7 +21,12 @@ import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transactio
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { useItemManagementStore } from "@/app/src/hooks/modules/item-management/items/useItemManagement";
+import { useSalesOrderStore } from "@/app/src/hooks/modules/sales/sales-order/useSalesOrder";
+import { useDiscountMaintenanceStore } from "@/app/src/hooks/modules/financial-maintenance/discount-maintenance/useDiscountMaintenance";
 import type { ItemRecord } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
+import { formatSalesQuotationMoney, getSalesQuotationTotals } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
+import { TransactionTotalsSummary } from "@/app/src/ui/shared/transaction-setup/TransactionTotalsSummary";
+import { SalesDocumentSupportSections } from "@/app/src/ui/modules/sales/shared/SalesDocumentSupportSections";
 
 export function SalesQuotationActionPage() {
   return (
@@ -33,8 +39,14 @@ export function SalesQuotationActionPage() {
 function SalesQuotationActionPageInner() {
   const page = useSalesQuotationActionPage();
   const router = useRouter();
+  const { orders: salesOrders, isLoading: salesOrdersAreLoading, isFetching: salesOrdersAreFetching } = useSalesOrderStore();
   const parties = usePartyManagementStore((state) => state.records);
   const sellableItems = useItemManagementStore(selectSellableItems);
+  const { discounts: discountMaintenanceRecords } = useDiscountMaintenanceStore();
+  const salesDiscountOptions = useMemo(
+    () => discountMaintenanceRecords.filter((discount) => discount.type === "Sales" && discount.status === "Active"),
+    [discountMaintenanceRecords],
+  );
   const partyOptions = useMemo(() => {
     const options = parties
       .filter((party) => party.status === "Active" && party.partyCodeNo.trim())
@@ -57,6 +69,11 @@ function SalesQuotationActionPageInner() {
     return options;
   }, [parties, page.values.partyCode, page.values.partyName]);
   const title = getSalesQuotationTitle(page.mode, page.existingRequest?.transNo);
+  const totals = getSalesQuotationTotals({ items: page.values.items });
+  const linkedSalesOrder = useMemo(() => {
+    const relatedOrders = salesOrders.filter((order) => order.referenceNo === page.values.transNo);
+    return relatedOrders.find((order) => order.status === "Approved") ?? relatedOrders[0];
+  }, [page.values.transNo, salesOrders]);
 
   function selectParty(partyCode: string, partyName: string) {
     const party = parties.find((record) => record.partyCodeNo === partyCode);
@@ -75,19 +92,37 @@ function SalesQuotationActionPageInner() {
     );
   }
 
-  async function handleTrackerStepClick(step: { code: string }) {
+  async function handleTrackerStepClick(step: { code: string; href?: string }) {
+    if (step.code === "SQ" && step.href) {
+      router.push(step.href);
+      return;
+    }
+
     if (step.code !== "SO") return;
 
-    const quotation = page.isReadonly || page.values.status === "For Approval"
-      ? page.existingRequest
-      : await page.handleSubmit(false);
+    if (salesOrdersAreLoading || salesOrdersAreFetching) {
+      toast("Sales Orders are still loading. Please try again in a moment.");
+      return;
+    }
+
+    const quotation = page.isReadonly || page.values.status === "For Approval" ? page.existingRequest : await page.handleSubmit(false);
     if (!quotation) return;
 
-    const nextStep = new URL(`${SalesOrderHref}/add`, window.location.origin);
-    nextStep.searchParams.set("sourceSalesQuotationId", quotation.id);
+    const relatedOrder =
+      linkedSalesOrder?.referenceNo === quotation.transNo
+        ? linkedSalesOrder
+        : salesOrders.find((order) => order.referenceNo === quotation.transNo);
+    let nextStepHref: string;
+    if (relatedOrder) {
+      nextStepHref = `${SalesOrderHref}/view/${relatedOrder.id}`;
+    } else {
+      const nextStep = new URL(`${SalesOrderHref}/add`, window.location.origin);
+      nextStep.searchParams.set("sourceSalesQuotationId", quotation.id);
+      nextStepHref = `${nextStep.pathname}${nextStep.search}`;
+    }
 
     if (quotation.status === "Approved") {
-      router.push(`${nextStep.pathname}${nextStep.search}`);
+      router.push(nextStepHref);
       return;
     }
 
@@ -96,7 +131,7 @@ function SalesQuotationActionPageInner() {
       moduleLabel: "Sales Quotation",
       documentNo: quotation.transNo,
       referenceId: quotation.id,
-      returnTo: `${nextStep.pathname}${nextStep.search}`,
+      returnTo: nextStepHref,
       navigate: router.push,
     });
   }
@@ -135,7 +170,15 @@ function SalesQuotationActionPageInner() {
             documentNo: page.values.transNo,
             href: page.existingRequest ? `${SalesQuotationHref}/view/${page.existingRequest.id}` : undefined,
           },
-          { code: "SO", label: "Sales Order", href: SalesOrderHref },
+          {
+            code: "SO",
+            label: "Sales Order",
+            documentNo: linkedSalesOrder?.transNo,
+            href: linkedSalesOrder ? `${SalesOrderHref}/view/${linkedSalesOrder.id}` : SalesOrderHref,
+          },
+          { code: "DR", label: "Delivery Receipt" },
+          { code: "SI", label: "Sales Invoice" },
+          { code: "CR", label: "Collection Receipt" },
         ]}
       />
 
@@ -167,10 +210,38 @@ function SalesQuotationActionPageInner() {
           error={page.errors.items}
           isReadonly={page.isReadonly}
           itemOptions={sellableItems}
+          discountOptions={salesDiscountOptions}
           rows={page.values.items}
           onRowsChange={page.updateItems}
         />
       </ModuleSection>
+
+      <TransactionTotalsSummary
+        title="Sales Quotation Totals"
+        rows={[
+          { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount, page.values.currency) },
+          { label: "Discount", value: formatSummaryMoney(totals.discountAmount, page.values.currency, true) },
+          { label: "Net of VAT", value: formatSummaryMoney(totals.netOfVatAmount, page.values.currency) },
+          { label: "VAT", value: formatSummaryMoney(totals.vatAmount, page.values.currency) },
+          { label: "EWT", value: formatSummaryMoney(totals.ewtAmount, page.values.currency, true) },
+        ]}
+        totalLabel="Total SQ Amount"
+        totalValue={formatSummaryMoney(totals.netAmount, page.values.currency)}
+      />
+
+      <SalesDocumentSupportSections
+        number={4}
+        apiPath="/sales/sales-quotation"
+        recordId={page.existingRequest?.id}
+        status={page.values.status}
+        attachments={
+          <SalesQuotationFileAttachmentFields
+            attachments={page.values.attachments}
+            isReadonly={page.isReadonly}
+            onAttachmentsChange={(attachments) => page.updateField("attachments", attachments)}
+          />
+        }
+      />
 
       <SalesQuotationReportPreview isOpen={page.showPreview} onClose={() => page.setShowPreview(false)} record={page.previewRecord} />
     </section>
@@ -203,4 +274,10 @@ function getSalesQuotationTitle(mode: string, transNo?: string) {
   }
 
   return `${SalesQuotationActionPageCopy.view.title} ${transNo ?? ""}`;
+}
+
+function formatSummaryMoney(amount: number, currency: string, isDeduction = false) {
+  if (amount === 0) return "";
+  const formatted = formatSalesQuotationMoney(amount, currency);
+  return isDeduction ? `− ${formatted}` : formatted;
 }

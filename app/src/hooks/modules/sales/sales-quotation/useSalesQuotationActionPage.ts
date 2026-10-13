@@ -10,6 +10,7 @@ import {
   createSalesQuotationId,
   createSalesQuotationRecord,
   emptySalesQuotationItem,
+  recalculateSalesQuotationItem,
 } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
 import { FormatTinNumber } from "@/app/src/data/shared/tax/TaxData";
 import type {
@@ -142,7 +143,14 @@ export function useSalesQuotationActionPage() {
 
     setValues((current) => ({
       ...current,
-      items: [...current.items, { ...emptySalesQuotationItem, id: createSalesQuotationId("item") }],
+      items: [
+        ...current.items,
+        recalculateSalesQuotationItem({
+          ...emptySalesQuotationItem,
+          id: createSalesQuotationId("item"),
+          vatInclusive: current.vatInclusiveMode === "VAT Inc" ? "True" : "False",
+        }),
+      ],
     }));
     setErrors((current) => ({ ...current, items: undefined }));
   }

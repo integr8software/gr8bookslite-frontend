@@ -209,6 +209,16 @@ export function useDeliveryReceiptActionForm(
 		key: Key,
 		value: DeliveryReceiptFormValues[Key],
 	) {
+		if (key === "branch") {
+			const warehouse = String(value ?? "");
+			setValues((current) => ({
+				...current,
+				branch: warehouse,
+				lineEntries: current.lineEntries.map((entry) => ({ ...entry, warehouse })),
+			}));
+			return;
+		}
+
 		setValues((current) => ({ ...current, [key]: value }));
 	}
 
@@ -250,6 +260,12 @@ export function useDeliveryReceiptActionForm(
 					name: item.itemName,
 					description: item.itemName,
 					quantity: String(item.quantity),
+					sourceSalesOrderEntryId: item.id,
+					salesOrderQuantity: String(item.quantity),
+					warehouse: current.branch,
+					expirationDate: "",
+					lotNo: "",
+					serialNo: "",
 					uom: item.uom,
 				})),
 			}));
@@ -299,6 +315,7 @@ export function useDeliveryReceiptActionForm(
 		isRecordMissing,
 		isLoading,
 		isTransactionNumberReadonly,
+		receipts: receiptStore.receipts,
 		submitReceipt,
 		updateField,
 		updateAccountingEntries,

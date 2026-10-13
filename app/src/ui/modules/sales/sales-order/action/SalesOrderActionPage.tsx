@@ -15,14 +15,28 @@ import { SalesOrderReportPreview } from "@/app/src/ui/modules/sales/sales-order/
 import { SalesOrderDetailsFields } from "@/app/src/ui/modules/sales/sales-order/action/SalesOrderDetailsFields";
 import { SalesOrderActionHeader } from "@/app/src/ui/modules/sales/sales-order/action/SalesOrderActionHeader";
 import { SalesOrderNotFound } from "@/app/src/ui/modules/sales/sales-order/action/SalesOrderNotFound";
+import { SalesOrderFileAttachmentFields } from "@/app/src/ui/modules/sales/sales-order/action/SalesOrderFileAttachmentFields";
+import { SalesDocumentSupportSections } from "@/app/src/ui/modules/sales/shared/SalesDocumentSupportSections";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
+import { useItemManagementStore } from "@/app/src/hooks/modules/item-management/items/useItemManagement";
+import { useDiscountMaintenanceStore } from "@/app/src/hooks/modules/financial-maintenance/discount-maintenance/useDiscountMaintenance";
+import type { ItemRecord } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
+import { formatSalesQuotationMoney, getSalesQuotationTotals } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
+import { TransactionTotalsSummary } from "@/app/src/ui/shared/transaction-setup/TransactionTotalsSummary";
 
 export function SalesOrderActionPage() {
   const page = useSalesOrderActionPage();
   const router = useRouter();
   const parties = usePartyManagementStore((state) => state.records);
+  const sellableItems = useItemManagementStore(selectSellableItems);
+  const { discounts: discountMaintenanceRecords } = useDiscountMaintenanceStore();
+  const salesDiscountOptions = useMemo(
+    () => discountMaintenanceRecords.filter((discount) => discount.type === "Sales" && discount.status === "Active"),
+    [discountMaintenanceRecords],
+  );
   const [showPreview, setShowPreview] = useState(false);
+  const totals = getSalesQuotationTotals({ items: page.values.items });
   const sourceQuotation = page.allQuotations.find((quotation) => quotation.transNo === page.values.referenceNo);
   const partyOptions = useMemo(() => {
     const options = parties
@@ -116,6 +130,8 @@ export function SalesOrderActionPage() {
             href: page.existingOrder ? `${SalesOrderHref}/view/${page.existingOrder.id}` : undefined,
           },
           { code: "DR", label: "Delivery Receipt", href: DeliveryReceiptHref },
+          { code: "SI", label: "Sales Invoice" },
+          { code: "CR", label: "Collection Receipt" },
         ]}
       />
       <div className="grid min-w-0 gap-4 xl:grid-cols-2">
@@ -160,11 +176,48 @@ export function SalesOrderActionPage() {
         <SalesOrderEntrySection
           error={page.errors.items}
           isReadonly={page.isReadonly}
+          itemOptions={sellableItems}
+          discountOptions={salesDiscountOptions}
           rows={page.values.items}
           onRowsChange={(items) => page.updateField("items", items)}
         />
       </ModuleSection>
+      <TransactionTotalsSummary
+        title="Sales Order Totals"
+        rows={[
+          { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount, page.values.currency) },
+          { label: "Discount", value: formatSummaryMoney(totals.discountAmount, page.values.currency, true) },
+          { label: "Net of VAT", value: formatSummaryMoney(totals.netOfVatAmount, page.values.currency) },
+          { label: "VAT", value: formatSummaryMoney(totals.vatAmount, page.values.currency) },
+          { label: "EWT", value: formatSummaryMoney(totals.ewtAmount, page.values.currency, true) },
+        ]}
+        totalLabel="Total SO Amount"
+        totalValue={formatSummaryMoney(totals.netAmount, page.values.currency)}
+      />
+      <SalesDocumentSupportSections
+        number={5}
+        apiPath="/sales/sales-order"
+        recordId={page.existingOrder?.id}
+        status={page.values.status}
+        attachments={
+          <SalesOrderFileAttachmentFields
+            attachments={page.values.attachments ?? []}
+            isReadonly={page.isReadonly}
+            onAttachmentsChange={(attachments) => page.updateField("attachments", attachments)}
+          />
+        }
+      />
       <SalesOrderReportPreview isOpen={showPreview} onClose={() => setShowPreview(false)} record={page.previewRecord} />
     </section>
   );
+}
+
+function selectSellableItems({ items }: { items: ItemRecord[] }) {
+  return items.filter((item) => item.status === "Active" && item.sellable);
+}
+
+function formatSummaryMoney(amount: number, currency: string, isDeduction = false) {
+  if (amount === 0) return "";
+  const formatted = formatSalesQuotationMoney(amount, currency);
+  return isDeduction ? `− ${formatted}` : formatted;
 }

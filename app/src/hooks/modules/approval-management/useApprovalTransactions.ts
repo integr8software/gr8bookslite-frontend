@@ -14,6 +14,7 @@ import { PurchaseOrderQueryKeys } from "@/app/src/services/modules/purchasing/pu
 import { PurchaseRequestQueryKeys } from "@/app/src/services/modules/purchasing/purchase-request/PurchaseRequestQueryKeys";
 import { BillingQueryKeys } from "@/app/src/services/modules/sales/billing/BillingQueryKeys";
 import { SalesQuotationQueryKeys } from "@/app/src/services/modules/sales/sales-quotation/SalesQuotationQueryKeys";
+import { DeliveryReceiptQueryKeys } from "@/app/src/services/modules/inventory/delivery-receipt/DeliveryReceiptQueryKeys";
 import { ApprovalManagementHref } from "@/app/src/constants/modules/approval-management/ApprovalManagementConstants";
 import {
   AllApproversFilter,
@@ -188,6 +189,9 @@ export function useApprovalTransactions() {
         }
         if (updatedTransaction.moduleScope === "SQ") {
           await queryClient.invalidateQueries({ queryKey: SalesQuotationQueryKeys.requests(activeCompanyId) });
+        }
+        if (updatedTransaction.moduleScope === "DR") {
+          await queryClient.invalidateQueries({ queryKey: DeliveryReceiptQueryKeys.receipts(activeCompanyId) });
         }
         toast.success(
           action === "approve" && updatedTransaction.status !== ApprovedStatus

@@ -1,12 +1,16 @@
 "use client";
 
-import { useParams, usePathname, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import toast from "react-hot-toast";
 import { SalesInvoiceHref, SalesInvoiceModuleCode } from "@/app/src/constants/modules/sales/sales-invoice/SalesInvoiceConstants";
-import {
-  isDeliveryReceiptActiveStatus,
-} from "@/app/src/data/modules/inventory/delivery-receipt/DeliveryReceiptData";
+import { isDeliveryReceiptActiveStatus } from "@/app/src/data/modules/inventory/delivery-receipt/DeliveryReceiptData";
 import { useSalesInvoiceActionForm } from "@/app/src/hooks/modules/sales/sales-invoice/useSalesInvoice";
+import { calculateSalesInvoiceTotals } from "@/app/src/data/modules/sales/sales-invoice/SalesInvoiceData";
+import { formatSalesInvoiceCurrency } from "@/app/src/data/modules/sales/sales-invoice/SalesInvoiceFormatters";
+import { SalesOrderHref } from "@/app/src/constants/modules/sales/sales-order/SalesOrderConstants";
+import { SalesQuotationHref } from "@/app/src/constants/modules/sales/sales-quotation/SalesQuotationConstants";
+import { useSalesQuotationStore } from "@/app/src/hooks/modules/sales/sales-quotation/useSalesQuotation";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import { useProjectMaintenanceStore } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
@@ -28,24 +32,51 @@ import { SalesDocumentSupportSections } from "@/app/src/ui/modules/sales/shared/
 import { DeliveryReceiptHref } from "@/app/src/constants/modules/inventory/delivery-receipt/DeliveryReceiptConstants";
 import { ModuleReferenceTable } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
 import { ModuleTransactionTracker } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionTracker";
+import { TransactionTotalsSummary } from "@/app/src/ui/shared/transaction-setup/TransactionTotalsSummary";
+import { CollectionReceiptHref } from "@/app/src/constants/modules/cash-receipt/collection-receipt/CollectionReceiptConstants";
+import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
 
 export function SalesInvoiceFormPage() {
   const params = useParams<{ recordId?: string }>();
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const mode = getModeFromPathname(pathname);
   const isReadonly = mode === "view";
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
+  const continueToCollectionReceiptRef = useRef(false);
   const invoiceForm = useSalesInvoiceActionForm(mode, recordId, (savedInvoice) => {
+    if (continueToCollectionReceiptRef.current) {
+      continueToCollectionReceiptRef.current = false;
+      const nextStepHref = getCollectionReceiptHref(savedInvoice.id, savedInvoice.invoiceNo);
+      if (savedInvoice.status === "Approved") {
+        router.push(nextStepHref);
+      } else {
+        showApprovalRequiredToast({
+          moduleCode: "SI",
+          moduleLabel: "Sales Invoice",
+          documentNo: savedInvoice.invoiceNo,
+          referenceId: savedInvoice.id,
+          returnTo: nextStepHref,
+          navigate: router.push,
+        });
+        if (mode === "add") router.replace(`${SalesInvoiceHref}/view/${savedInvoice.id}`);
+      }
+      return;
+    }
+
     if (mode === "add") {
       router.replace(`${SalesInvoiceHref}/view/${savedInvoice.id}`);
       return;
     }
     router.push(SalesInvoiceHref);
   });
+  const sourceDeliveryReceiptId = searchParams.get("sourceDeliveryReceiptId");
+  const appliedSourceDeliveryReceiptRef = useRef<string | null>(null);
   const { records: partyRecords } = usePartyManagementStore();
   const { projects } = useProjectMaintenanceStore();
+  const { requests: salesQuotations } = useSalesQuotationStore();
   const partyOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     const options = partyRecords
       .filter((party) => party.status === "Active" && party.partyCodeNo.trim())
@@ -100,6 +131,101 @@ export function SalesInvoiceFormPage() {
         })),
     [invoiceForm.deliveryReceipts],
   );
+  const referenceRows = useMemo(() => {
+    const referencedReceipts = invoiceForm.deliveryReceipts.filter((receipt) =>
+      splitReferenceNumbers(invoiceForm.values.drNo).includes(receipt.transactionNo),
+    );
+    const salesOrderNumbers = Array.from(
+      new Set(
+        [
+          ...splitReferenceNumbers(invoiceForm.values.soNo),
+          ...referencedReceipts.flatMap((receipt) => splitReferenceNumbers(receipt.formValues?.soNo ?? "")),
+        ].filter(Boolean),
+      ),
+    );
+    const salesOrderRows = salesOrderNumbers.map((transactionNo) => {
+      const order = invoiceForm.salesOrders.find((record) => record.transNo === transactionNo);
+      return {
+        moduleRefNo: transactionNo,
+        sourceModule: "Sales Order",
+        referenceDate: order?.prDate,
+        href: order ? `${SalesOrderHref}/view/${order.id}` : undefined,
+      };
+    });
+    const salesQuotationNumbers = Array.from(
+      new Set(
+        salesOrderNumbers.flatMap((transactionNo) => {
+          const order = invoiceForm.salesOrders.find((record) => record.transNo === transactionNo);
+          return splitReferenceNumbers(order?.referenceNo ?? "");
+        }),
+      ),
+    );
+    const salesQuotationRows = salesQuotationNumbers.map((transactionNo) => {
+      const quotation = salesQuotations.find((record) => record.transNo === transactionNo);
+      return {
+        moduleRefNo: transactionNo,
+        sourceModule: "Sales Quotation",
+        referenceDate: quotation?.prDate,
+        href: quotation ? `${SalesQuotationHref}/view/${quotation.id}` : undefined,
+      };
+    });
+    const deliveryReceiptRows = splitReferenceNumbers(invoiceForm.values.drNo).map((transactionNo) => {
+      const receipt = invoiceForm.deliveryReceipts.find((record) => record.transactionNo === transactionNo);
+      return {
+        moduleRefNo: transactionNo,
+        sourceModule: "Delivery Receipt",
+        referenceDate: receipt?.documentDate,
+        href: receipt ? `${DeliveryReceiptHref}/view/${receipt.id}` : undefined,
+      };
+    });
+
+    return [...salesQuotationRows, ...salesOrderRows, ...deliveryReceiptRows];
+  }, [invoiceForm.deliveryReceipts, invoiceForm.salesOrders, invoiceForm.values.drNo, invoiceForm.values.soNo, salesQuotations]);
+  const totals = useMemo(() => calculateSalesInvoiceTotals(invoiceForm.values.lineItems), [invoiceForm.values.lineItems]);
+  const linkedDeliveryReceipt = invoiceForm.deliveryReceipts.find((receipt) =>
+    splitReferenceNumbers(invoiceForm.values.drNo).includes(receipt.transactionNo),
+  );
+  const linkedSalesOrder = invoiceForm.salesOrders.find((order) =>
+    splitReferenceNumbers(invoiceForm.values.soNo || linkedDeliveryReceipt?.formValues?.soNo || "").includes(order.transNo),
+  );
+
+  useEffect(() => {
+    if (
+      mode !== "add" ||
+      !sourceDeliveryReceiptId ||
+      invoiceForm.isDeliveryReceiptsLoading ||
+      appliedSourceDeliveryReceiptRef.current === sourceDeliveryReceiptId
+    ) {
+      return;
+    }
+
+    const sourceReceipt = invoiceForm.deliveryReceipts.find((receipt) => receipt.id === sourceDeliveryReceiptId);
+    appliedSourceDeliveryReceiptRef.current = sourceDeliveryReceiptId;
+    if (!sourceReceipt) {
+      toast.error("The selected Delivery Receipt could not be found.");
+      return;
+    }
+
+    if (sourceReceipt.status !== "Posted") {
+      showApprovalRequiredToast({
+        moduleCode: "DR",
+        moduleLabel: "Delivery Receipt",
+        documentNo: sourceReceipt.transactionNo,
+        referenceId: sourceReceipt.id,
+        returnTo: `${SalesInvoiceHref}/add?sourceDeliveryReceiptId=${encodeURIComponent(sourceReceipt.id)}`,
+        navigate: router.push,
+      });
+      return;
+    }
+
+    invoiceForm.copyFromDeliveryReceipts([sourceReceipt.id]);
+  }, [
+    invoiceForm.copyFromDeliveryReceipts,
+    invoiceForm.deliveryReceipts,
+    invoiceForm.isDeliveryReceiptsLoading,
+    mode,
+    sourceDeliveryReceiptId,
+  ]);
 
   if (invoiceForm.isLoading) return null;
   if (invoiceForm.isRecordMissing)
@@ -117,6 +243,34 @@ export function SalesInvoiceFormPage() {
     invoiceForm.updateField("accountEntries", accountEntries);
   }
 
+  async function handleTrackerStepClick(step: { code: string; href?: string }) {
+    if (step.code !== "CR") {
+      if (step.href) router.push(step.href);
+      return;
+    }
+
+    if (isReadonly && recordId) {
+      const nextStepHref = getCollectionReceiptHref(recordId, invoiceForm.values.transNo);
+      if (invoiceForm.values.status === "Approved") {
+        router.push(nextStepHref);
+      } else {
+        showApprovalRequiredToast({
+          moduleCode: "SI",
+          moduleLabel: "Sales Invoice",
+          documentNo: invoiceForm.values.transNo,
+          referenceId: recordId,
+          returnTo: nextStepHref,
+          navigate: router.push,
+        });
+      }
+      return;
+    }
+
+    continueToCollectionReceiptRef.current = true;
+    await invoiceForm.submitInvoice();
+    continueToCollectionReceiptRef.current = false;
+  }
+
   return (
     <>
       <section className="grid gap-5">
@@ -131,8 +285,26 @@ export function SalesInvoiceFormPage() {
         />
         <ModuleTransactionTracker
           currentStep="SI"
+          onStepClick={handleTrackerStepClick}
           steps={[
-            { code: "DR", label: "Delivery Receipt", documentNo: invoiceForm.values.drNo || undefined, href: DeliveryReceiptHref },
+            {
+              code: "SQ",
+              label: "Sales Quotation",
+              documentNo: linkedSalesOrder?.referenceNo || undefined,
+              href: SalesQuotationHref,
+            },
+            {
+              code: "SO",
+              label: "Sales Order",
+              documentNo: linkedSalesOrder?.transNo || invoiceForm.values.soNo || undefined,
+              href: linkedSalesOrder ? `${SalesOrderHref}/view/${linkedSalesOrder.id}` : SalesOrderHref,
+            },
+            {
+              code: "DR",
+              label: "Delivery Receipt",
+              documentNo: invoiceForm.values.drNo || undefined,
+              href: linkedDeliveryReceipt ? `${DeliveryReceiptHref}/view/${linkedDeliveryReceipt.id}` : DeliveryReceiptHref,
+            },
             {
               code: "SI",
               label: "Sales Invoice",
@@ -142,10 +314,7 @@ export function SalesInvoiceFormPage() {
             {
               code: "CR",
               label: "Collection Receipt",
-              href:
-                invoiceForm.values.status === "Approved" && recordId
-                  ? `/cash-receipt/collection-receipt/add?source=sales-invoice&sourceId=${encodeURIComponent(recordId)}&sourceNo=${encodeURIComponent(invoiceForm.values.transNo)}`
-                  : undefined,
+              href: recordId ? getCollectionReceiptHref(recordId, invoiceForm.values.transNo) : CollectionReceiptHref,
             },
           ]}
         />
@@ -167,34 +336,17 @@ export function SalesInvoiceFormPage() {
               <SalesInvoiceDetailsForm
                 section="invoice"
                 isReadonly={isReadonly}
+                isTransactionNumberReadonly={invoiceForm.isTransactionNumberReadonly}
                 partyOptions={partyOptions}
                 projectOptions={projectOptions}
                 values={invoiceForm.values}
                 onUpdateField={invoiceForm.updateField}
+                deliveryReceiptHref={linkedDeliveryReceipt ? `${DeliveryReceiptHref}/view/${linkedDeliveryReceipt.id}` : undefined}
               />
             </div>
           </ModuleSection>
         </div>
-        <ModuleReferenceTable
-          number={3}
-          collapsible
-          rows={
-            invoiceForm.values.drNo
-              ? [
-                  {
-                    moduleRefNo: invoiceForm.values.drNo,
-                    sourceModule: "Delivery Receipt",
-                    referenceDate: invoiceForm.deliveryReceipts.find((record) => record.transactionNo === invoiceForm.values.drNo)
-                      ?.documentDate,
-                    onView: () => {
-                      const receipt = invoiceForm.deliveryReceipts.find((record) => record.transactionNo === invoiceForm.values.drNo);
-                      if (receipt) router.push(`${DeliveryReceiptHref}/view/${receipt.id}`);
-                    },
-                  },
-                ]
-              : []
-          }
-        />
+        <ModuleReferenceTable number={3} collapsible rows={referenceRows} />
         <ModuleSection number={4} title="Invoice Items" collapsible flush>
           <SalesInvoiceEntries
             entryView="items"
@@ -205,6 +357,20 @@ export function SalesInvoiceFormPage() {
             onRowsChange={updateLineItems}
           />
         </ModuleSection>
+        <TransactionTotalsSummary
+          title="Sales Invoice Totals"
+          rows={[
+            { label: "Gross Amount", value: formatSummaryMoney(totals.grossAmount, invoiceForm.values.currency) },
+            { label: "Discount", value: formatSummaryMoney(totals.discount, invoiceForm.values.currency, true) },
+            { label: "Net before VAT", value: formatSummaryMoney(totals.netOfVatAmount, invoiceForm.values.currency) },
+            { label: "VAT", value: formatSummaryMoney(totals.vatAmount, invoiceForm.values.currency) },
+            ...(totals.ewtAmount > 0
+              ? [{ label: "EWT", value: formatSummaryMoney(totals.ewtAmount, invoiceForm.values.currency, true) }]
+              : []),
+          ]}
+          totalLabel="Total SI Amount"
+          totalValue={formatSummaryMoney(totals.netAmount, invoiceForm.values.currency)}
+        />
         <ModuleSection number={5} title="Accounting Entries" collapsible flush>
           <SalesInvoiceEntries
             entryView="accounts"
@@ -243,6 +409,24 @@ export function SalesInvoiceFormPage() {
       />
     </>
   );
+}
+
+function getCollectionReceiptHref(invoiceId: string, invoiceNo: string) {
+  const query = new URLSearchParams({ source: "sales-invoice", sourceId: invoiceId, sourceNo: invoiceNo });
+  return `${CollectionReceiptHref}/add?${query.toString()}`;
+}
+
+function splitReferenceNumbers(value: string) {
+  return value
+    .split(/[,;]/)
+    .map((referenceNo) => referenceNo.trim())
+    .filter(Boolean);
+}
+
+function formatSummaryMoney(amount: number, currency: string, isDeduction = false) {
+  if (amount === 0) return "";
+  const formatted = formatSalesInvoiceCurrency(amount, currency);
+  return isDeduction ? `− ${formatted}` : formatted;
 }
 
 function getModeFromPathname(pathname: string): SalesInvoiceActionMode {

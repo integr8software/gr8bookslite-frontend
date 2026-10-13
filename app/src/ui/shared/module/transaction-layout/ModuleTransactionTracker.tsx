@@ -40,13 +40,18 @@ export function ModuleTransactionTracker({
   label = "Transaction workflow",
   onStepClick,
 }: ModuleTransactionTrackerProps) {
+  const viewOnlySteps = steps.map((step) => ({
+    ...step,
+    href: getViewOnlyHref(step.href),
+  }));
+
   return (
     <nav
       aria-label={label}
       className="overflow-x-auto rounded-lg border border-slate-200/90 bg-white p-2 shadow-[0_2px_8px_rgba(33,39,56,0.04)]"
     >
-      <ol className="flex min-w-[44rem] items-center gap-1">
-        {steps.map((step, index) => {
+      <ol className={`flex items-center gap-1 ${viewOnlySteps.length >= 5 ? "min-w-[72rem]" : "min-w-[44rem]"}`}>
+        {viewOnlySteps.map((step, index) => {
           const isCurrent = step.code === currentStep;
           const Icon = stepIcons[step.code] ?? FileText;
           const content = (
@@ -106,7 +111,7 @@ export function ModuleTransactionTracker({
               {index < steps.length - 1 ? (
                 <TransactionTrackerSeparator
                   currentStep={currentStep}
-                  nextStep={steps[index + 1]!}
+                  nextStep={viewOnlySteps[index + 1]!}
                   onStepClick={onStepClick}
                   previousStep={step}
                 />
@@ -117,6 +122,10 @@ export function ModuleTransactionTracker({
       </ol>
     </nav>
   );
+}
+
+function getViewOnlyHref(href?: string) {
+  return href?.replace(/\/edit(?=\/|[?#]|$)/, "/view");
 }
 
 function TransactionTrackerSeparator({

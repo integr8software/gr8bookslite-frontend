@@ -114,7 +114,7 @@ export function DeliveryReceiptCustomerFields({
           maxLength={250}
           readOnly={isReadonly}
           className={`${FieldClassName} min-h-20 py-3`}
-          counterMode="remaining"
+          showCounter={false}
           onChange={(event) => onUpdateField("remarks", event.target.value)}
         />
       </FieldShell>

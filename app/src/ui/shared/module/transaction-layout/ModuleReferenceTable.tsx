@@ -64,7 +64,10 @@ export function ModuleReferenceTable({
             </thead>
             <tbody>
               {rows.length ? (
-                rows.map((row, index) => (
+                rows.map((row, index) => {
+                  const viewHref = getViewOnlyHref(row.href);
+
+                  return (
                   <tr key={`${row.moduleRefNo}-${index}`} className="bg-white">
                     <td className="app-theme-field-readonly sticky left-0 z-40 w-[4rem] min-w-[4rem] max-w-[4rem] border px-2 py-0 text-center text-xs font-semibold shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
                       <MoreVertical className="absolute left-1.5 top-1/2 h-4 w-4 -translate-y-1/2 text-darknavy/30" aria-hidden="true" />
@@ -72,8 +75,8 @@ export function ModuleReferenceTable({
                     </td>
                     <td className="app-theme-field border p-0 align-middle">
                       <div className="flex h-8 items-center px-3">
-                        {row.href ? (
-                          <Link href={row.href} className="font-semibold text-skyblue hover:text-darknavy hover:underline">
+                        {viewHref ? (
+                          <Link href={viewHref} className="font-semibold text-skyblue hover:text-darknavy hover:underline">
                             {row.displayRefNo || row.moduleRefNo}
                           </Link>
                         ) : (
@@ -89,8 +92,8 @@ export function ModuleReferenceTable({
                     </td>
                     <td className="app-theme-field border p-0 align-middle">
                       <div className="flex h-8 items-center px-3">
-                        {row.href ? (
-                          <Link href={row.href} className="inline-flex items-center gap-1 font-semibold !text-skyblue hover:!text-darknavy hover:underline">
+                        {viewHref ? (
+                          <Link href={viewHref} className="inline-flex items-center gap-1 font-semibold !text-skyblue hover:!text-darknavy hover:underline">
                             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                             View
                           </Link>
@@ -109,7 +112,8 @@ export function ModuleReferenceTable({
                       </div>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               ) : (
                 <tr>
                   <td className="app-theme-field-readonly sticky left-0 z-40 w-[4rem] min-w-[4rem] max-w-[4rem] border p-0 text-center text-xs font-semibold shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
@@ -128,4 +132,8 @@ export function ModuleReferenceTable({
       </div>
     </ModuleSection>
   );
+}
+
+function getViewOnlyHref(href?: string) {
+  return href?.replace(/\/edit(?=\/|[?#]|$)/, "/view");
 }

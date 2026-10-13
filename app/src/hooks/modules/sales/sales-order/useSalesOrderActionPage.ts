@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { SalesOrderHref } from "@/app/src/constants/modules/sales/sales-order/SalesOrderConstants";
+import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
 import { createSalesOrderFormValues, createSalesOrderRecord } from "@/app/src/data/modules/sales/sales-order/SalesOrderData";
 import { createSalesQuotationFormValues } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
 import { useSalesOrderStore } from "@/app/src/hooks/modules/sales/sales-order/useSalesOrder";
@@ -61,6 +62,17 @@ export function useSalesOrderActionPage() {
     const quotation = quotations.find((record) => record.id === sourceSalesQuotationId);
     if (!quotation) return;
     appliedSourceQuotationRef.current = sourceSalesQuotationId;
+    if (quotation.status !== "Approved") {
+      showApprovalRequiredToast({
+        moduleCode: "SQ",
+        moduleLabel: "Sales Quotation",
+        documentNo: quotation.transNo,
+        referenceId: quotation.id,
+        returnTo: `${SalesOrderHref}/add?sourceSalesQuotationId=${encodeURIComponent(quotation.id)}`,
+        navigate: router.push,
+      });
+      return;
+    }
     setValues((current) => ({
       ...current,
       ...createSalesQuotationFormValues(quotation),
@@ -78,6 +90,17 @@ export function useSalesOrderActionPage() {
 
   function copyFromQuotation(quotation: SalesQuotationRecord) {
     if (isReadonly) return;
+    if (quotation.status !== "Approved") {
+      showApprovalRequiredToast({
+        moduleCode: "SQ",
+        moduleLabel: "Sales Quotation",
+        documentNo: quotation.transNo,
+        referenceId: quotation.id,
+        returnTo: `${SalesOrderHref}/add?sourceSalesQuotationId=${encodeURIComponent(quotation.id)}`,
+        navigate: router.push,
+      });
+      return;
+    }
     setValues((current) => ({
       ...current,
       ...createSalesQuotationFormValues(quotation),

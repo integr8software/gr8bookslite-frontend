@@ -10,6 +10,7 @@ import { MoneyNumberField } from "@/app/src/ui/shared/money/MoneyNumberField";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";
 
 type CollectionReceiptDetailsFormProps = {
+  section: "customer" | "receipt";
   isReadonly: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   paymentTypeOptions: AppAdvancedDropdownOption[];
@@ -21,6 +22,7 @@ type CollectionReceiptDetailsFormProps = {
 };
 
 export function CollectionReceiptDetailsForm({
+  section,
   isReadonly,
   onOpenPartyDrawer,
   onOpenPaymentTypeDialog,
@@ -32,24 +34,71 @@ export function CollectionReceiptDetailsForm({
 }: CollectionReceiptDetailsFormProps) {
   const selectedPaymentTypeId = values.paymentId || paymentTypeOptions.find((option) => option.name === values.paymentType)?.value || "";
 
+  if (section === "customer") {
+    return (
+      <div className="grid min-w-0 gap-4">
+        <FieldShell controlId="collection-receipt-party" label="Party Name" isRequired>
+          <AppLookupDropdown
+            value={values.partyCode}
+            readOnly={isReadonly}
+            options={partyOptions}
+            placeholder="Select Party Name"
+            searchPlaceholder="Search Party Name"
+            addAction={!isReadonly ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
+            onChange={(partyCode, partyName) => {
+              onUpdateField("partyCode", partyCode);
+              onUpdateField("customerName", partyName);
+            }}
+          />
+        </FieldShell>
+        <FieldShell controlId="collection-receipt-party-code" label="Party Code">
+          <input id="collection-receipt-party-code" value={values.partyCode} readOnly className={FieldClassName} />
+        </FieldShell>
+        <FieldShell controlId="collection-receipt-currency" label="Currency">
+          <CurrencyExchangeRateRow
+            exchangeRateControlId="collection-receipt-exchange-rate"
+            currencyControl={
+              <AppAdvancedDropdown
+                id="collection-receipt-currency"
+                className="w-full min-w-0"
+                value={values.currency}
+                readOnly={isReadonly}
+                isClearable={false}
+                options={CollectionReceiptCurrencyOptions}
+                placeholder="Currency"
+                searchPlaceholder="Search currency"
+                onChange={(value) => onUpdateField("currency", String(value))}
+              />
+            }
+            exchangeRateControl={
+              <MoneyNumberField
+                id="collection-receipt-exchange-rate"
+                value={values.exchangeRate}
+                readOnly={isReadonly}
+                onValueChange={(value) => onUpdateField("exchangeRate", value)}
+                className={`${FieldClassName} text-right tabular-nums`}
+              />
+            }
+          />
+        </FieldShell>
+        <FieldShell controlId="collection-receipt-remarks" label="Remarks">
+          <AppLimitedTextarea
+            id="collection-receipt-remarks"
+            value={values.remarks}
+            readOnly={isReadonly}
+            onChange={(event) => onUpdateField("remarks", event.target.value)}
+            className={`${FieldClassName} min-h-24 py-3`}
+            counterMode="used"
+          />
+        </FieldShell>
+      </div>
+    );
+  }
+
   return (
-    <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
+    <div className="min-w-0">
       <div className="grid min-w-0 gap-x-8 gap-y-5 xl:grid-cols-2">
         <div className="grid min-w-0 gap-4">
-          <FieldShell controlId="collection-receipt-party" label="Party Name" isRequired>
-            <AppLookupDropdown
-              value={values.partyCode}
-              readOnly={isReadonly}
-              options={partyOptions}
-              placeholder="Select Party Name"
-              searchPlaceholder="Search Party Name"
-              addAction={!isReadonly ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
-              onChange={(partyCode, partyName) => {
-                onUpdateField("partyCode", partyCode);
-                onUpdateField("customerName", partyName);
-              }}
-            />
-          </FieldShell>
           <FieldShell controlId="collection-receipt-payment-type" label="Payment Type" isRequired>
             <AppAdvancedDropdown
               id="collection-receipt-payment-type"
@@ -100,49 +149,9 @@ export function CollectionReceiptDetailsForm({
               </FieldShell>
             </>
           ) : null}
-          <FieldShell controlId="collection-receipt-currency" label="Currency">
-            <CurrencyExchangeRateRow
-              exchangeRateControlId="collection-receipt-exchange-rate"
-              currencyControl={
-                <AppAdvancedDropdown
-                  id="collection-receipt-currency"
-                  className="w-full min-w-0"
-                  value={values.currency}
-                  readOnly={isReadonly}
-                  isClearable={false}
-                  options={CollectionReceiptCurrencyOptions}
-                  placeholder="Currency"
-                  searchPlaceholder="Search currency"
-                  onChange={(value) => onUpdateField("currency", String(value))}
-                />
-              }
-              exchangeRateControl={
-                <MoneyNumberField
-                  id="collection-receipt-exchange-rate"
-                  value={values.exchangeRate}
-                  readOnly={isReadonly}
-                  onValueChange={(value) => onUpdateField("exchangeRate", value)}
-                  className={`${FieldClassName} text-right tabular-nums`}
-                />
-              }
-            />
-          </FieldShell>
-          <FieldShell controlId="collection-receipt-remarks" label="Remarks">
-            <AppLimitedTextarea
-              id="collection-receipt-remarks"
-              value={values.remarks}
-              readOnly={isReadonly}
-              onChange={(event) => onUpdateField("remarks", event.target.value)}
-              className={`${FieldClassName} min-h-24 py-3`}
-              counterMode="used"
-            />
-          </FieldShell>
         </div>
 
         <div className="grid min-w-0 content-start gap-4">
-          <FieldShell controlId="collection-receipt-party-code" label="Party Code">
-            <input id="collection-receipt-party-code" value={values.partyCode} readOnly className={FieldClassName} />
-          </FieldShell>
           <FieldShell controlId="collection-receipt-transaction-no" label={`${receiptCodeLabel} No.`} isRequired>
             <input
               id="collection-receipt-transaction-no"
@@ -181,7 +190,7 @@ export function CollectionReceiptDetailsForm({
           </FieldShell>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 

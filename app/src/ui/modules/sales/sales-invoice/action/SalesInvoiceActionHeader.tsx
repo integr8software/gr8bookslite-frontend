@@ -13,10 +13,12 @@ import {
 } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ReportPreviewAction } from "@/app/src/ui/shared/reports/Reports";
 import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
+import { CollectionReceiptHref } from "@/app/src/constants/modules/cash-receipt/collection-receipt/CollectionReceiptConstants";
 
 export function SalesInvoiceActionHeader({
   copyFromRecords,
   mode,
+  recordId,
   onCopyFromDeliveryReceipt,
   onPreview,
   onSubmit,
@@ -48,6 +50,14 @@ export function SalesInvoiceActionHeader({
             Back
           </Link>
           <ReportPreviewAction onPreview={onPreview} />
+          {mode === "view" && values.status === "Approved" ? (
+            <Link
+              href={`${CollectionReceiptHref}/add?source=sales-invoice&sourceNo=${encodeURIComponent(values.transNo)}&sourceId=${encodeURIComponent(recordId ?? "")}`}
+              className={moduleHeaderActionClassNames.secondary}
+            >
+              Create Collection Receipt
+            </Link>
+          ) : null}
           {mode === "view" ? null : (
             <>
               <AppCopyFromDropdown

@@ -776,6 +776,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     overrides: {
       bankAccount?: DisbursementVoucherBankAccount | null;
       paymentMethod?: string;
+      preferSelectedBankAccount?: boolean;
     } = {},
   ) {
     const nextPaymentMethod = overrides.paymentMethod ?? values.paymentMethod;
@@ -786,8 +787,23 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       !bankAccount ||
       !chartAccountsQuery.isFetched ||
       isActivePostingChartAccount(chartAccounts, bankAccount.accountCode);
+    const hasValidManualPaymentAccount =
+      !overrides.preferSelectedBankAccount &&
+      Boolean(
+        bankAccount &&
+          chartAccountsQuery.isFetched &&
+          !hasValidBankPostingAccount &&
+          entries.some(
+            (entry) =>
+              isPaymentCreditEntry(entry) &&
+              entry.accountCode !== bankAccount.accountCode &&
+              isActivePostingChartAccount(chartAccounts, entry.accountCode),
+          ),
+      );
     const bankAccountForPosting =
-      bankAccount && chartAccountsQuery.isFetched && !hasValidBankPostingAccount
+      hasValidManualPaymentAccount
+        ? null
+        : bankAccount && chartAccountsQuery.isFetched && !hasValidBankPostingAccount
         ? { ...bankAccount, accountCode: "", accountTitle: "" }
         : bankAccount;
     const entriesWithResolvedExpenseAccounts = entries.map((entry) => {
@@ -797,7 +813,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           return { ...entry, accountCode: "", accountName: "" };
         }
       }
-
       const selectedType = entry.disbursementType?.trim();
       if (!selectedType) return entry;
 
@@ -1050,6 +1065,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           : values.lineEntries,
         {
           bankAccount,
+          preferSelectedBankAccount: true,
         },
       ),
     );

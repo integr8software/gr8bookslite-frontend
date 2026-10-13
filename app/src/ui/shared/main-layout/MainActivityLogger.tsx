@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { RecordWorkspaceActivity } from "@/app/src/services/workspace/audit-logs/WorkspaceAuditLogApi";
+import { WorkspaceAuditLogQueryKeys } from "@/app/src/services/workspace/audit-logs/WorkspaceAuditLogQueryKeys";
 import type { MainBranch } from "@/app/src/types/shared/main-layout/MainLayoutDomainTypes";
 import type { MainBreadcrumb } from "@/app/src/types/shared/main-layout/MainLayoutTypes";
 
@@ -19,6 +21,7 @@ export function MainActivityLogger({
 	currentBranch,
 }: MainActivityLoggerProps) {
 	const pathname = usePathname();
+	const queryClient = useQueryClient();
 	const activityContext = getActivityContext(breadcrumbs, pathname ?? "");
 	const moduleName = activityContext.moduleName;
 	const recordId = activityContext.recordId;
@@ -47,10 +50,14 @@ export function MainActivityLogger({
 			entityId: recordId,
 			module: moduleName,
 			path: pathname,
+		}).then(() => {
+			if (recordId) {
+				void queryClient.invalidateQueries({ queryKey: WorkspaceAuditLogQueryKeys.records() });
+			}
 		}).catch(() => {
 			window.sessionStorage.removeItem(storageKey);
 		});
-	}, [currentBranch?.id, currentBranch?.name, moduleName, pathname, recordId]);
+	}, [currentBranch?.id, currentBranch?.name, moduleName, pathname, queryClient, recordId]);
 
 	return null;
 }
@@ -78,6 +85,7 @@ function getTransactionRouteContext(pathSegments: string[]) {
 	const routes = [
 		{ moduleName: "Purchase Order", segments: ["purchasing", "purchase-order"] },
 		{ moduleName: "Accounts Payable Voucher", segments: ["accounts-payable", "accounts-payable-voucher"] },
+		{ moduleName: "Disbursement Voucher", segments: ["cash-disbursement", "disbursement-voucher"] },
 	];
 
 	for (const route of routes) {

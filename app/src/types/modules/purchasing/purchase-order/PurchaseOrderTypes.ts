@@ -71,6 +71,9 @@ export type PurchaseOrderRecord = {
   currency: string;
   exchangeRate: number;
   address: string;
+  deliveryAddress: string;
+  deliveryLocation: string;
+  partialDelivery: boolean;
   contactNo: string;
   contactPerson: string;
   emailAddress: string;
@@ -100,11 +103,9 @@ export type PurchaseOrderFormErrors = Partial<Record<keyof Omit<PurchaseOrderFor
 
 export type PurchaseOrderFormHeaderProps = {
   copyFromRecords: AppCopyFromRecord[];
-  isSubmitting?: boolean;
   mode: PurchaseOrderFormMode;
   recordId?: string;
   values: PurchaseOrderFormValues;
   onCopyFromSource: (recordIds: string[]) => void;
   onPreview: () => void;
-  onSubmit: () => void;
 };

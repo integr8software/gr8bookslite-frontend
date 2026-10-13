@@ -10,6 +10,7 @@ import {
   createSalesQuotationId,
   createSalesQuotationRecord,
   emptySalesQuotationItem,
+  recalculateSalesQuotationItem,
 } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
 import { FormatTinNumber } from "@/app/src/data/shared/tax/TaxData";
 import type {
@@ -21,22 +22,33 @@ import type {
 import type { AiAssistantSalesQuotationPrefill } from "@/app/src/types/shared/ai-assistant/AiAssistantTypes";
 import { validateSalesQuotationForm } from "@/app/src/validations/modules/sales/sales-quotation/SalesQuotationValidation";
 import { useSalesQuotationStore } from "@/app/src/hooks/modules/sales/sales-quotation/useSalesQuotation";
+import { useTransactionNumberSetupStore } from "@/app/src/hooks/modules/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import { createModuleDraftKey, useModuleDraft } from "@/app/src/hooks/shared/module/useModuleDraft";
 import { acquireModuleActionLock } from "@/app/src/hooks/shared/module/ModuleActionLock";
 import { recordSalesQuotationAuditLog } from "@/app/src/services/modules/sales/sales-quotation/SalesQuotationAuditLog";
+import { getPurchaseTransactionNumberSetup } from "@/app/src/services/modules/purchasing/PurchaseTransactionNumbering";
 
 export function useSalesQuotationActionPage() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useParams<{ recordId?: string }>();
   const searchParams = useSearchParams();
-  const { addRequest, requests, updateRequest } = useSalesQuotationStore();
+  const { addRequest, isLoading, requests, updateRequest } = useSalesQuotationStore();
+  const transactionNumberSetup = useTransactionNumberSetupStore();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeBranchName = useAppStore((state) => state.activeBranchName);
   const mode = getSalesQuotationFormMode(pathname);
   const isReadonly = mode === "view";
   const existingRequest = requests.find((request) => request.id === params.recordId);
+  const salesQuotationNumberSetup = useMemo(
+    () => getPurchaseTransactionNumberSetup(transactionNumberSetup.setups, "SQ", activeBranchId),
+    [activeBranchId, transactionNumberSetup.setups],
+  );
+  const isTransactionNumberReadonly = mode === "add" && salesQuotationNumberSetup?.inputMode === "Auto";
+  const temporaryTransactionNumberPreview = salesQuotationNumberSetup
+    ? `${salesQuotationNumberSetup.prefix}TMP-${String(salesQuotationNumberSetup.temporaryCurrentNumber ?? salesQuotationNumberSetup.startingNumber).padStart(salesQuotationNumberSetup.padding, "0")}${salesQuotationNumberSetup.suffix}`
+    : "";
   const assistantPrefill = mode === "add" && searchParams.get("assistant") === "1" ? loadAssistantSalesQuotationPrefill() : null;
   const [values, setValues] = useState<SalesQuotationFormValues>(() => {
     const initialValues = createSalesQuotationFormValues(existingRequest);
@@ -50,7 +62,25 @@ export function useSalesQuotationActionPage() {
   const [errors, setErrors] = useState<SalesQuotationFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
+  const loadedRequestIdRef = useRef<string | null>(null);
   const [showPreview, setShowPreview] = useState(searchParams.get("preview") === "1");
+
+  useEffect(() => {
+    if (mode !== "add" || !temporaryTransactionNumberPreview) {
+      return;
+    }
+
+    setValues((current) => ({ ...current, transNo: temporaryTransactionNumberPreview }));
+  }, [mode, temporaryTransactionNumberPreview]);
+
+  useEffect(() => {
+    if (mode === "add" || !existingRequest || loadedRequestIdRef.current === existingRequest.id) {
+      return;
+    }
+
+    loadedRequestIdRef.current = existingRequest.id;
+    setValues(createSalesQuotationFormValues(existingRequest));
+  }, [existingRequest, mode]);
 
   useEffect(() => {
     if (!assistantPrefill) {
@@ -73,7 +103,7 @@ export function useSalesQuotationActionPage() {
   });
 
   function updateField<TKey extends keyof SalesQuotationFormValues>(field: TKey, value: SalesQuotationFormValues[TKey]) {
-    if (isReadonly) {
+    if (isReadonly || (field === "transNo" && isTransactionNumberReadonly)) {
       return;
     }
 
@@ -113,7 +143,14 @@ export function useSalesQuotationActionPage() {
 
     setValues((current) => ({
       ...current,
-      items: [...current.items, { ...emptySalesQuotationItem, id: createSalesQuotationId("item") }],
+      items: [
+        ...current.items,
+        recalculateSalesQuotationItem({
+          ...emptySalesQuotationItem,
+          id: createSalesQuotationId("item"),
+          vatInclusive: current.vatInclusiveMode === "VAT Inc" ? "True" : "False",
+        }),
+      ],
     }));
     setErrors((current) => ({ ...current, items: undefined }));
   }
@@ -130,15 +167,15 @@ export function useSalesQuotationActionPage() {
     setErrors((current) => ({ ...current, items: undefined }));
   }
 
-  function handleSubmit() {
+  async function handleSubmit(navigateAfterSave = true) {
     if (isReadonly || isSubmittingRef.current) {
-      return;
+      return undefined;
     }
 
     const releaseSubmitLock = acquireModuleActionLock(`sales:sales-quotation:submit:${mode}:${params.recordId ?? values.transNo}`);
 
     if (!releaseSubmitLock) {
-      return;
+      return undefined;
     }
 
     isSubmittingRef.current = true;
@@ -151,21 +188,26 @@ export function useSalesQuotationActionPage() {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();
-      return;
+      return undefined;
     }
 
     try {
-      const nextRequest = createSalesQuotationRecord(values, params.recordId);
+      const branchUnitId = activeBranchId ?? existingRequest?.branchUnitId;
+      if (branchUnitId == null) {
+        throw new Error("Select an active branch before saving a Sales Quotation.");
+      }
+
+      let nextRequest = createSalesQuotationRecord(values, params.recordId);
 
       if (mode === "edit") {
-        updateRequest(nextRequest);
+        nextRequest = await updateRequest(nextRequest, branchUnitId);
         recordSalesQuotationAuditLog("UPDATE", nextRequest, {
           branchId: activeBranchId,
           branchName: activeBranchName,
         });
         toast.success("Sales quotation updated.");
       } else {
-        addRequest(nextRequest);
+        nextRequest = await addRequest(nextRequest, branchUnitId);
         recordSalesQuotationAuditLog("CREATE", nextRequest, {
           branchId: activeBranchId,
           branchName: activeBranchName,
@@ -173,10 +215,16 @@ export function useSalesQuotationActionPage() {
         toast.success("Sales quotation created.");
       }
 
+      setValues((current) => ({ ...current, transNo: nextRequest.transNo, status: nextRequest.status }));
       draft.clearDraft();
-      router.push(`${SalesQuotationHref}/view/${nextRequest.id}`);
+      if (navigateAfterSave) {
+        router.push(`${SalesQuotationHref}/view/${nextRequest.id}`);
+      }
+      return nextRequest;
     } catch {
       toast.error("Could not save the sales quotation. Please try again.");
+      return undefined;
+    } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();
@@ -190,6 +238,8 @@ export function useSalesQuotationActionPage() {
     handleSubmit,
     isSubmitting,
     isReadonly,
+    isTransactionNumberReadonly,
+    isLoading,
     mode,
     needsRecord: mode === "edit" || mode === "view",
     previewRecord,

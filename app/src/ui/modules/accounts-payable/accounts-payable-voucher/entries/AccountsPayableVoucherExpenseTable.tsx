@@ -17,9 +17,9 @@ import {
   mergeLookupAccountOptions,
 } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherDataEntryTableLookups";
 import {
-  useAccountsPayableVoucherExpenseTypeOptions,
   useAccountsPayableVoucherPartyOptions,
   useAccountsPayableVoucherResponsibilityCenterOptions,
+  useAccountsPayableVoucherPostingAccountOptions,
 } from "@/app/src/hooks/modules/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
 import type { useAccountsPayableVoucherFormPage } from "@/app/src/hooks/modules/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucherFormPage";
 import { useTaxes } from "@/app/src/hooks/shared/tax/useTaxOptions";
@@ -44,8 +44,6 @@ import {
   LineAmountInput,
   LineInput,
   moveColumnId,
-  ParticularsCell,
-  ParticularsEditorDialog,
   PartyDropdown,
   ResponsibilityCenterDropdown,
   updateVisibleColumnIds,
@@ -78,7 +76,6 @@ export function AccountsPayableVoucherExpenseTable({
   title,
 }: AccountsPayableVoucherDataEntryPanelProps) {
   const isReadonly = page.isExpenseDetailsReadonly;
-  const [particularsEditorLineId, setParticularsEditorLineId] = useState<string | null>(null);
   const [columnOrder, setColumnOrder] = useState<AccountsPayableVoucherExpenseColumnId[]>([...AccountsPayableVoucherExpenseColumnIds]);
   const [visibleColumnIds, setVisibleColumnIds] = useState<AccountsPayableVoucherExpenseColumnId[]>([
     ...(isReadonly ? AccountsPayableVoucherExpenseReadonlyVisibleColumnIds : AccountsPayableVoucherExpenseDefaultVisibleColumnIds),
@@ -90,15 +87,15 @@ export function AccountsPayableVoucherExpenseTable({
     ...AccountsPayableVoucherExpenseColumnWidths,
   });
   const partyOptionsQuery = useAccountsPayableVoucherPartyOptions();
-  const expenseTypeOptionsQuery = useAccountsPayableVoucherExpenseTypeOptions();
+  const postingAccountOptionsQuery = useAccountsPayableVoucherPostingAccountOptions();
   const responsibilityCenterOptionsQuery = useAccountsPayableVoucherResponsibilityCenterOptions();
   const partyRecords = useMemo(() => partyOptionsQuery.data ?? [], [partyOptionsQuery.data]);
   const responsibilityCenters = useMemo(() => responsibilityCenterOptionsQuery.data ?? [], [responsibilityCenterOptionsQuery.data]);
   const expenseTypeAccounts = useMemo(
-    () => mergeLookupAccountOptions(expenseTypeOptionsQuery.data ?? [], page.values.expenseLines.map(createExpenseLineLookupAccount)),
-    [expenseTypeOptionsQuery.data, page.values.expenseLines],
+    () => mergeLookupAccountOptions(postingAccountOptionsQuery.data ?? [], page.values.expenseLines.map(createExpenseLineLookupAccount)),
+    [page.values.expenseLines, postingAccountOptionsQuery.data],
   );
-  const expenseTypeEmptyMessage = getLookupAccountEmptyMessage(expenseTypeOptionsQuery, "No maintenance types found.");
+  const expenseTypeEmptyMessage = getLookupAccountEmptyMessage(postingAccountOptionsQuery, "No account allocations found.");
   const taxCodesQuery = useTaxes(PurchaseTaxCodeQuery);
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
@@ -120,11 +117,11 @@ export function AccountsPayableVoucherExpenseTable({
     [page.values.expenseLines, responsibilityCenters],
   );
   const visibleColumnOrder = columnOrder.filter((columnId) => visibleColumnIds.includes(columnId));
-  const particularsEditorLine = page.values.expenseLines.find((line) => line.id === particularsEditorLineId) ?? null;
-  const columns: ModuleDataEntryColumn<AccountsPayableVoucherExpenseLine>[] = visibleColumnOrder.map((columnId) => ({
+  const columns: ModuleDataEntryColumn<AccountsPayableVoucherExpenseLine>[] = visibleColumnOrder.map((columnId, index) => ({
     header: columnLabels[columnId],
     id: columnId,
     isRemovable: !AccountsPayableVoucherExpenseProtectedColumnIds.has(columnId),
+    stickyLeft: index < 2,
     renderCell: (line) =>
       renderExpenseCell(
         page,
@@ -143,7 +140,6 @@ export function AccountsPayableVoucherExpenseTable({
           void partyOptionsQuery.refetch();
         },
         (lineId) => onAddPartyName({ kind: "expense", id: lineId }),
-        () => setParticularsEditorLineId(line.id),
       ),
     width: columnWidths[columnId],
     widthClassName: "",
@@ -228,6 +224,7 @@ export function AccountsPayableVoucherExpenseTable({
     <>
       <ModuleDataEntry
         isSquare
+        isRowNumberColumnFixed
         columns={columns}
         columnResetLabel="Default"
         columnOptions={columnOptions}
@@ -260,24 +257,6 @@ export function AccountsPayableVoucherExpenseTable({
         onUpdateColumnHeader={updateColumnHeader}
         onUpdateColumnWidth={updateColumnWidth}
       />
-      <ParticularsEditorDialog
-        key={particularsEditorLine?.id ?? "closed"}
-        isOpen={Boolean(particularsEditorLine)}
-        isReadonly={isReadonly}
-        subtitle={particularsEditorLine?.expenseType || "Expense detail"}
-        textareaId="accounts-payable-voucher-expense-particulars-dialog-text"
-        value={particularsEditorLine?.particulars ?? ""}
-        onClose={() => setParticularsEditorLineId(null)}
-        onSave={(value) => {
-          if (!particularsEditorLine || isReadonly) {
-            setParticularsEditorLineId(null);
-            return;
-          }
-
-          page.updateExpenseLine(particularsEditorLine.id, "particulars", value);
-          setParticularsEditorLineId(null);
-        }}
-      />
     </>
   );
 }
@@ -297,7 +276,6 @@ function renderExpenseCell(
   canAddPartyName: boolean,
   onOpenPartyName: () => void,
   onAddPartyName: (lineId: string) => void,
-  onOpenParticulars: () => void,
 ) {
   const lineErrors = page.errors.expenseLineErrors?.[line.id] ?? {};
   const isReadonly = page.isExpenseDetailsReadonly;
@@ -314,8 +292,8 @@ function renderExpenseCell(
           isClearable
           className={entryDropdownClassName(lineErrors.expenseType || lineErrors.expenseAccountCode)}
           ariaInvalid={Boolean(lineErrors.expenseType || lineErrors.expenseAccountCode)}
-          placeholder="Select maintenance type"
-          searchPlaceholder="Search maintenance type"
+          placeholder="Select account / allocation"
+          searchPlaceholder="Search account code or allocation"
           onChange={() => undefined}
           onSelectAccount={(account) => {
             page.updateExpenseLine(line.id, "expenseAccountId", getSelectableLookupAccountId(account));
@@ -326,12 +304,11 @@ function renderExpenseCell(
       );
     case "particulars":
       return (
-        <ParticularsCell
+        <LineInput
           error={lineErrors.particulars}
-          isReadonly={isReadonly}
           value={line.particulars}
-          onOpen={onOpenParticulars}
-          onUpdate={(value) => page.updateExpenseLine(line.id, "particulars", value)}
+          readOnly={isReadonly}
+          onChange={(value) => page.updateExpenseLine(line.id, "particulars", value)}
         />
       );
     case "amount":

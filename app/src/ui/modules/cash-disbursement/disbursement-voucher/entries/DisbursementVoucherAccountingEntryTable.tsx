@@ -65,12 +65,13 @@ export function DisbursementVoucherAccountingEntryTable({
   const columns = useMemo(
     () =>
       visibleAccountingColumnOrder
-        .map((columnId) => {
+        .map((columnId, index) => {
           const col = accountingColumns?.[columnId];
           if (!col) return null;
           return {
             ...col,
             header: accountingColumnLabels[columnId] || col.header,
+            stickyLeft: index < 2,
             width: accountingColumnWidths[columnId] ?? col.width,
           };
         })
@@ -143,6 +144,8 @@ export function DisbursementVoucherAccountingEntryTable({
       collapseOnHeaderClick
       hideAddButton
       autoGrow
+      addButtonLabel="Add Entry"
+      isRowNumberColumnFixed
       title={title}
       emptyRowLabel="row"
       error={errors.lineEntries}

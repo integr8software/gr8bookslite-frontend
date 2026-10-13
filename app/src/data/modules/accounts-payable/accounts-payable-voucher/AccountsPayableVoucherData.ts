@@ -11,6 +11,8 @@ export function createAccountsPayableVoucherInitialFormValues(baseCurrencyCode =
   return {
     transactionNo: "",
     documentDate: new Date().toISOString().slice(0, 10),
+    supplierInvoiceNo: "",
+    supplierInvoiceDate: "",
     partyCode: "",
     partyName: "",
     address: "",
@@ -25,6 +27,7 @@ export function createAccountsPayableVoucherInitialFormValues(baseCurrencyCode =
     termId: "",
     terms: "",
     dueDate: new Date().toISOString().slice(0, 10),
+    paymentSchedules: [],
     referenceNo: "",
     creditAccountCode: "",
     creditAccountTitle: "",
@@ -102,6 +105,8 @@ export function createAccountsPayableVoucherFormValues(
     creditAccountId: record.creditAccountId,
     transactionNo: record.transactionNo,
     documentDate: record.documentDate,
+    supplierInvoiceNo: record.supplierInvoiceNo ?? "",
+    supplierInvoiceDate: record.supplierInvoiceDate ?? "",
     partyCode: record.partyCode,
     partyName: record.partyName,
     address: record.address ?? "",
@@ -117,6 +122,7 @@ export function createAccountsPayableVoucherFormValues(
     termId: record.termId ?? "",
     terms: record.terms ?? "",
     dueDate: record.dueDate ?? record.documentDate,
+    paymentSchedules: record.paymentSchedules ?? [],
     referenceNo: record.referenceNo ?? "",
     creditAccountCode: record.creditAccountCode,
     creditAccountTitle: record.creditAccountTitle,
@@ -126,8 +132,8 @@ export function createAccountsPayableVoucherFormValues(
     expenseLines: record.expenseLines.map((line) =>
       createAccountsPayableVoucherExpenseLine(line.lineNumber, {
         ...line,
-        expenseType: line.expenseType || line.particulars,
-        particulars: "",
+        expenseType: line.expenseType,
+        particulars: line.particulars ?? "",
       }),
     ),
     accountingEntries: record.accountingEntries.map((entry) => ({ ...entry })),
@@ -200,8 +206,8 @@ export function syncAccountsPayableVoucherExpenseTaxAmounts(line: AccountsPayabl
   const absoluteAmount = Math.abs(amount);
   const vatPercent = Number(line.vatPercent || 0);
   const ewtPercent = Number(line.ewtPercent || 0);
-  const taxBaseAmount = vatPercent === 12 ? absoluteAmount / 1.12 : absoluteAmount;
-  const vatAmount = roundCurrency(sign * (vatPercent === 12 ? taxBaseAmount * 0.12 : (absoluteAmount * vatPercent) / 100));
+  const taxBaseAmount = vatPercent > 0 ? absoluteAmount / (1 + vatPercent / 100) : absoluteAmount;
+  const vatAmount = roundCurrency(sign * (taxBaseAmount * (vatPercent / 100)));
   const ewtAmount = roundCurrency(sign * ((taxBaseAmount * ewtPercent) / 100));
   const netAmount = roundCurrency(sign * Math.max(absoluteAmount - Math.abs(vatAmount), 0));
   const totalAmountDue = roundCurrency(sign * Math.max(absoluteAmount - Math.abs(ewtAmount), 0));
@@ -282,6 +288,7 @@ export function normalizeAccountsPayableVoucherFormValues(values: AccountsPayabl
   return {
     ...syncedValues,
     transactionNo: syncedValues.transactionNo.trim(),
+    supplierInvoiceNo: syncedValues.supplierInvoiceNo.trim(),
     partyCode: syncedValues.partyCode.trim(),
     partyName: syncedValues.partyName.trim(),
     address: syncedValues.address.trim(),

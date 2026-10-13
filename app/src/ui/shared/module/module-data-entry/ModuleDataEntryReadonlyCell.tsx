@@ -10,6 +10,8 @@ export function ModuleDataEntryReadonlyCell({
   title?: string;
   value: ReactNode;
 }) {
+  const isZeroAmount = isNumericZero(value);
+
   return (
     <div
       className={joinClasses(
@@ -18,7 +20,22 @@ export function ModuleDataEntryReadonlyCell({
       )}
       title={title}
     >
-      {value}
+      {isZeroAmount ? "" : value}
     </div>
   );
+}
+
+function isNumericZero(value: ReactNode) {
+  if (typeof value === "number") {
+    return value === 0;
+  }
+
+  if (typeof value !== "string") {
+    return false;
+  }
+
+  const normalizedValue = value.replace(/,/g, "").trim();
+  const numericValue = Number(normalizedValue);
+
+  return normalizedValue !== "" && Number.isFinite(numericValue) && numericValue === 0;
 }

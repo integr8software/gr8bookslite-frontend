@@ -90,6 +90,7 @@ export type DisbursementEntryUpdater = (entryId: string, field: keyof Disburseme
 export type DisbursementEntryFieldsUpdater = (entryId: string, updates: Partial<DisbursementLineEntry>) => void;
 
 export type DisbursementAccountingEntryColumnsParams = {
+  bankAccount?: DisbursementVoucherBankAccount | null;
   canAddPartyName: boolean;
   chartAccounts: ModuleChartAccount[];
   expenseAccounts: ModuleChartAccount[];

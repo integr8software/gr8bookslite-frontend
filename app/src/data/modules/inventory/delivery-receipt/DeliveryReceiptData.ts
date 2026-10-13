@@ -1,4 +1,5 @@
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
+import { SalesQuotationCurrencyOptions } from "@/app/src/constants/modules/sales/sales-quotation/SalesQuotationConstants";
 import type {
 	DeliveryReceiptAccountingEntry,
 	DeliveryReceiptFormValues,
@@ -7,33 +8,10 @@ import type {
 	DeliveryReceiptStatus,
 } from "@/app/src/types/modules/inventory/delivery-receipt/DeliveryReceiptTypes";
 
-export const DeliveryReceiptStorageKey = "gr8books.delivery-receipt.records";
-
-export const DeliveryReceiptCurrencyOptions = [
-	{ name: "PHP", value: "PHP" },
-	{ name: "USD", value: "USD" },
-];
-
-export const DeliveryReceiptPartyOptions = [
-	{ name: "North Harbor Office Depot", value: "North Harbor Office Depot" },
-	{ name: "Aster Foods Corporation", value: "Aster Foods Corporation" },
-	{ name: "Bluecrest Trading", value: "Bluecrest Trading" },
-	{ name: "Harborview Logistics", value: "Harborview Logistics" },
-];
-
-export const DeliveryReceiptBranchOptions = [
-	{ name: "--Select Branch--", value: "" },
-	{ name: "Head Office", value: "Head Office" },
-	{ name: "Warehouse A", value: "Warehouse A" },
-	{ name: "Warehouse B", value: "Warehouse B" },
-];
-
-export const DeliveryReceiptTermOptions = [
-	{ name: "--Select Terms--", value: "" },
-	{ name: "Due on receipt", value: "Due on receipt" },
-	{ name: "Net 15", value: "Net 15" },
-	{ name: "Net 30", value: "Net 30" },
-];
+export const DeliveryReceiptCurrencyOptions = SalesQuotationCurrencyOptions.map((currency) => ({
+	name: currency,
+	value: currency,
+}));
 
 export const DeliveryReceiptStatusOptions = [
 	{ name: "Draft", value: "Draft" },
@@ -41,60 +19,6 @@ export const DeliveryReceiptStatusOptions = [
 	{ name: "Posted", value: "Posted" },
 	{ name: "Disapproved", value: "Disapproved" },
 	{ name: "Cancelled", value: "Cancelled" },
-];
-
-export const DeliveryReceiptUomOptions = [
-	{ name: "PCS", value: "PCS" },
-	{ name: "BOX", value: "BOX" },
-	{ name: "PACK", value: "PACK" },
-];
-
-export const DeliveryReceiptWarehouseOptions = [
-	{ name: "--Select Warehouse--", value: "" },
-	{ name: "Main Warehouse", value: "Main Warehouse" },
-	{ name: "Transit Warehouse", value: "Transit Warehouse" },
-];
-
-export const DeliveryReceiptResponsibilityCenterOptions = [
-	{ name: "CC-INV-001", value: "CC-INV-001" },
-	{ name: "CC-OPS-001", value: "CC-OPS-001" },
-	{ name: "CC-ADM-001", value: "CC-ADM-001" },
-];
-
-export const MockDeliveryReceipts: DeliveryReceiptRecord[] = [
-	{
-		id: "dr-001",
-		customerCode: "VCE-001",
-		customerName: "North Harbor Office Depot",
-		deliveryDate: "2026-07-16",
-		documentDate: "2026-07-16",
-		referenceNo: "SO-2026-0101",
-		status: "Posted",
-		totalQuantity: 18,
-		transactionNo: "DR-2026-0001",
-	},
-	{
-		id: "dr-002",
-		customerCode: "VCE-002",
-		customerName: "Aster Foods Corporation",
-		deliveryDate: "2026-07-14",
-		documentDate: "2026-07-14",
-		referenceNo: "PO-2026-0144",
-		status: "For Approval",
-		totalQuantity: 32,
-		transactionNo: "DR-2026-0002",
-	},
-	{
-		id: "dr-003",
-		customerCode: "VCE-003",
-		customerName: "Harborview Logistics",
-		deliveryDate: "2026-07-10",
-		documentDate: "2026-07-10",
-		referenceNo: "SO-2026-0096",
-		status: "Posted",
-		totalQuantity: 12,
-		transactionNo: "DR-2026-0003",
-	},
 ];
 
 export function createBlankDeliveryReceiptLineEntry(
@@ -107,8 +31,8 @@ export function createBlankDeliveryReceiptLineEntry(
 		name: "",
 		description: "",
 		serialNo: "",
-		quantity: "0.00",
-		uom: "PCS",
+		quantity: "",
+		uom: "",
 		expirationDate: "",
 		lotNo: "",
 		color: "",
@@ -170,9 +94,8 @@ export function createDeliveryReceiptAccountingEntries(
 	];
 }
 
-export function createDeliveryReceiptFormValues(): DeliveryReceiptFormValues {
+export function createDeliveryReceiptFormValues(transactionNo = ""): DeliveryReceiptFormValues {
 	const today = new Date().toISOString().slice(0, 10);
-	const transactionNo = "DR-2026-0004";
 
 	return {
 		vceCode: "",
@@ -228,9 +151,10 @@ export function createDeliveryReceiptFormValuesFromRecord(
 				...createBlankDeliveryReceiptAccountingEntry(),
 				...entry,
 			})),
-			lineEntries: record.formValues.lineEntries.map((entry) => ({
+			lineEntries: (record.formValues.lineEntries ?? []).map((entry) => ({
 				...createBlankDeliveryReceiptLineEntry(),
 				...entry,
+				quantity: parseMoneyNumberInput(entry.quantity) === 0 ? "" : String(entry.quantity),
 			})),
 		};
 	}
@@ -253,16 +177,7 @@ export function createDeliveryReceiptFormValuesFromRecord(
 			vceCode: record.customerCode,
 			vceName: record.customerName,
 		}),
-		lineEntries: [
-			createBlankDeliveryReceiptLineEntry({
-				itemCode: "ITEM-001",
-				name: "Inventory item",
-				description: "Delivered goods",
-				quantity: record.totalQuantity.toFixed(2),
-				warehouse: "Main Warehouse",
-				particulars: record.referenceNo,
-			}),
-		],
+		lineEntries: [createBlankDeliveryReceiptLineEntry()],
 	};
 }
 
@@ -271,7 +186,7 @@ export function createDeliveryReceiptRecordFromForm(
 	existingRecord?: DeliveryReceiptRecord,
 ): DeliveryReceiptRecord {
 	return {
-		id: existingRecord?.id ?? `dr-${Date.now()}`,
+		id: existingRecord?.id ?? "",
 		customerCode: values.vceCode,
 		customerName: values.vceName,
 		deliveryDate: values.deliveryDate,
@@ -279,7 +194,11 @@ export function createDeliveryReceiptRecordFromForm(
 		formValues: {
 			...values,
 			accountingEntries: values.accountingEntries.map((entry) => ({ ...entry })),
-			lineEntries: values.lineEntries.map((entry) => ({ ...entry })),
+			lineEntries: values.lineEntries.map((entry) => {
+				const persistedEntry = { ...entry };
+				delete persistedEntry.remainingQuantity;
+				return persistedEntry;
+			}),
 		},
 		referenceNo: values.soNo || values.poNo || values.projectRef,
 		status: normalizeDeliveryReceiptStatus(values.status),
@@ -297,40 +216,6 @@ export function calculateDeliveryReceiptTotalQuantity(
 	);
 }
 
-export function getInitialDeliveryReceipts() {
-	return readStoredDeliveryReceipts() ?? MockDeliveryReceipts;
-}
-
-export function readStoredDeliveryReceipts() {
-	if (typeof window === "undefined") {
-		return null;
-	}
-
-	const storedRecords = window.localStorage.getItem(DeliveryReceiptStorageKey);
-
-	if (!storedRecords) {
-		return null;
-	}
-
-	try {
-		const parsedRecords = JSON.parse(storedRecords) as DeliveryReceiptRecord[];
-
-		return Array.isArray(parsedRecords)
-			? parsedRecords.map(normalizeStoredDeliveryReceiptRecord)
-			: null;
-	} catch {
-		return null;
-	}
-}
-
-export function writeStoredDeliveryReceipts(records: DeliveryReceiptRecord[]) {
-	if (typeof window === "undefined") {
-		return;
-	}
-
-	window.localStorage.setItem(DeliveryReceiptStorageKey, JSON.stringify(records));
-}
-
 export function formatDeliveryReceiptDate(value: string) {
 	return new Intl.DateTimeFormat("en-PH", {
 		day: "2-digit",
@@ -340,6 +225,8 @@ export function formatDeliveryReceiptDate(value: string) {
 }
 
 export function formatDeliveryReceiptQuantity(value: number) {
+	if (!Number.isFinite(value) || Math.abs(value) < 0.005) return "";
+
 	return value.toLocaleString("en-US", {
 		minimumFractionDigits: 2,
 		maximumFractionDigits: 2,
@@ -407,21 +294,4 @@ function normalizeDeliveryReceiptStatus(value: string): DeliveryReceiptStatus {
 	return statuses.includes(value as DeliveryReceiptStatus)
 		? (value as DeliveryReceiptStatus)
 		: "Draft";
-}
-
-function normalizeStoredDeliveryReceiptRecord(
-	record: DeliveryReceiptRecord,
-): DeliveryReceiptRecord {
-	const status = normalizeDeliveryReceiptStatus(record.status);
-
-	return {
-		...record,
-		formValues: record.formValues
-			? {
-					...record.formValues,
-					status: normalizeDeliveryReceiptStatus(record.formValues.status),
-				}
-			: record.formValues,
-		status,
-	};
 }

@@ -1,4 +1,6 @@
-import type { ChangeEvent } from "react";
+"use client";
+
+import { useRef, type ChangeEvent } from "react";
 import { Paperclip, Upload, X } from "lucide-react";
 import type { ReceivingReportAttachment } from "@/app/src/types/modules/inventory/receiving-report/ReceivingReportTypes";
 import { formatReceivingReportAttachmentSize } from "@/app/src/ui/modules/inventory/receiving-report/ReceivingReportUtils";
@@ -14,17 +16,25 @@ export function ReceivingReportAttachments({
   onAddAttachments: (event: ChangeEvent<HTMLInputElement>) => void;
   onRemoveAttachment: (attachmentId: string) => void;
 }) {
+	const fileInputRef = useRef<HTMLInputElement>(null);
+
   return (
     <section className="grid gap-3 rounded-sm border border-darknavy/10 bg-white p-3 shadow-sm shadow-darknavy/5">
       {!isReadonly ? (
-        <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed border-darknavy/20 bg-offwhite/50 px-4 py-6 text-center transition hover:border-skyblue/45 hover:bg-skyblue/5">
-          <Upload className="h-5 w-5 text-skyblue" aria-hidden="true" />
-          <span className="text-sm font-semibold text-darknavy">Upload attachment</span>
-          <span className="text-xs font-medium text-darknavy/55">
-            Select files related to this receiving report.
-          </span>
-          <input className="sr-only" type="file" multiple onChange={onAddAttachments} />
-        </label>
+        <>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="flex min-h-32 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed border-darknavy/20 bg-offwhite/50 px-4 py-6 text-center font-sans text-darknavy transition hover:border-skyblue/45 hover:bg-skyblue/5"
+          >
+            <Upload className="h-5 w-5 text-skyblue" aria-hidden="true" />
+            <span className="text-sm font-semibold text-darknavy">Upload attachment</span>
+            <span className="text-xs font-medium text-darknavy/55">
+              Select files related to this receiving report.
+            </span>
+          </button>
+          <input ref={fileInputRef} className="sr-only" type="file" multiple onChange={onAddAttachments} />
+        </>
       ) : null}
       <div className="grid gap-5">
         {attachments.length > 0 ? (

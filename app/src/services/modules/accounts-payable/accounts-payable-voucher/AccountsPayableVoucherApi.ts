@@ -90,7 +90,10 @@ type ApiAccountsPayableVoucher = {
   id: string;
   transactionNo: string;
   documentDate: string;
+  supplierInvoiceNo?: string | null;
+  supplierInvoiceDate?: string | null;
   dueDate: string;
+  paymentSchedules?: import("@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes").PaymentScheduleItem[] | null;
   partyCode: string;
   partyId?: string | null;
   partyName: string;
@@ -510,7 +513,10 @@ function mapApiAccountsPayableVoucher(voucher: ApiAccountsPayableVoucher): Accou
     creditAccountTitle: voucher.creditAccountTitle,
     currency: voucher.currency,
     documentDate: voucher.documentDate,
+    supplierInvoiceNo: voucher.supplierInvoiceNo ?? "",
+    supplierInvoiceDate: voucher.supplierInvoiceDate ?? "",
     dueDate: voucher.dueDate,
+    paymentSchedules: voucher.paymentSchedules ?? [],
     exchangeRate: toExchangeRate(voucher.exchangeRate),
     expenseLines: voucher.details.map((detail) => mapApiAccountsPayableVoucherDetails(detail, remarks)),
     id: voucher.id,
@@ -544,11 +550,11 @@ function mapApiAccountsPayableVoucherDetails(detail: ApiAccountsPayableVoucherDe
     exchangeRate: toExchangeRate(detail.exchangeRate),
     expenseAccountCode: detail.expenseAccountCode,
     expenseAccountId: detail.expenseAccountId ?? undefined,
-    expenseType: detail.expenseType || detail.particulars || "",
+    expenseType: detail.expenseType || "",
     id: detail.id,
     lineNumber: detail.lineNumber,
     netAmount: toNumber(detail.netAmount),
-    particulars: "",
+    particulars: detail.particulars ?? "",
     partyCode: detail.partyCode ?? "",
     partyId: detail.partyId ?? undefined,
     partyName: detail.partyName ?? "",
@@ -632,7 +638,10 @@ function toApiAccountsPayableVoucherPayload(
       vatPercent: toNumber(line.vatPercent),
     })),
     documentDate: values.documentDate,
+    supplierInvoiceNo: cleanOptional(values.supplierInvoiceNo),
+    supplierInvoiceDate: cleanOptional(values.supplierInvoiceDate),
     dueDate: values.dueDate,
+    paymentSchedules: values.paymentSchedules ?? [],
     exchangeRate,
     journalEntries: values.accountingEntries.map((entry) => ({
       accountCode: entry.accountCode.trim(),

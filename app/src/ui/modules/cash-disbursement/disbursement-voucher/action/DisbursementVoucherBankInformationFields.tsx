@@ -1,5 +1,5 @@
 import type { DisbursementVoucherBankInformationFieldsProps } from "@/app/src/types/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
-import { TransactionField, TransactionFieldClassName, TransactionTextField } from "@/app/src/ui/shared/transaction-setup/TransactionFormFields";
+import { TransactionDateField, TransactionDateInput, TransactionField, TransactionFieldClassName, TransactionTextField } from "@/app/src/ui/shared/transaction-setup/TransactionFormFields";
 import {
   DisbursementVoucherPaymentFields,
   getPaymentTypeDetailKind,
@@ -29,8 +29,8 @@ export function DisbursementVoucherBankInformationFields({
   }
 
   return (
-    <div className="min-w-0">
-      <div className="grid min-w-0 items-start gap-x-8 gap-y-5 md:grid-cols-2">
+    <div className="transaction-compact-fields transaction-square-compact-fields min-w-0">
+      <div className="grid min-w-0 items-start gap-2.5 md:grid-cols-2">
         <DisbursementVoucherPaymentFields
           bankAccounts={bankAccounts}
           canAddBankAccount={canAddBankAccount}
@@ -44,18 +44,18 @@ export function DisbursementVoucherBankInformationFields({
           onUpdateBankAccount={onUpdateBankAccount}
           onUpdatePaymentDetails={onUpdatePaymentDetails}
         />
-        <div className="grid min-w-0 content-start gap-4">
+        <div className="grid min-w-0 content-start gap-2.5">
           <TransactionTextField value={values.voucherNo} isReadonly isRequired label="DV No." error={errors.voucherNo} onValueChange={() => undefined} />
-          <TransactionTextField value={values.voucherDate} isReadonly={isReadonly} isRequired label="DV Date" error={errors.voucherDate} type="date" onValueChange={() => undefined} />
+          <TransactionDateField value={values.voucherDate} isReadonly={isReadonly} isRequired label="DV Date" error={errors.voucherDate} onValueChange={() => undefined} />
           {shouldShowCheckDetails && !isMultiCheckNumber ? (
             <TransactionField controlId="disbursement-voucher-payment-check-date" error={errors.checkDate} isRequired label="Check Date">
-              <input
+              <TransactionDateInput
                 id="disbursement-voucher-payment-check-date"
-                type="date"
+                label="Check Date"
                 value={values.paymentDetails.checkDate || values.voucherDate}
                 readOnly={isReadonly}
-                onChange={(event) => onUpdatePaymentDetails({ checkDate: event.target.value })}
-                className={TransactionFieldClassName}
+                onChange={(value) => onUpdatePaymentDetails({ checkDate: value })}
+                className={`${TransactionFieldClassName}${isReadonly ? " transaction-readonly-placeholder" : ""}`}
               />
             </TransactionField>
           ) : null}

@@ -5,7 +5,6 @@ import {
 } from "@/app/src/data/modules/party-management/PartyPurchaseTypeData";
 import { CalendarClock } from "lucide-react";
 import {
-  PurchaseOrderBooleanOptions,
   PurchaseOrderCurrencyOptions,
   PurchaseOrderStatusOptions,
   PurchaseOrderTypeOptions,
@@ -66,6 +65,12 @@ export function PurchaseOrderSupplierFields({
     : values.vceName
       ? `${values.vceName}${values.vceCode ? ` - ${values.vceCode}` : ""}`
       : values.vceCode;
+  const purchaseTypeSelection = parsePurchaseTypesToSelection(values.purchaseType);
+  const purchaseTypeDropdownValue =
+    values.purchaseType.trim().toLowerCase() === "mixed" ||
+    (purchaseTypeSelection.includes("Goods") && purchaseTypeSelection.includes("Services"))
+      ? "Goods & Services"
+      : purchaseTypeSelection[0] ?? "";
 
   const mergedTermOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     const list = [...termOptions];
@@ -85,7 +90,7 @@ export function PurchaseOrderSupplierFields({
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-2">
       <ModuleSection number={1} title="Supplier Information" collapsible>
-        <div className="transaction-compact-fields grid min-w-0 content-start gap-2.5 md:grid-cols-2">
+        <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-2.5 md:grid-cols-2">
           <div className="md:col-span-2">
             {sourceReadOnly ? (
               <TextField
@@ -171,7 +176,7 @@ export function PurchaseOrderSupplierFields({
         </div>
       </ModuleSection>
       <ModuleSection number={2} title="Purchase Order Information" collapsible>
-        <div className="transaction-compact-fields grid min-w-0 gap-2.5 xl:grid-cols-2">
+        <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 gap-2.5 xl:grid-cols-2">
           <div className="grid min-w-0 content-start gap-2.5">
             <FieldShell
               controlId="purchase-order-purchase-type"
@@ -183,27 +188,47 @@ export function PurchaseOrderSupplierFields({
                 centerContent
                 controlStyle={{ display: "flex", alignItems: "center" }}
                 readOnly={isReadonly}
-                selectionMode="multiple"
                 isSearchable={false}
-                removeSelectionOnSelectedOptionClick
-                showSelectionRemoveButton={false}
-                value={parsePurchaseTypesToSelection(values.purchaseType)}
-                options={PurchaseOrderTypeOptions.map((option) => ({ name: option, value: option }))}
+                value={purchaseTypeDropdownValue}
+                options={PurchaseOrderTypeOptions.map((option) => ({
+                  name: option === "Mixed" ? "Goods & Services" : option,
+                  value: option === "Mixed" ? "Goods & Services" : option,
+                }))}
                 placeholder="--Select Purchase Type--"
-                onChange={(selected) => onUpdateField("purchaseType", formatPurchaseTypesFromSelection(selected))}
+                onChange={(selected) => {
+                  const purchaseType = String(selected);
+                  onUpdateField(
+                    "purchaseType",
+                    purchaseType === "Goods & Services" ? purchaseType : formatPurchaseTypesFromSelection([purchaseType]),
+                  );
+                }}
               />
             </FieldShell>
             <SelectField
               id="purchase-order-vat-inclusive"
-              label="VAT Inc"
+              label="VAT Inclusive"
               readOnly={isReadonly}
-              value={(values.vatInclusiveMode ?? "VAT Inc") === "VAT Inc" ? "True" : "False"}
-              options={PurchaseOrderBooleanOptions}
+              value={(values.vatInclusiveMode ?? "VAT Inc") === "VAT Inc" ? "Yes" : "No"}
+              options={["Yes", "No"]}
               onChange={(value) => {
-                const nextMode = value === "False" ? "VAT Ex" : "VAT Inc";
+                const nextMode = value === "Yes" ? "VAT Inc" : "VAT Ex";
                 onUpdateField("vatInclusiveMode", nextMode);
                 onUpdateVatInclusiveMode?.(nextMode);
               }}
+            />
+            <TextField
+              id="purchase-order-delivery-address"
+              label="Delivery Address"
+              readOnly={isReadonly}
+              value={values.deliveryAddress}
+              onChange={(value) => onUpdateField("deliveryAddress", value)}
+            />
+            <TextField
+              id="purchase-order-delivery-location"
+              label="Delivery Location"
+              readOnly={isReadonly}
+              value={values.deliveryLocation}
+              onChange={(value) => onUpdateField("deliveryLocation", value)}
             />
             <CurrencyExchangeRateField
               isReadonly={isReadonly}
@@ -212,43 +237,6 @@ export function PurchaseOrderSupplierFields({
               onCurrencyChange={(value) => onUpdateField("currency", value)}
               onExchangeRateChange={(value) => onUpdateField("exchangeRate", value)}
             />
-            <div className="flex items-end gap-2">
-              <div className="flex-1 min-w-0">
-                <FieldShell controlId="purchase-order-terms-of-payment" label="Terms of Payment">
-                  <AppAdvancedDropdown
-                    id="purchase-order-terms-of-payment"
-                    readOnly={isReadonly}
-                    value={values.termId || values.termsOfPayment}
-                    options={mergedTermOptions}
-                    placeholder="--Select Terms--"
-                    searchPlaceholder="Search Terms"
-                    onChange={(val) => {
-                      const selectedId = String(val);
-                      const matchedOption = mergedTermOptions.find((opt) => opt.value === selectedId);
-                      const selectedName = matchedOption?.name ?? selectedId;
-                      onUpdateField("termId", selectedId);
-                      onUpdateField("termsOfPayment", selectedName);
-                      const nextSchedules = generateDefaultPaymentSchedule(
-                        values.documentDate,
-                        selectedId || selectedName,
-                        totals.grossAmount,
-                        terms,
-                      );
-                      onUpdateField("paymentSchedules", nextSchedules);
-                    }}
-                  />
-                </FieldShell>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowPaymentScheduleModal(true)}
-                className="mb-0.5 inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-darknavy/15 bg-white px-3 text-xs font-semibold text-darknavy shadow-sm transition hover:border-skyblue hover:bg-skyblue/10 hover:text-skyblue active:scale-95"
-                title="Open Payment Schedule"
-              >
-                <CalendarClock className="h-4 w-4 text-skyblue" />
-                <span className="hidden sm:inline">Schedule</span>
-              </button>
-            </div>
           </div>
           <div className="grid min-w-0 content-start gap-2.5">
             <TextField
@@ -282,6 +270,57 @@ export function PurchaseOrderSupplierFields({
               options={PurchaseOrderStatusOptions}
               onChange={(value) => onUpdateField("status", value as PurchaseOrderStatus)}
             />
+            <SelectField
+              id="purchase-order-partial-delivery"
+              label="Partial Delivery"
+              readOnly={isReadonly}
+              value={values.partialDelivery ? "Yes" : "No"}
+              options={["Yes", "No"]}
+              onChange={(value) => onUpdateField("partialDelivery", value === "Yes")}
+            />
+          </div>
+          <div className="xl:col-span-2 flex min-w-0 items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <FieldShell controlId="purchase-order-terms-of-payment" label="Terms of Payment">
+                <AppAdvancedDropdown
+                  id="purchase-order-terms-of-payment"
+                  readOnly={isReadonly}
+                  value={values.termId || values.termsOfPayment}
+                  options={mergedTermOptions}
+                  placeholder="--Select Terms--"
+                  searchPlaceholder="Search Terms"
+                  showSelectedDetails
+                  onChange={(val) => {
+                    const selectedId = String(val);
+                    const matchedOption = mergedTermOptions.find((opt) => opt.value === selectedId);
+                    const selectedName = matchedOption?.name ?? selectedId;
+                    onUpdateField("termId", selectedId);
+                    onUpdateField("termsOfPayment", selectedName);
+                    const nextSchedules = generateDefaultPaymentSchedule(
+                      values.documentDate,
+                      selectedId || selectedName,
+                      totals.grossAmount,
+                      terms,
+                    );
+                    onUpdateField("paymentSchedules", nextSchedules);
+                  }}
+                />
+                {values.termsOfPayment ? (
+                  <p className="mt-1 truncate text-xs text-darknavy/65" title={values.termsOfPayment}>
+                    {values.termsOfPayment}
+                  </p>
+                ) : null}
+              </FieldShell>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowPaymentScheduleModal(true)}
+              className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-darknavy/15 bg-white px-3 text-xs font-semibold text-darknavy shadow-sm transition hover:border-skyblue hover:bg-skyblue/10 hover:text-skyblue active:scale-95"
+              title="Open Payment Schedule"
+            >
+              <CalendarClock className="h-4 w-4 text-skyblue" />
+              <span className="hidden sm:inline">Payment Schedule</span>
+            </button>
           </div>
         </div>
       </ModuleSection>

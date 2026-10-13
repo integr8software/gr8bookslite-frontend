@@ -18,6 +18,7 @@ import { DisbursementVoucherDetailEntryTable } from "@/app/src/ui/modules/cash-d
 
 export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
   const {
+    bankAccount,
     canAddDisbursementType,
     canAddPartyName,
     canAddResponsibilityCenter,
@@ -96,6 +97,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
 
   const { detailColumns, accountingColumns } = useMemo(() => {
     const columnParams = {
+      bankAccount,
       canAddPartyName,
       chartAccounts,
       columnLabels: accountingColumnLabels,
@@ -119,6 +121,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     };
   }, [
     accountingColumnLabels,
+    bankAccount,
     canAddPartyName,
     chartAccounts,
     ewtOptions,
@@ -164,7 +167,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         taxCodes={taxCodes}
         updateExpenseEntryFields={updateExpenseEntryFields}
         vatOptions={vatOptions}
-    />
+      />
       <DisbursementVoucherAccountingEntryTable
         accountingColumns={accountingColumns}
         accountingRows={entries}
@@ -180,7 +183,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         onInsertEntry={onInsertEntry}
         onMoveEntry={onMoveEntry}
         onRemoveEntry={onRemoveEntry}
-    />
+      />
     </div>
   );
 }

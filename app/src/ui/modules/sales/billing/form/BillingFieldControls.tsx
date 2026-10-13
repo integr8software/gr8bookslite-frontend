@@ -118,19 +118,21 @@ export function SelectField({
 }
 
 export function FieldShell({
+  className,
   children,
   controlId,
   isRequired = false,
   label,
 }: {
+  className?: string;
   children: ReactNode;
   controlId: string;
   isRequired?: boolean;
   label: string;
 }) {
   return (
-    <div className="grid min-w-0 gap-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start">
-      <label htmlFor={controlId} className="pt-2 text-sm font-semibold text-darknavy">
+    <div className={joinClasses("grid min-w-0 gap-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-center", className)}>
+      <label htmlFor={controlId} className="text-sm font-semibold text-darknavy">
         {label}
         <ModuleFieldRequiredMark fallbackRequired={isRequired} label={label} />
       </label>

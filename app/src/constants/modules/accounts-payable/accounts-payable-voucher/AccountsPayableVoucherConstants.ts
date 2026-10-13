@@ -165,37 +165,37 @@ export const AccountsPayableVoucherExpenseReadonlyVisibleColumnIds = AccountsPay
 );
 
 export const AccountsPayableVoucherExpenseColumnLabels: Record<AccountsPayableVoucherExpenseColumnId, string> = {
-  expenseType: "Maintenance Type",
+  expenseType: "Account / Allocation",
   particulars: "Particulars",
   amount: "Gross Amount",
   vatAmount: "VAT",
   netAmount: "Net of VAT",
-  ewtAmount: "AWT",
+  ewtAmount: "Expanded Withholding Tax (AWT) Amount (PHP)",
   totalAmountDue: "Total Payable",
   partyCode: "Party Code",
   partyName: "Party Name",
   vat: "VAT Type",
   vatPercent: "VAT %",
   ewt: "ATC",
-  ewtPercent: "EWT",
+  ewtPercent: "EWT Rate (%)",
   responsibilityCenter: "Responsibility Center",
   referenceNo: "Reference No",
 };
 
 export const AccountsPayableVoucherExpenseColumnWidths: Record<AccountsPayableVoucherExpenseColumnId, number> = {
-  expenseType: 235,
+  expenseType: 265,
   particulars: 320,
   amount: 155,
   vatAmount: 135,
   netAmount: 145,
-  ewtAmount: 135,
+  ewtAmount: 250,
   totalAmountDue: 165,
   partyCode: 150,
   partyName: 260,
   vat: 190,
   vatPercent: 105,
   ewt: 210,
-  ewtPercent: 105,
+  ewtPercent: 130,
   responsibilityCenter: 220,
   referenceNo: 180,
 };

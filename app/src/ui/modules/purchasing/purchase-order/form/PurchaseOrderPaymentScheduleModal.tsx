@@ -15,6 +15,7 @@ import { PaymentScheduleTable } from "@/app/src/ui/shared/payment-schedule/Payme
 
 type PurchaseOrderPaymentScheduleModalProps = {
   availableTerms?: PurchaseOrderTermScheduleContext[];
+  currencyCode?: string;
   isOpen: boolean;
   isReadonly: boolean;
   poDate: string;
@@ -22,6 +23,7 @@ type PurchaseOrderPaymentScheduleModalProps = {
   termId?: string;
   termsOfPayment: string;
   totalAmount: number;
+  totalAmountLabel?: string;
   onClose: () => void;
   onSave: (schedules: PaymentScheduleItem[]) => void;
 };
@@ -32,6 +34,7 @@ export function PurchaseOrderPaymentScheduleModal(props: PurchaseOrderPaymentSch
 
 function PurchaseOrderPaymentScheduleModalInner({
   availableTerms = [],
+  currencyCode = "PHP",
   isReadonly,
   onClose,
   onSave,
@@ -40,6 +43,7 @@ function PurchaseOrderPaymentScheduleModalInner({
   termId = "",
   termsOfPayment,
   totalAmount,
+  totalAmountLabel = "Total PO Amount",
 }: PurchaseOrderPaymentScheduleModalProps) {
   const [items, setItems] = useState<PaymentScheduleItem[]>(() => {
     const defaults = generateDefaultPaymentSchedule(poDate, termId || termsOfPayment, totalAmount, availableTerms);
@@ -101,7 +105,7 @@ function PurchaseOrderPaymentScheduleModalInner({
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-darknavy/60">
-                Total PO Amount: <strong className="font-mono font-bold text-darknavy">PHP {formatPurchaseOrderAmount(totalAmount)}</strong>
+                {totalAmountLabel}: <strong className="font-mono font-bold text-darknavy">{currencyCode} {formatPurchaseOrderAmount(totalAmount)}</strong>
               </p>
             </div>
           </div>

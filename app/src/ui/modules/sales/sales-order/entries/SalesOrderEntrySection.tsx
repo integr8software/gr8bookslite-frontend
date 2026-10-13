@@ -4,8 +4,11 @@ import {
   emptySalesQuotationItem,
   formatSalesQuotationCurrency,
   getSalesQuotationTotals,
+  recalculateSalesQuotationItem,
 } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
 import type { SalesQuotationItem } from "@/app/src/types/modules/sales/sales-quotation/SalesQuotationTypes";
+import type { ItemRecord } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
+import type { Discount } from "@/app/src/types/modules/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
 import { createSalesQuotationLineColumns } from "@/app/src/ui/modules/sales/sales-quotation/entries/SalesQuotationLineColumns";
 import {
   ModuleDataEntry,
@@ -17,21 +20,28 @@ import {
 type SalesOrderEntrySectionProps = {
   error?: string;
   isReadonly: boolean;
+  itemOptions: ItemRecord[];
+  discountOptions: Discount[];
   rows: SalesQuotationItem[];
   onRowsChange: (rows: SalesQuotationItem[]) => void;
 };
 
-export function SalesOrderEntrySection({ error, isReadonly, onRowsChange, rows }: SalesOrderEntrySectionProps) {
+export function SalesOrderEntrySection({ discountOptions, error, isReadonly, itemOptions, onRowsChange, rows }: SalesOrderEntrySectionProps) {
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<SalesQuotationItem>) => {
-      onRowsChange(rows.map((row) => (row.id === rowId ? normalizeEntry({ ...row, ...updates }) : row)));
+      onRowsChange(
+        rows.map((row) => {
+          if (row.id !== rowId) return row;
+          return recalculateSalesQuotationItem({ ...row, ...updates });
+        }),
+      );
     },
     [onRowsChange, rows],
   );
   const totals = useMemo(() => getSalesQuotationTotals({ items: rows }), [rows]);
   const columns = useMemo<ModuleDataEntryColumn<SalesQuotationItem>[]>(
-    () => createSalesQuotationLineColumns(isReadonly, updateEntry),
-    [isReadonly, updateEntry],
+    () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions),
+    [discountOptions, isReadonly, itemOptions, updateEntry],
   );
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
@@ -104,15 +114,6 @@ export function SalesOrderEntrySection({ error, isReadonly, onRowsChange, rows }
         { id: "excel", label: "Excel", onSelect: () => undefined },
         { id: "pdf", label: "PDF", onSelect: () => undefined },
       ]}
-      footerDetails={
-        <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-darknavy">
-          <span>Gross: {formatSalesQuotationCurrency(totals.grossAmount)}</span>
-          <span>VAT: {formatSalesQuotationCurrency(totals.vatAmount)}</span>
-          <span>EWT: {formatSalesQuotationCurrency(totals.ewtAmount)}</span>
-          <span>Discount: {formatSalesQuotationCurrency(totals.discountAmount)}</span>
-          <span>Net: {formatSalesQuotationCurrency(totals.netAmount)}</span>
-        </div>
-      }
       isDraggable
       isReadonly={isReadonly}
       rows={rows}
@@ -121,6 +122,7 @@ export function SalesOrderEntrySection({ error, isReadonly, onRowsChange, rows }
         vatAmount: formatSalesQuotationCurrency(totals.vatAmount),
         ewtAmount: formatSalesQuotationCurrency(totals.ewtAmount),
         discountAmount: formatSalesQuotationCurrency(totals.discountAmount),
+        netOfVatAmount: formatSalesQuotationCurrency(totals.netOfVatAmount),
         netAmount: formatSalesQuotationCurrency(totals.netAmount),
       }}
       title="Items"
@@ -142,16 +144,6 @@ export function SalesOrderEntrySection({ error, isReadonly, onRowsChange, rows }
 
 function createBlankSalesOrderItem(): SalesQuotationItem {
   return { ...emptySalesQuotationItem, id: createSalesQuotationId("item") };
-}
-
-function normalizeEntry(entry: SalesQuotationItem): SalesQuotationItem {
-  return {
-    ...entry,
-    itemPrice: Number(entry.itemPrice) || 0,
-    ewtAmount: Number(entry.ewtAmount) || 0,
-    discountAmount: Number(entry.discountAmount) || 0,
-    quantity: Number(entry.quantity) || 0,
-  };
 }
 
 function shouldClearEntry(entry: SalesQuotationItem, action: Exclude<ModuleDataEntryClearAction, "all">) {

@@ -76,7 +76,17 @@ export type CollectionReceiptTotals = {
   vatExempt: number;
 };
 
+export type CollectionReceiptSourceReference = {
+  moduleCode: "SQ" | "SO" | "DR";
+  moduleRefNo: string;
+  referenceDate?: string;
+  sourceModule: "Sales Quotation" | "Sales Order" | "Delivery Receipt";
+  sourceRecordId?: string;
+};
+
 export type CollectionReceiptCopyFromRecord = AppCopyFromRecord & {
+  sourceRecordId?: string;
+  sourceReferences?: CollectionReceiptSourceReference[];
   customerName?: string;
   partyCode?: string;
   paymentType?: string;

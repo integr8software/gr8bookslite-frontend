@@ -22,7 +22,7 @@ const TextColumnKind = "text";
 
 type PurchaseOrderLineColumnConfig = {
   header: string;
-  id: keyof PurchaseOrderItem | "grossAmount" | "grossAfterDiscount" | "netAmount" | "netOfVatAmount";
+  id: keyof PurchaseOrderItem | "grossAmount" | "grossAfterDiscount" | "netAmount" | "netOfVatAmount" | "remainingPrQty";
   kind: PurchaseOrderLineColumnKind;
   options?: readonly string[];
   width: number;
@@ -39,6 +39,7 @@ export function createPurchaseOrderLineColumns(
   itemDescriptionOptions: ItemRecord[] = [],
   atcOptions: AppAdvancedDropdownOption[] = [],
   taxCodes: AlphanumericTaxCode[] = [],
+  remainingPrQuantityByEntryId: ReadonlyMap<string, number> = new Map(),
 ): ModuleDataEntryColumn<PurchaseOrderItem>[] {
   const types = parsePurchaseTypesToSelection(purchaseType);
   const isServices = types.length === 1 && types.includes("Services");
@@ -50,6 +51,7 @@ export function createPurchaseOrderLineColumns(
     id: column.id,
     width: column.width,
     widthClassName: column.widthClassName,
+    stickyLeft: column.id === "itemCode" || column.id === "barcode" || column.id === "itemName",
     renderCell: (row, _index, context) => (
       <PurchaseOrderLineCell
         atcOptions={atcOptions}
@@ -61,6 +63,7 @@ export function createPurchaseOrderLineColumns(
         isReadonly={isReadonly}
         itemDescriptionOptions={itemDescriptionOptions}
         row={row}
+        remainingPrQuantityByEntryId={remainingPrQuantityByEntryId}
         serviceDescriptionOptions={serviceDescriptionOptions}
         taxCodes={taxCodes}
         usesItemMaintenance={usesItemMaintenance}
@@ -80,6 +83,7 @@ function PurchaseOrderLineCell({
   isReadonly,
   itemDescriptionOptions,
   onUpdateEntry,
+  remainingPrQuantityByEntryId,
   row,
   serviceDescriptionOptions,
   taxCodes,
@@ -94,12 +98,18 @@ function PurchaseOrderLineCell({
   isReadonly: boolean;
   itemDescriptionOptions: ItemRecord[];
   onUpdateEntry: PurchaseOrderLineUpdater;
+  remainingPrQuantityByEntryId: ReadonlyMap<string, number>;
   row: PurchaseOrderItem;
   serviceDescriptionOptions: ServiceMaintenanceOptionResponseDto[];
   taxCodes: AlphanumericTaxCode[];
   usesItemMaintenance: boolean;
 }) {
   const amounts = getPurchaseOrderItemAmounts(row);
+
+  if (column.id === "remainingPrQty") {
+    const remaining = row.purchaseRequestEntryId ? remainingPrQuantityByEntryId.get(row.purchaseRequestEntryId) : undefined;
+    return <div className={entryCellDisplayClassName("justify-end tabular-nums")}>{remaining === undefined ? "" : formatPurchaseOrderAmount(remaining)}</div>;
+  }
 
   if (column.id === "grossAmount") {
     return <div className={entryCellDisplayClassName("justify-end tabular-nums")}>{formatPurchaseOrderAmount(amounts.grossAmount)}</div>;
@@ -219,15 +229,16 @@ function PurchaseOrderLineCell({
   }
 
   if (column.kind === "select") {
-
+    const displayValue = column.id === "vatInclusive" ? (value === "True" ? "Yes" : "No") : value;
+    const options = column.id === "vatInclusive" ? ["No", "Yes"] : column.options ?? [];
 
     return (
       <AppAdvancedDropdown
         id={fieldId}
         name={fieldName}
-        value={value}
+        value={displayValue}
         readOnly={isReadonly}
-        options={(column.options ?? []).map((option) => ({
+        options={options.map((option) => ({
           name: option,
           value: option,
         }))}
@@ -236,7 +247,8 @@ function PurchaseOrderLineCell({
         isSearchable={false}
         className={EntryDropdownClassName}
         onChange={(nextValue) => {
-          const selectedValue = String(nextValue);
+          const selectedOption = String(nextValue);
+          const selectedValue = column.id === "vatInclusive" ? (selectedOption === "Yes" ? "True" : "False") : selectedOption;
 
           onUpdateEntry(row.id, { [column.id]: selectedValue });
         }}
@@ -357,15 +369,16 @@ const PurchaseOrderLineColumnConfigs = [
   column("UOM", "uom", SelectColumnKind, 105, "w-[6.5rem]", PurchaseOrderUomOptions),
   column("Lot No.", "lotNo", TextColumnKind, 120, "w-[7.5rem]"),
   column("PR Qty", "prQuantity", AmountColumnKind, 100, "w-[6.25rem]"),
+  column("Remaining PR Qty", "remainingPrQty", AmountColumnKind, 145, "w-[9.0625rem]"),
   column("PO Qty", "quantity", AmountColumnKind, 100, "w-[6.25rem]"),
   column("Price", "cost", AmountColumnKind, 110, "w-[7rem]"),
-  column("Gross Amount", "grossAmount", AmountColumnKind, 140, "w-[8.75rem]"),
+  column("Gross Amount (Before Discount)", "grossAmount", AmountColumnKind, 180, "w-[11.25rem]"),
   column("Discount Rate", "discountRate", AmountColumnKind, 130, "w-[8.125rem]"),
   column("Discount Amount", "discountAmount", AmountColumnKind, 140, "w-[8.75rem]"),
   column("Gross After Discount", "grossAfterDiscount", AmountColumnKind, 165, "w-[10.25rem]"),
   column("VAT Amount", "vatAmount", AmountColumnKind, 125, "w-[7.75rem]"),
   column("VATable", "vatable", SelectColumnKind, 110, "w-[6.875rem]", PurchaseOrderBooleanOptions),
-  column("VATInc", "vatInclusive", SelectColumnKind, 110, "w-[6.875rem]", PurchaseOrderBooleanOptions),
+  column("VAT Inclusive", "vatInclusive", SelectColumnKind, 125, "w-[7.8125rem]", ["No", "Yes"]),
   column("ATC Code", "atcCode", SelectColumnKind, 140, "w-[8.75rem]"),
   column("EWT Amount", "ewt", AmountColumnKind, 100, "w-[6.25rem]"),
   column("Net of VAT Amount", "netOfVatAmount", AmountColumnKind, 155, "w-[9.75rem]"),
@@ -415,7 +428,7 @@ export function getPurchaseOrderDefaultVisibleColumnIds(purchaseType: string) {
 
 function column(
   header: string,
-  id: keyof PurchaseOrderItem | "grossAmount" | "grossAfterDiscount" | "netAmount" | "netOfVatAmount",
+  id: keyof PurchaseOrderItem | "grossAmount" | "grossAfterDiscount" | "netAmount" | "netOfVatAmount" | "remainingPrQty",
   kind: PurchaseOrderLineColumnKind,
   width: number,
   widthClassName: string,

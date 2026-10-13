@@ -1,4 +1,4 @@
-import { calculateSalesInvoiceTotals } from "@/app/src/data/modules/sales/sales-invoice/SalesInvoiceData";
+import { calculateSalesInvoiceTotals, recalculateSalesInvoiceLineItem } from "@/app/src/data/modules/sales/sales-invoice/SalesInvoiceData";
 import { normalizeSalesInvoiceStatus } from "@/app/src/data/modules/sales/sales-invoice/SalesInvoiceStatusData";
 import type {
   SalesInvoiceAccountEntry,
@@ -7,9 +7,7 @@ import type {
   SalesInvoiceRecord,
 } from "@/app/src/types/modules/sales/sales-invoice/SalesInvoiceTypes";
 
-export function createBlankSalesInvoiceLineItem(
-  overrides: Partial<SalesInvoiceLineItem> = {},
-): SalesInvoiceLineItem {
+export function createBlankSalesInvoiceLineItem(overrides: Partial<SalesInvoiceLineItem> = {}): SalesInvoiceLineItem {
   return {
     id: `si-line-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     amountDue: "0.00",
@@ -36,9 +34,7 @@ export function createBlankSalesInvoiceLineItem(
   };
 }
 
-export function createBlankSalesInvoiceAccountEntry(
-  overrides: Partial<SalesInvoiceAccountEntry> = {},
-): SalesInvoiceAccountEntry {
+export function createBlankSalesInvoiceAccountEntry(overrides: Partial<SalesInvoiceAccountEntry> = {}): SalesInvoiceAccountEntry {
   return {
     id: `si-account-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     accountCode: "",
@@ -49,7 +45,7 @@ export function createBlankSalesInvoiceAccountEntry(
   };
 }
 
-export function createSalesInvoiceFormValues(): SalesInvoiceFormValues {
+export function createSalesInvoiceFormValues(transactionNo = ""): SalesInvoiceFormValues {
   return {
     accountEntries: [
       createBlankSalesInvoiceAccountEntry({
@@ -85,7 +81,7 @@ export function createSalesInvoiceFormValues(): SalesInvoiceFormValues {
     exchangeRate: "1.0000",
     grNo: "",
     icrNo: "",
-    invoiceNo: "SI-2026-0005",
+    invoiceNo: transactionNo,
     poNo: "",
     projectName: "",
     projectRef: "",
@@ -99,7 +95,7 @@ export function createSalesInvoiceFormValues(): SalesInvoiceFormValues {
     status: "Draft",
     terms: "",
     totalSales: "0.00",
-    transNo: "SI-2026-0005",
+    transNo: transactionNo,
     vatAmount: "0.00",
     vceCode: "",
     vceName: "",
@@ -107,14 +103,13 @@ export function createSalesInvoiceFormValues(): SalesInvoiceFormValues {
   };
 }
 
-export function createSalesInvoiceFormValuesFromRecord(
-  record: SalesInvoiceRecord,
-): SalesInvoiceFormValues {
+export function createSalesInvoiceFormValuesFromRecord(record: SalesInvoiceRecord): SalesInvoiceFormValues {
   if (record.formValues) {
     return {
       ...createSalesInvoiceFormValues(),
       ...record.formValues,
-      lineItems: record.formValues.lineItems.map((item) => ({ ...item })),
+      status: record.status,
+      lineItems: record.formValues.lineItems.map(recalculateSalesInvoiceLineItem),
     };
   }
 
@@ -141,20 +136,17 @@ export function createSalesInvoiceFormValuesFromRecord(
   };
 }
 
-export function createSalesInvoiceRecordFromForm(
-  values: SalesInvoiceFormValues,
-  existingRecord?: SalesInvoiceRecord,
-): SalesInvoiceRecord {
+export function createSalesInvoiceRecordFromForm(values: SalesInvoiceFormValues, existingRecord?: SalesInvoiceRecord): SalesInvoiceRecord {
   const totals = calculateSalesInvoiceTotals(values.lineItems);
 
   return {
     id: existingRecord?.id ?? `si-${Date.now()}`,
-    amount: totals.netAmount + totals.vatAmount,
+    amount: totals.netAmount,
     customerName: values.vceName || values.billToName,
     dueDate: values.dueDate,
     formValues: {
       ...values,
-      lineItems: values.lineItems.map((item) => ({ ...item })),
+      lineItems: values.lineItems.map(recalculateSalesInvoiceLineItem),
     },
     invoiceDate: values.documentDate,
     invoiceNo: values.transNo || values.invoiceNo,

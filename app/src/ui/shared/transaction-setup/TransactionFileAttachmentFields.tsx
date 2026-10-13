@@ -25,12 +25,13 @@ import { OcrReviewDialog } from "@/app/src/ui/shared/transaction-setup/OcrReview
 import toast from "react-hot-toast";
 
 type TransactionFileAttachmentFieldsProps<TAttachment extends TransactionAttachment = TransactionAttachment> = {
-  attachments: TAttachment[];
+  attachments?: TAttachment[];
   inputId: string;
   inputName: string;
   isReadonly: boolean;
   uploadTitle: string;
   compact?: boolean;
+  preserveDataUrl?: boolean;
   enableOcr?: boolean;
   moduleCode?: string;
   onAttachmentsChange: (attachments: TAttachment[]) => void;
@@ -41,6 +42,7 @@ const PURPOSE_OCR: TransactionAttachmentPurpose = "ocr";
 const PURPOSE_SUPPORTING: TransactionAttachmentPurpose = "supporting";
 const OCR_SUPPORTED_MIME_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"]);
 const OCR_SUPPORTED_EXTENSIONS = new Set(["pdf", "jpg", "jpeg", "png"]);
+const EMPTY_TRANSACTION_ATTACHMENTS: TransactionAttachment[] = [];
 
 export function TransactionFileAttachmentFields<TAttachment extends TransactionAttachment = TransactionAttachment>({
   attachments,
@@ -49,6 +51,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
   isReadonly,
   uploadTitle,
   compact = false,
+  preserveDataUrl = false,
   enableOcr = false,
   moduleCode = "",
   onAttachmentsChange,
@@ -58,19 +61,23 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
   const [selectedReviewAttachment, setSelectedReviewAttachment] = useState<TransactionAttachment | null>(null);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
 
-  const attachmentsRef = useRef<TAttachment[]>(attachments);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const attachmentList = Array.isArray(attachments)
+    ? attachments
+    : (EMPTY_TRANSACTION_ATTACHMENTS as TAttachment[]);
+  const attachmentsRef = useRef<TAttachment[]>(attachmentList);
   useEffect(() => {
-    attachmentsRef.current = attachments.map((attachment) => {
+    attachmentsRef.current = attachmentList.map((attachment) => {
       const transientAttachment = attachmentsRef.current.find((current) => current.id === attachment.id);
       return transientAttachment?.file
         ? ({ ...transientAttachment, ...attachment, file: transientAttachment.file } as TAttachment)
         : attachment;
     });
-  }, [attachments]);
+  }, [attachmentList]);
 
   function updateAttachments(newAttachments: TAttachment[]) {
     attachmentsRef.current = newAttachments;
-    onAttachmentsChange(newAttachments.map(toPersistedAttachment));
+    onAttachmentsChange(newAttachments.map((attachment) => toPersistedAttachment(attachment, preserveDataUrl)));
   }
 
   async function processOcrScan(attachmentToScan: TAttachment, fileObj: File) {
@@ -180,13 +187,13 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
     await handleFiles(Array.from(input.files ?? []), input);
   }
 
-  function handleDragOver(event: DragEvent<HTMLLabelElement>) {
+  function handleDragOver(event: DragEvent<HTMLButtonElement>) {
     event.preventDefault();
     event.dataTransfer.dropEffect = isReadonly ? "none" : "copy";
     if (!isReadonly) setIsDraggingFiles(true);
   }
 
-  function handleDragLeave(event: DragEvent<HTMLLabelElement>) {
+  function handleDragLeave(event: DragEvent<HTMLButtonElement>) {
     const relatedTarget = event.relatedTarget;
     if (relatedTarget instanceof Node && event.currentTarget.contains(relatedTarget)) {
       return;
@@ -194,7 +201,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
     setIsDraggingFiles(false);
   }
 
-  async function handleDrop(event: DragEvent<HTMLLabelElement>) {
+  async function handleDrop(event: DragEvent<HTMLButtonElement>) {
     event.preventDefault();
     setIsDraggingFiles(false);
     if (isReadonly) return;
@@ -284,13 +291,15 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
         ) : null}
 
         {/* Upload Zone */}
-        <label
-          htmlFor={inputId}
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
+          disabled={isReadonly}
           className={joinClasses(
-            "flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-darknavy/20 bg-offwhite/35 text-center transition",
+            "flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-darknavy/20 bg-offwhite/35 text-center transition font-sans text-darknavy",
             compact ? "min-h-20 gap-1 p-3" : "min-h-28 gap-2 p-5",
             isReadonly
               ? "cursor-not-allowed border-darknavy/20 bg-offwhite/35 opacity-60"
@@ -321,17 +330,18 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
                 ? "Drop or select multiple PDF, JPEG, or PNG invoice/receipt files."
                 : "Drop or choose one or more supporting documents."}
           </span>
-          <input
-            id={inputId}
-            name={inputName}
-            type="file"
-            multiple
-            accept={enableOcr && uploadPurpose === PURPOSE_OCR ? "application/pdf,image/jpeg,image/png" : undefined}
-            disabled={isReadonly}
-            className="fixed left-0 top-0 h-px w-px opacity-0"
-            onChange={handleFileChange}
-          />
-        </label>
+        </button>
+        <input
+          ref={fileInputRef}
+          id={inputId}
+          name={inputName}
+          type="file"
+          multiple
+          accept={enableOcr && uploadPurpose === PURPOSE_OCR ? "application/pdf,image/jpeg,image/png" : undefined}
+          disabled={isReadonly}
+          className="sr-only"
+          onChange={handleFileChange}
+        />
 
         {/* Attachments List */}
         <div className={compact ? "" : "rounded-lg border border-darknavy/10"}>
@@ -345,21 +355,21 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
               <Paperclip className="h-4 w-4 text-skyblue" aria-hidden="true" />
               Attachments
               <span className="rounded-full border border-darknavy/10 px-2 py-0.5 text-xs font-medium text-darknavy/60">
-                {attachments.length}
+                {attachmentList.length}
               </span>
             </div>
-            {enableOcr && attachments.some((a) => a.purpose === PURPOSE_OCR) ? (
+            {enableOcr && attachmentList.some((a) => a.purpose === PURPOSE_OCR) ? (
               <div className="flex items-center gap-2 text-xs font-normal text-darknavy/60">
-                <span>OCR Docs: {attachments.filter((a) => a.purpose === PURPOSE_OCR).length}</span>
+                <span>OCR Docs: {attachmentList.filter((a) => a.purpose === PURPOSE_OCR).length}</span>
                 <span>•</span>
-                <span>Supporting: {attachments.filter((a) => a.purpose !== PURPOSE_OCR).length}</span>
+                <span>Supporting: {attachmentList.filter((a) => a.purpose !== PURPOSE_OCR).length}</span>
               </div>
             ) : null}
           </div>
 
-          {attachments.length > 0 ? (
+          {attachmentList.length > 0 ? (
             <ul className="divide-y divide-darknavy/10">
-              {attachments.map((attachment) => {
+              {attachmentList.map((attachment) => {
                 const isOcr = attachment.purpose === PURPOSE_OCR;
                 const isScanning = attachment.status === "scanning";
                 const isFailed = attachment.status === "failed";
@@ -505,9 +515,9 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
   );
 }
 
-function toPersistedAttachment<TAttachment extends TransactionAttachment>(attachment: TAttachment) {
+function toPersistedAttachment<TAttachment extends TransactionAttachment>(attachment: TAttachment, preserveDataUrl: boolean) {
   const { file: _file, ...persistedAttachment } = attachment;
-  if (attachment.file) {
+  if (attachment.file && !preserveDataUrl) {
     const { dataUrl: _dataUrl, ...metadataOnlyAttachment } = persistedAttachment;
     return metadataOnlyAttachment as TAttachment;
   }

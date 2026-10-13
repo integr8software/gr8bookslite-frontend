@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+import Link from "next/link";
 import {
   SalesInvoiceCurrencyOptions,
   SalesInvoiceResCenterOptions,
@@ -16,27 +17,31 @@ import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/Mo
 type SalesInvoiceDetailsFormProps = {
   section: "customer" | "invoice";
   isReadonly: boolean;
+  isTransactionNumberReadonly?: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   projectOptions: AppAdvancedDropdownOption[];
   values: SalesInvoiceFormValues;
+  deliveryReceiptHref?: string;
   onUpdateField: <Key extends keyof SalesInvoiceFormValues>(key: Key, value: SalesInvoiceFormValues[Key]) => void;
 };
 
 export function SalesInvoiceDetailsForm({
   section,
   isReadonly,
+  isTransactionNumberReadonly = false,
   onUpdateField,
   partyOptions,
   projectOptions,
   values,
+  deliveryReceiptHref,
 }: SalesInvoiceDetailsFormProps) {
   const { isFieldRequired } = useModuleFieldManagement("SI");
 
   return (
     <div className="min-w-0">
       {section === "customer" ? (
-        <div className="grid min-w-0 gap-x-5 gap-y-3 lg:grid-cols-2">
-          <div className="grid min-w-0 content-start gap-3">
+        <div className="grid min-w-0 gap-x-5 gap-y-2 lg:grid-cols-2">
+          <div className="grid min-w-0 content-start gap-2">
             <LookupField
               id="sales-invoice-party-name"
               isRequired={isFieldRequired("Party Name", true)}
@@ -75,7 +80,7 @@ export function SalesInvoiceDetailsForm({
             />
           </div>
 
-          <div className="grid min-w-0 content-start gap-3">
+          <div className="grid min-w-0 content-start gap-2">
             <TextField
               id="sales-invoice-bill-to-code"
               isRequired={isFieldRequired("Bill to Code")}
@@ -130,8 +135,25 @@ export function SalesInvoiceDetailsForm({
           </div>
         </div>
       ) : (
-        <div className="grid min-w-0 gap-x-5 gap-y-3 lg:grid-cols-2">
-          <div className="grid min-w-0 content-start gap-3">
+        <div className="grid min-w-0 gap-x-5 gap-y-2 lg:grid-cols-2">
+          <div className="grid min-w-0 content-start gap-2">
+            <TextField
+              id="sales-invoice-trans-no"
+              isRequired={isFieldRequired("SI No", true)}
+              label="SI No"
+              readOnly={isReadonly || isTransactionNumberReadonly}
+              value={values.transNo}
+              onChange={(value) => onUpdateField("transNo", value)}
+            />
+            <TextField
+              id="sales-invoice-document-date"
+              isRequired={isFieldRequired("SI Date")}
+              label="SI Date"
+              readOnly={isReadonly}
+              type="date"
+              value={values.documentDate}
+              onChange={(value) => onUpdateField("documentDate", value)}
+            />
             <SelectField
               id="sales-invoice-terms"
               isRequired={isFieldRequired("Terms of Payment")}
@@ -141,6 +163,26 @@ export function SalesInvoiceDetailsForm({
               readOnly={isReadonly}
               value={values.terms}
               onChange={(value) => onUpdateField("terms", value)}
+            />
+            <TextField
+              id="sales-invoice-due-date"
+              isRequired={isFieldRequired("Due Date")}
+              label="Due Date"
+              readOnly={isReadonly}
+              type="date"
+              value={values.dueDate}
+              onChange={(value) => onUpdateField("dueDate", value)}
+            />
+          </div>
+          <div className="grid min-w-0 content-start gap-2">
+            <TextField
+              id="sales-invoice-dr-no"
+              isRequired={isFieldRequired("DR No.")}
+              label="DR No."
+              readOnly={isReadonly}
+              value={values.drNo}
+              href={deliveryReceiptHref}
+              onChange={(value) => onUpdateField("drNo", value)}
             />
             <TextField
               id="sales-invoice-sales-personnel"
@@ -161,51 +203,6 @@ export function SalesInvoiceDetailsForm({
                 onChange={(value) => onUpdateField("currency", String(value))}
               />
             </FieldShell>
-            <FieldShell controlId="sales-invoice-exchange-rate" label="Exchange Rate">
-              <MoneyNumberField
-                id="sales-invoice-exchange-rate"
-                className={`${FieldClassName} text-right tabular-nums`}
-                readOnly={isReadonly}
-                value={values.exchangeRate}
-                onValueChange={(value) => onUpdateField("exchangeRate", value)}
-              />
-            </FieldShell>
-            <TextField
-              id="sales-invoice-due-date"
-              isRequired={isFieldRequired("Due Date")}
-              label="Due Date"
-              readOnly={isReadonly}
-              type="date"
-              value={values.dueDate}
-              onChange={(value) => onUpdateField("dueDate", value)}
-            />
-          </div>
-          <div className="grid min-w-0 content-start gap-3">
-            <TextField
-              id="sales-invoice-trans-no"
-              isRequired={isFieldRequired("SI No", true)}
-              label="SI No"
-              readOnly={isReadonly}
-              value={values.transNo}
-              onChange={(value) => onUpdateField("transNo", value)}
-            />
-            <TextField
-              id="sales-invoice-dr-no"
-              isRequired={isFieldRequired("DR No.")}
-              label="DR No."
-              readOnly={isReadonly}
-              value={values.drNo}
-              onChange={(value) => onUpdateField("drNo", value)}
-            />
-            <TextField
-              id="sales-invoice-document-date"
-              isRequired={isFieldRequired("SI Date")}
-              label="SI Date"
-              readOnly={isReadonly}
-              type="date"
-              value={values.documentDate}
-              onChange={(value) => onUpdateField("documentDate", value)}
-            />
             <SelectField
               id="sales-invoice-status"
               isRequired={isFieldRequired("Status")}
@@ -216,6 +213,17 @@ export function SalesInvoiceDetailsForm({
               value={values.status}
               onChange={(value) => onUpdateField("status", value)}
             />
+          </div>
+          <div className="lg:col-span-2">
+            <FieldShell controlId="sales-invoice-exchange-rate" label="Exchange Rate">
+              <MoneyNumberField
+                id="sales-invoice-exchange-rate"
+                className={`${FieldClassName} text-right tabular-nums`}
+                readOnly={isReadonly}
+                value={values.exchangeRate}
+                onValueChange={(value) => onUpdateField("exchangeRate", value)}
+              />
+            </FieldShell>
           </div>
         </div>
       )}
@@ -231,6 +239,7 @@ function TextField({
   readOnly,
   type = "text",
   value,
+  href,
 }: {
   id: string;
   isRequired?: boolean;
@@ -239,17 +248,28 @@ function TextField({
   readOnly: boolean;
   type?: "date" | "text";
   value: string;
+  href?: string;
 }) {
   return (
     <FieldShell controlId={id} isRequired={isRequired} label={label}>
-      <input
-        id={id}
-        className={FieldClassName}
-        readOnly={readOnly}
-        type={type}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
+      <div className="relative min-w-0">
+        <input
+          id={id}
+          className={`${FieldClassName} ${href ? "pr-16" : ""}`}
+          readOnly={readOnly}
+          type={type}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+        {href && value ? (
+          <Link
+            href={href}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-skyblue hover:text-darknavy hover:underline"
+          >
+            View
+          </Link>
+        ) : null}
+      </div>
     </FieldShell>
   );
 }
@@ -333,7 +353,7 @@ function FieldShell({
   label: string;
 }) {
   return (
-    <div className="grid min-w-0 gap-2 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:items-start">
+    <div className="grid min-w-0 gap-1.5 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:items-start">
       <label htmlFor={controlId} className="pt-2 text-sm font-semibold text-darknavy">
         {label}
         <ModuleFieldRequiredMark fallbackRequired={isRequired} label={label} />
@@ -344,4 +364,4 @@ function FieldShell({
 }
 
 const FieldClassName =
-  "app-data-entry-field h-11 min-w-0 w-full rounded-lg border border-darknavy/10 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue/45 focus:bg-white focus:ring-4 focus:ring-skyblue/15 read-only:bg-white read-only:text-darknavy disabled:bg-white disabled:text-darknavy";
+  "app-data-entry-field h-10 min-w-0 w-full rounded-lg border border-darknavy/15 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue/45 focus:bg-white focus:ring-4 focus:ring-skyblue/15 read-only:bg-white read-only:text-darknavy disabled:bg-white disabled:text-darknavy";

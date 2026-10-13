@@ -1,31 +1,60 @@
 import { SalesQuotationCurrencyOptions } from "@/app/src/constants/modules/sales/sales-quotation/SalesQuotationConstants";
-import { formatSalesQuotationCurrency, getSalesQuotationTotals } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
 import type {
   SalesQuotationFieldUpdater,
   SalesQuotationFormValues,
 } from "@/app/src/types/modules/sales/sales-quotation/SalesQuotationTypes";
+import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import {
-  SalesQuotationAttachedTextField,
   SalesQuotationDateField,
   SalesQuotationFieldClassName,
   SalesQuotationFieldShell,
   SalesQuotationTextField,
 } from "@/app/src/ui/modules/sales/sales-quotation/action/SalesQuotationFieldControls";
+import { AppLookupDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppLookupDropdown";
 import { AppLimitedTextarea } from "@/app/src/ui/shared/app/AppLimitedTextarea";
 import { CurrencyExchangeRateRow } from "@/app/src/ui/shared/app/CurrencyExchangeRateRow";
 
 type SalesQuotationDetailsFieldsProps = {
   isReadonly: boolean;
+  isTransactionNumberReadonly?: boolean;
+  partyOptions: AppAdvancedDropdownOption[];
+  section: "customer" | "quotation";
   values: SalesQuotationFormValues;
+  onSelectParty: (partyCode: string, partyName: string) => void;
   onUpdateField: SalesQuotationFieldUpdater<SalesQuotationFormValues>;
 };
 
-export function SalesQuotationDetailsFields({ isReadonly, onUpdateField, values }: SalesQuotationDetailsFieldsProps) {
-  const totals = getSalesQuotationTotals({ items: values.items });
-
-  return (
-    <div className="grid min-w-0 gap-5 xl:grid-cols-2 2xl:grid-cols-3">
-      <div className="grid min-w-0 gap-4">
+export function SalesQuotationDetailsFields({
+  isReadonly,
+  isTransactionNumberReadonly = false,
+  onSelectParty,
+  onUpdateField,
+  partyOptions,
+  section,
+  values,
+}: SalesQuotationDetailsFieldsProps) {
+  if (section === "customer") {
+    return (
+      <div className="transaction-compact-fields grid min-w-0 content-start gap-2.5">
+        <SalesQuotationFieldShell controlId="sales-quotation-vce-name" label="Party Name" isRequired>
+          <AppLookupDropdown
+            id="sales-quotation-vce-name"
+            value={values.partyCode}
+            readOnly={isReadonly}
+            options={partyOptions}
+            placeholder="Select Party Name"
+            searchPlaceholder="Search Party Name"
+            showSelectedDetails
+            onChange={onSelectParty}
+          />
+        </SalesQuotationFieldShell>
+        <SalesQuotationTextField
+          id="sales-quotation-party-address"
+          label="Party Address"
+          readOnly={isReadonly}
+          value={values.partyAddress}
+          onChange={(value) => onUpdateField("partyAddress", value)}
+        />
         <SalesQuotationFieldShell controlId="sales-quotation-currency" label="Currency">
           <CurrencyExchangeRateRow
             exchangeRateControlId="sales-quotation-exchange-rate"
@@ -56,32 +85,6 @@ export function SalesQuotationDetailsFields({ isReadonly, onUpdateField, values 
             }
           />
         </SalesQuotationFieldShell>
-        <SalesQuotationTextField
-          id="sales-quotation-vce-code"
-          label="Party Code"
-          isRequired
-          readOnly={isReadonly}
-          value={values.partyCode}
-          onChange={(value) => onUpdateField("partyCode", value)}
-        />
-        <SalesQuotationAttachedTextField
-          id="sales-quotation-vce-name"
-          label="Party Name"
-          isRequired
-          readOnly={isReadonly}
-          value={values.partyName}
-          onAdd={() => undefined}
-          onChange={(value) => onUpdateField("partyName", value)}
-        />
-        <SalesQuotationFieldShell controlId="sales-quotation-party-address" label="Party Address">
-          <textarea
-            id="sales-quotation-party-address"
-            readOnly={isReadonly}
-            value={values.partyAddress}
-            onChange={(event) => onUpdateField("partyAddress", event.target.value)}
-            className={`${SalesQuotationFieldClassName} min-h-20 py-3`}
-          />
-        </SalesQuotationFieldShell>
         <SalesQuotationFieldShell controlId="sales-quotation-remarks" label="Remarks">
           <AppLimitedTextarea
             id="sales-quotation-remarks"
@@ -94,39 +97,27 @@ export function SalesQuotationDetailsFields({ isReadonly, onUpdateField, values 
           />
         </SalesQuotationFieldShell>
       </div>
-      <div className="grid content-start gap-4">
-        <SalesQuotationAmountField id="sales-quotation-gross-amount" label="Gross Amount" value={totals.grossAmount} />
-        <SalesQuotationAmountField id="sales-quotation-vat-amount" label="VAT Amount" value={totals.vatAmount} />
-        <SalesQuotationAmountField id="sales-quotation-ewt-amount" label="EWT Amount" value={totals.ewtAmount} />
-        <SalesQuotationAmountField id="sales-quotation-discount-amount" label="Discount Amount" value={totals.discountAmount} />
-        <SalesQuotationAmountField id="sales-quotation-net-amount" label="Net Amount" value={totals.netAmount} />
-      </div>
-      <div className="grid content-start gap-4">
-        <SalesQuotationTextField
-          id="sales-quotation-trans-no"
-          label="Sales Quotation No."
-          isRequired
-          readOnly={isReadonly}
-          value={values.transNo}
-          onChange={(value) => onUpdateField("transNo", value)}
-        />
-        <SalesQuotationDateField
-          id="sales-quotation-document-date"
-          label="Sales Quotation Date"
-          readOnly={isReadonly}
-          value={values.prDate}
-          onChange={(value) => onUpdateField("prDate", value)}
-        />
-        <SalesQuotationTextField id="sales-quotation-status" label="Status" readOnly value={values.status} onChange={() => undefined} />
-      </div>
-    </div>
-  );
-}
+    );
+  }
 
-function SalesQuotationAmountField({ id, label, value }: { id: string; label: string; value: number }) {
   return (
-    <SalesQuotationFieldShell controlId={id} label={label}>
-      <input id={id} readOnly value={formatSalesQuotationCurrency(value)} className={`${SalesQuotationFieldClassName} text-right`} />
-    </SalesQuotationFieldShell>
+    <div className="transaction-compact-fields grid min-w-0 content-start gap-2.5 xl:grid-cols-2">
+      <SalesQuotationTextField
+        id="sales-quotation-trans-no"
+        label="Sales Quotation No."
+        isRequired
+        readOnly={isReadonly || isTransactionNumberReadonly}
+        value={values.transNo}
+        onChange={(value) => onUpdateField("transNo", value)}
+      />
+      <SalesQuotationDateField
+        id="sales-quotation-document-date"
+        label="Sales Quotation Date"
+        readOnly={isReadonly}
+        value={values.prDate}
+        onChange={(value) => onUpdateField("prDate", value)}
+      />
+      <SalesQuotationTextField id="sales-quotation-status" label="Status" readOnly value={values.status} onChange={() => undefined} />
+    </div>
   );
 }

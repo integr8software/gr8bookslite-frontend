@@ -8,8 +8,19 @@ export type ModuleDataEntryDisplayColumn<TRow> = ModuleDataEntryColumn<TRow> & {
 	displayWidth?: number;
 };
 
+export const ModuleDataEntryRowNumberColumnWidth = 80;
+
+export function getStickyColumnLeftOffset<TRow>(columns: ModuleDataEntryDisplayColumn<TRow>[], index: number) {
+	let offset = ModuleDataEntryRowNumberColumnWidth;
+	for (let columnIndex = 0; columnIndex < index; columnIndex += 1) {
+		const column = columns[columnIndex];
+		if (column?.stickyLeft) offset += getColumnDisplayWidth(column) ?? 0;
+	}
+	return offset;
+}
+
 export const moduleDataEntryRowHeaderClassName =
-	"app-theme-field-readonly w-[4rem] min-w-[4rem] border px-2 py-0 text-center text-xs font-semibold";
+	"app-theme-field-readonly w-[5rem] min-w-[5rem] max-w-[5rem] border px-2 py-0 text-center text-xs font-semibold";
 
 export const moduleDataEntryCellClassName =
 	"app-theme-field border p-0 align-middle";

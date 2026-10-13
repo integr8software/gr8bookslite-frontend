@@ -18,6 +18,7 @@ export type PurchaseRequestItem = {
   lotNo: string;
   expiryDate: string;
   cost: number;
+  vatInclusive: boolean;
   responsibilityCenterId: string;
   responsibilityCenter: string;
   sourceDocumentId?: string;
@@ -48,6 +49,10 @@ export type PurchaseRequestRecord = {
   projectName: string;
   projectResponsibilityCenterId: string;
   vendorAddress: string;
+  deliveryAddress: string;
+  deliveryLocation: string;
+  partialDelivery: boolean;
+  vatInclusive: boolean;
   remarks: string;
   forDepartment: string;
   responsibilityCenterId: string;

@@ -1,61 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Ban,
-  CheckCircle2,
-  Clock3,
-  Download,
-  FileText,
-  Plus,
-  Search,
-  Upload,
-  XCircle,
-} from "lucide-react";
-import {
-  countBillingsByStatus,
-  formatBillingCurrency,
-  formatBillingDate,
-  formatBillingPercentage,
-  isBillingActiveStatus,
-} from "@/app/src/data/modules/sales/billing/BillingData";
+import { Ban, CheckCircle2, FileClock, FileText, Plus, Search, Timer, XCircle } from "lucide-react";
+import { formatBillingCurrency, formatBillingDate, countBillingsByStatus } from "@/app/src/data/modules/sales/billing/BillingData";
 import {
   BillingHref,
   BillingStatusFilterOptions,
   BillingTablePaginationStorageKey,
 } from "@/app/src/constants/modules/sales/billing/BillingConstants";
-import {
-  useBillingStore,
-  useBillingTable,
-} from "@/app/src/hooks/modules/sales/billing/useBilling";
-import type {
-  BillingRecord,
-  BillingStatus,
-} from "@/app/src/types/modules/sales/billing/BillingTypes";
+import { useBillingStore, useBillingTable } from "@/app/src/hooks/modules/sales/billing/useBilling";
+import type { BillingStatus } from "@/app/src/types/modules/sales/billing/BillingTypes";
 import { AmountRangePicker } from "@/app/src/ui/shared/amount-range-picker/AmountRangePicker";
 import { DateRangePicker } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
-import {
-  ModuleHeader,
-  moduleHeaderActionClassNames,
-} from "@/app/src/ui/shared/module/layout/ModuleHeader";
-import {
-  ModuleActionMenu,
-  type ModuleActionMenuItem,
-} from "@/app/src/ui/shared/module/actions/ModuleActionMenu";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/ui/shared/module/layout/ModuleHeader";
 import { ModuleStatisticCards } from "@/app/src/ui/shared/module/data-display/ModuleStatisticCards";
 import { ModuleTable } from "@/app/src/ui/shared/module/module-table/ModuleTable";
 import {
   ModuleTableFilterSelect,
+  ModuleTableColumnVisibilityButton,
   ModuleTableResetButton,
   ModuleTableSearch,
   ModuleTableToolbar,
 } from "@/app/src/ui/shared/module/module-table/ModuleTableToolbar";
-import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
+import { ModuleStatusBadge } from "@/app/src/ui/shared/module/feedback/ModuleStatusBadge";
 import { BillingRecordActions } from "@/app/src/ui/modules/sales/billing/overview/BillingRecordActions";
 
 export function BillingListPage() {
-  const { invoices, lastSyncedAt, updateInvoiceStatus } = useBillingStore();
+  const { invoices, isLoading, isRefreshing, lastSyncedAt, refreshRecords, updateInvoiceStatus } = useBillingStore();
   const tableState = useBillingTable(invoices);
+  const count = (status: BillingStatus) => countBillingsByStatus(invoices, status);
 
   return (
     <section className="grid gap-5">
@@ -63,224 +36,144 @@ export function BillingListPage() {
         variant="panel"
         titleAs="h1"
         title="Billing"
-        description="Prepare billing, tax amounts, project references, and billing line entries."
+        description="Create and manage customer billings and their invoice entries."
         eyebrow={
           <>
             <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-            Sales
+            Sales document
           </>
         }
-        actions={<BillingListHeaderActions />}
-      />
-
-      <BillingMetrics records={invoices} onStatusSelect={tableState.setStatusFilter} statusFilter={tableState.statusFilter} />
-
-      <ModuleTable
-        emptyDescription="Try a different transaction number, customer, invoice, reference, or status."
-        emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
-        emptyTitle="No billings matched"
-        minWidthClassName="min-w-[88rem]"
-        paginationLabel="entries"
-        paginationStorageKey={BillingTablePaginationStorageKey}
-        lastSyncedAt={lastSyncedAt}
-        pageSizeOptions={[5, 10, 15, 20, 25, 50]}
-        table={tableState.table}
-        tableTitle="Billing entries"
-        toolbar={
-          <ModuleTableToolbar className="xl:grid-cols-[minmax(18rem,2fr)_minmax(14rem,1fr)_minmax(14rem,1fr)_minmax(12rem,1fr)_auto]">
-            <ModuleTableSearch
-              label="Search billings"
-              value={tableState.query}
-              onChange={tableState.setQuery}
-              placeholder="Search by trans no., customer, invoice no., or reference"
-            />
-            <DateRangePicker
-              label="Date Range"
-              value={tableState.dateRange}
-              onChange={tableState.setDateRange}
-            />
-            <AmountRangePicker
-              label="Gross Amount"
-              value={tableState.amountRange}
-              onChange={tableState.setAmountRange}
-            />
-            <ModuleTableFilterSelect
-              label="Status"
-              value={tableState.statusFilter}
-              options={BillingStatusFilterOptions}
-              onChange={(value) =>
-                tableState.setStatusFilter(
-                  value as Parameters<typeof tableState.setStatusFilter>[0],
-                )
-              }
-            />
-            <ModuleTableResetButton onClick={tableState.resetFilters} />
-          </ModuleTableToolbar>
+        actions={
+          <Link href={`${BillingHref}/add`} className={moduleHeaderActionClassNames.primary}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            New Billing
+          </Link>
         }
-        renderRow={({ id, original }) => (
-          <tr key={id} className="module-table-row border-b border-darknavy/8 last:border-b-0">
-            <td className="px-4 py-4 font-semibold text-skyblue">{original.transactionNo}</td>
-            <td className="px-4 py-4">{formatBillingDate(original.documentDate)}</td>
-            <td className="px-4 py-4">{original.customerName}</td>
-            <td className="px-4 py-4">{original.invoiceNo}</td>
-            <td className="px-4 py-4">{original.referenceNo}</td>
-            <td className="px-4 py-4 font-semibold text-darknavy">
-              {formatBillingCurrency(original.amount)}
-            </td>
-            <td className="px-4 py-4">
-              <BillingStatusBadge status={original.status} />
-            </td>
-            <td className="px-4 py-4 text-center">
-              <BillingRecordActions record={original} onUpdateStatus={updateInvoiceStatus} />
-            </td>
-          </tr>
-        )}
       />
+
+      <ModuleStatisticCards
+        compact
+        columns="six"
+        isLoading={isLoading}
+        items={[
+          {
+            label: "Total Billings",
+            value: invoices.length,
+            summary: "All billings",
+            icon: FileText,
+            tone: "blue",
+            isActive: tableState.statusFilter === "all",
+            onClick: () => tableState.setStatusFilter("all"),
+          },
+          {
+            label: "Draft",
+            value: count("Draft"),
+            summary: "Not yet submitted",
+            icon: FileClock,
+            tone: "slate",
+            isActive: tableState.statusFilter === "Draft",
+            onClick: () => tableState.setStatusFilter("Draft"),
+          },
+          {
+            label: "For Approval",
+            value: count("For Approval"),
+            summary: "Awaiting approval",
+            icon: Timer,
+            tone: "amber",
+            isActive: tableState.statusFilter === "For Approval",
+            onClick: () => tableState.setStatusFilter("For Approval"),
+          },
+          {
+            label: "Posted",
+            value: count("Posted"),
+            summary: "Approved and posted",
+            icon: CheckCircle2,
+            tone: "emerald",
+            isActive: tableState.statusFilter === "Posted",
+            onClick: () => tableState.setStatusFilter("Posted"),
+          },
+          {
+            label: "Disapproved",
+            value: count("Disapproved"),
+            summary: "Not approved",
+            icon: XCircle,
+            tone: "red",
+            isActive: tableState.statusFilter === "Disapproved",
+            onClick: () => tableState.setStatusFilter("Disapproved"),
+          },
+          {
+            label: "Cancelled",
+            value: count("Cancelled"),
+            summary: "Cancelled billings",
+            icon: Ban,
+            tone: "red",
+            isActive: tableState.statusFilter === "Cancelled",
+            onClick: () => tableState.setStatusFilter("Cancelled"),
+          },
+        ]}
+      />
+
+      <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
+        <ModuleTable
+          variant="embedded"
+          density="compact"
+          emptyDescription="Try another billing number, customer, reference, or status."
+          emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
+          emptyTitle="No billings matched"
+          isLoading={isLoading}
+          isSyncing={isRefreshing}
+          lastSyncedAt={lastSyncedAt}
+          minWidthClassName="min-w-[82rem]"
+          paginationStorageKey={BillingTablePaginationStorageKey}
+          table={tableState.table}
+          tableTitle="Billings"
+          toolbar={
+            <ModuleTableToolbar className="!grid-cols-1 !gap-2 rounded-none border-x-0 border-t-0 !p-3 shadow-none sm:!gap-2 sm:!p-3 xl:!grid-cols-[minmax(0,1fr)_auto]">
+              <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(18rem,2fr)_minmax(14rem,1fr)_minmax(14rem,1fr)_minmax(12rem,1fr)]">
+                <ModuleTableSearch
+                  label="Search billings"
+                  value={tableState.query}
+                  onChange={tableState.setQuery}
+                  placeholder="Search by billing no., customer, or reference"
+                />
+                <DateRangePicker label="Date Range" value={tableState.dateRange} onChange={tableState.setDateRange} />
+                <AmountRangePicker label="Amount Range" value={tableState.amountRange} onChange={tableState.setAmountRange} />
+                <ModuleTableFilterSelect
+                  label="Status"
+                  value={tableState.statusFilter}
+                  options={BillingStatusFilterOptions}
+                  onChange={(value) => tableState.setStatusFilter(value as Parameters<typeof tableState.setStatusFilter>[0])}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2 xl:w-[7rem]">
+                <ModuleTableColumnVisibilityButton table={tableState.table} />
+                <ModuleTableResetButton className="px-2" isRefreshing={isRefreshing} onClick={refreshRecords}>
+                  <span className="sr-only">Refresh</span>
+                </ModuleTableResetButton>
+              </div>
+            </ModuleTableToolbar>
+          }
+          renderRow={({ id, original }) => (
+            <tr key={id} className="module-table-row border-b border-darknavy/8 text-xs last:border-b-0">
+              <td className="px-2 py-2 font-semibold">
+                <Link className="text-skyblue hover:underline" href={`${BillingHref}/view/${original.id}`}>
+                  {original.transactionNo}
+                </Link>
+              </td>
+              <td className="px-2 py-2 whitespace-nowrap">{formatBillingDate(original.documentDate)}</td>
+              <td className="px-2 py-2">{original.customerName}</td>
+              <td className="px-2 py-2">{original.referenceNo || "—"}</td>
+              <td className="px-2 py-2 font-medium">{formatBillingCurrency(original.amount)}</td>
+              <td className="px-2 py-2">
+                <ModuleStatusBadge status={original.status} />
+              </td>
+              <td className="px-2 py-2">
+                <BillingRecordActions record={original} onUpdateStatus={updateInvoiceStatus} />
+              </td>
+            </tr>
+          )}
+        />
+      </div>
     </section>
   );
 }
-
-function BillingListHeaderActions() {
-  return (
-    <>
-      <div className="flex lg:hidden">
-        <ModuleActionMenu
-          className="[&>button]:h-10 [&>button]:w-10"
-          items={BillingListOverflowItems}
-          label="Billing list actions"
-        />
-      </div>
-      <div className="hidden items-center gap-2 lg:flex">
-        <button type="button" className={moduleHeaderActionClassNames.secondary}>
-          <Upload className="h-4 w-4" aria-hidden="true" />
-          Upload
-        </button>
-        <button type="button" className={moduleHeaderActionClassNames.secondary}>
-          <Download className="h-4 w-4" aria-hidden="true" />
-          Export
-        </button>
-      </div>
-      <Link href={`${BillingHref}/add`} className={moduleHeaderActionClassNames.primary}>
-        <Plus className="h-4 w-4" aria-hidden="true" />
-        Start New Billing
-      </Link>
-    </>
-  );
-}
-
-const BillingListOverflowItems = [
-  {
-    icon: Upload,
-    label: "Upload",
-    onSelect: () => undefined,
-    type: "button",
-  },
-  {
-    icon: Download,
-    label: "Export",
-    onSelect: () => undefined,
-    type: "button",
-  },
-] satisfies ModuleActionMenuItem[];
-
-function BillingMetrics({ records, onStatusSelect, statusFilter }: { records: BillingRecord[]; onStatusSelect: (status: BillingStatus | "all") => void; statusFilter: string }) {
-  const activeCount = records.filter((record) =>
-    isBillingActiveStatus(record.status),
-  ).length;
-  const postedCount = countBillingsByStatus(records, "Posted");
-  const disapprovedCount = countBillingsByStatus(records, "Disapproved");
-  const forApprovalCount = countBillingsByStatus(records, "For Approval");
-  const cancelledCount = countBillingsByStatus(records, "Cancelled");
-
-  return (
-    <ModuleStatisticCards
-      className="2xl:grid-cols-6"
-      items={[
-        {
-          label: "Total Billings",
-          value: records.length,
-          summary: "All time",
-          icon: FileText,
-          iconClassName: "bg-skyblue/20 text-skyblue",
-          onClick: () => onStatusSelect("all"),
-          isActive: statusFilter === "all",
-        },
-        {
-          label: "Active",
-          value: activeCount,
-          summary: formatBillingPercentage(activeCount, records.length),
-          icon: CheckCircle2,
-          iconClassName: "bg-emerald-50 text-emerald-700",
-        },
-        {
-          label: "For Approval",
-          value: forApprovalCount,
-          summary: formatBillingPercentage(forApprovalCount, records.length),
-          icon: Clock3,
-          iconClassName: "bg-offwhite text-darknavy",
-          onClick: () => onStatusSelect("For Approval"),
-          isActive: statusFilter === "For Approval",
-        },
-        {
-          label: "Posted",
-          value: postedCount,
-          summary: formatBillingPercentage(postedCount, records.length),
-          icon: CheckCircle2,
-          iconClassName: "bg-citron/25 text-darknavy",
-          onClick: () => onStatusSelect("Posted"),
-          isActive: statusFilter === "Posted",
-        },
-        {
-          label: "Disapproved",
-          value: disapprovedCount,
-          summary: formatBillingPercentage(disapprovedCount, records.length),
-          icon: XCircle,
-          iconClassName: "bg-coralpink/15 text-coralpink",
-          onClick: () => onStatusSelect("Disapproved"),
-          isActive: statusFilter === "Disapproved",
-        },
-        {
-          label: "Cancelled",
-          value: cancelledCount,
-          summary: formatBillingPercentage(cancelledCount, records.length),
-          icon: Ban,
-          iconClassName: "bg-skyblue/15 text-skyblue",
-          onClick: () => onStatusSelect("Cancelled"),
-          isActive: statusFilter === "Cancelled",
-        },
-      ]}
-    />
-  );
-}
-
-function BillingStatusBadge({ status }: { status: BillingStatus }) {
-  const Icon = statusIconByStatus[status] ?? Clock3;
-
-  return (
-    <span
-      className={joinClasses(
-        "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold",
-        statusClassNameByStatus[status] ?? "bg-offwhite text-darknavy/70",
-      )}
-    >
-      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-      {status}
-    </span>
-  );
-}
-
-const statusIconByStatus = {
-  Cancelled: Ban,
-  Disapproved: XCircle,
-  Draft: Clock3,
-  "For Approval": Clock3,
-  Posted: CheckCircle2,
-} satisfies Record<BillingStatus, typeof CheckCircle2>;
-
-const statusClassNameByStatus = {
-  Cancelled: "bg-darknavy/10 text-darknavy/70",
-  Disapproved: "bg-coralpink/15 text-coralpink",
-  Draft: "bg-offwhite text-darknavy/70",
-  "For Approval": "bg-offwhite text-darknavy",
-  Posted: "bg-citron/25 text-darknavy",
-} satisfies Record<BillingStatus, string>;

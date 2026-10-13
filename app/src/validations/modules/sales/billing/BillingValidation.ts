@@ -12,6 +12,16 @@ export type BillingValidationResult = {
 export function validateBillingForm(
 	values: BillingFormValues,
 ): BillingValidationResult {
+	return validateBillingRequirements(values);
+}
+
+export function validateBillingBeforeCollectionReceipt(
+	values: BillingFormValues,
+): BillingValidationResult {
+	return validateBillingRequirements(values);
+}
+
+function validateBillingRequirements(values: BillingFormValues): BillingValidationResult {
 	if (!values.name.trim()) {
 		return { isValid: false, message: "Select or enter a customer name." };
 	}

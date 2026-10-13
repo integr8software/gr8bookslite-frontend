@@ -29,6 +29,7 @@ export const emptyPurchaseRequestItem: PurchaseRequestItem = {
   lotNo: "",
   expiryDate: "",
   cost: 0,
+  vatInclusive: false,
   responsibilityCenterId: "",
   responsibilityCenter: "",
 };
@@ -71,6 +72,10 @@ export function createPurchaseRequestFormValues(record?: PurchaseRequestRecord):
     projectName: "",
     projectResponsibilityCenterId: "",
     vendorAddress: "",
+    deliveryAddress: "",
+    deliveryLocation: "",
+    partialDelivery: false,
+    vatInclusive: false,
     remarks: "",
     forDepartment: "",
     responsibilityCenterId: "",
@@ -115,6 +120,7 @@ export function createPurchaseRequestRecord(values: PurchaseRequestFormValues, i
       id: item.id || createPurchaseRequestId("item"),
       quantity: Number(item.quantity) || 0,
       cost: Number(item.cost) || 0,
+      vatInclusive: Boolean(item.vatInclusive ?? values.vatInclusive),
     })),
   };
 }
@@ -249,6 +255,10 @@ function normalizePurchaseRequestRecordDefaults(record: Partial<PurchaseRequestR
     projectName: record.projectName ?? "",
     projectResponsibilityCenterId: record.projectResponsibilityCenterId ?? "",
     vendorAddress: record.vendorAddress ?? "",
+    deliveryAddress: record.deliveryAddress ?? "",
+    deliveryLocation: record.deliveryLocation ?? "",
+    partialDelivery: record.partialDelivery ?? false,
+    vatInclusive: record.vatInclusive ?? false,
     remarks: record.remarks ?? "",
     forDepartment: record.forDepartment ?? record.responsibilityCenter ?? "",
     responsibilityCenterId: record.responsibilityCenterId ?? "",
@@ -280,6 +290,7 @@ function normalizePurchaseRequestRecordDefaults(record: Partial<PurchaseRequestR
       id: item.id || createPurchaseRequestId("item"),
       quantity: Number(item.quantity) || 0,
       cost: Number(item.cost) || 0,
+      vatInclusive: Boolean(item.vatInclusive ?? record.vatInclusive ?? false),
     })),
     attachments: record.attachments ?? [],
   };

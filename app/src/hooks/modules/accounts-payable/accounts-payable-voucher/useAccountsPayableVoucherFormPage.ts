@@ -17,6 +17,7 @@ import {
   getAccountsPayableVoucherExpenseTotals,
   renumberAccountsPayableVoucherAccountingEntries,
   renumberAccountsPayableVoucherExpenseLines,
+  syncAccountsPayableVoucherExpenseTaxAmounts,
   updateAccountsPayableVoucherFromForm,
 } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
 import { createAccountsPayableVoucherPurchaseOrderLines } from "@/app/src/data/modules/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherPurchaseOrderData";
@@ -32,7 +33,6 @@ import {
 } from "@/app/src/data/shared/currency/CurrencyOptionsData";
 import { useAuthProfileQuery } from "@/app/src/hooks/auth/useAuthProfileQuery";
 import {
-  useAccountsPayableVoucherExpenseTypeOptions,
   useAccountsPayableVoucherPartyOptions,
   useAccountsPayableVoucherPayableAccountOptions,
   useAccountsPayableVoucherPostingAccountOptions,
@@ -127,7 +127,6 @@ export function useAccountsPayableVoucherFormPage() {
   const { orders: purchaseOrders, isFetching: isPurchaseOrdersFetching, refreshOrders } = usePurchaseOrderStore();
   const partyOptionsQuery = useAccountsPayableVoucherPartyOptions();
   const termOptionsQuery = useAccountsPayableVoucherTermOptions();
-  const expenseTypeOptionsQuery = useAccountsPayableVoucherExpenseTypeOptions();
   const payableAccountOptionsQuery = useAccountsPayableVoucherPayableAccountOptions();
   const postingAccountOptionsQuery = useAccountsPayableVoucherPostingAccountOptions();
   const taxDefinitionOptions = useTaxDefinitionOptions({
@@ -137,18 +136,16 @@ export function useAccountsPayableVoucherFormPage() {
   const partyRecords = useMemo(() => partyOptionsQuery.data ?? [], [partyOptionsQuery.data]);
   const termRecords = useMemo(() => termOptionsQuery.data ?? [], [termOptionsQuery.data]);
   const postingAccounts = useMemo(() => (postingAccountOptionsQuery.data ?? []) as unknown as import("@/app/src/data/shared/accounts/ModuleChartAccountsData").ModuleChartAccount[], [postingAccountOptionsQuery.data]);
-  const expenseTypeAccounts = useMemo(() => (expenseTypeOptionsQuery.data ?? []) as unknown as import("@/app/src/data/shared/accounts/ModuleChartAccountsData").ModuleChartAccount[], [expenseTypeOptionsQuery.data]);
   const taxAccountingContext = useMemo(
     () => ({
       accountOptions: [
         ...taxDefinitionOptions.accountOptions,
         ...postingAccounts,
-        ...expenseTypeAccounts,
       ],
       defaultAccountIds: taxDefinitionOptions.defaultAccountIds,
       taxCodes: taxCodesQuery.data ?? [],
     }),
-    [expenseTypeAccounts, postingAccounts, taxCodesQuery.data, taxDefinitionOptions.accountOptions, taxDefinitionOptions.defaultAccountIds],
+    [postingAccounts, taxCodesQuery.data, taxDefinitionOptions.accountOptions, taxDefinitionOptions.defaultAccountIds],
   );
   const mode = getActionMode(pathname);
   const activeCompanyId = authProfileQuery.data?.activeCompanyId ?? null;
@@ -214,73 +211,100 @@ export function useAccountsPayableVoucherFormPage() {
     () => buildJournalVoucherCopyFromRecords(journalVoucherCopyFromCandidatesQuery.data ?? []),
     [journalVoucherCopyFromCandidatesQuery.data],
   );
-  const purchaseOrderCopyRecords = useMemo<AppCopyFromRecord[]>(
-    () => {
-      const usedPurchaseOrderNos = new Set<string>();
-
-      // Exclude purchase orders already referenced in existing active APVs
-      records
-        .filter((voucher) => voucher.id !== recordId && voucher.status !== AccountsPayableVoucherStatuses.Cancelled)
-        .forEach((voucher) => {
-          if (voucher.referenceNo) {
-            voucher.referenceNo.split(/[;,]/).forEach((no) => {
-              const trimmed = no.trim().toLowerCase();
-              if (trimmed) usedPurchaseOrderNos.add(trimmed);
-            });
+  const usedByOtherPurchaseOrderAmounts = useMemo(() => {
+    const usedByOtherVouchers = new Map<string, number>();
+    records
+      .filter(
+        (voucher) =>
+          voucher.id !== recordId &&
+          voucher.status !== AccountsPayableVoucherStatuses.Cancelled &&
+          voucher.status !== "Disapproved",
+      )
+      .forEach((voucher) => {
+        let hasLineReferences = false;
+        voucher.expenseLines?.forEach((line) => {
+          const reference = normalizePurchaseOrderReference(line.referenceNo ?? "");
+          if (reference) {
+            hasLineReferences = true;
+            usedByOtherVouchers.set(reference, (usedByOtherVouchers.get(reference) ?? 0) + Number(line.totalAmountDue || 0));
           }
-          voucher.expenseLines?.forEach((line) => {
-            if (line.referenceNo?.trim()) {
-              usedPurchaseOrderNos.add(line.referenceNo.trim().toLowerCase());
-            }
+        });
+        if (!hasLineReferences) {
+          const headerReferences = (voucher.referenceNo ?? "")
+            .split(/[;,]/)
+            .map(normalizePurchaseOrderReference)
+            .filter(Boolean);
+          const fallbackAmount = Number(voucher.amount || 0) / Math.max(1, headerReferences.length);
+          headerReferences.forEach((reference) => {
+            usedByOtherVouchers.set(reference, (usedByOtherVouchers.get(reference) ?? 0) + fallbackAmount);
           });
-        });
-
-      // Also exclude purchase orders referenced in the current voucher form
-      if (values.referenceNo) {
-        values.referenceNo.split(/[;,]/).forEach((no) => {
-          const trimmed = no.trim().toLowerCase();
-          if (trimmed) usedPurchaseOrderNos.add(trimmed);
-        });
-      }
-      values.expenseLines?.forEach((line) => {
-        if (line.referenceNo?.trim()) {
-          usedPurchaseOrderNos.add(line.referenceNo.trim().toLowerCase());
         }
       });
 
-      const currentPartyName = values.partyName.trim().toLowerCase();
-
-      return purchaseOrders
+    return usedByOtherVouchers;
+  }, [recordId, records]);
+  const currentExpenseReferenceKey = JSON.stringify(values.expenseLines.map((line) => line.referenceNo ?? ""));
+  const usedByCurrentPurchaseOrderReferences = useMemo(() => {
+    const usedByCurrentVoucher = new Set<string>();
+    const references = [values.referenceNo, ...(JSON.parse(currentExpenseReferenceKey) as string[])];
+    references.forEach((referenceList) => {
+      referenceList.split(/[;,]/).forEach((reference) => {
+        const normalizedReference = normalizePurchaseOrderReference(reference);
+        if (normalizedReference) usedByCurrentVoucher.add(normalizedReference);
+      });
+    });
+    return usedByCurrentVoucher;
+  }, [currentExpenseReferenceKey, values.referenceNo]);
+  const purchaseOrderTotalsById = useMemo(
+    () => new Map(purchaseOrders.map((order) => [order.id, getPurchaseOrderTotals(order).netAmount])),
+    [purchaseOrders],
+  );
+  const currentPartyName = values.partyName.trim().toLowerCase();
+  const purchaseOrderCopyRecords = useMemo<AppCopyFromRecord[]>(
+    () =>
+      purchaseOrders
         .filter((order) => order.status !== PurchaseOrderStatuses.Cancelled)
         .map((order) => {
+          const totalPayable = purchaseOrderTotalsById.get(order.id) ?? 0;
+          const consumedAmount = usedByOtherPurchaseOrderAmounts.get(normalizePurchaseOrderReference(order.transNo)) ?? 0;
+          const remainingAmount = Math.max(0, Math.round((totalPayable - consumedAmount) * 100) / 100);
           const isAlreadyCopied =
-            usedPurchaseOrderNos.has(order.transNo.trim().toLowerCase()) ||
-            usedPurchaseOrderNos.has(order.id.trim().toLowerCase());
+            usedByCurrentPurchaseOrderReferences.has(normalizePurchaseOrderReference(order.transNo)) ||
+            usedByCurrentPurchaseOrderReferences.has(normalizePurchaseOrderReference(order.id));
           const needsApproval = order.status !== "Posted";
           const isDifferentParty = Boolean(
             currentPartyName && order.vceName.trim().toLowerCase() !== currentPartyName,
           );
 
           return {
-            amount: String(getPurchaseOrderTotals(order).netAmount),
+            amount: String(remainingAmount),
             documentDate: order.documentDate,
-            disabled: isAlreadyCopied || needsApproval || isDifferentParty,
+            disabled: isAlreadyCopied || remainingAmount <= 0 || needsApproval || isDifferentParty,
             disabledReason: isAlreadyCopied
-              ? "Already copied to an APV"
-              : needsApproval
-                ? "Approve the purchase order before copying it to an APV"
-              : isDifferentParty
-                ? `Different party (${order.vceName})`
-                : "",
+              ? "Already included in this APV"
+              : remainingAmount <= 0
+                ? "Fully billed"
+                : needsApproval
+                  ? "Approve the purchase order before copying it to an APV"
+                  : isDifferentParty
+                    ? `Different party (${order.vceName})`
+                    : consumedAmount > 0
+                      ? `Remaining to bill: ${order.currency} ${remainingAmount.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                      : "",
             id: order.id,
             partyName: order.vceName,
             remarks: order.remarks || order.prNo,
             source: "Purchase Order",
             sourceNo: order.transNo,
           };
-        });
-    },
-    [purchaseOrders, records, recordId, values.partyName, values.referenceNo, values.expenseLines],
+        }),
+    [
+      currentPartyName,
+      purchaseOrderTotalsById,
+      purchaseOrders,
+      usedByCurrentPurchaseOrderReferences,
+      usedByOtherPurchaseOrderAmounts,
+    ],
   );
   const copyFromRecords = useMemo(
     () => [...purchaseOrderCopyRecords, ...journalVoucherCopyRecords],
@@ -538,7 +562,7 @@ export function useAccountsPayableVoucherFormPage() {
     let payableOptions;
     try {
       const [expenseResult, payableResult] = await Promise.all([
-        expenseTypeOptionsQuery.data ?? expenseTypeOptionsQuery.refetch({ throwOnError: true }).then((result) => result.data),
+        postingAccountOptionsQuery.data ?? postingAccountOptionsQuery.refetch({ throwOnError: true }).then((result) => result.data),
         payableAccountOptionsQuery.data ?? payableAccountOptionsQuery.refetch({ throwOnError: true }).then((result) => result.data),
       ]);
       expenseAccounts = expenseResult ?? [];
@@ -567,11 +591,12 @@ export function useAccountsPayableVoucherFormPage() {
       ...(payableOptions?.accountOptions.employeePayableAccount ?? []),
     ];
     const payableAccount = party?.defaultPayableAccount ? findModuleChartAccount(party.defaultPayableAccount, payableAccounts) : undefined;
-    const copiedExpenseLines = selectedOrders
-      .flatMap((selectedOrder) =>
-        createAccountsPayableVoucherPurchaseOrderLines(selectedOrder, expenseAccounts, taxAccountingContext.taxCodes),
-      )
-      .map((line, index) => ({ ...line, lineNumber: index + 1 }));
+    const copiedExpenseLines = selectedOrders.flatMap((selectedOrder) => {
+      const lines = createAccountsPayableVoucherPurchaseOrderLines(selectedOrder, expenseAccounts, taxAccountingContext.taxCodes);
+      const candidate = selectedSourceRecords.find((record) => record.id === selectedOrder.id);
+      const remainingAmount = candidate ? Number(candidate.amount) : getPurchaseOrderTotals(selectedOrder).netAmount;
+      return scaleExpenseLinesToPayable(lines, Math.min(remainingAmount, getPurchaseOrderTotals(selectedOrder).netAmount));
+    }).map((line, index) => ({ ...line, lineNumber: index + 1 }));
 
     hasEditedCurrencyRef.current = true;
     setValues((current) => {
@@ -579,7 +604,7 @@ export function useAccountsPayableVoucherFormPage() {
         ...current,
         address: order.address || party?.address?.addressLine1 || current.address,
         contactNo: order.contactNo || party?.contactNo || current.contactNo,
-        contactPerson: party?.contactPerson || current.contactPerson,
+        contactPerson: order.contactPerson || party?.contactPerson || current.contactPerson,
         creditAccountCode: payableAccount?.accountNumber || current.creditAccountCode,
         creditAccountId: payableAccount?.id || current.creditAccountId,
         creditAccountTitle: payableAccount?.accountName || current.creditAccountTitle,
@@ -597,7 +622,7 @@ export function useAccountsPayableVoucherFormPage() {
         remarks: order.remarks || current.remarks,
         termId: resolvedTermId,
         dueDate: calculateAccountsPayableVoucherDueDate(
-          current.documentDate,
+          current.supplierInvoiceDate || current.documentDate,
           term
             ? {
                 datemode: term.dateMode === "MONTH" ? "Month" : term.dateMode === "YEAR" ? "Year" : "Day",
@@ -648,7 +673,8 @@ export function useAccountsPayableVoucherFormPage() {
       return referencedNumbers.some((reference) => sourceReferenceNumbers.has(reference));
     });
 
-    if (existingVoucher) {
+    const sourceCandidate = purchaseOrderCopyRecords.find((candidate) => candidate.id === sourcePurchaseOrder.id);
+    if (existingVoucher && Number(sourceCandidate?.amount ?? 0) <= 0) {
       autoCopiedPurchaseOrderIdRef.current = sourcePurchaseOrderId;
       const workflowQuery = new URLSearchParams(searchParams.toString());
       workflowQuery.set("workflowPurchaseOrderId", sourcePurchaseOrder.id);
@@ -670,6 +696,7 @@ export function useAccountsPayableVoucherFormPage() {
     isReadonly,
     mode,
     purchaseOrders,
+    purchaseOrderCopyRecords,
     records,
     router,
     searchParams,
@@ -1281,4 +1308,41 @@ function findJournalVoucherCopyFromCandidates(candidates: JournalVoucherCopyFrom
   const selectedIds = new Set(recordIds);
 
   return candidates.filter((candidate) => selectedIds.has(candidate.id));
+}
+
+function normalizePurchaseOrderReference(reference: string) {
+  return reference.replace(/^PO\s*:/i, "").trim().toLowerCase();
+}
+
+function scaleExpenseLinesToPayable(
+  lines: AccountsPayableVoucherFormValues["expenseLines"],
+  targetPayable: number,
+): AccountsPayableVoucherFormValues["expenseLines"] {
+  const currentPayable = lines.reduce((sum, line) => sum + Number(line.totalAmountDue || 0), 0);
+  if (lines.length === 0 || currentPayable <= 0 || targetPayable <= 0 || targetPayable >= currentPayable - 0.005) return lines;
+
+  const ratio = targetPayable / currentPayable;
+  const scaledLines = lines.map((line) =>
+    syncAccountsPayableVoucherExpenseTaxAmounts({
+      ...line,
+      amount: Math.round(Number(line.amount || 0) * ratio * 100) / 100,
+    }),
+  );
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const scaledPayable = scaledLines.reduce((sum, line) => sum + Number(line.totalAmountDue || 0), 0);
+    const difference = Math.round((targetPayable - scaledPayable) * 100) / 100;
+    if (Math.abs(difference) < 0.005) break;
+
+    const lastIndex = scaledLines.length - 1;
+    const lastLine = scaledLines[lastIndex];
+    const vatMultiplier = 1 + Number(lastLine.vatPercent || 0) / 100;
+    const payableMultiplier = Math.max(0.000001, 1 - Number(lastLine.ewtPercent || 0) / (100 * vatMultiplier));
+    scaledLines[lastIndex] = syncAccountsPayableVoucherExpenseTaxAmounts({
+      ...lastLine,
+      amount: Math.max(0, Math.round((Number(lastLine.amount || 0) + difference / payableMultiplier) * 100) / 100),
+    });
+  }
+
+  return scaledLines;
 }

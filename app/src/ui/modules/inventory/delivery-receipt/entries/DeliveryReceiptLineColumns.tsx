@@ -1,12 +1,12 @@
-import {
-	DeliveryReceiptUomOptions,
-} from "@/app/src/data/modules/inventory/delivery-receipt/DeliveryReceiptData";
 import type { DeliveryReceiptLineEntry } from "@/app/src/types/modules/inventory/delivery-receipt/DeliveryReceiptTypes";
+import { formatDeliveryReceiptQuantity } from "@/app/src/data/modules/inventory/delivery-receipt/DeliveryReceiptData";
+import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import {
 	AppAdvancedDropdown,
 	type AppAdvancedDropdownOption,
 } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import type { ModuleDataEntryColumn } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
+import { ModuleDataEntryReadonlyCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryReadonlyCell";
 import {
 	DeliveryReceiptEntryAmountInput,
 	DeliveryReceiptEntryTextInput,
@@ -31,8 +31,12 @@ type DeliveryReceiptEntryUpdater = (
 export function createDeliveryReceiptLineColumns(
 	isReadonly: boolean,
 	onUpdateEntry: DeliveryReceiptEntryUpdater,
+	uomOptions: AppAdvancedDropdownOption[] = [],
+	warehouseOptions: AppAdvancedDropdownOption[] = [],
 ): ModuleDataEntryColumn<DeliveryReceiptLineEntry>[] {
 	return DeliveryReceiptEntryColumnConfigs.map((column) => ({
+		...column,
+		options: column.id === "uom" ? uomOptions : column.id === "warehouse" ? warehouseOptions : column.options,
 		header: column.header,
 		id: column.id,
 		width: column.width,
@@ -65,7 +69,16 @@ function DeliveryReceiptEntryCell({
 	onUpdateEntry: DeliveryReceiptEntryUpdater;
 	row: DeliveryReceiptLineEntry;
 }) {
-	const value = String(row[column.id]);
+	const value = String(row[column.id] ?? "");
+
+	if (column.id === "salesOrderQuantity" || column.id === "remainingQuantity") {
+		return (
+			<ModuleDataEntryReadonlyCell
+				align="right"
+				value={formatDeliveryReceiptQuantity(parseMoneyNumberInput(value))}
+			/>
+		);
+	}
 
 	if (column.kind === "dropdown") {
 		return (
@@ -87,7 +100,7 @@ function DeliveryReceiptEntryCell({
 			<EntryAmountInput
 				id={fieldId}
 				name={fieldName}
-				value={value}
+				value={parseMoneyNumberInput(value) === 0 ? "" : value}
 				readOnly={isReadonly}
 				onValueChange={(nextValue) =>
 					onUpdateEntry(row.id, { [column.id]: nextValue })
@@ -161,18 +174,26 @@ function EntryAmountInput({
 }
 
 const DeliveryReceiptEntryColumnConfigs = [
-	column("Item Code *", "itemCode", "text", 140, "w-[8.75rem]"),
-	column("Barcode", "barcode", "text", 140, "w-[8.75rem]"),
-	column("Item Name *", "name", "text", 260, "w-[16rem]"),
-	column("DR Qty *", "quantity", "amount", 120, "w-[7.5rem]"),
-	column("UOM *", "uom", "dropdown", 130, "w-[8rem]", DeliveryReceiptUomOptions),
-	column("Expiration Date", "expirationDate", "text", 150, "w-[9.5rem]"),
-	column("Lot No", "lotNo", "text", 130, "w-[8rem]"),
-	column("Color", "color", "text", 120, "w-[7.5rem]"),
-	column("Brand", "brand", "text", 120, "w-[7.5rem]"),
-	column("Size", "size", "text", 110, "w-[7rem]"),
-	column("Model", "model", "text", 130, "w-[8rem]"),
-	column("Bin No", "binNo", "text", 130, "w-[8rem]"),
+	column("Item Code *", "itemCode", "text", 105, "w-[6.5625rem]"),
+	column("Item Name *", "name", "text", 170, "w-[10.625rem]"),
+	column("UOM *", "uom", "dropdown", 72, "w-[4.5rem]"),
+	column("SO Qty", "salesOrderQuantity", "amount", 82, "w-[5.125rem]"),
+	column("DR Qty *", "quantity", "amount", 82, "w-[5.125rem]"),
+	column("Warehouse", "warehouse", "dropdown", 110, "w-[6.875rem]"),
+	column("Lot No", "lotNo", "text", 78, "w-[4.875rem]"),
+	column("Serial No", "serialNo", "text", 82, "w-[5.125rem]"),
+	column("Expiry Date", "expirationDate", "text", 98, "w-[6.125rem]"),
+	column("Remaining / Backorder Qty", "remainingQuantity", "amount", 110, "w-[6.875rem]"),
+	column("Barcode", "barcode", "text", 120, "w-[7.5rem]"),
+	column("Description", "description", "text", 180, "w-[11.25rem]"),
+	column("Color", "color", "text", 90, "w-[5.625rem]"),
+	column("Brand", "brand", "text", 90, "w-[5.625rem]"),
+	column("Size", "size", "text", 75, "w-[4.6875rem]"),
+	column("Model", "model", "text", 90, "w-[5.625rem]"),
+	column("Bin No", "binNo", "text", 90, "w-[5.625rem]"),
+	column("Stock Qty", "stockQuantity", "amount", 90, "w-[5.625rem]"),
+	column("Responsibility Center", "responsibilityCenter", "text", 145, "w-[9.0625rem]"),
+	column("Particulars", "particulars", "text", 145, "w-[9.0625rem]"),
 ];
 
 function column(

@@ -342,6 +342,7 @@ test("removes only rows associated with deleted OCR doc and preserves manual row
       expiryDate: "",
       responsibilityCenterId: "",
       responsibilityCenter: "",
+      vatInclusive: false,
       isOcrGenerated: false,
     },
   ];

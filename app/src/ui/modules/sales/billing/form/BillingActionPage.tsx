@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { BillingHref } from "@/app/src/constants/modules/sales/billing/BillingConstants";
 import { useBillingActionForm } from "@/app/src/hooks/modules/sales/billing/useBilling";
@@ -14,6 +14,12 @@ import { BillingReportPreview } from "@/app/src/ui/modules/sales/billing/reports
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
 import { ModuleFileAttachmentFields } from "@/app/src/ui/shared/module/attachments/ModuleFileAttachmentFields";
 import { SalesDocumentSupportSections } from "@/app/src/ui/modules/sales/shared/SalesDocumentSupportSections";
+import { ModuleTransactionTracker } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionTracker";
+import { CollectionReceiptHref } from "@/app/src/constants/modules/cash-receipt/collection-receipt/CollectionReceiptConstants";
+import { createProjectNameLookupOptions } from "@/app/src/data/modules/project-maintenance/ProjectMaintenanceLookupData";
+import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
+import toast from "react-hot-toast";
+import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
 
 export function BillingActionPage() {
   const params = useParams<{ recordId?: string }>();
@@ -23,9 +29,55 @@ export function BillingActionPage() {
   const isReadonly = mode === "view";
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
-  const invoiceForm = useBillingActionForm(mode, recordId, () => {
-    router.push(BillingHref);
+  const invoiceForm = useBillingActionForm(mode, recordId, (savedRecord) => {
+    if (mode === "add") {
+      router.replace(`${BillingHref}/edit/${savedRecord.id}`);
+    }
   });
+  const projectOptionsQuery = useProjectMaintenanceLookup();
+  const projectOptions = useMemo(
+    () => createProjectNameLookupOptions({
+      currentProjectCode: invoiceForm.values.projectCode,
+      currentProjectName: invoiceForm.values.projectName,
+      options: projectOptionsQuery.data ?? [],
+    }),
+    [invoiceForm.values.projectCode, invoiceForm.values.projectName, projectOptionsQuery.data],
+  );
+
+  async function handleTrackerStepClick(step: { code: string; href?: string }) {
+    if (step.code !== "CR") return;
+
+    if (invoiceForm.values.status === "Posted") {
+      router.push(getCollectionReceiptAddHref(recordId, invoiceForm.values.transactionNo));
+      return;
+    }
+
+    if (invoiceForm.values.status === "For Approval" && recordId) {
+      showBillingApprovalToast(recordId, invoiceForm.values.transactionNo);
+      return;
+    }
+
+    if (isReadonly) {
+      toast.error("Submit Billing for approval before proceeding to a Collection Receipt.");
+      return;
+    }
+
+    const savedBilling = await invoiceForm.saveForWorkflow();
+    if (!savedBilling) return;
+
+    showBillingApprovalToast(savedBilling.id, savedBilling.transactionNo);
+  }
+
+  function showBillingApprovalToast(billingId: string, documentNo: string) {
+    showApprovalRequiredToast({
+      moduleCode: "B",
+      moduleLabel: "Billing",
+      documentNo,
+      referenceId: billingId,
+      returnTo: getCollectionReceiptAddHref(billingId, documentNo),
+      navigate: router.push,
+    });
+  }
 
   if (invoiceForm.isRecordMissing) {
     return <BillingNotFound />;
@@ -36,9 +88,29 @@ export function BillingActionPage() {
       <section className="grid gap-5">
         <BillingFormHeader
           mode={mode}
+          recordId={recordId}
           onPreview={() => setIsReportPreviewOpen(true)}
           values={invoiceForm.values}
           onSubmit={invoiceForm.submitInvoice}
+        />
+        <ModuleTransactionTracker
+          currentStep="B"
+          onStepClick={handleTrackerStepClick}
+          steps={[
+            {
+              code: "B",
+              label: "Billing",
+              documentNo: invoiceForm.values.transactionNo,
+              href: recordId ? `${BillingHref}/view/${recordId}` : undefined,
+            },
+            {
+              code: "CR",
+              label: "Collection Receipt",
+              href: `${CollectionReceiptHref}/add?source=billing&sourceNo=${encodeURIComponent(invoiceForm.values.transactionNo)}${
+                recordId ? `&sourceId=${encodeURIComponent(recordId)}` : ""
+              }`,
+            },
+          ]}
         />
         <div className="grid min-w-0 gap-5 xl:grid-cols-2">
           <ModuleSection number={1} title="Customer Information" collapsible flush>
@@ -46,6 +118,7 @@ export function BillingActionPage() {
               <BillingDetailsForm
                 customerPartyOptions={invoiceForm.customerPartyOptions}
                 isReadonly={isReadonly}
+                projectOptions={projectOptions}
                 responsibilityCenterOptions={invoiceForm.responsibilityCenterOptions}
                 section="customer"
                 termOptions={invoiceForm.termOptions}
@@ -59,6 +132,7 @@ export function BillingActionPage() {
               <BillingDetailsForm
                 customerPartyOptions={invoiceForm.customerPartyOptions}
                 isReadonly={isReadonly}
+                projectOptions={projectOptions}
                 responsibilityCenterOptions={invoiceForm.responsibilityCenterOptions}
                 section="invoice"
                 termOptions={invoiceForm.termOptions}
@@ -68,9 +142,10 @@ export function BillingActionPage() {
             </div>
           </ModuleSection>
         </div>
-        <ModuleSection number={3} title="Invoice Entries & Accounting" collapsible flush>
+        <ModuleSection number={3} title="Billing Details" collapsible flush>
           <BillingEntrySection
             customerPartyOptions={invoiceForm.customerPartyOptions}
+            entryView="service"
             isReadonly={isReadonly}
             responsibilityCenterOptions={invoiceForm.responsibilityCenterOptions}
             values={invoiceForm.values}
@@ -78,17 +153,33 @@ export function BillingActionPage() {
             onRowsChange={invoiceForm.updateLineEntries}
           />
         </ModuleSection>
-        <ModuleSection number={4} title="Attachments" collapsible>
-          <ModuleFileAttachmentFields
-            attachments={invoiceForm.values.attachments}
-            inputId="billing-attachments"
-            inputName="billing-attachments"
+        <ModuleSection number={4} title="Accounting Entries" collapsible flush>
+          <BillingEntrySection
+            customerPartyOptions={invoiceForm.customerPartyOptions}
+            entryView="accounting"
             isReadonly={isReadonly}
-            title="Attach Billing Files"
-            onAttachmentsChange={(attachments) => invoiceForm.updateField("attachments", attachments)}
+            responsibilityCenterOptions={invoiceForm.responsibilityCenterOptions}
+            values={invoiceForm.values}
+            onAccountingRowsChange={invoiceForm.updateAccountingEntries}
+            onRowsChange={invoiceForm.updateLineEntries}
           />
         </ModuleSection>
-        <SalesDocumentSupportSections number={5} apiPath="/sales/billing" recordId={recordId} status={invoiceForm.values.status} />
+        <SalesDocumentSupportSections
+          number={5}
+          apiPath="/sales/billing"
+          recordId={recordId}
+          status={invoiceForm.values.status}
+          attachments={
+            <ModuleFileAttachmentFields
+              attachments={invoiceForm.values.attachments}
+              inputId="billing-attachments"
+              inputName="billing-attachments"
+              isReadonly={isReadonly}
+              title="Attach Billing Files"
+              onAttachmentsChange={(attachments) => invoiceForm.updateField("attachments", attachments)}
+            />
+          }
+        />
       </section>
       <BillingReportPreview
         isOpen={isReportPreviewOpen}
@@ -98,6 +189,12 @@ export function BillingActionPage() {
       />
     </>
   );
+}
+
+function getCollectionReceiptAddHref(billingId: string | undefined, billingNo: string) {
+  const query = new URLSearchParams({ source: "billing", sourceNo: billingNo });
+  if (billingId) query.set("sourceId", billingId);
+  return `${CollectionReceiptHref}/add?${query.toString()}`;
 }
 
 function getModeFromPathname(pathname: string): BillingActionMode {

@@ -3,9 +3,9 @@ import {
   calculateDeliveryReceiptTotalQuantity,
   createBlankDeliveryReceiptAccountingEntry,
   formatDeliveryReceiptQuantity,
-  DeliveryReceiptPartyOptions,
-  DeliveryReceiptResponsibilityCenterOptions,
 } from "@/app/src/data/modules/inventory/delivery-receipt/DeliveryReceiptData";
+import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
+import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import type {
   DeliveryReceiptAccountingEntry,
   DeliveryReceiptEntryTab,
@@ -19,7 +19,6 @@ import {
   type ModuleDataEntryExportOption,
 } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
 import { AccountingEntryTable } from "@/app/src/ui/shared/accounting-entry/AccountingEntryTable";
-import { DeliveryReceiptEntryTabs } from "@/app/src/ui/modules/inventory/delivery-receipt/entries/DeliveryReceiptEntryTabs";
 import { createDeliveryReceiptLineColumns } from "@/app/src/ui/modules/inventory/delivery-receipt/entries/DeliveryReceiptLineColumns";
 import {
   clearDeliveryReceiptLines,
@@ -32,20 +31,38 @@ import {
 
 type DeliveryReceiptEntrySectionProps = {
   accountingRows: DeliveryReceiptAccountingEntry[];
+  entryView: DeliveryReceiptEntryTab;
   isReadonly: boolean;
   rows: DeliveryReceiptLineEntry[];
   onAccountingRowsChange: (rows: DeliveryReceiptAccountingEntry[]) => void;
   onRowsChange: (rows: DeliveryReceiptLineEntry[]) => void;
+  partyOptions: AppAdvancedDropdownOption[];
+  responsibilityCenterOptions: AppAdvancedDropdownOption[];
+  uomOptions: AppAdvancedDropdownOption[];
+  warehouseOptions?: AppAdvancedDropdownOption[];
+  orderedQuantityByLineId?: Record<string, number>;
+  previouslyDeliveredQuantityByLineId?: Record<string, number>;
+  vatTypeOptions: AppAdvancedDropdownOption[];
+  atcCodeOptions: AppAdvancedDropdownOption[];
 };
 
 export function DeliveryReceiptEntrySection({
   accountingRows,
+  entryView,
   isReadonly,
   onAccountingRowsChange,
   onRowsChange,
   rows,
+  partyOptions,
+  responsibilityCenterOptions,
+  uomOptions,
+  warehouseOptions = [],
+  orderedQuantityByLineId = {},
+  previouslyDeliveredQuantityByLineId = {},
+  vatTypeOptions,
+  atcCodeOptions,
 }: DeliveryReceiptEntrySectionProps) {
-  const [activeTab, setActiveTab] = useState<DeliveryReceiptEntryTab>("delivery");
+  const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(DefaultVisibleColumnIds);
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<DeliveryReceiptLineEntry>) => {
       onRowsChange(rows.map((row) => (row.id === rowId ? { ...row, ...updates } : row)));
@@ -53,43 +70,91 @@ export function DeliveryReceiptEntrySection({
     [onRowsChange, rows],
   );
   const totalQuantity = useMemo(() => calculateDeliveryReceiptTotalQuantity(rows), [rows]);
+  const orderedQuantityTotal = useMemo(
+    () => Object.values(orderedQuantityByLineId).reduce((total, quantity) => total + quantity, 0),
+    [orderedQuantityByLineId],
+  );
+  const deliveryRows = useMemo(() => {
+    const deliveredByLineId = new Map<string, number>();
+
+    return rows.map((row) => {
+      const lineId = row.sourceSalesOrderEntryId;
+      if (!lineId) return { ...row, remainingQuantity: "" };
+
+      const deliveredThroughRow = (deliveredByLineId.get(lineId) ?? 0) + parseMoneyNumberInput(row.quantity);
+      deliveredByLineId.set(lineId, deliveredThroughRow);
+      const ordered = orderedQuantityByLineId[lineId] ?? parseMoneyNumberInput(row.salesOrderQuantity);
+      const previouslyDelivered = previouslyDeliveredQuantityByLineId[lineId] ?? 0;
+
+      return {
+        ...row,
+        salesOrderQuantity: String(ordered),
+        remainingQuantity: String(Math.max(ordered - previouslyDelivered - deliveredThroughRow, 0)),
+      };
+    });
+  }, [orderedQuantityByLineId, previouslyDeliveredQuantityByLineId, rows]);
+  const remainingQuantityTotal = useMemo(() => {
+    const currentDeliveredByLineId = new Map<string, number>();
+    rows.forEach((row) => {
+      const lineId = row.sourceSalesOrderEntryId;
+      if (lineId) {
+        currentDeliveredByLineId.set(
+          lineId,
+          (currentDeliveredByLineId.get(lineId) ?? 0) + parseMoneyNumberInput(row.quantity),
+        );
+      }
+    });
+
+    return Object.entries(orderedQuantityByLineId).reduce(
+      (total, [lineId, ordered]) =>
+        total + Math.max(
+          ordered - (previouslyDeliveredQuantityByLineId[lineId] ?? 0) - (currentDeliveredByLineId.get(lineId) ?? 0),
+          0,
+        ),
+      0,
+    );
+  }, [orderedQuantityByLineId, previouslyDeliveredQuantityByLineId, rows]);
   const columns = useMemo<ModuleDataEntryColumn<DeliveryReceiptLineEntry>[]>(
-    () => createDeliveryReceiptLineColumns(isReadonly, updateEntry),
-    [isReadonly, updateEntry],
+    () => createDeliveryReceiptLineColumns(isReadonly, updateEntry, uomOptions, warehouseOptions),
+    [isReadonly, updateEntry, uomOptions, warehouseOptions],
+  );
+  const visibleColumns = useMemo(
+    () => columns.filter((column) => visibleColumnIds.includes(column.id)),
+    [columns, visibleColumnIds],
   );
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
       columns.map((column) => ({
         id: column.id,
         isHideable: !["itemCode", "name", "quantity"].includes(column.id),
-        isVisible: true,
+        isVisible: visibleColumnIds.includes(column.id),
         label: column.header,
         width: column.width,
         widthMode: column.widthMode,
       })),
-    [columns],
+    [columns, visibleColumnIds],
   );
 
-  if (activeTab === "accounting") {
+  if (entryView === "accounting") {
     return (
       <AccountingEntryTable
         createBlankRow={createBlankDeliveryReceiptAccountingEntry}
         description="Record delivery receipt accounting distributions."
         fieldOptions={{
-          partyName: DeliveryReceiptPartyOptions,
-          vatType: DeliveryReceiptVatTypeOptions,
-          atcCode: DeliveryReceiptTaxTypeOptions,
-          responsibilityCenter: DeliveryReceiptResponsibilityCenterOptions,
+          partyName: partyOptions,
+          vatType: vatTypeOptions,
+          atcCode: atcCodeOptions,
+          responsibilityCenter: responsibilityCenterOptions,
         }}
         isReadonly={isReadonly}
         readOnlyFields={["partyCode"]}
         rows={accountingRows}
-        title={<DeliveryReceiptEntryTabs activeTab={activeTab} onTabChange={setActiveTab} />}
+        title="Accounting Entries"
         onFieldChange={(_row, columnId, value) => {
           if (columnId !== "partyName") return undefined;
 
           return {
-            partyCode: DeliveryReceiptPartyOptions.find((option) => option.value === value)?.value ?? "",
+            partyCode: partyOptions.find((option) => option.value === value)?.value ?? "",
             partyName: value,
           };
         }}
@@ -103,54 +168,61 @@ export function DeliveryReceiptEntrySection({
   }
 
   return (
-    <ModuleDataEntry
-      columns={columns}
-      columnOptions={columnOptions}
-      description=""
-      emptyRowLabel="delivery line"
-      exportOptions={EntryExportOptions}
-      footerDetails={
-        <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-darknavy">
-          <span>Total Qty: {formatDeliveryReceiptQuantity(totalQuantity)}</span>
-        </div>
-      }
-      isDraggable
-      isReadonly={isReadonly}
-      rows={rows}
-      summaryCells={{
-        quantity: formatDeliveryReceiptQuantity(totalQuantity),
-      }}
-      title={<DeliveryReceiptEntryTabs activeTab={activeTab} onTabChange={setActiveTab} />}
-      onAddRows={addRows}
-      onAutoColumnWidth={() => undefined}
-      onClearRows={(action: ModuleDataEntryClearAction) => onRowsChange(clearDeliveryReceiptLines(rows, action))}
-      onDuplicateRow={(rowId) => onRowsChange(duplicateDeliveryReceiptLine(rows, rowId))}
-      onFitColumnWidth={() => undefined}
-      onImport={() => undefined}
-      onInsertRow={(rowId, position) => onRowsChange(insertDeliveryReceiptLine(rows, rowId, position))}
-      onMoveRow={(fromRowId, toRowId) => onRowsChange(moveDeliveryReceiptLine(rows, fromRowId, toRowId))}
-      onRemoveRow={(rowId) => onRowsChange(removeDeliveryReceiptLine(rows, rowId))}
-      onToggleColumnVisibility={() => undefined}
-      onUpdateColumnHeader={() => undefined}
-      onUpdateColumnWidth={() => undefined}
-    />
+    <div className="[&_[data-module-data-entry-table]_th]:!border-[#102a5c]/40 [&_[data-module-data-entry-table]_td]:!border-[#102a5c]/30">
+      <ModuleDataEntry
+        columns={visibleColumns}
+        columnOptions={columnOptions}
+        columnResetLabel="Reset columns"
+        description=""
+        emptyRowLabel="DR Row"
+        exportOptions={EntryExportOptions}
+        isDraggable
+        isReadonly={isReadonly}
+        rows={deliveryRows}
+        summaryCells={{
+          salesOrderQuantity: formatDeliveryReceiptQuantity(orderedQuantityTotal),
+          quantity: formatDeliveryReceiptQuantity(totalQuantity),
+          remainingQuantity: formatDeliveryReceiptQuantity(remainingQuantityTotal),
+        }}
+        summaryRowHeader="Totals"
+        title="Delivery Details"
+        onAddRows={addRows}
+        onAutoColumnWidth={() => undefined}
+        onClearRows={(action: ModuleDataEntryClearAction) => onRowsChange(clearDeliveryReceiptLines(rows, action))}
+        onDuplicateRow={(rowId) => onRowsChange(duplicateDeliveryReceiptLine(rows, rowId))}
+        onFitColumnWidth={() => undefined}
+        onImport={() => undefined}
+        onInsertRow={(rowId, position) => onRowsChange(insertDeliveryReceiptLine(rows, rowId, position))}
+        onMoveRow={(fromRowId, toRowId) => onRowsChange(moveDeliveryReceiptLine(rows, fromRowId, toRowId))}
+        onRemoveRow={(rowId) => onRowsChange(removeDeliveryReceiptLine(rows, rowId))}
+        onResetColumns={() => setVisibleColumnIds(DefaultVisibleColumnIds)}
+        onToggleColumnVisibility={(columnId, isVisible) =>
+          setVisibleColumnIds((current) =>
+            isVisible ? [...new Set([...current, columnId])] : current.filter((id) => id !== columnId),
+          )
+        }
+        onUpdateColumnHeader={() => undefined}
+        onUpdateColumnWidth={() => undefined}
+      />
+    </div>
   );
 }
-
-const DeliveryReceiptVatTypeOptions = [
-  { name: "VATable", value: "VATable" },
-  { name: "Zero Rated", value: "Zero Rated" },
-  { name: "Exempt", value: "Exempt" },
-];
-
-const DeliveryReceiptTaxTypeOptions = [
-  { name: "None", value: "" },
-  { name: "WI010", value: "WI010", label: "Professional fees" },
-  { name: "WC158", value: "WC158", label: "Goods" },
-];
 
 const EntryExportOptions = [
   { id: "csv", label: "CSV", onSelect: () => undefined },
   { id: "excel", label: "Excel", onSelect: () => undefined },
   { id: "pdf", label: "PDF", onSelect: () => undefined },
 ] satisfies ModuleDataEntryExportOption[];
+
+const DefaultVisibleColumnIds = [
+  "itemCode",
+  "name",
+  "uom",
+  "salesOrderQuantity",
+  "quantity",
+  "warehouse",
+  "lotNo",
+  "serialNo",
+  "expirationDate",
+  "remainingQuantity",
+];

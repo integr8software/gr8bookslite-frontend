@@ -47,7 +47,7 @@ import { PurchaseRequestEntrySection } from "@/app/src/ui/modules/purchasing/pur
 import { PurchaseRequestPreviewDrawer } from "@/app/src/ui/modules/purchasing/purchase-request/reports/PurchaseRequestPreviewDrawer";
 import { AppDialog } from "@/app/src/ui/shared/app/AppDialog";
 import { ModuleSection } from "@/app/src/ui/shared/module/transaction-layout/ModuleSection";
-import { ModuleReferenceTable } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
+import { ModuleReferenceTable, type ModuleReferenceRow } from "@/app/src/ui/shared/module/transaction-layout/ModuleReferenceTable";
 import { ModuleTransactionTracker } from "@/app/src/ui/shared/module/transaction-layout/ModuleTransactionTracker";
 import { showApprovalRequiredToast } from "@/app/src/ui/shared/module/transaction-layout/ApprovalRequiredToast";
 import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
@@ -56,6 +56,7 @@ import { applyPurchaseRequestOcr } from "@/app/src/services/ocr/mappers/Purchase
 import { recordPurchaseRequestView, type PurchaseRequestApprovalHistory, type PurchaseRequestAuditEvent } from "@/app/src/services/modules/purchasing/purchase-request/PurchaseRequestApi";
 import { PurchaseRequestQueryKeys } from "@/app/src/services/modules/purchasing/purchase-request/PurchaseRequestQueryKeys";
 import type { ModuleApprovalTimelineItem } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
+import { formatTransactionDisplayDate } from "@/app/src/utils/date.util";
 
 const PurchaseRequestApprovalStatus = {
   Approved: "APPROVED",
@@ -109,6 +110,36 @@ function PurchaseRequestActionPageInner() {
         referenceMatches(voucher.voucherReferenceNo, `APV:${relatedApv.transactionNo}`)),
     );
   }, [disbursementVoucherStore.vouchers, relatedApv, workflowDvId]);
+  const referenceRows = useMemo<ModuleReferenceRow[]>(() => {
+    const rows: ModuleReferenceRow[] = [];
+
+    if (relatedPurchaseOrder) {
+      rows.push({
+        moduleRefNo: relatedPurchaseOrder.transNo,
+        sourceModule: "Purchase Order",
+        referenceDate: formatTransactionDisplayDate(relatedPurchaseOrder.documentDate),
+        onView: () => router.push(`${PurchaseOrderHref}/view/${relatedPurchaseOrder.id}`),
+      });
+    }
+    if (relatedApv) {
+      rows.push({
+        moduleRefNo: relatedApv.transactionNo,
+        sourceModule: "Accounts Payable Voucher",
+        referenceDate: formatTransactionDisplayDate(relatedApv.documentDate),
+        onView: () => router.push(`${AccountsPayableVoucherHref}/view/${relatedApv.id}`),
+      });
+    }
+    if (relatedDv) {
+      rows.push({
+        moduleRefNo: relatedDv.voucherNo,
+        sourceModule: "Disbursement Voucher",
+        referenceDate: formatTransactionDisplayDate(relatedDv.voucherDate),
+        onView: () => router.push(getDisbursementVoucherViewLink(relatedDv.id)),
+      });
+    }
+
+    return rows;
+  }, [relatedApv, relatedDv, relatedPurchaseOrder, router]);
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const partyStore = usePartyManagementStore();
@@ -411,6 +442,7 @@ function PurchaseRequestActionPageInner() {
         isCopyLocked={page.hasCopiedFromSource}
         isTransactionNumberReadonly={page.isTransactionNumberReadonly}
         partyOptions={partyOptions}
+        purchaseTypeOptions={page.purchaseTypeOptions}
         projectOptions={projectOptions}
         responsibilityCenterOptions={responsibilityCenterOptions}
         values={page.values}
@@ -423,7 +455,7 @@ function PurchaseRequestActionPageInner() {
         onUpdateField={page.updateField}
       />
 
-      <ModuleReferenceTable rows={[]} number={3} collapsible />
+      <ModuleReferenceTable rows={referenceRows} number={3} collapsible />
 
       <ModuleSection number={4} title="Purchase Request Details" flush collapsible>
         <PurchaseRequestEntrySection
@@ -434,6 +466,7 @@ function PurchaseRequestActionPageInner() {
           itemDescriptionOptions={page.itemDescriptionOptions}
           isReadonly={page.isReadonly}
           purchaseType={page.values.purchaseType}
+          currency={page.values.currency}
           responsibilityCenters={responsibilityCenterStore.centers}
           rows={page.values.items}
           serviceDescriptionOptions={page.serviceDescriptionOptions}

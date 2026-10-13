@@ -104,7 +104,8 @@ export function BillingRecordActions({
 function canEditBillingStatus(status: BillingStatus) {
   return (
     status === BillingStatuses.draft ||
-    status === BillingStatuses.forApproval
+    status === BillingStatuses.forApproval ||
+    status === BillingStatuses.posted
   );
 }
 

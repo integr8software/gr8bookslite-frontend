@@ -8,6 +8,7 @@ export const runtime = "nodejs";
 
 type CustomizeReportRenderPdfPayload = {
   data?: Record<string, unknown>;
+  documentTitle?: string;
   fileName?: string;
   page?: {
     format?: CustomizeReportPaperFormat;
@@ -86,6 +87,19 @@ function sanitizeFileName(fileName?: string) {
     .toLowerCase();
 }
 
+function escapeHtmlText(value: string) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+function setDocumentTitle(template: string, title: string) {
+  const titleTag = `<title>${escapeHtmlText(title)}</title>`;
+  if (/<title\b[^>]*>[\s\S]*?<\/title>/i.test(template)) {
+    return template.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, titleTag);
+  }
+
+  return template.replace("</head>", `${titleTag}</head>`);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -100,6 +114,7 @@ function parseRenderRequest(value: unknown): CustomizeReportRenderPdfPayload | n
   const height = page.height;
   const landscape = page.landscape;
   const width = page.width;
+  const documentTitle = typeof value.documentTitle === "string" ? value.documentTitle.trim() : "";
 
   if (format !== undefined && !SupportedPdfFormats.includes(String(format) as CustomizeReportPaperFormat)) {
     return null;
@@ -124,6 +139,7 @@ function parseRenderRequest(value: unknown): CustomizeReportRenderPdfPayload | n
 
   return {
     data: isRecord(value.data) ? value.data : undefined,
+    documentTitle: documentTitle || undefined,
     fileName: typeof value.fileName === "string" ? value.fileName : undefined,
     page: {
       format: parsedFormat,
@@ -174,7 +190,7 @@ export async function POST(request: Request) {
     const useNamedFormat = body.page?.format && ChromePdfFormats.includes(body.page.format);
     const report = await reporter.render({
       template: {
-        content: repeatedHeader.template,
+        content: setDocumentTitle(repeatedHeader.template, body.documentTitle || body.fileName || "Customized Report"),
         engine: "handlebars",
         recipe: "chrome-pdf",
         chrome: {

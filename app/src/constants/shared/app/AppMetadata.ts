@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { AppName } from "@/app/src/constants/shared/app/AppConstants";
+import { getDefaultAppOrigin } from "@/app/src/constants/shared/app/AppUrl";
 
-const AppMetadataBase = new URL(
-	process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
-);
+const AppMetadataBase = new URL(getDefaultAppOrigin());
 
 export const AppDescription =
 	"Gr8Books Neo is cloud accounting and inventory software that unifies purchasing, sales, cash management, approvals, and financial reporting for growing businesses.";

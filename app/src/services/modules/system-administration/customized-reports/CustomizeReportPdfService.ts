@@ -3,6 +3,7 @@ import type { CustomizeReportPaperFormat } from "@/app/src/types/modules/system-
 
 type CustomizeReportRenderPdfPayload = {
   data?: Record<string, unknown>;
+  documentTitle?: string;
   fileName?: string;
   page?: {
     format?: CustomizeReportPaperFormat;

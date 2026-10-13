@@ -41,11 +41,13 @@ import { ServicesMaintenanceQueryKeys } from "@/app/src/services/modules/financi
 import {
   createPurchaseRequest,
   discardPurchaseRequestDraft,
+  fetchPurchaseRequestById,
   fetchPurchaseRequestTypes,
   mapPurchaseRequestResponse,
   updatePurchaseRequest,
 } from "@/app/src/services/modules/purchasing/purchase-request/PurchaseRequestApi";
 import { PurchaseRequestQueryKeys } from "@/app/src/services/modules/purchasing/purchase-request/PurchaseRequestQueryKeys";
+import { openPurchaseRequestCustomizedReportPdf } from "@/app/src/ui/modules/purchasing/purchase-request/reports/PurchaseRequestPdf";
 import {
   getNextPurchaseTransactionNumberPreview,
   getPurchaseTransactionNumberSetup,
@@ -100,6 +102,14 @@ export function usePurchaseRequestFormPage() {
     enabled: Boolean(companyId),
     retry: false,
   });
+  const shouldOpenQrPdf = isReadonly && searchParams.get("pdf") === "1" && Boolean(params.recordId);
+  const qrPdfRequestQuery = useQuery({
+    queryKey: PurchaseRequestQueryKeys.record(params.recordId ?? ""),
+    queryFn: () => fetchPurchaseRequestById(params.recordId!),
+    enabled: shouldOpenQrPdf,
+    retry: false,
+  });
+  const openedQrPdfRecordIdRef = useRef<string | null>(null);
   const purchaseTypeOptionsQuery = useQuery({
     queryKey: PurchaseRequestQueryKeys.types(),
     queryFn: fetchPurchaseRequestTypes,
@@ -123,6 +133,45 @@ export function usePurchaseRequestFormPage() {
     loadedRequestIdRef.current = existingRequest.id;
     setValues(createPurchaseRequestFormValues(existingRequest));
   }, [existingRequest, mode]);
+
+  useEffect(() => {
+    if (shouldOpenQrPdf && qrPdfRequestQuery.isError) {
+      toast.error("Unable to open the Purchase Request PDF from this QR code.");
+    }
+  }, [qrPdfRequestQuery.isError, shouldOpenQrPdf]);
+
+  useEffect(() => {
+    const record = qrPdfRequestQuery.data;
+
+    if (
+      !shouldOpenQrPdf ||
+      !record ||
+      authProfileQuery.isLoading ||
+      (companyId !== null && workspaceCompanyQuery.isLoading) ||
+      openedQrPdfRecordIdRef.current === record.id
+    ) {
+      return;
+    }
+
+    openedQrPdfRecordIdRef.current = record.id;
+    void openPurchaseRequestCustomizedReportPdf({
+      ...record,
+      companyName: workspaceCompany?.name ?? record.companyName,
+      companyAddress: workspaceCompany?.address ?? record.companyAddress,
+      telephoneNo: workspaceCompany?.contactNumber ?? record.telephoneNo,
+      companyWebsite: workspaceCompany?.website ?? "",
+      vatRegTin: workspaceCompany?.tin ? FormatTinNumber(workspaceCompany.tin) : record.vatRegTin,
+      logoImageUrl: workspaceCompany?.logoUrl ?? (record.logoImageUrl || companyLogoUrl),
+    }, { sameTab: true });
+  }, [
+    authProfileQuery.isLoading,
+    companyId,
+    companyLogoUrl,
+    qrPdfRequestQuery.data,
+    shouldOpenQrPdf,
+    workspaceCompany,
+    workspaceCompanyQuery.isLoading,
+  ]);
 
   useEffect(() => {
     if (mode !== "add" || !isTransactionNumberReadonly || !transactionNumberPreview) {
@@ -437,6 +486,8 @@ export function usePurchaseRequestFormPage() {
     itemDescriptionOptions,
     isSubmitting,
     isReadonly,
+    isQrPdfRequest: shouldOpenQrPdf,
+    qrPdfHasError: qrPdfRequestQuery.isError,
     isTransactionNumberReadonly,
     mode,
     needsRecord: mode === "edit" || mode === "view",

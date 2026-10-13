@@ -27,6 +27,12 @@ function GetSubmittedValue(formData: FormData, key: string) {
   return typeof value === "string" ? value : "";
 }
 
+function GetPurchaseRequestPdfRedirectPath(value: string | null) {
+  return value && /^\/purchasing\/purchase-request\/view\/[^/?#]+\?pdf=1$/.test(value)
+    ? value
+    : null;
+}
+
 export function useLoginForm() {
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -103,7 +109,9 @@ export function useLoginForm() {
         status: AuthActionStatuses.Success,
         message: payload?.message ?? "Login successful.",
         rememberMe,
-        redirectTo: payload?.redirectTo,
+        redirectTo: payload?.redirectTo === "/dashboard"
+          ? GetPurchaseRequestPdfRedirectPath(searchParams.get("redirect")) ?? payload.redirectTo
+          : payload?.redirectTo,
       };
 
       setState(nextState);

@@ -28,6 +28,7 @@ export type PurchaseRequestItem = {
 
 export type PurchaseRequestRecord = {
   id: string;
+  branchUnitId?: number;
   companyAddress: string;
   companyName: string;
   companyWebsite?: string;
@@ -69,7 +70,7 @@ export type PurchaseRequestRecord = {
   attachments?: TransactionAttachment[];
 };
 
-export type PurchaseRequestFormValues = Omit<PurchaseRequestRecord, "id">;
+export type PurchaseRequestFormValues = Omit<PurchaseRequestRecord, "id" | "branchUnitId">;
 export type PurchaseRequestAccountingEntry = PurchasingAccountingEntry;
 
 export type PurchaseRequestFormMode = "add" | "edit" | "view";

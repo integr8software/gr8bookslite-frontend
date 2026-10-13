@@ -9,6 +9,7 @@ import {
 import {
   isGeneratedEwtEntry,
   isGeneratedVatEntry,
+  isPaymentCreditEntry,
 } from "@/app/src/data/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
 import { isPaymentVoucherCopiedApvEntry } from "@/app/src/data/modules/cash-disbursement/shared/PaymentVoucherCopyFromData";
 import type {
@@ -40,6 +41,7 @@ import {
 import { formatAmount } from "@/app/src/utils/currency.util";
 
 export function createDisbursementAccountingEntryColumns({
+  bankAccount,
   canAddPartyName,
   chartAccounts,
   columnLabels,
@@ -73,29 +75,50 @@ export function createDisbursementAccountingEntryColumns({
       id: "accountName",
       width: columnWidths.accountName,
       widthClassName: "w-[18rem]",
-      renderCell: (entry) => (
-        <ChartAccountDropdown
-          accounts={chartAccounts}
-          accountCode={entry.accountCode}
-          value={entry.accountName}
-          valueField="accountName"
-          readOnly={isReadonly}
-          isClearable
-          className={moduleDataEntryDropdownClassName}
-          placeholder=""
-          searchPlaceholder="Search Account Title"
-          onOpen={onAccountTitleLookupOpen}
-          onChange={() => undefined}
-          onSelectAccount={(account) =>
-            onUpdateEntryFields(entry.id, {
-              accountCode: account?.accountNumber ?? "",
-              accountName: account?.accountName ?? "",
-              disbursementType:
-                expenseAccounts.find((expenseAccount) => expenseAccount.accountNumber === account?.accountNumber)?.accountName ?? "",
-            })
-          }
-        />
-      ),
+      renderCell: (entry) => {
+        const hasLinkedBankPostingAccount = Boolean(
+          bankAccount && chartAccounts.some((account) => account.accountNumber === bankAccount.accountCode),
+        );
+        const selectedFallbackOption =
+          bankAccount &&
+          isPaymentCreditEntry(entry) &&
+          !hasLinkedBankPostingAccount &&
+          bankAccount.accountCode.trim() &&
+          bankAccount.accountTitle.trim()
+            ? {
+                description: "Linked bank account; verify its posting account in Bank Masterfile.",
+                disabled: true,
+                label: bankAccount.accountCode,
+                name: bankAccount.accountTitle,
+                value: bankAccount.accountCode,
+              }
+            : undefined;
+
+        return (
+          <ChartAccountDropdown
+            accounts={chartAccounts}
+            accountCode={entry.accountCode}
+            selectedFallbackOption={selectedFallbackOption}
+            value={entry.accountName}
+            valueField="accountName"
+            readOnly={isReadonly}
+            isClearable
+            className={moduleDataEntryDropdownClassName}
+            placeholder="Select Account Title"
+            searchPlaceholder="Search Account Title"
+            onOpen={onAccountTitleLookupOpen}
+            onChange={() => undefined}
+            onSelectAccount={(account) =>
+              onUpdateEntryFields(entry.id, {
+                accountCode: account?.accountNumber ?? "",
+                accountName: account?.accountName ?? "",
+                disbursementType:
+                  expenseAccounts.find((expenseAccount) => expenseAccount.accountNumber === account?.accountNumber)?.accountName ?? "",
+              })
+            }
+          />
+        );
+      },
     },
     debit: {
       header: columnLabels.debit,

@@ -15,6 +15,8 @@ import type {
 const accountsPayableVoucherHeaderSchema = z.object({
   transactionNo: z.string().trim().min(1, "Enter a transaction number."),
   documentDate: z.string().trim().min(1, "Select a document date."),
+  supplierInvoiceNo: z.string(),
+  supplierInvoiceDate: z.string(),
   partyCode: z.string().trim().min(1, "Select a party."),
   partyName: z.string().trim().min(1, "Select a party name."),
   address: z.string(),
@@ -148,7 +150,7 @@ function validateAccountingEntries(values: AccountsPayableVoucherFormValues, err
   const totals = getAccountsPayableVoucherAccountingTotals(values.accountingEntries);
 
   if (Math.abs(totals.variance) >= 0.001) {
-    errors.balance = "Variance must be zero before saving.";
+    errors.balance = "Debit and credit difference must be zero before saving.";
   }
 
   const expectedAccountingTotal = getAccountsPayableVoucherAccountingControlTotal(values);

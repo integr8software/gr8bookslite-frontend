@@ -11,7 +11,7 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import { SalesOrderStatusFilterOptions } from "@/app/src/constants/modules/sales/sales-order/SalesOrderConstants";
-import { loadSalesOrders } from "@/app/src/data/modules/sales/sales-order/SalesOrderData";
+import { useSalesOrderStore } from "@/app/src/hooks/modules/sales/sales-order/useSalesOrder";
 import { getSalesQuotationTotal } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
 import type { SalesOrderRecord } from "@/app/src/types/modules/sales/sales-order/SalesOrderTypes";
@@ -19,7 +19,7 @@ import type { AmountRangeValue } from "@/app/src/ui/shared/amount-range-picker/A
 import type { DateRangeValue } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
 
 export function useSalesOrderOverviewPage() {
-  const [orders] = useState(loadSalesOrders);
+	const { orders, isLoading } = useSalesOrderStore();
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 5 });
   const [sorting, setSorting] = useState<SortingState>([{ id: "prDate", desc: true }]);
   const [query, setQueryState] = useState("");
@@ -82,9 +82,10 @@ export function useSalesOrderOverviewPage() {
     table.setPageIndex(0);
   }
 
-  return {
-    amountRange,
-    dateRange,
+	return {
+		amountRange,
+		dateRange,
+		isLoading,
     orders,
     query,
     resetFilters,

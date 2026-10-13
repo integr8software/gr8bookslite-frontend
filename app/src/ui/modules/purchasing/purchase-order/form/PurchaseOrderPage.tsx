@@ -7,6 +7,8 @@ import toast from "react-hot-toast";
 import { ArrowLeft } from "lucide-react";
 import { PurchaseOrderHref } from "@/app/src/constants/modules/purchasing/purchase-order/PurchaseOrderConstants";
 import { usePurchaseOrderFormPage } from "@/app/src/hooks/modules/purchasing/purchase-order/usePurchaseOrderFormPage";
+import { usePurchaseOrderApprovalHistory } from "@/app/src/hooks/modules/purchasing/purchase-order/usePurchaseOrderApprovalHistory";
+import type { PurchaseOrderApprovalHistory } from "@/app/src/services/modules/purchasing/purchase-order/PurchaseOrderApi";
 import { usePartyManagementStore } from "@/app/src/hooks/modules/party-management/usePartyManagement";
 import { getPartyDisplayName } from "@/app/src/data/modules/party-management/PartyManagementData";
 import { formatPurchaseTypesFromSelection } from "@/app/src/data/modules/party-management/PartyPurchaseTypeData";
@@ -14,6 +16,7 @@ import type { PartyInformationRecord } from "@/app/src/types/modules/party-manag
 import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
 import {
   formatPartyAddress,
+  formatPurchaseOrderDisplayDate,
   generateDefaultPaymentSchedule,
   getPurchaseOrderPartyAddress,
   getPurchaseOrderTotals,
@@ -40,6 +43,7 @@ import {
 import { getDisbursementVoucherViewLink } from "@/app/src/constants/modules/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { PurchaseRequestHref } from "@/app/src/constants/modules/purchasing/purchase-request/PurchaseRequestConstants";
 import { ModuleApprovalAuditPanel } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
+import type { ModuleApprovalTimelineItem } from "@/app/src/ui/shared/module/transaction-layout/ModuleApprovalAuditPanel";
 import { PurchaseOrderFileAttachmentFields } from "@/app/src/ui/modules/purchasing/purchase-order/action/PurchaseOrderFileAttachmentFields";
 import { applyPurchaseOrderOcr } from "@/app/src/services/ocr/mappers/PurchaseOrderOcrMapper";
 import { useProjectMaintenanceLookup } from "@/app/src/hooks/modules/project-maintenance/useProjectMaintenance";
@@ -224,14 +228,48 @@ function PurchaseOrderActionPageInner() {
       return !approvedPurchaseRequestNos.has(permanentReference);
     });
 
-    return visibleReferences.map((reference, index) => ({
-      moduleRefNo: reference,
-      sourceModule: reference.toLowerCase().startsWith("cf") ? "Canvass Form" : "Purchase Request",
-      otherRefNo: "-",
-      referenceDate: "-",
-      id: index,
-    }));
-  }, [page.values.items, page.values.prNo]);
+    const rows = visibleReferences.map((reference) => {
+      const isPurchaseRequest = /^PR/i.test(reference);
+      const sourceRequest = isPurchaseRequest
+        ? page.purchaseRequests.find((request) => request.transNo.trim().toLowerCase() === reference.toLowerCase())
+        : undefined;
+      return {
+        moduleRefNo: reference,
+        sourceModule: isPurchaseRequest ? "Purchase Request" : "Canvass Form",
+        referenceDate: sourceRequest ? formatPurchaseOrderDisplayDate(sourceRequest.prDate) : "-",
+        onView: sourceRequest ? () => router.push(`${PurchaseRequestHref}/view/${sourceRequest.id}`) : undefined,
+      };
+    });
+
+    if (linkedApv && !rows.some((row) => row.sourceModule === "Accounts Payable Voucher")) {
+      rows.push({
+        moduleRefNo: linkedApv.transactionNo,
+        sourceModule: "Accounts Payable Voucher",
+        referenceDate: formatPurchaseOrderDisplayDate(linkedApv.documentDate),
+        onView: () => router.push(`${AccountsPayableVoucherHref}/view/${linkedApv.id}`),
+      });
+    }
+    if (linkedDv && !rows.some((row) => row.sourceModule === "Disbursement Voucher")) {
+      rows.push({
+        moduleRefNo: linkedDv.voucherNo,
+        sourceModule: "Disbursement Voucher",
+        referenceDate: formatPurchaseOrderDisplayDate(linkedDv.voucherDate),
+        onView: () => router.push(getDisbursementVoucherViewLink(linkedDv.id)),
+      });
+    }
+
+    return rows;
+  }, [linkedApv, linkedDv, page.purchaseRequests, page.values.items, page.values.prNo, router]);
+  const approvalHistoryQuery = usePurchaseOrderApprovalHistory(page.existingOrder?.id, page.mode !== "add");
+  const approvalHistory = useMemo(
+    () => buildPurchaseOrderApprovalTimeline({
+      history: approvalHistoryQuery.data,
+      isLoading: approvalHistoryQuery.isLoading,
+      isError: approvalHistoryQuery.isError,
+      hasRecord: Boolean(page.existingOrder?.id),
+    }),
+    [approvalHistoryQuery.data, approvalHistoryQuery.isError, approvalHistoryQuery.isLoading, page.existingOrder?.id],
+  );
   const auditTrailHref = `${WorkspaceAuditLogsHref}?module=${encodeURIComponent("Purchase Order")}&dateRange=all`;
 
   if (page.needsRecord && !page.existingOrder && !page.isRecordLoading) {
@@ -242,13 +280,11 @@ function PurchaseOrderActionPageInner() {
     <section className="grid gap-5">
       <PurchaseOrderFormHeader
         copyFromRecords={page.copyFromRecords}
-        isSubmitting={page.isSubmitting}
         mode={page.mode}
         recordId={page.recordId}
         values={page.values}
         onCopyFromSource={page.copyFromSourceRecords}
         onPreview={() => page.setShowPreview(true)}
-        onSubmit={page.handleSubmit}
       />
 
       <ModuleTransactionTracker
@@ -275,9 +311,7 @@ function PurchaseOrderActionPageInner() {
             documentNo: linkedApvNo || undefined,
             href: linkedApvId
               ? `${AccountsPayableVoucherHref}/view/${linkedApvId}`
-              : page.isReadonly
-                ? undefined
-                : workflowPurchaseOrderId
+              : workflowPurchaseOrderId
                 ? getApvAddHref(workflowPurchaseOrderId)
                 : undefined,
           },
@@ -305,6 +339,7 @@ function PurchaseOrderActionPageInner() {
               page.updateField("vceCode", party?.partyCodeNo ?? "");
               page.updateField("vceName", party ? getPartyDisplayName(party) : "");
               page.updateField("address", party ? formatPartyAddress(getPurchaseOrderPartyAddress(party)) : "");
+              page.updateField("contactPerson", party?.contactPerson ?? "");
               page.updateField("emailAddress", party?.email ?? "");
               page.updateField("contactNo", party?.contactNo ?? "");
               page.updateField("termId", termId);
@@ -388,6 +423,10 @@ function PurchaseOrderActionPageInner() {
             purchaseType={page.values.purchaseType}
             vatInclusiveMode={page.values.vatInclusiveMode ?? "VAT Inc"}
             copyFromSource={page.values.copyFromSource}
+            currency={page.values.currency}
+            currentOrderId={page.existingOrder?.id ?? page.recordId}
+            orders={page.orders}
+            purchaseRequests={page.purchaseRequests}
             rows={page.values.items}
             serviceDescriptionOptions={page.serviceDescriptionOptions}
             onAccountingRowsChange={page.updateAccountingEntries}
@@ -398,25 +437,8 @@ function PurchaseOrderActionPageInner() {
       <ModuleSection number={5} title="Attachments, Approval & Audit" flush collapsible>
         <ModuleApprovalAuditPanel
           compact
-          layout="three-column"
-          currentApprover="-"
-          approvalLevel="-"
-          approvalHistory={[
-            { label: "Purchase Order created", detail: "Purchase order was created.", completed: true },
-            {
-              label: page.values.status === "Draft" ? "Submit for approval" : "Submitted for approval",
-              detail: page.values.status === "Draft" ? "Waiting for submission." : "Purchase order entered the approval workflow.",
-              completed: page.values.status !== "Draft",
-              active: page.values.status === "Draft",
-            },
-            {
-              label: page.values.status === "Posted" ? "Approved" : page.values.status === "Disapproved" ? "Disapproved" : page.values.status === "Cancelled" ? "Cancelled" : "Approval routing",
-              detail: page.values.status === "For Approval" ? "Waiting for an approver to be assigned." : `Current transaction status: ${page.values.status}.`,
-              completed: page.values.status === "Posted",
-              rejected: page.values.status === "Disapproved",
-              active: page.values.status === "For Approval",
-            },
-          ]}
+          showApprovalDetails={false}
+          approvalHistory={approvalHistory}
           auditTrail={audit.timeline}
           auditTrailTotalCount={audit.total}
           auditTrailHref={auditTrailHref}
@@ -444,6 +466,61 @@ function referenceMatches(references: string | null | undefined, candidate: stri
     const normalizedReference = reference.trim().toLowerCase();
     return normalizedReference === normalizedCandidate || normalizedReference.endsWith(`:${normalizedCandidate}`);
   });
+}
+
+function buildPurchaseOrderApprovalTimeline({
+  history,
+  isLoading,
+  isError,
+  hasRecord,
+}: {
+  history?: PurchaseOrderApprovalHistory;
+  isLoading: boolean;
+  isError: boolean;
+  hasRecord: boolean;
+}): ModuleApprovalTimelineItem[] {
+  if (!hasRecord) return [{ label: "Not saved yet", detail: "Approval activity will appear after saving.", active: true }];
+  if (isLoading) return [{ label: "Loading approval history", detail: "Checking the latest approval progress…", active: true }];
+  if (isError || !history) return [{ label: "Approval history unavailable", detail: "Could not load approval details. Try refreshing.", rejected: true }];
+
+  const events: ModuleApprovalTimelineItem[] = [
+    { label: "Purchase Order created", detail: "Purchase order was created.", timestamp: history.createdAt, completed: true },
+  ];
+  if (history.submittedAt) {
+    events.push({ label: "Submitted for approval", detail: "Approval workflow started.", timestamp: history.submittedAt, completed: true });
+  } else if (history.status === "DRAFT") {
+    events.push({ label: "Draft", detail: "Purchase order is saved as a draft.", active: true });
+  }
+
+  history.approvers.forEach((approver) => {
+    const status = approver.status.toUpperCase();
+    const isApproved = status === "APPROVED";
+    const isRejected = status === "DISAPPROVED" || status === "REJECTED";
+    const isPending = !isApproved && !isRejected;
+    const comment = approver.remarks?.trim();
+    const detail = [isApproved ? "Approved" : isRejected ? "Disapproved" : "Waiting for approval", comment ? `Comment: ${comment}` : ""]
+      .filter(Boolean)
+      .join(" · ");
+    events.push({
+      label: `Approver ${approver.sequence} · ${approver.name}`,
+      detail,
+      timestamp: approver.approvedAt,
+      completed: isApproved,
+      rejected: isRejected,
+      active: isPending && history.status === "FOR_APPROVAL",
+    });
+  });
+
+  if (history.status === "FOR_APPROVAL" && history.approvers.length === 0) {
+    events.push({ label: "Approval routing", detail: "Waiting for an approver to be assigned.", active: true });
+  } else if (history.status === "POSTED") {
+    events.push({ label: "Approved", detail: "All required approvals are complete.", timestamp: history.postedAt, completed: true });
+  } else if (history.status === "DISAPPROVED") {
+    events.push({ label: "Disapproved", detail: "Purchase order was disapproved.", timestamp: history.disapprovedAt, rejected: true });
+  } else if (history.status === "CANCELLED") {
+    events.push({ label: "Cancelled", detail: "Purchase order was cancelled." });
+  }
+  return events;
 }
 
 function createPartyOptions(

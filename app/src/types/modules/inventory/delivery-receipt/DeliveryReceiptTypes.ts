@@ -3,12 +3,7 @@ import type { ModuleFileAttachment } from "@/app/src/types/shared/module/ModuleF
 
 export type DeliveryReceiptActionMode = "add" | "edit" | "view";
 
-export type DeliveryReceiptStatus =
-	| "Cancelled"
-	| "Disapproved"
-	| "Draft"
-	| "For Approval"
-	| "Posted";
+export type DeliveryReceiptStatus = "Cancelled" | "Disapproved" | "Draft" | "For Approval" | "Posted";
 
 export type DeliveryReceiptAccountingColumnId =
 	| "accountCode"
@@ -24,6 +19,8 @@ export type DeliveryReceiptAccountingColumnId =
 	| "vatType";
 
 export type DeliveryReceiptEntryTab = "accounting" | "delivery";
+
+export type DeliveryReceiptDetailsSection = "customer" | "delivery" | "attachment";
 
 export type DeliveryReceiptRecord = {
 	id: string;
@@ -46,6 +43,9 @@ export type DeliveryReceiptLineEntry = {
 	description: string;
 	serialNo: string;
 	quantity: string;
+	sourceSalesOrderEntryId?: string;
+	salesOrderQuantity?: string;
+	remainingQuantity?: string;
 	uom: string;
 	expirationDate: string;
 	lotNo: string;
@@ -112,7 +112,7 @@ export type DeliveryReceiptFormValues = {
 export type DeliveryReceiptFormHeaderProps = {
 	copyFromRecords: AppCopyFromRecord[];
 	mode: DeliveryReceiptActionMode;
-	onCopyFromPickList: (recordIds: string[]) => void;
+	onCopyFrom: (recordIds: string[]) => void;
 	onPreview: () => void;
 	values: DeliveryReceiptFormValues;
 	onSubmit: () => void;

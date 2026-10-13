@@ -4,7 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { PurchaseRequestHref } from "@/app/src/constants/modules/purchasing/purchase-request/PurchaseRequestConstants";
+import {
+  PurchaseRequestHref,
+  PurchaseRequestTypeOptions,
+} from "@/app/src/constants/modules/purchasing/purchase-request/PurchaseRequestConstants";
 import { AiAssistantPurchaseRequestPrefillStorageKey } from "@/app/src/constants/shared/ai-assistant/AiAssistantConstants";
 import {
   createPurchaseRequestFormValues,
@@ -38,6 +41,7 @@ import { ServicesMaintenanceQueryKeys } from "@/app/src/services/modules/financi
 import {
   createPurchaseRequest,
   discardPurchaseRequestDraft,
+  fetchPurchaseRequestTypes,
   mapPurchaseRequestResponse,
   updatePurchaseRequest,
 } from "@/app/src/services/modules/purchasing/purchase-request/PurchaseRequestApi";
@@ -93,6 +97,12 @@ export function usePurchaseRequestFormPage() {
   const serviceOptionsQuery = useQuery({
     queryKey: ServicesMaintenanceQueryKeys.options(companyId),
     queryFn: () => fetchServicesMaintenanceOptions("Purchases"),
+    enabled: Boolean(companyId),
+    retry: false,
+  });
+  const purchaseTypeOptionsQuery = useQuery({
+    queryKey: PurchaseRequestQueryKeys.types(),
+    queryFn: fetchPurchaseRequestTypes,
     enabled: Boolean(companyId),
     retry: false,
   });
@@ -187,6 +197,15 @@ export function usePurchaseRequestFormPage() {
         };
       }
 
+      if (field === "vatInclusive") {
+        const isVatInclusive = nextValue === true;
+        return {
+          ...current,
+          vatInclusive: isVatInclusive,
+          items: current.items.map((item) => ({ ...item, vatInclusive: isVatInclusive })),
+        };
+      }
+
       return { ...current, [field]: nextValue };
     });
     setErrors((current) => ({
@@ -213,7 +232,10 @@ export function usePurchaseRequestFormPage() {
       return;
     }
 
-    setValues((current) => ({ ...current, items }));
+    setValues((current) => ({
+      ...current,
+      items: items.map((item) => ({ ...item, vatInclusive: current.vatInclusive })),
+    }));
     setErrors((current) => ({ ...current, items: undefined }));
   }
 
@@ -261,6 +283,7 @@ export function usePurchaseRequestFormPage() {
         {
           ...emptyPurchaseRequestItem,
           id: createPurchaseRequestId("item"),
+          vatInclusive: current.vatInclusive,
           responsibilityCenterId: current.responsibilityCenterId || "",
           responsibilityCenter: current.responsibilityCenter || "",
         },
@@ -418,6 +441,7 @@ export function usePurchaseRequestFormPage() {
     mode,
     needsRecord: mode === "edit" || mode === "view",
     previewRecord,
+    purchaseTypeOptions: purchaseTypeOptionsQuery.data?.length ? purchaseTypeOptionsQuery.data : PurchaseRequestTypeOptions,
     removeItem,
     serviceDescriptionOptions: serviceOptionsQuery.data ?? [],
     setShowPreview,

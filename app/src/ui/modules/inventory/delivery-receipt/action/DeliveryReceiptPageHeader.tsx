@@ -20,7 +20,7 @@ import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCo
 export function DeliveryReceiptFormHeader({
 	copyFromRecords,
 	mode,
-	onCopyFromPickList,
+	onCopyFrom,
 	onPreview,
 	onSubmit,
 	values,
@@ -48,7 +48,7 @@ export function DeliveryReceiptFormHeader({
 				<DeliveryReceiptHeaderActions
 					copyFromRecords={copyFromRecords}
 					mode={mode}
-					onCopyFromPickList={onCopyFromPickList}
+					onCopyFrom={onCopyFrom}
 					onPreview={onPreview}
 					onSubmit={onSubmit}
 				/>
@@ -60,13 +60,13 @@ export function DeliveryReceiptFormHeader({
 function DeliveryReceiptHeaderActions({
 	copyFromRecords,
 	mode,
-	onCopyFromPickList,
+	onCopyFrom,
 	onPreview,
 	onSubmit,
 }: {
 	copyFromRecords: AppCopyFromRecord[];
 	mode: DeliveryReceiptActionMode;
-	onCopyFromPickList: (recordIds: string[]) => void;
+	onCopyFrom: (recordIds: string[]) => void;
 	onPreview: () => void;
 	onSubmit: () => void;
 }) {
@@ -87,7 +87,7 @@ function DeliveryReceiptHeaderActions({
 					<AppCopyFromDropdown
 						records={copyFromRecords}
 						sources={["Sales Order", "Pick List"]}
-						onApply={onCopyFromPickList}
+						onApply={onCopyFrom}
 					/>
 					<div className="flex lg:hidden">
 						<ModuleActionMenu

@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  calculateSalesInvoiceTotals,
-} from "@/app/src/data/modules/sales/sales-invoice/SalesInvoiceData";
+import { calculateSalesInvoiceTotals } from "@/app/src/data/modules/sales/sales-invoice/SalesInvoiceData";
 import { formatSalesInvoiceCurrency } from "@/app/src/data/modules/sales/sales-invoice/SalesInvoiceFormatters";
 import type { SalesInvoiceFormValues } from "@/app/src/types/modules/sales/sales-invoice/SalesInvoiceTypes";
 import { ReportPreviewDrawer } from "@/app/src/ui/shared/reports/Reports";
@@ -14,12 +12,7 @@ type SalesInvoiceReportPreviewProps = {
   values: SalesInvoiceFormValues;
 };
 
-export function SalesInvoiceReportPreview({
-  isOpen,
-  onClose,
-  onPrint,
-  values,
-}: SalesInvoiceReportPreviewProps) {
+export function SalesInvoiceReportPreview({ isOpen, onClose, onPrint, values }: SalesInvoiceReportPreviewProps) {
   const totals = calculateSalesInvoiceTotals(values.lineItems);
 
   return (
@@ -66,20 +59,30 @@ export function SalesInvoiceReportPreview({
         </table>
         <div className="ml-auto mt-5 grid w-72 gap-2 text-sm">
           <div className="flex justify-between">
-            <span>Total Sales</span>
-            <span>{formatSalesInvoiceCurrency(totals.grossAmount)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span>VAT Amount</span>
-            <span>{formatSalesInvoiceCurrency(totals.vatAmount)}</span>
+            <span>Gross Amount</span>
+            <span>{formatSalesInvoiceCurrency(totals.grossAmount, values.currency)}</span>
           </div>
           <div className="flex justify-between">
             <span>Discount</span>
-            <span>{formatSalesInvoiceCurrency(totals.discount)}</span>
+            <span>{formatSalesInvoiceCurrency(totals.discount, values.currency)}</span>
           </div>
+          <div className="flex justify-between">
+            <span>Net before VAT</span>
+            <span>{formatSalesInvoiceCurrency(totals.netOfVatAmount, values.currency)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span>VAT Amount</span>
+            <span>{formatSalesInvoiceCurrency(totals.vatAmount, values.currency)}</span>
+          </div>
+          {totals.ewtAmount > 0 ? (
+            <div className="flex justify-between">
+              <span>EWT</span>
+              <span>− {formatSalesInvoiceCurrency(totals.ewtAmount, values.currency)}</span>
+            </div>
+          ) : null}
           <div className="flex justify-between border-t border-darknavy/15 pt-2 font-bold">
             <span>Amount Due</span>
-            <span>{formatSalesInvoiceCurrency(totals.netAmount + totals.vatAmount)}</span>
+            <span>{formatSalesInvoiceCurrency(totals.netAmount, values.currency)}</span>
           </div>
         </div>
       </div>

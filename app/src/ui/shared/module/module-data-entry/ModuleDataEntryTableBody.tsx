@@ -7,6 +7,7 @@ import { ModuleDataEntryRowActions } from "@/app/src/ui/shared/module/module-dat
 import {
 	createColumnWidthStyle,
 	getColumnDisplayWidth,
+	getStickyColumnLeftOffset,
 	isCellSelected,
 	isDropAfter,
 	isRowSelected,
@@ -98,20 +99,24 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 							isRowSelected(selection, row.id) &&
 								"bg-skyblue/10 ring-2 ring-inset ring-skyblue/35",
 							isRowNumberColumnFixed &&
-								"sticky left-0 z-40 w-[4rem] min-w-[4rem] bg-white shadow-[6px_0_12px_rgba(33,39,56,0.08)]",
+								"sticky left-0 z-[100] w-[5rem] min-w-[5rem] bg-offwhite shadow-[6px_0_12px_rgba(33,39,56,0.08)]",
 							rowDropTargetId === row.id &&
 								(isDropAfter(draggedRowId, row.id, orderedRowIds)
 									? "border-b-4 border-b-skyblue"
 									: "border-t-4 border-t-skyblue"),
 						)}
-						style={isRowNumberColumnFixed ? {
-							position: "sticky",
-							left: 0,
-							zIndex: 40,
-							backgroundColor: isRowSelected(selection, row.id)
-								? "color-mix(in srgb, var(--skyblue) 10%, var(--input-surface-focus))"
-								: "var(--input-surface-focus)",
-						} : undefined}
+						style={
+							isRowNumberColumnFixed
+								? {
+									left: 0,
+									position: "sticky" as const,
+									zIndex: 100,
+									backgroundColor: isRowSelected(selection, row.id)
+										? "color-mix(in srgb, var(--skyblue) 10%, var(--input-surface-focus))"
+										: "var(--input-surface-focus)",
+								}
+								: undefined
+						}
 					>
 						{canEditRows ? (
 							<button
@@ -217,6 +222,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 								className={joinClasses(
 									moduleDataEntryCellClassName,
 									"transition focus-visible:relative focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-skyblue/45",
+									column.stickyLeft && "sticky z-[90] bg-white",
 									isActiveCell
 										? "relative z-30 bg-skyblue/18"
 										: isSelectedCell &&
@@ -235,7 +241,17 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 											? "border-r-4 border-r-coralpink"
 											: "border-l-4 border-l-coralpink"),
 								)}
-								style={createColumnWidthStyle(getColumnDisplayWidth(column), column.preserveWidth)}
+								style={{
+									...createColumnWidthStyle(getColumnDisplayWidth(column), column.preserveWidth),
+									...(column.stickyLeft
+										? {
+											left: getStickyColumnLeftOffset(columns, columnIndex),
+											position: "sticky" as const,
+											zIndex: 90,
+											backgroundColor: isActiveCell ? "#e4f1f6" : isSelectedCell ? "#edf7fa" : "#ffffff",
+										}
+										: {}),
+								}}
 							>
 								{isActiveCell ? (
 									<span

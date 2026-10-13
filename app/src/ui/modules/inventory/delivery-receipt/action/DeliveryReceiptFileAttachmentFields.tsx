@@ -1,5 +1,5 @@
 import type { DeliveryReceiptAttachment } from "@/app/src/types/modules/inventory/delivery-receipt/DeliveryReceiptTypes";
-import { ModuleFileAttachmentFields } from "@/app/src/ui/shared/module/attachments/ModuleFileAttachmentFields";
+import { TransactionFileAttachmentFields } from "@/app/src/ui/shared/transaction-setup/TransactionFileAttachmentFields";
 
 type DeliveryReceiptFileAttachmentFieldsProps = {
 	attachments: DeliveryReceiptAttachment[];
@@ -13,12 +13,14 @@ export function DeliveryReceiptFileAttachmentFields({
 	onAttachmentsChange,
 }: DeliveryReceiptFileAttachmentFieldsProps) {
 	return (
-		<ModuleFileAttachmentFields
+		<TransactionFileAttachmentFields
 			attachments={attachments}
 			inputId="delivery-receipt-file-attachments"
 			inputName="deliveryReceiptAttachments"
 			isReadonly={isReadonly}
-			title="Attach delivery receipt files"
+			compact
+			preserveDataUrl
+			uploadTitle="Attach Delivery Receipt Files"
 			onAttachmentsChange={onAttachmentsChange}
 		/>
 	);

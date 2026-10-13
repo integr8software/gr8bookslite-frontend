@@ -15,6 +15,7 @@ export function useCollectionReceiptCopyFrom(branchUnitId?: number | null) {
         fetchCollectionReceiptCopyFromCandidates("billing", branchUnitId),
         fetchCollectionReceiptCopyFromCandidates("billing-invoice", branchUnitId),
         fetchCollectionReceiptCopyFromCandidates("billing-statement", branchUnitId),
+        fetchCollectionReceiptCopyFromCandidates("sales-invoice", branchUnitId),
       ]);
       if (!isMounted) return;
 

@@ -11,6 +11,8 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
+import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
+import { useTransactionNumberSetupStore } from "@/app/src/hooks/modules/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import {
   applyCopyFromRecordsToCollectionReceiptForm,
   createBlankCollectionReceiptLineEntry,
@@ -24,13 +26,16 @@ import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberDa
 import type {
   CollectionReceiptActionMode,
   CollectionReceiptCopyFromRecord,
-  CollectionReceiptEntryView,
   CollectionReceiptFormValues,
   CollectionReceiptLineEntry,
   CollectionReceiptRecord,
   CollectionReceiptStatus,
 } from "@/app/src/types/modules/cash-receipt/collection-receipt/CollectionReceiptTypes";
 import { validateCollectionReceiptForm } from "@/app/src/validations/modules/cash-receipt/collection-receipt/CollectionReceiptValidation";
+import {
+  getNextPurchaseTransactionNumberPreview,
+  getPurchaseTransactionNumberSetup,
+} from "@/app/src/services/modules/purchasing/PurchaseTransactionNumbering";
 import type { AmountRangeValue } from "@/app/src/ui/shared/amount-range-picker/AmountRangePicker";
 import type { DateRangeValue } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
 import {
@@ -78,6 +83,8 @@ export type CollectionReceiptModuleConfig<TReceipt = Parameters<typeof mapApiCol
   api?: CollectionReceiptApi<TReceipt>;
   copyFromRecords?: CollectionReceiptCopyFromRecord[];
   receiptLabel?: string;
+  submitForApprovalOnCreate?: boolean;
+  transactionNumberCode?: string;
   storageKey?: string;
 };
 
@@ -155,9 +162,16 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   config: CollectionReceiptModuleConfig<TReceipt> = {},
 ) {
   const receiptLabel = config.receiptLabel ?? "Collection receipt";
+  const transactionNumberCode = config.transactionNumberCode ?? "CR";
   const api = (config.api ?? DefaultCollectionReceiptApi) as CollectionReceiptApi<TReceipt>;
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const transactionNumberSetup = useTransactionNumberSetupStore();
+  const receiptNumberSetup = useMemo(
+    () => getPurchaseTransactionNumberSetup(transactionNumberSetup.setups, transactionNumberCode, activeBranchId),
+    [activeBranchId, transactionNumberCode, transactionNumberSetup.setups],
+  );
+  const temporaryReceiptNoPreview = getNextPurchaseTransactionNumberPreview(receiptNumberSetup);
   const [isNotFound, setIsNotFound] = useState(mode !== "add" && !recordId);
-  const [entryView, setEntryView] = useState<CollectionReceiptEntryView>("collection");
   const [loadedRecord, setLoadedRecord] = useState<CollectionReceiptRecord | null>(null);
   const [values, setValues] = useState<CollectionReceiptFormValues>(() => createCollectionReceiptFormValues());
 
@@ -167,7 +181,11 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     fetchCollectionReceiptNumberSuggestion()
       .then((suggestion) => {
         if (isMounted) {
-          setValues((current) => (current.receiptNo ? current : { ...current, receiptNo: suggestion.transactionNo }));
+          const receiptNo = temporaryReceiptNoPreview || suggestion.transactionNo;
+          setValues((current) => {
+            const isGeneratedNumber = !current.receiptNo || current.receiptNo === suggestion.transactionNo;
+            return isGeneratedNumber ? { ...current, receiptNo } : current;
+          });
         }
       })
       .catch(() => {
@@ -176,7 +194,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     return () => {
       isMounted = false;
     };
-  }, [mode]);
+  }, [mode, temporaryReceiptNoPreview]);
 
   useEffect(() => {
     if (mode === "add" || !recordId) {
@@ -259,7 +277,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     toast.success("Copied receipt source details.");
   }
 
-  function submitReceipt() {
+  async function submitReceipt() {
     const syncedValues = syncCollectionReceiptCheckDetails(values);
     const validation = validateCollectionReceiptForm(syncedValues);
 
@@ -268,30 +286,45 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
       return;
     }
 
-    const saveRequest =
-      mode === "edit" && loadedRecord
-        ? api.updateReceipt({
-            ...loadedRecord,
-            formValues: syncedValues,
-          })
-        : api.createReceipt(syncedValues);
+    try {
+      let nextRecord =
+        mode === "edit" && loadedRecord
+          ? await api.updateReceipt({
+              ...loadedRecord,
+              formValues: syncedValues,
+            })
+          : await api.createReceipt(syncedValues);
 
-    saveRequest
-      .then((nextRecord) => {
-        setLoadedRecord(nextRecord);
-        toast.success(mode === "edit" ? `${receiptLabel} updated.` : `${receiptLabel} saved.`);
+      if (mode === "add" && config.submitForApprovalOnCreate) {
+        try {
+          nextRecord = await api.updateReceiptStatus({ recordId: nextRecord.id, status: "For Approval" });
+        } catch {
+          setLoadedRecord(nextRecord);
+          setValues(createCollectionReceiptFormValuesFromRecord(nextRecord));
+          toast.error(`${receiptLabel} was saved as a draft, but could not be sent for approval.`);
+          return;
+        }
+      }
+
+      setLoadedRecord(nextRecord);
+      setValues(createCollectionReceiptFormValuesFromRecord(nextRecord));
+
+      if (mode === "add" && config.submitForApprovalOnCreate) {
+        toast.success(`${receiptLabel} saved and submitted for approval.`);
         onSaved?.(nextRecord);
-      })
-      .catch(() => {
-        toast.error(`Could not save ${receiptLabel}.`);
-      });
+        return;
+      }
+
+      toast.success(mode === "edit" ? `${receiptLabel} updated.` : `${receiptLabel} saved.`);
+      onSaved?.(nextRecord);
+    } catch {
+      toast.error(`Could not save ${receiptLabel}.`);
+    }
   }
 
   return {
     applyCopyFrom,
-    entryView,
     isNotFound,
-    setEntryView,
     submitReceipt,
     updateFirstLineEntry,
     updateField,

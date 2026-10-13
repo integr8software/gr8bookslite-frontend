@@ -3,6 +3,8 @@ import type {
   PurchaseOrderFormErrors,
   PurchaseOrderFormValues,
 } from "@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes";
+import type { PurchaseOrderRecord } from "@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes";
+import type { PurchaseRequestRecord } from "@/app/src/types/modules/purchasing/purchase-request/PurchaseRequestTypes";
 
 const requiredText = (message: string) => z.string().trim().min(1, message);
 
@@ -91,18 +93,55 @@ const PurchaseOrderFormSchema = z
     });
   });
 
-export function validatePurchaseOrderForm(values: PurchaseOrderFormValues): PurchaseOrderFormErrors {
-  const result = PurchaseOrderFormSchema.safeParse(values);
+export function validatePurchaseOrderForm(
+  values: PurchaseOrderFormValues,
+  purchaseRequests: PurchaseRequestRecord[] = [],
+  purchaseOrders: PurchaseOrderRecord[] = [],
+  currentOrderId?: string,
+  skipFormValidation = false,
+): PurchaseOrderFormErrors {
+  const result = skipFormValidation ? null : PurchaseOrderFormSchema.safeParse(values);
+  const errors: PurchaseOrderFormErrors = {};
+  if (result && !result.success) {
+    result.error.issues.reduce<PurchaseOrderFormErrors>((currentErrors, issue) => {
+        const field = issue.path[0] as keyof PurchaseOrderFormErrors | undefined;
+        if (field && !currentErrors[field]) currentErrors[field] = issue.message;
+        return currentErrors;
+      }, errors);
+  }
 
-  if (result.success) return {};
+  const requestedQtyByEntryId = new Map<string, number>();
+  values.items.forEach((item) => {
+    if (!item.purchaseRequestEntryId) return;
+    requestedQtyByEntryId.set(
+      item.purchaseRequestEntryId,
+      (requestedQtyByEntryId.get(item.purchaseRequestEntryId) ?? 0) + (Number(item.quantity) || 0),
+    );
+  });
 
-  return result.error.issues.reduce<PurchaseOrderFormErrors>((errors, issue) => {
-    const field = issue.path[0] as keyof PurchaseOrderFormErrors | undefined;
+  if (!errors.items && requestedQtyByEntryId.size > 0) {
+    const requestLines = new Map(
+      purchaseRequests.flatMap((request) => request.items.map((item) => [item.id, { requestNo: request.transNo, quantity: Number(item.quantity) || 0 }] as const)),
+    );
+    const existingOrderedQty = new Map<string, number>();
+    purchaseOrders
+      .filter((order) => order.id !== currentOrderId && ["For Approval", "Posted"].includes(order.status))
+      .forEach((order) => order.items.forEach((item) => {
+        if (!item.purchaseRequestEntryId) return;
+        existingOrderedQty.set(item.purchaseRequestEntryId, (existingOrderedQty.get(item.purchaseRequestEntryId) ?? 0) + (Number(item.quantity) || 0));
+      }));
 
-    if (field && !errors[field]) {
-      errors[field] = issue.message;
+    for (const [entryId, orderedQty] of requestedQtyByEntryId) {
+      const sourceLine = requestLines.get(entryId);
+      const sourceRow = values.items.find((item) => item.purchaseRequestEntryId === entryId);
+      const requestedQty = sourceLine?.quantity ?? (Number(sourceRow?.prQuantity) || 0);
+      const remainingQty = Math.max(requestedQty - (existingOrderedQty.get(entryId) ?? 0), 0);
+      if (orderedQty - remainingQty > 0.000001) {
+        errors.items = `PO quantity for ${sourceLine?.requestNo ?? sourceRow?.linePrNo ?? "the linked PR line"} exceeds its remaining PR quantity (${remainingQty}).`;
+        break;
+      }
     }
+  }
 
-    return errors;
-  }, {});
+  return errors;
 }

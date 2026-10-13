@@ -26,7 +26,6 @@ type CollectionReceiptEntriesProps = {
   entryView: CollectionReceiptEntryView;
   isReadonly: boolean;
   rows: CollectionReceiptLineEntry[];
-  onEntryViewChange: (view: CollectionReceiptEntryView) => void;
   onOpenCollectionTypeDialog: () => void;
   onRowsChange: (rows: CollectionReceiptLineEntry[]) => void;
 };
@@ -34,7 +33,6 @@ type CollectionReceiptEntriesProps = {
 export function CollectionReceiptEntries({
   entryView,
   isReadonly,
-  onEntryViewChange,
   onOpenCollectionTypeDialog,
   onRowsChange,
   rows,
@@ -96,7 +94,7 @@ export function CollectionReceiptEntries({
       columnResetLabel="Default"
       columnOptions={columnOptions}
       description=""
-      emptyRowLabel="entry"
+      emptyRowLabel="row"
       exportOptions={
         entryView === CollectionReceiptCollectionEntryView
           ? [
@@ -136,7 +134,7 @@ export function CollectionReceiptEntries({
             ]
           : []
       }
-      title={<EntryViewTabs entryView={entryView} onEntryViewChange={onEntryViewChange} />}
+      title={entryView === CollectionReceiptCollectionEntryView ? "Collection Details" : "Accounting Entries"}
       onAddRows={rowHandlers.addRows}
       onClearRows={rowHandlers.clearRows}
       onDuplicateRow={rowHandlers.duplicateRow}
@@ -146,44 +144,5 @@ export function CollectionReceiptEntries({
       onRemoveRow={rowHandlers.removeRow}
       {...columnHandlers}
     />
-  );
-}
-
-function EntryViewTabs({
-  entryView,
-  onEntryViewChange,
-}: {
-  entryView: CollectionReceiptEntryView;
-  onEntryViewChange: (view: CollectionReceiptEntryView) => void;
-}) {
-  return (
-    <div role="tablist" aria-label="Entry view" className="inline-flex rounded-lg border border-darknavy/10 bg-offwhite/70 p-1">
-      {(
-        [
-          [CollectionReceiptCollectionEntryView, "Collection Details"],
-          [CollectionReceiptAccountingEntryView, "Accounting Entries"],
-        ] as const
-      ).map(([view, label]) => {
-        const isActive = entryView === view;
-
-        return (
-          <button
-            key={view}
-            type="button"
-            role="tab"
-            aria-selected={isActive}
-            onClick={() => onEntryViewChange(view)}
-            className={joinClasses(
-              "h-8 rounded-md px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coralpink/25",
-              isActive
-                ? "bg-white text-coralpink shadow-sm ring-1 ring-darknavy/10"
-                : "text-darknavy/55 hover:bg-white/70 hover:text-darknavy",
-            )}
-          >
-            {label}
-          </button>
-        );
-      })}
-    </div>
   );
 }

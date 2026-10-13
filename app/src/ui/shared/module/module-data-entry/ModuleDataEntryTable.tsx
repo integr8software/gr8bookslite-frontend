@@ -27,6 +27,8 @@ import {
   clampColumnWidth,
   createColumnWidthStyle,
   getColumnDisplayWidth,
+  getStickyColumnLeftOffset,
+  ModuleDataEntryRowNumberColumnWidth,
   isCellEditorElement,
   isMinusKey,
   isPlusKey,
@@ -564,6 +566,18 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
       onPaste={handleGridPaste}
     >
       <table className="w-max min-w-full table-fixed border-separate border-spacing-0 text-left text-sm text-darknavy">
+        <colgroup>
+          <col
+            style={{
+              width: `${ModuleDataEntryRowNumberColumnWidth}px`,
+              minWidth: `${ModuleDataEntryRowNumberColumnWidth}px`,
+              maxWidth: `${ModuleDataEntryRowNumberColumnWidth}px`,
+            }}
+          />
+          {displayColumns.map((column) => (
+            <col key={column.id} style={createColumnWidthStyle(getColumnDisplayWidth(column))} />
+          ))}
+        </colgroup>
         <ModuleDataEntryTableHeader
           canEditColumns={canEditColumns}
           columnDropTargetId={columnDropTargetId}
@@ -631,10 +645,10 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
         />
         {summaryCells ? (
           <tfoot
-            className={`${stickySummaryRow ? "sticky bottom-0 z-50 " : ""}bg-white text-sm font-semibold text-darknavy`}
+            className={`${stickySummaryRow ? "sticky bottom-0 z-[110] bg-offwhite" : "bg-offwhite/80"} text-sm font-semibold text-darknavy`}
           >
             <tr>
-              <td className="sticky left-0 z-30 w-[4rem] min-w-[4rem] max-w-[4rem] border-t border-darknavy/10 bg-white px-2 py-3 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
+              <td className="sticky left-0 z-30 w-[5rem] min-w-[5rem] max-w-[5rem] border-t border-darknavy/10 bg-offwhite px-2 py-3 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
                 {summaryRowHeader}
               </td>
               {displayColumns.map((column, index) => {
@@ -644,8 +658,11 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
                 return (
                   <td
                     key={column.id}
-                    className="border-t border-darknavy/10 px-3 py-3 text-right"
-                    style={createColumnWidthStyle(getColumnDisplayWidth(column), column.preserveWidth)}
+                    className={`border-t border-darknavy/10 px-3 py-3 text-right ${column.stickyLeft ? "sticky z-30 bg-offwhite" : ""}`}
+                    style={{
+                      ...createColumnWidthStyle(getColumnDisplayWidth(column), column.preserveWidth),
+                      ...(column.stickyLeft ? { left: getStickyColumnLeftOffset(displayColumns, index), position: "sticky" as const } : {}),
+                    }}
                   >
                     {isLastColumn && summaryEndContent ? (
                       <div className="flex items-center justify-end gap-3">
@@ -674,7 +691,7 @@ function createFullWidthColumns<TRow>(
     return columns;
   }
 
-  const rowNumberColumnWidth = 64;
+  const rowNumberColumnWidth = ModuleDataEntryRowNumberColumnWidth;
   const availableWidth = Math.max(0, containerWidth - rowNumberColumnWidth);
   const columnWidths = columns.map((column) => column.preserveWidth ? column.width ?? 160 : clampColumnWidth(column.width ?? 160));
   const totalColumnWidth = columnWidths.reduce((totalWidth, width) => totalWidth + width, 0);

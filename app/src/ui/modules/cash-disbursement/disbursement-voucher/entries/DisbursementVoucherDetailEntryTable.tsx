@@ -141,12 +141,13 @@ export function DisbursementVoucherDetailEntryTable({
   const expenseColumns = useMemo(
     () =>
       visibleExpenseColumnOrder
-        .map((columnId) => {
+        .map((columnId, index) => {
           const col = allExpenseColumns[columnId];
           if (!col) return null;
           return {
             ...col,
             header: displayColumnLabels[columnId] || col.header,
+            stickyLeft: index < 2,
             width: expenseColumnWidths[columnId] ?? col.width,
           };
         })
@@ -206,6 +207,7 @@ export function DisbursementVoucherDetailEntryTable({
       collapseOnHeaderClick
       autoGrow
       addButtonLabel="Add Entry"
+      isRowNumberColumnFixed
       title={title}
       emptyRowLabel="row"
       error={errors.lineEntries}

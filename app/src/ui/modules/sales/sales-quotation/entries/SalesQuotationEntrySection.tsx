@@ -1,11 +1,14 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   createSalesQuotationId,
   emptySalesQuotationItem,
   formatSalesQuotationCurrency,
   getSalesQuotationTotals,
+  recalculateSalesQuotationItem,
 } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
 import type { SalesQuotationItem } from "@/app/src/types/modules/sales/sales-quotation/SalesQuotationTypes";
+import type { ItemRecord } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
+import type { Discount } from "@/app/src/types/modules/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
 import {
   ModuleDataEntry,
   type ModuleDataEntryClearAction,
@@ -17,37 +20,66 @@ import { createSalesQuotationLineColumns } from "@/app/src/ui/modules/sales/sale
 type SalesQuotationEntrySectionProps = {
   error?: string;
   isReadonly: boolean;
+  itemOptions: ItemRecord[];
+  discountOptions: Discount[];
   rows: SalesQuotationItem[];
   onRowsChange: (rows: SalesQuotationItem[]) => void;
 };
 
-export function SalesQuotationEntrySection({ error, isReadonly, onRowsChange, rows }: SalesQuotationEntrySectionProps) {
+const DefaultVisibleSalesQuotationColumnIds = [
+  "itemCode",
+  "itemName",
+  "quantity",
+  "itemPrice",
+  "discountMaintenanceId",
+  "discountValueType",
+  "discountPercent",
+  "discountAmount",
+  "vatable",
+  "vatAmount",
+  "ewtRate",
+  "ewtAmount",
+  "netOfVatAmount",
+  "netAmount",
+  "vatInclusive",
+];
+
+export function SalesQuotationEntrySection({
+  error,
+  isReadonly,
+  itemOptions,
+  discountOptions,
+  onRowsChange,
+  rows,
+}: SalesQuotationEntrySectionProps) {
+  const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(DefaultVisibleSalesQuotationColumnIds);
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<SalesQuotationItem>) => {
-      onRowsChange(rows.map((row) => (row.id === rowId ? normalizeEntry({ ...row, ...updates }) : row)));
+      onRowsChange(rows.map((row) => (row.id === rowId ? recalculateSalesQuotationItem({ ...row, ...updates }) : row)));
     },
     [onRowsChange, rows],
   );
   const totals = useMemo(() => getSalesQuotationTotals({ items: rows }), [rows]);
   const columns = useMemo<ModuleDataEntryColumn<SalesQuotationItem>[]>(
-    () => createSalesQuotationLineColumns(isReadonly, updateEntry),
-    [isReadonly, updateEntry],
+    () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions),
+    [discountOptions, isReadonly, itemOptions, updateEntry],
   );
+  const visibleColumns = useMemo(() => columns.filter((column) => visibleColumnIds.includes(column.id)), [columns, visibleColumnIds]);
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
       columns.map((column) => ({
         id: column.id,
         isHideable: !["itemCode", "itemName", "quantity"].includes(column.id),
-        isVisible: true,
+        isVisible: visibleColumnIds.includes(column.id),
         label: column.header,
         width: column.width,
         widthMode: column.widthMode,
       })),
-    [columns],
+    [columns, visibleColumnIds],
   );
 
   function addRows(count: number) {
-    onRowsChange([...rows, ...Array.from({ length: count }, () => createBlankSalesQuotationItem())]);
+    onRowsChange([...rows, ...Array.from({ length: count }, createBlankSalesQuotationItem)]);
   }
 
   function clearRows(action: ModuleDataEntryClearAction) {
@@ -105,67 +137,61 @@ export function SalesQuotationEntrySection({ error, isReadonly, onRowsChange, ro
   }
 
   return (
-    <ModuleDataEntry
-      columns={columns}
-      columnOptions={columnOptions}
-      description=""
-      emptyRowLabel="sales quotation line"
-      error={error}
-      exportOptions={[
-        { id: "csv", label: "CSV", onSelect: () => undefined },
-        { id: "excel", label: "Excel", onSelect: () => undefined },
-        { id: "pdf", label: "PDF", onSelect: () => undefined },
-      ]}
-      footerDetails={
-        <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-darknavy">
-          <span>Gross: {formatSalesQuotationCurrency(totals.grossAmount)}</span>
-          <span>VAT: {formatSalesQuotationCurrency(totals.vatAmount)}</span>
-          <span>EWT: {formatSalesQuotationCurrency(totals.ewtAmount)}</span>
-          <span>Discount: {formatSalesQuotationCurrency(totals.discountAmount)}</span>
-          <span>Net: {formatSalesQuotationCurrency(totals.netAmount)}</span>
-        </div>
-      }
-      isDraggable
-      isReadonly={isReadonly}
-      rows={rows}
-      summaryCells={{
-        grossAmount: formatSalesQuotationCurrency(totals.grossAmount),
-        vatAmount: formatSalesQuotationCurrency(totals.vatAmount),
-        ewtAmount: formatSalesQuotationCurrency(totals.ewtAmount),
-        discountAmount: formatSalesQuotationCurrency(totals.discountAmount),
-        netAmount: formatSalesQuotationCurrency(totals.netAmount),
-      }}
-      title="Items"
-      onAddRows={addRows}
-      onAutoColumnWidth={() => undefined}
-      onClearRows={clearRows}
-      onDuplicateRow={duplicateRow}
-      onFitColumnWidth={() => undefined}
-      onImport={() => undefined}
-      onInsertRow={insertRow}
-      onMoveRow={moveRow}
-      onRemoveRow={removeRow}
-      onToggleColumnVisibility={() => undefined}
-      onUpdateColumnHeader={() => undefined}
-      onUpdateColumnWidth={() => undefined}
-    />
+    <div className="sales-quotation-entry">
+      <ModuleDataEntry
+        columns={visibleColumns}
+        columnOptions={columnOptions}
+        description=""
+        emptyRowLabel="row"
+        error={error}
+        exportOptions={[
+          { id: "csv", label: "CSV", onSelect: () => undefined },
+          { id: "excel", label: "Excel", onSelect: () => undefined },
+          { id: "pdf", label: "PDF", onSelect: () => undefined },
+        ]}
+        isDraggable
+        isReadonly={isReadonly}
+        rows={rows}
+        summaryCells={{
+          grossAmount: formatSummaryAmount(totals.grossAmount),
+          vatAmount: formatSummaryAmount(totals.vatAmount),
+          ewtAmount: formatSummaryAmount(totals.ewtAmount),
+          discountAmount: formatSummaryAmount(totals.discountAmount),
+          netOfVatAmount: formatSummaryAmount(totals.netOfVatAmount),
+          netAmount: formatSummaryAmount(totals.netAmount),
+        }}
+        summaryRowHeader="Totals"
+        title="Items"
+        onAddRows={addRows}
+        onAutoColumnWidth={() => undefined}
+        onClearRows={clearRows}
+        onDuplicateRow={duplicateRow}
+        onFitColumnWidth={() => undefined}
+        onImport={() => undefined}
+        onInsertRow={insertRow}
+        onMoveRow={moveRow}
+        onRemoveRow={removeRow}
+        onResetColumns={() => setVisibleColumnIds(DefaultVisibleSalesQuotationColumnIds)}
+        onToggleColumnVisibility={(columnId, isVisible) =>
+          setVisibleColumnIds((current) => {
+            return isVisible ? (current.includes(columnId) ? current : [...current, columnId]) : current.filter((id) => id !== columnId);
+          })
+        }
+        onUpdateColumnHeader={() => undefined}
+        onUpdateColumnWidth={() => undefined}
+      />
+    </div>
   );
+}
+
+function formatSummaryAmount(amount: number) {
+  return amount === 0 ? "" : formatSalesQuotationCurrency(amount);
 }
 
 function createBlankSalesQuotationItem(): SalesQuotationItem {
   return {
     ...emptySalesQuotationItem,
     id: createSalesQuotationId("item"),
-  };
-}
-
-function normalizeEntry(entry: SalesQuotationItem): SalesQuotationItem {
-  return {
-    ...entry,
-    itemPrice: Number(entry.itemPrice) || 0,
-    ewtAmount: Number(entry.ewtAmount) || 0,
-    discountAmount: Number(entry.discountAmount) || 0,
-    quantity: Number(entry.quantity) || 0,
   };
 }
 

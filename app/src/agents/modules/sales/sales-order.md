@@ -19,8 +19,8 @@ The Sales Order module is available at `/sales/sales-order`. It follows the Sale
 - The source quotation number is shown in the read-only **Reference No** field above the Sales Order details.
 - The Sales Order keeps its own transaction number; copying a quotation never changes the Sales Quotation record.
 
-## Local Data And Backend Integration
+## Persistence And Approvals
 
-Sales Orders are temporarily stored in browser local storage under `gr8books.salesOrders`. Sales Quotations remain the source records under `gr8books.salesQuotations`.
+Sales Orders are persisted in the backend `sales_orders` table and loaded through the Sales Order API with company-scoped query caching. The backend owns branch validation, temporary numbering from the `SO` transaction-number setup, and approval status. Approval promotes the temporary number using the official SO sequence. Delivery Receipt reads approved Sales Orders from the same API rather than browser record storage.
 
-When the backend contract is added, the sales domain must own quotation eligibility, customer/item pricing, document numbering, tenant and branch permissions, and the immutable quotation-to-order reference. Replace local-storage reads with tenant-scoped query keys and API services using the shared `ApiClient`; do not trust quotation status or reference numbers supplied only by the browser.
+The Sales Order stores its form and item lines as JSON in `form_values`; the table owns the company, branch, transaction number, status, and audit timestamps. The quotation reference remains part of the saved form payload.

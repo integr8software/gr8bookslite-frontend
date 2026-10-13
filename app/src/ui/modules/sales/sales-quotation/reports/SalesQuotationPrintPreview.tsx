@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import {
   formatSalesQuotationDate,
   formatSalesQuotationCurrency,
-  getSalesQuotationItemAmount,
+  getSalesQuotationItemGrossOfVat,
+  getSalesQuotationItemNetAmount,
   getSalesQuotationTotal,
 } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
 import { FormatTinNumber } from "@/app/src/data/shared/tax/TaxData";
@@ -85,7 +86,7 @@ export function SalesQuotationPrintPreview({ record, showControls = true }: { re
                     <PreviewTd align="right">{formatSalesQuotationQuantity(item.quantity)}</PreviewTd>
                     <PreviewTd align="right">{formatSalesQuotationCurrency(item.itemPrice)}</PreviewTd>
                     <PreviewTd align="right" edge="right">
-                      {formatSalesQuotationCurrency(getSalesQuotationItemAmount(item))}
+                      {formatSalesQuotationCurrency(getSalesQuotationItemNetAmount(item))}
                     </PreviewTd>
                   </tr>
                 ))}
@@ -149,7 +150,7 @@ function PreviewTh({ align = "left", children, edge }: { align?: "left" | "right
 }
 
 function getSalesQuotationItemPriceTotal(record: Pick<SalesQuotationRecord, "items">) {
-  return record.items.reduce((total, item) => total + (Number(item.itemPrice) || 0), 0);
+  return record.items.reduce((total, item) => total + getSalesQuotationItemGrossOfVat(item), 0);
 }
 
 function getSalesQuotationQuantityTotal(record: Pick<SalesQuotationRecord, "items">) {

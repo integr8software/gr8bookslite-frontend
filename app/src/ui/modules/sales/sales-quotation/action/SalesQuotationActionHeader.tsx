@@ -28,7 +28,7 @@ export function SalesQuotationActionHeader({ page }: SalesQuotationActionHeaderP
         <button
           type="button"
           disabled={page.isSubmitting}
-          onClick={page.handleSubmit}
+          onClick={() => page.handleSubmit()}
           className={`${moduleHeaderActionClassNames.primary} disabled:cursor-not-allowed disabled:opacity-60`}
         >
           <Save className="h-4 w-4" aria-hidden="true" />

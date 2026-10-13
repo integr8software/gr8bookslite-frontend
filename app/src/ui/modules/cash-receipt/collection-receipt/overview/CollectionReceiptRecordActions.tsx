@@ -1,4 +1,4 @@
-import { Ban, CheckCircle2, Edit3, Eye, ThumbsDown, Undo2 } from "lucide-react";
+import { Ban, Clock3, Edit3, Eye, ThumbsDown, Undo2 } from "lucide-react";
 import {
   EditableCollectionReceiptStatuses,
   CollectionReceiptStatuses,
@@ -25,21 +25,19 @@ export function CollectionReceiptRecordActions({
   record: CollectionReceiptRecord;
   onUpdateStatus: (record: CollectionReceiptRecord, status: CollectionReceiptStatus) => void;
 }) {
-  const isPosted = record.status === CollectionReceiptStatuses.Posted;
   const isDisapproved = record.status === CollectionReceiptStatuses.Disapproved;
   const isCancelled = record.status === CollectionReceiptStatuses.Cancelled;
   const canEdit = canEditCollectionReceiptStatus(record.status);
   const undoStatus: CollectionReceiptStatus = CollectionReceiptStatuses.Draft;
   const cancelStatus: CollectionReceiptStatus = isCancelled ? CollectionReceiptStatuses.Draft : CollectionReceiptStatuses.Cancelled;
-  const postLabel = isPosted ? "Undo Posted" : "Post";
   const disapproveLabel = isDisapproved ? "Undo Disapproved" : "Disapprove";
   const cancelLabel = isCancelled ? "Uncancelled" : "Cancel";
   const overflowItems: ModuleActionMenuItem[] = [
     {
-      disabled: !canPostCollectionReceiptStatus(record.status),
-      icon: isPosted ? Undo2 : CheckCircle2,
-      label: postLabel,
-      onSelect: () => onUpdateStatus(record, isPosted ? undoStatus : CollectionReceiptStatuses.Posted),
+      disabled: record.status !== CollectionReceiptStatuses.Draft,
+      icon: Clock3,
+      label: "Submit for Approval",
+      onSelect: () => onUpdateStatus(record, CollectionReceiptStatuses.ForApproval),
       type: "button",
     },
     {
@@ -91,10 +89,6 @@ export function CollectionReceiptRecordActions({
 
 function canEditCollectionReceiptStatus(status: CollectionReceiptStatus) {
   return EditableCollectionReceiptStatuses.includes(status);
-}
-
-function canPostCollectionReceiptStatus(status: CollectionReceiptStatus) {
-  return canEditCollectionReceiptStatus(status) || status === CollectionReceiptStatuses.Posted;
 }
 
 function canDisapproveCollectionReceiptStatus(status: CollectionReceiptStatus) {

@@ -76,17 +76,15 @@ export function TransactionNumberSetupEditor({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {["APV", "DV", "PO", "PR"].includes(selectedSetup.moduleCode) ? (
-            <button
-              type="button"
-              disabled={isLoading || isMutating || Boolean(errors.startingNumber)}
-              onClick={onReset}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-darknavy/15 bg-white px-4 text-sm font-semibold text-darknavy transition hover:bg-offwhite disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              Reset Sequence
-            </button>
-          ) : null}
+          <button
+            type="button"
+            disabled={isLoading || isMutating || Boolean(errors.startingNumber)}
+            onClick={onReset}
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-darknavy/15 bg-white px-4 text-sm font-semibold text-darknavy transition hover:bg-offwhite disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Reset Sequence
+          </button>
           <button type="submit" disabled={isLoading || isMutating} className={transactionNumberPrimaryButtonClassName}>
             {isMutating ? (
               <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />

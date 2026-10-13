@@ -22,6 +22,7 @@ import {
   calculateCollectionReceiptTotalReceived,
   calculateCollectionReceiptTotals,
   calculateCollectionReceiptVatAmount,
+  roundCollectionReceiptAmount,
   syncCollectionReceiptCheckDetails,
 } from "@/app/src/data/modules/cash-receipt/collection-receipt/CollectionReceiptData";
 import { parseMoneyNumberInput } from "@/app/src/data/shared/money/MoneyNumberData";
@@ -32,7 +33,7 @@ import type {
   CollectionReceiptCopyFromRecord,
 } from "@/app/src/types/modules/cash-receipt/collection-receipt/CollectionReceiptTypes";
 
-type CollectionReceiptCopyFromSource = "billing" | "billing-invoice" | "billing-statement";
+type CollectionReceiptCopyFromSource = "billing" | "billing-invoice" | "billing-statement" | "sales-invoice";
 
 type CollectionReceiptCopyFromCandidatesResponse = {
   records: Array<{
@@ -41,7 +42,15 @@ type CollectionReceiptCopyFromCandidatesResponse = {
     id: string;
     partyCode: string;
     partyName: string;
+    responsibilityCenter?: string | null;
     remarks: string | null;
+    sourceReferences?: Array<{
+      moduleCode: "SQ" | "SO" | "DR";
+      moduleRefNo: string;
+      referenceDate?: string;
+      sourceModule: "Sales Quotation" | "Sales Order" | "Delivery Receipt";
+      sourceRecordId?: string;
+    }>;
     source: string;
     sourceNo: string;
   }>;
@@ -58,9 +67,12 @@ export async function fetchCollectionReceiptCopyFromCandidates(
 
   return response.data.records.map((record) => ({
     id: `${source}-${record.id}`,
+    sourceRecordId: record.id,
     source: record.source,
     sourceNo: record.sourceNo,
+    sourceReferences: record.sourceReferences ?? [],
     partyName: record.partyName,
+    responsibilityCenter: record.responsibilityCenter ?? undefined,
     customerName: record.partyName,
     partyCode: record.partyCode,
     documentDate: record.documentDate,
@@ -279,11 +291,11 @@ function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, bran
     discountAmount: 0,
     documentDate: syncedValues.receiptDate,
     dueDate: syncedValues.receiptDate,
-    ewtAmount: totals.ewt,
+    ewtAmount: roundCollectionReceiptAmount(totals.ewt),
     exchangeRate,
-    grossAmount: totals.grossReceipt,
+    grossAmount: roundCollectionReceiptAmount(totals.grossReceipt),
     journalEntries: createCollectionReceiptJournalEntries(syncedValues, currencyCode, exchangeRate, referenceNo),
-    netAmount: Math.max(totals.grossReceipt - totals.vat, 0),
+    netAmount: roundCollectionReceiptAmount(Math.max(totals.grossReceipt - totals.vat, 0)),
     paymentId: cleanOptional(syncedValues.paymentId),
     receivableAccountCode: firstLine?.accountCode.trim() || "1010103001",
     receivableAccountTitle: firstLine?.accountTitle.trim() || "Cash in Bank",
@@ -291,7 +303,7 @@ function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, bran
     referenceNo,
     remarks: cleanOptional(syncedValues.remarks),
     transactionNo: cleanOptional(syncedValues.receiptNo),
-    vatAmount: totals.vat,
+    vatAmount: roundCollectionReceiptAmount(totals.vat),
     wvatAmount: 0,
   };
 }

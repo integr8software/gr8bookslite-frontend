@@ -40,6 +40,15 @@ export async function ResetTransactionNumberSetup(moduleId: number, startingNumb
   return MapTransactionNumberSequence(response.data.sequence);
 }
 
+export async function GenerateTransactionNumber(moduleId: number, branchUnitId: number) {
+  const response = await ApiClient.post<{ transactionNumber: string }>(
+    `/system-administration/transaction-number-sequences/${moduleId}/generate`,
+    { branchUnitId },
+  );
+
+  return response.data.transactionNumber;
+}
+
 export async function ValidateTransactionNumberStartingNumber(setup: TransactionNumberSetupRecord) {
   const response = await ApiClient.post<{
     available: boolean;

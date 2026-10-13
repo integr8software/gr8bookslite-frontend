@@ -1,6 +1,8 @@
-import { cloneElement, isValidElement, useId, type InputHTMLAttributes, type ReactNode } from "react";
+import { cloneElement, isValidElement, useId, useRef, type InputHTMLAttributes, type ReactNode } from "react";
+import { CalendarDays } from "lucide-react";
 import { MoneyNumberField } from "@/app/src/ui/shared/money/MoneyNumberField";
 import { ModuleFieldRequiredMark } from "@/app/src/ui/shared/field-management/ModuleFieldRequiredMark";
+import { formatTransactionDisplayDate } from "@/app/src/utils/date.util";
 
 export const TransactionFieldClassName = [
   "app-data-entry-field h-11 min-w-0 w-full rounded-lg border border-darknavy/10 bg-white px-3",
@@ -89,6 +91,101 @@ export type TransactionTextFieldProps = Omit<InputHTMLAttributes<HTMLInputElemen
   onValueChange: (value: string) => void;
   value: string;
 };
+
+export function TransactionDateInput({
+	className,
+	disabled = false,
+	id,
+	label,
+	onChange,
+	readOnly = false,
+	value,
+}: {
+	className: string;
+	disabled?: boolean;
+	id: string;
+	label: string;
+	onChange: (value: string) => void;
+	readOnly?: boolean;
+	value: string;
+}) {
+	const dateInputRef = useRef<HTMLInputElement>(null);
+	const isEditable = !disabled && !readOnly;
+
+	return (
+		<div className="relative min-w-0">
+			<input
+				id={id}
+				type="text"
+				value={formatTransactionDisplayDate(value)}
+				readOnly
+				disabled={disabled}
+				aria-label={label}
+				className={`${className}${isEditable ? " pr-10" : ""}`}
+			/>
+			{isEditable ? (
+				<>
+					<input
+						ref={dateInputRef}
+						type="date"
+						value={value?.slice(0, 10) ?? ""}
+						onChange={(event) => onChange(event.target.value)}
+						aria-label={`Choose ${label.toLowerCase()}`}
+						className="pointer-events-none absolute right-3 top-1/2 h-px w-px -translate-y-1/2 opacity-0"
+						tabIndex={-1}
+					/>
+					<button
+						type="button"
+						aria-label={`Choose ${label.toLowerCase()}`}
+						onClick={() => {
+							const input = dateInputRef.current;
+							if (!input) return;
+							if (typeof input.showPicker === "function") input.showPicker();
+							else {
+								input.focus();
+								input.click();
+							}
+						}}
+						className="absolute inset-y-0 right-2 inline-flex items-center text-darknavy/55 hover:text-darknavy"
+					>
+						<CalendarDays className="h-4 w-4" aria-hidden="true" />
+					</button>
+				</>
+			) : null}
+		</div>
+	);
+}
+
+export function TransactionDateField({
+	error,
+	isReadonly = false,
+	isRequired = false,
+	label,
+	onValueChange,
+	value,
+}: {
+	error?: string;
+	isReadonly?: boolean;
+	isRequired?: boolean;
+	label: string;
+	onValueChange: (value: string) => void;
+	value: string;
+}) {
+	const generatedId = useId();
+
+	return (
+		<TransactionField controlId={generatedId} label={label} error={error} isRequired={isRequired}>
+			<TransactionDateInput
+				id={generatedId}
+				label={label}
+				value={value}
+				readOnly={isReadonly}
+				onChange={onValueChange}
+				className={`${TransactionFieldClassName}${isReadonly ? " transaction-readonly-placeholder" : ""}`}
+			/>
+		</TransactionField>
+	);
+}
 
 export function TransactionTextField({
   compact = false,

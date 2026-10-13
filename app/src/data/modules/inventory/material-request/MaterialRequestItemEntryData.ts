@@ -39,7 +39,7 @@ export function parseNumberInputValue(value: string): MaterialRequestNumberValue
 }
 
 export function formatNumberInputValue(value: MaterialRequestNumberValue) {
-	return value === "" ? "" : String(value);
+	return value === "" || value === 0 ? "" : String(value);
 }
 
 export function parseMaterialRequestImportText(

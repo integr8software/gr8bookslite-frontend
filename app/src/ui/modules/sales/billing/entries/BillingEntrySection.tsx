@@ -8,7 +8,6 @@ import {
 import type {
   BillingAccountingColumnId,
   BillingAccountingEntry,
-  BillingEntryTab,
   BillingFormValues,
   BillingLineEntry,
 } from "@/app/src/types/modules/sales/billing/BillingTypes";
@@ -37,11 +36,11 @@ import {
   shouldClearBillingAccountingEntry,
   shouldClearBillingLineEntry,
 } from "@/app/src/ui/modules/sales/billing/entries/utils/BillingEntryRowUtils";
-import { BillingEntryTabs } from "@/app/src/ui/modules/sales/billing/entries/BillingEntryTabs";
 import type { AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 
 type BillingEntrySectionProps = {
   customerPartyOptions: AppAdvancedDropdownOption[];
+  entryView: "service" | "accounting";
   isReadonly: boolean;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   values: BillingFormValues;
@@ -51,13 +50,13 @@ type BillingEntrySectionProps = {
 
 export function BillingEntrySection({
   customerPartyOptions,
+  entryView,
   isReadonly,
   onAccountingRowsChange,
   onRowsChange,
   responsibilityCenterOptions,
   values,
 }: BillingEntrySectionProps) {
-  const [activeTab, setActiveTab] = useState<BillingEntryTab>("service");
   const [visibleAccountingColumnIds, setVisibleAccountingColumnIds] = useState<BillingAccountingColumnId[]>([
     ...BillingAccountingDefaultVisibleColumnIds,
   ]);
@@ -85,19 +84,19 @@ export function BillingEntrySection({
     [accountingColumns, visibleAccountingColumnIds],
   );
 
-  if (activeTab === "accounting") {
+  if (entryView === "accounting") {
     return (
       <ModuleDataEntry
         columns={visibleAccountingColumns}
         columnOptions={createAccountingColumnOptions(accountingColumns, visibleAccountingColumnIds)}
         description=""
-        emptyRowLabel="entry"
+        emptyRowLabel="row"
         exportOptions={EntryExportOptions}
         isDraggable
         isReadonly={isReadonly}
         rows={accountingRows}
         summaryCells={createAccountingSummaryCells(accountingRows)}
-        title={<BillingEntryTabs activeTab={activeTab} onTabChange={setActiveTab} />}
+        title="Accounting Entries"
         onAddRows={(count) => onAccountingRowsChange([...accountingRows, ...createBlankBillingAccountingEntries(count)])}
         onAutoColumnWidth={() => undefined}
         onClearRows={(action) => clearAccountingRows(action, accountingRows, onAccountingRowsChange)}
@@ -127,13 +126,13 @@ export function BillingEntrySection({
       columns={serviceColumns}
       columnOptions={createColumnOptions(serviceColumns, ["description", "grossAmount"])}
       description=""
-      emptyRowLabel="entry"
+      emptyRowLabel="row"
       exportOptions={EntryExportOptions}
       isDraggable
       isReadonly={isReadonly}
       rows={serviceRows}
       summaryCells={createServiceSummaryCells(serviceRows)}
-      title={<BillingEntryTabs activeTab={activeTab} onTabChange={setActiveTab} />}
+      title="Billing Details"
       onAddRows={(count) => onRowsChange([...serviceRows, ...createBillingLineEntries(count)])}
       onAutoColumnWidth={() => undefined}
       onClearRows={(action) => clearServiceRows(action, serviceRows, onRowsChange)}

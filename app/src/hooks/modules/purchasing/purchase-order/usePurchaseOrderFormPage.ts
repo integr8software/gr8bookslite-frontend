@@ -330,6 +330,7 @@ export function usePurchaseOrderFormPage() {
     const newPurchaseRequests = selectedPurchaseRequests.filter((record) => !existingPrNos.has(record.transNo.trim()));
     const existingCanvassNos = new Set(values.items.map((item) => item.canvassNo.trim()).filter(Boolean));
     const newCanvassForms = selectedCanvassForms.filter((record) => !existingCanvassNos.has(record.transNo.trim()));
+    const isCopyingPurchaseRequest = newPurchaseRequests.length > 0;
 
     if (newPurchaseRequests.length === 0 && newCanvassForms.length === 0) {
       toast.error("The selected transactions have already been copied to this purchase order.");
@@ -383,20 +384,24 @@ export function usePurchaseOrderFormPage() {
       hasPartyTaxInformation(matchedParty) || partyAtcCode || partyEwtStr,
     );
 
-    const nextVatMode: "VAT Inc" | "VAT Ex" = hasPartyTaxInfo
-      ? "VAT Inc"
-      : (matchedParty ? "VAT Ex" : (values.vatInclusiveMode ?? "VAT Inc"));
-    const nextVatInclusiveStr = nextVatMode === "VAT Inc" ? "True" : "False";
-
+    const nextVatMode: "VAT Inc" | "VAT Ex" = firstPurchaseRequest
+      ? (firstPurchaseRequest.vatInclusive ? "VAT Inc" : "VAT Ex")
+      : hasPartyTaxInfo
+        ? "VAT Inc"
+        : (matchedParty ? "VAT Ex" : (values.vatInclusiveMode ?? "VAT Inc"));
+    const purchaseRequestVatByNo = new Map(
+      selectedPurchaseRequests.map((record) => [record.transNo.trim(), record.vatInclusive]),
+    );
     const recalculatedCopiedItems = copiedItems.map((item) => {
       const itemAtcCode = item.atcCode || partyAtcCode;
       const itemEwt = item.ewt || partyEwtStr;
       const isVatable = Boolean(hasPartyTaxInfo || itemAtcCode || itemEwt);
+      const itemVatInclusive = purchaseRequestVatByNo.get(item.linePrNo.trim()) ?? (nextVatMode === "VAT Inc");
 
       return recalculatePurchaseOrderItem({
         ...item,
         vatable: isVatable ? "True" : "False",
-        vatInclusive: nextVatInclusiveStr,
+        vatInclusive: itemVatInclusive ? "True" : "False",
         atcCode: itemAtcCode,
         ewt: itemEwt,
       });
@@ -432,8 +437,14 @@ export function usePurchaseOrderFormPage() {
         currency: firstPurchaseRequest?.currency || firstCanvassForm?.currency || current.currency,
         exchangeRate: firstPurchaseRequest?.exchangeRate || firstCanvassForm?.exchangeRate || current.exchangeRate,
         address: matchedParty ? formatPartyAddress(getPurchaseOrderPartyAddress(matchedParty)) : (firstPurchaseRequest?.vendorAddress || current.address),
-        emailAddress: matchedParty?.email || current.emailAddress,
-        contactNo: matchedParty?.contactNo || current.contactNo,
+        deliveryAddress: firstPurchaseRequest?.deliveryAddress ?? current.deliveryAddress,
+        deliveryLocation: firstPurchaseRequest?.deliveryLocation ?? current.deliveryLocation,
+        partialDelivery: firstPurchaseRequest?.partialDelivery ?? current.partialDelivery,
+        // PRs do not store supplier contact details. Keep the PO's current values
+        // instead of silently filling them from the matched Party master record.
+        emailAddress: isCopyingPurchaseRequest ? current.emailAddress : (matchedParty?.email || current.emailAddress),
+        contactNo: isCopyingPurchaseRequest ? current.contactNo : (matchedParty?.contactNo || current.contactNo),
+        contactPerson: isCopyingPurchaseRequest ? current.contactPerson : (matchedParty?.contactPerson || current.contactPerson),
         deliveryDate: firstCanvassForm?.requiredBefore || current.deliveryDate,
         prNo: mergeUniqueTextValues(current.prNo, prNos),
         purchaseRequestId: new Set(finalItems.map((item) => item.linePrNo).filter(Boolean)).size === 1 ? (firstPurchaseRequest?.id ?? current.purchaseRequestId) : "",
@@ -471,7 +482,7 @@ export function usePurchaseOrderFormPage() {
     copyFromSourceRecords([sourcePurchaseRequestId]);
   }, [mode, purchaseRequests, sourcePurchaseRequestId, copyFromSourceRecords]);
 
-  async function handleSubmit(navigateAfterSave = true): Promise<string | undefined> {
+  async function handleSubmit(navigateAfterSave = true, saveAsDraft = false): Promise<string | undefined> {
     if (isReadonly || isSubmittingRef.current) return undefined;
 
     const releaseSubmitLock = acquireModuleActionLock(`purchasing:purchase-order:submit:${mode}:${params.recordId ?? values.transNo}`);
@@ -480,7 +491,7 @@ export function usePurchaseOrderFormPage() {
 
     isSubmittingRef.current = true;
     setIsSubmitting(true);
-    const nextErrors = validatePurchaseOrderForm(values);
+    const nextErrors = validatePurchaseOrderForm(values, purchaseRequests, orders, params.recordId, saveAsDraft);
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -493,11 +504,17 @@ export function usePurchaseOrderFormPage() {
 
     try {
       const response = mode === "edit" && params.recordId
-        ? await updatePurchaseOrder(params.recordId, values, activeBranchId)
-        : await createPurchaseOrder(values, activeBranchId);
+        ? await updatePurchaseOrder(params.recordId, values, activeBranchId, saveAsDraft)
+        : await createPurchaseOrder(values, activeBranchId, saveAsDraft);
       const nextOrder = mapPurchaseOrderResponse(response.purchaseOrder);
       await queryClient.invalidateQueries({ queryKey: PurchaseOrderQueryKeys.orders() });
-      toast.success(mode === "edit" ? "Purchase order updated." : "Purchase order created.");
+      toast.success(saveAsDraft
+        ? (mode === "edit" ? "Purchase order saved as draft." : "Purchase order created as draft.")
+        : nextOrder.status === "For Approval"
+          ? (mode === "edit" ? "Purchase order updated and submitted for approval." : "Purchase order submitted for approval.")
+          : nextOrder.status === "Posted"
+            ? (mode === "edit" ? "Purchase order updated and approved." : "Purchase order approved.")
+            : "Purchase order saved as draft because no active PO approval workflow is configured.");
 
       draft.clearDraft();
       if (navigateAfterSave) {
@@ -536,6 +553,8 @@ export function usePurchaseOrderFormPage() {
     needsRecord: mode === "edit" || mode === "view",
     sourcePurchaseRequestId,
     previewRecord,
+    purchaseRequests,
+    orders,
     copyFromRecords,
     recordId: params.recordId,
     setShowPreview,
@@ -576,6 +595,7 @@ function createPurchaseOrderItemFromPurchaseRequestItem(record: PurchaseRequestR
     responsibilityCenter: item.responsibilityCenter,
     linePrNo: record.transNo,
     canvassNo: "",
+    vatInclusive: item.vatInclusive ? "True" : "False",
   };
 }
 

@@ -18,6 +18,7 @@ import type {
   PurchaseOrderFormValues,
   PurchaseOrderRecord,
   PurchaseOrderStatus,
+  PaymentScheduleItem,
 } from "@/app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes";
 
 export type PurchaseOrderCopyFromCandidate = {
@@ -42,6 +43,28 @@ export type PurchaseOrderCopyFromCandidate = {
   sourceNo: string;
   transactionNo: string;
 };
+
+export type PurchaseOrderApprovalHistory = {
+  createdAt: string;
+  submittedAt: string | null;
+  status: "DRAFT" | "FOR_APPROVAL" | "POSTED" | "DISAPPROVED" | "CANCELLED";
+  postedAt: string | null;
+  disapprovedAt: string | null;
+  approvers: Array<{
+    name: string;
+    sequence: number;
+    status: string;
+    approvedAt: string | null;
+    remarks: string | null;
+  }>;
+};
+
+export async function fetchPurchaseOrderApprovalHistory(id: string): Promise<PurchaseOrderApprovalHistory> {
+  const response = await ApiClient.get<{ history: PurchaseOrderApprovalHistory }>(
+    `/purchasing/purchase-order/${encodeURIComponent(id)}/approval-history`,
+  );
+  return response.data.history;
+}
 
 export async function fetchPurchaseOrders(): Promise<PurchaseOrderRecord[]> {
   const response = await purchaseOrderControllerFindAllV1({ page: 1, limit: 100 });
@@ -77,12 +100,12 @@ export async function fetchPurchaseOrderCopyFromCandidates(
   return response.data.records;
 }
 
-export async function createPurchaseOrder(values: PurchaseOrderFormValues, branchUnitId?: number | null) {
-  return purchaseOrderControllerCreateV1(toPayload(values, branchUnitId));
+export async function createPurchaseOrder(values: PurchaseOrderFormValues, branchUnitId?: number | null, saveAsDraft = false) {
+  return purchaseOrderControllerCreateV1(toPayload(values, branchUnitId, saveAsDraft));
 }
 
-export async function updatePurchaseOrder(id: string, values: PurchaseOrderFormValues, branchUnitId?: number | null) {
-  return purchaseOrderControllerUpdateV1(id, toPayload(values, branchUnitId));
+export async function updatePurchaseOrder(id: string, values: PurchaseOrderFormValues, branchUnitId?: number | null, saveAsDraft = false) {
+  return purchaseOrderControllerUpdateV1(id, toPayload(values, branchUnitId, saveAsDraft));
 }
 
 export async function deletePurchaseOrder(id: string) {
@@ -113,6 +136,9 @@ export function mapPurchaseOrderResponse(response: PurchaseOrderResponseDto): Pu
       currency: response.currency,
       exchangeRate: response.exchangeRate,
       address: response.address ?? "",
+      deliveryAddress: response.deliveryAddress ?? "",
+      deliveryLocation: response.deliveryLocation ?? "",
+      partialDelivery: response.partialDelivery ?? false,
       emailAddress: response.emailAddress ?? "",
       contactNo: response.contactNo ?? "",
       contactPerson: response.contactPerson ?? "",
@@ -121,6 +147,14 @@ export function mapPurchaseOrderResponse(response: PurchaseOrderResponseDto): Pu
       projectResponsibilityCenterId: response.projectResponsibilityCenterId ?? "",
       termId: response.termId ?? "",
       termsOfPayment: response.termsOfPayment ?? "",
+      paymentSchedules: (response.paymentSchedules ?? []).map((schedule, index): PaymentScheduleItem => ({
+        id: String(schedule.id ?? `payment-schedule-${index + 1}`),
+        installmentNo: Number(schedule.installmentNo ?? index + 1),
+        dueDate: typeof schedule.dueDate === "string" ? schedule.dueDate.slice(0, 10) : "",
+        percentage: Number(schedule.percentage ?? 0),
+        amount: Number(schedule.amount ?? 0),
+        remarks: String(schedule.remarks ?? ""),
+      })),
       remarks: response.remarks ?? "",
       items: response.items.map((item) => ({
         ...defaults.items[0],
@@ -157,8 +191,9 @@ export function mapPurchaseOrderResponse(response: PurchaseOrderResponseDto): Pu
   );
 }
 
-function toPayload(values: PurchaseOrderFormValues, branchUnitId?: number | null): CreatePurchaseOrderDto {
+function toPayload(values: PurchaseOrderFormValues, branchUnitId?: number | null, saveAsDraft = false): CreatePurchaseOrderDto {
   return {
+    saveAsDraft,
     branchUnitId: branchUnitId ?? undefined,
     purchaseRequestId: values.purchaseRequestId || null,
     transNo: values.transNo.trim(),
@@ -169,6 +204,9 @@ function toPayload(values: PurchaseOrderFormValues, branchUnitId?: number | null
     purchaseType: parsePurchaseTypesToSelection(values.purchaseType),
     vatInclusiveMode: values.vatInclusiveMode ?? "VAT Inc",
     address: values.address || null,
+    deliveryAddress: values.deliveryAddress || null,
+    deliveryLocation: values.deliveryLocation || null,
+    partialDelivery: values.partialDelivery,
     emailAddress: values.emailAddress || null,
     contactNo: values.contactNo || null,
     contactPerson: values.contactPerson || null,
@@ -177,6 +215,7 @@ function toPayload(values: PurchaseOrderFormValues, branchUnitId?: number | null
     projectResponsibilityCenterId: values.projectResponsibilityCenterId || null,
     termId: values.termId || null,
     termsOfPayment: values.termsOfPayment || null,
+    paymentSchedules: values.paymentSchedules ?? [],
     prNo: values.purchaseRequestId ? (values.items.find((item) => item.linePrNo)?.linePrNo || null) : null,
     currency: values.currency,
     exchangeRate: Number(values.exchangeRate) || 1,

@@ -1,4 +1,3 @@
-import { SalesOrderStorageKey } from "@/app/src/constants/modules/sales/sales-order/SalesOrderConstants";
 import {
 	createSalesQuotationFormValues,
 	createSalesQuotationId,
@@ -16,7 +15,8 @@ export function createSalesOrderFormValues(
 		contactNo: record?.contactNo ?? "",
 		contactPerson: record?.contactPerson ?? "",
 		referenceNo: record?.referenceNo ?? "",
-		transNo: record?.transNo ?? createNextSalesOrderNo(loadSalesOrders()),
+		transNo: record?.transNo ?? "",
+		status: record?.status ?? "Draft",
 	};
 }
 
@@ -25,30 +25,4 @@ export function createSalesOrderRecord(
 	id = createSalesQuotationId("so"),
 ): SalesOrderRecord {
 	return { ...values, id };
-}
-
-export function loadSalesOrders(): SalesOrderRecord[] {
-	if (typeof window === "undefined") return [];
-
-	try {
-		const stored = window.localStorage.getItem(SalesOrderStorageKey);
-		return stored ? (JSON.parse(stored) as SalesOrderRecord[]) : [];
-	} catch {
-		return [];
-	}
-}
-
-export function saveSalesOrders(records: SalesOrderRecord[]) {
-	if (typeof window !== "undefined") {
-		window.localStorage.setItem(SalesOrderStorageKey, JSON.stringify(records));
-	}
-}
-
-function createNextSalesOrderNo(records: SalesOrderRecord[]) {
-	const nextNumber = records.reduce((highest, record) => {
-		const numeric = Number.parseInt(record.transNo.replace(/^SO-/, ""), 10);
-		return Number.isFinite(numeric) ? Math.max(highest, numeric) : highest;
-	}, 0) + 1;
-
-	return `SO-${nextNumber.toString().padStart(6, "0")}`;
 }

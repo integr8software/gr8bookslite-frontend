@@ -1,4 +1,3 @@
-import { SalesQuotationStorageKey } from "@/app/src/constants/modules/sales/sales-quotation/SalesQuotationConstants";
 import { FormatTinNumber } from "@/app/src/data/shared/tax/TaxData";
 import type {
   SalesQuotationFormValues,
@@ -15,55 +14,9 @@ const DefaultSalesQuotationPrintHeader = {
   vatRegTin: "000-000-000-000",
 };
 
-export const salesQuotationSeedRecords: SalesQuotationRecord[] = [
-  {
-    id: "pr-000292",
-    ...DefaultSalesQuotationPrintHeader,
-    partyCode: "RMBT0001",
-    partyName: "RMBT Corporation-yes",
-    transNo: "000292",
-    prDate: "2026-03-24",
-    status: "Closed",
-    currency: "PHP",
-    exchangeRate: 1,
-    bomNo: "",
-    projectCode: "",
-    projectName: "",
-    partyAddress: "",
-    remarks: "",
-    forDepartment: "",
-    preparedBy: "",
-    preparedByLabel: "Prepared by",
-    preparedBySignatureFileName: "",
-    preparedBySignatureImageUrl: "",
-    approvedBy: "",
-    approvedByLabel: "Approved by",
-    approvedBySignatureFileName: "",
-    approvedBySignatureImageUrl: "",
-    items: [
-      {
-        id: "pr-000292-item-1",
-        itemCode: "IM0020",
-        barcode: "",
-        itemName: "Topcoat Matte",
-        itemCategory: "",
-        quantity: 10,
-        uom: "PC",
-        itemPrice: 102831,
-        vatAmount: 0,
-        ewtAmount: 0,
-        discountAmount: 0,
-        vatable: "False",
-        vatInclusive: "False",
-        vatType: "",
-        responsibilityCenter: "",
-      },
-    ],
-  },
-];
-
 export const emptySalesQuotationItem: SalesQuotationItem = {
   id: "draft-item",
+  itemId: "",
   itemCode: "",
   barcode: "",
   itemName: "",
@@ -72,7 +25,11 @@ export const emptySalesQuotationItem: SalesQuotationItem = {
   uom: "PC",
   itemPrice: 0,
   vatAmount: 0,
+  ewtRate: 0,
   ewtAmount: 0,
+  discountMaintenanceId: "",
+  discountValueType: "Percentage",
+  discountPercent: 0,
   discountAmount: 0,
   vatable: "False",
   vatInclusive: "False",
@@ -94,6 +51,7 @@ export function createSalesQuotationFormValues(record?: SalesQuotationRecord): S
       transNo: record.transNo,
       prDate: record.prDate,
       status: record.status,
+      vatInclusiveMode: getRecordVatMode(record),
       currency: record.currency,
       exchangeRate: record.exchangeRate,
       bomNo: record.bomNo,
@@ -110,7 +68,8 @@ export function createSalesQuotationFormValues(record?: SalesQuotationRecord): S
       approvedByLabel: record.approvedByLabel ?? "Approved by",
       approvedBySignatureFileName: record.approvedBySignatureFileName ?? "",
       approvedBySignatureImageUrl: record.approvedBySignatureImageUrl ?? "",
-      items: record.items.map((item) => ({ ...item })),
+      attachments: record.attachments ?? [],
+      items: normalizeSalesQuotationRecord(record).items,
     };
   }
 
@@ -118,9 +77,10 @@ export function createSalesQuotationFormValues(record?: SalesQuotationRecord): S
     ...DefaultSalesQuotationPrintHeader,
     partyCode: "",
     partyName: "",
-    transNo: createNextTransNo(salesQuotationSeedRecords),
+    transNo: "",
     prDate: new Date().toISOString().slice(0, 10),
     status: "Open",
+    vatInclusiveMode: "VAT Ex",
     currency: "PHP",
     exchangeRate: 1,
     bomNo: "",
@@ -137,6 +97,7 @@ export function createSalesQuotationFormValues(record?: SalesQuotationRecord): S
     approvedByLabel: "Approved by",
     approvedBySignatureFileName: "",
     approvedBySignatureImageUrl: "",
+    attachments: [],
     items: [{ ...emptySalesQuotationItem, id: createSalesQuotationId("item") }],
   };
 }
@@ -146,15 +107,12 @@ export function createSalesQuotationRecord(values: SalesQuotationFormValues, id 
     id,
     ...values,
     vatRegTin: FormatTinNumber(values.vatRegTin),
-    items: values.items.map((item) => ({
-      ...item,
-      id: item.id || createSalesQuotationId("item"),
-      quantity: Number(item.quantity) || 0,
-      itemPrice: Number(item.itemPrice) || 0,
-      vatAmount: getSalesQuotationItemVatAmount(item),
-      ewtAmount: Number(item.ewtAmount) || 0,
-      discountAmount: Number(item.discountAmount) || 0,
-    })),
+    items: values.items.map((item) =>
+      recalculateSalesQuotationItem({
+        ...item,
+        id: item.id || createSalesQuotationId("item"),
+      }),
+    ),
   };
 }
 
@@ -166,26 +124,69 @@ export function getSalesQuotationItemAmount(item: SalesQuotationItem) {
   return (Number(item.quantity) || 0) * (Number(item.itemPrice) || 0);
 }
 
+export function getSalesQuotationItemGrossOfVat(item: SalesQuotationItem) {
+  return getSalesQuotationItemAmount(item);
+}
+
+export function getSalesQuotationItemDiscountAmount(item: SalesQuotationItem) {
+  const grossAmount = getSalesQuotationItemGrossOfVat(item);
+  const discountValueType = item.discountValueType ?? (Number(item.discountPercent) > 0 ? "Percentage" : "Fixed");
+  if (discountValueType === "Fixed") {
+    return Math.min(Math.max(Number(item.discountAmount) || 0, 0), grossAmount);
+  }
+
+  const discountPercent = Number(item.discountPercent);
+  return (grossAmount * Math.min(Math.max(Number.isFinite(discountPercent) ? discountPercent : 0, 0), 100)) / 100;
+}
+
+export function getSalesQuotationItemNetOfVatAmount(item: SalesQuotationItem) {
+  const grossAfterDiscount = getSalesQuotationItemGrossOfVat(item) - getSalesQuotationItemDiscountAmount(item);
+  const isVatInclusive = item.vatInclusive === "True";
+  return Math.max(0, grossAfterDiscount - (isVatInclusive ? getSalesQuotationItemVatAmount(item) : 0));
+}
+
 export function getSalesQuotationItemVatAmount(item: SalesQuotationItem) {
-  return item.vatable === "True" ? getSalesQuotationItemAmount(item) * 0.12 : 0;
+  if (item.vatable !== "True") return 0;
+  const grossAfterDiscount = Math.max(0, getSalesQuotationItemGrossOfVat(item) - getSalesQuotationItemDiscountAmount(item));
+  const isVatInclusive = item.vatInclusive === "True";
+  return roundSalesQuotationMoney(isVatInclusive ? grossAfterDiscount - grossAfterDiscount / 1.12 : grossAfterDiscount * 0.12);
 }
 
 export function getSalesQuotationItemNetAmount(item: SalesQuotationItem) {
-  return (
-    getSalesQuotationItemAmount(item) +
-    getSalesQuotationItemVatAmount(item) -
-    (Number(item.ewtAmount) || 0) -
-    (Number(item.discountAmount) || 0)
-  );
+  const grossAfterDiscount = Math.max(0, getSalesQuotationItemGrossOfVat(item) - getSalesQuotationItemDiscountAmount(item));
+  const isVatInclusive = item.vatInclusive === "True";
+  const amountBeforeEwt = isVatInclusive ? grossAfterDiscount : grossAfterDiscount + getSalesQuotationItemVatAmount(item);
+  return amountBeforeEwt - getSalesQuotationItemEwtAmount(item);
+}
+
+export function getSalesQuotationItemEwtAmount(item: SalesQuotationItem) {
+  const ewtRate = Math.max(Number(item.ewtRate) || 0, 0);
+  return roundSalesQuotationMoney(getSalesQuotationItemNetOfVatAmount(item) * (ewtRate / 100));
+}
+
+export function recalculateSalesQuotationItem(item: SalesQuotationItem): SalesQuotationItem {
+  const discountValueType = item.discountValueType ?? "Percentage";
+  const discountPercent = discountValueType === "Percentage" ? Math.min(Math.max(Number(item.discountPercent) || 0, 0), 100) : 0;
+  const normalized = { ...item, discountValueType, discountPercent };
+  return {
+    ...normalized,
+    discountAmount: getSalesQuotationItemDiscountAmount(normalized),
+    vatAmount: getSalesQuotationItemVatAmount(normalized),
+    ewtRate: Math.max(Number(item.ewtRate) || 0, 0),
+    ewtAmount: getSalesQuotationItemEwtAmount({ ...normalized, ewtRate: Math.max(Number(item.ewtRate) || 0, 0) }),
+    itemPrice: Number(item.itemPrice) || 0,
+    quantity: Number(item.quantity) || 0,
+  };
 }
 
 export function getSalesQuotationTotals(record: Pick<SalesQuotationRecord, "items">) {
-  return record.items.reduce(
+  const totals = record.items.reduce(
     (totals, item) => ({
-      grossAmount: totals.grossAmount + getSalesQuotationItemAmount(item),
+      grossAmount: totals.grossAmount + getSalesQuotationItemGrossOfVat(item),
       vatAmount: totals.vatAmount + getSalesQuotationItemVatAmount(item),
-      ewtAmount: totals.ewtAmount + (Number(item.ewtAmount) || 0),
-      discountAmount: totals.discountAmount + (Number(item.discountAmount) || 0),
+      ewtAmount: totals.ewtAmount + getSalesQuotationItemEwtAmount(item),
+      discountAmount: totals.discountAmount + getSalesQuotationItemDiscountAmount(item),
+      netOfVatAmount: totals.netOfVatAmount + getSalesQuotationItemNetOfVatAmount(item),
       netAmount: totals.netAmount + getSalesQuotationItemNetAmount(item),
     }),
     {
@@ -193,9 +194,19 @@ export function getSalesQuotationTotals(record: Pick<SalesQuotationRecord, "item
       vatAmount: 0,
       ewtAmount: 0,
       discountAmount: 0,
+      netOfVatAmount: 0,
       netAmount: 0,
     },
   );
+
+  return {
+    grossAmount: roundSalesQuotationMoney(totals.grossAmount),
+    vatAmount: roundSalesQuotationMoney(totals.vatAmount),
+    ewtAmount: roundSalesQuotationMoney(totals.ewtAmount),
+    discountAmount: roundSalesQuotationMoney(totals.discountAmount),
+    netOfVatAmount: roundSalesQuotationMoney(totals.netOfVatAmount),
+    netAmount: roundSalesQuotationMoney(totals.netAmount),
+  };
 }
 
 export function formatSalesQuotationCurrency(amount: number) {
@@ -213,9 +224,9 @@ export function formatSalesQuotationMoney(amount: number, currency: string) {
 
 function getSalesQuotationCurrencySymbol(currency: string) {
   const symbols: Record<string, string> = {
-    EUR: "â‚¬",
-    JPY: "Â¥",
-    PHP: "â‚±",
+    EUR: "\u20ac",
+    JPY: "\u00a5",
+    PHP: "\u20b1",
     USD: "$",
   };
 
@@ -225,13 +236,13 @@ function getSalesQuotationCurrencySymbol(currency: string) {
 
   switch (currency) {
     case "PHP":
-      return "â‚±";
+      return "\u20b1";
     case "USD":
       return "$";
     case "JPY":
-      return "Â¥";
+      return "\u00a5";
     case "EUR":
-      return "â‚¬";
+      return "\u20ac";
     default:
       return currency ? `${currency} ` : "";
   }
@@ -251,35 +262,22 @@ export function formatSalesQuotationDate(value: string) {
   return `${month}/${day}/${year}`;
 }
 
-export function loadSalesQuotations() {
-  if (typeof window === "undefined") {
-    return salesQuotationSeedRecords;
-  }
-
-  try {
-    const stored = window.localStorage.getItem(SalesQuotationStorageKey);
-
-    if (!stored) {
-      return salesQuotationSeedRecords;
-    }
-
-    const parsed = JSON.parse(stored) as SalesQuotationRecord[];
-
-    const records = Array.isArray(parsed) && parsed.length > 0 ? parsed.map(normalizeSalesQuotationRecord) : salesQuotationSeedRecords;
-
-    return records;
-  } catch {
-    return salesQuotationSeedRecords;
-  }
-}
-
-function normalizeSalesQuotationRecord(record: SalesQuotationRecord): SalesQuotationRecord {
+export function normalizeSalesQuotationRecord(record: SalesQuotationRecord): SalesQuotationRecord {
   return {
     ...record,
     items: record.items.map((item) => {
       const legacyItem = item as SalesQuotationItem & {
         description?: string;
       };
+      const legacyDiscount = Number(legacyItem.discountAmount) || 0;
+      const discountValueType =
+        legacyItem.discountValueType === "Fixed" || legacyItem.discountValueType === "Percentage"
+          ? legacyItem.discountValueType
+          : Number(legacyItem.discountPercent) > 0
+            ? "Percentage"
+            : legacyDiscount > 0
+              ? "Fixed"
+              : "Percentage";
       const normalizedItem: SalesQuotationItem = {
         ...emptySalesQuotationItem,
         ...legacyItem,
@@ -287,36 +285,37 @@ function normalizeSalesQuotationRecord(record: SalesQuotationRecord): SalesQuota
         itemCategory: legacyItem.itemCategory ?? "",
         ewtAmount: Number(legacyItem.ewtAmount) || 0,
         discountAmount: Number(legacyItem.discountAmount) || 0,
+        discountMaintenanceId: legacyItem.discountMaintenanceId ?? "",
+        discountValueType,
+        discountPercent: Number.isFinite(Number(legacyItem.discountPercent)) ? Number(legacyItem.discountPercent) : 0,
         vatable: legacyItem.vatable === "True" ? "True" : "False",
         vatInclusive: legacyItem.vatInclusive === "True" ? "True" : "False",
         vatType: legacyItem.vatType ?? "",
       };
 
-      return {
-        ...normalizedItem,
-        vatAmount: getSalesQuotationItemVatAmount(normalizedItem),
-      };
+      const legacyEwtRate = Number(legacyItem.ewtRate);
+      const ewtRate = Number.isFinite(legacyEwtRate)
+        ? Math.max(legacyEwtRate, 0)
+        : getSalesQuotationItemNetOfVatAmount(normalizedItem) > 0
+          ? (normalizedItem.ewtAmount * 100) / getSalesQuotationItemNetOfVatAmount(normalizedItem)
+          : 0;
+
+      return recalculateSalesQuotationItem({ ...normalizedItem, ewtRate });
     }),
+    vatInclusiveMode: getRecordVatMode(record),
+    attachments: record.attachments ?? [],
   };
 }
 
-export function saveSalesQuotations(records: SalesQuotationRecord[]) {
-  if (typeof window === "undefined") {
-    return;
+function getRecordVatMode(record: SalesQuotationRecord) {
+  if (record.vatInclusiveMode === "VAT Inc" || record.vatInclusiveMode === "VAT Ex") {
+    return record.vatInclusiveMode;
   }
-
-  window.localStorage.setItem(SalesQuotationStorageKey, JSON.stringify(records));
+  return record.items.some((item) => item.vatable === "True" && item.vatInclusive === "True") ? "VAT Inc" : "VAT Ex";
 }
 
-export function createNextTransNo(records: SalesQuotationRecord[]) {
-  const nextNumber =
-    records.reduce((highest, record) => {
-      const numeric = Number.parseInt(record.transNo, 10);
-
-      return Number.isFinite(numeric) ? Math.max(highest, numeric) : highest;
-    }, 291) + 1;
-
-  return nextNumber.toString().padStart(6, "0");
+function roundSalesQuotationMoney(amount: number) {
+  return Math.round((amount + Number.EPSILON) * 100) / 100;
 }
 
 export function createSalesQuotationId(prefix: string) {

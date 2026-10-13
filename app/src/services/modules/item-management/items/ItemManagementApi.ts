@@ -20,8 +20,8 @@ export async function fetchItems(): Promise<ItemRecord[]> {
   return (await itemsControllerFindAllV1()).items.map(mapItem);
 }
 
-export async function createItem(item: ItemRecord): Promise<ItemRecord> {
-  const created = await itemsControllerCreateV1(toPayload(item));
+export async function createItem(item: ItemRecord, branchUnitId?: number): Promise<ItemRecord> {
+  const created = await itemsControllerCreateV1(toPayload(item, branchUnitId));
   if (item.costPrice || item.sellingPrice || item.suggestedPrice || item.taxTreatment) {
     const pricing = await itemsControllerUpsertPricingV1(created.id, toPricingPayload(item));
     return mapItem({
@@ -69,7 +69,7 @@ function toPricingPayload(item: ItemRecord): UpsertItemPricingDto {
   };
 }
 
-function toPayload(item: ItemRecord): CreateItemBasicInfoDto {
+function toPayload(item: ItemRecord, branchUnitId?: number): CreateItemBasicInfoDto {
   return {
     suppliers: item.suppliers.map((row) => ({ supplierId: row.supplier, supplierCode: row.supplierItemCode.trim(), leadTime: row.leadTime.trim(), cost: row.lastCost, isDefault: row.isDefault })),
     code: item.code.trim(), skuCode: item.skuCode.trim(), name: item.name.trim(),
@@ -79,6 +79,7 @@ function toPayload(item: ItemRecord): CreateItemBasicInfoDto {
     brand: item.brand.trim(), model: item.model.trim(),
     externalReferenceCode: item.externalReferenceCode.trim(), description: item.description.trim(),
     tags: item.tags.map((tag) => tag.trim()), status: item.status === ItemActiveStatus ? "ACTIVE" : "INACTIVE",
+    ...(branchUnitId ? { branchUnitId } : {}),
   };
 }
 

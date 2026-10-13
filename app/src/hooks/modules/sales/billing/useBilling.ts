@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useEffect, useDeferredValue, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getCoreRowModel,
@@ -23,18 +23,22 @@ import {
   createBillingFormValuesFromRecord,
 } from "@/app/src/data/modules/sales/billing/BillingData";
 import { useBillingMaintenanceOptions } from "@/app/src/hooks/modules/sales/shared/useBillingMaintenanceOptions";
+import { useTransactionNumberSetupStore } from "@/app/src/hooks/modules/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { BillingStatusFilters } from "@/app/src/constants/modules/sales/billing/BillingConstants";
 import { useAppStore } from "@/app/src/hooks/shared/app/useAppStore";
 import {
   createBilling,
   fetchBilling,
-  fetchBillingNumberSuggestion,
   fetchBillings,
   updateBilling,
   updateBillingStatus,
   type BillingListData,
 } from "@/app/src/services/modules/sales/billing/BillingApi";
 import { BillingQueryKeys } from "@/app/src/services/modules/sales/billing/BillingQueryKeys";
+import {
+  getNextPurchaseTransactionNumberPreview,
+  getPurchaseTransactionNumberSetup,
+} from "@/app/src/services/modules/purchasing/PurchaseTransactionNumbering";
 import { fetchPartyOptions } from "@/app/src/services/modules/party-management/PartyManagementApi";
 import { PartyManagementQueryKeys } from "@/app/src/services/modules/party-management/PartyManagementQueryKeys";
 import type {
@@ -47,14 +51,20 @@ import type {
 } from "@/app/src/types/modules/sales/billing/BillingTypes";
 import type { ItemSupplierRecord } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
 import type { AppAdvancedDropdownOption } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
-import { validateBillingForm, type BillingValidationResult } from "@/app/src/validations/modules/sales/billing/BillingValidation";
+import {
+  validateBillingBeforeCollectionReceipt,
+  validateBillingForm,
+  type BillingValidationResult,
+} from "@/app/src/validations/modules/sales/billing/BillingValidation";
 import type { AmountRangeValue } from "@/app/src/ui/shared/amount-range-picker/AmountRangePicker";
 import type { DateRangeValue } from "@/app/src/ui/shared/date-range-picker/DateRangePicker";
 
 type BillingStoreState = {
   isLoading: boolean;
+  isRefreshing: boolean;
   invoices: BillingRecord[];
   lastSyncedAt: number;
+  refreshRecords: () => void;
   updateInvoiceStatus: (invoice: BillingRecord, status: BillingStatus) => void;
 };
 
@@ -76,11 +86,11 @@ export function useBillingStore<TSelected = BillingStoreState>(selector?: (state
     queryKey: BillingQueryKeys.records(activeCompanyId, activeBranchId),
     retry: false,
   });
-  function refreshRecords() {
+  const refreshRecords = useCallback(() => {
     void queryClient.invalidateQueries({
       queryKey: BillingQueryKeys.all(activeCompanyId, activeBranchId),
     });
-  }
+  }, [activeBranchId, activeCompanyId, queryClient]);
   const statusMutation = useMutation({
     mutationFn: ({ recordId, status }: { recordId: string; status: BillingStatus }) => updateBillingStatus({ recordId, status }),
     onSuccess: (record) => {
@@ -100,6 +110,7 @@ export function useBillingStore<TSelected = BillingStoreState>(selector?: (state
   const state = useMemo<BillingStoreState>(
     () => ({
       isLoading: recordsQuery.isLoading,
+      isRefreshing: recordsQuery.isFetching && !recordsQuery.isLoading,
       invoices:
         recordsQuery.data?.invoices.map((invoice) => ({
           amount: invoice.grossAmount,
@@ -124,9 +135,10 @@ export function useBillingStore<TSelected = BillingStoreState>(selector?: (state
           transactionNo: invoice.transactionNo,
         })) ?? [],
       lastSyncedAt: recordsQuery.dataUpdatedAt,
+      refreshRecords,
       updateInvoiceStatus,
     }),
-    [recordsQuery.data?.invoices, recordsQuery.dataUpdatedAt, recordsQuery.isLoading],
+    [recordsQuery.data?.invoices, recordsQuery.dataUpdatedAt, recordsQuery.isFetching, recordsQuery.isLoading, refreshRecords],
   );
 
   return selector ? selector(state) : (state as TSelected);
@@ -136,6 +148,12 @@ export function useBillingActionForm(mode: BillingActionMode, recordId?: string,
   const queryClient = useQueryClient();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const transactionNumberSetup = useTransactionNumberSetupStore();
+  const billingNumberSetup = useMemo(
+    () => getPurchaseTransactionNumberSetup(transactionNumberSetup.setups, "B", activeBranchId),
+    [activeBranchId, transactionNumberSetup.setups],
+  );
+  const temporaryTransactionNoPreview = getNextPurchaseTransactionNumberPreview(billingNumberSetup);
   const recordQuery = useQuery({
     enabled: mode !== AddMode && Boolean(recordId) && activeCompanyId !== null && activeBranchId !== null,
     initialData: () =>
@@ -158,12 +176,6 @@ export function useBillingActionForm(mode: BillingActionMode, recordId?: string,
         branchUnitId: activeBranchId,
       }),
     queryKey: BillingQueryKeys.detail(activeCompanyId, activeBranchId, recordId ?? "missing"),
-    retry: false,
-  });
-  const numberSuggestionQuery = useQuery({
-    enabled: mode === AddMode && activeCompanyId !== null && activeBranchId !== null,
-    queryFn: () => fetchBillingNumberSuggestion(activeBranchId),
-    queryKey: BillingQueryKeys.numberSuggestion(activeCompanyId, activeBranchId),
     retry: false,
   });
   const customerPartyOptionsQuery = useQuery({
@@ -229,18 +241,15 @@ export function useBillingActionForm(mode: BillingActionMode, recordId?: string,
   }, [recordQuery.data]);
 
   useEffect(() => {
-    if (mode !== AddMode || !numberSuggestionQuery.data?.transactionNo) {
+    if (mode !== AddMode || !temporaryTransactionNoPreview) {
       return;
     }
 
-    const transactionNo = numberSuggestionQuery.data.transactionNo;
-
     setValues((current) => ({
       ...current,
-      invoiceNo: current.invoiceNo.trim() ? current.invoiceNo : transactionNo,
-      transactionNo: current.transactionNo.trim() ? current.transactionNo : transactionNo,
+      transactionNo: temporaryTransactionNoPreview,
     }));
-  }, [mode, numberSuggestionQuery.data?.transactionNo]);
+  }, [mode, temporaryTransactionNoPreview]);
 
   function updateField<Key extends keyof BillingFormValues>(key: Key, value: BillingFormValues[Key]) {
     setErrors({ isValid: true });
@@ -295,8 +304,39 @@ export function useBillingActionForm(mode: BillingActionMode, recordId?: string,
     saveMutation.mutate(values);
   }
 
+  async function saveForWorkflow(): Promise<BillingRecord | undefined> {
+    const validation = validateBillingBeforeCollectionReceipt(values);
+
+    if (!validation.isValid) {
+      setErrors(validation);
+      toast.error(validation.message ?? "Review the Billing details before continuing.");
+      return undefined;
+    }
+
+    setErrors({ isValid: true });
+
+    try {
+      const savedRecord =
+        mode === "edit" && loadedRecord
+          ? await updateBilling({ ...loadedRecord, formValues: values }, requireActiveBranchId(activeBranchId))
+          : await createBilling(values, requireActiveBranchId(activeBranchId));
+      const submittedRecord = await updateBillingStatus({ recordId: savedRecord.id, status: "For Approval" });
+
+      setLoadedRecord(submittedRecord);
+      setValues(createBillingFormValuesFromRecord(submittedRecord));
+      void queryClient.invalidateQueries({ queryKey: BillingQueryKeys.all(activeCompanyId, activeBranchId) });
+      void queryClient.invalidateQueries({ queryKey: BillingQueryKeys.detail(activeCompanyId, activeBranchId, submittedRecord.id) });
+
+      return submittedRecord;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not submit Billing for approval. Please try again.");
+      return undefined;
+    }
+  }
+
   return {
     isRecordMissing: mode !== AddMode && recordQuery.isFetched && !recordQuery.isLoading && !recordQuery.data,
+    saveForWorkflow,
     submitInvoice,
     responsibilityCenterOptions,
     termOptions,
@@ -329,9 +369,7 @@ export function useBillingTable(invoices: BillingRecord[]) {
   const filteredRows = useMemo(
     () =>
       invoices.filter((invoice) => {
-        const searchable = [invoice.transactionNo, invoice.invoiceNo, invoice.customerCode, invoice.customerName, invoice.referenceNo]
-          .join(" ")
-          .toLowerCase();
+        const searchable = [invoice.transactionNo, invoice.customerCode, invoice.customerName, invoice.referenceNo].join(" ").toLowerCase();
 
         return (
           searchable.includes(deferredQuery.toLowerCase()) &&
@@ -364,13 +402,6 @@ export function useBillingTable(invoices: BillingRecord[]) {
         header: "Customer Name",
         sortingFn: "alphanumeric",
         meta: { className: "w-[18rem]" },
-      },
-      {
-        id: "invoiceNo",
-        accessorKey: "invoiceNo",
-        header: "Invoice No.",
-        sortingFn: "alphanumeric",
-        meta: { className: "w-[12rem]" },
       },
       {
         id: "referenceNo",

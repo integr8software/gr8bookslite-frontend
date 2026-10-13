@@ -157,6 +157,8 @@ export const CreateItemBasicInfoDtoStatus = {
 } as const;
 
 export interface CreateItemBasicInfoDto {
+  /** @minimum 1 */
+  branchUnitId?: number;
   /**
      * Replace all supplier rows. Nonempty lists require exactly one default.
      * @maxItems 100
@@ -8638,6 +8640,15 @@ export const CreateAccountsPayableVoucherDtoPayableType = {
   Accrued_Payable: 'Accrued Payable',
 } as const;
 
+export interface AccountsPayableVoucherPaymentScheduleDto {
+  id: string;
+  installmentNo: number;
+  dueDate: string;
+  percentage: number;
+  amount: number;
+  remarks: string;
+}
+
 export interface CreateAccountsPayableVoucherDto {
   /**
      * @maxLength 40
@@ -8657,6 +8668,10 @@ export interface CreateAccountsPayableVoucherDto {
      */
   transactionNo?: string | null;
   documentDate: string;
+  /** @maxLength 120 */
+  supplierInvoiceNo?: string | null;
+  /** Format: date */
+  supplierInvoiceDate?: string | null;
   /**
      * @maxLength 40
      * @nullable
@@ -8707,6 +8722,7 @@ export interface CreateAccountsPayableVoucherDto {
      */
   terms?: string | null;
   dueDate: string;
+  paymentSchedules?: AccountsPayableVoucherPaymentScheduleDto[] | null;
   /**
      * @maxLength 120
      * @nullable
@@ -8768,6 +8784,10 @@ export interface UpdateAccountsPayableVoucherDto {
      */
   transactionNo?: string | null;
   documentDate: string;
+  /** @maxLength 120 */
+  supplierInvoiceNo?: string | null;
+  /** Format: date */
+  supplierInvoiceDate?: string | null;
   /**
      * @maxLength 40
      * @nullable
@@ -8818,6 +8838,7 @@ export interface UpdateAccountsPayableVoucherDto {
      */
   terms?: string | null;
   dueDate: string;
+  paymentSchedules?: AccountsPayableVoucherPaymentScheduleDto[] | null;
   /**
      * @maxLength 120
      * @nullable
@@ -11497,6 +11518,10 @@ export interface BillingResponseDto {
   /** @nullable */
   contactNo?: string | null;
   /** @nullable */
+  responsibilityCenterId?: string | null;
+  /** @nullable */
+  responsibilityCenter?: string | null;
+  /** @nullable */
   businessStyle?: string | null;
   /** @nullable */
   projectCode?: string | null;
@@ -11756,6 +11781,10 @@ export interface CreateBillingDto {
      * @nullable
      */
   contactNo?: string | null;
+  /** @maxLength 40 @nullable */
+  responsibilityCenterId?: string | null;
+  /** @maxLength 150 @nullable */
+  responsibilityCenter?: string | null;
   /**
      * @maxLength 120
      * @nullable
@@ -11884,6 +11913,10 @@ export interface UpdateBillingDto {
      * @nullable
      */
   contactNo?: string | null;
+  /** @maxLength 40 @nullable */
+  responsibilityCenterId?: string | null;
+  /** @maxLength 150 @nullable */
+  responsibilityCenter?: string | null;
   /**
      * @maxLength 120
      * @nullable
@@ -12661,6 +12694,8 @@ export interface CollectionReceiptCopyFromCandidateDto {
   partyCode: string;
   partyName: string;
   currency: string;
+  /** @nullable */
+  responsibilityCenter?: string | null;
   exchangeRate: number;
   amount: number;
   grossAmount: number;
@@ -19369,6 +19404,7 @@ export interface PurchaseRequestEntryResponseDto {
   /** @nullable */
   lotNo?: string | null;
   cost: number;
+  vatInclusive: boolean;
   /** @nullable */
   responsibilityCenterId?: string | null;
   /** @nullable */
@@ -19400,6 +19436,12 @@ export interface PurchaseRequestResponseDto {
   purchaseType: string;
   /** @nullable */
   vendorAddress?: string | null;
+  /** @nullable */
+  deliveryAddress?: string | null;
+  /** @nullable */
+  deliveryLocation?: string | null;
+  partialDelivery: boolean;
+  vatInclusive: boolean;
   /** @nullable */
   projectResponsibilityCenterId?: string | null;
   /** @nullable */
@@ -19456,6 +19498,8 @@ export interface PurchaseRequestContainerResponseDto {
 }
 
 export interface PurchaseRequestItemDto {
+  /** Existing purchase request entry ID, supplied when updating a line. */
+  id?: string;
   /**
      * @maxLength 100
      * @nullable
@@ -19489,6 +19533,7 @@ export interface PurchaseRequestItemDto {
   lotNo?: string | null;
   /** @minimum 0 */
   cost?: number;
+  vatInclusive?: boolean;
   /** @nullable */
   responsibilityCenterId?: string | null;
   /**
@@ -19525,6 +19570,12 @@ export interface CreatePurchaseRequestDto {
      * @nullable
      */
   vendorAddress?: string | null;
+  /** @nullable */
+  deliveryAddress?: string | null;
+  /** @nullable */
+  deliveryLocation?: string | null;
+  partialDelivery?: boolean;
+  vatInclusive?: boolean;
   /** @nullable */
   projectResponsibilityCenterId?: string | null;
   /**
@@ -19590,6 +19641,12 @@ export interface UpdatePurchaseRequestDto {
      * @nullable
      */
   vendorAddress?: string | null;
+  /** @nullable */
+  deliveryAddress?: string | null;
+  /** @nullable */
+  deliveryLocation?: string | null;
+  partialDelivery?: boolean;
+  vatInclusive?: boolean;
   /** @nullable */
   projectResponsibilityCenterId?: string | null;
   /**
@@ -19783,6 +19840,11 @@ export interface PurchaseOrderResponseDto {
   /** @nullable */
   address?: string | null;
   /** @nullable */
+  deliveryAddress?: string | null;
+  /** @nullable */
+  deliveryLocation?: string | null;
+  partialDelivery: boolean;
+  /** @nullable */
   emailAddress?: string | null;
   /** @nullable */
   contactNo?: string | null;
@@ -19798,6 +19860,7 @@ export interface PurchaseOrderResponseDto {
   termId?: string | null;
   /** @nullable */
   termsOfPayment?: string | null;
+  paymentSchedules?: Array<{ [key: string]: unknown }> | null;
   /** @nullable */
   purchaseRequestId?: string | null;
   /** @nullable */
@@ -19936,6 +19999,8 @@ export const CreatePurchaseOrderDtoPurchaseTypeItem = {
 export type CreatePurchaseOrderDtoPaymentSchedulesItem = { [key: string]: unknown };
 
 export interface CreatePurchaseOrderDto {
+  /** Keep the purchase order in Draft status. */
+  saveAsDraft?: boolean;
   /** @minimum 1 */
   branchUnitId?: number;
   /** @maxLength 80 */
@@ -19957,6 +20022,11 @@ export interface CreatePurchaseOrderDto {
      * @nullable
      */
   address?: string | null;
+  /** @maxLength 500 @nullable */
+  deliveryAddress?: string | null;
+  /** @maxLength 255 @nullable */
+  deliveryLocation?: string | null;
+  partialDelivery?: boolean;
   /**
      * @maxLength 255
      * @nullable
@@ -20030,6 +20100,8 @@ export const UpdatePurchaseOrderDtoPurchaseTypeItem = {
 export type UpdatePurchaseOrderDtoPaymentSchedulesItem = { [key: string]: unknown };
 
 export interface UpdatePurchaseOrderDto {
+  /** Keep the purchase order in Draft status. */
+  saveAsDraft?: boolean;
   /** @minimum 1 */
   branchUnitId?: number;
   /** @maxLength 80 */
@@ -20051,6 +20123,11 @@ export interface UpdatePurchaseOrderDto {
      * @nullable
      */
   address?: string | null;
+  /** @maxLength 500 @nullable */
+  deliveryAddress?: string | null;
+  /** @maxLength 255 @nullable */
+  deliveryLocation?: string | null;
+  partialDelivery?: boolean;
   /**
      * @maxLength 255
      * @nullable

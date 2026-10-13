@@ -4,13 +4,21 @@ import {
 } from "@/app/src/constants/modules/sales/sales-quotation/SalesQuotationConstants";
 import {
   formatSalesQuotationCurrency,
-  getSalesQuotationItemAmount,
+  getSalesQuotationItemDiscountAmount,
+  getSalesQuotationItemEwtAmount,
+  getSalesQuotationItemGrossOfVat,
+  getSalesQuotationItemNetOfVatAmount,
   getSalesQuotationItemNetAmount,
   getSalesQuotationItemVatAmount,
 } from "@/app/src/data/modules/sales/sales-quotation/SalesQuotationData";
 import type { SalesQuotationItem } from "@/app/src/types/modules/sales/sales-quotation/SalesQuotationTypes";
+import type { ItemRecord } from "@/app/src/types/modules/item-management/items/ItemManagementTypes";
+import type { Discount } from "@/app/src/types/modules/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
+import type { AppAdvancedDropdownOption } from "@/app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes";
+import { AppAdvancedDropdown } from "@/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown";
 import { MoneyNumberField } from "@/app/src/ui/shared/money/MoneyNumberField";
 import type { ModuleDataEntryColumn } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntry";
+import { ModuleDataEntryReadonlyCell } from "@/app/src/ui/shared/module/module-data-entry/ModuleDataEntryReadonlyCell";
 import { joinClasses } from "@/app/src/ui/shared/module/module-table/utils";
 
 const AmountColumnKind = "amount";
@@ -22,7 +30,7 @@ type SalesQuotationEntryColumnKind = typeof AmountColumnKind | typeof DateColumn
 
 type SalesQuotationEntryColumnConfig = {
   header: string;
-  id: keyof SalesQuotationItem | "grossAmount" | "netAmount";
+  id: keyof SalesQuotationItem | "grossAmount" | "netOfVatAmount" | "netAmount";
   kind: SalesQuotationEntryColumnKind;
   options?: readonly string[];
   width: number;
@@ -34,6 +42,8 @@ type SalesQuotationEntryUpdater = (rowId: string, updates: Partial<SalesQuotatio
 export function createSalesQuotationLineColumns(
   isReadonly: boolean,
   onUpdateEntry: SalesQuotationEntryUpdater,
+  itemOptions: ItemRecord[] = [],
+  discountOptions: Discount[] = [],
 ): ModuleDataEntryColumn<SalesQuotationItem>[] {
   return SalesQuotationEntryColumnConfigs.map((column) => ({
     header: column.header,
@@ -46,6 +56,8 @@ export function createSalesQuotationLineColumns(
         fieldId={context.fieldId}
         fieldName={context.fieldName}
         isReadonly={isReadonly}
+        discountOptions={discountOptions}
+        itemOptions={itemOptions}
         row={row}
         onUpdateEntry={onUpdateEntry}
       />
@@ -58,6 +70,8 @@ function SalesQuotationEntryCell({
   fieldId,
   fieldName,
   isReadonly,
+  discountOptions,
+  itemOptions,
   onUpdateEntry,
   row,
 }: {
@@ -65,34 +79,138 @@ function SalesQuotationEntryCell({
   fieldId: string;
   fieldName: string;
   isReadonly: boolean;
+  discountOptions: Discount[];
+  itemOptions: ItemRecord[];
   onUpdateEntry: SalesQuotationEntryUpdater;
   row: SalesQuotationItem;
 }) {
   if (column.id === "grossAmount") {
-    return (
-      <div className={entryCellDisplayClassName("text-right tabular-nums")}>
-        {formatSalesQuotationCurrency(getSalesQuotationItemAmount(row))}
-      </div>
-    );
+    return <ModuleDataEntryReadonlyCell align="right" value={formatSalesQuotationCurrency(getSalesQuotationItemGrossOfVat(row))} />;
+  }
+
+  if (column.id === "netOfVatAmount") {
+    return <ModuleDataEntryReadonlyCell align="right" value={formatSalesQuotationCurrency(getSalesQuotationItemNetOfVatAmount(row))} />;
   }
 
   if (column.id === "netAmount") {
-    return (
-      <div className={entryCellDisplayClassName("justify-end tabular-nums")}>
-        {formatSalesQuotationCurrency(getSalesQuotationItemNetAmount(row))}
-      </div>
-    );
+    return <ModuleDataEntryReadonlyCell align="right" value={formatSalesQuotationCurrency(getSalesQuotationItemNetAmount(row))} />;
   }
 
   if (column.id === "vatAmount") {
+    return <ModuleDataEntryReadonlyCell align="right" value={formatSalesQuotationCurrency(getSalesQuotationItemVatAmount(row))} />;
+  }
+
+  if (column.id === "ewtAmount") {
+    return <ModuleDataEntryReadonlyCell align="right" value={formatSalesQuotationCurrency(getSalesQuotationItemEwtAmount(row))} />;
+  }
+
+  if (column.id === "discountAmount") {
+    return <ModuleDataEntryReadonlyCell align="right" value={formatSalesQuotationCurrency(getSalesQuotationItemDiscountAmount(row))} />;
+  }
+
+  if (column.id === "discountMaintenanceId") {
+    const options: AppAdvancedDropdownOption[] = discountOptions.map((discount) => ({
+      label: `${discount.name} · ${discount.discountType === "Percentage" ? `${discount.amount}%` : formatSalesQuotationCurrency(discount.amount)}`,
+      name: discount.name,
+      selectedDetails: discount.discountType === "Percentage" ? `${discount.amount}%` : formatSalesQuotationCurrency(discount.amount),
+      value: discount.id,
+    }));
+    const selectedId = row.discountMaintenanceId ?? "";
+
+    if (selectedId && !options.some((option) => option.value === selectedId)) {
+      options.unshift({ label: `Discount ${selectedId}`, name: `Discount ${selectedId}`, value: selectedId });
+    }
+
     return (
-      <div className={entryCellDisplayClassName("justify-end tabular-nums")}>
-        {formatSalesQuotationCurrency(getSalesQuotationItemVatAmount(row))}
-      </div>
+      <AppAdvancedDropdown
+        id={fieldId}
+        name={fieldName}
+        value={selectedId}
+        readOnly={isReadonly}
+        options={options}
+        placeholder="Select discount"
+        searchPlaceholder="Search sales discounts"
+        className={entryDropdownClassName()}
+        onChange={(nextValue) => {
+          const discount = discountOptions.find((option) => option.id === String(nextValue));
+          onUpdateEntry(
+            row.id,
+            discount
+              ? {
+                  discountMaintenanceId: discount.id,
+                  discountValueType: discount.discountType,
+                  discountPercent: discount.discountType === "Percentage" ? discount.amount : 0,
+                  discountAmount: discount.discountType === "Fixed" ? discount.amount : 0,
+                }
+              : { discountMaintenanceId: "", discountValueType: "Percentage", discountPercent: 0, discountAmount: 0 },
+          );
+        }}
+      />
+    );
+  }
+
+  if (column.id === "discountValueType") {
+    return (
+      <select
+        id={fieldId}
+        name={fieldName}
+        value={row.discountValueType ?? "Percentage"}
+        disabled={isReadonly}
+        onChange={(event) =>
+          onUpdateEntry(row.id, {
+            discountMaintenanceId: "",
+            discountValueType: event.target.value as SalesQuotationItem["discountValueType"],
+            discountPercent: 0,
+            discountAmount: 0,
+          })
+        }
+        className={entryCellControlClassName()}
+      >
+        <option value="Percentage">Percentage</option>
+        <option value="Fixed">Fixed amount</option>
+      </select>
     );
   }
 
   const value = String(row[column.id] ?? "");
+
+  if (column.id === "itemName") {
+    const selectedItem = itemOptions.find(
+      (item) =>
+        item.id === row.itemId || item.code === row.itemCode || item.name.trim().toLowerCase() === row.itemName.trim().toLowerCase(),
+    );
+    const options: AppAdvancedDropdownOption[] = itemOptions.map((item) => ({
+      label: `${item.code} · ${item.name}`,
+      name: item.name,
+      value: item.id,
+    }));
+    const selectedValue = selectedItem?.id ?? value;
+
+    if (value && !options.some((option) => option.value === selectedValue)) {
+      options.unshift({ label: value, name: value, value: selectedValue });
+    }
+
+    return (
+      <AppAdvancedDropdown
+        id={fieldId}
+        name={fieldName}
+        value={selectedValue}
+        readOnly={isReadonly}
+        options={options}
+        placeholder="Select item"
+        searchPlaceholder="Search item code or name"
+        className={entryDropdownClassName()}
+        onChange={(nextValue) => {
+          const item = itemOptions.find((option) => option.id === String(nextValue));
+          onUpdateEntry(row.id, item ? getSalesQuotationItemUpdates(item) : clearSalesQuotationItemSelection());
+        }}
+      />
+    );
+  }
+
+  if (["itemCode", "barcode", "itemCategory"].includes(column.id)) {
+    return <ModuleDataEntryReadonlyCell value={value} />;
+  }
 
   if (column.kind === SelectColumnKind) {
     return (
@@ -114,6 +232,27 @@ function SalesQuotationEntryCell({
   }
 
   if (column.kind === AmountColumnKind) {
+    if (column.id === "discountPercent") {
+      const isFixedDiscount = row.discountValueType === "Fixed";
+      return (
+        <MoneyNumberField
+          id={fieldId}
+          name={fieldName}
+          value={String(isFixedDiscount ? row.discountAmount : (row.discountPercent ?? 0))}
+          readOnly={isReadonly}
+          onValueChange={(nextValue) =>
+            onUpdateEntry(row.id, {
+              discountMaintenanceId: "",
+              ...(isFixedDiscount
+                ? { discountAmount: Number(nextValue) || 0 }
+                : { discountPercent: Number(nextValue) || 0 }),
+            })
+          }
+          className={entryCellControlClassName("text-right tabular-nums")}
+          aria-label={isFixedDiscount ? "Discount amount" : "Discount percentage"}
+        />
+      );
+    }
     return (
       <MoneyNumberField
         id={fieldId}
@@ -146,24 +285,67 @@ function entryCellControlClassName(extraClassName?: string) {
   );
 }
 
-function entryCellDisplayClassName(extraClassName?: string) {
-  return joinClasses("flex h-10 w-full items-center px-3 text-sm font-semibold text-darknavy", extraClassName);
+function entryDropdownClassName() {
+  return "[&_.app-advanced-dropdown-control]:h-10 [&_.app-advanced-dropdown-control]:rounded-none [&_.app-advanced-dropdown-control]:border-0 [&_.app-advanced-dropdown-control]:bg-transparent [&_.app-advanced-dropdown-control]:px-3 [&_.app-advanced-dropdown-control]:shadow-none [&_.app-advanced-dropdown-control]:focus:ring-2 [&_.app-advanced-dropdown-control]:focus:ring-inset [&_.app-advanced-dropdown-control]:focus:ring-skyblue/35";
+}
+
+function getSalesQuotationItemUpdates(item: ItemRecord): Partial<SalesQuotationItem> {
+  return {
+    itemId: item.id,
+    itemCode: item.code,
+    barcode: item.barcode,
+    itemName: item.name,
+    itemCategory: item.category,
+    uom: item.uom || "PC",
+    itemPrice: item.sellingPrice,
+    vatable: isSalesQuotationItemVatable(item.taxTreatment) ? "True" : "False",
+    vatInclusive: isSalesQuotationItemVatInclusive(item.taxTreatment) ? "True" : "False",
+    responsibilityCenter: item.responsibilityCenter,
+  };
+}
+
+function isSalesQuotationItemVatable(taxTreatment: string) {
+  const normalized = taxTreatment.trim().toLowerCase();
+  if (!normalized) return false;
+  return !normalized.includes("non-vat") && !normalized.includes("exempt") && !normalized.includes("zero rated") && !normalized.includes("zero-rated");
+}
+
+function isSalesQuotationItemVatInclusive(taxTreatment: string) {
+  return taxTreatment.trim().toLowerCase().includes("inclusive");
+}
+
+function clearSalesQuotationItemSelection(): Partial<SalesQuotationItem> {
+  return {
+    itemId: "",
+    itemCode: "",
+    barcode: "",
+    itemName: "",
+    itemCategory: "",
+    uom: "PC",
+    itemPrice: 0,
+    responsibilityCenter: "",
+  };
 }
 
 const SalesQuotationEntryColumnConfigs = [
-  column("Item Code", "itemCode", TextColumnKind, 130, "w-[8rem]"),
+  column("Item Code", "itemCode", TextColumnKind, 120, "w-[7.5rem]"),
   column("Barcode", "barcode", TextColumnKind, 130, "w-[8rem]"),
-  column("Item Name", "itemName", TextColumnKind, 180, "w-[11.25rem]"),
+  column("Item Name", "itemName", TextColumnKind, 160, "w-[10rem]"),
   column("Item Category", "itemCategory", TextColumnKind, 180, "w-[11.25rem]"),
   column("UOM", "uom", SelectColumnKind, 130, "w-[8rem]", SalesQuotationUomOptions),
-  column("Qty", "quantity", AmountColumnKind, 120, "w-[7.5rem]"),
-  column("Item Price", "itemPrice", AmountColumnKind, 130, "w-[8rem]"),
+  column("Qty", "quantity", AmountColumnKind, 90, "w-[5.75rem]"),
+  column("Item Price", "itemPrice", AmountColumnKind, 110, "w-[7rem]"),
   column("Gross Amount", "grossAmount", AmountColumnKind, 150, "w-[9.5rem]"),
-  column("VAT Amount", "vatAmount", AmountColumnKind, 140, "w-[8.75rem]"),
-  column("EWT", "ewtAmount", AmountColumnKind, 140, "w-[8.75rem]"),
-  column("Discount", "discountAmount", AmountColumnKind, 150, "w-[9.5rem]"),
-  column("Net Amount", "netAmount", AmountColumnKind, 150, "w-[9.5rem]"),
-  column("VATable", "vatable", SelectColumnKind, 120, "w-[7.5rem]", SalesQuotationBooleanOptions),
+  column("VAT Amount", "vatAmount", AmountColumnKind, 110, "w-[7rem]"),
+  column("EWT Rate (%)", "ewtRate", AmountColumnKind, 130, "w-[8.125rem]"),
+  column("EWT Amount", "ewtAmount", AmountColumnKind, 130, "w-[8.125rem]"),
+  column("Discount Maintenance", "discountMaintenanceId", TextColumnKind, 190, "w-[12rem]"),
+  column("Discount Type", "discountValueType", SelectColumnKind, 125, "w-[8rem]"),
+  column("Discount % / Amount", "discountPercent", AmountColumnKind, 135, "w-[8.5rem]"),
+  column("Discount Amount", "discountAmount", AmountColumnKind, 115, "w-[7.25rem]"),
+  column("Net of VAT", "netOfVatAmount", AmountColumnKind, 110, "w-[7rem]"),
+  column("Net Amount", "netAmount", AmountColumnKind, 110, "w-[7rem]"),
+  column("VATable", "vatable", SelectColumnKind, 100, "w-[6.25rem]", SalesQuotationBooleanOptions),
   column("VAT Inc.", "vatInclusive", SelectColumnKind, 120, "w-[7.5rem]", SalesQuotationBooleanOptions),
   column("VAT Type", "vatType", TextColumnKind, 170, "w-[10.5rem]"),
   column("Res. Center", "responsibilityCenter", TextColumnKind, 190, "w-[12rem]"),
@@ -171,7 +353,7 @@ const SalesQuotationEntryColumnConfigs = [
 
 function column(
   header: string,
-  id: keyof SalesQuotationItem | "grossAmount" | "netAmount",
+  id: keyof SalesQuotationItem | "grossAmount" | "netOfVatAmount" | "netAmount",
   kind: SalesQuotationEntryColumnKind,
   width: number,
   widthClassName: string,

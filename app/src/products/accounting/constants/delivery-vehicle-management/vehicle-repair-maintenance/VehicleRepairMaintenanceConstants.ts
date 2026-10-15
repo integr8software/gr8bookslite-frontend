@@ -1,0 +1,132 @@
+import { MODULE_ROUTE_MAP } from "@/app/src/products/accounting/data/navigation/ModuleCatalogData";
+import type { DeliveryVehicleModuleConfig } from "@/app/src/products/accounting/types/delivery-vehicle-management/DeliveryVehicleModuleTypes";
+
+export const VehicleRepairMaintenanceHref = MODULE_ROUTE_MAP.DVMR;
+export const VehicleRepairMaintenanceTablePaginationStorageKey =
+  "delivery-vehicle-management:vehicle-repair-maintenance";
+
+export const VehicleRepairMaintenanceConfig: DeliveryVehicleModuleConfig = {
+  key: "vehicle-repair-maintenance",
+  title: "Vehicle Repair and Maintenance",
+  description: "Plan preventive service and control corrective work through release.",
+  formDescription:
+    "Create one work order for a vehicle, then update the status as the job moves from scheduling to release.",
+  primaryAction: "Create Work Order",
+  noun: "work order",
+  searchPlaceholder: "Search work order, vehicle, type, or provider",
+  statuses: [
+    "Draft",
+    "Scheduled",
+    "In Progress",
+    "Waiting for Parts",
+    "Completed",
+    "Released",
+    "Cancelled",
+  ],
+  fields: [
+    {
+      key: "workOrderNo",
+      label: "Work Order No.",
+      placeholder: "Example: WO-2607-0048",
+      required: true,
+    },
+    {
+      key: "workOrderDate",
+      label: "Work Order Date",
+      required: true,
+      type: "date",
+    },
+    {
+      key: "vehicle",
+      label: "Vehicle",
+      placeholder: "Select vehicle",
+      required: true,
+      type: "select",
+      options: [
+        "FLEET-014 - Isuzu N-Series",
+        "FLEET-021 - Toyota HiAce",
+        "FLEET-032 - Hino 500",
+        "FLEET-044 - Mitsubishi L300",
+        "FLEET-057 - Yamaha Mio Gear",
+        "FLEET-063 - Hyundai H-100",
+        "FLEET-071 - Foton Tornado",
+        "FLEET-082 - Suzuki Carry",
+      ],
+    },
+    {
+      key: "maintenanceType",
+      label: "Work type",
+      placeholder: "Select work type",
+      required: true,
+      type: "select",
+      options: [
+        "Preventive",
+        "Corrective",
+        "Emergency",
+        "Inspection Repair",
+        "Tire",
+        "Battery",
+        "Brake System",
+        "Engine",
+        "Electrical",
+        "Air Conditioning",
+        "Cooling System",
+        "Suspension",
+        "Body Repair",
+        "Calibration",
+        "Road Test",
+        "Oil Change",
+        "Safety Inspection",
+        "Registration/Compliance",
+      ],
+    },
+    {
+      key: "priority",
+      label: "Priority",
+      placeholder: "Select priority",
+      required: true,
+      type: "select",
+      options: ["Low", "Normal", "High", "Critical"],
+    },
+    {
+      key: "schedule",
+      label: "Schedule",
+      required: true,
+      type: "date",
+    },
+    {
+      key: "serviceProvider",
+      label: "Service provider or mechanic",
+      placeholder: "Example: Prime Fleet Services",
+    },
+    {
+      key: "description",
+      label: "Remarks",
+      maxLength: 500,
+      placeholder: "Example: Replace front brake pads and inspect hydraulic lines before release.",
+      required: true,
+      type: "textarea",
+    },
+    {
+      key: "estimatedCost",
+      label: "Cost",
+      placeholder: "0.00",
+      type: "number",
+    },
+  ],
+  tableFieldKeys: [
+    "workOrderNo",
+    "workOrderDate",
+    "vehicle",
+    "maintenanceType",
+    "priority",
+    "serviceProvider",
+    "description",
+    "estimatedCost",
+    "schedule",
+  ],
+  insightLabel: "Vehicle blocking",
+  insightStatuses: ["In Progress", "Waiting for Parts"],
+  operationalNote:
+    "Inspection findings can become maintenance requests or repair work orders before release.",
+};

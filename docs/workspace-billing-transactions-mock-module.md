@@ -26,20 +26,20 @@ The page uses shared module tabs:
 
 Types:
 
-- `app/src/types/workspace/billing-and-transactions/WorkspaceBillingTransactionsTypes.ts`
+- `app/src/platform/workspace/types/billing-and-transactions/WorkspaceBillingTransactionsTypes.ts`
 
 Mock data and query helpers:
 
-- `app/src/data/workspace/billing-and-transactions/WorkspaceBillingTransactionsData.ts`
+- `app/src/platform/workspace/data/billing-and-transactions/WorkspaceBillingTransactionsData.ts`
 
 Mock service boundary:
 
-- `app/src/services/workspace/billing-and-transactions/WorkspaceBillingTransactionsApi.ts`
-- `app/src/services/workspace/billing-and-transactions/WorkspaceBillingTransactionsQueryKeys.ts`
+- `app/src/platform/workspace/services/billing-and-transactions/WorkspaceBillingTransactionsApi.ts`
+- `app/src/platform/workspace/services/billing-and-transactions/WorkspaceBillingTransactionsQueryKeys.ts`
 
 Page hook:
 
-- `app/src/hooks/workspace/billing-and-transactions/useWorkspaceBillingTransactionsPage.ts`
+- `app/src/platform/workspace/hooks/billing-and-transactions/useWorkspaceBillingTransactionsPage.ts`
 
 UI:
 

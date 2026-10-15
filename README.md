@@ -49,10 +49,10 @@ For the company billing page, the frontend only uses the PayMongo public key to 
 Shared frontend foundation now includes:
 
 ```txt
-app/src/services/shared/ApiClient.ts
-app/src/services/shared/QueryClient.ts
-app/src/hooks/shared/useAppStore.ts
-app/src/ui/shared/AppProviders.tsx
+app/src/shared/services/ApiClient.ts
+app/src/shared/services/QueryClient.ts
+app/src/shared/hooks/useAppStore.ts
+app/src/shared/ui/AppProviders.tsx
 ```
 
 What each one is for:

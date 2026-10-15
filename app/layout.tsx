@@ -1,10 +1,10 @@
 import { cookies } from "next/headers";
-import { AppToaster } from "@/app/src/ui/shared/app/AppToaster";
-import { AppProviders } from "@/app/src/ui/shared/app/AppProviders";
-import { InitialAppTheme } from "@/app/src/ui/shared/app/InitialAppTheme";
-import { AppMetadata } from "@/app/src/constants/shared/app/AppMetadata";
-import { AccountThemeCookieName } from "@/app/src/constants/shared/account/AccountThemeRoutes";
-import type { AccountTheme } from "@/app/src/types/shared/account/AccountTypes";
+import { AppToaster } from "@/app/src/platform/app-shell/ui/AppToaster";
+import { AppProviders } from "@/app/src/platform/app-shell/ui/AppProviders";
+import { InitialAppTheme } from "@/app/src/platform/app-shell/ui/InitialAppTheme";
+import { AppMetadata } from "@/app/src/shared/constants/app/AppMetadata";
+import { AccountThemeCookieName } from "@/app/src/platform/account/constants/AccountThemeRoutes";
+import type { AccountTheme } from "@/app/src/platform/account/types/AccountTypes";
 import "./globals.css";
 
 export const metadata = AppMetadata;

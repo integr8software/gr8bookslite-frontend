@@ -1,4 +1,4 @@
-import type { MultiCurrencyFetchedRate } from "@/app/src/types/modules/system-administration/multi-currency-setup/MultiCurrencySetupTypes";
+import type { MultiCurrencyFetchedRate } from "@/app/src/products/accounting/types/system-administration/multi-currency-setup/MultiCurrencySetupTypes";
 
 export const runtime = "nodejs";
 

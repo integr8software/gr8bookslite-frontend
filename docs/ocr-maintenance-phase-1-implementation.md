@@ -102,10 +102,10 @@ app/src/
 
 ### Modified Files:
 ```txt
-app/src/data/shared/modules/ModuleCatalogData.ts                       # Added OCRM to MODULE_ROUTE_MAP, catalog, helper text
-app/src/data/shared/main-layout/sidebar/UserModuleNavigationAdapter.ts # Ensured OCR Maintenance appears in System Admin sidebar
-app/src/data/shared/main-layout/sidebar/SidebarUtils.ts                # Allowed settings accessKey for admin prototype access
-app/src/hooks/shared/main-layout/useMainLayout.ts                     # Injected OCR Maintenance into availableSearchItems for topbar search
+app/src/shared/data/modules/ModuleCatalogData.ts                       # Added OCRM to MODULE_ROUTE_MAP, catalog, helper text
+app/src/platform/app-shell/data/main-layout/sidebar/UserModuleNavigationAdapter.ts # Ensured OCR Maintenance appears in System Admin sidebar
+app/src/platform/app-shell/data/main-layout/sidebar/SidebarUtils.ts                # Allowed settings accessKey for admin prototype access
+app/src/platform/app-shell/hooks/useMainLayout.ts                     # Injected OCR Maintenance into availableSearchItems for topbar search
 ```
 
 ---
@@ -261,13 +261,13 @@ Implemented with Zod in `OcrMaintenanceValidation.ts`:
 
 ## 12. Shared Components Reused & UI/UX Standards
 
-The OCR Maintenance table and toolbar strictly adhere to Gr8Books Neo shared UI/UX patterns, directly matching the **Responsibility Center** module (`app/src/ui/modules/financial-maintenance/responsibility-center/`):
+The OCR Maintenance table and toolbar strictly adhere to Gr8Books Neo shared UI/UX patterns, directly matching the **Responsibility Center** module (`app/src/products/accounting/ui/financial-maintenance/responsibility-center/`):
 
 - **3-Dot Action Dropdown (`ModuleActionMenu`)**:
-  - Replaced small inline action icon buttons with the standard `ModuleActionMenu` (`app/src/ui/shared/module/ModuleActionMenu.tsx`).
+  - Replaced small inline action icon buttons with the standard `ModuleActionMenu` (`app/src/shared/ui/modules/action-controls/ModuleActionMenu.tsx`).
   - Dropdown options include `View`, `Edit`, and `Deactivate / Activate` with proper iconography, status styling, and permission handling.
 - **Shared Table Status Badge (`ModuleStatusBadge`)**:
-  - Directly reuses `app/src/ui/shared/module/ModuleStatusBadge.tsx` for record status (`Active` / `Inactive`), ensuring exact color and badge geometry parity across Neo.
+  - Directly reuses `app/src/shared/ui/modules/feedback/ModuleStatusBadge.tsx` for record status (`Active` / `Inactive`), ensuring exact color and badge geometry parity across Neo.
 - **Shared Table Toolbar Controls (`ModuleTableToolbar`)**:
   - Arranged in **one single row** on desktop and tablet screens matching Responsibility Center:
     - Flexible Search input (`ModuleTableSearch`) expanding to fill all available width.
@@ -279,19 +279,19 @@ The OCR Maintenance table and toolbar strictly adhere to Gr8Books Neo shared UI/
   - Balanced column spacing between "Module & Document" (`w-[22rem]`) and "Category" (`w-[12rem]`), eliminating unbalanced whitespace gaps.
   - Simplified **OCR Status** (`Enabled` / `Disabled`) and **Review Policy** (`Always Require Review`, `Review Low-Confidence Fields`, `Standard Review`) badges to clean text-only pills without leading icons.
 - **Shared Form Components (`FormField` & `AppSwitch`)**:
-  - Replaced cramped custom form inputs and labels with shared `FormField` (`app/src/ui/shared/field-management/ModuleFormField.tsx`):
+  - Replaced cramped custom form inputs and labels with shared `FormField` (`app/src/shared/ui/field-management/ModuleFormField.tsx`):
     - Full-sized labels (`text-sm font-semibold text-darknavy`) with `ModuleFieldRequiredMark`.
     - Standard input target height (`h-11` with `text-sm text-darknavy` and focus rings).
     - Clear helper text (`text-xs text-darknavy/55`) and error messaging (`text-xs text-coralpink`).
-  - Integrated `AppSwitch` (`app/src/ui/shared/app/AppSwitch.tsx`) for interactive multi-state toggles (OCR Scanning Status, Line Items Extraction, and Configuration Status).
+  - Integrated `AppSwitch` (`app/src/shared/ui/form-controls/AppSwitch.tsx`) for interactive multi-state toggles (OCR Scanning Status, Line Items Extraction, and Configuration Status).
 - **Maximized Form Table & Row Typography**:
   - Field-level extraction matrix upgraded to spacious rows (`px-6 py-4`) with `text-sm font-semibold` field names, visible data type pills, `h-5 w-5` checkboxes, and `w-32` confidence sliders with bold font-mono percentage indicators.
   - Action buttons on form headers and tables upgraded from cramped `text-xs` to standard `text-sm font-semibold` with matching iconography.
 - **Header & Metrics**:
-  - `ModuleHeader` (`app/src/ui/shared/module/ModuleHeader.tsx`)
-  - `ModuleStatisticCards` (`app/src/ui/shared/module/ModuleStatisticCards.tsx`)
+  - `ModuleHeader` (`app/src/shared/ui/modules/screen-elements/ModuleHeader.tsx`)
+  - `ModuleStatisticCards` (`app/src/shared/ui/modules/screen-elements/ModuleStatisticCards.tsx`)
 - **Dialogs & Design Tokens**:
-  - `AppDialog` (`app/src/ui/shared/app/AppDialog.tsx`)
+  - `AppDialog` (`app/src/shared/ui/dialogs/AppDialog.tsx`)
   - Standard Neo Tailwind color tokens (`darknavy`, `skyblue`, `coralpink`, `emerald`, `amber`, `slate`)
 
 ---

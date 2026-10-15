@@ -109,7 +109,7 @@ This is a classification of UI ownership based on route/source organization, not
 | Frontend area | Current location | Observed role | Notes |
 |---|---|---|---|
 | Authentication/account access | `app/(auth)`, `app/(auth-callback)`, `app/api/auth`, `app/src/services/auth` | Platform-facing | Login, registration, OAuth, recovery, cookie/session BFF. |
-| Workspace/company context | workspace routes, `app/src/ui/shared/main-layout`, auth context routes | Platform-facing | Company/branch selection and context switching affect shared shell state. |
+| Workspace/company context | workspace routes, `app/src/shared/ui/main-layout`, auth context routes | Platform-facing | Company/branch selection and context switching affect shared shell state. |
 | Master administration | master routes and system-administration module UI | Platform/admin | Frontend surfaces include module, role, user, and package-related administration. |
 | Subscription/onboarding/billing | onboarding, billing/payment routes, `app/src/services/billing` | Platform-facing | Includes plan/checkout/payment UX; the backend is the persisted authority. |
 | Accounting & Inventory | `(modules)` and `app/src/ui|hooks|services|data/modules` | Accounting-oriented | Largest product surface; backend coverage varies by feature. |
@@ -152,7 +152,7 @@ These checks control presentation and navigation. API access must still be enfor
 
 ## 10. Product, System, and Module Representation
 
-The backend auth/profile contract supplies module/navigation records; the frontend maps backend module codes to route slugs in `app/src/data/shared/modules/ModuleCatalogData.ts`. The adapter translates permissions/action requirements to navigation visibility and includes special handling for legacy keys and selected routes.
+The backend auth/profile contract supplies module/navigation records; the frontend maps backend module codes to route slugs in `app/src/shared/data/modules/ModuleCatalogData.ts`. The adapter translates permissions/action requirements to navigation visibility and includes special handling for legacy keys and selected routes.
 
 Master/admin route surfaces include system/module/navigation and package/plan management experiences. Frontend files indicate those metadata are managed through backend endpoints, but the frontend does not own the definitive product/module catalog. The route map is a local compatibility/catalog layer and therefore a coupling point when backend module codes or product ownership change.
 
@@ -332,7 +332,7 @@ Representative files and directories inspected (not an exhaustive file dump):
 - Root/config: `AGENTS.md`, `README.md`, `package.json`, `next.config.ts`, `tsconfig.json`, `tsconfig.build.json`, `proxy.ts`, `orval.config.ts`, `.env.example`, `env.staging.example`, `ecosystem.config.cjs`, `web.config`.
 - Routes/layout: `app/layout.tsx`, route groups under `app/(auth)`, `app/(auth-callback)`, `app/(landing-page)`, `app/(modules)`, workspace/master/account/onboarding/billing routes, and representative purchasing/dashboard pages.
 - API handlers: `app/api/backend/[...path]/route.ts`, auth login/logout/me/session/context/Google handlers, `app/api/customize-report/render/route.ts`, `app/api/exchange-rates/route.ts`.
-- Shared frontend architecture: `app/src/ui/shared/app/AppProviders.tsx`, `app/src/ui/shared/main-layout`, `app/src/hooks/shared/app/useAppStore.ts`, shared auth/API services, `app/src/data/shared/modules/ModuleCatalogData.ts`, `UserModuleNavigationAdapter.ts`.
+- Shared frontend architecture: `app/src/platform/app-shell/ui/AppProviders.tsx`, `app/src/shared/ui/main-layout`, `app/src/platform/app-shell/hooks/app/useAppStore.ts`, shared auth/API services, `app/src/shared/data/modules/ModuleCatalogData.ts`, `UserModuleNavigationAdapter.ts`.
 - Domain examples: purchasing request/order UI/hooks/services/validation; billing/onboarding services; bank reconciliation service/data; post-dated-check storage; representative inventory local-data adapters; OCR mapper/service areas.
 - Generated API: `app/src/generated/api` representative endpoint, schema, and React Query output.
 - Documentation and automation: selected `docs/*.md`, `.github/workflows/*`.

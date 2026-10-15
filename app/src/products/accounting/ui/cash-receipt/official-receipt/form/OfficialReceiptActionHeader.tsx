@@ -1,0 +1,90 @@
+import Link from "next/link";
+import { ArrowLeft, Edit3, Save, X } from "lucide-react";
+import {
+  OfficialReceiptCopyFromRecords,
+  OfficialReceiptCopySources,
+} from "@/app/src/products/accounting/data/cash-receipt/official-receipt/OfficialReceiptData";
+import type {
+  OfficialReceiptActionMode,
+  OfficialReceiptCopyFromRecord,
+  OfficialReceiptFormValues,
+} from "@/app/src/products/accounting/types/cash-receipt/official-receipt/OfficialReceiptTypes";
+import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/shared/ui/modules/screen-elements/ModuleHeader";
+import { ReportPreviewAction } from "@/app/src/shared/ui/reports/ReportPreview";
+import { TransactionCopyFromDropdown } from "@/app/src/products/accounting/ui/transactions/copy-from/TransactionCopyFromDropdown";
+
+type OfficialReceiptActionHeaderProps = {
+  baseHref: string;
+  copyFromRecords?: OfficialReceiptCopyFromRecord[];
+  copyFromSources?: string[];
+  mode: OfficialReceiptActionMode;
+  recordId?: string;
+  receiptLabel?: string;
+  values: OfficialReceiptFormValues;
+  onCopyFrom: (recordIds: string[]) => void;
+  onPreview: () => void;
+  onSubmit: () => void;
+};
+
+export function OfficialReceiptActionHeader({
+  baseHref,
+  copyFromRecords = OfficialReceiptCopyFromRecords,
+  copyFromSources = OfficialReceiptCopySources,
+  mode,
+  onCopyFrom,
+  onPreview,
+  onSubmit,
+  recordId,
+  receiptLabel = "Official Receipt",
+  values,
+}: OfficialReceiptActionHeaderProps) {
+  const title =
+    mode === "view"
+      ? `View ${receiptLabel} | ${values.receiptNo}`
+      : mode === "edit"
+        ? `Edit ${receiptLabel} | ${values.receiptNo}`
+        : `Add ${receiptLabel}`;
+
+  return (
+    <ModuleHeader
+      variant="panel"
+      titleAs="h1"
+      eyebrow={values.referenceNo || receiptLabel}
+      title={title}
+      description={
+        mode === "view"
+          ? "Review receipt details, payment information, and accounting entries."
+          : "Complete the receipt header and accounting entries on one page before saving."
+      }
+      actionsClassName="items-center gap-1"
+      actions={
+        <>
+          <Link href={baseHref} className={moduleHeaderActionClassNames.secondary}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back
+          </Link>
+          <ReportPreviewAction onPreview={onPreview} />
+          {mode === "view" && recordId && values.status === "Draft" ? (
+            <Link href={`${baseHref}/edit/${recordId}`} className={moduleHeaderActionClassNames.primary}>
+              <Edit3 className="h-4 w-4" aria-hidden="true" />
+              Edit
+            </Link>
+          ) : null}
+          {mode === "view" ? null : (
+            <>
+              <Link href={baseHref} className={moduleHeaderActionClassNames.secondary}>
+                <X className="h-4 w-4" aria-hidden="true" />
+                Cancel
+              </Link>
+              <TransactionCopyFromDropdown records={copyFromRecords} sources={copyFromSources} onApply={onCopyFrom} />
+              <button type="button" onClick={onSubmit} className={moduleHeaderActionClassNames.primary}>
+                <Save className="h-4 w-4" aria-hidden="true" />
+                Save
+              </button>
+            </>
+          )}
+        </>
+      }
+    />
+  );
+}

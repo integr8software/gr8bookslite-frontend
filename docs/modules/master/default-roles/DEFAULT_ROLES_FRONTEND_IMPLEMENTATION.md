@@ -64,20 +64,20 @@ Redirect back to Default Roles List (/master/default-roles)
 
 | File | Type | Description |
 |---|---|---|
-| `app/src/ui/master/default-roles/MasterDefaultRoleListPage.tsx` | Page UI | Header, metric summary cards, and table container. |
-| `app/src/ui/master/default-roles/MasterDefaultRoleTable.tsx` | Table UI | TanStack table integration with one-row toolbar (search, system filter, applicability filter, status filter, export, column visibility, reset). |
-| `app/src/ui/master/default-roles/MasterDefaultRoleTableRow.tsx` | Row UI | Table row rendering role name, systems badge/summary, module count badge, single-row applicability badge (iconless), compact company representation, status badge (iconless), and `ModuleActionMenu`. |
-| `app/src/ui/master/default-roles/MasterDefaultRoleFormPage.tsx` | Form UI | 3-section unified form for Create, Edit, and View modes with multi-system selector, form summary, and validation displays. |
-| `app/src/ui/master/default-roles/MasterDefaultRolePermissionsSelector.tsx` | Permission UI | Multi-system module permissions editor with system tabs, module checkboxes, and individual action toggles. |
-| `app/src/ui/master/default-roles/MasterDefaultRoleCompanySelector.tsx` | Selector UI | Searchable multi-select company selector with instant search filtering, checkboxes, selected chips with removal tags, and validation feedback. |
-| `app/src/ui/master/default-roles/MasterDefaultRoleBadges.tsx` | Display UI | Clean status and applicability badges (with background highlighting, iconless), and compact company formatters. |
-| `app/src/hooks/master/default-roles/useMasterDefaultRoleListPage.ts` | Hook | List state, search, multi-system filter logic, table model, summary statistics, and status toggling. |
-| `app/src/hooks/master/default-roles/useMasterDefaultRoleFormPage.ts` | Hook | Form state management, multi-system selection handlers, module reconciliation, validation execution, and prototype storage integration. |
-| `app/src/services/master/default-roles/MasterDefaultRoleService.ts` | Service | Mock storage service reading and writing to browser storage with initial mock data fallback and migration support. |
-| `app/src/validations/master/default-roles/MasterDefaultRoleValidation.ts` | Validation | Validates required role name, at least one system selection, module selection with at least one action, and company selection when applicable. |
-| `app/src/data/master/default-roles/MasterDefaultRoleMockData.ts` | Mock Data | Seed systems, system modules, companies, and 5 initial default roles (including multi-system roles). |
-| `app/src/constants/master/default-roles/MasterDefaultRoleConstants.ts` | Constants | Route paths, permission action definitions, applicability options, and filter constants. |
-| `app/src/types/master/default-roles/MasterDefaultRoleTypes.ts` | Types | TypeScript interfaces for default roles, permissions, form values, and options. |
+| `app/src/platform/master/ui/default-roles/MasterDefaultRoleListPage.tsx` | Page UI | Header, metric summary cards, and table container. |
+| `app/src/platform/master/ui/default-roles/MasterDefaultRoleTable.tsx` | Table UI | TanStack table integration with one-row toolbar (search, system filter, applicability filter, status filter, export, column visibility, reset). |
+| `app/src/platform/master/ui/default-roles/MasterDefaultRoleTableRow.tsx` | Row UI | Table row rendering role name, systems badge/summary, module count badge, single-row applicability badge (iconless), compact company representation, status badge (iconless), and `ModuleActionMenu`. |
+| `app/src/platform/master/ui/default-roles/MasterDefaultRoleFormPage.tsx` | Form UI | 3-section unified form for Create, Edit, and View modes with multi-system selector, form summary, and validation displays. |
+| `app/src/platform/master/ui/default-roles/MasterDefaultRolePermissionsSelector.tsx` | Permission UI | Multi-system module permissions editor with system tabs, module checkboxes, and individual action toggles. |
+| `app/src/platform/master/ui/default-roles/MasterDefaultRoleCompanySelector.tsx` | Selector UI | Searchable multi-select company selector with instant search filtering, checkboxes, selected chips with removal tags, and validation feedback. |
+| `app/src/platform/master/ui/default-roles/MasterDefaultRoleBadges.tsx` | Display UI | Clean status and applicability badges (with background highlighting, iconless), and compact company formatters. |
+| `app/src/platform/master/hooks/default-roles/useMasterDefaultRoleListPage.ts` | Hook | List state, search, multi-system filter logic, table model, summary statistics, and status toggling. |
+| `app/src/platform/master/hooks/default-roles/useMasterDefaultRoleFormPage.ts` | Hook | Form state management, multi-system selection handlers, module reconciliation, validation execution, and prototype storage integration. |
+| `app/src/platform/master/services/default-roles/MasterDefaultRoleService.ts` | Service | Mock storage service reading and writing to browser storage with initial mock data fallback and migration support. |
+| `app/src/platform/master/validations/default-roles/MasterDefaultRoleValidation.ts` | Validation | Validates required role name, at least one system selection, module selection with at least one action, and company selection when applicable. |
+| `app/src/platform/master/data/default-roles/MasterDefaultRoleMockData.ts` | Mock Data | Seed systems, system modules, companies, and 5 initial default roles (including multi-system roles). |
+| `app/src/platform/master/constants/default-roles/MasterDefaultRoleConstants.ts` | Constants | Route paths, permission action definitions, applicability options, and filter constants. |
+| `app/src/platform/master/types/default-roles/MasterDefaultRoleTypes.ts` | Types | TypeScript interfaces for default roles, permissions, form values, and options. |
 
 ---
 
@@ -144,7 +144,7 @@ export type MasterDefaultRoleRecord = {
 
 ## 7. Mock Data Structure
 
-Mock data is stored in `app/src/data/master/default-roles/MasterDefaultRoleMockData.ts`:
+Mock data is stored in `app/src/platform/master/data/default-roles/MasterDefaultRoleMockData.ts`:
 
 - **Systems (`MockMasterSystems`):**
   - `ACCOUNTING` ("Accounting"): 9 modules (Chart of Accounts, Accounts Payable, Accounts Receivable, Cash Management, Bank Reconciliation, General Ledger, Credit & Debit Memo, Fixed Assets, Budget Management).
@@ -261,29 +261,29 @@ Inline validation error messages appear below the affected controls, and a toast
 ## 14. Files Created and Modified
 
 ### Created Files:
-- `app/src/types/master/default-roles/MasterDefaultRoleTypes.ts`
-- `app/src/constants/master/default-roles/MasterDefaultRoleConstants.ts`
-- `app/src/data/master/default-roles/MasterDefaultRoleMockData.ts`
-- `app/src/services/master/default-roles/MasterDefaultRoleService.ts`
-- `app/src/validations/master/default-roles/MasterDefaultRoleValidation.ts`
-- `app/src/hooks/master/default-roles/useMasterDefaultRoleListPage.ts`
-- `app/src/hooks/master/default-roles/useMasterDefaultRoleFormPage.ts`
-- `app/src/ui/master/default-roles/MasterDefaultRoleBadges.tsx`
-- `app/src/ui/master/default-roles/MasterDefaultRoleCompanySelector.tsx`
-- `app/src/ui/master/default-roles/MasterDefaultRolePermissionsSelector.tsx`
-- `app/src/ui/master/default-roles/MasterDefaultRoleTableRow.tsx`
-- `app/src/ui/master/default-roles/MasterDefaultRoleTable.tsx`
-- `app/src/ui/master/default-roles/MasterDefaultRoleListPage.tsx`
-- `app/src/ui/master/default-roles/MasterDefaultRoleFormPage.tsx`
-- `app/master/default-roles/page.tsx`
-- `app/master/default-roles/add/page.tsx`
-- `app/master/default-roles/edit/[recordId]/page.tsx`
-- `app/master/default-roles/view/[recordId]/page.tsx`
+- `app/src/platform/master/types/default-roles/MasterDefaultRoleTypes.ts`
+- `app/src/platform/master/constants/default-roles/MasterDefaultRoleConstants.ts`
+- `app/src/platform/master/data/default-roles/MasterDefaultRoleMockData.ts`
+- `app/src/platform/master/services/default-roles/MasterDefaultRoleService.ts`
+- `app/src/platform/master/validations/default-roles/MasterDefaultRoleValidation.ts`
+- `app/src/platform/master/hooks/default-roles/useMasterDefaultRoleListPage.ts`
+- `app/src/platform/master/hooks/default-roles/useMasterDefaultRoleFormPage.ts`
+- `app/src/platform/master/ui/default-roles/MasterDefaultRoleBadges.tsx`
+- `app/src/platform/master/ui/default-roles/MasterDefaultRoleCompanySelector.tsx`
+- `app/src/platform/master/ui/default-roles/MasterDefaultRolePermissionsSelector.tsx`
+- `app/src/platform/master/ui/default-roles/MasterDefaultRoleTableRow.tsx`
+- `app/src/platform/master/ui/default-roles/MasterDefaultRoleTable.tsx`
+- `app/src/platform/master/ui/default-roles/MasterDefaultRoleListPage.tsx`
+- `app/src/platform/master/ui/default-roles/MasterDefaultRoleFormPage.tsx`
+- `app/(platform)/master/default-roles/page.tsx`
+- `app/(platform)/master/default-roles/add/page.tsx`
+- `app/(platform)/master/default-roles/edit/[recordId]/page.tsx`
+- `app/(platform)/master/default-roles/view/[recordId]/page.tsx`
 - `docs/modules/master/default-roles/DEFAULT_ROLES_FRONTEND_IMPLEMENTATION.md`
 
 ### Modified Files:
-- `app/src/data/shared/main-layout/sidebar/SidebarNavigationData.ts` (added "Default Roles" to `MainMasterNavigationSections` with `user` icon)
-- `app/src/hooks/shared/main-layout/useMainLayout.ts` (added `"master-default-roles-section"` to `DefaultExpandedKeys`)
+- `app/src/platform/app-shell/data/main-layout/sidebar/SidebarNavigationData.ts` (added "Default Roles" to `MainMasterNavigationSections` with `user` icon)
+- `app/src/platform/app-shell/hooks/useMainLayout.ts` (added `"master-default-roles-section"` to `DefaultExpandedKeys`)
 
 ---
 
@@ -300,6 +300,6 @@ Inline validation error messages appear below the affected controls, and a toast
   # Exited with code 0 (clean, no trailing whitespace or conflicts)
   ```
 - **Pre-existing Repository Error Documented:**
-  A pre-existing TypeScript issue exists in an unrelated file (`app/src/ui/modules/system-administration/customized-reports/utils/CustomizeReportCodeUtils.ts:1:20 - error TS2307: Cannot find module 'bwip-js/browser'`). Per instructions, this unrelated file was not modified.
+  A pre-existing TypeScript issue exists in an unrelated file (`app/src/products/accounting/ui/system-administration/customized-reports/utils/CustomizeReportCodeUtils.ts:1:20 - error TS2307: Cannot find module 'bwip-js/browser'`). Per instructions, this unrelated file was not modified.
 - **Backend Verification:**
   `gr8bookslite-backend` was completely untouched (no Prisma schema, migrations, controllers, or services changed).

@@ -1,0 +1,84 @@
+"use client";
+
+import { useMemo } from "react";
+import { usePartyLookup } from "@/app/src/products/accounting/hooks/party-management/usePartyLookup";
+import { useResponsibilityCenterLookup } from "@/app/src/products/accounting/hooks/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
+import { useProjectMaintenanceLookup } from "@/app/src/products/accounting/hooks/project-maintenance/useProjectMaintenance";
+import { createProjectCodeLookupOptions } from "@/app/src/products/accounting/data/project-maintenance/ProjectMaintenanceLookupData";
+import type { PettyCashReplenishmentFormValues } from "@/app/src/products/accounting/types/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
+import type { PartyLookupOption } from "@/app/src/products/accounting/types/party-management/PartyLookupTypes";
+
+export type PettyCashReplenishmentLookupValues = Pick<
+  PettyCashReplenishmentFormValues,
+  "partyCode" | "partyName" | "projectCode" | "projectName" | "responsibilityCenter" | "responsibilityCenterCode"
+>;
+
+export function usePettyCashReplenishmentDetailsLookups(
+  values: PettyCashReplenishmentLookupValues,
+  search: string = "",
+) {
+  const trimmedSearch = search.trim();
+  const partyQuery = usePartyLookup(
+    { detail: "complete", search: trimmedSearch || undefined },
+    { staleTime: trimmedSearch ? 0 : undefined },
+  );
+  const projectQuery = useProjectMaintenanceLookup();
+  const responsibilityCenterQuery = useResponsibilityCenterLookup();
+
+  const partyOptions = useMemo<PartyLookupOption[]>(() => {
+    const options = [...(partyQuery.data ?? [])];
+    if (values.partyCode && !options.some((opt) => opt.value === values.partyCode || opt.label === values.partyCode)) {
+      options.unshift({
+        partyId: values.partyCode,
+        partyCode: values.partyCode,
+        partyName: values.partyName || values.partyCode,
+        name: values.partyName || values.partyCode,
+        label: values.partyCode,
+        value: values.partyCode,
+        description: values.partyName,
+      });
+    }
+    return options;
+  }, [partyQuery.data, values.partyCode, values.partyName]);
+
+  const projectOptions = useMemo(
+    () => createProjectCodeLookupOptions({
+      currentProjectCode: values.projectCode,
+      currentProjectName: values.projectName,
+      options: projectQuery.data ?? [],
+    }).map((option) => ({
+      ...option,
+      projectId: (projectQuery.data ?? []).find((project) => (project.projectCode || project.projectName) === option.value)?.projectId,
+    })),
+    [projectQuery.data, values.projectCode, values.projectName],
+  );
+
+  const responsibilityCenterOptions = useMemo(() => {
+    const options = [...(responsibilityCenterQuery.data ?? [])];
+    if (values.responsibilityCenterCode && !options.some((option) => option.code === values.responsibilityCenterCode)) {
+      options.unshift({
+        centerId: values.responsibilityCenterCode,
+        code: values.responsibilityCenterCode,
+        name: values.responsibilityCenter || values.responsibilityCenterCode,
+        label: values.responsibilityCenterCode,
+        value: values.responsibilityCenterCode,
+      });
+    }
+    return options;
+  }, [responsibilityCenterQuery.data, values.responsibilityCenter, values.responsibilityCenterCode]);
+
+  return {
+    handlePartyLookupOpen: () => {
+      void partyQuery.refetch();
+    },
+    isPartyLookupLoading: partyQuery.isLoading,
+    partyOptions,
+    projectOptions,
+    responsibilityCenterOptions,
+    isResponsibilityCenterLookupLoading: responsibilityCenterQuery.isLoading,
+    handleResponsibilityCenterLookupOpen: () => { void responsibilityCenterQuery.refetch(); },
+    isProjectLookupLoading: projectQuery.isLoading,
+    handleProjectLookupOpen: () => { void projectQuery.refetch(); },
+  };
+}
+

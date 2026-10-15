@@ -107,21 +107,21 @@ When **2 or more OCR Documents** are processed simultaneously:
 3. `src/modules/system-administration/ocr-maintenance/ocr-maintenance.service.ts`: Updated `findConfigByModuleCode` to self-seed new default module configs on-demand for existing companies.
 
 ### Frontend (`gr8bookslite-frontend`)
-1. `app/src/constants/modules/system-administration/ocr-maintenance/OcrMaintenanceConstants.ts`: Registered `PR` in `SupportedOcrModules`.
-2. `app/src/types/modules/purchasing/purchase-request/PurchaseRequestTypes.ts`: Added `attachments?: TransactionAttachment[]` to `PurchaseRequestRecord`, and traceability metadata (`sourceDocumentId`, `sourceDocumentName`, `isOcrGenerated`) to `PurchaseRequestItem`.
-3. `app/src/types/modules/purchasing/purchase-order/PurchaseOrderTypes.ts`: Added `attachments?: TransactionAttachment[]` to `PurchaseOrderRecord`, and traceability metadata to `PurchaseOrderItem`.
-4. `app/src/data/modules/purchasing/purchase-request/PurchaseRequestData.ts`: Added `attachments: []` default to `createPurchaseRequestFormValues` and `normalizePurchaseRequestRecordDefaults`.
-5. `app/src/data/modules/purchasing/purchase-order/PurchaseOrderData.ts`: Added `attachments: []` default to `createPurchaseOrderFormValues` and `normalizePurchaseOrderRecordDefaults`.
-6. `app/src/services/ocr/mappers/PurchaseRequestOcrMapper.ts`: Implemented single/multi doc mapping logic, party matching, manual protection, and removal cleanup for PR.
-7. `app/src/services/ocr/mappers/PurchaseRequestOcrMapper.test.ts`: 7 unit tests covering all business requirements.
-8. `app/src/services/ocr/mappers/PurchaseOrderOcrMapper.ts`: Implemented single/multi doc mapping logic, financial recalculation, party matching, and removal cleanup for PO.
-9. `app/src/services/ocr/mappers/PurchaseOrderOcrMapper.test.ts`: 7 unit tests covering all business requirements.
-10. `app/src/ui/modules/purchasing/purchase-request/action/PurchaseRequestFileAttachmentFields.tsx`: Reusable file attachments wrapper component for PR.
-11. `app/src/ui/modules/purchasing/purchase-order/action/PurchaseOrderFileAttachmentFields.tsx`: Reusable file attachments wrapper component for PO.
-12. `app/src/hooks/modules/purchasing/purchase-request/usePurchaseRequestFormPage.ts`: Added `activeTab`, `setActiveTab`, and `applyOcrValues`.
-13. `app/src/hooks/modules/purchasing/purchase-order/usePurchaseOrderFormPage.ts`: Added `activeTab`, `setActiveTab`, and `applyOcrValues`.
-14. `app/src/ui/modules/purchasing/purchase-request/form/PurchaseRequestPage.tsx`: Wired `ModuleTabs` and `PurchaseRequestFileAttachmentFields`.
-15. `app/src/ui/modules/purchasing/purchase-order/form/PurchaseOrderPage.tsx`: Wired `ModuleTabs` and `PurchaseOrderFileAttachmentFields`.
+1. `app/src/products/accounting/constants/system-administration/ocr-maintenance/OcrMaintenanceConstants.ts`: Registered `PR` in `SupportedOcrModules`.
+2. `app/src/products/accounting/types/purchasing/purchase-request/PurchaseRequestTypes.ts`: Added `attachments?: TransactionAttachment[]` to `PurchaseRequestRecord`, and traceability metadata (`sourceDocumentId`, `sourceDocumentName`, `isOcrGenerated`) to `PurchaseRequestItem`.
+3. `app/src/products/accounting/types/purchasing/purchase-order/PurchaseOrderTypes.ts`: Added `attachments?: TransactionAttachment[]` to `PurchaseOrderRecord`, and traceability metadata to `PurchaseOrderItem`.
+4. `app/src/products/accounting/data/purchasing/purchase-request/PurchaseRequestData.ts`: Added `attachments: []` default to `createPurchaseRequestFormValues` and `normalizePurchaseRequestRecordDefaults`.
+5. `app/src/products/accounting/data/purchasing/purchase-order/PurchaseOrderData.ts`: Added `attachments: []` default to `createPurchaseOrderFormValues` and `normalizePurchaseOrderRecordDefaults`.
+6. `app/src/products/accounting/services/ocr/mappers/PurchaseRequestOcrMapper.ts`: Implemented single/multi doc mapping logic, party matching, manual protection, and removal cleanup for PR.
+7. `app/src/products/accounting/services/ocr/mappers/PurchaseRequestOcrMapper.test.ts`: 7 unit tests covering all business requirements.
+8. `app/src/products/accounting/services/ocr/mappers/PurchaseOrderOcrMapper.ts`: Implemented single/multi doc mapping logic, financial recalculation, party matching, and removal cleanup for PO.
+9. `app/src/products/accounting/services/ocr/mappers/PurchaseOrderOcrMapper.test.ts`: 7 unit tests covering all business requirements.
+10. `app/src/products/accounting/ui/purchasing/purchase-request/action/PurchaseRequestFileAttachmentFields.tsx`: Reusable file attachments wrapper component for PR.
+11. `app/src/products/accounting/ui/purchasing/purchase-order/action/PurchaseOrderFileAttachmentFields.tsx`: Reusable file attachments wrapper component for PO.
+12. `app/src/products/accounting/hooks/purchasing/purchase-request/usePurchaseRequestFormPage.ts`: Added `activeTab`, `setActiveTab`, and `applyOcrValues`.
+13. `app/src/products/accounting/hooks/purchasing/purchase-order/usePurchaseOrderFormPage.ts`: Added `activeTab`, `setActiveTab`, and `applyOcrValues`.
+14. `app/src/products/accounting/ui/purchasing/purchase-request/form/PurchaseRequestPage.tsx`: Wired `ModuleTabs` and `PurchaseRequestFileAttachmentFields`.
+15. `app/src/products/accounting/ui/purchasing/purchase-order/form/PurchaseOrderPage.tsx`: Wired `ModuleTabs` and `PurchaseOrderFileAttachmentFields`.
 
 ---
 

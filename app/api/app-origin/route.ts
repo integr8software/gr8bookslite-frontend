@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getConfiguredAppOrigin } from "@/app/src/constants/shared/app/AppUrl";
+import { getConfiguredAppOrigin } from "@/app/src/shared/constants/app/AppUrl";
 
 export const dynamic = "force-dynamic";
 

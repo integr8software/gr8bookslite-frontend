@@ -1,0 +1,686 @@
+"use client";
+
+import { formatPurchaseTypesFromSelection, parsePurchaseTypesToSelection } from "@/app/src/products/accounting/data/party-management/PartyPurchaseTypeData";
+import { isAxiosError } from "axios";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
+import toast from "react-hot-toast";
+import { PurchaseOrderHref } from "@/app/src/products/accounting/constants/purchasing/purchase-order/PurchaseOrderConstants";
+import {
+  getCanvassFormTotal,
+  getSelectedSupplierCost,
+  loadCanvassForms,
+} from "@/app/src/products/accounting/data/purchasing/canvass-form/CanvassFormData";
+import {
+  formatPurchaseRequestCurrency,
+  getPurchaseRequestTotal,
+} from "@/app/src/products/accounting/data/purchasing/purchase-request/PurchaseRequestData";
+import {
+  createBlankPurchaseOrderItem,
+  createPurchaseOrderId,
+  createPurchaseOrderFormValues,
+  createPurchaseOrderRecord,
+  formatPartyAddress,
+  generateDefaultPaymentSchedule,
+  getPurchaseOrderPartyAddress,
+  getPurchaseOrderTotals,
+  hasPartyTaxInformation,
+  recalculatePurchaseOrderItem,
+} from "@/app/src/products/accounting/data/purchasing/purchase-order/PurchaseOrderData";
+import { usePartyManagementStore } from "@/app/src/products/accounting/hooks/party-management/usePartyManagement";
+import { useTermDropdownOptions } from "@/app/src/products/accounting/hooks/financial-maintenance/terms-maintenance/useTermDropdownOptions";
+import { getPartyDisplayName } from "@/app/src/products/accounting/data/party-management/PartyManagementData";
+import { getPartyDefaultEwtCode } from "@/app/src/shared/data/tax/PartyTaxDefaultsData";
+import { getEwtPercentFromCode } from "@/app/src/shared/data/tax/TaxData";
+import { useAlphanumericTaxCodes } from "@/app/src/shared/hooks/tax/useAlphanumericTaxCodeOptions";
+import { usePurchaseOrderStore } from "@/app/src/products/accounting/hooks/purchasing/purchase-order/usePurchaseOrder";
+import { createPurchaseOrder, fetchPurchaseOrder, mapPurchaseOrderResponse, updatePurchaseOrder } from "@/app/src/products/accounting/services/purchasing/purchase-order/PurchaseOrderApi";
+import { PurchaseOrderQueryKeys } from "@/app/src/products/accounting/services/purchasing/purchase-order/PurchaseOrderQueryKeys";
+import { useAppStore } from "@/app/src/platform/app-shell/hooks/app/useAppStore";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuthProfileQuery } from "@/app/src/platform/auth/hooks/useAuthProfileQuery";
+import { useItemManagementStore } from "@/app/src/products/accounting/hooks/item-management/items/useItemManagement";
+import { usePurchaseRequestStore } from "@/app/src/products/accounting/hooks/purchasing/purchase-request/usePurchaseRequest";
+import { createModuleDraftKey, useModuleDraft } from "@/app/src/shared/hooks/module/useModuleDraft";
+import { acquireModuleActionLock } from "@/app/src/shared/hooks/module/ModuleActionLock";
+import type {
+  PurchaseOrderFormErrors,
+  PurchaseOrderAccountingEntry,
+  PurchaseOrderFormMode,
+  PurchaseOrderFormValues,
+  PurchaseOrderItem,
+  PurchaseOrderRecord,
+} from "@/app/src/products/accounting/types/purchasing/purchase-order/PurchaseOrderTypes";
+import type { CanvassFormItem, CanvassFormRecord } from "@/app/src/products/accounting/types/purchasing/canvass-form/CanvassFormTypes";
+import type { PurchaseRequestItem, PurchaseRequestRecord } from "@/app/src/products/accounting/types/purchasing/purchase-request/PurchaseRequestTypes";
+import type { AppCopyFromRecord } from "@/app/src/products/accounting/types/transaction-setup/AppCopyFromTypes";
+import type { ItemRecord } from "@/app/src/products/accounting/types/item-management/items/ItemManagementTypes";
+import { fetchServicesMaintenanceOptions } from "@/app/src/products/accounting/services/financial-maintenance/services-maintenance/ServicesMaintenanceApi";
+import { ServicesMaintenanceQueryKeys } from "@/app/src/products/accounting/services/financial-maintenance/services-maintenance/ServicesMaintenanceQueryKeys";
+import { validatePurchaseOrderForm } from "@/app/src/products/accounting/validations/purchasing/purchase-order/PurchaseOrderValidation";
+import { useTransactionNumberSetupStore } from "@/app/src/products/accounting/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
+import {
+  getNextPurchaseTransactionNumberPreview,
+  getPurchaseTransactionNumberSetup,
+} from "@/app/src/products/accounting/services/purchasing/PurchaseTransactionNumbering";
+
+export function usePurchaseOrderFormPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useParams<{ recordId?: string }>();
+  const searchParams = useSearchParams();
+  const { orders } = usePurchaseOrderStore();
+  const itemDescriptionOptions = useItemManagementStore(selectPurchasableItemOptions);
+  const accessToken = useAppStore((state) => state.accessToken);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const transactionNumberSetup = useTransactionNumberSetupStore();
+  const authProfileQuery = useAuthProfileQuery({ accessToken });
+  const companyId = authProfileQuery.data?.activeCompanyId ?? null;
+  const queryClient = useQueryClient();
+  const { requests: purchaseRequests } = usePurchaseRequestStore();
+  const { records: partyRecords } = usePartyManagementStore();
+  const { terms: termRecords } = useTermDropdownOptions();
+  const taxCodesQuery = useAlphanumericTaxCodes();
+  const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
+  const canvassForms = useMemo(() => loadCanvassForms(), []);
+  const mode = getPurchaseOrderFormMode(pathname);
+  const isReadonly = mode === "view";
+  const listOrder = findPurchaseOrderByRouteId(orders, params.recordId);
+  const detailQuery = useQuery({
+    queryKey: PurchaseOrderQueryKeys.record(params.recordId),
+    queryFn: () => fetchPurchaseOrder(params.recordId as string),
+    enabled: Boolean(params.recordId) && (mode === "edit" || mode === "view") && !listOrder,
+    retry: false,
+  });
+  const existingOrder = listOrder ?? detailQuery.data;
+  const initialValues = useMemo(() => createPurchaseOrderFormValues(existingOrder), [existingOrder]);
+  const [values, setValues] = useState<PurchaseOrderFormValues>(initialValues);
+  const purchaseOrderNumberSetup = useMemo(
+    () => getPurchaseTransactionNumberSetup(transactionNumberSetup.setups, "PO", activeBranchId),
+    [activeBranchId, transactionNumberSetup.setups],
+  );
+  const isTransactionNumberReadonly = mode === "add";
+  const transactionNumberPreview = getNextPurchaseTransactionNumberPreview(purchaseOrderNumberSetup);
+  useEffect(() => {
+    if (mode !== "add" || !isTransactionNumberReadonly || !transactionNumberPreview) return;
+    setValues((current) => ({ ...current, transNo: transactionNumberPreview }));
+  }, [isTransactionNumberReadonly, mode, transactionNumberPreview]);
+  const [errors, setErrors] = useState<PurchaseOrderFormErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
+  const [showPreview, setShowPreview] = useState(searchParams.get("preview") === "1");
+  const sourcePurchaseRequestId = searchParams.get("sourcePurchaseRequestId") ?? "";
+  const autoCopiedPurchaseRequestIdRef = useRef<string | null>(null);
+  const serviceOptionsQuery = useQuery({
+    queryKey: ServicesMaintenanceQueryKeys.options(companyId),
+    queryFn: () => fetchServicesMaintenanceOptions("Purchases"),
+    enabled: Boolean(companyId),
+    retry: false,
+  });
+  const copyFromRecords = useMemo<AppCopyFromRecord[]>(
+    () => {
+      const currentPartyName = values.vceName.trim().toLowerCase();
+      const usedPrNos = new Set<string>();
+      const usedCanvassNos = new Set<string>();
+
+      // Collect PR and Canvass numbers already stated on the Purchase Orders list
+      orders
+        .filter((order) => order.id !== params.recordId && order.status !== "Cancelled")
+        .forEach((order) => {
+          if (order.prNo) {
+            order.prNo.split(/[;,]/).forEach((no) => {
+              const trimmed = no.trim().toLowerCase();
+              if (trimmed) usedPrNos.add(trimmed);
+            });
+          }
+          order.items?.forEach((item) => {
+            if (item.linePrNo?.trim()) usedPrNos.add(item.linePrNo.trim().toLowerCase());
+            if (item.canvassNo?.trim()) usedCanvassNos.add(item.canvassNo.trim().toLowerCase());
+          });
+        });
+
+      // Also collect PR and Canvass numbers from current form entries
+      values.items.forEach((item) => {
+        if (item.linePrNo?.trim()) usedPrNos.add(item.linePrNo.trim().toLowerCase());
+        if (item.canvassNo?.trim()) usedCanvassNos.add(item.canvassNo.trim().toLowerCase());
+      });
+
+      const prRecords: AppCopyFromRecord[] = purchaseRequests
+        .filter((record) => !usedPrNos.has(record.transNo.trim().toLowerCase()))
+        .map((record) => {
+          const isDifferentParty = Boolean(currentPartyName && record.vceName.trim().toLowerCase() !== currentPartyName);
+
+          return {
+            amount: formatPurchaseRequestCurrency(getPurchaseRequestTotal(record)),
+            documentDate: record.prDate,
+            id: record.id,
+            partyName: record.vceName,
+            remarks: record.remarks,
+            source: "Purchase Request",
+            sourceNo: record.transNo,
+            disabled: isDifferentParty,
+            disabledReason: isDifferentParty ? `Different party (${record.vceName})` : "",
+          };
+        });
+
+      const canvassRecords: AppCopyFromRecord[] = canvassForms
+        .filter((record) => !usedCanvassNos.has(record.transNo.trim().toLowerCase()))
+        .map((record) => {
+          const canvassSupplier = getCanvassSelectedSupplierName(record);
+          const isDifferentParty = Boolean(currentPartyName && canvassSupplier.trim().toLowerCase() !== currentPartyName);
+
+          return {
+            amount: String(getCanvassFormTotal(record)),
+            documentDate: record.documentDate,
+            id: record.id,
+            partyName: canvassSupplier,
+            remarks: record.remarks,
+            source: "Canvass",
+            sourceNo: record.transNo,
+            disabled: isDifferentParty,
+            disabledReason: isDifferentParty ? `Different party (${canvassSupplier})` : "",
+          };
+        });
+
+      return [...prRecords, ...canvassRecords];
+    },
+    [canvassForms, orders, params.recordId, purchaseRequests, values.items, values.vceName],
+  );
+  const previewRecord = useMemo(() => createPurchaseOrderRecord(values, params.recordId ?? "preview"), [params.recordId, values]);
+  const draft = useModuleDraft({
+    enabled: !isReadonly && mode !== "add",
+    initialValues,
+    key: createModuleDraftKey({
+      mode,
+      moduleId: "purchasing:purchase-order",
+      recordId: params.recordId,
+    }),
+    restoreOnMount: mode !== "add",
+    setValues,
+    values,
+  });
+
+  useEffect(() => {
+    if (mode === "add" && typeof window !== "undefined") {
+      try {
+        const toRemove: string[] = [];
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const storageKey = window.localStorage.key(i);
+          if (storageKey && storageKey.includes("purchasing:purchase-order") && storageKey.includes("add")) {
+            toRemove.push(storageKey);
+          }
+        }
+        toRemove.forEach((k) => window.localStorage.removeItem(k));
+      } catch {
+        // Ignore localStorage cleanup error
+      }
+    }
+  }, [mode]);
+
+  useEffect(() => {
+    if (existingOrder && (mode === "edit" || mode === "view")) {
+      setValues(createPurchaseOrderFormValues(existingOrder));
+    }
+  }, [existingOrder, mode]);
+
+  useEffect(() => {
+    const linkedPurchaseRequestId =
+      sourcePurchaseRequestId || existingOrder?.purchaseRequestId || values.purchaseRequestId;
+    const linkedPurchaseRequest = purchaseRequests.find((request) => request.id === linkedPurchaseRequestId);
+    if (!linkedPurchaseRequest || linkedPurchaseRequest.status !== "Posted" || /TMP-/i.test(linkedPurchaseRequest.transNo)) {
+      return;
+    }
+
+    const replaceTemporaryPurchaseRequestNumbers = (value: string) =>
+      value
+        .split(/([;,])/g)
+        .map((reference) => (/^\s*PR.*TMP-/i.test(reference) ? reference.replace(/^\s*.*$/, linkedPurchaseRequest.transNo) : reference))
+        .join("");
+
+    setValues((current) => {
+      const nextPrNo = replaceTemporaryPurchaseRequestNumbers(current.prNo);
+      const nextItems = current.items.map((item) => ({
+        ...item,
+        linePrNo: /^PR.*TMP-/i.test(item.linePrNo) ? linkedPurchaseRequest.transNo : item.linePrNo,
+      }));
+      if (nextPrNo === current.prNo && nextItems.every((item, index) => item.linePrNo === current.items[index]?.linePrNo)) {
+        return current;
+      }
+
+      return { ...current, prNo: nextPrNo, items: nextItems };
+    });
+  }, [existingOrder?.purchaseRequestId, mode, purchaseRequests, sourcePurchaseRequestId, values.purchaseRequestId]);
+
+  function updateField<TKey extends keyof PurchaseOrderFormValues>(field: TKey, value: PurchaseOrderFormValues[TKey]) {
+    if (isReadonly || (field === "transNo" && isTransactionNumberReadonly)) return;
+
+    setValues((current) => {
+      if (field === "purchaseType" && value !== current.purchaseType) {
+        return {
+          ...current,
+          purchaseType: String(value),
+          items: current.items.map((item) => {
+            const selectedTypes = parsePurchaseTypesToSelection(String(value));
+            if (item.serviceMaintenanceId ? selectedTypes.includes("Services") : selectedTypes.some((type) => type === "Goods" || type === "Assets")) return item;
+            return ({
+            ...item,
+            itemId: "",
+            serviceMaintenanceId: "",
+            itemCode: "",
+            barcode: "",
+            itemName: "",
+            uom: "",
+          }); }),
+        };
+      }
+
+      return { ...current, [field]: value };
+    });
+    setErrors((current) => ({
+      ...current,
+      [field]: undefined,
+      ...(field === "purchaseType" ? { items: undefined } : {}),
+    }));
+  }
+
+  function updateItems(items: PurchaseOrderItem[]) {
+    if (isReadonly) return;
+
+    setValues((current) => ({ ...current, items }));
+    setErrors((current) => ({ ...current, items: undefined }));
+  }
+
+  function updateAccountingEntries(accountingEntries: PurchaseOrderAccountingEntry[]) {
+    if (isReadonly) return;
+
+    setValues((current) => ({ ...current, accountingEntries }));
+  }
+
+  function copyFromSourceRecords(recordIds: string[]) {
+    if (isReadonly) return;
+
+    const selectedPurchaseRequests = purchaseRequests.filter((record) => recordIds.includes(record.id));
+    const selectedCanvassForms = canvassForms.filter((record) => recordIds.includes(record.id));
+
+    if (selectedPurchaseRequests.length === 0 && selectedCanvassForms.length === 0) {
+      toast.error("Select at least one source transaction to copy.");
+      return;
+    }
+
+    // Validate: all selected PRs must be from the same party
+    const prPartyNames = [...new Set(selectedPurchaseRequests.map((record) => record.vceName.trim().toLowerCase()).filter(Boolean))];
+    const canvassPartyNames = [...new Set(selectedCanvassForms.map((record) => getCanvassSelectedSupplierName(record).trim().toLowerCase()).filter(Boolean))];
+    const allSourcePartyNames = [...new Set([...prPartyNames, ...canvassPartyNames])];
+
+    if (allSourcePartyNames.length > 1) {
+      toast.error("Cannot copy from different party names. Please select transactions from the same party.");
+      return;
+    }
+
+    // Validate: selected party must match the PO's current party (if already set)
+    const currentPartyName = values.vceName.trim().toLowerCase();
+
+    if (currentPartyName && allSourcePartyNames.length === 1 && allSourcePartyNames[0] !== currentPartyName) {
+      toast.error("Selected transactions must match the current party name on this purchase order.");
+      return;
+    }
+
+    // Filter out PRs already copied (by transNo matching linePrNo in existing items)
+    const existingPrNos = new Set(values.items.map((item) => item.linePrNo.trim()).filter(Boolean));
+    const newPurchaseRequests = selectedPurchaseRequests.filter((record) => !existingPrNos.has(record.transNo.trim()));
+    const existingCanvassNos = new Set(values.items.map((item) => item.canvassNo.trim()).filter(Boolean));
+    const newCanvassForms = selectedCanvassForms.filter((record) => !existingCanvassNos.has(record.transNo.trim()));
+    const isCopyingPurchaseRequest = newPurchaseRequests.length > 0;
+
+    if (newPurchaseRequests.length === 0 && newCanvassForms.length === 0) {
+      toast.error("The selected transactions have already been copied to this purchase order.");
+      return;
+    }
+
+    const copiedItems = [
+      ...newPurchaseRequests.flatMap(createItemsFromPurchaseRequest),
+      ...newCanvassForms.flatMap(createItemsFromCanvassForm),
+    ];
+    const firstPurchaseRequest = newPurchaseRequests[0] ?? selectedPurchaseRequests[0];
+    const firstCanvassForm = newCanvassForms[0] ?? selectedCanvassForms[0];
+
+    const sourceVceCode = firstPurchaseRequest?.vceCode || "";
+    const sourceVceName =
+      firstPurchaseRequest?.vceName || getCanvassSelectedSupplierName(firstCanvassForm) || "";
+
+    const matchedParty = partyRecords.find(
+      (p) =>
+        (sourceVceCode && p.partyCodeNo.trim().toLowerCase() === sourceVceCode.trim().toLowerCase()) ||
+        (sourceVceName && (
+          p.partyName.trim().toLowerCase() === sourceVceName.trim().toLowerCase() ||
+          p.tradeName.trim().toLowerCase() === sourceVceName.trim().toLowerCase() ||
+          getPartyDisplayName(p).trim().toLowerCase() === sourceVceName.trim().toLowerCase()
+        )),
+    );
+
+    let copiedTerms = firstCanvassForm?.termsOfPayment || matchedParty?.termName || "";
+    let copiedTermId = matchedParty?.termId || "";
+
+    if (copiedTerms && !copiedTermId) {
+      const matchedTerm = termRecords.find(
+        (t) => t.name.trim().toLowerCase() === copiedTerms.trim().toLowerCase() || t.id === copiedTerms,
+      );
+      if (matchedTerm) {
+        copiedTermId = matchedTerm.id;
+        copiedTerms = matchedTerm.name;
+      }
+    } else if (copiedTermId && !copiedTerms) {
+      const matchedTerm = termRecords.find((t) => t.id === copiedTermId);
+      if (matchedTerm) {
+        copiedTerms = matchedTerm.name;
+      }
+    }
+
+    const partyAtcCode = matchedParty?.atcCode || getPartyDefaultEwtCode(matchedParty, taxCodes) || "";
+    const partyEwtRate = partyAtcCode ? getEwtPercentFromCode(partyAtcCode, taxCodes) : 0;
+    const partyEwtStr = partyAtcCode && partyEwtRate ? `${partyEwtRate}%` : "";
+
+    const hasPartyTaxInfo = Boolean(
+      hasPartyTaxInformation(matchedParty) || partyAtcCode || partyEwtStr,
+    );
+
+    const nextVatMode: "VAT Inc" | "VAT Ex" = firstPurchaseRequest
+      ? (firstPurchaseRequest.vatInclusive ? "VAT Inc" : "VAT Ex")
+      : hasPartyTaxInfo
+        ? "VAT Inc"
+        : (matchedParty ? "VAT Ex" : (values.vatInclusiveMode ?? "VAT Inc"));
+    const purchaseRequestVatByNo = new Map(
+      selectedPurchaseRequests.map((record) => [record.transNo.trim(), record.vatInclusive]),
+    );
+    const recalculatedCopiedItems = copiedItems.map((item) => {
+      const itemAtcCode = item.atcCode || partyAtcCode;
+      const itemEwt = item.ewt || partyEwtStr;
+      const isVatable = Boolean(hasPartyTaxInfo || itemAtcCode || itemEwt);
+      const itemVatInclusive = purchaseRequestVatByNo.get(item.linePrNo.trim()) ?? (nextVatMode === "VAT Inc");
+
+      return recalculatePurchaseOrderItem({
+        ...item,
+        vatable: isVatable ? "True" : "False",
+        vatInclusive: itemVatInclusive ? "True" : "False",
+        atcCode: itemAtcCode,
+        ewt: itemEwt,
+      });
+    });
+
+    const prNos = [
+      ...newPurchaseRequests.map((record) => record.transNo),
+      ...newCanvassForms.flatMap((record) => [record.prNo, ...record.items.map((item) => item.prNo)]),
+    ].filter(Boolean);
+    const remarks = [...newPurchaseRequests.map((record) => record.remarks), ...newCanvassForms.map((record) => record.remarks)]
+      .filter(Boolean)
+      .join("; ");
+
+    setValues((current) => {
+      const finalItems = current.items.some(purchaseOrderItemHasData)
+        ? [...current.items, ...recalculatedCopiedItems]
+        : recalculatedCopiedItems;
+      const finalNetAmount = getPurchaseOrderTotals({ items: finalItems }).netAmount;
+      const finalTerms = copiedTerms || current.termsOfPayment;
+      const finalTermId = copiedTermId || current.termId;
+      const finalSchedules = generateDefaultPaymentSchedule(
+        current.documentDate,
+        finalTermId || finalTerms,
+        finalNetAmount,
+        termRecords,
+      );
+
+      return {
+        ...current,
+        partyId: matchedParty?.id || current.partyId,
+        vceCode: matchedParty?.partyCodeNo || sourceVceCode || current.vceCode,
+        vceName: matchedParty ? getPartyDisplayName(matchedParty) : (sourceVceName || current.vceName),
+        currency: firstPurchaseRequest?.currency || firstCanvassForm?.currency || current.currency,
+        exchangeRate: firstPurchaseRequest?.exchangeRate || firstCanvassForm?.exchangeRate || current.exchangeRate,
+        address: matchedParty ? formatPartyAddress(getPurchaseOrderPartyAddress(matchedParty)) : (firstPurchaseRequest?.vendorAddress || current.address),
+        deliveryAddress: firstPurchaseRequest?.deliveryAddress ?? current.deliveryAddress,
+        deliveryLocation: firstPurchaseRequest?.deliveryLocation ?? current.deliveryLocation,
+        partialDelivery: firstPurchaseRequest?.partialDelivery ?? current.partialDelivery,
+        // PRs do not store supplier contact details. Keep the PO's current values
+        // instead of silently filling them from the matched Party master record.
+        emailAddress: isCopyingPurchaseRequest ? current.emailAddress : (matchedParty?.email || current.emailAddress),
+        contactNo: isCopyingPurchaseRequest ? current.contactNo : (matchedParty?.contactNo || current.contactNo),
+        contactPerson: isCopyingPurchaseRequest ? current.contactPerson : (matchedParty?.contactPerson || current.contactPerson),
+        deliveryDate: firstCanvassForm?.requiredBefore || current.deliveryDate,
+        prNo: mergeUniqueTextValues(current.prNo, prNos),
+        purchaseRequestId: new Set(finalItems.map((item) => item.linePrNo).filter(Boolean)).size === 1 ? (firstPurchaseRequest?.id ?? current.purchaseRequestId) : "",
+        copyFromSource: newPurchaseRequests.length > 0 ? "Purchase Request" : "Canvass",
+        purchaseType: formatPurchaseTypesFromSelection([
+          ...(current.items.some(purchaseOrderItemHasData) ? parsePurchaseTypesToSelection(current.purchaseType) : []),
+          ...newPurchaseRequests.flatMap((record) => parsePurchaseTypesToSelection(record.purchaseType)),
+          ...newCanvassForms.flatMap((record) => parsePurchaseTypesToSelection(record.purchaseType)),
+        ]),
+        projectCode: firstPurchaseRequest?.projectCode || current.projectCode,
+        projectName: firstPurchaseRequest?.projectName || current.projectName,
+        termId: finalTermId,
+        termsOfPayment: finalTerms,
+        paymentSchedules: finalSchedules,
+        vatInclusiveMode: nextVatMode,
+        remarks: current.remarks || remarks,
+        items: finalItems,
+      };
+    });
+    setErrors((current) => ({ ...current, items: undefined, prNo: undefined }));
+    toast.success("Source transaction copied to purchase order.");
+  }
+
+  useEffect(() => {
+    if (
+      mode !== "add" ||
+      !sourcePurchaseRequestId ||
+      autoCopiedPurchaseRequestIdRef.current === sourcePurchaseRequestId ||
+      !purchaseRequests.some((record) => record.id === sourcePurchaseRequestId)
+    ) {
+      return;
+    }
+
+    autoCopiedPurchaseRequestIdRef.current = sourcePurchaseRequestId;
+    copyFromSourceRecords([sourcePurchaseRequestId]);
+  }, [mode, purchaseRequests, sourcePurchaseRequestId, copyFromSourceRecords]);
+
+  async function handleSubmit(navigateAfterSave = true, saveAsDraft = false): Promise<string | undefined> {
+    if (isReadonly || isSubmittingRef.current) return undefined;
+
+    const releaseSubmitLock = acquireModuleActionLock(`purchasing:purchase-order:submit:${mode}:${params.recordId ?? values.transNo}`);
+
+    if (!releaseSubmitLock) return undefined;
+
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
+    const nextErrors = validatePurchaseOrderForm(values, purchaseRequests, orders, params.recordId, saveAsDraft);
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      toast.error("Please complete the required purchase order fields.");
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+      releaseSubmitLock();
+      return undefined;
+    }
+
+    try {
+      const response = mode === "edit" && params.recordId
+        ? await updatePurchaseOrder(params.recordId, values, activeBranchId, saveAsDraft)
+        : await createPurchaseOrder(values, activeBranchId, saveAsDraft);
+      const nextOrder = mapPurchaseOrderResponse(response.purchaseOrder);
+      await queryClient.invalidateQueries({ queryKey: PurchaseOrderQueryKeys.orders() });
+      toast.success(saveAsDraft
+        ? (mode === "edit" ? "Purchase order saved as draft." : "Purchase order created as draft.")
+        : nextOrder.status === "For Approval"
+          ? (mode === "edit" ? "Purchase order updated and submitted for approval." : "Purchase order submitted for approval.")
+          : nextOrder.status === "Posted"
+            ? (mode === "edit" ? "Purchase order updated and approved." : "Purchase order approved.")
+            : "Purchase order saved as draft because no active PO approval workflow is configured.");
+
+      draft.clearDraft();
+      if (navigateAfterSave) {
+        router.push(`${PurchaseOrderHref}/view/${nextOrder.id}`);
+      }
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+      releaseSubmitLock();
+      return nextOrder.id;
+    } catch (error) {
+      const responseMessage: unknown = isAxiosError<{ message?: unknown }>(error) ? error.response?.data?.message : undefined;
+      toast.error(typeof responseMessage === "string" ? responseMessage : "Could not save the purchase order. Please try again.");
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+      releaseSubmitLock();
+      return undefined;
+    }
+  }
+
+  function applyOcrValues(updater: (current: PurchaseOrderFormValues) => PurchaseOrderFormValues) {
+    if (isReadonly) return;
+    setValues((current) => updater(current));
+  }
+
+  return {
+    applyOcrValues,
+    errors,
+    existingOrder,
+    handleSubmit,
+    itemDescriptionOptions,
+    isSubmitting,
+    isReadonly,
+    isRecordLoading: detailQuery.isLoading || detailQuery.isFetching,
+    isTransactionNumberReadonly,
+    mode,
+    needsRecord: mode === "edit" || mode === "view",
+    sourcePurchaseRequestId,
+    previewRecord,
+    purchaseRequests,
+    orders,
+    copyFromRecords,
+    recordId: params.recordId,
+    setShowPreview,
+    showPreview,
+    serviceDescriptionOptions: serviceOptionsQuery.data ?? [],
+    copyFromSourceRecords,
+    updateField,
+    updateAccountingEntries,
+    updateItems,
+    values,
+  };
+}
+
+function selectPurchasableItemOptions({ items }: { items: ItemRecord[] }) {
+  return items.filter((item) => item.status === "Active" && item.purchasable && !item.service);
+}
+
+function createItemsFromPurchaseRequest(record: PurchaseRequestRecord) {
+  return record.items.map((item) => createPurchaseOrderItemFromPurchaseRequestItem(record, item));
+}
+
+function createPurchaseOrderItemFromPurchaseRequestItem(record: PurchaseRequestRecord, item: PurchaseRequestItem): PurchaseOrderItem {
+  return {
+    ...createBlankPurchaseOrderItem(),
+    id: createPurchaseOrderId("item"),
+    purchaseRequestEntryId: item.id,
+    itemId: item.itemId,
+    serviceMaintenanceId: item.serviceMaintenanceId,
+    itemCode: item.itemCode,
+    barcode: item.barcode,
+    itemName: item.description,
+    lotNo: item.lotNo,
+    prQuantity: Number(item.quantity) || 0,
+    quantity: Number(item.quantity) || 0,
+    uom: item.serviceMaintenanceId ? "" : item.uom || "PC",
+    cost: Number(item.cost) || 0,
+    responsibilityCenterId: item.responsibilityCenterId,
+    responsibilityCenter: item.responsibilityCenter,
+    linePrNo: record.transNo,
+    canvassNo: "",
+    vatInclusive: item.vatInclusive ? "True" : "False",
+  };
+}
+
+function createItemsFromCanvassForm(record: CanvassFormRecord) {
+  return record.items.map((item) => createPurchaseOrderItemFromCanvassItem(record, item));
+}
+
+function createPurchaseOrderItemFromCanvassItem(record: CanvassFormRecord, item: CanvassFormItem): PurchaseOrderItem {
+  return {
+    ...createBlankPurchaseOrderItem(),
+    id: createPurchaseOrderId("item"),
+    itemCode: item.itemCode,
+    barcode: item.barcode,
+    itemName: item.description,
+    prQuantity: Number(item.quantity) || 0,
+    quantity: Number(item.minimumOrderQuantity || item.quantity) || 0,
+    uom: item.uom || "PC",
+    cost: getSelectedSupplierCost(item),
+    vatInclusive: item.vatInclusive,
+    vatable: item.vatExclusive === "True" || item.vatInclusive === "True" ? "True" : "False",
+    responsibilityCenter: item.responsibilityCenter,
+    linePrNo: item.prNo || record.prNo,
+    canvassNo: record.transNo,
+  };
+}
+
+function getCanvassSelectedSupplierName(record: CanvassFormRecord | undefined) {
+  if (!record) return "";
+
+  return (
+    record.items.find((item) => item.selectedSupplier.trim())?.selectedSupplier ??
+    record.items.find((item) => item.supplierName1.trim())?.supplierName1 ??
+    ""
+  );
+}
+
+function purchaseOrderItemHasData(item: PurchaseOrderItem) {
+  return Boolean(
+    item.itemCode.trim() ||
+    item.barcode.trim() ||
+    item.itemName.trim() ||
+    item.lotNo.trim() ||
+    item.itemCategory.trim() ||
+    item.color.trim() ||
+    item.brand.trim() ||
+    item.size.trim() ||
+    item.model.trim() ||
+    item.linePrNo.trim() ||
+    item.canvassNo.trim() ||
+    Number(item.quantity) ||
+    Number(item.prQuantity) ||
+    Number(item.cost),
+  );
+}
+
+function mergeUniqueTextValues(currentValue: string, nextValues: string[]) {
+  return Array.from(
+    new Set([
+      ...(currentValue ?? "")
+        .split(",")
+        .map((value) => value.trim())
+        .filter(Boolean),
+      ...nextValues.map((value) => value.trim()).filter(Boolean),
+    ]),
+  ).join(", ");
+}
+
+function getPurchaseOrderFormMode(pathname: string): PurchaseOrderFormMode {
+  if (pathname.includes("/edit/")) return "edit";
+  if (pathname.includes("/view/")) return "view";
+
+  return "add";
+}
+
+function findPurchaseOrderByRouteId(orders: PurchaseOrderRecord[], routeId?: string) {
+  if (!routeId) {
+    return undefined;
+  }
+
+  const normalizedRouteId = routeId.trim().toLowerCase();
+
+  return orders.find((order) => {
+    const normalizedId = order.id.trim().toLowerCase();
+    const normalizedTransNo = order.transNo.trim().toLowerCase();
+
+    return normalizedId === normalizedRouteId || normalizedTransNo === normalizedRouteId || `po-${normalizedTransNo}` === normalizedRouteId;
+  });
+}

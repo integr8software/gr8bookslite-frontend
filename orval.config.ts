@@ -13,7 +13,7 @@ export default defineConfig({
       clean: true,
       override: {
         mutator: {
-          path: "./app/src/services/shared/api/OrvalApiClient.ts",
+          path: "./app/src/shared/services/api/OrvalApiClient.ts",
           name: "OrvalApiClient",
         },
       },

@@ -1,0 +1,418 @@
+"use client";
+
+import { RevolvingFundActionModes, RevolvingFundStatuses } from "@/app/src/products/accounting/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
+import {
+  calculateRevolvingFundItemTaxFields,
+  calculateRevolvingFundTotals,
+  createBlankRevolvingFundItem,
+  createRevolvingFundFormValues,
+  formatRevolvingFundAmount,
+} from "@/app/src/products/accounting/data/cash-disbursement/revolving-fund/RevolvingFundData";
+import type {
+  RevolvingFundActionMode,
+  RevolvingFundActionTab,
+  RevolvingFundFormErrors,
+  RevolvingFundFormValues,
+  RevolvingFundItem,
+  RevolvingFundStatus,
+} from "@/app/src/products/accounting/types/cash-disbursement/revolving-fund/RevolvingFundTypes";
+import { validateRevolvingFundForm } from "@/app/src/products/accounting/validations/cash-disbursement/revolving-fund/RevolvingFundValidation";
+import { formatLoadedExchangeRate, useTransactionCurrency } from "@/app/src/shared/hooks/currency/useTransactionCurrency";
+import { createModuleDraftKey, useModuleDraft } from "@/app/src/shared/hooks/module/useModuleDraft";
+import { hasModuleDraftChanges } from "@/app/src/shared/hooks/module/useModuleDraftChanges";
+import { useAlphanumericTaxCodes } from "@/app/src/shared/hooks/tax/useAlphanumericTaxCodeOptions";
+import {
+  createRevolvingFundApi,
+  fetchNextRevolvingFundNo,
+  fetchRevolvingFundById,
+  updateRevolvingFundApi,
+  updateRevolvingFundStatusApi,
+} from "@/app/src/products/accounting/services/cash-disbursement/revolving-fund/RevolvingFundApi";
+import { RevolvingFundQueryKeys } from "@/app/src/products/accounting/services/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
+import { ApprovalManagementQueryKeys } from "@/app/src/products/accounting/services/approval-management/ApprovalManagementQueryKeys";
+import { useAppStore } from "@/app/src/platform/app-shell/hooks/app/useAppStore";
+import { useHasActiveApprovalWorkflow } from "@/app/src/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
+
+export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionMode; onSaved?: () => void }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const hasApprovalSetup = useHasActiveApprovalWorkflow("RF");
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const transactionCurrency = useTransactionCurrency();
+  const params = useParams<{ recordId?: string }>();
+  const { mode } = options;
+  const isReadonly = mode === RevolvingFundActionModes.View;
+
+  const recordQuery = useQuery({
+    queryKey: RevolvingFundQueryKeys.record(params.recordId),
+    queryFn: () => fetchRevolvingFundById(params.recordId!),
+    enabled: Boolean(params.recordId) && mode !== RevolvingFundActionModes.Add,
+  });
+
+  const record = recordQuery.data;
+  const taxCodesQuery = useAlphanumericTaxCodes();
+  const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
+
+  const [values, setValues] = useState<RevolvingFundFormValues>(() =>
+    createRevolvingFundFormValues(record, "", transactionCurrency.baseCurrencyCode, taxCodes),
+  );
+  const [errors, setErrors] = useState<RevolvingFundFormErrors>({});
+  const [activeTab, setActiveTab] = useState<RevolvingFundActionTab>("details");
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const hasEditedCurrencyRef = useRef(false);
+  const [initialValues, setInitialValues] = useState(values);
+  const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
+  const isDirty = mode === RevolvingFundActionModes.Add ? hasModuleDraftChanges(values, initialValues, ["transactionNo"]) : rawIsDirty;
+
+  async function refreshNextTransactionNo() {
+    try {
+      const nextNo = await fetchNextRevolvingFundNo();
+
+      if (nextNo) {
+        setValues((current) => ({ ...current, transactionNo: nextNo }));
+        setInitialValues((current) => ({ ...current, transactionNo: nextNo }));
+      }
+    } catch {
+      // Keep the current add form if the number endpoint is temporarily unavailable.
+    }
+  }
+
+  useEffect(() => {
+    if (record) {
+      const formVals = createRevolvingFundFormValues(record, record.transactionNo, record.currency || "PHP", taxCodes);
+      queueMicrotask(() => {
+        setValues(formVals);
+        setInitialValues(formVals);
+      });
+    }
+  }, [record, taxCodes]);
+
+  useEffect(() => {
+    if (mode === RevolvingFundActionModes.Add) {
+      queueMicrotask(() => void refreshNextTransactionNo());
+    }
+  }, [mode]);
+
+  const draft = useModuleDraft({
+    enabled: !isReadonly,
+    initialValues,
+    isDirty,
+    key: createModuleDraftKey({ mode, moduleId: "cash-disbursement:revolving-fund", recordId: params.recordId }),
+    setValues,
+    values,
+  });
+
+  const totals = useMemo(() => calculateRevolvingFundTotals(values.items), [values.items]);
+
+  useEffect(() => {
+    if (mode !== RevolvingFundActionModes.Add || !transactionCurrency.isBaseCurrencyResolved || hasEditedCurrencyRef.current) {
+      return;
+    }
+
+    setValues((current) => ({
+      ...current,
+      currency: transactionCurrency.baseCurrencyCode,
+      exchangeRate: "1.00",
+    }));
+    setInitialValues((current) => ({
+      ...current,
+      currency: transactionCurrency.baseCurrencyCode,
+      exchangeRate: "1.00",
+    }));
+  }, [mode, transactionCurrency.baseCurrencyCode, transactionCurrency.isBaseCurrencyResolved]);
+
+  function updateField<TKey extends keyof RevolvingFundFormValues>(field: TKey, value: RevolvingFundFormValues[TKey]) {
+    if (isReadonly) return;
+    if (field === "remarks") {
+      const nextRemarks = String(value);
+      setValues((current) => ({
+        ...current,
+        remarks: nextRemarks,
+        items: current.items.map((item) =>
+          shouldRevolvingFundParticularsFollowRemarks(item.particulars, current.remarks)
+            ? { ...item, particulars: nextRemarks }
+            : item,
+        ),
+      }));
+      setErrors((current) => ({ ...current, remarks: undefined }));
+      return;
+    }
+    setValues((current) => ({ ...current, [field]: value }));
+    setErrors((current) => ({ ...current, [field]: undefined }));
+  }
+
+  function calculateItem(item: RevolvingFundItem): RevolvingFundItem {
+    const taxFields = calculateRevolvingFundItemTaxFields(item.amount, item.vatType, item.ewtCode, taxCodes);
+    return { ...item, ...taxFields };
+  }
+
+  function updateItem(rowId: string, updates: Partial<RevolvingFundItem>) {
+    if (isReadonly) return;
+    updateItems(values.items.map((item) => (item.id === rowId ? calculateItem({ ...item, ...updates }) : item)));
+  }
+
+  function updateItems(items: RevolvingFundItem[]) {
+    if (isReadonly) return;
+    setValues((current) => ({ ...current, items }));
+    setErrors((current) => {
+      if (!current.items) return current;
+      const itemError = validateRevolvingFundForm({
+        ...values,
+        items,
+        status: RevolvingFundStatuses.ForApproval,
+      }).items;
+      return { ...current, items: itemError };
+    });
+  }
+
+  async function updateCurrency(currencyCode: string) {
+    hasEditedCurrencyRef.current = true;
+    updateField("currency", currencyCode);
+    setErrors((current) => ({ ...current, currency: undefined, exchangeRate: undefined }));
+
+    try {
+      const exchangeRate = await transactionCurrency.loadExchangeRate(currencyCode);
+      if (exchangeRate != null) {
+        updateField("exchangeRate", formatLoadedExchangeRate(exchangeRate));
+      }
+    } catch {
+      toast.error("Could not load exchange rate.");
+    }
+  }
+
+  function addItem() {
+    if (isReadonly) return;
+    updateField("items", [...values.items, createBlankRevolvingFundItem(values.remarks)]);
+  }
+
+  function addItems(count: number) {
+    updateItems([...values.items, ...Array.from({ length: count }, () => createBlankRevolvingFundItem(values.remarks))]);
+  }
+
+  function duplicateItem(rowId: string) {
+    const target = values.items.find((i) => i.id === rowId);
+    if (target) {
+      updateItems([...values.items, { ...target, id: `item-${Date.now()}` }]);
+    }
+  }
+
+  function insertItem(rowId: string, position: "above" | "below" = "below") {
+    const index = values.items.findIndex((i) => i.id === rowId);
+    if (index === -1) return;
+    const next = [...values.items];
+    next.splice(position === "above" ? index : index + 1, 0, createBlankRevolvingFundItem(values.remarks));
+    updateItems(next);
+  }
+
+  function moveItem(fromRowId: string, toRowId: string) {
+    const fromIndex = values.items.findIndex((item) => item.id === fromRowId);
+    const toIndex = values.items.findIndex((item) => item.id === toRowId);
+    if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return;
+    const next = [...values.items];
+    const [moved] = next.splice(fromIndex, 1);
+    next.splice(toIndex, 0, moved);
+    updateItems(next);
+  }
+
+  function removeItem(rowId: string) {
+    if (isReadonly) return;
+    if (values.items.length <= 1) {
+      updateField("items", [createBlankRevolvingFundItem(values.remarks)]);
+      return;
+    }
+    updateField(
+      "items",
+      values.items.filter((item) => item.id !== rowId),
+    );
+  }
+
+  const saveMutation = useMutation({
+    mutationFn: async ({ submitValues }: { submitValues: RevolvingFundFormValues; navigate: boolean }) => {
+      if (mode === RevolvingFundActionModes.Add) {
+        return await createRevolvingFundApi(submitValues, taxCodes);
+      }
+      return await updateRevolvingFundApi(params.recordId!, submitValues, taxCodes);
+    },
+    onSuccess: (savedRecord, { navigate }) => {
+      queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
+      draft.clearDraft();
+      queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.auditTrail(savedRecord.id) });
+      const isSavedStatus = savedRecord?.status === RevolvingFundStatuses.Saved;
+      const actionVerb = mode === RevolvingFundActionModes.Add
+        ? (isSavedStatus ? "saved" : "submitted")
+        : "updated";
+      toast.success(`Revolving Fund ${actionVerb} successfully.`);
+      if (!navigate) return;
+      if (options.onSaved) {
+        options.onSaved();
+      } else {
+        router.push("/accounting/cash-disbursement/revolving-fund");
+      }
+    },
+    onError: (err: unknown) => {
+      const msg = err instanceof Error ? err.message : "Failed to save Revolving Fund.";
+      toast.error(msg);
+    },
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({ status, reason }: { status: RevolvingFundStatus; reason?: string }) => {
+      return await updateRevolvingFundStatusApi(params.recordId!, status, reason);
+    },
+    onSuccess: (updatedRecord, { status }) => {
+      queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.all });
+      queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactions(activeCompanyId) });
+      queryClient.invalidateQueries({ queryKey: ApprovalManagementQueryKeys.transactionHistory("RF", params.recordId) });
+      queryClient.invalidateQueries({ queryKey: RevolvingFundQueryKeys.auditTrail(params.recordId) });
+      queryClient.setQueryData(RevolvingFundQueryKeys.record(params.recordId), updatedRecord);
+      setValues((cur) => ({ ...cur, status: updatedRecord?.status ?? status }));
+      toast.success(`Revolving Fund marked as ${updatedRecord?.status ?? status}.`);
+    },
+    onError: (error: unknown) => {
+      const serverMessage =
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as { response?: { data?: { message?: string } } }).response?.data?.message === "string"
+          ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
+          : undefined;
+      toast.error(serverMessage ?? (error instanceof Error ? error.message : "Could not update status."));
+    },
+  });
+
+  async function submit(status?: RevolvingFundStatus) {
+    if (isReadonly) return false;
+    const valuesToValidate = status ? { ...values, status } : values;
+    const validationErrors = valuesToValidate.status === "Draft" ? {} : validateRevolvingFundForm(valuesToValidate);
+    setErrors(validationErrors);
+
+    if (Object.keys(validationErrors).length > 0) {
+      toast.error("Please fill in all required fields correctly.");
+      return false;
+    }
+
+    try {
+      await saveMutation.mutateAsync({ submitValues: valuesToValidate, navigate: true });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function saveForWorkflow(status: RevolvingFundStatus) {
+    if (isReadonly) return record;
+    const submitValues = { ...values, status };
+    const validationErrors = validateRevolvingFundForm(submitValues);
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) {
+      toast.error("Please fill in all required fields correctly.");
+      return undefined;
+    }
+    try {
+      return await saveMutation.mutateAsync({ submitValues, navigate: false });
+    } catch {
+      return undefined;
+    }
+  }
+
+  async function handleUpdateStatus(status: RevolvingFundStatus, reason?: string) {
+    try {
+      await updateStatusMutation.mutateAsync({ status, reason });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function resetAddValuesWithNextTransactionNo() {
+    const nextValues = createRevolvingFundFormValues(undefined, "", transactionCurrency.baseCurrencyCode, taxCodes);
+
+    try {
+      const nextNo = await fetchNextRevolvingFundNo();
+
+      if (nextNo) {
+        nextValues.transactionNo = nextNo;
+      }
+    } catch {
+      // Keep the blank add form if the number endpoint is temporarily unavailable.
+    }
+
+    setValues(nextValues);
+    setInitialValues(nextValues);
+  }
+
+  function discardDraft() {
+    draft.clearDraft();
+
+    if (mode === RevolvingFundActionModes.Add) {
+      void resetAddValuesWithNextTransactionNo();
+      return;
+    }
+
+    draft.discardDraft();
+  }
+
+  return {
+    activeTab,
+    addItem,
+    addItems,
+    closePreview: () => setIsPreviewOpen(false),
+    currencyOptions: transactionCurrency.currencyOptions,
+    discardDraft,
+    draft,
+    duplicateItem,
+    errors,
+    handleUpdateStatus,
+    hasApprovalSetup,
+    hasDiscardableChanges: isDirty,
+    insertItem,
+    isDirty,
+    isExchangeRateLoading: transactionCurrency.isExchangeRateLoading,
+    isLoading: recordQuery.isLoading,
+    isPreviewOpen,
+    isReadonly,
+    isRecordMissing: mode !== RevolvingFundActionModes.Add && !recordQuery.isLoading && !record,
+    isSubmitting: saveMutation.isPending || updateStatusMutation.isPending,
+    mode,
+    moveItem,
+    openPreview: () => setIsPreviewOpen(true),
+    record,
+    removeItem,
+    save: submit,
+    saveForWorkflow,
+    saveDraft: draft.saveDraft,
+    setActiveTab,
+    setIsPreviewOpen,
+    submit,
+    totals: {
+      ...totals,
+      formattedAmount: formatRevolvingFundAmount(totals.disburseAmount),
+      formattedEwtAmount: formatRevolvingFundAmount(totals.ewtAmount),
+      formattedGrossAmount: formatRevolvingFundAmount(totals.grossAmount),
+      formattedNetAmount: formatRevolvingFundAmount(totals.netAmount),
+      formattedVatAmount: formatRevolvingFundAmount(totals.vatAmount),
+    },
+    updateCurrency,
+    updateField,
+    updateItem,
+    updateItems,
+    updateStatus: handleUpdateStatus,
+    validate: (status?: RevolvingFundStatus) => {
+      const nextValues = status ? { ...values, status } : values;
+      const errs = nextValues.status === "Draft" ? {} : validateRevolvingFundForm(nextValues);
+      setErrors(errs);
+      return Object.keys(errs).length === 0;
+    },
+    values,
+  };
+}
+
+function shouldRevolvingFundParticularsFollowRemarks(particulars: string, previousRemarks: string) {
+  const normalizedParticulars = particulars.trim();
+  const normalizedRemarks = previousRemarks.trim();
+  return normalizedParticulars === "" || (normalizedRemarks !== "" && normalizedParticulars === normalizedRemarks);
+}

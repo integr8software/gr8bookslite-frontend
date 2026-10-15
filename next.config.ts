@@ -1,12 +1,40 @@
 import type { NextConfig } from "next";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 
+const legacyAccountingRouteSegments = [
+  "accounts-payable",
+  "cash-disbursement",
+  "cash-receipt",
+  "dashboard",
+  "delivery-vehicle-management",
+  "financial-maintenance",
+  "general-journal",
+  "inventory",
+  "item-management",
+  "others",
+  "party-management",
+  "project-maintenance",
+  "purchasing",
+  "reports",
+  "sales",
+  "system-administration",
+  "warehouse-management",
+] as const;
+
 const nextConfig: NextConfig = {
   async redirects() {
     return [
-      { source: "/cash-disbursement/petty-cash-count-sheet/:id(\\d+)", destination: "/cash-disbursement/count-sheet/view/:id", permanent: false },
-      { source: "/cash-disbursement/count-sheet/:id(\\d+)", destination: "/cash-disbursement/count-sheet/view/:id", permanent: false },
-      { source: "/cash-disbursement/petty-cash-count-sheet/:path*", destination: "/cash-disbursement/count-sheet/:path*", permanent: false },
+      { source: "/cash-disbursement/petty-cash-count-sheet/:id(\\d+)", destination: "/accounting/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/cash-disbursement/count-sheet/:id(\\d+)", destination: "/accounting/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/cash-disbursement/petty-cash-count-sheet/:path*", destination: "/accounting/cash-disbursement/count-sheet/:path*", permanent: false },
+      { source: "/accounting/cash-disbursement/petty-cash-count-sheet/:id(\\d+)", destination: "/accounting/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/accounting/cash-disbursement/count-sheet/:id(\\d+)", destination: "/accounting/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/accounting/cash-disbursement/petty-cash-count-sheet/:path*", destination: "/accounting/cash-disbursement/count-sheet/:path*", permanent: false },
+      ...legacyAccountingRouteSegments.map((segment) => ({
+        source: `/${segment}/:path*`,
+        destination: `/accounting/${segment}/:path*`,
+        permanent: false,
+      })),
     ];
   },
   poweredByHeader: false,

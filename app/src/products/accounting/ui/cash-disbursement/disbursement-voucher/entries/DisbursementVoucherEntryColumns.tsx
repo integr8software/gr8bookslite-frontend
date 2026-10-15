@@ -1,0 +1,728 @@
+import { AccountingPartyFallbackValuePrefix } from "@/app/src/products/accounting/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryConstants";
+import { parseMoneyNumberInput } from "@/app/src/shared/utils/money.util";
+import { syncTaxDetailsAmount } from "@/app/src/products/accounting/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
+import {
+  getPartyDefaultEwtCode,
+  getPartyDefaultVatCode,
+  getPartyDefaultVatTaxId,
+} from "@/app/src/shared/data/tax/PartyTaxDefaultsData";
+import {
+  isGeneratedEwtEntry,
+  isGeneratedVatEntry,
+  isPaymentCreditEntry,
+} from "@/app/src/products/accounting/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
+import { isPaymentVoucherCopiedApvEntry } from "@/app/src/products/accounting/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
+import type {
+  DisbursementAccountingEntryColumnsParams,
+  DisbursementEntryColumnId,
+  DisbursementExpenseEntryColumnsParams,
+  ExpenseEntryColumnId,
+} from "@/app/src/products/accounting/types/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryTypes";
+import type { DisbursementLineEntry } from "@/app/src/products/accounting/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
+import { AppAdvancedDropdown } from "@/app/src/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
+import { ChartAccountDropdown } from "@/app/src/shared/ui/form-controls/advanced-dropdown/ChartAccountDropdown";
+import type { ModuleDataEntryColumn } from "@/app/src/products/accounting/ui/editable-entry-tables/ModuleDataEntry";
+import { ModuleDataEntryInputCell } from "@/app/src/products/accounting/ui/editable-entry-tables/ModuleDataEntryInputCell";
+import { ModuleDataEntryMoneyCell } from "@/app/src/products/accounting/ui/editable-entry-tables/ModuleDataEntryMoneyCell";
+import { ModuleDataEntryReadonlyCell } from "@/app/src/products/accounting/ui/editable-entry-tables/ModuleDataEntryReadonlyCell";
+import { ModuleDataEntryRemarksCell } from "@/app/src/products/accounting/ui/editable-entry-tables/ModuleDataEntryRemarksCell";
+import { moduleDataEntryDropdownClassName } from "@/app/src/products/accounting/ui/editable-entry-tables/ModuleDataEntryDropdownCell";
+import {
+  findEwtTaxId,
+  getEwtPercentFromCode,
+  getEwtTaxOptionValue,
+  getEwtTaxSelection,
+  getVatPercentFromRate,
+  getVatRateFromCode,
+  getVatTaxOptionValue,
+  getVatTaxSelection,
+  parsePercentage,
+} from "@/app/src/shared/data/tax/TaxData";
+import { formatAmount } from "@/app/src/shared/utils/currency.util";
+
+export function createDisbursementAccountingEntryColumns({
+  bankAccount,
+  canAddPartyName,
+  chartAccounts,
+  columnLabels,
+  columnWidths,
+  ewtOptions,
+  expenseAccounts,
+  isReadonly,
+  onAccountTitleLookupOpen,
+  onAddPartyName,
+  onTaxLookupOpen,
+  onUpdateEntry,
+  onUpdateEntryFields,
+  partyOptions,
+  taxCodes,
+  vatOptions,
+  responsibilityCenterOptions,
+}: DisbursementAccountingEntryColumnsParams): Record<DisbursementEntryColumnId, ModuleDataEntryColumn<DisbursementLineEntry>> {
+  return {
+    accountCode: {
+      header: columnLabels.accountCode,
+      id: "accountCode",
+      preserveWidth: true,
+      width: columnWidths.accountCode,
+      widthClassName: "w-[12rem]",
+      renderCell: (entry, _rowIndex, context) => (
+        <ModuleDataEntryInputCell id={context.fieldId} name={context.fieldName} value={entry.accountCode ?? ""} readOnly />
+      ),
+    },
+    accountName: {
+      header: columnLabels.accountName,
+      id: "accountName",
+      width: columnWidths.accountName,
+      widthClassName: "w-[18rem]",
+      renderCell: (entry) => {
+        const hasLinkedBankPostingAccount = Boolean(
+          bankAccount && chartAccounts.some((account) => account.accountNumber === bankAccount.accountCode),
+        );
+        const selectedFallbackOption =
+          bankAccount &&
+          isPaymentCreditEntry(entry) &&
+          !hasLinkedBankPostingAccount &&
+          bankAccount.accountCode.trim() &&
+          bankAccount.accountTitle.trim()
+            ? {
+                description: "Linked bank account; verify its posting account in Bank Masterfile.",
+                disabled: true,
+                label: bankAccount.accountCode,
+                name: bankAccount.accountTitle,
+                value: bankAccount.accountCode,
+              }
+            : undefined;
+
+        return (
+          <ChartAccountDropdown
+            accounts={chartAccounts}
+            accountCode={entry.accountCode}
+            selectedFallbackOption={selectedFallbackOption}
+            value={entry.accountName}
+            valueField="accountName"
+            readOnly={isReadonly}
+            isClearable
+            className={moduleDataEntryDropdownClassName}
+            placeholder="Select Account Title"
+            searchPlaceholder="Search Account Title"
+            onOpen={onAccountTitleLookupOpen}
+            onChange={() => undefined}
+            onSelectAccount={(account) =>
+              onUpdateEntryFields(entry.id, {
+                accountCode: account?.accountNumber ?? "",
+                accountName: account?.accountName ?? "",
+                disbursementType:
+                  expenseAccounts.find((expenseAccount) => expenseAccount.accountNumber === account?.accountNumber)?.accountName ?? "",
+              })
+            }
+          />
+        );
+      },
+    },
+    debit: {
+      header: columnLabels.debit,
+      id: "debit",
+      preserveWidth: true,
+      width: columnWidths.debit,
+      widthClassName: "w-[11rem]",
+      renderCell: (entry) => (
+        <ModuleDataEntryReadonlyCell
+          align="right"
+          value={Number(entry.debit ?? 0) !== 0 ? formatAmount(entry.debit) : null}
+        />
+      ),
+    },
+    credit: {
+      header: columnLabels.credit,
+      id: "credit",
+      preserveWidth: true,
+      width: columnWidths.credit,
+      widthClassName: "w-[11rem]",
+      renderCell: (entry) => (
+        <ModuleDataEntryReadonlyCell
+          align="right"
+          value={Number(entry.credit ?? 0) !== 0 ? formatAmount(entry.credit) : null}
+        />
+      ),
+    },
+    checkNo: {
+      header: columnLabels.checkNo,
+      id: "checkNo",
+      width: columnWidths.checkNo,
+      widthClassName: "w-[12rem]",
+      renderCell: (entry, _rowIndex, context) => (
+        <ModuleDataEntryInputCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={entry.checkNo ?? ""}
+          placeholder=""
+          onChange={(value) => onUpdateEntry(entry.id, "checkNo", value)}
+          readOnly={isReadonly}
+        />
+      ),
+    },
+    checkStatus: {
+      header: columnLabels.checkStatus,
+      id: "checkStatus",
+      width: columnWidths.checkStatus,
+      widthClassName: "w-[11rem]",
+      renderCell: (entry, _rowIndex, context) => (
+        <ModuleDataEntryInputCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={entry.checkStatus ?? ""}
+          readOnly
+        />
+      ),
+    },
+    checkDate: {
+      header: columnLabels.checkDate,
+      id: "checkDate",
+      width: columnWidths.checkDate,
+      widthClassName: "w-[10rem]",
+      renderCell: (entry, _rowIndex, context) => (
+        <ModuleDataEntryInputCell
+          id={context.fieldId}
+          name={context.fieldName}
+          type="date"
+          value={entry.checkDate ?? ""}
+          placeholder=""
+          readOnly={isReadonly}
+          onChange={(value) => onUpdateEntry(entry.id, "checkDate", value)}
+        />
+      ),
+    },
+    particulars: {
+      header: columnLabels.particulars,
+      id: "particulars",
+      width: columnWidths.particulars,
+      widthClassName: "w-[16rem]",
+      renderCell: (entry, _rowIndex, context) => (
+        <ModuleDataEntryRemarksCell
+          inputId={context.fieldId}
+          inputName={context.fieldName}
+          value={entry.particulars ?? entry.remarks ?? ""}
+          isReadonly={isReadonly}
+          dialogTitle="Particulars"
+          placeholder=""
+          textareaId={`${context.fieldId}-dialog`}
+          onChange={(value) => onUpdateEntry(entry.id, "particulars", value)}
+        />
+      ),
+    },
+    partyCode: {
+      header: columnLabels.partyCode,
+      id: "partyCode",
+      preserveWidth: true,
+      width: columnWidths.partyCode,
+      widthClassName: "w-[10rem]",
+      renderCell: (entry, _rowIndex, context) => (
+        <ModuleDataEntryInputCell id={context.fieldId} name={context.fieldName} value={entry.partyCode ?? ""} readOnly />
+      ),
+    },
+    partyName: {
+      header: columnLabels.partyName,
+      id: "partyName",
+      width: columnWidths.partyName,
+      widthClassName: "w-[18rem]",
+      renderCell: (entry) => {
+        const partyName = (entry.partyName ?? "").trim();
+        const selectedOption = partyOptions.find(
+          (option) =>
+            option.name.toLowerCase() === partyName.toLowerCase() ||
+            (entry.partyCode && option.value === entry.partyCode),
+        );
+        const dropdownValue = selectedOption
+          ? selectedOption.value
+          : partyName
+            ? `${AccountingPartyFallbackValuePrefix}${partyName}`
+            : "";
+
+        return (
+          <AppAdvancedDropdown
+            addAction={
+              canAddPartyName && !isReadonly
+                ? {
+                    label: "Add Party Name",
+                    onClick: onAddPartyName,
+                  }
+                : undefined
+            }
+            className={moduleDataEntryDropdownClassName}
+            isClearable
+            options={partyOptions}
+            placeholder=""
+            searchPlaceholder="Search Party Name"
+            readOnly={isReadonly}
+            value={dropdownValue}
+            onChange={(value) => {
+              const selectedParty = partyOptions.find((option) => option.value === value);
+              if (isPaymentVoucherCopiedApvEntry(entry)) {
+                onUpdateEntryFields(entry.id, {
+                  partyCode: selectedParty?.value.startsWith(AccountingPartyFallbackValuePrefix)
+                    ? ""
+                    : (selectedParty?.label ?? ""),
+                  partyName: selectedParty?.name ?? "",
+                });
+                return;
+              }
+              const vatCode = getPartyDefaultVatCode(selectedParty, taxCodes);
+              const vatTypeId = getPartyDefaultVatTaxId(selectedParty, taxCodes);
+              const ewtCode = getPartyDefaultEwtCode(selectedParty, taxCodes);
+              const nextTaxRate = vatCode ? getVatRateFromCode(vatCode, taxCodes) : "0%";
+              const vatPercent = vatCode ? getVatPercentFromRate(getVatRateFromCode(vatCode, taxCodes)) : 0;
+              const atcId = findEwtTaxId(taxCodes, ewtCode, selectedParty?.defaultPurchaseEwtTaxSourceKey);
+              const atcTax = taxCodes.find((tax) => tax.id === atcId);
+              const ewtPercent = atcTax ? parsePercentage(atcTax.taxRate) : ewtCode ? getEwtPercentFromCode(ewtCode, taxCodes) : 0;
+              const taxDetails = syncTaxDetailsAmount(
+                {
+                  ...entry.taxDetails,
+                  vatCode,
+                  vatType: vatCode,
+                  vatPercent,
+                  ewtCode,
+                  ewtPercent,
+                },
+                parseMoneyNumberInput(entry.taxDetails?.grossAmount ?? entry.debit ?? entry.credit),
+                nextTaxRate,
+              );
+
+              onUpdateEntryFields(entry.id, {
+                partyCode: selectedParty?.value.startsWith(AccountingPartyFallbackValuePrefix)
+                  ? ""
+                  : (selectedParty?.label ?? ""),
+                partyName: selectedParty?.name ?? "",
+                ewtCode,
+                atcId: atcId || undefined,
+                taxDetails,
+                taxRate: nextTaxRate,
+                vatType: vatCode,
+                vatTypeId,
+              });
+            }}
+          />
+        );
+      },
+    },
+    refId: {
+      header: columnLabels.refId,
+      id: "refId",
+      width: columnWidths.refId,
+      widthClassName: "w-[10rem]",
+      renderCell: (entry, _rowIndex, context) => (
+        <ModuleDataEntryInputCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={entry.refId ?? ""}
+          placeholder=""
+          onChange={(value) => onUpdateEntry(entry.id, "refId", value)}
+          readOnly={isReadonly}
+        />
+      ),
+    },
+    responsibilityCenterCode: {
+      header: columnLabels.responsibilityCenterCode,
+      id: "responsibilityCenterCode",
+      preserveWidth: true,
+      width: columnWidths.responsibilityCenterCode,
+      widthClassName: "w-[11rem]",
+      renderCell: (entry) => {
+        const selectedCenter = responsibilityCenterOptions.find(
+          (option) => option.name === entry.responsibilityCenter || option.value === entry.responsibilityCenter || option.label === entry.responsibilityCenter,
+        );
+        return <ModuleDataEntryReadonlyCell value={selectedCenter?.label ?? entry.responsibilityCenter ?? ""} />;
+      },
+    },
+    responsibilityCenter: {
+      header: columnLabels.responsibilityCenter,
+      id: "responsibilityCenter",
+      preserveWidth: true,
+      width: columnWidths.responsibilityCenter,
+      widthClassName: "w-[15rem]",
+      renderCell: (entry) => <ModuleDataEntryReadonlyCell value={entry.responsibilityCenter ?? ""} />,
+    },
+    vatType: {
+      header: columnLabels.vatType,
+      id: "vatType",
+      preserveWidth: true,
+      width: columnWidths.vatType,
+      widthClassName: "w-[18rem]",
+      renderCell: (entry) => (
+        <AppAdvancedDropdown
+          className={moduleDataEntryDropdownClassName}
+          isClearable
+          menuMinWidth={360}
+          options={vatOptions ?? []}
+          placeholder=""
+          searchPlaceholder="Search VAT Type"
+          readOnly={isReadonly}
+          value={isGeneratedVatEntry(entry) ? getVatTaxOptionValue(taxCodes, entry.vatTypeId, entry.vatType || entry.taxDetails?.vatCode || "") : ""}
+          onOpen={onTaxLookupOpen}
+          onChange={(value) => onUpdateEntry(entry.id, "vatType", String(value ?? ""))}
+        />
+      ),
+    },
+    ewtCode: {
+      header: columnLabels.ewtCode,
+      id: "ewtCode",
+      preserveWidth: true,
+      width: columnWidths.ewtCode,
+      widthClassName: "w-[12rem]",
+      renderCell: (entry) => (
+        <AppAdvancedDropdown
+          className={moduleDataEntryDropdownClassName}
+          isClearable
+          optionViewToggle
+          options={ewtOptions ?? []}
+          placeholder=""
+          searchPlaceholder="Search tax name, code, rate, or description"
+          readOnly={isReadonly}
+          value={getEwtTaxOptionValue(taxCodes, entry.atcId, entry.ewtCode || entry.taxDetails?.ewtCode || "")}
+          onOpen={onTaxLookupOpen}
+          onChange={(value) => {
+            const selectedTax = getEwtTaxSelection(taxCodes, String(value ?? ""));
+            onUpdateEntryFields(entry.id, {
+              ewtCode: selectedTax?.officialAtcCode || selectedTax?.atc || selectedTax?.taxCode || "",
+              atcId: selectedTax?.id,
+            });
+          }}
+        />
+      ),
+    },
+  };
+}
+
+export function createDisbursementExpenseEntryColumns({
+  accountingColumns,
+  canAddDisbursementType,
+  canAddResponsibilityCenter,
+  ewtOptions,
+  disbursementAccounts,
+  expenseColumnLabels,
+  expenseColumnWidths,
+  isReadonly,
+  lineErrors = {},
+  onAddDisbursementType,
+  onAddResponsibilityCenter,
+  onDisbursementTypeLookupOpen,
+  onResponsibilityCenterLookupOpen,
+  onTaxLookupOpen,
+  responsibilityCenterOptions,
+  taxCodes,
+  updateExpenseEntryFields,
+  vatOptions,
+}: DisbursementExpenseEntryColumnsParams): Record<ExpenseEntryColumnId, ModuleDataEntryColumn<DisbursementLineEntry>> {
+  return {
+    partyCode: {
+      ...accountingColumns.partyCode,
+      header: expenseColumnLabels.partyCode,
+      id: "partyCode",
+      preserveWidth: true,
+      width: expenseColumnWidths.partyCode,
+    },
+    partyName: {
+      ...accountingColumns.partyName,
+      header: expenseColumnLabels.partyName,
+      id: "partyName",
+      width: expenseColumnWidths.partyName,
+    },
+    disbursementType: {
+      header: expenseColumnLabels.disbursementType,
+      id: "disbursementType",
+      width: expenseColumnWidths.disbursementType,
+      widthClassName: "w-[18rem]",
+      renderCell: (entry) => {
+        const isInvalid = Boolean(
+          lineErrors[entry.id]?.expenseType ||
+          lineErrors[entry.id]?.accountName ||
+          lineErrors[entry.id]?.accountCode,
+        );
+
+        return (
+          <ChartAccountDropdown
+            accounts={disbursementAccounts}
+            showAccountTypeFallback={false}
+            accountCode={entry.accountCode}
+            ariaInvalid={isInvalid}
+            value={entry.disbursementType || entry.accountName}
+            valueField="accountName"
+            readOnly={isReadonly}
+            isClearable
+            addAction={
+              canAddDisbursementType && !isReadonly
+                ? {
+                    label: "Add Disbursement Type",
+                    onClick: onAddDisbursementType,
+                  }
+                : undefined
+            }
+            className={moduleDataEntryDropdownClassName}
+            placeholder=""
+            searchPlaceholder="Search Disbursement Type"
+            onOpen={onDisbursementTypeLookupOpen}
+            onChange={() => undefined}
+            onSelectAccount={(account) =>
+              updateExpenseEntryFields(entry.id, {
+                accountCode: account?.accountNumber ?? "",
+                accountName: account?.accountTitle || account?.description || account?.accountName || "",
+                disbursementType: account?.accountName ?? "",
+                ...(!account ? { particulars: "", remarks: "" } : {}),
+              })
+            }
+          />
+        );
+      },
+    },
+    amount: {
+      header: expenseColumnLabels.amount,
+      id: "amount",
+      preserveWidth: true,
+      width: expenseColumnWidths.amount,
+      widthClassName: "w-[10rem]",
+      renderCell: (entry, _rowIndex, context) => {
+        const isInvalid = Boolean(
+          lineErrors[entry.id]?.amount ||
+          lineErrors[entry.id]?.debit ||
+          lineErrors[entry.id]?.credit,
+        );
+
+        return (
+          <ModuleDataEntryMoneyCell
+            id={context.fieldId}
+            name={context.fieldName}
+            value={entry.taxDetails.grossAmount}
+            placeholder=""
+            isInvalid={isInvalid}
+            readOnly={isReadonly}
+            onChange={(value) => {
+              const numValue = parseMoneyNumberInput(value);
+              updateExpenseEntryFields(entry.id, {
+                credit: 0,
+                debit: numValue,
+                taxDetails: syncTaxDetailsAmount(entry.taxDetails, numValue, entry.taxRate),
+              });
+            }}
+          />
+        );
+      },
+    },
+    checkNo: {
+      ...accountingColumns.checkNo,
+      header: expenseColumnLabels.checkNo,
+      id: "checkNo",
+      width: expenseColumnWidths.checkNo,
+    },
+    checkStatus: {
+      ...accountingColumns.checkStatus,
+      header: expenseColumnLabels.checkStatus,
+      id: "checkStatus",
+      width: expenseColumnWidths.checkStatus,
+    },
+    checkDate: {
+      ...accountingColumns.checkDate,
+      header: expenseColumnLabels.checkDate,
+      id: "checkDate",
+      width: expenseColumnWidths.checkDate,
+    },
+    netAmount: {
+      header: expenseColumnLabels.netAmount,
+      id: "netAmount",
+      preserveWidth: true,
+      width: expenseColumnWidths.netAmount,
+      widthClassName: "w-[9rem]",
+      renderCell: (entry) => <ModuleDataEntryReadonlyCell align="right" value={formatAmount(entry.taxDetails.netAmount)} />,
+    },
+    vatCode: {
+      header: expenseColumnLabels.vatCode,
+      id: "vatCode",
+      width: expenseColumnWidths.vatCode,
+      widthClassName: "w-[18rem]",
+      renderCell: (entry) => {
+        const isInvalid = Boolean(lineErrors[entry.id]?.vatCode || lineErrors[entry.id]?.vatType);
+
+        return (
+          <AppAdvancedDropdown
+            ariaInvalid={isInvalid}
+            value={getVatTaxOptionValue(taxCodes, entry.vatTypeId, entry.taxDetails.vatCode)}
+            readOnly={isReadonly}
+            isClearable
+            options={vatOptions}
+            menuMinWidth={360}
+            placeholder=""
+            searchPlaceholder="Search VAT Code"
+            className={moduleDataEntryDropdownClassName}
+            onOpen={onTaxLookupOpen}
+            onChange={(value) => {
+              const selectedTax = getVatTaxSelection(taxCodes, String(value ?? ""));
+              const nextVatCode = selectedTax?.taxCode ?? "";
+              const nextTaxRate = selectedTax ? `${getVatPercentFromRate(selectedTax.taxRate)}%` : "0%";
+              const nextVatPercent = getVatPercentFromRate(nextTaxRate);
+              const nextTaxDetails = syncTaxDetailsAmount(
+                {
+                  ...entry.taxDetails,
+                  vatCode: nextVatCode,
+                  vatPercent: nextVatPercent,
+                },
+                entry.taxDetails.grossAmount,
+                nextTaxRate,
+              );
+
+              updateExpenseEntryFields(entry.id, {
+                taxDetails: nextTaxDetails,
+                taxRate: nextTaxRate,
+                vatType: nextVatCode,
+                vatTypeId: selectedTax?.id,
+              });
+            }}
+          />
+        );
+      },
+    },
+    vatPercent: {
+      header: expenseColumnLabels.vatPercent,
+      id: "vatPercent",
+      preserveWidth: true,
+      width: expenseColumnWidths.vatPercent,
+      widthClassName: "w-[8rem]",
+      renderCell: (entry) => (
+        <ModuleDataEntryReadonlyCell align="right" value={`${formatAmount(entry.taxDetails.vatPercent)}%`} />
+      ),
+    },
+    vatAmount: {
+      header: expenseColumnLabels.vatAmount,
+      id: "vatAmount",
+      preserveWidth: true,
+      width: expenseColumnWidths.vatAmount,
+      widthClassName: "w-[9rem]",
+      renderCell: (entry) => <ModuleDataEntryReadonlyCell align="right" value={formatAmount(entry.taxDetails.vatAmount)} />,
+    },
+    ewtCode: {
+      header: expenseColumnLabels.ewtCode,
+      id: "ewtCode",
+      width: expenseColumnWidths.ewtCode,
+      widthClassName: "w-[12rem]",
+      renderCell: (entry) => {
+        const isInvalid = Boolean(lineErrors[entry.id]?.ewtCode);
+
+        return (
+          <AppAdvancedDropdown
+            ariaInvalid={isInvalid}
+            value={getEwtTaxOptionValue(taxCodes, entry.atcId, entry.taxDetails.ewtCode)}
+            readOnly={isReadonly}
+            isClearable
+            options={ewtOptions}
+            optionViewToggle
+            placeholder=""
+            searchPlaceholder="Search tax name, code, rate, or description"
+            className={moduleDataEntryDropdownClassName}
+            onOpen={onTaxLookupOpen}
+            onChange={(value) => {
+              const selectedTax = getEwtTaxSelection(taxCodes, String(value ?? ""));
+              const nextEwtCode = selectedTax?.officialAtcCode || selectedTax?.atc || selectedTax?.taxCode || "";
+              const nextEwtPercent = selectedTax ? parsePercentage(selectedTax.taxRate) : 0;
+              const nextTaxDetails = syncTaxDetailsAmount(
+                {
+                  ...entry.taxDetails,
+                  ewtCode: nextEwtCode,
+                  ewtPercent: nextEwtPercent,
+                },
+                entry.taxDetails.grossAmount,
+                entry.taxRate,
+              );
+
+              updateExpenseEntryFields(entry.id, {
+                ewtCode: nextEwtCode,
+                atcId: selectedTax?.id,
+                taxDetails: nextTaxDetails,
+              });
+            }}
+          />
+        );
+      },
+    },
+    ewtPercent: {
+      header: expenseColumnLabels.ewtPercent,
+      id: "ewtPercent",
+      preserveWidth: true,
+      width: expenseColumnWidths.ewtPercent,
+      widthClassName: "w-[8rem]",
+      renderCell: (entry) => (
+        <ModuleDataEntryReadonlyCell align="right" value={`${formatAmount(entry.taxDetails.ewtPercent)}%`} />
+      ),
+    },
+    ewtAmount: {
+      header: expenseColumnLabels.ewtAmount,
+      id: "ewtAmount",
+      preserveWidth: true,
+      width: expenseColumnWidths.ewtAmount,
+      widthClassName: "w-[9rem]",
+      renderCell: (entry) => <ModuleDataEntryReadonlyCell align="right" value={formatAmount(entry.taxDetails.ewtAmount)} />,
+    },
+    disburseAmount: {
+      header: expenseColumnLabels.disburseAmount,
+      id: "disburseAmount",
+      width: expenseColumnWidths.disburseAmount,
+      widthClassName: "w-[10rem]",
+      renderCell: (entry) => <ModuleDataEntryReadonlyCell align="right" value={formatAmount(entry.taxDetails.amount)} />,
+    },
+    particulars: {
+      ...accountingColumns.particulars,
+      header: expenseColumnLabels.particulars,
+      id: "particulars",
+      width: expenseColumnWidths.particulars,
+    },
+    responsibilityCenterCode: {
+      header: expenseColumnLabels.responsibilityCenterCode,
+      id: "responsibilityCenterCode",
+      width: expenseColumnWidths.responsibilityCenterCode,
+      widthClassName: "w-[11rem]",
+      renderCell: (entry) => {
+        const selectedCenter = responsibilityCenterOptions.find((option) => option.value === entry.responsibilityCenter);
+        return <ModuleDataEntryReadonlyCell value={selectedCenter?.selectedDetails ?? ""} />;
+      },
+    },
+    responsibilityCenter: {
+      header: expenseColumnLabels.responsibilityCenter,
+      id: "responsibilityCenter",
+      width: expenseColumnWidths.responsibilityCenter,
+      widthClassName: "w-[15rem]",
+      renderCell: (entry) => {
+        const isInvalid = Boolean(lineErrors[entry.id]?.responsibilityCenter);
+
+        return (
+          <AppAdvancedDropdown
+            addAction={
+              canAddResponsibilityCenter && !isReadonly
+                ? {
+                    label: "Add Responsibility Center",
+                    onClick: () => onAddResponsibilityCenter(entry.id),
+                  }
+                : undefined
+            }
+            ariaInvalid={isInvalid}
+            className={moduleDataEntryDropdownClassName}
+            isClearable
+            options={responsibilityCenterOptions}
+            placeholder=""
+            searchPlaceholder="Search Responsibility Center"
+            readOnly={isReadonly}
+            value={entry.responsibilityCenter ?? ""}
+            onOpen={onResponsibilityCenterLookupOpen}
+            onChange={(value) =>
+              updateExpenseEntryFields(entry.id, {
+                responsibilityCenter: String(value ?? ""),
+              })
+            }
+          />
+        );
+      },
+    },
+    refId: {
+      ...accountingColumns.refId,
+      header: expenseColumnLabels.refId,
+      id: "refId",
+      width: expenseColumnWidths.refId,
+    },
+  };
+}

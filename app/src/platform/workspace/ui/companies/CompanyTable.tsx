@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import {
 	WorkspaceCompaniesTablePaginationStorageKey,
 	WorkspaceCompanyTableColumns,
+	WorkspaceCompanyAllFilterValue,
 	getWorkspaceCompanyEditHref,
 	getWorkspaceCompanyHref,
 } from "@/app/src/platform/workspace/constants/WorkspaceCompanyConstants";
@@ -133,19 +134,19 @@ function CompanyTableFilters({
 	allRows: WorkspaceCompanyTableRecord[];
 	filteredRows: WorkspaceCompanyTableRecord[];
 	hasActiveFilters: boolean;
-	planFilter: WorkspaceCompanyPlan | "All";
+	planFilter: WorkspaceCompanyPlan | typeof WorkspaceCompanyAllFilterValue;
 	planOptions: readonly WorkspaceCompanyPlan[];
 	query: string;
-	statusFilter: WorkspaceCompanyStatus | "All";
+	statusFilter: WorkspaceCompanyStatus | typeof WorkspaceCompanyAllFilterValue;
 	statusOptions: readonly WorkspaceCompanyStatus[];
 	table: ReturnType<typeof useWorkspaceCompaniesTable>["table"];
-	typeFilter: WorkspaceCompanyType | "All";
+	typeFilter: WorkspaceCompanyType | typeof WorkspaceCompanyAllFilterValue;
 	typeOptions: readonly WorkspaceCompanyType[];
-	onPlanFilterChange: (value: WorkspaceCompanyPlan | "All") => void;
+	onPlanFilterChange: (value: WorkspaceCompanyPlan | typeof WorkspaceCompanyAllFilterValue) => void;
 	onQueryChange: (value: string) => void;
 	onResetFilters: () => void;
-	onStatusFilterChange: (value: WorkspaceCompanyStatus | "All") => void;
-	onTypeFilterChange: (value: WorkspaceCompanyType | "All") => void;
+	onStatusFilterChange: (value: WorkspaceCompanyStatus | typeof WorkspaceCompanyAllFilterValue) => void;
+	onTypeFilterChange: (value: WorkspaceCompanyType | typeof WorkspaceCompanyAllFilterValue) => void;
 }) {
 	return (
 		<ModuleTableToolbar
@@ -164,7 +165,7 @@ function CompanyTableFilters({
 					value={typeFilter}
 					options={getFilterOptions(typeOptions)}
 					onChange={(value) =>
-						onTypeFilterChange(value as WorkspaceCompanyType | "All")
+						onTypeFilterChange(value as WorkspaceCompanyType | typeof WorkspaceCompanyAllFilterValue)
 					}
 				/>
 				<ModuleTableFilterSelect
@@ -172,7 +173,7 @@ function CompanyTableFilters({
 					value={planFilter}
 					options={getFilterOptions(planOptions)}
 					onChange={(value) =>
-						onPlanFilterChange(value as WorkspaceCompanyPlan | "All")
+						onPlanFilterChange(value as WorkspaceCompanyPlan | typeof WorkspaceCompanyAllFilterValue)
 					}
 				/>
 				<ModuleTableFilterSelect
@@ -181,7 +182,7 @@ function CompanyTableFilters({
 					options={getFilterOptions(statusOptions)}
 					onChange={(value) =>
 						onStatusFilterChange(
-							value as WorkspaceCompanyStatus | "All",
+							value as WorkspaceCompanyStatus | typeof WorkspaceCompanyAllFilterValue,
 						)
 					}
 				/>
@@ -281,7 +282,7 @@ function CompanyTableCell({
 
 function getFilterOptions(options: readonly string[]) {
 	return [
-		{ label: "All", value: "All" },
+		{ label: WorkspaceCompanyAllFilterValue, value: WorkspaceCompanyAllFilterValue },
 		...options.map((option) => ({ label: option, value: option })),
 	];
 }

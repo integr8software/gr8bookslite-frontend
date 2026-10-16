@@ -15,12 +15,12 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { WorkspaceBillingSubscriptionHref } from "@/app/src/platform/workspace/constants/billing-and-subscription/WorkspaceBillingSubscriptionConstants";
+import { InitialBillingPaymentFormValues } from "@/app/src/platform/billing/data/BillingFormData";
 import {
-  InitialBillingPaymentFormValues,
   type BillingMode,
   type BillingPaymentFormErrors,
   type BillingPaymentFormValues,
-} from "@/app/src/platform/billing/data/BillingTypes";
+} from "@/app/src/platform/billing/types/BillingTypes";
 import {
   formatWorkspaceBillingCurrency,
   formatWorkspaceBillingDate,

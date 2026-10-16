@@ -171,6 +171,8 @@ export const MasterSubscriberUserTableColumns = [
 	| { className: string; label: string }
 )[];
 
+const CompanyInformationSectionKey = "company-information";
+
 export function MasterSubscriberManagementCompanyPage({
 	branchDrawerMode,
 	branchId,
@@ -216,7 +218,7 @@ export function MasterSubscriberManagementCompanyPage({
 			<MasterSubscriberProfileHeader subscriber={subscriber} />
 			<div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5">
 				<MasterSubscriberAccountTabBar
-					activeTab="company-information"
+					activeTab={CompanyInformationSectionKey}
 					companyId={company.id}
 					recordId={subscriber.id}
 					showBottomBorder={false}
@@ -242,14 +244,14 @@ export function MasterSubscriberManagementCompanyPage({
 						recordId={subscriber.id}
 					/>
 					<div className="p-4 xl:p-5">
-						{section === "company-information" && isEditingCompanyInformation ? (
+						{section === CompanyInformationSectionKey && isEditingCompanyInformation ? (
 							<CompanyInformationEditSection
 								key={displayedCompany.id}
 								company={displayedCompany}
 								recordId={subscriber.id}
 							/>
 						) : null}
-						{section === "company-information" && !isEditingCompanyInformation ? (
+						{section === CompanyInformationSectionKey && !isEditingCompanyInformation ? (
 							<CompanyInformationSection company={displayedCompany} />
 						) : null}
 						{section === "subscription-and-plan" ? (
@@ -312,7 +314,7 @@ function SubscriberCompanySidebar({
 				router.push(
 					getMasterSubscriberManagementSectionHref(
 						recordId,
-						"company-information",
+						CompanyInformationSectionKey,
 						company.id,
 					),
 					{ scroll: false },
@@ -324,7 +326,7 @@ function SubscriberCompanySidebar({
 					scroll={false}
 					href={getMasterSubscriberManagementSectionHref(
 						recordId,
-						"company-information",
+						CompanyInformationSectionKey,
 						company.id,
 					)}
 					className={joinClasses(
@@ -377,20 +379,20 @@ function CompanyPanelHeader({
 }) {
 	const companyInformationHref = getMasterSubscriberManagementSectionHref(
 		recordId,
-		"company-information",
+		CompanyInformationSectionKey,
 		company.id,
 	);
 	const buttonLabel =
 		isEditingCompanyInformation
 			? "Cancel"
-			: section === "company-information"
+			: section === CompanyInformationSectionKey
 				? "Edit Company"
 				: section === "subscription-and-plan"
 					? "Edit Subscription"
 					: "View Company";
 	const buttonHref = isEditingCompanyInformation
 		? companyInformationHref
-		: section === "company-information"
+		: section === CompanyInformationSectionKey
 			? getMasterSubscriberManagementCompanyInformationEditHref(
 				recordId,
 				company.id,

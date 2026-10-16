@@ -5,7 +5,7 @@ export { useWorkspaceCompanyRouteParams } from "@/app/src/platform/workspace/hoo
 export { useWorkspaceCompaniesTable } from "@/app/src/platform/workspace/hooks/companies/useWorkspaceCompaniesTable";
 export type {
 	WorkspaceCompanyManagementStoreState,
-} from "@/app/src/platform/workspace/hooks/companies/WorkspaceCompanyManagementTypes";
+} from "@/app/src/platform/workspace/types/WorkspaceCompanyManagementTypes";
 export type {
 	WorkspaceCompanyRouteParams,
 } from "@/app/src/platform/workspace/hooks/companies/useWorkspaceCompanyRouteParams";

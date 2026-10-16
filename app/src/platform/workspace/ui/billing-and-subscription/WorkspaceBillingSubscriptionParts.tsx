@@ -1,5 +1,5 @@
 import { CreditCard, Lock, X, type LucideIcon } from "lucide-react";
-import type { BillingPaymentFormErrors, BillingPaymentFormValues } from "@/app/src/platform/billing/data/BillingTypes";
+import type { BillingPaymentFormErrors, BillingPaymentFormValues } from "@/app/src/platform/billing/types/BillingTypes";
 import {
   formatWorkspaceBillingCurrency,
   formatWorkspaceBillingPromotionExpiry,

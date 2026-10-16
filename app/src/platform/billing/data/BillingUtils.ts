@@ -3,7 +3,7 @@ import type {
   BillingCycleApi,
   BillingPlan,
   BillingPlanPrice,
-} from "@/app/src/platform/billing/data/BillingTypes";
+} from "@/app/src/platform/billing/types/BillingTypes";
 
 export function GetBillingCycleApiValue(
   billingCycle: BillingCycle,

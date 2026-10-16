@@ -17,6 +17,7 @@ import {
 	fetchTablePreference,
 	saveTablePreference,
 } from "@/app/src/shared/services/table-preferences/TablePreferencesApi";
+import { TablePreferencesQueryKeys } from "@/app/src/shared/services/table-preferences/TablePreferencesQueryKeys";
 import type {
 	TablePreferences,
 	TablePreferencesState,
@@ -44,7 +45,7 @@ export function useTablePreferences({
 		[defaultColumnOrder, defaultColumnVisibility, defaultSorting],
 	);
 	const tablePreferenceQuery = useQuery({
-		queryKey: ["table-preferences", moduleKey, userId, companyId],
+		queryKey: TablePreferencesQueryKeys.configuration(moduleKey, userId, companyId),
 		queryFn: () => fetchTablePreference(moduleKey),
 		enabled: Boolean(preferencesScope),
 		retry: false,

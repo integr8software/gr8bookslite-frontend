@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { WorkspaceBillingSubscriptionHref } from "@/app/src/platform/workspace/constants/billing-and-subscription/WorkspaceBillingSubscriptionConstants";
-import type { BillingMode } from "@/app/src/platform/billing/data/BillingTypes";
+import type { BillingMode } from "@/app/src/platform/billing/types/BillingTypes";
 import {
   formatWorkspaceBillingCurrency,
   formatWorkspaceBillingDate,

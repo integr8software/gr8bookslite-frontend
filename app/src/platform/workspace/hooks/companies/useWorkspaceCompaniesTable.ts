@@ -16,6 +16,7 @@ import {
 import {
 	WorkspaceCompanyStatusOptions,
 	WorkspaceCompanyTableColumns,
+	WorkspaceCompanyAllFilterValue,
 	WorkspaceCompanyTypeOptions,
 } from "@/app/src/platform/workspace/constants/WorkspaceCompanyConstants";
 import { useAuthProfileQuery } from "@/app/src/platform/auth/hooks/useAuthProfileQuery";
@@ -24,6 +25,11 @@ import {
 	fetchTablePreference,
 	saveTablePreference,
 } from "@/app/src/shared/services/table-preferences/TablePreferencesApi";
+import { TablePreferencesQueryKeys } from "@/app/src/shared/services/table-preferences/TablePreferencesQueryKeys";
+import {
+	createLegacyUserTablePreferencesStorageKey,
+	createTablePreferencesStorageKey,
+} from "@/app/src/shared/data/table-preferences/TablePreferencesData";
 import type {
 	WorkspaceCompanyBranchRecord,
 	WorkspaceCompanyPlan,
@@ -64,12 +70,11 @@ export function useWorkspaceCompaniesTable({
 	const companyId = authProfileQuery.data?.activeCompanyId;
 	const preferencesScope = userId && companyId ? `${userId}:${companyId}` : null;
 	const tablePreferenceQuery = useQuery({
-		queryKey: [
-			"table-preferences",
+		queryKey: TablePreferencesQueryKeys.configuration(
 			WorkspaceCompaniesTablePreferencesModuleKey,
 			userId,
 			companyId,
-		],
+		),
 		queryFn: () =>
 			fetchTablePreference(WorkspaceCompaniesTablePreferencesModuleKey),
 		enabled: Boolean(preferencesScope),
@@ -83,15 +88,15 @@ export function useWorkspaceCompaniesTable({
 		pageSize: 5,
 	});
 	const [query, setQueryState] = useState("");
-	const [planFilter, setPlanFilterState] = useState<WorkspaceCompanyPlan | "All">(
-		"All",
+	const [planFilter, setPlanFilterState] = useState<WorkspaceCompanyPlan | typeof WorkspaceCompanyAllFilterValue>(
+		WorkspaceCompanyAllFilterValue,
 	);
 	const [statusFilter, setStatusFilterState] = useState<
-		WorkspaceCompanyStatus | "All"
-	>("All");
+		WorkspaceCompanyStatus | typeof WorkspaceCompanyAllFilterValue
+	>(WorkspaceCompanyAllFilterValue);
 	const [typeFilter, setTypeFilterState] = useState<
-		WorkspaceCompanyType | "All"
-	>("All");
+		WorkspaceCompanyType | typeof WorkspaceCompanyAllFilterValue
+	>(WorkspaceCompanyAllFilterValue);
 	const [columnOrder, setColumnOrder] =
 		useState<ColumnOrderState>(DefaultColumnOrder);
 	const [columnVisibility, setColumnVisibility] =
@@ -201,9 +206,9 @@ export function useWorkspaceCompaniesTable({
 
 				return (
 					searchable.includes(query.toLowerCase()) &&
-					(planFilter === "All" || company.plan === planFilter) &&
-					(statusFilter === "All" || company.status === statusFilter) &&
-					(typeFilter === "All" || company.companyType === typeFilter)
+					(planFilter === WorkspaceCompanyAllFilterValue || company.plan === planFilter) &&
+					(statusFilter === WorkspaceCompanyAllFilterValue || company.status === statusFilter) &&
+					(typeFilter === WorkspaceCompanyAllFilterValue || company.companyType === typeFilter)
 				);
 			}),
 		[planFilter, query, statusFilter, tableData, typeFilter],
@@ -246,9 +251,9 @@ export function useWorkspaceCompaniesTable({
 
 	function resetFilters() {
 		setQueryState("");
-		setPlanFilterState("All");
-		setStatusFilterState("All");
-		setTypeFilterState("All");
+		setPlanFilterState(WorkspaceCompanyAllFilterValue);
+		setStatusFilterState(WorkspaceCompanyAllFilterValue);
+		setTypeFilterState(WorkspaceCompanyAllFilterValue);
 		table.setPageIndex(0);
 	}
 
@@ -257,17 +262,17 @@ export function useWorkspaceCompaniesTable({
 		table.setPageIndex(0);
 	}
 
-	function setPlanFilter(value: WorkspaceCompanyPlan | "All") {
+	function setPlanFilter(value: WorkspaceCompanyPlan | typeof WorkspaceCompanyAllFilterValue) {
 		setPlanFilterState(value);
 		table.setPageIndex(0);
 	}
 
-	function setStatusFilter(value: WorkspaceCompanyStatus | "All") {
+	function setStatusFilter(value: WorkspaceCompanyStatus | typeof WorkspaceCompanyAllFilterValue) {
 		setStatusFilterState(value);
 		table.setPageIndex(0);
 	}
 
-	function setTypeFilter(value: WorkspaceCompanyType | "All") {
+	function setTypeFilter(value: WorkspaceCompanyType | typeof WorkspaceCompanyAllFilterValue) {
 		setTypeFilterState(value);
 		table.setPageIndex(0);
 	}
@@ -276,9 +281,9 @@ export function useWorkspaceCompaniesTable({
 		filteredRecords: filteredCompanies,
 		hasActiveFilters:
 			query.trim().length > 0 ||
-			planFilter !== "All" ||
-			statusFilter !== "All" ||
-			typeFilter !== "All",
+			planFilter !== WorkspaceCompanyAllFilterValue ||
+			statusFilter !== WorkspaceCompanyAllFilterValue ||
+			typeFilter !== WorkspaceCompanyAllFilterValue,
 		planFilter,
 		planOptions: availablePlanOptions,
 		query,
@@ -297,7 +302,7 @@ export function useWorkspaceCompaniesTable({
 }
 
 function getTablePreferencesStorageKey(userId: number, companyId: number) {
-	return `${WorkspaceCompaniesTablePreferencesStorageKey}:user:${userId}:company:${companyId}`;
+	return createTablePreferencesStorageKey(WorkspaceCompaniesTablePreferencesStorageKey, userId, companyId);
 }
 
 function readTablePreferences(
@@ -310,7 +315,7 @@ function readTablePreferences(
 				getTablePreferencesStorageKey(userId, companyId),
 			) ??
 			window.localStorage.getItem(
-				`${WorkspaceCompaniesTablePreferencesStorageKey}:user:${userId}`,
+				createLegacyUserTablePreferencesStorageKey(WorkspaceCompaniesTablePreferencesStorageKey, userId),
 			);
 
 		return stored ? normalizeTablePreferences(JSON.parse(stored)) : getDefaults();

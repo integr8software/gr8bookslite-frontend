@@ -5,7 +5,7 @@ import type {
   MasterSubscriptionQuote,
   MasterSubscriptionUnit,
 } from "@/app/src/platform/master/types/subscriptions/MasterSubscriptionTypes";
-import type { BillingMode } from "@/app/src/platform/billing/data/BillingTypes";
+import type { BillingMode } from "@/app/src/platform/billing/types/BillingTypes";
 
 export type WorkspaceBillingCompanyTab = "overview" | "invoices" | "payments" | "subscription";
 

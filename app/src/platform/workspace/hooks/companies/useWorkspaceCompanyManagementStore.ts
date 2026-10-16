@@ -8,8 +8,8 @@ import {
   EmptyWorkspaceCompanyBranches,
   EmptyWorkspaceCompanies,
   EmptyWorkspaceCompanyUsers,
-  type WorkspaceCompanyManagementStoreState,
-} from "@/app/src/platform/workspace/hooks/companies/WorkspaceCompanyManagementTypes";
+} from "@/app/src/platform/workspace/data/companies/WorkspaceCompanyManagementData";
+import type { WorkspaceCompanyManagementStoreState } from "@/app/src/platform/workspace/types/WorkspaceCompanyManagementTypes";
 import { AuthQueryKeys } from "@/app/src/platform/auth/services/AuthQueryKeys";
 import { PartyManagementQueryKeys } from "@/app/src/products/accounting/services/party-management/PartyManagementQueryKeys";
 import { BillingQueryKeys } from "@/app/src/platform/billing/services/BillingQueryKeys";

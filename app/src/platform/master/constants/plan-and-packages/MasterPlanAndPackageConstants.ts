@@ -27,13 +27,13 @@ export const MasterPlanAndPackageStatusOptions = [
 	"Inactive",
 ] as const satisfies readonly MasterPlanAndPackageStatus[];
 
+export const MasterPlanAndPackageAllFilterValue = "ALL";
+
 export const MasterPlanAndPackageScopes = {
-	ALL: "ALL",
+	ALL: MasterPlanAndPackageAllFilterValue,
 	ONBOARDING: "ONBOARDING",
 	ADDITIONAL_COMPANY: "ADDITIONAL_COMPANY",
 } as const satisfies Record<MasterPlanAndPackageScope, MasterPlanAndPackageScope>;
-
-export const MasterPlanAndPackageAllFilterValue = "ALL";
 
 export const MasterPlanAndPackageScopeOptions = [
 	MasterPlanAndPackageScopes.ALL,
@@ -42,11 +42,11 @@ export const MasterPlanAndPackageScopeOptions = [
 ] as const satisfies readonly MasterPlanAndPackageScope[];
 
 export type MasterPlanAndPackageStatusFilterValue =
-	| "ALL"
+	| typeof MasterPlanAndPackageAllFilterValue
 	| MasterPlanAndPackageStatus;
 
 export type MasterPlanAndPackageScopeFilterValue =
-	| "ALL"
+	| typeof MasterPlanAndPackageAllFilterValue
 	| MasterPlanAndPackageScope;
 
 export const MasterPlanAndPackageStatusFilterOptions = [
@@ -61,7 +61,7 @@ export const MasterPlanAndPackageStatusFilterOptions = [
 }[];
 
 export const MasterPlanAndPackageScopeFilterOptions = [
-	{ label: "All", value: "ALL" },
+	{ label: "All", value: MasterPlanAndPackageAllFilterValue },
 	{ label: "New user onboarding", value: "ONBOARDING" },
 	{ label: "Additional company", value: "ADDITIONAL_COMPANY" },
 ] as const satisfies readonly {

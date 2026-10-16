@@ -36,6 +36,3 @@ export type WorkspaceCompanyManagementStoreState = {
   ) => Promise<WorkspaceCompanyUserRecord>;
 };
 
-export const EmptyWorkspaceCompanies: WorkspaceCompanyRecord[] = [];
-export const EmptyWorkspaceCompanyUsers: WorkspaceCompanyUserRecord[] = [];
-export const EmptyWorkspaceCompanyBranches: WorkspaceCompanyBranchRecord[] = [];

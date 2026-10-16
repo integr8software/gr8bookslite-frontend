@@ -2,7 +2,7 @@ import { z } from "zod";
 import type {
   BillingPaymentFormErrors,
   BillingPaymentFormValues,
-} from "@/app/src/platform/billing/data/BillingTypes";
+} from "@/app/src/platform/billing/types/BillingTypes";
 
 export const BillingPaymentFormSchema = z.object({
   cardholderName: z.string().trim().min(2, "Cardholder name is required."),

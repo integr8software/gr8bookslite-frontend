@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { InitialBillingPaymentFormValues } from "@/app/src/platform/billing/data/BillingFormData";
 import {
-  InitialBillingPaymentFormValues,
   type BillingMode,
   type BillingCycle,
   type BillingPaymentFormErrors,
   type BillingPaymentFormValues,
-} from "@/app/src/platform/billing/data/BillingTypes";
+} from "@/app/src/platform/billing/types/BillingTypes";
 import { validateBillingPaymentForm } from "@/app/src/platform/billing/validations/BillingValidation";
 import { GetBillingCycleApiValue } from "@/app/src/platform/billing/data/BillingUtils";
 import { useAppStore } from "@/app/src/platform/app-shell/hooks/app/useAppStore";

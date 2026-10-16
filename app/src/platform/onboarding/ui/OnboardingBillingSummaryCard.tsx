@@ -4,7 +4,7 @@ import type {
 	BillingCycle,
 	PricingPlan,
 } from "@/app/src/public-site/pricing/types/PricingTypes";
-import type { BillingMode } from "@/app/src/platform/billing/data/BillingTypes";
+import type { BillingMode } from "@/app/src/platform/billing/types/BillingTypes";
 
 type OnboardingBillingSummaryCardProps = {
 	billingMode: BillingMode;

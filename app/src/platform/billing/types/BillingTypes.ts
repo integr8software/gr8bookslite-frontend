@@ -1,3 +1,18 @@
+import type {
+  AttachCompanySubscriptionPaymentMethodDto,
+  AttachPaymentMethodResponseDto,
+  BillingPaymentMethodsResponseDto,
+  BillingPlanPriceResponseDto,
+  BillingPlanResponseDto,
+  BillingPlansResponseDto,
+  BillingSubscriptionSetupResponseDto,
+  CancelCompanySubscriptionDto,
+  CancelSubscriptionResponseDto,
+  CurrentSubscriptionResponseDto,
+  SubscribeCompanyDto,
+  SubscribeCompanyResponseDto,
+} from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
+
 export type BillingCycle = "monthly" | "yearly";
 
 export type BillingCycleApi = "MONTHLY" | "YEARLY";
@@ -18,24 +33,8 @@ export type ManualBillingCheckoutStatus =
   | "cancelled"
   | "expired";
 
-export type BillingPlanPrice = {
-  amountInCents: number | null;
-  compareAtInCents: number | null;
-  isRemoteReady: boolean;
-};
-
-export type BillingPlan = {
-  code: string;
-  name: string;
-  description: string | null;
-  currency: string;
-  scope: BillingPlanScope;
-  trialDays: number;
-  pricing: {
-    monthly: BillingPlanPrice;
-    yearly: BillingPlanPrice;
-  };
-};
+export type BillingPlanPrice = BillingPlanPriceResponseDto;
+export type BillingPlan = BillingPlanResponseDto;
 
 export type BillingCustomer = {
   id: number;
@@ -120,53 +119,16 @@ export type CompanySubscription = {
   invoices: BillingInvoice[];
 };
 
-export type BillingPlansResponse = {
-  plans: BillingPlan[];
-};
-
-export type BillingPaymentMethodsResponse = {
-  paymentMethods: BillingPaymentMethod[];
-};
-
-export type CurrentSubscriptionResponse = {
-  subscription: CompanySubscription | null;
-};
-
-export type BillingSubscriptionSetupResponse = BillingPlansResponse &
-  CurrentSubscriptionResponse;
-
-export type SubscribeCompanyRequest = {
-  planCode: string;
-  billingCycle: BillingCycleApi;
-};
-
-export type SubscribeCompanyResponse = {
-  message: string;
-  subscription: CompanySubscription;
-};
-
-export type AttachPaymentMethodRequest = {
-  paymentMethodId: string;
-};
-
-export type AttachPaymentMethodResponse = {
-  message: string;
-  subscription: CompanySubscription;
-  paymentIntent: {
-    id: string | null;
-    status: string | null;
-    redirectUrl: string | null;
-  };
-};
-
-export type CancelSubscriptionRequest = {
-  cancelAtPeriodEnd?: boolean;
-};
-
-export type CancelSubscriptionResponse = {
-  message: string;
-  subscription: CompanySubscription;
-};
+export type BillingPlansResponse = BillingPlansResponseDto;
+export type BillingPaymentMethodsResponse = BillingPaymentMethodsResponseDto;
+export type CurrentSubscriptionResponse = CurrentSubscriptionResponseDto;
+export type BillingSubscriptionSetupResponse = BillingSubscriptionSetupResponseDto;
+export type SubscribeCompanyRequest = SubscribeCompanyDto;
+export type SubscribeCompanyResponse = SubscribeCompanyResponseDto;
+export type AttachPaymentMethodRequest = AttachCompanySubscriptionPaymentMethodDto;
+export type AttachPaymentMethodResponse = AttachPaymentMethodResponseDto;
+export type CancelSubscriptionRequest = CancelCompanySubscriptionDto;
+export type CancelSubscriptionResponse = CancelSubscriptionResponseDto;
 
 export type BillingPaymentFormValues = {
   cardholderName: string;
@@ -183,13 +145,3 @@ export type BillingPaymentFormErrors = Partial<
   Record<keyof BillingPaymentFormValues | "planCode", string[]>
 >;
 
-export const InitialBillingPaymentFormValues: BillingPaymentFormValues = {
-  cardholderName: "",
-  billingEmail: "",
-  contactNumber: "+63 ",
-  cardNumber: "",
-  expiryMonth: "",
-  expiryYear: "",
-  cvc: "",
-  billingAddress: "",
-};

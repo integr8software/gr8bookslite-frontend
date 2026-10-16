@@ -48,7 +48,7 @@ type WorkspaceUsersTableRecord = WorkspaceCompanyUserRecord & {
 	branchNames: string;
 	companyNames: string;
 	satelliteNames: string;
-	userType: "Regular";
+	userType: typeof RegularUserType;
 };
 
 type WorkspaceUsersAccessItem = {
@@ -212,7 +212,7 @@ function useWorkspaceUsersTable(
 	const [companyFilter, setCompanyFilterState] = useState(AllFilterValue);
 	const [branchFilter, setBranchFilterState] = useState(AllFilterValue);
 	const [userTypeFilter, setUserTypeFilterState] = useState<
-		"Regular" | typeof AllFilterValue
+		typeof RegularUserType | typeof AllFilterValue
 	>(AllFilterValue);
 	const [sorting, setSorting] = useState<SortingState>([
 		...DefaultSorting,
@@ -328,7 +328,7 @@ function useWorkspaceUsersTable(
 		table.setPageIndex(0);
 	}
 
-	function setUserTypeFilter(value: "Regular" | typeof AllFilterValue) {
+	function setUserTypeFilter(value: typeof RegularUserType | typeof AllFilterValue) {
 		setUserTypeFilterState(value);
 		table.setPageIndex(0);
 	}
@@ -391,13 +391,13 @@ function WorkspaceUsersTableFilters({
 	statusFilter: WorkspaceUserStatus | typeof AllFilterValue;
 	statusOptions: readonly WorkspaceUserStatus[];
 	table: ReturnType<typeof useWorkspaceUsersTable>["table"];
-	userTypeFilter: "Regular" | typeof AllFilterValue;
+	userTypeFilter: typeof RegularUserType | typeof AllFilterValue;
 	onBranchFilterChange: (value: string) => void;
 	onCompanyFilterChange: (value: string) => void;
 	onQueryChange: (value: string) => void;
 	onResetFilters: () => void;
 	onStatusFilterChange: (value: WorkspaceUserStatus | typeof AllFilterValue) => void;
-	onUserTypeFilterChange: (value: "Regular" | typeof AllFilterValue) => void;
+	onUserTypeFilterChange: (value: typeof RegularUserType | typeof AllFilterValue) => void;
 }) {
 	return (
 		<ModuleTableToolbar
@@ -431,7 +431,7 @@ function WorkspaceUsersTableFilters({
 					]}
 					value={userTypeFilter}
 					onChange={(value) =>
-						onUserTypeFilterChange(value as "Regular" | typeof AllFilterValue)
+						onUserTypeFilterChange(value as typeof RegularUserType | typeof AllFilterValue)
 					}
 				/>
 				<ModuleTableFilterSelect

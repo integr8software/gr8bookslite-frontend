@@ -4,7 +4,7 @@ import {
 	workspaceCompaniesControllerFindUnitsV1,
 	workspaceCompaniesControllerUpdateUnitV1,
 } from "@/app/src/generated/api/workspace-companies/workspace-companies";
-import type { WorkspaceCompanyUnitResponseDto } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
+import type { CreateCompanyUnitDto, UpdateCompanyUnitDto, WorkspaceCompanyUnitResponseDto } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 import type {
 	WorkspaceCompanyBranchRecord,
 	WorkspaceCompanyStatus,
@@ -31,19 +31,8 @@ type WorkspaceCompanyUnitApiLike =
 	| WorkspaceCompanyUnitApiRecord
 	| WorkspaceCompanyUnitResponseDto;
 
-export type CreateWorkspaceCompanyUnitRequest = {
-	type: Exclude<WorkspaceCompanyUnitApiType, "HEAD_OFFICE">;
-	name: string;
-	code?: string;
-	tin?: string;
-	address?: string;
-	contactNumber?: string;
-	email?: string;
-	parentUnitId?: number;
-};
-
-export type UpdateWorkspaceCompanyUnitRequest =
-	Partial<CreateWorkspaceCompanyUnitRequest>;
+export type CreateWorkspaceCompanyUnitRequest = CreateCompanyUnitDto;
+export type UpdateWorkspaceCompanyUnitRequest = UpdateCompanyUnitDto;
 
 export async function getWorkspaceCompanyUnits(companyId: string) {
 	const response = await workspaceCompaniesControllerFindUnitsV1(

@@ -1,5 +1,5 @@
 import axios from "axios";
-import type { BillingPaymentFormValues } from "@/app/src/platform/billing/data/BillingTypes";
+import type { BillingPaymentFormValues } from "@/app/src/platform/billing/types/BillingTypes";
 
 const DEFAULT_PAYMONGO_API_BASE_URL = "https://api.paymongo.com/v1";
 

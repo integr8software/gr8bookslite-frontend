@@ -22,10 +22,12 @@ export const MasterAddOnStatusOptions = [
 	"Inactive",
 ] as const satisfies readonly MasterAddOnStatus[];
 
-export type MasterAddOnStatusFilterValue = "ALL" | MasterAddOnStatus;
+export const MasterAddOnAllFilterValue = "ALL";
+
+export type MasterAddOnStatusFilterValue = typeof MasterAddOnAllFilterValue | MasterAddOnStatus;
 
 export const MasterAddOnStatusFilterOptions = [
-	{ label: "All", value: "ALL" },
+	{ label: "All", value: MasterAddOnAllFilterValue },
 	...MasterAddOnStatusOptions.map((status) => ({
 		label: status,
 		value: status,

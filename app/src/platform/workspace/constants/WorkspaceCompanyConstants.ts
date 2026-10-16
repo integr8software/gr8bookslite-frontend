@@ -58,6 +58,8 @@ export const WorkspaceCompanyPlanOptions = [
 	"Accounting + Inventory",
 ] as const satisfies readonly WorkspaceCompanyPlan[];
 
+export const WorkspaceCompanyAllFilterValue = "All";
+
 export const WorkspaceCompaniesTablePaginationStorageKey =
 	"workspace-companies";
 

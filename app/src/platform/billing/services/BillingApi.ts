@@ -19,7 +19,7 @@ import type {
   CurrentSubscriptionResponse,
   SubscribeCompanyRequest,
   SubscribeCompanyResponse,
-} from "@/app/src/platform/billing/data/BillingTypes";
+} from "@/app/src/platform/billing/types/BillingTypes";
 
 export async function GetBillingPlans(scope?: BillingPlanScope) {
   return billingControllerListPlansV1(

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import type { BillingMode, BillingPaymentFormValues } from "@/app/src/platform/billing/data/BillingTypes";
+import type { BillingMode, BillingPaymentFormValues } from "@/app/src/platform/billing/types/BillingTypes";
 import {
   findWorkspaceBillingPromotionByCode,
   formatWorkspaceBillingCurrency,

@@ -5,6 +5,8 @@ import type {
 	MasterPromotionRecord,
 } from "@/app/src/platform/master/types/promotions/MasterPromotionTypes";
 
+const CustomIssueCode = "custom";
+
 const MasterPromotionFormSchema = z
 	.object({
 		availabilityMode: z.enum(["One-time", "Recurring"]),
@@ -55,7 +57,7 @@ const MasterPromotionFormSchema = z
 	.superRefine((values, context) => {
 		if (values.discountKind === "Percent" && values.value > 100) {
 			context.addIssue({
-				code: "custom",
+				code: CustomIssueCode,
 				message: "Percent discounts cannot exceed 100.",
 				path: ["value"],
 			});
@@ -66,7 +68,7 @@ const MasterPromotionFormSchema = z
 			values.expiresAt.trim().length === 0
 		) {
 			context.addIssue({
-				code: "custom",
+				code: CustomIssueCode,
 				message: "Expiry date is required.",
 				path: ["expiresAt"],
 			});
@@ -74,7 +76,7 @@ const MasterPromotionFormSchema = z
 
 		if (values.startsAt.trim().length === 0) {
 			context.addIssue({
-				code: "custom",
+				code: CustomIssueCode,
 				message: "Starting date is required.",
 				path: ["startsAt"],
 			});
@@ -87,7 +89,7 @@ const MasterPromotionFormSchema = z
 			values.expiresAt < values.startsAt
 		) {
 			context.addIssue({
-				code: "custom",
+				code: CustomIssueCode,
 				message: "Expiry date cannot be earlier than the starting date.",
 				path: ["expiresAt"],
 			});
@@ -95,7 +97,7 @@ const MasterPromotionFormSchema = z
 
 		if (values.limitMode === "Limited" && values.redemptionLimit <= 0) {
 			context.addIssue({
-				code: "custom",
+				code: CustomIssueCode,
 				message: "Limit must be greater than 0.",
 				path: ["redemptionLimit"],
 			});

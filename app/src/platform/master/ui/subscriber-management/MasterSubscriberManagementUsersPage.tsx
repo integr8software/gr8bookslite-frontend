@@ -20,6 +20,8 @@ type SubscriberUserRow = MasterSubscriberManagementUserRecord & {
 	companyName: string;
 };
 
+const AllUsersFilterValue = "All";
+
 export function MasterSubscriberManagementUsersPage({
 	recordId,
 }: {
@@ -38,10 +40,10 @@ export function MasterSubscriberManagementUsersPage({
 		[companies],
 	);
 	const [query, setQuery] = useState("");
-	const [companyFilter, setCompanyFilter] = useState("All");
+	const [companyFilter, setCompanyFilter] = useState(AllUsersFilterValue);
 	const [statusFilter, setStatusFilter] = useState<
-		MasterSubscriberManagementUserStatus | "All"
-	>("All");
+		MasterSubscriberManagementUserStatus | typeof AllUsersFilterValue
+	>(AllUsersFilterValue);
 	const filteredUsers = users.filter((user) => {
 		const matchesQuery = [user.name, user.email, user.phone, user.companyName]
 			.join(" ")
@@ -50,8 +52,8 @@ export function MasterSubscriberManagementUsersPage({
 
 		return (
 			matchesQuery &&
-			(companyFilter === "All" || user.companyName === companyFilter) &&
-			(statusFilter === "All" || user.status === statusFilter)
+			(companyFilter === AllUsersFilterValue || user.companyName === companyFilter) &&
+			(statusFilter === AllUsersFilterValue || user.status === statusFilter)
 		);
 	});
 	const activeUsers = users.filter((user) => user.status === "Active").length;
@@ -90,7 +92,7 @@ export function MasterSubscriberManagementUsersPage({
 							label="Company"
 							onChange={setCompanyFilter}
 							options={[
-								{ label: "All Companies", value: "All" },
+								{ label: "All Companies", value: AllUsersFilterValue },
 								...companies.map((company) => ({
 									label: company.name,
 									value: company.name,
@@ -102,11 +104,11 @@ export function MasterSubscriberManagementUsersPage({
 							label="Status"
 							onChange={(value) =>
 								setStatusFilter(
-									value as MasterSubscriberManagementUserStatus | "All",
+									value as MasterSubscriberManagementUserStatus | typeof AllUsersFilterValue,
 								)
 							}
 							options={[
-								{ label: "All Statuses", value: "All" },
+								{ label: "All Statuses", value: AllUsersFilterValue },
 								{ label: "Active", value: "Active" },
 								{ label: "Inactive", value: "Inactive" },
 								{ label: "Invited", value: "Invited" },

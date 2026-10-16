@@ -35,13 +35,15 @@ const InitialPagination: PaginationState = {
 	pageSize: 5,
 };
 
+const AllAuditLogFilterValue = "all";
+
 const InitialFilters: MasterAuditLogFilters = {
-	action: "all",
-	companyId: "all",
+	action: AllAuditLogFilterValue,
+	companyId: AllAuditLogFilterValue,
 	dateRange: "30d",
-	module: "all",
+	module: AllAuditLogFilterValue,
 	query: "",
-	result: "all",
+	result: AllAuditLogFilterValue,
 };
 
 export function useMasterAuditLogListPage() {
@@ -117,14 +119,14 @@ export function useMasterAuditLogListPage() {
 		table,
 		tableRecordCount: queryResult.records.length,
 		uniqueCompanies,
-		setActionFilter: (action: MasterAuditLogAction | "all") =>
+		setActionFilter: (action: MasterAuditLogAction | typeof AllAuditLogFilterValue) =>
 			updateFilters({ action }),
 		setCompanyFilter: (companyId: string) => updateFilters({ companyId }),
 		setDateRangeFilter: (dateRange: MasterAuditLogDateRange) =>
 			updateFilters({ dateRange }),
 		setModuleFilter: (module: string) => updateFilters({ module }),
 		setQuery: (query: string) => updateFilters({ query }),
-		setResultFilter: (result: MasterAuditLogResult | "all") =>
+		setResultFilter: (result: MasterAuditLogResult | typeof AllAuditLogFilterValue) =>
 			updateFilters({ result }),
 	};
 }

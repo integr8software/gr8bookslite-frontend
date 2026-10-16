@@ -34,11 +34,13 @@ const InitialPagination: PaginationState = {
 	pageSize: 5,
 };
 
+const AllAuditLogFilterValue = "all";
+
 const InitialFilters: WorkspaceAuditLogFilters = {
-	action: "all",
-	branchId: "all",
+	action: AllAuditLogFilterValue,
+	branchId: AllAuditLogFilterValue,
 	dateRange: "30d",
-	module: "all",
+	module: AllAuditLogFilterValue,
 	query: "",
 };
 const EmptyWorkspaceAuditLogRecords: WorkspaceAuditLogRecord[] = [];
@@ -138,7 +140,7 @@ export function useWorkspaceAuditLogListPage({
 		recordCount: records.length,
 		resetFilters,
 		table,
-		setActionFilter: (action: WorkspaceAuditLogAction | "all") =>
+		setActionFilter: (action: WorkspaceAuditLogAction | typeof AllAuditLogFilterValue) =>
 			updateFilters({ action }),
 		setBranchFilter: (branchId: string) => updateFilters({ branchId }),
 		setDateRangeFilter: (dateRange: WorkspaceAuditLogDateRange) =>
@@ -151,7 +153,7 @@ export function useWorkspaceAuditLogListPage({
 function isWorkspaceAuditLogDateRange(
 	value: string | null,
 ): value is WorkspaceAuditLogDateRange {
-	return value === "all" || value === "24h" || value === "7d" || value === "30d";
+	return value === AllAuditLogFilterValue || value === "24h" || value === "7d" || value === "30d";
 }
 
 function createWorkspaceAuditLogColumn(

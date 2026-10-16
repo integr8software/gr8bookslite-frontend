@@ -2,8 +2,9 @@ import type {
   BillingCycleApi,
   ManualBillingCheckoutStatus,
   ManualBillingPurpose,
-} from "@/app/src/platform/billing/data/BillingTypes";
+} from "@/app/src/platform/billing/types/BillingTypes";
 import { ApiClient } from "@/app/src/shared/services/api/ApiClient";
+import type { BillingPaymentAttemptResponseDto } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 
 type CreateManualCheckoutInput = {
   amountLabel?: string | null;
@@ -25,36 +26,7 @@ export type ManualCheckoutSession = {
   status?: string;
 };
 
-export type ManualPaymentAttemptStatusResponse = {
-  id: number;
-  paymentAttemptId: number;
-  /** @deprecated Use paymentAttemptId. */
-  paymentRequestId: number;
-  purpose: ManualBillingPurpose;
-  status: string;
-  applicationStatus: string;
-  invoice: {
-    id: number;
-    status: string;
-    amountDueInCents: number | null;
-    amountPaidInCents: number | null;
-    currency: string | null;
-    paidAt: string | null;
-  };
-  amountInCents: number;
-  currency: string;
-  checkoutSessionId: string | null;
-  paidAt: string | null;
-  confirmedAt: string | null;
-  failedAt: string | null;
-  expiredAt: string | null;
-  canceledAt: string | null;
-  appliedAt: string | null;
-  applicationAttempts: number;
-  lastApplicationAttemptAt: string | null;
-  applicationError: string | null;
-  subscription: unknown | null;
-};
+export type ManualPaymentAttemptStatusResponse = BillingPaymentAttemptResponseDto;
 
 function GetAbsoluteUrl(path: string) {
   if (typeof window === "undefined") {

@@ -4,6 +4,8 @@ import type { DeliveryVehicleModuleConfig } from "@/app/src/products/accounting/
 export const VehicleTypesHref = MODULE_ROUTE_MAP.DVT;
 export const VehicleTypesTablePaginationStorageKey = "delivery-vehicle-management:vehicle-types";
 
+export const CubicMeterUnit = "CBM";
+
 export const VehicleTypesConfig: DeliveryVehicleModuleConfig = {
   key: "vehicle-types",
   title: "Vehicle Types",
@@ -30,7 +32,7 @@ export const VehicleTypesConfig: DeliveryVehicleModuleConfig = {
       required: true,
       type: "number",
       defaultValue: "18",
-      unitSuffix: "CBM",
+      unitSuffix: CubicMeterUnit,
       tooltip: "Cargo Volume Is The Space Limit Measured In CBM.",
     },
     {
@@ -38,8 +40,8 @@ export const VehicleTypesConfig: DeliveryVehicleModuleConfig = {
       label: "Capacity Unit",
       required: true,
       type: "select",
-      options: ["CBM"],
-      defaultValue: "CBM",
+      options: [CubicMeterUnit],
+      defaultValue: CubicMeterUnit,
     },
     {
       key: "palletCapacity",

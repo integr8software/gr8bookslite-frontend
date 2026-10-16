@@ -12,6 +12,8 @@ import {
   GetStatusTone,
 } from "@/app/src/platform/billing/data/BillingUtils";
 
+const AutomaticBillingMode = "AUTO";
+
 export function BillingPage() {
   const {
     accessToken,
@@ -325,7 +327,7 @@ export function BillingPage() {
             />
           </div>
 
-          {selectedBillingMode === "AUTO" ? (
+          {selectedBillingMode === AutomaticBillingMode ? (
             <div className="mt-6 space-y-4">
               <BillingInput
                 label="Cardholder name"
@@ -404,7 +406,7 @@ export function BillingPage() {
             <div className="flex items-start gap-3">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-coralpink" />
               <p>
-                {selectedBillingMode === "AUTO"
+                {selectedBillingMode === AutomaticBillingMode
                   ? "This frontend creates a PayMongo payment method with your public key, then hands the resulting payment method ID to the backend. Final subscription status still depends on PayMongo webhook confirmation."
                   : "Manual payment redirects to hosted checkout and stores no payment method. Final activation will depend on webhook confirmation once Phase 2 backend support exists."}
               </p>
@@ -414,7 +416,7 @@ export function BillingPage() {
           <button
             type="button"
             onClick={
-              selectedBillingMode === "AUTO"
+              selectedBillingMode === AutomaticBillingMode
                 ? startSubscriptionSetup
                 : startManualCheckout
             }
@@ -422,10 +424,10 @@ export function BillingPage() {
             className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-darknavy px-5 text-sm font-semibold text-offwhite transition hover:bg-coralpink disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting
-              ? selectedBillingMode === "AUTO"
+              ? selectedBillingMode === AutomaticBillingMode
                 ? "Starting subscription..."
                 : "Creating checkout..."
-              : selectedBillingMode === "AUTO"
+              : selectedBillingMode === AutomaticBillingMode
                 ? "Create subscription and attach card"
                 : "Continue to hosted checkout"}
           </button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { BillingPlanScope } from "@/app/src/platform/billing/data/BillingTypes";
+import type { BillingPlanScope } from "@/app/src/platform/billing/types/BillingTypes";
 import { GetBillingSubscriptionSetup } from "@/app/src/platform/billing/services/BillingApi";
 import { BillingQueryKeys } from "@/app/src/platform/billing/services/BillingQueryKeys";
 import { CreateSessionQueryOptions } from "@/app/src/shared/services/query/QueryProfiles";

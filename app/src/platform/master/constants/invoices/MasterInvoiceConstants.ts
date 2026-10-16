@@ -25,25 +25,25 @@ export const MasterInvoiceStatusOptions = [
 ] as const satisfies readonly (typeof MasterInvoiceAllFilterValue | MasterInvoiceStatus)[];
 
 export const MasterInvoicePaymentMethodOptions = [
-	"All",
+	MasterInvoiceAllFilterValue,
 	"Card",
 	"GCash",
 	"Maya",
 	"Bank Transfer",
 	"Manual Payment",
 ] as const satisfies readonly (
-	| "All"
+	| typeof MasterInvoiceAllFilterValue
 	| MasterInvoicePaymentMethod
 )[];
 
 export const MasterInvoiceTransactionTypeOptions = [
-	"All",
+	MasterInvoiceAllFilterValue,
 	"Subscription",
 	"Add-On",
 	"Upgrade",
 	"Refund",
 	"Top-Up",
-] as const satisfies readonly ("All" | MasterInvoiceTransactionType)[];
+] as const satisfies readonly (typeof MasterInvoiceAllFilterValue | MasterInvoiceTransactionType)[];
 
 export const MasterInvoiceTableColumns = [
 	{ key: "invoiceNo", label: "Transaction", className: "w-[13rem]" },

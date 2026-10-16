@@ -2,7 +2,7 @@
 
 import { Building2, Check, CreditCard, QrCode, Repeat2, Smartphone } from "lucide-react";
 import type { ReactNode } from "react";
-import type { BillingMode } from "@/app/src/platform/billing/data/BillingTypes";
+import type { BillingMode } from "@/app/src/platform/billing/types/BillingTypes";
 import { joinClasses } from "@/app/src/shared/ui/modules/record-list-tables/utils";
 
 type BillingMethodSelectorProps = {

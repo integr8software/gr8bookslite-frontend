@@ -9,7 +9,9 @@ type CardBrand =
   | "dinersclub"
   | "unknown";
 
-export function GetOnboardingCardBrand(value: string): CardBrand {
+const BrandMarkColor = "#fff";
+
+function GetOnboardingCardBrand(value: string): CardBrand {
   const digits = value.replace(/\D/g, "");
 
   if (/^4/.test(digits)) return "visa";
@@ -88,14 +90,14 @@ function CardLogo({
         height="36"
         rx="4"
         fill="none"
-        stroke="#fff"
+        stroke={BrandMarkColor}
         strokeOpacity="0.42"
         strokeWidth="1.5"
       />
       <text
         x="32"
         y="25"
-        fill="#fff"
+        fill={BrandMarkColor}
         fontSize={text.length > 4 ? "10" : "14"}
         fontWeight="900"
         textAnchor="middle"
@@ -121,7 +123,7 @@ function MastercardLogo() {
       <text
         x="32"
         y="34"
-        fill="#fff"
+        fill={BrandMarkColor}
         fontSize="6"
         fontWeight="800"
         textAnchor="middle"
@@ -149,13 +151,13 @@ function AmericanExpressLogo() {
         height="36"
         rx="4"
         fill="none"
-        stroke="#fff"
+        stroke={BrandMarkColor}
         strokeWidth="1.5"
       />
       <text
         x="32"
         y="18"
-        fill="#fff"
+        fill={BrandMarkColor}
         fontSize="9"
         fontWeight="900"
         textAnchor="middle"
@@ -166,7 +168,7 @@ function AmericanExpressLogo() {
       <text
         x="32"
         y="29"
-        fill="#fff"
+        fill={BrandMarkColor}
         fontSize="10"
         fontWeight="900"
         textAnchor="middle"

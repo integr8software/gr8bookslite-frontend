@@ -38,6 +38,21 @@ import {
 import { WorkspaceSpotlightTutorial } from "@/app/src/platform/workspace/ui/dashboard/WorkspaceSpotlightTutorial";
 import { WorkspaceOverviewStatsGrid } from "@/app/src/platform/workspace/ui/dashboard/WorkspaceOverviewStatsGrid";
 
+const WorkspaceDashboardSectionIds = {
+  Companies: "companies",
+  Summary: "summary",
+  MonthlyGraph: "monthlyGraph",
+  YearlyIncomeGraph: "yearlyIncomeGraph",
+  TotalIncomeGraph: "totalIncomeGraph",
+  GrossIncomeGraph: "grossIncomeGraph",
+  Performance: "performance",
+  Approvals: "approvals",
+  Activity: "activity",
+  Notifications: "notifications",
+} as const satisfies Record<string, WorkspaceDashboardSectionKey>;
+
+const DefaultWorkspaceDashboardGraphType: WorkspaceDashboardGraphType = "bar";
+
 const WorkspaceDashboardStorageKey =
   "gr8booksneo.workspaceDashboard.visibleSections";
 const ReactGridLayoutStorageKey =
@@ -45,68 +60,68 @@ const ReactGridLayoutStorageKey =
 
 const WorkspaceDashboardSectionOptions: WorkspaceDashboardSectionOption[] = [
   {
-    key: "companies",
+    key: WorkspaceDashboardSectionIds.Companies,
     label: "Companies panel",
     description: "Company search and quick company status list.",
   },
   {
-    key: "summary",
+    key: WorkspaceDashboardSectionIds.Summary,
     label: "Summary metrics",
     description: "Total companies, revenue, approvals, and active users.",
   },
   {
-    key: "monthlyGraph",
+    key: WorkspaceDashboardSectionIds.MonthlyGraph,
     label: "Monthly accounting trend",
     description: "Monthly revenue, expenses, net profit, and users graph.",
   },
   {
-    key: "yearlyIncomeGraph",
+    key: WorkspaceDashboardSectionIds.YearlyIncomeGraph,
     label: "Yearly income comparison",
     description: "Yearly gross earnings, income, expenses, and users graph.",
   },
   {
-    key: "totalIncomeGraph",
+    key: WorkspaceDashboardSectionIds.TotalIncomeGraph,
     label: "Total income by year",
     description: "Total income and net income comparison graph.",
   },
   {
-    key: "grossIncomeGraph",
+    key: WorkspaceDashboardSectionIds.GrossIncomeGraph,
     label: "Gross income by year",
     description: "Gross earnings and operating expenses comparison graph.",
   },
   {
-    key: "performance",
+    key: WorkspaceDashboardSectionIds.Performance,
     label: "Performance overview",
     description: "Company revenue, expenses, net profit, and trend table.",
   },
   {
-    key: "approvals",
+    key: WorkspaceDashboardSectionIds.Approvals,
     label: "Approval queue",
     description: "Workspace approvals that need admin action.",
   },
   {
-    key: "activity",
+    key: WorkspaceDashboardSectionIds.Activity,
     label: "Recent activity",
     description: "Cross-company updates and workspace activity feed.",
   },
   {
-    key: "notifications",
+    key: WorkspaceDashboardSectionIds.Notifications,
     label: "System notifications",
     description: "Maintenance and important workspace notices.",
   },
 ];
 
 const DefaultVisibleSections: WorkspaceDashboardSectionKey[] = [
-  "companies",
-  "summary",
-  "monthlyGraph",
-  "yearlyIncomeGraph",
-  "totalIncomeGraph",
-  "grossIncomeGraph",
-  "performance",
-  "approvals",
-  "activity",
-  "notifications",
+  WorkspaceDashboardSectionIds.Companies,
+  WorkspaceDashboardSectionIds.Summary,
+  WorkspaceDashboardSectionIds.MonthlyGraph,
+  WorkspaceDashboardSectionIds.YearlyIncomeGraph,
+  WorkspaceDashboardSectionIds.TotalIncomeGraph,
+  WorkspaceDashboardSectionIds.GrossIncomeGraph,
+  WorkspaceDashboardSectionIds.Performance,
+  WorkspaceDashboardSectionIds.Approvals,
+  WorkspaceDashboardSectionIds.Activity,
+  WorkspaceDashboardSectionIds.Notifications,
 ];
 
 const DefaultSectionWidths: Record<WorkspaceDashboardSectionKey, number> = {
@@ -145,16 +160,16 @@ const AutoArrangePresets: AutoArrangePreset[] = [
   {
     label: "Compact",
     order: [
-      "summary",
-      "monthlyGraph",
-      "yearlyIncomeGraph",
-      "totalIncomeGraph",
-      "grossIncomeGraph",
-      "companies",
-      "notifications",
-      "activity",
-      "approvals",
-      "performance",
+      WorkspaceDashboardSectionIds.Summary,
+      WorkspaceDashboardSectionIds.MonthlyGraph,
+      WorkspaceDashboardSectionIds.YearlyIncomeGraph,
+      WorkspaceDashboardSectionIds.TotalIncomeGraph,
+      WorkspaceDashboardSectionIds.GrossIncomeGraph,
+      WorkspaceDashboardSectionIds.Companies,
+      WorkspaceDashboardSectionIds.Notifications,
+      WorkspaceDashboardSectionIds.Activity,
+      WorkspaceDashboardSectionIds.Approvals,
+      WorkspaceDashboardSectionIds.Performance,
     ],
     widths: {
       approvals: 4,
@@ -172,32 +187,32 @@ const AutoArrangePresets: AutoArrangePreset[] = [
   {
     label: "Balanced",
     order: [
-      "companies",
-      "summary",
-      "monthlyGraph",
-      "yearlyIncomeGraph",
-      "totalIncomeGraph",
-      "grossIncomeGraph",
-      "performance",
-      "approvals",
-      "activity",
-      "notifications",
+      WorkspaceDashboardSectionIds.Companies,
+      WorkspaceDashboardSectionIds.Summary,
+      WorkspaceDashboardSectionIds.MonthlyGraph,
+      WorkspaceDashboardSectionIds.YearlyIncomeGraph,
+      WorkspaceDashboardSectionIds.TotalIncomeGraph,
+      WorkspaceDashboardSectionIds.GrossIncomeGraph,
+      WorkspaceDashboardSectionIds.Performance,
+      WorkspaceDashboardSectionIds.Approvals,
+      WorkspaceDashboardSectionIds.Activity,
+      WorkspaceDashboardSectionIds.Notifications,
     ],
     widths: DefaultSectionWidths,
   },
   {
     label: "Wide Focus",
     order: [
-      "summary",
-      "monthlyGraph",
-      "yearlyIncomeGraph",
-      "totalIncomeGraph",
-      "grossIncomeGraph",
-      "performance",
-      "companies",
-      "approvals",
-      "activity",
-      "notifications",
+      WorkspaceDashboardSectionIds.Summary,
+      WorkspaceDashboardSectionIds.MonthlyGraph,
+      WorkspaceDashboardSectionIds.YearlyIncomeGraph,
+      WorkspaceDashboardSectionIds.TotalIncomeGraph,
+      WorkspaceDashboardSectionIds.GrossIncomeGraph,
+      WorkspaceDashboardSectionIds.Performance,
+      WorkspaceDashboardSectionIds.Companies,
+      WorkspaceDashboardSectionIds.Approvals,
+      WorkspaceDashboardSectionIds.Activity,
+      WorkspaceDashboardSectionIds.Notifications,
     ],
     widths: {
       approvals: 6,
@@ -215,16 +230,16 @@ const AutoArrangePresets: AutoArrangePreset[] = [
   {
     label: "Operations",
     order: [
-      "approvals",
-      "companies",
-      "activity",
-      "notifications",
-      "summary",
-      "monthlyGraph",
-      "yearlyIncomeGraph",
-      "totalIncomeGraph",
-      "grossIncomeGraph",
-      "performance",
+      WorkspaceDashboardSectionIds.Approvals,
+      WorkspaceDashboardSectionIds.Companies,
+      WorkspaceDashboardSectionIds.Activity,
+      WorkspaceDashboardSectionIds.Notifications,
+      WorkspaceDashboardSectionIds.Summary,
+      WorkspaceDashboardSectionIds.MonthlyGraph,
+      WorkspaceDashboardSectionIds.YearlyIncomeGraph,
+      WorkspaceDashboardSectionIds.TotalIncomeGraph,
+      WorkspaceDashboardSectionIds.GrossIncomeGraph,
+      WorkspaceDashboardSectionIds.Performance,
     ],
     widths: {
       approvals: 6,
@@ -242,16 +257,16 @@ const AutoArrangePresets: AutoArrangePreset[] = [
   {
     label: "Feed First",
     order: [
-      "activity",
-      "notifications",
-      "companies",
-      "summary",
-      "approvals",
-      "monthlyGraph",
-      "yearlyIncomeGraph",
-      "totalIncomeGraph",
-      "grossIncomeGraph",
-      "performance",
+      WorkspaceDashboardSectionIds.Activity,
+      WorkspaceDashboardSectionIds.Notifications,
+      WorkspaceDashboardSectionIds.Companies,
+      WorkspaceDashboardSectionIds.Summary,
+      WorkspaceDashboardSectionIds.Approvals,
+      WorkspaceDashboardSectionIds.MonthlyGraph,
+      WorkspaceDashboardSectionIds.YearlyIncomeGraph,
+      WorkspaceDashboardSectionIds.TotalIncomeGraph,
+      WorkspaceDashboardSectionIds.GrossIncomeGraph,
+      WorkspaceDashboardSectionIds.Performance,
     ],
     widths: {
       approvals: 6,
@@ -301,13 +316,13 @@ export function WorkspaceOverviewPage() {
   const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
   const [isEditingLayout, setIsEditingLayout] = useState(false);
   const [monthlyChartType, setMonthlyChartType] =
-    useState<WorkspaceDashboardGraphType>("bar");
+    useState<WorkspaceDashboardGraphType>(DefaultWorkspaceDashboardGraphType);
   const [yearlyChartType, setYearlyChartType] =
-    useState<WorkspaceDashboardGraphType>("bar");
+    useState<WorkspaceDashboardGraphType>(DefaultWorkspaceDashboardGraphType);
   const [totalIncomeChartType, setTotalIncomeChartType] =
-    useState<WorkspaceDashboardGraphType>("bar");
+    useState<WorkspaceDashboardGraphType>(DefaultWorkspaceDashboardGraphType);
   const [grossIncomeChartType, setGrossIncomeChartType] =
-    useState<WorkspaceDashboardGraphType>("bar");
+    useState<WorkspaceDashboardGraphType>(DefaultWorkspaceDashboardGraphType);
   const [hasLoadedPreferences, setHasLoadedPreferences] = useState(false);
   const [sectionRowSpans, setSectionRowSpans] = useState<
     Partial<Record<WorkspaceDashboardSectionKey, number>>
@@ -504,10 +519,10 @@ export function WorkspaceOverviewPage() {
   function resetSections() {
     setVisibleSections(DefaultVisibleSections);
     setSectionWidths(DefaultSectionWidths);
-    setMonthlyChartType("bar");
-    setYearlyChartType("bar");
-    setTotalIncomeChartType("bar");
-    setGrossIncomeChartType("bar");
+    setMonthlyChartType(DefaultWorkspaceDashboardGraphType);
+    setYearlyChartType(DefaultWorkspaceDashboardGraphType);
+    setTotalIncomeChartType(DefaultWorkspaceDashboardGraphType);
+    setGrossIncomeChartType(DefaultWorkspaceDashboardGraphType);
   }
 
   function toggleLayoutEditing() {
@@ -931,9 +946,9 @@ function WorkspaceDashboardSection({
   yearlyChartType,
 }: WorkspaceDashboardSectionProps) {
   switch (sectionKey) {
-    case "companies":
+    case WorkspaceDashboardSectionIds.Companies:
       return <WorkspaceOverviewCompaniesPanel companies={WorkspaceCompanies} />;
-    case "summary":
+    case WorkspaceDashboardSectionIds.Summary:
       return (
         <WorkspaceOverviewStatsGrid
           activeCompanies={activeCompanies}
@@ -941,35 +956,35 @@ function WorkspaceDashboardSection({
           totalCompanies={WorkspaceCompanies.length}
         />
       );
-    case "monthlyGraph":
+    case WorkspaceDashboardSectionIds.MonthlyGraph:
       return (
         <WorkspaceDashboardMonthlyAccountingGraph
           data={WorkspaceDashboardGraphData}
           graphType={monthlyChartType}
         />
       );
-    case "yearlyIncomeGraph":
+    case WorkspaceDashboardSectionIds.YearlyIncomeGraph:
       return (
         <WorkspaceDashboardYearlyIncomeGraph
           data={WorkspaceDashboardYearGraphData}
           graphType={yearlyChartType}
         />
       );
-    case "totalIncomeGraph":
+    case WorkspaceDashboardSectionIds.TotalIncomeGraph:
       return (
         <WorkspaceDashboardTotalIncomeGraph
           data={WorkspaceDashboardYearMetrics}
           graphType={totalIncomeChartType}
         />
       );
-    case "grossIncomeGraph":
+    case WorkspaceDashboardSectionIds.GrossIncomeGraph:
       return (
         <WorkspaceDashboardGrossIncomeGraph
           data={WorkspaceDashboardYearMetrics}
           graphType={grossIncomeChartType}
         />
       );
-    case "performance":
+    case WorkspaceDashboardSectionIds.Performance:
       return (
         <WorkspaceOverviewPanels
           approvals={[]}
@@ -982,7 +997,7 @@ function WorkspaceDashboardSection({
           systemNotifications={[]}
         />
       );
-    case "approvals":
+    case WorkspaceDashboardSectionIds.Approvals:
       return (
         <WorkspaceOverviewPanels
           approvals={WorkspaceApprovalQueue}
@@ -995,7 +1010,7 @@ function WorkspaceDashboardSection({
           systemNotifications={[]}
         />
       );
-    case "activity":
+    case WorkspaceDashboardSectionIds.Activity:
       return (
         <WorkspaceOverviewPanels
           approvals={[]}
@@ -1008,7 +1023,7 @@ function WorkspaceDashboardSection({
           systemNotifications={[]}
         />
       );
-    case "notifications":
+    case WorkspaceDashboardSectionIds.Notifications:
       return (
         <WorkspaceOverviewPanels
           approvals={[]}
@@ -1053,21 +1068,21 @@ function ParseVisibleSections(value: unknown[], shouldMigrateGraphs = false) {
   }
 
   const graphSections: WorkspaceDashboardSectionKey[] = [
-    "monthlyGraph",
-    "yearlyIncomeGraph",
-    "totalIncomeGraph",
-    "grossIncomeGraph",
+    WorkspaceDashboardSectionIds.MonthlyGraph,
+    WorkspaceDashboardSectionIds.YearlyIncomeGraph,
+    WorkspaceDashboardSectionIds.TotalIncomeGraph,
+    WorkspaceDashboardSectionIds.GrossIncomeGraph,
   ];
   const hasGraphSection = parsedSections.some((sectionKey) =>
     graphSections.includes(sectionKey),
   );
 
-  if (hasGraphSection || !parsedSections.includes("performance")) {
+  if (hasGraphSection || !parsedSections.includes(WorkspaceDashboardSectionIds.Performance)) {
     return parsedSections;
   }
 
   return parsedSections.flatMap((sectionKey) =>
-    sectionKey === "performance" ? [...graphSections, sectionKey] : sectionKey,
+    sectionKey === WorkspaceDashboardSectionIds.Performance ? [...graphSections, sectionKey] : sectionKey,
   );
 }
 
@@ -1109,12 +1124,12 @@ function ParseDashboardPreferences(value: unknown) {
       ? candidate.monthlyChartType
       : IsWorkspaceDashboardGraphType(candidate.chartType)
         ? candidate.chartType
-        : "bar",
+        : DefaultWorkspaceDashboardGraphType,
     yearlyChartType: IsWorkspaceDashboardGraphType(candidate.yearlyChartType)
       ? candidate.yearlyChartType
       : IsWorkspaceDashboardGraphType(candidate.chartType)
         ? candidate.chartType
-        : "bar",
+        : DefaultWorkspaceDashboardGraphType,
     totalIncomeChartType: IsWorkspaceDashboardGraphType(
       candidate.totalIncomeChartType,
     )
@@ -1123,7 +1138,7 @@ function ParseDashboardPreferences(value: unknown) {
         ? candidate.yearlyChartType
         : IsWorkspaceDashboardGraphType(candidate.chartType)
           ? candidate.chartType
-          : "bar",
+          : DefaultWorkspaceDashboardGraphType,
     grossIncomeChartType: IsWorkspaceDashboardGraphType(
       candidate.grossIncomeChartType,
     )
@@ -1132,7 +1147,7 @@ function ParseDashboardPreferences(value: unknown) {
         ? candidate.yearlyChartType
         : IsWorkspaceDashboardGraphType(candidate.chartType)
           ? candidate.chartType
-          : "bar",
+          : DefaultWorkspaceDashboardGraphType,
     sections,
     widths,
   };
@@ -1149,7 +1164,7 @@ function IsWorkspaceDashboardGraphType(
 ): value is WorkspaceDashboardGraphType {
   return (
     value === "area" ||
-    value === "bar" ||
+    value === DefaultWorkspaceDashboardGraphType ||
     value === "donut" ||
     value === "line" ||
     value === "pie"

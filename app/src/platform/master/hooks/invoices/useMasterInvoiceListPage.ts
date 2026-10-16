@@ -17,6 +17,7 @@ import {
 	formatMasterInvoiceCurrency,
 	getMasterInvoiceSubscriberSummary,
 } from "@/app/src/platform/master/data/invoices/MasterInvoiceData";
+import { MasterInvoiceAllFilterValue } from "@/app/src/platform/master/constants/invoices/MasterInvoiceConstants";
 import type {
 	MasterInvoiceSubscriberSummary,
 } from "@/app/src/platform/master/types/invoices/MasterInvoiceTypes";
@@ -27,8 +28,8 @@ import type {
 	MasterSubscriptionPlanRecord,
 } from "@/app/src/platform/master/types/subscriptions/MasterSubscriptionTypes";
 
-export type MasterInvoiceCompanyStatusFilter = "All" | MasterSubscriptionCompanyStatus;
-export type MasterInvoiceBillingCycleFilter = "All" | MasterSubscriptionBillingCycle;
+export type MasterInvoiceCompanyStatusFilter = typeof MasterInvoiceAllFilterValue | MasterSubscriptionCompanyStatus;
+export type MasterInvoiceBillingCycleFilter = typeof MasterInvoiceAllFilterValue | MasterSubscriptionBillingCycle;
 
 export type MasterInvoiceCompanyRowItem = {
 	plan: MasterSubscriptionPlanRecord | undefined;
@@ -37,7 +38,7 @@ export type MasterInvoiceCompanyRowItem = {
 };
 
 export const MasterInvoiceCompanyStatusOptions: MasterInvoiceCompanyStatusFilter[] = [
-	"All",
+	MasterInvoiceAllFilterValue,
 	"Active",
 	"Trial",
 	"Past Due",
@@ -45,7 +46,7 @@ export const MasterInvoiceCompanyStatusOptions: MasterInvoiceCompanyStatusFilter
 ];
 
 export const MasterInvoiceBillingCycleOptions: MasterInvoiceBillingCycleFilter[] = [
-	"All",
+	MasterInvoiceAllFilterValue,
 	"Monthly",
 	"Annual",
 	"Every 3 months",
@@ -60,9 +61,9 @@ const InitialPagination: PaginationState = {
 export function useMasterInvoiceListPage() {
 	const [query, setQuery] = useState("");
 	const [statusFilter, setStatusFilter] =
-		useState<MasterInvoiceCompanyStatusFilter>("All");
+		useState<MasterInvoiceCompanyStatusFilter>(MasterInvoiceAllFilterValue);
 	const [billingCycleFilter, setBillingCycleFilter] =
-		useState<MasterInvoiceBillingCycleFilter>("All");
+		useState<MasterInvoiceBillingCycleFilter>(MasterInvoiceAllFilterValue);
 	const [pagination, setPagination] =
 		useState<PaginationState>(InitialPagination);
 
@@ -99,9 +100,9 @@ export function useMasterInvoiceListPage() {
 
 		return allCompanyRows.filter(({ subscriber, plan, summary }) => {
 			const matchesStatus =
-				statusFilter === "All" || subscriber.status === statusFilter;
+				statusFilter === MasterInvoiceAllFilterValue || subscriber.status === statusFilter;
 			const matchesCycle =
-				billingCycleFilter === "All" ||
+				billingCycleFilter === MasterInvoiceAllFilterValue ||
 				subscriber.billingCycle === billingCycleFilter;
 			const matchesQuery =
 				!normalizedQuery ||
@@ -205,13 +206,13 @@ export function useMasterInvoiceListPage() {
 
 	const hasActiveFilters =
 		query.trim().length > 0 ||
-		statusFilter !== "All" ||
-		billingCycleFilter !== "All";
+		statusFilter !== MasterInvoiceAllFilterValue ||
+		billingCycleFilter !== MasterInvoiceAllFilterValue;
 
 	function resetFilters() {
 		setQuery("");
-		setStatusFilter("All");
-		setBillingCycleFilter("All");
+		setStatusFilter(MasterInvoiceAllFilterValue);
+		setBillingCycleFilter(MasterInvoiceAllFilterValue);
 		setPagination((current) => ({ ...current, pageIndex: 0 }));
 	}
 

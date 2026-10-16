@@ -5,7 +5,7 @@ import { OnboardingNonIndividualTypeOptions } from "@/app/src/platform/onboardin
 import type {
 	BillingPaymentMethod,
 	BillingPlan,
-} from "@/app/src/platform/billing/data/BillingTypes";
+} from "@/app/src/platform/billing/types/BillingTypes";
 import type {
 	WorkspaceCompanyFormErrors,
 	WorkspaceCompanyFormValues,

@@ -11,6 +11,7 @@ import {
 import toast from "react-hot-toast";
 import {
 	MasterAddOnTableColumns,
+	MasterAddOnAllFilterValue,
 	type MasterAddOnStatusFilterValue,
 } from "@/app/src/platform/master/constants/add-ons/MasterAddOnConstants";
 import { MasterAddOnMockRecords } from "@/app/src/platform/master/data/add-ons/MasterAddOnMockData";
@@ -27,7 +28,7 @@ const InitialPagination: PaginationState = {
 export function useMasterAddOnListPage() {
 	const [query, setQuery] = useState("");
 	const [statusFilter, setStatusFilter] =
-		useState<MasterAddOnStatusFilterValue>("ALL");
+		useState<MasterAddOnStatusFilterValue>(MasterAddOnAllFilterValue);
 	const [pagination, setPagination] =
 		useState<PaginationState>(InitialPagination);
 
@@ -40,7 +41,7 @@ export function useMasterAddOnListPage() {
 
 		return records.filter(
 			(record) =>
-				(statusFilter === "ALL" || record.status === statusFilter) &&
+				(statusFilter === MasterAddOnAllFilterValue || record.status === statusFilter) &&
 				(!normalizedQuery ||
 					[
 						record.name,
@@ -118,14 +119,14 @@ export function useMasterAddOnListPage() {
 
 	function resetFilters() {
 		setQuery("");
-		setStatusFilter("ALL");
+		setStatusFilter(MasterAddOnAllFilterValue);
 		setPagination((current) => ({ ...current, pageIndex: 0 }));
 	}
 
 	return {
 		filteredRecords,
 		hasActiveFilters:
-			query.trim().length > 0 || statusFilter !== "ALL",
+			query.trim().length > 0 || statusFilter !== MasterAddOnAllFilterValue,
 		isLoading,
 		isRefreshing: false,
 		lastSyncedAt: Date.now(),

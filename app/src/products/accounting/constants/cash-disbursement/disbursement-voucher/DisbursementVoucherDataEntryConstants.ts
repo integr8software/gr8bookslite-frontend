@@ -5,6 +5,7 @@ import type {
 } from "@/app/src/products/accounting/types/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryTypes";
 export const DisbursementVoucherLineEntriesField = "lineEntries";
 
+export const DisbursementAccountingAccountNameColumnId: DisbursementAccountingGridColumnId = "accountName";
 export const DisbursementAccountingDebitColumnId: DisbursementAccountingGridColumnId = "debit";
 export const DisbursementAccountingCreditColumnId: DisbursementAccountingGridColumnId = "credit";
 export const DisbursementAccountingAmountColumnIds = new Set<DisbursementAccountingGridColumnId>([
@@ -52,18 +53,18 @@ export const DisbursementAccountingGridTaxRateOptions = ["0%", "1%", "2%", "5%",
 
 export const DefaultDisbursementAccountingGridColumnOrder: DisbursementAccountingGridColumnId[] = [
   "accountCode",
-  "accountName",
+  DisbursementAccountingAccountNameColumnId,
   "particulars",
   "taxRate",
-  "debit",
-  "credit",
+  DisbursementAccountingDebitColumnId,
+  DisbursementAccountingCreditColumnId,
 ];
 
 export const ProtectedDisbursementAccountingGridColumnIds = new Set<DisbursementAccountingGridColumnId>([
   "accountCode",
-  "accountName",
-  "debit",
-  "credit",
+  DisbursementAccountingAccountNameColumnId,
+  DisbursementAccountingDebitColumnId,
+  DisbursementAccountingCreditColumnId,
 ]);
 
 export const DefaultDisbursementAccountingGridColumnLabels: Record<DisbursementAccountingGridColumnId, string> = {
@@ -132,9 +133,9 @@ export const DefaultDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = 
   "partyCode",
   "partyName",
   "accountCode",
-  "accountName",
-  "debit",
-  "credit",
+  DisbursementAccountingAccountNameColumnId,
+  DisbursementAccountingDebitColumnId,
+  DisbursementAccountingCreditColumnId,
   "vatType",
   "ewtCode",
   "responsibilityCenterCode",
@@ -146,13 +147,13 @@ export const DefaultDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = 
 export const DefaultVisibleDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = [
   "partyName",
   "accountCode",
-  "accountName",
-  "debit",
-  "credit",
+  DisbursementAccountingAccountNameColumnId,
+  DisbursementAccountingDebitColumnId,
+  DisbursementAccountingCreditColumnId,
   "particulars",
 ];
 
-export const ProtectedDisbursementEntryColumnIds = new Set<DisbursementEntryColumnId>(["accountName", "debit", "credit"]);
+export const ProtectedDisbursementEntryColumnIds = new Set<DisbursementEntryColumnId>([DisbursementAccountingAccountNameColumnId, DisbursementAccountingDebitColumnId, DisbursementAccountingCreditColumnId]);
 
 export const DisbursementEntryColumnLabels: Record<DisbursementEntryColumnId, string> = {
   accountCode: "Account Code",

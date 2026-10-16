@@ -37,6 +37,8 @@ import { getTopbarUserDescriptor } from "@/app/src/platform/app-shell/data/Topba
 import { isLargeNotificationPanel } from "./TopbarHelpers";
 import { joinClasses } from "@/app/src/shared/utils/string.util";
 
+const CompanySwitcherKey: OpenSwitcherKey = "company";
+
 export function AppTopbar({
 	activeHref,
 	activeNavigationScope,
@@ -108,11 +110,11 @@ export function AppTopbar({
 		!isSuperAdmin &&
 		(canAccessMaster || canAccessWorkspace || canSwitchCompany);
 	const canShowBranchSwitcher =
-		activeNavigationScope === "company" && branchDropdownItems.length > 0;
+		activeNavigationScope === CompanySwitcherKey && branchDropdownItems.length > 0;
 	const shouldShowWorkspaceSkeleton =
 		isProfileLoading || isTopbarContextLoading;
 	const canShowBranchSkeleton =
-		activeNavigationScope === "company" && shouldShowWorkspaceSkeleton;
+		activeNavigationScope === CompanySwitcherKey && shouldShowWorkspaceSkeleton;
 	const hasBothMobileWorkspaceControls =
 		canShowCompanySwitcher && (canShowBranchSwitcher || canShowBranchSkeleton);
 	const hasMobileWorkspaceControls =
@@ -404,13 +406,13 @@ export function AppTopbar({
 							canAccessMaster={canAccessMaster}
 							canAccessWorkspace={canAccessWorkspace}
 							currentCompany={currentCompany}
-							isOpen={openSwitcherKey === "company"}
+							isOpen={openSwitcherKey === CompanySwitcherKey}
 							spotlightId="workspace-company-switcher"
 							onClose={closeSwitcher}
 							onSelectCompany={onSelectCompany}
 							onSwitchToMaster={onSwitchToMaster}
 							onSwitchToWorkspace={onSwitchToWorkspace}
-							onToggle={() => toggleSwitcher("company")}
+							onToggle={() => toggleSwitcher(CompanySwitcherKey)}
 						/>
 					) : null}
 
@@ -579,14 +581,14 @@ export function AppTopbar({
 							canAccessMaster={canAccessMaster}
 							canAccessWorkspace={canAccessWorkspace}
 							currentCompany={currentCompany}
-							isOpen={openSwitcherKey === "company"}
+							isOpen={openSwitcherKey === CompanySwitcherKey}
 							spotlightId="workspace-company-switcher"
 							variant="mobile"
 							onClose={closeSwitcher}
 							onSelectCompany={onSelectCompany}
 							onSwitchToMaster={onSwitchToMaster}
 							onSwitchToWorkspace={onSwitchToWorkspace}
-							onToggle={() => toggleSwitcher("company")}
+							onToggle={() => toggleSwitcher(CompanySwitcherKey)}
 						/>
 					) : null}
 

@@ -5,7 +5,7 @@ import { AlertCircle, ArrowRight, CheckCircle2, Clock3, RotateCcw, XCircle } fro
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { WorkspaceCompaniesHref } from "@/app/src/platform/workspace/constants/WorkspaceCompanyConstants";
-import type { ManualBillingCheckoutStatus } from "@/app/src/platform/billing/data/BillingTypes";
+import type { ManualBillingCheckoutStatus } from "@/app/src/platform/billing/types/BillingTypes";
 import {
   ClearPendingAdditionalCompanyManualCheckoutDraft,
   ReadPendingAdditionalCompanyManualCheckoutDraft,

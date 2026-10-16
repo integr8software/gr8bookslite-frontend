@@ -26,20 +26,22 @@ const InitialPagination: PaginationState = {
 	pageSize: 5,
 };
 
+const AllPromotionsFilterValue = "All";
+
 export type MasterSubscriberPromotionStatusFilter =
-	| "All"
+	| typeof AllPromotionsFilterValue
 	| MasterSubscriberPromotionStatus;
 
 export type MasterSubscriberPromotionModeFilter =
-	| "All"
+	| typeof AllPromotionsFilterValue
 	| MasterSubscriberPromotionAssignmentMode;
 
 export function useMasterSubscriberPromotionListPage() {
 	const [query, setQuery] = useState("");
 	const [statusFilter, setStatusFilter] =
-		useState<MasterSubscriberPromotionStatusFilter>("All");
+		useState<MasterSubscriberPromotionStatusFilter>(AllPromotionsFilterValue);
 	const [modeFilter, setModeFilter] =
-		useState<MasterSubscriberPromotionModeFilter>("All");
+		useState<MasterSubscriberPromotionModeFilter>(AllPromotionsFilterValue);
 	const [pagination, setPagination] =
 		useState<PaginationState>(InitialPagination);
 	const filteredRecords = useMemo(() => {
@@ -47,9 +49,9 @@ export function useMasterSubscriberPromotionListPage() {
 
 		return MasterSubscriberPromotionRecords.filter((record) => {
 			const matchesStatus =
-				statusFilter === "All" || record.status === statusFilter;
+				statusFilter === AllPromotionsFilterValue || record.status === statusFilter;
 			const matchesMode =
-				modeFilter === "All" || record.assignmentMode === modeFilter;
+				modeFilter === AllPromotionsFilterValue || record.assignmentMode === modeFilter;
 			const matchesQuery =
 				!normalizedQuery ||
 				[
@@ -117,8 +119,8 @@ export function useMasterSubscriberPromotionListPage() {
 
 	function resetFilters() {
 		setQuery("");
-		setStatusFilter("All");
-		setModeFilter("All");
+		setStatusFilter(AllPromotionsFilterValue);
+		setModeFilter(AllPromotionsFilterValue);
 		setPagination((current) => ({ ...current, pageIndex: 0 }));
 	}
 

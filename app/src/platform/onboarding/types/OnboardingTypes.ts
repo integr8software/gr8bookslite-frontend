@@ -3,7 +3,7 @@ import {
   OnboardingReportYearBasisOptions,
 } from "@/app/src/platform/onboarding/data/OnboardingData";
 import type { BillingCycle, PricingPlan } from "@/app/src/public-site/pricing/types/PricingTypes";
-import type { BillingMode } from "@/app/src/platform/billing/data/BillingTypes";
+import type { BillingMode } from "@/app/src/platform/billing/types/BillingTypes";
 
 export type OnboardingTaxpayerType = "individual" | "non-individual";
 export type OnboardingReportYearBasis =

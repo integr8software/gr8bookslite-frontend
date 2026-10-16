@@ -1,12 +1,8 @@
 import { ApiClient } from "@/app/src/shared/services/api/ApiClient";
-
-export type UpdateUserAccountProfileRequest = {
-  fullName: string;
-  contactNumber: string;
-};
+import type { UpdateOwnProfileDto } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 
 export async function UpdateUserAccountProfile(
-  body: UpdateUserAccountProfileRequest,
+  body: UpdateOwnProfileDto,
 ) {
   const response = await ApiClient.patch("/users/me", body);
 

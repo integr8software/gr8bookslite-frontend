@@ -22,9 +22,11 @@ export const DisbursementTypeDrawerFormId = "disbursement-type-drawer-form";
 
 export const DisbursementTypeTablePaginationStorageKey = "maintenance:financial-management:disbursement-type";
 
+export const DisbursementTypeNameColumnId = "disbursementTypeName";
+
 export const DisbursementTypeTableColumns = [
   {
-    key: "disbursementTypeName",
+    key: DisbursementTypeNameColumnId,
     label: "Default Name",
     className: "w-[24%]",
   },
@@ -69,7 +71,7 @@ export const DisbursementTypeDefaultColumnVisibility: VisibilityState = {
   updatedBy: false,
   updatedAt: false,
 };
-export const DisbursementTypeDefaultSorting: SortingState = [{ id: "disbursementTypeName", desc: false }];
+export const DisbursementTypeDefaultSorting: SortingState = [{ id: DisbursementTypeNameColumnId, desc: false }];
 
 export const DisbursementTypeTypeOptions = [
   { value: "EXPENSE", label: "Expenses" },
@@ -104,7 +106,7 @@ export const DisbursementTypeImportDefaultColumnIndexes: Record<DisbursementType
   description: 1,
 };
 
-export const DisbursementTypeImportFieldOrder: DisbursementTypeImportColumnId[] = ["disbursementTypeName", "description"];
+export const DisbursementTypeImportFieldOrder: DisbursementTypeImportColumnId[] = [DisbursementTypeNameColumnId, "description"];
 
 export const DisbursementTypeImportSelectionColumnWidth = ModuleImportFixedColumnsWidth;
 
@@ -116,7 +118,7 @@ export const DisbursementTypeImportDefaultColumnWidths: DisbursementTypeImportCo
 export const DisbursementTypeImportColumnHeaders: DisbursementTypeImportColumnHeader[] = [
   {
     className: "z-40 px-3",
-    id: "disbursementTypeName",
+    id: DisbursementTypeNameColumnId,
     label: "Expense/Disbursement Type Name",
     stickyLeft: DisbursementTypeImportSelectionColumnWidth,
   },
@@ -148,8 +150,8 @@ export const DisbursementTypeActionCopy = {
 export const DisbursementTypeExportColumns: ModuleTableExportColumn<DisbursementType>[] = [
   {
     header: "Default Name",
-    id: "disbursementTypeName",
-    value: "disbursementTypeName",
+    id: DisbursementTypeNameColumnId,
+    value: DisbursementTypeNameColumnId,
   },
   { header: "Description", id: "description", value: "description" },
   { header: "Status", id: "status", value: "status" },

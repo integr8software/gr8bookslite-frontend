@@ -36,7 +36,7 @@ export function CollectionReceiptDetailsForm({
 
   if (section === "customer") {
     return (
-      <div className="grid min-w-0 gap-4">
+      <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 gap-4">
         <FieldShell controlId="collection-receipt-party" label="Party Name" isRequired>
           <AppLookupDropdown
             value={values.partyCode}
@@ -96,7 +96,7 @@ export function CollectionReceiptDetailsForm({
   }
 
   return (
-    <div className="min-w-0">
+    <div className="transaction-compact-fields transaction-square-compact-fields min-w-0">
       <div className="grid min-w-0 gap-x-8 gap-y-5 xl:grid-cols-2">
         <div className="grid min-w-0 gap-4">
           <FieldShell controlId="collection-receipt-payment-type" label="Payment Type" isRequired>

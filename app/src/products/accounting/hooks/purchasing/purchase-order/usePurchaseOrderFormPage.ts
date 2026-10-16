@@ -64,6 +64,8 @@ import {
   getPurchaseTransactionNumberSetup,
 } from "@/app/src/products/accounting/services/purchasing/PurchaseTransactionNumbering";
 
+const PurchaseOrderAddMode = "add";
+
 export function usePurchaseOrderFormPage() {
   const router = useRouter();
   const pathname = usePathname();
@@ -99,10 +101,10 @@ export function usePurchaseOrderFormPage() {
     () => getPurchaseTransactionNumberSetup(transactionNumberSetup.setups, "PO", activeBranchId),
     [activeBranchId, transactionNumberSetup.setups],
   );
-  const isTransactionNumberReadonly = mode === "add";
+  const isTransactionNumberReadonly = mode === PurchaseOrderAddMode;
   const transactionNumberPreview = getNextPurchaseTransactionNumberPreview(purchaseOrderNumberSetup);
   useEffect(() => {
-    if (mode !== "add" || !isTransactionNumberReadonly || !transactionNumberPreview) return;
+    if (mode !== PurchaseOrderAddMode || !isTransactionNumberReadonly || !transactionNumberPreview) return;
     setValues((current) => ({ ...current, transNo: transactionNumberPreview }));
   }, [isTransactionNumberReadonly, mode, transactionNumberPreview]);
   const [errors, setErrors] = useState<PurchaseOrderFormErrors>({});
@@ -188,25 +190,25 @@ export function usePurchaseOrderFormPage() {
   );
   const previewRecord = useMemo(() => createPurchaseOrderRecord(values, params.recordId ?? "preview"), [params.recordId, values]);
   const draft = useModuleDraft({
-    enabled: !isReadonly && mode !== "add",
+    enabled: !isReadonly && mode !== PurchaseOrderAddMode,
     initialValues,
     key: createModuleDraftKey({
       mode,
       moduleId: "purchasing:purchase-order",
       recordId: params.recordId,
     }),
-    restoreOnMount: mode !== "add",
+    restoreOnMount: mode !== PurchaseOrderAddMode,
     setValues,
     values,
   });
 
   useEffect(() => {
-    if (mode === "add" && typeof window !== "undefined") {
+    if (mode === PurchaseOrderAddMode && typeof window !== "undefined") {
       try {
         const toRemove: string[] = [];
         for (let i = 0; i < window.localStorage.length; i++) {
           const storageKey = window.localStorage.key(i);
-          if (storageKey && storageKey.includes("purchasing:purchase-order") && storageKey.includes("add")) {
+          if (storageKey && storageKey.includes("purchasing:purchase-order") && storageKey.includes(PurchaseOrderAddMode)) {
             toRemove.push(storageKey);
           }
         }
@@ -470,7 +472,7 @@ export function usePurchaseOrderFormPage() {
 
   useEffect(() => {
     if (
-      mode !== "add" ||
+      mode !== PurchaseOrderAddMode ||
       !sourcePurchaseRequestId ||
       autoCopiedPurchaseRequestIdRef.current === sourcePurchaseRequestId ||
       !purchaseRequests.some((record) => record.id === sourcePurchaseRequestId)
@@ -667,7 +669,7 @@ function getPurchaseOrderFormMode(pathname: string): PurchaseOrderFormMode {
   if (pathname.includes("/edit/")) return "edit";
   if (pathname.includes("/view/")) return "view";
 
-  return "add";
+  return PurchaseOrderAddMode;
 }
 
 function findPurchaseOrderByRouteId(orders: PurchaseOrderRecord[], routeId?: string) {

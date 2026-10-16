@@ -31,9 +31,6 @@ type WorkspaceCompanyUnitApiLike =
 	| WorkspaceCompanyUnitApiRecord
 	| WorkspaceCompanyUnitResponseDto;
 
-export type CreateWorkspaceCompanyUnitRequest = CreateCompanyUnitDto;
-export type UpdateWorkspaceCompanyUnitRequest = UpdateCompanyUnitDto;
-
 export async function getWorkspaceCompanyUnits(companyId: string) {
 	const response = await workspaceCompaniesControllerFindUnitsV1(
 		Number(companyId),
@@ -44,7 +41,7 @@ export async function getWorkspaceCompanyUnits(companyId: string) {
 
 export async function createWorkspaceCompanyUnit(
 	companyId: string,
-	payload: CreateWorkspaceCompanyUnitRequest,
+	payload: CreateCompanyUnitDto,
 ) {
 	const response = await workspaceCompaniesControllerCreateUnitV1(
 		Number(companyId),
@@ -57,7 +54,7 @@ export async function createWorkspaceCompanyUnit(
 export async function updateWorkspaceCompanyUnit(
 	companyId: string,
 	unitId: string,
-	payload: UpdateWorkspaceCompanyUnitRequest,
+	payload: UpdateCompanyUnitDto,
 ) {
 	void companyId;
 	const response = await workspaceCompaniesControllerUpdateUnitV1(

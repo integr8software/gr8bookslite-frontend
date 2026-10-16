@@ -23,9 +23,11 @@ export const CollectionTypeDrawerFormId = "collection-type-drawer-form";
 
 export const CollectionTypeTablePaginationStorageKey = "maintenance:financial-management:collection-type";
 
+export const CollectionTypeNameColumnId = "collectionTypeName";
+
 export const CollectionTypeTableColumns = [
   {
-    key: "collectionTypeName",
+    key: CollectionTypeNameColumnId,
     label: "Default Name",
     className: "w-[24%]",
   },
@@ -70,7 +72,7 @@ export const CollectionTypeDefaultColumnVisibility: VisibilityState = {
   updatedBy: false,
   updatedAt: false,
 };
-export const CollectionTypeDefaultSorting: SortingState = [{ id: "collectionTypeName", desc: false }];
+export const CollectionTypeDefaultSorting: SortingState = [{ id: CollectionTypeNameColumnId, desc: false }];
 
 export const CollectionTypeTypeOptions = [
   { value: "EXPENSE", label: "Expenses" },
@@ -106,7 +108,7 @@ export const CollectionTypeImportDefaultColumnIndexes: Record<CollectionTypeImpo
   type: 2,
 };
 
-export const CollectionTypeImportFieldOrder: CollectionTypeImportColumnId[] = ["collectionTypeName", "description", "type"];
+export const CollectionTypeImportFieldOrder: CollectionTypeImportColumnId[] = [CollectionTypeNameColumnId, "description", "type"];
 
 export const CollectionTypeImportSelectionColumnWidth = ModuleImportFixedColumnsWidth;
 
@@ -119,7 +121,7 @@ export const CollectionTypeImportDefaultColumnWidths: CollectionTypeImportColumn
 export const CollectionTypeImportColumnHeaders: CollectionTypeImportColumnHeader[] = [
   {
     className: "z-40 px-3",
-    id: "collectionTypeName",
+    id: CollectionTypeNameColumnId,
     label: "Collection Type Name",
     stickyLeft: CollectionTypeImportSelectionColumnWidth,
   },
@@ -152,8 +154,8 @@ export const CollectionTypeActionCopy = {
 export const CollectionTypeExportColumns: ModuleTableExportColumn<CollectionType>[] = [
   {
     header: "Default Name",
-    id: "collectionTypeName",
-    value: "collectionTypeName",
+    id: CollectionTypeNameColumnId,
+    value: CollectionTypeNameColumnId,
   },
   { header: "Description", id: "description", value: "description" },
   { header: "Status", id: "status", value: "status" },

@@ -1,14 +1,16 @@
+const ItemManagementQueryRoot = "maintenance";
+
 import type { ItemSetupKind } from "@/app/src/products/accounting/types/item-management/items/ItemManagementTypes";
 
 export const ItemManagementQueryKeys = {
-  itemVariations: () => ["maintenance", "item-variations"] as const,
-  itemBundles: () => ["maintenance", "item-bundles"] as const,
-  itemSuppliers: () => ["maintenance", "item-suppliers"] as const,
-  priceLists: () => ["maintenance", "price-lists"] as const,
+  itemVariations: () => [ItemManagementQueryRoot, "item-variations"] as const,
+  itemBundles: () => [ItemManagementQueryRoot, "item-bundles"] as const,
+  itemSuppliers: () => [ItemManagementQueryRoot, "item-suppliers"] as const,
+  priceLists: () => [ItemManagementQueryRoot, "price-lists"] as const,
   items: (companyId?: number | null) =>
-    ["maintenance", "items", companyId ?? "no-company"] as const,
-  itemVariationOptions: () => ["maintenance", "items", "variation-options"] as const,
-  itemCategoryOptions: () => ["maintenance", "items", "category-options"] as const,
-  vendorOptions: () => ["maintenance", "items", "vendor-options"] as const,
-  setupRecords: (kind: ItemSetupKind) => ["maintenance", kind] as const,
+    [ItemManagementQueryRoot, "items", companyId ?? "no-company"] as const,
+  itemVariationOptions: () => [ItemManagementQueryRoot, "items", "variation-options"] as const,
+  itemCategoryOptions: () => [ItemManagementQueryRoot, "items", "category-options"] as const,
+  vendorOptions: () => [ItemManagementQueryRoot, "items", "vendor-options"] as const,
+  setupRecords: (kind: ItemSetupKind) => [ItemManagementQueryRoot, kind] as const,
 };

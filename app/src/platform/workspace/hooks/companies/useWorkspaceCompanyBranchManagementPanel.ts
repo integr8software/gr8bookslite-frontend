@@ -22,8 +22,8 @@ import { useAppStore } from "@/app/src/platform/app-shell/hooks/app/useAppStore"
 import {
 	createWorkspaceCompanyUnit,
 	getWorkspaceCompanyUnits,
-	type CreateWorkspaceCompanyUnitRequest,
 } from "@/app/src/platform/workspace/services/companies/WorkspaceCompanyUnitApi";
+import type { CreateCompanyUnitDto } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 import { WorkspaceCompanyQueryKeys } from "@/app/src/platform/workspace/services/companies/WorkspaceCompanyQueryKeys";
 import type {
 	WorkspaceCompanyBranchFormErrors,
@@ -73,7 +73,7 @@ export function useWorkspaceCompanyBranchManagementPanel({
 		[branches],
 	);
 	const createBranchMutation = useMutation({
-		mutationFn: async (payload: CreateWorkspaceCompanyUnitRequest) => {
+		mutationFn: async (payload: CreateCompanyUnitDto) => {
 			if (!accessToken) {
 				throw new Error("Sign in again before adding a branch.");
 			}

@@ -38,7 +38,7 @@ export function SalesInvoiceDetailsForm({
   const { isFieldRequired } = useModuleFieldManagement("SI");
 
   return (
-    <div className="min-w-0">
+    <div className="transaction-compact-fields transaction-square-compact-fields min-w-0">
       {section === "customer" ? (
         <div className="grid min-w-0 gap-x-5 gap-y-2 lg:grid-cols-2">
           <div className="grid min-w-0 content-start gap-2">

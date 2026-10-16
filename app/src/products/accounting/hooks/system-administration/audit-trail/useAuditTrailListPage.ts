@@ -27,6 +27,8 @@ import type {
 	AuditTrailTableColumnKey,
 } from "@/app/src/products/accounting/types/system-administration/audit-trail/AuditTrailTypes";
 
+const AllAuditTrailFilterValue = "all";
+
 export function useAuditTrailListPage() {
 	const recordsQuery = useQuery({
 		queryKey: AuditTrailQueryKeys.records(),
@@ -34,9 +36,9 @@ export function useAuditTrailListPage() {
 		initialData: MockAuditTrailRecords,
 	});
 	const [query, setQuery] = useState("");
-	const [moduleFilter, setModuleFilter] = useState("all");
-	const [actionFilter, setActionFilter] = useState<AuditTrailAction | "all">(
-		"all",
+	const [moduleFilter, setModuleFilter] = useState(AllAuditTrailFilterValue);
+	const [actionFilter, setActionFilter] = useState<AuditTrailAction | typeof AllAuditTrailFilterValue>(
+		AllAuditTrailFilterValue,
 	);
 	const [dateRangeFilter, setDateRangeFilter] =
 		useState<AuditTrailDateRange>("30d");
@@ -51,11 +53,11 @@ export function useAuditTrailListPage() {
 		const normalizedQuery = query.trim().toLowerCase();
 
 		return recordsQuery.data.filter((record) => {
-			if (moduleFilter !== "all" && record.moduleKey !== moduleFilter) {
+			if (moduleFilter !== AllAuditTrailFilterValue && record.moduleKey !== moduleFilter) {
 				return false;
 			}
 
-			if (actionFilter !== "all" && record.action !== actionFilter) {
+			if (actionFilter !== AllAuditTrailFilterValue && record.action !== actionFilter) {
 				return false;
 			}
 
@@ -120,7 +122,7 @@ export function useAuditTrailListPage() {
 		table.setPageIndex(0);
 	}
 
-	function handleActionFilterChange(value: AuditTrailAction | "all") {
+	function handleActionFilterChange(value: AuditTrailAction | typeof AllAuditTrailFilterValue) {
 		setActionFilter(value);
 		table.setPageIndex(0);
 	}
@@ -156,11 +158,11 @@ export function useAuditTrailListPage() {
 
 
 function isWithinDateRange(createdAt: string, dateRange: AuditTrailDateRange) {
-	if (dateRange === "all") {
+	if (dateRange === AllAuditTrailFilterValue) {
 		return true;
 	}
 
-	const rangeHours: Record<Exclude<AuditTrailDateRange, "all">, number> = {
+	const rangeHours: Record<Exclude<AuditTrailDateRange, typeof AllAuditTrailFilterValue>, number> = {
 		"24h": 24,
 		"7d": 24 * 7,
 		"30d": 24 * 30,

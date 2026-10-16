@@ -172,6 +172,8 @@ export const ResponsibilityCenterFinancialTypeOptions: ResponsibilityCenterFinan
   "Investment Center",
 ];
 
+export const ResponsibilityCenterUserDefinedOrigin = "User-defined";
+
 export const ResponsibilityCenterStatuses = {
   Active: "Active",
   Inactive: "Inactive",
@@ -185,7 +187,7 @@ export const ResponsibilityCenterStatusOptions: ResponsibilityCenterStatus[] = [
 export const ResponsibilityCenterTypeDefinitions: ResponsibilityCenterTypeDefinition[] = [
   {
     type: "Department",
-    origin: "User-defined",
+    origin: ResponsibilityCenterUserDefinedOrigin,
     financialType: "Cost Center",
     sortOrder: 10,
     description: "Functional teams such as HR, Accounting, Sales, and IT.",
@@ -193,7 +195,7 @@ export const ResponsibilityCenterTypeDefinitions: ResponsibilityCenterTypeDefini
   },
   {
     type: "Branch",
-    origin: "User-defined",
+    origin: ResponsibilityCenterUserDefinedOrigin,
     financialType: "Profit Center",
     sortOrder: 20,
     description: "Locations or branches such as Cavite, Laguna, and Cebu.",
@@ -201,7 +203,7 @@ export const ResponsibilityCenterTypeDefinitions: ResponsibilityCenterTypeDefini
   },
   {
     type: "Section",
-    origin: "User-defined",
+    origin: ResponsibilityCenterUserDefinedOrigin,
     financialType: "Cost Center",
     sortOrder: 30,
     description: "Projects used for expense, revenue, and budget analysis.",
@@ -209,7 +211,7 @@ export const ResponsibilityCenterTypeDefinitions: ResponsibilityCenterTypeDefini
   },
   {
     type: "Business Unit",
-    origin: "User-defined",
+    origin: ResponsibilityCenterUserDefinedOrigin,
     financialType: "Profit Center",
     sortOrder: 40,
     description: "Operating units such as Retail, Wholesale, and Export.",
@@ -217,7 +219,7 @@ export const ResponsibilityCenterTypeDefinitions: ResponsibilityCenterTypeDefini
   },
   {
     type: "Salesman",
-    origin: "User-defined",
+    origin: ResponsibilityCenterUserDefinedOrigin,
     financialType: "Revenue Center",
     sortOrder: 90,
     description: "Salespeople used for sales and commission reporting.",
@@ -225,7 +227,7 @@ export const ResponsibilityCenterTypeDefinitions: ResponsibilityCenterTypeDefini
   },
   {
     type: "Unit",
-    origin: "User-defined",
+    origin: ResponsibilityCenterUserDefinedOrigin,
     financialType: "Cost Center",
     sortOrder: 100,
     description: "Warehouses for stock and operating cost accountability.",
@@ -233,7 +235,7 @@ export const ResponsibilityCenterTypeDefinitions: ResponsibilityCenterTypeDefini
   },
   {
     type: "Division",
-    origin: "User-defined",
+    origin: ResponsibilityCenterUserDefinedOrigin,
     financialType: "Profit Center",
     sortOrder: 110,
     description: "High-level business divisions for rollup reporting.",
@@ -241,7 +243,7 @@ export const ResponsibilityCenterTypeDefinitions: ResponsibilityCenterTypeDefini
   },
   {
     type: "Region",
-    origin: "User-defined",
+    origin: ResponsibilityCenterUserDefinedOrigin,
     financialType: "Profit Center",
     sortOrder: 120,
     description: "Geographic responsibility groups such as NCR or Visayas.",

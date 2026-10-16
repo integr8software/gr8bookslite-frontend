@@ -41,6 +41,8 @@ import type {
 } from "@/app/src/products/accounting/types/system-administration/form-signatory/FormSignatoryTypes";
 import { FormSignatorySchema } from "@/app/src/products/accounting/validations/system-administration/form-signatory/FormSignatoryValidation";
 
+const FormSignatoryAddMode = "add";
+
 export function useFormSignatoryMaintenancePage() {
 	const router = useRouter();
 	const pathname = usePathname();
@@ -60,7 +62,7 @@ export function useFormSignatoryMaintenancePage() {
 	const [module, setModuleState] = useState("");
 	const [signatoryFilterLabel, setSignatoryFilterLabelState] = useState("");
 	const [mode, setMode] = useState<"create" | "edit" | "view">(
-		actionMode === "add" ? "create" : actionMode === "edit" ? "edit" : "view",
+		actionMode === FormSignatoryAddMode ? "create" : actionMode === "edit" ? "edit" : "view",
 	);
 	const [signatureMakerRow, setSignatureMakerRow] =
 		useState<FormSignatoryRow | null>(null);
@@ -74,10 +76,10 @@ export function useFormSignatoryMaintenancePage() {
 		pageSize: 5,
 	});
 	const [rows, setRows] = useState<FormSignatoryRow[]>(() =>
-		actionMode === "add" ? [createEmptyFormSignatoryRow(0)] : [],
+		actionMode === FormSignatoryAddMode ? [createEmptyFormSignatoryRow(0)] : [],
 	);
 	const [cancelableRowIds, setCancelableRowIds] = useState<string[]>(() =>
-		actionMode === "add" ? [] : [],
+		actionMode === FormSignatoryAddMode ? [] : [],
 	);
 	const closeSnapshotRef = useRef({
 		branch: "",
@@ -295,7 +297,7 @@ export function useFormSignatoryMaintenancePage() {
 			return;
 		}
 
-		if (actionMode === "add") {
+		if (actionMode === FormSignatoryAddMode) {
 			hasHydratedInitialStateRef.current = true;
 			return;
 		}
@@ -433,7 +435,7 @@ export function useFormSignatoryMaintenancePage() {
 		setRows(
 			snapshot.rows.length > 0
 				? cloneRows(snapshot.rows)
-				: actionMode === "add"
+				: actionMode === FormSignatoryAddMode
 					? [createEmptyFormSignatoryRow(0)]
 					: [],
 		);
@@ -701,7 +703,7 @@ function getActionMode(pathname: string): FormSignatoryActionMode {
 	}
 
 	if (pathname.endsWith("/add")) {
-		return "add";
+		return FormSignatoryAddMode;
 	}
 
 	return "list";

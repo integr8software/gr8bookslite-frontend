@@ -23,6 +23,8 @@ import {
 } from "@/app/src/products/accounting/validations/item-management/item-promotions/ItemPromotionsValidation";
 import type { AppAdvancedDropdownOption } from "@/app/src/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 
+const ActivePromotionSourceStatus = "Active";
+
 export function useItemPromotionsFormPage() {
 	const router = useRouter();
 	const pathname = usePathname();
@@ -37,7 +39,7 @@ export function useItemPromotionsFormPage() {
 	);
 	const itemOptions = useMemo(
 		() =>
-			MockItems.filter((item) => item.status === "Active").map<AppAdvancedDropdownOption>(
+			MockItems.filter((item) => item.status === ActivePromotionSourceStatus).map<AppAdvancedDropdownOption>(
 				(item) => ({
 					description: item.code,
 					name: item.name,
@@ -49,7 +51,7 @@ export function useItemPromotionsFormPage() {
 	const bundleOptions = useMemo(
 		() =>
 			bundles
-				.filter((bundle) => bundle.status === "Active")
+				.filter((bundle) => bundle.status === ActivePromotionSourceStatus)
 				.map<AppAdvancedDropdownOption>((bundle) => ({
 					description: `${bundle.code} | ${formatCurrency(bundle.bundlePrice)}`,
 					name: bundle.name,
@@ -60,7 +62,7 @@ export function useItemPromotionsFormPage() {
 	const discountOptions = useMemo(
 		() =>
 			discounts
-				.filter((discount) => discount.status === "Active")
+				.filter((discount) => discount.status === ActivePromotionSourceStatus)
 				.map<AppAdvancedDropdownOption>((discount) => ({
 					description: `${discount.discountType} | ${formatCurrency(discount.amount)} | ${discount.accountTitle ?? "No account"}`,
 					name: discount.name,

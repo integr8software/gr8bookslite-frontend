@@ -29,6 +29,8 @@ import { acquireModuleActionLock } from "@/app/src/shared/hooks/module/ModuleAct
 import { recordSalesQuotationAuditLog } from "@/app/src/products/accounting/services/sales/sales-quotation/SalesQuotationAuditLog";
 import { getPurchaseTransactionNumberSetup } from "@/app/src/products/accounting/services/purchasing/PurchaseTransactionNumbering";
 
+const SalesQuotationAddMode = "add";
+
 export function useSalesQuotationActionPage() {
   const router = useRouter();
   const pathname = usePathname();
@@ -45,11 +47,11 @@ export function useSalesQuotationActionPage() {
     () => getPurchaseTransactionNumberSetup(transactionNumberSetup.setups, "SQ", activeBranchId),
     [activeBranchId, transactionNumberSetup.setups],
   );
-  const isTransactionNumberReadonly = mode === "add" && salesQuotationNumberSetup?.inputMode === "Auto";
+  const isTransactionNumberReadonly = mode === SalesQuotationAddMode && salesQuotationNumberSetup?.inputMode === "Auto";
   const temporaryTransactionNumberPreview = salesQuotationNumberSetup
     ? `${salesQuotationNumberSetup.prefix}TMP-${String(salesQuotationNumberSetup.temporaryCurrentNumber ?? salesQuotationNumberSetup.startingNumber).padStart(salesQuotationNumberSetup.padding, "0")}${salesQuotationNumberSetup.suffix}`
     : "";
-  const assistantPrefill = mode === "add" && searchParams.get("assistant") === "1" ? loadAssistantSalesQuotationPrefill() : null;
+  const assistantPrefill = mode === SalesQuotationAddMode && searchParams.get("assistant") === "1" ? loadAssistantSalesQuotationPrefill() : null;
   const [values, setValues] = useState<SalesQuotationFormValues>(() => {
     const initialValues = createSalesQuotationFormValues(existingRequest);
 
@@ -66,7 +68,7 @@ export function useSalesQuotationActionPage() {
   const [showPreview, setShowPreview] = useState(searchParams.get("preview") === "1");
 
   useEffect(() => {
-    if (mode !== "add" || !temporaryTransactionNumberPreview) {
+    if (mode !== SalesQuotationAddMode || !temporaryTransactionNumberPreview) {
       return;
     }
 
@@ -74,7 +76,7 @@ export function useSalesQuotationActionPage() {
   }, [mode, temporaryTransactionNumberPreview]);
 
   useEffect(() => {
-    if (mode === "add" || !existingRequest || loadedRequestIdRef.current === existingRequest.id) {
+    if (mode === SalesQuotationAddMode || !existingRequest || loadedRequestIdRef.current === existingRequest.id) {
       return;
     }
 
@@ -262,7 +264,7 @@ function getSalesQuotationFormMode(pathname: string): SalesQuotationFormMode {
     return "view";
   }
 
-  return "add";
+  return SalesQuotationAddMode;
 }
 
 function loadAssistantSalesQuotationPrefill() {

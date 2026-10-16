@@ -35,7 +35,7 @@ export function SalesQuotationDetailsFields({
 }: SalesQuotationDetailsFieldsProps) {
   if (section === "customer") {
     return (
-      <div className="transaction-compact-fields grid min-w-0 content-start gap-2.5">
+      <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-2.5">
         <SalesQuotationFieldShell controlId="sales-quotation-vce-name" label="Party Name" isRequired>
           <AppLookupDropdown
             id="sales-quotation-vce-name"
@@ -101,7 +101,7 @@ export function SalesQuotationDetailsFields({
   }
 
   return (
-    <div className="transaction-compact-fields grid min-w-0 content-start gap-2.5 xl:grid-cols-2">
+    <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-2.5 xl:grid-cols-2">
       <SalesQuotationTextField
         id="sales-quotation-trans-no"
         label="Sales Quotation No."

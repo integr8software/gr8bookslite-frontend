@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { createColumnHelper } from "@tanstack/react-table";
 import { InventoryCountRecords } from "@/app/src/products/accounting/data/inventory/inventory-count/InventoryCountData";
+import { InventoryCountStatuses } from "@/app/src/products/accounting/constants/inventory/inventory-count/InventoryCountConstants";
 import type {
 	InventoryCountRecord,
 	InventoryCountStatus,
@@ -77,21 +78,21 @@ export function useInventoryCountListPage() {
 }
 
 export function canEditInventoryCountStatus(status: InventoryCountStatus) {
-	return status === "Draft" || status === "In Progress";
+	return status === InventoryCountStatuses.Draft || status === InventoryCountStatuses.InProgress;
 }
 
 export function canApproveInventoryCountStatus(status: InventoryCountStatus) {
 	return (
-		status === "Draft" ||
-		status === "In Progress" ||
+		status === InventoryCountStatuses.Draft ||
+		status === InventoryCountStatuses.InProgress ||
 		status === "Approved"
 	);
 }
 
 export function canDisapproveInventoryCountStatus(status: InventoryCountStatus) {
 	return (
-		status === "Draft" ||
-		status === "In Progress" ||
+		status === InventoryCountStatuses.Draft ||
+		status === InventoryCountStatuses.InProgress ||
 		status === "Disapproved"
 	);
 }

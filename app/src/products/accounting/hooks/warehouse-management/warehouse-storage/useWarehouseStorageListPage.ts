@@ -27,6 +27,8 @@ import type {
   WarehouseModuleRecord,
 } from "@/app/src/products/accounting/types/warehouse-management/warehouses/WarehouseModuleTypes";
 
+const AllWarehouseStorageFilterValue = "All";
+
 export function useWarehouseStorageListPage(options: { initialWarehouseFilter?: string } = {}) {
   const {
     isLoading,
@@ -38,8 +40,8 @@ export function useWarehouseStorageListPage(options: { initialWarehouseFilter?: 
     warehouses,
   } = useWarehousesStore();
   const [query, setQueryState] = useState("");
-  const [statusFilter, setStatusFilterState] = useState("All");
-  const [warehouseFilter, setWarehouseFilterState] = useState(options.initialWarehouseFilter ?? "All");
+  const [statusFilter, setStatusFilterState] = useState(AllWarehouseStorageFilterValue);
+  const [warehouseFilter, setWarehouseFilterState] = useState(options.initialWarehouseFilter ?? AllWarehouseStorageFilterValue);
   const [viewMode, setViewMode] = useState<"List" | "Map">("Map");
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
   const [draftWarehouses, setDraftWarehouses] = useState<typeof warehouses>([]);
@@ -107,8 +109,8 @@ export function useWarehouseStorageListPage(options: { initialWarehouseFilter?: 
 
   function resetFilters() {
     setQueryState("");
-    setStatusFilterState("All");
-    setWarehouseFilterState("All");
+    setStatusFilterState(AllWarehouseStorageFilterValue);
+    setWarehouseFilterState(AllWarehouseStorageFilterValue);
     table.setPageIndex(0);
   }
 
@@ -234,8 +236,8 @@ function filterWarehouseModuleRows(
 
   return rows.filter(
     (row) =>
-      (warehouseFilter === "All" || row.warehouseId === warehouseFilter) &&
-      (statusFilter === "All" || row.status === statusFilter) &&
+      (warehouseFilter === AllWarehouseStorageFilterValue || row.warehouseId === warehouseFilter) &&
+      (statusFilter === AllWarehouseStorageFilterValue || row.status === statusFilter) &&
       (!normalizedQuery ||
         [row.status, ...row.values].join(" ").toLowerCase().includes(normalizedQuery)),
   );
@@ -251,8 +253,8 @@ function filterWarehouseStorageListRecords(
 
   return rows.filter(
     (row) =>
-      (warehouseFilter === "All" || row.warehouseId === warehouseFilter) &&
-      (statusFilter === "All" || row.status === statusFilter) &&
+      (warehouseFilter === AllWarehouseStorageFilterValue || row.warehouseId === warehouseFilter) &&
+      (statusFilter === AllWarehouseStorageFilterValue || row.status === statusFilter) &&
       (!normalizedQuery ||
         [row.status, row.path, ...row.values].join(" ").toLowerCase().includes(normalizedQuery)),
   );

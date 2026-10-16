@@ -22,6 +22,8 @@ import type {
 	ServiceInvoiceStatus,
 } from "@/app/src/products/accounting/types/sales/service-invoice/ServiceInvoiceTypes";
 
+const ZeroMoneyAmount = "0.00";
+
 export type ServiceInvoiceListData = Awaited<
 	ReturnType<typeof serviceInvoiceControllerFindAllV1>
 >;
@@ -180,7 +182,7 @@ function createFormValuesFromApi(
 		defaultAccount: invoice.receivableAccountTitle,
 		description: lineEntries[0]?.description ?? "",
 		discountAmount: invoice.discountAmount.toFixed(2),
-		donation: "0.00",
+		donation: ZeroMoneyAmount,
 		documentDate: invoice.documentDate,
 		dueDate: invoice.dueDate,
 		ewtAmount: invoice.ewtAmount.toFixed(2),
@@ -198,7 +200,7 @@ function createFormValuesFromApi(
 		projectCode: invoice.projectCode ?? "",
 		projectName: invoice.projectName ?? "",
 		projectRef: invoice.projectRef ?? "",
-		recoupment: "0.00",
+		recoupment: ZeroMoneyAmount,
 		referenceNo: invoice.referenceNo ?? "",
 		remarks: invoice.remarks ?? "",
 		residentCustomerCode: "",
@@ -381,11 +383,11 @@ function createFormValuesFromRecord(
 		currency: "PHP",
 		defaultAccount: "",
 		description: "",
-		discountAmount: "0.00",
-		donation: "0.00",
+		discountAmount: ZeroMoneyAmount,
+		donation: ZeroMoneyAmount,
 		documentDate: record.documentDate,
 		dueDate: today,
-		ewtAmount: "0.00",
+		ewtAmount: ZeroMoneyAmount,
 		exchangeRate: "1.0000",
 		expirationDate: today,
 		grossAmount: record.amount.toFixed(2),
@@ -400,7 +402,7 @@ function createFormValuesFromRecord(
 		projectCode: "",
 		projectName: "",
 		projectRef: "",
-		recoupment: "0.00",
+		recoupment: ZeroMoneyAmount,
 		referenceNo: record.referenceNo,
 		remarks: "",
 		residentCustomerCode: "",
@@ -413,8 +415,8 @@ function createFormValuesFromRecord(
 		teamAssigned: "",
 		terms: "",
 		transactionNo: record.transactionNo,
-		vatAmount: "0.00",
-		wvatAmount: "0.00",
+		vatAmount: ZeroMoneyAmount,
+		wvatAmount: ZeroMoneyAmount,
 	};
 }
 

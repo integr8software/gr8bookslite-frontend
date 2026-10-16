@@ -8,7 +8,8 @@ import type {
 	MaterialRequestStatus,
 } from "@/app/src/products/accounting/types/inventory/material-request/MaterialRequestTypes";
 
-type LegacyMaterialRequestStatus = MaterialRequestStatus | "Completed" | "Rejected";
+// Saved records can still contain the former Completed and Rejected statuses.
+type StoredMaterialRequestStatus = MaterialRequestStatus | "Completed" | "Rejected";
 
 const DefaultMaterialRequestType = "";
 
@@ -586,7 +587,7 @@ function normalizeMaterialRequestRecord(record: MaterialRequestRecord): Material
 }
 
 function normalizeMaterialRequestStatus(
-	status: LegacyMaterialRequestStatus,
+	status: StoredMaterialRequestStatus,
 ): MaterialRequestStatus {
 	if (status === "Completed") {
 		return "Closed";

@@ -18,8 +18,8 @@ import {
   deactivateWorkspaceCompanyUnit,
   getWorkspaceCompanyUnits,
   updateWorkspaceCompanyUnit,
-  type UpdateWorkspaceCompanyUnitRequest,
 } from "@/app/src/platform/workspace/services/companies/WorkspaceCompanyUnitApi";
+import type { UpdateCompanyUnitDto } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 import { WorkspaceCompanyQueryKeys } from "@/app/src/platform/workspace/services/companies/WorkspaceCompanyQueryKeys";
 import type {
   WorkspaceCompanyBranchDrawerMode,
@@ -79,7 +79,7 @@ export function useWorkspaceCompanyBranchesPage() {
       payload,
     }: {
       branchId: string;
-      payload: UpdateWorkspaceCompanyUnitRequest;
+      payload: UpdateCompanyUnitDto;
     }) => {
       if (!accessToken || !companyId) {
         throw new Error("Sign in again before updating this branch.");

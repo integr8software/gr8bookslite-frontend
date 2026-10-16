@@ -8,61 +8,54 @@ import {
   billingControllerSubscribeCompanyV1,
 } from "@/app/src/generated/api/billing/billing";
 import type {
-  AttachPaymentMethodRequest,
-  AttachPaymentMethodResponse,
-  BillingPaymentMethodsResponse,
-  BillingPlansResponse,
-  BillingPlanScope,
-  BillingSubscriptionSetupResponse,
-  CancelSubscriptionRequest,
-  CancelSubscriptionResponse,
-  CurrentSubscriptionResponse,
-  SubscribeCompanyRequest,
-  SubscribeCompanyResponse,
-} from "@/app/src/platform/billing/types/BillingTypes";
+  AttachCompanySubscriptionPaymentMethodDto,
+  CancelCompanySubscriptionDto,
+  SubscribeCompanyDto,
+} from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
+import type { BillingPlanScope } from "@/app/src/platform/billing/types/BillingTypes";
 
 export async function GetBillingPlans(scope?: BillingPlanScope) {
   return billingControllerListPlansV1(
     scope ? { scope } : undefined,
-  ) as Promise<BillingPlansResponse>;
+  );
 }
 
 export async function GetBillingSubscriptionSetup(scope?: BillingPlanScope) {
   return billingControllerGetSubscriptionSetupV1(
     scope ? { scope } : undefined,
-  ) as Promise<BillingSubscriptionSetupResponse>;
+  );
 }
 
 export async function GetBillingPaymentMethods() {
-  return billingControllerListPaymentMethodsV1() as Promise<BillingPaymentMethodsResponse>;
+  return billingControllerListPaymentMethodsV1();
 }
 
 export async function GetCurrentBillingSubscription() {
-  return billingControllerGetCurrentSubscriptionV1() as Promise<CurrentSubscriptionResponse>;
+  return billingControllerGetCurrentSubscriptionV1();
 }
 
 export async function SubscribeCompanyToPlan(
-  payload: SubscribeCompanyRequest,
+  payload: SubscribeCompanyDto,
 ) {
-  return billingControllerSubscribeCompanyV1(payload) as Promise<SubscribeCompanyResponse>;
+  return billingControllerSubscribeCompanyV1(payload);
 }
 
 export async function AttachCompanySubscriptionPaymentMethod(
   subscriptionId: number,
-  payload: AttachPaymentMethodRequest,
+  payload: AttachCompanySubscriptionPaymentMethodDto,
 ) {
   return billingControllerAttachPaymentMethodV1(
     subscriptionId,
     payload,
-  ) as Promise<AttachPaymentMethodResponse>;
+  );
 }
 
 export async function CancelCompanySubscription(
   subscriptionId: number,
-  payload: CancelSubscriptionRequest,
+  payload: CancelCompanySubscriptionDto,
 ) {
   return billingControllerCancelSubscriptionV1(
     subscriptionId,
     payload,
-  ) as Promise<CancelSubscriptionResponse>;
+  );
 }

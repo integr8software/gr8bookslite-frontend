@@ -1,9 +1,6 @@
 import { BranchManagementInitialFormValues } from "@/app/src/products/accounting/data/system-administration/branch-management/BranchManagementData";
 import type { MainBranch } from "@/app/src/platform/app-shell/types/MainLayoutDomainTypes";
-import type {
-  CreateWorkspaceCompanyUnitRequest,
-  UpdateWorkspaceCompanyUnitRequest,
-} from "@/app/src/platform/workspace/services/companies/WorkspaceCompanyUnitApi";
+import type { CreateCompanyUnitDto, UpdateCompanyUnitDto } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 import type { WorkspaceCompanyBranchFormValues } from "@/app/src/platform/workspace/types/WorkspaceCompanyBranchTypes";
 import type {
 	WorkspaceCompanyBranchRecord,
@@ -86,7 +83,7 @@ export function getWorkspaceCompanyHeadOfficeBranch(
 export function createWorkspaceCompanyUnitPayload(
   values: WorkspaceCompanyBranchFormValues,
   headOfficeBranch?: WorkspaceCompanyBranchRecord,
-): CreateWorkspaceCompanyUnitRequest {
+): CreateCompanyUnitDto {
   const isSatellite = values.classification === "satellite";
   const linkedMainBranchId = values.linkedMainBranchId || headOfficeBranch?.id;
   const parentUnitId = Number(linkedMainBranchId);
@@ -107,7 +104,7 @@ export function createWorkspaceCompanyUnitPayload(
 export function createWorkspaceCompanyUnitUpdatePayload(
   values: WorkspaceCompanyBranchFormValues,
   headOfficeBranch?: WorkspaceCompanyBranchRecord,
-): UpdateWorkspaceCompanyUnitRequest {
+): UpdateCompanyUnitDto {
   const isSatellite = values.classification === "satellite";
   const linkedMainBranchId = values.linkedMainBranchId || headOfficeBranch?.id;
   const parentUnitId = Number(linkedMainBranchId);

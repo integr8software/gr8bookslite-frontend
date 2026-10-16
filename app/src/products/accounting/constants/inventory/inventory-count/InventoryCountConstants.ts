@@ -10,31 +10,39 @@ export const InventoryCountWarehouseOptions = [
 	"Davao Warehouse",
 ] as const;
 
+export const InventoryCountAllFilterValue = "ALL";
+
+export const InventoryCountStatuses = {
+	Draft: "Draft",
+	InProgress: "In Progress",
+	Approved: "Approved",
+} as const;
+
 export const InventoryCountItemTypeOptions = [
-	"ALL",
+	InventoryCountAllFilterValue,
 	"Inventory",
 	"Non-Inventory",
 	"Service",
 ] as const;
 
 export const InventoryCountCategoryOptions = [
-	"ALL",
+	InventoryCountAllFilterValue,
 	"Finished Goods",
 	"Raw Materials",
 	"Packaging",
 ] as const;
 
 export const InventoryCountItemGroupOptions = [
-	"ALL",
+	InventoryCountAllFilterValue,
 	"Bags",
 	"Mesh",
 	"Supplies",
 ] as const;
 
 export const InventoryCountStatusOptions = [
-	"Draft",
-	"In Progress",
-	"Approved",
+	InventoryCountStatuses.Draft,
+	InventoryCountStatuses.InProgress,
+	InventoryCountStatuses.Approved,
 ] as const;
 
 export const inventoryCountFieldClassName =

@@ -16,6 +16,10 @@ import type { SalesQuotationRecord } from "@/app/src/products/accounting/types/s
 import type { SalesOrderFormErrors, SalesOrderFormMode, SalesOrderFormValues } from "@/app/src/products/accounting/types/sales/sales-order/SalesOrderTypes";
 import { validateSalesQuotationForm } from "@/app/src/products/accounting/validations/sales/sales-quotation/SalesQuotationValidation";
 
+const SalesOrderAddMode = "add";
+
+const ApprovedQuotationStatus = "Approved";
+
 export function useSalesOrderActionPage() {
   const router = useRouter();
   const pathname = usePathname();
@@ -47,22 +51,22 @@ export function useSalesOrderActionPage() {
   }, []);
 
   useEffect(() => {
-    if (mode !== "add" || !temporaryNumberPreview) return;
+    if (mode !== SalesOrderAddMode || !temporaryNumberPreview) return;
     setValues((current) => ({ ...current, transNo: temporaryNumberPreview }));
   }, [mode, temporaryNumberPreview]);
 
   useEffect(() => {
-    if (mode === "add" || !existingOrder || loadedOrderRef.current === existingOrder.id) return;
+    if (mode === SalesOrderAddMode || !existingOrder || loadedOrderRef.current === existingOrder.id) return;
     loadedOrderRef.current = existingOrder.id;
     setValues(createSalesOrderFormValues(existingOrder));
   }, [existingOrder, mode]);
 
   useEffect(() => {
-    if (mode !== "add" || !sourceSalesQuotationId || quotationsAreFetching || appliedSourceQuotationRef.current === sourceSalesQuotationId) return;
+    if (mode !== SalesOrderAddMode || !sourceSalesQuotationId || quotationsAreFetching || appliedSourceQuotationRef.current === sourceSalesQuotationId) return;
     const quotation = quotations.find((record) => record.id === sourceSalesQuotationId);
     if (!quotation) return;
     appliedSourceQuotationRef.current = sourceSalesQuotationId;
-    if (quotation.status !== "Approved") {
+    if (quotation.status !== ApprovedQuotationStatus) {
       showApprovalRequiredToast({
         moduleCode: "SQ",
         moduleLabel: "Sales Quotation",
@@ -90,7 +94,7 @@ export function useSalesOrderActionPage() {
 
   function copyFromQuotation(quotation: SalesQuotationRecord) {
     if (isReadonly) return;
-    if (quotation.status !== "Approved") {
+    if (quotation.status !== ApprovedQuotationStatus) {
       showApprovalRequiredToast({
         moduleCode: "SQ",
         moduleLabel: "Sales Quotation",
@@ -151,10 +155,10 @@ export function useSalesOrderActionPage() {
     isReadonly,
     isSubmitting,
     mode,
-    needsRecord: mode !== "add",
+    needsRecord: mode !== SalesOrderAddMode,
     previewRecord,
     allQuotations: quotations,
-    quotations: quotations.filter((quotation) => quotation.status === "Open" || quotation.status === "Approved"),
+    quotations: quotations.filter((quotation) => quotation.status === "Open" || quotation.status === ApprovedQuotationStatus),
     save,
     updateField,
     values,
@@ -164,5 +168,5 @@ export function useSalesOrderActionPage() {
 function getMode(pathname: string): SalesOrderFormMode {
   if (pathname.includes("/edit/")) return "edit";
   if (pathname.includes("/view/")) return "view";
-  return "add";
+  return SalesOrderAddMode;
 }

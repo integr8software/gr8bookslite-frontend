@@ -51,6 +51,8 @@ import type { ModuleDataEntryClearAction } from "@/app/src/products/accounting/t
 import { validateJournalVoucherForm } from "@/app/src/products/accounting/validations/general-journal/journal-voucher/JournalVoucherValidation";
 import { useQuery } from "@tanstack/react-query";
 
+const JournalVoucherAddMode = "add";
+
 export function useJournalVoucherFormPage() {
   const router = useRouter();
   const pathname = usePathname();
@@ -68,9 +70,9 @@ export function useJournalVoucherFormPage() {
   const mode = getActionMode(pathname);
   const detailQuery = useJournalVoucherDetail(params.recordId);
   const lookupsQuery = useJournalVoucherLookups();
-  const numberSuggestionQuery = useJournalVoucherNumberSuggestion(mode === "add");
+  const numberSuggestionQuery = useJournalVoucherNumberSuggestion(mode === JournalVoucherAddMode);
   const isTransactionNumberReadonly =
-    mode === "add" && (numberSuggestionQuery.isLoading || numberSuggestionQuery.data?.inputMode === "AUTO");
+    mode === JournalVoucherAddMode && (numberSuggestionQuery.isLoading || numberSuggestionQuery.data?.inputMode === "AUTO");
   const existingRecord = detailQuery.data ?? records.find((record) => record.id === params.recordId);
   const isReadonly = mode === "view" || existingRecord?.status === "Posted";
   const taxAccountingContext = useMemo(
@@ -171,7 +173,7 @@ export function useJournalVoucherFormPage() {
   useEffect(() => {
     const suggestedTransactionNo = numberSuggestionQuery.data?.transactionNo;
 
-    if (mode !== "add" || !suggestedTransactionNo || hasAppliedNumberSuggestionRef.current || values.transactionNo.trim() !== "") {
+    if (mode !== JournalVoucherAddMode || !suggestedTransactionNo || hasAppliedNumberSuggestionRef.current || values.transactionNo.trim() !== "") {
       return;
     }
 
@@ -473,7 +475,7 @@ export function useJournalVoucherFormPage() {
   }
 
   useEffect(() => {
-    if (mode !== "add" || !sourceVoucherId || (sourceVoucherKind !== "CV" && sourceVoucherKind !== "DV")) return;
+    if (mode !== JournalVoucherAddMode || !sourceVoucherId || (sourceVoucherKind !== "CV" && sourceVoucherKind !== "DV")) return;
     const sourceKey = `${sourceVoucherKind}:${sourceVoucherId}`;
     if (autoCopiedVoucherRef.current === sourceKey) return;
     const sourceQuery = sourceVoucherKind === "CV" ? cashVoucherCopyFromQuery : disbursementVoucherCopyFromQuery;
@@ -1135,7 +1137,7 @@ function getActionMode(pathname: string): JournalVoucherActionMode {
     return "edit";
   }
 
-  return "add";
+  return JournalVoucherAddMode;
 }
 
 function normalizeJournalVoucherLineUpdate(line: JournalVoucherLine, field: JournalVoucherLineField, value: string | number) {

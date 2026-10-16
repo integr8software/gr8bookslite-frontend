@@ -28,7 +28,7 @@ export function SalesOrderDetailsFields({
 }) {
   if (section === "customer") {
     return (
-      <div className="transaction-compact-fields grid min-w-0 content-start gap-2.5">
+      <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-2.5">
         <SalesQuotationFieldShell controlId="sales-order-party-name" label="Party Name" isRequired>
           <AppLookupDropdown
             id="sales-order-party-name"
@@ -121,7 +121,7 @@ export function SalesOrderDetailsFields({
   }
 
   return (
-    <div className="transaction-compact-fields grid min-w-0 content-start gap-2.5 xl:grid-cols-2">
+    <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-2.5 xl:grid-cols-2">
       <SalesQuotationTextField
         id="sales-order-trans-no"
         label="Sales Order No."

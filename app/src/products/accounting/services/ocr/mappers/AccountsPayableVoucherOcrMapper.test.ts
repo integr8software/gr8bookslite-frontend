@@ -16,6 +16,7 @@ const TEST_INVOICE_NUM = "INV-2026-00456";
 const TEST_FILE_APEX = "apex_invoice.pdf";
 const TEST_FILE_INV2 = "inv_2.pdf";
 const TEST_ATT_ID_1 = "att-1";
+const TEST_ATT_ID_2 = "att-2";
 const TEST_EXPECTED_ISO_DATE = "2026-09-17";
 const TEST_PURPOSE_OCR = TRANSACTION_ATTACHMENT_PURPOSE.OCR;
 const TEST_STATUS_SCANNED = TRANSACTION_ATTACHMENT_STATUS.SCANNED;
@@ -253,7 +254,7 @@ test("Multiple OCR Documents Rule: leaves header intact and creates an expense l
       }),
     },
     {
-      id: "att-2",
+      id: TEST_ATT_ID_2,
       name: TEST_FILE_INV2,
       purpose: TEST_PURPOSE_OCR,
       status: TEST_STATUS_SCANNED,
@@ -306,7 +307,7 @@ test("Multiple OCR Documents Rule with Line Items: includes extracted item descr
       }),
     },
     {
-      id: "att-2",
+      id: TEST_ATT_ID_2,
       name: "receipt_2.pdf",
       purpose: TEST_PURPOSE_OCR,
       status: TEST_STATUS_SCANNED,
@@ -352,7 +353,7 @@ test("Multiple OCR Documents Rule when 1 document finishes first and 2nd documen
       }),
     },
     {
-      id: "att-2",
+      id: TEST_ATT_ID_2,
       name: TEST_FILE_INV2,
       purpose: TEST_PURPOSE_OCR,
       status: "scanning",
@@ -373,7 +374,7 @@ test("Multiple OCR Documents Rule when 1 document finishes first and 2nd documen
   const completedAttachments: TransactionAttachment[] = [
     attachmentsProgressive[0],
     {
-      id: "att-2",
+      id: TEST_ATT_ID_2,
       name: TEST_FILE_INV2,
       purpose: TEST_PURPOSE_OCR,
       status: TEST_STATUS_SCANNED,
@@ -411,7 +412,7 @@ test("Supporting documents do NOT count toward OCR document count in APV", () =>
       ocrResult: createMockApvOcrResult(),
     },
     {
-      id: "att-2",
+      id: TEST_ATT_ID_2,
       name: "delivery_receipt.pdf",
       purpose: TRANSACTION_ATTACHMENT_PURPOSE.SUPPORTING,
     },

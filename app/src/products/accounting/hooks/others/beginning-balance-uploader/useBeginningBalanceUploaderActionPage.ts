@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
   BeginningBalanceUploaderLink,
+  BeginningBalanceUploaderStatuses,
   getBeginningBalanceUploaderColumnIndex,
 } from "@/app/src/products/accounting/constants/others/beginning-balance-uploader/BeginningBalanceUploaderConstants";
 import {
@@ -326,7 +327,7 @@ export function useBeginningBalanceUploaderActionPage(
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
 
   function handleSaveClick() {
-    if (validate("Posted")) {
+    if (validate(BeginningBalanceUploaderStatuses.Posted)) {
       setIsSaveDialogOpen(true);
     }
   }
@@ -337,7 +338,7 @@ export function useBeginningBalanceUploaderActionPage(
 
   async function handleConfirmSave() {
     setIsSaveDialogOpen(false);
-    await save("Posted");
+    await save(BeginningBalanceUploaderStatuses.Posted);
   }
 
   async function handleConfirmCancel() {
@@ -345,7 +346,7 @@ export function useBeginningBalanceUploaderActionPage(
     await updateStatus("Cancelled");
   }
 
-  function validate(targetStatus: BeginningBalanceUploaderStatus = "Posted"): boolean {
+  function validate(targetStatus: BeginningBalanceUploaderStatus = BeginningBalanceUploaderStatuses.Posted): boolean {
     const result = validateBeginningBalanceUploaderForm(values, targetStatus);
     setErrors(result.errors);
     if (!result.isValid && result.summaryError) {
@@ -384,7 +385,7 @@ export function useBeginningBalanceUploaderActionPage(
     },
     onSuccess: (updatedRecord, targetStatus) => {
       void queryClient.invalidateQueries({ queryKey: BeginningBalanceUploaderQueryKeys.all });
-      const actionWord = targetStatus === "Posted" ? "Posted" : targetStatus;
+      const actionWord = targetStatus === BeginningBalanceUploaderStatuses.Posted ? BeginningBalanceUploaderStatuses.Posted : targetStatus;
       toast.success(`Beginning Balance Uploader ${actionWord}.`);
       router.push(BeginningBalanceUploaderLink);
     },

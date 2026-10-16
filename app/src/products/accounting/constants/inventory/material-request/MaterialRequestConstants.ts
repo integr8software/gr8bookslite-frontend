@@ -8,27 +8,36 @@ export const MaterialRequestStorageKey = "gr8books.materialRequests";
 export const MaterialRequestTablePaginationStorageKey =
 	"inventory.material-request";
 
+export const MaterialRequestStatuses = {
+	Active: "Active",
+	Approved: "Approved",
+	Cancelled: "Cancelled",
+	Disapproved: "Disapproved",
+	Draft: "Draft",
+	Pending: "Pending",
+} as const satisfies Record<string, MaterialRequestStatus>;
+
 export const MaterialRequestApprovalStatusOptions: MaterialRequestStatus[] = [
-	"Draft",
-	"Pending",
-	"Approved",
-	"Disapproved",
-	"Cancelled",
+	MaterialRequestStatuses.Draft,
+	MaterialRequestStatuses.Pending,
+	MaterialRequestStatuses.Approved,
+	MaterialRequestStatuses.Disapproved,
+	MaterialRequestStatuses.Cancelled,
 ];
 
 export const MaterialRequestDirectStatusOptions: MaterialRequestStatus[] = [
-	"Draft",
-	"Active",
-	"Cancelled",
+	MaterialRequestStatuses.Draft,
+	MaterialRequestStatuses.Active,
+	MaterialRequestStatuses.Cancelled,
 ];
 
 export const MaterialRequestStatusOptions: MaterialRequestStatus[] = [
-	"Active",
-	"Draft",
-	"Pending",
-	"Approved",
-	"Disapproved",
-	"Cancelled",
+	MaterialRequestStatuses.Active,
+	MaterialRequestStatuses.Draft,
+	MaterialRequestStatuses.Pending,
+	MaterialRequestStatuses.Approved,
+	MaterialRequestStatuses.Disapproved,
+	MaterialRequestStatuses.Cancelled,
 	"Closed",
 ];
 
@@ -86,22 +95,22 @@ export const MaterialRequestActionPageCopy = {
 } as const;
 
 export function canEditMaterialRequestStatus(status: MaterialRequestStatus) {
-	return status === "Draft" || status === "Active";
+	return status === MaterialRequestStatuses.Draft || status === MaterialRequestStatuses.Active;
 }
 
 export function canApproveMaterialRequestStatus(status: MaterialRequestStatus) {
-	return status === "Active" || status === "Pending" || status === "Approved";
+	return status === MaterialRequestStatuses.Active || status === MaterialRequestStatuses.Pending || status === MaterialRequestStatuses.Approved;
 }
 
 export function canDisapproveMaterialRequestStatus(status: MaterialRequestStatus) {
-	return status === "Active" || status === "Pending" || status === "Disapproved";
+	return status === MaterialRequestStatuses.Active || status === MaterialRequestStatuses.Pending || status === MaterialRequestStatuses.Disapproved;
 }
 
 export function canCancelMaterialRequestStatus(status: MaterialRequestStatus) {
 	return (
-		status === "Draft" ||
-		status === "Active" ||
-		status === "Pending" ||
-		status === "Cancelled"
+		status === MaterialRequestStatuses.Draft ||
+		status === MaterialRequestStatuses.Active ||
+		status === MaterialRequestStatuses.Pending ||
+		status === MaterialRequestStatuses.Cancelled
 	);
 }

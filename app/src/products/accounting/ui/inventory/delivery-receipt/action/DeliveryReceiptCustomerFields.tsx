@@ -31,7 +31,7 @@ export function DeliveryReceiptCustomerFields({
   values,
 }: DeliveryReceiptCustomerFieldsProps) {
   return (
-    <div className="transaction-compact-fields grid min-w-0 content-start gap-2.5">
+    <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-2.5">
       <FieldShell controlId="delivery-receipt-vce-name" label="Party Name" isRequired>
         <AppAdvancedDropdown
           id="delivery-receipt-vce-name"

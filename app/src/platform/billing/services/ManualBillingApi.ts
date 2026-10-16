@@ -26,8 +26,6 @@ export type ManualCheckoutSession = {
   status?: string;
 };
 
-export type ManualPaymentAttemptStatusResponse = BillingPaymentAttemptResponseDto;
-
 function GetAbsoluteUrl(path: string) {
   if (typeof window === "undefined") {
     return path;
@@ -78,7 +76,7 @@ export async function CreateManualCheckout(
 export async function GetManualPaymentAttemptStatus(
   paymentAttemptId: string | number,
 ) {
-  const response = await ApiClient.get<ManualPaymentAttemptStatusResponse>(
+  const response = await ApiClient.get<BillingPaymentAttemptResponseDto>(
     `/billing/payment-attempts/${paymentAttemptId}`,
   );
 

@@ -1,7 +1,10 @@
+const PurchasingQueryRoot = "purchasing";
+const PurchaseRequestQuerySegment = "purchase-request";
+
 export const PurchaseRequestQueryKeys = {
-	requests: () => ["purchasing", "purchase-request", "requests"] as const,
-	types: () => ["purchasing", "purchase-request", "types"] as const,
-	approvalHistory: (id?: string) => ["purchasing", "purchase-request", "approval-history", id] as const,
-	auditTrail: (id?: string, includeAll = false) => ["purchasing", "purchase-request", "audit-trail", id, includeAll] as const,
-	record: (recordId: string) => ["purchasing", "purchase-request", "record", recordId] as const,
+	requests: () => [PurchasingQueryRoot, PurchaseRequestQuerySegment, "requests"] as const,
+	types: () => [PurchasingQueryRoot, PurchaseRequestQuerySegment, "types"] as const,
+	approvalHistory: (id?: string) => [PurchasingQueryRoot, PurchaseRequestQuerySegment, "approval-history", id] as const,
+	auditTrail: (id?: string, includeAll = false) => [PurchasingQueryRoot, PurchaseRequestQuerySegment, "audit-trail", id, includeAll] as const,
+	record: (recordId: string) => [PurchasingQueryRoot, PurchaseRequestQuerySegment, "record", recordId] as const,
 };

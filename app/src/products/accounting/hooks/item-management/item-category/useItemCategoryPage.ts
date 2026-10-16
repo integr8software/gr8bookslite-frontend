@@ -29,6 +29,8 @@ import type {
 } from "@/app/src/products/accounting/types/item-management/item-category/ItemCategoryTypes";
 import { validateItemCategoryForm } from "@/app/src/products/accounting/validations/item-management/item-category/ItemCategoryValidation";
 
+const OwnAccountingSetupMode = "own";
+
 const AllStatusesFilter = "";
 const AllAccountingStatusesFilter = "";
 const DefaultStatusFilter = "Active";
@@ -270,7 +272,7 @@ export function useItemCategoryFormPage({
 	const needsInheritanceChangeConfirmation =
 		mode === "edit" &&
 		existingRef !== undefined &&
-		getItemCategoryAccountingSetupMode(existingRef.record) === "own" &&
+		getItemCategoryAccountingSetupMode(existingRef.record) === OwnAccountingSetupMode &&
 		values.accountingSetupMode === "inherit";
 
 	function updateField<TField extends keyof ItemCategoryFormValues>(
@@ -284,7 +286,7 @@ export function useItemCategoryFormPage({
 		setValues((current) => {
 			const nextValues = { ...current, [field]: value };
 
-			if (field === "name" && nextValues.accountingSetupMode === "own") {
+			if (field === "name" && nextValues.accountingSetupMode === OwnAccountingSetupMode) {
 				return {
 					...nextValues,
 					accountingSetup: createItemCategoryGeneratedAccountingSetup(
@@ -356,14 +358,14 @@ export function useItemCategoryFormPage({
 		setValues((current) => {
 			const nextAccountingSetupMode =
 				accountingSetupMode === "inherit" && !current.parentId
-					? "own"
+					? OwnAccountingSetupMode
 					: accountingSetupMode;
 
 			return {
 				...current,
 				accountingSetupMode: nextAccountingSetupMode,
 				accountingSetup:
-					nextAccountingSetupMode === "own"
+					nextAccountingSetupMode === OwnAccountingSetupMode
 						? createItemCategoryGeneratedAccountingSetup(current.name)
 						: current.accountingSetup,
 			};
@@ -380,11 +382,11 @@ export function useItemCategoryFormPage({
 			const shouldSwitchMode =
 				mode === "add" &&
 				(current.accountingSetupMode === "inherit" ||
-					current.accountingSetupMode === "own");
+					current.accountingSetupMode === OwnAccountingSetupMode);
 			const accountingSetupMode = shouldSwitchMode
 				? parentId
 					? "inherit"
-					: "own"
+					: OwnAccountingSetupMode
 				: current.accountingSetupMode;
 
 			return {
@@ -392,7 +394,7 @@ export function useItemCategoryFormPage({
 				parentId,
 				accountingSetupMode,
 				accountingSetup:
-					accountingSetupMode === "own"
+					accountingSetupMode === OwnAccountingSetupMode
 						? createItemCategoryGeneratedAccountingSetup(current.name)
 						: current.accountingSetup,
 			};

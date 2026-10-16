@@ -1,15 +1,18 @@
+const MaintenanceQueryRoot = "maintenance";
+const FormSignatoryQuerySegment = "form-signatory";
+
 export const FormSignatoryQueryKeys = {
-	bootstrap: () => ["maintenance", "form-signatory", "bootstrap"] as const,
-	options: () => ["maintenance", "form-signatory", "options"] as const,
+	bootstrap: () => [MaintenanceQueryRoot, FormSignatoryQuerySegment, "bootstrap"] as const,
+	options: () => [MaintenanceQueryRoot, FormSignatoryQuerySegment, "options"] as const,
 	resolve: (unitId: number | null, moduleCodes: readonly string[]) =>
 		[
-			"maintenance",
-			"form-signatory",
+			MaintenanceQueryRoot,
+			FormSignatoryQuerySegment,
 			"resolve",
 			unitId,
 			moduleCodes.join(","),
 		] as const,
-	setups: () => ["maintenance", "form-signatory", "setups"] as const,
+	setups: () => [MaintenanceQueryRoot, FormSignatoryQuerySegment, "setups"] as const,
 	setup: (setupId: string) =>
-		["maintenance", "form-signatory", "setup", setupId] as const,
+		[MaintenanceQueryRoot, FormSignatoryQuerySegment, "setup", setupId] as const,
 };

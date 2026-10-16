@@ -56,7 +56,9 @@ export const PartyImportDeliveryAddressRole = "delivery";
 
 export const PartyImportHomeAddressRole = "home";
 
-export const PartyClassificationOptions = ["Individual", "Non-Individual"] as const satisfies readonly PartyClassification[];
+export const PartyNonIndividualClassification = "Non-Individual";
+
+export const PartyClassificationOptions = ["Individual", PartyNonIndividualClassification] as const satisfies readonly PartyClassification[];
 
 export const PartyTypeOptions = ["Vendor", "Customer", "Employee", "Member"] as const satisfies readonly PartyType[];
 
@@ -73,98 +75,98 @@ export const PartyEntityTypeOptions = [
   {
     name: "Partnership",
     description: "A business owned by two or more partners",
-    classificationScope: "Non-Individual",
+    classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
     sortOrder: 20,
   },
   {
     name: "Corporation",
     description: "A registered stock or non-stock corporation",
-    classificationScope: "Non-Individual",
+    classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
     sortOrder: 30,
   },
   {
     name: "Cooperative",
     description: "A member-owned and member-managed organization",
-    classificationScope: "Non-Individual",
+    classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
     sortOrder: 40,
   },
   {
     name: "Government Agency",
     description: "National government department, bureau, commission, or office",
-    classificationScope: "Non-Individual",
+    classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: true,
     sortOrder: 50,
   },
   {
     name: "Local Government Unit",
     description: "Province, city, municipality, or barangay",
-    classificationScope: "Non-Individual",
+    classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: true,
     sortOrder: 60,
   },
   {
     name: "Government-Owned or Controlled Corporation",
     description: "A corporation owned or controlled by the government",
-    classificationScope: "Non-Individual",
+    classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: true,
     sortOrder: 70,
   },
   {
     name: "NGO / Non-Government Organization",
     description: "A private organization established for social, humanitarian, or development purposes",
-    classificationScope: "Non-Individual",
+    classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: true,
     sortOrder: 80,
   },
   {
     name: "Nonprofit Organization",
     description: "An organization that does not distribute profits to owners or members",
-    classificationScope: "Non-Individual",
+    classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
     sortOrder: 90,
   },
   {
     name: "Foundation",
     description: "A nonprofit entity commonly established for charitable or social programs",
-    classificationScope: "Non-Individual",
+    classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
     sortOrder: 100,
   },
   {
     name: "Educational Institution",
     description: "School, college, university, or training institution",
-    classificationScope: "Non-Individual",
+    classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
     sortOrder: 110,
   },
   {
     name: "Religious Organization",
     description: "Church, ministry, religious order, or faith-based institution",
-    classificationScope: "Non-Individual",
+    classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
     sortOrder: 120,
   },
   {
     name: "Healthcare Institution",
     description: "Hospital, clinic, laboratory, or medical institution",
-    classificationScope: "Non-Individual",
+    classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
     sortOrder: 130,
   },
   {
     name: "Foreign Company",
     description: "A vendor registered outside the Philippines",
-    classificationScope: "Non-Individual",
+    classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
     sortOrder: 140,
   },
   {
     name: "International Organization",
     description: "Organizations such as development agencies or intergovernmental bodies",
-    classificationScope: "Non-Individual",
+    classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
     sortOrder: 150,
   },
@@ -178,14 +180,14 @@ export const PartyEntityTypeOptions = [
   {
     name: "Association",
     description: "A professional, trade, community, or membership-based organization",
-    classificationScope: "Non-Individual",
+    classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
     sortOrder: 170,
   },
   {
     name: "Other",
     description: "Used when no standard classification applies",
-    classificationScope: "Non-Individual",
+    classificationScope: PartyNonIndividualClassification,
     showsGovernmentWithholdingDefaults: false,
     sortOrder: 180,
   },

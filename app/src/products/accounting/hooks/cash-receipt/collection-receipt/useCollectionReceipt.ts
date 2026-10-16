@@ -63,6 +63,8 @@ type CollectionReceiptApi<TReceipt = Parameters<typeof mapApiCollectionReceipt>[
   updateReceiptStatus: typeof updateCollectionReceiptStatus;
 };
 
+const CollectionReceiptAddMode = "add";
+
 const DefaultCollectionReceiptApi: CollectionReceiptApi = {
   createReceipt: createCollectionReceipt,
   fetchReceipt: fetchCollectionReceipt,
@@ -171,12 +173,12 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     [activeBranchId, transactionNumberCode, transactionNumberSetup.setups],
   );
   const temporaryReceiptNoPreview = getNextPurchaseTransactionNumberPreview(receiptNumberSetup);
-  const [isNotFound, setIsNotFound] = useState(mode !== "add" && !recordId);
+  const [isNotFound, setIsNotFound] = useState(mode !== CollectionReceiptAddMode && !recordId);
   const [loadedRecord, setLoadedRecord] = useState<CollectionReceiptRecord | null>(null);
   const [values, setValues] = useState<CollectionReceiptFormValues>(() => createCollectionReceiptFormValues());
 
   useEffect(() => {
-    if (mode !== "add") return;
+    if (mode !== CollectionReceiptAddMode) return;
     let isMounted = true;
     fetchCollectionReceiptNumberSuggestion()
       .then((suggestion) => {
@@ -197,7 +199,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   }, [mode, temporaryReceiptNoPreview]);
 
   useEffect(() => {
-    if (mode === "add" || !recordId) {
+    if (mode === CollectionReceiptAddMode || !recordId) {
       return;
     }
 
@@ -295,7 +297,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
             })
           : await api.createReceipt(syncedValues);
 
-      if (mode === "add" && config.submitForApprovalOnCreate) {
+      if (mode === CollectionReceiptAddMode && config.submitForApprovalOnCreate) {
         try {
           nextRecord = await api.updateReceiptStatus({ recordId: nextRecord.id, status: "For Approval" });
         } catch {
@@ -309,7 +311,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
       setLoadedRecord(nextRecord);
       setValues(createCollectionReceiptFormValuesFromRecord(nextRecord));
 
-      if (mode === "add" && config.submitForApprovalOnCreate) {
+      if (mode === CollectionReceiptAddMode && config.submitForApprovalOnCreate) {
         toast.success(`${receiptLabel} saved and submitted for approval.`);
         onSaved?.(nextRecord);
         return;

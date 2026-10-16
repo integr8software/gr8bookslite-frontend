@@ -18,6 +18,8 @@ import type {
   DeliveryVehicleModuleRecord,
 } from "@/app/src/products/accounting/types/delivery-vehicle-management/DeliveryVehicleModuleTypes";
 
+const VehicleRepairMaintenanceKey = "vehicle-repair-maintenance";
+
 export function useDeliveryVehicleModuleListPage({
   config,
   createRecord,
@@ -45,11 +47,11 @@ export function useDeliveryVehicleModuleListPage({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const defaultColumnOrder = useMemo(() => createDefaultColumnOrder(config), [config]);
   const tablePreferencesKey = useMemo(
-    () => (config.key === "vehicle-repair-maintenance" ? `${config.key}:work-order-default-v2` : config.key),
+    () => (config.key === VehicleRepairMaintenanceKey ? `${config.key}:work-order-default-v2` : config.key),
     [config.key],
   );
   const defaultColumnVisibility = useMemo<VisibilityState>(() => {
-    if (config.key === "vehicle-repair-maintenance") {
+    if (config.key === VehicleRepairMaintenanceKey) {
       const repairVisibility: VisibilityState = {
         priority: false,
         serviceProvider: false,
@@ -76,7 +78,7 @@ export function useDeliveryVehicleModuleListPage({
   const defaultSorting = useMemo<SortingState>(
     () => [
       {
-        id: config.key === "vehicle-repair-maintenance" ? "workOrderNo" : config.hideReferenceColumn ? "name" : "code",
+        id: config.key === VehicleRepairMaintenanceKey ? "workOrderNo" : config.hideReferenceColumn ? "name" : "code",
         desc: false,
       },
     ],
@@ -101,7 +103,7 @@ export function useDeliveryVehicleModuleListPage({
       const matchesStatus = !statusFilter || item.status === statusFilter;
       const matchesVehicleType = config.key !== "delivery-vehicles" || !vehicleTypeFilter || item.fields.vehicleType === vehicleTypeFilter;
       const matchesWorkType =
-        config.key !== "vehicle-repair-maintenance" || !workTypeFilter || item.fields.maintenanceType === workTypeFilter;
+        config.key !== VehicleRepairMaintenanceKey || !workTypeFilter || item.fields.maintenanceType === workTypeFilter;
       return matchesQuery && matchesStatus && matchesVehicleType && matchesWorkType;
     });
   }, [config.key, query, records, statusFilter, vehicleTypeFilter, workTypeFilter]);
@@ -118,7 +120,7 @@ export function useDeliveryVehicleModuleListPage({
   }, [config.fields, config.key, records]);
 
   const workTypeFilterOptions = useMemo(() => {
-    if (config.key !== "vehicle-repair-maintenance") {
+    if (config.key !== VehicleRepairMaintenanceKey) {
       return [];
     }
 
@@ -131,7 +133,7 @@ export function useDeliveryVehicleModuleListPage({
   const columns = useMemo<ColumnDef<DeliveryVehicleModuleRecord>[]>(() => {
     const base: ColumnDef<DeliveryVehicleModuleRecord>[] = [];
 
-    if (config.key !== "vehicle-repair-maintenance" && !config.hideReferenceColumn) {
+    if (config.key !== VehicleRepairMaintenanceKey && !config.hideReferenceColumn) {
       base.push({
         accessorKey: "code",
         header: "Reference",
@@ -139,7 +141,7 @@ export function useDeliveryVehicleModuleListPage({
       });
     }
 
-    if (config.key !== "vehicle-repair-maintenance") {
+    if (config.key !== VehicleRepairMaintenanceKey) {
       base.push({
         accessorKey: "name",
         header: config.noun.replace(/\b\w/g, (letter) => letter.toUpperCase()),
@@ -164,7 +166,7 @@ export function useDeliveryVehicleModuleListPage({
         header: "Created By",
         meta: { className: "min-w-40" },
       },
-      ...(config.key === "vehicle-repair-maintenance"
+      ...(config.key === VehicleRepairMaintenanceKey
         ? []
         : [
             {
@@ -392,7 +394,7 @@ export function useDeliveryVehicleModuleListPage({
 }
 
 function createDefaultColumnOrder(config: DeliveryVehicleModuleConfig) {
-  if (config.key === "vehicle-repair-maintenance") {
+  if (config.key === VehicleRepairMaintenanceKey) {
     return [
       "workOrderNo",
       "workOrderDate",
@@ -435,7 +437,7 @@ function normalizeRecordValues(
   config: DeliveryVehicleModuleConfig,
   existing?: DeliveryVehicleModuleRecord,
 ) {
-  if (config.key !== "vehicle-repair-maintenance") {
+  if (config.key !== VehicleRepairMaintenanceKey) {
     return values;
   }
 
@@ -448,7 +450,7 @@ function normalizeRecordValues(
 }
 
 function getRecordMetadata(values: Record<string, string>, config: DeliveryVehicleModuleConfig) {
-  if (config.key !== "vehicle-repair-maintenance") {
+  if (config.key !== VehicleRepairMaintenanceKey) {
     return {};
   }
 

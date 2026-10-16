@@ -1,16 +1,6 @@
 import type {
-  AttachCompanySubscriptionPaymentMethodDto,
-  AttachPaymentMethodResponseDto,
-  BillingPaymentMethodsResponseDto,
   BillingPlanPriceResponseDto,
   BillingPlanResponseDto,
-  BillingPlansResponseDto,
-  BillingSubscriptionSetupResponseDto,
-  CancelCompanySubscriptionDto,
-  CancelSubscriptionResponseDto,
-  CurrentSubscriptionResponseDto,
-  SubscribeCompanyDto,
-  SubscribeCompanyResponseDto,
 } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 
 export type BillingCycle = "monthly" | "yearly";
@@ -118,17 +108,6 @@ export type CompanySubscription = {
   paymentMethods: BillingPaymentMethod[];
   invoices: BillingInvoice[];
 };
-
-export type BillingPlansResponse = BillingPlansResponseDto;
-export type BillingPaymentMethodsResponse = BillingPaymentMethodsResponseDto;
-export type CurrentSubscriptionResponse = CurrentSubscriptionResponseDto;
-export type BillingSubscriptionSetupResponse = BillingSubscriptionSetupResponseDto;
-export type SubscribeCompanyRequest = SubscribeCompanyDto;
-export type SubscribeCompanyResponse = SubscribeCompanyResponseDto;
-export type AttachPaymentMethodRequest = AttachCompanySubscriptionPaymentMethodDto;
-export type AttachPaymentMethodResponse = AttachPaymentMethodResponseDto;
-export type CancelSubscriptionRequest = CancelCompanySubscriptionDto;
-export type CancelSubscriptionResponse = CancelSubscriptionResponseDto;
 
 export type BillingPaymentFormValues = {
   cardholderName: string;

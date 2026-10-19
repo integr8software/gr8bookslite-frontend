@@ -1,5 +1,5 @@
 import type { SpotlightTourStep } from "@/app/src/shared/types/tour/SpotlightTourTypes";
-import { ChartsOfAccountsHref } from "@/app/src/products/accounting/constants/financial-maintenance/charts-of-accounts/ChartsOfAccountsConstants";
+import { ChartsOfAccountsHref } from "@/app/src/products/books/constants/financial-maintenance/charts-of-accounts/ChartsOfAccountsConstants";
 
 export const MaintenanceSpotlightTutorialOpenEvent = "gr8booksneo:maintenance-spotlight-open";
 
@@ -20,186 +20,186 @@ type MaintenanceSpotlightTutorialConfig = {
 
 export const MaintenanceSpotlightTutorialConfigs: readonly MaintenanceSpotlightTutorialConfig[] = [
   {
-    href: "/accounting/financial-maintenance/discount-maintenance",
+    href: "/books/financial-maintenance/discount-maintenance",
     addMode: "drawer",
     label: "Discount Maintenance",
   },
   {
-    href: "/accounting/financial-maintenance/responsibility-center",
+    href: "/books/financial-maintenance/responsibility-center",
     addMode: "drawer",
     label: "Responsibility Center",
   },
   {
-    href: "/accounting/financial-maintenance/terms-maintenance",
+    href: "/books/financial-maintenance/terms-maintenance",
     addMode: "drawer",
     includeImportStep: true,
     includeRecordActionSteps: true,
     label: "Terms Maintenance",
   },
   {
-    href: "/accounting/item-management/inventory-transaction-type",
+    href: "/books/item-management/inventory-transaction-type",
     addMode: "drawer",
     label: "Inventory Transaction Type",
   },
   {
-    href: "/accounting/financial-maintenance/payment-type",
+    href: "/books/financial-maintenance/payment-type",
     addMode: "drawer",
     label: "Payment Type",
   },
   {
-    href: "/accounting/item-management/items",
+    href: "/books/item-management/items",
     addMode: "route",
     label: "Items",
   },
   {
-    href: "/accounting/item-management/item-bundles",
+    href: "/books/item-management/item-bundles",
     addMode: "route",
     label: "Item Bundles",
   },
   {
-    href: "/accounting/item-management/item-category",
+    href: "/books/item-management/item-category",
     addMode: "drawer",
     label: "Item Category",
   },
   {
-    href: "/accounting/party-management",
+    href: "/books/party-management",
     addMode: "route",
     label: "Party Management",
   },
   {
-    href: "/accounting/warehouse-management/warehouses",
+    href: "/books/warehouse-management/warehouses",
     addMode: "drawer",
     label: "Warehouse Management",
   },
   {
-    href: "/accounting/item-management/item-variations",
+    href: "/books/item-management/item-variations",
     addMode: "none",
     label: "Item Variations",
   },
   {
-    href: "/accounting/item-management/unit-of-measurement",
+    href: "/books/item-management/unit-of-measurement",
     addMode: "none",
     label: "Unit of Measurement",
   },
   {
-    href: "/accounting/item-management/item-promotions",
+    href: "/books/item-management/item-promotions",
     addMode: "none",
     label: "Item Promotions",
   },
   {
-    href: "/accounting/item-management/item-price-lists",
+    href: "/books/item-management/item-price-lists",
     addMode: "none",
     label: "Item Price List",
   },
   {
-    href: "/accounting/warehouse-management/warehouse-access",
+    href: "/books/warehouse-management/warehouse-access",
     addMode: "none",
     label: "Warehouse Access",
   },
   {
-    href: "/accounting/warehouse-management/warehouse-storage",
+    href: "/books/warehouse-management/warehouse-storage",
     addMode: "none",
     label: "Warehouse Storages",
   },
   {
-    href: "/accounting/warehouse-management/warehouse-transfers",
+    href: "/books/warehouse-management/warehouse-transfers",
     addMode: "none",
     label: "Warehouse Transfers",
   },
   {
-    href: "/accounting/warehouse-management/warehouse-inventory-stock",
+    href: "/books/warehouse-management/warehouse-inventory-stock",
     addMode: "none",
     includeCreateStep: false,
     label: "Warehouse Inventory Stock",
   },
   {
-    href: "/accounting/cash-disbursement/cash-voucher",
+    href: "/books/cash-disbursement/cash-voucher",
     addMode: "none",
     label: "Cash Voucher",
   },
   {
-    href: "/accounting/cash-disbursement/disbursement-voucher",
+    href: "/books/cash-disbursement/disbursement-voucher",
     addMode: "none",
     label: "Disbursement Voucher",
   },
   {
-    href: "/accounting/cash-disbursement/cash-advance",
+    href: "/books/cash-disbursement/cash-advance",
     addMode: "none",
     label: "Cash Advance",
   },
   {
-    href: "/accounting/cash-disbursement/cash-advance-multiple-entry",
+    href: "/books/cash-disbursement/cash-advance-multiple-entry",
     addMode: "none",
     label: "Cash Advance Multiple Entry",
   },
   {
-    href: "/accounting/cash-disbursement/petty-cash-voucher",
+    href: "/books/cash-disbursement/petty-cash-voucher",
     addMode: "none",
     label: "Petty Cash Voucher",
   },
   {
-    href: "/accounting/cash-disbursement/petty-cash-replenishment",
+    href: "/books/cash-disbursement/petty-cash-replenishment",
     addMode: "none",
     label: "Petty Cash Replenishment",
   },
   {
-    href: "/accounting/cash-disbursement/revolving-fund",
+    href: "/books/cash-disbursement/revolving-fund",
     addMode: "none",
     label: "Revolving Fund",
   },
   {
-    href: "/accounting/cash-disbursement/revolving-fund-replenishment",
+    href: "/books/cash-disbursement/revolving-fund-replenishment",
     addMode: "none",
     label: "Revolving Replenishment",
   },
   {
-    href: "/accounting/cash-disbursement/advances-to-suppliers",
+    href: "/books/cash-disbursement/advances-to-suppliers",
     addMode: "none",
     label: "Advances to Suppliers",
   },
   {
-    href: "/accounting/cash-disbursement/request-for-payment",
+    href: "/books/cash-disbursement/request-for-payment",
     addMode: "none",
     label: "Request for payment",
   },
   {
-    href: "/accounting/sales/sales-journal",
+    href: "/books/sales/sales-journal",
     addMode: "none",
     label: "Sales Journal",
   },
   {
-    href: "/accounting/inventory/material-request",
+    href: "/books/inventory/material-request",
     addMode: "none",
     label: "Material Request",
   },
   {
-    href: "/accounting/purchasing/purchase-request",
+    href: "/books/purchasing/purchase-request",
     addMode: "none",
     label: "Purchase Request",
   },
   {
-    href: "/accounting/system-administration/approval-management",
+    href: "/books/system-administration/approval-management",
     addMode: "none",
     label: "Approval Management",
   },
   {
-    href: "/accounting/system-administration/audit-trail",
+    href: "/books/system-administration/audit-trail",
     addMode: "none",
     includeCreateStep: false,
     label: "Audit Trail",
   },
   {
-    href: "/accounting/system-administration/transaction-number-setup",
+    href: "/books/system-administration/transaction-number-setup",
     addMode: "none",
     label: "Transaction Number Setup",
   },
   {
-    href: "/accounting/system-administration/multi-currency-setup",
+    href: "/books/system-administration/multi-currency-setup",
     addMode: "none",
     label: "Multi-Currency Setup",
   },
   {
-    href: "/accounting/others/beginning-balance-uploader",
+    href: "/books/others/beginning-balance-uploader",
     addMode: "none",
     label: "Beginning Balance Uploader",
   },

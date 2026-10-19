@@ -4,9 +4,9 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAppStore } from "@/app/src/platform/app-shell/hooks/app/useAppStore";
 import { useTransactionAuditTrail } from "@/app/src/shared/hooks/audit-logs/useTransactionAuditTrail";
-import { GetApprovalTransactionHistory, GetApprovalTransactions } from "@/app/src/products/accounting/services/approval-management/ApprovalManagementApi";
-import { ApprovalManagementQueryKeys } from "@/app/src/products/accounting/services/approval-management/ApprovalManagementQueryKeys";
-import type { ModuleApprovalTimelineItem } from "@/app/src/products/accounting/ui/transaction-screen/ModuleApprovalAuditPanel";
+import { GetApprovalTransactionHistory, GetApprovalTransactions } from "@/app/src/products/books/services/approval-management/ApprovalManagementApi";
+import { ApprovalManagementQueryKeys } from "@/app/src/products/books/services/approval-management/ApprovalManagementQueryKeys";
+import type { ModuleApprovalTimelineItem } from "@/app/src/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 
 export function useModuleApprovalAuditActivity(moduleScope?: string, moduleName?: string, recordId?: string) {
   const companyId = useAppStore((state) => state.activeCompanyId);

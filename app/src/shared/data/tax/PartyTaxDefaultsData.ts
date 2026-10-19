@@ -1,6 +1,6 @@
 import type { AppAdvancedDropdownOption } from "@/app/src/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { AlphanumericTaxCode } from "@/app/src/shared/types/tax/AlphanumericTaxCodeTypes";
-import type { PartyLookupOption } from "@/app/src/products/accounting/types/party-management/PartyLookupTypes";
+import type { PartyLookupOption } from "@/app/src/products/books/types/party-management/PartyLookupTypes";
 
 const InputVatTaxType = "INPUT VAT";
 const ExpandedWithholdingTaxType = "EWT";

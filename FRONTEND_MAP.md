@@ -44,18 +44,18 @@ graph TD
   App[app] --> Platform["(platform)"]
   Platform --> Auth["(auth)"]
   Platform --> AuthCallback["(auth-callback)"]
-  App --> Accounting[accounting]
+  App --> Books[books]
   App --> Crm[crm]
   App --> Payroll[payroll]
   App --> Public["(public)"]
   App --> ErrorPages[error and not-found]
-  Accounting --> AppShellA[AppShell]
+  Books --> AppShellA[AppShell]
   Platform --> Workspace[workspace]
   Workspace --> AppShellB[AppShell]
   Auth --> AuthForms[auth UI]
 ```
 
-- `app/accounting`: accounting routes under `/accounting`, including financial maintenance, inventory, sales, purchasing, and reports.
+- `app/books`: Books routes under `/books`, including financial maintenance, inventory, sales, purchasing, and reports.
 - `app/crm` and `app/payroll`: product entry routes, ready for their own features.
 - `app/src/products/crm` and `app/src/products/payroll`: each has `ui`, `hooks`, `data`, `types`, `services`, `constants`, and `validations`. Empty layers are tracked placeholders until a feature needs them.
 - `app/(platform)`: auth, workspace, master administration, account, billing, settings, and onboarding routes; route group does not appear in URLs.
@@ -70,14 +70,14 @@ Route files stay thin and render UI from their owner under `app/src/products`, `
 Maintenance features are grouped by their business module instead of a generic `maintenance` source or route folder:
 
 ```txt
-app/accounting/
+app/books/
   financial-maintenance/
   item-management/
   party-management/
   warehouse-management/
   delivery-vehicle-management/
 
-app/src/products/accounting/{ui,hooks,services,data,types,constants,validations}/
+app/src/products/books/{ui,hooks,services,data,types,constants,validations}/
   financial-maintenance/
   item-management/
   party-management/
@@ -87,7 +87,7 @@ app/src/products/accounting/{ui,hooks,services,data,types,constants,validations}
 
 Party Management, Warehouse Management, and Delivery Vehicle Management are independent module roots. Warehouse storage, inventory, and operation features live directly under `warehouse-management`; delivery vehicle operation features live directly under `delivery-vehicle-management`. New feature paths must use the same business-module root across routes and every source concern.
 
-Financial Maintenance includes `services-maintenance` at `/accounting/financial-maintenance/services-maintenance`; it follows the drawer/list maintenance pattern and appears after Bank Masterfile in catalogs/navigation.
+Financial Maintenance includes `services-maintenance` at `/books/financial-maintenance/services-maintenance`; it follows the drawer/list maintenance pattern and appears after Bank Masterfile in catalogs/navigation.
 
 Legacy browser paths under `/maintenance/...` redirect temporarily to the corresponding business-module route. Backend API endpoints containing `/maintenance/` are unchanged.
 
@@ -100,7 +100,7 @@ graph TD
   Src --> Shared[shared]
   Src --> Public[public-site]
   Src --> Generated[generated]
-  Products --> Accounting[accounting]
+  Products --> Books[books]
   Products --> Crm[crm]
   Products --> Payroll[payroll]
   Platform --> Auth[auth]
@@ -156,7 +156,7 @@ stateful behavior in `hooks`, and Zod or application validation in
 
 ```mermaid
 graph TD
-  RouteLayout[workspace/master/accounting layout] --> AppShell
+  RouteLayout[workspace/master/books layout] --> AppShell
   AppShell --> UseMainLayout[useMainLayout]
   UseMainLayout --> TopbarData[profile/company/branch/navigation state]
   AppShell --> Topbar[AppTopbar]
@@ -171,7 +171,7 @@ Main shell entry points:
 
 - `app/(platform)/workspace/layout.tsx`
 - `app/(platform)/master/layout.tsx`
-- `app/accounting/layout.tsx`
+- `app/books/layout.tsx`
 - `app/src/platform/app-shell/ui/AppShell.tsx`
 - `app/src/platform/app-shell/hooks/useMainLayout.ts`
 - `app/src/platform/app-shell/ui/topbar/*`
@@ -189,13 +189,13 @@ definitions live under `app/src/platform/master/data/bir-reports/` and
 Recommended module shape. Create only the route/source folders that the feature actually uses; do not keep empty folders just to match the pattern.
 
 ```txt
-app/accounting/<domain>/<feature>/
+app/books/<domain>/<feature>/
   page.tsx
   add/page.tsx
   edit/[recordId]/page.tsx
   view/[recordId]/page.tsx
 
-app/src/products/accounting/ui/<domain>/<feature>/
+app/src/products/books/ui/<domain>/<feature>/
   FeatureListPage.tsx
   FeatureFormPage.tsx
   FeatureTable.tsx
@@ -204,12 +204,12 @@ app/src/products/accounting/ui/<domain>/<feature>/
   FeatureDetailsPanel.tsx
   FeatureNotFound.tsx
 
-app/src/products/accounting/hooks/<domain>/<feature>/
-app/src/products/accounting/services/<domain>/<feature>/
-app/src/products/accounting/data/<domain>/<feature>/
-app/src/products/accounting/types/<domain>/<feature>/
-app/src/products/accounting/constants/<domain>/<feature>/
-app/src/products/accounting/validations/<domain>/<feature>/
+app/src/products/books/hooks/<domain>/<feature>/
+app/src/products/books/services/<domain>/<feature>/
+app/src/products/books/data/<domain>/<feature>/
+app/src/products/books/types/<domain>/<feature>/
+app/src/products/books/constants/<domain>/<feature>/
+app/src/products/books/validations/<domain>/<feature>/
 ```
 
 For read-only or display-only modules, it is normal to omit unused `add`, `edit`, `view`, `services`, or `validations` folders. The folder structure should stay clean and reflect real files.
@@ -253,7 +253,7 @@ graph TD
 - Add shared formatting or normalization: put a focused, pure helper under
   `app/src/shared/utils/*.util.ts`; do not create a catch-all `helpers.ts`.
 - Add table behavior: build table state/columns in hooks/constants and render with shared `ModuleTable`.
-- Change shell navigation: start with `useMainLayout.ts`, sidebar files, topbar files, and the accounting catalog at `app/src/products/accounting/data/navigation/ModuleCatalogData.ts`.
+- Change shell navigation: start with `useMainLayout.ts`, sidebar files, topbar files, and the accounting catalog at `app/src/products/books/data/navigation/ModuleCatalogData.ts`.
 - Change auth/session behavior: check `app/src/platform/auth/services/*`, `app/src/platform/auth/data/*`, `AppProviders.tsx`, and `useAppStore.ts`.
 - Change onboarding access: check `proxy.ts` and onboarding service/hook/UI files.
 
@@ -269,7 +269,7 @@ npm run build
 For route refactors, also search for old route shapes:
 
 ```bash
-rg '/add/new|add/\[recordId\]|add\\\[recordId\\\]' app/accounting app/src -g '*.tsx' -g '*.ts'
+rg '/add/new|add/\[recordId\]|add\\\[recordId\\\]' app/books app/src -g '*.tsx' -g '*.ts'
 ```
 
 ## Notes For Future Agents

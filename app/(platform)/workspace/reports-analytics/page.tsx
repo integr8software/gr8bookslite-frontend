@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { CustomizeReportPage } from "@/app/src/products/accounting/ui/system-administration/customized-reports/CustomizeReportPage";
+import { CustomizeReportPage } from "@/app/src/products/books/ui/system-administration/customized-reports/CustomizeReportPage";
 
 export const metadata: Metadata = {
 	title: `Customize Report | ${AppName}`,

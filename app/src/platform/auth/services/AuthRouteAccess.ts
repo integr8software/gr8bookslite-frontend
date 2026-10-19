@@ -24,7 +24,7 @@ export type AuthRouteAccessDecision =
 const ProtectedRoutePolicies: readonly ProtectedRoutePolicy[] = [
   { prefix: "/master", capability: AuthRouteCapabilities.MasterAdministration },
   { prefix: "/workspace", capability: AuthRouteCapabilities.WorkspaceAdministration },
-  { prefix: "/accounting", capability: AuthRouteCapabilities.CompanyWorkspace },
+  { prefix: "/books", capability: AuthRouteCapabilities.CompanyWorkspace },
   { prefix: "/crm", capability: AuthRouteCapabilities.CompanyWorkspace },
   { prefix: "/payroll", capability: AuthRouteCapabilities.CompanyWorkspace },
 ];

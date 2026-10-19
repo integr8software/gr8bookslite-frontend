@@ -4,11 +4,11 @@ import type {
   MainNavigationItem,
   MainNavigationSection,
 } from "@/app/src/platform/app-shell/types/MainLayoutDomainTypes";
-import { getModuleRoute, MODULE_ROUTE_FALLBACK } from "@/app/src/products/accounting/data/navigation/ModuleCatalogData";
+import { getModuleRoute, MODULE_ROUTE_FALLBACK } from "@/app/src/products/books/data/navigation/ModuleCatalogData";
 import type { AuthUserModuleItem } from "@/app/src/platform/auth/types/AuthTypes";
 
 const HiddenModuleKeys = new Set(["system-administration-approver-setup"]);
-const ApprovalManagementHref = "/accounting/system-administration/approval-management";
+const ApprovalManagementHref = "/books/system-administration/approval-management";
 
 const SectionAccess: Record<string, MainAccessKey> = {
   dashboard: "dashboard",
@@ -89,7 +89,7 @@ function mapItem(item: AuthUserModuleItem): MainNavigationItem {
     return {
       key: "cash-disbursement-count-sheet",
       label: "Count Sheet",
-      href: "/accounting/cash-disbursement/count-sheet",
+      href: "/books/cash-disbursement/count-sheet",
       accessKey: getAccessKey(item),
       permissionCode: item.permissionCode ?? undefined,
       requiredActions: item.requiredActions?.includes("view") ? ["view"] : undefined,

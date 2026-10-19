@@ -2,7 +2,7 @@ import type { CurrencyReference } from "@/app/src/shared/types/reference/Referen
 import type {
 	MultiCurrencyCatalogItem,
 	MultiCurrencyFetchedRate,
-} from "@/app/src/products/accounting/types/system-administration/multi-currency-setup/MultiCurrencySetupTypes";
+} from "@/app/src/products/books/types/system-administration/multi-currency-setup/MultiCurrencySetupTypes";
 
 export const StableCurrencyReferences: readonly CurrencyReference[] = [
 	{ code: "AED", name: "United Arab Emirates Dirham", symbol: "د.إ" },

@@ -1,4 +1,4 @@
-import type { AccountLevel } from "@/app/src/products/accounting/types/financial-maintenance/charts-of-accounts/ChartsOfAccountsTypes";
+import type { AccountLevel } from "@/app/src/products/books/types/financial-maintenance/charts-of-accounts/ChartsOfAccountsTypes";
 
 export const AccountLevelLabels: Record<AccountLevel, string> = {
   MAJOR: "Major Account",

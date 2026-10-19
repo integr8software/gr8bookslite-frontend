@@ -83,7 +83,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-dashboard",
     "Dashboard",
-    "/accounting/dashboard",
+    "/books/dashboard",
     "Create, arrange, and share dashboards based on user permissions.",
     [
       "Dashboard is the company landing area for summaries, saved views, approval queues, charts, and operational widgets.",
@@ -105,7 +105,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-maintenance",
     "Maintenance",
-    "/accounting/financial-maintenance/charts-of-accounts",
+    "/books/financial-maintenance/charts-of-accounts",
     "Maintain reusable company setup records used by transactions and reports.",
     [
       "Maintenance stores master files such as accounts, banks, discounts, terms, items, warehouses, parties, approvals, users, and mail setup.",
@@ -127,7 +127,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-charts-of-accounts",
     "Charts of Accounts",
-    "/accounting/financial-maintenance/charts-of-accounts",
+    "/books/financial-maintenance/charts-of-accounts",
     "Maintain the account structure used for posting and reporting.",
     [
       "Charts of Accounts defines the account codes and classifications used by journal entries, vouchers, sales, purchases, and reports.",
@@ -138,7 +138,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-currency",
     "Multi-Currency Setup",
-    "/accounting/system-administration/multi-currency-setup",
+    "/books/system-administration/multi-currency-setup",
     "Configure currencies, exchange rates, preferences, and rounding rules.",
     [
       "Multi-Currency Setup stores currency records, fetched exchange rates, manual overrides, and rate history.",
@@ -149,7 +149,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-discount",
     "Discount Maintenance",
-    "/accounting/financial-maintenance/discount-maintenance",
+    "/books/financial-maintenance/discount-maintenance",
     "Maintain reusable discounts for sales, purchases, and inventory-related documents.",
     [
       "Discount Maintenance defines discount labels and rules users can apply during transaction entry.",
@@ -160,7 +160,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-credit-debit-maintenance",
     "Credit & Debit Maintenance",
-    "/accounting/financial-maintenance/credit-debit-maintenance",
+    "/books/financial-maintenance/credit-debit-maintenance",
     "Maintain credit and debit memo types, purposes, and default account suggestions.",
     [
       "Filter memo types by Credit or Debit and status. Search by type, purpose, or default account.",
@@ -172,7 +172,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-term",
     "Terms Maintenance",
-    "/accounting/financial-maintenance/terms-maintenance",
+    "/books/financial-maintenance/terms-maintenance",
     "Maintain payment and billing terms.",
     [
       "Terms Maintenance stores due-date and payment-term definitions used in receivables, payables, sales, and purchasing documents.",
@@ -183,7 +183,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-transaction-type",
     "Inventory Transaction Type",
-    "/accounting/item-management/inventory-transaction-type",
+    "/books/item-management/inventory-transaction-type",
     "Classify goods receipt and goods issue inventory movements.",
     [
       "Inventory Transaction Type stores reusable movement reasons such as sales return, transfer, purchase return, spoilage, damaged item, freebies, and gifts.",
@@ -194,7 +194,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-payment-type",
     "Payment Type",
-    "/accounting/financial-maintenance/payment-type",
+    "/books/financial-maintenance/payment-type",
     "Classify payment methods used by cash disbursement vouchers.",
     [
       "Payment Type stores the payment method name, payment classification, and active status.",
@@ -205,7 +205,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-responsibility-center",
     "Responsibility Center",
-    "/accounting/financial-maintenance/responsibility-center",
+    "/books/financial-maintenance/responsibility-center",
     "Maintain responsibility centers used for accountability and reporting.",
     [
       "Responsibility Center stores cost, profit, revenue, and investment centers used to assign accountability across financial records.",
@@ -216,7 +216,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-maintenance-inventory",
     "Inventory Maintenance",
-    "/accounting/item-management/items",
+    "/books/item-management/items",
     "Configure item and warehouse master files used by inventory documents.",
     [
       "Items setup defines item records, bundle components, inventory transaction types, and the single Item Category classification tree used during document entry.",
@@ -227,7 +227,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-warehouse-management",
     "Warehouse Management",
-    "/accounting/warehouse-management/warehouses",
+    "/books/warehouse-management/warehouses",
     "Maintain warehouse locations, access assignments, and item counts used by inventory transactions.",
     [
       "Warehouse Management stores the locations where stock can be received, issued, transferred, counted, or valued.",
@@ -238,7 +238,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-items",
     "Items",
-    "/accounting/item-management/items",
+    "/books/item-management/items",
     "Maintain item records and bundle definitions used by sales, purchasing, and inventory documents.",
     [
       "Items stores item names, codes, categories, classifications, predefined units, and other item details used during document entry.",
@@ -250,7 +250,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-item-category",
     "Item Classifications",
-    "/accounting/item-management/item-category",
+    "/books/item-management/item-category",
     "Organize items in one parent-child Item Category hierarchy.",
     [
       "The Item Category page shows every parent and child classification in expandable rows, including migrated legacy records.",
@@ -261,7 +261,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-maintenance-party",
     "Party Management",
-    "/accounting/party-management",
+    "/books/party-management",
     "Maintain customers, suppliers, and other business parties.",
     [
       "Party Management stores the people and organizations used by sales, purchasing, receivables, payables, and reporting workflows.",
@@ -272,7 +272,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-cash-receipt",
     "Cash Receipt",
-    "/accounting/cash-receipt",
+    "/books/cash-receipt",
     "Record collections, official receipts, acknowledgement receipts, and related cash-in activity.",
     [
       "Cash Receipt modules capture incoming payments and collection documents tied to customers, invoices, payment references, or other records.",
@@ -283,7 +283,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-cash-disbursement",
     "Cash Disbursement",
-    "/accounting/cash-disbursement",
+    "/books/cash-disbursement",
     "Record outgoing payments, payment requests, petty cash, and cash advance activity.",
     [
       "Cash Disbursement modules manage payment documents such as disbursement vouchers, request for payment, petty cash, replenishments, and advances.",
@@ -294,7 +294,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-accounts-payable",
     "Accounts Payable",
-    "/accounting/accounts-payable",
+    "/books/accounts-payable",
     "Track supplier obligations and payable vouchers.",
     [
       "Accounts Payable records obligations to suppliers or other parties before payment is completed.",
@@ -305,7 +305,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-general-journal",
     "General Journal",
-    "/accounting/general-journal",
+    "/books/general-journal",
     "Record journal vouchers and manual accounting entries.",
     [
       "General Journal is used for accounting adjustments and journal vouchers that are not produced by standard sales, purchasing, receipt, or disbursement workflows.",
@@ -316,7 +316,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-sales",
     "Sales",
-    "/accounting/sales",
+    "/books/sales",
     "Manage quotations, sales orders, invoices, billing, debit memos, credit memos, and sales journals.",
     [
       "Sales modules support the revenue workflow from quotation and order through billing, invoicing, memo adjustments, and journal reporting.",
@@ -327,7 +327,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-inventory",
     "Inventory",
-    "/accounting/inventory",
+    "/books/inventory",
     "Record stock documents such as receiving reports, goods receipts, goods issues, material requests, pick lists, delivery receipts, and inventory counts.",
     [
       "Inventory modules track stock activity across warehouses and items.",
@@ -344,7 +344,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-material-request",
     "Material Request",
-    "/accounting/inventory/material-request",
+    "/books/inventory/material-request",
     "Create material requests and maintain itemized Data Entry rows.",
     [
       "Material Request records the items requested from inventory, including item codes, descriptions, units of measure, requested quantities, available stock, lot numbers, and remarks.",
@@ -356,7 +356,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-data-entry-shortcuts",
     "Data Entry Shortcuts",
-    "/accounting/inventory/material-request",
+    "/books/inventory/material-request",
     "Use keyboard commands to move through Data Entry tables and manage rows faster.",
     [
       "Ctrl + Plus or Ctrl + Equals inserts a row below the active row. Ctrl + Minus removes the active row when more than one row exists. These commands are handled inside the Data Entry grid so the browser zoom command does not take over while the grid is focused.",
@@ -369,7 +369,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-purchasing",
     "Purchasing",
-    "/accounting/purchasing",
+    "/books/purchasing",
     "Manage purchase requests, canvass forms, purchase orders, and purchase journals.",
     [
       "Purchasing modules support procurement workflows from request and canvassing through ordering and journal review.",
@@ -380,7 +380,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-fixed-asset",
     "Fixed Asset",
-    "/accounting/others/fixed-asset",
+    "/books/others/fixed-asset",
     "Maintain fixed asset records for accounting and tracking.",
     [
       "Fixed Asset is used for asset-related records that need accounting visibility and operational tracking.",
@@ -391,7 +391,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-system-users",
     "User Management",
-    "/accounting/system-administration/user-management",
+    "/books/system-administration/user-management",
     "Maintain company users and their access profile.",
     [
       "User Management controls who can access company modules and which user type or role applies to them.",
@@ -402,7 +402,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-system-approval",
     "Approval Management",
-    "/accounting/system-administration/approval-management",
+    "/books/system-administration/approval-management",
     "Maintain approval workflows for company operations.",
     [
       "Approval Management controls review paths for documents and setup changes that require authorization.",
@@ -413,7 +413,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-system-transaction-numbering",
     "Transaction Numbering",
-    "/accounting/system-administration/transaction-number-setup",
+    "/books/system-administration/transaction-number-setup",
     "Configure transaction ID formats and running numbers.",
     [
       "Transaction Numbering defines document prefixes, digit padding, and sequence patterns such as DV000001.",
@@ -424,7 +424,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-system-audit",
     "Audit Trail",
-    "/accounting/system-administration/audit-trail",
+    "/books/system-administration/audit-trail",
     "Review activity history for company records and actions.",
     [
       "Audit Trail gives administrators visibility into important user actions and record changes.",
@@ -435,7 +435,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-system-mail",
     "Mail Maintenance",
-    "/accounting/system-administration/mail-maintenance",
+    "/books/system-administration/mail-maintenance",
     "Maintain company-level mail templates and notification setup.",
     [
       "Mail Maintenance controls reusable email content and delivery settings for company workflows.",

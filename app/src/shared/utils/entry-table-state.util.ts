@@ -1,4 +1,4 @@
-import type { ModuleDataEntryColumnOption } from "@/app/src/products/accounting/types/editable-entry-tables/DataEntryTypes";
+import type { ModuleDataEntryColumnOption } from "@/app/src/products/books/types/editable-entry-tables/DataEntryTypes";
 
 const MinimumDataEntryColumnWidth = 112;
 

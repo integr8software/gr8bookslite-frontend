@@ -1,7 +1,7 @@
 import {
 	UserListHref,
 	UserRoleHref,
-} from "@/app/src/products/accounting/constants/user-management/UserManagementConstants";
+} from "@/app/src/products/books/constants/user-management/UserManagementConstants";
 import {
 	getBranchDisplayLabel,
 } from "@/app/src/shared/data/branch/BranchDisplayData";

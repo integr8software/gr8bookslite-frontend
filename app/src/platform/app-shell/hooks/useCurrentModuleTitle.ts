@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { usePathname } from "next/navigation";
-import { MODULE_ROUTE_FALLBACK, getModuleRoute } from "@/app/src/products/accounting/data/navigation/ModuleCatalogData";
+import { MODULE_ROUTE_FALLBACK, getModuleRoute } from "@/app/src/products/books/data/navigation/ModuleCatalogData";
 import { useAuthProfileQuery } from "@/app/src/platform/auth/hooks/useAuthProfileQuery";
 import { useAppStore } from "@/app/src/platform/app-shell/hooks/app/useAppStore";
 import { GetAuthProfileAccess } from "@/app/src/platform/auth/services/AuthProfileAccess";

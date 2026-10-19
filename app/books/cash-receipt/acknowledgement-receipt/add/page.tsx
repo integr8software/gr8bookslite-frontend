@@ -1,0 +1,16 @@
+import type { Metadata } from "next";
+import { AppName } from "@/app/src/shared/constants/app/AppConstants";
+import { AcknowledgementReceiptActionPage } from "@/app/src/products/books/ui/cash-receipt/acknowledgement-receipt/form/AcknowledgementReceiptActionPage";
+
+const PageTitle = "Add Acknowledgement Receipt";
+
+export const metadata: Metadata = {
+  title: `${PageTitle} | ${AppName}`,
+  description: `${PageTitle} page for ${AppName}.`,
+};
+
+export default function CashReceiptAcknowledgementReceiptAddPage() {
+  return <AcknowledgementReceiptActionPage />;
+}
+
+

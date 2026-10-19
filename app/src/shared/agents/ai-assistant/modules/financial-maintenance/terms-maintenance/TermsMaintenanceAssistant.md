@@ -9,10 +9,10 @@ separate launcher, panel, voice handler, or greeting system.
 
 - Module: Terms Maintenance
 - Route: `/financial-maintenance/terms-maintenance`
-- Current page: `app/accounting/financial-maintenance/terms-maintenance/page.tsx`
-- Main UI: `app/src/products/accounting/ui/financial-maintenance/terms-maintenance/TermsMaintenanceListPage.tsx`
-- Drawer UI: `app/src/products/accounting/ui/financial-maintenance/terms-maintenance/TermsMaintenanceDrawer.tsx`
-- Fields UI: `app/src/products/accounting/ui/financial-maintenance/terms-maintenance/TermsMaintenanceFields.tsx`
+- Current page: `app/books/financial-maintenance/terms-maintenance/page.tsx`
+- Main UI: `app/src/products/books/ui/financial-maintenance/terms-maintenance/TermsMaintenanceListPage.tsx`
+- Drawer UI: `app/src/products/books/ui/financial-maintenance/terms-maintenance/TermsMaintenanceDrawer.tsx`
+- Fields UI: `app/src/products/books/ui/financial-maintenance/terms-maintenance/TermsMaintenanceFields.tsx`
 
 ## Domain Vocabulary
 

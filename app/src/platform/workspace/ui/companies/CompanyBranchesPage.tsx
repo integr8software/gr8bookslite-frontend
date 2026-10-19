@@ -24,7 +24,7 @@ import {
 	ModuleTableActionButton,
 	ModuleTableActions,
 } from "@/app/src/shared/ui/modules/record-list-tables/ModuleTableActions";
-import { BranchDetailsFields } from "@/app/src/products/accounting/ui/system-administration/branch-management/BranchDetailsFields";
+import { BranchDetailsFields } from "@/app/src/products/books/ui/system-administration/branch-management/BranchDetailsFields";
 import {
 	WorkspaceManagementStatusBadge,
 	WorkspaceManagementSummaryBadge,

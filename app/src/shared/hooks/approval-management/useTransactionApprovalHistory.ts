@@ -3,8 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import {
   GetApprovalTransactionHistory,
   GetApprovalTransactions,
-} from "@/app/src/products/accounting/services/approval-management/ApprovalManagementApi";
-import { ApprovalManagementQueryKeys } from "@/app/src/products/accounting/services/approval-management/ApprovalManagementQueryKeys";
+} from "@/app/src/products/books/services/approval-management/ApprovalManagementApi";
+import { ApprovalManagementQueryKeys } from "@/app/src/products/books/services/approval-management/ApprovalManagementQueryKeys";
 export function useTransactionApprovalHistory(moduleId?: string, referenceId?: string) {
   return useQuery({
     queryKey: ApprovalManagementQueryKeys.transactionHistory(moduleId, referenceId),

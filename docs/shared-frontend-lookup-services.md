@@ -10,7 +10,7 @@ Use shared frontend services and shared hooks when the same selector appears in 
 
 | Data need | Frontend owner | Backend owner | Notes |
 | --- | --- | --- | --- |
-| Party selector and party tax defaults | `app/src/products/accounting/services/maintenance/party-management` or shared lookup wrapper | Party Maintenance lookup API | Party tax default helpers belong in `app/src/shared/data/tax`, not inside a transaction module. |
+| Party selector and party tax defaults | `app/src/products/books/services/maintenance/party-management` or shared lookup wrapper | Party Maintenance lookup API | Party tax default helpers belong in `app/src/shared/data/tax`, not inside a transaction module. |
 | Tax codes, rates, ATC display codes | `app/src/shared/services/tax` | Tax API | Use generated Orval clients through shared tax services. |
 | Tax default account titles and codes | `app/src/shared/services/tax` | Tax default-account API | Use `GET /api/v1/tax/default-account-options`; do not hardcode VAT/EWT account titles in UI constants. |
 | Posting chart account selector | shared maintenance account service | Chart of Accounts lookup API | Use posting-account option endpoints. |
@@ -33,7 +33,7 @@ This helper resolves:
 - `defaultPurchaseEwtTaxSourceKey` to the selectable EWT/ATC code.
 - party VAT/EWT defaults into dropdown values without hardcoding module-specific tax rows.
 
-Do not place shared party tax helpers under `app/src/products/accounting/data/<domain>`. If another module needs sales defaults, add shared helpers in `app/src/shared/data/tax` and keep the field names aligned with the Party Maintenance API.
+Do not place shared party tax helpers under `app/src/products/books/data/<domain>`. If another module needs sales defaults, add shared helpers in `app/src/shared/data/tax` and keep the field names aligned with the Party Maintenance API.
 
 ## Shared Service Pattern
 

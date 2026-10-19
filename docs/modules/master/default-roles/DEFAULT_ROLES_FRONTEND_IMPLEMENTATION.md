@@ -300,6 +300,6 @@ Inline validation error messages appear below the affected controls, and a toast
   # Exited with code 0 (clean, no trailing whitespace or conflicts)
   ```
 - **Pre-existing Repository Error Documented:**
-  A pre-existing TypeScript issue exists in an unrelated file (`app/src/products/accounting/ui/system-administration/customized-reports/utils/CustomizeReportCodeUtils.ts:1:20 - error TS2307: Cannot find module 'bwip-js/browser'`). Per instructions, this unrelated file was not modified.
+  A pre-existing TypeScript issue exists in an unrelated file (`app/src/products/books/ui/system-administration/customized-reports/utils/CustomizeReportCodeUtils.ts:1:20 - error TS2307: Cannot find module 'bwip-js/browser'`). Per instructions, this unrelated file was not modified.
 - **Backend Verification:**
   `gr8bookslite-backend` was completely untouched (no Prisma schema, migrations, controllers, or services changed).

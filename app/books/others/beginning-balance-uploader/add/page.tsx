@@ -1,0 +1,11 @@
+import type { Metadata } from "next";
+import { AppName } from "@/app/src/shared/constants/app/AppConstants";
+import { BeginningBalanceUploaderActionPage } from "@/app/src/products/books/ui/others/beginning-balance-uploader/action/BeginningBalanceUploaderActionPage";
+
+export const metadata: Metadata = {
+  title: `Add Beginning Balance | ${AppName}`,
+};
+
+export default function AddPage() {
+  return <BeginningBalanceUploaderActionPage mode="add" />;
+}

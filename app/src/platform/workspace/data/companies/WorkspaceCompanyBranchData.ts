@@ -1,4 +1,4 @@
-import { BranchManagementInitialFormValues } from "@/app/src/products/accounting/data/system-administration/branch-management/BranchManagementData";
+import { BranchManagementInitialFormValues } from "@/app/src/products/books/data/system-administration/branch-management/BranchManagementData";
 import type { MainBranch } from "@/app/src/platform/app-shell/types/MainLayoutDomainTypes";
 import type { CreateCompanyUnitDto, UpdateCompanyUnitDto } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
 import type { WorkspaceCompanyBranchFormValues } from "@/app/src/platform/workspace/types/WorkspaceCompanyBranchTypes";
@@ -57,7 +57,7 @@ export function getWorkspaceCompanyMainBranchOptions(
       companyCode: branch.companyId,
       contactNo: branch.contactNumber,
       email: branch.email,
-      href: "/accounting/dashboard",
+      href: "/books/dashboard",
       id: branch.id,
       isMain: branch.isMain,
       kind: "branch",

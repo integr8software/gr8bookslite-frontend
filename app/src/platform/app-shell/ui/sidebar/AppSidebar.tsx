@@ -36,7 +36,7 @@ import { SidebarNavigationContent } from "./SidebarNavigationContent";
 import { getActiveNavigationHref, pathMatches } from "@/app/src/platform/navigation/data/NavigationMatchingData";
 import { joinClasses } from "@/app/src/shared/utils/string.util";
 
-const ApprovalManagementHref = "/accounting/system-administration/approval-management";
+const ApprovalManagementHref = "/books/system-administration/approval-management";
 const ApprovalTransactionsHref = `${ApprovalManagementHref}/approval-transactions`;
 const HiddenSidebarKeys = new Set([
 	"maintenance-approval-setup",

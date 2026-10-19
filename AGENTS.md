@@ -24,7 +24,7 @@ app/
     billing/
     onboarding/
   (public)/
-  accounting/
+  books/
     <domain>/<feature>/
       page.tsx
       add/page.tsx
@@ -34,7 +34,7 @@ app/
   payroll/
   src/
     products/
-      accounting/{ui,hooks,data,types,constants,services,validations}/
+      books/{ui,hooks,data,types,constants,services,validations}/
       crm/{ui,hooks,data,types,constants,services,validations}/
       payroll/{ui,hooks,data,types,constants,services,validations}/
     platform/{auth,workspace,billing,master,onboarding,account,app-shell,navigation}/
@@ -46,13 +46,13 @@ app/
 Feature files are grouped by product first, then by concern:
 
 ```txt
-app/src/products/accounting/ui/<domain>/<feature>/          # React components only
-app/src/products/accounting/hooks/<domain>/<feature>/       # state, orchestration, stores
-app/src/products/accounting/data/<domain>/<feature>/        # mock data, defaults, mappers
-app/src/products/accounting/types/<domain>/<feature>/       # TypeScript-only types
-app/src/products/accounting/constants/<domain>/<feature>/   # hrefs, options, table config
-app/src/products/accounting/validations/<domain>/<feature>/ # Zod schemas and validators
-app/src/products/accounting/services/<domain>/<feature>/    # API/server/query helpers
+app/src/products/books/ui/<domain>/<feature>/          # React components only
+app/src/products/books/hooks/<domain>/<feature>/       # state, orchestration, stores
+app/src/products/books/data/<domain>/<feature>/        # mock data, defaults, mappers
+app/src/products/books/types/<domain>/<feature>/       # TypeScript-only types
+app/src/products/books/constants/<domain>/<feature>/   # hrefs, options, table config
+app/src/products/books/validations/<domain>/<feature>/ # Zod schemas and validators
+app/src/products/books/services/<domain>/<feature>/    # API/server/query helpers
 app/src/shared/utils/                                  # shared pure formatting/normalization helpers
 ```
 
@@ -92,13 +92,13 @@ When creating or refactoring a module:
 Every feature module has one canonical identity. Keep these in sync whenever a
 module is created, renamed, moved, or removed:
 
-- Route folder: `app/accounting/<domain>/<feature>/`.
-- Source folders: `app/src/products/accounting/{ui,hooks,data,types,constants,validations,services}/<domain>/<feature>/`.
+- Route folder: `app/books/<domain>/<feature>/`.
+- Source folders: `app/src/products/books/{ui,hooks,data,types,constants,validations,services}/<domain>/<feature>/`.
 - Route constant: `FeatureHref` in
-  `app/src/products/accounting/constants/<domain>/<feature>/FeatureConstants.ts`.
+  `app/src/products/books/constants/<domain>/<feature>/FeatureConstants.ts`.
 - Frontend catalog: `MODULE_ROUTE_MAP`, `MainModuleCatalogHelperText`, and
   `MainModuleCatalogSections` in
-  `app/src/products/accounting/data/navigation/ModuleCatalogData.ts`.
+  `app/src/products/books/data/navigation/ModuleCatalogData.ts`.
 - Sidebar/auth adapter behavior in
   `app/src/platform/app-shell/data/main-layout/sidebar/UserModuleNavigationAdapter.ts`
   when backend module codes or saved sidebar payloads can be stale.
@@ -120,7 +120,7 @@ when the business concept needs them.
 Route files should look like:
 
 ```tsx
-import { FeatureListPage } from "@/app/src/products/accounting/ui/<domain>/<feature>/FeatureListPage";
+import { FeatureListPage } from "@/app/src/products/books/ui/<domain>/<feature>/FeatureListPage";
 
 export default function Page() {
   return <FeatureListPage />;
@@ -130,7 +130,7 @@ export default function Page() {
 Add/edit/view route files should import the form page:
 
 ```tsx
-import { FeatureFormPage } from "@/app/src/products/accounting/ui/<domain>/<feature>/FeatureFormPage";
+import { FeatureFormPage } from "@/app/src/products/books/ui/<domain>/<feature>/FeatureFormPage";
 
 export default function Page() {
   return <FeatureFormPage />;
@@ -145,7 +145,7 @@ export default function Page() {
 # Recommended Module Files
 
 ```txt
-app/src/products/accounting/ui/<domain>/<feature>/
+app/src/products/books/ui/<domain>/<feature>/
   FeatureListPage.tsx
   FeatureFormPage.tsx
   FeatureTable.tsx
@@ -156,21 +156,21 @@ app/src/products/accounting/ui/<domain>/<feature>/
   FeatureItemsTable.tsx
   FeatureNotFound.tsx
 
-app/src/products/accounting/hooks/<domain>/<feature>/
+app/src/products/books/hooks/<domain>/<feature>/
   useFeature.ts
   useFeatureListPage.ts
   useFeatureFormPage.ts
 
-app/src/products/accounting/data/<domain>/<feature>/
+app/src/products/books/data/<domain>/<feature>/
   FeatureData.ts
 
-app/src/products/accounting/types/<domain>/<feature>/
+app/src/products/books/types/<domain>/<feature>/
   FeatureTypes.ts
 
-app/src/products/accounting/constants/<domain>/<feature>/
+app/src/products/books/constants/<domain>/<feature>/
   FeatureConstants.ts
 
-app/src/products/accounting/validations/<domain>/<feature>/
+app/src/products/books/validations/<domain>/<feature>/
   FeatureValidation.ts
 ```
 
@@ -208,10 +208,10 @@ Some transaction modules have editable line, item, or accounting entry grids.
 For spreadsheet-like data entry, use the shared Data Entry UI instead of a
 custom table:
 
-- Use `app/src/products/accounting/ui/editable-entry-tables/ModuleDataEntry.tsx` and its
+- Use `app/src/products/books/ui/editable-entry-tables/ModuleDataEntry.tsx` and its
   exported types for editable transaction rows.
 - Keep feature-specific entry-table components in
-  `app/src/products/accounting/ui/<domain>/<feature>/FeatureDataEntryTable.tsx` or
+  `app/src/products/books/ui/<domain>/<feature>/FeatureDataEntryTable.tsx` or
   `FeatureItemsTable.tsx`.
 - Keep Data Entry column definitions, visible-column options, add-column
   options, export options, and row default values outside the UI layer when they
@@ -220,7 +220,7 @@ custom table:
 - Keep Data Entry row state, add/insert/remove/duplicate/move/paste/clear
   handlers, derived totals, and submit orchestration in feature hooks.
 - Keep item, line, debit/credit, required-row, and balancing validation in
-  `app/src/products/accounting/validations/...`.
+  `app/src/products/books/validations/...`.
 - Respect readonly modes in Data Entry tables and pass through validation errors
   to the shared component when rows are incomplete or out of balance.
 - Use a custom simple table only when the rows are read-only or low-interaction.
@@ -318,7 +318,7 @@ npm run build
 For route refactors, also search for old add routes:
 
 ```bash
-rg '/add/new|add/\[recordId\]|add\\\[recordId\\\]' app/accounting app/src -g '*.tsx' -g '*.ts'
+rg '/add/new|add/\[recordId\]|add\\\[recordId\\\]' app/books app/src -g '*.tsx' -g '*.ts'
 ```
 
 # Styling

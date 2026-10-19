@@ -1,4 +1,4 @@
-import type { ModuleDataEntryClearAction } from "@/app/src/products/accounting/types/editable-entry-tables/DataEntryTypes";
+import type { ModuleDataEntryClearAction } from "@/app/src/products/books/types/editable-entry-tables/DataEntryTypes";
 
 export function appendModuleDataEntryRows<TRow>(
 	rows: TRow[],

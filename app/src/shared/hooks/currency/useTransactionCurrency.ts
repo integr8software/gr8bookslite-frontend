@@ -3,10 +3,10 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { createCurrencyCatalogFromReferencesAndRates, resolveFetchedExchangeRate } from "@/app/src/shared/data/currency/CurrencyOptionsData";
 import { useAuthProfileQuery } from "@/app/src/platform/auth/hooks/useAuthProfileQuery";
-import { useMultiCurrencySetupRates } from "@/app/src/products/accounting/hooks/system-administration/multi-currency-setup/useMultiCurrencySetupRates";
+import { useMultiCurrencySetupRates } from "@/app/src/products/books/hooks/system-administration/multi-currency-setup/useMultiCurrencySetupRates";
 import { useOnboardingReferenceData } from "@/app/src/platform/onboarding/hooks/useOnboardingReferenceData";
 import { useAppStore } from "@/app/src/platform/app-shell/hooks/app/useAppStore";
-import { FetchMultiCurrencyRates } from "@/app/src/products/accounting/services/system-administration/multi-currency-setup/MultiCurrencySetupService";
+import { FetchMultiCurrencyRates } from "@/app/src/products/books/services/system-administration/multi-currency-setup/MultiCurrencySetupService";
 import type { AppAdvancedDropdownOption } from "@/app/src/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 
 const DefaultBaseCurrencyCode = "PHP";

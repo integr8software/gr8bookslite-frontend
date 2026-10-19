@@ -2,8 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useAppStore } from "@/app/src/platform/app-shell/hooks/app/useAppStore";
-import { ResolveFormSignatorySetup } from "@/app/src/products/accounting/services/system-administration/form-signatory/FormSignatoryApi";
-import { FormSignatoryQueryKeys } from "@/app/src/products/accounting/services/system-administration/form-signatory/FormSignatoryQueryKeys";
+import { ResolveFormSignatorySetup } from "@/app/src/products/books/services/system-administration/form-signatory/FormSignatoryApi";
+import { FormSignatoryQueryKeys } from "@/app/src/products/books/services/system-administration/form-signatory/FormSignatoryQueryKeys";
 
 export function useFormSignatories(moduleCode: string) {
   const accessToken = useAppStore((state) => state.accessToken);

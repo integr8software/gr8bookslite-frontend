@@ -7,7 +7,7 @@ import type {
 import {
   MainWorkspaceSearchItems,
 } from "@/app/src/platform/app-shell/data/main-layout/sidebar/SidebarNavigationData";
-import { MainModuleCatalogSearchItems } from "@/app/src/products/accounting/data/navigation/ModuleCatalogData";
+import { MainModuleCatalogSearchItems } from "@/app/src/products/books/data/navigation/ModuleCatalogData";
 
 export const MasterAuditLogsHref = "/master/audit-logs";
 

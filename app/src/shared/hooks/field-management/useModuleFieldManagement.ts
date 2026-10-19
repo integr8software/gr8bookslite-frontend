@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   GetFieldManagementBootstrap,
   type FieldManagementField,
-} from "@/app/src/products/accounting/services/system-administration/field-management/FieldManagementApi";
+} from "@/app/src/products/books/services/system-administration/field-management/FieldManagementApi";
 
 export const FieldManagementQueryKey = ["system-administration", "field-management"] as const;
 

@@ -6,7 +6,7 @@ import {
   SaveAiAssistantPurchaseRequestPrefill,
   SaveAiAssistantTermsMaintenancePendingAction,
 } from "@/app/src/shared/data/ai-assistant/AiAssistantData";
-import { getModuleRoute } from "@/app/src/products/accounting/data/navigation/ModuleCatalogData";
+import { getModuleRoute } from "@/app/src/products/books/data/navigation/ModuleCatalogData";
 import type { AiAssistantAction } from "@/app/src/shared/types/ai-assistant/AiAssistantTypes";
 
 type DispatchAiAssistantActionParams = {

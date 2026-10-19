@@ -20,8 +20,8 @@ existing transaction feature using this structure.
 ## Quick Facts
 
 - Framework: Next.js App Router, React, TypeScript.
-- Transaction routes live under `app/accounting/<domain>/<feature>/`.
-- Transaction UI lives under `app/src/products/accounting/ui/<domain>/<feature>/`.
+- Transaction routes live under `app/books/<domain>/<feature>/`.
+- Transaction UI lives under `app/src/products/books/ui/<domain>/<feature>/`.
 - Non-UI transaction code lives in matching `app/src/{hooks,services,data,types,constants,validations}/modules/<domain>/<feature>/` folders.
 - Import alias: `@/*` maps to the repo root.
 - Shared entry grid UI: `ModuleDataEntry`.
@@ -37,7 +37,7 @@ existing transaction feature using this structure.
 - Check [FRONTEND_UTILITY.md](FRONTEND_UTILITY.md) before adding or duplicating
   a helper.
 - Read
-  [ModuleInteractionSafetyPatterns.md](app/src/products/accounting/agents/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
+  [ModuleInteractionSafetyPatterns.md](app/src/products/books/agents/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
   for guidance on request deduplication, action submit locks, dirty checking,
   optimistic updates, and draft autosaving.
 
@@ -94,18 +94,18 @@ above.
 
 Transactional features are usually inside these module domains:
 
-- `app/accounting/sales/<feature>/`
-- `app/accounting/purchasing/<feature>/`
-- `app/accounting/inventory/<feature>/`
-- `app/accounting/cash-receipt/<feature>/`
-- `app/accounting/cash-disbursement/<feature>/`
-- `app/accounting/accounts-payable/<feature>/`
-- `app/accounting/general-journal/<feature>/`
+- `app/books/sales/<feature>/`
+- `app/books/purchasing/<feature>/`
+- `app/books/inventory/<feature>/`
+- `app/books/cash-receipt/<feature>/`
+- `app/books/cash-disbursement/<feature>/`
+- `app/books/accounts-payable/<feature>/`
+- `app/books/general-journal/<feature>/`
 
 Route files stay thin. They should import and render UI from `app/src/ui/...`.
 
 ```txt
-app/accounting/<domain>/<feature>/
+app/books/<domain>/<feature>/
   page.tsx
   add/page.tsx
   edit/[recordId]/page.tsx
@@ -120,13 +120,13 @@ Use `page.tsx` for the overview list. Use `add`, `edit/[recordId]`, and
 
 ```mermaid
 graph TD
-  Feature["transaction feature"] --> UI["app/src/products/accounting/ui/<domain>/<feature>"]
-  Feature --> Hooks["app/src/products/accounting/hooks/<domain>/<feature>"]
-  Feature --> Services["app/src/products/accounting/services/<domain>/<feature>"]
-  Feature --> Data["app/src/products/accounting/data/<domain>/<feature>"]
-  Feature --> Types["app/src/products/accounting/types/<domain>/<feature>"]
-  Feature --> Constants["app/src/products/accounting/constants/<domain>/<feature>"]
-  Feature --> Validations["app/src/products/accounting/validations/<domain>/<feature>"]
+  Feature["transaction feature"] --> UI["app/src/products/books/ui/<domain>/<feature>"]
+  Feature --> Hooks["app/src/products/books/hooks/<domain>/<feature>"]
+  Feature --> Services["app/src/products/books/services/<domain>/<feature>"]
+  Feature --> Data["app/src/products/books/data/<domain>/<feature>"]
+  Feature --> Types["app/src/products/books/types/<domain>/<feature>"]
+  Feature --> Constants["app/src/products/books/constants/<domain>/<feature>"]
+  Feature --> Validations["app/src/products/books/validations/<domain>/<feature>"]
   UI --> Action["action"]
   UI --> Entries["entries"]
   UI --> Overview["overview"]
@@ -194,7 +194,7 @@ Do not put hooks, API calls, application state, validation rules, constants,
 - Check [FRONTEND_UTILITY.md](FRONTEND_UTILITY.md) before adding or duplicating
   a helper.
 - Read
-  [ModuleInteractionSafetyPatterns.md](app/src/products/accounting/agents/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
+  [ModuleInteractionSafetyPatterns.md](app/src/products/books/agents/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
   for guidance on request deduplication, action submit locks, dirty checking,
   optimistic updates, and draft autosaving.
 
@@ -251,18 +251,18 @@ above.
 
 Transactional features are usually inside these module domains:
 
-- `app/accounting/sales/<feature>/`
-- `app/accounting/purchasing/<feature>/`
-- `app/accounting/inventory/<feature>/`
-- `app/accounting/cash-receipt/<feature>/`
-- `app/accounting/cash-disbursement/<feature>/`
-- `app/accounting/accounts-payable/<feature>/`
-- `app/accounting/general-journal/<feature>/`
+- `app/books/sales/<feature>/`
+- `app/books/purchasing/<feature>/`
+- `app/books/inventory/<feature>/`
+- `app/books/cash-receipt/<feature>/`
+- `app/books/cash-disbursement/<feature>/`
+- `app/books/accounts-payable/<feature>/`
+- `app/books/general-journal/<feature>/`
 
 Route files stay thin. They should import and render UI from `app/src/ui/...`.
 
 ```txt
-app/accounting/<domain>/<feature>/
+app/books/<domain>/<feature>/
   page.tsx
   add/page.tsx
   edit/[recordId]/page.tsx
@@ -277,13 +277,13 @@ Use `page.tsx` for the overview list. Use `add`, `edit/[recordId]`, and
 
 ```mermaid
 graph TD
-  Feature["transaction feature"] --> UI["app/src/products/accounting/ui/<domain>/<feature>"]
-  Feature --> Hooks["app/src/products/accounting/hooks/<domain>/<feature>"]
-  Feature --> Services["app/src/products/accounting/services/<domain>/<feature>"]
-  Feature --> Data["app/src/products/accounting/data/<domain>/<feature>"]
-  Feature --> Types["app/src/products/accounting/types/<domain>/<feature>"]
-  Feature --> Constants["app/src/products/accounting/constants/<domain>/<feature>"]
-  Feature --> Validations["app/src/products/accounting/validations/<domain>/<feature>"]
+  Feature["transaction feature"] --> UI["app/src/products/books/ui/<domain>/<feature>"]
+  Feature --> Hooks["app/src/products/books/hooks/<domain>/<feature>"]
+  Feature --> Services["app/src/products/books/services/<domain>/<feature>"]
+  Feature --> Data["app/src/products/books/data/<domain>/<feature>"]
+  Feature --> Types["app/src/products/books/types/<domain>/<feature>"]
+  Feature --> Constants["app/src/products/books/constants/<domain>/<feature>"]
+  Feature --> Validations["app/src/products/books/validations/<domain>/<feature>"]
   UI --> Action["action"]
   UI --> Entries["entries"]
   UI --> Overview["overview"]
@@ -365,7 +365,7 @@ using their respective `<ModuleName>[TabName]Fields.tsx` components (e.g.,
 create separate `<ModuleName><TabName>Tab.tsx` wrapper files.
 
 ```txt
-app/src/products/accounting/ui/<domain>/<feature>/
+app/src/products/books/ui/<domain>/<feature>/
   action/
     <ModuleName>ActionPage.tsx
     <ModuleName>ActionHeader.tsx
@@ -399,23 +399,23 @@ app/src/products/accounting/ui/<domain>/<feature>/
 ```
 
 ```txt
-app/src/products/accounting/hooks/<domain>/<feature>/
+app/src/products/books/hooks/<domain>/<feature>/
   use<ModuleName>ActionPage.ts
   use<ModuleName>OverviewPage.ts
 
-app/src/products/accounting/data/<domain>/<feature>/
+app/src/products/books/data/<domain>/<feature>/
   <ModuleName>Data.ts
 
-app/src/products/accounting/types/<domain>/<feature>/
+app/src/products/books/types/<domain>/<feature>/
   <ModuleName>Types.ts
 
-app/src/products/accounting/constants/<domain>/<feature>/
+app/src/products/books/constants/<domain>/<feature>/
   <ModuleName>Constants.ts
 
-app/src/products/accounting/validations/<domain>/<feature>/
+app/src/products/books/validations/<domain>/<feature>/
   <ModuleName>Validation.ts
 
-app/src/products/accounting/services/<domain>/<feature>/
+app/src/products/books/services/<domain>/<feature>/
   <ModuleName>Service.ts
   <ModuleName>QueryKeys.ts
 ```
@@ -453,7 +453,7 @@ Party-named result.
 Overview route:
 
 ```tsx
-import { <ModuleName>OverviewPage } from "@/app/src/products/accounting/ui/<domain>/<feature>/overview/<ModuleName>OverviewPage";
+import { <ModuleName>OverviewPage } from "@/app/src/products/books/ui/<domain>/<feature>/overview/<ModuleName>OverviewPage";
 
 export default function Page() {
   return <<ModuleName>OverviewPage />;
@@ -463,7 +463,7 @@ export default function Page() {
 Action routes:
 
 ```tsx
-import { <ModuleName>ActionPage } from "@/app/src/products/accounting/ui/<domain>/<feature>/action/<ModuleName>ActionPage";
+import { <ModuleName>ActionPage } from "@/app/src/products/books/ui/<domain>/<feature>/action/<ModuleName>ActionPage";
 
 // add/page.tsx
 export default function AddPage() {
@@ -1268,12 +1268,12 @@ Selecting a Currency should resolve its configured Exchange Rate against the act
 `<ModuleName>EntrySection.tsx`
 
 - Transaction entries orchestrator.
-- **For modules with dual Detail and Accounting grids** (e.g. Cash Voucher, Disbursement Voucher, Delivery Receipt, Billing Invoice): renders tab headers using the shared `ModuleEntryTabs` component (`app/src/products/accounting/ui/editable-entry-tables/ModuleEntryTabs.tsx`) embedded in the `title` prop of `<ModuleName>DetailEntryTable` and `<ModuleName>AccountingEntryTable`.
+- **For modules with dual Detail and Accounting grids** (e.g. Cash Voucher, Disbursement Voucher, Delivery Receipt, Billing Invoice): renders tab headers using the shared `ModuleEntryTabs` component (`app/src/products/books/ui/editable-entry-tables/ModuleEntryTabs.tsx`) embedded in the `title` prop of `<ModuleName>DetailEntryTable` and `<ModuleName>AccountingEntryTable`.
 - **For modules without Accounting Entries**: renders `<ModuleName>DetailEntryTable` directly using `ModuleDataEntry`.
 
 `<ModuleName>DetailEntryTable.tsx` & `<ModuleName>AccountingEntryTable.tsx`
 
-- Dedicated entry table components built on `ModuleDataEntry` (`app/src/products/accounting/ui/editable-entry-tables/ModuleDataEntry.tsx`):
+- Dedicated entry table components built on `ModuleDataEntry` (`app/src/products/books/ui/editable-entry-tables/ModuleDataEntry.tsx`):
   - `<ModuleName>DetailEntryTable.tsx`: Line items, expense details, and inventory service rows with tax computations and totals.
   - `<ModuleName>AccountingEntryTable.tsx`: Accounting debit/credit distribution grid featuring:
     - **`ChartAccountDropdown`**: Searchable two-column account picker (Code + Title) that synchronizes both fields.
@@ -1283,7 +1283,7 @@ Selecting a Currency should resolve its configured Exchange Rate against the act
 
 ### Shared Data Entry Cell Controls
 
-- Use standard cell renderers directly from `app/src/products/accounting/ui/editable-entry-tables/` instead of creating per-module `EntryCellControls.tsx` duplicate files:
+- Use standard cell renderers directly from `app/src/products/books/ui/editable-entry-tables/` instead of creating per-module `EntryCellControls.tsx` duplicate files:
   - `ModuleDataEntryInputCell`: accessible text, date, and number inputs.
   - `ModuleDataEntryMoneyCell`: formatted tabular money inputs.
   - `ModuleDataEntryDropdownCell`: accessible advanced dropdown select cells.
@@ -1295,7 +1295,7 @@ Selecting a Currency should resolve its configured Exchange Rate against the act
 
 - Declarative column definitions and builders for transaction entry rows.
 - Standardize on `ewtCode` (labeled `EWT Code`) across all detail and accounting grids (remove separate `atcCode` fields).
-- Uses shared Data Entry cell primitives directly from `app/src/products/accounting/ui/editable-entry-tables/` (`ModuleDataEntryInputCell`, `ModuleDataEntryMoneyCell`, `ModuleDataEntryDropdownCell`, `ModuleDataEntryRemarksCell`, `ModuleDataEntryCheckboxCell`, `ModuleDataEntryReadonlyCell`).
+- Uses shared Data Entry cell primitives directly from `app/src/products/books/ui/editable-entry-tables/` (`ModuleDataEntryInputCell`, `ModuleDataEntryMoneyCell`, `ModuleDataEntryDropdownCell`, `ModuleDataEntryRemarksCell`, `ModuleDataEntryCheckboxCell`, `ModuleDataEntryReadonlyCell`).
 - Lookup cells must follow the same advanced-dropdown and permission behavior
   as lookup fields in the transaction header. Use `AppAdvancedDropdown` from
   `app/src/shared/ui/advanced-dropdown/` for Party Name, Responsibility Center,
@@ -1317,7 +1317,7 @@ Selecting a Currency should resolve its configured Exchange Rate against the act
   Column Visibility control. Selecting or clearing the Name lookup must update
   or clear its paired Code value in the same state change.
 - Use the shared `ModuleDataEntryCheckboxCell` in
-  `app/src/products/accounting/ui/editable-entry-tables/ModuleDataEntryCheckboxCell.tsx`
+  `app/src/products/books/ui/editable-entry-tables/ModuleDataEntryCheckboxCell.tsx`
   for boolean Data Entry cells. Use it for the `VATable` and `VATInc` columns
   instead of creating feature-local checkbox markup.
 - Every Data Entry column whose canonical label is `Remarks` must use the
@@ -1385,7 +1385,7 @@ For transaction modules that support spreadsheet import (e.g. Cash Voucher, Disb
 - `<ModuleName>EntryImportPage.tsx`: Fullscreen spreadsheet staging editor and exporter (Excel/PDF).
 - `<ModuleName>EntryImportUploadDialog.tsx`: Modal for drag-and-drop file upload (`.xlsx`, `.csv`, `.tsv`, `.txt`) or pasting copied table cells.
 - `<ModuleName>EntryImportReviewDialog.tsx`: Pre-save review modal verifying debit/credit balances before committing imported entries back to the voucher form.
-- **Shared Spreadsheet Service**: `app/src/products/accounting/services/accounting/AccountingGridSpreadsheetService.ts` handles CSV parsing, TSV formatting, XLSX XML unzipping, canvas text measurement, and binary file downloads. Feature-specific import services stay thin (~200 lines) and focus on voucher row-to-model mapping.
+- **Shared Spreadsheet Service**: `app/src/products/books/services/accounting/AccountingGridSpreadsheetService.ts` handles CSV parsing, TSV formatting, XLSX XML unzipping, canvas text measurement, and binary file downloads. Feature-specific import services stay thin (~200 lines) and focus on voucher row-to-model mapping.
 
 ## Overview Folder
 
@@ -1869,11 +1869,11 @@ Key rules:
 ## Shared UI To Reuse
 
 - Entry grid shell:
-  `app/src/products/accounting/ui/editable-entry-tables/ModuleDataEntry.tsx`.
+  `app/src/products/books/ui/editable-entry-tables/ModuleDataEntry.tsx`.
 - Entry Remarks cell:
-  `app/src/products/accounting/ui/editable-entry-tables/ModuleDataEntryRemarksCell.tsx`.
+  `app/src/products/books/ui/editable-entry-tables/ModuleDataEntryRemarksCell.tsx`.
 - Entry boolean checkbox cell:
-  `app/src/products/accounting/ui/editable-entry-tables/ModuleDataEntryCheckboxCell.tsx`.
+  `app/src/products/books/ui/editable-entry-tables/ModuleDataEntryCheckboxCell.tsx`.
 - Reports: `app/src/shared/ui/reports/*`.
 - Reusable inputs: `app/src/shared/ui/transaction-setup/*`,
   `advanced-dropdown`, `tag-input`, `media`, and shared money/date controls.
@@ -1893,15 +1893,15 @@ Key rules:
 - Utility inventory: read [FRONTEND_UTILITY.md](FRONTEND_UTILITY.md) before
   creating a helper with a purpose that may already exist.
 - Module interaction patterns: read
-  [ModuleInteractionSafetyPatterns.md](app/src/products/accounting/agents/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
+  [ModuleInteractionSafetyPatterns.md](app/src/products/books/agents/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
   for shared action locking, request deduplication, optimistic updates, dirty
   checking, and draft autosaving patterns.
 
 ## Module Interaction Safety Patterns
 
 Refer to
-[ModuleInteractionSafetyPatterns.md](app/src/products/accounting/agents/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
-in `app/src/products/accounting/agents/deduplication & optimistic/` for patterns when
+[ModuleInteractionSafetyPatterns.md](app/src/products/books/agents/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
+in `app/src/products/books/agents/deduplication & optimistic/` for patterns when
 adding or refactoring transactional modules with user-triggered actions:
 
 - **Request Deduplication**: Global deduplication of identical in-flight API
@@ -1936,7 +1936,7 @@ while maintaining those files, but they are not the target shape for new
 transactional work:
 
 ```txt
-app/src/products/accounting/ui/<domain>/<feature>/
+app/src/products/books/ui/<domain>/<feature>/
   <ModuleName>ListPage.tsx
   <ModuleName>FormPage.tsx
   <ModuleName>ActionPage.tsx
@@ -1958,7 +1958,7 @@ Do not rename an old module opportunistically during an unrelated fix.
 
 ## Common Change Paths
 
-- Add a transaction route: create a thin `page.tsx` under `app/accounting/...`,
+- Add a transaction route: create a thin `page.tsx` under `app/books/...`,
   then put real UI in `app/src/ui/...`.
 - Add a transaction overview: create `overview/<ModuleName>OverviewPage.tsx`
   and build table behavior in `use<ModuleName>OverviewPage`.
@@ -2013,7 +2013,7 @@ Docs-only changes do not require lint or build.
   functions; import existing utilities from `app/src/shared/utils/` to avoid redundant
   helpers.
 - Read
-  [ModuleInteractionSafetyPatterns.md](app/src/products/accounting/agents/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
+  [ModuleInteractionSafetyPatterns.md](app/src/products/books/agents/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
   for shared module action locking, request deduplication, optimistic updates,
   dirty checking, and draft autosaving patterns.
 - Prefer the current transaction structure for new transaction work.

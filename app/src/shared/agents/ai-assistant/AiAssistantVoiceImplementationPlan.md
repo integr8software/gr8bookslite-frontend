@@ -131,10 +131,10 @@ then repeat the same structure for other modules.
 
 A module assistant should document its own UI and code paths, for example:
 
-- `app/accounting/<module-route>/page.tsx`
-- `app/src/products/accounting/ui/<module-path>/<Module>ListPage.tsx`
-- `app/src/products/accounting/ui/<module-path>/<Module>Drawer.tsx`
-- `app/src/products/accounting/ui/<module-path>/<Module>Fields.tsx`
+- `app/books/<module-route>/page.tsx`
+- `app/src/products/books/ui/<module-path>/<Module>ListPage.tsx`
+- `app/src/products/books/ui/<module-path>/<Module>Drawer.tsx`
+- `app/src/products/books/ui/<module-path>/<Module>Fields.tsx`
 
 Start with these assistant capabilities:
 

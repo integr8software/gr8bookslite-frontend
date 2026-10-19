@@ -30,8 +30,8 @@ Complete transaction accounting entries
 
 The reusable table shell already exists in:
 
-- `app/src/products/accounting/ui/editable-entry-tables/ModuleDataEntry.tsx`
-- `app/src/products/accounting/ui/editable-entry-tables/*`
+- `app/src/products/books/ui/editable-entry-tables/ModuleDataEntry.tsx`
+- `app/src/products/books/ui/editable-entry-tables/*`
 
 It provides generic row rendering, toolbar actions, column settings, import/export controls, row movement, and summary cells. This is the correct shared layer for any tabular transaction entry UI.
 
@@ -73,8 +73,8 @@ This confirms two things:
 
 Purchasing already demonstrates a partial sharing pattern:
 
-- `app/src/products/accounting/types/purchasing/PurchasingAccountingTypes.ts`
-- `app/src/products/accounting/ui/purchasing/shared/PurchasingAccountingEntryColumns.tsx`
+- `app/src/products/books/types/purchasing/PurchasingAccountingTypes.ts`
+- `app/src/products/books/ui/purchasing/shared/PurchasingAccountingEntryColumns.tsx`
 
 Purchase Request, Purchase Order, and Canvass Form reuse purchasing accounting columns while retaining module-specific state and default-row generation. This is directionally better than copying columns into every module, but the reusable contract is still limited to the Purchasing domain.
 
@@ -131,7 +131,7 @@ This is meaningful duplication and is a reasonable extraction target.
 A future shared folder may contain:
 
 ```text
-app/src/products/accounting/types/accounting/
+app/src/products/books/types/accounting/
   AccountingEntryTypes.ts
 
 app/src/shared/ui/accounting-entry/
@@ -313,25 +313,25 @@ The transaction data files also contain fixtures, form defaults, storage adapter
 
 ### Service Invoice reference
 
-- `app/src/products/accounting/data/sales/service-invoice/ServiceInvoiceData.ts`
-- `app/src/products/accounting/types/sales/service-invoice/ServiceInvoiceTypes.ts`
-- `app/src/products/accounting/ui/sales/service-invoice/entries/ServiceInvoiceEntrySection.tsx`
-- `app/src/products/accounting/ui/sales/service-invoice/entries/ServiceInvoiceAccountingEntryColumns.tsx`
-- `app/src/products/accounting/ui/sales/service-invoice/entries/utils/ServiceInvoiceEntryRowUtils.ts`
+- `app/src/products/books/data/sales/service-invoice/ServiceInvoiceData.ts`
+- `app/src/products/books/types/sales/service-invoice/ServiceInvoiceTypes.ts`
+- `app/src/products/books/ui/sales/service-invoice/entries/ServiceInvoiceEntrySection.tsx`
+- `app/src/products/books/ui/sales/service-invoice/entries/ServiceInvoiceAccountingEntryColumns.tsx`
+- `app/src/products/books/ui/sales/service-invoice/entries/utils/ServiceInvoiceEntryRowUtils.ts`
 
 ### Goods Issue target
 
-- `app/src/products/accounting/data/inventory/goods-issue/GoodsIssueData.ts`
-- `app/src/products/accounting/types/inventory/goods-issue/GoodsIssueTypes.ts`
-- `app/src/products/accounting/hooks/inventory/goods-issue/useGoodsIssue.ts`
-- `app/src/products/accounting/ui/inventory/goods-issue/entries/GoodsIssueEntrySection.tsx`
-- `app/src/products/accounting/ui/inventory/goods-issue/action/GoodsIssueActionPage.tsx`
+- `app/src/products/books/data/inventory/goods-issue/GoodsIssueData.ts`
+- `app/src/products/books/types/inventory/goods-issue/GoodsIssueTypes.ts`
+- `app/src/products/books/hooks/inventory/goods-issue/useGoodsIssue.ts`
+- `app/src/products/books/ui/inventory/goods-issue/entries/GoodsIssueEntrySection.tsx`
+- `app/src/products/books/ui/inventory/goods-issue/action/GoodsIssueActionPage.tsx`
 
 ### Existing reusable references
 
-- `app/src/products/accounting/ui/editable-entry-tables/*`
-- `app/src/products/accounting/types/purchasing/PurchasingAccountingTypes.ts`
-- `app/src/products/accounting/ui/purchasing/shared/PurchasingAccountingEntryColumns.tsx`
+- `app/src/products/books/ui/editable-entry-tables/*`
+- `app/src/products/books/types/purchasing/PurchasingAccountingTypes.ts`
+- `app/src/products/books/ui/purchasing/shared/PurchasingAccountingEntryColumns.tsx`
 - Backend `prisma/schema.prisma`, model `JournalEntry`
 - Backend Accounts Payable Voucher accounting service and DTOs
 

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   readDataEntryPreferences,
   writeDataEntryPreferences,
-} from "@/app/src/products/accounting/data/module-data-entry/DataEntryTablePreferencesData";
+} from "@/app/src/products/books/data/module-data-entry/DataEntryTablePreferencesData";
 import {
   calculateFitColumnWidth,
   reorderColumnIds,

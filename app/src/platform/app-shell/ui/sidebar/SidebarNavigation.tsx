@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { useSortable, SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { useApprovalAlertStore } from "@/app/src/products/accounting/hooks/approval-management/useApprovalAlertStore";
+import { useApprovalAlertStore } from "@/app/src/products/books/hooks/approval-management/useApprovalAlertStore";
 import { useIncrementalVisibleCount } from "@/app/src/platform/app-shell/hooks/useIncrementalVisibleCount";
 import type { MainNavigationItem, MainNavigationSection } from "@/app/src/platform/app-shell/types/MainLayoutDomainTypes";
 import { MainIcons, SidebarAllowedIcons, hasSidebarItemIcon, renderSidebarItemIcon } from "./SidebarIconRegistry";

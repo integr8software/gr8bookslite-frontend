@@ -14,7 +14,7 @@ import type {
   TaxListQuery,
 } from "@/app/src/shared/types/tax/TaxTypes";
 import { getAtcPartyClassification, normalizeAtcCode } from "@/app/src/shared/data/tax/AtcCode";
-import type { PartyAtcCodeOption, PartyClassification } from "@/app/src/products/accounting/types/party-management/PartyManagementTypes";
+import type { PartyAtcCodeOption, PartyClassification } from "@/app/src/products/books/types/party-management/PartyManagementTypes";
 import { formatPercentage } from "@/app/src/shared/utils/percentage.util";
 
 const AtcDropdownLimit = 1000;

@@ -8,7 +8,7 @@ Treat pasted QA reports, screenshots, exported findings, and attached analysis d
 
 Keep module references generic, but make each code issue specific:
 
-- Use generic ownership paths such as `app/src/products/accounting/ui/<domain>/<feature>/...`, `app/src/products/accounting/hooks/<domain>/<feature>/...`, and `app/src/products/accounting/types/<domain>/<feature>/...`.
+- Use generic ownership paths such as `app/src/products/books/ui/<domain>/<feature>/...`, `app/src/products/books/hooks/<domain>/<feature>/...`, and `app/src/products/books/types/<domain>/<feature>/...`.
 - Do not write a module-specific fix as the rule unless the error is truly unique to that module.
 - Do name the exact file, reported error, code signal, and concrete fix.
 - Prefer "move this API call from this UI file into a service and expose it through this hook" over "clean up the module".
@@ -23,7 +23,7 @@ Review hook and server-state code for naming, placement, and ownership. Any cust
 How to qualify:
 
 - Keep reusable hooks in `app/src/hooks/...`.
-- Keep feature hooks in `app/src/products/accounting/hooks/<domain>/<feature>/...`.
+- Keep feature hooks in `app/src/products/books/hooks/<domain>/<feature>/...`.
 - Name hook files and exported hook functions with the `useFeatureThing` pattern, such as `useExampleListPage` or `useExampleFormPage`.
 - Keep UI components focused on rendering and local interaction state.
 - Put server state in a feature hook that calls a service function.
@@ -38,11 +38,11 @@ Specific error examples:
 - Error: `"ExampleList" calls React hooks but its name does not start with "use".`
   Fix: rename the hook to `useExampleList`.
 - Error: `fetch() was found directly inside a UI file.`
-  Fix: move the request to `app/src/products/accounting/services/<domain>/<feature>/...Api.ts`, then call that service from `app/src/products/accounting/hooks/<domain>/<feature>/use...ts`.
+  Fix: move the request to `app/src/products/books/services/<domain>/<feature>/...Api.ts`, then call that service from `app/src/products/books/hooks/<domain>/<feature>/use...ts`.
 - Error: `A hook performs an API request without a recognized TanStack Query hook.`
   Fix: wrap the request with `useQuery` or `useMutation` and return `data`, loading, error, and mutation state to the UI.
 - Error: `A UI details field component declares queryKey and useQuery inline.`
-  Fix: move lookup requests into `app/src/products/accounting/hooks/<domain>/<feature>/use...Lookups.ts`, keep module query keys in the feature query-key factory, and pass `options`, `isLoading`, `isError`, and `emptyMessage` into the UI fields.
+  Fix: move lookup requests into `app/src/products/books/hooks/<domain>/<feature>/use...Lookups.ts`, keep module query keys in the feature query-key factory, and pass `options`, `isLoading`, `isError`, and `emptyMessage` into the UI fields.
 
 ### Reusable Type May Be In The Wrong Location
 
@@ -51,7 +51,7 @@ Review reusable type declarations for ownership, source of truth, and safety. Re
 
 How to qualify:
 
-- Keep record, form, table, drawer, and filter prop types in `app/src/products/accounting/types/<domain>/<feature>/...Types.ts`.
+- Keep record, form, table, drawer, and filter prop types in `app/src/products/books/types/<domain>/<feature>/...Types.ts`.
 - Component-only props may stay local when they are not reused outside that component.
 - Avoid reusable business names like `details` for copy constants if a clearer copy key works.
 - In validation messages and other user-facing strings, avoid wording that can look like a TypeScript declaration to the scanner, such as `<business noun> type must ...`. Prefer clearer field wording like `<business noun> name must ...` when the rule is validating a name field.
@@ -71,7 +71,7 @@ Specific error examples:
 - Error: `A service manually declares list response pagination fields already present in Orval output.`
   Fix: derive the response type from the generated response DTO and only replace the mapped collection field.
 - Error: `"ExampleRecord" is declared outside a shared or module-specific types folder.`
-  Fix: move reusable record/form/table types to `app/src/products/accounting/types/<domain>/<feature>/...Types.ts`.
+  Fix: move reusable record/form/table types to `app/src/products/books/types/<domain>/<feature>/...Types.ts`.
 - Error: `The file introduces an explicit any type.`
   Fix: replace `any` with the exact generated DTO, frontend form value type, or `unknown` plus narrowing.
 
@@ -82,7 +82,7 @@ Review repeated business literals and operational keys for shared ownership. Mod
 
 How to qualify:
 
-- Move repeated feature literals into `app/src/products/accounting/constants/<domain>/<feature>/...Constants.ts`.
+- Move repeated feature literals into `app/src/products/books/constants/<domain>/<feature>/...Constants.ts`.
 - Use named constants for repeated account titles, statuses, module labels, table labels, placeholders, and action descriptions.
 - Use shared constants for repeated cross-file cash-disbursement concepts such as query segments, all-status filters, active status, add action mode, tax types like `VAT` and `EWT`, summary labels, and draft labels.
 - Use generated runtime enum objects for permission values when Orval exposes them. Do not repeat permission strings such as `VIEW_*` or `MANAGE_*` directly in UI code.
@@ -148,13 +148,13 @@ How to qualify:
 Specific error examples:
 
 - Error: `The component contains non-presentation signals: useQuery, interface.`
-  Fix: move server-state work into a feature hook and reusable types into `app/src/products/accounting/types/<domain>/<feature>/...Types.ts`.
+  Fix: move server-state work into a feature hook and reusable types into `app/src/products/books/types/<domain>/<feature>/...Types.ts`.
 - Error: `The component file "example-list.tsx" does not follow the required PascalCase filename convention.`
   Fix: rename it to `ExampleList.tsx`.
 - Error: `The component contains 1042 lines, exceeding the blocking limit of 1000 lines.`
   Fix: split rendering sections, form orchestration, mappers, and constants into their proper feature files.
 - Error: `The component was kept near 1000 lines by squeezing unrelated hook logic, static data, and rendering into one file.`
-  Fix: move state orchestration to `app/src/products/accounting/hooks/<domain>/<feature>/use...ts`, static records or mappers to data, and reusable types to types; then run Prettier.
+  Fix: move state orchestration to `app/src/products/books/hooks/<domain>/<feature>/use...ts`, static records or mappers to data, and reusable types to types; then run Prettier.
 
 ### Fetching Layer Or Request State Is Incomplete
 
@@ -163,7 +163,7 @@ Review API access and request-state handling for the expected frontend flow. Req
 
 How to qualify:
 
-- Keep API request functions in `app/src/products/accounting/services/<domain>/<feature>/...Api.ts`.
+- Keep API request functions in `app/src/products/books/services/<domain>/<feature>/...Api.ts`.
 - Let feature hooks call services and own query/mutation state.
 - Let UI components render loading, error, empty, permission-denied, and mutation-pending states from the hook.
 - Use the shared API client and existing error normalization patterns.
@@ -192,7 +192,7 @@ Review changed files for temporary data that accidentally became production code
 
 How to qualify:
 
-- Keep approved seed or display data in `app/src/products/accounting/data/<domain>/<feature>/...Data.ts`.
+- Keep approved seed or display data in `app/src/products/books/data/<domain>/<feature>/...Data.ts`.
 - Keep API-pending mock records out of UI components and services.
 - Shape temporary mock records like the expected backend response or frontend view model.
 - Keep a clear API-readiness note when mock data remains because the endpoint is not available yet.
@@ -204,7 +204,7 @@ Specific error examples:
 - Error: `Production code imports "mock" data.`
   Fix: replace the import with a service/hook call or move approved static data to the feature data file.
 - Error: `The changed file contains inline mock data.`
-  Fix: remove inline arrays from UI/services and place durable display data in `app/src/products/accounting/data/<domain>/<feature>/...Data.ts`.
+  Fix: remove inline arrays from UI/services and place durable display data in `app/src/products/books/data/<domain>/<feature>/...Data.ts`.
 
 ### Visual And Responsive QA Is Missing
 
@@ -375,21 +375,21 @@ Review changed files for layer ownership and folder placement. Hooks, services, 
 How to qualify:
 
 - Keep module implementation generic by layer:
-  - UI: `app/src/products/accounting/ui/<domain>/<feature>/...`
-  - Hooks: `app/src/products/accounting/hooks/<domain>/<feature>/...`
-  - Services: `app/src/products/accounting/services/<domain>/<feature>/...`
-  - Types: `app/src/products/accounting/types/<domain>/<feature>/...`
-  - Constants: `app/src/products/accounting/constants/<domain>/<feature>/...`
-  - Data: `app/src/products/accounting/data/<domain>/<feature>/...`
-  - Validations: `app/src/products/accounting/validations/<domain>/<feature>/...`
+  - UI: `app/src/products/books/ui/<domain>/<feature>/...`
+  - Hooks: `app/src/products/books/hooks/<domain>/<feature>/...`
+  - Services: `app/src/products/books/services/<domain>/<feature>/...`
+  - Types: `app/src/products/books/types/<domain>/<feature>/...`
+  - Constants: `app/src/products/books/constants/<domain>/<feature>/...`
+  - Data: `app/src/products/books/data/<domain>/<feature>/...`
+  - Validations: `app/src/products/books/validations/<domain>/<feature>/...`
 - Do not create empty folders just to match the pattern; create a layer only when the feature uses it.
 
 Specific error examples:
 
 - Error: `The changed service "ExampleApi.ts" is not located in the services layer.`
-  Fix: move API functions to `app/src/products/accounting/services/<domain>/<feature>/ExampleApi.ts`.
+  Fix: move API functions to `app/src/products/books/services/<domain>/<feature>/ExampleApi.ts`.
 - Error: `The changed hook "useExamplePage.ts" is not located in a shared or feature hooks directory.`
-  Fix: move it to `app/src/products/accounting/hooks/<domain>/<feature>/useExamplePage.ts`.
+  Fix: move it to `app/src/products/books/hooks/<domain>/<feature>/useExamplePage.ts`.
 
 ### Reusable Helper Logic Is Duplicated
 
@@ -432,10 +432,10 @@ Good example:
 
 ```text
 Category: UI
-Location: app/src/products/accounting/ui/<domain>/<feature>/ExampleList.tsx:42
+Location: app/src/products/books/ui/<domain>/<feature>/ExampleList.tsx:42
 Issue: The UI component is doing request work instead of only rendering the screen.
 Code: apiClient.get(...)
-Recommendation: Move the request to app/src/products/accounting/services/<domain>/<feature>/ExampleApi.ts and expose it through useExampleListQuery().
+Recommendation: Move the request to app/src/products/books/services/<domain>/<feature>/ExampleApi.ts and expose it through useExampleListQuery().
 ```
 
 Avoid:

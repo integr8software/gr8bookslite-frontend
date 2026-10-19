@@ -175,11 +175,11 @@ export function MaintenanceSpotlightTutorial() {
 }
 
 const MaintenanceModuleRoutePrefixes = [
-  "/accounting/financial-maintenance/",
-  "/accounting/item-management/",
-  "/accounting/party-management",
-  "/accounting/warehouse-management/",
-  "/accounting/delivery-vehicle-management/",
+  "/books/financial-maintenance/",
+  "/books/item-management/",
+  "/books/party-management",
+  "/books/warehouse-management/",
+  "/books/delivery-vehicle-management/",
 ] as const;
 
 function isMaintenanceModuleRoute(href: string) {

@@ -1,0 +1,16 @@
+import type { Metadata } from "next";
+import { AppName } from "@/app/src/shared/constants/app/AppConstants";
+import { BillingListPage } from "@/app/src/products/books/ui/sales/billing/overview/BillingListPage";
+
+const PageTitle = "Billing";
+
+export const metadata: Metadata = {
+  title: `${PageTitle} | ${AppName}`,
+  description: `${PageTitle} page for ${AppName}.`,
+};
+
+export default function SalesBillingPage() {
+  return <BillingListPage />;
+}
+
+

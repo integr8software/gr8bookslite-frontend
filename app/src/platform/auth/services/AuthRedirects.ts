@@ -10,6 +10,7 @@ type AuthJwtPayload = {
 };
 
 const SystemRedirectPathPrefixes = [
+  "/books",
   "/accounting",
   "/crm",
   "/payroll",
@@ -98,7 +99,7 @@ export function GetFallbackPostAuthRedirectPath(accessToken: string | null | und
   }
 
   if (payload.companyId != null) {
-    return "/accounting/dashboard";
+    return "/books/dashboard";
   }
 
   if (payload.membershipRole === AuthMembershipRoleCodes.Admin) {
@@ -120,7 +121,7 @@ export function GetPostAuthRedirectPathFromProfile(profile: AuthProfile) {
   }
 
   if (GetAuthProfileCompanyId(profile) != null) {
-    return "/accounting/dashboard";
+    return "/books/dashboard";
   }
 
   if (effectiveRole === AuthEffectiveRoleCodes.Admin) {

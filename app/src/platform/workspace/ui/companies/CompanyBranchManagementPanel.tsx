@@ -23,7 +23,7 @@ import type {
 import { BillingNoticeDialog } from "@/app/src/shared/ui/dialogs/BillingNoticeDialog";
 import { ModuleDrawer } from "@/app/src/shared/ui/modules/dialogs/ModuleDrawer";
 import { moduleHeaderActionClassNames } from "@/app/src/shared/ui/modules/screen-elements/ModuleHeader";
-import { BranchDetailsFields } from "@/app/src/products/accounting/ui/system-administration/branch-management/BranchDetailsFields";
+import { BranchDetailsFields } from "@/app/src/products/books/ui/system-administration/branch-management/BranchDetailsFields";
 
 
 

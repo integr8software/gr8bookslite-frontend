@@ -28,7 +28,7 @@ function GetSubmittedValue(formData: FormData, key: string) {
 }
 
 function GetPurchaseRequestPdfRedirectPath(value: string | null) {
-  return value && /^\/(?:accounting\/)?purchasing\/purchase-request\/view\/[^/?#]+\?pdf=1$/.test(value)
+  return value && /^\/(?:(?:books|accounting)\/)?purchasing\/purchase-request\/view\/[^/?#]+\?pdf=1$/.test(value)
     ? value
     : null;
 }
@@ -109,7 +109,7 @@ export function useLoginForm() {
         status: AuthActionStatuses.Success,
         message: payload?.message ?? "Login successful.",
         rememberMe,
-        redirectTo: payload?.redirectTo === "/accounting/dashboard"
+        redirectTo: payload?.redirectTo === "/books/dashboard"
           ? GetPurchaseRequestPdfRedirectPath(searchParams.get("redirect")) ?? payload.redirectTo
           : payload?.redirectTo,
       };

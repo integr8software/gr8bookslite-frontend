@@ -1,0 +1,508 @@
+"use client";
+
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import {
+  getCoreRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnDef,
+  type PaginationState,
+  type SortingState,
+} from "@tanstack/react-table";
+import { useQuery } from "@tanstack/react-query";
+import toast from "react-hot-toast";
+import {
+  applyCopyFromRecordsToOfficialReceiptForm,
+  createBlankOfficialReceiptLineEntry,
+  createOfficialReceiptFormValuesFromRecord,
+  createOfficialReceiptFormValues,
+  OfficialReceiptCopyFromRecords,
+  syncOfficialReceiptCheckDetails,
+} from "@/app/src/products/books/data/cash-receipt/official-receipt/OfficialReceiptData";
+import { OfficialReceiptStatusFilters } from "@/app/src/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
+import {
+  buildJournalVoucherCopyFromRecords,
+  JournalVoucherCopyFromSource,
+} from "@/app/src/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
+import { parseMoneyNumberInput } from "@/app/src/shared/utils/money.util";
+import { useAppStore } from "@/app/src/platform/app-shell/hooks/app/useAppStore";
+import { fetchJournalVoucherCopyFromCandidates } from "@/app/src/products/books/services/general-journal/journal-voucher/JournalVoucherService";
+import { JournalVoucherQueryKeys } from "@/app/src/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
+import type {
+  OfficialReceiptActionMode,
+  OfficialReceiptCopyFromRecord,
+  OfficialReceiptEntryView,
+  OfficialReceiptFormValues,
+  OfficialReceiptLineEntry,
+  OfficialReceiptRecord,
+  OfficialReceiptStatus,
+} from "@/app/src/products/books/types/cash-receipt/official-receipt/OfficialReceiptTypes";
+import { validateOfficialReceiptForm } from "@/app/src/products/books/validations/cash-receipt/official-receipt/OfficialReceiptValidation";
+import type { AmountRangeValue } from "@/app/src/shared/data/amount-range-picker/AmountRangeData";
+import type { DateRangeValue } from "@/app/src/shared/ui/date-range-picker/DateRangePicker";
+import {
+  createOfficialReceipt,
+  fetchOfficialReceipt,
+  fetchOfficialReceipts,
+  mapApiOfficialReceipt,
+  updateOfficialReceipt,
+  updateOfficialReceiptStatus,
+} from "@/app/src/products/books/services/cash-receipt/official-receipt/OfficialReceiptApi";
+
+type OfficialReceiptListResponse<TReceipt> = {
+  receipts: TReceipt[];
+};
+
+type OfficialReceiptListQuery = Parameters<typeof fetchOfficialReceipts>[0];
+
+type OfficialReceiptApi<TReceipt = Parameters<typeof mapApiOfficialReceipt>[0]> = {
+  createReceipt: typeof createOfficialReceipt;
+  fetchReceipt: typeof fetchOfficialReceipt;
+  fetchReceipts: (query?: OfficialReceiptListQuery) => Promise<OfficialReceiptListResponse<TReceipt>>;
+  mapApiReceipt: (receipt: TReceipt) => OfficialReceiptRecord;
+  updateReceipt: typeof updateOfficialReceipt;
+  updateReceiptStatus: typeof updateOfficialReceiptStatus;
+};
+
+const DefaultOfficialReceiptApi: OfficialReceiptApi = {
+  createReceipt: createOfficialReceipt,
+  fetchReceipt: fetchOfficialReceipt,
+  fetchReceipts: fetchOfficialReceipts,
+  mapApiReceipt: mapApiOfficialReceipt,
+  updateReceipt: updateOfficialReceipt,
+  updateReceiptStatus: updateOfficialReceiptStatus,
+};
+
+type OfficialReceiptStoreState = {
+  isLoading: boolean;
+  lastSyncedAt: number;
+  receipts: OfficialReceiptRecord[];
+  updateReceiptStatus: (receipt: OfficialReceiptRecord, status: OfficialReceiptStatus) => void;
+};
+
+export type OfficialReceiptModuleConfig<TReceipt = Parameters<typeof mapApiOfficialReceipt>[0]> = {
+  api?: OfficialReceiptApi<TReceipt>;
+  copyFromRecords?: OfficialReceiptCopyFromRecord[];
+  receiptLabel?: string;
+  storageKey?: string;
+};
+
+export function useOfficialReceiptStore<TSelected = OfficialReceiptStoreState, TReceipt = Parameters<typeof mapApiOfficialReceipt>[0]>(
+  selector?: (state: OfficialReceiptStoreState) => TSelected,
+  config: OfficialReceiptModuleConfig<TReceipt> = {},
+) {
+  const receiptLabel = config.receiptLabel ?? "Official receipt";
+  const api = (config.api ?? DefaultOfficialReceiptApi) as OfficialReceiptApi<TReceipt>;
+  const [receipts, setReceipts] = useState<OfficialReceiptRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [lastSyncedAt, setLastSyncedAt] = useState(() => Date.now());
+
+  useEffect(() => {
+    let isMounted = true;
+
+    api
+      .fetchReceipts()
+      .then((data) => {
+        if (!isMounted) return;
+        setReceipts(data.receipts.map(api.mapApiReceipt));
+        setLastSyncedAt(Date.now());
+      })
+      .catch(() => {
+        if (isMounted) {
+          toast.error(`Could not load ${receiptLabel.toLowerCase()} records from the backend.`);
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [api, receiptLabel]);
+
+  const updateReceiptStatus = useCallback(
+    (receipt: OfficialReceiptRecord, status: OfficialReceiptStatus) => {
+      api
+        .updateReceiptStatus({ recordId: receipt.id, status })
+        .then((updatedReceipt) => {
+          setReceipts((currentReceipts) =>
+            currentReceipts.map((currentReceipt) => (currentReceipt.id === receipt.id ? updatedReceipt : currentReceipt)),
+          );
+          setLastSyncedAt(Date.now());
+          toast.success(`${receiptLabel} marked as ${status}.`);
+        })
+        .catch(() => {
+          toast.error(`Could not update ${receiptLabel.toLowerCase()} status.`);
+        });
+    },
+    [api, receiptLabel],
+  );
+
+  const state = useMemo<OfficialReceiptStoreState>(
+    () => ({
+      isLoading,
+      lastSyncedAt,
+      receipts,
+      updateReceiptStatus,
+    }),
+    [isLoading, lastSyncedAt, receipts, updateReceiptStatus],
+  );
+
+  return selector ? selector(state) : (state as TSelected);
+}
+
+export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApiOfficialReceipt>[0]>(
+  mode: OfficialReceiptActionMode,
+  recordId?: string,
+  onSaved?: (record: OfficialReceiptRecord) => void,
+  config: OfficialReceiptModuleConfig<TReceipt> = {},
+) {
+  const receiptLabel = config.receiptLabel ?? "Official receipt";
+  const api = (config.api ?? DefaultOfficialReceiptApi) as OfficialReceiptApi<TReceipt>;
+  const [isNotFound, setIsNotFound] = useState(mode !== "add" && !recordId);
+  const [entryView, setEntryView] = useState<OfficialReceiptEntryView>("collection");
+  const [loadedRecord, setLoadedRecord] = useState<OfficialReceiptRecord | null>(null);
+  const [values, setValues] = useState<OfficialReceiptFormValues>(() => createOfficialReceiptFormValues());
+
+  useEffect(() => {
+    if (mode === "add" || !recordId) {
+      return;
+    }
+
+    let isMounted = true;
+
+    api
+      .fetchReceipt(recordId)
+      .then((record) => {
+        if (!isMounted) return;
+        setIsNotFound(false);
+        setLoadedRecord(record);
+        setValues(createOfficialReceiptFormValuesFromRecord(record));
+      })
+      .catch(() => {
+        if (isMounted) {
+          setIsNotFound(true);
+          toast.error(`Could not load ${receiptLabel}.`);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [api, mode, receiptLabel, recordId]);
+
+  function updateField<Key extends keyof OfficialReceiptFormValues>(key: Key, value: OfficialReceiptFormValues[Key]) {
+    setValues((current) => {
+      const nextValues = { ...current, [key]: value };
+
+      if (key === "partyCode" || key === "customerName") {
+        return syncOfficialReceiptPartyDetails(nextValues);
+      }
+
+      return isCheckDetailField(key) ? syncOfficialReceiptCheckDetails(nextValues) : nextValues;
+    });
+  }
+
+  function updateLineEntries(lineEntries: OfficialReceiptLineEntry[]) {
+    setValues((current) => ({ ...current, lineEntries }));
+  }
+
+  function updateFirstLineEntry(updates: Partial<OfficialReceiptLineEntry>) {
+    setValues((current) => {
+      const firstLineEntry = current.lineEntries[0] ?? createBlankOfficialReceiptLineEntry();
+      const remainingLineEntries = current.lineEntries.slice(1);
+
+      return {
+        ...current,
+        lineEntries: [
+          {
+            ...firstLineEntry,
+            ...updates,
+          },
+          ...remainingLineEntries,
+        ],
+      };
+    });
+  }
+
+  function applyCopyFrom(recordIds: string[]) {
+    if (recordIds.length === 0) {
+      return;
+    }
+
+    const availableCopyRecords = config.copyFromRecords ?? OfficialReceiptCopyFromRecords;
+    const selectedRecords = availableCopyRecords.filter((record) => recordIds.includes(record.id));
+
+    if (selectedRecords.length > 0) {
+      setValues((current) => applyCopyFromRecordsToOfficialReceiptForm(current, selectedRecords));
+    } else {
+      setValues((current) => ({
+        ...current,
+        referenceNo: recordIds.join(", "),
+        lineEntries: current.lineEntries.length ? current.lineEntries : [createBlankOfficialReceiptLineEntry()],
+      }));
+    }
+    toast.success("Copied receipt source details.");
+  }
+
+  function submitReceipt() {
+    const syncedValues = syncOfficialReceiptCheckDetails(values);
+    const validation = validateOfficialReceiptForm(syncedValues);
+
+    if (!validation.isValid) {
+      toast.error(validation.message ?? "Review the official receipt details.");
+      return;
+    }
+
+    const saveRequest =
+      mode === "edit" && loadedRecord
+        ? api.updateReceipt({
+            ...loadedRecord,
+            formValues: syncedValues,
+          })
+        : api.createReceipt(syncedValues);
+
+    saveRequest
+      .then((nextRecord) => {
+        setLoadedRecord(nextRecord);
+        toast.success(mode === "edit" ? `${receiptLabel} updated.` : `${receiptLabel} saved.`);
+        onSaved?.(nextRecord);
+      })
+      .catch(() => {
+        toast.error(`Could not save ${receiptLabel}.`);
+      });
+  }
+
+  return {
+    applyCopyFrom,
+    entryView,
+    isNotFound,
+    setEntryView,
+    submitReceipt,
+    updateFirstLineEntry,
+    updateField,
+    updateLineEntries,
+    values,
+  };
+}
+
+export function useOfficialReceiptJournalVoucherCopyFrom(isReadonly: boolean) {
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const query = useQuery({
+    queryKey: JournalVoucherQueryKeys.copyFromCandidates("official-receipt", activeCompanyId, activeBranchId),
+    queryFn: () =>
+      fetchJournalVoucherCopyFromCandidates({
+        branchUnitId: activeBranchId,
+        target: "official-receipt",
+      }),
+    enabled: activeCompanyId !== null && activeBranchId !== null && !isReadonly,
+  });
+  const records = useMemo(() => buildJournalVoucherCopyFromRecords(query.data ?? []) as OfficialReceiptCopyFromRecord[], [query.data]);
+
+  return {
+    error: query.error,
+    isEmpty: query.isSuccess && records.length === 0,
+    isError: query.isError,
+    isLoading: query.isLoading,
+    records,
+    source: JournalVoucherCopyFromSource,
+  };
+}
+
+function isCheckDetailField(key: keyof OfficialReceiptFormValues) {
+  return key === "bankName" || key === "checkDate" || key === "checkNo";
+}
+
+function syncOfficialReceiptPartyDetails(values: OfficialReceiptFormValues): OfficialReceiptFormValues {
+  return {
+    ...values,
+    lineEntries: values.lineEntries.map((entry) => ({
+      ...entry,
+      customerName: values.customerName,
+      partyCode: values.partyCode,
+      partyName: values.customerName,
+    })),
+  };
+}
+
+export function useOfficialReceiptTable(receipts: OfficialReceiptRecord[]) {
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 5,
+  });
+  const [query, setQueryState] = useState("");
+  const [dateRange, setDateRangeState] = useState<DateRangeValue>({
+    from: "",
+    to: "",
+  });
+  const [amountRange, setAmountRangeState] = useState<AmountRangeValue>({
+    from: "",
+    to: "",
+  });
+  const [sorting, setSorting] = useState<SortingState>([{ id: "receiptDate", desc: true }]);
+  const [statusFilter, setStatusFilterState] = useState<(typeof OfficialReceiptStatusFilters)[number]>("all");
+  const deferredQuery = useDeferredValue(query);
+  const filteredRows = useMemo(
+    () =>
+      receipts.filter((receipt) => {
+        const searchable = [receipt.receiptNo, receipt.referenceNo, receipt.partyCode, receipt.customerName, receipt.collectionType]
+          .join(" ")
+          .toLowerCase();
+
+        return (
+          searchable.includes(deferredQuery.toLowerCase()) &&
+          (statusFilter === "all" || receipt.status === statusFilter) &&
+          isDateInRange(receipt.receiptDate, dateRange) &&
+          isAmountInRange(receipt.amount, amountRange)
+        );
+      }),
+    [amountRange, dateRange, deferredQuery, receipts, statusFilter],
+  );
+  const columns = useMemo<ColumnDef<OfficialReceiptRecord>[]>(
+    () => [
+      {
+        id: "receiptNo",
+        accessorKey: "receiptNo",
+        header: "Receipt No.",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "receiptDate",
+        accessorKey: "receiptDate",
+        header: "Receipt Date",
+        sortingFn: "datetime",
+        meta: { className: "w-[10rem]" },
+      },
+      {
+        id: "partyCode",
+        accessorKey: "partyCode",
+        header: "Party Code",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "customerName",
+        accessorKey: "customerName",
+        header: "Party Name",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[18rem]" },
+      },
+      {
+        id: "collectionType",
+        accessorKey: "collectionType",
+        header: "Collection Type",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[13rem]" },
+      },
+      {
+        id: "referenceNo",
+        accessorKey: "referenceNo",
+        header: "Reference No.",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "amount",
+        accessorKey: "amount",
+        header: "Amount",
+        sortingFn: "basic",
+        meta: { className: "w-[11rem]" },
+      },
+      {
+        id: "status",
+        accessorKey: "status",
+        header: "Status",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[10rem]" },
+      },
+      {
+        id: "actions",
+        header: "Actions",
+        enableSorting: false,
+        meta: { className: "w-[12rem] text-center" },
+      },
+    ],
+    [],
+  );
+
+  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns the table state lifecycle.
+  const table = useReactTable({
+    data: filteredRows,
+    columns,
+    state: {
+      pagination,
+      sorting,
+    },
+    onPaginationChange: setPagination,
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  });
+
+  function setQuery(value: string) {
+    setQueryState(value);
+    table.setPageIndex(0);
+  }
+
+  function setStatusFilter(value: (typeof OfficialReceiptStatusFilters)[number]) {
+    setStatusFilterState(value);
+    table.setPageIndex(0);
+  }
+
+  function setDateRange(value: DateRangeValue) {
+    setDateRangeState(value);
+    table.setPageIndex(0);
+  }
+
+  function setAmountRange(value: AmountRangeValue) {
+    setAmountRangeState(value);
+    table.setPageIndex(0);
+  }
+
+  function resetFilters() {
+    setQueryState("");
+    setDateRangeState({ from: "", to: "" });
+    setAmountRangeState({ from: "", to: "" });
+    setStatusFilterState("all");
+    table.setPageIndex(0);
+  }
+
+  return {
+    amountRange,
+    dateRange,
+    query,
+    resetFilters,
+    setAmountRange,
+    setDateRange,
+    setQuery,
+    setStatusFilter,
+    statusFilter,
+    table,
+  };
+}
+
+function isAmountInRange(value: number, range: AmountRangeValue) {
+  const fromAmount = range.from.trim() ? parseMoneyNumberInput(range.from) : 0;
+  const toAmount = range.to.trim() ? parseMoneyNumberInput(range.to) : Number.MAX_SAFE_INTEGER;
+
+  return value >= fromAmount && value <= toAmount;
+}
+
+function isDateInRange(value: string, range: DateRangeValue) {
+  if (!range.from && !range.to) {
+    return true;
+  }
+
+  const dateTime = new Date(value).setHours(0, 0, 0, 0);
+  const fromTime = range.from ? new Date(range.from).setHours(0, 0, 0, 0) : null;
+  const toTime = range.to ? new Date(range.to).setHours(0, 0, 0, 0) : null;
+
+  return !((fromTime !== null && dateTime < fromTime) || (toTime !== null && dateTime > toTime));
+}

@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import type { ModuleApprovalTimelineItem } from "@/app/src/products/accounting/ui/transaction-screen/ModuleApprovalAuditPanel";
+import type { ModuleApprovalTimelineItem } from "@/app/src/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { GetWorkspaceAuditLogs } from "@/app/src/platform/workspace/services/audit-logs/WorkspaceAuditLogApi";
 import { WorkspaceAuditLogQueryKeys } from "@/app/src/platform/workspace/services/audit-logs/WorkspaceAuditLogQueryKeys";
 

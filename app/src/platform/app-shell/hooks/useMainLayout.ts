@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useApprovalAlertStore } from "@/app/src/products/accounting/hooks/approval-management/useApprovalAlertStore";
-import { GetApprovalTransactions } from "@/app/src/products/accounting/services/approval-management/ApprovalManagementApi";
-import { ApprovalManagementQueryKeys } from "@/app/src/products/accounting/services/approval-management/ApprovalManagementQueryKeys";
+import { useApprovalAlertStore } from "@/app/src/products/books/hooks/approval-management/useApprovalAlertStore";
+import { GetApprovalTransactions } from "@/app/src/products/books/services/approval-management/ApprovalManagementApi";
+import { ApprovalManagementQueryKeys } from "@/app/src/products/books/services/approval-management/ApprovalManagementQueryKeys";
 import {
   WorkspaceCompanyActiveStatus,
   getWorkspaceCompanyBranchesHref,
@@ -45,7 +45,7 @@ import {
   MainAccountNavigationSections,
 } from "@/app/src/platform/app-shell/data/main-layout/sidebar/SidebarNavigationData";
 import { MainLayoutDefaultSubscription, MainLayoutInitialNotifications } from "@/app/src/platform/app-shell/data/main-layout/MainLayoutDefaults";
-import { MainModuleCatalogHelperText } from "@/app/src/products/accounting/data/navigation/ModuleCatalogData";
+import { MainModuleCatalogHelperText } from "@/app/src/products/books/data/navigation/ModuleCatalogData";
 import { mapProfileCompanyUnitsToMainBranches } from "@/app/src/platform/workspace/data/companies/WorkspaceCompanyMainLayoutBranchData";
 import { ModuleHelpArticles } from "@/app/src/shared/data/help/ModuleHelpData";
 import { getHelpArticleForPath } from "@/app/src/shared/data/help/ModuleHelpUtils";
@@ -99,7 +99,7 @@ const MasterRoutePrefix = "/master";
 const AccountRoutePrefix = "/account";
 const WorkspaceHomeHref = "/workspace/dashboard";
 const MasterHomeHref = "/master/dashboard";
-const CompanyFallbackHomeHref = "/accounting/dashboard";
+const CompanyFallbackHomeHref = "/books/dashboard";
 const MainNavigationScopes = {
   Account: "account",
   Master: "master",
@@ -293,7 +293,7 @@ export function useMainLayout() {
           id: notificationId,
           title: "Pending approvals",
           body,
-          href: "/accounting/system-administration/approval-management/approval-transactions",
+          href: "/books/system-administration/approval-management/approval-transactions",
           time: "Now",
           isRead: existing?.body === body ? existing.isRead : false,
         },
@@ -350,7 +350,7 @@ export function useMainLayout() {
       setStoredAccessToken(AuthenticatedSessionMarker);
       setStoredActiveBranchContext(null, null);
       queryClient.setQueryData(AuthQueryKeys.profile(CreateAuthAccessTokenQueryScope(AuthenticatedSessionMarker)), profile);
-      router.push("/accounting/dashboard");
+      router.push("/books/dashboard");
       releaseShellContextSwitchAfterFrame();
     },
     onError: (_error, variables) => {

@@ -12,5 +12,5 @@ Cross-product module controls live in `app/src/shared/ui/modules/`:
 Keep data fetching and business rules in module pages and hooks. Place new shared UI in the narrowest existing folder.
 
 Accounting-specific transaction screens and editable entry tables live in
-`app/src/products/accounting/ui/transaction-screen/` and
-`app/src/products/accounting/ui/editable-entry-tables/`.
+`app/src/products/books/ui/transaction-screen/` and
+`app/src/products/books/ui/editable-entry-tables/`.

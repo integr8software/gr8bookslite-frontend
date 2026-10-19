@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 
-const legacyAccountingRouteSegments = [
+const legacyBooksRouteSegments = [
   "accounts-payable",
   "cash-disbursement",
   "cash-receipt",
@@ -24,15 +24,20 @@ const legacyAccountingRouteSegments = [
 const nextConfig: NextConfig = {
   async redirects() {
     return [
-      { source: "/cash-disbursement/petty-cash-count-sheet/:id(\\d+)", destination: "/accounting/cash-disbursement/count-sheet/view/:id", permanent: false },
-      { source: "/cash-disbursement/count-sheet/:id(\\d+)", destination: "/accounting/cash-disbursement/count-sheet/view/:id", permanent: false },
-      { source: "/cash-disbursement/petty-cash-count-sheet/:path*", destination: "/accounting/cash-disbursement/count-sheet/:path*", permanent: false },
-      { source: "/accounting/cash-disbursement/petty-cash-count-sheet/:id(\\d+)", destination: "/accounting/cash-disbursement/count-sheet/view/:id", permanent: false },
-      { source: "/accounting/cash-disbursement/count-sheet/:id(\\d+)", destination: "/accounting/cash-disbursement/count-sheet/view/:id", permanent: false },
-      { source: "/accounting/cash-disbursement/petty-cash-count-sheet/:path*", destination: "/accounting/cash-disbursement/count-sheet/:path*", permanent: false },
-      ...legacyAccountingRouteSegments.map((segment) => ({
+      { source: "/cash-disbursement/petty-cash-count-sheet/:id(\\d+)", destination: "/books/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/cash-disbursement/count-sheet/:id(\\d+)", destination: "/books/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/cash-disbursement/petty-cash-count-sheet/:path*", destination: "/books/cash-disbursement/count-sheet/:path*", permanent: false },
+      { source: "/books/cash-disbursement/petty-cash-count-sheet/:id(\\d+)", destination: "/books/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/books/cash-disbursement/count-sheet/:id(\\d+)", destination: "/books/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/books/cash-disbursement/petty-cash-count-sheet/:path*", destination: "/books/cash-disbursement/count-sheet/:path*", permanent: false },
+      { source: "/accounting/cash-disbursement/petty-cash-count-sheet/:id(\\d+)", destination: "/books/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/accounting/cash-disbursement/count-sheet/:id(\\d+)", destination: "/books/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/accounting/cash-disbursement/petty-cash-count-sheet/:path*", destination: "/books/cash-disbursement/count-sheet/:path*", permanent: false },
+      { source: "/accounting", destination: "/books", permanent: false },
+      { source: "/accounting/:path*", destination: "/books/:path*", permanent: false },
+      ...legacyBooksRouteSegments.map((segment) => ({
         source: `/${segment}/:path*`,
-        destination: `/accounting/${segment}/:path*`,
+        destination: `/books/${segment}/:path*`,
         permanent: false,
       })),
     ];

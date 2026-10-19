@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight, Sparkles } from "lucide-react";
-import type { ModulePreviewData } from "@/app/src/products/accounting/data/navigation/ModulePreviewData";
+import type { ModulePreviewData } from "@/app/src/products/books/data/navigation/ModulePreviewData";
 import {
 	joinClasses,
 	moduleAccentClassNames,

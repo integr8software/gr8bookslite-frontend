@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { ModulePreviewPages } from "@/app/src/products/accounting/data/navigation/ModulePreviewData";
+import { ModulePreviewPages } from "@/app/src/products/books/data/navigation/ModulePreviewData";
 import { ModulePreviewPage } from "@/app/src/shared/ui/modules/screen-elements/ModulePreviewPage";
 
 export const metadata: Metadata = {

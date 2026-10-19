@@ -37,7 +37,7 @@ const animatedErrorPageContent: Record<
 		code: "403",
 		helper:
 			"Your account is signed in, but it does not have permission for this area. Ask an administrator to review your role or branch access.",
-		primaryHref: "/accounting/dashboard",
+		primaryHref: "/books/dashboard",
 		primaryIcon: Home,
 		primaryLabel: "Back to Dashboard",
 		secondaryHref: "mailto:legal@gr8booklite.com",
@@ -60,7 +60,7 @@ const animatedErrorPageContent: Record<
 		code: "500",
 		helper:
 			"The request reached the app, but something failed while preparing the page. Try again from the dashboard or contact support.",
-		primaryHref: "/accounting/dashboard",
+		primaryHref: "/books/dashboard",
 		primaryIcon: RefreshCw,
 		primaryLabel: "Try from Dashboard",
 		secondaryHref: "mailto:legal@gr8booklite.com",

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getDefaultAppOrigin } from "@/app/src/constants/shared/app/AppUrl";
+import { getDefaultAppOrigin } from "@/app/src/shared/constants/app/AppUrl";
 
 export default function robots(): MetadataRoute.Robots {
 	return {

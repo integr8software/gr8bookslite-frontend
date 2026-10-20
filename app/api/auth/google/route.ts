@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { BuildBackendApiUrl } from "@/app/src/services/auth/AuthBackendServer";
+import { BuildBackendApiUrl } from "@/app/src/platform/auth/services/AuthBackendServer";
 
 export function GET(request: NextRequest) {
   const mode = request.nextUrl.searchParams.get("mode");

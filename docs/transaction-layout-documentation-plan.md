@@ -112,7 +112,7 @@ Preserve this mobile reading order: title and actions, sections 1–3, attachmen
 5. Reuse `AppCopyFromDropdown`, `TransactionFileAttachmentFields`, `ModuleDataEntry`, and `AccountingEntryTable` where supported, and connect the side cards to actual data.
 6. Roll out by module and check add, draft, preview, copy, edit, attachment, and approval flows.
 
-Keep shared UI in `app/src/ui/shared/`; state and orchestration in hooks; module defaults and mappers in data; types in types; and Zod rules in validations. Keep route files thin.
+Keep shared UI in `app/src/shared/ui/`; state and orchestration in hooks; module defaults and mappers in data; types in types; and Zod rules in validations. Keep route files thin.
 
 ## Acceptance criteria
 

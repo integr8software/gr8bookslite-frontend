@@ -1,9 +1,9 @@
 # Gr8Books Neo Frontend Utility Map
 
-Last updated: 2026-08-18
+Last updated: 2026-10-13
 
 Use this file before adding a shared helper. The app already has focused
-utilities in `app/src/utils/`; import from these files before creating a new
+utilities in `app/src/shared/utils/`; import from these files before creating a new
 utility so the frontend does not accumulate duplicate formatting,
 normalization, parsing, or row-ordering helpers.
 
@@ -16,16 +16,46 @@ contain feature-specific business workflows.
 Use the `@/` alias:
 
 ```ts
-import { formatAmount, formatCurrency } from "@/app/src/utils/currency.util";
-import { formatDateTime } from "@/app/src/utils/date.util";
-import { normalizeWhitespace } from "@/app/src/utils/string.util";
+import { formatAmount, formatCurrency } from "@/app/src/shared/utils/currency.util";
+import { formatDateTime } from "@/app/src/shared/utils/date.util";
+import { normalizeWhitespace } from "@/app/src/shared/utils/string.util";
 ```
 
 ## Existing Utilities
 
+### `clipboard.util.ts`
+
+Import `parseClipboardRows` and `isTabularPaste` from
+`@/app/src/shared/utils/clipboard.util` for pasted CSV or tabular data.
+
+### `csv.util.ts`
+
+Import `createCsv` from `@/app/src/shared/utils/csv.util` for escaped CSV output.
+
+### `entry-table-state.util.ts`
+
+Import column ordering, visibility, fit width, option building, and
+`clampColumnWidth` from `@/app/src/shared/utils/entry-table-state.util`.
+
+### `module-data-entry.util.ts`
+
+Import shared data entry row operations from
+`@/app/src/shared/utils/module-data-entry.util`.
+
+### `money.util.ts`
+
+Import `formatMoneyNumberInput`, `formatMoneyNumberDisplayValue`, and
+`parseMoneyNumberInput` from `@/app/src/shared/utils/money.util`. Keep the
+`MoneyNumberField` React component in `app/src/shared/ui/money/`.
+
+### `table-export.util.ts`
+
+Import table export row and filename helpers from
+`@/app/src/shared/utils/table-export.util`.
+
 ### `accounts.util.ts`
 
-Import from `@/app/src/utils/accounts.util`.
+Import from `@/app/src/shared/utils/accounts.util`.
 
 - `AccountLevelLabels`: labels for account hierarchy levels.
 - `getAccountLevelLabel(accountLevel)`: returns the display label for a known
@@ -35,7 +65,7 @@ Use this for chart-of-account level display text.
 
 ### `currency.util.ts`
 
-Import from `@/app/src/utils/currency.util`.
+Import from `@/app/src/shared/utils/currency.util`.
 
 - `formatCurrency(value, currencyCode = "PHP")`: formats a number using
   `Intl.NumberFormat` and caches formatters by currency code.
@@ -48,7 +78,7 @@ symbol. Do not create local peso, amount, balance, or currency formatters.
 
 ### `date.util.ts`
 
-Import from `@/app/src/utils/date.util`.
+Import from `@/app/src/shared/utils/date.util`.
 
 - `todayDateValue()`: returns today as `YYYY-MM-DD`.
 - `parseIsoDate(value)`: parses a strict `YYYY-MM-DD` string and returns
@@ -82,7 +112,7 @@ date/time formatting.
 
 ### `file.util.ts`
 
-Import from `@/app/src/utils/file.util`.
+Import from `@/app/src/shared/utils/file.util`.
 
 - `formatFileSize(bytes)`: formats bytes as `B`, `KB`, or `MB`.
 
@@ -90,7 +120,7 @@ Use this for file attachment sizes and upload previews.
 
 ### `module-import.util.ts`
 
-Import from `@/app/src/utils/module-import.util`.
+Import from `@/app/src/shared/utils/module-import.util`.
 
 - `getModuleImportOptionValue(value, options)`: finds the canonical option
   value when an import cell matches an allowed option case-insensitively.
@@ -104,7 +134,7 @@ behavior in module import flows.
 
 ### `number.util.ts`
 
-Import from `@/app/src/utils/number.util`.
+Import from `@/app/src/shared/utils/number.util`.
 
 - `formatExchangeRateInput(value)`: normalizes exchange-rate input by removing
   commas and invalid characters while preserving a single decimal value.
@@ -115,7 +145,7 @@ Use this for numeric amount parsing and exchange-rate input cleanup.
 
 ### `percentage.util.ts`
 
-Import from `@/app/src/utils/percentage.util`.
+Import from `@/app/src/shared/utils/percentage.util`.
 
 - `formatPercentage(value)`: formats a numeric value with `%`.
 - `formatPartOfTotalPercentage(value, total)`: formats a value as a percentage
@@ -125,7 +155,7 @@ Use this for percentage labels, report summaries, and share-of-total metrics.
 
 ### `status.util.ts`
 
-Import from `@/app/src/utils/status.util`.
+Import from `@/app/src/shared/utils/status.util`.
 
 - `MaintenanceActiveStatusSwitchOption`: standard active option.
 - `MaintenanceInactiveStatusSwitchOption`: standard inactive option.
@@ -136,7 +166,7 @@ active-status helper in a feature.
 
 ### `string.util.ts`
 
-Import from `@/app/src/utils/string.util`.
+Import from `@/app/src/shared/utils/string.util`.
 
 - `normalizeLowercaseText(value)`: trims and lowercases text.
 - `normalizeLowercaseWhitespace(value)`: trims, collapses whitespace, and
@@ -154,7 +184,7 @@ and simple optional numeric conversion.
 
 ## Before Adding A Utility
 
-- Search `app/src/utils/` first.
+- Search `app/src/shared/utils/` first.
 - Import an existing helper when it already covers the behavior.
 - Add a new utility only when the behavior is generic and reused across
   unrelated modules.

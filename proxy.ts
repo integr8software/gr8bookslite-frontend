@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { ResolveAuthProxyResponse } from "@/app/src/services/auth/AuthProxyGuard";
+import { ResolveAuthProxyResponse } from "@/app/src/platform/auth/services/AuthProxyGuard";
 
 export function proxy(request: NextRequest) {
   return ResolveAuthProxyResponse(request);

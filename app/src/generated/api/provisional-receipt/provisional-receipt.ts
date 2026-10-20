@@ -37,7 +37,7 @@ import type {
   UpdateProvisionalReceiptStatusDto
 } from '../gR8BooksNeoAPI.schemas';
 
-import { OrvalApiClient } from '../../../services/shared/api/OrvalApiClient';
+import { OrvalApiClient } from '../../../shared/services/api/OrvalApiClient';
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];

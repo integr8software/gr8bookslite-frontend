@@ -1,6 +1,6 @@
 import { createRequire } from "module";
 import { NextResponse } from "next/server";
-import type { CustomizeReportPaperFormat } from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportTypes";
+import type { CustomizeReportPaperFormat } from "@/app/src/products/books/types/system-administration/customized-reports/CustomizeReportTypes";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;

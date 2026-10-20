@@ -1,0 +1,29 @@
+import { ApiClient } from "@/app/src/shared/services/api/ApiClient";
+import type { UpdateOwnProfileDto } from "@/app/src/generated/api/gR8BooksNeoAPI.schemas";
+
+export async function UpdateUserAccountProfile(
+  body: UpdateOwnProfileDto,
+) {
+  const response = await ApiClient.patch("/users/me", body);
+
+  return response.data;
+}
+
+export async function UploadUserAccountAvatar(avatarFile: File) {
+  const formData = new FormData();
+  formData.append("avatar", avatarFile);
+
+  const response = await ApiClient.post("/users/me/avatar", formData, {
+    headers: {
+      "Content-Type": undefined,
+    },
+  });
+
+  return response.data;
+}
+
+export async function DeleteUserAccountAvatar() {
+  const response = await ApiClient.delete("/users/me/avatar");
+
+  return response.data;
+}

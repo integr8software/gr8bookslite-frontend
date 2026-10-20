@@ -93,7 +93,7 @@ flowchart TD
 ### Section 2: Select Bank
 | Field Label | Property Name | Type | Component | Required | Behavior / Notes |
 | :--- | :--- | :--- | :--- | :---: | :--- |
-| **Bank: \*** | `bankId` / `bankName` | `string` | [`AppAdvancedDropdown`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown.tsx) + `Refresh` Button | **Yes** | Searchable bank master selection sourcing active banks from `bank-masterfile`. Automatically populates `accountCode`, `accountTitle`, and triggers unreconciled check and deposit retrieval. |
+| **Bank: \*** | `bankId` / `bankName` | `string` | [`AppAdvancedDropdown`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/app/src/shared/ui/advanced-dropdown/AppAdvancedDropdown.tsx) + `Refresh` Button | **Yes** | Searchable bank master selection sourcing active banks from `bank-masterfile`. Automatically populates `accountCode`, `accountTitle`, and triggers unreconciled check and deposit retrieval. |
 | **Account Code:** | `accountCode` | `string` | Readonly `TextField` | Yes | General ledger account code (e.g., `11101300`). |
 | **Account Title:** | `accountTitle` | `string` | Readonly `TextField` | Yes | General ledger account title (e.g., `Cash In Bank - BDO 00-115000-2717`). |
 
@@ -262,7 +262,7 @@ gr8bookslite-frontend/
 - [x] **Smart Bank Recon Ready**: Full specification for statement parsing, automated clearing, and moving records to Tab 3.
 - [x] **No Anti-Patterns**: Zero legacy `Main.tsx`, `Action.tsx`, or `index.ts` files.
 - [x] **Direct Route Imports**: Route files directly import `BankReconciliationListPage` and `BankReconciliationFormPage`.
-- [x] **Bank Master Advanced Dropdown**: Integrated with `bank-masterfile` via [`AppAdvancedDropdown`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown.tsx) and live `Refresh` button.
+- [x] **Bank Master Advanced Dropdown**: Integrated with `bank-masterfile` via [`AppAdvancedDropdown`](file:///d:/FILES/PROGRAMS/Gr8BooksNeo/gr8bookslite-frontend/app/src/shared/ui/advanced-dropdown/AppAdvancedDropdown.tsx) and live `Refresh` button.
 - [x] **Exact 3-Tab Checking Layout**:
   - `Deposit in Transit` with `Clear` action and search.
   - `Outstanding Checks` with `Clear` action, `CheckNo` column, and search.

@@ -20,24 +20,24 @@ existing transaction feature using this structure.
 ## Quick Facts
 
 - Framework: Next.js App Router, React, TypeScript.
-- Transaction routes live under `app/(modules)/<domain>/<feature>/`.
-- Transaction UI lives under `app/src/ui/modules/<domain>/<feature>/`.
+- Transaction routes live under `app/books/<domain>/<feature>/`.
+- Transaction UI lives under `app/src/products/books/ui/<domain>/<feature>/`.
 - Non-UI transaction code lives in matching `app/src/{hooks,services,data,types,constants,validations}/modules/<domain>/<feature>/` folders.
 - Import alias: `@/*` maps to the repo root.
 - Shared entry grid UI: `ModuleDataEntry`.
-- Shared report UI: `app/src/ui/shared/reports`.
+- Shared report UI: `app/src/shared/ui/reports`.
 - Validation belongs in Zod files under `app/src/validations/...`.
 - API calls use the shared `ApiClient`.
-- Shared utilities must come from `app/src/utils/`.
+- Shared utilities must come from `app/src/shared/utils/`.
 - Shared date filters must use `DateRangePicker` from
-  `app/src/ui/shared/date-range-picker/DateRangePicker.tsx`.
+  `app/src/shared/ui/date-range-picker/DateRangePicker.tsx`.
 - Shared amount filters must use `AmountRangePicker` from
-  `app/src/ui/shared/amount-range-picker/AmountRangePicker.tsx`.
+  `app/src/shared/ui/amount-range-picker/AmountRangePicker.tsx`.
 - Feature-specific entry row utilities stay directly in `entries/`.
 - Check [FRONTEND_UTILITY.md](FRONTEND_UTILITY.md) before adding or duplicating
   a helper.
 - Read
-  [ModuleInteractionSafetyPatterns.md](app/src/agents/modules/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
+  [ModuleInteractionSafetyPatterns.md](app/src/products/books/agents/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
   for guidance on request deduplication, action submit locks, dirty checking,
   optimistic updates, and draft autosaving.
 
@@ -81,7 +81,7 @@ data-spotlight-id="maintenance-table"          # table wrapper
 ```
 
 Register every transaction overview that supports the top-bar Module Guide in
-`app/src/data/shared/tour/SpotlightTutorialData.ts`. Add its canonical overview
+`app/src/shared/data/tour/SpotlightTutorialData.ts`. Add its canonical overview
 href to `MaintenanceSpotlightTutorialConfigs`; the shared registry then exposes
 the guide action without feature-local buttons or route components. Use
 `addMode: "none"` until a dedicated add-form guide has been authored. Register
@@ -94,18 +94,18 @@ above.
 
 Transactional features are usually inside these module domains:
 
-- `app/(modules)/sales/<feature>/`
-- `app/(modules)/purchasing/<feature>/`
-- `app/(modules)/inventory/<feature>/`
-- `app/(modules)/cash-receipt/<feature>/`
-- `app/(modules)/cash-disbursement/<feature>/`
-- `app/(modules)/accounts-payable/<feature>/`
-- `app/(modules)/general-journal/<feature>/`
+- `app/books/sales/<feature>/`
+- `app/books/purchasing/<feature>/`
+- `app/books/inventory/<feature>/`
+- `app/books/cash-receipt/<feature>/`
+- `app/books/cash-disbursement/<feature>/`
+- `app/books/accounts-payable/<feature>/`
+- `app/books/general-journal/<feature>/`
 
 Route files stay thin. They should import and render UI from `app/src/ui/...`.
 
 ```txt
-app/(modules)/<domain>/<feature>/
+app/books/<domain>/<feature>/
   page.tsx
   add/page.tsx
   edit/[recordId]/page.tsx
@@ -120,13 +120,13 @@ Use `page.tsx` for the overview list. Use `add`, `edit/[recordId]`, and
 
 ```mermaid
 graph TD
-  Feature["transaction feature"] --> UI["app/src/ui/modules/<domain>/<feature>"]
-  Feature --> Hooks["app/src/hooks/modules/<domain>/<feature>"]
-  Feature --> Services["app/src/services/modules/<domain>/<feature>"]
-  Feature --> Data["app/src/data/modules/<domain>/<feature>"]
-  Feature --> Types["app/src/types/modules/<domain>/<feature>"]
-  Feature --> Constants["app/src/constants/modules/<domain>/<feature>"]
-  Feature --> Validations["app/src/validations/modules/<domain>/<feature>"]
+  Feature["transaction feature"] --> UI["app/src/products/books/ui/<domain>/<feature>"]
+  Feature --> Hooks["app/src/products/books/hooks/<domain>/<feature>"]
+  Feature --> Services["app/src/products/books/services/<domain>/<feature>"]
+  Feature --> Data["app/src/products/books/data/<domain>/<feature>"]
+  Feature --> Types["app/src/products/books/types/<domain>/<feature>"]
+  Feature --> Constants["app/src/products/books/constants/<domain>/<feature>"]
+  Feature --> Validations["app/src/products/books/validations/<domain>/<feature>"]
   UI --> Action["action"]
   UI --> Entries["entries"]
   UI --> Overview["overview"]
@@ -149,7 +149,7 @@ graph TD
   options.
 - `app/src/validations/...`: Zod schemas, cross-field validation, required-row
   checks, duplicate checks, debit/credit balance checks, and error mapping.
-- `app/src/utils/...`: generic, pure formatting and normalization helpers shared
+- `app/src/shared/utils/...`: generic, pure formatting and normalization helpers shared
   across unrelated modules.
 
 Keep one canonical constant for each value within a module. Do not create a
@@ -173,12 +173,12 @@ for external consumers or a rename migration; document why it exists and when
 it can be removed.
 
 Route link constants must come from the module catalog. Import
-`getModuleRoute` from `app/src/data/shared/modules/ModuleCatalogData.ts`, then
+`getModuleRoute` from `app/src/shared/data/modules/ModuleCatalogData.ts`, then
 export the feature href from the matching module code instead of duplicating the
 route string:
 
 ```ts
-import { getModuleRoute } from "@/app/src/data/shared/modules/ModuleCatalogData";
+import { getModuleRoute } from "@/app/src/shared/data/modules/ModuleCatalogData";
 
 export const <ModuleName>Link = getModuleRoute("<ModuleCode>");
 export const <ModuleName>AddLink = `${<ModuleName>Link}/add`;
@@ -194,7 +194,7 @@ Do not put hooks, API calls, application state, validation rules, constants,
 - Check [FRONTEND_UTILITY.md](FRONTEND_UTILITY.md) before adding or duplicating
   a helper.
 - Read
-  [ModuleInteractionSafetyPatterns.md](app/src/agents/modules/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
+  [ModuleInteractionSafetyPatterns.md](app/src/products/books/agents/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
   for guidance on request deduplication, action submit locks, dirty checking,
   optimistic updates, and draft autosaving.
 
@@ -238,7 +238,7 @@ data-spotlight-id="maintenance-table"          # table wrapper
 ```
 
 Register every transaction overview that supports the top-bar Module Guide in
-`app/src/data/shared/tour/SpotlightTutorialData.ts`. Add its canonical overview
+`app/src/shared/data/tour/SpotlightTutorialData.ts`. Add its canonical overview
 href to `MaintenanceSpotlightTutorialConfigs`; the shared registry then exposes
 the guide action without feature-local buttons or route components. Use
 `addMode: "none"` until a dedicated add-form guide has been authored. Register
@@ -251,18 +251,18 @@ above.
 
 Transactional features are usually inside these module domains:
 
-- `app/(modules)/sales/<feature>/`
-- `app/(modules)/purchasing/<feature>/`
-- `app/(modules)/inventory/<feature>/`
-- `app/(modules)/cash-receipt/<feature>/`
-- `app/(modules)/cash-disbursement/<feature>/`
-- `app/(modules)/accounts-payable/<feature>/`
-- `app/(modules)/general-journal/<feature>/`
+- `app/books/sales/<feature>/`
+- `app/books/purchasing/<feature>/`
+- `app/books/inventory/<feature>/`
+- `app/books/cash-receipt/<feature>/`
+- `app/books/cash-disbursement/<feature>/`
+- `app/books/accounts-payable/<feature>/`
+- `app/books/general-journal/<feature>/`
 
 Route files stay thin. They should import and render UI from `app/src/ui/...`.
 
 ```txt
-app/(modules)/<domain>/<feature>/
+app/books/<domain>/<feature>/
   page.tsx
   add/page.tsx
   edit/[recordId]/page.tsx
@@ -277,13 +277,13 @@ Use `page.tsx` for the overview list. Use `add`, `edit/[recordId]`, and
 
 ```mermaid
 graph TD
-  Feature["transaction feature"] --> UI["app/src/ui/modules/<domain>/<feature>"]
-  Feature --> Hooks["app/src/hooks/modules/<domain>/<feature>"]
-  Feature --> Services["app/src/services/modules/<domain>/<feature>"]
-  Feature --> Data["app/src/data/modules/<domain>/<feature>"]
-  Feature --> Types["app/src/types/modules/<domain>/<feature>"]
-  Feature --> Constants["app/src/constants/modules/<domain>/<feature>"]
-  Feature --> Validations["app/src/validations/modules/<domain>/<feature>"]
+  Feature["transaction feature"] --> UI["app/src/products/books/ui/<domain>/<feature>"]
+  Feature --> Hooks["app/src/products/books/hooks/<domain>/<feature>"]
+  Feature --> Services["app/src/products/books/services/<domain>/<feature>"]
+  Feature --> Data["app/src/products/books/data/<domain>/<feature>"]
+  Feature --> Types["app/src/products/books/types/<domain>/<feature>"]
+  Feature --> Constants["app/src/products/books/constants/<domain>/<feature>"]
+  Feature --> Validations["app/src/products/books/validations/<domain>/<feature>"]
   UI --> Action["action"]
   UI --> Entries["entries"]
   UI --> Overview["overview"]
@@ -306,7 +306,7 @@ graph TD
   options.
 - `app/src/validations/...`: Zod schemas, cross-field validation, required-row
   checks, duplicate checks, debit/credit balance checks, and error mapping.
-- `app/src/utils/...`: generic, pure formatting and normalization helpers shared
+- `app/src/shared/utils/...`: generic, pure formatting and normalization helpers shared
   across unrelated modules.
 
 Keep one canonical constant for each value within a module. Do not create a
@@ -330,12 +330,12 @@ for external consumers or a rename migration; document why it exists and when
 it can be removed.
 
 Route link constants must come from the module catalog. Import
-`getModuleRoute` from `app/src/data/shared/modules/ModuleCatalogData.ts`, then
+`getModuleRoute` from `app/src/shared/data/modules/ModuleCatalogData.ts`, then
 export the feature href from the matching module code instead of duplicating the
 route string:
 
 ```ts
-import { getModuleRoute } from "@/app/src/data/shared/modules/ModuleCatalogData";
+import { getModuleRoute } from "@/app/src/shared/data/modules/ModuleCatalogData";
 
 export const <ModuleName>Link = getModuleRoute("<ModuleCode>");
 export const <ModuleName>AddLink = `${<ModuleName>Link}/add`;
@@ -351,7 +351,7 @@ Do not put hooks, API calls, application state, validation rules, constants,
 types, or data mappers inside transaction UI folders. Feature-specific entry
 row UI helpers, table layouts, and import-related logic should reside in the
 `entries/` and `import/` folders. When utility logic is shared or
-reusable across modules, import an existing helper from `app/src/utils/` before
+reusable across modules, import an existing helper from `app/src/shared/utils/` before
 adding a new one. See [FRONTEND_UTILITY.md](FRONTEND_UTILITY.md) for the
 current utility list.
 
@@ -365,7 +365,7 @@ using their respective `<ModuleName>[TabName]Fields.tsx` components (e.g.,
 create separate `<ModuleName><TabName>Tab.tsx` wrapper files.
 
 ```txt
-app/src/ui/modules/<domain>/<feature>/
+app/src/products/books/ui/<domain>/<feature>/
   action/
     <ModuleName>ActionPage.tsx
     <ModuleName>ActionHeader.tsx
@@ -399,23 +399,23 @@ app/src/ui/modules/<domain>/<feature>/
 ```
 
 ```txt
-app/src/hooks/modules/<domain>/<feature>/
+app/src/products/books/hooks/<domain>/<feature>/
   use<ModuleName>ActionPage.ts
   use<ModuleName>OverviewPage.ts
 
-app/src/data/modules/<domain>/<feature>/
+app/src/products/books/data/<domain>/<feature>/
   <ModuleName>Data.ts
 
-app/src/types/modules/<domain>/<feature>/
+app/src/products/books/types/<domain>/<feature>/
   <ModuleName>Types.ts
 
-app/src/constants/modules/<domain>/<feature>/
+app/src/products/books/constants/<domain>/<feature>/
   <ModuleName>Constants.ts
 
-app/src/validations/modules/<domain>/<feature>/
+app/src/products/books/validations/<domain>/<feature>/
   <ModuleName>Validation.ts
 
-app/src/services/modules/<domain>/<feature>/
+app/src/products/books/services/<domain>/<feature>/
   <ModuleName>Service.ts
   <ModuleName>QueryKeys.ts
 ```
@@ -453,7 +453,7 @@ Party-named result.
 Overview route:
 
 ```tsx
-import { <ModuleName>OverviewPage } from "@/app/src/ui/modules/<domain>/<feature>/overview/<ModuleName>OverviewPage";
+import { <ModuleName>OverviewPage } from "@/app/src/products/books/ui/<domain>/<feature>/overview/<ModuleName>OverviewPage";
 
 export default function Page() {
   return <<ModuleName>OverviewPage />;
@@ -463,7 +463,7 @@ export default function Page() {
 Action routes:
 
 ```tsx
-import { <ModuleName>ActionPage } from "@/app/src/ui/modules/<domain>/<feature>/action/<ModuleName>ActionPage";
+import { <ModuleName>ActionPage } from "@/app/src/products/books/ui/<domain>/<feature>/action/<ModuleName>ActionPage";
 
 // add/page.tsx
 export default function AddPage() {
@@ -539,7 +539,7 @@ to its hook. Do not call `usePathname`, inspect route strings, or define a
 - Owns view-mode lifecycle and status transition action controls (Approve, Disapprove, Cancel, Undo, etc.).
 - Renders responsive action options: `ModuleActionMenu` on mobile (< `lg`) and action buttons on desktop (`lg:flex`).
 - Uses the shared semantic styles from `moduleStatusActionClassNames` in
-  `app/src/ui/shared/module/ModuleHeader.tsx`. Do not create domain-specific
+  `app/src/shared/ui/modules/screen-elements/ModuleHeader.tsx`. Do not create domain-specific
   copies of the same Approve, Disapprove, Cancel, Undo, or danger classes.
 - Presentational: triggers requested status callbacks back to `<ModuleName>ActionHeader.tsx`, which triggers the confirmation dialog.
 
@@ -617,7 +617,7 @@ to its hook. Do not call `usePathname`, inspect route strings, or define a
   When the module is configured for manual numbering, do not generate a default
   value and render the field editable so the user can enter the number.
 - Display transaction dates in the readable date-only format, such as
-  `Jan 22, 2026`. Use `formatDate` from `app/src/utils/date.util.ts` for
+  `Jan 22, 2026`. Use `formatDate` from `app/src/shared/utils/date.util.ts` for
   date-only UI values. Use `formatDateTime` only when the UI intentionally
   needs time. Keep ISO values such as `2026-01-22` only for native date inputs,
   API payloads, and internal form values.
@@ -630,17 +630,17 @@ to its hook. Do not call `usePathname`, inspect route strings, or define a
 - Readonly transaction inputs, including generated numbers, aligned code
   fields, calculated amounts, and status fields, must use the shared gray
   readonly field styling so they are visibly non-editable.
-- Use `AppLimitedTextarea` from `app/src/ui/shared/app/AppLimitedTextarea.tsx`
+- Use `AppLimitedTextarea` from `app/src/shared/ui/form-controls/AppLimitedTextarea.tsx`
   for Remarks. Keep the standard 500-character limit and visible counter. For
   transaction action page remarks, render it in one column only at the end of
   the first column, and allow both vertical and horizontal resize with the
   `resize` class while keeping it constrained to its column, unless a module
   has a documented layout exception.
 - Money amount inputs should use `MoneyNumberField` from
-  `app/src/ui/shared/money/MoneyNumberField.tsx`. Amount fields are
+  `app/src/shared/ui/money/MoneyNumberField.tsx`. Amount fields are
   right-aligned with tabular numbers, use money formatting, and display two
   decimal places by default, such as `.00`, after blur and for loaded values.
-- Transaction action pages that have header amounts (with VAT and EWT/CWT) and **NO Data Entry table** must use `TransactionSummaryCards` from `app/src/ui/shared/transaction-setup/TransactionSummaryCards.tsx`.
+- Transaction action pages that have header amounts (with VAT and EWT/CWT) and **NO Data Entry table** must use `TransactionSummaryCards` from `app/src/shared/ui/transaction-setup/TransactionSummaryCards.tsx`.
   - `TransactionSummaryCards` provides 6 predetermined built-in cards:
     1. **Gross Amount**: Blue (`Calculator` icon)
     2. **VAT Rate**: Cyan (`Percent` icon)
@@ -648,13 +648,13 @@ to its hook. Do not call `usePathname`, inspect route strings, or define a
     4. **EWT / CWT Rate**: Orange (`TrendingDown` icon)
     5. **EWT / CWT Amount**: Orange (`HandCoins` icon)
     6. **Net Amount**: Green (`Wallet` icon, highlighted as final net settlement)
-  - `ModuleSummaryCards` (from `app/src/ui/shared/module/ModuleSummaryCards.tsx`) is the underlying generic component adaptable to all modules for custom or non-tax summary cards.
+  - `ModuleSummaryCards` (from `app/src/shared/ui/modules/screen-elements/ModuleSummaryCards.tsx`) is the underlying generic component adaptable to all modules for custom or non-tax summary cards.
   - Modules that have a Data Entry table (e.g. Cash Voucher, Disbursement Voucher, Billing Invoice, Service Invoice) compute and display their derived tax totals directly in the Data Entry table footer and summary bar instead of rendering separate header summary cards.
 
 Shared transaction field controls
 
 - Use `TransactionField` from
-  `app/src/ui/shared/transaction-setup/TransactionFormFields.tsx` for the
+  `app/src/shared/ui/transaction-setup/TransactionFormFields.tsx` for the
   standard label, required marker, error message, and compact/full-width field
   layout. Do not create a feature-specific `FieldShell` with the same behavior.
 - Do not create `<ModuleName>FieldControls.tsx` by default. Compose shared
@@ -664,7 +664,7 @@ Shared transaction field controls
 - Option lists belong in constants. API-backed lookup behavior belongs in hooks
   or services.
 - Transaction lookup fields should use `AppAdvancedDropdown` from
-  `app/src/ui/shared/advanced-dropdown/`. When a single-select lookup needs to
+  `app/src/shared/ui/advanced-dropdown/`. When a single-select lookup needs to
   return both the selected option code and name, use the shared
   `AppLookupDropdown` instead of creating a feature-specific wrapper. Use
   `addAction` for inline Add behavior on these fields:
@@ -757,7 +757,7 @@ must not be used to create maintenance records.
 
 - Upload, display, remove, and readonly attachment UI.
 - Use the shared transaction attachment component:
-  `app/src/ui/shared/transaction-setup/TransactionFileAttachmentFields.tsx`.
+  `app/src/shared/ui/transaction-setup/TransactionFileAttachmentFields.tsx`.
 - Attachment state and upload orchestration belong in hooks or services.
 
 ## Action Page Defaults
@@ -839,7 +839,7 @@ values as a draft in the UI.
 
 Use `useModuleDraft` for browser autosaving and
 `ModuleDraftDiscardAction` from
-`app/src/ui/shared/module/ModuleDraftDiscardAction.tsx` for the shared Discard
+`app/src/shared/ui/modules/action-controls/ModuleDraftDiscardAction.tsx` for the shared Discard
 control. Follow this lifecycle:
 
 - Do not cache untouched initial/default values.
@@ -880,7 +880,7 @@ status.
 Use the shared action control for transaction action headers:
 
 ```tsx
-import { ModuleActionButton } from "@/app/src/ui/shared/module/ModuleActionButton";
+import { ModuleActionButton } from "@/app/src/shared/ui/modules/action-controls/ModuleActionButton";
 ```
 
 Render primary or secondary header actions with `<ModuleActionButton />`. It
@@ -902,7 +902,7 @@ lifecycle actions. Icon-only responsive controls are exempt.
 Use the shared Copy From control for transaction action headers:
 
 ```tsx
-import { AppCopyFromDropdown } from "@/app/src/ui/shared/transaction-setup/AppCopyFromDropdown";
+import { AppCopyFromDropdown } from "@/app/src/shared/ui/transaction-setup/AppCopyFromDropdown";
 ```
 
 Render the trigger with `<AppCopyFromDropdown />`; do not create a feature-local
@@ -953,7 +953,7 @@ needed to protect storage or routing, such as a valid generated transaction
 number in automatic-numbering modules.
 
 Every state-changing transaction action must use
-`app/src/ui/shared/app/AppDialog.tsx` for confirmation. This includes Save,
+`app/src/shared/ui/dialogs/AppDialog.tsx` for confirmation. This includes Save,
 Save As Draft, Update, Submit for Approval, Approve, Disapprove, Reject, Post,
 Cancel, Delete, Void, Close, Reopen, Undo Approved, Undo Disapproved, Undo
 Cancelled, and equivalent lifecycle or status-reversal actions. Undo actions
@@ -1108,11 +1108,11 @@ tab panels. Do not show a separate side attachment card when File Attachments
 is one of the standard tabs.
 
 For the File Attachments tab, use
-`app/src/ui/shared/transaction-setup/TransactionFileAttachmentFields.tsx`. It
+`app/src/shared/ui/transaction-setup/TransactionFileAttachmentFields.tsx`. It
 provides the standard full-width upload dropzone, attachment count/list,
 download/remove controls, and empty state. Feature wrappers should only pass the
 local `uploadTitle`, `inputId`, `inputName`, `attachments`, `isReadonly`, and
-`onAttachmentsChange`. Use `formatFileSize` from `app/src/utils/file.util` for
+`onAttachmentsChange`. Use `formatFileSize` from `app/src/shared/utils/file.util` for
 any attachment size display instead of adding local file-size formatting.
 
 Transactions may add more tabs when needed. When rendering tab panels, compose
@@ -1168,7 +1168,7 @@ Give the `AppAdvancedDropdown` menu an extended minimum width with `menuMinWidth
 
 Build transaction Currency options from the shared currency references and configured multi-currency rates. Use the active company's base currency as the default; do not hardcode feature-local lists or assume a particular base currency. Map the catalog records to readable dropdown options and identify the configured default currency in the option details.
 
-Selecting a Currency should resolve its configured Exchange Rate against the active company's base currency. Display and initialize the base currency rate as `1.00`, disable the rate control while a selected rate is loading, and show a field error plus a toast when the rate cannot be loaded. Ignore stale responses when users change the selection quickly. Keep Exchange Rate editable in add and edit modes and make it readonly only in view mode. Use `formatExchangeRateInput` from `app/src/utils/number.util.ts` to normalize manual decimal input consistently across transaction forms.
+Selecting a Currency should resolve its configured Exchange Rate against the active company's base currency. Display and initialize the base currency rate as `1.00`, disable the rate control while a selected rate is loading, and show a field error plus a toast when the rate cannot be loaded. Ignore stale responses when users change the selection quickly. Keep Exchange Rate editable in add and edit modes and make it readonly only in view mode. Use `formatExchangeRateInput` from `app/src/shared/utils/number.util.ts` to normalize manual decimal input consistently across transaction forms.
 
 ## Entries Folder
 
@@ -1257,7 +1257,7 @@ Selecting a Currency should resolve its configured Exchange Rate against the act
   rates and calculated amounts readonly with `ModuleDataEntryReadonlyCell`;
   editing `Amount`, `VAT Type`, or `EWT Code` must recalculate the dependent
   fields immediately through typed hook/data-layer handlers.
-- For transaction modules that have header amounts (e.g. Gross Amount, VAT, EWT/CWT) and NO Data Entry grid, use `TransactionSummaryCards` from `app/src/ui/shared/transaction-setup/TransactionSummaryCards.tsx`. For modules with Data Entry tables, derived tax totals are displayed directly in the Data Entry table summary and footer.
+- For transaction modules that have header amounts (e.g. Gross Amount, VAT, EWT/CWT) and NO Data Entry grid, use `TransactionSummaryCards` from `app/src/shared/ui/transaction-setup/TransactionSummaryCards.tsx`. For modules with Data Entry tables, derived tax totals are displayed directly in the Data Entry table summary and footer.
 - Keep Data Entry tax column labels consistent across transactions:
   `VAT Type`, `VAT Rate`, `VAT Amount`, `EWT Code`, `EWT Rate`, `EWT Amount`,
   `Net Amount`, and, when applicable, `Total Amount Due`. Do not mix `%` and
@@ -1268,12 +1268,12 @@ Selecting a Currency should resolve its configured Exchange Rate against the act
 `<ModuleName>EntrySection.tsx`
 
 - Transaction entries orchestrator.
-- **For modules with dual Detail and Accounting grids** (e.g. Cash Voucher, Disbursement Voucher, Delivery Receipt, Billing Invoice): renders tab headers using the shared `ModuleEntryTabs` component (`app/src/ui/shared/module/module-data-entry/ModuleEntryTabs.tsx`) embedded in the `title` prop of `<ModuleName>DetailEntryTable` and `<ModuleName>AccountingEntryTable`.
+- **For modules with dual Detail and Accounting grids** (e.g. Cash Voucher, Disbursement Voucher, Delivery Receipt, Billing Invoice): renders tab headers using the shared `ModuleEntryTabs` component (`app/src/products/books/ui/editable-entry-tables/ModuleEntryTabs.tsx`) embedded in the `title` prop of `<ModuleName>DetailEntryTable` and `<ModuleName>AccountingEntryTable`.
 - **For modules without Accounting Entries**: renders `<ModuleName>DetailEntryTable` directly using `ModuleDataEntry`.
 
 `<ModuleName>DetailEntryTable.tsx` & `<ModuleName>AccountingEntryTable.tsx`
 
-- Dedicated entry table components built on `ModuleDataEntry` (`app/src/ui/shared/module/module-data-entry/ModuleDataEntry.tsx`):
+- Dedicated entry table components built on `ModuleDataEntry` (`app/src/products/books/ui/editable-entry-tables/ModuleDataEntry.tsx`):
   - `<ModuleName>DetailEntryTable.tsx`: Line items, expense details, and inventory service rows with tax computations and totals.
   - `<ModuleName>AccountingEntryTable.tsx`: Accounting debit/credit distribution grid featuring:
     - **`ChartAccountDropdown`**: Searchable two-column account picker (Code + Title) that synchronizes both fields.
@@ -1283,7 +1283,7 @@ Selecting a Currency should resolve its configured Exchange Rate against the act
 
 ### Shared Data Entry Cell Controls
 
-- Use standard cell renderers directly from `app/src/ui/shared/module/module-data-entry/` instead of creating per-module `EntryCellControls.tsx` duplicate files:
+- Use standard cell renderers directly from `app/src/products/books/ui/editable-entry-tables/` instead of creating per-module `EntryCellControls.tsx` duplicate files:
   - `ModuleDataEntryInputCell`: accessible text, date, and number inputs.
   - `ModuleDataEntryMoneyCell`: formatted tabular money inputs.
   - `ModuleDataEntryDropdownCell`: accessible advanced dropdown select cells.
@@ -1295,10 +1295,10 @@ Selecting a Currency should resolve its configured Exchange Rate against the act
 
 - Declarative column definitions and builders for transaction entry rows.
 - Standardize on `ewtCode` (labeled `EWT Code`) across all detail and accounting grids (remove separate `atcCode` fields).
-- Uses shared Data Entry cell primitives directly from `app/src/ui/shared/module/module-data-entry/` (`ModuleDataEntryInputCell`, `ModuleDataEntryMoneyCell`, `ModuleDataEntryDropdownCell`, `ModuleDataEntryRemarksCell`, `ModuleDataEntryCheckboxCell`, `ModuleDataEntryReadonlyCell`).
+- Uses shared Data Entry cell primitives directly from `app/src/products/books/ui/editable-entry-tables/` (`ModuleDataEntryInputCell`, `ModuleDataEntryMoneyCell`, `ModuleDataEntryDropdownCell`, `ModuleDataEntryRemarksCell`, `ModuleDataEntryCheckboxCell`, `ModuleDataEntryReadonlyCell`).
 - Lookup cells must follow the same advanced-dropdown and permission behavior
   as lookup fields in the transaction header. Use `AppAdvancedDropdown` from
-  `app/src/ui/shared/advanced-dropdown/` for Party Name, Responsibility Center,
+  `app/src/shared/ui/advanced-dropdown/` for Party Name, Responsibility Center,
   Project Name, Terms, and the other maintenance-backed lookups listed under
   Shared transaction field controls. VAT Type and EWT Code must also use
   `AppAdvancedDropdown`; do not render these fields as plain text inputs or
@@ -1317,7 +1317,7 @@ Selecting a Currency should resolve its configured Exchange Rate against the act
   Column Visibility control. Selecting or clearing the Name lookup must update
   or clear its paired Code value in the same state change.
 - Use the shared `ModuleDataEntryCheckboxCell` in
-  `app/src/ui/shared/module/module-data-entry/ModuleDataEntryCheckboxCell.tsx`
+  `app/src/products/books/ui/editable-entry-tables/ModuleDataEntryCheckboxCell.tsx`
   for boolean Data Entry cells. Use it for the `VATable` and `VATInc` columns
   instead of creating feature-local checkbox markup.
 - Every Data Entry column whose canonical label is `Remarks` must use the
@@ -1371,11 +1371,11 @@ Selecting a Currency should resolve its configured Exchange Rate against the act
   conversion between grid events and row update payloads.
 - Defaults, record mapping, total calculation, and validation belong in `data`,
   `hooks`, or `validations`.
-- Shared helpers used by unrelated modules belong in `app/src/utils/`.
+- Shared helpers used by unrelated modules belong in `app/src/shared/utils/`.
 
 ### Shared Transaction Tax Architecture (`TaxData.ts`)
 
-- Universal VAT and EWT calculations and lookup option builders live in `app/src/data/shared/tax/TaxData.ts`.
+- Universal VAT and EWT calculations and lookup option builders live in `app/src/shared/data/tax/TaxData.ts`.
 - Functions include: `calculateTaxAmounts`, `getVatRateFromCode`, `getVatPercentFromRate`, `getEwtPercentFromCode`, `normalizeVatDropdownValue`, `createVatOptions`, and `createEwtOptions`.
 - Modules re-export or delegate to `TaxData.ts` instead of duplicating tax calculation formulas.
 
@@ -1385,7 +1385,7 @@ For transaction modules that support spreadsheet import (e.g. Cash Voucher, Disb
 - `<ModuleName>EntryImportPage.tsx`: Fullscreen spreadsheet staging editor and exporter (Excel/PDF).
 - `<ModuleName>EntryImportUploadDialog.tsx`: Modal for drag-and-drop file upload (`.xlsx`, `.csv`, `.tsv`, `.txt`) or pasting copied table cells.
 - `<ModuleName>EntryImportReviewDialog.tsx`: Pre-save review modal verifying debit/credit balances before committing imported entries back to the voucher form.
-- **Shared Spreadsheet Service**: `app/src/services/shared/accounting/AccountingGridSpreadsheetService.ts` handles CSV parsing, TSV formatting, XLSX XML unzipping, canvas text measurement, and binary file downloads. Feature-specific import services stay thin (~200 lines) and focus on voucher row-to-model mapping.
+- **Shared Spreadsheet Service**: `app/src/products/books/services/accounting/AccountingGridSpreadsheetService.ts` handles CSV parsing, TSV formatting, XLSX XML unzipping, canvas text measurement, and binary file downloads. Feature-specific import services stay thin (~200 lines) and focus on voucher row-to-model mapping.
 
 ## Overview Folder
 
@@ -1483,10 +1483,10 @@ Cancelled       # tone="slate", getModuleStatusMetricIcon -> Ban
 ```
 
 For standard lifecycle status metrics, use the shared helpers from
-`app/src/ui/shared/module/ModuleStatusBadge.tsx`:
+`app/src/shared/ui/modules/feedback/ModuleStatusBadge.tsx`:
 
 ```tsx
-import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@/app/src/ui/shared/module/ModuleStatusBadge";
+import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@/app/src/shared/ui/modules/feedback/ModuleStatusBadge";
 ```
 
 `getModuleStatusMetricIcon(status)` supplies the default lifecycle icon, and
@@ -1530,7 +1530,7 @@ module-specific placeholder based on canonical table labels, following
 `Search by [TransactionType] No., Party Name, Account Title, or Remarks` when those
 fields apply. Search matching must be case-insensitive and whitespace-tolerant:
 normalize both the entered query and the combined searchable record text with
-`normalizeLowercaseWhitespace` from `app/src/utils/string.util.ts` before
+`normalizeLowercaseWhitespace` from `app/src/shared/utils/string.util.ts` before
 calling `includes`. Do not implement feature-local trim/lowercase variants.
 
 Every transaction overview table should include these default utility buttons:
@@ -1659,7 +1659,7 @@ transaction number and formatted Total Amount unless a documented business
 exception requires another value to be emphasized.
 
 Use `TransactionOverviewColumnWidths` from
-`app/src/constants/shared/module/TransactionOverviewConstants.ts` for standard
+`app/src/shared/constants/module/TransactionOverviewConstants.ts` for standard
 transaction overview columns and pass `useColumnSizing` to `ModuleTable`.
 Allocate width by content priority rather than dividing the table equally:
 `Party Name`, account-title, and Remarks columns receive the most room; amount,
@@ -1706,12 +1706,12 @@ has an empty value, render an empty string (`""`). Do not display `-` as the
 default empty placeholder.
 
 Format balances, totals, and other symbol-free two-decimal amounts with
-`formatAmount` from `@/app/src/utils/currency.util`. Use `formatCurrency` from
+`formatAmount` from `@/app/src/shared/utils/currency.util`. Use `formatCurrency` from
 the same utility when the currency symbol is part of the display. Do not add
 feature-local amount, balance, or currency formatter functions.
 
 For status cells, use the shared `ModuleStatusBadge` from
-`app/src/ui/shared/module/ModuleStatusBadge.tsx`, matching the
+`app/src/shared/ui/modules/feedback/ModuleStatusBadge.tsx`, matching the
 `terms-maintenance` list badge style. Do not create feature-local status badge
 color maps unless the transaction has a documented, approved status palette
 exception.
@@ -1773,7 +1773,7 @@ columns.
 `<ModuleName>ReportPreview.tsx`
 
 - On-screen report preview drawer or modal.
-- Uses shared report primitives from `app/src/ui/shared/reports` when possible.
+- Uses shared report primitives from `app/src/shared/ui/reports` when possible.
 - Receives prepared values and `onGeneratePdf`.
 
 `<ModuleName>Pdf.ts`
@@ -1869,22 +1869,22 @@ Key rules:
 ## Shared UI To Reuse
 
 - Entry grid shell:
-  `app/src/ui/shared/module/module-data-entry/ModuleDataEntry.tsx`.
+  `app/src/products/books/ui/editable-entry-tables/ModuleDataEntry.tsx`.
 - Entry Remarks cell:
-  `app/src/ui/shared/module/module-data-entry/ModuleDataEntryRemarksCell.tsx`.
+  `app/src/products/books/ui/editable-entry-tables/ModuleDataEntryRemarksCell.tsx`.
 - Entry boolean checkbox cell:
-  `app/src/ui/shared/module/module-data-entry/ModuleDataEntryCheckboxCell.tsx`.
-- Reports: `app/src/ui/shared/reports/*`.
-- Reusable inputs: `app/src/ui/shared/transaction-setup/*`,
+  `app/src/products/books/ui/editable-entry-tables/ModuleDataEntryCheckboxCell.tsx`.
+- Reports: `app/src/shared/ui/reports/*`.
+- Reusable inputs: `app/src/shared/ui/transaction-setup/*`,
   `advanced-dropdown`, `tag-input`, `media`, and shared money/date controls.
 - Transaction file attachments:
-  `app/src/ui/shared/transaction-setup/TransactionFileAttachmentFields.tsx`.
+  `app/src/shared/ui/transaction-setup/TransactionFileAttachmentFields.tsx`.
 - Currency/exchange rate fields: separate `TransactionField` controls per module
-  (`app/src/ui/shared/app/CurrencyExchangeRateRow.tsx` is deprecated).
-- Utilities: strictly use `app/src/utils/` for shared pure utilities.
-- Use `formatDate` from `app/src/utils/date.util.ts` for transaction dates,
+  (`app/src/shared/ui/money/CurrencyExchangeRateRow.tsx` is deprecated).
+- Utilities: strictly use `app/src/shared/utils/` for shared pure utilities.
+- Use `formatDate` from `app/src/shared/utils/date.util.ts` for transaction dates,
   document dates, and audit dates (`createdAt`, `updatedAt`, `dateCreated`, `dateModified`),
-  and `formatPartOfTotalPercentage` from `app/src/utils/percentage.util.ts` for
+  and `formatPartOfTotalPercentage` from `app/src/shared/utils/percentage.util.ts` for
   status-count summaries. Do not create feature-local or component-level date
   wrappers (such as `formatAuditDate`, `formatDateLabel`, or custom `Intl` functions)
   that only repeat or wrap `formatDate`.
@@ -1893,15 +1893,15 @@ Key rules:
 - Utility inventory: read [FRONTEND_UTILITY.md](FRONTEND_UTILITY.md) before
   creating a helper with a purpose that may already exist.
 - Module interaction patterns: read
-  [ModuleInteractionSafetyPatterns.md](app/src/agents/modules/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
+  [ModuleInteractionSafetyPatterns.md](app/src/products/books/agents/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
   for shared action locking, request deduplication, optimistic updates, dirty
   checking, and draft autosaving patterns.
 
 ## Module Interaction Safety Patterns
 
 Refer to
-[ModuleInteractionSafetyPatterns.md](app/src/agents/modules/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
-in `app/src/agents/modules/deduplication & optimistic/` for patterns when
+[ModuleInteractionSafetyPatterns.md](app/src/products/books/agents/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
+in `app/src/products/books/agents/deduplication & optimistic/` for patterns when
 adding or refactoring transactional modules with user-triggered actions:
 
 - **Request Deduplication**: Global deduplication of identical in-flight API
@@ -1909,7 +1909,7 @@ adding or refactoring transactional modules with user-triggered actions:
   keys match method, URL, params, body, and FormData field names/files so fast
   clicks and repeated triggers do not duplicate network fetches.
 - **Submit Lock**: Use `acquireModuleActionLock` from
-  `app/src/hooks/shared/module/ModuleActionLock.ts` for actions like Save,
+  `app/src/shared/hooks/module/ModuleActionLock.ts` for actions like Save,
   Submit, Approve, Delete, Close, and Post. Acquire the lock before validation
   or saving, release it on validation or save errors, and allow lock TTL to
   expire on successful navigation to prevent double submissions.
@@ -1936,7 +1936,7 @@ while maintaining those files, but they are not the target shape for new
 transactional work:
 
 ```txt
-app/src/ui/modules/<domain>/<feature>/
+app/src/products/books/ui/<domain>/<feature>/
   <ModuleName>ListPage.tsx
   <ModuleName>FormPage.tsx
   <ModuleName>ActionPage.tsx
@@ -1958,7 +1958,7 @@ Do not rename an old module opportunistically during an unrelated fix.
 
 ## Common Change Paths
 
-- Add a transaction route: create a thin `page.tsx` under `app/(modules)/...`,
+- Add a transaction route: create a thin `page.tsx` under `app/books/...`,
   then put real UI in `app/src/ui/...`.
 - Add a transaction overview: create `overview/<ModuleName>OverviewPage.tsx`
   and build table behavior in `use<ModuleName>OverviewPage`.
@@ -1981,7 +1981,7 @@ Do not rename an old module opportunistically during an unrelated fix.
 - Add report preview or PDF: use `reports/<ModuleName>ReportPreview.tsx` and
   `reports/<ModuleName>Pdf.ts`.
 - Add shared formatting or normalization: put a focused pure helper under
-  `app/src/utils/*.util.ts` only after checking
+  `app/src/shared/utils/*.util.ts` only after checking
   [FRONTEND_UTILITY.md](FRONTEND_UTILITY.md) and confirming no existing utility
   has the same purpose.
 - Change navigation: update route constants, module catalog data, sidebar
@@ -2010,10 +2010,10 @@ Docs-only changes do not require lint or build.
 - Treat this file as transaction-specific guidance, not a replacement for the
   general `FRONTEND_MAP.md`.
 - Read [FRONTEND_UTILITY.md](FRONTEND_UTILITY.md) before adding helper
-  functions; import existing utilities from `app/src/utils/` to avoid redundant
+  functions; import existing utilities from `app/src/shared/utils/` to avoid redundant
   helpers.
 - Read
-  [ModuleInteractionSafetyPatterns.md](app/src/agents/modules/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
+  [ModuleInteractionSafetyPatterns.md](app/src/products/books/agents/deduplication%20&%20optimistic/ModuleInteractionSafetyPatterns.md)
   for shared module action locking, request deduplication, optimistic updates,
   dirty checking, and draft autosaving patterns.
 - Prefer the current transaction structure for new transaction work.

@@ -15,7 +15,7 @@ import type {
   UseMutationResult
 } from '@tanstack/react-query';
 
-import { OrvalApiClient } from '../../../services/shared/api/OrvalApiClient';
+import { OrvalApiClient } from '../../../shared/services/api/OrvalApiClient';
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];

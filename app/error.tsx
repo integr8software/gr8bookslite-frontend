@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatedErrorPage } from "@/app/src/ui/shared/app/AnimatedErrorPage";
+import { AnimatedErrorPage } from "@/app/src/shared/ui/feedback/AnimatedErrorPage";
 import { useEffect } from "react";
 
 export default function Error({

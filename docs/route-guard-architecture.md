@@ -159,12 +159,12 @@ Request /onboarding
 ## Implementation Files
 
 - `proxy.ts`
-- `app/src/services/auth/AuthProxyGuard.ts`
-- `app/src/services/auth/AuthRouteState.ts`
-- `app/src/hooks/shared/main-layout/useMainLayout.ts`
-- `app/src/ui/shared/main-layout/MainLayout.tsx`
-- `app/src/ui/onboarding/OnboardingRouteGuard.tsx`
-- `app/onboarding/page.tsx`
+- `app/src/platform/auth/services/AuthProxyGuard.ts`
+- `app/src/platform/auth/services/AuthRouteState.ts`
+- `app/src/platform/app-shell/hooks/useMainLayout.ts`
+- `app/src/platform/app-shell/ui/AppShell.tsx`
+- `app/src/platform/onboarding/ui/OnboardingRouteGuard.tsx`
+- `app/(platform)/onboarding/page.tsx`
 
 ## Design Rule
 

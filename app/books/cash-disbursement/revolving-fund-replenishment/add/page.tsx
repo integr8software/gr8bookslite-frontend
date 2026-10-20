@@ -1,0 +1,15 @@
+import type { Metadata } from "next";
+import { AppName } from "@/app/src/shared/constants/app/AppConstants";
+import { RevolvingFundReplenishmentActionModes } from "@/app/src/products/books/constants/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
+import { RevolvingFundReplenishmentActionPage } from "@/app/src/products/books/ui/cash-disbursement/revolving-fund-replenishment/action/RevolvingFundReplenishmentActionPage";
+
+const PageTitle = "Add Revolving Fund Replenishment";
+
+export const metadata: Metadata = {
+  title: `${PageTitle} | ${AppName}`,
+  description: `${PageTitle} page for ${AppName}.`,
+};
+
+export default function CashDisbursementRevolvingFundReplenishmentAddPage() {
+  return <RevolvingFundReplenishmentActionPage mode={RevolvingFundReplenishmentActionModes.Add} />;
+}

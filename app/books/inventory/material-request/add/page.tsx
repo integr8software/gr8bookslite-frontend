@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { MaterialRequestActionPage } from "@/app/src/products/books/ui/inventory/material-request/action/MaterialRequestActionPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { MaterialRequestActionPage } from "@gr8books/books/ui/inventory/material-request/action/MaterialRequestActionPage";
 
 const PageTitle = "Add Material Request";
 

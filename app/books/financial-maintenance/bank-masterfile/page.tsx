@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { BankMasterfileListPage } from "@/app/src/products/books/ui/financial-maintenance/bank-masterfile/BankMasterfileListPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { BankMasterfileListPage } from "@gr8books/books/ui/financial-maintenance/bank-masterfile/BankMasterfileListPage";
 
 const PageTitle = "Bank Masterfile";
 

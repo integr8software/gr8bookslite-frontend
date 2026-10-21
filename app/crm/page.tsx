@@ -1,4 +1,4 @@
-import { CrmHomePage } from "@/app/src/products/crm/ui/CrmHomePage";
+import { CrmHomePage } from "@gr8books/crm/ui/CrmHomePage";
 
 export default function Page() {
   return <CrmHomePage />;

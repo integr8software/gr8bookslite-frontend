@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { CountSheetOverviewPage } from "@/app/src/products/books/ui/cash-disbursement/count-sheet/overview/CountSheetOverviewPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { CountSheetOverviewPage } from "@gr8books/books/ui/cash-disbursement/count-sheet/overview/CountSheetOverviewPage";
 
 const PageTitle = "Count Sheet";
 

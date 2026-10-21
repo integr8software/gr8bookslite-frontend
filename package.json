@@ -2,8 +2,10 @@
   "name": "gr8booksneo-frontend",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@11.25.0",
   "scripts": {
-    "dev": "next dev --port 3001",
+    "dev": "next dev --port 3001 --webpack",
+    "dev:turbo": "next dev --port 3001",
     "randel": "next dev --port 3001 --webpack",
     "build": "next build",
     "start": "next start --port 3001",
@@ -40,7 +42,13 @@
     "react-payment-inputs": "^1.2.0",
     "recharts": "^3.8.1",
     "zod": "^4.4.3",
-    "zustand": "^5.0.13"
+    "zustand": "^5.0.13",
+    "@gr8books/books": "workspace:*",
+    "@gr8books/crm": "workspace:*",
+    "@gr8books/payroll": "workspace:*",
+    "@gr8books/platform": "workspace:*",
+    "@gr8books/public-site": "workspace:*",
+    "@gr8books/shared": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -52,6 +60,7 @@
     "orval": "^8.15.0",
     "prettier": "^3.9.5",
     "tailwindcss": "^4",
+    "turbo": "^2.11.9",
     "typescript": "^5"
   }
 }

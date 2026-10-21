@@ -1,8 +1,8 @@
 "use client";
 
 import { Suspense } from "react";
-import { OnboardingDraftLoadingScreen } from "@/app/src/platform/onboarding/ui/OnboardingDraftLoadingScreen";
-import { useGoogleAuthSessionRedirect } from "@/app/src/platform/auth/hooks/useGoogleAuthSessionRedirect";
+import { OnboardingDraftLoadingScreen } from "@gr8books/platform/ui/onboarding/OnboardingDraftLoadingScreen";
+import { useGoogleAuthSessionRedirect } from "@gr8books/platform/hooks/auth/useGoogleAuthSessionRedirect";
 
 export default function GoogleAuthCallbackPage() {
 	return (

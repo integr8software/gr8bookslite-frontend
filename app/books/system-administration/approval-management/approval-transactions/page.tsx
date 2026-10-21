@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { ApprovalTransactions } from "@/app/src/products/books/ui/approval-management/approval-transactions/ApprovalTransactions";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { ApprovalTransactions } from "@gr8books/books/ui/approval-management/approval-transactions/ApprovalTransactions";
 
 const PageTitle = "Approval Transactions";
 

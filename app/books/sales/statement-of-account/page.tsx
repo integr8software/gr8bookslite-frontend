@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { StatementOfAccountMain } from "@/app/src/products/books/ui/sales/statement-of-account/Main";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { StatementOfAccountMain } from "@gr8books/books/ui/sales/statement-of-account/Main";
 
 const PageTitle = "Statement Of Account";
 

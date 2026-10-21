@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { CashSalesInvoiceAction } from "@/app/src/products/books/ui/sales/cash-sales-invoice/Action";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { CashSalesInvoiceAction } from "@gr8books/books/ui/sales/cash-sales-invoice/Action";
 
 const PageTitle = "Edit Cash Sales Invoice";
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { SalesOrderOverviewPage } from "@/app/src/products/books/ui/sales/sales-order/overview/SalesOrderOverviewPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { SalesOrderOverviewPage } from "@gr8books/books/ui/sales/sales-order/overview/SalesOrderOverviewPage";
 
 const PageTitle = "Sales Order";
 

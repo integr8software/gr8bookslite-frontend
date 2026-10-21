@@ -1,5 +1,5 @@
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { AccountsPayableVoucherFormPage } from "@/app/src/products/books/ui/accounts-payable/accounts-payable-voucher/form/AccountsPayableVoucherFormPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { AccountsPayableVoucherFormPage } from "@gr8books/books/ui/accounts-payable/accounts-payable-voucher/form/AccountsPayableVoucherFormPage";
 import type { Metadata } from "next";
 
 const PageTitle = "Add Accounts Payable Voucher";

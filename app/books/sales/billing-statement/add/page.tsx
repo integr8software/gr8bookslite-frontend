@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { BillingStatementActionPage } from "@/app/src/products/books/ui/sales/billing-statement/form/BillingStatementActionPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { BillingStatementActionPage } from "@gr8books/books/ui/sales/billing-statement/form/BillingStatementActionPage";
 
 const PageTitle = "Add Billing Statement";
 

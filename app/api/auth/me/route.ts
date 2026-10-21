@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { FetchBackend } from "@/app/src/platform/auth/services/AuthBackendServer";
-import type { AuthProfile } from "@/app/src/platform/auth/types/AuthTypes";
+import { FetchBackend } from "@gr8books/platform/services/auth/AuthBackendServer";
+import type { AuthProfile } from "@gr8books/platform/types/auth/AuthTypes";
 
 export async function GET() {
   const response = await FetchBackend("/auth/me", {

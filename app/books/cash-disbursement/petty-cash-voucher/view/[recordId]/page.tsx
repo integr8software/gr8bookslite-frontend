@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { PettyCashVoucherFormModes } from "@/app/src/products/books/constants/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
-import { PettyCashVoucherActionPage } from "@/app/src/products/books/ui/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherActionPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { PettyCashVoucherFormModes } from "@gr8books/books/constants/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
+import { PettyCashVoucherActionPage } from "@gr8books/books/ui/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherActionPage";
 
 const PageTitle = "View Petty Cash Voucher";
 

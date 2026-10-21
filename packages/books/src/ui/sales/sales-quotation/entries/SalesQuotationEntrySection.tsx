@@ -1,0 +1,228 @@
+import { useCallback, useMemo, useState } from "react";
+import {
+  createSalesQuotationId,
+  emptySalesQuotationItem,
+  formatSalesQuotationCurrency,
+  getSalesQuotationTotals,
+  recalculateSalesQuotationItem,
+} from "@gr8books/books/data/sales/sales-quotation/SalesQuotationData";
+import type { SalesQuotationItem } from "@gr8books/books/types/sales/sales-quotation/SalesQuotationTypes";
+import type { ItemRecord } from "@gr8books/books/types/item-management/items/ItemManagementTypes";
+import type { Discount } from "@gr8books/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
+import {
+  ModuleDataEntry,
+  type ModuleDataEntryClearAction,
+  type ModuleDataEntryColumn,
+  type ModuleDataEntryColumnOption,
+} from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntry";
+import { createSalesQuotationLineColumns } from "@gr8books/books/ui/sales/sales-quotation/entries/SalesQuotationLineColumns";
+
+type SalesQuotationEntrySectionProps = {
+  error?: string;
+  isReadonly: boolean;
+  itemOptions: ItemRecord[];
+  discountOptions: Discount[];
+  rows: SalesQuotationItem[];
+  onRowsChange: (rows: SalesQuotationItem[]) => void;
+};
+
+const DefaultVisibleSalesQuotationColumnIds = [
+  "itemCode",
+  "itemName",
+  "quantity",
+  "itemPrice",
+  "discountMaintenanceId",
+  "discountValueType",
+  "discountPercent",
+  "discountAmount",
+  "vatable",
+  "vatAmount",
+  "ewtRate",
+  "ewtAmount",
+  "netOfVatAmount",
+  "netAmount",
+  "vatInclusive",
+];
+
+export function SalesQuotationEntrySection({
+  error,
+  isReadonly,
+  itemOptions,
+  discountOptions,
+  onRowsChange,
+  rows,
+}: SalesQuotationEntrySectionProps) {
+  const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(DefaultVisibleSalesQuotationColumnIds);
+  const updateEntry = useCallback(
+    (rowId: string, updates: Partial<SalesQuotationItem>) => {
+      onRowsChange(rows.map((row) => (row.id === rowId ? recalculateSalesQuotationItem({ ...row, ...updates }) : row)));
+    },
+    [onRowsChange, rows],
+  );
+  const totals = useMemo(() => getSalesQuotationTotals({ items: rows }), [rows]);
+  const columns = useMemo<ModuleDataEntryColumn<SalesQuotationItem>[]>(
+    () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions),
+    [discountOptions, isReadonly, itemOptions, updateEntry],
+  );
+  const visibleColumns = useMemo(() => columns.filter((column) => visibleColumnIds.includes(column.id)), [columns, visibleColumnIds]);
+  const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
+    () =>
+      columns.map((column) => ({
+        id: column.id,
+        isHideable: !["itemCode", "itemName", "quantity"].includes(column.id),
+        isVisible: visibleColumnIds.includes(column.id),
+        label: column.header,
+        width: column.width,
+        widthMode: column.widthMode,
+      })),
+    [columns, visibleColumnIds],
+  );
+
+  function addRows(count: number) {
+    onRowsChange([...rows, ...Array.from({ length: count }, createBlankSalesQuotationItem)]);
+  }
+
+  function clearRows(action: ModuleDataEntryClearAction) {
+    if (action === "all") {
+      onRowsChange([createBlankSalesQuotationItem()]);
+      return;
+    }
+
+    const nextRows = rows.filter((row) => !shouldClearEntry(row, action));
+    onRowsChange(nextRows.length > 0 ? nextRows : [createBlankSalesQuotationItem()]);
+  }
+
+  function duplicateRow(rowId: string) {
+    const rowIndex = rows.findIndex((row) => row.id === rowId);
+    const row = rows[rowIndex];
+
+    if (!row) return;
+
+    const nextRows = [...rows];
+    nextRows.splice(rowIndex + 1, 0, {
+      ...row,
+      id: createSalesQuotationId("item"),
+    });
+    onRowsChange(nextRows);
+  }
+
+  function insertRow(rowId: string, position: "above" | "below") {
+    const rowIndex = rows.findIndex((row) => row.id === rowId);
+
+    if (rowIndex < 0) return;
+
+    const nextRows = [...rows];
+    nextRows.splice(position === "above" ? rowIndex : rowIndex + 1, 0, createBlankSalesQuotationItem());
+    onRowsChange(nextRows);
+  }
+
+  function moveRow(fromRowId: string, toRowId: string) {
+    const fromIndex = rows.findIndex((row) => row.id === fromRowId);
+    const toIndex = rows.findIndex((row) => row.id === toRowId);
+
+    if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return;
+
+    const nextRows = [...rows];
+    const [movedRow] = nextRows.splice(fromIndex, 1);
+
+    if (!movedRow) return;
+
+    nextRows.splice(toIndex, 0, movedRow);
+    onRowsChange(nextRows);
+  }
+
+  function removeRow(rowId: string) {
+    const nextRows = rows.filter((row) => row.id !== rowId);
+    onRowsChange(nextRows.length > 0 ? nextRows : [createBlankSalesQuotationItem()]);
+  }
+
+  return (
+    <div className="sales-quotation-entry">
+      <ModuleDataEntry
+        columns={visibleColumns}
+        columnOptions={columnOptions}
+        description=""
+        emptyRowLabel="row"
+        error={error}
+        exportOptions={[
+          { id: "csv", label: "CSV", onSelect: () => undefined },
+          { id: "excel", label: "Excel", onSelect: () => undefined },
+          { id: "pdf", label: "PDF", onSelect: () => undefined },
+        ]}
+        isDraggable
+        isReadonly={isReadonly}
+        rows={rows}
+        summaryCells={{
+          grossAmount: formatSummaryAmount(totals.grossAmount),
+          vatAmount: formatSummaryAmount(totals.vatAmount),
+          ewtAmount: formatSummaryAmount(totals.ewtAmount),
+          discountAmount: formatSummaryAmount(totals.discountAmount),
+          netOfVatAmount: formatSummaryAmount(totals.netOfVatAmount),
+          netAmount: formatSummaryAmount(totals.netAmount),
+        }}
+        summaryRowHeader="Totals"
+        title="Items"
+        onAddRows={addRows}
+        onAutoColumnWidth={() => undefined}
+        onClearRows={clearRows}
+        onDuplicateRow={duplicateRow}
+        onFitColumnWidth={() => undefined}
+        onImport={() => undefined}
+        onInsertRow={insertRow}
+        onMoveRow={moveRow}
+        onRemoveRow={removeRow}
+        onResetColumns={() => setVisibleColumnIds(DefaultVisibleSalesQuotationColumnIds)}
+        onToggleColumnVisibility={(columnId, isVisible) =>
+          setVisibleColumnIds((current) => {
+            return isVisible ? (current.includes(columnId) ? current : [...current, columnId]) : current.filter((id) => id !== columnId);
+          })
+        }
+        onUpdateColumnHeader={() => undefined}
+        onUpdateColumnWidth={() => undefined}
+      />
+    </div>
+  );
+}
+
+function formatSummaryAmount(amount: number) {
+  return amount === 0 ? "" : formatSalesQuotationCurrency(amount);
+}
+
+function createBlankSalesQuotationItem(): SalesQuotationItem {
+  return {
+    ...emptySalesQuotationItem,
+    id: createSalesQuotationId("item"),
+  };
+}
+
+function shouldClearEntry(entry: SalesQuotationItem, action: Exclude<ModuleDataEntryClearAction, "all">) {
+  const hasData = salesQuotationEntryHasData(entry);
+
+  if (action === "with-data") {
+    return hasData;
+  }
+
+  if (action === "incomplete") {
+    return hasData && !salesQuotationEntryIsComplete(entry);
+  }
+
+  return !hasData;
+}
+
+function salesQuotationEntryHasData(entry: SalesQuotationItem) {
+  return Boolean(
+    entry.itemCode.trim() ||
+    entry.barcode.trim() ||
+    entry.itemName.trim() ||
+    entry.itemCategory.trim() ||
+    entry.responsibilityCenter.trim() ||
+    Number(entry.quantity) ||
+    Number(entry.itemPrice),
+  );
+}
+
+function salesQuotationEntryIsComplete(entry: SalesQuotationItem) {
+  return Boolean(
+    entry.itemCode.trim() && entry.itemName.trim() && entry.uom.trim() && Number(entry.quantity) > 0 && Number(entry.itemPrice) >= 0,
+  );
+}

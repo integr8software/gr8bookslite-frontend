@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { RevolvingFundActionModes } from "@/app/src/products/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
-import { RevolvingFundActionPage } from "@/app/src/products/books/ui/cash-disbursement/revolving-fund/action/RevolvingFundActionPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { RevolvingFundActionModes } from "@gr8books/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
+import { RevolvingFundActionPage } from "@gr8books/books/ui/cash-disbursement/revolving-fund/action/RevolvingFundActionPage";
 
 const PageTitle = "View Revolving Fund";
 

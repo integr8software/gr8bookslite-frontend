@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { LogOut } from "lucide-react";
-import { LogoutButton } from "@/app/src/platform/auth/ui/LogoutButton";
-import { OnboardingFlow } from "@/app/src/platform/onboarding/ui/OnboardingFlow";
-import { OnboardingRouteGuard } from "@/app/src/platform/onboarding/ui/OnboardingRouteGuard";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { LogoText } from "@/app/src/shared/ui/branding/LogoText";
+import { LogoutButton } from "@gr8books/platform/ui/auth/LogoutButton";
+import { OnboardingFlow } from "@gr8books/platform/ui/onboarding/OnboardingFlow";
+import { OnboardingRouteGuard } from "@gr8books/platform/ui/onboarding/OnboardingRouteGuard";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { LogoText } from "@gr8books/shared/ui/branding/LogoText";
 
 export const metadata: Metadata = {
 	title: `Onboarding | ${AppName}`,

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { BuildBackendApiUrl, CreateBackendHeaders } from "@/app/src/platform/auth/services/AuthBackendServer";
+import { BuildBackendApiUrl, CreateBackendHeaders } from "@gr8books/platform/services/auth/AuthBackendServer";
 
 type BackendProxyContext = {
   params: Promise<{

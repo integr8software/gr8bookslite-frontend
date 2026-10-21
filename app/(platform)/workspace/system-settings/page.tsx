@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { ModulePreviewPages } from "@/app/src/products/books/data/navigation/ModulePreviewData";
-import { ModulePreviewPage } from "@/app/src/shared/ui/modules/screen-elements/ModulePreviewPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { ModulePreviewPages } from "@gr8books/books/data/navigation/ModulePreviewData";
+import { ModulePreviewPage } from "@gr8books/shared/ui/modules/screen-elements/ModulePreviewPage";
 
 export const metadata: Metadata = {
 	title: `System Settings | ${AppName}`,

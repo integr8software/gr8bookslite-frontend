@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { DebitMemoListPage } from "@/app/src/products/books/ui/general-journal/debit-memo/overview/DebitMemoListPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { DebitMemoListPage } from "@gr8books/books/ui/general-journal/debit-memo/overview/DebitMemoListPage";
 
 const PageTitle = "Debit Memo";
 

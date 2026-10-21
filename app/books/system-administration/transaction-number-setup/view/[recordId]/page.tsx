@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { TransactionNumberSetupHref } from "@/app/src/products/books/constants/system-administration/transaction-number-setup/TransactionNumberSetupConstants";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { TransactionNumberSetupHref } from "@gr8books/books/constants/system-administration/transaction-number-setup/TransactionNumberSetupConstants";
 
 const PageTitle = "View Transaction Number Setup";
 

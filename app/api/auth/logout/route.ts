@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { FetchBackend } from "@/app/src/platform/auth/services/AuthBackendServer";
-import { ClearAuthAccessTokenCookie } from "@/app/src/platform/auth/services/AuthCookieServer";
+import { FetchBackend } from "@gr8books/platform/services/auth/AuthBackendServer";
+import { ClearAuthAccessTokenCookie } from "@gr8books/platform/services/auth/AuthCookieServer";
 
 export async function POST() {
   await FetchBackend("/auth/logout", {

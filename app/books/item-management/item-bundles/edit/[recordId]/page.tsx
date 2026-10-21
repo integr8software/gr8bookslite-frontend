@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { ItemBundlesFormPage } from "@/app/src/products/books/ui/item-management/item-bundles/ItemBundlesFormPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { ItemBundlesFormPage } from "@gr8books/books/ui/item-management/item-bundles/ItemBundlesFormPage";
 
 const PageTitle = "Edit Item Bundles";
 

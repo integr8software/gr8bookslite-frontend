@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { MailMaintenanceMain } from "@/app/src/products/books/ui/system-administration/mail-maintenance/Main";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { MailMaintenanceMain } from "@gr8books/books/ui/system-administration/mail-maintenance/Main";
 
 const PageTitle = "Mail Maintenance";
 

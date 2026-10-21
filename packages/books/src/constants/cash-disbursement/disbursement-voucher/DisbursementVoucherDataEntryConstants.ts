@@ -1,0 +1,200 @@
+import type {
+  DisbursementAccountingGridColumnId,
+  DisbursementEntryColumnId,
+  ExpenseEntryColumnId,
+} from "@gr8books/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryTypes";
+export const DisbursementVoucherLineEntriesField = "lineEntries";
+
+export const DisbursementAccountingAccountNameColumnId: DisbursementAccountingGridColumnId = "accountName";
+export const DisbursementAccountingDebitColumnId: DisbursementAccountingGridColumnId = "debit";
+export const DisbursementAccountingCreditColumnId: DisbursementAccountingGridColumnId = "credit";
+export const DisbursementAccountingAmountColumnIds = new Set<DisbursementAccountingGridColumnId>([
+  DisbursementAccountingDebitColumnId,
+  DisbursementAccountingCreditColumnId,
+]);
+
+export const DefaultExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [
+  "partyCode",
+  "partyName",
+  "disbursementType",
+  "amount",
+  "vatCode",
+  "vatPercent",
+  "vatAmount",
+  "netAmount",
+  "ewtCode",
+  "ewtPercent",
+  "ewtAmount",
+  "disburseAmount",
+  "responsibilityCenterCode",
+  "responsibilityCenter",
+  "checkNo",
+  "checkStatus",
+  "particulars",
+  "refId",
+  "checkDate",
+];
+
+export const DefaultVisibleExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [
+  ...DefaultExpenseEntryColumnOrder.filter(
+    (columnId) =>
+      columnId !== "checkDate" &&
+      columnId !== "partyCode" &&
+      columnId !== "vatPercent" &&
+      columnId !== "ewtPercent" &&
+      columnId !== "responsibilityCenterCode" &&
+      columnId !== "responsibilityCenter",
+  ),
+];
+
+export const ProtectedExpenseEntryColumnIds = new Set<ExpenseEntryColumnId>(["disbursementType", "amount"]);
+
+export const DisbursementAccountingGridTaxRateOptions = ["0%", "1%", "2%", "5%", "12%"];
+
+export const DefaultDisbursementAccountingGridColumnOrder: DisbursementAccountingGridColumnId[] = [
+  "accountCode",
+  DisbursementAccountingAccountNameColumnId,
+  "particulars",
+  "taxRate",
+  DisbursementAccountingDebitColumnId,
+  DisbursementAccountingCreditColumnId,
+];
+
+export const ProtectedDisbursementAccountingGridColumnIds = new Set<DisbursementAccountingGridColumnId>([
+  "accountCode",
+  DisbursementAccountingAccountNameColumnId,
+  DisbursementAccountingDebitColumnId,
+  DisbursementAccountingCreditColumnId,
+]);
+
+export const DefaultDisbursementAccountingGridColumnLabels: Record<DisbursementAccountingGridColumnId, string> = {
+  accountCode: "Account Code",
+  accountName: "Account Name",
+  credit: "Credit",
+  debit: "Debit",
+  particulars: "Particulars",
+  taxRate: "Tax Rate",
+};
+
+export const DefaultDisbursementAccountingGridColumnWidths: Record<DisbursementAccountingGridColumnId, number> = {
+  accountCode: 160,
+  accountName: 210,
+  credit: 140,
+  debit: 140,
+  particulars: 260,
+  taxRate: 125,
+};
+
+export const ExpenseEntryColumnLabels: Record<ExpenseEntryColumnId, string> = {
+  disbursementType: "Disbursement Type",
+  amount: "Gross Amount",
+  checkDate: "Check Date",
+  checkNo: "Check No.",
+  checkStatus: "Check Status",
+  netAmount: "Net of VAT",
+  vatCode: "VAT Type",
+  vatPercent: "VAT %",
+  vatAmount: "VAT Amount",
+  ewtCode: "EWT Code",
+  ewtPercent: "EWT %",
+  ewtAmount: "EWT Amount",
+  disburseAmount: "Net Disbursement",
+  partyCode: "Party Code",
+  partyName: "Party Name",
+  particulars: "Particulars",
+  refId: "Reference No",
+  responsibilityCenter: "Responsibility Center",
+  responsibilityCenterCode: "Responsibility Center Code",
+};
+
+export const DefaultExpenseEntryColumnWidths: Record<ExpenseEntryColumnId, number> = {
+  partyCode: 100,
+  partyName: 180,
+  disbursementType: 190,
+  amount: 120,
+  checkDate: 155,
+  checkNo: 150,
+  checkStatus: 170,
+  netAmount: 90,
+  vatCode: 160,
+  vatPercent: 70,
+  vatAmount: 100,
+  ewtCode: 125,
+  ewtPercent: 70,
+  ewtAmount: 115,
+  disburseAmount: 140,
+  responsibilityCenterCode: 200,
+  responsibilityCenter: 190,
+  particulars: 155,
+  refId: 115,
+};
+
+export const DefaultDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = [
+  "partyCode",
+  "partyName",
+  "accountCode",
+  DisbursementAccountingAccountNameColumnId,
+  DisbursementAccountingDebitColumnId,
+  DisbursementAccountingCreditColumnId,
+  "vatType",
+  "ewtCode",
+  "responsibilityCenterCode",
+  "responsibilityCenter",
+  "particulars",
+  "refId",
+];
+
+export const DefaultVisibleDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = [
+  "partyName",
+  "accountCode",
+  DisbursementAccountingAccountNameColumnId,
+  DisbursementAccountingDebitColumnId,
+  DisbursementAccountingCreditColumnId,
+  "particulars",
+];
+
+export const ProtectedDisbursementEntryColumnIds = new Set<DisbursementEntryColumnId>([DisbursementAccountingAccountNameColumnId, DisbursementAccountingDebitColumnId, DisbursementAccountingCreditColumnId]);
+
+export const DisbursementEntryColumnLabels: Record<DisbursementEntryColumnId, string> = {
+  accountCode: "Account Code",
+  accountName: "Account Title",
+  ewtCode: "EWT Code",
+  checkDate: "Check Date",
+  checkNo: "Check No.",
+  checkStatus: "Check Status",
+  particulars: "Particulars",
+  partyCode: "Party Code",
+  partyName: "Party Name",
+  refId: "Reference No",
+  responsibilityCenter: "Responsibility Center",
+  responsibilityCenterCode: "Responsibility Center Code",
+  vatType: "VAT Type",
+  debit: "Debit",
+  credit: "Credit",
+};
+
+export const DefaultDisbursementEntryColumnWidths: Record<DisbursementEntryColumnId, number> = {
+  partyCode: 100,
+  partyName: 220,
+  accountCode: 160,
+  accountName: 220,
+  debit: 105,
+  credit: 105,
+  vatType: 160,
+  ewtCode: 135,
+  responsibilityCenterCode: 200,
+  responsibilityCenter: 190,
+  particulars: 260,
+  refId: 170,
+  checkDate: 155,
+  checkNo: 150,
+  checkStatus: 170,
+};
+
+export const AccountingPartyFallbackValuePrefix = "entry-party:";
+export const MultiCheckColumnIds = new Set<string>(["checkNo", "checkStatus", "checkDate"]);
+
+export const DisbursementVoucherDetailTablePreferencesStorageKey = "gr8books:disbursement-voucher:detail-table-preferences-v2";
+export const DisbursementVoucherAccountingTablePreferencesStorageKey = "gr8books:disbursement-voucher:accounting-table-preferences-v2";
+export const CashDisbursementAccountingGridSessionStorageKey = "cash-disbursement-accounting-grid";
+

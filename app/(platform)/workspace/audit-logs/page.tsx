@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { FetchBackend } from "@/app/src/platform/auth/services/AuthBackendServer";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { FetchBackend } from "@gr8books/platform/services/auth/AuthBackendServer";
 import {
 	MapWorkspaceAuditLogApiRecord,
 	type WorkspaceAuditLogApiRecord,
-} from "@/app/src/platform/workspace/services/audit-logs/WorkspaceAuditLogApi";
-import { WorkspaceAuditLogListPage } from "@/app/src/platform/workspace/ui/audit-logs/WorkspaceAuditLogListPage";
+} from "@gr8books/platform/services/workspace/audit-logs/WorkspaceAuditLogApi";
+import { WorkspaceAuditLogListPage } from "@gr8books/platform/ui/workspace/audit-logs/WorkspaceAuditLogListPage";
 
 export const metadata: Metadata = {
 	title: `Audit Logs | ${AppName}`,

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { WorkspaceOverviewPage } from "@/app/src/platform/workspace/ui/dashboard/WorkspaceOverviewPage";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
+import { WorkspaceOverviewPage } from "@gr8books/platform/ui/workspace/dashboard/WorkspaceOverviewPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
 
 export const metadata: Metadata = {
 	title: `Dashboard | ${AppName}`,

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import PrivacyPolicyForm from "@/app/src/platform/auth/ui/PrivacyPolicyForm";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
+import PrivacyPolicyForm from "@gr8books/platform/ui/auth/PrivacyPolicyForm";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
 
 export const metadata: Metadata = {
   title: `Data Privacy Statement | ${AppName}`,

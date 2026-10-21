@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { PickListOverviewPage } from "@/app/src/products/books/ui/inventory/pick-list/overview/PickListOverviewPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { PickListOverviewPage } from "@gr8books/books/ui/inventory/pick-list/overview/PickListOverviewPage";
 
 const PageTitle = "Pick List";
 

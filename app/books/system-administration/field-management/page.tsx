@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { FieldManagementPage } from "@/app/src/products/books/ui/system-administration/field-management/FieldManagementPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { FieldManagementPage } from "@gr8books/books/ui/system-administration/field-management/FieldManagementPage";
 
 const PageTitle = "Field Management";
 

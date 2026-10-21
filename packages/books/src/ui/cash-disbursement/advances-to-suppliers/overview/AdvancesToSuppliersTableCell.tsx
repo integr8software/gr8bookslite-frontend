@@ -1,0 +1,25 @@
+import type { ReactNode } from "react";
+import type { AdvancesToSuppliersRecord } from "@gr8books/books/types/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersTypes";
+import { ModuleStatusBadge } from "@gr8books/shared/ui/modules/feedback/ModuleStatusBadge";
+import { joinClasses, moduleAccentClassNames } from "@gr8books/shared/ui/modules/record-list-tables/utils";
+import { formatCurrency } from "@gr8books/shared/utils/currency.util";
+import { formatDate } from "@gr8books/shared/utils/date.util";
+
+export function renderAdvancesToSuppliersTableCell(
+  columnId: string,
+  record: AdvancesToSuppliersRecord,
+  renderActions: () => ReactNode,
+) {
+  if (columnId === "transactionNo") {
+    return <span className={joinClasses("font-semibold", moduleAccentClassNames.iconText)}>{record.transactionNo}</span>;
+  }
+  if (columnId === "amount") return <span className="font-semibold tabular-nums">{formatCurrency(record.amount)}</span>;
+  if (columnId === "documentDate" || columnId === "createdAt" || columnId === "updatedAt") {
+    return formatDate(record[columnId], { emptyValue: "" });
+  }
+  if (columnId === "status") {
+    return <div className="flex w-full justify-center"><ModuleStatusBadge status={record.status} /></div>;
+  }
+  if (columnId === "actions") return renderActions();
+  return undefined;
+}

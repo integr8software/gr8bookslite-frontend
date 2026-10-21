@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { MasterModuleSystemPage } from "@/app/src/platform/master/ui/module-systems/MasterModuleSystemPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { MasterModuleSystemPage } from "@gr8books/platform/ui/master/module-systems/MasterModuleSystemPage";
 
 export const metadata: Metadata = {
 	title: `System Maintenance | ${AppName}`,

@@ -11,8 +11,8 @@ export type ModuleDataEntryDisplayColumn<TRow> = ModuleDataEntryColumn<TRow> & {
 
 export const ModuleDataEntryRowNumberColumnWidth = 80;
 
-export function getStickyColumnLeftOffset<TRow>(columns: ModuleDataEntryDisplayColumn<TRow>[], index: number) {
-	let offset = ModuleDataEntryRowNumberColumnWidth;
+export function getStickyColumnLeftOffset<TRow>(columns: ModuleDataEntryDisplayColumn<TRow>[], index: number, rowNumberColumnWidth = ModuleDataEntryRowNumberColumnWidth) {
+	let offset = rowNumberColumnWidth;
 	for (let columnIndex = 0; columnIndex < index; columnIndex += 1) {
 		const column = columns[columnIndex];
 		if (column?.stickyLeft) offset += getColumnDisplayWidth(column) ?? 0;

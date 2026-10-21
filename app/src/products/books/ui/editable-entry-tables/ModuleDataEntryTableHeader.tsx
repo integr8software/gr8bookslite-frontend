@@ -18,6 +18,7 @@ export function ModuleDataEntryTableHeader<TRow>({
   columns,
   draggedColumnId,
   isRowNumberColumnFixed,
+  rowNumberColumnWidth,
   selection,
   onAutoColumnWidth,
   onColumnDragEnd,
@@ -36,6 +37,7 @@ export function ModuleDataEntryTableHeader<TRow>({
   columns: ModuleDataEntryDisplayColumn<TRow>[];
   draggedColumnId: string | null;
   isRowNumberColumnFixed: boolean;
+  rowNumberColumnWidth: number;
   selection: ModuleDataEntrySelection | null;
   onAutoColumnWidth?: (columnId: string) => void;
   onColumnDragEnd: () => void;
@@ -61,6 +63,9 @@ export function ModuleDataEntryTableHeader<TRow>({
             isRowNumberColumnFixed && "left-0 z-[170]",
           )}
           style={{
+            width: rowNumberColumnWidth,
+            minWidth: rowNumberColumnWidth,
+            maxWidth: rowNumberColumnWidth,
             ...(isRowNumberColumnFixed ? { left: 0, position: "sticky" as const, zIndex: 170 } : {}),
             backgroundColor: "color-mix(in srgb, var(--skyblue) 14%, var(--offwhite))",
           }}
@@ -92,7 +97,7 @@ export function ModuleDataEntryTableHeader<TRow>({
             style={{
               ...createColumnWidthStyle(getColumnDisplayWidth(column), column.preserveWidth),
               ...(column.stickyLeft
-                ? { left: getStickyColumnLeftOffset(columns, index), position: "sticky" as const, zIndex: 160 }
+                ? { left: getStickyColumnLeftOffset(columns, index, rowNumberColumnWidth), position: "sticky" as const, zIndex: 160 }
                 : {}),
               backgroundColor: isColumnSelected(selection, column.id)
                 ? "#d9f1f7"

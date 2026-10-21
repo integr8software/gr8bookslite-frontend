@@ -228,7 +228,13 @@ export function usePurchaseOrderFormPage() {
   useEffect(() => {
     const linkedPurchaseRequestId =
       sourcePurchaseRequestId || existingOrder?.purchaseRequestId || values.purchaseRequestId;
-    const linkedPurchaseRequest = purchaseRequests.find((request) => request.id === linkedPurchaseRequestId);
+    const referencedPurchaseRequests = purchaseRequests.filter((request) =>
+      request.id === linkedPurchaseRequestId ||
+      values.prNo.split(/[;,]/).some((number) => number.trim() === request.transNo.trim()) ||
+      values.items.some((item) => item.linePrNo.trim() === request.transNo.trim()),
+    );
+    const linkedPurchaseRequest = referencedPurchaseRequests.find((request) => request.id === linkedPurchaseRequestId)
+      ?? referencedPurchaseRequests[0];
     if (!linkedPurchaseRequest || linkedPurchaseRequest.status !== "Posted" || /TMP-/i.test(linkedPurchaseRequest.transNo)) {
       return;
     }
@@ -240,18 +246,39 @@ export function usePurchaseOrderFormPage() {
         .join("");
 
     setValues((current) => {
+      const projectPurchaseRequest = referencedPurchaseRequests.find((request) =>
+        current.projectCode ? request.projectCode === current.projectCode :
+        current.projectName ? request.projectName === current.projectName :
+        Boolean(request.projectCode || request.projectName),
+      );
       const nextPrNo = replaceTemporaryPurchaseRequestNumbers(current.prNo);
       const nextItems = current.items.map((item) => ({
         ...item,
         linePrNo: /^PR.*TMP-/i.test(item.linePrNo) ? linkedPurchaseRequest.transNo : item.linePrNo,
       }));
-      if (nextPrNo === current.prNo && nextItems.every((item, index) => item.linePrNo === current.items[index]?.linePrNo)) {
+      const nextProjectCode = current.projectCode || projectPurchaseRequest?.projectCode || "";
+      const nextProjectName = current.projectName || projectPurchaseRequest?.projectName || "";
+      const nextProjectResponsibilityCenterId = current.projectResponsibilityCenterId || projectPurchaseRequest?.projectResponsibilityCenterId || "";
+      if (
+        nextPrNo === current.prNo &&
+        nextItems.every((item, index) => item.linePrNo === current.items[index]?.linePrNo) &&
+        nextProjectCode === current.projectCode &&
+        nextProjectName === current.projectName &&
+        nextProjectResponsibilityCenterId === current.projectResponsibilityCenterId
+      ) {
         return current;
       }
 
-      return { ...current, prNo: nextPrNo, items: nextItems };
+      return {
+        ...current,
+        prNo: nextPrNo,
+        items: nextItems,
+        projectCode: nextProjectCode,
+        projectName: nextProjectName,
+        projectResponsibilityCenterId: nextProjectResponsibilityCenterId,
+      };
     });
-  }, [existingOrder?.purchaseRequestId, mode, purchaseRequests, sourcePurchaseRequestId, values.purchaseRequestId]);
+  }, [existingOrder?.purchaseRequestId, mode, purchaseRequests, sourcePurchaseRequestId, values.purchaseRequestId, values.prNo, values.items]);
 
   function updateField<TKey extends keyof PurchaseOrderFormValues>(field: TKey, value: PurchaseOrderFormValues[TKey]) {
     if (isReadonly || (field === "transNo" && isTransactionNumberReadonly)) return;
@@ -344,6 +371,8 @@ export function usePurchaseOrderFormPage() {
       ...newCanvassForms.flatMap(createItemsFromCanvassForm),
     ];
     const firstPurchaseRequest = newPurchaseRequests[0] ?? selectedPurchaseRequests[0];
+    const projectPurchaseRequest = newPurchaseRequests.find((record) => record.projectCode || record.projectName)
+      ?? selectedPurchaseRequests.find((record) => record.projectCode || record.projectName);
     const firstCanvassForm = newCanvassForms[0] ?? selectedCanvassForms[0];
 
     const sourceVceCode = firstPurchaseRequest?.vceCode || "";
@@ -456,8 +485,9 @@ export function usePurchaseOrderFormPage() {
           ...newPurchaseRequests.flatMap((record) => parsePurchaseTypesToSelection(record.purchaseType)),
           ...newCanvassForms.flatMap((record) => parsePurchaseTypesToSelection(record.purchaseType)),
         ]),
-        projectCode: firstPurchaseRequest?.projectCode || current.projectCode,
-        projectName: firstPurchaseRequest?.projectName || current.projectName,
+        projectCode: projectPurchaseRequest?.projectCode || current.projectCode,
+        projectName: projectPurchaseRequest?.projectName || current.projectName,
+        projectResponsibilityCenterId: projectPurchaseRequest?.projectResponsibilityCenterId || current.projectResponsibilityCenterId,
         termId: finalTermId,
         termsOfPayment: finalTerms,
         paymentSchedules: finalSchedules,

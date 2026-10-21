@@ -81,13 +81,6 @@ export function PurchaseRequestSupplierFields({
             onChange={onSelectParty}
           />
         </PurchaseRequestFieldShell>
-        <PurchaseRequestTextField
-          id="purchase-request-vendor-address"
-          label="Address"
-          readOnly={sourceReadOnly}
-          value={values.vendorAddress ?? ""}
-          onChange={(value) => onUpdateField("vendorAddress", value)}
-        />
         <PurchaseRequestFieldShell controlId="purchase-request-project-name" label="Project Name">
           <AppLookupDropdown
             id="purchase-request-project-name"
@@ -102,6 +95,13 @@ export function PurchaseRequestSupplierFields({
             onChange={onSelectProject}
           />
         </PurchaseRequestFieldShell>
+        <PurchaseRequestTextField
+          id="purchase-request-vendor-address"
+          label="Address"
+          readOnly={sourceReadOnly}
+          value={values.vendorAddress ?? ""}
+          onChange={(value) => onUpdateField("vendorAddress", value)}
+        />
         <div className="purchase-request-currency-rate-row grid min-w-0 gap-2.5 sm:grid-cols-2">
           <PurchaseRequestFieldShell controlId="purchase-request-currency" label="Currency">
             <AppAdvancedDropdown

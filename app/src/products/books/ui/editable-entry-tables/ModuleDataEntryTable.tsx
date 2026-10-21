@@ -42,6 +42,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   isDraggable,
   isReadonly,
   isRowNumberColumnFixed,
+  rowNumberColumnWidth = ModuleDataEntryRowNumberColumnWidth,
   rows,
   scrollContainerRef,
   summaryCells,
@@ -86,7 +87,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   const canEditColumns =
     (canEditRows || canConfigureColumnsWhenReadonly) && Boolean(onMoveColumn || onHideColumn || onRemoveColumn || onUpdateColumnHeader);
   const shouldEnableVerticalScroll = !autoGrow && rows.length > 8;
-  const displayColumns = useMemo(() => createFullWidthColumns(columns, containerWidth), [columns, containerWidth]);
+  const displayColumns = useMemo(() => createFullWidthColumns(columns, containerWidth, rowNumberColumnWidth), [columns, containerWidth, rowNumberColumnWidth]);
 
   const updateRowMenuPosition = useCallback((rowId: string) => {
     const trigger = rowMenuTriggerRefs.current.get(rowId);
@@ -558,9 +559,9 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
         <colgroup>
           <col
             style={{
-              width: `${ModuleDataEntryRowNumberColumnWidth}px`,
-              minWidth: `${ModuleDataEntryRowNumberColumnWidth}px`,
-              maxWidth: `${ModuleDataEntryRowNumberColumnWidth}px`,
+              width: `${rowNumberColumnWidth}px`,
+              minWidth: `${rowNumberColumnWidth}px`,
+              maxWidth: `${rowNumberColumnWidth}px`,
             }}
           />
           {displayColumns.map((column) => (
@@ -573,6 +574,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
           columns={displayColumns}
           draggedColumnId={draggedColumnId}
           isRowNumberColumnFixed={isRowNumberColumnFixed}
+          rowNumberColumnWidth={rowNumberColumnWidth}
           selection={selection}
           onAutoColumnWidth={onAutoColumnWidth}
           onColumnDragEnd={() => {
@@ -605,6 +607,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
           emptyRowLabel={emptyRowLabel}
           isDraggable={isDraggable}
           isRowNumberColumnFixed={isRowNumberColumnFixed}
+          rowNumberColumnWidth={rowNumberColumnWidth}
           openMenuRowId={openMenuRowId}
           rowDropTargetId={rowDropTargetId}
           rowMenuStyle={rowMenuStyle}
@@ -637,7 +640,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
             className={`${stickySummaryRow ? "sticky bottom-0 z-[110] bg-offwhite" : "bg-offwhite/80"} text-sm font-semibold text-darknavy`}
           >
             <tr>
-              <td className="sticky left-0 z-30 w-[5rem] min-w-[5rem] max-w-[5rem] border-t border-darknavy/10 bg-offwhite px-2 py-3 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
+              <td className="sticky left-0 z-30 border-t border-darknavy/10 bg-offwhite px-2 py-3 text-center shadow-[6px_0_12px_rgba(33,39,56,0.08)]" style={{ width: rowNumberColumnWidth, minWidth: rowNumberColumnWidth, maxWidth: rowNumberColumnWidth }}>
                 {summaryRowHeader}
               </td>
               {displayColumns.map((column, index) => {
@@ -650,7 +653,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
                     className={`border-t border-darknavy/10 px-3 py-3 text-right ${column.stickyLeft ? "sticky z-30 bg-offwhite" : ""}`}
                     style={{
                       ...createColumnWidthStyle(getColumnDisplayWidth(column), column.preserveWidth),
-                      ...(column.stickyLeft ? { left: getStickyColumnLeftOffset(displayColumns, index), position: "sticky" as const } : {}),
+                      ...(column.stickyLeft ? { left: getStickyColumnLeftOffset(displayColumns, index, rowNumberColumnWidth), position: "sticky" as const } : {}),
                     }}
                   >
                     {isLastColumn && summaryEndContent ? (
@@ -675,12 +678,12 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
 function createFullWidthColumns<TRow>(
   columns: ModuleDataEntryColumn<TRow>[],
   containerWidth: number,
+  rowNumberColumnWidth: number,
 ): ModuleDataEntryDisplayColumn<TRow>[] {
   if (columns.length === 0 || containerWidth <= 0) {
     return columns;
   }
 
-  const rowNumberColumnWidth = ModuleDataEntryRowNumberColumnWidth;
   const availableWidth = Math.max(0, containerWidth - rowNumberColumnWidth);
   const columnWidths = columns.map((column) => column.preserveWidth ? column.width ?? 160 : clampColumnWidth(column.width ?? 160));
   const totalColumnWidth = columnWidths.reduce((totalWidth, width) => totalWidth + width, 0);

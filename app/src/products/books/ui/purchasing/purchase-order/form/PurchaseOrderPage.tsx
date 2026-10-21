@@ -29,7 +29,7 @@ import { getPartyDefaultEwtCode } from "@/app/src/shared/data/tax/PartyTaxDefaul
 import { getEwtPercentFromCode } from "@/app/src/shared/data/tax/TaxData";
 import { PurchaseOrderDetailsForm } from "@/app/src/products/books/ui/purchasing/purchase-order/form/PurchaseOrderFieldContent";
 import { PurchaseOrderFormHeader } from "@/app/src/products/books/ui/purchasing/purchase-order/form/PurchaseOrderPageHeader";
-import { PurchaseOrderEntrySection } from "@/app/src/products/books/ui/purchasing/purchase-order/entries/PurchaseOrderEntrySection";
+import { PurchaseOrderEntrySection, PurchaseOrderTotalsSummary } from "@/app/src/products/books/ui/purchasing/purchase-order/entries/PurchaseOrderEntrySection";
 import { PurchaseOrderReportPreview } from "@/app/src/products/books/ui/purchasing/purchase-order/reports/PurchaseOrderReportPreview";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@/app/src/shared/ui/modules/screen-elements/ModuleHeader";
 import { TransactionSection } from "@/app/src/products/books/ui/transaction-screen/TransactionSection";
@@ -413,7 +413,7 @@ function PurchaseOrderActionPageInner() {
 
       <ModuleReferenceTable rows={referenceRows} number={3} collapsible />
 
-      <TransactionSection number={4} title="Purchase Order Details" flush collapsible>
+      <TransactionSection number={4} title="Purchase Order Details" flush collapsible className="overflow-hidden">
           <PurchaseOrderEntrySection
             tab="details"
             accountingRows={page.values.accountingEntries}
@@ -423,7 +423,6 @@ function PurchaseOrderActionPageInner() {
             purchaseType={page.values.purchaseType}
             vatInclusiveMode={page.values.vatInclusiveMode ?? "VAT Inc"}
             copyFromSource={page.values.copyFromSource}
-            currency={page.values.currency}
             currentOrderId={page.existingOrder?.id ?? page.recordId}
             orders={page.orders}
             purchaseRequests={page.purchaseRequests}
@@ -433,6 +432,8 @@ function PurchaseOrderActionPageInner() {
             onRowsChange={page.updateItems}
           />
       </TransactionSection>
+
+      <PurchaseOrderTotalsSummary currency={page.values.currency} rows={page.values.items} />
 
       <TransactionSection number={5} title="Attachments, Approval & Audit" flush collapsible>
         <ModuleApprovalAuditPanel

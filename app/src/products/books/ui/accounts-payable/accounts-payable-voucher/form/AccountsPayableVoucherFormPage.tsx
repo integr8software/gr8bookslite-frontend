@@ -119,11 +119,9 @@ export function AccountsPayableVoucherFormPage() {
               documentNo: linkedDisbursementVoucher?.voucherNo || page.workflowDvNo || undefined,
               href: linkedDisbursementVoucher
                 ? getDisbursementVoucherViewLink(linkedDisbursementVoucher.id)
-                : page.isReadonly
-                  ? undefined
-                  : page.existingRecord?.id
-                    ? `${DisbursementVoucherAddLink}?sourceApvId=${encodeURIComponent(page.existingRecord.id)}`
-                    : undefined,
+                : page.existingRecord?.id
+                  ? `${DisbursementVoucherAddLink}?sourceApvId=${encodeURIComponent(page.existingRecord.id)}`
+                  : undefined,
             },
           ]}
         />
@@ -135,9 +133,13 @@ export function AccountsPayableVoucherFormPage() {
             partyOptions={partyOptions}
             partyRecords={partyRecords}
             partyEmptyMessage={partyEmptyMessage}
+            projectOptions={projectOptions}
+            projectEmptyMessage={projectEmptyMessage}
             onAddParty={() => setPartyAddTarget("header")}
+            onAddProject={() => setIsProjectNameDialogOpen(true)}
             onRefreshPartyOptions={refreshPartyOptions}
             onSelectParty={selectParty}
+            onSelectProject={selectProject}
           />
           <AccountsPayableVoucherInvoiceInformationSection
             page={page}
@@ -146,17 +148,13 @@ export function AccountsPayableVoucherFormPage() {
             isResponsibilityCenterLoading={isResponsibilityCenterLoading}
             defaultPayableAccounts={defaultPayableAccounts}
             termOptions={termOptions}
-            projectOptions={projectOptions}
             costCenterOptions={costCenterOptions}
             termEmptyMessage={termEmptyMessage}
-            projectEmptyMessage={projectEmptyMessage}
             onAddTerms={() => setIsTermsDialogOpen(true)}
             onOpenPaymentSchedule={() => setIsPaymentScheduleOpen(true)}
             onSelectTerm={selectTerm}
             onUpdateDocumentDate={updateDocumentDate}
             onUpdateSupplierInvoiceDate={updateSupplierInvoiceDate}
-            onAddProject={() => setIsProjectNameDialogOpen(true)}
-            onSelectProject={selectProject}
             onSelectCostCenter={selectCostCenter}
           />
         </div>

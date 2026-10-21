@@ -252,15 +252,15 @@ export function SelectedSingle({
 	return (
 		<span className={joinClasses("flex min-w-0 items-center gap-2 px-0.5", centerContent && "w-full justify-center text-center")}>
 			<span
-				className={joinClasses("truncate text-sm text-darknavy", disabled && "text-darknavy/45")}
+				className={joinClasses("truncate text-sm", disabled ? "text-darknavy/45" : "text-[var(--lookup-selected-text)]")}
 			>
 				{option.name}
 			</span>
 			{showDetails && detailText ? (
 				<span
 					className={joinClasses(
-						"truncate text-xs text-darknavy/55",
-						disabled && "text-darknavy/35",
+						"truncate text-xs",
+						disabled ? "text-darknavy/35" : "text-[var(--lookup-selected-text)]",
 					)}
 				>
 					{detailText ? ` - ${detailText}` : null}

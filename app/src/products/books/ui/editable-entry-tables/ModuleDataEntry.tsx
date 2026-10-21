@@ -54,7 +54,9 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   hideHeader = false,
   hideFooter = false,
   isSquare = false,
+  embedded = false,
   isRowNumberColumnFixed = true,
+  rowNumberColumnWidth,
   rows,
   title,
   onAddColumn,
@@ -234,6 +236,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         isDraggable={isDraggable}
         isReadonly={isReadonly}
         isRowNumberColumnFixed={isRowNumberColumnFixed || integratedHeader}
+        rowNumberColumnWidth={rowNumberColumnWidth}
         rows={rows}
         scrollContainerRef={scrollContainerRef}
         summaryCells={summaryCells}
@@ -267,7 +270,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
 
   const content = (
     <section
-      className={`module-data-entry-compact overflow-hidden ${integratedHeader ? "min-w-0 rounded-lg border border-slate-200/90 bg-white shadow-[0_2px_8px_rgba(33,39,56,0.05)]" : hasSectionWrapper ? "" : `${isSquare ? "rounded-none" : "rounded-lg"} border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5`}`}
+      className={`module-data-entry-compact overflow-hidden ${embedded ? "min-w-0 border-0 bg-white shadow-none" : integratedHeader ? "min-w-0 rounded-lg border border-slate-200/90 bg-white shadow-[0_2px_8px_rgba(33,39,56,0.05)]" : hasSectionWrapper ? "" : `${isSquare ? "rounded-none" : "rounded-lg"} border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5`}`}
     >
       {!hideHeader ? (
         <ModuleDataEntryHeader

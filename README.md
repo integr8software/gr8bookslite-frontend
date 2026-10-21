@@ -6,10 +6,10 @@ Clone and run the project locally:
 
 ```bash
 git clone <your-repository-url>
-cd gr8booksneo-frontend
-npm install
-cp .env.example .env.local
-npm run dev
+cd gr8bookslite-frontend
+pnpm install --frozen-lockfile
+# Create .env.local with the frontend environment variables below.
+pnpm dev
 ```
 
 Open:
@@ -34,7 +34,7 @@ For the company billing page, the frontend only uses the PayMongo public key to 
 
 ## Frontend Stack
 
-- `next` `16.2.4`
+- `next` `16.2.9`
 - `react` `19.2.4`
 - `tailwindcss` `4`
 - `zod`
@@ -46,13 +46,13 @@ For the company billing page, the frontend only uses the PayMongo public key to 
 
 ## Shared Services Boilerplate
 
-Shared frontend foundation now includes:
+Shared frontend foundation lives in the workspace packages:
 
 ```txt
-app/src/shared/services/ApiClient.ts
-app/src/shared/services/QueryClient.ts
-app/src/shared/hooks/useAppStore.ts
-app/src/shared/ui/AppProviders.tsx
+packages/shared/src/services/api/ApiClient.ts
+packages/shared/src/services/app/QueryClient.ts
+packages/platform/src/hooks/app-shell/app/useAppStore.ts
+packages/platform/src/ui/app-shell/AppProviders.tsx
 ```
 
 What each one is for:
@@ -109,8 +109,23 @@ Recommended usage:
 ## Scripts
 
 ```bash
-npm run dev
-npm run build
-npm run start
-npm run lint
+pnpm dev
+pnpm dev:turbo
+pnpm build
+pnpm start
+pnpm lint
+pnpm exec turbo run build
+pnpm exec turbo run lint
 ```
+
+`pnpm dev` uses Webpack because Turbopack currently crashes while compiling
+the root route in development. Use `pnpm dev:turbo` to retry Turbopack after a
+Next.js update. Stop the running server before switching commands.
+
+Use Node.js 22 or newer and pnpm 11.25.0. The frontend root is both the pnpm
+workspace root and the single Next.js app. Routes live in `app/`; source code
+lives in `packages/books`, `packages/crm`, `packages/payroll`,
+`packages/platform`, `packages/shared`, and `packages/public-site`. The shared
+package also owns generated API code. Package imports use `@gr8books/*`.
+Turborepo runs the root build and lint scripts and caches their results.
+The `dev` and `start` tasks remain uncached.

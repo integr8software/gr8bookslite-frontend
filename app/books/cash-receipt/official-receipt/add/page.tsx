@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { OfficialReceiptActionPage } from "@/app/src/products/books/ui/cash-receipt/official-receipt/form/OfficialReceiptActionPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { OfficialReceiptActionPage } from "@gr8books/books/ui/cash-receipt/official-receipt/form/OfficialReceiptActionPage";
 
 const PageTitle = "Add Official Receipt";
 

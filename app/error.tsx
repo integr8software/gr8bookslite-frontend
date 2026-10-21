@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatedErrorPage } from "@/app/src/shared/ui/feedback/AnimatedErrorPage";
+import { AnimatedErrorPage } from "@gr8books/shared/ui/feedback/AnimatedErrorPage";
 import { useEffect } from "react";
 
 export default function Error({

@@ -19,7 +19,13 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      "@gr8books/books/*": ["./packages/books/src/*"],
+      "@gr8books/crm/*": ["./packages/crm/src/*"],
+      "@gr8books/payroll/*": ["./packages/payroll/src/*"],
+      "@gr8books/platform/*": ["./packages/platform/src/*"],
+      "@gr8books/shared/*": ["./packages/shared/src/*"],
+      "@gr8books/public-site/*": ["./packages/public-site/src/*"]
     }
   },
   "include": [

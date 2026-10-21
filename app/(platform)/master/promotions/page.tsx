@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { MasterPromotionListPage } from "@/app/src/platform/master/ui/promotions/MasterPromotionListPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { MasterPromotionListPage } from "@gr8books/platform/ui/master/promotions/MasterPromotionListPage";
 
 export const metadata: Metadata = {
 	title: `Promotions | ${AppName}`,

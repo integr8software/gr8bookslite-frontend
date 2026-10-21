@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { AcknowledgementReceiptActionPage } from "@/app/src/products/books/ui/cash-receipt/acknowledgement-receipt/form/AcknowledgementReceiptActionPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { AcknowledgementReceiptActionPage } from "@gr8books/books/ui/cash-receipt/acknowledgement-receipt/form/AcknowledgementReceiptActionPage";
 
 const PageTitle = "Edit Acknowledgement Receipt";
 

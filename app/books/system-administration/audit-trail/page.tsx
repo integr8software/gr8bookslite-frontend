@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { AuditTrailListPage } from "@/app/src/products/books/ui/system-administration/audit-trail/AuditTrailListPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { AuditTrailListPage } from "@gr8books/books/ui/system-administration/audit-trail/AuditTrailListPage";
 
 const PageTitle = "Audit Trail";
 

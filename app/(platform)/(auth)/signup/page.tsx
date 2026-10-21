@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { SignUpForm } from "@/app/src/platform/auth/ui/SignUpForm";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
+import { SignUpForm } from "@gr8books/platform/ui/auth/SignUpForm";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
 
 export const metadata: Metadata = {
   title: `Sign up | ${AppName}`,

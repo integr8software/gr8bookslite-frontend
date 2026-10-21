@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { BankReconciliationFormPage } from "@/app/src/products/books/ui/cash-receipt/bank-reconciliation/BankReconciliationFormPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { BankReconciliationFormPage } from "@gr8books/books/ui/cash-receipt/bank-reconciliation/BankReconciliationFormPage";
 
 const PageTitle = "Add Bank Reconciliation";
 

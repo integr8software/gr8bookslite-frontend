@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { PettyCashVoucherOverviewPage } from "@/app/src/products/books/ui/cash-disbursement/petty-cash-voucher/overview/PettyCashVoucherOverviewPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { PettyCashVoucherOverviewPage } from "@gr8books/books/ui/cash-disbursement/petty-cash-voucher/overview/PettyCashVoucherOverviewPage";
 
 const PageTitle = "Petty Cash Voucher";
 

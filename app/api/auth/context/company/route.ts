@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { FetchBackend } from "@/app/src/platform/auth/services/AuthBackendServer";
-import { SetAuthAccessTokenCookie } from "@/app/src/platform/auth/services/AuthCookieServer";
-import type { CompanyContextSwitchResult } from "@/app/src/platform/auth/types/AuthTypes";
+import { FetchBackend } from "@gr8books/platform/services/auth/AuthBackendServer";
+import { SetAuthAccessTokenCookie } from "@gr8books/platform/services/auth/AuthCookieServer";
+import type { CompanyContextSwitchResult } from "@gr8books/platform/types/auth/AuthTypes";
 
 export async function POST(request: Request) {
   const body = await request.text();

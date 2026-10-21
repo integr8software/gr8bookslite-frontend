@@ -22,6 +22,14 @@ const legacyBooksRouteSegments = [
 ] as const;
 
 const nextConfig: NextConfig = {
+  transpilePackages: [
+    "@gr8books/books",
+    "@gr8books/crm",
+    "@gr8books/payroll",
+    "@gr8books/platform",
+    "@gr8books/shared",
+    "@gr8books/public-site",
+  ],
   async redirects() {
     return [
       { source: "/cash-disbursement/petty-cash-count-sheet/:id(\\d+)", destination: "/books/cash-disbursement/count-sheet/view/:id", permanent: false },

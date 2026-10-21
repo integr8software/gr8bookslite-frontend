@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import TermsOfServiceForm from "@/app/src/platform/auth/ui/TermsOfServiceForm";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
+import TermsOfServiceForm from "@gr8books/platform/ui/auth/TermsOfServiceForm";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
 
 export const metadata: Metadata = {
   title: `Terms of Service | ${AppName}`,

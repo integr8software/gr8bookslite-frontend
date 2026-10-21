@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { ProductModulesShowcase } from "@/app/src/public-site/landing-page/ui/ProductModulesShowcase";
-import { ProductTestimonialSection } from "@/app/src/public-site/landing-page/ui/ProductTestimonialSection";
-import { ProductPricingSection } from "@/app/src/public-site/landing-page/ui/ProductPricingSection";
-import { ProductCallToAction } from "@/app/src/public-site/landing-page/ui/ProductCallToAction";
-import { ProductScrollReveal } from "@/app/src/public-site/landing-page/ui/ProductScrollReveal";
-import { ProductPreview, type PlatformKey } from "@/app/src/public-site/landing-page/ui/HeroSection";
+import { ProductModulesShowcase } from "@gr8books/public-site/landing-page/ui/ProductModulesShowcase";
+import { ProductTestimonialSection } from "@gr8books/public-site/landing-page/ui/ProductTestimonialSection";
+import { ProductPricingSection } from "@gr8books/public-site/landing-page/ui/ProductPricingSection";
+import { ProductCallToAction } from "@gr8books/public-site/landing-page/ui/ProductCallToAction";
+import { ProductScrollReveal } from "@gr8books/public-site/landing-page/ui/ProductScrollReveal";
+import { ProductPreview, type PlatformKey } from "@gr8books/public-site/landing-page/ui/HeroSection";
 
 const products = {
   accounting: {

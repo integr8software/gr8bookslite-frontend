@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { TransactionTypeTitle } from "@/app/src/products/books/constants/item-management/inventory-transaction-type/TransactionTypeConstants";
-import { TransactionTypeListPage } from "@/app/src/products/books/ui/item-management/inventory-transaction-type/TransactionTypeListPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { TransactionTypeTitle } from "@gr8books/books/constants/item-management/inventory-transaction-type/TransactionTypeConstants";
+import { TransactionTypeListPage } from "@gr8books/books/ui/item-management/inventory-transaction-type/TransactionTypeListPage";
 
 export const metadata: Metadata = {
   title: `${TransactionTypeTitle} | ${AppName}`,

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { MasterAddOnFormPage } from "@/app/src/platform/master/ui/add-ons/MasterAddOnFormPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { MasterAddOnFormPage } from "@gr8books/platform/ui/master/add-ons/MasterAddOnFormPage";
 
 export const metadata: Metadata = {
 	title: `Edit Add-On | ${AppName}`,

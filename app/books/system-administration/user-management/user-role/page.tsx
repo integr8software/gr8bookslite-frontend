@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { UserRolePage } from "@/app/src/products/books/ui/system-administration/user-management/user-role/UserRolePage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { UserRolePage } from "@gr8books/books/ui/system-administration/user-management/user-role/UserRolePage";
 
 const PageTitle = "User Role";
 

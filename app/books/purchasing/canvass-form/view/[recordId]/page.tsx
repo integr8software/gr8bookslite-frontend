@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { CanvassFormActionPage } from "@/app/src/products/books/ui/purchasing/canvass-form/form/CanvassFormPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { CanvassFormActionPage } from "@gr8books/books/ui/purchasing/canvass-form/form/CanvassFormPage";
 
 const PageTitle = "View Canvass Order";
 

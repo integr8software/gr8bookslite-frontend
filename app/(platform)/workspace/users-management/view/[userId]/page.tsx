@@ -1,4 +1,4 @@
-import { WorkspaceUserAction } from "@/app/src/platform/workspace/ui/users-management/WorkspaceUserAction";
+import { WorkspaceUserAction } from "@gr8books/platform/ui/workspace/users-management/WorkspaceUserAction";
 
 export default function WorkspaceUserViewPage() {
 	return <WorkspaceUserAction />;

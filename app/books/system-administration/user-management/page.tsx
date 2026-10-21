@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { UserListHref } from "@/app/src/products/books/constants/user-management/UserManagementConstants";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { UserListHref } from "@gr8books/books/constants/user-management/UserManagementConstants";
 
 const PageTitle = "User Management";
 

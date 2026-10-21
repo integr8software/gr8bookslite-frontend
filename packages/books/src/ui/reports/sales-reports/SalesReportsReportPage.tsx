@@ -1,0 +1,14 @@
+import { ReportGenerator } from "@gr8books/books/ui/reports/shared/ReportGenerator";
+
+const reports = [
+  "Sales Summary",
+  "Sales by Item",
+  "Sales by Customer",
+  "Sales by Branch / Warehouse",
+  "Sales Order Reports",
+  "Gross Profit Analysis",
+];
+
+export function SalesReportsReportPage() {
+  return <ReportGenerator section="Sales Reports" reports={reports} />;
+}

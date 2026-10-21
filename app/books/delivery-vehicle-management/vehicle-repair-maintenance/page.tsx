@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { VehicleRepairMaintenanceListPage } from "@/app/src/products/books/ui/delivery-vehicle-management/vehicle-repair-maintenance/VehicleRepairMaintenanceListPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { VehicleRepairMaintenanceListPage } from "@gr8books/books/ui/delivery-vehicle-management/vehicle-repair-maintenance/VehicleRepairMaintenanceListPage";
 
 const PageTitle = "Vehicle Repair and Maintenance";
 

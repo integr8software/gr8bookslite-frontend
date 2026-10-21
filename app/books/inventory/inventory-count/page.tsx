@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { InventoryCountListPage } from "@/app/src/products/books/ui/inventory/inventory-count/InventoryCountListPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { InventoryCountListPage } from "@gr8books/books/ui/inventory/inventory-count/InventoryCountListPage";
 
 const PageTitle = "Inventory Count";
 

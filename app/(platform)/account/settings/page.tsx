@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AccountSettingsPage } from "@/app/src/platform/account/ui/AccountSettingsPage";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
+import { AccountSettingsPage } from "@gr8books/platform/ui/account/AccountSettingsPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
 
 export const metadata: Metadata = {
   title: `Settings | ${AppName}`,

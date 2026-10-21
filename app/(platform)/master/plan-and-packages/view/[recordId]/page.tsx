@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { MasterPlanAndPackageDetailsPage } from "@/app/src/platform/master/ui/plan-and-packages/MasterPlanAndPackageDetailsPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { MasterPlanAndPackageDetailsPage } from "@gr8books/platform/ui/master/plan-and-packages/MasterPlanAndPackageDetailsPage";
 
 export const metadata: Metadata = {
 	title: `View Plan | ${AppName}`,

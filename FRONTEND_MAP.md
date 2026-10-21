@@ -1,6 +1,6 @@
 # Gr8Books Neo Frontend Map
 
-Last updated: 2026-10-14
+Last updated: 2026-10-21
 
 Use this file as the first stop before changing the frontend. It is a compact graph of how the app is organized, where code belongs, and which files usually matter for common changes.
 
@@ -8,9 +8,9 @@ Use this file as the first stop before changing the frontend. It is a compact gr
 
 - Framework: Next.js App Router, React, TypeScript.
 - Main app directory: `app/`.
-- Source directory: `app/src/`, grouped by product, platform, shared code, and public site.
-- Import alias: `@/*` maps to the repo root.
-- Local dev server: `npm run dev`, served on `http://localhost:3001`.
+- Source packages: `packages/{books,crm,payroll,platform,shared,public-site}/src`.
+- Import aliases: `@/*` maps to the repo root; `@gr8books/*` maps to workspace packages.
+- Local dev server: `pnpm dev`, served on `http://localhost:3001`.
 - Backend API base URL: `NEXT_PUBLIC_API_BASE_URL`, usually `http://localhost:3000/api/v1`.
 - Main frontend libraries: TanStack Query, Zustand, Axios, Zod, Tailwind CSS, lucide-react, Recharts, pdfmake.
 - Route navigation cache: `next.config.ts` enables `experimental.staleTimes` with 30 seconds for dynamic segments and 5 minutes for static/prefetched segments.
@@ -57,13 +57,13 @@ graph TD
 
 - `app/books`: Books routes under `/books`, including financial maintenance, inventory, sales, purchasing, and reports.
 - `app/crm` and `app/payroll`: product entry routes, ready for their own features.
-- `app/src/products/crm` and `app/src/products/payroll`: each has `ui`, `hooks`, `data`, `types`, `services`, `constants`, and `validations`. Empty layers are tracked placeholders until a feature needs them.
+- `packages/crm/src` and `packages/payroll/src`: each has `ui`, `hooks`, `data`, `types`, `services`, `constants`, and `validations`. Empty layers are tracked placeholders until a feature needs them.
 - `app/(platform)`: auth, workspace, master administration, account, billing, settings, and onboarding routes; route group does not appear in URLs.
 - `app/(public)`: landing, pricing, and legal routes; route group does not appear in URLs.
 - `app/(platform)/(auth)`: login, signup, password recovery, and verification routes.
 - `app/(platform)/(auth-callback)`: OAuth callback routes.
 
-Route files stay thin and render UI from their owner under `app/src/products`, `app/src/platform`, or `app/src/public-site`.
+Route files stay thin and render UI from the owning workspace package.
 
 ### Maintenance Domain Roots
 
@@ -77,7 +77,7 @@ app/books/
   warehouse-management/
   delivery-vehicle-management/
 
-app/src/products/books/{ui,hooks,services,data,types,constants,validations}/
+packages/books/src/{ui,hooks,services,data,types,constants,validations}/
   financial-maintenance/
   item-management/
   party-management/
@@ -95,36 +95,38 @@ Legacy browser paths under `/maintenance/...` redirect temporarily to the corres
 
 ```mermaid
 graph TD
-  Src["app/src"] --> Products[products]
+  Src["packages"] --> Books[books]
+  Src --> Crm[crm]
+  Src --> Payroll[payroll]
   Src --> Platform[platform]
   Src --> Shared[shared]
   Src --> Public[public-site]
-  Src --> Generated[generated]
-  Products --> Books[books]
-  Products --> Crm[crm]
-  Products --> Payroll[payroll]
-  Platform --> Auth[auth]
-  Platform --> Workspace[workspace]
-  Platform --> Shell[app-shell]
+  Shared --> Generated[generated]
+  Platform --> PlatformUi[ui]
+  Platform --> PlatformHooks[hooks]
+  Platform --> PlatformData[data]
+  PlatformUi --> Auth[auth]
+  PlatformUi --> Workspace[workspace]
+  PlatformUi --> Shell[app-shell]
   Shared --> SharedUi[ui]
   Shared --> SharedUtils[utils]
 ```
 
 ### What Belongs Where
 
-- `app/src/products/<product>/...`: product features, with `ui`, `hooks`, `services`, `data`, `types`, `constants`, and `validations` as needed.
-- `app/src/platform/<feature>/...`: auth, workspace, billing, navigation, account, and app shell behavior shared by products.
-- `app/src/shared/...`: cross-product UI, hooks, services, types, and pure helpers.
-- `app/src/public-site/...`: marketing, pricing, and legal UI.
-- `app/src/generated/...`: generated API clients.
-- `app/src/shared/utils/...`: generic, pure formatting and normalization helpers shared
+- `packages/<product>/src/...`: product features, with `ui`, `hooks`, `services`, `data`, `types`, `constants`, and `validations` as needed.
+- `packages/platform/src/<concern>/<feature>/...`: auth, workspace, billing, navigation, account, and app shell behavior shared by products. Concerns include `ui`, `hooks`, `data`, `services`, `types`, `constants`, and `validations`.
+- `packages/shared/src/...`: cross-product UI, hooks, services, types, and pure helpers.
+- `packages/public-site/src/...`: marketing, pricing, and legal UI.
+- `packages/shared/src/generated/...`: generated API clients.
+- `packages/shared/src/utils/...`: generic, pure formatting and normalization helpers shared
   across unrelated modules.
 - Keep validation in the owning product or platform feature's `validations` folder.
 
 ### Shared Utilities
 
 ```txt
-app/src/shared/utils/
+packages/shared/src/utils/
   currency.util.ts  # formatCurrency(value, currencyCode = "PHP")
   date.util.ts      # formatDateTime(value, options)
   file.util.ts      # formatFileSize(bytes)
@@ -136,7 +138,7 @@ Utilities are framework-independent and side-effect-free. They receive their
 inputs through parameters and must not own React state, API access, browser
 storage, feature business rules, or validation rules.
 
-Use `app/src/shared/utils` when the same generic behavior is needed by unrelated
+Use `packages/shared/src/utils` when the same generic behavior is needed by unrelated
 features. Keep feature-only helpers with the feature until they become genuinely
 shared. Keep pure feature mappers in `data`, external operations in `services`,
 stateful behavior in `hooks`, and Zod or application validation in
@@ -145,11 +147,11 @@ stateful behavior in `hooks`, and Zod or application validation in
 ## Shared Runtime Files
 
 - `app/layout.tsx`: root HTML/body, app metadata, providers, toaster.
-- `app/src/platform/app-shell/ui/AppProviders.tsx`: mounts TanStack Query provider, loads session token into Zustand, applies theme.
-- `app/src/shared/services/app/QueryClient.ts`: shared TanStack Query defaults.
-- `app/src/shared/services/api/ApiClient.ts`: Axios client and error normalization.
-- `app/src/shared/services/api/ApiUrl.ts`: reads and normalizes `NEXT_PUBLIC_API_BASE_URL`.
-- `app/src/platform/app-shell/hooks/app/useAppStore.ts`: global Zustand state for access token, active company, auth readiness, sidebar open state.
+- `packages/platform/src/ui/app-shell/AppProviders.tsx`: mounts TanStack Query provider, loads session token into Zustand, applies theme.
+- `packages/shared/src/services/app/QueryClient.ts`: shared TanStack Query defaults.
+- `packages/shared/src/services/api/ApiClient.ts`: Axios client and error normalization.
+- `packages/shared/src/services/api/ApiUrl.ts`: reads and normalizes `NEXT_PUBLIC_API_BASE_URL`.
+- `packages/platform/src/hooks/app-shell/app/useAppStore.ts`: global Zustand state for access token, active company, auth readiness, sidebar open state.
 - `proxy.ts`: guards `/onboarding/:path*` using the `gr8booksneo.accessToken` cookie.
 
 ## Main Shell
@@ -172,17 +174,17 @@ Main shell entry points:
 - `app/(platform)/workspace/layout.tsx`
 - `app/(platform)/master/layout.tsx`
 - `app/books/layout.tsx`
-- `app/src/platform/app-shell/ui/AppShell.tsx`
-- `app/src/platform/app-shell/hooks/useMainLayout.ts`
-- `app/src/platform/app-shell/ui/topbar/*`
-- `app/src/platform/app-shell/ui/sidebar/*`
-- `app/src/platform/app-shell/ui/notifications/*`
+- `packages/platform/src/ui/app-shell/AppShell.tsx`
+- `packages/platform/src/hooks/app-shell/useMainLayout.ts`
+- `packages/platform/src/ui/app-shell/topbar/*`
+- `packages/platform/src/ui/app-shell/sidebar/*`
+- `packages/platform/src/ui/app-shell/notifications/*`
 
 Platform BIR Reports are available at `/master/bir-reports`. The route renders
-`app/src/platform/master/ui/bir-reports/MasterBirReportsPage.tsx`; mock records and report
-definitions live under `app/src/platform/master/data/bir-reports/` and
-`app/src/platform/master/constants/bir-reports/`, with view state and browser exports in
-`app/src/platform/master/hooks/bir-reports/`.
+`packages/platform/src/ui/master/bir-reports/MasterBirReportsPage.tsx`; mock records and report
+definitions live under `packages/platform/src/data/master/bir-reports/` and
+`packages/platform/src/constants/master/bir-reports/`, with view state and browser exports in
+`packages/platform/src/hooks/master/bir-reports/`.
 
 ## Feature Module Pattern
 
@@ -195,7 +197,7 @@ app/books/<domain>/<feature>/
   edit/[recordId]/page.tsx
   view/[recordId]/page.tsx
 
-app/src/products/books/ui/<domain>/<feature>/
+packages/books/src/ui/<domain>/<feature>/
   FeatureListPage.tsx
   FeatureFormPage.tsx
   FeatureTable.tsx
@@ -204,12 +206,12 @@ app/src/products/books/ui/<domain>/<feature>/
   FeatureDetailsPanel.tsx
   FeatureNotFound.tsx
 
-app/src/products/books/hooks/<domain>/<feature>/
-app/src/products/books/services/<domain>/<feature>/
-app/src/products/books/data/<domain>/<feature>/
-app/src/products/books/types/<domain>/<feature>/
-app/src/products/books/constants/<domain>/<feature>/
-app/src/products/books/validations/<domain>/<feature>/
+packages/books/src/hooks/<domain>/<feature>/
+packages/books/src/services/<domain>/<feature>/
+packages/books/src/data/<domain>/<feature>/
+packages/books/src/types/<domain>/<feature>/
+packages/books/src/constants/<domain>/<feature>/
+packages/books/src/validations/<domain>/<feature>/
 ```
 
 For read-only or display-only modules, it is normal to omit unused `add`, `edit`, `view`, `services`, or `validations` folders. The folder structure should stay clean and reflect real files.
@@ -237,24 +239,24 @@ graph TD
 
 ## Shared UI To Reuse
 
-- Module list chrome: `app/src/shared/ui/modules/screen-elements/ModuleHeader.tsx`.
-- Table shell: `app/src/shared/ui/modules/record-list-tables/ModuleTable.tsx`.
+- Module list chrome: `packages/shared/src/ui/modules/screen-elements/ModuleHeader.tsx`.
+- Table shell: `packages/shared/src/ui/modules/record-list-tables/ModuleTable.tsx`.
 - Table pieces: `ModuleTableHeader.tsx`, `ModuleTableBody.tsx`, `ModuleTablePagination.tsx`, `utils.ts`.
 - Module utilities: `ModuleTableToolbar.tsx`, `ModuleTableActions.tsx`, `ModuleStatisticCards.tsx`, `ModuleDrawer.tsx`, `ModuleNotFound.tsx`.
-- App shell: `app/src/platform/app-shell/ui/*`.
-- Dialogs and reusable inputs: `app/src/shared/ui/dialogs/*`, `form-controls/advanced-dropdown`, and `tour`.
+- App shell: `packages/platform/src/ui/app-shell/*`.
+- Dialogs and reusable inputs: `packages/shared/src/ui/dialogs/*`, `form-controls/advanced-dropdown`, and `tour`.
 
 ## Common Change Paths
 
 - Add a route: create a thin `page.tsx` under `app/...`, then put real UI in its product or platform folder.
 - Add a CRUD module: create routes plus matching `ui`, `hooks`, `data`, `types`, `constants`, `validations`, and `services` folders as needed.
-- Add API access: use `ApiClient` from `app/src/shared/services/api/ApiClient.ts`; keep query keys in a service file near the feature.
+- Add API access: use `ApiClient` from `packages/shared/src/services/api/ApiClient.ts`; keep query keys in a service file near the feature.
 - Add form validation: put Zod schema and helpers in the owner's `validations/` folder.
 - Add shared formatting or normalization: put a focused, pure helper under
-  `app/src/shared/utils/*.util.ts`; do not create a catch-all `helpers.ts`.
+  `packages/shared/src/utils/*.util.ts`; do not create a catch-all `helpers.ts`.
 - Add table behavior: build table state/columns in hooks/constants and render with shared `ModuleTable`.
-- Change shell navigation: start with `useMainLayout.ts`, sidebar files, topbar files, and the accounting catalog at `app/src/products/books/data/navigation/ModuleCatalogData.ts`.
-- Change auth/session behavior: check `app/src/platform/auth/services/*`, `app/src/platform/auth/data/*`, `AppProviders.tsx`, and `useAppStore.ts`.
+- Change shell navigation: start with `useMainLayout.ts`, sidebar files, topbar files, and the accounting catalog at `packages/books/src/data/navigation/ModuleCatalogData.ts`.
+- Change auth/session behavior: check `packages/platform/src/services/auth/*`, `packages/platform/src/data/auth/*`, `AppProviders.tsx`, and `useAppStore.ts`.
 - Change onboarding access: check `proxy.ts` and onboarding service/hook/UI files.
 
 ## Checks
@@ -269,7 +271,7 @@ npm run build
 For route refactors, also search for old route shapes:
 
 ```bash
-rg '/add/new|add/\[recordId\]|add\\\[recordId\\\]' app/books app/src -g '*.tsx' -g '*.ts'
+rg '/add/new|add/\[recordId\]|add\\\[recordId\\\]' app/books packages -g '*.tsx' -g '*.ts'
 ```
 
 ## Notes For Future Agents

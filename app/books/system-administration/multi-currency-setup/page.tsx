@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { MultiCurrencySetupListPage } from "@/app/src/products/books/ui/system-administration/multi-currency-setup/MultiCurrencySetupListPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { MultiCurrencySetupListPage } from "@gr8books/books/ui/system-administration/multi-currency-setup/MultiCurrencySetupListPage";
 
 const PageTitle = "Multi-Currency Setup";
 

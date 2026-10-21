@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { MasterSubscriptionsPage as MasterSubscriptionsModulePage } from "@/app/src/platform/master/ui/subscriptions/MasterSubscriptionsPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { MasterSubscriptionsPage as MasterSubscriptionsModulePage } from "@gr8books/platform/ui/master/subscriptions/MasterSubscriptionsPage";
 
 export const metadata: Metadata = {
 	title: `Subscription | ${AppName}`,

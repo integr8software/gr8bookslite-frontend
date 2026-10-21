@@ -1,0 +1,27 @@
+import type { ReactNode } from "react";
+import { useCashVoucherApprovalAudit } from "@gr8books/books/hooks/cash-disbursement/cash-voucher/useCashVoucherApprovalAudit";
+import type { CashVoucherRecord } from "@gr8books/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
+import { ModuleApprovalAuditPanel } from "@gr8books/books/ui/transaction-screen/ModuleApprovalAuditPanel";
+import { TransactionSection } from "@gr8books/books/ui/transaction-screen/TransactionSection";
+export function CashVoucherApprovalAuditSection({
+  attachments,
+  record,
+}: {
+  attachments: ReactNode;
+  record?: CashVoucherRecord;
+}) {
+  const { approvalHistory, auditTrail } = useCashVoucherApprovalAudit(record);
+  return (
+    <TransactionSection collapsible number={6} title="Attachments, Approval & Audit" flush>
+      <ModuleApprovalAuditPanel
+        compact
+        layout="three-column"
+        moduleName="Cash Voucher"
+        recordId={record?.id}
+        attachments={attachments}
+        approvalHistory={approvalHistory}
+        auditTrail={auditTrail}
+      />
+    </TransactionSection>
+  );
+}

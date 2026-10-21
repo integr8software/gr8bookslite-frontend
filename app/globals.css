@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../packages";
 @source inline("animate-bounce-once");
 
 @layer components {

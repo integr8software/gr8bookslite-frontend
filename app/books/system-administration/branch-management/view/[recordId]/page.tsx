@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { BranchManagementActionPage } from "@/app/src/products/books/ui/system-administration/branch-management/BranchManagementActionPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { BranchManagementActionPage } from "@gr8books/books/ui/system-administration/branch-management/BranchManagementActionPage";
 
 const PageTitle = "View Branch Management";
 

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { WarehouseStorageFormPage } from "@/app/src/products/books/ui/warehouse-management/warehouse-storage/WarehouseStorageFormPage";
+import { WarehouseStorageFormPage } from "@gr8books/books/ui/warehouse-management/warehouse-storage/WarehouseStorageFormPage";
 
 const PageTitle = "Add Warehouse Storage";
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { ItemPromotionsFormPage } from "@/app/src/products/books/ui/item-management/item-promotions/ItemPromotionsFormPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { ItemPromotionsFormPage } from "@gr8books/books/ui/item-management/item-promotions/ItemPromotionsFormPage";
 
 const PageTitle = "View Item Promotion";
 

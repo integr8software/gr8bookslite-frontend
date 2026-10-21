@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { PettyCashReplenishmentActionModes } from "@/app/src/products/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
-import { PettyCashReplenishmentActionPage } from "@/app/src/products/books/ui/cash-disbursement/petty-cash-replenishment/action/PettyCashReplenishmentActionPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { PettyCashReplenishmentActionModes } from "@gr8books/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
+import { PettyCashReplenishmentActionPage } from "@gr8books/books/ui/cash-disbursement/petty-cash-replenishment/action/PettyCashReplenishmentActionPage";
 
 const PageTitle = "Edit Petty Cash Replenishment";
 

@@ -1,5 +1,5 @@
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { PartyManagementListPage } from "@/app/src/products/books/ui/party-management/PartyManagementListPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { PartyManagementListPage } from "@gr8books/books/ui/party-management/PartyManagementListPage";
 import type { Metadata } from "next";
 
 const PageTitle = "Party Management";

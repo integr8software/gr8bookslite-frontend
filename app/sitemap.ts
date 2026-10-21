@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getDefaultAppOrigin } from "@/app/src/shared/constants/app/AppUrl";
+import { getDefaultAppOrigin } from "@gr8books/shared/constants/app/AppUrl";
 
 const PublicRoutes = [
 	"",

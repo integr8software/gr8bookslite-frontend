@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@/app/src/shared/constants/app/AppConstants";
-import { ServiceInvoiceActionPage } from "@/app/src/products/books/ui/sales/service-invoice/form/ServiceInvoiceActionPage";
+import { AppName } from "@gr8books/shared/constants/app/AppConstants";
+import { ServiceInvoiceActionPage } from "@gr8books/books/ui/sales/service-invoice/form/ServiceInvoiceActionPage";
 
 const PageTitle = "Edit Service Invoice";
 

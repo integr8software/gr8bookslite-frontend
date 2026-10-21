@@ -55,6 +55,18 @@ export function CanvassFormAccountingEntrySection({
 			),
 		[accountingColumns, visibleAccountingColumnIds],
 	);
+	const totals = useMemo(
+		() =>
+			rows.reduce(
+				(summary, entry) => ({
+					credit: summary.credit + entry.credit,
+					debit: summary.debit + entry.debit,
+				}),
+				{ credit: 0, debit: 0 },
+			),
+		[rows],
+	);
+	const variance = totals.debit - totals.credit;
 
 	return (
 		<ModuleDataEntry
@@ -71,7 +83,11 @@ export function CanvassFormAccountingEntrySection({
 			isDraggable
 			isReadonly={isReadonly}
 			rows={rows}
-			summaryCells={createAccountingSummaryCells(rows)}
+			summaryCells={{
+				debit: formatCanvassFormAmount(totals.debit),
+				credit: formatCanvassFormAmount(totals.credit),
+			}}
+			summaryEndContent={formatCanvassFormAmount(variance)}
 			title="Accounting Entries"
 			onAddRows={(count) =>
 				onRowsChange([
@@ -161,22 +177,6 @@ function toggleAccountingColumnVisibility(
 	if (PurchasingAccountingProtectedColumnIds.has(columnId)) return current;
 	if (isVisible) return current.includes(columnId) ? current : [...current, columnId];
 	return current.filter((currentColumnId) => currentColumnId !== columnId);
-}
-
-function createAccountingSummaryCells(rows: CanvassFormAccountingEntry[]) {
-	const totals = rows.reduce(
-		(summary, entry) => ({
-			credit: summary.credit + entry.credit,
-			debit: summary.debit + entry.debit,
-		}),
-		{ credit: 0, debit: 0 },
-	);
-
-	return {
-		accountTitle: "Totals",
-		credit: formatCanvassFormAmount(totals.credit),
-		debit: formatCanvassFormAmount(totals.debit),
-	};
 }
 
 function clearAccountingRows(

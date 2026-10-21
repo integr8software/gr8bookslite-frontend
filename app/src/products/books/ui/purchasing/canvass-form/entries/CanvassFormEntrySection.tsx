@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
 	createBlankCanvassFormItem,
 	createCanvassFormId,
@@ -45,6 +45,12 @@ export function CanvassFormEntrySection({
 	serviceDescriptionOptions,
 	supplierOptions,
 }: CanvassFormEntrySectionProps) {
+	const columnSetKey = ["goods", "assets"].includes(purchaseType.toLowerCase()) ? "goods-assets" : "services";
+	const [visibleColumnIdsBySet, setVisibleColumnIdsBySet] = useState<Record<string, string[]>>({
+		"goods-assets": ["itemCode", "description", "uom", "quantity", "supplierQuotations"],
+		services: ["description", "quantity", "supplierQuotations", "selectedSupplier"],
+	});
+	const visibleColumnIds = visibleColumnIdsBySet[columnSetKey] ?? [];
 	const updateEntry = useCallback(
 		(rowId: string, updates: Partial<CanvassFormItem>) => {
 			onRowsChange(
@@ -62,18 +68,37 @@ export function CanvassFormEntrySection({
 		() => createCanvassFormLineColumns(isReadonly, updateEntry, purchaseType, itemDescriptionOptions, serviceDescriptionOptions, supplierOptions),
 		[isReadonly, itemDescriptionOptions, purchaseType, serviceDescriptionOptions, supplierOptions, updateEntry],
 	);
+	const visibleColumns = useMemo(
+		() => columns.filter((column) => visibleColumnIds.includes(column.id)),
+		[columns, visibleColumnIds],
+	);
 	const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
 		() =>
 			columns.map((column) => ({
 				id: column.id,
-				isHideable: !["itemCode", "description", "quantity"].includes(column.id),
-				isVisible: true,
+				isHideable: !getRequiredCanvassColumnIds(columnSetKey).includes(column.id),
+				isVisible: visibleColumnIds.includes(column.id),
 				label: column.header,
 				width: column.width,
 				widthMode: column.widthMode,
 			})),
-		[columns],
+		[columns, columnSetKey, visibleColumnIds],
 	);
+
+	function toggleColumnVisibility(columnId: string, isVisible: boolean) {
+		if (!isVisible && getRequiredCanvassColumnIds(columnSetKey).includes(columnId)) return;
+		setVisibleColumnIdsBySet((current) => {
+			const visible = current[columnSetKey] ?? [];
+			return {
+				...current,
+				[columnSetKey]: isVisible
+					? visible.includes(columnId)
+						? visible
+						: [...visible, columnId]
+					: visible.filter((id) => id !== columnId),
+			};
+		});
+	}
 
 	function addRows(count: number) {
 		onRowsChange([
@@ -131,7 +156,7 @@ export function CanvassFormEntrySection({
 	return (
 		<ModuleDataEntry
 			isSquare
-			columns={columns}
+			columns={visibleColumns}
 			columnOptions={columnOptions}
 			description=""
 			emptyRowLabel="canvass line"
@@ -140,14 +165,13 @@ export function CanvassFormEntrySection({
 				...EntryExportOptions,
 			]}
 			footerDetails={
-				<div className="text-sm font-semibold text-darknavy">
-					Total Cost: {formatCanvassFormAmount(total)}
+				<div className="w-full text-right text-sm font-semibold text-darknavy">
+					{formatCanvassFormAmount(total)}
 				</div>
 			}
 			isDraggable
 			isReadonly={isReadonly}
 			rows={rows}
-			summaryCells={{ computedTotalCost: formatCanvassFormAmount(total) }}
 			title="Canvass Details"
 			onAddRows={addRows}
 			onAutoColumnWidth={() => undefined}
@@ -158,11 +182,17 @@ export function CanvassFormEntrySection({
 			onInsertRow={insertRow}
 			onMoveRow={moveRow}
 			onRemoveRow={removeRow}
-			onToggleColumnVisibility={() => undefined}
+			onToggleColumnVisibility={toggleColumnVisibility}
 			onUpdateColumnHeader={() => undefined}
 			onUpdateColumnWidth={() => undefined}
 		/>
 	);
+}
+
+function getRequiredCanvassColumnIds(columnSetKey: string) {
+	return columnSetKey === "goods-assets"
+		? ["itemCode", "description", "uom", "quantity", "supplierQuotations"]
+		: ["description", "quantity", "supplierQuotations", "selectedSupplier"];
 }
 
 const EntryExportOptions = [

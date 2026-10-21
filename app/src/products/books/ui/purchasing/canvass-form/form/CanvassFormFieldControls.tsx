@@ -17,12 +17,12 @@ export function FieldShell({
   label: string;
 }) {
   return (
-    <div className="grid min-w-0 gap-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start">
+    <div className="grid w-full min-w-0 gap-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start">
       <label htmlFor={controlId} className="pt-2 text-sm font-semibold text-darknavy">
         {label}
         <ModuleFieldRequiredMark fallbackRequired={isRequired} label={label} />
       </label>
-      <div className="min-w-0">{children}</div>
+      <div className="w-full min-w-0">{children}</div>
     </div>
   );
 }
@@ -105,6 +105,7 @@ export function SelectField({
     <FieldShell controlId={id} label={label} isRequired={isRequired}>
       <AppAdvancedDropdown
         id={id}
+        className="w-full min-w-0"
         value={value ?? ""}
         readOnly={readOnly}
         options={options.map((option) => ({ name: option, value: option }))}

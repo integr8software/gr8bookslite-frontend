@@ -247,22 +247,22 @@ function displayClassName(extraClassName?: string) {
 }
 
 const serviceColumnConfigs = [
-  column("Description", "description", TextColumnKind, 300, "w-[18.75rem]"),
-  column("Qty", "quantity", AmountColumnKind, 140, "w-[8.75rem]"),
-  column("Supplier Quotations", "supplierQuotations", TextColumnKind, 760, "w-[47.5rem]", "fixed"),
-  column("Selected Supplier", "selectedSupplier", TextColumnKind, 300, "w-[18.75rem]"),
+  column("Description", "description", TextColumnKind, 180, "w-[11.25rem]"),
+  column("Qty", "quantity", AmountColumnKind, 80, "w-[5rem]"),
+  column("Supplier Quotations", "supplierQuotations", TextColumnKind, 500, "w-[31.25rem]", "fixed"),
+  column("Selected Supplier", "selectedSupplier", TextColumnKind, 180, "w-[11.25rem]"),
   column("Total Cost", "computedTotalCost", AmountColumnKind, 150, "w-[9.5rem]"),
   column("PR No.", "prNo", TextColumnKind, 150, "w-[9.5rem]"),
 ];
 
 const goodsAssetColumnConfigs = [
-  column("Item Code", "itemCode", TextColumnKind, 150, "w-[9.5rem]"),
+  column("Item Code", "itemCode", TextColumnKind, 100, "w-[6.25rem]"),
   column("Barcode", "barcode", TextColumnKind, 150, "w-[9.5rem]"),
-  column("Description", "description", TextColumnKind, 300, "w-[18.75rem]"),
-  column("UOM", "uom", SelectColumnKind, 120, "w-[7.5rem]"),
-  column("Qty", "quantity", AmountColumnKind, 140, "w-[8.75rem]"),
+  column("Description", "description", TextColumnKind, 180, "w-[11.25rem]"),
+  column("UOM", "uom", SelectColumnKind, 75, "w-[4.6875rem]"),
+  column("Qty", "quantity", AmountColumnKind, 80, "w-[5rem]"),
   column("Minimum Order Qty", "minimumOrderQuantity", AmountColumnKind, 170, "w-[10.625rem]"),
-  column("Supplier Quotations", "supplierQuotations", TextColumnKind, 760, "w-[47.5rem]", "fixed"),
+  column("Supplier Quotations", "supplierQuotations", TextColumnKind, 500, "w-[31.25rem]", "fixed"),
   column("Selected Supplier", "selectedSupplier", TextColumnKind, 300, "w-[18.75rem]"),
   column("Total Cost", "computedTotalCost", AmountColumnKind, 150, "w-[9.5rem]"),
   column("PR No.", "prNo", TextColumnKind, 150, "w-[9.5rem]"),
@@ -322,8 +322,8 @@ function SupplierQuotationsCell({
   }
 
   return (
-    <div className="grid min-w-216 gap-2 p-2">
-      <div className="grid grid-cols-[8rem_6rem_6rem_7.5rem_minmax(11rem,1fr)_7.5rem] items-center gap-1.5 px-1 text-[11px] font-bold text-darknavy">
+    <div className="grid min-w-[31.25rem] gap-2 p-2">
+      <div className="grid grid-cols-[3.75rem_4.25rem_4.25rem_4.5rem_minmax(7rem,1fr)_4.5rem] items-center gap-1.5 px-1 text-[11px] font-bold text-darknavy">
         <span className="flex h-8 items-center rounded-md bg-slate-100 px-2">No.</span>
 
         <span className="flex h-8 items-center justify-center rounded-md bg-blue-100 px-2">
@@ -343,7 +343,7 @@ function SupplierQuotationsCell({
       {visibleSuppliers.map((supplier, supplierIndex) => (
         <div
           key={supplier.index}
-          className="grid grid-cols-[8rem_6rem_6rem_7.5rem_minmax(11rem,1fr)_7.5rem] items-center gap-1.5 px-1"
+          className="grid grid-cols-[3.75rem_4.25rem_4.25rem_4.5rem_minmax(7rem,1fr)_4.5rem] items-center gap-1.5 px-1"
         >
           {/* Supplier label */}
           <div className="flex h-9 min-w-0 items-center gap-1 rounded-md bg-slate-50 px-1.5 text-xs font-semibold text-darknavy/55">
@@ -494,8 +494,8 @@ function GoodsAssetsSupplierQuotationsCell({
   visibleSuppliers: ReturnType<typeof getVisibleSupplierFields>;
 }) {
   return (
-    <div className="grid min-w-184 gap-2 p-2">
-      <div className="grid grid-cols-[7rem_minmax(13rem,1fr)_7rem_7rem_7.5rem] items-center gap-1.5 px-1 text-[11px] font-bold text-darknavy">
+    <div className="grid min-w-[31.25rem] gap-2 p-2">
+      <div className="grid grid-cols-[3.75rem_minmax(7rem,1fr)_4.25rem_5rem_5.5rem] items-center gap-1.5 px-1 text-[11px] font-bold text-darknavy">
         <span className="flex h-8 items-center rounded-md bg-slate-100 px-2">No.</span>
         <span className="flex h-8 items-center rounded-md bg-violet-100 px-2">Supplier Name</span>
         <span className="flex h-8 items-center justify-center rounded-md bg-emerald-100 px-2">VATable</span>
@@ -505,7 +505,7 @@ function GoodsAssetsSupplierQuotationsCell({
       {visibleSuppliers.map((supplier, supplierIndex) => (
         <div
           key={supplier.index}
-          className="grid grid-cols-[7rem_minmax(13rem,1fr)_7rem_7rem_7.5rem] items-center gap-1.5 px-1"
+          className="grid grid-cols-[3.75rem_minmax(7rem,1fr)_4.25rem_5rem_5.5rem] items-center gap-1.5 px-1"
         >
           <div className="flex h-9 items-center rounded-md bg-slate-50 px-1.5">
             {!isReadonly && visibleSupplierCount > 1 ? (
@@ -644,7 +644,7 @@ function SelectedSupplierCell({
   const supplierOptions = getSupplierSelectionOptions(row);
 
   return (
-    <div className="grid min-w-[18rem] gap-2 p-2">
+    <div className="grid min-w-[11.25rem] gap-2 p-2">
       <div className="px-1 text-[11px] font-bold text-darknavy">Supplier</div>
       {getVisibleSupplierFields(row).map((supplier, selectedIndex) => {
         const selectedValue = selectedValues[selectedIndex] ?? "";

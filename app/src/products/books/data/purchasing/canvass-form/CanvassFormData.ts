@@ -237,6 +237,10 @@ export function getCanvassFormTotal(values: Pick<CanvassFormRecord, "items">) {
 }
 
 export function formatCanvassFormAmount(value: number) {
+	if (value === 0) {
+		return "";
+	}
+
 	return value.toLocaleString("en-US", {
 		minimumFractionDigits: 2,
 		maximumFractionDigits: 2,

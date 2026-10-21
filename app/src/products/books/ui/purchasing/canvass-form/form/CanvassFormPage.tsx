@@ -66,12 +66,13 @@ function CanvassFormActionPageInner() {
       <CanvassFormDetailsForm isReadonly={page.isReadonly} values={page.values} onUpdateField={page.updateField} />
       <ModuleReferenceTable
         number={3}
+        collapsible
         rows={[
-          ...(page.values.prNo.trim() ? [{ moduleRefNo: page.values.prNo, sourceModule: "Purchase Request" }] : []),
-          ...(page.values.poNo.trim() ? [{ moduleRefNo: page.values.poNo, sourceModule: "Purchase Order" }] : []),
+          { moduleRefNo: page.values.prNo.trim() || "—", sourceModule: "Purchase Request" },
+          { moduleRefNo: page.values.poNo.trim() || "—", sourceModule: "Purchase Order" },
         ]}
       />
-      <TransactionSection number={4} title="Canvass Details" flush>
+      <TransactionSection number={4} title="Canvass Details" flush collapsible>
         <CanvassFormEntrySection
         accountingRows={page.values.accountingEntries}
         error={page.errors.items}
@@ -85,7 +86,7 @@ function CanvassFormActionPageInner() {
         onRowsChange={page.updateItems}
         />
       </TransactionSection>
-      <TransactionSection number={5} title="Accounting Entries" flush>
+      <TransactionSection number={5} title="Accounting Entries" flush collapsible>
         <CanvassFormAccountingEntrySection
           error={page.errors.items}
           isReadonly={page.isReadonly}
@@ -93,7 +94,7 @@ function CanvassFormActionPageInner() {
           onRowsChange={page.updateAccountingEntries}
         />
       </TransactionSection>
-      <TransactionSection number={6} title="Approval & Audit" flush>
+      <TransactionSection number={6} title="Approval & Audit" flush collapsible>
         <ModuleApprovalAuditPanel
           currentApprover="-"
           approvalLevel="-"

@@ -41,9 +41,13 @@ export type AccountsPayableVoucherSupplierInformationProps = {
   partyOptions: AppAdvancedDropdownOption[];
   partyRecords: AccountsPayableVoucherLookupParty[];
   partyEmptyMessage: string;
+  projectOptions: AppAdvancedDropdownOption[];
+  projectEmptyMessage: string;
   onAddParty: () => void;
+  onAddProject: () => void;
   onRefreshPartyOptions: () => void;
   onSelectParty: (record: AccountsPayableVoucherLookupParty | null, fallbackName?: string) => void;
+  onSelectProject: (projectName: string) => void;
 };
 
 export type AccountsPayableVoucherInvoiceInformationProps = {
@@ -53,16 +57,12 @@ export type AccountsPayableVoucherInvoiceInformationProps = {
   isResponsibilityCenterLoading: boolean;
   defaultPayableAccounts: AccountsPayableVoucherLookupAccount[];
   termOptions: AppAdvancedDropdownOption[];
-  projectOptions: AppAdvancedDropdownOption[];
   costCenterOptions: AppAdvancedDropdownOption[];
   termEmptyMessage: string;
-  projectEmptyMessage: string;
   onAddTerms: () => void;
   onOpenPaymentSchedule: () => void;
   onSelectTerm: (termId: string) => void;
   onUpdateDocumentDate: (date: string) => void;
   onUpdateSupplierInvoiceDate: (date: string) => void;
-  onAddProject: () => void;
-  onSelectProject: (projectName: string) => void;
   onSelectCostCenter: (responsibilityCenterId: string) => void;
 };

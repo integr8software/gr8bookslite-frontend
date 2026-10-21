@@ -4,7 +4,7 @@
 @layer components {
   [data-module-data-entry-table] :is(th, td),
   [data-module-data-entry-table] :is(th, td) * {
-    color: #000 !important;
+    color: #000000 !important;
   }
 
   [data-module-data-entry-table] td .module-data-entry-readonly-cell a {
@@ -12,8 +12,28 @@
   }
 
   [data-module-data-entry-table] :is(input, textarea)::placeholder {
-    color: #000 !important;
+    color: #000000 !important;
     opacity: 1;
+  }
+
+  .books-ui table :is(th, td),
+  .books-ui table :is(th, td) *,
+  .books-ui [data-module-data-entry-table] td .module-data-entry-readonly-cell a {
+    color: #000000 !important;
+  }
+
+  .books-ui table :is(th, td) :is(input, select, textarea) {
+    -webkit-text-fill-color: #000000 !important;
+  }
+
+  :root[data-app-theme="midnight-dark"] .books-ui table :is(th, td),
+  :root[data-app-theme="midnight-dark"] .books-ui table :is(th, td) *,
+  :root[data-app-theme="midnight-dark"] .books-ui [data-module-data-entry-table] td .module-data-entry-readonly-cell a {
+    color: var(--foreground) !important;
+  }
+
+  :root[data-app-theme="midnight-dark"] .books-ui table :is(th, td) :is(input, select, textarea) {
+    -webkit-text-fill-color: var(--foreground) !important;
   }
 }
 
@@ -52,6 +72,7 @@
   --input-border: rgba(33, 39, 56, 0.2);
   --input-text: rgba(33, 39, 56, 1);
   --input-text-muted: #000000;
+  --lookup-selected-text: #000000;
   --input-placeholder: rgba(33, 39, 56, 0.42);
   --workspace-chart-card-bg: #ffffff;
   --workspace-chart-card-border: rgba(33, 39, 56, 0.1);
@@ -133,6 +154,7 @@
   --input-border: #484f58;
   --input-text: #c9d1d9;
   --input-text-muted: #8b949e;
+  --lookup-selected-text: #c9d1d9;
   --input-placeholder: #6e7681;
   --workspace-chart-card-bg: #161b22;
   --workspace-chart-card-border: #30363d;
@@ -714,6 +736,29 @@ select.app-select-control:not(:disabled) {
   font-size: 0.9375rem !important;
 }
 
+.books-ui {
+  --input-border: #64748b;
+  --books-section-border: #334155;
+}
+
+.books-ui table :is(th, td) {
+  border-color: rgba(51, 65, 85, 0.5) !important;
+}
+
+:root[data-app-theme="midnight-dark"] .books-ui table :is(th, td) {
+  border-color: #cbd5e1 !important;
+}
+
+.books-ui [data-transaction-section],
+.books-ui [data-transaction-section] > header {
+  border-color: var(--books-section-border) !important;
+}
+
+:root[data-app-theme="midnight-dark"] .books-ui {
+  --input-border: #9ca3af;
+  --books-section-border: #cbd5e1;
+}
+
 .transaction-compact-fields.transaction-square-compact-fields label {
   font-size: 0.9375rem !important;
 }
@@ -764,7 +809,7 @@ select.app-select-control:not(:disabled) {
 
 .charts-of-accounts-readonly-dropdown .app-advanced-dropdown-control[aria-readonly="true"] {
   background-color: #ffffff !important;
-  border-color: rgba(33, 39, 56, 0.1) !important;
+  border-color: var(--input-border) !important;
   color: #000000 !important;
 }
 
@@ -873,6 +918,13 @@ select.app-select-control:not(:disabled) {
   color: var(--input-text) !important;
   opacity: 1 !important;
   -webkit-text-fill-color: var(--input-text) !important;
+}
+
+[data-po-copy-locked] .app-data-entry-field:read-only,
+:root[data-app-theme="midnight-dark"] [data-po-copy-locked] .app-data-entry-field:read-only {
+  background-color: var(--input-surface-readonly) !important;
+  color: var(--input-text-muted) !important;
+  -webkit-text-fill-color: var(--input-text-muted) !important;
 }
 
 :root[data-app-theme="midnight-dark"] .app-data-entry-field:disabled {

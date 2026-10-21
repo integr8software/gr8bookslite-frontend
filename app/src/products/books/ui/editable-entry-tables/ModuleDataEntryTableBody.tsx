@@ -27,6 +27,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 	emptyRowLabel,
 	isDraggable,
 	isRowNumberColumnFixed,
+	rowNumberColumnWidth,
 	openMenuRowId,
 	rowDropTargetId,
 	rowMenuStyle,
@@ -52,6 +53,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 	emptyRowLabel: string;
 	isDraggable: boolean;
 	isRowNumberColumnFixed: boolean;
+	rowNumberColumnWidth: number;
 	openMenuRowId: string | null;
 	rowDropTargetId: string | null;
 	rowMenuStyle: CSSProperties;
@@ -108,6 +110,9 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 						style={
 							isRowNumberColumnFixed
 								? {
+									width: rowNumberColumnWidth,
+									minWidth: rowNumberColumnWidth,
+									maxWidth: rowNumberColumnWidth,
 									left: 0,
 									position: "sticky" as const,
 									zIndex: 100,
@@ -245,7 +250,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 									...createColumnWidthStyle(getColumnDisplayWidth(column), column.preserveWidth),
 									...(column.stickyLeft
 										? {
-											left: getStickyColumnLeftOffset(columns, columnIndex),
+											left: getStickyColumnLeftOffset(columns, columnIndex, rowNumberColumnWidth),
 											position: "sticky" as const,
 											zIndex: 90,
 											backgroundColor: isActiveCell ? "#e4f1f6" : isSelectedCell ? "#edf7fa" : "#ffffff",

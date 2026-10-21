@@ -94,11 +94,13 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   isDraggable?: boolean;
   isReadonly: boolean;
   isRowNumberColumnFixed?: boolean;
+  rowNumberColumnWidth?: number;
   rows: TRow[];
   title: ReactNode;
   hideHeader?: boolean;
   hideFooter?: boolean;
   isSquare?: boolean;
+  embedded?: boolean;
   sectionNumber?: number | string;
   collapsible?: boolean;
   inlineCollapsible?: boolean;
@@ -142,6 +144,7 @@ export type ModuleDataEntryTableProps<TRow extends { id: string }> = {
   isDraggable: boolean;
   isReadonly: boolean;
   isRowNumberColumnFixed: boolean;
+  rowNumberColumnWidth?: number;
   rows: TRow[];
   scrollContainerRef: RefObject<HTMLDivElement | null>;
   summaryCells?: Record<string, ReactNode>;

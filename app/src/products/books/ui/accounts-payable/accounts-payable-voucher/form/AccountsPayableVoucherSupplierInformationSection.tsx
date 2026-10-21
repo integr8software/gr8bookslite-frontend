@@ -15,9 +15,13 @@ export function AccountsPayableVoucherSupplierInformationSection({
   partyOptions,
   partyRecords,
   partyEmptyMessage,
+  projectOptions,
+  projectEmptyMessage,
   onAddParty,
+  onAddProject,
   onRefreshPartyOptions,
   onSelectParty,
+  onSelectProject,
 }: AccountsPayableVoucherSupplierInformationProps) {
   return (
     <TransactionSection number={1} title="Supplier Information" collapsible>
@@ -48,6 +52,24 @@ export function AccountsPayableVoucherSupplierInformationSection({
               }}
             />
           </div>
+        </AccountsPayableVoucherFieldShell>
+
+        <AccountsPayableVoucherFieldShell
+          controlId="accounts-payable-voucher-projectName"
+          label="Project Name"
+          error={page.errors.projectName}
+        >
+          <AppAdvancedDropdown
+            id="accounts-payable-voucher-projectName"
+            value={page.values.projectName}
+            readOnly={page.isReadonly}
+            addAction={!page.isReadonly ? { label: "Add Project Name", onClick: onAddProject } : undefined}
+            options={projectOptions}
+            placeholder="Select Project Name"
+            searchPlaceholder="Search Project Name"
+            emptyMessage={projectEmptyMessage}
+            onChange={(value) => onSelectProject(String(value))}
+          />
         </AccountsPayableVoucherFieldShell>
 
         <AccountsPayableVoucherTextField

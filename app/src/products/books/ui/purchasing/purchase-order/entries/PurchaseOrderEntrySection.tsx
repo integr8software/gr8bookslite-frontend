@@ -50,7 +50,6 @@ type PurchaseOrderEntrySectionProps = {
   purchaseType: string;
   vatInclusiveMode: "VAT Inc" | "VAT Ex";
   copyFromSource?: PurchaseOrderCopySource;
-  currency: string;
   currentOrderId?: string;
   orders: PurchaseOrderRecord[];
   purchaseRequests: PurchaseRequestRecord[];
@@ -71,7 +70,6 @@ export function PurchaseOrderEntrySection({
   purchaseType,
   vatInclusiveMode,
   copyFromSource = "",
-  currency,
   currentOrderId,
   orders,
   purchaseRequests,
@@ -316,8 +314,10 @@ export function PurchaseOrderEntrySection({
   return (
     <section className="grid gap-3">
       <ModuleDataEntry
+        embedded
         isSquare
         isRowNumberColumnFixed
+        rowNumberColumnWidth={isReadonly ? 64 : undefined}
         columns={columns}
         columnOptions={columnOptions}
         description=""
@@ -371,18 +371,25 @@ export function PurchaseOrderEntrySection({
         onUpdateColumnHeader={() => undefined}
         onUpdateColumnWidth={() => undefined}
       />
-      <TransactionTotalsSummary
-        title="Purchase Order Totals"
-        rows={[
-          { label: "Subtotal (Gross)", value: `${currency} ${formatPurchaseOrderAmount(totals.grossAmount)}` },
-          { label: "Discount", value: `− ${currency} ${formatPurchaseOrderAmount(totals.discountAmount)}` },
-          { label: "VAT", value: `${currency} ${formatPurchaseOrderAmount(totals.vatAmount)}` },
-          { label: "EWT", value: `− ${currency} ${formatPurchaseOrderAmount(totals.ewtAmount)}` },
-        ]}
-        totalLabel="Total PO Amount"
-        totalValue={`${currency} ${formatPurchaseOrderAmount(totals.netAmount)}`}
-      />
     </section>
+  );
+}
+
+export function PurchaseOrderTotalsSummary({ currency, rows }: { currency: string; rows: PurchaseOrderItem[] }) {
+  const totals = getPurchaseOrderTotals({ items: rows });
+
+  return (
+    <TransactionTotalsSummary
+      title="Purchase Order Totals"
+      rows={[
+        { label: "Subtotal (Gross)", value: `${currency} ${formatPurchaseOrderAmount(totals.grossAmount)}` },
+        { label: "Discount", value: `− ${currency} ${formatPurchaseOrderAmount(totals.discountAmount)}` },
+        { label: "VAT", value: `${currency} ${formatPurchaseOrderAmount(totals.vatAmount)}` },
+        { label: "EWT", value: `− ${currency} ${formatPurchaseOrderAmount(totals.ewtAmount)}` },
+      ]}
+      totalLabel="Total PO Amount"
+      totalValue={`${currency} ${formatPurchaseOrderAmount(totals.netAmount)}`}
+    />
   );
 }
 

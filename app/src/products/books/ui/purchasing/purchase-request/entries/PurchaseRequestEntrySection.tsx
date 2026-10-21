@@ -36,7 +36,6 @@ type PurchaseRequestEntrySectionProps = {
   itemDescriptionOptions: ItemRecord[];
   isReadonly: boolean;
   purchaseType?: string;
-  currency: string;
   responsibilityCenters: ResponsibilityCenter[];
   rows: PurchaseRequestItem[];
   serviceDescriptionOptions: ServiceMaintenanceOptionResponseDto[];
@@ -52,7 +51,6 @@ export function PurchaseRequestEntrySection({
   itemDescriptionOptions,
   isReadonly,
   purchaseType,
-  currency,
   responsibilityCenters,
   serviceDescriptionOptions,
   onAccountingRowsChange,
@@ -271,13 +269,20 @@ export function PurchaseRequestEntrySection({
         onUpdateColumnHeader={() => undefined}
         onUpdateColumnWidth={() => undefined}
       />
-      <TransactionTotalsSummary
-        title="Purchase Request Totals"
-        rows={[{ label: "Subtotal (Gross)", value: `${currency} ${formatPurchaseRequestCurrency(totalCost)}` }]}
-        totalLabel="Total PR Amount"
-        totalValue={`${currency} ${formatPurchaseRequestCurrency(totalCost)}`}
-      />
     </section>
+  );
+}
+
+export function PurchaseRequestTotalsSummary({ currency, rows }: { currency: string; rows: PurchaseRequestItem[] }) {
+  const totalCost = rows.reduce((total, row) => total + (Number(row.quantity) || 0) * (Number(row.cost) || 0), 0);
+
+  return (
+    <TransactionTotalsSummary
+      title="Purchase Request Totals"
+      rows={[{ label: "Subtotal (Gross)", value: `${currency} ${formatPurchaseRequestCurrency(totalCost)}` }]}
+      totalLabel="Total PR Amount"
+      totalValue={`${currency} ${formatPurchaseRequestCurrency(totalCost)}`}
+    />
   );
 }
 

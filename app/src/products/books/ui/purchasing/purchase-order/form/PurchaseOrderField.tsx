@@ -90,7 +90,7 @@ export function PurchaseOrderSupplierFields({
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-2">
       <TransactionSection number={1} title="Supplier Information" collapsible>
-        <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-2.5 md:grid-cols-2">
+        <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-2.5 md:grid-cols-2" data-po-copy-locked={isCopyLocked || undefined}>
           <div className="md:col-span-2">
             {sourceReadOnly ? (
               <TextField
@@ -117,40 +117,21 @@ export function PurchaseOrderSupplierFields({
               </FieldShell>
             )}
           </div>
-          <FieldShell controlId="purchase-order-project-name" label="Project Name">
-            <AppLookupDropdown
-              id="purchase-order-project-name"
-              className={sourceReadOnly ? "po-project-readonly" : undefined}
-              value={values.projectCode}
-              readOnly={isReadonly || Boolean(values.copyFromSource)}
-              options={projectOptions}
-              placeholder="Select Project Name"
-              searchPlaceholder="Search Project Name"
-              showSelectedDetails
-              onChange={onSelectProject}
-            />
-          </FieldShell>
-          <TextField
-            id="purchase-order-contact-person"
-            label="Contact Person"
-            readOnly={isReadonly}
-            value={values.contactPerson}
-            onChange={(value) => onUpdateField("contactPerson", value)}
-          />
-          <TextField
-            id="purchase-order-email-address"
-            label="Email Address"
-            readOnly={isReadonly}
-            value={values.emailAddress}
-            onChange={(value) => onUpdateField("emailAddress", value)}
-          />
-          <TextField
-            id="purchase-order-contact-no"
-            label="Contact No."
-            readOnly={isReadonly}
-            value={values.contactNo}
-            onChange={(value) => onUpdateField("contactNo", value)}
-          />
+          <div className="md:col-span-2">
+            <FieldShell controlId="purchase-order-project-name" label="Project Name">
+              <AppLookupDropdown
+                id="purchase-order-project-name"
+                className={sourceReadOnly ? "po-project-readonly" : undefined}
+                value={values.projectCode}
+                readOnly={isReadonly || Boolean(values.copyFromSource)}
+                options={projectOptions}
+                placeholder="Select Project Name"
+                searchPlaceholder="Search Project Name"
+                showSelectedDetails
+                onChange={onSelectProject}
+              />
+            </FieldShell>
+          </div>
           <div className="md:col-span-2">
             <TextField
               id="purchase-order-address"
@@ -160,6 +141,29 @@ export function PurchaseOrderSupplierFields({
               onChange={(value) => onUpdateField("address", value)}
             />
           </div>
+          <div className="md:col-span-2">
+            <TextField
+              id="purchase-order-email-address"
+              label="Email Address"
+              readOnly={isReadonly}
+              value={values.emailAddress}
+              onChange={(value) => onUpdateField("emailAddress", value)}
+            />
+          </div>
+          <TextField
+            id="purchase-order-contact-person"
+            label="Contact Person"
+            readOnly={isReadonly}
+            value={values.contactPerson}
+            onChange={(value) => onUpdateField("contactPerson", value)}
+          />
+          <TextField
+            id="purchase-order-contact-no"
+            label="Contact No."
+            readOnly={isReadonly}
+            value={values.contactNo}
+            onChange={(value) => onUpdateField("contactNo", value)}
+          />
           <div className="md:col-span-2">
             <FieldShell controlId="purchase-order-remarks" label="Remarks">
               <textarea

@@ -23,17 +23,18 @@ const HelpDialog = dynamic(() => import("@/app/src/platform/app-shell/ui/help/He
 
 type AppShellProps = {
   children: ReactNode;
+  className?: string;
 };
 
-export function AppShell({ children }: AppShellProps) {
+export function AppShell({ children, className }: AppShellProps) {
   return (
     <Suspense fallback={<MainLoadingScreen message="Loading your workspace data..." />}>
-      <AppShellContent>{children}</AppShellContent>
+      <AppShellContent className={className}>{children}</AppShellContent>
     </Suspense>
   );
 }
 
-function AppShellContent({ children }: AppShellProps) {
+function AppShellContent({ children, className }: AppShellProps) {
   const {
     activeHref,
     activeNavigationScope,
@@ -146,7 +147,7 @@ function AppShellContent({ children }: AppShellProps) {
   }
 
   return (
-    <div className="flex h-dvh min-h-0 max-w-full flex-col overflow-hidden bg-white text-darknavy">
+    <div className={joinClasses("flex h-dvh min-h-0 max-w-full flex-col overflow-hidden bg-white text-darknavy", className)}>
       <ActivityLogger breadcrumbs={breadcrumbs} currentBranch={currentBranch} />
       <AppNavigationProgress />
 

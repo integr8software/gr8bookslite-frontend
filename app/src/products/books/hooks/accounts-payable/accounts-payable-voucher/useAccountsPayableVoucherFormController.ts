@@ -44,6 +44,7 @@ import { useDisbursementVoucherStore } from "@/app/src/products/books/hooks/cash
 import { useTermsMaintenanceStore } from "@/app/src/products/books/hooks/financial-maintenance/terms-maintenance/useTermsMaintenance";
 import { usePartyManagementStore } from "@/app/src/products/books/hooks/party-management/usePartyManagement";
 import { useProjectMaintenanceLookup } from "@/app/src/products/books/hooks/project-maintenance/useProjectMaintenance";
+import { usePurchaseRequestStore } from "@/app/src/products/books/hooks/purchasing/purchase-request/usePurchaseRequest";
 import { useTransactionAuditTrail } from "@/app/src/shared/hooks/audit-logs/useTransactionAuditTrail";
 import { useTaxes } from "@/app/src/shared/hooks/tax/useTaxOptions";
 import type { PurchaseOrderTermScheduleContext } from "@/app/src/products/books/data/purchasing/purchase-order/PurchaseOrderData";
@@ -66,6 +67,7 @@ export function useAccountsPayableVoucherFormController() {
   const router = useRouter();
   const audit = useTransactionAuditTrail("Accounts Payable Voucher", page.existingRecord?.id);
   const disbursementVouchers = useDisbursementVoucherStore((state) => state.vouchers);
+  const purchaseRequests = usePurchaseRequestStore((state) => state.requests);
   const partyStore = usePartyManagementStore();
   const termsMaintenanceStore = useTermsMaintenanceStore();
   const partyOptionsQuery = useAccountsPayableVoucherPartyOptions();
@@ -129,6 +131,12 @@ export function useAccountsPayableVoucherFormController() {
   );
   const referenceRows = useMemo(() => {
     const references = new Set<string>();
+    const linkedPurchaseRequest = purchaseRequests.find((record) => record.id === page.workflowPurchaseRequestId);
+    (page.workflowPurchaseRequestNo || linkedPurchaseRequest?.transNo || "")
+      .split(/[;,]/)
+      .map((value) => value.trim())
+      .filter(Boolean)
+      .forEach((value) => references.add(value));
     page.values.referenceNo
       ?.split(/[;,]/)
       .map((value) => value.trim())
@@ -139,9 +147,18 @@ export function useAccountsPayableVoucherFormController() {
     });
     const rows = Array.from(references).map((referenceNo) => {
       const normalizedReference = referenceNo
-        .replace(/^PO\s*:/i, "")
+        .replace(/^(?:PR|PO)\s*:/i, "")
         .trim()
         .toLowerCase();
+      const isPurchaseRequest = /^PR/i.test(normalizedReference);
+      const purchaseRequest = isPurchaseRequest
+        ? purchaseRequests.find((record) => record.transNo.trim().toLowerCase() === normalizedReference)
+        : undefined;
+      const purchaseRequestId =
+        purchaseRequest?.id ||
+        (normalizedReference === (page.workflowPurchaseRequestNo || linkedPurchaseRequest?.transNo || "").trim().toLowerCase()
+          ? page.workflowPurchaseRequestId
+          : undefined);
       const purchaseOrder = page.purchaseOrderCopyRecords.find(
         (record) =>
           record.source === "Purchase Order" &&
@@ -152,9 +169,13 @@ export function useAccountsPayableVoucherFormController() {
 
       return {
         moduleRefNo: referenceNo,
-        sourceModule: purchaseOrder?.source ?? "Linked transaction",
-        referenceDate: purchaseOrder?.documentDate ? formatTransactionDisplayDate(purchaseOrder.documentDate) : "-",
-        onView: purchaseOrder ? () => router.push(`${PurchaseOrderHref}/view/${purchaseOrder.id}`) : undefined,
+        sourceModule: isPurchaseRequest ? "Purchase Request" : purchaseOrder?.source ?? "Linked transaction",
+        referenceDate: isPurchaseRequest
+          ? purchaseRequest?.prDate ? formatTransactionDisplayDate(purchaseRequest.prDate) : "-"
+          : purchaseOrder?.documentDate ? formatTransactionDisplayDate(purchaseOrder.documentDate) : "-",
+        onView: isPurchaseRequest
+          ? purchaseRequestId ? () => router.push(`${PurchaseRequestHref}/view/${purchaseRequestId}`) : undefined
+          : purchaseOrder ? () => router.push(`${PurchaseOrderHref}/view/${purchaseOrder.id}`) : undefined,
       };
     });
 
@@ -167,7 +188,7 @@ export function useAccountsPayableVoucherFormController() {
       });
     }
     return rows;
-  }, [linkedDisbursementVoucher, page.purchaseOrderCopyRecords, page.values.expenseLines, page.values.referenceNo, router]);
+  }, [linkedDisbursementVoucher, page.purchaseOrderCopyRecords, page.values.expenseLines, page.values.referenceNo, page.workflowPurchaseRequestId, page.workflowPurchaseRequestNo, purchaseRequests, router]);
 
   useEffect(() => {
     if (page.mode !== "add") return;

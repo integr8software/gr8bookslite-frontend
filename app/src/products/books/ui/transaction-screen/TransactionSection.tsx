@@ -33,6 +33,7 @@ export function TransactionSection({
 	if (variant === "compact") {
 		return (
 			<section
+				data-transaction-section=""
 				className={joinClasses("min-w-0 overflow-hidden rounded-md border border-darknavy/10 bg-white p-3 shadow-sm shadow-darknavy/5 sm:p-4", className)}
 				{...props}
 			>
@@ -52,6 +53,7 @@ export function TransactionSection({
 
 	return (
 		<section
+			data-transaction-section=""
 			className={joinClasses(
 				"min-w-0 rounded-lg border border-slate-200/90 bg-white shadow-[0_2px_8px_rgba(33,39,56,0.05)]",
 				collapsible && isCollapsed && "self-start",
@@ -60,7 +62,7 @@ export function TransactionSection({
 			{...props}
 		>
 			<header className={joinClasses(
-				"flex items-center justify-between gap-3 border-b border-slate-200/90 bg-slate-50/75",
+				"flex items-center justify-between gap-3 rounded-t-lg border-b border-slate-200/90 bg-slate-50/75",
 				collapsible ? "min-h-10 px-3 py-1.5 sm:px-4" : "min-h-12 px-4 py-2.5 sm:px-5",
 			)}>
 				{collapsible ? (

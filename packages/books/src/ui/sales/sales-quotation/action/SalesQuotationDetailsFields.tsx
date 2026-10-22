@@ -35,7 +35,7 @@ export function SalesQuotationDetailsFields({
 }: SalesQuotationDetailsFieldsProps) {
   if (section === "customer") {
     return (
-      <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-2.5">
+      <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-y-1.5 gap-x-2.5">
         <SalesQuotationFieldShell controlId="sales-quotation-vce-name" label="Party Name" isRequired>
           <AppLookupDropdown
             id="sales-quotation-vce-name"
@@ -56,35 +56,35 @@ export function SalesQuotationDetailsFields({
           onChange={(value) => onUpdateField("partyAddress", value)}
         />
         <SalesQuotationFieldShell controlId="sales-quotation-currency" label="Currency">
-          <CurrencyExchangeRateRow
-            exchangeRateControlId="sales-quotation-exchange-rate"
-            currencyControl={
-              <select
-                id="sales-quotation-currency"
-                disabled={isReadonly}
-                value={values.currency}
-                onChange={(event) => onUpdateField("currency", event.target.value)}
-                className={`${SalesQuotationFieldClassName} w-full min-w-0`}
-              >
-                {SalesQuotationCurrencyOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            }
-            exchangeRateControl={
-              <input
-                id="sales-quotation-exchange-rate"
-                type="number"
-                readOnly={isReadonly}
-                value={values.exchangeRate}
-                onChange={(event) => onUpdateField("exchangeRate", Number(event.target.value))}
-                className={`${SalesQuotationFieldClassName} text-right`}
-              />
-            }
-          />
+          <select
+            id="sales-quotation-currency"
+            disabled={isReadonly}
+            value={values.currency}
+            onChange={(event) => onUpdateField("currency", event.target.value)}
+            className={SalesQuotationFieldClassName}
+          >
+            {SalesQuotationCurrencyOptions.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
         </SalesQuotationFieldShell>
+        <div className="grid min-w-0 gap-1">
+          <label htmlFor="sales-quotation-exchange-rate" className="text-sm font-semibold text-darknavy">
+            Exchange Rate
+          </label>
+          <input
+            id="sales-quotation-exchange-rate"
+            type="number"
+            min="0"
+            step="any"
+            readOnly={isReadonly}
+            value={values.exchangeRate}
+            onChange={(event) => onUpdateField("exchangeRate", Number(event.target.value))}
+            className={SalesQuotationFieldClassName}
+          />
+        </div>
         <SalesQuotationFieldShell controlId="sales-quotation-remarks" label="Remarks">
           <AppLimitedTextarea
             id="sales-quotation-remarks"
@@ -101,7 +101,7 @@ export function SalesQuotationDetailsFields({
   }
 
   return (
-    <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-2.5 xl:grid-cols-2">
+    <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-y-1.5 gap-x-2.5 xl:grid-cols-2">
       <SalesQuotationTextField
         id="sales-quotation-trans-no"
         label="Sales Quotation No."

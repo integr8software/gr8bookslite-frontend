@@ -39,7 +39,9 @@ type AccountingEntryTableProps<TRow extends AccountingEntry> = {
   isReadonly: boolean;
   readOnlyFields?: readonly AccountingEntryColumnId[];
   rows: TRow[];
+  summaryRowHeader?: ReactNode;
   title?: ReactNode;
+  varianceLabel?: string;
   visibleColumnIds?: readonly AccountingEntryColumnId[];
   onRowsChange: (rows: TRow[]) => void;
 };
@@ -55,7 +57,9 @@ export function AccountingEntryTable<TRow extends AccountingEntry>({
   readOnlyFields = [],
   onRowsChange,
   rows,
+  summaryRowHeader,
   title = "Accounting Entries",
+  varianceLabel,
   visibleColumnIds = AccountingEntryDefaultVisibleColumnIds,
 }: AccountingEntryTableProps<TRow>) {
   const [visibleColumns, setVisibleColumns] = useState<Set<AccountingEntryColumnId>>(() => new Set(visibleColumnIds));
@@ -120,8 +124,13 @@ export function AccountingEntryTable<TRow extends AccountingEntry>({
       summaryCells={{
         debit: totals.debit.toFixed(2),
         credit: totals.credit.toFixed(2),
-        particulars: totals.isBalanced ? "Balanced" : `Difference: ${totals.difference.toFixed(2)}`,
+        particulars: varianceLabel
+          ? `${varianceLabel}: ${Math.abs(totals.difference).toFixed(2)}`
+          : totals.isBalanced
+            ? "Balanced"
+            : `Difference: ${totals.difference.toFixed(2)}`,
       }}
+      summaryRowHeader={summaryRowHeader}
       title={title}
       onAddRows={(count) => onRowsChange([...rows, ...createAccountingEntryRows(count, createBlankRow)])}
       onAutoColumnWidth={() => undefined}

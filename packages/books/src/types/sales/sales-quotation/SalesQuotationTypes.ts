@@ -1,5 +1,6 @@
 import type { FormSignatoryRow } from "@gr8books/books/types/system-administration/form-signatory/FormSignatoryTypes";
 import type { TransactionAttachment } from "@gr8books/books/types/transaction-setup/TransactionAttachmentTypes";
+import type { AccountingEntry } from "@gr8books/books/types/accounting/AccountingEntryTypes";
 
 export type SalesQuotationVatMode = "VAT Ex" | "VAT Inc";
 export type SalesQuotationDiscountValueType = "Percentage" | "Fixed";
@@ -61,6 +62,7 @@ export type SalesQuotationRecord = {
   approvedBySignatureFileName: string;
   approvedBySignatureImageUrl: string;
   attachments: TransactionAttachment[];
+  accountingEntries?: AccountingEntry[];
   items: SalesQuotationItem[];
 };
 

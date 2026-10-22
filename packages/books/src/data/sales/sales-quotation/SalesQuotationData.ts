@@ -1,4 +1,5 @@
 import { FormatTinNumber } from "@gr8books/shared/data/tax/TaxData";
+import type { AccountingEntry } from "@gr8books/books/types/accounting/AccountingEntryTypes";
 import type {
   SalesQuotationFormValues,
   SalesQuotationItem,
@@ -69,6 +70,7 @@ export function createSalesQuotationFormValues(record?: SalesQuotationRecord): S
       approvedBySignatureFileName: record.approvedBySignatureFileName ?? "",
       approvedBySignatureImageUrl: record.approvedBySignatureImageUrl ?? "",
       attachments: record.attachments ?? [],
+      accountingEntries: record.accountingEntries?.length ? record.accountingEntries : [createBlankSalesQuotationAccountingEntry()],
       items: normalizeSalesQuotationRecord(record).items,
     };
   }
@@ -98,6 +100,7 @@ export function createSalesQuotationFormValues(record?: SalesQuotationRecord): S
     approvedBySignatureFileName: "",
     approvedBySignatureImageUrl: "",
     attachments: [],
+    accountingEntries: [createBlankSalesQuotationAccountingEntry()],
     items: [{ ...emptySalesQuotationItem, id: createSalesQuotationId("item") }],
   };
 }
@@ -265,6 +268,7 @@ export function formatSalesQuotationDate(value: string) {
 export function normalizeSalesQuotationRecord(record: SalesQuotationRecord): SalesQuotationRecord {
   return {
     ...record,
+    accountingEntries: record.accountingEntries?.length ? record.accountingEntries : [createBlankSalesQuotationAccountingEntry()],
     items: record.items.map((item) => {
       const legacyItem = item as SalesQuotationItem & {
         description?: string;
@@ -320,4 +324,21 @@ function roundSalesQuotationMoney(amount: number) {
 
 export function createSalesQuotationId(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function createBlankSalesQuotationAccountingEntry(): AccountingEntry {
+  return {
+    id: createSalesQuotationId("account"),
+    accountCode: "",
+    accountTitle: "",
+    debit: "0.00",
+    credit: "0.00",
+    partyCode: "",
+    partyName: "",
+    particulars: "",
+    vatType: "",
+    atcCode: "",
+    responsibilityCenter: "",
+    refNo: "",
+  };
 }

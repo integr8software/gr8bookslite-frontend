@@ -29,20 +29,24 @@ type SalesQuotationEntrySectionProps = {
 const DefaultVisibleSalesQuotationColumnIds = [
   "itemCode",
   "itemName",
+  "uom",
   "quantity",
   "itemPrice",
-  "discountMaintenanceId",
-  "discountValueType",
   "discountPercent",
-  "discountAmount",
-  "vatable",
   "vatAmount",
-  "ewtRate",
-  "ewtAmount",
-  "netOfVatAmount",
   "netAmount",
-  "vatInclusive",
 ];
+
+const DefaultSalesQuotationColumnWidths: Record<string, number> = {
+  itemCode: 96,
+  itemName: 160,
+  uom: 80,
+  quantity: 80,
+  itemPrice: 100,
+  discountPercent: 110,
+  vatAmount: 100,
+  netAmount: 110,
+};
 
 export function SalesQuotationEntrySection({
   error,
@@ -64,7 +68,13 @@ export function SalesQuotationEntrySection({
     () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions),
     [discountOptions, isReadonly, itemOptions, updateEntry],
   );
-  const visibleColumns = useMemo(() => columns.filter((column) => visibleColumnIds.includes(column.id)), [columns, visibleColumnIds]);
+  const visibleColumns = useMemo(
+    () =>
+      columns
+        .filter((column) => visibleColumnIds.includes(column.id))
+        .map((column) => ({ ...column, width: DefaultSalesQuotationColumnWidths[column.id] ?? column.width })),
+    [columns, visibleColumnIds],
+  );
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
       columns.map((column) => ({

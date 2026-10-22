@@ -23,10 +23,13 @@ import { getPartyDisplayName } from "@gr8books/books/data/party-management/Party
 import { useItemManagementStore } from "@gr8books/books/hooks/item-management/items/useItemManagement";
 import { useSalesOrderStore } from "@gr8books/books/hooks/sales/sales-order/useSalesOrder";
 import { useDiscountMaintenanceStore } from "@gr8books/books/hooks/financial-maintenance/discount-maintenance/useDiscountMaintenance";
+import { usePostingAccountLookup } from "@gr8books/books/hooks/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
 import type { ItemRecord } from "@gr8books/books/types/item-management/items/ItemManagementTypes";
 import { formatSalesQuotationMoney, getSalesQuotationTotals } from "@gr8books/books/data/sales/sales-quotation/SalesQuotationData";
+import { createBlankSalesQuotationAccountingEntry } from "@gr8books/books/data/sales/sales-quotation/SalesQuotationData";
 import { TransactionTotalsSummary } from "@gr8books/books/ui/transactions/layout/TransactionTotalsSummary";
 import { SalesDocumentSupportSections } from "@gr8books/books/ui/transactions/sales/SalesDocumentSupportSections";
+import { AccountingEntryTable } from "@gr8books/books/ui/transactions/accounting-entries/AccountingEntryTable";
 
 export function SalesQuotationActionPage() {
   return (
@@ -42,7 +45,35 @@ function SalesQuotationActionPageInner() {
   const { orders: salesOrders, isLoading: salesOrdersAreLoading, isFetching: salesOrdersAreFetching } = useSalesOrderStore();
   const parties = usePartyManagementStore((state) => state.records);
   const sellableItems = useItemManagementStore(selectSellableItems);
+  const accountLookupQuery = usePostingAccountLookup();
   const { discounts: discountMaintenanceRecords } = useDiscountMaintenanceStore();
+  const accountOptions = useMemo(() => {
+    const options = new Map<string, { label: string; name: string; value: string }>();
+
+    (accountLookupQuery.data ?? []).forEach((account) => {
+      options.set(account.accountCode, {
+        label: account.accountCode,
+        name: account.accountTitle,
+        value: account.accountCode,
+      });
+    });
+
+    (page.values.accountingEntries ?? []).forEach((entry) => {
+      const accountCode = entry.accountCode.trim();
+      const accountTitle = entry.accountTitle.trim();
+      const value = accountCode || accountTitle;
+
+      if (value && !options.has(value)) {
+        options.set(value, {
+          label: accountCode || accountTitle,
+          name: accountTitle || accountCode,
+          value,
+        });
+      }
+    });
+
+    return [...options.values()];
+  }, [accountLookupQuery.data, page.values.accountingEntries]);
   const salesDiscountOptions = useMemo(
     () => discountMaintenanceRecords.filter((discount) => discount.type === "Sales" && discount.status === "Active"),
     [discountMaintenanceRecords],
@@ -216,6 +247,36 @@ function SalesQuotationActionPageInner() {
         />
       </TransactionSection>
 
+      <TransactionSection number={4} title="Accounting Entries" collapsible flush>
+        {accountLookupQuery.isError ? (
+          <p role="alert" className="px-3 pt-3 text-sm text-red-700">
+            Could not load this account.{" "}
+            <button type="button" className="font-semibold underline" onClick={() => void accountLookupQuery.refetch()}>
+              Try again
+            </button>
+          </p>
+        ) : null}
+        <AccountingEntryTable
+          createBlankRow={createBlankSalesQuotationAccountingEntry}
+          description="Enter the debit and credit distributions for this sales quotation."
+          fieldOptions={{ accountTitle: accountOptions }}
+          isReadonly={page.isReadonly}
+          rows={page.values.accountingEntries ?? []}
+          summaryRowHeader="Totals"
+          title="Accounting Entries"
+          varianceLabel="Variance"
+          onFieldChange={(row, columnId, value) => {
+            if (columnId !== "accountTitle") return undefined;
+
+            const account = accountLookupQuery.data?.find((option) => option.accountCode === value);
+            return account
+              ? { accountId: account.accountId, accountCode: account.accountCode, accountTitle: account.accountTitle }
+              : { accountCode: value, accountTitle: row.accountTitle };
+          }}
+          onRowsChange={page.updateAccountingEntries}
+        />
+      </TransactionSection>
+
       <TransactionTotalsSummary
         title="Sales Quotation Totals"
         rows={[
@@ -230,7 +291,7 @@ function SalesQuotationActionPageInner() {
       />
 
       <SalesDocumentSupportSections
-        number={4}
+        number={5}
         apiPath="/accounting/sales/sales-quotation"
         recordId={page.existingRequest?.id}
         status={page.values.status}

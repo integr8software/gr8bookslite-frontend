@@ -138,6 +138,14 @@ export function useSalesQuotationActionPage() {
     setErrors((current) => ({ ...current, items: undefined }));
   }
 
+  function updateAccountingEntries(accountingEntries: NonNullable<SalesQuotationFormValues["accountingEntries"]>) {
+    if (isReadonly) {
+      return;
+    }
+
+    setValues((current) => ({ ...current, accountingEntries }));
+  }
+
   function addItem() {
     if (isReadonly) {
       return;
@@ -249,6 +257,7 @@ export function useSalesQuotationActionPage() {
     setShowPreview,
     showPreview,
     updateField,
+    updateAccountingEntries,
     updateItem,
     updateItems,
     values,

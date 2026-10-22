@@ -35,7 +35,7 @@ export const AccountingEntryDefaultVisibleColumnIds = [
 export const AccountingEntryProtectedColumnIds = new Set<AccountingEntryColumnId>(["accountTitle", "debit", "credit"]);
 
 export type AccountingEntryColumnOptions = Partial<
-  Record<"partyName" | "vatType" | "atcCode" | "responsibilityCenter", AppAdvancedDropdownOption[]>
+  Record<"accountTitle" | "partyName" | "vatType" | "atcCode" | "responsibilityCenter", AppAdvancedDropdownOption[]>
 >;
 
 export type AccountingEntryColumnConfig<TRow extends AccountingEntry> = {
@@ -124,12 +124,14 @@ function renderAccountingCell<TRow extends AccountingEntry>(
 
   const dropdownOptions = options[columnId as keyof AccountingEntryColumnOptions];
   if (dropdownOptions) {
+    const selectedValue = columnId === "accountTitle" ? row.accountCode || row.accountTitle : String(row[columnId]);
+
     return (
       <AppAdvancedDropdown
         id={context.fieldId}
         name={context.fieldName}
         className="min-w-40"
-        value={String(row[columnId])}
+        value={selectedValue}
         readOnly={isReadonly}
         options={dropdownOptions}
         placeholder=""

@@ -5,14 +5,10 @@ import type {
 } from "@gr8books/books/types/sales/sales-quotation/SalesQuotationTypes";
 
 export type SalesOrderFormValues = SalesQuotationFormValues & {
-	contactNo: string;
-	contactPerson: string;
 	referenceNo: string;
 };
 
 export type SalesOrderRecord = SalesQuotationRecord & {
-	contactNo: string;
-	contactPerson: string;
 	referenceNo: string;
 };
 

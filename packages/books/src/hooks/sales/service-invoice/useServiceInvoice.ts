@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useEffect, useDeferredValue, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	getCoreRowModel,
@@ -10,6 +10,7 @@ import {
 	type ColumnDef,
 	type PaginationState,
 	type SortingState,
+  type VisibilityState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
 import { parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
@@ -49,6 +50,8 @@ type ServiceInvoiceStoreState = {
 	isLoading: boolean;
 	invoices: ServiceInvoiceRecord[];
 	lastSyncedAt: number;
+	isRefreshing: boolean;
+	refreshRecords: () => void;
 	updateInvoiceStatus: (
 		invoice: ServiceInvoiceRecord,
 		status: ServiceInvoiceStatus,
@@ -73,11 +76,11 @@ export function useServiceInvoiceStore<TSelected = ServiceInvoiceStoreState>(
 		queryKey: ServiceInvoiceQueryKeys.records(activeCompanyId, activeBranchId),
 		retry: false,
 	});
-	function refreshRecords() {
+	const refreshRecords = useCallback(() => {
 		void queryClient.invalidateQueries({
 			queryKey: ServiceInvoiceQueryKeys.all(activeCompanyId, activeBranchId),
 		});
-	}
+	}, [activeBranchId, activeCompanyId, queryClient]);
 	const statusMutation = useMutation({
 		mutationFn: ({
 			recordId,
@@ -114,6 +117,7 @@ export function useServiceInvoiceStore<TSelected = ServiceInvoiceStoreState>(
 	const state = useMemo<ServiceInvoiceStoreState>(
 		() => ({
 			isLoading: recordsQuery.isLoading,
+			isRefreshing: recordsQuery.isFetching && !recordsQuery.isLoading,
 			invoices: recordsQuery.data?.invoices.map((invoice) => ({
 				amount: invoice.grossAmount,
 				customerCode: invoice.customerCode,
@@ -137,9 +141,10 @@ export function useServiceInvoiceStore<TSelected = ServiceInvoiceStoreState>(
 				transactionNo: invoice.transactionNo,
 			})) ?? [],
 			lastSyncedAt: recordsQuery.dataUpdatedAt,
+			refreshRecords,
 			updateInvoiceStatus,
 		}),
-		[recordsQuery.data?.invoices, recordsQuery.dataUpdatedAt, recordsQuery.isLoading],
+		[recordsQuery.data?.invoices, recordsQuery.dataUpdatedAt, recordsQuery.isLoading, recordsQuery.isFetching, refreshRecords],
 	);
 
 	return selector ? selector(state) : (state as TSelected);
@@ -312,9 +317,13 @@ export function useServiceInvoiceActionForm(
 }
 
 export function useServiceInvoiceTable(invoices: ServiceInvoiceRecord[]) {
+	const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
+		invoiceNo: false,
+		referenceNo: false,
+	});
 	const [pagination, setPagination] = useState<PaginationState>({
 		pageIndex: 0,
-		pageSize: 5,
+		pageSize: 10,
 	});
 	const [query, setQueryState] = useState("");
 	const [dateRange, setDateRangeState] = useState<DateRangeValue>({
@@ -419,10 +428,13 @@ export function useServiceInvoiceTable(invoices: ServiceInvoiceRecord[]) {
 	const table = useReactTable({
 		data: filteredRows,
 		columns,
+		initialState: { columnVisibility },
 		state: {
+			columnVisibility,
 			pagination,
 			sorting,
 		},
+		onColumnVisibilityChange: setColumnVisibility,
 		onPaginationChange: setPagination,
 		onSortingChange: setSorting,
 		getCoreRowModel: getCoreRowModel(),

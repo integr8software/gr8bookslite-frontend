@@ -9,6 +9,7 @@ import {
   type ColumnDef,
   type PaginationState,
   type SortingState,
+  type VisibilityState,
 } from "@tanstack/react-table";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -78,8 +79,10 @@ const DefaultAcknowledgementReceiptApi: AcknowledgementReceiptApi = {
 
 type AcknowledgementReceiptStoreState = {
   isLoading: boolean;
+  isRefreshing: boolean;
   lastSyncedAt: number;
   receipts: AcknowledgementReceiptRecord[];
+  refreshRecords: () => void;
   updateReceiptStatus: (receipt: AcknowledgementReceiptRecord, status: AcknowledgementReceiptStatus) => void;
 };
 
@@ -98,10 +101,17 @@ export function useAcknowledgementReceiptStore<
   const api = (config.api ?? DefaultAcknowledgementReceiptApi) as AcknowledgementReceiptApi<TReceipt>;
   const [receipts, setReceipts] = useState<AcknowledgementReceiptRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState(() => Date.now());
+  const [reloadKey, setReloadKey] = useState(0);
+  const refreshRecords = useCallback(() => {
+    setIsRefreshing(true);
+    setReloadKey((current) => current + 1);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
+    if (reloadKey === 0) setIsLoading(true);
 
     api
       .fetchReceipts()
@@ -118,13 +128,14 @@ export function useAcknowledgementReceiptStore<
       .finally(() => {
         if (isMounted) {
           setIsLoading(false);
+          setIsRefreshing(false);
         }
       });
 
     return () => {
       isMounted = false;
     };
-  }, [api, receiptLabel]);
+  }, [api, receiptLabel, reloadKey]);
 
   const updateReceiptStatus = useCallback(
     (receipt: AcknowledgementReceiptRecord, status: AcknowledgementReceiptStatus) => {
@@ -147,11 +158,13 @@ export function useAcknowledgementReceiptStore<
   const state = useMemo<AcknowledgementReceiptStoreState>(
     () => ({
       isLoading,
+      isRefreshing,
       lastSyncedAt,
       receipts,
+      refreshRecords,
       updateReceiptStatus,
     }),
-    [isLoading, lastSyncedAt, receipts, updateReceiptStatus],
+    [isLoading, isRefreshing, lastSyncedAt, receipts, refreshRecords, updateReceiptStatus],
   );
 
   return selector ? selector(state) : (state as TSelected);
@@ -353,9 +366,14 @@ function syncAcknowledgementReceiptPartyDetails(values: AcknowledgementReceiptFo
 }
 
 export function useAcknowledgementReceiptTable(receipts: AcknowledgementReceiptRecord[]) {
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
+    partyCode: false,
+    collectionType: false,
+    referenceNo: false,
+  });
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
-    pageSize: 5,
+    pageSize: 10,
   });
   const [query, setQueryState] = useState("");
   const [dateRange, setDateRangeState] = useState<DateRangeValue>({
@@ -457,10 +475,13 @@ export function useAcknowledgementReceiptTable(receipts: AcknowledgementReceiptR
   const table = useReactTable({
     data: filteredRows,
     columns,
+    initialState: { columnVisibility },
     state: {
+      columnVisibility,
       pagination,
       sorting,
     },
+    onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),

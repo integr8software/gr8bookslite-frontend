@@ -28,7 +28,7 @@ export function ProjectMaintenanceListPage() {
   const hasActiveFilters = page.query.trim().length > 0 || page.statusFilter !== "Active";
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <ProjectMaintenanceHeader onAdd={openAddDrawer} permissions={page.permissions} />
       <ProjectMaintenanceStatisticCards statistics={page.statistics} isLoading={page.isLoading} />
       <ProjectMaintenanceTable

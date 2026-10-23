@@ -9,6 +9,7 @@ import {
   useReactTable,
   type PaginationState,
   type SortingState,
+  type VisibilityState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
 import { parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
@@ -48,8 +49,10 @@ import type { DateRangeValue } from "@gr8books/shared/ui/date-range-picker/DateR
 
 type BillingInvoiceStoreState = {
   isLoading: boolean;
+  isRefreshing: boolean;
   invoices: BillingInvoiceRecord[];
   lastSyncedAt: number;
+  refreshRecords: () => void;
   updateInvoiceStatus: (invoice: BillingInvoiceRecord, status: BillingInvoiceStatus) => void;
 };
 
@@ -61,6 +64,7 @@ export function useBillingInvoiceStore<TSelected = BillingInvoiceStoreState>(sel
   });
   const [invoices, setInvoices] = useState<BillingInvoiceRecord[]>([]);
   const [lastSyncedAt, setLastSyncedAt] = useState(() => Date.now());
+  const refreshRecords = useCallback(() => { void invoicesQuery.refetch(); }, [invoicesQuery.refetch]);
 
   useEffect(() => {
     if (invoicesQuery.data) {
@@ -91,11 +95,13 @@ export function useBillingInvoiceStore<TSelected = BillingInvoiceStoreState>(sel
   const state = useMemo<BillingInvoiceStoreState>(
     () => ({
       isLoading: invoicesQuery.isLoading,
+      isRefreshing: invoicesQuery.isFetching && !invoicesQuery.isLoading,
       invoices: invoicesQuery.data ?? invoices,
       lastSyncedAt,
+      refreshRecords,
       updateInvoiceStatus,
     }),
-    [invoicesQuery.isLoading, invoicesQuery.data, invoices, lastSyncedAt, updateInvoiceStatus],
+    [invoicesQuery.isLoading, invoicesQuery.isFetching, invoicesQuery.data, invoices, lastSyncedAt, refreshRecords, updateInvoiceStatus],
   );
 
   return selector ? selector(state) : (state as TSelected);
@@ -226,9 +232,13 @@ function mapCustomerPartyOptions(parties: ItemSupplierRecord[]): AppAdvancedDrop
 }
 
 export function useBillingInvoiceTable(invoices: BillingInvoiceRecord[]) {
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
+    invoiceNo: false,
+    referenceNo: false,
+  });
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
-    pageSize: 5,
+    pageSize: 10,
   });
   const [query, setQueryState] = useState("");
   const [dateRange, setDateRangeState] = useState<DateRangeValue>({
@@ -262,10 +272,13 @@ export function useBillingInvoiceTable(invoices: BillingInvoiceRecord[]) {
   const table = useReactTable({
     data: filteredRows,
     columns: BillingInvoiceTableColumns,
+    initialState: { columnVisibility },
     state: {
+      columnVisibility,
       pagination,
       sorting,
     },
+    onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),

@@ -25,7 +25,7 @@ export function DiscountMaintenanceListPage() {
     page.query.trim().length > 0 || page.typeFilter !== "All" || page.discountTypeFilter !== "All" || page.statusFilter !== "Active";
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <DiscountMaintenanceHeader
         onAdd={() => setDrawerState({ mode: "add" })}
         onImport={() => setIsImportOpen(true)}

@@ -48,7 +48,7 @@ export function ModuleTable<TData>({
   const visibleColumns = table.getVisibleLeafColumns();
   const visibleColumnCount = table.getVisibleLeafColumns().length;
   const pagination = table.getState().pagination;
-  const fallbackPageSize = pageSizeOptions[0];
+  const fallbackPageSize = pageSizeOptions.includes(10) ? 10 : pageSizeOptions[0];
   const totalPages = table.getPageCount();
   const safeTotalPages = Math.max(1, totalPages);
   const totalRows = paginationTotalRows ?? table.getPrePaginationRowModel().rows.length;
@@ -75,11 +75,11 @@ export function ModuleTable<TData>({
       if (savedPagination) {
         table.setPageSize(savedPagination.pageSize);
         table.setPageIndex(savedPagination.pageIndex);
-      } else if (!pageSizeOptions.includes(pagination.pageSize)) {
+      } else if (pagination.pageSize !== fallbackPageSize) {
         table.setPageSize(fallbackPageSize);
       }
     } catch {
-      if (!pageSizeOptions.includes(pagination.pageSize)) {
+      if (pagination.pageSize !== fallbackPageSize) {
         table.setPageSize(fallbackPageSize);
       }
     } finally {

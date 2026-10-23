@@ -19,7 +19,7 @@ export const OfficialReceiptStatusFilterOptions = [
   { label: "All statuses", value: "all" },
   { label: "Draft", value: OfficialReceiptStatuses.Draft },
   { label: "For Approval", value: OfficialReceiptStatuses.ForApproval },
-  { label: "Posted", value: OfficialReceiptStatuses.Posted },
+  { label: "Saved", value: OfficialReceiptStatuses.Posted },
   { label: "Disapproved", value: OfficialReceiptStatuses.Disapproved },
   { label: "Cancelled", value: OfficialReceiptStatuses.Cancelled },
 ] as const;

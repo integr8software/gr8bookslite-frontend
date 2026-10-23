@@ -1,5 +1,6 @@
 "use client";
 
+import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@gr8books/shared/ui/modules/feedback/ModuleStatusBadge";
 import Link from "next/link";
 import {
   Ban,
@@ -17,7 +18,6 @@ import {
   formatServiceInvoiceCurrency,
   formatServiceInvoiceDate,
   formatServiceInvoicePercentage,
-  isServiceInvoiceActiveStatus,
 } from "@gr8books/books/data/sales/service-invoice/ServiceInvoiceData";
 import {
   ServiceInvoiceHref,
@@ -45,6 +45,7 @@ import {
 import { ModuleStatisticCards } from "@gr8books/shared/ui/modules/screen-elements/ModuleStatisticCards";
 import { ModuleTable } from "@gr8books/shared/ui/modules/record-list-tables/ModuleTable";
 import {
+  ModuleTableColumnVisibilityButton,
   ModuleTableFilterSelect,
   ModuleTableResetButton,
   ModuleTableSearch,
@@ -54,11 +55,11 @@ import { joinClasses } from "@gr8books/shared/ui/modules/record-list-tables/util
 import { ServiceInvoiceRecordActions } from "@gr8books/books/ui/sales/service-invoice/overview/ServiceInvoiceRecordActions";
 
 export function ServiceInvoiceListPage() {
-  const { invoices, lastSyncedAt, updateInvoiceStatus } = useServiceInvoiceStore();
+  const { invoices, isLoading, isRefreshing, lastSyncedAt, refreshRecords, updateInvoiceStatus } = useServiceInvoiceStore();
   const tableState = useServiceInvoiceTable(invoices);
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <ModuleHeader
         variant="panel"
         titleAs="h1"
@@ -76,18 +77,22 @@ export function ServiceInvoiceListPage() {
       <ServiceInvoiceMetrics records={invoices} onStatusSelect={tableState.setStatusFilter} statusFilter={tableState.statusFilter} />
 
       <ModuleTable
+        density="compact"
         emptyDescription="Try a different transaction number, customer, invoice, reference, or status."
         emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
         emptyTitle="No service invoices matched"
-        minWidthClassName="min-w-[88rem]"
+        isLoading={isLoading}
+        isSyncing={isRefreshing}
+        minWidthClassName="min-w-[74rem]"
         paginationLabel="entries"
         paginationStorageKey={ServiceInvoiceTablePaginationStorageKey}
         lastSyncedAt={lastSyncedAt}
         pageSizeOptions={[5, 10, 15, 20, 25, 50]}
         table={tableState.table}
-        tableTitle="Service invoice entries"
+        tableTitle="Service Invoice Entries"
         toolbar={
-          <ModuleTableToolbar className="xl:grid-cols-[minmax(18rem,2fr)_minmax(14rem,1fr)_minmax(14rem,1fr)_minmax(12rem,1fr)_auto]">
+          <ModuleTableToolbar className="!grid-cols-1 !gap-2 rounded-none border-x-0 border-t-0 !p-3 shadow-none sm:!gap-2 sm:!p-3 xl:!grid-cols-[minmax(0,1fr)_auto]">
+            <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(18rem,2fr)_minmax(14rem,1fr)_minmax(14rem,1fr)_minmax(12rem,1fr)]">
             <ModuleTableSearch
               label="Search service invoices"
               value={tableState.query}
@@ -100,7 +105,7 @@ export function ServiceInvoiceListPage() {
               onChange={tableState.setDateRange}
             />
             <AmountRangePicker
-              label="Gross Amount"
+              label="Total Amount"
               value={tableState.amountRange}
               onChange={tableState.setAmountRange}
             />
@@ -114,27 +119,39 @@ export function ServiceInvoiceListPage() {
                 )
               }
             />
-            <ModuleTableResetButton onClick={tableState.resetFilters} />
+            </div>
+            <div className="grid grid-cols-2 gap-2 xl:w-[7rem]">
+              <ModuleTableColumnVisibilityButton table={tableState.table} />
+              <ModuleTableResetButton className="px-2" isRefreshing={isRefreshing} onClick={refreshRecords} />
+            </div>
           </ModuleTableToolbar>
         }
-        renderRow={({ id, original }) => (
-          <tr key={id} className="module-table-row border-b border-darknavy/8 last:border-b-0">
-            <td className="px-4 py-4 font-semibold text-skyblue">{original.transactionNo}</td>
-            <td className="px-4 py-4">{formatServiceInvoiceDate(original.documentDate)}</td>
-            <td className="px-4 py-4">{original.customerName}</td>
-            <td className="px-4 py-4">{original.invoiceNo}</td>
-            <td className="px-4 py-4">{original.referenceNo}</td>
-            <td className="px-4 py-4 font-semibold text-darknavy">
-              {formatServiceInvoiceCurrency(original.amount)}
-            </td>
-            <td className="px-4 py-4">
-              <ServiceInvoiceStatusBadge status={original.status} />
-            </td>
-            <td className="px-4 py-4 text-center">
-              <ServiceInvoiceRecordActions record={original} onUpdateStatus={updateInvoiceStatus} />
-            </td>
-          </tr>
-        )}
+        renderRow={(row) => {
+          const record = row.original;
+          const cells = {
+            transactionNo: record.transactionNo,
+            documentDate: formatServiceInvoiceDate(record.documentDate),
+            customerName: record.customerName,
+            invoiceNo: record.invoiceNo,
+            referenceNo: record.referenceNo,
+            amount: formatServiceInvoiceCurrency(record.amount),
+            status: <ServiceInvoiceStatusBadge status={record.status} />,
+            actions: <ServiceInvoiceRecordActions record={record} onUpdateStatus={updateInvoiceStatus} />,
+          };
+
+          return (
+            <tr key={row.id} className="module-table-row border-b border-darknavy/8 last:border-b-0">
+              {row.getVisibleCells().map((cell) => (
+                <td
+                  key={cell.id}
+                  className={cell.column.id === "transactionNo" ? "font-semibold text-skyblue" : cell.column.id === "amount" ? "font-semibold text-darknavy" : cell.column.id === "actions" ? "text-center" : undefined}
+                >
+                  {cells[cell.column.id as keyof typeof cells]}
+                </td>
+              ))}
+            </tr>
+          );
+        }}
       />
     </section>
   );
@@ -184,9 +201,7 @@ const ServiceInvoiceListOverflowItems = [
 ] satisfies ModuleActionMenuItem[];
 
 function ServiceInvoiceMetrics({ records, onStatusSelect, statusFilter }: { records: ServiceInvoiceRecord[]; onStatusSelect: (status: ServiceInvoiceStatus | "all") => void; statusFilter: string }) {
-  const activeCount = records.filter((record) =>
-    isServiceInvoiceActiveStatus(record.status),
-  ).length;
+  const draftCount = countServiceInvoicesByStatus(records, "Draft");
   const postedCount = countServiceInvoicesByStatus(records, "Posted");
   const disapprovedCount = countServiceInvoicesByStatus(records, "Disapproved");
   const forApprovalCount = countServiceInvoicesByStatus(records, "For Approval");
@@ -194,48 +209,55 @@ function ServiceInvoiceMetrics({ records, onStatusSelect, statusFilter }: { reco
 
   return (
     <ModuleStatisticCards
-      className="2xl:grid-cols-6"
+      compact
+      columns="six"
       items={[
         {
-          label: "Total Invoices",
+          label: "Total",
           value: records.length,
           summary: "All time",
           icon: FileText,
-          iconClassName: "bg-skyblue/20 text-skyblue",
+          tone: "violet",
           onClick: () => onStatusSelect("all"),
           isActive: statusFilter === "all",
         },
         {
-          label: "Active",
-          value: activeCount,
-          summary: formatServiceInvoicePercentage(activeCount, records.length),
-          icon: CheckCircle2,
-          iconClassName: "bg-emerald-50 text-emerald-700",
+          label: "Saved",
+          value: postedCount,
+          summary: formatServiceInvoicePercentage(postedCount, records.length),
+          icon: getModuleStatusMetricIcon("Posted"),
+          iconClassName: getModuleStatusMetricIconClassName("Posted"),
+          tone: "emerald",
+          onClick: () => onStatusSelect("Posted"),
+          isActive: statusFilter === "Posted",
         },
         {
           label: "For Approval",
           value: forApprovalCount,
           summary: formatServiceInvoicePercentage(forApprovalCount, records.length),
-          icon: Clock3,
-          iconClassName: "bg-offwhite text-darknavy",
+          icon: getModuleStatusMetricIcon("For Approval"),
+          iconClassName: getModuleStatusMetricIconClassName("For Approval"),
+          tone: "amber",
           onClick: () => onStatusSelect("For Approval"),
           isActive: statusFilter === "For Approval",
         },
         {
-          label: "Posted",
-          value: postedCount,
-          summary: formatServiceInvoicePercentage(postedCount, records.length),
-          icon: CheckCircle2,
-          iconClassName: "bg-citron/25 text-darknavy",
-          onClick: () => onStatusSelect("Posted"),
-          isActive: statusFilter === "Posted",
+          label: "Draft",
+          value: draftCount,
+          summary: formatServiceInvoicePercentage(draftCount, records.length),
+          icon: getModuleStatusMetricIcon("Draft"),
+          iconClassName: getModuleStatusMetricIconClassName("Draft"),
+          tone: "blue",
+          onClick: () => onStatusSelect("Draft"),
+          isActive: statusFilter === "Draft",
         },
         {
           label: "Disapproved",
           value: disapprovedCount,
           summary: formatServiceInvoicePercentage(disapprovedCount, records.length),
-          icon: XCircle,
-          iconClassName: "bg-coralpink/15 text-coralpink",
+          icon: getModuleStatusMetricIcon("Disapproved"),
+          iconClassName: getModuleStatusMetricIconClassName("Disapproved"),
+          tone: "red",
           onClick: () => onStatusSelect("Disapproved"),
           isActive: statusFilter === "Disapproved",
         },
@@ -243,8 +265,9 @@ function ServiceInvoiceMetrics({ records, onStatusSelect, statusFilter }: { reco
           label: "Cancelled",
           value: cancelledCount,
           summary: formatServiceInvoicePercentage(cancelledCount, records.length),
-          icon: Ban,
-          iconClassName: "bg-skyblue/15 text-skyblue",
+          icon: getModuleStatusMetricIcon("Cancelled"),
+          iconClassName: getModuleStatusMetricIconClassName("Cancelled"),
+          tone: "slate",
           onClick: () => onStatusSelect("Cancelled"),
           isActive: statusFilter === "Cancelled",
         },

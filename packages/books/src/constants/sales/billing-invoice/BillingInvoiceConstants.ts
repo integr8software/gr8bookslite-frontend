@@ -18,9 +18,10 @@ export const BillingInvoicePendingStatus: BillingInvoiceStatus = "Pending";
 
 export const BillingInvoiceStatusFilterOptions = [
 	{ label: "All statuses", value: "all" },
+	{ label: "Draft", value: "Draft" },
 	{ label: "Active", value: "Active" },
-	{ label: "Pending", value: "Pending" },
-	{ label: "Approved", value: "Approved" },
+	{ label: "For Approval", value: "Pending" },
+	{ label: "Saved", value: "Approved" },
 	{ label: "Disapproved", value: "Disapproved" },
 	{ label: "Closed", value: "Closed" },
 	{ label: "Cancelled", value: "Cancelled" },
@@ -28,6 +29,7 @@ export const BillingInvoiceStatusFilterOptions = [
 
 export const BillingInvoiceStatusFilters = [
 	"all",
+	"Draft",
 	"Active",
 	"Pending",
 	"Approved",

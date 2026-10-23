@@ -18,7 +18,7 @@ function UserListPageInner() {
   const { description, isEmpty, isLoading, isRoleUpdating, lastSyncedAt, onRoleChange, userRoles, users } = useUserListPage();
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <UserListSpotlightTutorial />
       <UserListHeader description={description} title="Users" />
       {isEmpty ? (

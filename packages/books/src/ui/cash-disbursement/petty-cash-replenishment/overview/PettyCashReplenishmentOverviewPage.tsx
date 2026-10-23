@@ -22,7 +22,7 @@ import { PettyCashReplenishmentTableToolbar } from "@gr8books/books/ui/cash-disb
 export function PettyCashReplenishmentOverviewPage() {
   const page = usePettyCashReplenishmentOverviewPage();
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <ModuleHeader
         variant="panel"
         title="Petty Cash Replenishment"

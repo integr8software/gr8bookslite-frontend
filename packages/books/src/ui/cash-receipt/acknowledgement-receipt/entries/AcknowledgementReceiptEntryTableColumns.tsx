@@ -313,7 +313,7 @@ function AcknowledgementReceiptPartyEntryCell({
 
   return (
     <AppLookupDropdown
-      className="min-w-40"
+      className="min-w-40 [&_.app-advanced-dropdown-control]:rounded-none"
       value={code}
       options={selectedOptions}
       placeholder=""
@@ -344,7 +344,7 @@ function AcknowledgementReceiptResponsibilityCenterEntryCell({
 
   return (
     <AppAdvancedDropdown
-      className="min-w-40"
+      className="min-w-40 [&_.app-advanced-dropdown-control]:rounded-none"
       emptyMessage={emptyMessage}
       value={value}
       options={selectedOptions}

@@ -27,7 +27,7 @@ export function CashAdvanceOverviewPage() {
   const tableState = useCashAdvanceTable(entries);
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <ModuleHeader
         variant="panel"
         title="Cash Advance"

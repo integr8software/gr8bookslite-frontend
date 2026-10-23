@@ -9,6 +9,7 @@ import {
   type ColumnDef,
   type PaginationState,
   type SortingState,
+  type VisibilityState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
 import { createDeliveryReceiptFormValuesFromRecord } from "@gr8books/books/data/inventory/delivery-receipt/DeliveryReceiptData";
@@ -48,23 +49,32 @@ import type { DateRangeValue } from "@gr8books/shared/ui/date-range-picker/DateR
 type SalesInvoiceStoreState = {
   invoices: SalesInvoiceRecord[];
   isLoading: boolean;
+  isRefreshing: boolean;
   lastSyncedAt: number;
+  refreshRecords: () => void;
   updateInvoiceStatus: (invoice: SalesInvoiceRecord, status: SalesInvoiceStatus) => void;
 };
 
 export function useSalesInvoiceStore<TSelected = SalesInvoiceStoreState>(selector?: (state: SalesInvoiceStoreState) => TSelected) {
   const [invoices, setInvoices] = useState<SalesInvoiceRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState(() => Date.now());
+  const [reloadKey, setReloadKey] = useState(0);
+  const refreshRecords = useCallback(() => {
+    setIsRefreshing(true);
+    setReloadKey((current) => current + 1);
+  }, []);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   useEffect(() => {
     let cancelled = false;
     if (activeCompanyId === null) {
       setInvoices([]);
       setIsLoading(false);
+      setIsRefreshing(false);
       return;
     }
-    setIsLoading(true);
+    if (reloadKey === 0) setIsLoading(true);
     void fetchSalesInvoices()
       .then((records) => {
         if (!cancelled) {
@@ -76,12 +86,15 @@ export function useSalesInvoiceStore<TSelected = SalesInvoiceStoreState>(selecto
         if (!cancelled) toast.error("Could not load sales invoices.");
       })
       .finally(() => {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [activeCompanyId]);
+  }, [activeCompanyId, reloadKey]);
   const branchUnitId = useAppStore((state) => state.activeBranchId);
   const updateInvoiceStatus = useCallback(async (invoice: SalesInvoiceRecord, status: SalesInvoiceStatus) => {
     try {
@@ -97,10 +110,12 @@ export function useSalesInvoiceStore<TSelected = SalesInvoiceStoreState>(selecto
     () => ({
       invoices,
       isLoading,
+      isRefreshing,
       lastSyncedAt,
+      refreshRecords,
       updateInvoiceStatus,
     }),
-    [invoices, isLoading, lastSyncedAt, updateInvoiceStatus],
+    [invoices, isLoading, isRefreshing, lastSyncedAt, refreshRecords, updateInvoiceStatus],
   );
 
   return selector ? selector(state) : (state as TSelected);
@@ -315,9 +330,13 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
 }
 
 export function useSalesInvoiceTable(invoices: SalesInvoiceRecord[]) {
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
+    referenceNo: false,
+    dueDate: false,
+  });
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
-    pageSize: 5,
+    pageSize: 10,
   });
   const [query, setQueryState] = useState("");
   const [dateRange, setDateRangeState] = useState<DateRangeValue>({
@@ -374,10 +393,13 @@ export function useSalesInvoiceTable(invoices: SalesInvoiceRecord[]) {
   const table = useReactTable({
     data: filteredRows,
     columns,
+    initialState: { columnVisibility },
     state: {
+      columnVisibility,
       pagination,
       sorting,
     },
+    onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),

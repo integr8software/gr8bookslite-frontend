@@ -9,6 +9,7 @@ import {
   type ColumnDef,
   type PaginationState,
   type SortingState,
+  type VisibilityState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@gr8books/shared/hooks/currency/useTransactionCurrency";
@@ -77,8 +78,10 @@ const DefaultCollectionReceiptApi: CollectionReceiptApi = {
 
 type CollectionReceiptStoreState = {
   isLoading: boolean;
+  isRefreshing: boolean;
   lastSyncedAt: number;
   receipts: CollectionReceiptRecord[];
+  refreshRecords: () => void;
   updateReceiptStatus: (receipt: CollectionReceiptRecord, status: CollectionReceiptStatus) => void;
 };
 
@@ -99,10 +102,17 @@ export function useCollectionReceiptStore<
   const api = (config.api ?? DefaultCollectionReceiptApi) as CollectionReceiptApi<TReceipt>;
   const [receipts, setReceipts] = useState<CollectionReceiptRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState(() => Date.now());
+  const [reloadKey, setReloadKey] = useState(0);
+  const refreshRecords = useCallback(() => {
+    setIsRefreshing(true);
+    setReloadKey((current) => current + 1);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
+    if (reloadKey === 0) setIsLoading(true);
 
     api
       .fetchReceipts()
@@ -119,13 +129,14 @@ export function useCollectionReceiptStore<
       .finally(() => {
         if (isMounted) {
           setIsLoading(false);
+          setIsRefreshing(false);
         }
       });
 
     return () => {
       isMounted = false;
     };
-  }, [api, receiptLabel]);
+  }, [api, receiptLabel, reloadKey]);
 
   const updateReceiptStatus = useCallback(
     (receipt: CollectionReceiptRecord, status: CollectionReceiptStatus) => {
@@ -148,11 +159,13 @@ export function useCollectionReceiptStore<
   const state = useMemo<CollectionReceiptStoreState>(
     () => ({
       isLoading,
+      isRefreshing,
       lastSyncedAt,
       receipts,
+      refreshRecords,
       updateReceiptStatus,
     }),
-    [isLoading, lastSyncedAt, receipts, updateReceiptStatus],
+    [isLoading, isRefreshing, lastSyncedAt, receipts, refreshRecords, updateReceiptStatus],
   );
 
   return selector ? selector(state) : (state as TSelected);
@@ -353,9 +366,14 @@ function syncCollectionReceiptPartyDetails(values: CollectionReceiptFormValues):
 }
 
 export function useCollectionReceiptTable(receipts: CollectionReceiptRecord[]) {
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
+    partyCode: false,
+    collectionType: false,
+    referenceNo: false,
+  });
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
-    pageSize: 5,
+    pageSize: 10,
   });
   const [query, setQueryState] = useState("");
   const [dateRange, setDateRangeState] = useState<DateRangeValue>({
@@ -457,10 +475,13 @@ export function useCollectionReceiptTable(receipts: CollectionReceiptRecord[]) {
   const table = useReactTable({
     data: filteredRows,
     columns,
+    initialState: { columnVisibility },
     state: {
+      columnVisibility,
       pagination,
       sorting,
     },
+    onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),

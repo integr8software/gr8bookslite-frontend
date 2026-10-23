@@ -19,7 +19,7 @@ export const ProvisionalReceiptStatusFilterOptions = [
   { label: "All statuses", value: "all" },
   { label: "Draft", value: ProvisionalReceiptStatuses.Draft },
   { label: "For Approval", value: ProvisionalReceiptStatuses.ForApproval },
-  { label: "Posted", value: ProvisionalReceiptStatuses.Posted },
+  { label: "Saved", value: ProvisionalReceiptStatuses.Posted },
   { label: "Disapproved", value: ProvisionalReceiptStatuses.Disapproved },
   { label: "Cancelled", value: ProvisionalReceiptStatuses.Cancelled },
 ] as const;

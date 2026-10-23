@@ -9,6 +9,7 @@ import {
   type ColumnDef,
   type PaginationState,
   type SortingState,
+  type VisibilityState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@gr8books/shared/hooks/currency/useTransactionCurrency";
@@ -70,8 +71,10 @@ const DefaultProvisionalReceiptApi: ProvisionalReceiptApi = {
 
 type ProvisionalReceiptStoreState = {
   isLoading: boolean;
+  isRefreshing: boolean;
   lastSyncedAt: number;
   receipts: ProvisionalReceiptRecord[];
+  refreshRecords: () => void;
   updateReceiptStatus: (receipt: ProvisionalReceiptRecord, status: ProvisionalReceiptStatus) => void;
 };
 
@@ -90,10 +93,17 @@ export function useProvisionalReceiptStore<
   const api = (config.api ?? DefaultProvisionalReceiptApi) as ProvisionalReceiptApi<TReceipt>;
   const [receipts, setReceipts] = useState<ProvisionalReceiptRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState(() => Date.now());
+  const [reloadKey, setReloadKey] = useState(0);
+  const refreshRecords = useCallback(() => {
+    setIsRefreshing(true);
+    setReloadKey((current) => current + 1);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
+    if (reloadKey === 0) setIsLoading(true);
 
     api
       .fetchReceipts()
@@ -110,13 +120,14 @@ export function useProvisionalReceiptStore<
       .finally(() => {
         if (isMounted) {
           setIsLoading(false);
+          setIsRefreshing(false);
         }
       });
 
     return () => {
       isMounted = false;
     };
-  }, [api, receiptLabel]);
+  }, [api, receiptLabel, reloadKey]);
 
   const updateReceiptStatus = useCallback(
     (receipt: ProvisionalReceiptRecord, status: ProvisionalReceiptStatus) => {
@@ -139,11 +150,13 @@ export function useProvisionalReceiptStore<
   const state = useMemo<ProvisionalReceiptStoreState>(
     () => ({
       isLoading,
+      isRefreshing,
       lastSyncedAt,
       receipts,
+      refreshRecords,
       updateReceiptStatus,
     }),
-    [isLoading, lastSyncedAt, receipts, updateReceiptStatus],
+    [isLoading, isRefreshing, lastSyncedAt, receipts, refreshRecords, updateReceiptStatus],
   );
 
   return selector ? selector(state) : (state as TSelected);
@@ -318,9 +331,14 @@ function syncProvisionalReceiptPartyDetails(values: ProvisionalReceiptFormValues
 }
 
 export function useProvisionalReceiptTable(receipts: ProvisionalReceiptRecord[]) {
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
+    partyCode: false,
+    collectionType: false,
+    referenceNo: false,
+  });
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
-    pageSize: 5,
+    pageSize: 10,
   });
   const [query, setQueryState] = useState("");
   const [dateRange, setDateRangeState] = useState<DateRangeValue>({
@@ -422,10 +440,13 @@ export function useProvisionalReceiptTable(receipts: ProvisionalReceiptRecord[])
   const table = useReactTable({
     data: filteredRows,
     columns,
+    initialState: { columnVisibility },
     state: {
+      columnVisibility,
       pagination,
       sorting,
     },
+    onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),

@@ -14,9 +14,11 @@ export const SalesInvoiceTitle = SalesInvoiceModule?.label ?? "Sales Invoice";
 
 export const SalesInvoiceStatusFilterOptions = [
   { label: "All statuses", value: "all" },
+  { label: "Draft", value: "Draft" },
   { label: "Active", value: "Active" },
-  { label: "Pending", value: "Pending" },
-  { label: "Approved", value: "Approved" },
+  { label: "For Approval", value: "Pending" },
+  { label: "Saved", value: "Approved" },
+  { label: "Disapproved", value: "Disapproved" },
   { label: "Closed", value: "Closed" },
   { label: "Cancelled", value: "Cancelled" },
 ] as const;

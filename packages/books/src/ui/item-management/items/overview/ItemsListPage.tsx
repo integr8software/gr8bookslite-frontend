@@ -33,7 +33,7 @@ export function ItemsListPage() {
   const hasActiveFilters = page.query.trim().length > 0 || page.categoryFilter !== "All" || page.statusFilter !== ItemActiveStatus;
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <ModuleHeader
         variant="panel"
         titleAs="h1"

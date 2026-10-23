@@ -32,7 +32,7 @@ export function ItemVariationsListPage() {
     page.query.trim().length > 0 || page.statusFilter !== ItemVariationActiveStatus;
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <ModuleHeader
         variant="panel"
         titleAs="h1"

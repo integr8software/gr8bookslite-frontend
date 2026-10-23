@@ -12,7 +12,10 @@ import {
 } from "@gr8books/books/ui/sales/sales-quotation/action/SalesQuotationFieldControls";
 import { AppLookupDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
 import { AppLimitedTextarea } from "@gr8books/shared/ui/form-controls/AppLimitedTextarea";
-import { CurrencyExchangeRateRow } from "@gr8books/shared/ui/form-controls/money/CurrencyExchangeRateRow";
+
+const SalesQuotationShortInputClassName = `${SalesQuotationFieldClassName} w-full sm:w-40 sm:max-w-full`;
+const SalesQuotationPairedFieldClassName =
+  "grid min-w-0 grid-cols-1 items-start gap-1.5 sm:grid-cols-[10rem_minmax(0,1fr)_max-content_10rem] sm:items-center sm:gap-2";
 
 type SalesQuotationDetailsFieldsProps = {
   isReadonly: boolean;
@@ -55,13 +58,16 @@ export function SalesQuotationDetailsFields({
           value={values.partyAddress}
           onChange={(value) => onUpdateField("partyAddress", value)}
         />
-        <SalesQuotationFieldShell controlId="sales-quotation-currency" label="Currency">
+        <div className={SalesQuotationPairedFieldClassName}>
+          <label htmlFor="sales-quotation-currency" className="text-sm font-semibold text-darknavy">
+            Currency
+          </label>
           <select
             id="sales-quotation-currency"
             disabled={isReadonly}
             value={values.currency}
             onChange={(event) => onUpdateField("currency", event.target.value)}
-            className={SalesQuotationFieldClassName}
+            className={`${SalesQuotationFieldClassName} w-full`}
           >
             {SalesQuotationCurrencyOptions.map((option) => (
               <option key={option} value={option}>
@@ -69,9 +75,7 @@ export function SalesQuotationDetailsFields({
               </option>
             ))}
           </select>
-        </SalesQuotationFieldShell>
-        <div className="grid min-w-0 gap-1">
-          <label htmlFor="sales-quotation-exchange-rate" className="text-sm font-semibold text-darknavy">
+          <label htmlFor="sales-quotation-exchange-rate" className="whitespace-nowrap text-sm font-semibold text-darknavy">
             Exchange Rate
           </label>
           <input
@@ -82,7 +86,7 @@ export function SalesQuotationDetailsFields({
             readOnly={isReadonly}
             value={values.exchangeRate}
             onChange={(event) => onUpdateField("exchangeRate", Number(event.target.value))}
-            className={SalesQuotationFieldClassName}
+            className={`${SalesQuotationShortInputClassName} text-right`}
           />
         </div>
         <SalesQuotationFieldShell controlId="sales-quotation-remarks" label="Remarks">

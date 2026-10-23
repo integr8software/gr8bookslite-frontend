@@ -4,6 +4,8 @@ export const SalesOrderHref = getModuleRoute("SO");
 
 export const SalesOrderTablePaginationStorageKey = "sales.sales-order";
 
+export const DefaultVisibleSalesOrderColumnIds = ["itemCode", "itemName", "quantity", "itemPrice", "netAmount"] as const;
+
 export const SalesOrderStatusFilterOptions = [
   { label: "All statuses", value: "all" },
   { label: "Open", value: "Open" },

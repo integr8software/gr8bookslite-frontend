@@ -786,6 +786,23 @@ select.app-select-control:not(:disabled) {
   font-size: 0.9375rem !important;
 }
 
+.transaction-compact-fields.delivery-receipt-form-fields label {
+  padding-top: 0.25rem !important;
+  line-height: 1.25rem;
+}
+
+.transaction-compact-fields.delivery-receipt-form-fields :is(input:not([type="checkbox"]), select, textarea, .app-advanced-dropdown-control),
+.transaction-compact-fields.delivery-receipt-form-fields .app-advanced-dropdown-control span {
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+
+@media (min-width: 640px) {
+  .delivery-receipt-equal-pair > div {
+    grid-template-columns: minmax(0, 1fr) 6rem minmax(0, 1fr);
+  }
+}
+
 @media (min-width: 640px) {
   .purchase-request-currency-rate-row > div:nth-child(2) {
     grid-template-columns: max-content minmax(0, 1fr);

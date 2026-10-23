@@ -29,7 +29,7 @@ export function DeliveryReceiptDeliveryFields({
 	values,
 }: DeliveryReceiptDeliveryFieldsProps) {
 	return (
-		<div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-2.5 xl:grid-cols-2">
+		<div className="transaction-compact-fields transaction-square-compact-fields delivery-receipt-form-fields grid min-w-0 content-start gap-2.5 xl:grid-cols-2">
 			<TextField
 				id="delivery-receipt-transaction-no"
 				label="DR No."

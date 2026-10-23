@@ -15,6 +15,9 @@ import {
   type OfficialReceiptCollectionColumnId,
 } from "@gr8books/books/constants/cash-receipt/official-receipt/OfficialReceiptEntryColumns";
 import type { ModuleDataEntryColumn } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntry";
+import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
+import { AppAdvancedDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
+import { AppLookupDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
 import { parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
 import {
   OfficialReceiptEntryAmountInput,
@@ -36,9 +39,12 @@ export function createOfficialReceiptCollectionColumns(
   visibleColumnIds: readonly OfficialReceiptCollectionColumnId[],
   columnLabels: Record<OfficialReceiptCollectionColumnId, string>,
   columnWidths: Record<OfficialReceiptCollectionColumnId, number>,
+  partyOptions: AppAdvancedDropdownOption[],
+  responsibilityCenterOptions: AppAdvancedDropdownOption[],
+  onAddParty?: () => void,
 ): ModuleDataEntryColumn<OfficialReceiptLineEntry>[] {
   return columnOrder
-    .filter((columnId) => visibleColumnIds.includes(columnId))
+    .filter((columnId) => visibleColumnIds.includes(columnId) && columnId !== "partyCode")
     .map((columnId) => ({
       header: columnLabels[columnId],
       id: columnId,
@@ -46,7 +52,7 @@ export function createOfficialReceiptCollectionColumns(
       width: columnWidths[columnId],
       widthClassName: "",
       widthMode: "fixed",
-      renderCell: (row) => renderCollectionCell(row, columnId, isReadonly, onUpdateEntry),
+      renderCell: (row) => renderCollectionCell(row, columnId, isReadonly, onUpdateEntry, partyOptions, responsibilityCenterOptions, onAddParty),
     }));
 }
 
@@ -57,9 +63,11 @@ export function createOfficialReceiptAccountingColumns(
   visibleColumnIds: readonly OfficialReceiptAccountingColumnId[],
   columnLabels: Record<OfficialReceiptAccountingColumnId, string>,
   columnWidths: Record<OfficialReceiptAccountingColumnId, number>,
+  partyOptions: AppAdvancedDropdownOption[],
+  responsibilityCenterOptions: AppAdvancedDropdownOption[],
 ): ModuleDataEntryColumn<OfficialReceiptLineEntry>[] {
   return columnOrder
-    .filter((columnId) => visibleColumnIds.includes(columnId))
+    .filter((columnId) => visibleColumnIds.includes(columnId) && columnId !== "partyCode")
     .map((columnId) => ({
       header: columnLabels[columnId],
       id: columnId,
@@ -67,7 +75,7 @@ export function createOfficialReceiptAccountingColumns(
       width: columnWidths[columnId],
       widthClassName: "",
       widthMode: "fixed",
-      renderCell: (row) => renderAccountingCell(row, columnId, isReadonly, onUpdateEntry),
+      renderCell: (row) => renderAccountingCell(row, columnId, isReadonly, onUpdateEntry, partyOptions, responsibilityCenterOptions),
     }));
 }
 
@@ -76,13 +84,16 @@ function renderCollectionCell(
   columnId: OfficialReceiptCollectionColumnId,
   isReadonly: boolean,
   onUpdateEntry: UpdateOfficialReceiptEntry,
+  partyOptions: AppAdvancedDropdownOption[],
+  responsibilityCenterOptions: AppAdvancedDropdownOption[],
+  onAddParty?: () => void,
 ) {
   switch (columnId) {
     case "collectionType":
       return (
         <OfficialReceiptEntryDropdown
           options={OfficialReceiptCollectionTypeOptions}
-          placeholder="Enter collection type"
+          placeholder=""
           readOnly={isReadonly}
           value={row.collectionType}
           onChange={(collectionType) => onUpdateEntry(row.id, { collectionType })}
@@ -102,7 +113,7 @@ function renderCollectionCell(
       return (
         <OfficialReceiptEntryDropdown
           options={OfficialReceiptVatTypeOptions}
-          placeholder="Select VAT type"
+          placeholder=""
           readOnly={isReadonly}
           value={row.vatType}
           onChange={(vatType) => onUpdateEntry(row.id, { vatType })}
@@ -122,7 +133,7 @@ function renderCollectionCell(
       return (
         <OfficialReceiptEntryDropdown
           options={OfficialReceiptCwtCodeOptions}
-          placeholder="Select CWT code"
+          placeholder=""
           readOnly={isReadonly}
           value={row.cwtCode}
           onChange={(cwtCode) => onUpdateEntry(row.id, { cwtCode })}
@@ -150,10 +161,13 @@ function renderCollectionCell(
       );
     case "partyName":
       return (
-        <OfficialReceiptEntryInput
-          value={row.partyName || row.customerName}
+        <OfficialReceiptPartyEntryCell
+          code={row.partyCode}
+          name={row.partyName || row.customerName}
+          options={partyOptions}
           readOnly={isReadonly}
-          onChange={(partyName) => onUpdateEntry(row.id, { partyName, customerName: partyName })}
+          onAddParty={onAddParty}
+          onChange={(partyCode, partyName) => onUpdateEntry(row.id, { partyCode, partyName, customerName: partyName })}
         />
       );
     case "particulars":
@@ -166,7 +180,8 @@ function renderCollectionCell(
       );
     case "responsibilityCenter":
       return (
-        <OfficialReceiptEntryInput
+        <OfficialReceiptResponsibilityCenterEntryCell
+          options={responsibilityCenterOptions}
           value={row.responsibilityCenter}
           readOnly={isReadonly}
           onChange={(responsibilityCenter) => onUpdateEntry(row.id, { responsibilityCenter })}
@@ -188,6 +203,8 @@ function renderAccountingCell(
   columnId: OfficialReceiptAccountingColumnId,
   isReadonly: boolean,
   onUpdateEntry: UpdateOfficialReceiptEntry,
+  partyOptions: AppAdvancedDropdownOption[],
+  responsibilityCenterOptions: AppAdvancedDropdownOption[],
 ) {
   switch (columnId) {
     case "accountCode":
@@ -216,10 +233,12 @@ function renderAccountingCell(
       );
     case "partyName":
       return (
-        <OfficialReceiptEntryInput
-          value={row.partyName || row.customerName}
+        <OfficialReceiptPartyEntryCell
+          code={row.partyCode}
+          name={row.partyName || row.customerName}
+          options={partyOptions}
           readOnly={isReadonly}
-          onChange={(partyName) => onUpdateEntry(row.id, { partyName, customerName: partyName })}
+          onChange={(partyCode, partyName) => onUpdateEntry(row.id, { partyCode, partyName, customerName: partyName })}
         />
       );
     case "particulars":
@@ -248,7 +267,8 @@ function renderAccountingCell(
       );
     case "responsibilityCenter":
       return (
-        <OfficialReceiptEntryInput
+        <OfficialReceiptResponsibilityCenterEntryCell
+          options={responsibilityCenterOptions}
           value={row.responsibilityCenter}
           readOnly={isReadonly}
           onChange={(responsibilityCenter) => onUpdateEntry(row.id, { responsibilityCenter })}
@@ -267,4 +287,64 @@ function renderAccountingCell(
     case "credit":
       return <OfficialReceiptEntryReadOnlyAmount value={parseMoneyNumberInput(row.credit)} />;
   }
+}
+
+function OfficialReceiptPartyEntryCell({
+  code,
+  name,
+  options,
+  readOnly,
+  onAddParty,
+  onChange,
+}: {
+  code: string;
+  name: string;
+  options: AppAdvancedDropdownOption[];
+  readOnly: boolean;
+  onAddParty?: () => void;
+  onChange: (code: string, name: string) => void;
+}) {
+  const selectedOptions = code && !options.some((option) => option.value === code)
+    ? [{ name: name || code, value: code, label: code }, ...options]
+    : options;
+
+  return (
+    <AppLookupDropdown
+      className="min-w-40"
+      value={code}
+      options={selectedOptions}
+      placeholder=""
+      searchPlaceholder="Search party"
+      readOnly={readOnly}
+      addAction={!readOnly && onAddParty ? { label: "Add Party Name", onClick: onAddParty } : undefined}
+      onChange={onChange}
+    />
+  );
+}
+
+function OfficialReceiptResponsibilityCenterEntryCell({
+  options,
+  readOnly,
+  value,
+  onChange,
+}: {
+  options: AppAdvancedDropdownOption[];
+  readOnly: boolean;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const selectedOptions = value && !options.some((option) => option.value === value)
+    ? [{ name: value, value }, ...options]
+    : options;
+
+  return (
+    <AppAdvancedDropdown
+      className="min-w-40"
+      value={value}
+      options={selectedOptions}
+      placeholder=""
+      readOnly={readOnly}
+      onChange={(nextValue) => onChange(String(nextValue))}
+    />
+  );
 }

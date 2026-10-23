@@ -1,3 +1,4 @@
+import { isPettyCashReplenishmentCopiedEntry } from "@gr8books/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
 import { AccountingPartyFallbackValuePrefix } from "@gr8books/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherDataEntryConstants";
 import { parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
 import { syncTaxDetailsAmount } from "@gr8books/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
@@ -101,7 +102,7 @@ export function createDisbursementAccountingEntryColumns({
             selectedFallbackOption={selectedFallbackOption}
             value={entry.accountName}
             valueField="accountName"
-            readOnly={isReadonly}
+            readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
             isClearable
             className={moduleDataEntryDropdownClassName}
             placeholder="Select Account Title"
@@ -158,7 +159,7 @@ export function createDisbursementAccountingEntryColumns({
           value={entry.checkNo ?? ""}
           placeholder=""
           onChange={(value) => onUpdateEntry(entry.id, "checkNo", value)}
-          readOnly={isReadonly}
+          readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
         />
       ),
     },
@@ -182,13 +183,13 @@ export function createDisbursementAccountingEntryColumns({
       width: columnWidths.checkDate,
       widthClassName: "w-[10rem]",
       renderCell: (entry, _rowIndex, context) => (
-        <ModuleDataEntryInputCell
+        <ModuleDataEntryInputCell formattedDate
           id={context.fieldId}
           name={context.fieldName}
           type="date"
           value={entry.checkDate ?? ""}
           placeholder=""
-          readOnly={isReadonly}
+          readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
           onChange={(value) => onUpdateEntry(entry.id, "checkDate", value)}
         />
       ),
@@ -203,7 +204,7 @@ export function createDisbursementAccountingEntryColumns({
           inputId={context.fieldId}
           inputName={context.fieldName}
           value={entry.particulars ?? entry.remarks ?? ""}
-          isReadonly={isReadonly}
+          isReadonly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
           dialogTitle="Particulars"
           placeholder=""
           textareaId={`${context.fieldId}-dialog`}
@@ -242,7 +243,7 @@ export function createDisbursementAccountingEntryColumns({
         return (
           <AppAdvancedDropdown
             addAction={
-              canAddPartyName && !isReadonly
+              canAddPartyName && !isReadonly && !isPettyCashReplenishmentCopiedEntry(entry)
                 ? {
                     label: "Add Party Name",
                     onClick: onAddPartyName,
@@ -254,7 +255,7 @@ export function createDisbursementAccountingEntryColumns({
             options={partyOptions}
             placeholder=""
             searchPlaceholder="Search Party Name"
-            readOnly={isReadonly}
+            readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
             value={dropdownValue}
             onChange={(value) => {
               const selectedParty = partyOptions.find((option) => option.value === value);
@@ -317,7 +318,7 @@ export function createDisbursementAccountingEntryColumns({
           value={entry.refId ?? ""}
           placeholder=""
           onChange={(value) => onUpdateEntry(entry.id, "refId", value)}
-          readOnly={isReadonly}
+          readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
         />
       ),
     },
@@ -356,7 +357,7 @@ export function createDisbursementAccountingEntryColumns({
           options={vatOptions ?? []}
           placeholder=""
           searchPlaceholder="Search VAT Type"
-          readOnly={isReadonly}
+          readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
           value={isGeneratedVatEntry(entry) ? getVatTaxOptionValue(taxCodes, entry.vatTypeId, entry.vatType || entry.taxDetails?.vatCode || "") : ""}
           onOpen={onTaxLookupOpen}
           onChange={(value) => onUpdateEntry(entry.id, "vatType", String(value ?? ""))}
@@ -377,7 +378,7 @@ export function createDisbursementAccountingEntryColumns({
           options={ewtOptions ?? []}
           placeholder=""
           searchPlaceholder="Search tax name, code, rate, or description"
-          readOnly={isReadonly}
+          readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
           value={getEwtTaxOptionValue(taxCodes, entry.atcId, entry.ewtCode || entry.taxDetails?.ewtCode || "")}
           onOpen={onTaxLookupOpen}
           onChange={(value) => {
@@ -447,10 +448,10 @@ export function createDisbursementExpenseEntryColumns({
             ariaInvalid={isInvalid}
             value={entry.disbursementType || entry.accountName}
             valueField="accountName"
-            readOnly={isReadonly}
+            readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
             isClearable
             addAction={
-              canAddDisbursementType && !isReadonly
+              canAddDisbursementType && !isReadonly && !isPettyCashReplenishmentCopiedEntry(entry)
                 ? {
                     label: "Add Disbursement Type",
                     onClick: onAddDisbursementType,
@@ -494,7 +495,7 @@ export function createDisbursementExpenseEntryColumns({
             value={entry.taxDetails.grossAmount}
             placeholder=""
             isInvalid={isInvalid}
-            readOnly={isReadonly}
+            readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
             onChange={(value) => {
               const numValue = parseMoneyNumberInput(value);
               updateExpenseEntryFields(entry.id, {
@@ -545,7 +546,7 @@ export function createDisbursementExpenseEntryColumns({
           <AppAdvancedDropdown
             ariaInvalid={isInvalid}
             value={getVatTaxOptionValue(taxCodes, entry.vatTypeId, entry.taxDetails.vatCode)}
-            readOnly={isReadonly}
+            readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
             isClearable
             options={vatOptions}
             menuMinWidth={360}
@@ -609,7 +610,7 @@ export function createDisbursementExpenseEntryColumns({
           <AppAdvancedDropdown
             ariaInvalid={isInvalid}
             value={getEwtTaxOptionValue(taxCodes, entry.atcId, entry.taxDetails.ewtCode)}
-            readOnly={isReadonly}
+            readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
             isClearable
             options={ewtOptions}
             optionViewToggle
@@ -693,7 +694,7 @@ export function createDisbursementExpenseEntryColumns({
         return (
           <AppAdvancedDropdown
             addAction={
-              canAddResponsibilityCenter && !isReadonly
+              canAddResponsibilityCenter && !isReadonly && !isPettyCashReplenishmentCopiedEntry(entry)
                 ? {
                     label: "Add Responsibility Center",
                     onClick: () => onAddResponsibilityCenter(entry.id),
@@ -706,7 +707,7 @@ export function createDisbursementExpenseEntryColumns({
             options={responsibilityCenterOptions}
             placeholder=""
             searchPlaceholder="Search Responsibility Center"
-            readOnly={isReadonly}
+            readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
             value={entry.responsibilityCenter ?? ""}
             onOpen={onResponsibilityCenterLookupOpen}
             onChange={(value) =>

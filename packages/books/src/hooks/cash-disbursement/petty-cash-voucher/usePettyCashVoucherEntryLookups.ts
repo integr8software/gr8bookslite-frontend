@@ -54,7 +54,7 @@ export function usePettyCashVoucherEntryLookups({
   // Build tax and default-account choices from the loaded setup.
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
-  const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
+  const ewtOptions = useMemo(() => createEwtOptions(taxCodes.filter((tax) => tax.taxType.trim().toUpperCase() === "EWT")), [taxCodes]);
 
   const vatDefaultAccountOptions = useMemo(
     () =>

@@ -1,12 +1,9 @@
 import { BillingInvoiceCurrencyOptions } from "@gr8books/books/data/sales/billing-invoice/BillingInvoiceData";
-import type {
-  BillingInvoiceFieldUpdater,
-  BillingInvoiceFormValues,
-} from "@gr8books/books/types/sales/billing-invoice/BillingInvoiceTypes";
+import type { BillingInvoiceFieldUpdater, BillingInvoiceFormValues } from "@gr8books/books/types/sales/billing-invoice/BillingInvoiceTypes";
 import { AppAdvancedDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLimitedTextarea } from "@gr8books/shared/ui/form-controls/AppLimitedTextarea";
-import { CurrencyExchangeRateRow } from "@gr8books/shared/ui/form-controls/money/CurrencyExchangeRateRow";
 import { MoneyNumberField } from "@gr8books/shared/ui/form-controls/money/MoneyNumberField";
+import { TransactionDateInput } from "@gr8books/books/ui/transactions/forms/TransactionFormFields";
 import {
   FieldClassName,
   FieldShell,
@@ -14,9 +11,13 @@ import {
   TextField,
 } from "@gr8books/books/ui/sales/billing-invoice/form/BillingInvoiceFieldControls";
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
+import { TransactionSection } from "@gr8books/books/ui/transaction-screen/TransactionSection";
 
 type BillingInvoiceDetailsFormProps = {
   customerPartyOptions: AppAdvancedDropdownOption[];
+  projectOptions: AppAdvancedDropdownOption[];
+  canAddParty: boolean;
+  onOpenPartyDrawer: () => void;
   isReadonly: boolean;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   termOptions: AppAdvancedDropdownOption[];
@@ -26,6 +27,9 @@ type BillingInvoiceDetailsFormProps = {
 
 export function BillingInvoiceDetailsForm({
   customerPartyOptions,
+  projectOptions,
+  canAddParty,
+  onOpenPartyDrawer,
   isReadonly,
   onUpdateField,
   responsibilityCenterOptions,
@@ -33,17 +37,19 @@ export function BillingInvoiceDetailsForm({
   values,
 }: BillingInvoiceDetailsFormProps) {
   return (
-    <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
-      <div className="grid min-w-0 content-start gap-x-8 gap-y-3 xl:grid-cols-2 2xl:grid-cols-3">
-        <div className="grid min-w-0 content-start gap-3">
+    <div className="grid min-w-0 items-stretch gap-4 xl:grid-cols-2">
+      <TransactionSection number={1} title="Customer Information" collapsible>
+        <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-2.5">
           <FieldShell controlId="billing-invoice-party-name" label="Party Name" isRequired>
             <AppAdvancedDropdown
               id="billing-invoice-party-name"
+              className="w-full min-w-0"
               value={values.name}
               readOnly={isReadonly}
               options={customerPartyOptions}
-              placeholder=""
+              placeholder="Select Party Name"
               searchPlaceholder="Search party"
+              addAction={canAddParty && !isReadonly ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
               onChange={(value) => {
                 const partyName = String(value);
                 const selectedParty = customerPartyOptions.find((option) => option.value === partyName);
@@ -74,13 +80,17 @@ export function BillingInvoiceDetailsForm({
             readOnly={isReadonly}
             onChange={(value) => onUpdateField("contactNo", value)}
           />
-          <TextField
-            id="billing-invoice-project-name"
-            label="Project Name"
-            value={values.projectName}
-            readOnly={isReadonly}
-            onChange={(value) => onUpdateField("projectName", value)}
-          />
+          <FieldShell controlId="billing-invoice-project-name" label="Project Name">
+            <AppAdvancedDropdown
+              id="billing-invoice-project-name"
+              value={values.projectName}
+              readOnly={isReadonly}
+              options={projectOptions}
+              placeholder="Select Project Name"
+              searchPlaceholder="Search project"
+              onChange={(value) => onUpdateField("projectName", String(value))}
+            />
+          </FieldShell>
           <FieldShell controlId="billing-invoice-remarks" label="Remarks">
             <AppLimitedTextarea
               id="billing-invoice-remarks"
@@ -93,130 +103,101 @@ export function BillingInvoiceDetailsForm({
             />
           </FieldShell>
         </div>
-
-        <div className="grid min-w-0 content-start gap-3">
-          <TextField
-            id="billing-invoice-party-code"
-            label="Party Code"
-            value={values.code}
-            readOnly
-            onChange={(value) => onUpdateField("code", value)}
-          />
-          <FieldShell controlId="billing-invoice-terms" label="Terms of Payment">
-            <SelectField
-              value={values.terms}
+      </TransactionSection>
+      <TransactionSection number={2} title="Invoice Information" collapsible>
+        <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 gap-2.5 2xl:grid-cols-2">
+          <div className="grid min-w-0 content-start gap-2.5">
+            <FieldShell controlId="billing-invoice-terms" label="Terms of Payment">
+              <SelectField
+                id="billing-invoice-terms"
+                value={values.terms}
+                readOnly={isReadonly}
+                options={termOptions}
+                placeholder="Select Terms of Payment"
+                onChange={(value) => onUpdateField("terms", value)}
+              />
+            </FieldShell>
+            <DateField
+              id="billing-invoice-due-date"
+              label="Due Date"
+              value={values.dueDate}
               readOnly={isReadonly}
-              options={termOptions}
-              placeholder="--Select Terms--"
-              onChange={(value) => onUpdateField("terms", value)}
+              onChange={(value) => onUpdateField("dueDate", value)}
             />
-          </FieldShell>
-          <DateField
-            id="billing-invoice-due-date"
-            label="Due Date"
-            value={values.dueDate}
-            readOnly={isReadonly}
-            onChange={(value) => onUpdateField("dueDate", value)}
-          />
-          <CurrencyExchangeRateField
-            currency={values.currency}
-            exchangeRate={values.exchangeRate}
-            readOnly={isReadonly}
-            onCurrencyChange={(value) => onUpdateField("currency", value)}
-            onExchangeRateChange={(value) => onUpdateField("exchangeRate", value)}
-          />
-          <FieldShell controlId="billing-invoice-res-center" label="Responsibility Center">
-            <SelectField
-              value={values.resCenter}
+            <FieldShell controlId="billing-invoice-res-center" label="Responsibility Center">
+              <SelectField
+                id="billing-invoice-res-center"
+                value={values.resCenter}
+                readOnly={isReadonly}
+                options={responsibilityCenterOptions}
+                placeholder="Select Responsibility Center"
+                onChange={(value) => onUpdateField("resCenter", value)}
+              />
+            </FieldShell>
+          </div>
+
+          <div className="grid min-w-0 content-start gap-2.5">
+            <TextField
+              id="billing-invoice-transaction-no"
+              label="BI No"
+              value={values.transactionNo}
+              readOnly
+              onChange={(value) => onUpdateField("transactionNo", value)}
+            />
+            <DateField
+              id="billing-invoice-document-date"
+              label="BI Date"
+              value={values.documentDate}
               readOnly={isReadonly}
-              options={responsibilityCenterOptions}
-              placeholder="--Select Res. Center--"
-              onChange={(value) => onUpdateField("resCenter", value)}
+              onChange={(value) => onUpdateField("documentDate", value)}
             />
-          </FieldShell>
+            <TextField
+              id="billing-invoice-so-no"
+              label="SO No."
+              value={values.soNo}
+              readOnly={isReadonly}
+              onChange={(value) => onUpdateField("soNo", value)}
+            />
+            <TextField
+              id="billing-invoice-po-no"
+              label="PO No."
+              value={values.poNo}
+              readOnly={isReadonly}
+              onChange={(value) => onUpdateField("poNo", value)}
+            />
+            <TextField
+              id="billing-invoice-sales-personnel"
+              label="Sales Personnel"
+              value={values.teamAssigned}
+              readOnly={isReadonly}
+              onChange={(value) => onUpdateField("teamAssigned", value)}
+            />
+          </div>
+          <div className="grid min-w-0 gap-2.5 sm:grid-cols-2 2xl:col-span-2">
+            <FieldShell controlId="billing-invoice-currency" label="Currency">
+              <AppAdvancedDropdown
+                id="billing-invoice-currency"
+                className="w-full min-w-0"
+                value={values.currency}
+                readOnly={isReadonly}
+                options={BillingInvoiceCurrencyOptions}
+                placeholder="Select Currency"
+                onChange={(value) => onUpdateField("currency", String(value))}
+              />
+            </FieldShell>
+            <FieldShell controlId="billing-invoice-exchange-rate" label="Exchange Rate">
+              <MoneyNumberField
+                id="billing-invoice-exchange-rate"
+                value={values.exchangeRate}
+                readOnly={isReadonly}
+                onValueChange={(value) => onUpdateField("exchangeRate", value)}
+                className={`${FieldClassName} text-right tabular-nums`}
+              />
+            </FieldShell>
+          </div>
         </div>
-
-        <div className="grid min-w-0 content-start gap-3">
-          <TextField
-            id="billing-invoice-transaction-no"
-            label="BI No"
-            value={values.transactionNo}
-            readOnly
-            onChange={(value) => onUpdateField("transactionNo", value)}
-          />
-          <DateField
-            id="billing-invoice-document-date"
-            label="BI Date"
-            value={values.documentDate}
-            readOnly={isReadonly}
-            onChange={(value) => onUpdateField("documentDate", value)}
-          />
-          <TextField
-            id="billing-invoice-so-no"
-            label="SO No."
-            value={values.soNo}
-            readOnly={isReadonly}
-            onChange={(value) => onUpdateField("soNo", value)}
-          />
-          <TextField
-            id="billing-invoice-po-no"
-            label="PO No."
-            value={values.poNo}
-            readOnly={isReadonly}
-            onChange={(value) => onUpdateField("poNo", value)}
-          />
-          <TextField
-            id="billing-invoice-sales-personnel"
-            label="Sales Personnel"
-            value={values.teamAssigned}
-            readOnly={isReadonly}
-            onChange={(value) => onUpdateField("teamAssigned", value)}
-          />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function CurrencyExchangeRateField({
-  currency,
-  exchangeRate,
-  onCurrencyChange,
-  onExchangeRateChange,
-  readOnly,
-}: {
-  currency: string;
-  exchangeRate: string;
-  onCurrencyChange: (value: string) => void;
-  onExchangeRateChange: (value: string) => void;
-  readOnly: boolean;
-}) {
-  return (
-    <FieldShell controlId="billing-invoice-currency" label="Currency">
-      <CurrencyExchangeRateRow
-        exchangeRateControlId="billing-invoice-exchange-rate"
-        currencyControl={
-          <AppAdvancedDropdown
-            id="billing-invoice-currency"
-            className="w-full min-w-0"
-            value={currency}
-            readOnly={readOnly}
-            options={BillingInvoiceCurrencyOptions}
-            placeholder="Currency"
-            onChange={(value) => onCurrencyChange(String(value))}
-          />
-        }
-        exchangeRateControl={
-          <MoneyNumberField
-            id="billing-invoice-exchange-rate"
-            value={exchangeRate}
-            readOnly={readOnly}
-            onValueChange={onExchangeRateChange}
-            className={`${FieldClassName} text-right tabular-nums`}
-          />
-        }
-      />
-    </FieldShell>
+      </TransactionSection>
+    </div>
   );
 }
 
@@ -235,14 +216,7 @@ function DateField({
 }) {
   return (
     <FieldShell controlId={id} label={label}>
-      <input
-        id={id}
-        type="date"
-        value={value}
-        readOnly={readOnly}
-        onChange={(event) => onChange(event.target.value)}
-        className={FieldClassName}
-      />
+      <TransactionDateInput id={id} label={label} value={value} readOnly={readOnly} onChange={onChange} className={FieldClassName} />
     </FieldShell>
   );
 }

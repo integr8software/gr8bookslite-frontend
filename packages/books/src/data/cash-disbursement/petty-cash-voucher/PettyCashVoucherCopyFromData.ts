@@ -175,7 +175,7 @@ function findUniqueTaxId(value: string, taxCodes: AlphanumericTaxCode[], kind: "
     const isPurchaseTax = !transactionType || transactionType === "purchases" || transactionType.includes("purchase") || transactionType.includes("disbursement");
     const matchesType = kind === "vat"
       ? taxType === "INPUT VAT" || taxType === "VAT" || taxType.includes("VAT")
-      : taxType === "EWT" || taxType === "CWT" || taxType.includes("WITHHOLDING") || taxType.includes("WT");
+      : taxType === "EWT";
     const codeValues = kind === "vat"
       ? [taxCode.taxCode, taxCode.taxDescription]
       : [taxCode.officialAtcCode, taxCode.taxCode, taxCode.atc, taxCode.taxDescription];

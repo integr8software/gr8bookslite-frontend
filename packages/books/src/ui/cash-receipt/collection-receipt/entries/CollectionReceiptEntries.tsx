@@ -1,7 +1,13 @@
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getPartyDisplayName } from "@gr8books/books/data/party-management/PartyManagementData";
+import { usePartyManagementStore } from "@gr8books/books/hooks/party-management/usePartyManagement";
+import { fetchResponsibilityCenters } from "@gr8books/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterApi";
+import { ResponsibilityCenterQueryKeys } from "@gr8books/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterQueryKeys";
 import { Plus } from "lucide-react";
 import {
   createCollectionReceiptAccountingRows,
+  createBlankCollectionReceiptLineEntry,
   calculateCollectionReceiptTotals,
   formatCollectionReceiptAmount,
 } from "@gr8books/books/data/cash-receipt/collection-receipt/CollectionReceiptData";
@@ -27,6 +33,7 @@ type CollectionReceiptEntriesProps = {
   isReadonly: boolean;
   rows: CollectionReceiptLineEntry[];
   onOpenCollectionTypeDialog: () => void;
+  onOpenPartyDrawer: () => void;
   onRowsChange: (rows: CollectionReceiptLineEntry[]) => void;
 };
 
@@ -34,13 +41,23 @@ export function CollectionReceiptEntries({
   entryView,
   isReadonly,
   onOpenCollectionTypeDialog,
+  onOpenPartyDrawer,
   onRowsChange,
   rows,
 }: CollectionReceiptEntriesProps) {
   const rowHandlers = useCollectionReceiptEntryRows({ onRowsChange, rows });
+  const lookup = useCollectionReceiptEntryLookups();
   const totals = useMemo(() => calculateCollectionReceiptTotals(rows), [rows]);
   const variance = Math.abs(totals.debit - totals.credit);
   const accountingRows = useMemo(() => createCollectionReceiptAccountingRows(rows), [rows]);
+  const displayedAccountingRows = useMemo(
+    () => accountingRows.length ? accountingRows : [createBlankCollectionReceiptLineEntry({
+      id: "collection-receipt-empty-accounting",
+      accountCode: "1010103001",
+      accountTitle: "Cash in Bank",
+    })],
+    [accountingRows],
+  );
   const {
     accountingColumnLabels,
     accountingColumnOrder,
@@ -64,6 +81,9 @@ export function CollectionReceiptEntries({
             visibleCollectionColumnIds,
             collectionColumnLabels,
             collectionColumnWidths,
+            lookup.partyOptions,
+            lookup.responsibilityCenterOptions,
+            lookup.canAddParty && !isReadonly ? onOpenPartyDrawer : undefined,
           )
         : createCollectionReceiptAccountingColumns(
             true,
@@ -72,6 +92,8 @@ export function CollectionReceiptEntries({
             visibleAccountingColumnIds,
             accountingColumnLabels,
             accountingColumnWidths,
+            lookup.partyOptions,
+            lookup.responsibilityCenterOptions,
           ),
     [
       accountingColumnLabels,
@@ -82,6 +104,10 @@ export function CollectionReceiptEntries({
       collectionColumnWidths,
       entryView,
       isReadonly,
+      lookup.partyOptions,
+      lookup.responsibilityCenterOptions,
+      lookup.canAddParty,
+      onOpenPartyDrawer,
       rowHandlers.updateEntry,
       visibleAccountingColumnIds,
       visibleCollectionColumnIds,
@@ -92,7 +118,7 @@ export function CollectionReceiptEntries({
     <ModuleDataEntry
       columns={columns}
       columnResetLabel="Default"
-      columnOptions={columnOptions}
+      columnOptions={columnOptions.filter((option) => option.id !== "partyCode")}
       description=""
       emptyRowLabel="row"
       exportOptions={
@@ -112,7 +138,7 @@ export function CollectionReceiptEntries({
       isDraggable
       isReadonly={entryView === CollectionReceiptAccountingEntryView ? true : isReadonly}
       canConfigureColumnsWhenReadonly
-      rows={entryView === CollectionReceiptAccountingEntryView ? accountingRows : rows}
+      rows={entryView === CollectionReceiptAccountingEntryView ? displayedAccountingRows : rows}
       summaryCells={
         entryView === CollectionReceiptAccountingEntryView
           ? {
@@ -145,4 +171,32 @@ export function CollectionReceiptEntries({
       {...columnHandlers}
     />
   );
+}
+
+function useCollectionReceiptEntryLookups() {
+  const partyStore = usePartyManagementStore();
+  const centersQuery = useQuery({
+    queryKey: ResponsibilityCenterQueryKeys.centers(),
+    queryFn: fetchResponsibilityCenters,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+  const partyOptions = useMemo(
+    () => partyStore.records
+      .filter((party) => party.status === "Active" && party.partyCodeNo.trim())
+      .map((party) => ({
+        label: party.partyCodeNo,
+        name: getPartyDisplayName(party),
+        value: party.partyCodeNo,
+      })),
+    [partyStore.records],
+  );
+  const responsibilityCenterOptions = useMemo(
+    () => (centersQuery.data?.centers ?? [])
+      .filter((center) => center.status === "Active")
+      .map((center) => ({ label: center.code, name: center.name, value: center.code })),
+    [centersQuery.data],
+  );
+
+  return { partyOptions, responsibilityCenterOptions, canAddParty: partyStore.permissions.canCreate };
 }

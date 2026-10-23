@@ -8,7 +8,11 @@ type ReceiptFileAttachmentFieldsProps = {
   inputId?: string;
   inputName?: string;
   isReadonly: boolean;
+  compact?: boolean;
+  enableOcr?: boolean;
+  moduleCode?: string;
   onAttachmentsChange: (attachments: ReceiptAttachment[]) => void;
+  onOcrApply?: (attachments: ReceiptAttachment[]) => void;
   uploadTitle?: string;
 };
 
@@ -17,7 +21,11 @@ export function ReceiptFileAttachmentFields({
   inputId = "receipt-file-attachments",
   inputName = "receiptAttachments",
   isReadonly,
+  compact = false,
+  enableOcr = false,
+  moduleCode,
   onAttachmentsChange,
+  onOcrApply,
   uploadTitle = "Upload Receipt Documents",
 }: ReceiptFileAttachmentFieldsProps) {
   return (
@@ -26,8 +34,12 @@ export function ReceiptFileAttachmentFields({
       inputId={inputId}
       inputName={inputName}
       isReadonly={isReadonly}
+      compact={compact}
+      enableOcr={enableOcr}
+      moduleCode={moduleCode}
       uploadTitle={uploadTitle}
       onAttachmentsChange={onAttachmentsChange}
+      onOcrApply={onOcrApply}
     />
   );
 }

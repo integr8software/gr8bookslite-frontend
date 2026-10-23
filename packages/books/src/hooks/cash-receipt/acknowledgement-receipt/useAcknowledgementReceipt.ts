@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   getCoreRowModel,
   getPaginationRowModel,
@@ -12,6 +12,7 @@ import {
 } from "@tanstack/react-table";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { formatLoadedExchangeRate, useTransactionCurrency } from "@gr8books/shared/hooks/currency/useTransactionCurrency";
 import {
   applyCopyFromRecordsToAcknowledgementReceiptForm,
   createBlankAcknowledgementReceiptLineEntry,
@@ -526,4 +527,35 @@ function isDateInRange(value: string, range: DateRangeValue) {
   const toTime = range.to ? new Date(range.to).setHours(0, 0, 0, 0) : null;
 
   return !((fromTime !== null && dateTime < fromTime) || (toTime !== null && dateTime > toTime));
+}
+
+export function useAcknowledgementReceiptCurrency(
+  mode: "add" | "edit" | "view",
+  currency: string,
+  onUpdateField: (key: "currency" | "exchangeRate", value: string) => void,
+) {
+  const transactionCurrency = useTransactionCurrency();
+  const hasEditedCurrency = useRef(false);
+  const hasAppliedDefault = useRef(false);
+
+  useEffect(() => {
+    if (mode !== "add" || !transactionCurrency.isBaseCurrencyResolved || hasEditedCurrency.current || hasAppliedDefault.current) return;
+    hasAppliedDefault.current = true;
+    if (currency !== "PHP") return;
+    onUpdateField("currency", transactionCurrency.baseCurrencyCode);
+    onUpdateField("exchangeRate", "1.00");
+  }, [currency, mode, onUpdateField, transactionCurrency.baseCurrencyCode, transactionCurrency.isBaseCurrencyResolved]);
+
+  async function updateCurrency(currencyCode: string) {
+    hasEditedCurrency.current = true;
+    onUpdateField("currency", currencyCode);
+    try {
+      const exchangeRate = await transactionCurrency.loadExchangeRate(currencyCode);
+      if (exchangeRate != null) onUpdateField("exchangeRate", formatLoadedExchangeRate(exchangeRate));
+    } catch {
+      toast.error("Could not load the exchange rate for the selected currency.");
+    }
+  }
+
+  return { currencyOptions: transactionCurrency.currencyOptions, updateCurrency };
 }

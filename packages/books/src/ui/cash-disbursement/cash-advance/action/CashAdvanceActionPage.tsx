@@ -1,4 +1,8 @@
 "use client";
+
+import { calculateCashAdvanceTotal } from "@gr8books/books/data/cash-disbursement/cash-advance/CashAdvanceData";
+
+import { CashDisbursementTotalsSection } from "@gr8books/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
 import { useTransactionApprovalHistory } from "@gr8books/shared/hooks/approval-management/useTransactionApprovalHistory";
 
 import { Suspense, useMemo, useRef, useState } from "react";
@@ -254,12 +258,13 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
           responsibilityCenterOptions={responsibilityCenterOptions}
           onRowsChange={form.updateItems}
         />
-        <TransactionSection collapsible number={4} title="Attachments, Approval & Audit" flush>
+        <CashDisbursementTotalsSection number={4} title="Cash Advance Totals" currency={form.values.currency} rows={[]} totalAmount={calculateCashAdvanceTotal(form.values.items)} />
+        <TransactionSection collapsible number={5} title="Attachments, Approval & Audit" flush>
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"
             moduleName="Cash Advance"
-            recordId={form.record?.id}
+            recordId={form.record?.id} isUnsaved={!form.record?.id}
             approvalHistory={approvalHistory}
             auditTrail={!form.record?.id ? [{ label: "Not saved", detail: "Audit events will appear after this advance is saved." }] : undefined}
             attachments={

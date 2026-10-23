@@ -199,7 +199,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getWorkspaceUsersControllerCreateV1MutationOptions(options), queryClient);
     }
-    export const workspaceUsersControllerFindAvailableEmployeePartiesV1 = (
+    /**
+ * @summary List available employee parties for a company branch
+ */
+export const workspaceUsersControllerFindAvailableEmployeePartiesV1 = (
     companyId: number,
     params: WorkspaceUsersControllerFindAvailableEmployeePartiesV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -274,6 +277,9 @@ export function useWorkspaceUsersControllerFindAvailableEmployeePartiesV1<TData 
     params: WorkspaceUsersControllerFindAvailableEmployeePartiesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List available employee parties for a company branch
+ */
 
 export function useWorkspaceUsersControllerFindAvailableEmployeePartiesV1<TData = Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>, TError = unknown>(
  companyId: number,

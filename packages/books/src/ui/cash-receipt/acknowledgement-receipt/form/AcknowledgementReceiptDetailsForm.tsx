@@ -1,148 +1,237 @@
-import type { ReactNode } from "react";
-import { AcknowledgementReceiptCurrencyOptions } from "@gr8books/books/data/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptData";
+import { useMemo, type ReactNode } from "react";
 import type { AcknowledgementReceiptFormValues } from "@gr8books/books/types/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
+import { useBankMasterfileStore } from "@gr8books/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
+import { usePartyManagementStore } from "@gr8books/books/hooks/party-management/usePartyManagement";
 import { AppAdvancedDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
 import { AppLimitedTextarea } from "@gr8books/shared/ui/form-controls/AppLimitedTextarea";
-import { CurrencyExchangeRateRow } from "@gr8books/shared/ui/form-controls/money/CurrencyExchangeRateRow";
 import { MoneyNumberField } from "@gr8books/shared/ui/form-controls/money/MoneyNumberField";
 import { ModuleFieldRequiredMark } from "@gr8books/shared/ui/form-controls/field-management/ModuleFieldRequiredMark";
+import { TransactionDateInput } from "@gr8books/books/ui/transactions/forms/TransactionFormFields";
 
 type AcknowledgementReceiptDetailsFormProps = {
+  section: "customer" | "receipt";
+  currencyOptions: AppAdvancedDropdownOption[];
   isReadonly: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   paymentTypeOptions: AppAdvancedDropdownOption[];
   receiptCodeLabel?: string;
   values: AcknowledgementReceiptFormValues;
   onOpenPartyDrawer: () => void;
-  onOpenPaymentTypeDialog: () => void;
+  onOpenBankDrawer: () => void;
+  onOpenPaymentTypeDrawer: () => void;
+  onCurrencyChange: (currencyCode: string) => void;
   onUpdateField: <Key extends keyof AcknowledgementReceiptFormValues>(key: Key, value: AcknowledgementReceiptFormValues[Key]) => void;
 };
 
 export function AcknowledgementReceiptDetailsForm({
+  section,
+  currencyOptions,
   isReadonly,
   onOpenPartyDrawer,
-  onOpenPaymentTypeDialog,
+  onOpenBankDrawer,
+  onOpenPaymentTypeDrawer,
+  onCurrencyChange,
   onUpdateField,
   partyOptions,
   paymentTypeOptions,
   receiptCodeLabel = "AR",
   values,
 }: AcknowledgementReceiptDetailsFormProps) {
-  const selectedPaymentTypeId = values.paymentId || paymentTypeOptions.find((option) => option.name === values.paymentType)?.value || "";
+  const selectedPaymentTypeId =
+    values.paymentType.toLowerCase() === "cash"
+      ? "cash"
+      : values.paymentId || paymentTypeOptions.find((option) => option.name === values.paymentType)?.value || "";
+  const isBankTransfer =
+    paymentTypeOptions.find((option) => option.value === selectedPaymentTypeId)?.label === "Bank Transfer" ||
+    /transfer|instapay|pesonet|wire/i.test(values.paymentType);
+  const hasPaymentFields = isCheckPaymentType(values.paymentType) || isBankTransfer;
+  const { banks, permissions } = useBankMasterfileStore();
+  const canAddParty = usePartyManagementStore((state) => state.permissions.canCreate);
+  const bankOptions = useMemo(() => {
+    const options = banks
+      .filter((bank) => bank.status === "Active")
+      .map((bank) => ({
+        label: bank.accountNumber,
+        name: bank.branch ? `${bank.bankName} (${bank.branch})` : bank.bankName,
+        value: bank.id,
+      }));
+    if (values.fromBank && !options.some((option) => option.value === values.fromBank)) {
+      options.unshift({ label: values.fromAccountNo ?? "", name: values.fromBank, value: values.fromBank });
+    }
+    return options;
+  }, [banks, values.fromAccountNo, values.fromBank]);
 
-  return (
-    <section className="min-w-0 rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/5 sm:p-5">
-      <div className="grid min-w-0 gap-x-8 gap-y-5 xl:grid-cols-2">
-        <div className="grid min-w-0 gap-4">
-          <FieldShell controlId="acknowledgement-receipt-party" label="Party Name" isRequired>
-            <AppLookupDropdown
-              value={values.partyCode}
-              readOnly={isReadonly}
-              options={partyOptions}
-              placeholder="Select Party Name"
-              searchPlaceholder="Search Party Name"
-              addAction={!isReadonly ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
-              onChange={(partyCode, partyName) => {
-                onUpdateField("partyCode", partyCode);
-                onUpdateField("customerName", partyName);
-              }}
-            />
-          </FieldShell>
-          <FieldShell controlId="acknowledgement-receipt-payment-type" label="Payment Type" isRequired>
+  if (section === "customer") {
+    return (
+      <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-2.5">
+        <FieldShell controlId="acknowledgement-receipt-party" label="Party Name" isRequired>
+          <AppLookupDropdown
+            id="acknowledgement-receipt-party"
+            value={values.partyCode}
+            readOnly={isReadonly}
+            options={partyOptions}
+            placeholder="Select Party Name"
+            searchPlaceholder="Search Party Name"
+            addAction={!isReadonly && canAddParty ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}
+            onChange={(partyCode, partyName) => {
+              onUpdateField("partyCode", partyCode);
+              onUpdateField("customerName", partyName);
+            }}
+          />
+        </FieldShell>
+        <FieldShell controlId="acknowledgement-receipt-payment-type" label="Payment Method" isRequired>
+          <AppAdvancedDropdown
+            id="acknowledgement-receipt-payment-type"
+            value={selectedPaymentTypeId}
+            readOnly={isReadonly}
+            options={paymentTypeOptions}
+            placeholder="Select Payment Method"
+            searchPlaceholder="Search Payment Method"
+            addAction={!isReadonly ? { label: "Add Payment Method", onClick: onOpenPaymentTypeDrawer } : undefined}
+            onChange={(value) => {
+              const paymentId = String(value);
+              const selectedOption = paymentTypeOptions.find((option) => option.value === paymentId);
+
+              onUpdateField("paymentId", paymentId === "cash" ? "" : paymentId);
+              onUpdateField("paymentType", selectedOption?.name ?? paymentId);
+              if (selectedOption?.label !== "Bank Transfer") {
+                onUpdateField("fromBank", "");
+                onUpdateField("fromAccountNo", "");
+                onUpdateField("toBank", "");
+                onUpdateField("toAccountNo", "");
+              }
+            }}
+          />
+        </FieldShell>
+        <div className="grid min-w-0 gap-2.5 md:grid-cols-2">
+          <FieldShell controlId="acknowledgement-receipt-currency" label="Currency" isRequired>
             <AppAdvancedDropdown
-              id="acknowledgement-receipt-payment-type"
-              value={selectedPaymentTypeId}
+              id="acknowledgement-receipt-currency"
+              className="w-full min-w-0"
+              value={values.currency}
               readOnly={isReadonly}
-              options={paymentTypeOptions}
-              placeholder="Select payment type"
-              searchPlaceholder="Search payment type"
-              addAction={!isReadonly ? { label: "Add Payment Type", onClick: onOpenPaymentTypeDialog } : undefined}
-              onChange={(value) => {
-                const paymentId = String(value);
-                const selectedOption = paymentTypeOptions.find((option) => option.value === paymentId);
-
-                onUpdateField("paymentId", paymentId);
-                onUpdateField("paymentType", selectedOption?.name ?? paymentId);
-              }}
+              isClearable={false}
+              menuMinWidth={320}
+              options={currencyOptions}
+              placeholder="Select Currency"
+              searchPlaceholder="Search Currency"
+              onChange={(value) => onCurrencyChange(String(value))}
             />
           </FieldShell>
-          {isCheckPaymentType(values.paymentType) ? (
-            <>
-              <FieldShell controlId="acknowledgement-receipt-bank-name" label="Bank Name">
-                <input
-                  id="acknowledgement-receipt-bank-name"
-                  value={values.bankName}
-                  readOnly={isReadonly}
-                  onChange={(event) => onUpdateField("bankName", event.target.value)}
-                  className={FieldClassName}
-                />
-              </FieldShell>
-              <FieldShell controlId="acknowledgement-receipt-check-no" label="Check No.">
-                <input
-                  id="acknowledgement-receipt-check-no"
-                  value={values.checkNo}
-                  readOnly={isReadonly}
-                  onChange={(event) => onUpdateField("checkNo", event.target.value)}
-                  className={FieldClassName}
-                />
-              </FieldShell>
-              <FieldShell controlId="acknowledgement-receipt-check-date" label="Check Date">
-                <input
-                  id="acknowledgement-receipt-check-date"
-                  type="date"
-                  value={values.checkDate}
-                  readOnly={isReadonly}
-                  onChange={(event) => onUpdateField("checkDate", event.target.value)}
-                  className={FieldClassName}
-                />
-              </FieldShell>
-            </>
-          ) : null}
-          <FieldShell controlId="acknowledgement-receipt-currency" label="Currency">
-            <CurrencyExchangeRateRow
-              exchangeRateControlId="acknowledgement-receipt-exchange-rate"
-              currencyControl={
-                <AppAdvancedDropdown
-                  id="acknowledgement-receipt-currency"
-                  className="w-full min-w-0"
-                  value={values.currency}
-                  readOnly={isReadonly}
-                  isClearable={false}
-                  options={AcknowledgementReceiptCurrencyOptions}
-                  placeholder="Currency"
-                  searchPlaceholder="Search currency"
-                  onChange={(value) => onUpdateField("currency", String(value))}
-                />
-              }
-              exchangeRateControl={
-                <MoneyNumberField
-                  id="acknowledgement-receipt-exchange-rate"
-                  value={values.exchangeRate}
-                  readOnly={isReadonly}
-                  onValueChange={(value) => onUpdateField("exchangeRate", value)}
-                  className={`${FieldClassName} text-right tabular-nums`}
-                />
-              }
-            />
-          </FieldShell>
-          <FieldShell controlId="acknowledgement-receipt-remarks" label="Remarks">
-            <AppLimitedTextarea
-              id="acknowledgement-receipt-remarks"
-              value={values.remarks}
+          <FieldShell controlId="acknowledgement-receipt-exchange-rate" label="Exchange Rate" compact>
+            <MoneyNumberField
+              id="acknowledgement-receipt-exchange-rate"
+              value={values.exchangeRate}
               readOnly={isReadonly}
-              onChange={(event) => onUpdateField("remarks", event.target.value)}
-              className={`${FieldClassName} min-h-24 py-3`}
-              counterMode="used"
+              onValueChange={(value) => onUpdateField("exchangeRate", value)}
+              className={`${FieldClassName} text-right tabular-nums`}
             />
           </FieldShell>
         </div>
+        <FieldShell controlId="acknowledgement-receipt-remarks" label="Remarks">
+          <AppLimitedTextarea
+            id="acknowledgement-receipt-remarks"
+            value={values.remarks}
+            readOnly={isReadonly}
+            onChange={(event) => onUpdateField("remarks", event.target.value)}
+            className={`${FieldClassName} min-h-24 py-3`}
+            counterMode="used"
+          />
+        </FieldShell>
+      </div>
+    );
+  }
 
-        <div className="grid min-w-0 content-start gap-4">
-          <FieldShell controlId="acknowledgement-receipt-party-code" label="Party Code">
-            <input id="acknowledgement-receipt-party-code" value={values.partyCode} readOnly className={FieldClassName} />
-          </FieldShell>
+  return (
+    <div className="transaction-compact-fields transaction-square-compact-fields min-w-0">
+      <div className="grid min-w-0 gap-2.5 md:grid-cols-2">
+        {hasPaymentFields ? (
+          <div className="grid min-w-0 content-start gap-2.5">
+            {isCheckPaymentType(values.paymentType) ? (
+              <>
+                <FieldShell controlId="acknowledgement-receipt-bank-name" label="Bank Name">
+                  <input
+                    id="acknowledgement-receipt-bank-name"
+                    value={values.bankName}
+                    readOnly={isReadonly}
+                    onChange={(event) => onUpdateField("bankName", event.target.value)}
+                    className={FieldClassName}
+                  />
+                </FieldShell>
+                <FieldShell controlId="acknowledgement-receipt-check-no" label="Check No.">
+                  <input
+                    id="acknowledgement-receipt-check-no"
+                    value={values.checkNo}
+                    readOnly={isReadonly}
+                    onChange={(event) => onUpdateField("checkNo", event.target.value)}
+                    className={FieldClassName}
+                  />
+                </FieldShell>
+                <FieldShell controlId="acknowledgement-receipt-check-date" label="Check Date">
+                  <TransactionDateInput
+                    id="acknowledgement-receipt-check-date"
+                    label="Check Date"
+                    value={values.checkDate}
+                    readOnly={isReadonly}
+                    onChange={(value) => onUpdateField("checkDate", value)}
+                    className={FieldClassName}
+                  />
+                </FieldShell>
+              </>
+            ) : null}
+            {isBankTransfer ? (
+              <>
+                <FieldShell controlId="acknowledgement-receipt-from-bank" label="From Bank" isRequired>
+                  <AppAdvancedDropdown
+                    id="acknowledgement-receipt-from-bank"
+                    value={values.fromBank ?? ""}
+                    readOnly={isReadonly}
+                    options={bankOptions}
+                    addAction={!isReadonly && permissions.canCreate ? { label: "Add Bank", onClick: onOpenBankDrawer } : undefined}
+                    placeholder="Select Bank"
+                    searchPlaceholder="Search Bank or Account No."
+                    onChange={(value) => {
+                      const bankId = String(value);
+                      const selected = banks.find((bank) => bank.id === bankId);
+                      onUpdateField("fromBank", bankId);
+                      onUpdateField("fromAccountNo", selected?.accountNumber ?? "");
+                    }}
+                  />
+                </FieldShell>
+                <FieldShell controlId="acknowledgement-receipt-from-account-no" label="From Account No." isRequired>
+                  <input
+                    id="acknowledgement-receipt-from-account-no"
+                    value={values.fromAccountNo ?? ""}
+                    readOnly
+                    className={FieldClassName}
+                  />
+                </FieldShell>
+                <FieldShell controlId="acknowledgement-receipt-to-bank" label="To Bank" isRequired>
+                  <input
+                    id="acknowledgement-receipt-to-bank"
+                    value={values.toBank ?? ""}
+                    readOnly={isReadonly}
+                    onChange={(event) => onUpdateField("toBank", event.target.value)}
+                    className={FieldClassName}
+                  />
+                </FieldShell>
+                <FieldShell controlId="acknowledgement-receipt-to-account-no" label="To Account No." isRequired>
+                  <input
+                    id="acknowledgement-receipt-to-account-no"
+                    value={values.toAccountNo ?? ""}
+                    readOnly={isReadonly}
+                    onChange={(event) => onUpdateField("toAccountNo", event.target.value)}
+                    className={FieldClassName}
+                  />
+                </FieldShell>
+              </>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className={hasPaymentFields ? "grid min-w-0 content-start gap-2.5" : "contents"}>
           <FieldShell controlId="acknowledgement-receipt-transaction-no" label={`${receiptCodeLabel} No.`} isRequired>
             <input
               id="acknowledgement-receipt-transaction-no"
@@ -153,51 +242,41 @@ export function AcknowledgementReceiptDetailsForm({
             />
           </FieldShell>
           <FieldShell controlId="acknowledgement-receipt-document-date" label={`${receiptCodeLabel} Date`} isRequired>
-            <input
+            <TransactionDateInput
               id="acknowledgement-receipt-document-date"
-              type="date"
+              label={`${receiptCodeLabel} Date`}
               value={values.receiptDate}
               readOnly={isReadonly}
-              onChange={(event) => onUpdateField("receiptDate", event.target.value)}
-              className={FieldClassName}
-            />
-          </FieldShell>
-          <FieldShell controlId="acknowledgement-receipt-reference-no" label="Reference No">
-            <input
-              id="acknowledgement-receipt-reference-no"
-              value={values.referenceNo}
-              readOnly={isReadonly}
-              onChange={(event) => onUpdateField("referenceNo", event.target.value)}
+              onChange={(value) => onUpdateField("receiptDate", value)}
               className={FieldClassName}
             />
           </FieldShell>
           <FieldShell controlId="acknowledgement-receipt-status" label="Status">
-            <input
-              id="acknowledgement-receipt-status"
-              value={values.status}
-              readOnly
-              className={`${FieldClassName} !bg-darknavy/5 text-darknavy/60`}
-            />
+            <input id="acknowledgement-receipt-status" value={values.status} readOnly className={FieldClassName} />
           </FieldShell>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 
 function FieldShell({
   children,
+  compact = false,
   controlId,
   isRequired = false,
   label,
 }: {
   children: ReactNode;
+  compact?: boolean;
   controlId: string;
   isRequired?: boolean;
   label: string;
 }) {
   return (
-    <div className="grid min-w-0 gap-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start">
+    <div
+      className={`grid min-w-0 gap-2 sm:items-start ${compact ? "sm:grid-cols-[max-content_minmax(0,1fr)]" : "sm:grid-cols-[9rem_minmax(0,1fr)]"}`}
+    >
       <label htmlFor={controlId} className="pt-2 text-sm font-semibold text-darknavy">
         {label}
         <ModuleFieldRequiredMark fallbackRequired={isRequired} label={label} />

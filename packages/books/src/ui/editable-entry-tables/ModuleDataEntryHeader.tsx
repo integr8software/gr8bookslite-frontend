@@ -27,7 +27,8 @@ export function ModuleDataEntryHeader({
 }) {
   return (
     <div
-      className={`relative z-50 flex shrink-0 flex-col gap-2 rounded-t-lg border-b px-3 py-1.5 sm:px-4 lg:flex-row lg:items-center lg:justify-between ${collapseAtEnd ? "border-slate-200/90 bg-slate-50/75 lg:h-10 lg:min-h-10 lg:py-0" : "border-darknavy/10 bg-white"} ${onToggleCollapse ? "cursor-pointer" : ""}`}
+      data-module-data-entry-header=""
+      className={`relative z-50 flex shrink-0 flex-col gap-2 rounded-t-lg border-b px-3 py-1.5 sm:px-4 lg:flex-row lg:items-center lg:justify-between ${collapseAtEnd ? "min-h-10 border-slate-200/90 bg-slate-50/75" : "border-darknavy/10 bg-white"} ${onToggleCollapse ? "cursor-pointer" : ""}`}
       onClick={(event) => {
         if (!onToggleCollapse || (event.target as HTMLElement).closest("button, a, input, select, textarea, [role='separator']")) return;
         onToggleCollapse();

@@ -751,7 +751,9 @@ select.app-select-control:not(:disabled) {
 }
 
 .books-ui [data-transaction-section],
-.books-ui [data-transaction-section] > header {
+.books-ui [data-transaction-section] > header,
+.books-ui [data-module-data-entry],
+.books-ui [data-module-data-entry] > [data-module-data-entry-header] {
   border-color: var(--books-section-border) !important;
 }
 

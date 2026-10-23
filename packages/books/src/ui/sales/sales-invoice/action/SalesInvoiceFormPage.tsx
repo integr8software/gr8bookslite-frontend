@@ -13,6 +13,8 @@ import { SalesQuotationHref } from "@gr8books/books/constants/sales/sales-quotat
 import { useSalesQuotationStore } from "@gr8books/books/hooks/sales/sales-quotation/useSalesQuotation";
 import { usePartyManagementStore } from "@gr8books/books/hooks/party-management/usePartyManagement";
 import { useProjectMaintenanceStore } from "@gr8books/books/hooks/project-maintenance/useProjectMaintenance";
+import { useBillingMaintenanceOptions } from "@gr8books/books/hooks/sales/shared/useBillingMaintenanceOptions";
+import { PartyManagementDrawer } from "@gr8books/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { getPartyDisplayName } from "@gr8books/books/data/party-management/PartyManagementData";
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type {
@@ -45,6 +47,7 @@ export function SalesInvoiceFormPage() {
   const isReadonly = mode === "view";
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
+  const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const continueToCollectionReceiptRef = useRef(false);
   const invoiceForm = useSalesInvoiceActionForm(mode, recordId, (savedInvoice) => {
     if (continueToCollectionReceiptRef.current) {
@@ -74,8 +77,13 @@ export function SalesInvoiceFormPage() {
   });
   const sourceDeliveryReceiptId = searchParams.get("sourceDeliveryReceiptId");
   const appliedSourceDeliveryReceiptRef = useRef<string | null>(null);
-  const { records: partyRecords } = usePartyManagementStore();
+  const partyStore = usePartyManagementStore();
+  const partyRecords = partyStore.records;
   const { projects } = useProjectMaintenanceStore();
+  const { responsibilityCenterOptions, termOptions } = useBillingMaintenanceOptions({
+    responsibilityCenterFallbackOptions: EmptyLookupOptions,
+    termFallbackOptions: EmptyLookupOptions,
+  });
   const { requests: salesQuotations } = useSalesQuotationStore();
   const partyOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     const options = partyRecords
@@ -326,6 +334,10 @@ export function SalesInvoiceFormPage() {
                 isReadonly={isReadonly}
                 partyOptions={partyOptions}
                 projectOptions={projectOptions}
+                responsibilityCenterOptions={responsibilityCenterOptions}
+                termOptions={termOptions}
+                canAddParty={partyStore.permissions.canCreate}
+                onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
                 values={invoiceForm.values}
                 onUpdateField={invoiceForm.updateField}
               />
@@ -339,6 +351,10 @@ export function SalesInvoiceFormPage() {
                 isTransactionNumberReadonly={invoiceForm.isTransactionNumberReadonly}
                 partyOptions={partyOptions}
                 projectOptions={projectOptions}
+                responsibilityCenterOptions={responsibilityCenterOptions}
+                termOptions={termOptions}
+                canAddParty={partyStore.permissions.canCreate}
+                onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
                 values={invoiceForm.values}
                 onUpdateField={invoiceForm.updateField}
                 deliveryReceiptHref={linkedDeliveryReceipt ? `${DeliveryReceiptHref}/view/${linkedDeliveryReceipt.id}` : undefined}
@@ -407,9 +423,24 @@ export function SalesInvoiceFormPage() {
         onClose={() => setIsReportPreviewOpen(false)}
         onPrint={() => window.print()}
       />
+      <PartyManagementDrawer
+        isOpen={!isReadonly && isPartyDrawerOpen}
+        isPending={partyStore.isMutating}
+        records={partyStore.records}
+        suggestedPartyType="Customer"
+        onAddRecord={partyStore.addRecord}
+        onClose={() => setIsPartyDrawerOpen(false)}
+        onCreateParty={(record) => {
+          invoiceForm.updateField("vceCode", record.partyCodeNo);
+          invoiceForm.updateField("vceName", getPartyDisplayName(record));
+          setIsPartyDrawerOpen(false);
+        }}
+      />
     </>
   );
 }
+
+const EmptyLookupOptions: AppAdvancedDropdownOption[] = [];
 
 function getCollectionReceiptHref(invoiceId: string, invoiceNo: string) {
   const query = new URLSearchParams({ source: "sales-invoice", sourceId: invoiceId, sourceNo: invoiceNo });

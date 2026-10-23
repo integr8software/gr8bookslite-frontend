@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Save, X } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 import { BillingInvoiceHref } from "@gr8books/books/constants/sales/billing-invoice/BillingInvoiceConstants";
 import type {
 	BillingInvoiceActionMode,
@@ -98,13 +98,6 @@ function BillingInvoiceHeaderActions({
 						/>
 					</div>
 					<div className="hidden items-center gap-2 lg:flex">
-						<Link
-							href={BillingInvoiceHref}
-							className={moduleHeaderActionClassNames.secondary}
-						>
-							<X className="h-4 w-4" aria-hidden="true" />
-							Cancel
-						</Link>
 						<button
 							type="button"
 							onClick={onSubmit}
@@ -122,12 +115,6 @@ function BillingInvoiceHeaderActions({
 
 function createOverflowItems(onSubmit: () => void): ModuleActionMenuItem[] {
 	return [
-		{
-			href: BillingInvoiceHref,
-			icon: X,
-			label: "Cancel",
-			type: "link",
-		},
 		{
 			icon: Save,
 			label: "Save",

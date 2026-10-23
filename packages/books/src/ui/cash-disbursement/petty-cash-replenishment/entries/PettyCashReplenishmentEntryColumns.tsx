@@ -54,7 +54,7 @@ export function createPettyCashReplenishmentLineColumns({
       width: columnWidths.pettyCashDate,
       widthClassName: "w-auto",
       renderCell: (row, _index, context) => (
-        <ModuleDataEntryInputCell
+        <ModuleDataEntryInputCell formattedDate
           id={context.fieldId}
           name={context.fieldName}
           type="date"
@@ -195,7 +195,7 @@ export function createPettyCashReplenishmentAccountingColumns({
       width: columnWidths.date,
       widthClassName: "w-auto",
       renderCell: (row, _index, context) => (
-        <ModuleDataEntryInputCell
+        <ModuleDataEntryInputCell formattedDate
           id={context.fieldId}
           name={context.fieldName}
           type="date"

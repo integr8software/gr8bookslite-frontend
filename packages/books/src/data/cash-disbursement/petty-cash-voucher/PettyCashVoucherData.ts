@@ -439,7 +439,8 @@ export function getPettyCashVoucherSupplierAutoFill(
   // Supplier selection owns these defaults. Do not carry a previous row's VAT/EWT
   // into a party that has no corresponding default configured.
   const vatType = resolvePartyDefaultVatType(taxDefaults, "", vatOptions, taxCodes);
-  const ewtCode = resolvePartyDefaultEwtCode(taxDefaults, "", ewtOptions, taxCodes);
+  const defaultEwtCode = resolvePartyDefaultEwtCode(taxDefaults, "", ewtOptions, taxCodes);
+  const ewtCode = ewtOptions.find((option) => option.value === defaultEwtCode)?.value ?? "";
   const vatTypeId = taxCodes.find(
     (taxCode) =>
       taxCode.taxCode === vatType &&
@@ -630,7 +631,7 @@ function isPettyCashVoucherTaxTransactionType(transactionType: string | null | u
 
 function isPettyCashVoucherWithholdingTaxType(taxType: string | null | undefined) {
   const normalized = taxType?.trim().toUpperCase() ?? "";
-  return normalized === "EWT" || normalized === "CWT" || normalized.includes("WITHHOLDING") || normalized.includes("WT");
+  return normalized === "EWT";
 }
 
 function roundPettyCashTaxAmount(value: number) {

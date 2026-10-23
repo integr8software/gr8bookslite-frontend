@@ -49,7 +49,7 @@ export function AcknowledgementReceiptListPage<TReceipt>({
   api,
   baseHref = AcknowledgementReceiptHref,
   description = "Search collection sources, preview linked acknowledgement receipts, and create or update receipt entries.",
-  receiptLabel = "Collection Receipt",
+  receiptLabel = "Acknowledgement Receipt",
   startNewLabel,
   storageKey,
   tableTitle = "Receipt entries",

@@ -65,6 +65,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary Get settlement status and balances for a cash advance
+ */
 export const cashAdvanceControllerSettlementV1 = (
     id: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -133,6 +136,9 @@ export function useCashAdvanceControllerSettlementV1<TData = Awaited<ReturnType<
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashAdvanceControllerSettlementV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get settlement status and balances for a cash advance
+ */
 
 export function useCashAdvanceControllerSettlementV1<TData = Awaited<ReturnType<typeof cashAdvanceControllerSettlementV1>>, TError = unknown>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashAdvanceControllerSettlementV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -151,6 +157,9 @@ export function useCashAdvanceControllerSettlementV1<TData = Awaited<ReturnType<
 
 
 
+/**
+ * @summary Create a liquidation batch for a cash advance
+ */
 export const cashAdvanceControllerCreateLiquidationV1 = (
     id: string,
     createCashAdvanceLiquidationDto: CreateCashAdvanceLiquidationDto,
@@ -199,7 +208,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CashAdvanceControllerCreateLiquidationV1MutationBody = CreateCashAdvanceLiquidationDto
     export type CashAdvanceControllerCreateLiquidationV1MutationError = unknown
 
-    export const useCashAdvanceControllerCreateLiquidationV1 = <TError = unknown,
+    /**
+ * @summary Create a liquidation batch for a cash advance
+ */
+export const useCashAdvanceControllerCreateLiquidationV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashAdvanceControllerCreateLiquidationV1>>, TError,{id: string;data: CreateCashAdvanceLiquidationDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof cashAdvanceControllerCreateLiquidationV1>>,
@@ -209,7 +221,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getCashAdvanceControllerCreateLiquidationV1MutationOptions(options), queryClient);
     }
-    export const cashAdvanceControllerUpdateLiquidationV1 = (
+    /**
+ * @summary Update a draft cash advance liquidation batch
+ */
+export const cashAdvanceControllerUpdateLiquidationV1 = (
     id: string,
     batchId: string,
     createCashAdvanceLiquidationDto: CreateCashAdvanceLiquidationDto,
@@ -258,7 +273,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CashAdvanceControllerUpdateLiquidationV1MutationBody = CreateCashAdvanceLiquidationDto
     export type CashAdvanceControllerUpdateLiquidationV1MutationError = unknown
 
-    export const useCashAdvanceControllerUpdateLiquidationV1 = <TError = unknown,
+    /**
+ * @summary Update a draft cash advance liquidation batch
+ */
+export const useCashAdvanceControllerUpdateLiquidationV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashAdvanceControllerUpdateLiquidationV1>>, TError,{id: string;batchId: string;data: CreateCashAdvanceLiquidationDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof cashAdvanceControllerUpdateLiquidationV1>>,
@@ -268,7 +286,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getCashAdvanceControllerUpdateLiquidationV1MutationOptions(options), queryClient);
     }
-    export const cashAdvanceControllerTransitionLiquidationV1 = (
+    /**
+ * @summary Transition a cash advance liquidation batch
+ */
+export const cashAdvanceControllerTransitionLiquidationV1 = (
     id: string,
     batchId: string,
     cashAdvanceLiquidationTransitionDto: CashAdvanceLiquidationTransitionDto,
@@ -317,7 +338,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CashAdvanceControllerTransitionLiquidationV1MutationBody = CashAdvanceLiquidationTransitionDto
     export type CashAdvanceControllerTransitionLiquidationV1MutationError = unknown
 
-    export const useCashAdvanceControllerTransitionLiquidationV1 = <TError = unknown,
+    /**
+ * @summary Transition a cash advance liquidation batch
+ */
+export const useCashAdvanceControllerTransitionLiquidationV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashAdvanceControllerTransitionLiquidationV1>>, TError,{id: string;batchId: string;data: CashAdvanceLiquidationTransitionDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof cashAdvanceControllerTransitionLiquidationV1>>,
@@ -327,7 +351,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getCashAdvanceControllerTransitionLiquidationV1MutationOptions(options), queryClient);
     }
-    export const cashAdvanceControllerLinkSettlementDocumentV1 = (
+    /**
+ * @summary Link a settlement document to a cash advance
+ */
+export const cashAdvanceControllerLinkSettlementDocumentV1 = (
     id: string,
     linkCashAdvanceDocumentDto: LinkCashAdvanceDocumentDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -375,7 +402,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CashAdvanceControllerLinkSettlementDocumentV1MutationBody = LinkCashAdvanceDocumentDto
     export type CashAdvanceControllerLinkSettlementDocumentV1MutationError = unknown
 
-    export const useCashAdvanceControllerLinkSettlementDocumentV1 = <TError = unknown,
+    /**
+ * @summary Link a settlement document to a cash advance
+ */
+export const useCashAdvanceControllerLinkSettlementDocumentV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashAdvanceControllerLinkSettlementDocumentV1>>, TError,{id: string;data: LinkCashAdvanceDocumentDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof cashAdvanceControllerLinkSettlementDocumentV1>>,
@@ -385,7 +415,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getCashAdvanceControllerLinkSettlementDocumentV1MutationOptions(options), queryClient);
     }
-    export const cashAdvanceControllerCancelReleaseRemainderV1 = (
+    /**
+ * @summary Cancel the remaining release commitment for a cash advance
+ */
+export const cashAdvanceControllerCancelReleaseRemainderV1 = (
     id: string,
     cancelCashAdvanceReleaseDto: CancelCashAdvanceReleaseDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -433,7 +466,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CashAdvanceControllerCancelReleaseRemainderV1MutationBody = CancelCashAdvanceReleaseDto
     export type CashAdvanceControllerCancelReleaseRemainderV1MutationError = unknown
 
-    export const useCashAdvanceControllerCancelReleaseRemainderV1 = <TError = unknown,
+    /**
+ * @summary Cancel the remaining release commitment for a cash advance
+ */
+export const useCashAdvanceControllerCancelReleaseRemainderV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashAdvanceControllerCancelReleaseRemainderV1>>, TError,{id: string;data: CancelCashAdvanceReleaseDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof cashAdvanceControllerCancelReleaseRemainderV1>>,
@@ -443,7 +479,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getCashAdvanceControllerCancelReleaseRemainderV1MutationOptions(options), queryClient);
     }
-    export const cashAdvanceControllerCloseSettlementV1 = (
+    /**
+ * @summary Close a reconciled cash advance settlement
+ */
+export const cashAdvanceControllerCloseSettlementV1 = (
     id: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -488,7 +527,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CashAdvanceControllerCloseSettlementV1MutationError = unknown
 
-    export const useCashAdvanceControllerCloseSettlementV1 = <TError = unknown,
+    /**
+ * @summary Close a reconciled cash advance settlement
+ */
+export const useCashAdvanceControllerCloseSettlementV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashAdvanceControllerCloseSettlementV1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof cashAdvanceControllerCloseSettlementV1>>,
@@ -498,7 +540,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getCashAdvanceControllerCloseSettlementV1MutationOptions(options), queryClient);
     }
-    export const cashAdvanceControllerReopenForReconciliationV1 = (
+    /**
+ * @summary Reopen a cash advance for reconciliation
+ */
+export const cashAdvanceControllerReopenForReconciliationV1 = (
     id: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -543,7 +588,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CashAdvanceControllerReopenForReconciliationV1MutationError = unknown
 
-    export const useCashAdvanceControllerReopenForReconciliationV1 = <TError = unknown,
+    /**
+ * @summary Reopen a cash advance for reconciliation
+ */
+export const useCashAdvanceControllerReopenForReconciliationV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashAdvanceControllerReopenForReconciliationV1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof cashAdvanceControllerReopenForReconciliationV1>>,

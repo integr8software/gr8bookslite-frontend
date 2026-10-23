@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  GenerateTransactionNumberDto,
   ResetTransactionNumberSequenceDto,
   SaveTransactionNumberSequenceResponseDto,
   TransactionNumberSequenceBootstrapResponseDto,
@@ -266,6 +267,70 @@ export const useTransactionNumberSequencesControllerResetV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getTransactionNumberSequencesControllerResetV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Generate and reserve the next transaction number
+ */
+export const transactionNumberSequencesControllerGenerateV1 = (
+    moduleId: number,
+    generateTransactionNumberDto: GenerateTransactionNumberDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/system-administration/transaction-number-sequences/${moduleId}/generate`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: generateTransactionNumberDto, signal
+    },
+      options);
+    }
+
+
+
+export const getTransactionNumberSequencesControllerGenerateV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerGenerateV1>>, TError,{moduleId: number;data: GenerateTransactionNumberDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerGenerateV1>>, TError,{moduleId: number;data: GenerateTransactionNumberDto}, TContext> => {
+
+const mutationKey = ['transactionNumberSequencesControllerGenerateV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof transactionNumberSequencesControllerGenerateV1>>, {moduleId: number;data: GenerateTransactionNumberDto}> = (props) => {
+          const {moduleId,data} = props ?? {};
+
+          return  transactionNumberSequencesControllerGenerateV1(moduleId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TransactionNumberSequencesControllerGenerateV1MutationResult = NonNullable<Awaited<ReturnType<typeof transactionNumberSequencesControllerGenerateV1>>>
+    export type TransactionNumberSequencesControllerGenerateV1MutationBody = GenerateTransactionNumberDto
+    export type TransactionNumberSequencesControllerGenerateV1MutationError = unknown
+
+    /**
+ * @summary Generate and reserve the next transaction number
+ */
+export const useTransactionNumberSequencesControllerGenerateV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerGenerateV1>>, TError,{moduleId: number;data: GenerateTransactionNumberDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof transactionNumberSequencesControllerGenerateV1>>,
+        TError,
+        {moduleId: number;data: GenerateTransactionNumberDto},
+        TContext
+      > => {
+      return useMutation(getTransactionNumberSequencesControllerGenerateV1MutationOptions(options), queryClient);
     }
     /**
  * @summary Validate transaction number starting value

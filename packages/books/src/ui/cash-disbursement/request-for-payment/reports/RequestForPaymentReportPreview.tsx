@@ -1,7 +1,7 @@
 import type { RequestForPaymentActionPageState } from "@gr8books/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
 import { ReportPreviewDrawer } from "@gr8books/shared/ui/reports/ReportPreview";
 import { formatCurrency } from "@gr8books/shared/utils/currency.util";
-import { formatDate } from "@gr8books/shared/utils/date.util";
+import { formatTransactionDisplayDate } from "@gr8books/shared/utils/date.util";
 
 export function RequestForPaymentReportPreview({
   isOpen,
@@ -37,7 +37,7 @@ export function RequestForPaymentReportPreview({
           </div>
           <div>
             <dt className="text-xs font-semibold uppercase text-darknavy/45">Document Date</dt>
-            <dd className="mt-1 font-semibold">{formatDate(page.values.documentDate)}</dd>
+            <dd className="mt-1 font-semibold">{formatTransactionDisplayDate(page.values.documentDate)}</dd>
           </div>
           <div>
             <dt className="text-xs font-semibold uppercase text-darknavy/45">Total Amount</dt>
@@ -62,7 +62,7 @@ export function RequestForPaymentReportPreview({
               {page.values.items.map((item, index) => (
                 <tr key={item.id} className="border-t border-darknavy/10">
                   <td className="px-3 py-2 text-center text-darknavy/60">{index + 1}</td>
-                  <td className="px-3 py-2">{formatDate(item.date)}</td>
+                  <td className="px-3 py-2">{formatTransactionDisplayDate(item.date)}</td>
                   <td className="px-3 py-2">{item.refType}</td>
                   <td className="px-3 py-2">{item.refNumber || "-"}</td>
                   <td className="px-3 py-2">{item.particulars || "-"}</td>

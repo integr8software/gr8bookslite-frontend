@@ -12,6 +12,13 @@ export default defineConfig({
       httpClient: "axios",
       clean: true,
       override: {
+        transformer: (operation) => ({
+          ...operation,
+          mutator: operation.mutator && {
+            ...operation.mutator,
+            path: "@gr8books/shared/services/api/OrvalApiClient",
+          },
+        }),
         mutator: {
           path: "./packages/shared/src/services/api/OrvalApiClient.ts",
           name: "OrvalApiClient",

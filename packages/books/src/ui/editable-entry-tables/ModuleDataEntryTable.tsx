@@ -39,8 +39,10 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   canConfigureColumnsWhenReadonly,
   stickySummaryRow = true,
   autoGrow = false,
+  fitColumnsToContainer = false,
   isDraggable,
   isReadonly,
+  isRowReadonly,
   isRowNumberColumnFixed,
   rowNumberColumnWidth = ModuleDataEntryRowNumberColumnWidth,
   rows,
@@ -87,7 +89,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   const canEditColumns =
     (canEditRows || canConfigureColumnsWhenReadonly) && Boolean(onMoveColumn || onHideColumn || onRemoveColumn || onUpdateColumnHeader);
   const shouldEnableVerticalScroll = !autoGrow && rows.length > 8;
-  const displayColumns = useMemo(() => createFullWidthColumns(columns, containerWidth, rowNumberColumnWidth), [columns, containerWidth, rowNumberColumnWidth]);
+  const displayColumns = useMemo(() => createFullWidthColumns(columns, containerWidth, rowNumberColumnWidth, fitColumnsToContainer), [columns, containerWidth, rowNumberColumnWidth, fitColumnsToContainer]);
 
   const updateRowMenuPosition = useCallback((rowId: string) => {
     const trigger = rowMenuTriggerRefs.current.get(rowId);
@@ -600,6 +602,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
         />
         <ModuleDataEntryTableBody
           canEditRows={canEditRows}
+          isRowReadonly={isRowReadonly}
           columnDropTargetId={columnDropTargetId}
           columns={displayColumns}
           draggedColumnId={draggedColumnId}
@@ -679,6 +682,7 @@ function createFullWidthColumns<TRow>(
   columns: ModuleDataEntryColumn<TRow>[],
   containerWidth: number,
   rowNumberColumnWidth: number,
+  fitColumnsToContainer = false,
 ): ModuleDataEntryDisplayColumn<TRow>[] {
   if (columns.length === 0 || containerWidth <= 0) {
     return columns;
@@ -688,6 +692,23 @@ function createFullWidthColumns<TRow>(
   const columnWidths = columns.map((column) => column.preserveWidth ? column.width ?? 160 : clampColumnWidth(column.width ?? 160));
   const totalColumnWidth = columnWidths.reduce((totalWidth, width) => totalWidth + width, 0);
   const stretchableColumnCount = columns.filter((column) => !column.preserveWidth).length;
+
+  if (fitColumnsToContainer && totalColumnWidth > availableWidth && stretchableColumnCount > 0) {
+    const minimumWidth = clampColumnWidth(0);
+    const fixedWidth = columns.reduce((total, column, index) => total + (column.preserveWidth ? columnWidths[index] : 0), 0);
+    const minimumFlexibleWidth = stretchableColumnCount * minimumWidth;
+    const flexibleWidth = totalColumnWidth - fixedWidth;
+    const availableFlexibleWidth = availableWidth - fixedWidth;
+
+    // Keep columns readable on narrow screens instead of clipping their contents.
+    if (availableFlexibleWidth >= minimumFlexibleWidth && flexibleWidth > minimumFlexibleWidth) {
+      const ratio = (availableFlexibleWidth - minimumFlexibleWidth) / (flexibleWidth - minimumFlexibleWidth);
+      return columns.map((column, index) => column.preserveWidth ? column : {
+        ...column,
+        displayWidth: minimumWidth + Math.floor((columnWidths[index] - minimumWidth) * ratio),
+      });
+    }
+  }
 
   if (totalColumnWidth >= availableWidth || stretchableColumnCount === 0) {
     return columns;

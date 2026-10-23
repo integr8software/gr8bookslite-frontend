@@ -208,8 +208,8 @@ export function RevolvingFundReplenishmentActionPage({ mode }: { mode: Revolving
           onOpenSupplierDrawer={handleOpenSupplierDrawer}
           onOpenResponsibilityCenterDrawer={handleOpenResponsibilityCenterDrawer}
         />
-        <TransactionSection collapsible number={5} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Revolving Fund Replenishment" recordId={page.record?.id}
+        <TransactionSection collapsible number={6} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Revolving Fund Replenishment" recordId={page.record?.id} isUnsaved={!page.record?.id}
             attachments={<RevolvingFundReplenishmentFileAttachmentFields page={page} />}
             approvalDetails={hasApprovalSetup && page.values.status === RevolvingFundReplenishmentStatuses.ForApproval && approvalTransaction ?
               <RevolvingFundReplenishmentApprovalDetail

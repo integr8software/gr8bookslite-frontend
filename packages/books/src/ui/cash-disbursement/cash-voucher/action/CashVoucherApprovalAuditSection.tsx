@@ -12,12 +12,12 @@ export function CashVoucherApprovalAuditSection({
 }) {
   const { approvalHistory, auditTrail } = useCashVoucherApprovalAudit(record);
   return (
-    <TransactionSection collapsible number={6} title="Attachments, Approval & Audit" flush>
+    <TransactionSection collapsible number={7} title="Attachments, Approval & Audit" flush>
       <ModuleApprovalAuditPanel
         compact
         layout="three-column"
         moduleName="Cash Voucher"
-        recordId={record?.id}
+        recordId={record?.id} isUnsaved={!record?.id}
         attachments={attachments}
         approvalHistory={approvalHistory}
         auditTrail={auditTrail}

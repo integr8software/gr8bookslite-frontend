@@ -1,3 +1,5 @@
+import { getExpenseEntryColumnTotal } from "@gr8books/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherAccountingEntryData";
+import { CashDisbursementTotalsSection } from "@gr8books/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
 import { useCallback, useMemo } from "react";
 import {
   DefaultDisbursementEntryColumnWidths,
@@ -24,6 +26,7 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
     canAddResponsibilityCenter,
     defaultAccounts,
     entries,
+    currency,
     errors,
     isMultiCheckNumber,
     isReadonly,
@@ -167,6 +170,18 @@ export function DisbursementVoucherEntrySection(props: VoucherDataEntryProps) {
         taxCodes={taxCodes}
         updateExpenseEntryFields={updateExpenseEntryFields}
         vatOptions={vatOptions}
+      />
+      <CashDisbursementTotalsSection
+        number={5}
+        title="Disbursement Voucher Totals"
+        currency={currency}
+        rows={[
+          { label: "Subtotal (Gross)", amount: getExpenseEntryColumnTotal(expenseRows, "amount") },
+          { label: "Net of VAT", amount: getExpenseEntryColumnTotal(expenseRows, "netAmount") },
+          { label: "VAT", amount: getExpenseEntryColumnTotal(expenseRows, "vatAmount") },
+          { label: "EWT", amount: getExpenseEntryColumnTotal(expenseRows, "ewtAmount"), deduction: true },
+        ]}
+        totalAmount={getExpenseEntryColumnTotal(expenseRows, "disburseAmount")}
       />
       <DisbursementVoucherAccountingEntryTable
         accountingColumns={accountingColumns}

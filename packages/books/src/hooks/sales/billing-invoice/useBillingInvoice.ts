@@ -15,9 +15,6 @@ import { parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
 import {
   createBlankBillingInvoiceAccountEntry,
   createBlankBillingInvoiceLineEntry,
-  BillingInvoicePartyOptions,
-  BillingInvoiceResponsibilityCenterOptions,
-  BillingInvoiceTermOptions,
   createBillingInvoiceAccountingEntries,
   createBillingInvoiceFormValues,
   createBillingInvoiceFormValuesFromRecord,
@@ -124,12 +121,12 @@ export function useBillingInvoiceActionForm(
     retry: false,
   });
   const customerPartyOptions = useMemo(
-    () => (customerPartyOptionsQuery.data ? mapCustomerPartyOptions(customerPartyOptionsQuery.data) : BillingInvoicePartyOptions),
+    () => (customerPartyOptionsQuery.data ? mapCustomerPartyOptions(customerPartyOptionsQuery.data) : []),
     [customerPartyOptionsQuery.data],
   );
   const { responsibilityCenterOptions, termOptions } = useBillingMaintenanceOptions({
-    responsibilityCenterFallbackOptions: BillingInvoiceResponsibilityCenterOptions,
-    termFallbackOptions: BillingInvoiceTermOptions,
+    responsibilityCenterFallbackOptions: EmptyLookupOptions,
+    termFallbackOptions: EmptyLookupOptions,
   });
 
   const [loadedRecord, setLoadedRecord] = useState<BillingInvoiceRecord | null>(null);
@@ -216,6 +213,8 @@ export function useBillingInvoiceActionForm(
     values,
   };
 }
+
+const EmptyLookupOptions: AppAdvancedDropdownOption[] = [];
 
 function mapCustomerPartyOptions(parties: ItemSupplierRecord[]): AppAdvancedDropdownOption[] {
   return parties.map((party) => ({

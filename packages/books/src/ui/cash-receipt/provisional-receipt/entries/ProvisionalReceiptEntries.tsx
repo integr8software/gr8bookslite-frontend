@@ -1,7 +1,13 @@
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getPartyDisplayName } from "@gr8books/books/data/party-management/PartyManagementData";
+import { usePartyManagementStore } from "@gr8books/books/hooks/party-management/usePartyManagement";
+import { fetchResponsibilityCenters } from "@gr8books/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterApi";
+import { ResponsibilityCenterQueryKeys } from "@gr8books/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterQueryKeys";
 import { Plus } from "lucide-react";
 import {
   createProvisionalReceiptAccountingRows,
+  createBlankProvisionalReceiptLineEntry,
   calculateProvisionalReceiptTotals,
   formatProvisionalReceiptAmount,
 } from "@gr8books/books/data/cash-receipt/provisional-receipt/ProvisionalReceiptData";
@@ -26,23 +32,32 @@ type ProvisionalReceiptEntriesProps = {
   entryView: ProvisionalReceiptEntryView;
   isReadonly: boolean;
   rows: ProvisionalReceiptLineEntry[];
-  onEntryViewChange: (view: ProvisionalReceiptEntryView) => void;
   onOpenCollectionTypeDialog: () => void;
+  onOpenPartyDrawer: () => void;
   onRowsChange: (rows: ProvisionalReceiptLineEntry[]) => void;
 };
 
 export function ProvisionalReceiptEntries({
   entryView,
   isReadonly,
-  onEntryViewChange,
   onOpenCollectionTypeDialog,
+  onOpenPartyDrawer,
   onRowsChange,
   rows,
 }: ProvisionalReceiptEntriesProps) {
   const rowHandlers = useProvisionalReceiptEntryRows({ onRowsChange, rows });
+  const lookup = useProvisionalReceiptEntryLookups();
   const totals = useMemo(() => calculateProvisionalReceiptTotals(rows), [rows]);
   const variance = Math.abs(totals.debit - totals.credit);
   const accountingRows = useMemo(() => createProvisionalReceiptAccountingRows(rows), [rows]);
+  const displayedAccountingRows = useMemo(
+    () => accountingRows.length ? accountingRows : [createBlankProvisionalReceiptLineEntry({
+      id: "provisional-receipt-empty-accounting",
+      accountCode: "1010103001",
+      accountTitle: "Cash in Bank",
+    })],
+    [accountingRows],
+  );
   const {
     accountingColumnLabels,
     accountingColumnOrder,
@@ -66,6 +81,9 @@ export function ProvisionalReceiptEntries({
             visibleCollectionColumnIds,
             collectionColumnLabels,
             collectionColumnWidths,
+            lookup.partyOptions,
+            lookup.responsibilityCenterOptions,
+            lookup.canAddParty && !isReadonly ? onOpenPartyDrawer : undefined,
           )
         : createProvisionalReceiptAccountingColumns(
             true,
@@ -74,6 +92,8 @@ export function ProvisionalReceiptEntries({
             visibleAccountingColumnIds,
             accountingColumnLabels,
             accountingColumnWidths,
+            lookup.partyOptions,
+            lookup.responsibilityCenterOptions,
           ),
     [
       accountingColumnLabels,
@@ -84,6 +104,10 @@ export function ProvisionalReceiptEntries({
       collectionColumnWidths,
       entryView,
       isReadonly,
+      lookup.partyOptions,
+      lookup.responsibilityCenterOptions,
+      lookup.canAddParty,
+      onOpenPartyDrawer,
       rowHandlers.updateEntry,
       visibleAccountingColumnIds,
       visibleCollectionColumnIds,
@@ -94,7 +118,7 @@ export function ProvisionalReceiptEntries({
     <ModuleDataEntry
       columns={columns}
       columnResetLabel="Default"
-      columnOptions={columnOptions}
+      columnOptions={columnOptions.filter((option) => option.id !== "partyCode")}
       description=""
       emptyRowLabel="entry"
       exportOptions={
@@ -114,7 +138,7 @@ export function ProvisionalReceiptEntries({
       isDraggable
       isReadonly={entryView === ProvisionalReceiptAccountingEntryView ? true : isReadonly}
       canConfigureColumnsWhenReadonly
-      rows={entryView === ProvisionalReceiptAccountingEntryView ? accountingRows : rows}
+      rows={entryView === ProvisionalReceiptAccountingEntryView ? displayedAccountingRows : rows}
       summaryCells={
         entryView === ProvisionalReceiptAccountingEntryView
           ? {
@@ -136,7 +160,7 @@ export function ProvisionalReceiptEntries({
             ]
           : []
       }
-      title={<EntryViewTabs entryView={entryView} onEntryViewChange={onEntryViewChange} />}
+      title={entryView === ProvisionalReceiptCollectionEntryView ? "Collection Details" : "Accounting Entries"}
       onAddRows={rowHandlers.addRows}
       onClearRows={rowHandlers.clearRows}
       onDuplicateRow={rowHandlers.duplicateRow}
@@ -149,41 +173,30 @@ export function ProvisionalReceiptEntries({
   );
 }
 
-function EntryViewTabs({
-  entryView,
-  onEntryViewChange,
-}: {
-  entryView: ProvisionalReceiptEntryView;
-  onEntryViewChange: (view: ProvisionalReceiptEntryView) => void;
-}) {
-  return (
-    <div role="tablist" aria-label="Entry view" className="inline-flex rounded-lg border border-darknavy/10 bg-offwhite/70 p-1">
-      {(
-        [
-          [ProvisionalReceiptCollectionEntryView, "Collection Details"],
-          [ProvisionalReceiptAccountingEntryView, "Accounting Entries"],
-        ] as const
-      ).map(([view, label]) => {
-        const isActive = entryView === view;
-
-        return (
-          <button
-            key={view}
-            type="button"
-            role="tab"
-            aria-selected={isActive}
-            onClick={() => onEntryViewChange(view)}
-            className={joinClasses(
-              "h-8 rounded-md px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coralpink/25",
-              isActive
-                ? "bg-white text-coralpink shadow-sm ring-1 ring-darknavy/10"
-                : "text-darknavy/55 hover:bg-white/70 hover:text-darknavy",
-            )}
-          >
-            {label}
-          </button>
-        );
-      })}
-    </div>
+function useProvisionalReceiptEntryLookups() {
+  const partyStore = usePartyManagementStore();
+  const centersQuery = useQuery({
+    queryKey: ResponsibilityCenterQueryKeys.centers(),
+    queryFn: fetchResponsibilityCenters,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+  const partyOptions = useMemo(
+    () => partyStore.records
+      .filter((party) => party.status === "Active" && party.partyCodeNo.trim())
+      .map((party) => ({
+        label: party.partyCodeNo,
+        name: getPartyDisplayName(party),
+        value: party.partyCodeNo,
+      })),
+    [partyStore.records],
   );
+  const responsibilityCenterOptions = useMemo(
+    () => (centersQuery.data?.centers ?? [])
+      .filter((center) => center.status === "Active")
+      .map((center) => ({ label: center.code, name: center.name, value: center.code })),
+    [centersQuery.data],
+  );
+
+  return { partyOptions, responsibilityCenterOptions, canAddParty: partyStore.permissions.canCreate };
 }

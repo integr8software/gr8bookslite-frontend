@@ -54,8 +54,8 @@ export function CollectionReceiptActionHeader({
       title={title}
       description={
         mode === "view"
-          ? "Review receipt details, payment information, and accounting entries."
-          : "Complete the receipt header and accounting entries on one page before saving."
+          ? `Review this ${receiptLabel.toLowerCase()}, its collection details, and accounting entries.`
+          : `Enter customer and collection details for this ${receiptLabel.toLowerCase()}, then review the accounting entries.`
       }
       actionsClassName="items-center gap-1"
       actions={

@@ -21,7 +21,7 @@ export function AcknowledgementReceiptReportPreview({ isOpen, onClose, onGenerat
       className="acknowledgement-receipt-report-preview-drawer"
       isOpen={isOpen}
       eyebrow="Cash receipt"
-      title="Collection Receipt Preview"
+      title="Acknowledgement Receipt Preview"
       description="Review the printable acknowledgement receipt layout."
       onClose={onClose}
       onGeneratePdf={onGeneratePdf}

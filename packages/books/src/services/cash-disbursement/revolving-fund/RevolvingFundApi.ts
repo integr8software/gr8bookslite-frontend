@@ -310,7 +310,7 @@ function findUniqueRevolvingFundAtcTaxId(taxCodes: AlphanumericTaxCode[], code: 
   const normalizedCode = code.trim().toUpperCase();
   if (!normalizedCode) return undefined;
   const matches = taxCodes.filter((tax) =>
-    ["EWT", "CWT"].includes(tax.taxType.toUpperCase()) &&
+    ["EWT", "CWT", "FWT", "WVAT"].includes(tax.taxType.toUpperCase()) &&
     [tax.taxCode, tax.officialAtcCode, tax.atc].some((value) => value?.trim().toUpperCase() === normalizedCode),
   );
   return matches.length === 1 ? Number(matches[0].id) : undefined;

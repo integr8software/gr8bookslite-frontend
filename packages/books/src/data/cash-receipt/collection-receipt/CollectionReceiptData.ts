@@ -17,11 +17,6 @@ export const CollectionReceiptPaymentTypeOptions = [
   { name: "Online transfer", value: "Online transfer" },
 ];
 
-export const CollectionReceiptCurrencyOptions = [
-  { name: "PHP", value: "PHP" },
-  { name: "USD", value: "USD" },
-];
-
 export const CollectionReceiptCollectionTypeOptions = [
   { name: "Customer payment", value: "Customer payment" },
   { name: "Service Revenue", value: "Service Revenue" },
@@ -232,6 +227,10 @@ export function createCollectionReceiptFormValues(): CollectionReceiptFormValues
     paymentType: "",
     paymentId: "",
     bankName: "",
+    fromBank: "",
+    fromAccountNo: "",
+    toBank: "",
+    toAccountNo: "",
     checkNo: "",
     checkDate: "",
     currency: "PHP",

@@ -8,7 +8,7 @@ import {
   InitialAppDisbursementTypeRecords,
   type AppDisbursementTypeRecord,
 } from "@gr8books/books/ui/transactions/dialogs/AppDisbursementTypeDialog";
-import { useCollectionReceiptActionForm } from "@gr8books/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
+import { useCollectionReceiptActionForm, useCollectionReceiptCurrency } from "@gr8books/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
 import { useCollectionReceiptCopyFrom } from "@gr8books/books/hooks/cash-receipt/collection-receipt/useCollectionReceiptCopyFrom";
 import type { CollectionReceiptModuleConfig } from "@gr8books/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
 import { CollectionReceiptHref } from "@gr8books/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
@@ -25,31 +25,28 @@ import type {
   CollectionReceiptCopyFromRecord,
   CollectionReceiptSourceReference,
 } from "@gr8books/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
-import type {
-  DisbursementPaymentMethod,
-  DisbursementType,
-} from "@gr8books/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
+import type { DisbursementType } from "@gr8books/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { PaymentTypeRecord } from "@gr8books/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
 import type { PartyInformationRecord } from "@gr8books/books/types/party-management/PartyManagementTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { CollectionReceiptActionHeader } from "@gr8books/books/ui/cash-receipt/collection-receipt/form/CollectionReceiptActionHeader";
 import { CollectionReceiptDetailsForm } from "@gr8books/books/ui/cash-receipt/collection-receipt/form/CollectionReceiptDetailsForm";
 import { CollectionReceiptEntries } from "@gr8books/books/ui/cash-receipt/collection-receipt/entries/CollectionReceiptEntries";
+import { calculateCollectionReceiptTotals, formatCollectionReceiptAmount } from "@gr8books/books/data/cash-receipt/collection-receipt/CollectionReceiptData";
+import { TransactionTotalsSummary } from "@gr8books/books/ui/transactions/layout/TransactionTotalsSummary";
 import { CollectionReceiptNotFound } from "@gr8books/books/ui/cash-receipt/collection-receipt/overview/CollectionReceiptNotFound";
 import { openCollectionReceiptPdf } from "@gr8books/books/ui/cash-receipt/collection-receipt/reports/CollectionReceiptPdf";
 import { CollectionReceiptReportPreview } from "@gr8books/books/ui/cash-receipt/collection-receipt/reports/CollectionReceiptReportPreview";
 import { ReceiptFileAttachmentFields } from "@gr8books/books/ui/cash-receipt/shared/ReceiptFileAttachmentFields";
+
 import { PartyManagementDrawer } from "@gr8books/books/ui/party-management/dialogs/PartyManagementDrawer";
+import { PaymentTypeDrawer } from "@gr8books/books/ui/financial-maintenance/payment-type/PaymentTypeDrawer";
+import { BankMasterfileDrawer } from "@gr8books/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
 import { TransactionSection } from "@gr8books/books/ui/transaction-screen/TransactionSection";
 import { ModuleReferenceTable } from "@gr8books/books/ui/transaction-screen/ModuleReferenceTable";
 import { ModuleTransactionTracker } from "@gr8books/books/ui/transaction-screen/ModuleTransactionTracker";
 import { useAppStore } from "@gr8books/platform/hooks/app-shell/app/useAppStore";
 import { SalesDocumentSupportSections } from "@gr8books/books/ui/transactions/sales/SalesDocumentSupportSections";
-
-const AppPaymentTypeDialog = dynamic(
-  () => import("@gr8books/books/ui/transactions/dialogs/AppPaymentTypeDialog").then((module) => module.AppPaymentTypeDialog),
-  { ssr: false },
-);
 
 const AppDisbursementTypeDialog = dynamic(
   () => import("@gr8books/books/ui/transactions/dialogs/AppDisbursementTypeDialog").then((module) => module.AppDisbursementTypeDialog),
@@ -110,9 +107,12 @@ export function CollectionReceiptActionPage<TReceipt>({
       storageKey,
     },
   );
+  const receiptCurrency = useCollectionReceiptCurrency(mode, receiptForm.values.currency, receiptForm.updateField);
+  const receiptTotals = useMemo(() => calculateCollectionReceiptTotals(receiptForm.values.lineEntries), [receiptForm.values.lineEntries]);
   const paymentTypeStore = usePaymentTypeStore();
   const partyStore = usePartyManagementStore();
-  const [isPaymentTypeDialogOpen, setIsPaymentTypeDialogOpen] = useState(false);
+  const [isPaymentTypeDrawerOpen, setIsPaymentTypeDrawerOpen] = useState(false);
+  const [isBankDrawerOpen, setIsBankDrawerOpen] = useState(false);
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const [isCollectionTypeDialogOpen, setIsCollectionTypeDialogOpen] = useState(false);
@@ -122,11 +122,11 @@ export function CollectionReceiptActionPage<TReceipt>({
   const sourceKey = searchParams.get("source")?.replaceAll("-", " ").toLowerCase() ?? null;
   const sourceId = searchParams.get("sourceId");
   const sourceNo = searchParams.get("sourceNo");
-  const linkedSourceRecord = availableCopyFromRecords.find(
-    (record) => record.source.toLowerCase() === sourceKey && record.sourceRecordId === sourceId,
-  ) ?? availableCopyFromRecords.find((record) => record.sourceNo === receiptForm.values.referenceNo);
+  const linkedSourceRecord =
+    availableCopyFromRecords.find((record) => record.source.toLowerCase() === sourceKey && record.sourceRecordId === sourceId) ??
+    availableCopyFromRecords.find((record) => record.sourceNo === receiptForm.values.referenceNo);
   const isSalesInvoiceSource = linkedSourceRecord?.source === "Sales Invoice" || sourceKey === "sales invoice";
-  const salesInvoiceSourceReferences = isSalesInvoiceSource ? linkedSourceRecord?.sourceReferences ?? [] : [];
+  const salesInvoiceSourceReferences = isSalesInvoiceSource ? (linkedSourceRecord?.sourceReferences ?? []) : [];
 
   useEffect(() => {
     if (mode !== "add" || !sourceId || !sourceKey || appliedSourceId.current === sourceId) return;
@@ -186,23 +186,35 @@ export function CollectionReceiptActionPage<TReceipt>({
                   documentNo: reference.moduleRefNo,
                   href: getSalesInvoiceSourceHref(reference),
                 }))
-              : [{
-                  code: "B",
-                  label: "Billing",
-                  documentNo: linkedSourceRecord?.source === "Billing" ? linkedSourceRecord.sourceNo : receiptForm.values.referenceNo || sourceNo || undefined,
-                  href: linkedSourceRecord?.source === "Billing" && linkedSourceRecord.sourceRecordId
-                    ? `${BillingHref}/view/${linkedSourceRecord.sourceRecordId}`
-                    : BillingHref,
-                }]),
+              : [
+                  {
+                    code: "B",
+                    label: "Billing",
+                    documentNo:
+                      linkedSourceRecord?.source === "Billing"
+                        ? linkedSourceRecord.sourceNo
+                        : receiptForm.values.referenceNo || sourceNo || undefined,
+                    href:
+                      linkedSourceRecord?.source === "Billing" && linkedSourceRecord.sourceRecordId
+                        ? `${BillingHref}/view/${linkedSourceRecord.sourceRecordId}`
+                        : BillingHref,
+                  },
+                ]),
             ...(isSalesInvoiceSource
-              ? [{
-                  code: "SI",
-                  label: "Sales Invoice",
-                  documentNo: linkedSourceRecord?.source === "Sales Invoice" ? linkedSourceRecord.sourceNo : receiptForm.values.referenceNo || sourceNo || undefined,
-                  href: linkedSourceRecord?.source === "Sales Invoice" && linkedSourceRecord.sourceRecordId
-                    ? `${SalesInvoiceHref}/view/${linkedSourceRecord.sourceRecordId}`
-                    : SalesInvoiceHref,
-                }]
+              ? [
+                  {
+                    code: "SI",
+                    label: "Sales Invoice",
+                    documentNo:
+                      linkedSourceRecord?.source === "Sales Invoice"
+                        ? linkedSourceRecord.sourceNo
+                        : receiptForm.values.referenceNo || sourceNo || undefined,
+                    href:
+                      linkedSourceRecord?.source === "Sales Invoice" && linkedSourceRecord.sourceRecordId
+                        ? `${SalesInvoiceHref}/view/${linkedSourceRecord.sourceRecordId}`
+                        : SalesInvoiceHref,
+                  },
+                ]
               : []),
             {
               code: "CR",
@@ -213,35 +225,37 @@ export function CollectionReceiptActionPage<TReceipt>({
           ]}
         />
         <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-          <TransactionSection number={1} title="Customer Information" collapsible flush>
-            <div className="p-3 sm:p-4">
-              <CollectionReceiptDetailsForm
-                section="customer"
-                isReadonly={isReadonly}
-                partyOptions={partyOptions}
-                paymentTypeOptions={paymentTypeOptions}
-                receiptCodeLabel={receiptCodeLabel}
-                values={receiptForm.values}
-                onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
-                onOpenPaymentTypeDialog={() => setIsPaymentTypeDialogOpen(true)}
-                onUpdateField={receiptForm.updateField}
-              />
-            </div>
+          <TransactionSection number={1} title="Customer Information" collapsible>
+            <CollectionReceiptDetailsForm
+              section="customer"
+              currencyOptions={receiptCurrency.currencyOptions}
+              isReadonly={isReadonly}
+              partyOptions={partyOptions}
+              paymentTypeOptions={paymentTypeOptions}
+              receiptCodeLabel={receiptCodeLabel}
+              values={receiptForm.values}
+              onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
+              onOpenBankDrawer={() => setIsBankDrawerOpen(true)}
+              onOpenPaymentTypeDrawer={() => setIsPaymentTypeDrawerOpen(true)}
+              onUpdateField={receiptForm.updateField}
+              onCurrencyChange={receiptCurrency.updateCurrency}
+            />
           </TransactionSection>
-          <TransactionSection number={2} title="Receipt Information" collapsible flush>
-            <div className="p-3 sm:p-4">
-              <CollectionReceiptDetailsForm
-                section="receipt"
-                isReadonly={isReadonly}
-                partyOptions={partyOptions}
-                paymentTypeOptions={paymentTypeOptions}
-                receiptCodeLabel={receiptCodeLabel}
-                values={receiptForm.values}
-                onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
-                onOpenPaymentTypeDialog={() => setIsPaymentTypeDialogOpen(true)}
-                onUpdateField={receiptForm.updateField}
-              />
-            </div>
+          <TransactionSection number={2} title="Receipt Information" collapsible>
+            <CollectionReceiptDetailsForm
+              section="receipt"
+              currencyOptions={receiptCurrency.currencyOptions}
+              isReadonly={isReadonly}
+              partyOptions={partyOptions}
+              paymentTypeOptions={paymentTypeOptions}
+              receiptCodeLabel={receiptCodeLabel}
+              values={receiptForm.values}
+              onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
+              onOpenBankDrawer={() => setIsBankDrawerOpen(true)}
+              onOpenPaymentTypeDrawer={() => setIsPaymentTypeDrawerOpen(true)}
+              onUpdateField={receiptForm.updateField}
+              onCurrencyChange={receiptCurrency.updateCurrency}
+            />
           </TransactionSection>
         </div>
         <ModuleReferenceTable
@@ -260,22 +274,23 @@ export function CollectionReceiptActionPage<TReceipt>({
                     moduleRefNo: linkedSourceRecord.sourceNo,
                     sourceModule: "Sales Invoice",
                     referenceDate: linkedSourceRecord.documentDate,
-                    href: linkedSourceRecord.sourceRecordId
-                      ? `${SalesInvoiceHref}/view/${linkedSourceRecord.sourceRecordId}`
-                      : undefined,
+                    href: linkedSourceRecord.sourceRecordId ? `${SalesInvoiceHref}/view/${linkedSourceRecord.sourceRecordId}` : undefined,
                   },
                 ]
               : receiptForm.values.referenceNo
-              ? [
-                  {
-                    moduleRefNo: receiptForm.values.referenceNo,
-                    sourceModule: linkedSourceRecord?.source ?? (sourceKey === "sales invoice" ? "Sales Invoice" : "Billing"),
-                    onView: linkedSourceRecord?.sourceRecordId
-                      ? () => router.push(`${linkedSourceRecord.source === "Sales Invoice" ? SalesInvoiceHref : BillingHref}/view/${linkedSourceRecord.sourceRecordId}`)
-                      : undefined,
-                  },
-                ]
-              : []
+                ? [
+                    {
+                      moduleRefNo: receiptForm.values.referenceNo,
+                      sourceModule: linkedSourceRecord?.source ?? (sourceKey === "sales invoice" ? "Sales Invoice" : "Billing"),
+                      onView: linkedSourceRecord?.sourceRecordId
+                        ? () =>
+                            router.push(
+                              `${linkedSourceRecord.source === "Sales Invoice" ? SalesInvoiceHref : BillingHref}/view/${linkedSourceRecord.sourceRecordId}`,
+                            )
+                        : undefined,
+                    },
+                  ]
+                : []
           }
         />
         <TransactionSection number={4} title="Collection Details" collapsible flush>
@@ -285,6 +300,7 @@ export function CollectionReceiptActionPage<TReceipt>({
               isReadonly={isReadonly}
               rows={receiptForm.values.lineEntries}
               onOpenCollectionTypeDialog={() => setIsCollectionTypeDialogOpen(true)}
+              onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
               onRowsChange={receiptForm.updateLineEntries}
             />
           </div>
@@ -296,13 +312,27 @@ export function CollectionReceiptActionPage<TReceipt>({
               isReadonly={isReadonly}
               rows={receiptForm.values.lineEntries}
               onOpenCollectionTypeDialog={() => setIsCollectionTypeDialogOpen(true)}
+              onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
               onRowsChange={receiptForm.updateLineEntries}
             />
           </div>
         </TransactionSection>
-        <SalesDocumentSupportSections
+        <TransactionTotalsSummary
           number={6}
-          apiPath="/accounting/cash-receipt/collection-receipt"
+          title="Collection Receipt Totals"
+          rows={[
+            { label: "Subtotal (Gross)", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt)}` },
+            { label: "Net of VAT", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.vat)}` },
+            { label: "VAT", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.vat)}` },
+            { label: "CWT", value: `- ${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.ewt)}` },
+          ]}
+          totalLabel="Total Amount Received"
+          totalValue={`${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}`}
+        />
+        <SalesDocumentSupportSections
+          number={7}
+          moduleName={receiptLabel}
+          apiPath="/cash-receipt/collection-receipt"
           recordId={recordId}
           status={String(receiptForm.values.status)}
           attachments={
@@ -311,6 +341,9 @@ export function CollectionReceiptActionPage<TReceipt>({
               inputId={`${receiptCodeLabel.toLowerCase()}-file-attachments`}
               inputName={`${receiptCodeLabel.toLowerCase()}Attachments`}
               isReadonly={isReadonly}
+              compact
+              enableOcr
+              moduleCode="CR"
               uploadTitle={`Upload ${receiptLabel} Documents`}
               onAttachmentsChange={(attachments) => receiptForm.updateField("attachments", attachments)}
             />
@@ -325,24 +358,20 @@ export function CollectionReceiptActionPage<TReceipt>({
         onGeneratePdf={() => openCollectionReceiptPdf(receiptForm.values)}
       />
 
-      {!isReadonly && isPaymentTypeDialogOpen ? (
-        <AppPaymentTypeDialog
-          isOpen
-          isLoading={paymentTypeStore.isLoading}
-          isMutating={paymentTypeStore.isMutating}
-          records={paymentTypeStore.paymentTypes}
-          onClose={() => setIsPaymentTypeDialogOpen(false)}
-          onCreateRecord={paymentTypeStore.addPaymentType}
-          onUpdateRecord={paymentTypeStore.updatePaymentType}
-          onSelect={(paymentType: DisbursementPaymentMethod) => {
-            const selectedRecord = paymentTypeStore.paymentTypes.find((record) => record.paymentType === paymentType);
-
-            receiptForm.updateField("paymentId", selectedRecord?.id ?? "");
-            receiptForm.updateField("paymentType", paymentType);
-            setIsPaymentTypeDialogOpen(false);
-          }}
-        />
-      ) : null}
+      <PaymentTypeDrawer
+        isOpen={!isReadonly && isPaymentTypeDrawerOpen}
+        mode="add"
+        onClose={() => setIsPaymentTypeDrawerOpen(false)}
+      />
+      <BankMasterfileDrawer
+        isOpen={!isReadonly && isBankDrawerOpen}
+        mode="add"
+        onClose={() => setIsBankDrawerOpen(false)}
+        onSaved={(bank) => {
+          receiptForm.updateField("fromBank", bank.id);
+          receiptForm.updateField("fromAccountNo", bank.accountNumber);
+        }}
+      />
       <PartyManagementDrawer
         isOpen={!isReadonly && isPartyDrawerOpen}
         isPending={partyStore.isMutating}
@@ -411,17 +440,20 @@ function createPartyOptions(records: PartyInformationRecord[]): AppAdvancedDropd
 }
 
 function createPaymentTypeOptions(records: PaymentTypeRecord[]): AppAdvancedDropdownOption[] {
-  return records
-    .filter((record) => record.status === "Active" && record.paymentType.trim())
-    .sort((leftRecord, rightRecord) =>
-      leftRecord.sortOrder === rightRecord.sortOrder
-        ? leftRecord.paymentType.localeCompare(rightRecord.paymentType)
-        : leftRecord.sortOrder - rightRecord.sortOrder,
-    )
-    .map((record) => ({
-      description: record.description || record.type,
-      label: record.type,
-      name: record.paymentType,
-      value: record.id,
-    }));
+  return [
+    { label: "Cash", name: "Cash", value: "cash" },
+    ...records
+      .filter((record) => record.status === "Active" && record.paymentType.trim() && record.paymentType.trim().toLowerCase() !== "cash")
+      .sort((leftRecord, rightRecord) =>
+        leftRecord.sortOrder === rightRecord.sortOrder
+          ? leftRecord.paymentType.localeCompare(rightRecord.paymentType)
+          : leftRecord.sortOrder - rightRecord.sortOrder,
+      )
+      .map((record) => ({
+        description: record.description || record.type,
+        label: record.type,
+        name: record.paymentType,
+        value: record.id,
+      })),
+  ];
 }

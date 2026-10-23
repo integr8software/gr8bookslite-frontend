@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import {
   BillingInvoiceTaxTypeOptions,
   BillingInvoiceVatTypeOptions,
@@ -35,6 +35,7 @@ import type { ServiceInvoiceLineEntry } from "@gr8books/books/types/sales/servic
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 
 type BillingInvoiceEntrySectionProps = {
+  entryView: BillingInvoiceEntriesTab;
   accountRows: BillingInvoiceAccountEntry[];
   customerPartyOptions: AppAdvancedDropdownOption[];
   isReadonly: boolean;
@@ -45,6 +46,7 @@ type BillingInvoiceEntrySectionProps = {
 };
 
 export function BillingInvoiceEntrySection({
+  entryView,
   accountRows,
   customerPartyOptions,
   isReadonly,
@@ -53,7 +55,6 @@ export function BillingInvoiceEntrySection({
   responsibilityCenterOptions,
   rows,
 }: BillingInvoiceEntrySectionProps) {
-  const [activeTab, setActiveTab] = useState<BillingInvoiceEntriesTab>("items");
   const accountingRows = hasAccountingRows(accountRows)
     ? accountRows
     : createBillingInvoiceAccountingEntries({
@@ -80,7 +81,7 @@ export function BillingInvoiceEntrySection({
   );
   const itemColumns = useMemo(() => createBillingInvoiceServiceDetailColumns(isReadonly, updateLineEntry), [isReadonly, updateLineEntry]);
 
-  if (activeTab === "accounts") {
+  if (entryView === "accounts") {
     return (
       <AccountingEntryTable
         createBlankRow={createBlankBillingInvoiceAccountEntry}
@@ -91,10 +92,10 @@ export function BillingInvoiceEntrySection({
           atcCode: BillingInvoiceTaxTypeOptions,
           responsibilityCenter: responsibilityCenterOptions,
         }}
-        isReadonly={isReadonly}
+        isReadonly
         readOnlyFields={["partyCode"]}
         rows={accountingRows}
-        title={<BillingInvoiceEntryTabsControl activeTab={activeTab} onTabChange={setActiveTab} />}
+        title="Accounting Entries"
         onFieldChange={(row, columnId, value) => {
           if (columnId !== "partyName") return undefined;
 
@@ -135,7 +136,7 @@ export function BillingInvoiceEntrySection({
       isReadonly={isReadonly}
       rows={rows}
       summaryCells={createBillingSummaryCells(rows)}
-      title={<BillingInvoiceEntryTabsControl activeTab={activeTab} onTabChange={setActiveTab} />}
+      title="Invoice Details"
       onAddRows={addRows}
       onAutoColumnWidth={() => undefined}
       onClearRows={clearRows}
@@ -149,44 +150,6 @@ export function BillingInvoiceEntrySection({
       onUpdateColumnHeader={() => undefined}
       onUpdateColumnWidth={() => undefined}
     />
-  );
-}
-
-function BillingInvoiceEntryTabsControl({
-  activeTab,
-  onTabChange,
-}: {
-  activeTab: BillingInvoiceEntriesTab;
-  onTabChange: (tab: BillingInvoiceEntriesTab) => void;
-}) {
-  return (
-    <div
-      role="tablist"
-      aria-label="Billing invoice row entry sections"
-      className="inline-flex items-center gap-1 rounded-lg border border-darknavy/10 bg-offwhite/70 p-1"
-    >
-      {BillingInvoiceEntryTabs.map((tab) => {
-        const isActive = activeTab === tab.id;
-
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={isActive}
-            className={[
-              "h-7 rounded-md px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coralpink/25",
-              isActive
-                ? "bg-white text-coralpink shadow-sm ring-1 ring-darknavy/10"
-                : "text-darknavy/55 hover:bg-white/70 hover:text-darknavy",
-            ].join(" ")}
-            onClick={() => onTabChange(tab.id)}
-          >
-            {tab.label}
-          </button>
-        );
-      })}
-    </div>
   );
 }
 
@@ -225,14 +188,6 @@ function hasAccountingRows(rows: BillingInvoiceAccountEntry[]) {
       parseMoneyNumberInput(row.credit) > 0,
   );
 }
-
-const BillingInvoiceEntryTabs = [
-  { id: "items", label: "Item Entry" },
-  { id: "accounts", label: "Accounting Entries" },
-] satisfies Array<{
-  id: BillingInvoiceEntriesTab;
-  label: string;
-}>;
 
 const EntryExportOptions = [
   { id: "csv", label: "CSV", onSelect: () => undefined },

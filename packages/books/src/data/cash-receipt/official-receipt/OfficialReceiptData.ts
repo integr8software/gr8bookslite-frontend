@@ -24,11 +24,6 @@ export const OfficialReceiptPartyOptions = [
   { name: "Harborview Logistics", value: "Harborview Logistics" },
 ];
 
-export const OfficialReceiptCurrencyOptions = [
-  { name: "PHP", value: "PHP" },
-  { name: "USD", value: "USD" },
-];
-
 export const OfficialReceiptCollectionTypeOptions = [
   { name: "Customer payment", value: "Customer payment" },
   { name: "Service Revenue", value: "Service Revenue" },
@@ -345,6 +340,10 @@ export function createOfficialReceiptFormValues(): OfficialReceiptFormValues {
     paymentType: "",
     paymentId: "",
     bankName: "",
+    fromBank: "",
+    fromAccountNo: "",
+    toBank: "",
+    toAccountNo: "",
     checkNo: "",
     checkDate: "",
     currency: "PHP",

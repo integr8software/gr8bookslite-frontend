@@ -17,11 +17,6 @@ export const ProvisionalReceiptPaymentTypeOptions = [
   { name: "Online transfer", value: "Online transfer" },
 ];
 
-export const ProvisionalReceiptCurrencyOptions = [
-  { name: "PHP", value: "PHP" },
-  { name: "USD", value: "USD" },
-];
-
 export const ProvisionalReceiptCollectionTypeOptions = [
   { name: "Customer payment", value: "Customer payment" },
   { name: "Service Revenue", value: "Service Revenue" },
@@ -231,6 +226,10 @@ export function createProvisionalReceiptFormValues(): ProvisionalReceiptFormValu
     paymentType: "",
     paymentId: "",
     bankName: "",
+    fromBank: "",
+    fromAccountNo: "",
+    toBank: "",
+    toAccountNo: "",
     checkNo: "",
     checkDate: "",
     currency: "PHP",

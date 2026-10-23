@@ -153,8 +153,9 @@ export function validateDisbursementVoucherDetails(
 
   if (requiresTransferDetails) {
     if (!values.paymentDetails.bankAccountCode.trim()) errors.bankAccountCode = "From Bank is required.";
+    if (!values.paymentDetails.bankAccountNo.trim()) errors.bankAccountNo = "From Account No. is required.";
     if (!(values.paymentDetails.transferToBank ?? "").trim()) errors.transferToBank = "To Bank is required.";
-    if (!(values.paymentDetails.transferAccountNo ?? "").trim()) errors.transferAccountNo = "Account No. is required.";
+    if (!(values.paymentDetails.transferAccountNo ?? "").trim()) errors.transferAccountNo = "To Account No. is required.";
 
   }
 

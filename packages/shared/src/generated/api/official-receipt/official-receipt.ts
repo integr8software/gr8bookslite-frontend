@@ -32,6 +32,8 @@ import type {
   OfficialReceiptControllerSuggestTransactionNumberV1Params,
   OfficialReceiptListResponseDto,
   OfficialReceiptNumberSuggestionResponseDto,
+  SalesApprovalHistoryResponseDto,
+  SalesAuditTrailResponseDto,
   SaveOfficialReceiptResponseDto,
   UpdateOfficialReceiptDto,
   UpdateOfficialReceiptStatusDto
@@ -473,6 +475,190 @@ export const useOfficialReceiptControllerUpdateV1 = <TError = unknown,
       return useMutation(getOfficialReceiptControllerUpdateV1MutationOptions(options), queryClient);
     }
     /**
+ * @summary Get official receipt approval history
+ */
+export const officialReceiptControllerGetApprovalHistoryV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SalesApprovalHistoryResponseDto>(
+      {url: `/api/v1/cash-receipt/official-receipt/${id}/approval-history`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getOfficialReceiptControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/cash-receipt/official-receipt/${id}/approval-history`
+    ] as const;
+    }
+
+
+export const getOfficialReceiptControllerGetApprovalHistoryV1QueryOptions = <TData = Awaited<ReturnType<typeof officialReceiptControllerGetApprovalHistoryV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof officialReceiptControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOfficialReceiptControllerGetApprovalHistoryV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof officialReceiptControllerGetApprovalHistoryV1>>> = ({ signal }) => officialReceiptControllerGetApprovalHistoryV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof officialReceiptControllerGetApprovalHistoryV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OfficialReceiptControllerGetApprovalHistoryV1QueryResult = NonNullable<Awaited<ReturnType<typeof officialReceiptControllerGetApprovalHistoryV1>>>
+export type OfficialReceiptControllerGetApprovalHistoryV1QueryError = unknown
+
+
+export function useOfficialReceiptControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof officialReceiptControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof officialReceiptControllerGetApprovalHistoryV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof officialReceiptControllerGetApprovalHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof officialReceiptControllerGetApprovalHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOfficialReceiptControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof officialReceiptControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof officialReceiptControllerGetApprovalHistoryV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof officialReceiptControllerGetApprovalHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof officialReceiptControllerGetApprovalHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOfficialReceiptControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof officialReceiptControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof officialReceiptControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get official receipt approval history
+ */
+
+export function useOfficialReceiptControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof officialReceiptControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof officialReceiptControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getOfficialReceiptControllerGetApprovalHistoryV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Get official receipt audit trail
+ */
+export const officialReceiptControllerGetAuditTrailV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SalesAuditTrailResponseDto>(
+      {url: `/api/v1/cash-receipt/official-receipt/${id}/audit-trail`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getOfficialReceiptControllerGetAuditTrailV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/cash-receipt/official-receipt/${id}/audit-trail`
+    ] as const;
+    }
+
+
+export const getOfficialReceiptControllerGetAuditTrailV1QueryOptions = <TData = Awaited<ReturnType<typeof officialReceiptControllerGetAuditTrailV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof officialReceiptControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOfficialReceiptControllerGetAuditTrailV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof officialReceiptControllerGetAuditTrailV1>>> = ({ signal }) => officialReceiptControllerGetAuditTrailV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof officialReceiptControllerGetAuditTrailV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OfficialReceiptControllerGetAuditTrailV1QueryResult = NonNullable<Awaited<ReturnType<typeof officialReceiptControllerGetAuditTrailV1>>>
+export type OfficialReceiptControllerGetAuditTrailV1QueryError = unknown
+
+
+export function useOfficialReceiptControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof officialReceiptControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof officialReceiptControllerGetAuditTrailV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof officialReceiptControllerGetAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof officialReceiptControllerGetAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOfficialReceiptControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof officialReceiptControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof officialReceiptControllerGetAuditTrailV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof officialReceiptControllerGetAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof officialReceiptControllerGetAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOfficialReceiptControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof officialReceiptControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof officialReceiptControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get official receipt audit trail
+ */
+
+export function useOfficialReceiptControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof officialReceiptControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof officialReceiptControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getOfficialReceiptControllerGetAuditTrailV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Update an official receipt status
  */
 export const officialReceiptControllerUpdateStatusV1 = (

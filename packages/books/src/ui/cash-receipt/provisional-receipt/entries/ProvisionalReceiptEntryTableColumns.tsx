@@ -15,6 +15,9 @@ import {
   type ProvisionalReceiptCollectionColumnId,
 } from "@gr8books/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptEntryColumns";
 import type { ModuleDataEntryColumn } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntry";
+import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
+import { AppAdvancedDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
+import { AppLookupDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
 import { parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
 import {
   ProvisionalReceiptEntryAmountInput,
@@ -33,9 +36,12 @@ export function createProvisionalReceiptCollectionColumns(
   visibleColumnIds: readonly ProvisionalReceiptCollectionColumnId[],
   columnLabels: Record<ProvisionalReceiptCollectionColumnId, string>,
   columnWidths: Record<ProvisionalReceiptCollectionColumnId, number>,
+  partyOptions: AppAdvancedDropdownOption[],
+  responsibilityCenterOptions: AppAdvancedDropdownOption[],
+  onAddParty?: () => void,
 ): ModuleDataEntryColumn<ProvisionalReceiptLineEntry>[] {
   return columnOrder
-    .filter((columnId) => visibleColumnIds.includes(columnId))
+    .filter((columnId) => visibleColumnIds.includes(columnId) && columnId !== "partyCode")
     .map((columnId) => ({
       header: columnLabels[columnId],
       id: columnId,
@@ -43,7 +49,7 @@ export function createProvisionalReceiptCollectionColumns(
       width: columnWidths[columnId],
       widthClassName: "",
       widthMode: "fixed",
-      renderCell: (row) => renderCollectionCell(row, columnId, isReadonly, onUpdateEntry),
+      renderCell: (row) => renderCollectionCell(row, columnId, isReadonly, onUpdateEntry, partyOptions, responsibilityCenterOptions, onAddParty),
     }));
 }
 
@@ -54,9 +60,11 @@ export function createProvisionalReceiptAccountingColumns(
   visibleColumnIds: readonly ProvisionalReceiptAccountingColumnId[],
   columnLabels: Record<ProvisionalReceiptAccountingColumnId, string>,
   columnWidths: Record<ProvisionalReceiptAccountingColumnId, number>,
+  partyOptions: AppAdvancedDropdownOption[],
+  responsibilityCenterOptions: AppAdvancedDropdownOption[],
 ): ModuleDataEntryColumn<ProvisionalReceiptLineEntry>[] {
   return columnOrder
-    .filter((columnId) => visibleColumnIds.includes(columnId))
+    .filter((columnId) => visibleColumnIds.includes(columnId) && columnId !== "partyCode")
     .map((columnId) => ({
       header: columnLabels[columnId],
       id: columnId,
@@ -64,7 +72,7 @@ export function createProvisionalReceiptAccountingColumns(
       width: columnWidths[columnId],
       widthClassName: "",
       widthMode: "fixed",
-      renderCell: (row) => renderAccountingCell(row, columnId, isReadonly, onUpdateEntry),
+      renderCell: (row) => renderAccountingCell(row, columnId, isReadonly, onUpdateEntry, partyOptions, responsibilityCenterOptions),
     }));
 }
 
@@ -73,13 +81,16 @@ function renderCollectionCell(
   columnId: ProvisionalReceiptCollectionColumnId,
   isReadonly: boolean,
   onUpdateEntry: UpdateProvisionalReceiptEntry,
+  partyOptions: AppAdvancedDropdownOption[],
+  responsibilityCenterOptions: AppAdvancedDropdownOption[],
+  onAddParty?: () => void,
 ) {
   switch (columnId) {
     case "collectionType":
       return (
         <ProvisionalReceiptEntryDropdown
           options={ProvisionalReceiptCollectionTypeOptions}
-          placeholder="Enter collection type"
+          placeholder=""
           readOnly={isReadonly}
           value={row.collectionType}
           onChange={(collectionType) => onUpdateEntry(row.id, { collectionType })}
@@ -99,7 +110,7 @@ function renderCollectionCell(
       return (
         <ProvisionalReceiptEntryDropdown
           options={ProvisionalReceiptVatTypeOptions}
-          placeholder="Select VAT type"
+          placeholder=""
           readOnly={isReadonly}
           value={row.vatType}
           onChange={(vatType) => onUpdateEntry(row.id, { vatType })}
@@ -119,7 +130,7 @@ function renderCollectionCell(
       return (
         <ProvisionalReceiptEntryDropdown
           options={ProvisionalReceiptCwtCodeOptions}
-          placeholder="Select CWT code"
+          placeholder=""
           readOnly={isReadonly}
           value={row.cwtCode}
           onChange={(cwtCode) => onUpdateEntry(row.id, { cwtCode })}
@@ -147,10 +158,13 @@ function renderCollectionCell(
       );
     case "partyName":
       return (
-        <ProvisionalReceiptEntryInput
-          value={row.partyName || row.customerName}
+        <ProvisionalReceiptPartyEntryCell
+          code={row.partyCode}
+          name={row.partyName || row.customerName}
+          options={partyOptions}
           readOnly={isReadonly}
-          onChange={(partyName) => onUpdateEntry(row.id, { partyName, customerName: partyName })}
+          onAddParty={onAddParty}
+          onChange={(partyCode, partyName) => onUpdateEntry(row.id, { partyCode, partyName, customerName: partyName })}
         />
       );
     case "particulars":
@@ -163,7 +177,8 @@ function renderCollectionCell(
       );
     case "responsibilityCenter":
       return (
-        <ProvisionalReceiptEntryInput
+        <ProvisionalReceiptResponsibilityCenterEntryCell
+          options={responsibilityCenterOptions}
           value={row.responsibilityCenter}
           readOnly={isReadonly}
           onChange={(responsibilityCenter) => onUpdateEntry(row.id, { responsibilityCenter })}
@@ -185,6 +200,8 @@ function renderAccountingCell(
   columnId: ProvisionalReceiptAccountingColumnId,
   isReadonly: boolean,
   onUpdateEntry: UpdateProvisionalReceiptEntry,
+  partyOptions: AppAdvancedDropdownOption[],
+  responsibilityCenterOptions: AppAdvancedDropdownOption[],
 ) {
   switch (columnId) {
     case "accountCode":
@@ -213,10 +230,12 @@ function renderAccountingCell(
       );
     case "partyName":
       return (
-        <ProvisionalReceiptEntryInput
-          value={row.partyName || row.customerName}
+        <ProvisionalReceiptPartyEntryCell
+          code={row.partyCode}
+          name={row.partyName || row.customerName}
+          options={partyOptions}
           readOnly={isReadonly}
-          onChange={(partyName) => onUpdateEntry(row.id, { partyName, customerName: partyName })}
+          onChange={(partyCode, partyName) => onUpdateEntry(row.id, { partyCode, partyName, customerName: partyName })}
         />
       );
     case "particulars":
@@ -245,7 +264,8 @@ function renderAccountingCell(
       );
     case "responsibilityCenter":
       return (
-        <ProvisionalReceiptEntryInput
+        <ProvisionalReceiptResponsibilityCenterEntryCell
+          options={responsibilityCenterOptions}
           value={row.responsibilityCenter}
           readOnly={isReadonly}
           onChange={(responsibilityCenter) => onUpdateEntry(row.id, { responsibilityCenter })}
@@ -264,4 +284,64 @@ function renderAccountingCell(
     case "credit":
       return <ProvisionalReceiptEntryReadOnlyAmount value={parseMoneyNumberInput(row.credit)} />;
   }
+}
+
+function ProvisionalReceiptPartyEntryCell({
+  code,
+  name,
+  options,
+  readOnly,
+  onAddParty,
+  onChange,
+}: {
+  code: string;
+  name: string;
+  options: AppAdvancedDropdownOption[];
+  readOnly: boolean;
+  onAddParty?: () => void;
+  onChange: (code: string, name: string) => void;
+}) {
+  const selectedOptions = code && !options.some((option) => option.value === code)
+    ? [{ name: name || code, value: code, label: code }, ...options]
+    : options;
+
+  return (
+    <AppLookupDropdown
+      className="min-w-40"
+      value={code}
+      options={selectedOptions}
+      placeholder=""
+      searchPlaceholder="Search party"
+      readOnly={readOnly}
+      addAction={!readOnly && onAddParty ? { label: "Add Party Name", onClick: onAddParty } : undefined}
+      onChange={onChange}
+    />
+  );
+}
+
+function ProvisionalReceiptResponsibilityCenterEntryCell({
+  options,
+  readOnly,
+  value,
+  onChange,
+}: {
+  options: AppAdvancedDropdownOption[];
+  readOnly: boolean;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const selectedOptions = value && !options.some((option) => option.value === value)
+    ? [{ name: value, value }, ...options]
+    : options;
+
+  return (
+    <AppAdvancedDropdown
+      className="min-w-40"
+      value={value}
+      options={selectedOptions}
+      placeholder=""
+      readOnly={readOnly}
+      onChange={(nextValue) => onChange(String(nextValue))}
+    />
+  );
 }

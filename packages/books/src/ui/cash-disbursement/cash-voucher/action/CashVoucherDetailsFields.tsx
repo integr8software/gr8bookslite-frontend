@@ -10,6 +10,7 @@ import { TransactionSection } from "@gr8books/books/ui/transaction-screen/Transa
 import {
   TransactionField,
   TransactionFieldClassName,
+  TransactionDateField,
   TransactionTextField,
 } from "@gr8books/books/ui/transactions/forms/TransactionFormFields";
 import { formatExchangeRateDisplay, formatExchangeRateInput } from "@gr8books/shared/utils/number.util";
@@ -34,10 +35,10 @@ export function CashVoucherDetailsFields({
     useCashVoucherDetailsLookups(values, partySearch);
 
   return (
-    <div className="grid gap-3 xl:grid-cols-2">
-      <TransactionSection collapsible number={1} title="General Information" className="transaction-compact-fields">
-        <div className="grid min-w-0 gap-3">
-          <TransactionField label="Party Name" error={errors.partyName} isRequired>
+    <div className="grid gap-2.5 xl:grid-cols-2">
+      <TransactionSection collapsible number={1} title="General Information" className="transaction-compact-fields transaction-square-compact-fields">
+        <div className="grid min-w-0 gap-2.5">
+          <TransactionField compact label="Party Name" error={errors.partyName} isRequired>
             <AppLookupDropdown
               value={values.partyCode}
               options={partyOptions}
@@ -64,7 +65,7 @@ export function CashVoucherDetailsFields({
             />
           </TransactionField>
 
-          <TransactionField label="Project Name">
+          <TransactionField compact label="Project Name">
             <AppLookupDropdown
               value={values.projectName}
               options={projectOptions}
@@ -91,7 +92,7 @@ export function CashVoucherDetailsFields({
           </TransactionField>
         </div>
         <div className="mt-3">
-          <TransactionField label="Remarks" error={errors.remarks}>
+          <TransactionField compact label="Remarks" error={errors.remarks}>
             <AppLimitedTextarea
               value={values.remarks}
               readOnly={isReadonly}
@@ -103,9 +104,9 @@ export function CashVoucherDetailsFields({
         </div>
       </TransactionSection>
 
-      <TransactionSection collapsible number={2} title="Voucher Information" className="transaction-compact-fields">
-        <div className="grid min-w-0 content-start gap-3 2xl:grid-cols-2">
-          <TransactionTextField
+      <TransactionSection collapsible number={2} title="Voucher Information" className="transaction-compact-fields transaction-square-compact-fields @container min-w-0">
+        <div className="grid min-w-0 content-start gap-2.5 [&>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div]:grid-cols-[7.5rem_minmax(0,1fr)]">
+          <TransactionTextField compact
             value={values.voucherNo}
             isReadonly
             isRequired
@@ -114,16 +115,15 @@ export function CashVoucherDetailsFields({
             onValueChange={(value) => onUpdateField("voucherNo", value)}
             placeholder="Auto Generated CV Transaction Number"
           />
-          <TransactionTextField
+          <TransactionDateField compact
             value={values.voucherDate}
             isReadonly={isReadonly}
             isRequired
             label="CV Date"
             error={errors.voucherDate}
-            type="date"
             onValueChange={(value) => onUpdateField("voucherDate", value)}
           />
-          <TransactionField controlId="cash-voucher-currency" label="Currency" error={errors.currency} isRequired>
+          <TransactionField compact controlId="cash-voucher-currency" label="Currency" error={errors.currency} isRequired>
             <AppAdvancedDropdown
               id="cash-voucher-currency"
               className="w-full min-w-0"
@@ -137,7 +137,7 @@ export function CashVoucherDetailsFields({
               onChange={(value) => onCurrencyChange(String(value))}
             />
           </TransactionField>
-          <TransactionField controlId="cash-voucher-exchange-rate" label="Exchange Rate" error={errors.exchangeRate}>
+          <TransactionField compact controlId="cash-voucher-exchange-rate" label="Exchange Rate" error={errors.exchangeRate}>
             <input
               id="cash-voucher-exchange-rate"
               type="text"
@@ -159,7 +159,7 @@ export function CashVoucherDetailsFields({
               placeholder="0.00"
             />
           </TransactionField>
-          <TransactionTextField
+          <TransactionTextField compact
             value={values.status}
             isReadonly
             label="Status"

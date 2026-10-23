@@ -4,7 +4,7 @@ import { ModuleStatusBadge } from "@gr8books/shared/ui/modules/feedback/ModuleSt
 import { ModuleTooltip } from "@gr8books/shared/ui/modules/feedback/ModuleTooltip";
 import { joinClasses, moduleAccentClassNames } from "@gr8books/shared/ui/modules/record-list-tables/utils";
 import { formatCurrency } from "@gr8books/shared/utils/currency.util";
-import { formatDate } from "@gr8books/shared/utils/date.util";
+import { formatTransactionDisplayDate } from "@gr8books/shared/utils/date.util";
 
 export function renderPettyCashReplenishmentTableCell(
   columnId: string,
@@ -18,7 +18,7 @@ export function renderPettyCashReplenishmentTableCell(
     return <span className="font-semibold tabular-nums">{formatCurrency(record.amount)}</span>;
   }
   if (columnId === "documentDate" || columnId === "createdAt" || columnId === "updatedAt") {
-    return formatDate(record[columnId], { emptyValue: "" });
+    return formatTransactionDisplayDate(record[columnId]);
   }
   if (columnId === "status") {
     return <div className="flex w-full justify-center"><ModuleStatusBadge status={record.status} /></div>;

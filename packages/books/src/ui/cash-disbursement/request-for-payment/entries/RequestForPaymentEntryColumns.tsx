@@ -30,7 +30,7 @@ export function createRequestForPaymentItemColumns(
     width: widths[id],
     widthClassName: "w-auto",
     renderCell: (row, _index, context) => (
-      <ModuleDataEntryInputCell
+      <ModuleDataEntryInputCell formattedDate
         id={context.fieldId}
         name={context.fieldName}
         type={type}

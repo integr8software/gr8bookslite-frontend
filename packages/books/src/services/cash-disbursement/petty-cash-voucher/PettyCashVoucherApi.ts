@@ -494,7 +494,7 @@ function findPettyCashVoucherAtcTaxId(atcCode: string, taxCodes: AlphanumericTax
     const transactionType = taxCode.transactionType.trim().toLowerCase();
     return (
       (taxCode.officialAtcCode || taxCode.taxCode) === atcCode &&
-      (taxType === "EWT" || taxType === "CWT" || taxType.includes("WITHHOLDING") || taxType.includes("WT")) &&
+      (taxType === "EWT") &&
       (!transactionType ||
         transactionType === "purchases" ||
         transactionType.includes("purchase") ||

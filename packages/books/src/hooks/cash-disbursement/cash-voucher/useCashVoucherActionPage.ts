@@ -1,5 +1,7 @@
 "use client";
 
+import { isPettyCashReplenishmentCopiedEntry, preservePettyCashReplenishmentEntries } from "@gr8books/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
+
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -733,7 +735,7 @@ export function useCashVoucherActionPage() {
       const editableEntries = current.lineEntries
         .filter((entry) => !isGeneratedAccountingEntry(entry))
         .map((entry) =>
-          !blankRemarksEntryIdsRef.current.has(entry.id) && shouldEntryRemarksFollowHeader(entry, current.remarks)
+          !isPettyCashReplenishmentCopiedEntry(entry) && !blankRemarksEntryIdsRef.current.has(entry.id) && shouldEntryRemarksFollowHeader(entry, current.remarks)
             ? { ...entry, particulars: nextRemarks, remarks: nextRemarks }
             : entry,
         );
@@ -826,7 +828,7 @@ export function useCashVoucherActionPage() {
       const vatPercent = vatCode ? getVatPercentFromRate(getVatRateFromCode(vatCode, taxCodes)) : 0;
       const ewtPercent = atcTax ? parsePercentage(atcTax.taxRate) : ewtCode ? getEwtPercentFromCode(ewtCode, taxCodes) : 0;
       const nextEntries = current.lineEntries.map((entry) => {
-        if (!shouldSyncCashVoucherEntryParty(entry, previousPartyCode, previousPartyName)) {
+        if (isPettyCashReplenishmentCopiedEntry(entry) || !shouldSyncCashVoucherEntryParty(entry, previousPartyCode, previousPartyName)) {
           return entry;
         }
         if (isPaymentVoucherCopiedApvEntry(entry)) {
@@ -889,6 +891,7 @@ export function useCashVoucherActionPage() {
   }
 
   function replaceEntriesWithAutomaticRows(nextEntries: CashVoucherLineEntry[]) {
+    nextEntries = preservePettyCashReplenishmentEntries(values.lineEntries, nextEntries, isGeneratedAccountingEntry);
     updateField(CashVoucherLineEntriesField, createAutomaticEntriesForPayment(nextEntries.length > 0 ? nextEntries : [createBlankEntry()]));
   }
 
@@ -902,6 +905,7 @@ export function useCashVoucherActionPage() {
   }
 
   function handleRemoveEntry(entryId: string) {
+    if (values.lineEntries.some((entry) => entry.id === entryId && isPettyCashReplenishmentCopiedEntry(entry))) return;
     blankRemarksEntryIdsRef.current.delete(entryId);
     delete generatedRemarksOverridesRef.current[entryId];
     replaceEntriesWithAutomaticRows(removeCashVoucherEntryRow(values.lineEntries, entryId));
@@ -913,6 +917,7 @@ export function useCashVoucherActionPage() {
 
   function handleUpdateEntryFields(entryId: string, updates: Partial<CashVoucherLineEntry>) {
     const sourceEntry = values.lineEntries.find((entry) => entry.id === entryId);
+    if (sourceEntry && isPettyCashReplenishmentCopiedEntry(sourceEntry)) return;
     const isEditableExpenseEntry = sourceEntry !== undefined && !isGeneratedAccountingEntry(sourceEntry);
     if (sourceEntry && isGeneratedAccountingEntry(sourceEntry) && updates.ewtCode !== undefined && sourceEntry.id.startsWith("auto-ewt-")) {
       const sourceExpenseEntryId = sourceEntry.id.slice("auto-ewt-".length);
@@ -993,6 +998,7 @@ export function useCashVoucherActionPage() {
   }
 
   function handleDuplicateEntry(entryId: string) {
+    if (values.lineEntries.some((entry) => entry.id === entryId && isPettyCashReplenishmentCopiedEntry(entry))) return;
     updateField(
       CashVoucherLineEntriesField,
       duplicateCashVoucherEntryRow(values.lineEntries, entryId, () => `line-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
@@ -1011,6 +1017,9 @@ export function useCashVoucherActionPage() {
   }
 
   function handleReplaceLineEntries(nextEntries: CashVoucherLineEntry[]) {
+    if (values.lineEntries.some((entry) => !isGeneratedAccountingEntry(entry) && isPettyCashReplenishmentCopiedEntry(entry))) {
+      nextEntries = createAutomaticEntriesForPayment(preservePettyCashReplenishmentEntries(values.lineEntries, nextEntries, isGeneratedAccountingEntry));
+    }
     const amount = nextEntries
       .filter((entry) => !isGeneratedAccountingEntry(entry))
       .reduce((sum, entry) => sum + Number(entry.taxDetails.grossAmount || 0), 0);

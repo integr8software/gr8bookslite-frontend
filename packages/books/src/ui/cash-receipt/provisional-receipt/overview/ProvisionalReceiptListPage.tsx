@@ -49,7 +49,7 @@ export function ProvisionalReceiptListPage<TReceipt>({
   api,
   baseHref = ProvisionalReceiptHref,
   description = "Search collection sources, preview linked provisional receipts, and create or update receipt entries.",
-  receiptLabel = "Collection Receipt",
+  receiptLabel = "Provisional Receipt",
   startNewLabel,
   storageKey,
   tableTitle = "Receipt entries",

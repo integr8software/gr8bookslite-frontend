@@ -52,7 +52,7 @@ export function createPettyCashVoucherItemColumns({
     width: columnWidths[id],
     widthClassName: "w-auto",
     renderCell: (row, _index, context) => (
-      <ModuleDataEntryInputCell
+      <ModuleDataEntryInputCell formattedDate
         id={context.fieldId}
         name={context.fieldName}
         type={type}
@@ -280,7 +280,7 @@ export function createPettyCashVoucherItemColumns({
                   const transactionType = taxCode.transactionType.trim().toLowerCase();
                   return (
                     (taxCode.officialAtcCode || taxCode.taxCode) === value &&
-                    (taxType === "EWT" || taxType === "CWT" || taxType.includes("WITHHOLDING") || taxType.includes("WT")) &&
+                    (taxType === "EWT") &&
                     (!transactionType ||
                       transactionType === "purchases" ||
                       transactionType.includes("purchase") ||

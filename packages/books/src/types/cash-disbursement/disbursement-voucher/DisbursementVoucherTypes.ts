@@ -328,7 +328,7 @@ export type DisbursementVoucherAccountingGridSession = {
 };
 
 export type DisbursementVoucherPaymentErrorField =
-  "bankAccountCode" | "checkDate" | "checkNo" | "payee" | "transferAccountNo" | "transferToBank";
+  "bankAccountCode" | "bankAccountNo" | "checkDate" | "checkNo" | "payee" | "transferAccountNo" | "transferToBank";
 
 export type DisbursementVoucherFormErrors = Partial<
   Record<

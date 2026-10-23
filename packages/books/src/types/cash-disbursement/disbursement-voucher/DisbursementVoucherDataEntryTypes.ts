@@ -53,6 +53,7 @@ export type ExpenseEntryColumnId =
   | "refId";
 
 export type VoucherDataEntryProps = {
+  currency: string;
   bankAccount?: DisbursementVoucherBankAccount | null;
   canAddDisbursementType: boolean;
   canAddPartyName: boolean;

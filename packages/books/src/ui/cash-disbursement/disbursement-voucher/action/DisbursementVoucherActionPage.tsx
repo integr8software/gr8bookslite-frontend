@@ -8,6 +8,7 @@ import {
 } from "@gr8books/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { AccountsPayableVoucherModuleCode } from "@gr8books/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import { useDisbursementVoucherActionPage } from "@gr8books/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherActionPage";
+import { useDisbursementVoucherApprovalAudit } from "@gr8books/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherApprovalAudit";
 import { useDisbursementVoucherReferenceRows } from "@gr8books/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherReferenceRows";
 import type {
   DisbursementVoucherActionMode,
@@ -29,6 +30,7 @@ import { DisbursementVoucherNotFound } from "@gr8books/books/ui/cash-disbursemen
 import { DisbursementVoucherReportPreview } from "@gr8books/books/ui/cash-disbursement/disbursement-voucher/reports/DisbursementVoucherReportPreview";
 import { AppSkeleton, AppSkeletonCard } from "@gr8books/shared/ui/feedback/AppSkeleton";
 import { TransactionSection } from "@gr8books/books/ui/transaction-screen/TransactionSection";
+import { ModuleApprovalAuditPanel } from "@gr8books/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { ModuleReferenceTable, type ModuleReferenceRow } from "@gr8books/books/ui/transaction-screen/ModuleReferenceTable";
 import { ModuleTransactionTracker } from "@gr8books/books/ui/transaction-screen/ModuleTransactionTracker";
 import { ModuleStickyActionHeader } from "@gr8books/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
@@ -88,6 +90,7 @@ function DisbursementVoucherActionShell({
   );
 }
 function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: DisbursementVoucherActionPageState }) {
+  const { approvalHistory, auditTrail } = useDisbursementVoucherApprovalAudit(voucherAction.existingVoucher);
   const router = useRouter();
   const pettyCashSource = usePettyCashWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourcePcrId);
   const revolvingFundSource = useRevolvingFundWorkflowSource(voucherAction.values.voucherReferenceNo, voucherAction.sourceRfrId);
@@ -363,8 +366,9 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onPaymentTypeChange={voucherAction.handlePaymentTypeChange}
         onUpdateField={voucherAction.updateField}
       />
-      <ModuleReferenceTable rows={referenceRows} number={3} collapsible matchDataEntrySizing />
+      <ModuleReferenceTable rowNumberColumnWidth={48} rows={referenceRows} number={3} collapsible matchDataEntrySizing />
       <DisbursementVoucherEntrySection
+        currency={voucherAction.values.currency}
         bankAccount={voucherAction.selectedBankAccount}
         canAddDisbursementType={voucherAction.defaultAccountStore.permissions.canCreate}
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}
@@ -396,14 +400,23 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onUpdateEntry={voucherAction.handleUpdateEntry}
         onUpdateEntryFields={voucherAction.handleUpdateEntryFields}
       />
-      <TransactionSection number={6} title="Attachments" collapsible flush>
-        <div className="p-3 sm:p-4">
+      <TransactionSection number={7} title="Attachments, Approval & Audit" collapsible flush>
+        <ModuleApprovalAuditPanel
+          compact
+          layout="three-column"
+          moduleName="Disbursement Voucher"
+          recordId={voucherAction.existingVoucher?.id}
+          isUnsaved={!voucherAction.existingVoucher?.id}
+          approvalHistory={approvalHistory}
+          auditTrail={auditTrail}
+          attachments={
           <DisbursementVoucherFileAttachmentFields
             attachments={voucherAction.values.attachments}
             isReadonly={voucherAction.isReadonly}
             onAttachmentsChange={(attachments) => voucherAction.updateField("attachments", attachments)}
           />
-        </div>
+          }
+        />
       </TransactionSection>
     </>
   );

@@ -57,6 +57,10 @@ export type ProvisionalReceiptFormValues = {
   paymentType: string;
   paymentId: string;
   bankName: string;
+  fromBank?: string;
+  fromAccountNo?: string;
+  toBank?: string;
+  toAccountNo?: string;
   checkNo: string;
   checkDate: string;
   currency: string;

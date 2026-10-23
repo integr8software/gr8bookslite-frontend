@@ -17,11 +17,6 @@ export const AcknowledgementReceiptPaymentTypeOptions = [
   { name: "Online transfer", value: "Online transfer" },
 ];
 
-export const AcknowledgementReceiptCurrencyOptions = [
-  { name: "PHP", value: "PHP" },
-  { name: "USD", value: "USD" },
-];
-
 export const AcknowledgementReceiptCollectionTypeOptions = [
   { name: "Customer payment", value: "Customer payment" },
   { name: "Service Revenue", value: "Service Revenue" },
@@ -233,6 +228,10 @@ export function createAcknowledgementReceiptFormValues(): AcknowledgementReceipt
     paymentType: "",
     paymentId: "",
     bankName: "",
+    fromBank: "",
+    fromAccountNo: "",
+    toBank: "",
+    toAccountNo: "",
     checkNo: "",
     checkDate: "",
     currency: "PHP",

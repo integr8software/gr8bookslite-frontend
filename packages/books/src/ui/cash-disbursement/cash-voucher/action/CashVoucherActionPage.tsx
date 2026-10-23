@@ -194,6 +194,7 @@ function CashVoucherDetailsSection({ voucherAction }: { voucherAction: CashVouch
       />
       <CashVoucherReferenceSection values={values} />
       <CashVoucherEntrySection
+        currency={voucherAction.values.currency}
         canAddDisbursementType={voucherAction.defaultAccountStore.permissions.canCreate}
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}
         canAddResponsibilityCenter={voucherAction.responsibilityCenterStore.permissions.canCreate}

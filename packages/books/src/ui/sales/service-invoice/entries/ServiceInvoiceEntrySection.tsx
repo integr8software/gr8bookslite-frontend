@@ -1,11 +1,9 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import {
   calculateServiceInvoiceTotals,
   createBlankServiceInvoiceLineEntry,
   createServiceInvoiceAccountingEntries as createDefaultServiceInvoiceAccountingEntries,
   formatServiceInvoiceAmount,
-  ServiceInvoicePartyOptions,
-  ServiceInvoiceResponsibilityCenterOptions,
   ServiceInvoiceTaxTypeOptions,
   ServiceInvoiceVatTypeOptions,
 } from "@gr8books/books/data/sales/service-invoice/ServiceInvoiceData";
@@ -24,6 +22,7 @@ import {
   type ModuleDataEntryExportOption,
 } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntry";
 import { AccountingEntryTable } from "@gr8books/books/ui/transactions/accounting-entries/AccountingEntryTable";
+import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { createServiceInvoiceServiceDetailColumns } from "@gr8books/books/ui/sales/service-invoice/entries/ServiceInvoiceServiceDetailColumns";
 import {
   createBlankServiceInvoiceAccountingEntry,
@@ -35,9 +34,11 @@ import {
   removeEntryRow,
   shouldClearServiceInvoiceLineEntry,
 } from "@gr8books/books/ui/sales/service-invoice/entries/utils/ServiceInvoiceEntryRowUtils";
-import { ServiceInvoiceEntryTabs } from "@gr8books/books/ui/sales/service-invoice/entries/ServiceInvoiceEntryTabs";
 
 type ServiceInvoiceEntrySectionProps = {
+  entryView: ServiceInvoiceEntryTab;
+  partyOptions: AppAdvancedDropdownOption[];
+  responsibilityCenterOptions: AppAdvancedDropdownOption[];
   errors?: ServiceInvoiceValidationResult;
   isReadonly: boolean;
   values: ServiceInvoiceFormValues;
@@ -45,8 +46,16 @@ type ServiceInvoiceEntrySectionProps = {
   onRowsChange: (rows: ServiceInvoiceLineEntry[]) => void;
 };
 
-export function ServiceInvoiceEntrySection({ errors, isReadonly, onAccountingRowsChange, onRowsChange, values }: ServiceInvoiceEntrySectionProps) {
-  const [activeTab, setActiveTab] = useState<ServiceInvoiceEntryTab>("service");
+export function ServiceInvoiceEntrySection({
+  entryView,
+  partyOptions,
+  responsibilityCenterOptions,
+  errors,
+  isReadonly,
+  onAccountingRowsChange,
+  onRowsChange,
+  values,
+}: ServiceInvoiceEntrySectionProps) {
   const serviceRows = values.lineEntries;
   const accountingRows =
     values.accountingEntries?.length > 0 ? values.accountingEntries : createDefaultServiceInvoiceAccountingEntries(values);
@@ -65,27 +74,27 @@ export function ServiceInvoiceEntrySection({ errors, isReadonly, onAccountingRow
     [errors?.accountingEntryErrors],
   );
 
-  if (activeTab === "accounting") {
+  if (entryView === "accounting") {
     return (
       <AccountingEntryTable
         createBlankRow={createBlankServiceInvoiceAccountingEntry}
         description="Record service invoice accounting distributions."
         error={errors?.accountingEntries}
         fieldOptions={{
-          partyName: ServiceInvoicePartyOptions,
+          partyName: partyOptions,
           vatType: ServiceInvoiceVatTypeOptions,
           atcCode: ServiceInvoiceTaxTypeOptions,
-          responsibilityCenter: ServiceInvoiceResponsibilityCenterOptions,
+          responsibilityCenter: responsibilityCenterOptions,
         }}
-        isReadonly={isReadonly}
+        isReadonly
         highlightedAmountRowIds={highlightedAccountingRowIds}
         readOnlyFields={["partyCode"]}
         rows={accountingRows}
-        title={<ServiceInvoiceEntryTabs activeTab={activeTab} onTabChange={setActiveTab} />}
+        title="Accounting Entries"
         onFieldChange={(row, columnId, value) => {
           if (columnId !== "partyName") return undefined;
 
-          const selectedParty = ServiceInvoicePartyOptions.find((option) => option.value === value);
+          const selectedParty = partyOptions.find((option) => option.value === value);
 
           return {
             partyCode: selectedParty?.label ?? "",
@@ -123,7 +132,7 @@ export function ServiceInvoiceEntrySection({ errors, isReadonly, onAccountingRow
       isReadonly={isReadonly}
       rows={serviceRows}
       summaryCells={createServiceSummaryCells(serviceRows)}
-      title={<ServiceInvoiceEntryTabs activeTab={activeTab} onTabChange={setActiveTab} />}
+      title="Service Details"
       onAddRows={addRows}
       onAutoColumnWidth={() => undefined}
       onClearRows={clearRows}

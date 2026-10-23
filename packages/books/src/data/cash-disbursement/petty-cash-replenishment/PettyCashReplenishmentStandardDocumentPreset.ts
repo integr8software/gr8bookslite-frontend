@@ -110,8 +110,8 @@ export const PettyCashReplenishmentStandardDocumentPreset: CustomizeReportLayout
       field("status", "Status", "status", 770, 220, 245),
       field("reportTitle", "Report Title", "reportTitle", 26, 118, width - 52, 39, 25, true, "center"),
       text("pcr-custodian-heading", "CUSTODIAN INFORMATION", 37, 170, 430, { bold: true }),
-      text("pcr-custodian-label", "Party/Custodian Name", 37, 195, 120, { bold: true }),
-      field("custodianName", "Party/Custodian Name", "custodianName", 164, 195, 310),
+      text("pcr-custodian-label", "Custodian Name", 37, 195, 120, { bold: true }),
+      field("custodianName", "Custodian Name", "custodianName", 164, 195, 310),
       text("pcr-remarks-label", "Remarks", 37, 220, 120, { bold: true }),
       field("remarks", "Remarks", "remarks", 164, 220, 310),
       endField("pcr-amount-words-label", "Amount in Words", "", 27, 11, 300, { value: "Amount in Words:", bold: true }),
@@ -252,8 +252,8 @@ export function normalizePettyCashReplenishmentLayout(layout: CustomizeReportLay
       if (field.id === "pcr-custodian-label")
         return {
           ...field,
-          label: field.label === "Party/Requestor Name" || field.label === "Custodian Name" ? "Party/Custodian Name" : field.label,
-          value: field.value === "Party/Requestor Name" || field.value === "Custodian Name" ? "Party/Custodian Name" : field.value,
+          label: ["Party/Requestor Name", "Party/Custodian Name"].includes(field.label) ? "Custodian Name" : field.label,
+          value: ["Party/Requestor Name", "Party/Custodian Name"].includes(String(field.value)) ? "Custodian Name" : field.value,
           x: 37,
           y: 195,
           width: 120,
@@ -261,7 +261,7 @@ export function normalizePettyCashReplenishmentLayout(layout: CustomizeReportLay
       if (field.id === "custodianName")
         return {
           ...field,
-          label: field.label === "Party/Requestor Name" || field.label === "Custodian Name" ? "Party/Custodian Name" : field.label,
+          label: ["Party/Requestor Name", "Party/Custodian Name"].includes(field.label) ? "Custodian Name" : field.label,
           x: 164,
           y: 195,
           width: 310,

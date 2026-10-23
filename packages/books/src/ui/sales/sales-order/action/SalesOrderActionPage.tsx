@@ -196,7 +196,7 @@ export function SalesOrderActionPage() {
       />
       <SalesDocumentSupportSections
         number={5}
-        apiPath="/accounting/sales/sales-order"
+        apiPath="/sales/sales-order"
         recordId={page.existingOrder?.id}
         status={page.values.status}
         attachments={

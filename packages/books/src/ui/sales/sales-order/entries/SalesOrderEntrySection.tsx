@@ -1,4 +1,5 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { DefaultVisibleSalesOrderColumnIds } from "@gr8books/books/constants/sales/sales-order/SalesOrderConstants";
 import {
   createSalesQuotationId,
   emptySalesQuotationItem,
@@ -27,6 +28,7 @@ type SalesOrderEntrySectionProps = {
 };
 
 export function SalesOrderEntrySection({ discountOptions, error, isReadonly, itemOptions, onRowsChange, rows }: SalesOrderEntrySectionProps) {
+  const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(() => [...DefaultVisibleSalesOrderColumnIds]);
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<SalesQuotationItem>) => {
       onRowsChange(
@@ -43,17 +45,18 @@ export function SalesOrderEntrySection({ discountOptions, error, isReadonly, ite
     () => createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions),
     [discountOptions, isReadonly, itemOptions, updateEntry],
   );
+  const visibleColumns = useMemo(() => columns.filter((column) => visibleColumnIds.includes(column.id)), [columns, visibleColumnIds]);
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(
     () =>
       columns.map((column) => ({
         id: column.id,
         isHideable: !["itemCode", "itemName", "quantity"].includes(column.id),
-        isVisible: true,
+        isVisible: visibleColumnIds.includes(column.id),
         label: column.header,
         width: column.width,
         widthMode: column.widthMode,
       })),
-    [columns],
+    [columns, visibleColumnIds],
   );
 
   function addRows(count: number) {
@@ -104,7 +107,7 @@ export function SalesOrderEntrySection({ discountOptions, error, isReadonly, ite
 
   return (
     <ModuleDataEntry
-      columns={columns}
+      columns={visibleColumns}
       columnOptions={columnOptions}
       description=""
       emptyRowLabel="sales order line"
@@ -135,7 +138,12 @@ export function SalesOrderEntrySection({ discountOptions, error, isReadonly, ite
       onInsertRow={insertRow}
       onMoveRow={moveRow}
       onRemoveRow={removeRow}
-      onToggleColumnVisibility={() => undefined}
+      onResetColumns={() => setVisibleColumnIds([...DefaultVisibleSalesOrderColumnIds])}
+      onToggleColumnVisibility={(columnId, isVisible) =>
+        setVisibleColumnIds((current) =>
+          isVisible ? (current.includes(columnId) ? current : [...current, columnId]) : current.filter((id) => id !== columnId),
+        )
+      }
       onUpdateColumnHeader={() => undefined}
       onUpdateColumnWidth={() => undefined}
     />

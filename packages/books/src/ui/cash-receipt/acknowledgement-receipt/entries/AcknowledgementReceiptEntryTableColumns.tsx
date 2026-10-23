@@ -38,6 +38,7 @@ export function createAcknowledgementReceiptCollectionColumns(
   columnWidths: Record<AcknowledgementReceiptCollectionColumnId, number>,
   partyOptions: AppAdvancedDropdownOption[],
   responsibilityCenterOptions: AppAdvancedDropdownOption[],
+  responsibilityCenterEmptyMessage: string,
   onAddParty?: () => void,
 ): ModuleDataEntryColumn<AcknowledgementReceiptLineEntry>[] {
   return columnOrder
@@ -49,7 +50,7 @@ export function createAcknowledgementReceiptCollectionColumns(
       width: columnWidths[columnId],
       widthClassName: "",
       widthMode: "fixed",
-      renderCell: (row) => renderCollectionCell(row, columnId, isReadonly, onUpdateEntry, partyOptions, responsibilityCenterOptions, onAddParty),
+      renderCell: (row) => renderCollectionCell(row, columnId, isReadonly, onUpdateEntry, partyOptions, responsibilityCenterOptions, responsibilityCenterEmptyMessage, onAddParty),
     }));
 }
 
@@ -62,6 +63,7 @@ export function createAcknowledgementReceiptAccountingColumns(
   columnWidths: Record<AcknowledgementReceiptAccountingColumnId, number>,
   partyOptions: AppAdvancedDropdownOption[],
   responsibilityCenterOptions: AppAdvancedDropdownOption[],
+  responsibilityCenterEmptyMessage: string,
 ): ModuleDataEntryColumn<AcknowledgementReceiptLineEntry>[] {
   return columnOrder
     .filter((columnId) => visibleColumnIds.includes(columnId) && columnId !== "partyCode")
@@ -72,7 +74,7 @@ export function createAcknowledgementReceiptAccountingColumns(
       width: columnWidths[columnId],
       widthClassName: "",
       widthMode: "fixed",
-      renderCell: (row) => renderAccountingCell(row, columnId, isReadonly, onUpdateEntry, partyOptions, responsibilityCenterOptions),
+      renderCell: (row) => renderAccountingCell(row, columnId, isReadonly, onUpdateEntry, partyOptions, responsibilityCenterOptions, responsibilityCenterEmptyMessage),
     }));
 }
 
@@ -83,6 +85,7 @@ function renderCollectionCell(
   onUpdateEntry: UpdateAcknowledgementReceiptEntry,
   partyOptions: AppAdvancedDropdownOption[],
   responsibilityCenterOptions: AppAdvancedDropdownOption[],
+  responsibilityCenterEmptyMessage: string,
   onAddParty?: () => void,
 ) {
   switch (columnId) {
@@ -179,6 +182,7 @@ function renderCollectionCell(
       return (
         <AcknowledgementReceiptResponsibilityCenterEntryCell
           options={responsibilityCenterOptions}
+          emptyMessage={responsibilityCenterEmptyMessage}
           value={row.responsibilityCenter}
           readOnly={isReadonly}
           onChange={(responsibilityCenter) => onUpdateEntry(row.id, { responsibilityCenter })}
@@ -202,6 +206,7 @@ function renderAccountingCell(
   onUpdateEntry: UpdateAcknowledgementReceiptEntry,
   partyOptions: AppAdvancedDropdownOption[],
   responsibilityCenterOptions: AppAdvancedDropdownOption[],
+  responsibilityCenterEmptyMessage: string,
 ) {
   switch (columnId) {
     case "accountCode":
@@ -266,6 +271,7 @@ function renderAccountingCell(
       return (
         <AcknowledgementReceiptResponsibilityCenterEntryCell
           options={responsibilityCenterOptions}
+          emptyMessage={responsibilityCenterEmptyMessage}
           value={row.responsibilityCenter}
           readOnly={isReadonly}
           onChange={(responsibilityCenter) => onUpdateEntry(row.id, { responsibilityCenter })}
@@ -320,11 +326,13 @@ function AcknowledgementReceiptPartyEntryCell({
 }
 
 function AcknowledgementReceiptResponsibilityCenterEntryCell({
+  emptyMessage,
   options,
   readOnly,
   value,
   onChange,
 }: {
+  emptyMessage: string;
   options: AppAdvancedDropdownOption[];
   readOnly: boolean;
   value: string;
@@ -337,6 +345,7 @@ function AcknowledgementReceiptResponsibilityCenterEntryCell({
   return (
     <AppAdvancedDropdown
       className="min-w-40"
+      emptyMessage={emptyMessage}
       value={value}
       options={selectedOptions}
       placeholder=""

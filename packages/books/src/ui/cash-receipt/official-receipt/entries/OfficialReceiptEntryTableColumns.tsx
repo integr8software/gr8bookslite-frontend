@@ -41,6 +41,7 @@ export function createOfficialReceiptCollectionColumns(
   columnWidths: Record<OfficialReceiptCollectionColumnId, number>,
   partyOptions: AppAdvancedDropdownOption[],
   responsibilityCenterOptions: AppAdvancedDropdownOption[],
+  responsibilityCenterEmptyMessage: string,
   onAddParty?: () => void,
 ): ModuleDataEntryColumn<OfficialReceiptLineEntry>[] {
   return columnOrder
@@ -52,7 +53,7 @@ export function createOfficialReceiptCollectionColumns(
       width: columnWidths[columnId],
       widthClassName: "",
       widthMode: "fixed",
-      renderCell: (row) => renderCollectionCell(row, columnId, isReadonly, onUpdateEntry, partyOptions, responsibilityCenterOptions, onAddParty),
+      renderCell: (row) => renderCollectionCell(row, columnId, isReadonly, onUpdateEntry, partyOptions, responsibilityCenterOptions, responsibilityCenterEmptyMessage, onAddParty),
     }));
 }
 
@@ -65,6 +66,7 @@ export function createOfficialReceiptAccountingColumns(
   columnWidths: Record<OfficialReceiptAccountingColumnId, number>,
   partyOptions: AppAdvancedDropdownOption[],
   responsibilityCenterOptions: AppAdvancedDropdownOption[],
+  responsibilityCenterEmptyMessage: string,
 ): ModuleDataEntryColumn<OfficialReceiptLineEntry>[] {
   return columnOrder
     .filter((columnId) => visibleColumnIds.includes(columnId) && columnId !== "partyCode")
@@ -75,7 +77,7 @@ export function createOfficialReceiptAccountingColumns(
       width: columnWidths[columnId],
       widthClassName: "",
       widthMode: "fixed",
-      renderCell: (row) => renderAccountingCell(row, columnId, isReadonly, onUpdateEntry, partyOptions, responsibilityCenterOptions),
+      renderCell: (row) => renderAccountingCell(row, columnId, isReadonly, onUpdateEntry, partyOptions, responsibilityCenterOptions, responsibilityCenterEmptyMessage),
     }));
 }
 
@@ -86,6 +88,7 @@ function renderCollectionCell(
   onUpdateEntry: UpdateOfficialReceiptEntry,
   partyOptions: AppAdvancedDropdownOption[],
   responsibilityCenterOptions: AppAdvancedDropdownOption[],
+  responsibilityCenterEmptyMessage: string,
   onAddParty?: () => void,
 ) {
   switch (columnId) {
@@ -182,6 +185,7 @@ function renderCollectionCell(
       return (
         <OfficialReceiptResponsibilityCenterEntryCell
           options={responsibilityCenterOptions}
+          emptyMessage={responsibilityCenterEmptyMessage}
           value={row.responsibilityCenter}
           readOnly={isReadonly}
           onChange={(responsibilityCenter) => onUpdateEntry(row.id, { responsibilityCenter })}
@@ -205,6 +209,7 @@ function renderAccountingCell(
   onUpdateEntry: UpdateOfficialReceiptEntry,
   partyOptions: AppAdvancedDropdownOption[],
   responsibilityCenterOptions: AppAdvancedDropdownOption[],
+  responsibilityCenterEmptyMessage: string,
 ) {
   switch (columnId) {
     case "accountCode":
@@ -269,6 +274,7 @@ function renderAccountingCell(
       return (
         <OfficialReceiptResponsibilityCenterEntryCell
           options={responsibilityCenterOptions}
+          emptyMessage={responsibilityCenterEmptyMessage}
           value={row.responsibilityCenter}
           readOnly={isReadonly}
           onChange={(responsibilityCenter) => onUpdateEntry(row.id, { responsibilityCenter })}
@@ -323,11 +329,13 @@ function OfficialReceiptPartyEntryCell({
 }
 
 function OfficialReceiptResponsibilityCenterEntryCell({
+  emptyMessage,
   options,
   readOnly,
   value,
   onChange,
 }: {
+  emptyMessage: string;
   options: AppAdvancedDropdownOption[];
   readOnly: boolean;
   value: string;
@@ -340,6 +348,7 @@ function OfficialReceiptResponsibilityCenterEntryCell({
   return (
     <AppAdvancedDropdown
       className="min-w-40"
+      emptyMessage={emptyMessage}
       value={value}
       options={selectedOptions}
       placeholder=""

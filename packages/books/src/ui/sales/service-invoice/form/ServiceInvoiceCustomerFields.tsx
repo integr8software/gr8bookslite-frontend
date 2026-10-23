@@ -17,6 +17,7 @@ import {
 type ServiceInvoiceCustomerFieldsProps = {
   isReadonly: boolean;
   partyOptions: AppAdvancedDropdownOption[];
+  customerEmptyMessage: string;
   projectOptions: AppAdvancedDropdownOption[];
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   termOptions: AppAdvancedDropdownOption[];
@@ -26,7 +27,7 @@ type ServiceInvoiceCustomerFieldsProps = {
   values: ServiceInvoiceFormValues;
 };
 
-export function ServiceInvoiceCustomerFields({ isReadonly, partyOptions, projectOptions, responsibilityCenterOptions, termOptions, canAddParty, onOpenPartyDrawer, onUpdateField, values }: ServiceInvoiceCustomerFieldsProps) {
+export function ServiceInvoiceCustomerFields({ isReadonly, partyOptions, customerEmptyMessage, projectOptions, responsibilityCenterOptions, termOptions, canAddParty, onOpenPartyDrawer, onUpdateField, values }: ServiceInvoiceCustomerFieldsProps) {
   const { isFieldRequired } = useModuleFieldManagement("SVI");
 
   return (
@@ -39,6 +40,7 @@ export function ServiceInvoiceCustomerFields({ isReadonly, partyOptions, project
               value={values.name}
               readOnly={isReadonly}
               options={partyOptions}
+              emptyMessage={customerEmptyMessage}
               placeholder="Select Party Name"
               searchPlaceholder="Search customer"
               addAction={canAddParty && !isReadonly ? { label: "Add Party Name", onClick: onOpenPartyDrawer } : undefined}

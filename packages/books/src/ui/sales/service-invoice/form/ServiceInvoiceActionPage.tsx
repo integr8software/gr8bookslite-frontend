@@ -60,6 +60,13 @@ export function ServiceInvoiceActionPage() {
     () => createProjectNameLookupOptions({ currentProjectName: invoiceForm.values.projectName, options: projectQuery.data ?? [] }),
     [invoiceForm.values.projectName, projectQuery.data],
   );
+  const customerEmptyMessage = partyQuery.isPending
+    ? "Loading customers..."
+    : partyQuery.isError
+      ? "Unable to load customers."
+      : partyQuery.isSuccess && partyQuery.data.length === 0
+        ? "No customers available."
+        : "No matching customers found.";
 
   if (invoiceForm.isRecordMissing) {
     return <ServiceInvoiceNotFound />;
@@ -78,6 +85,7 @@ export function ServiceInvoiceActionPage() {
           isReadonly={isReadonly}
           values={invoiceForm.values}
           partyOptions={partyOptions}
+          customerEmptyMessage={customerEmptyMessage}
           projectOptions={projectOptions}
           responsibilityCenterOptions={responsibilityCenterOptions}
           termOptions={termOptions}

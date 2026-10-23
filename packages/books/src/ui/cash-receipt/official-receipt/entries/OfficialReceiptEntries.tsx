@@ -83,6 +83,7 @@ export function OfficialReceiptEntries({
             collectionColumnWidths,
             lookup.partyOptions,
             lookup.responsibilityCenterOptions,
+            lookup.responsibilityCenterEmptyMessage,
             lookup.canAddParty && !isReadonly ? onOpenPartyDrawer : undefined,
           )
         : createOfficialReceiptAccountingColumns(
@@ -94,6 +95,7 @@ export function OfficialReceiptEntries({
             accountingColumnWidths,
             lookup.partyOptions,
             lookup.responsibilityCenterOptions,
+            lookup.responsibilityCenterEmptyMessage,
           ),
     [
       accountingColumnLabels,
@@ -106,6 +108,7 @@ export function OfficialReceiptEntries({
       isReadonly,
       lookup.partyOptions,
       lookup.responsibilityCenterOptions,
+      lookup.responsibilityCenterEmptyMessage,
       lookup.canAddParty,
       onOpenPartyDrawer,
       rowHandlers.updateEntry,
@@ -198,5 +201,14 @@ function useOfficialReceiptEntryLookups() {
     [centersQuery.data],
   );
 
-  return { partyOptions, responsibilityCenterOptions, canAddParty: partyStore.permissions.canCreate };
+  return {
+    partyOptions,
+    responsibilityCenterOptions,
+    canAddParty: partyStore.permissions.canCreate,
+    responsibilityCenterEmptyMessage: centersQuery.isPending
+      ? "Loading responsibility centers..."
+      : centersQuery.isError
+        ? "Unable to load responsibility centers."
+        : "No responsibility centers found.",
+  };
 }

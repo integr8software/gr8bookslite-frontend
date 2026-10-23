@@ -9,10 +9,7 @@ import {
 } from "@gr8books/books/ui/sales/sales-quotation/action/SalesQuotationFieldControls";
 import { AppLookupDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
 import { AppLimitedTextarea } from "@gr8books/shared/ui/form-controls/AppLimitedTextarea";
-
-const SalesOrderShortInputClassName = `${SalesQuotationFieldClassName} w-full sm:w-40 sm:max-w-full`;
-const SalesOrderPairedFieldClassName =
-  "grid min-w-0 grid-cols-1 items-start gap-1.5 sm:grid-cols-[10rem_minmax(0,1fr)_max-content_10rem] sm:items-center sm:gap-2";
+import { CurrencyExchangeRateRow } from "@gr8books/shared/ui/form-controls/money/CurrencyExchangeRateRow";
 
 export function SalesOrderDetailsFields({
   isReadonly,
@@ -51,59 +48,65 @@ export function SalesOrderDetailsFields({
           value={values.partyAddress}
           onChange={(value) => onUpdateField("partyAddress", value)}
         />
-        <div className={SalesOrderPairedFieldClassName}>
-          <label htmlFor="sales-order-contact-person" className="text-sm font-semibold text-darknavy">
-            Contact Person
-          </label>
-          <input
-            id="sales-order-contact-person"
-            readOnly={isReadonly}
-            value={values.contactPerson}
-            onChange={(event) => onUpdateField("contactPerson", event.target.value)}
-            className={`${SalesQuotationFieldClassName} w-full`}
+        <SalesQuotationFieldShell controlId="sales-order-contact-person" label="Contact Person">
+          <CurrencyExchangeRateRow
+            currencyControl={
+              <input
+                id="sales-order-contact-person"
+                readOnly={isReadonly}
+                value={values.contactPerson}
+                onChange={(event) => onUpdateField("contactPerson", event.target.value)}
+                className={SalesQuotationFieldClassName}
+              />
+            }
+            exchangeRateControlId="sales-order-contact-no"
+            exchangeRateLabel="Contact No."
+            fixedExchangeRateLabelColumn
+            exchangeRateControl={
+              <input
+                id="sales-order-contact-no"
+                readOnly={isReadonly}
+                value={values.contactNo}
+                onChange={(event) => onUpdateField("contactNo", event.target.value)}
+                className={SalesQuotationFieldClassName}
+              />
+            }
           />
-          <label htmlFor="sales-order-contact-no" className="whitespace-nowrap text-sm font-semibold text-darknavy">
-            Contact No.
-          </label>
-          <input
-            id="sales-order-contact-no"
-            readOnly={isReadonly}
-            value={values.contactNo}
-            onChange={(event) => onUpdateField("contactNo", event.target.value)}
-            className={SalesOrderShortInputClassName}
+        </SalesQuotationFieldShell>
+        <SalesQuotationFieldShell controlId="sales-order-exchange-rate" label="Exchange Rate">
+          <CurrencyExchangeRateRow
+            currencyControl={
+              <input
+                id="sales-order-exchange-rate"
+                type="number"
+                min="0"
+                step="any"
+                readOnly={isReadonly}
+                value={values.exchangeRate}
+                onChange={(event) => onUpdateField("exchangeRate", Number(event.target.value))}
+                className={`${SalesQuotationFieldClassName} text-right`}
+              />
+            }
+            exchangeRateControlId="sales-order-currency"
+            exchangeRateLabel="Currency"
+            fixedExchangeRateLabelColumn
+            exchangeRateControl={
+              <select
+                id="sales-order-currency"
+                disabled={isReadonly}
+                value={values.currency}
+                onChange={(event) => onUpdateField("currency", event.target.value)}
+                className={SalesQuotationFieldClassName}
+              >
+                {SalesQuotationCurrencyOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            }
           />
-        </div>
-        <div className={SalesOrderPairedFieldClassName}>
-          <label htmlFor="sales-order-currency" className="text-sm font-semibold text-darknavy">
-            Currency
-          </label>
-          <select
-            id="sales-order-currency"
-            disabled={isReadonly}
-            value={values.currency}
-            onChange={(event) => onUpdateField("currency", event.target.value)}
-            className={`${SalesQuotationFieldClassName} w-full min-w-0`}
-          >
-            {SalesQuotationCurrencyOptions.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-          <label htmlFor="sales-order-exchange-rate" className="whitespace-nowrap text-sm font-semibold text-darknavy">
-            Exchange Rate
-          </label>
-          <input
-            id="sales-order-exchange-rate"
-            type="number"
-            min="0"
-            step="any"
-            readOnly={isReadonly}
-            value={values.exchangeRate}
-            onChange={(event) => onUpdateField("exchangeRate", Number(event.target.value))}
-            className={`${SalesOrderShortInputClassName} text-right`}
-          />
-        </div>
+        </SalesQuotationFieldShell>
         <SalesQuotationFieldShell controlId="sales-order-remarks" label="Remarks">
           <AppLimitedTextarea
             id="sales-order-remarks"

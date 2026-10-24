@@ -5,6 +5,8 @@ export type SalesInvoiceActionMode = "add" | "edit" | "view";
 
 export type SalesInvoiceStatus = "Active" | "Posted" | "Cancelled" | "Closed" | "Draft" | "Disapproved" | "Pending";
 
+export type ApiSalesInvoiceStatus = SalesInvoiceStatus | "Approved";
+
 export type SalesInvoiceLineItem = {
   id: string;
   amountDue: string;

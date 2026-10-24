@@ -34,4 +34,15 @@ export const SalesInvoiceStatusFilters = [
   "Cancelled",
 ] as const;
 
+export const SalesInvoiceStatusValues = {
+  Active: "Active",
+  Approved: "Approved",
+  Cancelled: "Cancelled",
+  Closed: "Closed",
+  Disapproved: "Disapproved",
+  Draft: "Draft",
+  Pending: "Pending",
+  Posted: "Posted",
+} as const;
+
 export const SalesInvoiceTablePaginationStorageKey = SalesInvoiceModuleKey;

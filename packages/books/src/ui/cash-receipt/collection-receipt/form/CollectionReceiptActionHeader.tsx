@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Save, X } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 import {
   CollectionReceiptCopyFromRecords,
   CollectionReceiptCopySources,
@@ -69,8 +69,8 @@ export function CollectionReceiptActionHeader({
           ) : (
             <>
               <Link href={baseHref} className={moduleHeaderActionClassNames.secondary}>
-                <X className="h-4 w-4" aria-hidden="true" />
-                Cancel
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Back
               </Link>
               <ReportPreviewAction onPreview={onPreview} />
               <TransactionCopyFromDropdown records={copyFromRecords} sources={copyFromSources} onApply={onCopyFrom} />

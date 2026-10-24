@@ -14,6 +14,9 @@ import type { ModuleDataEntryColumn } from "@gr8books/books/ui/editable-entry-ta
 import { ModuleDataEntryDropdownCell } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntryDropdownCell";
 import { ModuleDataEntryInputCell } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntryInputCell";
 import { ModuleDataEntryMoneyCell } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntryMoneyCell";
+import { ModuleDataEntryReadonlyCell } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntryReadonlyCell";
+import { AtcTreatmentOptions } from "@gr8books/shared/data/tax/TaxData";
+import { calculateRequestForPaymentItemTax, formatRequestForPaymentAmount } from "@gr8books/books/data/cash-disbursement/request-for-payment/RequestForPaymentData";
 
 export function createRequestForPaymentItemColumns(
   page: RequestForPaymentActionPageState,
@@ -51,7 +54,7 @@ export function createRequestForPaymentItemColumns(
       <ModuleDataEntryMoneyCell
         id={context.fieldId}
         name={context.fieldName}
-        value={row[id]}
+        value={String(row[id] ?? "")}
         readOnly={page.isReadonly}
         placeholder=""
         onChange={(value) => page.updateItem(row.id, { [id]: value })}
@@ -125,5 +128,28 @@ export function createRequestForPaymentItemColumns(
         : undefined,
     ),
     amount: money("amount"),
+    atcTreatment: dropdown("atcTreatment", AtcTreatmentOptions),
+    atcPercent: money("atcPercent"),
+    atcAmount: {
+      header: labels.atcAmount,
+      id: "atcAmount",
+      width: widths.atcAmount,
+      widthClassName: "w-auto",
+      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={formatRequestForPaymentAmount(calculateRequestForPaymentItemTax(row).atcAmount)} />,
+    },
+    grossAmount: {
+      header: labels.grossAmount,
+      id: "grossAmount",
+      width: widths.grossAmount,
+      widthClassName: "w-auto",
+      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={formatRequestForPaymentAmount(calculateRequestForPaymentItemTax(row).grossAmount)} />,
+    },
+    totalAmount: {
+      header: labels.totalAmount,
+      id: "totalAmount",
+      width: widths.totalAmount,
+      widthClassName: "w-auto",
+      renderCell: (row) => <ModuleDataEntryReadonlyCell align="right" value={formatRequestForPaymentAmount(calculateRequestForPaymentItemTax(row).payableAmount)} />,
+    },
   };
 }

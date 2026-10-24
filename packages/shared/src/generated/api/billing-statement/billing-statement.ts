@@ -61,6 +61,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary List billing statements
+ */
 export const billingStatementControllerFindAllV1 = (
     params?: BillingStatementControllerFindAllV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -130,6 +133,9 @@ export function useBillingStatementControllerFindAllV1<TData = Awaited<ReturnTyp
  params?: BillingStatementControllerFindAllV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingStatementControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List billing statements
+ */
 
 export function useBillingStatementControllerFindAllV1<TData = Awaited<ReturnType<typeof billingStatementControllerFindAllV1>>, TError = unknown>(
  params?: BillingStatementControllerFindAllV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingStatementControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -148,6 +154,9 @@ export function useBillingStatementControllerFindAllV1<TData = Awaited<ReturnTyp
 
 
 
+/**
+ * @summary Create a billing statement
+ */
 export const billingStatementControllerCreateV1 = (
     createBillingStatementDto: CreateBillingStatementDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -195,7 +204,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type BillingStatementControllerCreateV1MutationBody = CreateBillingStatementDto
     export type BillingStatementControllerCreateV1MutationError = unknown
 
-    export const useBillingStatementControllerCreateV1 = <TError = unknown,
+    /**
+ * @summary Create a billing statement
+ */
+export const useBillingStatementControllerCreateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof billingStatementControllerCreateV1>>, TError,{data: CreateBillingStatementDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof billingStatementControllerCreateV1>>,
@@ -205,7 +217,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getBillingStatementControllerCreateV1MutationOptions(options), queryClient);
     }
-    export const billingStatementControllerSuggestTransactionNumberV1 = (
+    /**
+ * @summary Suggest a billing statement transaction number
+ */
+export const billingStatementControllerSuggestTransactionNumberV1 = (
     params?: BillingStatementControllerSuggestTransactionNumberV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -274,6 +289,9 @@ export function useBillingStatementControllerSuggestTransactionNumberV1<TData = 
  params?: BillingStatementControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingStatementControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Suggest a billing statement transaction number
+ */
 
 export function useBillingStatementControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof billingStatementControllerSuggestTransactionNumberV1>>, TError = unknown>(
  params?: BillingStatementControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingStatementControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -292,6 +310,9 @@ export function useBillingStatementControllerSuggestTransactionNumberV1<TData = 
 
 
 
+/**
+ * @summary Get a billing statement by ID
+ */
 export const billingStatementControllerFindOneV1 = (
     id: string,
     params?: BillingStatementControllerFindOneV1Params,
@@ -367,6 +388,9 @@ export function useBillingStatementControllerFindOneV1<TData = Awaited<ReturnTyp
     params?: BillingStatementControllerFindOneV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingStatementControllerFindOneV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a billing statement by ID
+ */
 
 export function useBillingStatementControllerFindOneV1<TData = Awaited<ReturnType<typeof billingStatementControllerFindOneV1>>, TError = unknown>(
  id: string,
@@ -386,6 +410,9 @@ export function useBillingStatementControllerFindOneV1<TData = Awaited<ReturnTyp
 
 
 
+/**
+ * @summary Update a billing statement
+ */
 export const billingStatementControllerUpdateV1 = (
     id: string,
     updateBillingStatementDto: UpdateBillingStatementDto,
@@ -434,7 +461,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type BillingStatementControllerUpdateV1MutationBody = UpdateBillingStatementDto
     export type BillingStatementControllerUpdateV1MutationError = unknown
 
-    export const useBillingStatementControllerUpdateV1 = <TError = unknown,
+    /**
+ * @summary Update a billing statement
+ */
+export const useBillingStatementControllerUpdateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof billingStatementControllerUpdateV1>>, TError,{id: string;data: UpdateBillingStatementDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof billingStatementControllerUpdateV1>>,
@@ -628,6 +658,9 @@ export function useBillingStatementControllerGetAuditTrailV1<TData = Awaited<Ret
 
 
 
+/**
+ * @summary Update a billing statement status
+ */
 export const billingStatementControllerUpdateStatusV1 = (
     id: string,
     updateBillingStatementStatusDto: UpdateBillingStatementStatusDto,
@@ -676,7 +709,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type BillingStatementControllerUpdateStatusV1MutationBody = UpdateBillingStatementStatusDto
     export type BillingStatementControllerUpdateStatusV1MutationError = unknown
 
-    export const useBillingStatementControllerUpdateStatusV1 = <TError = unknown,
+    /**
+ * @summary Update a billing statement status
+ */
+export const useBillingStatementControllerUpdateStatusV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof billingStatementControllerUpdateStatusV1>>, TError,{id: string;data: UpdateBillingStatementStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof billingStatementControllerUpdateStatusV1>>,

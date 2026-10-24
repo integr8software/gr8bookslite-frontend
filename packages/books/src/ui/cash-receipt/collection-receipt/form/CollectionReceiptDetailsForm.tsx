@@ -5,6 +5,8 @@ import { useBankMasterfileStore } from "@gr8books/books/hooks/financial-maintena
 import { usePartyManagementStore } from "@gr8books/books/hooks/party-management/usePartyManagement";
 import { AppAdvancedDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
+import { AppSwitch } from "@gr8books/shared/ui/form-controls/AppSwitch";
+import { usePaymentTypeStore } from "@gr8books/books/hooks/financial-maintenance/payment-type/usePaymentType";
 import { AppLimitedTextarea } from "@gr8books/shared/ui/form-controls/AppLimitedTextarea";
 import { MoneyNumberField } from "@gr8books/shared/ui/form-controls/money/MoneyNumberField";
 import { ModuleFieldRequiredMark } from "@gr8books/shared/ui/form-controls/field-management/ModuleFieldRequiredMark";
@@ -46,8 +48,11 @@ export function CollectionReceiptDetailsForm({
   const isBankTransfer =
     paymentTypeOptions.find((option) => option.value === selectedPaymentTypeId)?.label === "Bank Transfer" ||
     /transfer|instapay|pesonet|wire/i.test(values.paymentType);
-  const hasPaymentFields = isCheckPaymentType(values.paymentType) || isBankTransfer;
+  const isCheck = paymentTypeOptions.find((option) => option.value === selectedPaymentTypeId)?.label === "Check" ||
+    isCheckPaymentType(values.paymentType);
+  const hasPaymentFields = isCheck || isBankTransfer;
   const { banks, permissions } = useBankMasterfileStore();
+  const canAddPaymentType = usePaymentTypeStore((state) => state.permissions.canCreate);
   const canAddParty = usePartyManagementStore((state) => state.permissions.canCreate);
   const bankOptions = useMemo(() => {
     const options = banks
@@ -60,8 +65,11 @@ export function CollectionReceiptDetailsForm({
     if (values.fromBank && !options.some((option) => option.value === values.fromBank)) {
       options.unshift({ label: values.fromAccountNo ?? "", name: values.fromBank, value: values.fromBank });
     }
+    if (values.bankName && !options.some((option) => option.name === values.bankName || option.value === values.fromBank)) {
+      options.unshift({ label: "", name: values.bankName, value: values.bankName });
+    }
     return options;
-  }, [banks, values.fromAccountNo, values.fromBank]);
+  }, [banks, values.bankName, values.fromAccountNo, values.fromBank]);
 
   if (section === "customer") {
     return (
@@ -89,14 +97,14 @@ export function CollectionReceiptDetailsForm({
             options={paymentTypeOptions}
             placeholder="Select Payment Method"
             searchPlaceholder="Search Payment Method"
-            addAction={!isReadonly ? { label: "Add Payment Method", onClick: onOpenPaymentTypeDrawer } : undefined}
+            addAction={!isReadonly && canAddPaymentType ? { label: "Add Payment Method", onClick: onOpenPaymentTypeDrawer } : undefined}
             onChange={(value) => {
               const paymentId = String(value);
               const selectedOption = paymentTypeOptions.find((option) => option.value === paymentId);
 
               onUpdateField("paymentId", paymentId === "cash" ? "" : paymentId);
               onUpdateField("paymentType", selectedOption?.name ?? paymentId);
-              if (selectedOption?.label !== "Bank Transfer") {
+              if (selectedOption?.label !== "Bank Transfer" && selectedOption?.label !== "Check") {
                 onUpdateField("fromBank", "");
                 onUpdateField("fromAccountNo", "");
                 onUpdateField("toBank", "");
@@ -149,17 +157,37 @@ export function CollectionReceiptDetailsForm({
       <div className="grid min-w-0 gap-2.5 md:grid-cols-2">
         {hasPaymentFields ? (
           <div className="grid min-w-0 content-start gap-2.5">
-            {isCheckPaymentType(values.paymentType) ? (
+            {isCheck ? (
               <>
                 <FieldShell controlId="collection-receipt-bank-name" label="Bank Name">
-                  <input
+                  <AppAdvancedDropdown
                     id="collection-receipt-bank-name"
-                    value={values.bankName}
+                    value={values.fromBank || values.bankName}
                     readOnly={isReadonly}
-                    onChange={(event) => onUpdateField("bankName", event.target.value)}
-                    className={FieldClassName}
+                    options={bankOptions}
+                    addAction={!isReadonly && permissions.canCreate ? { label: "Add Bank", onClick: onOpenBankDrawer } : undefined}
+                    placeholder="Select Bank"
+                    searchPlaceholder="Search Bank or Account No."
+                    onChange={(value) => {
+                      const bankId = String(value);
+                      const selected = banks.find((bank) => bank.id === bankId);
+                      onUpdateField("fromBank", selected?.id ?? "");
+                      onUpdateField("fromAccountNo", selected?.accountNumber ?? "");
+                      onUpdateField("bankName", selected?.bankName ?? "");
+                    }}
                   />
                 </FieldShell>
+                <FieldShell controlId="collection-receipt-multi-check" label="Multi Check No.">
+                  <AppSwitch
+                    compact
+                    readOnly={isReadonly}
+                    value={Boolean(values.isMultiCheckNumber)}
+                    falseOption={{ label: "No", value: false }}
+                    trueOption={{ label: "Yes", value: true }}
+                    onChange={(nextValue) => onUpdateField("isMultiCheckNumber", nextValue)}
+                  />
+                </FieldShell>
+                {!values.isMultiCheckNumber ? <>
                 <FieldShell controlId="collection-receipt-check-no" label="Check No.">
                   <input
                     id="collection-receipt-check-no"
@@ -179,6 +207,7 @@ export function CollectionReceiptDetailsForm({
                     className={FieldClassName}
                   />
                 </FieldShell>
+                </> : null}
               </>
             ) : null}
             {isBankTransfer ? (

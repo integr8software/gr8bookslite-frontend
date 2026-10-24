@@ -222,7 +222,7 @@ function ServiceInvoiceMetrics({ records, onStatusSelect, statusFilter }: { reco
           isActive: statusFilter === "all",
         },
         {
-          label: "Saved",
+          label: "Posted",
           value: postedCount,
           summary: formatServiceInvoicePercentage(postedCount, records.length),
           icon: getModuleStatusMetricIcon("Posted"),

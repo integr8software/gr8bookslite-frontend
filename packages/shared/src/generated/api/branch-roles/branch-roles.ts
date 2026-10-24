@@ -56,6 +56,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary List branch roles for a company unit
+ */
 export const branchRolesControllerFindAllV1 = (
     unitId: number,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -124,6 +127,9 @@ export function useBranchRolesControllerFindAllV1<TData = Awaited<ReturnType<typ
  unitId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchRolesControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List branch roles for a company unit
+ */
 
 export function useBranchRolesControllerFindAllV1<TData = Awaited<ReturnType<typeof branchRolesControllerFindAllV1>>, TError = unknown>(
  unitId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchRolesControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -142,6 +148,9 @@ export function useBranchRolesControllerFindAllV1<TData = Awaited<ReturnType<typ
 
 
 
+/**
+ * @summary Create a branch role
+ */
 export const branchRolesControllerCreateV1 = (
     unitId: number,
     createBranchRoleDto: CreateBranchRoleDto,
@@ -190,7 +199,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type BranchRolesControllerCreateV1MutationBody = CreateBranchRoleDto
     export type BranchRolesControllerCreateV1MutationError = unknown
 
-    export const useBranchRolesControllerCreateV1 = <TError = unknown,
+    /**
+ * @summary Create a branch role
+ */
+export const useBranchRolesControllerCreateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof branchRolesControllerCreateV1>>, TError,{unitId: number;data: CreateBranchRoleDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof branchRolesControllerCreateV1>>,
@@ -200,7 +212,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getBranchRolesControllerCreateV1MutationOptions(options), queryClient);
     }
-    export const branchRolesControllerGetPermissionCatalogV1 = (
+    /**
+ * @summary Get branch permission catalog for a company unit
+ */
+export const branchRolesControllerGetPermissionCatalogV1 = (
     unitId: number,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -268,6 +283,9 @@ export function useBranchRolesControllerGetPermissionCatalogV1<TData = Awaited<R
  unitId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchRolesControllerGetPermissionCatalogV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get branch permission catalog for a company unit
+ */
 
 export function useBranchRolesControllerGetPermissionCatalogV1<TData = Awaited<ReturnType<typeof branchRolesControllerGetPermissionCatalogV1>>, TError = unknown>(
  unitId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchRolesControllerGetPermissionCatalogV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -286,6 +304,9 @@ export function useBranchRolesControllerGetPermissionCatalogV1<TData = Awaited<R
 
 
 
+/**
+ * @summary Get a branch role by ID
+ */
 export const branchRolesControllerFindOneV1 = (
     unitId: number,
     roleId: number,
@@ -360,6 +381,9 @@ export function useBranchRolesControllerFindOneV1<TData = Awaited<ReturnType<typ
     roleId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchRolesControllerFindOneV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a branch role by ID
+ */
 
 export function useBranchRolesControllerFindOneV1<TData = Awaited<ReturnType<typeof branchRolesControllerFindOneV1>>, TError = unknown>(
  unitId: number,
@@ -379,6 +403,9 @@ export function useBranchRolesControllerFindOneV1<TData = Awaited<ReturnType<typ
 
 
 
+/**
+ * @summary Update a branch role
+ */
 export const branchRolesControllerUpdateV1 = (
     unitId: number,
     roleId: number,
@@ -428,7 +455,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type BranchRolesControllerUpdateV1MutationBody = UpdateBranchRoleDto
     export type BranchRolesControllerUpdateV1MutationError = unknown
 
-    export const useBranchRolesControllerUpdateV1 = <TError = unknown,
+    /**
+ * @summary Update a branch role
+ */
+export const useBranchRolesControllerUpdateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof branchRolesControllerUpdateV1>>, TError,{unitId: number;roleId: number;data: UpdateBranchRoleDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof branchRolesControllerUpdateV1>>,
@@ -438,7 +468,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getBranchRolesControllerUpdateV1MutationOptions(options), queryClient);
     }
-    export const branchRolesControllerUpdateStatusV1 = (
+    /**
+ * @summary Update a branch role status
+ */
+export const branchRolesControllerUpdateStatusV1 = (
     unitId: number,
     roleId: number,
     updateBranchRoleStatusDto: UpdateBranchRoleStatusDto,
@@ -487,7 +520,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type BranchRolesControllerUpdateStatusV1MutationBody = UpdateBranchRoleStatusDto
     export type BranchRolesControllerUpdateStatusV1MutationError = unknown
 
-    export const useBranchRolesControllerUpdateStatusV1 = <TError = unknown,
+    /**
+ * @summary Update a branch role status
+ */
+export const useBranchRolesControllerUpdateStatusV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof branchRolesControllerUpdateStatusV1>>, TError,{unitId: number;roleId: number;data: UpdateBranchRoleStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof branchRolesControllerUpdateStatusV1>>,

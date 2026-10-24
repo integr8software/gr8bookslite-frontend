@@ -42,6 +42,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
   const queryClient = useQueryClient();
   const hasApprovalSetup = useHasActiveApprovalWorkflow("RF");
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
   const transactionCurrency = useTransactionCurrency();
   const params = useParams<{ recordId?: string }>();
   const { mode } = options;
@@ -70,7 +71,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
 
   async function refreshNextTransactionNo() {
     try {
-      const nextNo = await fetchNextRevolvingFundNo();
+      const nextNo = await fetchNextRevolvingFundNo(activeBranchId ?? undefined);
 
       if (nextNo) {
         setValues((current) => ({ ...current, transactionNo: nextNo }));
@@ -95,7 +96,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     if (mode === RevolvingFundActionModes.Add) {
       queueMicrotask(() => void refreshNextTransactionNo());
     }
-  }, [mode]);
+  }, [activeBranchId, mode]);
 
   const draft = useModuleDraft({
     enabled: !isReadonly,
@@ -332,7 +333,7 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
     const nextValues = createRevolvingFundFormValues(undefined, "", transactionCurrency.baseCurrencyCode, taxCodes);
 
     try {
-      const nextNo = await fetchNextRevolvingFundNo();
+      const nextNo = await fetchNextRevolvingFundNo(activeBranchId ?? undefined);
 
       if (nextNo) {
         nextValues.transactionNo = nextNo;

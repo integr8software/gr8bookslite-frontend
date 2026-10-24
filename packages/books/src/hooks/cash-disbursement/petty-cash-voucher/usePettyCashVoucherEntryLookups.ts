@@ -138,7 +138,7 @@ export function usePettyCashVoucherEntryLookups({
           defaultResponsibilityCenterName: record.defaultResponsibilityCenterName,
           defaultPurchaseEwtTaxSourceKey: record.defaultPurchaseEwtTaxSourceKey,
           defaultPurchaseInputVatTaxSourceKey: record.defaultPurchaseInputVatTaxSourceKey,
-          ewtCode: getPartyDefaultEwtCode(record, taxCodes),
+          atcCode: getPartyDefaultEwtCode(record, taxCodes),
           label: record.partyCodeNo,
           name: getPartyDisplayName(record),
           vatCode: getPartyDefaultVatCode(record, taxCodes),

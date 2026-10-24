@@ -17,7 +17,7 @@ export const ServiceInvoiceStatusFilterOptions = [
 		label: ServiceInvoiceStatuses.forApproval,
 		value: ServiceInvoiceStatuses.forApproval,
 	},
-	{ label: "Saved", value: ServiceInvoiceStatuses.posted },
+	{ label: ServiceInvoiceStatuses.posted, value: ServiceInvoiceStatuses.posted },
 	{
 		label: ServiceInvoiceStatuses.disapproved,
 		value: ServiceInvoiceStatuses.disapproved,

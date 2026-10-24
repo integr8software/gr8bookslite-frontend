@@ -75,7 +75,7 @@ function purchaseOrder(record: PurchaseOrderRecord): PettyCashVoucherCopyDocumen
         particulars: item.itemName || item.itemCode,
         responsibilityCenterName: item.responsibilityCenter,
         vatType: item.vatType,
-        ewtCode: item.atcCode,
+        atcCode: item.atcCode,
       };
     }),
   };
@@ -108,7 +108,7 @@ function accountsPayableVoucher(record: AccountsPayableVoucherRecord): PettyCash
         supplierCode: line.partyCode || record.partyCode,
         supplierName: line.partyName || record.partyName,
         vatType: accountingEntry?.vatType ?? "",
-        ewtCode: accountingEntry?.atcCode ?? "",
+        atcCode: accountingEntry?.atcCode ?? "",
       };
     }),
   };

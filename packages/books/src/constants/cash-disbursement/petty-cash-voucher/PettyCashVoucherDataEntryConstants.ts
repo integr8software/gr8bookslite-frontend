@@ -18,9 +18,10 @@ export const DefaultFundDetailsEntryColumnOrder: FundDetailsEntryColumnId[] = [
   "vatPercent",
   "netAmount",
   "vatAmount",
-  "ewtCode",
-  "ewtPercent",
-  "ewtAmount",
+  "atcCode",
+  "atcTreatment",
+  "atcPercent",
+  "atcAmount",
   "disburseAmount",
   "responsibilityCenterName",
   "date",
@@ -31,7 +32,7 @@ export const DefaultVisibleFundDetailsEntryColumnOrder: FundDetailsEntryColumnId
     (columnId) =>
       columnId !== "vatPercent" &&
       columnId !== "date" &&
-      columnId !== "ewtPercent" &&
+      columnId !== "atcPercent" &&
       columnId !== "responsibilityCenterName",
   ),
 ];
@@ -46,16 +47,17 @@ export const ProtectedFundDetailsEntryColumnIds = new Set<FundDetailsEntryColumn
 export const FundDetailsEntryColumnLabels: Record<FundDetailsEntryColumnId, string> = {
   disbursementType: "Disbursement Type",
   particulars: "Particulars",
-  amount: "Gross Amount",
+  amount: "Entered Amount",
   supplierName: "Supplier Name",
   vatType: "VAT Type",
   vatPercent: "VAT %",
   netAmount: "Net of VAT",
   vatAmount: "VAT Amount",
   date: "Date",
-  ewtCode: "ATC",
-  ewtPercent: "ATC %",
-  ewtAmount: "EWT Amount",
+  atcCode: "ATC",
+  atcTreatment: "ATC Treatment",
+  atcPercent: "ATC %",
+  atcAmount: "ATC Amount",
   disburseAmount: "Net Amount Payable",
   responsibilityCenterName: "Responsibility Center",
 };
@@ -70,9 +72,10 @@ export const DefaultFundDetailsEntryColumnWidths: Record<FundDetailsEntryColumnI
   netAmount: 160,
   vatAmount: 160,
   date: 140,
-  ewtCode: 175,
-  ewtPercent: 120,
-  ewtAmount: 160,
+  atcCode: 175,
+  atcTreatment: 145,
+  atcPercent: 120,
+  atcAmount: 160,
   disburseAmount: 165,
   responsibilityCenterName: 240,
 };

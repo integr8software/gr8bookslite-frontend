@@ -53,7 +53,7 @@ export function SalesInvoiceFormPage() {
     if (continueToCollectionReceiptRef.current) {
       continueToCollectionReceiptRef.current = false;
       const nextStepHref = getCollectionReceiptHref(savedInvoice.id, savedInvoice.invoiceNo);
-      if (savedInvoice.status === "Approved") {
+      if (savedInvoice.status === "Posted") {
         router.push(nextStepHref);
       } else {
         showApprovalRequiredToast({
@@ -259,7 +259,7 @@ export function SalesInvoiceFormPage() {
 
     if (isReadonly && recordId) {
       const nextStepHref = getCollectionReceiptHref(recordId, invoiceForm.values.transNo);
-      if (invoiceForm.values.status === "Approved") {
+      if (invoiceForm.values.status === "Posted") {
         router.push(nextStepHref);
       } else {
         showApprovalRequiredToast({

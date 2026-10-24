@@ -214,7 +214,7 @@ export function CashVoucherDetailEntryTable({
       summaryRowHeader="Totals"
       summaryCells={{
         amount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "amount")),
-        ewtAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "ewtAmount")),
+        atcAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "atcAmount")),
         netAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "netAmount")),
         disburseAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "disburseAmount")),
         vatAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "vatAmount")),

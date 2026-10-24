@@ -2,6 +2,7 @@ import type { RequestForPaymentActionPageState } from "@gr8books/books/types/cas
 import { ReportPreviewDrawer } from "@gr8books/shared/ui/reports/ReportPreview";
 import { formatCurrency } from "@gr8books/shared/utils/currency.util";
 import { formatTransactionDisplayDate } from "@gr8books/shared/utils/date.util";
+import { calculateRequestForPaymentItemTax } from "@gr8books/books/data/cash-disbursement/request-for-payment/RequestForPaymentData";
 
 export function RequestForPaymentReportPreview({
   isOpen,
@@ -70,7 +71,7 @@ export function RequestForPaymentReportPreview({
                     {item.responsibilityCenterName || item.responsibilityCenterCode || "-"}
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">
-                    {formatCurrency(Number(item.amount.replace(/,/g, "")) || 0)}
+                    {formatCurrency(calculateRequestForPaymentItemTax(item).payableAmount)}
                   </td>
                 </tr>
               ))}

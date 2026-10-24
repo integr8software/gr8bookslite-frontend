@@ -98,7 +98,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
 
   async function refreshNextTransactionNo() {
     try {
-      const transactionNo = await fetchNextAdvancesToSuppliersNumber();
+      const transactionNo = await fetchNextAdvancesToSuppliersNumber(activeBranchId ?? undefined);
 
       if (transactionNo) {
         setValues((current) => ({ ...current, transactionNo }));
@@ -113,7 +113,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     if (mode !== AdvancesToSuppliersActionModes.Add) return;
 
     queueMicrotask(() => void refreshNextTransactionNo());
-  }, [mode]);
+  }, [activeBranchId, mode]);
 
   useEffect(() => {
     if (mode === AdvancesToSuppliersActionModes.Add || !recordId) return;
@@ -406,7 +406,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     const nextValues = createAdvancesToSuppliersFormValues(undefined, "", transactionCurrency.baseCurrencyCode);
 
     try {
-      const transactionNo = await fetchNextAdvancesToSuppliersNumber();
+      const transactionNo = await fetchNextAdvancesToSuppliersNumber(activeBranchId ?? undefined);
 
       if (transactionNo) {
         nextValues.transactionNo = transactionNo;

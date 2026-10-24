@@ -57,6 +57,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary List journal vouchers
+ */
 export const journalVoucherControllerFindAllV1 = (
     params?: JournalVoucherControllerFindAllV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -126,6 +129,9 @@ export function useJournalVoucherControllerFindAllV1<TData = Awaited<ReturnType<
  params?: JournalVoucherControllerFindAllV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List journal vouchers
+ */
 
 export function useJournalVoucherControllerFindAllV1<TData = Awaited<ReturnType<typeof journalVoucherControllerFindAllV1>>, TError = unknown>(
  params?: JournalVoucherControllerFindAllV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -144,6 +150,9 @@ export function useJournalVoucherControllerFindAllV1<TData = Awaited<ReturnType<
 
 
 
+/**
+ * @summary Create a journal voucher
+ */
 export const journalVoucherControllerCreateV1 = (
     createJournalVoucherDto: CreateJournalVoucherDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -191,7 +200,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type JournalVoucherControllerCreateV1MutationBody = CreateJournalVoucherDto
     export type JournalVoucherControllerCreateV1MutationError = unknown
 
-    export const useJournalVoucherControllerCreateV1 = <TError = unknown,
+    /**
+ * @summary Create a journal voucher
+ */
+export const useJournalVoucherControllerCreateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof journalVoucherControllerCreateV1>>, TError,{data: CreateJournalVoucherDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof journalVoucherControllerCreateV1>>,
@@ -201,7 +213,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getJournalVoucherControllerCreateV1MutationOptions(options), queryClient);
     }
-    export const journalVoucherControllerSuggestTransactionNumberV1 = (
+    /**
+ * @summary Suggest a journal voucher transaction number
+ */
+export const journalVoucherControllerSuggestTransactionNumberV1 = (
     params?: JournalVoucherControllerSuggestTransactionNumberV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -270,6 +285,9 @@ export function useJournalVoucherControllerSuggestTransactionNumberV1<TData = Aw
  params?: JournalVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Suggest a journal voucher transaction number
+ */
 
 export function useJournalVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
  params?: JournalVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -288,6 +306,9 @@ export function useJournalVoucherControllerSuggestTransactionNumberV1<TData = Aw
 
 
 
+/**
+ * @summary Get journal voucher lookup options
+ */
 export const journalVoucherControllerFindLookupOptionsV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -356,6 +377,9 @@ export function useJournalVoucherControllerFindLookupOptionsV1<TData = Awaited<R
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerFindLookupOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get journal voucher lookup options
+ */
 
 export function useJournalVoucherControllerFindLookupOptionsV1<TData = Awaited<ReturnType<typeof journalVoucherControllerFindLookupOptionsV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerFindLookupOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -559,6 +583,9 @@ export function useJournalVoucherControllerFindCopyFromCandidatesV1<TData = Awai
 
 
 
+/**
+ * @summary Get a journal voucher by ID
+ */
 export const journalVoucherControllerFindOneV1 = (
     id: string,
     params?: JournalVoucherControllerFindOneV1Params,
@@ -634,6 +661,9 @@ export function useJournalVoucherControllerFindOneV1<TData = Awaited<ReturnType<
     params?: JournalVoucherControllerFindOneV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof journalVoucherControllerFindOneV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a journal voucher by ID
+ */
 
 export function useJournalVoucherControllerFindOneV1<TData = Awaited<ReturnType<typeof journalVoucherControllerFindOneV1>>, TError = unknown>(
  id: string,
@@ -653,6 +683,9 @@ export function useJournalVoucherControllerFindOneV1<TData = Awaited<ReturnType<
 
 
 
+/**
+ * @summary Update a journal voucher
+ */
 export const journalVoucherControllerUpdateV1 = (
     id: string,
     updateJournalVoucherDto: UpdateJournalVoucherDto,
@@ -701,7 +734,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type JournalVoucherControllerUpdateV1MutationBody = UpdateJournalVoucherDto
     export type JournalVoucherControllerUpdateV1MutationError = unknown
 
-    export const useJournalVoucherControllerUpdateV1 = <TError = unknown,
+    /**
+ * @summary Update a journal voucher
+ */
+export const useJournalVoucherControllerUpdateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof journalVoucherControllerUpdateV1>>, TError,{id: string;data: UpdateJournalVoucherDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof journalVoucherControllerUpdateV1>>,
@@ -711,7 +747,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getJournalVoucherControllerUpdateV1MutationOptions(options), queryClient);
     }
-    export const journalVoucherControllerUpdateStatusV1 = (
+    /**
+ * @summary Update a journal voucher status
+ */
+export const journalVoucherControllerUpdateStatusV1 = (
     id: string,
     updateJournalVoucherStatusDto: UpdateJournalVoucherStatusDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -759,7 +798,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type JournalVoucherControllerUpdateStatusV1MutationBody = UpdateJournalVoucherStatusDto
     export type JournalVoucherControllerUpdateStatusV1MutationError = unknown
 
-    export const useJournalVoucherControllerUpdateStatusV1 = <TError = unknown,
+    /**
+ * @summary Update a journal voucher status
+ */
+export const useJournalVoucherControllerUpdateStatusV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof journalVoucherControllerUpdateStatusV1>>, TError,{id: string;data: UpdateJournalVoucherStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof journalVoucherControllerUpdateStatusV1>>,

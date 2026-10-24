@@ -30,7 +30,6 @@ import type {
   CashAdvanceControllerFindCopyFromCandidatesV1Params,
   CashAdvanceControllerGetAuditTrailV1Params,
   CashAdvanceControllerRecordViewV1Params,
-  CashAdvanceControllerSuggestTransactionNumberV1Params,
   CashAdvanceCopyFromCandidatesResponseDto,
   CashAdvanceLiquidationTransitionDto,
   CashAdvanceListResponseDto,
@@ -38,7 +37,6 @@ import type {
   CreateCashAdvanceDto,
   CreateCashAdvanceLiquidationDto,
   LinkCashAdvanceDocumentDto,
-  TransactionNumberSuggestionResponseDto,
   UpdateCashAdvanceDto,
   UpdateCashAdvanceStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -758,99 +756,6 @@ export const useCashAdvanceControllerCreateV1 = <TError = unknown,
       return useMutation(getCashAdvanceControllerCreateV1MutationOptions(options), queryClient);
     }
     /**
- * @summary Suggest a cash advance transaction number
- */
-export const cashAdvanceControllerSuggestTransactionNumberV1 = (
-    params?: CashAdvanceControllerSuggestTransactionNumberV1Params,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<TransactionNumberSuggestionResponseDto>(
-      {url: `/api/v1/cash-disbursement/cash-advance/transaction-number`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getCashAdvanceControllerSuggestTransactionNumberV1QueryKey = (params?: CashAdvanceControllerSuggestTransactionNumberV1Params,) => {
-    return [
-    `/api/v1/cash-disbursement/cash-advance/transaction-number`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getCashAdvanceControllerSuggestTransactionNumberV1QueryOptions = <TData = Awaited<ReturnType<typeof cashAdvanceControllerSuggestTransactionNumberV1>>, TError = unknown>(params?: CashAdvanceControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashAdvanceControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getCashAdvanceControllerSuggestTransactionNumberV1QueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof cashAdvanceControllerSuggestTransactionNumberV1>>> = ({ signal }) => cashAdvanceControllerSuggestTransactionNumberV1(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof cashAdvanceControllerSuggestTransactionNumberV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type CashAdvanceControllerSuggestTransactionNumberV1QueryResult = NonNullable<Awaited<ReturnType<typeof cashAdvanceControllerSuggestTransactionNumberV1>>>
-export type CashAdvanceControllerSuggestTransactionNumberV1QueryError = unknown
-
-
-export function useCashAdvanceControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof cashAdvanceControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params: undefined |  CashAdvanceControllerSuggestTransactionNumberV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashAdvanceControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof cashAdvanceControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof cashAdvanceControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useCashAdvanceControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof cashAdvanceControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: CashAdvanceControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashAdvanceControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof cashAdvanceControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof cashAdvanceControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useCashAdvanceControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof cashAdvanceControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: CashAdvanceControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashAdvanceControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Suggest a cash advance transaction number
- */
-
-export function useCashAdvanceControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof cashAdvanceControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: CashAdvanceControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashAdvanceControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getCashAdvanceControllerSuggestTransactionNumberV1QueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
  * @summary Get available Employee Advances for voucher Copy From
  */
 export const cashAdvanceControllerFindCopyFromCandidatesV1 = (

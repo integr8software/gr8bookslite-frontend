@@ -235,7 +235,7 @@ export function PettyCashVoucherDetailEntryTable({
         amount: formatPettyCashVoucherAmount(totals.amount),
         netAmount: formatPettyCashVoucherAmount(totals.netAmount),
         vatAmount: formatPettyCashVoucherAmount(totals.vatAmount),
-        ewtAmount: formatPettyCashVoucherAmount(totals.ewtAmount),
+        atcAmount: formatPettyCashVoucherAmount(totals.atcAmount),
         disburseAmount: formatPettyCashVoucherAmount(totals.disburseAmount),
       }}
     />

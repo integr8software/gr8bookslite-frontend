@@ -53,6 +53,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary List users assigned to a company unit
+ */
 export const branchUsersControllerFindAllV1 = (
     unitId: number,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -121,6 +124,9 @@ export function useBranchUsersControllerFindAllV1<TData = Awaited<ReturnType<typ
  unitId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchUsersControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List users assigned to a company unit
+ */
 
 export function useBranchUsersControllerFindAllV1<TData = Awaited<ReturnType<typeof branchUsersControllerFindAllV1>>, TError = unknown>(
  unitId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchUsersControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -139,6 +145,9 @@ export function useBranchUsersControllerFindAllV1<TData = Awaited<ReturnType<typ
 
 
 
+/**
+ * @summary List assignable roles for a company unit
+ */
 export const branchUsersControllerFindAssignableRolesV1 = (
     unitId: number,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -207,6 +216,9 @@ export function useBranchUsersControllerFindAssignableRolesV1<TData = Awaited<Re
  unitId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchUsersControllerFindAssignableRolesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List assignable roles for a company unit
+ */
 
 export function useBranchUsersControllerFindAssignableRolesV1<TData = Awaited<ReturnType<typeof branchUsersControllerFindAssignableRolesV1>>, TError = unknown>(
  unitId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof branchUsersControllerFindAssignableRolesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -225,6 +237,9 @@ export function useBranchUsersControllerFindAssignableRolesV1<TData = Awaited<Re
 
 
 
+/**
+ * @summary Update a user role in a company unit
+ */
 export const branchUsersControllerUpdateRoleV1 = (
     unitId: number,
     userId: number,
@@ -274,7 +289,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type BranchUsersControllerUpdateRoleV1MutationBody = UpdateBranchUserRoleDto
     export type BranchUsersControllerUpdateRoleV1MutationError = unknown
 
-    export const useBranchUsersControllerUpdateRoleV1 = <TError = unknown,
+    /**
+ * @summary Update a user role in a company unit
+ */
+export const useBranchUsersControllerUpdateRoleV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof branchUsersControllerUpdateRoleV1>>, TError,{unitId: number;userId: number;data: UpdateBranchUserRoleDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof branchUsersControllerUpdateRoleV1>>,

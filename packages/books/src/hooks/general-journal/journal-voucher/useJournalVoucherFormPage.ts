@@ -422,7 +422,7 @@ export function useJournalVoucherFormPage() {
               maintenanceTypes.find((option) => option.name.toLowerCase() === (entry.disbursementType ?? "").toLowerCase());
             const taxDetails = entry.taxDetails;
             const rawVatType = entry.vatType || taxDetails?.vatType || taxDetails?.vatCode || "";
-            const rawAtc = entry.ewtCode || taxDetails?.ewtCode || "";
+            const rawAtc = entry.atcCode || taxDetails?.atcCode || "";
             const vatTax = taxAccountingContext.taxCodes.find((tax) =>
               [tax.sourceKey, tax.taxCode, tax.taxAlias].some((value) => value?.trim().toLowerCase() === rawVatType.trim().toLowerCase()),
             );
@@ -446,8 +446,8 @@ export function useJournalVoucherFormPage() {
               netOfVat: Number(taxDetails?.netAmount ?? grossAmount),
               vatAmount: Number(taxDetails?.vatAmount ?? 0),
               atc: atcTax ? getJournalVoucherTaxOptionValue(atcTax) : rawAtc,
-              atcPercent: Number(taxDetails?.ewtPercent ?? atcTax?.taxRate ?? 0),
-              atcAmount: Number(taxDetails?.ewtAmount ?? 0),
+              atcPercent: Number(taxDetails?.atcPercent ?? atcTax?.taxRate ?? 0),
+              atcAmount: Number(taxDetails?.atcAmount ?? 0),
               netPayableAmount: Number(taxDetails?.amount ?? grossAmount),
               responsibilityCenter: entry.responsibilityCenter ?? voucher.costCenter,
               referenceNo: entry.refId ?? "",

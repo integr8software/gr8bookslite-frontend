@@ -50,7 +50,7 @@ export function SalesInvoiceActionHeader({
             Back
           </Link>
           <ReportPreviewAction onPreview={onPreview} />
-          {mode === "view" && values.status === "Approved" ? (
+          {mode === "view" && values.status === "Posted" ? (
             <Link
               href={`${CollectionReceiptHref}/add?source=sales-invoice&sourceNo=${encodeURIComponent(values.transNo)}&sourceId=${encodeURIComponent(recordId ?? "")}`}
               className={moduleHeaderActionClassNames.secondary}

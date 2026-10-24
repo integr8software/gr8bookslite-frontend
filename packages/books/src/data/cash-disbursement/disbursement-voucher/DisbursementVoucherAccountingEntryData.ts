@@ -86,7 +86,7 @@ export function normalizeDisbursementLineEntryFields(entry: DisbursementLineEntr
   return {
     ...entry,
     disbursementType: entry.disbursementType ?? "",
-    ewtCode: entry.ewtCode ?? taxDetails.ewtCode ?? "",
+    atcCode: entry.atcCode ?? taxDetails.atcCode ?? "",
     partyCode: entry.partyCode ?? "",
     partyName: entry.partyName ?? "",
     refId: entry.refId ?? taxDetails.refId ?? "",
@@ -97,11 +97,11 @@ export function normalizeDisbursementLineEntryFields(entry: DisbursementLineEntr
 }
 
 export function syncDisbursementLineEntryTaxDetails(entry: DisbursementLineEntry): DisbursementLineEntry {
-  const amount = parseMoneyNumberInput(entry.taxDetails?.grossAmount) || parseMoneyNumberInput(entry.debit) || parseMoneyNumberInput(entry.credit);
+  const amount = parseMoneyNumberInput(entry.taxDetails?.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails?.grossAmount) || parseMoneyNumberInput(entry.debit) || parseMoneyNumberInput(entry.credit);
   const taxDetails = syncTaxDetailsAmount(
     {
       ...entry.taxDetails,
-      ewtCode: entry.ewtCode ?? entry.taxDetails.ewtCode,
+      atcCode: entry.atcCode ?? entry.taxDetails.atcCode,
       refId: entry.refId ?? entry.taxDetails.refId,
       responsibilityCenter: entry.responsibilityCenter ?? entry.taxDetails.responsibilityCenter,
       vatType: entry.vatType ?? entry.taxDetails.vatType,
@@ -112,7 +112,7 @@ export function syncDisbursementLineEntryTaxDetails(entry: DisbursementLineEntry
 
   return {
     ...entry,
-    ewtCode: taxDetails.ewtCode,
+    atcCode: taxDetails.atcCode,
     refId: taxDetails.refId,
     responsibilityCenter: taxDetails.responsibilityCenter,
     taxDetails,
@@ -295,11 +295,11 @@ export function createAutomaticAccountingEntries(
       });
     }
 
-    const ewtAmount = Number(expenseEntry.taxDetails.ewtAmount || 0);
-    if (hasNonZeroAccountingAmount(ewtAmount)) {
-      const ewtCode = expenseEntry.taxDetails.ewtCode ?? "";
+    const atcAmount = Number(expenseEntry.taxDetails.atcAmount || 0);
+    if (hasNonZeroAccountingAmount(atcAmount)) {
+      const atcCode = expenseEntry.taxDetails.atcCode ?? "";
       const withholdingTaxAccount =
-        findGeneratedAccountingAccount(options.withholdingTaxAccountsByCode, ewtCode) ?? options.withholdingTaxAccount;
+        findGeneratedAccountingAccount(options.withholdingTaxAccountsByCode, atcCode) ?? options.withholdingTaxAccount;
       const existingRowEwtEntry = entries.find((entry) => entry.id === `auto-ewt-${expenseEntry.id}`) ?? existingEwtEntry;
       const accountCode = withholdingTaxAccount?.accountCode || existingRowEwtEntry?.accountCode || "";
       const accountName = withholdingTaxAccount?.accountName || existingRowEwtEntry?.accountName || (accountCode ? "Expanded Withholding Tax" : "");
@@ -310,17 +310,17 @@ export function createAutomaticAccountingEntries(
         ...commonFields,
         accountCode,
         accountName,
-        ewtCode,
+        atcCode,
         atcId: expenseEntry.atcId,
-        debit: getSignedAccountingEntryAmounts(ewtAmount, "credit").debit,
-        credit: getSignedAccountingEntryAmounts(ewtAmount, "credit").credit,
+        debit: getSignedAccountingEntryAmounts(atcAmount, "credit").debit,
+        credit: getSignedAccountingEntryAmounts(atcAmount, "credit").credit,
         id: `auto-ewt-${expenseEntry.id}`,
         particulars: ewtText,
         remarks: ewtText,
         taxDetails: {
-          ...createTaxDetails(ewtAmount, "0%"),
+          ...createTaxDetails(atcAmount, "0%"),
           ...commonFields,
-          ewtCode,
+          atcCode,
         },
         taxRate: "0%",
         vatType: "EWT",
@@ -462,14 +462,14 @@ export function roundAccountingAmount(value: number) {
 
 export function getExpenseEntryColumnTotal(
   entries: DisbursementLineEntry[],
-  columnId: "amount" | "ewtAmount" | "netAmount" | "vatAmount" | "disburseAmount",
+  columnId: "amount" | "atcAmount" | "netAmount" | "vatAmount" | "disburseAmount",
 ) {
   return entries.reduce((sum, entry) => {
     switch (columnId) {
       case "amount":
         return sum + Number(entry.taxDetails.grossAmount || 0);
-      case "ewtAmount":
-        return sum + Number(entry.taxDetails.ewtAmount || 0);
+      case "atcAmount":
+        return sum + Number(entry.taxDetails.atcAmount || 0);
       case "netAmount":
         return sum + Number(entry.taxDetails.netAmount || 0);
       case "vatAmount":
@@ -502,12 +502,12 @@ export function getDisbursementEntryExportCell(
       return `${formatAmount(entry.taxDetails?.vatPercent ?? 0)}%`;
     case "vatAmount":
       return formatAmount(entry.taxDetails?.vatAmount ?? 0);
-    case "ewtCode":
-      return entry.ewtCode ?? entry.taxDetails?.ewtCode ?? "";
-    case "ewtPercent":
-      return `${formatAmount(entry.taxDetails?.ewtPercent ?? 0)}%`;
-    case "ewtAmount":
-      return formatAmount(entry.taxDetails?.ewtAmount ?? 0);
+    case "atcCode":
+      return entry.atcCode ?? entry.taxDetails?.atcCode ?? "";
+    case "atcPercent":
+      return `${formatAmount(entry.taxDetails?.atcPercent ?? 0)}%`;
+    case "atcAmount":
+      return formatAmount(entry.taxDetails?.atcAmount ?? 0);
     case "disburseAmount":
       return formatAmount(entry.taxDetails?.amount ?? 0);
     case "checkNo":
@@ -596,7 +596,7 @@ export function disbursementEntryHasData(entry: DisbursementLineEntry) {
     (entry.responsibilityCenter ?? "").trim() !== "" ||
     (entry.refId ?? "").trim() !== "" ||
     (entry.vatType ?? "").trim() !== "" ||
-    (entry.ewtCode ?? "").trim() !== "" ||
+    (entry.atcCode ?? "").trim() !== "" ||
     (entry.particulars ?? entry.remarks ?? "").trim() !== "" ||
     parseMoneyNumberInput(entry.debit) > 0 ||
     parseMoneyNumberInput(entry.credit) > 0 ||

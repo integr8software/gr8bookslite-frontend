@@ -12,6 +12,8 @@ import type {
   PettyCashVoucherResponsibilityCenterSource,
   PettyCashVoucherStatus,
 } from "@gr8books/books/types/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
+import { calculateAtcTreatmentAmounts } from "@gr8books/shared/data/tax/TaxData";
+import type { AtcTreatment } from "@gr8books/shared/types/tax/TaxTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { PartyInformationRecord } from "@gr8books/books/types/party-management/PartyManagementTypes";
 import { formatMoneyNumberDisplayValue, parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
@@ -44,10 +46,11 @@ export function createBlankPettyCashVoucherItem(particulars = ""): PettyCashVouc
     vatPercent: "",
     vatAmount: "",
     vatTypeId: "",
-    ewtCode: "",
-    ewtTaxId: "",
-    ewtPercent: "",
-    ewtAmount: "",
+    atcCode: "",
+    atcTreatment: "None",
+    atcTaxId: "",
+    atcPercent: "",
+    atcAmount: "",
     disburseAmount: "",
     type: "",
     vatType: "",
@@ -85,9 +88,9 @@ function hasPettyCashVoucherItemData(item: PettyCashVoucherItem, defaultParticul
     item.netAmount,
     item.vatPercent,
     item.vatAmount,
-    item.ewtCode,
-    item.ewtPercent,
-    item.ewtAmount,
+    item.atcCode,
+    item.atcPercent,
+    item.atcAmount,
     item.disburseAmount,
     item.type,
     item.vatType,
@@ -271,8 +274,8 @@ export function createPettyCashVoucherAccountingRows(
 
     const netAmount = parseMoneyNumberInput(item.netAmount) || grossAmount;
     const vatAmount = parseMoneyNumberInput(item.vatAmount);
-    const ewtAmount = parseMoneyNumberInput(item.ewtAmount);
-    const disburseAmount = parseMoneyNumberInput(item.disburseAmount) || Math.max(grossAmount - ewtAmount, 0);
+    const atcAmount = parseMoneyNumberInput(item.atcAmount);
+    const disburseAmount = parseMoneyNumberInput(item.disburseAmount) || Math.max(grossAmount - atcAmount, 0);
 
     const matchedOption = disbursementTypeOptions.find(
       (opt) =>
@@ -288,7 +291,7 @@ export function createPettyCashVoucherAccountingRows(
       matchedOption?.name ||
       typeName;
     const vatAccount = getTaxDefaultAccount(vatDefaultAccountOptions, item.vatType);
-    const ewtAccount = getTaxDefaultAccount(ewtDefaultAccountOptions, item.ewtCode);
+    const ewtAccount = getTaxDefaultAccount(ewtDefaultAccountOptions, item.atcCode);
 
     const commonSupplierCode = item.supplierCode || "";
     const commonSupplierName = item.supplierName || "";
@@ -324,13 +327,13 @@ export function createPettyCashVoucherAccountingRows(
     }
 
     // Credits
-    if (ewtAmount > 0) {
+    if (atcAmount > 0) {
       creditRows.push({
         id: `${item.id || index}-ewt`,
         accountCode: ewtAccount.accountCode,
         accountTitle: ewtAccount.accountTitle,
         debit: "0.00",
-        credit: ewtAmount.toFixed(2),
+        credit: atcAmount.toFixed(2),
         partyCode: commonSupplierCode,
         partyName: commonSupplierName,
         particulars: ewtParticulars,
@@ -425,7 +428,6 @@ export function getPettyCashVoucherSupplierAutoFill(
         value: partyRecord?.partyCodeNo ?? supplierOption?.value ?? supplierCode,
         vatType: partyRecord ? undefined : getOptionalString(supplierOption?.vatType),
         vatCode: partyRecord ? undefined : getOptionalString(supplierOption?.vatCode),
-        ewtCode: partyRecord ? undefined : getOptionalString(supplierOption?.ewtCode),
         atcCode: partyRecord?.atcCode ?? (partyRecord ? undefined : getOptionalString(supplierOption?.atcCode)),
         defaultPurchaseInputVatTaxSourceKey:
           partyRecord?.defaultPurchaseInputVatTaxSourceKey ?? getOptionalString(supplierOption?.defaultPurchaseInputVatTaxSourceKey),
@@ -440,16 +442,16 @@ export function getPettyCashVoucherSupplierAutoFill(
   // into a party that has no corresponding default configured.
   const vatType = resolvePartyDefaultVatType(taxDefaults, "", vatOptions, taxCodes);
   const defaultEwtCode = resolvePartyDefaultEwtCode(taxDefaults, "", ewtOptions, taxCodes);
-  const ewtCode = ewtOptions.find((option) => option.value === defaultEwtCode)?.value ?? "";
+  const atcCode = ewtOptions.find((option) => option.value === defaultEwtCode)?.value ?? "";
   const vatTypeId = taxCodes.find(
     (taxCode) =>
       taxCode.taxCode === vatType &&
       taxCode.taxType.toUpperCase() === "INPUT VAT" &&
       isPettyCashVoucherTaxTransactionType(taxCode.transactionType),
   )?.id ?? "";
-  const ewtTaxId = taxCodes.find(
+  const atcTaxId = taxCodes.find(
     (taxCode) =>
-      (taxCode.officialAtcCode || taxCode.taxCode) === ewtCode &&
+      (taxCode.officialAtcCode || taxCode.taxCode) === atcCode &&
       isPettyCashVoucherWithholdingTaxType(taxCode.taxType) &&
       isPettyCashVoucherTaxTransactionType(taxCode.transactionType),
   )?.id ?? "";
@@ -464,11 +466,11 @@ export function getPettyCashVoucherSupplierAutoFill(
     supplierName,
     vatType,
     vatTypeId,
-    ewtCode,
-    ewtTaxId,
+    atcCode,
+    atcTaxId,
     responsibilityCenterCode: supplier ? rc.responsibilityCenterCode || currentItem?.responsibilityCenterCode || "" : "",
     responsibilityCenterName: supplier ? rc.responsibilityCenter || currentItem?.responsibilityCenterName || "" : "",
-    ...calculatePettyCashVoucherItemTaxFields(currentAmount, vatType, ewtCode, taxCodes),
+    ...calculatePettyCashVoucherItemTaxFields(currentAmount, vatType, atcCode, taxCodes, currentItem?.atcTreatment),
   };
 }
 
@@ -512,35 +514,38 @@ export function calculatePettyCashVoucherTotals(items: PettyCashVoucherItem[]) {
       amount: totals.amount + parseMoneyNumberInput(item.amount),
       netAmount: totals.netAmount + parseMoneyNumberInput(item.netAmount),
       vatAmount: totals.vatAmount + parseMoneyNumberInput(item.vatAmount),
-      ewtAmount: totals.ewtAmount + parseMoneyNumberInput(item.ewtAmount),
+      atcAmount: totals.atcAmount + parseMoneyNumberInput(item.atcAmount),
       disburseAmount: totals.disburseAmount + parseMoneyNumberInput(item.disburseAmount),
       grossAmount: totals.grossAmount + parseMoneyNumberInput(item.grossAmount),
     }),
-    { amount: 0, netAmount: 0, vatAmount: 0, ewtAmount: 0, disburseAmount: 0, grossAmount: 0 },
+    { amount: 0, netAmount: 0, vatAmount: 0, atcAmount: 0, disburseAmount: 0, grossAmount: 0 },
   );
 }
 
 export function calculatePettyCashVoucherItemTaxFields(
   amountValue: string | number,
   vatType = "",
-  ewtCode = "",
+  atcCode = "",
   taxCodes: AlphanumericTaxCode[] = [],
-): Pick<PettyCashVoucherItem, "netAmount" | "vatPercent" | "vatAmount" | "ewtPercent" | "ewtAmount" | "disburseAmount" | "grossAmount"> {
+  atcTreatment: AtcTreatment = "None",
+): Pick<PettyCashVoucherItem, "netAmount" | "vatPercent" | "vatAmount" | "atcPercent" | "atcAmount" | "disburseAmount" | "grossAmount"> {
   const amount = roundPettyCashTaxAmount(parseMoneyNumberInput(amountValue));
   const vatPercent = getPettyCashVoucherVatPercent(vatType, taxCodes);
-  const ewtPercent = getEwtPercentFromCode(ewtCode, taxCodes);
-  const taxBaseAmount = vatPercent === 12 ? amount / 1.12 : amount;
-  const vatAmount = roundPettyCashTaxAmount(vatPercent === 12 ? taxBaseAmount * 0.12 : (amount * vatPercent) / 100);
-  const ewtAmount = roundPettyCashTaxAmount((taxBaseAmount * ewtPercent) / 100);
+  const atcPercent = getEwtPercentFromCode(atcCode, taxCodes);
+  const { grossAmount, atcAmount, payableAmount } = calculateAtcTreatmentAmounts(
+    amount, atcPercent, vatPercent === 12 ? vatPercent : 0, atcTreatment,
+  );
+  const taxBaseAmount = vatPercent === 12 ? grossAmount / 1.12 : grossAmount;
+  const vatAmount = roundPettyCashTaxAmount(vatPercent === 12 ? taxBaseAmount * 0.12 : (grossAmount * vatPercent) / 100);
 
   return {
-    netAmount: formatPettyCashVoucherAmount(Math.max(amount - vatAmount, 0)),
+    netAmount: formatPettyCashVoucherAmount(Math.max(grossAmount - vatAmount, 0)),
     vatPercent: vatPercent ? `${formatPettyCashVoucherAmount(vatPercent)}%` : "",
     vatAmount: formatPettyCashVoucherAmount(vatAmount),
-    ewtPercent: ewtPercent ? `${formatPettyCashVoucherAmount(ewtPercent)}%` : "",
-    ewtAmount: formatPettyCashVoucherAmount(ewtAmount),
-    disburseAmount: formatPettyCashVoucherAmount(Math.max(amount - ewtAmount, 0)),
-    grossAmount: formatPettyCashVoucherAmount(amount),
+    atcPercent: atcPercent ? `${formatPettyCashVoucherAmount(atcPercent)}%` : "",
+    atcAmount: formatPettyCashVoucherAmount(atcAmount),
+    disburseAmount: formatPettyCashVoucherAmount(payableAmount),
+    grossAmount: formatPettyCashVoucherAmount(grossAmount),
   };
 }
 
@@ -579,7 +584,7 @@ export function createPettyCashVoucherRecord(
     exchangeRate: values.exchangeRate,
     grossAmount: calculatePettyCashVoucherTotals(values.items).grossAmount,
     vatAmount: calculatePettyCashVoucherTotals(values.items).vatAmount,
-    ewtAmount: calculatePettyCashVoucherTotals(values.items).ewtAmount,
+    atcAmount: calculatePettyCashVoucherTotals(values.items).atcAmount,
     cashReleased: calculatePettyCashVoucherTotals(values.items).disburseAmount,
     amount: calculatePettyCashVoucherTotals(values.items).disburseAmount,
     disburseAmount: calculatePettyCashVoucherTotals(values.items).disburseAmount,
@@ -662,7 +667,7 @@ function normalizePettyCashVoucherItem(
     ...item,
     particulars: getPettyCashVoucherParticularsWithRemarksFallback(item.particulars, remarks),
     amount,
-    ...calculatePettyCashVoucherItemTaxFields(amount, item.vatType ?? "", item.ewtCode ?? "", taxCodes),
+    ...calculatePettyCashVoucherItemTaxFields(amount, item.vatType ?? "", item.atcCode ?? "", taxCodes, item.atcTreatment),
   };
 }
 

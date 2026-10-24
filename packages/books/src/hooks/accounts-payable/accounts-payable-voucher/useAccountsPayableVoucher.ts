@@ -8,7 +8,6 @@ import {
   createAccountsPayableVoucher,
   fetchAccountsPayableVoucher,
   fetchAccountsPayableVoucherExpenseTypeOptions,
-  fetchAccountsPayableVoucherNumberSuggestion,
   fetchAccountsPayableVoucherPartyOptions,
   fetchAccountsPayableVoucherPayableAccountOptions,
   fetchAccountsPayableVoucherPostingAccountOptions,
@@ -172,18 +171,6 @@ export function useAccountsPayableVoucherRecord(recordId?: string) {
         branchUnitId: activeBranchId,
       }),
     queryKey: AccountsPayableVoucherQueryKeys.detail(activeCompanyId, activeBranchId, recordId ?? "missing"),
-    retry: false,
-  });
-}
-
-export function useAccountsPayableVoucherNumberSuggestion(enabled = true) {
-  const activeBranchId = useAppStore((state) => state.activeBranchId);
-  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-
-  return useQuery({
-    enabled: enabled && activeCompanyId !== null && activeBranchId !== null,
-    queryFn: () => fetchAccountsPayableVoucherNumberSuggestion(activeBranchId),
-    queryKey: AccountsPayableVoucherQueryKeys.numberSuggestion(activeCompanyId, activeBranchId),
     retry: false,
   });
 }

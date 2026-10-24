@@ -1,8 +1,8 @@
+import { fetchTransactionNumberPreview } from "@gr8books/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import {
   provisionalReceiptControllerCreateV1,
   provisionalReceiptControllerFindAllV1,
   provisionalReceiptControllerFindOneV1,
-  provisionalReceiptControllerSuggestTransactionNumberV1,
   provisionalReceiptControllerUpdateStatusV1,
   provisionalReceiptControllerUpdateV1,
 } from "@gr8books/shared/generated/api/provisional-receipt/provisional-receipt";
@@ -31,7 +31,7 @@ import type {
 } from "@gr8books/books/types/cash-receipt/provisional-receipt/ProvisionalReceiptTypes";
 
 export type ProvisionalReceiptListData = Awaited<ReturnType<typeof provisionalReceiptControllerFindAllV1>>;
-export type ProvisionalReceiptNumberSuggestion = Awaited<ReturnType<typeof provisionalReceiptControllerSuggestTransactionNumberV1>>;
+export type ProvisionalReceiptNumberSuggestion = { transactionNo: string };
 
 type ProvisionalReceiptListQuery = {
   amountFrom?: number | null;
@@ -91,7 +91,7 @@ export async function fetchProvisionalReceipt(
 }
 
 export async function fetchProvisionalReceiptNumberSuggestion(branchUnitId?: number | null): Promise<ProvisionalReceiptNumberSuggestion> {
-  return provisionalReceiptControllerSuggestTransactionNumberV1(cleanQueryParams({ branchUnitId }));
+  return { transactionNo: await fetchTransactionNumberPreview("PVR", branchUnitId) };
 }
 
 export async function createProvisionalReceipt(
@@ -132,6 +132,8 @@ export function mapApiProvisionalReceipt(receipt: ProvisionalReceiptResponseDto)
 
   return {
     amount: receipt.grossAmount,
+    createdBy: receipt.createdBy ?? null,
+    createdAt: receipt.createdAt,
     collectionType: firstEntry?.collectionType ?? "",
     customerName: receipt.customerName,
     formValues,
@@ -140,7 +142,10 @@ export function mapApiProvisionalReceipt(receipt: ProvisionalReceiptResponseDto)
     receiptDate: receipt.documentDate,
     receiptNo: receipt.receiptNo ?? receipt.transactionNo,
     referenceNo: receipt.referenceNo ?? "",
+    remarks: receipt.remarks ?? "",
     status: mapStatusFromApi(receipt.status),
+    updatedBy: receipt.updatedBy ?? null,
+    updatedAt: receipt.updatedAt,
   };
 }
 
@@ -157,9 +162,10 @@ function createFormValuesFromApi(receipt: ProvisionalReceiptResponseDto): Provis
     fromAccountNo: receipt.fromAccountNo ?? "",
     toBank: receipt.toBank ?? "",
     toAccountNo: receipt.toAccountNo ?? "",
-    bankName: "",
-    checkNo: "",
-    checkDate: "",
+    bankName: receipt.bankName ?? "",
+    checkNo: receipt.isMultiCheckNumber ? "" : receipt.details[0]?.checkNo ?? "",
+    checkDate: receipt.isMultiCheckNumber ? "" : receipt.details[0]?.checkDate ?? "",
+    isMultiCheckNumber: receipt.isMultiCheckNumber ?? false,
     receiptDate: receipt.documentDate,
     receiptNo: receipt.receiptNo ?? receipt.transactionNo,
     referenceNo: receipt.referenceNo ?? "",
@@ -177,9 +183,9 @@ function createLineEntriesFromApi(receipt: ProvisionalReceiptResponseDto): Provi
     return {
       accountCode: accountEntry?.accountCode ?? "",
       accountTitle: accountEntry?.accountTitle ?? "",
-      bankName: "",
-      checkDate: "",
-      checkNo: "",
+      bankName: receipt.bankName ?? "",
+      checkDate: detail.checkDate ?? "",
+      checkNo: detail.checkNo ?? "",
       collectionType: detail.description,
       credit: credit.toFixed(2),
       customerName: detail.partyName ?? receipt.customerName,
@@ -228,6 +234,8 @@ function toApiProvisionalReceiptPayload(values: ProvisionalReceiptFormValues, br
         ewtAmount,
         grossAmount: grossReceipt,
         lineNumber: index + 1,
+        checkNo: cleanOptional(line.checkNo),
+        checkDate: cleanOptional(line.checkDate),
         netAmount: calculateProvisionalReceiptNetOfVat(line),
         particulars: cleanOptional(line.particulars) ?? cleanOptional(line.collectionType),
         partyCode: cleanOptional(line.partyCode),
@@ -249,6 +257,7 @@ function toApiProvisionalReceiptPayload(values: ProvisionalReceiptFormValues, br
     journalEntries: createProvisionalReceiptJournalEntries(syncedValues, currencyCode, exchangeRate, referenceNo),
     netAmount: Math.max(totals.grossReceipt - totals.vat, 0),
     paymentId: cleanOptional(syncedValues.paymentId),
+    isMultiCheckNumber: Boolean(syncedValues.isMultiCheckNumber),
     fromBank: cleanOptional(syncedValues.fromBank),
     toBank: cleanOptional(syncedValues.toBank),
     toAccountNo: cleanOptional(syncedValues.toAccountNo),
@@ -300,6 +309,7 @@ function createFormValuesFromRecord(record: ProvisionalReceiptRecord): Provision
     bankName: record.formValues?.bankName ?? record.formValues?.lineEntries[0]?.bankName ?? "",
     checkNo: record.formValues?.checkNo ?? record.formValues?.lineEntries[0]?.checkNo ?? "",
     checkDate: record.formValues?.checkDate ?? record.formValues?.lineEntries[0]?.checkDate ?? "",
+    isMultiCheckNumber: record.formValues?.isMultiCheckNumber ?? false,
     receiptDate: record.receiptDate,
     receiptNo: record.receiptNo,
     referenceNo: record.referenceNo,

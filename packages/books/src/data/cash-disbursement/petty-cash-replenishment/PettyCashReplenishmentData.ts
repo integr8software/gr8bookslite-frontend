@@ -74,9 +74,10 @@ export function createBlankPettyCashReplenishmentEntry(particulars = ""): PettyC
     vatType: "",
     vatPercent: "",
     vatAmount: "",
-    ewtCode: "",
-    ewtPercent: "",
-    ewtAmount: "",
+    atcCode: "",
+    atcTreatment: "None",
+    atcPercent: "",
+    atcAmount: "",
     disburseAmount: "",
     responsibilityCenter: "",
     responsibilityCenterCode: "",
@@ -166,10 +167,10 @@ export function calculatePettyCashReplenishmentTotals(entries: PettyCashReplenis
       totalAmount: totals.totalAmount + parseMoneyNumberInput(entry.amount),
       netAmount: totals.netAmount + parseMoneyNumberInput(entry.netAmount),
       vatAmount: totals.vatAmount + parseMoneyNumberInput(entry.vatAmount),
-      ewtAmount: totals.ewtAmount + parseMoneyNumberInput(entry.ewtAmount),
+      atcAmount: totals.atcAmount + parseMoneyNumberInput(entry.atcAmount),
       disburseAmount: totals.disburseAmount + parseMoneyNumberInput(entry.disburseAmount),
     }),
-    { totalAmount: 0, netAmount: 0, vatAmount: 0, ewtAmount: 0, disburseAmount: 0 },
+    { totalAmount: 0, netAmount: 0, vatAmount: 0, atcAmount: 0, disburseAmount: 0 },
   );
 }
 
@@ -198,13 +199,14 @@ export function applyPettyCashVoucherToReplenishmentForm(
         amount: item.grossAmount || item.amount,
         netAmount: item.netAmount,
         vatAmount: item.vatAmount,
-        ewtAmount: item.ewtAmount,
+        atcAmount: item.atcAmount,
         disburseAmount: item.disburseAmount,
         date: item.date || source.documentDate,
         disbursementType: item.disbursementType || item.disbursementType || item.type || "",
         disbursementTypeId: item.disbursementTypeId || "",
-        ewtCode: item.ewtCode,
-        ewtId: item.ewtTaxId ? Number(item.ewtTaxId) : undefined,
+        atcCode: item.atcCode,
+        atcTreatment: item.atcTreatment ?? "None",
+        atcId: item.atcTaxId ? Number(item.atcTaxId) : undefined,
         particulars: item.particulars || item.remarks || source.remarks,
         responsibilityCenterCode: item.responsibilityCenterCode || "",
         responsibilityCenterName: item.responsibilityCenterName || "",
@@ -222,7 +224,10 @@ export function applyPettyCashVoucherToReplenishmentForm(
       amount: totalAmount,
       netAmount: formatPettyCashReplenishmentAmount(totals.netAmount),
       vatAmount: formatPettyCashReplenishmentAmount(totals.vatAmount),
-      ewtAmount: formatPettyCashReplenishmentAmount(totals.ewtAmount),
+      atcAmount: formatPettyCashReplenishmentAmount(totals.atcAmount),
+      atcTreatment: voucherDetails?.every((detail) => detail.atcTreatment === voucherDetails[0].atcTreatment)
+        ? voucherDetails[0].atcTreatment
+        : undefined,
       disburseAmount: formatPettyCashReplenishmentAmount(totals.disburseAmount),
       employeeCode: source.partyCode || "",
       custodianPartyId: source.partyId || "",
@@ -333,10 +338,10 @@ export function getPettyCashReplenishmentReportEntries(
           amount: String(detail.amount ?? 0),
           netAmount: String(detail.netAmount ?? detail.amount ?? 0),
           vatAmount: String(detail.vatAmount ?? 0),
-          ewtAmount: String(detail.ewtAmount ?? 0),
+          atcAmount: String(detail.atcAmount ?? 0),
           disburseAmount: String(
             detail.disburseAmount ??
-              Math.max(parseMoneyNumberInput(String(detail.amount ?? 0)) - parseMoneyNumberInput(String(detail.ewtAmount ?? 0)), 0),
+              Math.max(parseMoneyNumberInput(String(detail.amount ?? 0)) - parseMoneyNumberInput(String(detail.atcAmount ?? 0)), 0),
           ),
         }))
       : [entry],
@@ -372,23 +377,23 @@ export function formatPettyCashReplenishmentAmount(value: number) {
 export function calculatePettyCashReplenishmentEntryTaxFields(
   amountValue: string | number,
   vatType = "",
-  ewtCode = "",
+  atcCode = "",
   taxCodes: AlphanumericTaxCode[] = [],
-): Pick<PettyCashReplenishmentEntry, "netAmount" | "vatPercent" | "vatAmount" | "ewtPercent" | "ewtAmount" | "disburseAmount"> {
+): Pick<PettyCashReplenishmentEntry, "netAmount" | "vatPercent" | "vatAmount" | "atcPercent" | "atcAmount" | "disburseAmount"> {
   const amount = roundCurrency(parseMoneyNumberInput(amountValue));
   const vatPercent = getPettyCashReplenishmentVatPercent(vatType, taxCodes);
-  const ewtPercent = getEwtPercentFromCode(ewtCode, taxCodes);
+  const atcPercent = getEwtPercentFromCode(atcCode, taxCodes);
   const taxBaseAmount = vatPercent === 12 ? amount / 1.12 : amount;
   const vatAmount = roundCurrency(vatPercent === 12 ? taxBaseAmount * 0.12 : (amount * vatPercent) / 100);
-  const ewtAmount = roundCurrency((taxBaseAmount * ewtPercent) / 100);
+  const atcAmount = roundCurrency((taxBaseAmount * atcPercent) / 100);
 
   return {
     netAmount: formatPettyCashReplenishmentAmount(Math.max(amount - vatAmount, 0)),
     vatPercent: vatPercent ? `${formatPettyCashReplenishmentAmount(vatPercent)}%` : "",
     vatAmount: formatPettyCashReplenishmentAmount(vatAmount),
-    ewtPercent: ewtPercent ? `${formatPettyCashReplenishmentAmount(ewtPercent)}%` : "",
-    ewtAmount: formatPettyCashReplenishmentAmount(ewtAmount),
-    disburseAmount: formatPettyCashReplenishmentAmount(Math.max(amount - ewtAmount, 0)),
+    atcPercent: atcPercent ? `${formatPettyCashReplenishmentAmount(atcPercent)}%` : "",
+    atcAmount: formatPettyCashReplenishmentAmount(atcAmount),
+    disburseAmount: formatPettyCashReplenishmentAmount(Math.max(amount - atcAmount, 0)),
   };
 }
 
@@ -401,7 +406,7 @@ function getPettyCashReplenishmentSourceTotals(record: PettyCashVoucherRecord) {
       netAmount: record.grossAmount - record.vatAmount,
       totalAmount: record.grossAmount,
       vatAmount: record.vatAmount,
-      ewtAmount: record.ewtAmount,
+      atcAmount: record.atcAmount,
       disburseAmount: record.cashReleased,
     };
   }
@@ -412,7 +417,7 @@ function getPettyCashReplenishmentSourceTotals(record: PettyCashVoucherRecord) {
     netAmount: totals.netAmount,
     totalAmount: totals.grossAmount,
     vatAmount: totals.vatAmount,
-    ewtAmount: totals.ewtAmount,
+    atcAmount: totals.atcAmount,
     disburseAmount: totals.disburseAmount,
   };
 }
@@ -445,11 +450,11 @@ function normalizePettyCashReplenishmentEntry(
     responsibilityCenterCode: entry.responsibilityCenterCode ?? "",
     responsibilityCenterName: entry.responsibilityCenterName ?? rc,
     vatType: entry.vatType ?? "",
-    ewtCode: entry.ewtCode ?? "",
+    atcCode: entry.atcCode ?? "",
     ...calculatePettyCashReplenishmentEntryTaxFields(
       amount,
       entry.vatType ?? "",
-      entry.ewtCode ?? "",
+      entry.atcCode ?? "",
       taxCodes,
     ),
   };
@@ -491,9 +496,9 @@ export function createPettyCashReplenishmentAccountingRows(
 
         const netAmount = parseMoneyNumberInput(String(detail.netAmount ?? grossAmount)) || grossAmount;
         const vatAmount = parseMoneyNumberInput(String(detail.vatAmount ?? 0));
-        const ewtAmount = parseMoneyNumberInput(String(detail.ewtAmount ?? 0));
+        const atcAmount = parseMoneyNumberInput(String(detail.atcAmount ?? 0));
         const disburseAmount =
-          parseMoneyNumberInput(String(detail.disburseAmount ?? 0)) || Math.max(grossAmount - ewtAmount, 0);
+          parseMoneyNumberInput(String(detail.disburseAmount ?? 0)) || Math.max(grossAmount - atcAmount, 0);
 
         const typeName = detail.disbursementType || "";
         const matchedOption = disbursementTypeOptions.find(
@@ -507,7 +512,7 @@ export function createPettyCashReplenishmentAccountingRows(
           matchedOption?.accountTitle || matchedOption?.name || typeName || "Expense",
         );
         const vatAccount = getTaxDefaultAccount(vatDefaultAccountOptions, String(detail.vatType ?? ""));
-        const ewtAccount = getTaxDefaultAccount(ewtDefaultAccountOptions, String(detail.ewtCode ?? ""));
+        const ewtAccount = getTaxDefaultAccount(ewtDefaultAccountOptions, String(detail.atcCode ?? ""));
 
         const detailDate = detail.date || voucherDate;
         const detailSupplier = detail.supplierName || entry.supplierName || "";
@@ -551,7 +556,7 @@ export function createPettyCashReplenishmentAccountingRows(
         }
 
         // 3. EWT Credit
-        if (ewtAmount > 0) {
+        if (atcAmount > 0) {
           ewtRows.push({
             id: `${entry.id || index}-${dIndex}-ewt`,
             pettyCashNo: voucherNo,
@@ -562,7 +567,7 @@ export function createPettyCashReplenishmentAccountingRows(
             accountCode: ewtAccount.accountCode,
             accountTitle: ewtAccount.accountTitle || "Withholding Tax Payable",
             debit: "0.00",
-            credit: ewtAmount.toFixed(2),
+            credit: atcAmount.toFixed(2),
             responsibilityCenterCode: respCode,
             responsibilityCenter: respName,
           });
@@ -594,8 +599,8 @@ export function createPettyCashReplenishmentAccountingRows(
 
     const netAmount = parseMoneyNumberInput(entry.netAmount) || grossAmount;
     const vatAmount = parseMoneyNumberInput(entry.vatAmount);
-    const ewtAmount = parseMoneyNumberInput(entry.ewtAmount);
-    const disburseAmount = parseMoneyNumberInput(entry.disburseAmount) || Math.max(grossAmount - ewtAmount, 0);
+    const atcAmount = parseMoneyNumberInput(entry.atcAmount);
+    const disburseAmount = parseMoneyNumberInput(entry.disburseAmount) || Math.max(grossAmount - atcAmount, 0);
 
     const typeName = entry.disbursementType || "";
     const matchedOption = disbursementTypeOptions.find(
@@ -609,7 +614,7 @@ export function createPettyCashReplenishmentAccountingRows(
       matchedOption?.accountTitle || matchedOption?.name || typeName || "Expense",
     );
     const vatAccount = getTaxDefaultAccount(vatDefaultAccountOptions, entry.vatType || "");
-    const ewtAccount = getTaxDefaultAccount(ewtDefaultAccountOptions, entry.ewtCode || "");
+    const ewtAccount = getTaxDefaultAccount(ewtDefaultAccountOptions, entry.atcCode || "");
 
     const supplierName = entry.supplierName || "";
     const supplierCode = entry.supplierCode || "";
@@ -652,7 +657,7 @@ export function createPettyCashReplenishmentAccountingRows(
     }
 
     // 3. EWT Credit
-    if (ewtAmount > 0) {
+    if (atcAmount > 0) {
       ewtRows.push({
         id: `${entry.id || index}-ewt`,
         pettyCashNo: voucherNo,
@@ -663,7 +668,7 @@ export function createPettyCashReplenishmentAccountingRows(
         accountCode: ewtAccount.accountCode,
         accountTitle: ewtAccount.accountTitle || "Withholding Tax Payable",
         debit: "0.00",
-        credit: ewtAmount.toFixed(2),
+        credit: atcAmount.toFixed(2),
         responsibilityCenterCode: respCode,
         responsibilityCenter: respName,
       });

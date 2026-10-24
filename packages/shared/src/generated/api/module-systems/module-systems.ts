@@ -53,6 +53,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary List module systems
+ */
 export const moduleSystemsControllerListSystemsV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -121,6 +124,9 @@ export function useModuleSystemsControllerListSystemsV1<TData = Awaited<ReturnTy
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerListSystemsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List module systems
+ */
 
 export function useModuleSystemsControllerListSystemsV1<TData = Awaited<ReturnType<typeof moduleSystemsControllerListSystemsV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerListSystemsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -139,6 +145,9 @@ export function useModuleSystemsControllerListSystemsV1<TData = Awaited<ReturnTy
 
 
 
+/**
+ * @summary Create a module system
+ */
 export const moduleSystemsControllerCreateSystemV1 = (
     upsertModuleSystemDto: UpsertModuleSystemDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -186,7 +195,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ModuleSystemsControllerCreateSystemV1MutationBody = UpsertModuleSystemDto
     export type ModuleSystemsControllerCreateSystemV1MutationError = unknown
 
-    export const useModuleSystemsControllerCreateSystemV1 = <TError = unknown,
+    /**
+ * @summary Create a module system
+ */
+export const useModuleSystemsControllerCreateSystemV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moduleSystemsControllerCreateSystemV1>>, TError,{data: UpsertModuleSystemDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof moduleSystemsControllerCreateSystemV1>>,
@@ -196,7 +208,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getModuleSystemsControllerCreateSystemV1MutationOptions(options), queryClient);
     }
-    export const moduleSystemsControllerListAvailableModulesV1 = (
+    /**
+ * @summary List available modules for module systems
+ */
+export const moduleSystemsControllerListAvailableModulesV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -264,6 +279,9 @@ export function useModuleSystemsControllerListAvailableModulesV1<TData = Awaited
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List available modules for module systems
+ */
 
 export function useModuleSystemsControllerListAvailableModulesV1<TData = Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerListAvailableModulesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -282,6 +300,9 @@ export function useModuleSystemsControllerListAvailableModulesV1<TData = Awaited
 
 
 
+/**
+ * @summary Get a module system by ID
+ */
 export const moduleSystemsControllerGetSystemV1 = (
     systemId: number,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -350,6 +371,9 @@ export function useModuleSystemsControllerGetSystemV1<TData = Awaited<ReturnType
  systemId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerGetSystemV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a module system by ID
+ */
 
 export function useModuleSystemsControllerGetSystemV1<TData = Awaited<ReturnType<typeof moduleSystemsControllerGetSystemV1>>, TError = unknown>(
  systemId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerGetSystemV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -368,6 +392,9 @@ export function useModuleSystemsControllerGetSystemV1<TData = Awaited<ReturnType
 
 
 
+/**
+ * @summary Update a module system
+ */
 export const moduleSystemsControllerUpdateSystemV1 = (
     systemId: number,
     upsertModuleSystemDto: UpsertModuleSystemDto,
@@ -416,7 +443,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ModuleSystemsControllerUpdateSystemV1MutationBody = UpsertModuleSystemDto
     export type ModuleSystemsControllerUpdateSystemV1MutationError = unknown
 
-    export const useModuleSystemsControllerUpdateSystemV1 = <TError = unknown,
+    /**
+ * @summary Update a module system
+ */
+export const useModuleSystemsControllerUpdateSystemV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moduleSystemsControllerUpdateSystemV1>>, TError,{systemId: number;data: UpsertModuleSystemDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof moduleSystemsControllerUpdateSystemV1>>,
@@ -426,7 +456,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getModuleSystemsControllerUpdateSystemV1MutationOptions(options), queryClient);
     }
-    export const moduleSystemsControllerUpdateStatusV1 = (
+    /**
+ * @summary Update a module system status
+ */
+export const moduleSystemsControllerUpdateStatusV1 = (
     systemId: number,
     updateModuleSystemStatusDto: UpdateModuleSystemStatusDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -474,7 +507,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ModuleSystemsControllerUpdateStatusV1MutationBody = UpdateModuleSystemStatusDto
     export type ModuleSystemsControllerUpdateStatusV1MutationError = unknown
 
-    export const useModuleSystemsControllerUpdateStatusV1 = <TError = unknown,
+    /**
+ * @summary Update a module system status
+ */
+export const useModuleSystemsControllerUpdateStatusV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moduleSystemsControllerUpdateStatusV1>>, TError,{systemId: number;data: UpdateModuleSystemStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof moduleSystemsControllerUpdateStatusV1>>,
@@ -484,7 +520,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getModuleSystemsControllerUpdateStatusV1MutationOptions(options), queryClient);
     }
-    export const moduleSystemsControllerSaveModulesV1 = (
+    /**
+ * @summary Save modules assigned to a module system
+ */
+export const moduleSystemsControllerSaveModulesV1 = (
     systemId: number,
     saveModuleSystemModulesDto: SaveModuleSystemModulesDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -532,7 +571,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ModuleSystemsControllerSaveModulesV1MutationBody = SaveModuleSystemModulesDto
     export type ModuleSystemsControllerSaveModulesV1MutationError = unknown
 
-    export const useModuleSystemsControllerSaveModulesV1 = <TError = unknown,
+    /**
+ * @summary Save modules assigned to a module system
+ */
+export const useModuleSystemsControllerSaveModulesV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moduleSystemsControllerSaveModulesV1>>, TError,{systemId: number;data: SaveModuleSystemModulesDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof moduleSystemsControllerSaveModulesV1>>,
@@ -542,7 +584,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getModuleSystemsControllerSaveModulesV1MutationOptions(options), queryClient);
     }
-    export const moduleSystemsControllerGetSidebarV1 = (
+    /**
+ * @summary Get sidebar tree for a module system
+ */
+export const moduleSystemsControllerGetSidebarV1 = (
     systemId: number,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -610,6 +655,9 @@ export function useModuleSystemsControllerGetSidebarV1<TData = Awaited<ReturnTyp
  systemId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerGetSidebarV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get sidebar tree for a module system
+ */
 
 export function useModuleSystemsControllerGetSidebarV1<TData = Awaited<ReturnType<typeof moduleSystemsControllerGetSidebarV1>>, TError = unknown>(
  systemId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof moduleSystemsControllerGetSidebarV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -628,6 +676,9 @@ export function useModuleSystemsControllerGetSidebarV1<TData = Awaited<ReturnTyp
 
 
 
+/**
+ * @summary Save sidebar tree for a module system
+ */
 export const moduleSystemsControllerSaveSidebarV1 = (
     systemId: number,
     saveModuleSystemSidebarDto: SaveModuleSystemSidebarDto,
@@ -676,7 +727,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ModuleSystemsControllerSaveSidebarV1MutationBody = SaveModuleSystemSidebarDto
     export type ModuleSystemsControllerSaveSidebarV1MutationError = unknown
 
-    export const useModuleSystemsControllerSaveSidebarV1 = <TError = unknown,
+    /**
+ * @summary Save sidebar tree for a module system
+ */
+export const useModuleSystemsControllerSaveSidebarV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moduleSystemsControllerSaveSidebarV1>>, TError,{systemId: number;data: SaveModuleSystemSidebarDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof moduleSystemsControllerSaveSidebarV1>>,

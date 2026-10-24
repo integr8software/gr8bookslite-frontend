@@ -174,7 +174,7 @@ export function RequestForPaymentDetailEntryTable({
       onUpdateColumnWidth={handleUpdateColumnWidth}
       summaryRowHeader="Totals"
       summaryCells={{
-        amount: formatCurrency(page.totals.totalAmount),
+        totalAmount: formatCurrency(page.totals.totalAmount),
       }}
     />
   );

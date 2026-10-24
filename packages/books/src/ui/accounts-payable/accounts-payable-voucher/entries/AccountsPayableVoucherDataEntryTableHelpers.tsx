@@ -67,9 +67,9 @@ export function applyExpenseLinePartyTaxDefaults(
     page.updateExpenseLine(lineId, "vatPercent", defaults.inputVatPercent);
   }
 
-  if (!party.defaultPurchaseEwtTaxSourceKey || defaults.ewtCode) {
-    page.updateExpenseLine(lineId, "ewt", defaults.ewtCode);
-    page.updateExpenseLine(lineId, "ewtPercent", defaults.ewtPercent);
+  if (!party.defaultPurchaseEwtTaxSourceKey || defaults.atcCode) {
+    page.updateExpenseLine(lineId, "atc", defaults.atcCode);
+    page.updateExpenseLine(lineId, "atcPercent", defaults.atcPercent);
   }
 }
 
@@ -89,19 +89,19 @@ export function applyAccountingEntryPartyTaxDefaults(
     page.updateAccountingEntry(entryId, "vatType", defaults.inputVatCode);
   }
 
-  if (!party.defaultPurchaseEwtTaxSourceKey || defaults.ewtCode) {
-    page.updateAccountingEntry(entryId, "atcCode", defaults.ewtCode);
+  if (!party.defaultPurchaseEwtTaxSourceKey || defaults.atcCode) {
+    page.updateAccountingEntry(entryId, "atcCode", defaults.atcCode);
   }
 }
 
 function getPartyPurchaseTaxDefaults(party: AccountsPayableVoucherLookupParty, taxCodes: Parameters<typeof createVatOptions>[0]) {
   const inputVatCode = getTaxCodeBySourceKey(taxCodes, party.defaultPurchaseInputVatTaxSourceKey, "INPUT VAT");
-  const ewtCode = getTaxCodeBySourceKey(taxCodes, party.defaultPurchaseEwtTaxSourceKey, "EWT");
+  const atcCode = getTaxCodeBySourceKey(taxCodes, party.defaultPurchaseEwtTaxSourceKey, "EWT");
   const inputVatRate = getVatRateFromCode(inputVatCode, taxCodes);
 
   return {
-    ewtCode,
-    ewtPercent: getEwtPercentFromCode(ewtCode, taxCodes),
+    atcCode,
+    atcPercent: getEwtPercentFromCode(atcCode, taxCodes),
     inputVatCode,
     inputVatPercent: getVatPercentFromRate(inputVatRate),
   };
@@ -445,15 +445,15 @@ function isExpenseAmountColumn(columnId: AccountsPayableVoucherExpenseColumnId) 
     columnId === "netAmount" ||
     columnId === "vatPercent" ||
     columnId === "vatAmount" ||
-    columnId === "ewtPercent" ||
-    columnId === "ewtAmount" ||
+    columnId === "atcPercent" ||
+    columnId === "atcAmount" ||
     columnId === "totalAmountDue"
   );
 }
 
 export function getExpenseColumnTotal(
   lines: AccountsPayableVoucherExpenseLine[],
-  columnId: "amount" | "ewtAmount" | "netAmount" | "totalAmountDue" | "vatAmount",
+  columnId: "amount" | "atcAmount" | "netAmount" | "totalAmountDue" | "vatAmount",
 ) {
   return lines.reduce((sum, line) => sum + Number(line[columnId] || 0), 0);
 }

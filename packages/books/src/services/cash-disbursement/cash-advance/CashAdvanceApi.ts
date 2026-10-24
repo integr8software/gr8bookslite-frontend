@@ -5,7 +5,6 @@ import {
   cashAdvanceControllerFindOneV1,
   cashAdvanceControllerRemoveV1,
   cashAdvanceControllerSubmitApprovalV1,
-  cashAdvanceControllerSuggestTransactionNumberV1,
   cashAdvanceControllerUpdateStatusV1,
   cashAdvanceControllerUpdateV1,
 } from "@gr8books/shared/generated/api/cash-advances/cash-advances";
@@ -19,7 +18,7 @@ import type {
   UpdateCashAdvanceDto,
   UpdateCashAdvanceStatusDtoStatus,
 } from "@gr8books/shared/generated/api/gR8BooksNeoAPI.schemas";
-import { fetchTransactionNumber } from "@gr8books/shared/services/transaction-number/TransactionNumberApi";
+import { fetchTransactionNumberPreview } from "@gr8books/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import { fetchDisbursementTypeOptions } from "@gr8books/books/services/financial-maintenance/disbursement-type/DisbursementTypeApi";
 import { fetchResponsibilityCenterLookupOptions } from "@gr8books/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterLookupApi";
 import { fetchPartyLookupOptions } from "@gr8books/books/services/party-management/PartyLookupApi";
@@ -144,7 +143,7 @@ export async function fetchCashAdvanceResponsibilityCenters() {
 }
 
 export async function fetchNextCashAdvanceTransactionNo(branchUnitId?: number): Promise<string> {
-  return fetchTransactionNumber(cashAdvanceControllerSuggestTransactionNumberV1, { branchUnitId });
+  return fetchTransactionNumberPreview("CA", branchUnitId);
 }
 
 export async function fetchCashAdvanceCopyFromCandidates(query: {

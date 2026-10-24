@@ -194,7 +194,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   useEffect(() => {
     if (mode !== CollectionReceiptAddMode) return;
     let isMounted = true;
-    fetchCollectionReceiptNumberSuggestion()
+    fetchCollectionReceiptNumberSuggestion(activeBranchId)
       .then((suggestion) => {
         if (isMounted) {
           const receiptNo = temporaryReceiptNoPreview || suggestion.transactionNo;
@@ -210,7 +210,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     return () => {
       isMounted = false;
     };
-  }, [mode, temporaryReceiptNoPreview]);
+  }, [activeBranchId, mode, temporaryReceiptNoPreview]);
 
   useEffect(() => {
     if (mode === CollectionReceiptAddMode || !recordId) {
@@ -242,6 +242,15 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   function updateField<Key extends keyof CollectionReceiptFormValues>(key: Key, value: CollectionReceiptFormValues[Key]) {
     setValues((current) => {
       const nextValues = { ...current, [key]: value };
+
+      if (key === "isMultiCheckNumber") {
+        return syncCollectionReceiptCheckDetails({
+          ...nextValues,
+          checkNo: "",
+          checkDate: "",
+          lineEntries: current.lineEntries.map((entry) => ({ ...entry, checkNo: "", checkDate: "" })),
+        });
+      }
 
       if (key === "partyCode" || key === "customerName") {
         return syncCollectionReceiptPartyDetails(nextValues);
@@ -370,6 +379,11 @@ export function useCollectionReceiptTable(receipts: CollectionReceiptRecord[]) {
     partyCode: false,
     collectionType: false,
     referenceNo: false,
+    remarks: false,
+    createdBy: false,
+    createdAt: false,
+    updatedBy: false,
+    updatedAt: false,
   });
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -460,6 +474,41 @@ export function useCollectionReceiptTable(receipts: CollectionReceiptRecord[]) {
         header: "Status",
         sortingFn: "alphanumeric",
         meta: { className: "w-[10rem]" },
+      },
+      {
+        id: "remarks",
+        accessorKey: "remarks",
+        header: "Remarks",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[16rem]" },
+      },
+      {
+        id: "createdBy",
+        accessorKey: "createdBy",
+        header: "Created By",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "createdAt",
+        accessorKey: "createdAt",
+        header: "Date Created",
+        sortingFn: "datetime",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "updatedBy",
+        accessorKey: "updatedBy",
+        header: "Updated By",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "updatedAt",
+        accessorKey: "updatedAt",
+        header: "Date Modified",
+        sortingFn: "datetime",
+        meta: { className: "w-[12rem]" },
       },
       {
         id: "actions",

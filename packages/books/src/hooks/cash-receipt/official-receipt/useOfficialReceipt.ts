@@ -46,6 +46,7 @@ import type { DateRangeValue } from "@gr8books/shared/ui/date-range-picker/DateR
 import {
   createOfficialReceipt,
   fetchOfficialReceipt,
+  fetchOfficialReceiptNumberSuggestion,
   fetchOfficialReceipts,
   mapApiOfficialReceipt,
   updateOfficialReceipt,
@@ -177,10 +178,26 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
 ) {
   const receiptLabel = config.receiptLabel ?? "Official receipt";
   const api = (config.api ?? DefaultOfficialReceiptApi) as OfficialReceiptApi<TReceipt>;
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
   const [isNotFound, setIsNotFound] = useState(mode !== "add" && !recordId);
   const [entryView, setEntryView] = useState<OfficialReceiptEntryView>("collection");
   const [loadedRecord, setLoadedRecord] = useState<OfficialReceiptRecord | null>(null);
   const [values, setValues] = useState<OfficialReceiptFormValues>(() => createOfficialReceiptFormValues());
+
+  useEffect(() => {
+    if (mode !== "add") return;
+    let isMounted = true;
+    fetchOfficialReceiptNumberSuggestion(activeBranchId)
+      .then(({ transactionNo }) => {
+        if (isMounted) setValues((current) => (current.receiptNo ? current : { ...current, receiptNo: transactionNo }));
+      })
+      .catch(() => {
+        if (isMounted) toast.error("Could not load the official receipt number.");
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [activeBranchId, mode]);
 
   useEffect(() => {
     if (mode === "add" || !recordId) {
@@ -212,6 +229,15 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
   function updateField<Key extends keyof OfficialReceiptFormValues>(key: Key, value: OfficialReceiptFormValues[Key]) {
     setValues((current) => {
       const nextValues = { ...current, [key]: value };
+
+      if (key === "isMultiCheckNumber") {
+        return syncOfficialReceiptCheckDetails({
+          ...nextValues,
+          checkNo: "",
+          checkDate: "",
+          lineEntries: current.lineEntries.map((entry) => ({ ...entry, checkNo: "", checkDate: "" })),
+        });
+      }
 
       if (key === "partyCode" || key === "customerName") {
         return syncOfficialReceiptPartyDetails(nextValues);
@@ -349,6 +375,11 @@ export function useOfficialReceiptTable(receipts: OfficialReceiptRecord[]) {
     partyCode: false,
     collectionType: false,
     referenceNo: false,
+    remarks: false,
+    createdBy: false,
+    createdAt: false,
+    updatedBy: false,
+    updatedAt: false,
   });
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -439,6 +470,41 @@ export function useOfficialReceiptTable(receipts: OfficialReceiptRecord[]) {
         header: "Status",
         sortingFn: "alphanumeric",
         meta: { className: "w-[10rem]" },
+      },
+      {
+        id: "remarks",
+        accessorKey: "remarks",
+        header: "Remarks",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[16rem]" },
+      },
+      {
+        id: "createdBy",
+        accessorKey: "createdBy",
+        header: "Created By",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "createdAt",
+        accessorKey: "createdAt",
+        header: "Date Created",
+        sortingFn: "datetime",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "updatedBy",
+        accessorKey: "updatedBy",
+        header: "Updated By",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "updatedAt",
+        accessorKey: "updatedAt",
+        header: "Date Modified",
+        sortingFn: "datetime",
+        meta: { className: "w-[12rem]" },
       },
       {
         id: "actions",

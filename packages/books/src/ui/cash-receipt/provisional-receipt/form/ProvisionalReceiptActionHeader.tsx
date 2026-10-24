@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Edit3, Save, X } from "lucide-react";
+import { ArrowLeft, Edit3, Save } from "lucide-react";
 import {
   ProvisionalReceiptCopyFromRecords,
   ProvisionalReceiptCopySources,
@@ -72,10 +72,6 @@ export function ProvisionalReceiptActionHeader({
           ) : null}
           {mode === "view" ? null : (
             <>
-              <Link href={baseHref} className={moduleHeaderActionClassNames.secondary}>
-                <X className="h-4 w-4" aria-hidden="true" />
-                Cancel
-              </Link>
               <TransactionCopyFromDropdown records={copyFromRecords} sources={copyFromSources} onApply={onCopyFrom} />
               <button type="button" onClick={onSubmit} className={moduleHeaderActionClassNames.primary}>
                 <Save className="h-4 w-4" aria-hidden="true" />

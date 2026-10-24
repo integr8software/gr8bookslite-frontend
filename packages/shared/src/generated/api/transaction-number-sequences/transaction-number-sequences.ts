@@ -54,6 +54,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary Get transaction number sequence bootstrap data
+ */
 export const transactionNumberSequencesControllerFindBootstrapV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -122,6 +125,9 @@ export function useTransactionNumberSequencesControllerFindBootstrapV1<TData = A
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerFindBootstrapV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get transaction number sequence bootstrap data
+ */
 
 export function useTransactionNumberSequencesControllerFindBootstrapV1<TData = Awaited<ReturnType<typeof transactionNumberSequencesControllerFindBootstrapV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof transactionNumberSequencesControllerFindBootstrapV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}

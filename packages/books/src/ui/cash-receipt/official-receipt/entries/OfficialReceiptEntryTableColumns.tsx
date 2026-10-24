@@ -3,9 +3,6 @@ import {
   calculateOfficialReceiptNetOfVat,
   calculateOfficialReceiptTotalReceived,
   calculateOfficialReceiptVatAmount,
-  OfficialReceiptCollectionTypeOptions,
-  OfficialReceiptCwtCodeOptions,
-  OfficialReceiptVatTypeOptions,
 } from "@gr8books/books/data/cash-receipt/official-receipt/OfficialReceiptData";
 import type { OfficialReceiptLineEntry } from "@gr8books/books/types/cash-receipt/official-receipt/OfficialReceiptTypes";
 import {
@@ -14,10 +11,16 @@ import {
   type OfficialReceiptAccountingColumnId,
   type OfficialReceiptCollectionColumnId,
 } from "@gr8books/books/constants/cash-receipt/official-receipt/OfficialReceiptEntryColumns";
-import type { ModuleDataEntryColumn } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntry";
+import type { ModuleDataEntryCellContext, ModuleDataEntryColumn } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntry";
+import type { TaxDefaultAccountOption } from "@gr8books/shared/types/tax/TaxTypes";
+import { getReceiptOutputVatSelection, getReceiptOutputVatUpdate } from "@gr8books/books/data/cash-receipt/ReceiptOutputVatData";
+import type { AlphanumericTaxCode } from "@gr8books/shared/types/tax/AlphanumericTaxCodeTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
+import { ModuleDataEntryInputCell } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntryInputCell";
+import { ModuleDataEntryRemarksCell } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntryRemarksCell";
 import { AppAdvancedDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
+import { parsePercentage } from "@gr8books/shared/data/tax/TaxData";
 import { parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
 import {
   OfficialReceiptEntryAmountInput,
@@ -39,6 +42,11 @@ export function createOfficialReceiptCollectionColumns(
   visibleColumnIds: readonly OfficialReceiptCollectionColumnId[],
   columnLabels: Record<OfficialReceiptCollectionColumnId, string>,
   columnWidths: Record<OfficialReceiptCollectionColumnId, number>,
+  collectionTypeOptions: AppAdvancedDropdownOption[],
+  vatTypeOptions: AppAdvancedDropdownOption[],
+  cwtCodeOptions: AppAdvancedDropdownOption[],
+  vatTaxes: TaxDefaultAccountOption[],
+  cwtCodes: AlphanumericTaxCode[],
   partyOptions: AppAdvancedDropdownOption[],
   responsibilityCenterOptions: AppAdvancedDropdownOption[],
   responsibilityCenterEmptyMessage: string,
@@ -53,7 +61,7 @@ export function createOfficialReceiptCollectionColumns(
       width: columnWidths[columnId],
       widthClassName: "",
       widthMode: "fixed",
-      renderCell: (row) => renderCollectionCell(row, columnId, isReadonly, onUpdateEntry, partyOptions, responsibilityCenterOptions, responsibilityCenterEmptyMessage, onAddParty),
+      renderCell: (row, _rowIndex, context) => renderCollectionCell(row, columnId, context, isReadonly, onUpdateEntry, collectionTypeOptions, vatTypeOptions, cwtCodeOptions, vatTaxes, cwtCodes, partyOptions, responsibilityCenterOptions, responsibilityCenterEmptyMessage, onAddParty),
     }));
 }
 
@@ -77,15 +85,21 @@ export function createOfficialReceiptAccountingColumns(
       width: columnWidths[columnId],
       widthClassName: "",
       widthMode: "fixed",
-      renderCell: (row) => renderAccountingCell(row, columnId, isReadonly, onUpdateEntry, partyOptions, responsibilityCenterOptions, responsibilityCenterEmptyMessage),
+      renderCell: (row, _rowIndex, context) => renderAccountingCell(row, columnId, context, isReadonly, onUpdateEntry, partyOptions, responsibilityCenterOptions, responsibilityCenterEmptyMessage),
     }));
 }
 
 function renderCollectionCell(
   row: OfficialReceiptLineEntry,
   columnId: OfficialReceiptCollectionColumnId,
+  context: ModuleDataEntryCellContext,
   isReadonly: boolean,
   onUpdateEntry: UpdateOfficialReceiptEntry,
+  collectionTypeOptions: AppAdvancedDropdownOption[],
+  vatTypeOptions: AppAdvancedDropdownOption[],
+  cwtCodeOptions: AppAdvancedDropdownOption[],
+  vatTaxes: TaxDefaultAccountOption[],
+  cwtCodes: AlphanumericTaxCode[],
   partyOptions: AppAdvancedDropdownOption[],
   responsibilityCenterOptions: AppAdvancedDropdownOption[],
   responsibilityCenterEmptyMessage: string,
@@ -95,7 +109,7 @@ function renderCollectionCell(
     case "collectionType":
       return (
         <OfficialReceiptEntryDropdown
-          options={OfficialReceiptCollectionTypeOptions}
+          options={collectionTypeOptions}
           placeholder=""
           readOnly={isReadonly}
           value={row.collectionType}
@@ -112,16 +126,21 @@ function renderCollectionCell(
       );
     case "netOfVat":
       return <OfficialReceiptEntryReadOnlyAmount value={calculateOfficialReceiptNetOfVat(row)} />;
-    case "vatType":
+    case "vatType": {
+      const selection = getReceiptOutputVatSelection(vatTaxes, row.vatType, row.vatPercent);
+      const options = selection && !vatTypeOptions.some((option) => option.value === selection)
+        ? [{ name: row.vatType, value: selection }, ...vatTypeOptions]
+        : vatTypeOptions;
       return (
         <OfficialReceiptEntryDropdown
-          options={OfficialReceiptVatTypeOptions}
+          options={options}
           placeholder=""
           readOnly={isReadonly}
-          value={row.vatType}
-          onChange={(vatType) => onUpdateEntry(row.id, { vatType })}
+          value={selection}
+          onChange={(sourceKey) => onUpdateEntry(row.id, getReceiptOutputVatUpdate(vatTaxes, sourceKey))}
         />
       );
+    }
     case "vatPercent":
       return (
         <OfficialReceiptEntryPercentInput
@@ -135,11 +154,11 @@ function renderCollectionCell(
     case "cwtCode":
       return (
         <OfficialReceiptEntryDropdown
-          options={OfficialReceiptCwtCodeOptions}
+          options={cwtCodeOptions}
           placeholder=""
           readOnly={isReadonly}
           value={row.cwtCode}
-          onChange={(cwtCode) => onUpdateEntry(row.id, { cwtCode })}
+          onChange={(cwtCode) => onUpdateEntry(row.id, { cwtCode, cwtPercent: String(parsePercentage(cwtCodes.find((tax) => (tax.officialAtcCode || tax.taxCode) === cwtCode)?.taxRate ?? "0")) })}
         />
       );
     case "cwtPercent":
@@ -175,9 +194,14 @@ function renderCollectionCell(
       );
     case "particulars":
       return (
-        <OfficialReceiptEntryInput
+        <ModuleDataEntryRemarksCell
+          inputId={context.fieldId}
+          inputName={context.fieldName}
+          textareaId={`${context.fieldId}-dialog`}
+          dialogTitle="Particulars"
+          placeholder=""
           value={row.particulars}
-          readOnly={isReadonly}
+          isReadonly={isReadonly}
           onChange={(particulars) => onUpdateEntry(row.id, { particulars })}
         />
       );
@@ -191,6 +215,10 @@ function renderCollectionCell(
           onChange={(responsibilityCenter) => onUpdateEntry(row.id, { responsibilityCenter })}
         />
       );
+    case "checkNo":
+      return <ModuleDataEntryInputCell id={context.fieldId} name={context.fieldName} value={row.checkNo} readOnly={isReadonly} onChange={(checkNo) => onUpdateEntry(row.id, { checkNo })} />;
+    case "checkDate":
+      return <ModuleDataEntryInputCell formattedDate id={context.fieldId} name={context.fieldName} type="date" value={row.checkDate} readOnly={isReadonly} onChange={(checkDate) => onUpdateEntry(row.id, { checkDate })} />;
     case "referenceNo":
       return (
         <OfficialReceiptEntryInput
@@ -205,6 +233,7 @@ function renderCollectionCell(
 function renderAccountingCell(
   row: OfficialReceiptLineEntry,
   columnId: OfficialReceiptAccountingColumnId,
+  context: ModuleDataEntryCellContext,
   isReadonly: boolean,
   onUpdateEntry: UpdateOfficialReceiptEntry,
   partyOptions: AppAdvancedDropdownOption[],
@@ -248,9 +277,14 @@ function renderAccountingCell(
       );
     case "particulars":
       return (
-        <OfficialReceiptEntryInput
+        <ModuleDataEntryRemarksCell
+          inputId={context.fieldId}
+          inputName={context.fieldName}
+          textareaId={`${context.fieldId}-dialog`}
+          dialogTitle="Particulars"
+          placeholder=""
           value={row.particulars}
-          readOnly={isReadonly}
+          isReadonly={isReadonly}
           onChange={(particulars) => onUpdateEntry(row.id, { particulars })}
         />
       );

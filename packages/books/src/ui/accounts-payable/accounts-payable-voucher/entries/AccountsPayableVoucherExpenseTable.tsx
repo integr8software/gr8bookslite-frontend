@@ -1,4 +1,5 @@
 "use client";
+import { AtcTreatmentOptions } from "@gr8books/shared/data/tax/TaxData";
 
 import {
   AccountsPayableVoucherExpenseColumnIds,
@@ -236,7 +237,7 @@ export function AccountsPayableVoucherExpenseTable({
         rows={page.values.expenseLines}
         summaryCells={{
           amount: formatAccountsPayableVoucherAmount(getExpenseColumnTotal(page.values.expenseLines, "amount")),
-          ewtAmount: formatAccountsPayableVoucherAmount(getExpenseColumnTotal(page.values.expenseLines, "ewtAmount")),
+          atcAmount: formatAccountsPayableVoucherAmount(getExpenseColumnTotal(page.values.expenseLines, "atcAmount")),
           netAmount: formatAccountsPayableVoucherAmount(getExpenseColumnTotal(page.values.expenseLines, "netAmount")),
           totalAmountDue: formatAccountsPayableVoucherAmount(getExpenseColumnTotal(page.values.expenseLines, "totalAmountDue")),
           vatAmount: formatAccountsPayableVoucherAmount(getExpenseColumnTotal(page.values.expenseLines, "vatAmount")),
@@ -316,19 +317,19 @@ function renderExpenseCell(
         <LineAmountInput
           disabled={isReadonly}
           error={lineErrors.amount}
-          value={line.amount}
-          onChange={(value) => page.updateExpenseLine(line.id, "amount", value)}
+          value={line.atcTreatment === "Top Up" ? line.enteredAmount ?? line.totalAmountDue : line.amount}
+          onChange={(value) => page.updateExpenseLine(line.id, "enteredAmount", value)}
         />
       );
     case "vatAmount":
     case "netAmount":
-    case "ewtAmount":
+    case "atcAmount":
     case "totalAmountDue":
       return <ExpenseDetailValue value={line[columnId]} />;
     case "partyCode":
       return <LineInput value={line.partyCode} onChange={() => undefined} readOnly />;
     case "vatPercent":
-    case "ewtPercent":
+    case "atcPercent":
       return <ExpenseDetailValue value={line[columnId]} suffix="%" />;
     case "vat": {
       const lineVatOptions =
@@ -353,33 +354,44 @@ function renderExpenseCell(
         />
       );
     }
-    case "ewt": {
+    case "atc": {
       const lineEwtOptions =
-        line.ewt &&
+        line.atc &&
         !ewtOptions.some(
           (opt) =>
-            opt.value.trim().toLowerCase() === line.ewt.trim().toLowerCase() ||
-            opt.name.trim().toLowerCase().includes(line.ewt.trim().toLowerCase()),
+            opt.value.trim().toLowerCase() === line.atc.trim().toLowerCase() ||
+            opt.name.trim().toLowerCase().includes(line.atc.trim().toLowerCase()),
         )
-          ? [{ name: line.ewt, value: line.ewt }, ...ewtOptions]
+          ? [{ name: line.atc, value: line.atc }, ...ewtOptions]
           : ewtOptions;
       return (
         <AppAdvancedDropdown
-          value={line.ewt}
+          value={line.atc}
           readOnly={isReadonly}
           options={lineEwtOptions}
-          placeholder="Select EWT"
-          searchPlaceholder="Search EWT code, rate, or description"
+          placeholder="Select ATC"
+          searchPlaceholder="Search ATC code, rate, or description"
           className={entryDropdownClassName()}
           onChange={(value) => {
             const ewt = String(value);
 
-            page.updateExpenseLine(line.id, "ewt", ewt);
-            page.updateExpenseLine(line.id, "ewtPercent", getEwtPercentFromCode(ewt, taxCodes ?? []));
+            page.updateExpenseLine(line.id, "atc", ewt);
+            page.updateExpenseLine(line.id, "atcPercent", getEwtPercentFromCode(ewt, taxCodes ?? []));
           }}
         />
       );
     }
+    case "atcTreatment":
+      return (
+        <AppAdvancedDropdown
+          value={line.atcTreatment ?? "None"}
+          readOnly={isReadonly}
+          options={AtcTreatmentOptions}
+          placeholder=""
+          className={entryDropdownClassName()}
+          onChange={(value) => page.updateExpenseLine(line.id, "atcTreatment", String(value) as NonNullable<AccountsPayableVoucherExpenseLine["atcTreatment"]>)}
+        />
+      );
     case "partyName":
       return (
         <PartyDropdown

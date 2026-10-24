@@ -42,6 +42,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary Get platform health status
+ */
 export const healthControllerGetHealthV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -110,6 +113,9 @@ export function useHealthControllerGetHealthV1<TData = Awaited<ReturnType<typeof
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthControllerGetHealthV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get platform health status
+ */
 
 export function useHealthControllerGetHealthV1<TData = Awaited<ReturnType<typeof healthControllerGetHealthV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthControllerGetHealthV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}

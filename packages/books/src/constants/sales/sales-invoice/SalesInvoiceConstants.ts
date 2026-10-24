@@ -17,7 +17,7 @@ export const SalesInvoiceStatusFilterOptions = [
   { label: "Draft", value: "Draft" },
   { label: "Active", value: "Active" },
   { label: "For Approval", value: "Pending" },
-  { label: "Saved", value: "Approved" },
+  { label: "Posted", value: "Posted" },
   { label: "Disapproved", value: "Disapproved" },
   { label: "Closed", value: "Closed" },
   { label: "Cancelled", value: "Cancelled" },
@@ -29,7 +29,7 @@ export const SalesInvoiceStatusFilters = [
   "Pending",
   "Draft",
   "Disapproved",
-  "Approved",
+  "Posted",
   "Closed",
   "Cancelled",
 ] as const;

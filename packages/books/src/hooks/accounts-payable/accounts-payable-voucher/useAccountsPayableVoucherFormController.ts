@@ -341,9 +341,9 @@ export function useAccountsPayableVoucherFormController() {
       page.updateExpenseLine(lineId, "vat", defaults.inputVatCode);
       page.updateExpenseLine(lineId, "vatPercent", defaults.inputVatPercent);
     }
-    if (!party.defaultPurchaseEwtTaxSourceKey || defaults.ewtCode) {
-      page.updateExpenseLine(lineId, "ewt", defaults.ewtCode);
-      page.updateExpenseLine(lineId, "ewtPercent", defaults.ewtPercent);
+    if (!party.defaultPurchaseEwtTaxSourceKey || defaults.atcCode) {
+      page.updateExpenseLine(lineId, "atc", defaults.atcCode);
+      page.updateExpenseLine(lineId, "atcPercent", defaults.atcPercent);
     }
   }
 
@@ -352,8 +352,8 @@ export function useAccountsPayableVoucherFormController() {
     if (!party.defaultPurchaseInputVatTaxSourceKey || defaults.inputVatCode) {
       page.updateAccountingEntry(entryId, "vatType", defaults.inputVatCode);
     }
-    if (!party.defaultPurchaseEwtTaxSourceKey || defaults.ewtCode) {
-      page.updateAccountingEntry(entryId, "atcCode", defaults.ewtCode);
+    if (!party.defaultPurchaseEwtTaxSourceKey || defaults.atcCode) {
+      page.updateAccountingEntry(entryId, "atcCode", defaults.atcCode);
     }
   }
 
@@ -381,7 +381,7 @@ export function useAccountsPayableVoucherFormController() {
     if (!record) return;
     const defaults = getPartyPurchaseTaxDefaults(record, taxCodes);
     const shouldApplyInputVat = !record.defaultPurchaseInputVatTaxSourceKey || defaults.inputVatCode;
-    const shouldApplyEwt = !record.defaultPurchaseEwtTaxSourceKey || defaults.ewtCode;
+    const shouldApplyEwt = !record.defaultPurchaseEwtTaxSourceKey || defaults.atcCode;
     if (!shouldApplyInputVat && !shouldApplyEwt) return;
 
     page.values.expenseLines
@@ -392,15 +392,15 @@ export function useAccountsPayableVoucherFormController() {
           page.updateExpenseLine(line.id, "vatPercent", defaults.inputVatPercent);
         }
         if (shouldApplyEwt) {
-          page.updateExpenseLine(line.id, "ewt", defaults.ewtCode);
-          page.updateExpenseLine(line.id, "ewtPercent", defaults.ewtPercent);
+          page.updateExpenseLine(line.id, "atc", defaults.atcCode);
+          page.updateExpenseLine(line.id, "atcPercent", defaults.atcPercent);
         }
       });
     page.values.accountingEntries
       .filter((entry) => shouldApplyPartyDefaultsToLineParty(entry.partyCode, previousPartyCode, nextPartyCode))
       .forEach((entry) => {
         if (shouldApplyInputVat) page.updateAccountingEntry(entry.id, "vatType", defaults.inputVatCode);
-        if (shouldApplyEwt) page.updateAccountingEntry(entry.id, "atcCode", defaults.ewtCode);
+        if (shouldApplyEwt) page.updateAccountingEntry(entry.id, "atcCode", defaults.atcCode);
       });
   }
 

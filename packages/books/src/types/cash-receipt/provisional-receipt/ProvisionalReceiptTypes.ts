@@ -12,6 +12,8 @@ export type ProvisionalReceiptStatus = "Cancelled" | "Disapproved" | "Draft" | "
 export type ProvisionalReceiptRecord = {
   id: string;
   amount: number;
+  createdBy?: string | null;
+  createdAt?: string;
   collectionType: string;
   customerName: string;
   partyCode: string;
@@ -19,7 +21,10 @@ export type ProvisionalReceiptRecord = {
   receiptDate: string;
   receiptNo: string;
   referenceNo: string;
+  remarks: string;
   status: ProvisionalReceiptStatus;
+  updatedBy?: string | null;
+  updatedAt?: string;
 };
 
 export type ProvisionalReceiptLineEntry = {
@@ -63,6 +68,7 @@ export type ProvisionalReceiptFormValues = {
   toAccountNo?: string;
   checkNo: string;
   checkDate: string;
+  isMultiCheckNumber?: boolean;
   currency: string;
   exchangeRate: string;
   status: string;

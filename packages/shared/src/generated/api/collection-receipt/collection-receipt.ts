@@ -29,10 +29,8 @@ import type {
   CollectionReceiptControllerFindAllV1Params,
   CollectionReceiptControllerFindCopyFromCandidatesV1Params,
   CollectionReceiptControllerFindOneV1Params,
-  CollectionReceiptControllerSuggestTransactionNumberV1Params,
   CollectionReceiptCopyFromCandidatesResponseDto,
   CollectionReceiptListResponseDto,
-  CollectionReceiptNumberSuggestionResponseDto,
   CreateCollectionReceiptDto,
   SalesApprovalHistoryResponseDto,
   SalesAuditTrailResponseDto,
@@ -301,99 +299,6 @@ export function useCollectionReceiptControllerFindCopyFromCandidatesV1<TData = A
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getCollectionReceiptControllerFindCopyFromCandidatesV1QueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
- * @summary Suggest a collection receipt transaction number
- */
-export const collectionReceiptControllerSuggestTransactionNumberV1 = (
-    params?: CollectionReceiptControllerSuggestTransactionNumberV1Params,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<CollectionReceiptNumberSuggestionResponseDto>(
-      {url: `/api/v1/cash-receipt/collection-receipt/transaction-number`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getCollectionReceiptControllerSuggestTransactionNumberV1QueryKey = (params?: CollectionReceiptControllerSuggestTransactionNumberV1Params,) => {
-    return [
-    `/api/v1/cash-receipt/collection-receipt/transaction-number`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getCollectionReceiptControllerSuggestTransactionNumberV1QueryOptions = <TData = Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError = unknown>(params?: CollectionReceiptControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getCollectionReceiptControllerSuggestTransactionNumberV1QueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>> = ({ signal }) => collectionReceiptControllerSuggestTransactionNumberV1(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type CollectionReceiptControllerSuggestTransactionNumberV1QueryResult = NonNullable<Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>>
-export type CollectionReceiptControllerSuggestTransactionNumberV1QueryError = unknown
-
-
-export function useCollectionReceiptControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params: undefined |  CollectionReceiptControllerSuggestTransactionNumberV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useCollectionReceiptControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: CollectionReceiptControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useCollectionReceiptControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: CollectionReceiptControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Suggest a collection receipt transaction number
- */
-
-export function useCollectionReceiptControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: CollectionReceiptControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getCollectionReceiptControllerSuggestTransactionNumberV1QueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

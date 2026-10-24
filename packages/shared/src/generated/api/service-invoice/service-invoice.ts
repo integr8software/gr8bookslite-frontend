@@ -61,6 +61,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary List service invoices
+ */
 export const serviceInvoiceControllerFindAllV1 = (
     params?: ServiceInvoiceControllerFindAllV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -130,6 +133,9 @@ export function useServiceInvoiceControllerFindAllV1<TData = Awaited<ReturnType<
  params?: ServiceInvoiceControllerFindAllV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof serviceInvoiceControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List service invoices
+ */
 
 export function useServiceInvoiceControllerFindAllV1<TData = Awaited<ReturnType<typeof serviceInvoiceControllerFindAllV1>>, TError = unknown>(
  params?: ServiceInvoiceControllerFindAllV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof serviceInvoiceControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -148,6 +154,9 @@ export function useServiceInvoiceControllerFindAllV1<TData = Awaited<ReturnType<
 
 
 
+/**
+ * @summary Create a service invoice
+ */
 export const serviceInvoiceControllerCreateV1 = (
     createServiceInvoiceDto: CreateServiceInvoiceDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -195,7 +204,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ServiceInvoiceControllerCreateV1MutationBody = CreateServiceInvoiceDto
     export type ServiceInvoiceControllerCreateV1MutationError = unknown
 
-    export const useServiceInvoiceControllerCreateV1 = <TError = unknown,
+    /**
+ * @summary Create a service invoice
+ */
+export const useServiceInvoiceControllerCreateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof serviceInvoiceControllerCreateV1>>, TError,{data: CreateServiceInvoiceDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof serviceInvoiceControllerCreateV1>>,
@@ -205,7 +217,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getServiceInvoiceControllerCreateV1MutationOptions(options), queryClient);
     }
-    export const serviceInvoiceControllerSuggestTransactionNumberV1 = (
+    /**
+ * @summary Suggest a service invoice transaction number
+ */
+export const serviceInvoiceControllerSuggestTransactionNumberV1 = (
     params?: ServiceInvoiceControllerSuggestTransactionNumberV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -274,6 +289,9 @@ export function useServiceInvoiceControllerSuggestTransactionNumberV1<TData = Aw
  params?: ServiceInvoiceControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof serviceInvoiceControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Suggest a service invoice transaction number
+ */
 
 export function useServiceInvoiceControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof serviceInvoiceControllerSuggestTransactionNumberV1>>, TError = unknown>(
  params?: ServiceInvoiceControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof serviceInvoiceControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -292,6 +310,9 @@ export function useServiceInvoiceControllerSuggestTransactionNumberV1<TData = Aw
 
 
 
+/**
+ * @summary Get a service invoice by ID
+ */
 export const serviceInvoiceControllerFindOneV1 = (
     id: string,
     params?: ServiceInvoiceControllerFindOneV1Params,
@@ -367,6 +388,9 @@ export function useServiceInvoiceControllerFindOneV1<TData = Awaited<ReturnType<
     params?: ServiceInvoiceControllerFindOneV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof serviceInvoiceControllerFindOneV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a service invoice by ID
+ */
 
 export function useServiceInvoiceControllerFindOneV1<TData = Awaited<ReturnType<typeof serviceInvoiceControllerFindOneV1>>, TError = unknown>(
  id: string,
@@ -386,6 +410,9 @@ export function useServiceInvoiceControllerFindOneV1<TData = Awaited<ReturnType<
 
 
 
+/**
+ * @summary Update a service invoice
+ */
 export const serviceInvoiceControllerUpdateV1 = (
     id: string,
     updateServiceInvoiceDto: UpdateServiceInvoiceDto,
@@ -434,7 +461,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ServiceInvoiceControllerUpdateV1MutationBody = UpdateServiceInvoiceDto
     export type ServiceInvoiceControllerUpdateV1MutationError = unknown
 
-    export const useServiceInvoiceControllerUpdateV1 = <TError = unknown,
+    /**
+ * @summary Update a service invoice
+ */
+export const useServiceInvoiceControllerUpdateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof serviceInvoiceControllerUpdateV1>>, TError,{id: string;data: UpdateServiceInvoiceDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof serviceInvoiceControllerUpdateV1>>,
@@ -628,6 +658,9 @@ export function useServiceInvoiceControllerGetAuditTrailV1<TData = Awaited<Retur
 
 
 
+/**
+ * @summary Update a service invoice status
+ */
 export const serviceInvoiceControllerUpdateStatusV1 = (
     id: string,
     updateServiceInvoiceStatusDto: UpdateServiceInvoiceStatusDto,
@@ -676,7 +709,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ServiceInvoiceControllerUpdateStatusV1MutationBody = UpdateServiceInvoiceStatusDto
     export type ServiceInvoiceControllerUpdateStatusV1MutationError = unknown
 
-    export const useServiceInvoiceControllerUpdateStatusV1 = <TError = unknown,
+    /**
+ * @summary Update a service invoice status
+ */
+export const useServiceInvoiceControllerUpdateStatusV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof serviceInvoiceControllerUpdateStatusV1>>, TError,{id: string;data: UpdateServiceInvoiceStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof serviceInvoiceControllerUpdateStatusV1>>,

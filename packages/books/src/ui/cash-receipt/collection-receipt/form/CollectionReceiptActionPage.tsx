@@ -1,13 +1,8 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  InitialAppDisbursementTypeRecords,
-  type AppDisbursementTypeRecord,
-} from "@gr8books/books/ui/transactions/dialogs/AppDisbursementTypeDialog";
 import { useCollectionReceiptActionForm, useCollectionReceiptCurrency } from "@gr8books/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
 import { useCollectionReceiptCopyFrom } from "@gr8books/books/hooks/cash-receipt/collection-receipt/useCollectionReceiptCopyFrom";
 import type { CollectionReceiptModuleConfig } from "@gr8books/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
@@ -25,7 +20,6 @@ import type {
   CollectionReceiptCopyFromRecord,
   CollectionReceiptSourceReference,
 } from "@gr8books/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
-import type { DisbursementType } from "@gr8books/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
 import type { PaymentTypeRecord } from "@gr8books/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
 import type { PartyInformationRecord } from "@gr8books/books/types/party-management/PartyManagementTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
@@ -47,11 +41,6 @@ import { ModuleReferenceTable } from "@gr8books/books/ui/transaction-screen/Modu
 import { ModuleTransactionTracker } from "@gr8books/books/ui/transaction-screen/ModuleTransactionTracker";
 import { useAppStore } from "@gr8books/platform/hooks/app-shell/app/useAppStore";
 import { SalesDocumentSupportSections } from "@gr8books/books/ui/transactions/sales/SalesDocumentSupportSections";
-
-const AppDisbursementTypeDialog = dynamic(
-  () => import("@gr8books/books/ui/transactions/dialogs/AppDisbursementTypeDialog").then((module) => module.AppDisbursementTypeDialog),
-  { ssr: false },
-);
 
 type CollectionReceiptActionPageProps<
   TReceipt = Parameters<typeof useCollectionReceiptActionForm>[3] extends CollectionReceiptModuleConfig<infer TConfigReceipt>
@@ -115,8 +104,6 @@ export function CollectionReceiptActionPage<TReceipt>({
   const [isBankDrawerOpen, setIsBankDrawerOpen] = useState(false);
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
-  const [isCollectionTypeDialogOpen, setIsCollectionTypeDialogOpen] = useState(false);
-  const [collectionTypeRecords, setCollectionTypeRecords] = useState(InitialAppDisbursementTypeRecords);
   const partyOptions = useMemo(() => createPartyOptions(partyStore.records), [partyStore.records]);
   const paymentTypeOptions = useMemo(() => createPaymentTypeOptions(paymentTypeStore.paymentTypes), [paymentTypeStore.paymentTypes]);
   const sourceKey = searchParams.get("source")?.replaceAll("-", " ").toLowerCase() ?? null;
@@ -145,20 +132,6 @@ export function CollectionReceiptActionPage<TReceipt>({
 
   if (receiptForm.isNotFound) {
     return notFoundFallback ?? <CollectionReceiptNotFound />;
-  }
-
-  function createCollectionType(record: AppDisbursementTypeRecord) {
-    setCollectionTypeRecords((currentRecords) => [record, ...currentRecords]);
-
-    return record;
-  }
-
-  function updateCollectionType(record: AppDisbursementTypeRecord) {
-    setCollectionTypeRecords((currentRecords) =>
-      currentRecords.map((currentRecord) => (currentRecord.id === record.id ? record : currentRecord)),
-    );
-
-    return record;
   }
 
   return (
@@ -293,29 +266,24 @@ export function CollectionReceiptActionPage<TReceipt>({
                 : []
           }
         />
-        <TransactionSection number={4} title="Collection Details" collapsible flush>
-          <div className="p-3 sm:p-4">
-            <CollectionReceiptEntries
-              entryView="collection"
-              isReadonly={isReadonly}
-              rows={receiptForm.values.lineEntries}
-              onOpenCollectionTypeDialog={() => setIsCollectionTypeDialogOpen(true)}
-              onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
-              onRowsChange={receiptForm.updateLineEntries}
-            />
-          </div>
+        <TransactionSection number={4} title="Collection Details" collapsible flush className="overflow-hidden">
+          <CollectionReceiptEntries
+            entryView="collection"
+            isReadonly={isReadonly}
+            isMultiCheckNumber={Boolean(receiptForm.values.isMultiCheckNumber) && (paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Check" || /check/i.test(receiptForm.values.paymentType))}
+            rows={receiptForm.values.lineEntries}
+            onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
+            onRowsChange={receiptForm.updateLineEntries}
+          />
         </TransactionSection>
-        <TransactionSection number={5} title="Accounting Entries" collapsible flush>
-          <div className="p-3 sm:p-4">
-            <CollectionReceiptEntries
-              entryView="accounting"
-              isReadonly={isReadonly}
-              rows={receiptForm.values.lineEntries}
-              onOpenCollectionTypeDialog={() => setIsCollectionTypeDialogOpen(true)}
-              onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
-              onRowsChange={receiptForm.updateLineEntries}
-            />
-          </div>
+        <TransactionSection number={5} title="Accounting Entries" collapsible flush className="overflow-hidden">
+          <CollectionReceiptEntries
+            entryView="accounting"
+            isReadonly={isReadonly}
+            rows={receiptForm.values.lineEntries}
+            onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
+            onRowsChange={receiptForm.updateLineEntries}
+          />
         </TransactionSection>
         <TransactionTotalsSummary
           number={6}
@@ -370,6 +338,7 @@ export function CollectionReceiptActionPage<TReceipt>({
         onSaved={(bank) => {
           receiptForm.updateField("fromBank", bank.id);
           receiptForm.updateField("fromAccountNo", bank.accountNumber);
+          receiptForm.updateField("bankName", bank.bankName);
         }}
       />
       <PartyManagementDrawer
@@ -382,23 +351,6 @@ export function CollectionReceiptActionPage<TReceipt>({
           receiptForm.updateField("customerName", getPartyDisplayName(record));
           receiptForm.updateField("partyCode", record.partyCodeNo);
           setIsPartyDrawerOpen(false);
-        }}
-      />
-      <AppDisbursementTypeDialog
-        isOpen={!isReadonly && isCollectionTypeDialogOpen}
-        title="Collection Type Maintenance"
-        description="Maintain collection type name, classification type, and status."
-        searchPlaceholder="Search collection type or type..."
-        saveErrorMessage="Could not save collection type. Please try again."
-        loadingLabel="Loading collection types..."
-        emptyLabel="No collection types matched the current filter."
-        records={collectionTypeRecords}
-        onClose={() => setIsCollectionTypeDialogOpen(false)}
-        onCreateRecord={createCollectionType}
-        onUpdateRecord={updateCollectionType}
-        onSelect={(collectionType: DisbursementType) => {
-          receiptForm.updateFirstLineEntry({ collectionType });
-          setIsCollectionTypeDialogOpen(false);
         }}
       />
     </>

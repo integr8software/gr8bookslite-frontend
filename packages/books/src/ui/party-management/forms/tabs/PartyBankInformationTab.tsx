@@ -1,5 +1,6 @@
 "use client";
 import { getSingleSelectedValue } from "@gr8books/books/data/party-management/PartyInformationTabsData";
+import { PartyManagementFieldClassName } from "@gr8books/books/constants/party-management/PartyManagementConstants";
 import { useBankAccountLookup } from "@gr8books/books/hooks/financial-maintenance/bank-masterfile/useBankAccountLookup";
 import type { PartyBankInformationTabProps } from "@gr8books/books/types/party-management/PartyInformationTabsTypes";
 import { Field } from "@gr8books/books/ui/party-management/forms/PartyInformationField";
@@ -13,6 +14,7 @@ export function PartyBankInformationTab({
   canAddPaymentType,
   onAddPaymentType,
   onUpdateField,
+  onInputChange,
   onSelectPaymentType,
   isDetailsDisabled,
 }: PartyBankInformationTabProps) {
@@ -48,7 +50,7 @@ export function PartyBankInformationTab({
             }
           />
         </Field>
-        <Field label="Default Bank Account" error={errors.defaultBankAccountId}>
+        <Field label="Default Company Bank Account (Source)" error={errors.defaultBankAccountId}>
           <AppAdvancedDropdown
             disabled={isDetailsDisabled}
             emptyMessage={
@@ -66,6 +68,30 @@ export function PartyBankInformationTab({
             onChange={(value) =>
               onUpdateField("defaultBankAccountId", getSingleSelectedValue(value))
             }
+          />
+        </Field>
+        <Field label="Party Bank (Destination)" error={errors.defaultBank}>
+          <input
+            name="defaultBank"
+            value={values.defaultBank}
+            onChange={onInputChange}
+            readOnly={isReadonly}
+            disabled={isDetailsDisabled && !isReadonly}
+            maxLength={255}
+            className={PartyManagementFieldClassName}
+            placeholder="Enter party bank"
+          />
+        </Field>
+        <Field label="Party Bank Account No. (Destination)" error={errors.defaultBankAccountNo}>
+          <input
+            name="defaultBankAccountNo"
+            value={values.defaultBankAccountNo}
+            onChange={onInputChange}
+            readOnly={isReadonly}
+            disabled={isDetailsDisabled && !isReadonly}
+            maxLength={120}
+            className={PartyManagementFieldClassName}
+            placeholder="Enter party account number"
           />
         </Field>
       </div>

@@ -8,7 +8,7 @@ type ApiSalesInvoice = {
   invoiceDate: string;
   dueDate: string;
   grossAmount: number;
-  status: SalesInvoiceStatus;
+  status: SalesInvoiceStatus | "Approved";
   formValues: SalesInvoiceFormValues;
   attachments: SalesInvoiceFormValues["attachments"];
 };
@@ -54,15 +54,16 @@ export async function updateSalesInvoiceStatus(id: string, status: SalesInvoiceS
 
 function mapSalesInvoice(invoice: ApiSalesInvoice): SalesInvoiceRecord {
   const values = invoice.formValues;
+  const status = invoice.status === "Approved" ? "Posted" : invoice.status;
   return {
     id: invoice.id,
     amount: invoice.grossAmount,
     customerName: invoice.customerName,
     dueDate: invoice.dueDate,
-    formValues: { ...values, attachments: invoice.attachments ?? [] },
+    formValues: { ...values, attachments: invoice.attachments ?? [], status: (values.status as string) === "Approved" ? "Posted" : values.status },
     invoiceDate: invoice.invoiceDate,
     invoiceNo: values.invoiceNo ?? invoice.transactionNo,
     referenceNo: values.referenceNo ?? "",
-    status: invoice.status,
+    status,
   };
 }

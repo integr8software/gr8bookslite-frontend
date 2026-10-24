@@ -3,10 +3,10 @@ import type { OfficialReceiptEntryView } from "@gr8books/books/types/cash-receip
 export const OfficialReceiptCollectionColumnIds = [
   "collectionType",
   "grossReceipt",
-  "netOfVat",
   "vatType",
   "vatPercent",
   "vatAmount",
+  "netOfVat",
   "cwtCode",
   "cwtPercent",
   "cwtAmount",
@@ -16,31 +16,27 @@ export const OfficialReceiptCollectionColumnIds = [
   "particulars",
   "responsibilityCenter",
   "referenceNo",
+  "checkNo",
+  "checkDate",
 ] as const;
 
 export type OfficialReceiptCollectionColumnId =
   (typeof OfficialReceiptCollectionColumnIds)[number];
 
-export const OfficialReceiptCollectionProtectedColumnIds =
-  new Set<OfficialReceiptCollectionColumnId>([
-    "collectionType",
-    "grossReceipt",
-    "netOfVat",
-    "vatAmount",
-    "cwtAmount",
-  ]);
+export const OfficialReceiptCollectionProtectedColumnIds = new Set<OfficialReceiptCollectionColumnId>([
+  "collectionType",
+  "partyName",
+]);
 
 export const OfficialReceiptCollectionDefaultVisibleColumnIds = [
   "collectionType",
   "grossReceipt",
-  "netOfVat",
-  "vatAmount",
-  "cwtAmount",
+  "vatType",
+  "cwtCode",
   "totalReceived",
   "partyName",
   "particulars",
   "responsibilityCenter",
-  "referenceNo",
 ] as const satisfies readonly OfficialReceiptCollectionColumnId[];
 
 export const OfficialReceiptCollectionColumnLabels: Record<
@@ -48,7 +44,7 @@ export const OfficialReceiptCollectionColumnLabels: Record<
   string
 > = {
   collectionType: "Collection Type",
-  grossReceipt: "Gross Receipt",
+  grossReceipt: "Gross Amount",
   netOfVat: "Net of VAT",
   vatType: "VAT Type",
   vatPercent: "VAT %",
@@ -62,6 +58,8 @@ export const OfficialReceiptCollectionColumnLabels: Record<
   particulars: "Particulars",
   responsibilityCenter: "Responsibility Center",
   referenceNo: "Reference No",
+  checkNo: "Check No.",
+  checkDate: "Check Date",
 };
 
 export const OfficialReceiptCollectionColumnWidths: Record<
@@ -83,6 +81,8 @@ export const OfficialReceiptCollectionColumnWidths: Record<
   particulars: 220,
   responsibilityCenter: 190,
   referenceNo: 160,
+  checkNo: 160,
+  checkDate: 170,
 };
 
 export const OfficialReceiptAccountingColumnIds = [

@@ -9,7 +9,7 @@ export type BillingInvoiceFieldUpdater<TValues> = <Key extends keyof TValues>(
 
 export type BillingInvoiceStatus =
 	| "Active"
-	| "Approved"
+	| "Posted"
 	| "Cancelled"
 	| "Closed"
 	| "Disapproved"

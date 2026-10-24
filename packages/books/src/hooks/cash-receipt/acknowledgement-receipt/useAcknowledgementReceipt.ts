@@ -178,6 +178,7 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
 ) {
   const receiptLabel = config.receiptLabel ?? "Acknowledgement receipt";
   const api = (config.api ?? DefaultAcknowledgementReceiptApi) as AcknowledgementReceiptApi<TReceipt>;
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
   const [isNotFound, setIsNotFound] = useState(mode !== "add" && !recordId);
   const [entryView, setEntryView] = useState<AcknowledgementReceiptEntryView>("collection");
   const [loadedRecord, setLoadedRecord] = useState<AcknowledgementReceiptRecord | null>(null);
@@ -186,7 +187,7 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
   useEffect(() => {
     if (mode !== "add") return;
     let isMounted = true;
-    fetchAcknowledgementReceiptNumberSuggestion()
+    fetchAcknowledgementReceiptNumberSuggestion(activeBranchId)
       .then((suggestion) => {
         if (isMounted) {
           setValues((current) => (current.receiptNo ? current : { ...current, receiptNo: suggestion.transactionNo }));
@@ -198,7 +199,7 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
     return () => {
       isMounted = false;
     };
-  }, [mode]);
+  }, [activeBranchId, mode]);
 
   useEffect(() => {
     if (mode === "add" || !recordId) {
@@ -230,6 +231,15 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
   function updateField<Key extends keyof AcknowledgementReceiptFormValues>(key: Key, value: AcknowledgementReceiptFormValues[Key]) {
     setValues((current) => {
       const nextValues = { ...current, [key]: value };
+
+      if (key === "isMultiCheckNumber") {
+        return syncAcknowledgementReceiptCheckDetails({
+          ...nextValues,
+          checkNo: "",
+          checkDate: "",
+          lineEntries: current.lineEntries.map((entry) => ({ ...entry, checkNo: "", checkDate: "" })),
+        });
+      }
 
       if (key === "partyCode" || key === "customerName") {
         return syncAcknowledgementReceiptPartyDetails(nextValues);
@@ -370,6 +380,11 @@ export function useAcknowledgementReceiptTable(receipts: AcknowledgementReceiptR
     partyCode: false,
     collectionType: false,
     referenceNo: false,
+    remarks: false,
+    createdBy: false,
+    createdAt: false,
+    updatedBy: false,
+    updatedAt: false,
   });
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -460,6 +475,41 @@ export function useAcknowledgementReceiptTable(receipts: AcknowledgementReceiptR
         header: "Status",
         sortingFn: "alphanumeric",
         meta: { className: "w-[10rem]" },
+      },
+      {
+        id: "remarks",
+        accessorKey: "remarks",
+        header: "Remarks",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[16rem]" },
+      },
+      {
+        id: "createdBy",
+        accessorKey: "createdBy",
+        header: "Created By",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "createdAt",
+        accessorKey: "createdAt",
+        header: "Date Created",
+        sortingFn: "datetime",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "updatedBy",
+        accessorKey: "updatedBy",
+        header: "Updated By",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "updatedAt",
+        accessorKey: "updatedAt",
+        header: "Date Modified",
+        sortingFn: "datetime",
+        meta: { className: "w-[12rem]" },
       },
       {
         id: "actions",

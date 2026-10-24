@@ -22,9 +22,10 @@ export const DefaultExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [
   "vatPercent",
   "vatAmount",
   "netAmount",
-  "ewtCode",
-  "ewtPercent",
-  "ewtAmount",
+  "atcCode",
+  "atcTreatment",
+  "atcPercent",
+  "atcAmount",
   "disburseAmount",
   "responsibilityCenterCode",
   "responsibilityCenter",
@@ -41,7 +42,7 @@ export const DefaultVisibleExpenseEntryColumnOrder: ExpenseEntryColumnId[] = [
       columnId !== "checkDate" &&
       columnId !== "partyCode" &&
       columnId !== "vatPercent" &&
-      columnId !== "ewtPercent" &&
+      columnId !== "atcPercent" &&
       columnId !== "responsibilityCenterCode" &&
       columnId !== "responsibilityCenter",
   ),
@@ -87,7 +88,7 @@ export const DefaultDisbursementAccountingGridColumnWidths: Record<DisbursementA
 
 export const ExpenseEntryColumnLabels: Record<ExpenseEntryColumnId, string> = {
   disbursementType: "Disbursement Type",
-  amount: "Gross Amount",
+  amount: "Entered Amount",
   checkDate: "Check Date",
   checkNo: "Check No.",
   checkStatus: "Check Status",
@@ -95,9 +96,10 @@ export const ExpenseEntryColumnLabels: Record<ExpenseEntryColumnId, string> = {
   vatCode: "VAT Type",
   vatPercent: "VAT %",
   vatAmount: "VAT Amount",
-  ewtCode: "EWT Code",
-  ewtPercent: "EWT %",
-  ewtAmount: "EWT Amount",
+  atcCode: "EWT Code",
+  atcTreatment: "ATC Treatment",
+  atcPercent: "ATC %",
+  atcAmount: "ATC Amount",
   disburseAmount: "Net Disbursement",
   partyCode: "Party Code",
   partyName: "Party Name",
@@ -119,9 +121,10 @@ export const DefaultExpenseEntryColumnWidths: Record<ExpenseEntryColumnId, numbe
   vatCode: 145,
   vatPercent: 70,
   vatAmount: 100,
-  ewtCode: 125,
-  ewtPercent: 70,
-  ewtAmount: 105,
+  atcCode: 125,
+  atcTreatment: 145,
+  atcPercent: 70,
+  atcAmount: 105,
   disburseAmount: 130,
   responsibilityCenterCode: 200,
   responsibilityCenter: 190,
@@ -137,7 +140,7 @@ export const DefaultDisbursementEntryColumnOrder: DisbursementEntryColumnId[] = 
   DisbursementAccountingDebitColumnId,
   DisbursementAccountingCreditColumnId,
   "vatType",
-  "ewtCode",
+  "atcCode",
   "responsibilityCenterCode",
   "responsibilityCenter",
   "particulars",
@@ -158,7 +161,7 @@ export const ProtectedDisbursementEntryColumnIds = new Set<DisbursementEntryColu
 export const DisbursementEntryColumnLabels: Record<DisbursementEntryColumnId, string> = {
   accountCode: "Account Code",
   accountName: "Account Title",
-  ewtCode: "EWT Code",
+  atcCode: "EWT Code",
   checkDate: "Check Date",
   checkNo: "Check No.",
   checkStatus: "Check Status",
@@ -181,7 +184,7 @@ export const DefaultDisbursementEntryColumnWidths: Record<DisbursementEntryColum
   debit: 105,
   credit: 105,
   vatType: 160,
-  ewtCode: 135,
+  atcCode: 135,
   responsibilityCenterCode: 200,
   responsibilityCenter: 190,
   particulars: 260,

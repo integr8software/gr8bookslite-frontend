@@ -59,6 +59,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary Upload onboarding company logo
+ */
 export const onboardingControllerUploadCompanyLogoV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -104,7 +107,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type OnboardingControllerUploadCompanyLogoV1MutationError = unknown
 
-    export const useOnboardingControllerUploadCompanyLogoV1 = <TError = unknown,
+    /**
+ * @summary Upload onboarding company logo
+ */
+export const useOnboardingControllerUploadCompanyLogoV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof onboardingControllerUploadCompanyLogoV1>>, TError,void, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof onboardingControllerUploadCompanyLogoV1>>,
@@ -114,7 +120,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getOnboardingControllerUploadCompanyLogoV1MutationOptions(options), queryClient);
     }
-    export const onboardingControllerGetPlansV1 = (
+    /**
+ * @summary Get onboarding plans
+ */
+export const onboardingControllerGetPlansV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -182,6 +191,9 @@ export function useOnboardingControllerGetPlansV1<TData = Awaited<ReturnType<typ
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof onboardingControllerGetPlansV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get onboarding plans
+ */
 
 export function useOnboardingControllerGetPlansV1<TData = Awaited<ReturnType<typeof onboardingControllerGetPlansV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof onboardingControllerGetPlansV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -200,6 +212,9 @@ export function useOnboardingControllerGetPlansV1<TData = Awaited<ReturnType<typ
 
 
 
+/**
+ * @summary Get onboarding draft
+ */
 export const onboardingControllerGetDraftV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -268,6 +283,9 @@ export function useOnboardingControllerGetDraftV1<TData = Awaited<ReturnType<typ
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof onboardingControllerGetDraftV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get onboarding draft
+ */
 
 export function useOnboardingControllerGetDraftV1<TData = Awaited<ReturnType<typeof onboardingControllerGetDraftV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof onboardingControllerGetDraftV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -286,6 +304,9 @@ export function useOnboardingControllerGetDraftV1<TData = Awaited<ReturnType<typ
 
 
 
+/**
+ * @summary Select onboarding plan
+ */
 export const onboardingControllerSelectPlanV1 = (
     selectOnboardingPlanDto: SelectOnboardingPlanDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -333,7 +354,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type OnboardingControllerSelectPlanV1MutationBody = SelectOnboardingPlanDto
     export type OnboardingControllerSelectPlanV1MutationError = unknown
 
-    export const useOnboardingControllerSelectPlanV1 = <TError = unknown,
+    /**
+ * @summary Select onboarding plan
+ */
+export const useOnboardingControllerSelectPlanV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof onboardingControllerSelectPlanV1>>, TError,{data: SelectOnboardingPlanDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof onboardingControllerSelectPlanV1>>,
@@ -343,7 +367,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getOnboardingControllerSelectPlanV1MutationOptions(options), queryClient);
     }
-    export const onboardingControllerSaveBillingV1 = (
+    /**
+ * @summary Save onboarding billing details
+ */
+export const onboardingControllerSaveBillingV1 = (
     saveOnboardingBillingDto: SaveOnboardingBillingDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -390,7 +417,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type OnboardingControllerSaveBillingV1MutationBody = SaveOnboardingBillingDto
     export type OnboardingControllerSaveBillingV1MutationError = unknown
 
-    export const useOnboardingControllerSaveBillingV1 = <TError = unknown,
+    /**
+ * @summary Save onboarding billing details
+ */
+export const useOnboardingControllerSaveBillingV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof onboardingControllerSaveBillingV1>>, TError,{data: SaveOnboardingBillingDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof onboardingControllerSaveBillingV1>>,
@@ -400,7 +430,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getOnboardingControllerSaveBillingV1MutationOptions(options), queryClient);
     }
-    export const onboardingControllerSaveCompanyDetailsV1 = (
+    /**
+ * @summary Save onboarding company details
+ */
+export const onboardingControllerSaveCompanyDetailsV1 = (
     saveOnboardingCompanyDetailsDto: SaveOnboardingCompanyDetailsDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -447,7 +480,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type OnboardingControllerSaveCompanyDetailsV1MutationBody = SaveOnboardingCompanyDetailsDto
     export type OnboardingControllerSaveCompanyDetailsV1MutationError = unknown
 
-    export const useOnboardingControllerSaveCompanyDetailsV1 = <TError = unknown,
+    /**
+ * @summary Save onboarding company details
+ */
+export const useOnboardingControllerSaveCompanyDetailsV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof onboardingControllerSaveCompanyDetailsV1>>, TError,{data: SaveOnboardingCompanyDetailsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof onboardingControllerSaveCompanyDetailsV1>>,
@@ -457,7 +493,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getOnboardingControllerSaveCompanyDetailsV1MutationOptions(options), queryClient);
     }
-    export const onboardingControllerCompleteV1 = (
+    /**
+ * @summary Complete onboarding
+ */
+export const onboardingControllerCompleteV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -502,7 +541,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type OnboardingControllerCompleteV1MutationError = unknown
 
-    export const useOnboardingControllerCompleteV1 = <TError = unknown,
+    /**
+ * @summary Complete onboarding
+ */
+export const useOnboardingControllerCompleteV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof onboardingControllerCompleteV1>>, TError,void, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof onboardingControllerCompleteV1>>,

@@ -8,7 +8,7 @@ import type {
 export const BillingInvoiceHref = getModuleRoute("BI");
 
 export const BillingInvoiceActiveStatus: BillingInvoiceStatus = "Active";
-export const BillingInvoiceApprovedStatus: BillingInvoiceStatus = "Approved";
+export const BillingInvoicePostedStatus: BillingInvoiceStatus = "Posted";
 export const BillingInvoiceCancelledStatus: BillingInvoiceStatus = "Cancelled";
 export const BillingInvoiceClosedStatus: BillingInvoiceStatus = "Closed";
 export const BillingInvoiceDisapprovedStatus: BillingInvoiceStatus =
@@ -21,7 +21,7 @@ export const BillingInvoiceStatusFilterOptions = [
 	{ label: "Draft", value: "Draft" },
 	{ label: "Active", value: "Active" },
 	{ label: "For Approval", value: "Pending" },
-	{ label: "Saved", value: "Approved" },
+	{ label: "Posted", value: "Posted" },
 	{ label: "Disapproved", value: "Disapproved" },
 	{ label: "Closed", value: "Closed" },
 	{ label: "Cancelled", value: "Cancelled" },
@@ -32,7 +32,7 @@ export const BillingInvoiceStatusFilters = [
 	"Draft",
 	"Active",
 	"Pending",
-	"Approved",
+	"Posted",
 	"Disapproved",
 	"Closed",
 	"Cancelled",

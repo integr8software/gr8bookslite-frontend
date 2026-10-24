@@ -3,10 +3,10 @@ import type { AcknowledgementReceiptEntryView } from "@gr8books/books/types/cash
 export const AcknowledgementReceiptCollectionColumnIds = [
   "collectionType",
   "grossReceipt",
-  "netOfVat",
   "vatType",
   "vatPercent",
   "vatAmount",
+  "netOfVat",
   "cwtCode",
   "cwtPercent",
   "cwtAmount",
@@ -16,34 +16,31 @@ export const AcknowledgementReceiptCollectionColumnIds = [
   "particulars",
   "responsibilityCenter",
   "referenceNo",
+  "checkNo",
+  "checkDate",
 ] as const;
 
 export type AcknowledgementReceiptCollectionColumnId = (typeof AcknowledgementReceiptCollectionColumnIds)[number];
 
 export const AcknowledgementReceiptCollectionProtectedColumnIds = new Set<AcknowledgementReceiptCollectionColumnId>([
   "collectionType",
-  "grossReceipt",
-  "netOfVat",
-  "vatAmount",
-  "cwtAmount",
+  "partyName",
 ]);
 
 export const AcknowledgementReceiptCollectionDefaultVisibleColumnIds = [
   "collectionType",
   "grossReceipt",
-  "netOfVat",
-  "vatAmount",
-  "cwtAmount",
+  "vatType",
+  "cwtCode",
   "totalReceived",
   "partyName",
   "particulars",
   "responsibilityCenter",
-  "referenceNo",
 ] as const satisfies readonly AcknowledgementReceiptCollectionColumnId[];
 
 export const AcknowledgementReceiptCollectionColumnLabels: Record<AcknowledgementReceiptCollectionColumnId, string> = {
   collectionType: "Collection Type",
-  grossReceipt: "Gross Receipt",
+  grossReceipt: "Gross Amount",
   netOfVat: "Net of VAT",
   vatType: "VAT Type",
   vatPercent: "VAT %",
@@ -57,6 +54,8 @@ export const AcknowledgementReceiptCollectionColumnLabels: Record<Acknowledgemen
   particulars: "Particulars",
   responsibilityCenter: "Responsibility Center",
   referenceNo: "Reference No",
+  checkNo: "Check No.",
+  checkDate: "Check Date",
 };
 
 export const AcknowledgementReceiptCollectionColumnWidths: Record<AcknowledgementReceiptCollectionColumnId, number> = {
@@ -75,6 +74,8 @@ export const AcknowledgementReceiptCollectionColumnWidths: Record<Acknowledgemen
   particulars: 220,
   responsibilityCenter: 190,
   referenceNo: 160,
+  checkNo: 160,
+  checkDate: 170,
 };
 
 export const AcknowledgementReceiptAccountingColumnIds = [

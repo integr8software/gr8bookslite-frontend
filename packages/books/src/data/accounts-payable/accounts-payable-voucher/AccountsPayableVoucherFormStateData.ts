@@ -40,8 +40,8 @@ type AccountsPayableVoucherTaxAccountingContext = {
 };
 
 type PartyPurchaseTaxDefaults = {
-  ewtCode: string;
-  ewtPercent: number;
+  atcCode: string;
+  atcPercent: number;
   inputVatCode: string;
   inputVatPercent: number;
 };
@@ -75,6 +75,7 @@ export function normalizeExpenseLineUpdate(
   const nextLine = {
     ...line,
     [field]: isExpenseNumericField(field) ? Number(value || 0) : value,
+    ...(field === "amount" ? { enteredAmount: Number(value || 0) } : {}),
   };
 
   if (field === "expenseAccountCode" && value !== line.expenseAccountCode) nextLine.expenseAccountId = undefined;
@@ -359,16 +360,16 @@ export function createManualEwtAccountingEntry(
     return null;
   }
 
-  const ewtPercent = getManualAccountingEwtPercent(sourceEntry.atcCode, taxAccountingContext);
+  const atcPercent = getManualAccountingEwtPercent(sourceEntry.atcCode, taxAccountingContext);
 
-  if (ewtPercent <= 0) {
+  if (atcPercent <= 0) {
     return null;
   }
 
   const ewtAccount = getTaxAccountingAccount("expandedWithholdingTaxAccountId", taxAccountingContext);
   const vatPercent = getManualAccountingVatPercent(sourceEntry.vatType, taxAccountingContext);
-  const ewtAmount = getManualAccountingTaxAmount(sourceEntry, ewtPercent, vatPercent);
-  const ewtEntryAmounts = getSignedAccountingEntryAmounts(ewtAmount, AccountsPayableVoucherAccountingCreditSide);
+  const atcAmount = getManualAccountingTaxAmount(sourceEntry, atcPercent, vatPercent);
+  const ewtEntryAmounts = getSignedAccountingEntryAmounts(atcAmount, AccountsPayableVoucherAccountingCreditSide);
 
   return createAccountsPayableVoucherAccountingEntry(sourceEntry.lineNumber + 1, {
     ...createManualAccountingTaxCommonFields(sourceEntry),
@@ -441,7 +442,7 @@ export function createAccountsPayableVoucherGeneratedAccountingEntries(
     const commonFields = createGeneratedAccountingCommonFields(values, line);
     const netAmount = roundAccountingAmount(line.netAmount);
     const vatAmount = roundAccountingAmount(line.vatAmount);
-    const ewtAmount = roundAccountingAmount(line.ewtAmount);
+    const atcAmount = roundAccountingAmount(line.atcAmount);
     const netEntryAmounts = getSignedAccountingEntryAmounts(netAmount, AccountsPayableVoucherAccountingDebitSide);
 
     const matchedAccount =
@@ -497,8 +498,8 @@ export function createAccountsPayableVoucherGeneratedAccountingEntries(
       );
     }
 
-    if (line.ewt.trim() && hasNonZeroAccountingAmount(ewtAmount)) {
-      const ewtEntryAmounts = getSignedAccountingEntryAmounts(ewtAmount, AccountsPayableVoucherAccountingCreditSide);
+    if (line.atc.trim() && hasNonZeroAccountingAmount(atcAmount)) {
+      const ewtEntryAmounts = getSignedAccountingEntryAmounts(atcAmount, AccountsPayableVoucherAccountingCreditSide);
 
       ewtEntries.push(
         createAccountsPayableVoucherAccountingEntry(ewtEntries.length + 1, {
@@ -507,7 +508,7 @@ export function createAccountsPayableVoucherGeneratedAccountingEntries(
           accountId: ewtAccount.accountId,
           accountCode: ewtAccount.accountCode,
           accountTitle: ewtAccount.accountTitle,
-          atcCode: line.ewt,
+          atcCode: line.atc,
           credit: ewtEntryAmounts.credit,
           debit: ewtEntryAmounts.debit,
           particulars: createGeneratedTaxParticulars(values, line),
@@ -835,8 +836,8 @@ export function createInheritedExpenseLineDefaults(
 ) {
   return {
     ...createInheritedLineDefaults(values, rows),
-    ewt: partyTaxDefaults.ewtCode,
-    ewtPercent: partyTaxDefaults.ewtPercent,
+    atc: partyTaxDefaults.atcCode,
+    atcPercent: partyTaxDefaults.atcPercent,
     vat: partyTaxDefaults.inputVatCode,
     vatPercent: partyTaxDefaults.inputVatPercent,
   };
@@ -849,7 +850,7 @@ export function createInheritedAccountingEntryDefaults(
 ) {
   return {
     ...createInheritedLineDefaults(values, rows),
-    atcCode: partyTaxDefaults.ewtCode,
+    atcCode: partyTaxDefaults.atcCode,
     vatType: partyTaxDefaults.inputVatCode,
   };
 }
@@ -875,20 +876,20 @@ export function getHeaderPartyPurchaseTaxDefaults(
 
   if (!party) {
     return {
-      ewtCode: "",
-      ewtPercent: 0,
+      atcCode: "",
+      atcPercent: 0,
       inputVatCode: "",
       inputVatPercent: 0,
     };
   }
 
   const inputVatCode = getTaxCodeBySourceKey(taxCodes, party.defaultPurchaseInputVatTaxSourceKey, "INPUT VAT");
-  const ewtCode = getTaxCodeBySourceKey(taxCodes, party.defaultPurchaseEwtTaxSourceKey, AccountsPayableVoucherEwtTaxLabel);
+  const atcCode = getTaxCodeBySourceKey(taxCodes, party.defaultPurchaseEwtTaxSourceKey, AccountsPayableVoucherEwtTaxLabel);
   const inputVatRate = getVatRateFromCode(inputVatCode, taxCodes);
 
   return {
-    ewtCode,
-    ewtPercent: getEwtPercentFromCode(ewtCode, taxCodes),
+    atcCode,
+    atcPercent: getEwtPercentFromCode(atcCode, taxCodes),
     inputVatCode,
     inputVatPercent: getVatPercentFromRate(inputVatRate),
   };
@@ -952,12 +953,12 @@ export function expenseLineHasData(line: AccountsPayableVoucherExpenseLine) {
     line.referenceNo.trim() !== "" ||
     line.responsibilityCenter.trim() !== "" ||
     line.vat.trim() !== "" ||
-    line.ewt.trim() !== "" ||
+    line.atc.trim() !== "" ||
     hasNonZeroAmount(line.amount) ||
     hasNonZeroAmount(line.netAmount) ||
     hasNonZeroAmount(line.totalAmountDue) ||
     hasNonZeroAmount(line.vatAmount) ||
-    hasNonZeroAmount(line.ewtAmount)
+    hasNonZeroAmount(line.atcAmount)
   );
 }
 
@@ -994,11 +995,12 @@ export function accountingEntryHasTransactionData(entry: AccountsPayableVoucherA
 export function isExpenseNumericField(field: AccountsPayableVoucherExpenseLineField) {
   return (
     field === "amount" ||
+    field === "enteredAmount" ||
     field === "netAmount" ||
     field === "vatPercent" ||
     field === "vatAmount" ||
-    field === "ewtPercent" ||
-    field === "ewtAmount" ||
+    field === "atcPercent" ||
+    field === "atcAmount" ||
     field === "totalAmountDue"
   );
 }

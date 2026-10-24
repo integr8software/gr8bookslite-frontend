@@ -17,26 +17,6 @@ export const AcknowledgementReceiptPaymentTypeOptions = [
   { name: "Online transfer", value: "Online transfer" },
 ];
 
-export const AcknowledgementReceiptCollectionTypeOptions = [
-  { name: "Customer payment", value: "Customer payment" },
-  { name: "Service Revenue", value: "Service Revenue" },
-  { name: "Service income", value: "Service income" },
-  { name: "Advance deposit", value: "Advance deposit" },
-  { name: "Rental collection", value: "Rental collection" },
-];
-
-export const AcknowledgementReceiptVatTypeOptions = [
-  { name: "Output VAT (12%)", value: "Output VAT (12%)" },
-  { name: "VAT Exempt", value: "VAT Exempt" },
-  { name: "Zero Rated", value: "Zero Rated" },
-];
-
-export const AcknowledgementReceiptCwtCodeOptions = [
-  { name: "WC 160", value: "WC 160" },
-  { name: "WC 157", value: "WC 157" },
-  { name: "WC 100", value: "WC 100" },
-];
-
 export const AcknowledgementReceiptCopyFromRecords: AcknowledgementReceiptCopyFromRecord[] = [];
 
 export const AcknowledgementReceiptCopySources = [
@@ -65,7 +45,7 @@ export function applyCopyFromRecordToAcknowledgementReceiptForm(
           createBlankAcknowledgementReceiptLineEntry({
             accountCode: record.accountCode || "1010",
             accountTitle: record.accountTitle || "Cash in Bank",
-            collectionType: record.collectionType || "Customer payment",
+            collectionType: record.collectionType || "",
             bankName: record.bankName || "",
             checkNo: record.checkNo || "",
             checkDate: record.checkDate || "",
@@ -76,10 +56,10 @@ export function applyCopyFromRecordToAcknowledgementReceiptForm(
             partyCode,
             partyName,
             referenceNo: record.sourceNo,
-            vatType: record.vatType || "Output VAT (12%)",
-            vatPercent: record.vatPercent || "12.00",
-            cwtCode: record.cwtCode || "WC 160",
-            cwtPercent: record.cwtPercent || "2.00",
+            vatType: record.vatType || "",
+            vatPercent: record.vatPercent || "0",
+            cwtCode: record.cwtCode || "",
+            cwtPercent: record.cwtPercent || "0",
             particulars: record.particulars || record.remarks || "",
             responsibilityCenter: record.responsibilityCenter || "",
             vat: record.vat || "0.0000",
@@ -146,7 +126,7 @@ export function applyCopyFromRecordsToAcknowledgementReceiptForm(
         id: `copied-line-${record.id}-${index}-${Date.now()}`,
         accountCode: record.accountCode || "1010",
         accountTitle: record.accountTitle || "Cash in Bank",
-        collectionType: record.collectionType || "Customer payment",
+        collectionType: record.collectionType || "",
         bankName: record.bankName || "",
         checkNo: record.checkNo || "",
         checkDate: record.checkDate || "",
@@ -157,10 +137,10 @@ export function applyCopyFromRecordsToAcknowledgementReceiptForm(
         partyCode: record.partyCode || partyCode,
         partyName: record.partyName || record.customerName || partyName,
         referenceNo: record.sourceNo,
-        vatType: record.vatType || "Output VAT (12%)",
-        vatPercent: record.vatPercent || "12.00",
-        cwtCode: record.cwtCode || "WC 160",
-        cwtPercent: record.cwtPercent || "2.00",
+        vatType: record.vatType || "",
+        vatPercent: record.vatPercent || "0",
+        cwtCode: record.cwtCode || "",
+        cwtPercent: record.cwtPercent || "0",
         particulars: record.particulars || record.remarks || "",
         responsibilityCenter: record.responsibilityCenter || "",
         vat: record.vat || "0.0000",
@@ -201,10 +181,10 @@ export function createBlankAcknowledgementReceiptLineEntry(
     checkNo: "",
     checkDate: "",
     grossReceipt: "0.0000",
-    vatType: "Output VAT (12%)",
-    vatPercent: "12.00",
-    cwtCode: "WC 160",
-    cwtPercent: "2.00",
+    vatType: "",
+    vatPercent: "0",
+    cwtCode: "",
+    cwtPercent: "0",
     partyName: "",
     particulars: "",
     responsibilityCenter: "",
@@ -264,10 +244,10 @@ export function createAcknowledgementReceiptFormValuesFromRecord(record: Acknowl
         checkNo: entry.checkNo ?? "",
         checkDate: entry.checkDate ?? "",
         partyName: entry.partyName ?? entry.customerName ?? "",
-        vatType: entry.vatType ?? "Output VAT (12%)",
-        vatPercent: entry.vatPercent ?? "12.00",
-        cwtCode: entry.cwtCode ?? "WC 160",
-        cwtPercent: entry.cwtPercent ?? "2.00",
+        vatType: entry.vatType ?? "",
+        vatPercent: entry.vatPercent ?? "0",
+        cwtCode: entry.cwtCode ?? "",
+        cwtPercent: entry.cwtPercent ?? "0",
         particulars: entry.particulars ?? "",
         responsibilityCenter: entry.responsibilityCenter ?? "",
       })),
@@ -315,7 +295,7 @@ export function createAcknowledgementReceiptRecordFromForm(
   return {
     id: existingRecord?.id ?? `cr-${Date.now()}`,
     amount,
-    collectionType: firstEntry?.collectionType || "Customer payment",
+    collectionType: firstEntry?.collectionType || "",
     customerName: syncedValues.customerName || firstEntry?.customerName || "",
     partyCode: syncedValues.partyCode || firstEntry?.partyCode || "",
     formValues: {
@@ -325,6 +305,7 @@ export function createAcknowledgementReceiptRecordFromForm(
     receiptDate: syncedValues.receiptDate,
     receiptNo: syncedValues.receiptNo,
     referenceNo: syncedValues.referenceNo || firstEntry?.referenceNo || "",
+    remarks: syncedValues.remarks,
     status: normalizeAcknowledgementReceiptStatus(syncedValues.status),
   };
 }
@@ -335,8 +316,8 @@ export function syncAcknowledgementReceiptCheckDetails(values: AcknowledgementRe
     lineEntries: values.lineEntries.map((entry) => ({
       ...entry,
       bankName: values.bankName,
-      checkDate: values.checkDate,
-      checkNo: values.checkNo,
+      checkDate: values.isMultiCheckNumber ? entry.checkDate : values.checkDate,
+      checkNo: values.isMultiCheckNumber ? entry.checkNo : values.checkNo,
       customerName: entry.customerName || values.customerName,
       partyCode: entry.partyCode || values.partyCode,
       partyName: entry.partyName || values.customerName,

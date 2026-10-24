@@ -12,6 +12,7 @@ import {
   type VisibilityState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
+import { useAppStore } from "@gr8books/platform/hooks/app-shell/app/useAppStore";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@gr8books/shared/hooks/currency/useTransactionCurrency";
 import {
   applyCopyFromRecordsToProvisionalReceiptForm,
@@ -170,6 +171,7 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
 ) {
   const receiptLabel = config.receiptLabel ?? "Provisional receipt";
   const api = (config.api ?? DefaultProvisionalReceiptApi) as ProvisionalReceiptApi<TReceipt>;
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
   const [isNotFound, setIsNotFound] = useState(mode !== "add" && !recordId);
   const [entryView, setEntryView] = useState<ProvisionalReceiptEntryView>("collection");
   const [loadedRecord, setLoadedRecord] = useState<ProvisionalReceiptRecord | null>(null);
@@ -178,7 +180,7 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
   useEffect(() => {
     if (mode !== "add") return;
     let isMounted = true;
-    fetchProvisionalReceiptNumberSuggestion()
+    fetchProvisionalReceiptNumberSuggestion(activeBranchId)
       .then((suggestion) => {
         if (isMounted) {
           setValues((current) => (current.receiptNo ? current : { ...current, receiptNo: suggestion.transactionNo }));
@@ -190,7 +192,7 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
     return () => {
       isMounted = false;
     };
-  }, [mode]);
+  }, [activeBranchId, mode]);
 
   useEffect(() => {
     if (mode === "add" || !recordId) {
@@ -222,6 +224,15 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
   function updateField<Key extends keyof ProvisionalReceiptFormValues>(key: Key, value: ProvisionalReceiptFormValues[Key]) {
     setValues((current) => {
       const nextValues = { ...current, [key]: value };
+
+      if (key === "isMultiCheckNumber") {
+        return syncProvisionalReceiptCheckDetails({
+          ...nextValues,
+          checkNo: "",
+          checkDate: "",
+          lineEntries: current.lineEntries.map((entry) => ({ ...entry, checkNo: "", checkDate: "" })),
+        });
+      }
 
       if (key === "partyCode" || key === "customerName") {
         return syncProvisionalReceiptPartyDetails(nextValues);
@@ -335,6 +346,11 @@ export function useProvisionalReceiptTable(receipts: ProvisionalReceiptRecord[])
     partyCode: false,
     collectionType: false,
     referenceNo: false,
+    remarks: false,
+    createdBy: false,
+    createdAt: false,
+    updatedBy: false,
+    updatedAt: false,
   });
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -425,6 +441,41 @@ export function useProvisionalReceiptTable(receipts: ProvisionalReceiptRecord[])
         header: "Status",
         sortingFn: "alphanumeric",
         meta: { className: "w-[10rem]" },
+      },
+      {
+        id: "remarks",
+        accessorKey: "remarks",
+        header: "Remarks",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[16rem]" },
+      },
+      {
+        id: "createdBy",
+        accessorKey: "createdBy",
+        header: "Created By",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "createdAt",
+        accessorKey: "createdAt",
+        header: "Date Created",
+        sortingFn: "datetime",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "updatedBy",
+        accessorKey: "updatedBy",
+        header: "Updated By",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "updatedAt",
+        accessorKey: "updatedAt",
+        header: "Date Modified",
+        sortingFn: "datetime",
+        meta: { className: "w-[12rem]" },
       },
       {
         id: "actions",

@@ -28,9 +28,7 @@ import type {
   AcknowledgementReceiptContainerResponseDto,
   AcknowledgementReceiptControllerFindAllV1Params,
   AcknowledgementReceiptControllerFindOneV1Params,
-  AcknowledgementReceiptControllerSuggestTransactionNumberV1Params,
   AcknowledgementReceiptListResponseDto,
-  AcknowledgementReceiptNumberSuggestionResponseDto,
   CreateAcknowledgementReceiptDto,
   SalesApprovalHistoryResponseDto,
   SalesAuditTrailResponseDto,
@@ -218,99 +216,6 @@ export const useAcknowledgementReceiptControllerCreateV1 = <TError = unknown,
       return useMutation(getAcknowledgementReceiptControllerCreateV1MutationOptions(options), queryClient);
     }
     /**
- * @summary Suggest a acknowledgement receipt transaction number
- */
-export const acknowledgementReceiptControllerSuggestTransactionNumberV1 = (
-    params?: AcknowledgementReceiptControllerSuggestTransactionNumberV1Params,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<AcknowledgementReceiptNumberSuggestionResponseDto>(
-      {url: `/api/v1/cash-receipt/acknowledgement-receipt/transaction-number`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getAcknowledgementReceiptControllerSuggestTransactionNumberV1QueryKey = (params?: AcknowledgementReceiptControllerSuggestTransactionNumberV1Params,) => {
-    return [
-    `/api/v1/cash-receipt/acknowledgement-receipt/transaction-number`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getAcknowledgementReceiptControllerSuggestTransactionNumberV1QueryOptions = <TData = Awaited<ReturnType<typeof acknowledgementReceiptControllerSuggestTransactionNumberV1>>, TError = unknown>(params?: AcknowledgementReceiptControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof acknowledgementReceiptControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getAcknowledgementReceiptControllerSuggestTransactionNumberV1QueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof acknowledgementReceiptControllerSuggestTransactionNumberV1>>> = ({ signal }) => acknowledgementReceiptControllerSuggestTransactionNumberV1(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof acknowledgementReceiptControllerSuggestTransactionNumberV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type AcknowledgementReceiptControllerSuggestTransactionNumberV1QueryResult = NonNullable<Awaited<ReturnType<typeof acknowledgementReceiptControllerSuggestTransactionNumberV1>>>
-export type AcknowledgementReceiptControllerSuggestTransactionNumberV1QueryError = unknown
-
-
-export function useAcknowledgementReceiptControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof acknowledgementReceiptControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params: undefined |  AcknowledgementReceiptControllerSuggestTransactionNumberV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof acknowledgementReceiptControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof acknowledgementReceiptControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof acknowledgementReceiptControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useAcknowledgementReceiptControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof acknowledgementReceiptControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: AcknowledgementReceiptControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof acknowledgementReceiptControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof acknowledgementReceiptControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof acknowledgementReceiptControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useAcknowledgementReceiptControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof acknowledgementReceiptControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: AcknowledgementReceiptControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof acknowledgementReceiptControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Suggest a acknowledgement receipt transaction number
- */
-
-export function useAcknowledgementReceiptControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof acknowledgementReceiptControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: AcknowledgementReceiptControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof acknowledgementReceiptControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getAcknowledgementReceiptControllerSuggestTransactionNumberV1QueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
  * @summary Get a acknowledgement receipt
  */
 export const acknowledgementReceiptControllerFindOneV1 = (

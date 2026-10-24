@@ -183,7 +183,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
           { label: "Subtotal (Gross)", amount: getExpenseEntryColumnTotal(expenseRows, "amount") },
           { label: "Net of VAT", amount: getExpenseEntryColumnTotal(expenseRows, "netAmount") },
           { label: "VAT", amount: getExpenseEntryColumnTotal(expenseRows, "vatAmount") },
-          { label: "EWT", amount: getExpenseEntryColumnTotal(expenseRows, "ewtAmount"), deduction: true },
+          { label: "EWT", amount: getExpenseEntryColumnTotal(expenseRows, "atcAmount"), deduction: true },
         ]}
         totalAmount={getExpenseEntryColumnTotal(expenseRows, "disburseAmount")}
       />

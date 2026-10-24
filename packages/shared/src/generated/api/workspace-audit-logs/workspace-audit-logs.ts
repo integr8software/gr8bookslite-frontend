@@ -51,6 +51,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary List workspace audit logs
+ */
 export const workspaceAuditLogsControllerFindAllV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -119,6 +122,9 @@ export function useWorkspaceAuditLogsControllerFindAllV1<TData = Awaited<ReturnT
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspaceAuditLogsControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List workspace audit logs
+ */
 
 export function useWorkspaceAuditLogsControllerFindAllV1<TData = Awaited<ReturnType<typeof workspaceAuditLogsControllerFindAllV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspaceAuditLogsControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -137,6 +143,9 @@ export function useWorkspaceAuditLogsControllerFindAllV1<TData = Awaited<ReturnT
 
 
 
+/**
+ * @summary Record workspace activity
+ */
 export const workspaceAuditLogsControllerRecordActivityV1 = (
     recordWorkspaceActivityDto: RecordWorkspaceActivityDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -184,7 +193,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type WorkspaceAuditLogsControllerRecordActivityV1MutationBody = RecordWorkspaceActivityDto
     export type WorkspaceAuditLogsControllerRecordActivityV1MutationError = unknown
 
-    export const useWorkspaceAuditLogsControllerRecordActivityV1 = <TError = unknown,
+    /**
+ * @summary Record workspace activity
+ */
+export const useWorkspaceAuditLogsControllerRecordActivityV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceAuditLogsControllerRecordActivityV1>>, TError,{data: RecordWorkspaceActivityDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof workspaceAuditLogsControllerRecordActivityV1>>,

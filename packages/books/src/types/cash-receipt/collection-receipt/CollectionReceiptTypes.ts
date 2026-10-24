@@ -12,6 +12,8 @@ export type CollectionReceiptStatus = "Cancelled" | "Disapproved" | "Draft" | "F
 export type CollectionReceiptRecord = {
   id: string;
   amount: number;
+  createdBy?: string | null;
+  createdAt?: string;
   collectionType: string;
   customerName: string;
   partyCode: string;
@@ -19,7 +21,10 @@ export type CollectionReceiptRecord = {
   receiptDate: string;
   receiptNo: string;
   referenceNo: string;
+  remarks: string;
   status: CollectionReceiptStatus;
+  updatedBy?: string | null;
+  updatedAt?: string;
 };
 
 export type CollectionReceiptLineEntry = {
@@ -63,6 +68,7 @@ export type CollectionReceiptFormValues = {
   toAccountNo?: string;
   checkNo: string;
   checkDate: string;
+  isMultiCheckNumber?: boolean;
   currency: string;
   exchangeRate: string;
   status: string;

@@ -2,6 +2,7 @@
 
 import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@gr8books/shared/ui/modules/feedback/ModuleStatusBadge";
 import Link from "next/link";
+import { formatDateTime } from "@gr8books/shared/utils/date.util";
 import { Ban, CheckCircle2, Clock3, Download, PackageCheck, Plus, ReceiptText, Search, Upload, XCircle } from "lucide-react";
 import {
   countProvisionalReceiptsByStatus,
@@ -144,6 +145,11 @@ export function ProvisionalReceiptListPage<TReceipt>({
             referenceNo: record.referenceNo,
             amount: formatProvisionalReceiptCurrency(record.amount),
             status: <ProvisionalReceiptStatusBadge status={record.status} />,
+            remarks: <span className="block truncate" title={record.remarks}>{record.remarks}</span>,
+            createdBy: record.createdBy ?? "",
+            createdAt: formatDateTime(record.createdAt, { emptyValue: "", locale: "en-US" }),
+            updatedBy: record.updatedBy ?? "",
+            updatedAt: formatDateTime(record.updatedAt, { emptyValue: "", locale: "en-US" }),
             actions: (
               <ProvisionalReceiptRecordActions
                 baseHref={baseHref}

@@ -495,7 +495,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       const refId = savedRefId.trim().toUpperCase() === existingVoucher.voucherNo.trim().toUpperCase() ? "" : savedRefId;
       const grossAmount = getHydratedDisbursementVoucherGrossAmount(d);
       const vatPercent = getHydratedDisbursementVoucherVatPercent(d);
-      const ewtPercent = getHydratedDisbursementVoucherEwtPercent(d);
+      const atcPercent = getHydratedDisbursementVoucherEwtPercent(d);
       const accountName = (d.accountTitle as string) || (d.accountName as string) || "";
       const isCashInBankEntry = accountName === "Cash in Bank" || accountName.startsWith("Cash in Bank - ");
       const taxDetails = syncTaxDetailsAmount(
@@ -504,8 +504,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           vatType: (d.vatType as string) || "",
           vatCode: getDisbursementVoucherDetailString(d, "vatCode"),
           vatPercent,
-          ewtCode: getDisbursementVoucherDetailString(d, "ewtCode"),
-          ewtPercent,
+          atcCode: getDisbursementVoucherDetailString(d, "atcCode"),
+          atcPercent,
           refId,
           responsibilityCenter: (d.responsibilityCenter as string) || existingVoucher.costCenter || "",
         },
@@ -523,7 +523,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         credit: Number(d.credit || 0),
         taxRate: vatPercent > 0 ? `${vatPercent}%` : "0%",
         taxDetails,
-        ewtCode: taxDetails.ewtCode,
+        atcCode: taxDetails.atcCode,
         vatTypeId: d.vatTypeId == null ? undefined : String(d.vatTypeId),
         atcId: d.atcId == null ? undefined : String(d.atcId),
         partyCode: isCashInBankEntry ? existingVoucher.partyCode : (d.partyCode as string) || existingVoucher.partyCode,
@@ -871,7 +871,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     const isCheck = isCheckPaymentType(defaultPaymentType, defaultPaymentTypeRecord);
     const nextTaxRate = defaultVatCode ? getVatRateFromCode(defaultVatCode, taxCodes) : "0%";
     const vatPercent = defaultVatCode ? getVatPercentFromRate(nextTaxRate) : 0;
-    const ewtPercent = defaultAtcTax ? parsePercentage(defaultAtcTax.taxRate) : defaultEwtCode ? getEwtPercentFromCode(defaultEwtCode, taxCodes) : 0;
+    const atcPercent = defaultAtcTax ? parsePercentage(defaultAtcTax.taxRate) : defaultEwtCode ? getEwtPercentFromCode(defaultEwtCode, taxCodes) : 0;
 
     setValues((current) => {
       const previousPartyCode = current.partyCode;
@@ -922,7 +922,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
             defaultVatCode,
             defaultEwtCode,
             vatPercent,
-            ewtPercent,
+            atcPercent,
           ),
           atcId: defaultAtcId || undefined,
           taxRate: nextTaxRate,
@@ -1126,7 +1126,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     if (sourceEntry && isGeneratedAccountingEntry(sourceEntry)) {
       const sourceExpenseEntryId = updates.vatType !== undefined && sourceEntry.id.startsWith("auto-input-vat-")
         ? sourceEntry.id.slice("auto-input-vat-".length)
-        : updates.ewtCode !== undefined && sourceEntry.id.startsWith("auto-ewt-")
+        : updates.atcCode !== undefined && sourceEntry.id.startsWith("auto-ewt-")
           ? sourceEntry.id.slice("auto-ewt-".length)
           : "";
       const sourceExpenseEntry = values.lineEntries.find(
@@ -1136,7 +1136,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       if (sourceExpenseEntry) {
         handleUpdateEntryFields(sourceExpenseEntry.id, {
           ...(updates.vatType !== undefined ? { vatType: updates.vatType } : {}),
-          ...(updates.ewtCode !== undefined ? { ewtCode: updates.ewtCode, atcId: updates.atcId } : {}),
+          ...(updates.atcCode !== undefined ? { atcCode: updates.atcCode, atcId: updates.atcId } : {}),
         });
         return;
       }
@@ -1158,16 +1158,16 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         taxRate,
       );
     }
-    if (sourceEntry && updates.ewtCode !== undefined) {
-      const ewtCode = String(updates.ewtCode ?? "");
+    if (sourceEntry && updates.atcCode !== undefined) {
+      const atcCode = String(updates.atcCode ?? "");
       const selectedTax = taxCodes.find((tax) => tax.id === String(updates.atcId ?? ""));
       const taxDetails = resolvedUpdates.taxDetails ?? sourceEntry.taxDetails;
       resolvedUpdates.atcId = updates.atcId;
       resolvedUpdates.taxDetails = syncTaxDetailsAmount(
         {
           ...taxDetails,
-          ewtCode,
-          ewtPercent: selectedTax ? parsePercentage(selectedTax.taxRate) : getEwtPercentFromCode(ewtCode, taxCodes),
+          atcCode,
+          atcPercent: selectedTax ? parsePercentage(selectedTax.taxRate) : getEwtPercentFromCode(atcCode, taxCodes),
         },
         sourceEntry.taxDetails.grossAmount,
         resolvedUpdates.taxRate ?? sourceEntry.taxRate,
@@ -1581,7 +1581,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         accountName: apv.creditAccountTitle || "Accounts Payable",
         credit: 0,
         debit: payableAmount,
-        ewtCode: "",
+        atcCode: "",
         particulars,
         partyCode: apv.partyCode,
         partyName: apv.partyName,
@@ -1592,9 +1592,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         taxDetails: {
           ...createTaxDetails(payableAmount, "0%"),
           amount: payableAmount,
-          ewtAmount: 0,
-          ewtCode: "",
-          ewtPercent: 0,
+          atcAmount: 0,
+          atcCode: "",
+          atcPercent: 0,
           grossAmount: payableAmount,
           netAmount: payableAmount,
           refId,
@@ -1857,19 +1857,19 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         const vatRate = detail.vatType ? getVatRateFromCode(detail.vatType, taxCodes) : "0%";
         const vatPercent = storedVatPercent || getVatPercentFromRate(vatRate);
         const storedEwtPercent = getHydratedDisbursementVoucherEwtPercent({
-          ewtPercent: detail.atcRate,
-          ewtCode: detail.atcCode,
+          atcPercent: detail.atcRate,
+          atcCode: detail.atcCode,
         });
         const copiedAtcTax = taxCodes.find((tax) => tax.id === String(detail.atcId ?? ""));
-        const ewtPercent = storedEwtPercent || (copiedAtcTax ? parsePercentage(copiedAtcTax.taxRate) : detail.atcCode ? getEwtPercentFromCode(detail.atcCode, taxCodes) : 0);
+        const atcPercent = storedEwtPercent || (copiedAtcTax ? parsePercentage(copiedAtcTax.taxRate) : detail.atcCode ? getEwtPercentFromCode(detail.atcCode, taxCodes) : 0);
         const copiedTaxDetails = syncTaxDetailsAmount(
           {
             ...createTaxDetails(grossAmount, `${vatPercent}%`),
             vatCode: detail.vatType || "",
             vatType: detail.vatType || "",
             vatPercent,
-            ewtCode: detail.atcCode || "",
-            ewtPercent,
+            atcCode: detail.atcCode || "",
+            atcPercent,
           },
           grossAmount,
           `${vatPercent}%`,
@@ -1884,7 +1884,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           disbursementType: detail.disbursementType || "",
           credit: 0,
           debit: disburseAmount,
-          ewtCode: detail.atcCode || "",
+          atcCode: detail.atcCode || "",
           atcId: detail.atcId ?? undefined,
           particulars,
           partyCode: detail.supplierCode || pcr.partyCode,
@@ -2007,7 +2007,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           accountName: expenseAccount.accountName,
           credit: 0,
           debit: disburseAmount,
-          ewtCode: "",
+          atcCode: "",
           particulars,
           partyCode: detail.supplierCode || rfr.partyCode,
           partyName: detail.supplierName || rfr.partyName,

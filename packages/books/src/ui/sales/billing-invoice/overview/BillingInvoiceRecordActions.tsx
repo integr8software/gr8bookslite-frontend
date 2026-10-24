@@ -2,7 +2,7 @@ import { Ban, CheckCircle2, Edit3, Eye, ThumbsDown, Undo2 } from "lucide-react";
 import { useState } from "react";
 import {
 	BillingInvoiceActiveStatus,
-	BillingInvoiceApprovedStatus,
+	BillingInvoicePostedStatus,
 	BillingInvoiceCancelledStatus,
 	BillingInvoiceClosedStatus,
 	BillingInvoiceDisapprovedStatus,
@@ -36,11 +36,11 @@ export function BillingInvoiceRecordActions({
 	record: BillingInvoiceRecord;
 }) {
 	const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
-	const isApproved = record.status === BillingInvoiceApprovedStatus;
+	const isPosted = record.status === BillingInvoicePostedStatus;
 	const isDisapproved = record.status === BillingInvoiceDisapprovedStatus;
 	const isCancelled = record.status === BillingInvoiceCancelledStatus;
 	const canEdit = canEditBillingInvoiceStatus(record.status);
-	const approveLabel = isApproved ? "Undo Approved" : "Approve";
+	const postLabel = isPosted ? "Undo Posted" : "Post";
 	const disapproveLabel = isDisapproved ? "Undo Disapproved" : "Disapprove";
 	const cancelLabel = isCancelled ? "Uncancelled" : "Cancel";
 	const undoStatus = BillingInvoiceActiveStatus;
@@ -49,13 +49,13 @@ export function BillingInvoiceRecordActions({
 		: BillingInvoiceCancelledStatus;
 	const overflowItems: ModuleActionMenuItem[] = [
 		{
-			disabled: !canApproveBillingInvoiceStatus(record.status),
-			icon: isApproved ? Undo2 : CheckCircle2,
-			label: approveLabel,
+			disabled: !canPostBillingInvoiceStatus(record.status),
+			icon: isPosted ? Undo2 : CheckCircle2,
+			label: postLabel,
 			onSelect: () =>
 				onUpdateStatus(
 					record,
-					isApproved ? undoStatus : BillingInvoiceApprovedStatus,
+					isPosted ? undoStatus : BillingInvoicePostedStatus,
 				),
 			type: "button",
 		},
@@ -139,12 +139,12 @@ function canEditBillingInvoiceStatus(status: BillingInvoiceStatus) {
 	);
 }
 
-function canApproveBillingInvoiceStatus(status: BillingInvoiceStatus) {
+function canPostBillingInvoiceStatus(status: BillingInvoiceStatus) {
 	return (
 		status === BillingInvoiceActiveStatus ||
 		status === BillingInvoiceDraftStatus ||
 		status === BillingInvoicePendingStatus ||
-		status === BillingInvoiceApprovedStatus
+		status === BillingInvoicePostedStatus
 	);
 }
 

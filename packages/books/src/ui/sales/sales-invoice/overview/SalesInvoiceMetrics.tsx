@@ -17,7 +17,7 @@ export function SalesInvoiceMetrics({
 	onStatusSelect: (status: (typeof SalesInvoiceStatusFilters)[number]) => void;
 	statusFilter: string;
 }) {
-	const approvedCount = countSalesInvoicesByStatus(records, "Approved");
+	const postedCount = countSalesInvoicesByStatus(records, "Posted");
 	const pendingCount = countSalesInvoicesByStatus(records, "Pending");
 	const disapprovedCount = countSalesInvoicesByStatus(records, "Disapproved");
 	const draftCount = countSalesInvoicesByStatus(records, "Draft");
@@ -37,14 +37,14 @@ export function SalesInvoiceMetrics({
 					isActive: statusFilter === "all",
 				},
 				{
-					label: "Saved",
-					value: approvedCount,
-					summary: formatSalesInvoicePercentage(approvedCount, records.length),
-					icon: getModuleStatusMetricIcon("Approved"),
-					iconClassName: getModuleStatusMetricIconClassName("Approved"),
+					label: "Posted",
+					value: postedCount,
+					summary: formatSalesInvoicePercentage(postedCount, records.length),
+					icon: getModuleStatusMetricIcon("Posted"),
+					iconClassName: getModuleStatusMetricIconClassName("Posted"),
 					tone: "emerald",
-					onClick: () => onStatusSelect("Approved"),
-					isActive: statusFilter === "Approved",
+					onClick: () => onStatusSelect("Posted"),
+					isActive: statusFilter === "Posted",
 				},
 				{
 					label: "For Approval",

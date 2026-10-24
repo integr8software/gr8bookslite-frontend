@@ -294,7 +294,7 @@ export function PettyCashReplenishmentEntrySection({
           { label: "Subtotal (Gross)", amount: page.totals.totalAmount },
           { label: "Net of VAT", amount: page.totals.netAmount },
           { label: "VAT", amount: page.totals.vatAmount },
-          { label: "EWT", amount: page.totals.ewtAmount, deduction: true },
+          { label: "EWT", amount: page.totals.atcAmount, deduction: true },
         ]}
         totalAmount={page.totals.disburseAmount}
       />

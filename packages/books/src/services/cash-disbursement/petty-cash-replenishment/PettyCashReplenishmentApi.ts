@@ -7,11 +7,10 @@ import {
   pettyCashReplenishmentControllerFindAllV1,
   pettyCashReplenishmentControllerFindOneV1,
   pettyCashReplenishmentControllerRemoveV1,
-  pettyCashReplenishmentControllerSuggestTransactionNumberV1,
   pettyCashReplenishmentControllerUpdateStatusV1,
   pettyCashReplenishmentControllerUpdatePutV1,
 } from "@gr8books/shared/generated/api/petty-cash-replenishment/petty-cash-replenishment";
-import { fetchTransactionNumber } from "@gr8books/shared/services/transaction-number/TransactionNumberApi";
+import { fetchTransactionNumberPreview } from "@gr8books/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import { PettyCashReplenishmentStatuses } from "@gr8books/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import type {
   CreatePettyCashReplenishmentDto,
@@ -61,6 +60,7 @@ export type PettyCashReplenishmentCopyFromCandidate = {
     disbursementType?: string | null;
     atcAmount: number;
     atcCode?: string | null;
+    atcTreatment?: "Inclusive" | "Top Up" | "None";
     atcId?: number | null;
     atcRate: number;
     id: string;
@@ -153,7 +153,7 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
     const amount = Number(d.grossAmount ?? 0);
     const netAmount = Number(d.netOfVatAmount ?? 0);
     const vatAmount = Number(d.vatAmount ?? 0);
-    const ewtAmount = Number(d.atcAmount ?? 0);
+    const atcAmount = Number(d.atcAmount ?? 0);
     const disburseAmount = Number(d.netPayableAmount ?? d.grossAmount ?? 0);
     const supplierCode = d.supplierCode ?? d.supplierCodeSnapshot ?? "";
     const supplierName = d.supplierName ?? d.supplierNameSnapshot ?? "";
@@ -170,10 +170,11 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
       accountCodeSnapshot: d.accountCodeSnapshot ?? "",
       accountTitleSnapshot: d.accountTitleSnapshot ?? "",
       disburseAmount: String(disburseAmount),
-      ewtAmount: String(ewtAmount),
-      ewtCode: d.atcCode ?? "",
-      ewtId: d.atcId ?? null,
-      ewtPercent: String(d.atcRate ?? 0),
+      atcAmount: String(atcAmount),
+      atcCode: d.atcCode ?? "",
+      atcTreatment: (d.atcTreatment as "Inclusive" | "Top Up" | "None") ?? "None",
+      atcId: d.atcId ?? null,
+      atcPercent: String(d.atcRate ?? 0),
       netAmount: String(netAmount),
       particulars,
       responsibilityCenterCode,
@@ -193,7 +194,7 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
       existingEntry.amount = String(parseMoneyNumberInput(existingEntry.amount) + amount);
       existingEntry.netAmount = String(parseMoneyNumberInput(existingEntry.netAmount) + netAmount);
       existingEntry.vatAmount = String(parseMoneyNumberInput(existingEntry.vatAmount) + vatAmount);
-      existingEntry.ewtAmount = String(parseMoneyNumberInput(existingEntry.ewtAmount) + ewtAmount);
+      existingEntry.atcAmount = String(parseMoneyNumberInput(existingEntry.atcAmount) + atcAmount);
       existingEntry.disburseAmount = String(parseMoneyNumberInput(existingEntry.disburseAmount) + disburseAmount);
       existingEntry.voucherDetails?.push(voucherDetail);
       return;
@@ -223,10 +224,11 @@ export function mapPettyCashReplenishmentRecordFromDto(dto: PettyCashReplenishme
       vatTypeId: d.vatTypeId ?? null,
       vatPercent: String(d.vatPercent ?? 0),
       vatAmount: String(vatAmount),
-      ewtCode: d.atcCode ?? "",
-      ewtId: d.atcId ?? null,
-      ewtPercent: String(d.atcRate ?? 0),
-      ewtAmount: String(ewtAmount),
+      atcCode: d.atcCode ?? "",
+      atcTreatment: (d.atcTreatment as "Inclusive" | "Top Up" | "None") ?? "None",
+      atcId: d.atcId ?? null,
+      atcPercent: String(d.atcRate ?? 0),
+      atcAmount: String(atcAmount),
       disburseAmount: String(disburseAmount),
       responsibilityCenter,
       responsibilityCenterName: responsibilityCenter,
@@ -316,10 +318,11 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
         vatTypeId: detail.vatTypeId ?? undefined,
         vatPercent: parseMoneyNumberInput(String(detail.vatPercent ?? 0)),
         vatAmount: parseMoneyNumberInput(String(detail.vatAmount ?? 0)),
-        atcCode: detail.ewtCode || "",
-        atcId: detail.ewtId ?? undefined,
-        atcRate: parseMoneyNumberInput(String(detail.ewtPercent ?? 0)),
-        atcAmount: parseMoneyNumberInput(String(detail.ewtAmount ?? 0)),
+        atcCode: detail.atcCode || "",
+        atcTreatment: detail.atcTreatment ?? item.atcTreatment ?? "None",
+        atcId: detail.atcId ?? undefined,
+        atcRate: parseMoneyNumberInput(String(detail.atcPercent ?? 0)),
+        atcAmount: parseMoneyNumberInput(String(detail.atcAmount ?? 0)),
         netPayableAmount: parseMoneyNumberInput(String(detail.disburseAmount ?? detail.amount ?? 0)),
         responsibilityCenterCode: detail.responsibilityCenterCode || item.responsibilityCenterCode,
         responsibilityCenter:
@@ -348,10 +351,11 @@ export function mapPettyCashReplenishmentFormValuesToCreateDto(values: PettyCash
         vatTypeId: item.vatTypeId ?? undefined,
         vatPercent: parseMoneyNumberInput(item.vatPercent),
         vatAmount: parseMoneyNumberInput(item.vatAmount),
-        atcCode: item.ewtCode,
-        atcId: item.ewtId ?? undefined,
-        atcRate: parseMoneyNumberInput(item.ewtPercent),
-        atcAmount: parseMoneyNumberInput(item.ewtAmount),
+        atcCode: item.atcCode,
+        atcTreatment: item.atcTreatment ?? "None",
+        atcId: item.atcId ?? undefined,
+        atcRate: parseMoneyNumberInput(item.atcPercent),
+        atcAmount: parseMoneyNumberInput(item.atcAmount),
         netPayableAmount: parseMoneyNumberInput(item.disburseAmount || item.amount),
         responsibilityCenterCode: item.responsibilityCenterCode,
         responsibilityCenter: item.responsibilityCenterName || item.responsibilityCenter,
@@ -466,7 +470,7 @@ export async function fetchPettyCashReplenishmentAuditTrail(id: string): Promise
 }
 
 export async function fetchNextPettyCashReplenishmentNo(branchUnitId?: number): Promise<string> {
-  return fetchTransactionNumber(pettyCashReplenishmentControllerSuggestTransactionNumberV1, { branchUnitId });
+  return fetchTransactionNumberPreview("PCR", branchUnitId);
 }
 
 export async function createPettyCashReplenishmentApi(values: PettyCashReplenishmentFormValues): Promise<PettyCashReplenishmentRecord> {

@@ -4429,6 +4429,15 @@ export const PartyResponseDtoStatus = {
   INACTIVE: 'INACTIVE',
 } as const;
 
+export type PartyResponseDtoDefaultTaxTreatment = typeof PartyResponseDtoDefaultTaxTreatment[keyof typeof PartyResponseDtoDefaultTaxTreatment];
+
+
+export const PartyResponseDtoDefaultTaxTreatment = {
+  Top_Up: 'Top Up',
+  Inclusive: 'Inclusive',
+  None: 'None',
+} as const;
+
 export interface PartyResponseDto {
   id: string;
   partyCodeNo: string;
@@ -4470,6 +4479,7 @@ export interface PartyResponseDto {
   defaultBankAccountNo: string;
   tin: string;
   atcCode: string;
+  defaultTaxTreatment: PartyResponseDtoDefaultTaxTreatment;
   defaultPurchaseInputVatTaxSourceKey: string;
   defaultPurchaseEwtTaxSourceKey: string;
   defaultPurchaseFwtTaxSourceKey: string;
@@ -4602,6 +4612,15 @@ export const PartyOptionResponseDtoStatus = {
   INACTIVE: 'INACTIVE',
 } as const;
 
+export type PartyOptionResponseDtoDefaultTaxTreatment = typeof PartyOptionResponseDtoDefaultTaxTreatment[keyof typeof PartyOptionResponseDtoDefaultTaxTreatment];
+
+
+export const PartyOptionResponseDtoDefaultTaxTreatment = {
+  Top_Up: 'Top Up',
+  Inclusive: 'Inclusive',
+  None: 'None',
+} as const;
+
 export interface PartyOptionResponseDto {
   id: string;
   partyCodeNo: string;
@@ -4653,6 +4672,7 @@ export interface PartyOptionResponseDto {
   defaultBankAccountNo?: string;
   tin?: string;
   atcCode?: string;
+  defaultTaxTreatment?: PartyOptionResponseDtoDefaultTaxTreatment;
   defaultPurchaseInputVatTaxSourceKey?: string;
   defaultPurchaseEwtTaxSourceKey?: string;
   defaultPurchaseFwtTaxSourceKey?: string;
@@ -4760,6 +4780,15 @@ export const CreatePartyDtoPurchaseTypeItem = {
   Goods: 'Goods',
   Services: 'Services',
   Assets: 'Assets',
+} as const;
+
+export type CreatePartyDtoDefaultTaxTreatment = typeof CreatePartyDtoDefaultTaxTreatment[keyof typeof CreatePartyDtoDefaultTaxTreatment];
+
+
+export const CreatePartyDtoDefaultTaxTreatment = {
+  Top_Up: 'Top Up',
+  Inclusive: 'Inclusive',
+  None: 'None',
 } as const;
 
 export interface CreatePartyDto {
@@ -4875,6 +4904,16 @@ export interface CreatePartyDto {
   /** @nullable */
   defaultBankAccountId?: string | null;
   /**
+     * @maxLength 255
+     * @nullable
+     */
+  defaultBank?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  defaultBankAccountNo?: string | null;
+  /**
      * @nullable
      * @pattern ^\d{3}-\d{3}-\d{3}-\d{3}$
      */
@@ -4884,6 +4923,7 @@ export interface CreatePartyDto {
      * @nullable
      */
   atcCode?: string | null;
+  defaultTaxTreatment?: CreatePartyDtoDefaultTaxTreatment;
   /**
      * @maxLength 40
      * @nullable
@@ -4991,6 +5031,15 @@ export const UpdatePartyDtoPurchaseTypeItem = {
   Goods: 'Goods',
   Services: 'Services',
   Assets: 'Assets',
+} as const;
+
+export type UpdatePartyDtoDefaultTaxTreatment = typeof UpdatePartyDtoDefaultTaxTreatment[keyof typeof UpdatePartyDtoDefaultTaxTreatment];
+
+
+export const UpdatePartyDtoDefaultTaxTreatment = {
+  Top_Up: 'Top Up',
+  Inclusive: 'Inclusive',
+  None: 'None',
 } as const;
 
 export interface UpdatePartyDto {
@@ -5106,6 +5155,16 @@ export interface UpdatePartyDto {
   /** @nullable */
   defaultBankAccountId?: string | null;
   /**
+     * @maxLength 255
+     * @nullable
+     */
+  defaultBank?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  defaultBankAccountNo?: string | null;
+  /**
      * @nullable
      * @pattern ^\d{3}-\d{3}-\d{3}-\d{3}$
      */
@@ -5115,6 +5174,7 @@ export interface UpdatePartyDto {
      * @nullable
      */
   atcCode?: string | null;
+  defaultTaxTreatment?: UpdatePartyDtoDefaultTaxTreatment;
   /**
      * @maxLength 40
      * @nullable
@@ -7609,7 +7669,6 @@ export interface CreateApproverSetupDto {
   /** Required when type is Temporary. */
   validUntil?: string;
   /**
-     * Existing User ids. The User model currently uses integer ids.
      * @minItems 1
      * @maxItems 5
      */
@@ -8431,11 +8490,11 @@ export interface AccountsPayableVoucherCopyFromCandidateDetailDto {
      * EWT code copied from APV detail
      * @nullable
      */
-  ewt?: string | null;
+  atc?: string | null;
   /** EWT percent */
-  ewtPercent: number;
+  atcPercent: number;
   /** EWT amount */
-  ewtAmount: number;
+  atcAmount: number;
   /** Payable/disburse amount for this APV detail line */
   totalAmountDue: number;
   /**
@@ -8566,6 +8625,15 @@ export interface AccountsPayableVoucherPaymentScheduleDto {
   remarks: string;
 }
 
+export type AccountsPayableVoucherDetailsDtoAtcTreatment = typeof AccountsPayableVoucherDetailsDtoAtcTreatment[keyof typeof AccountsPayableVoucherDetailsDtoAtcTreatment];
+
+
+export const AccountsPayableVoucherDetailsDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
 export interface AccountsPayableVoucherDetailsDto {
   /** @minimum 1 */
   lineNumber: number;
@@ -8601,10 +8669,11 @@ export interface AccountsPayableVoucherDetailsDto {
      * @maxLength 80
      * @nullable
      */
-  ewt?: string | null;
+  atc?: string | null;
+  atcTreatment?: AccountsPayableVoucherDetailsDtoAtcTreatment;
   /** @minimum 0 */
-  ewtPercent: number;
-  ewtAmount: number;
+  atcPercent: number;
+  atcAmount: number;
   totalAmountDue: number;
   /**
      * @maxLength 80
@@ -12222,6 +12291,10 @@ export interface SaveSalesOrderDto {
 export interface OfficialReceiptDetailResponseDto {
   id: string;
   lineNumber: number;
+  /** @nullable */
+  checkNo?: string | null;
+  /** @nullable */
+  checkDate?: string | null;
   description: string;
   /** @nullable */
   partyCode?: string | null;
@@ -12308,6 +12381,9 @@ export interface OfficialReceiptResponseDto {
   billToName?: string | null;
   /** @nullable */
   paymentId?: string | null;
+  isMultiCheckNumber: boolean;
+  /** @nullable */
+  bankName?: string | null;
   /** @nullable */
   fromBank?: string | null;
   /** @nullable */
@@ -12376,18 +12452,19 @@ export interface OfficialReceiptListResponseDto {
   permissions: OfficialReceiptPermissionsResponseDto;
 }
 
-export interface OfficialReceiptNumberSuggestionResponseDto {
-  branchUnitId: number;
-  inputMode: string;
-  transactionNo: string;
-}
-
 export interface OfficialReceiptContainerResponseDto {
   receipt: OfficialReceiptResponseDto;
   permissions: OfficialReceiptPermissionsResponseDto;
 }
 
 export interface OfficialReceiptDetailDto {
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  checkNo?: string | null;
+  /** @nullable */
+  checkDate?: string | null;
   /** @minimum 1 */
   lineNumber: number;
   /** @maxLength 250 */
@@ -12521,6 +12598,7 @@ export interface CreateOfficialReceiptDto {
      * @nullable
      */
   paymentId?: string | null;
+  isMultiCheckNumber?: boolean;
   /**
      * Bank Masterfile ID.
      * @maxLength 80
@@ -12612,6 +12690,7 @@ export interface UpdateOfficialReceiptDto {
      * @nullable
      */
   paymentId?: string | null;
+  isMultiCheckNumber?: boolean;
   /**
      * Bank Masterfile ID.
      * @maxLength 80
@@ -12714,6 +12793,10 @@ export interface UpdateOfficialReceiptStatusDto {
 export interface CollectionReceiptDetailResponseDto {
   id: string;
   lineNumber: number;
+  /** @nullable */
+  checkNo?: string | null;
+  /** @nullable */
+  checkDate?: string | null;
   description: string;
   /** @nullable */
   partyCode?: string | null;
@@ -12800,6 +12883,9 @@ export interface CollectionReceiptResponseDto {
   billToName?: string | null;
   /** @nullable */
   paymentId?: string | null;
+  isMultiCheckNumber: boolean;
+  /** @nullable */
+  bankName?: string | null;
   /** @nullable */
   fromBank?: string | null;
   /** @nullable */
@@ -12960,12 +13046,6 @@ export interface CollectionReceiptCopyFromCandidatesResponseDto {
   pagination: PaginationMetaDto;
 }
 
-export interface CollectionReceiptNumberSuggestionResponseDto {
-  branchUnitId: number;
-  inputMode: string;
-  transactionNo: string;
-}
-
 export interface CollectionReceiptContainerResponseDto {
   receipt: CollectionReceiptResponseDto;
   permissions: CollectionReceiptPermissionsResponseDto;
@@ -12974,6 +13054,13 @@ export interface CollectionReceiptContainerResponseDto {
 export interface CollectionReceiptDetailDto {
   /** @minimum 1 */
   lineNumber: number;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  checkNo?: string | null;
+  /** @nullable */
+  checkDate?: string | null;
   /**
      * Collection Type selected in the item row.
      * @maxLength 250
@@ -13107,6 +13194,7 @@ export interface CreateCollectionReceiptDto {
      * @nullable
      */
   paymentId?: string | null;
+  isMultiCheckNumber?: boolean;
   /**
      * Bank Masterfile ID.
      * @maxLength 80
@@ -13198,6 +13286,7 @@ export interface UpdateCollectionReceiptDto {
      * @nullable
      */
   paymentId?: string | null;
+  isMultiCheckNumber?: boolean;
   /**
      * Bank Masterfile ID.
      * @maxLength 80
@@ -13300,6 +13389,10 @@ export interface UpdateCollectionReceiptStatusDto {
 export interface AcknowledgementReceiptDetailResponseDto {
   id: string;
   lineNumber: number;
+  /** @nullable */
+  checkNo?: string | null;
+  /** @nullable */
+  checkDate?: string | null;
   description: string;
   /** @nullable */
   partyCode?: string | null;
@@ -13384,6 +13477,9 @@ export interface AcknowledgementReceiptResponseDto {
   billToName?: string | null;
   /** @nullable */
   paymentId?: string | null;
+  isMultiCheckNumber: boolean;
+  /** @nullable */
+  bankName?: string | null;
   /** @nullable */
   fromBank?: string | null;
   /** @nullable */
@@ -13452,12 +13548,6 @@ export interface AcknowledgementReceiptListResponseDto {
   permissions: AcknowledgementReceiptPermissionsResponseDto;
 }
 
-export interface AcknowledgementReceiptNumberSuggestionResponseDto {
-  branchUnitId: number;
-  inputMode: string;
-  transactionNo: string;
-}
-
 export interface AcknowledgementReceiptContainerResponseDto {
   receipt: AcknowledgementReceiptResponseDto;
   permissions: AcknowledgementReceiptPermissionsResponseDto;
@@ -13466,6 +13556,13 @@ export interface AcknowledgementReceiptContainerResponseDto {
 export interface AcknowledgementReceiptDetailDto {
   /** @minimum 1 */
   lineNumber: number;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  checkNo?: string | null;
+  /** @nullable */
+  checkDate?: string | null;
   /**
      * Collection Type selected in the item row.
      * @maxLength 250
@@ -13632,6 +13729,7 @@ export interface CreateAcknowledgementReceiptDto {
      * @nullable
      */
   paymentId?: string | null;
+  isMultiCheckNumber?: boolean;
   /**
      * Bank Masterfile ID.
      * @maxLength 80
@@ -13723,6 +13821,7 @@ export interface UpdateAcknowledgementReceiptDto {
      * @nullable
      */
   paymentId?: string | null;
+  isMultiCheckNumber?: boolean;
   /**
      * Bank Masterfile ID.
      * @maxLength 80
@@ -13792,6 +13891,10 @@ export interface UpdateAcknowledgementReceiptStatusDto {
 export interface ProvisionalReceiptDetailResponseDto {
   id: string;
   lineNumber: number;
+  /** @nullable */
+  checkNo?: string | null;
+  /** @nullable */
+  checkDate?: string | null;
   description: string;
   /** @nullable */
   partyCode?: string | null;
@@ -13876,6 +13979,9 @@ export interface ProvisionalReceiptResponseDto {
   billToName?: string | null;
   /** @nullable */
   paymentId?: string | null;
+  isMultiCheckNumber: boolean;
+  /** @nullable */
+  bankName?: string | null;
   /** @nullable */
   fromBank?: string | null;
   /** @nullable */
@@ -13944,12 +14050,6 @@ export interface ProvisionalReceiptListResponseDto {
   permissions: ProvisionalReceiptPermissionsResponseDto;
 }
 
-export interface ProvisionalReceiptNumberSuggestionResponseDto {
-  branchUnitId: number;
-  inputMode: string;
-  transactionNo: string;
-}
-
 export interface ProvisionalReceiptContainerResponseDto {
   receipt: ProvisionalReceiptResponseDto;
   permissions: ProvisionalReceiptPermissionsResponseDto;
@@ -13958,6 +14058,13 @@ export interface ProvisionalReceiptContainerResponseDto {
 export interface ProvisionalReceiptDetailDto {
   /** @minimum 1 */
   lineNumber: number;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  checkNo?: string | null;
+  /** @nullable */
+  checkDate?: string | null;
   /**
      * Collection Type selected in the item row.
      * @maxLength 250
@@ -14124,6 +14231,7 @@ export interface CreateProvisionalReceiptDto {
      * @nullable
      */
   paymentId?: string | null;
+  isMultiCheckNumber?: boolean;
   /**
      * Bank Masterfile ID.
      * @maxLength 80
@@ -14215,6 +14323,7 @@ export interface UpdateProvisionalReceiptDto {
      * @nullable
      */
   paymentId?: string | null;
+  isMultiCheckNumber?: boolean;
   /**
      * Bank Masterfile ID.
      * @maxLength 80
@@ -14279,12 +14388,6 @@ export const UpdateProvisionalReceiptStatusDtoStatus = {
 
 export interface UpdateProvisionalReceiptStatusDto {
   status: UpdateProvisionalReceiptStatusDtoStatus;
-}
-
-export interface TransactionNumberSuggestionResponseDto {
-  branchUnitId: number;
-  inputMode: string;
-  transactionNo: string;
 }
 
 export type AdvanceToSupplierResponseDtoAdvancePaymentType = typeof AdvanceToSupplierResponseDtoAdvancePaymentType[keyof typeof AdvanceToSupplierResponseDtoAdvancePaymentType];
@@ -14982,6 +15085,15 @@ export interface UpdateCashAdvanceStatusDto {
   reason?: string;
 }
 
+export type CashVoucherDetailResponseDtoAtcTreatment = typeof CashVoucherDetailResponseDtoAtcTreatment[keyof typeof CashVoucherDetailResponseDtoAtcTreatment];
+
+
+export const CashVoucherDetailResponseDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
 export interface CashVoucherDetailResponseDto {
   /** Detail Primary Key ID */
   id: string;
@@ -15024,6 +15136,7 @@ export interface CashVoucherDetailResponseDto {
      * @nullable
      */
   atcId?: number | null;
+  atcTreatment: CashVoucherDetailResponseDtoAtcTreatment;
   /**
      * VAT Type / Label
      * @nullable
@@ -15303,6 +15416,15 @@ export interface CashVoucherSingleResponseDto {
   data: CashVoucherRecordResponseDto;
 }
 
+export type CashVoucherDetailDtoAtcTreatment = typeof CashVoucherDetailDtoAtcTreatment[keyof typeof CashVoucherDetailDtoAtcTreatment];
+
+
+export const CashVoucherDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
 export interface CashVoucherDetailDto {
   /** Line Detail ID */
   id?: string;
@@ -15386,6 +15508,7 @@ export interface CashVoucherDetailDto {
      * @nullable
      */
   atcId?: number | null;
+  atcTreatment?: CashVoucherDetailDtoAtcTreatment;
   /** ATC Rate */
   atcRate?: number;
   /** ATC Amount */
@@ -15864,6 +15987,15 @@ export interface UpdateCashVoucherStatusDto {
   reason?: string;
 }
 
+export type DisbursementVoucherDetailResponseDtoAtcTreatment = typeof DisbursementVoucherDetailResponseDtoAtcTreatment[keyof typeof DisbursementVoucherDetailResponseDtoAtcTreatment];
+
+
+export const DisbursementVoucherDetailResponseDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
 export interface DisbursementVoucherDetailResponseDto {
   /** Detail Primary Key ID */
   id: string;
@@ -15906,6 +16038,7 @@ export interface DisbursementVoucherDetailResponseDto {
      * @nullable
      */
   atcId?: number | null;
+  atcTreatment: DisbursementVoucherDetailResponseDtoAtcTreatment;
   /**
      * VAT Type / Label
      * @nullable
@@ -16187,6 +16320,15 @@ export interface DisbursementVoucherSingleResponseDto {
   data: DisbursementVoucherRecordResponseDto;
 }
 
+export type DisbursementVoucherDetailDtoAtcTreatment = typeof DisbursementVoucherDetailDtoAtcTreatment[keyof typeof DisbursementVoucherDetailDtoAtcTreatment];
+
+
+export const DisbursementVoucherDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
 export interface DisbursementVoucherDetailDto {
   /** Line Detail ID */
   id?: string;
@@ -16270,6 +16412,7 @@ export interface DisbursementVoucherDetailDto {
      * @nullable
      */
   atcId?: number | null;
+  atcTreatment?: DisbursementVoucherDetailDtoAtcTreatment;
   /** ATC Rate */
   atcRate?: number;
   /** ATC Amount */
@@ -16784,6 +16927,15 @@ export interface UpdateDisbursementVoucherStatusDto {
   reason?: string;
 }
 
+export type PettyCashVoucherDetailDtoAtcTreatment = typeof PettyCashVoucherDetailDtoAtcTreatment[keyof typeof PettyCashVoucherDetailDtoAtcTreatment];
+
+
+export const PettyCashVoucherDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
 export interface PettyCashVoucherDetailDto {
   /** Line ID */
   id?: string;
@@ -16846,6 +16998,7 @@ export interface PettyCashVoucherDetailDto {
      * @nullable
      */
   atcId?: number | null;
+  atcTreatment?: PettyCashVoucherDetailDtoAtcTreatment;
   /**
      * ATC Code
      * @maxLength 80
@@ -17244,6 +17397,15 @@ export interface UpdatePettyCashVoucherStatusDto {
   reason?: string;
 }
 
+export type PettyCashReplenishmentDetailDtoAtcTreatment = typeof PettyCashReplenishmentDetailDtoAtcTreatment[keyof typeof PettyCashReplenishmentDetailDtoAtcTreatment];
+
+
+export const PettyCashReplenishmentDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
 export interface PettyCashReplenishmentDetailDto {
   /** Line ID */
   id?: string;
@@ -17353,6 +17515,7 @@ export interface PettyCashReplenishmentDetailDto {
      * @nullable
      */
   atcId?: number | null;
+  atcTreatment?: PettyCashReplenishmentDetailDtoAtcTreatment;
   /**
      * ATC code fallback when atcId is absent
      * @deprecated
@@ -17528,6 +17691,15 @@ export interface PettyCashReplenishmentListResponseDto {
   meta: PettyCashReplenishmentPaginationMetaDto;
 }
 
+export type PettyCashReplenishmentCopyFromCandidateDetailDtoAtcTreatment = typeof PettyCashReplenishmentCopyFromCandidateDetailDtoAtcTreatment[keyof typeof PettyCashReplenishmentCopyFromCandidateDetailDtoAtcTreatment];
+
+
+export const PettyCashReplenishmentCopyFromCandidateDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
 export interface PettyCashReplenishmentCopyFromCandidateDetailDto {
   /** Petty Cash Replenishment detail line ID */
   id: string;
@@ -17581,6 +17753,7 @@ export interface PettyCashReplenishmentCopyFromCandidateDetailDto {
      * @nullable
      */
   atcCode?: string | null;
+  atcTreatment?: PettyCashReplenishmentCopyFromCandidateDetailDtoAtcTreatment;
   /**
      * ATC tax ID
      * @nullable
@@ -19442,6 +19615,15 @@ export interface UpdateRevolvingFundReplenishmentStatusDto {
   reason?: string;
 }
 
+export type RequestForPaymentDetailDtoAtcTreatment = typeof RequestForPaymentDetailDtoAtcTreatment[keyof typeof RequestForPaymentDetailDtoAtcTreatment];
+
+
+export const RequestForPaymentDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Top_Up: 'Top Up',
+  None: 'None',
+} as const;
+
 export interface RequestForPaymentDetailDto {
   id?: string;
   /** @minimum 1 */
@@ -19460,6 +19642,15 @@ export interface RequestForPaymentDetailDto {
   responsibilityCenter?: string;
   /** @minimum 0 */
   amount?: number;
+  atcTreatment?: RequestForPaymentDetailDtoAtcTreatment;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  atcPercent?: number;
+  atcAmount?: number;
+  grossAmount?: number;
+  totalAmount?: number;
   /** @maxLength 500 */
   remarks?: string;
 }
@@ -20571,8 +20762,6 @@ export interface UpdatePurchaseOrderDto {
   items?: PurchaseOrderItemDto[];
 }
 
-export type AuthControllerLoginV1201 = { [key: string]: unknown };
-
 export type AuthControllerGoogleAuthV1Params = {
 mode?: unknown;
 };
@@ -20582,20 +20771,6 @@ error?: unknown;
 state?: unknown;
 code?: unknown;
 };
-
-export type UsersControllerFindAllV1200Item = { [key: string]: unknown };
-
-export type UsersControllerCreateV1201 = { [key: string]: unknown };
-
-export type UsersControllerUpdateMeV1200 = { [key: string]: unknown };
-
-export type UsersControllerUploadAvatarV1201 = { [key: string]: unknown };
-
-export type UsersControllerRemoveAvatarV1200 = { [key: string]: unknown };
-
-export type UsersControllerFindOneV1200 = { [key: string]: unknown };
-
-export type UsersControllerUpdateV1200 = { [key: string]: unknown };
 
 export type WorkspaceCompaniesControllerGetManagementSummaryV1Params = {
 includeUsers?: string;
@@ -20644,6 +20819,9 @@ cityMunicipalityCode?: string;
 };
 
 export type AddressControllerListAutocompleteV1Params = {
+/**
+ * @maxLength 100
+ */
 query?: string;
 regionCode?: string;
 provinceCode?: string;
@@ -21474,26 +21652,15 @@ export const PartyMaintenanceControllerFindAllV1SortDirection = {
 
 export type PartyMaintenanceControllerFindOptionListV1Params = {
 /**
- * Single party type, ALL, or a comma-separated list such as CUSTOMER,VENDOR.
  * @maxLength 120
  */
 partyType?: string;
 /**
- * Comma-separated party types. Takes precedence over partyType when provided.
  * @maxLength 120
  */
 partyTypes?: string;
-/**
- * any returns parties with at least one requested type; all returns parties with every requested type.
- */
 match?: PartyMaintenanceControllerFindOptionListV1Match;
-/**
- * basic returns identifying fields only; complete includes address, terms, accounting IDs, and tax defaults.
- */
 detail?: PartyMaintenanceControllerFindOptionListV1Detail;
-/**
- * Legacy-friendly alias for detail=complete.
- */
 includeDetails?: PartyMaintenanceControllerFindOptionListV1IncludeDetails;
 /**
  * @maxLength 120
@@ -21527,21 +21694,11 @@ export const PartyMaintenanceControllerFindOptionListV1IncludeDetails = {
 
 export type PartyMaintenanceControllerFindOptionsV1Params = {
 /**
- * Comma-separated party types. Takes precedence over partyType when provided.
  * @maxLength 120
  */
 partyTypes?: string;
-/**
- * any returns parties with at least one requested type; all returns parties with every requested type.
- */
 match?: PartyMaintenanceControllerFindOptionsV1Match;
-/**
- * basic returns identifying fields only; complete includes address, terms, accounting IDs, and tax defaults.
- */
 detail?: PartyMaintenanceControllerFindOptionsV1Detail;
-/**
- * Legacy-friendly alias for detail=complete.
- */
 includeDetails?: PartyMaintenanceControllerFindOptionsV1IncludeDetails;
 /**
  * @maxLength 120
@@ -22908,76 +23065,6 @@ export type AccountsPayableVoucherControllerFindAllV1SortDirection = typeof Acco
 
 
 export const AccountsPayableVoucherControllerFindAllV1SortDirection = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
-export type AccountsPayableVoucherControllerSuggestTransactionNumberV1Params = {
-/**
- * @maxLength 120
- */
-search?: string;
-/**
- * @minimum 1
- */
-branchUnitId?: number;
-status?: AccountsPayableVoucherControllerSuggestTransactionNumberV1Status;
-documentDateFrom?: string;
-documentDateTo?: string;
-amountFrom?: number;
-amountTo?: number;
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 500
- */
-limit?: number;
-sortBy?: AccountsPayableVoucherControllerSuggestTransactionNumberV1SortBy;
-sortDirection?: AccountsPayableVoucherControllerSuggestTransactionNumberV1SortDirection;
-};
-
-export type AccountsPayableVoucherControllerSuggestTransactionNumberV1Status = typeof AccountsPayableVoucherControllerSuggestTransactionNumberV1Status[keyof typeof AccountsPayableVoucherControllerSuggestTransactionNumberV1Status];
-
-
-export const AccountsPayableVoucherControllerSuggestTransactionNumberV1Status = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  APPROVED: 'APPROVED',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CLOSED: 'CLOSED',
-  CANCELLED: 'CANCELLED',
-  Draft: 'Draft',
-  For_Approval: 'For Approval',
-  Approved: 'Approved',
-  Posted: 'Posted',
-  Disapproved: 'Disapproved',
-  Closed: 'Closed',
-  Cancelled: 'Cancelled',
-} as const;
-
-export type AccountsPayableVoucherControllerSuggestTransactionNumberV1SortBy = typeof AccountsPayableVoucherControllerSuggestTransactionNumberV1SortBy[keyof typeof AccountsPayableVoucherControllerSuggestTransactionNumberV1SortBy];
-
-
-export const AccountsPayableVoucherControllerSuggestTransactionNumberV1SortBy = {
-  transactionNo: 'transactionNo',
-  documentDate: 'documentDate',
-  partyName: 'partyName',
-  payableType: 'payableType',
-  amount: 'amount',
-  currency: 'currency',
-  status: 'status',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-} as const;
-
-export type AccountsPayableVoucherControllerSuggestTransactionNumberV1SortDirection = typeof AccountsPayableVoucherControllerSuggestTransactionNumberV1SortDirection[keyof typeof AccountsPayableVoucherControllerSuggestTransactionNumberV1SortDirection];
-
-
-export const AccountsPayableVoucherControllerSuggestTransactionNumberV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
@@ -24628,63 +24715,6 @@ export const OfficialReceiptControllerFindAllV1SortDirection = {
   desc: 'desc',
 } as const;
 
-export type OfficialReceiptControllerSuggestTransactionNumberV1Params = {
-/**
- * @minimum 1
- */
-branchUnitId?: number;
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- */
-limit?: number;
-search?: string;
-status?: OfficialReceiptControllerSuggestTransactionNumberV1Status;
-documentDateFrom?: string;
-documentDateTo?: string;
-amountFrom?: number;
-amountTo?: number;
-sortBy?: OfficialReceiptControllerSuggestTransactionNumberV1SortBy;
-sortDirection?: OfficialReceiptControllerSuggestTransactionNumberV1SortDirection;
-};
-
-export type OfficialReceiptControllerSuggestTransactionNumberV1Status = typeof OfficialReceiptControllerSuggestTransactionNumberV1Status[keyof typeof OfficialReceiptControllerSuggestTransactionNumberV1Status];
-
-
-export const OfficialReceiptControllerSuggestTransactionNumberV1Status = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  DISAPPROVED: 'DISAPPROVED',
-  POSTED: 'POSTED',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-export type OfficialReceiptControllerSuggestTransactionNumberV1SortBy = typeof OfficialReceiptControllerSuggestTransactionNumberV1SortBy[keyof typeof OfficialReceiptControllerSuggestTransactionNumberV1SortBy];
-
-
-export const OfficialReceiptControllerSuggestTransactionNumberV1SortBy = {
-  transactionNo: 'transactionNo',
-  documentDate: 'documentDate',
-  customerName: 'customerName',
-  receiptNo: 'receiptNo',
-  referenceNo: 'referenceNo',
-  grossAmount: 'grossAmount',
-  status: 'status',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-} as const;
-
-export type OfficialReceiptControllerSuggestTransactionNumberV1SortDirection = typeof OfficialReceiptControllerSuggestTransactionNumberV1SortDirection[keyof typeof OfficialReceiptControllerSuggestTransactionNumberV1SortDirection];
-
-
-export const OfficialReceiptControllerSuggestTransactionNumberV1SortDirection = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
 export type OfficialReceiptControllerFindOneV1Params = {
 /**
  * @minimum 1
@@ -24838,63 +24868,6 @@ export const CollectionReceiptControllerFindCopyFromCandidatesV1Source = {
   'sales-invoice': 'sales-invoice',
 } as const;
 
-export type CollectionReceiptControllerSuggestTransactionNumberV1Params = {
-/**
- * @minimum 1
- */
-branchUnitId?: number;
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- */
-limit?: number;
-search?: string;
-status?: CollectionReceiptControllerSuggestTransactionNumberV1Status;
-documentDateFrom?: string;
-documentDateTo?: string;
-amountFrom?: number;
-amountTo?: number;
-sortBy?: CollectionReceiptControllerSuggestTransactionNumberV1SortBy;
-sortDirection?: CollectionReceiptControllerSuggestTransactionNumberV1SortDirection;
-};
-
-export type CollectionReceiptControllerSuggestTransactionNumberV1Status = typeof CollectionReceiptControllerSuggestTransactionNumberV1Status[keyof typeof CollectionReceiptControllerSuggestTransactionNumberV1Status];
-
-
-export const CollectionReceiptControllerSuggestTransactionNumberV1Status = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  DISAPPROVED: 'DISAPPROVED',
-  POSTED: 'POSTED',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-export type CollectionReceiptControllerSuggestTransactionNumberV1SortBy = typeof CollectionReceiptControllerSuggestTransactionNumberV1SortBy[keyof typeof CollectionReceiptControllerSuggestTransactionNumberV1SortBy];
-
-
-export const CollectionReceiptControllerSuggestTransactionNumberV1SortBy = {
-  transactionNo: 'transactionNo',
-  documentDate: 'documentDate',
-  customerName: 'customerName',
-  receiptNo: 'receiptNo',
-  referenceNo: 'referenceNo',
-  grossAmount: 'grossAmount',
-  status: 'status',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-} as const;
-
-export type CollectionReceiptControllerSuggestTransactionNumberV1SortDirection = typeof CollectionReceiptControllerSuggestTransactionNumberV1SortDirection[keyof typeof CollectionReceiptControllerSuggestTransactionNumberV1SortDirection];
-
-
-export const CollectionReceiptControllerSuggestTransactionNumberV1SortDirection = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
 export type CollectionReceiptControllerFindOneV1Params = {
 /**
  * @minimum 1
@@ -25005,63 +24978,6 @@ export type AcknowledgementReceiptControllerFindAllV1SortDirection = typeof Ackn
 
 
 export const AcknowledgementReceiptControllerFindAllV1SortDirection = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
-export type AcknowledgementReceiptControllerSuggestTransactionNumberV1Params = {
-/**
- * @minimum 1
- */
-branchUnitId?: number;
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- */
-limit?: number;
-search?: string;
-status?: AcknowledgementReceiptControllerSuggestTransactionNumberV1Status;
-documentDateFrom?: string;
-documentDateTo?: string;
-amountFrom?: number;
-amountTo?: number;
-sortBy?: AcknowledgementReceiptControllerSuggestTransactionNumberV1SortBy;
-sortDirection?: AcknowledgementReceiptControllerSuggestTransactionNumberV1SortDirection;
-};
-
-export type AcknowledgementReceiptControllerSuggestTransactionNumberV1Status = typeof AcknowledgementReceiptControllerSuggestTransactionNumberV1Status[keyof typeof AcknowledgementReceiptControllerSuggestTransactionNumberV1Status];
-
-
-export const AcknowledgementReceiptControllerSuggestTransactionNumberV1Status = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  DISAPPROVED: 'DISAPPROVED',
-  POSTED: 'POSTED',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-export type AcknowledgementReceiptControllerSuggestTransactionNumberV1SortBy = typeof AcknowledgementReceiptControllerSuggestTransactionNumberV1SortBy[keyof typeof AcknowledgementReceiptControllerSuggestTransactionNumberV1SortBy];
-
-
-export const AcknowledgementReceiptControllerSuggestTransactionNumberV1SortBy = {
-  transactionNo: 'transactionNo',
-  documentDate: 'documentDate',
-  customerName: 'customerName',
-  receiptNo: 'receiptNo',
-  referenceNo: 'referenceNo',
-  grossAmount: 'grossAmount',
-  status: 'status',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-} as const;
-
-export type AcknowledgementReceiptControllerSuggestTransactionNumberV1SortDirection = typeof AcknowledgementReceiptControllerSuggestTransactionNumberV1SortDirection[keyof typeof AcknowledgementReceiptControllerSuggestTransactionNumberV1SortDirection];
-
-
-export const AcknowledgementReceiptControllerSuggestTransactionNumberV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
@@ -25180,63 +25096,6 @@ export const ProvisionalReceiptControllerFindAllV1SortDirection = {
   desc: 'desc',
 } as const;
 
-export type ProvisionalReceiptControllerSuggestTransactionNumberV1Params = {
-/**
- * @minimum 1
- */
-branchUnitId?: number;
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- */
-limit?: number;
-search?: string;
-status?: ProvisionalReceiptControllerSuggestTransactionNumberV1Status;
-documentDateFrom?: string;
-documentDateTo?: string;
-amountFrom?: number;
-amountTo?: number;
-sortBy?: ProvisionalReceiptControllerSuggestTransactionNumberV1SortBy;
-sortDirection?: ProvisionalReceiptControllerSuggestTransactionNumberV1SortDirection;
-};
-
-export type ProvisionalReceiptControllerSuggestTransactionNumberV1Status = typeof ProvisionalReceiptControllerSuggestTransactionNumberV1Status[keyof typeof ProvisionalReceiptControllerSuggestTransactionNumberV1Status];
-
-
-export const ProvisionalReceiptControllerSuggestTransactionNumberV1Status = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  DISAPPROVED: 'DISAPPROVED',
-  POSTED: 'POSTED',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-export type ProvisionalReceiptControllerSuggestTransactionNumberV1SortBy = typeof ProvisionalReceiptControllerSuggestTransactionNumberV1SortBy[keyof typeof ProvisionalReceiptControllerSuggestTransactionNumberV1SortBy];
-
-
-export const ProvisionalReceiptControllerSuggestTransactionNumberV1SortBy = {
-  transactionNo: 'transactionNo',
-  documentDate: 'documentDate',
-  customerName: 'customerName',
-  receiptNo: 'receiptNo',
-  referenceNo: 'referenceNo',
-  grossAmount: 'grossAmount',
-  status: 'status',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-} as const;
-
-export type ProvisionalReceiptControllerSuggestTransactionNumberV1SortDirection = typeof ProvisionalReceiptControllerSuggestTransactionNumberV1SortDirection[keyof typeof ProvisionalReceiptControllerSuggestTransactionNumberV1SortDirection];
-
-
-export const ProvisionalReceiptControllerSuggestTransactionNumberV1SortDirection = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
 export type ProvisionalReceiptControllerFindOneV1Params = {
 /**
  * @minimum 1
@@ -25293,10 +25152,6 @@ export const ProvisionalReceiptControllerFindOneV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
-
-export type AdvancesToSuppliersControllerSuggestTransactionNumberV1Params = {
-branchUnitId?: number;
-};
 
 export type AdvancesToSuppliersControllerFindAllV1Params = {
 /**
@@ -25397,10 +25252,6 @@ startDate?: string;
 endDate?: string;
 sortBy?: string;
 sortOrder?: string;
-};
-
-export type CashAdvanceControllerSuggestTransactionNumberV1Params = {
-branchUnitId?: number;
 };
 
 export type CashAdvanceControllerFindCopyFromCandidatesV1Params = {
@@ -25555,103 +25406,6 @@ export type CashVoucherControllerFindAllV1SortDirection = typeof CashVoucherCont
 
 
 export const CashVoucherControllerFindAllV1SortDirection = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
-export type CashVoucherControllerSuggestTransactionNumberV1Params = {
-/**
- * Page number
- * @minimum 1
- */
-page?: number;
-/**
- * Items per page
- * @minimum 1
- */
-limit?: number;
-/**
- * Branch Unit ID filter
- */
-branchUnitId?: number;
-/**
- * Free-text search (voucherNo, partyName, partyCode, remarks)
- */
-search?: string;
-/**
- * Filter by Status (DRAFT, FOR_APPROVAL, POSTED, DISAPPROVED, CANCELLED)
- */
-status?: string;
-/**
- * Filter by Party Code
- */
-partyCode?: string;
-/**
- * Start Date (YYYY-MM-DD)
- */
-startDate?: string;
-/**
- * End Date (YYYY-MM-DD)
- */
-endDate?: string;
-/**
- * Document Date From (alias for startDate)
- */
-documentDateFrom?: string;
-/**
- * Document Date To (alias for endDate)
- */
-documentDateTo?: string;
-/**
- * Minimum Amount
- */
-amountFrom?: number;
-/**
- * Maximum Amount
- */
-amountTo?: number;
-/**
- * Field to sort by
- */
-sortBy?: CashVoucherControllerSuggestTransactionNumberV1SortBy;
-/**
- * Sort direction
- */
-sortOrder?: CashVoucherControllerSuggestTransactionNumberV1SortOrder;
-/**
- * Sort direction alias
- */
-sortDirection?: CashVoucherControllerSuggestTransactionNumberV1SortDirection;
-};
-
-export type CashVoucherControllerSuggestTransactionNumberV1SortBy = typeof CashVoucherControllerSuggestTransactionNumberV1SortBy[keyof typeof CashVoucherControllerSuggestTransactionNumberV1SortBy];
-
-
-export const CashVoucherControllerSuggestTransactionNumberV1SortBy = {
-  documentDate: 'documentDate',
-  transactionNo: 'transactionNo',
-  voucherNo: 'voucherNo',
-  partyName: 'partyName',
-  partyCode: 'partyCode',
-  currency: 'currency',
-  amount: 'amount',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  status: 'status',
-} as const;
-
-export type CashVoucherControllerSuggestTransactionNumberV1SortOrder = typeof CashVoucherControllerSuggestTransactionNumberV1SortOrder[keyof typeof CashVoucherControllerSuggestTransactionNumberV1SortOrder];
-
-
-export const CashVoucherControllerSuggestTransactionNumberV1SortOrder = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
-export type CashVoucherControllerSuggestTransactionNumberV1SortDirection = typeof CashVoucherControllerSuggestTransactionNumberV1SortDirection[keyof typeof CashVoucherControllerSuggestTransactionNumberV1SortDirection];
-
-
-export const CashVoucherControllerSuggestTransactionNumberV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
@@ -25862,103 +25616,6 @@ export const DisbursementVoucherControllerFindAllV1SortDirection = {
   desc: 'desc',
 } as const;
 
-export type DisbursementVoucherControllerSuggestTransactionNumberV1Params = {
-/**
- * Page number
- * @minimum 1
- */
-page?: number;
-/**
- * Items per page
- * @minimum 1
- */
-limit?: number;
-/**
- * Branch Unit ID filter
- */
-branchUnitId?: number;
-/**
- * Free-text search (voucherNo, partyName, partyCode, remarks)
- */
-search?: string;
-/**
- * Filter by Status (DRAFT, FOR_APPROVAL, POSTED, DISAPPROVED, CANCELLED)
- */
-status?: string;
-/**
- * Filter by Party Code
- */
-partyCode?: string;
-/**
- * Start Date (YYYY-MM-DD)
- */
-startDate?: string;
-/**
- * End Date (YYYY-MM-DD)
- */
-endDate?: string;
-/**
- * Document Date From (alias for startDate)
- */
-documentDateFrom?: string;
-/**
- * Document Date To (alias for endDate)
- */
-documentDateTo?: string;
-/**
- * Minimum Amount
- */
-amountFrom?: number;
-/**
- * Maximum Amount
- */
-amountTo?: number;
-/**
- * Field to sort by
- */
-sortBy?: DisbursementVoucherControllerSuggestTransactionNumberV1SortBy;
-/**
- * Sort direction
- */
-sortOrder?: DisbursementVoucherControllerSuggestTransactionNumberV1SortOrder;
-/**
- * Sort direction alias
- */
-sortDirection?: DisbursementVoucherControllerSuggestTransactionNumberV1SortDirection;
-};
-
-export type DisbursementVoucherControllerSuggestTransactionNumberV1SortBy = typeof DisbursementVoucherControllerSuggestTransactionNumberV1SortBy[keyof typeof DisbursementVoucherControllerSuggestTransactionNumberV1SortBy];
-
-
-export const DisbursementVoucherControllerSuggestTransactionNumberV1SortBy = {
-  documentDate: 'documentDate',
-  transactionNo: 'transactionNo',
-  voucherNo: 'voucherNo',
-  partyName: 'partyName',
-  partyCode: 'partyCode',
-  currency: 'currency',
-  amount: 'amount',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  status: 'status',
-} as const;
-
-export type DisbursementVoucherControllerSuggestTransactionNumberV1SortOrder = typeof DisbursementVoucherControllerSuggestTransactionNumberV1SortOrder[keyof typeof DisbursementVoucherControllerSuggestTransactionNumberV1SortOrder];
-
-
-export const DisbursementVoucherControllerSuggestTransactionNumberV1SortOrder = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
-export type DisbursementVoucherControllerSuggestTransactionNumberV1SortDirection = typeof DisbursementVoucherControllerSuggestTransactionNumberV1SortDirection[keyof typeof DisbursementVoucherControllerSuggestTransactionNumberV1SortDirection];
-
-
-export const DisbursementVoucherControllerSuggestTransactionNumberV1SortDirection = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
 export type DisbursementVoucherControllerGetAuditTrailV1Params = {
 all?: string;
 };
@@ -26066,10 +25723,6 @@ export const DisbursementVoucherControllerFindOneV1SortDirection = {
 
 export type DisbursementVoucherControllerRemoveV1200 = {
   message?: string;
-};
-
-export type PettyCashVoucherControllerSuggestTransactionNumberV1Params = {
-branchUnitId?: number;
 };
 
 export type PettyCashVoucherControllerFindAllV1Params = {
@@ -26190,10 +25843,6 @@ all?: string;
 
 export type PettyCashVoucherControllerRecordViewV1Params = {
 mode?: string;
-};
-
-export type PettyCashReplenishmentControllerSuggestTransactionNumberV1Params = {
-branchUnitId?: number;
 };
 
 export type PettyCashReplenishmentControllerFindAllV1Params = {
@@ -26399,10 +26048,6 @@ export const CountSheetControllerFindAllV1SortOrder = {
   desc: 'desc',
 } as const;
 
-export type RevolvingFundControllerSuggestTransactionNumberV1Params = {
-branchUnitId?: number;
-};
-
 export type RevolvingFundControllerFindAllV1Params = {
 /**
  * Page number
@@ -26516,10 +26161,6 @@ all?: string;
 
 export type RevolvingFundControllerRecordViewV1Params = {
 mode?: string;
-};
-
-export type RevolvingFundReplenishmentControllerSuggestTransactionNumberV1Params = {
-branchUnitId?: number;
 };
 
 export type RevolvingFundReplenishmentControllerFindAllV1Params = {
@@ -26657,10 +26298,6 @@ all?: string;
 
 export type RevolvingFundReplenishmentControllerRecordViewV1Params = {
 mode?: string;
-};
-
-export type RequestForPaymentControllerSuggestTransactionNumberV1Params = {
-branchUnitId?: number;
 };
 
 export type RequestForPaymentControllerFindAllV1Params = {

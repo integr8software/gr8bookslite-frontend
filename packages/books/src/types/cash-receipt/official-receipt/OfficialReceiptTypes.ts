@@ -61,6 +61,8 @@ export type OfficialReceiptFormValues = {
   partyCode: string;
   paymentType: string;
   paymentId: string;
+  settlementAccountCode?: string;
+  settlementAccountTitle?: string;
   bankName: string;
   fromBank?: string;
   fromAccountNo?: string;

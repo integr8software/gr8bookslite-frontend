@@ -158,6 +158,8 @@ function createFormValuesFromApi(receipt: ProvisionalReceiptResponseDto): Provis
     partyCode: receipt.customerCode,
     paymentType: receipt.paymentType ?? "",
     paymentId: receipt.paymentId ?? "",
+    settlementAccountCode: receipt.journalEntries[0]?.accountCode ?? "",
+    settlementAccountTitle: receipt.journalEntries[0]?.accountTitle ?? "",
     fromBank: receipt.fromBank ?? "",
     fromAccountNo: receipt.fromAccountNo ?? "",
     toBank: receipt.toBank ?? "",
@@ -175,8 +177,9 @@ function createFormValuesFromApi(receipt: ProvisionalReceiptResponseDto): Provis
 }
 
 function createLineEntriesFromApi(receipt: ProvisionalReceiptResponseDto): ProvisionalReceiptFormValues["lineEntries"] {
-  return receipt.details.map((detail) => {
-    const accountEntry = receipt.journalEntries[0];
+  const revenueEntries = receipt.journalEntries.filter((entry) => entry.credit > 0 && entry.accountCode !== "2010002005");
+  return receipt.details.map((detail, index) => {
+    const accountEntry = revenueEntries[index];
     const debit = detail.grossAmount;
     const credit = detail.grossAmount;
 
@@ -214,7 +217,6 @@ function toApiProvisionalReceiptPayload(values: ProvisionalReceiptFormValues, br
   const exchangeRate = toExchangeRate(values.exchangeRate);
   const totals = calculateProvisionalReceiptTotals(syncedValues.lineEntries);
   const referenceNo = cleanOptional(syncedValues.referenceNo);
-  const firstLine = syncedValues.lineEntries[0];
 
   return {
     billToName: cleanOptional(syncedValues.customerName),
@@ -261,8 +263,8 @@ function toApiProvisionalReceiptPayload(values: ProvisionalReceiptFormValues, br
     fromBank: cleanOptional(syncedValues.fromBank),
     toBank: cleanOptional(syncedValues.toBank),
     toAccountNo: cleanOptional(syncedValues.toAccountNo),
-    receivableAccountCode: firstLine?.accountCode.trim() || "1010103001",
-    receivableAccountTitle: firstLine?.accountTitle.trim() || "Cash in Bank",
+    receivableAccountCode: syncedValues.settlementAccountCode?.trim() || "",
+    receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || (syncedValues.paymentType.trim().toLowerCase() === "cash" ? "Cash on Hand" : "Cash in Bank"),
     receiptNo: cleanOptional(syncedValues.receiptNo),
     referenceNo,
     remarks: cleanOptional(syncedValues.remarks),
@@ -278,7 +280,10 @@ function createProvisionalReceiptJournalEntries(
   exchangeRate: number,
   fallbackReferenceNo: string | null,
 ): ProvisionalReceiptJournalEntryDto[] {
-  return createProvisionalReceiptAccountingRows(values.lineEntries).map((entry, index) => ({
+  return createProvisionalReceiptAccountingRows(values.lineEntries, {
+    accountCode: values.settlementAccountCode?.trim() || "",
+    accountTitle: values.settlementAccountTitle?.trim() || (values.paymentType.trim().toLowerCase() === "cash" ? "Cash on Hand" : "Cash in Bank"),
+  }).map((entry, index) => ({
     accountCode: entry.accountCode,
     accountTitle: entry.accountTitle,
     atcCode: cleanOptional(entry.cwtCode),

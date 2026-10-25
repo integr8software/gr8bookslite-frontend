@@ -128,11 +128,11 @@ export const RequestForPaymentItemColumnLabels: Record<RequestForPaymentItemColu
   particulars: "Particulars",
   responsibilityCenterCode: "RC Code",
   responsibilityCenterName: "Responsibility Center",
-  amount: "Entered Amount",
+  amount: "Gross Amount",
   atcTreatment: "ATC Treatment",
   atcPercent: "ATC %",
   atcAmount: "ATC Amount",
-  grossAmount: "Gross Amount",
+  grossAmount: "Calculated Gross Amount",
   totalAmount: "Total Amount",
 };
 

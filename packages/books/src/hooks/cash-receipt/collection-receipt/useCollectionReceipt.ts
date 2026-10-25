@@ -189,6 +189,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   const temporaryReceiptNoPreview = getNextPurchaseTransactionNumberPreview(receiptNumberSetup);
   const [isNotFound, setIsNotFound] = useState(mode !== CollectionReceiptAddMode && !recordId);
   const [loadedRecord, setLoadedRecord] = useState<CollectionReceiptRecord | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [values, setValues] = useState<CollectionReceiptFormValues>(() => createCollectionReceiptFormValues());
 
   useEffect(() => {
@@ -302,7 +303,8 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     toast.success("Copied receipt source details.");
   }
 
-  async function submitReceipt() {
+  async function submitReceipt(saveAsDraft = false) {
+    if (isSubmitting) return;
     const syncedValues = syncCollectionReceiptCheckDetails(values);
     const validation = validateCollectionReceiptForm(syncedValues);
 
@@ -311,6 +313,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
       return;
     }
 
+    setIsSubmitting(true);
     try {
       let nextRecord =
         mode === "edit" && loadedRecord
@@ -320,7 +323,8 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
             })
           : await api.createReceipt(syncedValues);
 
-      if (mode === CollectionReceiptAddMode && config.submitForApprovalOnCreate) {
+      const submitForApproval = !saveAsDraft && (mode !== CollectionReceiptAddMode || config.submitForApprovalOnCreate);
+      if (submitForApproval && nextRecord.status === "Draft") {
         try {
           nextRecord = await api.updateReceiptStatus({ recordId: nextRecord.id, status: "For Approval" });
         } catch {
@@ -334,16 +338,16 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
       setLoadedRecord(nextRecord);
       setValues(createCollectionReceiptFormValuesFromRecord(nextRecord));
 
-      if (mode === CollectionReceiptAddMode && config.submitForApprovalOnCreate) {
-        toast.success(`${receiptLabel} saved and submitted for approval.`);
-        onSaved?.(nextRecord);
-        return;
-      }
-
-      toast.success(mode === "edit" ? `${receiptLabel} updated.` : `${receiptLabel} saved.`);
+      toast.success(saveAsDraft
+        ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`
+        : submitForApproval
+          ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} and submitted for approval.`
+          : mode === "edit" ? `${receiptLabel} updated.` : `${receiptLabel} saved.`);
       onSaved?.(nextRecord);
     } catch {
       toast.error(`Could not save ${receiptLabel}.`);
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -351,6 +355,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     applyCopyFrom,
     isNotFound,
     submitReceipt,
+    isSubmitting,
     updateFirstLineEntry,
     updateField,
     updateLineEntries,
@@ -377,8 +382,8 @@ function syncCollectionReceiptPartyDetails(values: CollectionReceiptFormValues):
 export function useCollectionReceiptTable(receipts: CollectionReceiptRecord[]) {
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
     partyCode: false,
-    collectionType: false,
-    referenceNo: false,
+    currency: false,
+    exchangeRate: false,
     remarks: false,
     createdBy: false,
     createdAt: false,
@@ -404,7 +409,14 @@ export function useCollectionReceiptTable(receipts: CollectionReceiptRecord[]) {
   const filteredRows = useMemo(
     () =>
       receipts.filter((receipt) => {
-        const searchable = [receipt.receiptNo, receipt.referenceNo, receipt.partyCode, receipt.customerName, receipt.collectionType]
+        const searchable = [
+          receipt.receiptNo,
+          receipt.partyCode,
+          receipt.customerName,
+          receipt.formValues?.paymentType,
+          receipt.formValues?.currency,
+          receipt.formValues?.exchangeRate,
+        ]
           .join(" ")
           .toLowerCase();
 
@@ -448,16 +460,23 @@ export function useCollectionReceiptTable(receipts: CollectionReceiptRecord[]) {
         meta: { className: "w-[18rem]" },
       },
       {
-        id: "collectionType",
-        accessorKey: "collectionType",
-        header: "Collection Type",
+        id: "paymentMethod",
+        accessorFn: (receipt) => receipt.formValues?.paymentType ?? "",
+        header: "Payment Method",
         sortingFn: "alphanumeric",
         meta: { className: "w-[13rem]" },
       },
       {
-        id: "referenceNo",
-        accessorKey: "referenceNo",
-        header: "Reference No.",
+        id: "currency",
+        accessorFn: (receipt) => receipt.formValues?.currency ?? "",
+        header: "Currency",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[10rem]" },
+      },
+      {
+        id: "exchangeRate",
+        accessorFn: (receipt) => receipt.formValues?.exchangeRate ?? "",
+        header: "Exchange Rate",
         sortingFn: "alphanumeric",
         meta: { className: "w-[12rem]" },
       },

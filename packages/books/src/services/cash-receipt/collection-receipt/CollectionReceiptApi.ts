@@ -210,6 +210,8 @@ function createFormValuesFromApi(receipt: CollectionReceiptResponseDto): Collect
     partyCode: receipt.customerCode,
     paymentType: receipt.paymentType ?? "",
     paymentId: receipt.paymentId ?? "",
+    settlementAccountCode: receipt.journalEntries[0]?.accountCode ?? "",
+    settlementAccountTitle: receipt.journalEntries[0]?.accountTitle ?? "",
     fromBank: receipt.fromBank ?? "",
     fromAccountNo: receipt.fromAccountNo ?? "",
     toBank: receipt.toBank ?? "",
@@ -227,8 +229,9 @@ function createFormValuesFromApi(receipt: CollectionReceiptResponseDto): Collect
 }
 
 function createLineEntriesFromApi(receipt: CollectionReceiptResponseDto): CollectionReceiptFormValues["lineEntries"] {
-  return receipt.details.map((detail) => {
-    const accountEntry = receipt.journalEntries[0];
+  const revenueEntries = receipt.journalEntries.filter((entry) => entry.credit > 0 && entry.accountCode !== "2010002005");
+  return receipt.details.map((detail, index) => {
+    const accountEntry = revenueEntries[index];
     const debit = detail.grossAmount;
     const credit = detail.grossAmount;
 
@@ -266,7 +269,6 @@ function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, bran
   const exchangeRate = toExchangeRate(values.exchangeRate);
   const totals = calculateCollectionReceiptTotals(syncedValues.lineEntries);
   const referenceNo = cleanOptional(syncedValues.referenceNo);
-  const firstLine = syncedValues.lineEntries[0];
 
   return {
     billToName: cleanOptional(syncedValues.customerName),
@@ -313,8 +315,8 @@ function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, bran
     fromBank: cleanOptional(syncedValues.fromBank),
     toBank: cleanOptional(syncedValues.toBank),
     toAccountNo: cleanOptional(syncedValues.toAccountNo),
-    receivableAccountCode: firstLine?.accountCode.trim() || "1010103001",
-    receivableAccountTitle: firstLine?.accountTitle.trim() || "Cash in Bank",
+    receivableAccountCode: syncedValues.settlementAccountCode?.trim() || "",
+    receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || (syncedValues.paymentType.trim().toLowerCase() === "cash" ? "Cash on Hand" : "Cash in Bank"),
     receiptNo: cleanOptional(syncedValues.receiptNo),
     referenceNo,
     remarks: cleanOptional(syncedValues.remarks),
@@ -330,7 +332,10 @@ function createCollectionReceiptJournalEntries(
   exchangeRate: number,
   fallbackReferenceNo: string | null,
 ): CollectionReceiptJournalEntryDto[] {
-  return createCollectionReceiptAccountingRows(values.lineEntries).map((entry, index) => ({
+  return createCollectionReceiptAccountingRows(values.lineEntries, {
+    accountCode: values.settlementAccountCode?.trim() || "",
+    accountTitle: values.settlementAccountTitle?.trim() || (values.paymentType.trim().toLowerCase() === "cash" ? "Cash on Hand" : "Cash in Bank"),
+  }).map((entry, index) => ({
     accountCode: entry.accountCode,
     accountTitle: entry.accountTitle,
     atcCode: cleanOptional(entry.cwtCode),

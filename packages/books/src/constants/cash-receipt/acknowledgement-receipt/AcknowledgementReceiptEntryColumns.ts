@@ -29,9 +29,6 @@ export const AcknowledgementReceiptCollectionProtectedColumnIds = new Set<Acknow
 
 export const AcknowledgementReceiptCollectionDefaultVisibleColumnIds = [
   "collectionType",
-  "grossReceipt",
-  "vatType",
-  "cwtCode",
   "totalReceived",
   "partyName",
   "particulars",
@@ -83,13 +80,8 @@ export const AcknowledgementReceiptAccountingColumnIds = [
   "accountTitle",
   "debit",
   "credit",
-  "partyCode",
   "partyName",
   "particulars",
-  "vatType",
-  "cwtCode",
-  "responsibilityCenter",
-  "referenceNo",
 ] as const;
 
 export type AcknowledgementReceiptAccountingColumnId = (typeof AcknowledgementReceiptAccountingColumnIds)[number];
@@ -99,6 +91,7 @@ export const AcknowledgementReceiptAccountingProtectedColumnIds = new Set<Acknow
   "accountTitle",
   "debit",
   "credit",
+    "partyName",
   "particulars",
 ]);
 
@@ -107,19 +100,15 @@ export const AcknowledgementReceiptAccountingDefaultVisibleColumnIds = [
   "accountTitle",
   "debit",
   "credit",
+  "partyName",
   "particulars",
 ] as const satisfies readonly AcknowledgementReceiptAccountingColumnId[];
 
 export const AcknowledgementReceiptAccountingColumnLabels: Record<AcknowledgementReceiptAccountingColumnId, string> = {
   accountCode: "Account Code",
   accountTitle: "Account Title",
-  partyCode: "Party Code",
   partyName: "Party Name",
   particulars: "Particulars",
-  vatType: "VAT Type",
-  cwtCode: "CWT Code",
-  responsibilityCenter: "Responsibility Center",
-  referenceNo: "Reference No",
   debit: "Debit",
   credit: "Credit",
 };
@@ -127,13 +116,8 @@ export const AcknowledgementReceiptAccountingColumnLabels: Record<Acknowledgemen
 export const AcknowledgementReceiptAccountingColumnWidths: Record<AcknowledgementReceiptAccountingColumnId, number> = {
   accountCode: 160,
   accountTitle: 260,
-  partyCode: 150,
   partyName: 190,
   particulars: 300,
-  vatType: 170,
-  cwtCode: 140,
-  responsibilityCenter: 190,
-  referenceNo: 160,
   debit: 160,
   credit: 160,
 };

@@ -159,7 +159,7 @@ export const CashVoucherDetailColumns = [
   { id: "partyCode", label: "Party Code", width: 100, defaultVisible: false, protected: false },
   { id: "partyName", label: "Party Name", width: 180, defaultVisible: true, protected: false },
   { id: "disbursementType", label: "Disbursement Type", width: 190, defaultVisible: true, protected: true },
-  { id: "amount", label: "Entered Amount", width: 120, defaultVisible: true, protected: true },
+  { id: "amount", label: "Gross Amount", width: 120, defaultVisible: true, protected: true },
   { id: "vatCode", label: "VAT Type", width: 160, defaultVisible: true, protected: false },
   { id: "vatPercent", label: "VAT %", width: 70, defaultVisible: false, protected: false },
   { id: "vatAmount", label: "VAT Amount", width: 100, defaultVisible: true, protected: false },

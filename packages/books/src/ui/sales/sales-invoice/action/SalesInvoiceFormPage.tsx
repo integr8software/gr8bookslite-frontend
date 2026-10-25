@@ -384,12 +384,14 @@ export function SalesInvoiceFormPage() {
               ? [{ label: "EWT", value: formatSummaryMoney(totals.ewtAmount, invoiceForm.values.currency, true) }]
               : []),
           ]}
-          totalLabel="Total SI Amount"
+          totalLabel="Total Amount"
           totalValue={formatSummaryMoney(totals.netAmount, invoiceForm.values.currency)}
         />
         <TransactionSection number={5} title="Accounting Entries" collapsible flush>
           <SalesInvoiceEntries
             entryView="accounts"
+            partyName={invoiceForm.values.vceName}
+            particulars={invoiceForm.values.remarks}
             accountRows={invoiceForm.values.accountEntries}
             isReadonly={isReadonly}
             rows={invoiceForm.values.lineItems}
@@ -399,7 +401,8 @@ export function SalesInvoiceFormPage() {
         </TransactionSection>
         <SalesDocumentSupportSections
           number={6}
-          apiPath="/accounting/sales/sales-invoice"
+          moduleName="Sales Invoice"
+          apiPath="/sales/sales-invoice"
           recordId={recordId}
           status={invoiceForm.values.status}
           attachments={
@@ -455,9 +458,8 @@ function splitReferenceNumbers(value: string) {
 }
 
 function formatSummaryMoney(amount: number, currency: string, isDeduction = false) {
-  if (amount === 0) return "";
   const formatted = formatSalesInvoiceCurrency(amount, currency);
-  return isDeduction ? `− ${formatted}` : formatted;
+  return isDeduction && amount > 0 ? `− ${formatted}` : formatted;
 }
 
 function getModeFromPathname(pathname: string): SalesInvoiceActionMode {

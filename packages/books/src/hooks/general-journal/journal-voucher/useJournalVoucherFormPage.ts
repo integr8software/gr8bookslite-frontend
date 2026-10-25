@@ -15,6 +15,7 @@ import { JournalVoucherCopyFromSource } from "@gr8books/books/data/general-journ
 import {
   createJournalVoucherFormValues,
   createJournalVoucherFromForm,
+  createJournalVoucherDetail,
   createJournalVoucherLine,
   getJournalVoucherTotals,
   isJournalVoucherGeneratedTaxLine,
@@ -32,6 +33,8 @@ import {
   useJournalVoucherStore,
 } from "@gr8books/books/hooks/general-journal/journal-voucher/useJournalVoucher";
 import { useAppStore } from "@gr8books/platform/hooks/app-shell/app/useAppStore";
+import { createModuleDraftKey, useModuleDraft } from "@gr8books/shared/hooks/module/useModuleDraft";
+import { hasModuleDraftChanges } from "@gr8books/shared/hooks/module/useModuleDraftChanges";
 import { JournalVoucherQueryKeys } from "@gr8books/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
 import { fetchCashVoucherById, fetchCashVoucherList } from "@gr8books/books/services/cash-disbursement/cash-voucher/CashVoucherApi";
 import { fetchDisbursementVoucherById, fetchDisbursementVoucherList } from "@gr8books/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherApi";
@@ -45,6 +48,7 @@ import type {
   JournalVoucherLineField,
   JournalVoucherLookupAccount,
   JournalVoucherLookupTax,
+  JournalVoucherSourceDetail,
 } from "@gr8books/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 import type { AppCopyFromRecord } from "@gr8books/books/types/transaction-setup/AppCopyFromTypes";
 import type { ModuleDataEntryClearAction } from "@gr8books/books/types/editable-entry-tables/DataEntryTypes";
@@ -83,6 +87,10 @@ export function useJournalVoucherFormPage() {
     [lookupsQuery.data?.accounts, lookupsQuery.data?.taxCodes],
   );
   const [values, setValues] = useState<JournalVoucherFormValues>(() => createJournalVoucherFormValues(existingRecord));
+  const [initialValues, setInitialValues] = useState<JournalVoucherFormValues>(values);
+  const hasDiscardableChanges = mode === "add"
+    ? hasModuleDraftChanges(values, initialValues, ["transactionNo"])
+    : JSON.stringify(values) !== JSON.stringify(initialValues);
   const [errors, setErrors] = useState<JournalVoucherFormErrors>({});
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [isExchangeRateLoading, setIsExchangeRateLoading] = useState(false);
@@ -129,7 +137,7 @@ export function useJournalVoucherFormPage() {
     enabled: activeCompanyId !== null,
   });
   const copyFromRecords = useMemo<AppCopyFromRecord[]>(() => {
-    const hasCopiedSource = values.sourceDetails.length > 0;
+    const hasCopiedSource = values.sourceDetails.some((detail) => detail.source === "CV" || detail.source === "DV");
     const cashVouchers =
       (cashVoucherCopyFromQuery.data ?? [])
         .map((voucher) => ({
@@ -166,7 +174,9 @@ export function useJournalVoucherFormPage() {
     }
 
     hydratedRecordIdRef.current = detailQuery.data.id;
-    setValues(createJournalVoucherFormValues(detailQuery.data));
+    const restoredValues = createJournalVoucherFormValues(detailQuery.data);
+    setValues(restoredValues);
+    setInitialValues(restoredValues);
     setErrors({});
   }, [detailQuery.data]);
 
@@ -178,12 +188,28 @@ export function useJournalVoucherFormPage() {
     }
 
     setValues((current) => (current.transactionNo.trim() === "" ? { ...current, transactionNo: suggestedTransactionNo } : current));
+    setInitialValues((current) => ({ ...current, transactionNo: suggestedTransactionNo }));
     hasAppliedNumberSuggestionRef.current = true;
   }, [mode, numberSuggestionQuery.data?.transactionNo, values.transactionNo]);
 
   useEffect(() => {
     hasAppliedNumberSuggestionRef.current = false;
   }, [mode]);
+
+  const draft = useModuleDraft({
+    enabled: !isReadonly && (mode === "add" || Boolean(existingRecord)),
+    initialValues,
+    isDirty: hasDiscardableChanges,
+    key: createModuleDraftKey({ mode, moduleId: "general-journal:journal-voucher", recordId: params.recordId }),
+    setValues,
+    values,
+  });
+
+  useEffect(() => {
+    if (values.sourceDetails.length === 0) {
+      setValues((current) => current.sourceDetails.length ? current : { ...current, sourceDetails: [createJournalVoucherDetail()] });
+    }
+  }, [values.sourceDetails.length]);
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     const field = event.target.name as keyof JournalVoucherFormValues;
@@ -323,12 +349,62 @@ export function useJournalVoucherFormPage() {
     setErrors((current) => ({ ...current, lines: undefined }));
   }
 
+  function addDetails(count = 1) {
+    if (isReadonly) return;
+    setValues((current) => ({
+      ...current,
+      sourceDetails: [...current.sourceDetails, ...Array.from({ length: count }, () => createJournalVoucherDetail())],
+    }));
+  }
+
+  function updateDetail(detailId: string, patch: Partial<JournalVoucherSourceDetail>) {
+    if (isReadonly) return;
+    setValues((current) => ({
+      ...current,
+      sourceDetails: current.sourceDetails.map((detail) =>
+        detail.source === "JV" && detail.id === detailId ? { ...detail, ...patch } : detail,
+      ),
+    }));
+  }
+
+  function removeDetail(detailId: string) {
+    if (isReadonly) return;
+    setValues((current) => {
+      const detail = current.sourceDetails.find((item) => item.id === detailId);
+      if (detail?.source !== "JV") return current;
+      const sourceDetails = current.sourceDetails.filter((item) => item.id !== detailId);
+      return { ...current, sourceDetails: sourceDetails.length ? sourceDetails : [createJournalVoucherDetail()] };
+    });
+  }
+
+  function insertDetail(detailId: string, position: "above" | "below") {
+    if (isReadonly) return;
+    setValues((current) => {
+      const index = current.sourceDetails.findIndex((item) => item.id === detailId);
+      if (index < 0 || current.sourceDetails[index].source !== "JV") return current;
+      const sourceDetails = [...current.sourceDetails];
+      sourceDetails.splice(index + (position === "below" ? 1 : 0), 0, createJournalVoucherDetail());
+      return { ...current, sourceDetails };
+    });
+  }
+
+  function duplicateDetail(detailId: string) {
+    if (isReadonly) return;
+    setValues((current) => {
+      const index = current.sourceDetails.findIndex((item) => item.id === detailId);
+      if (index < 0 || current.sourceDetails[index].source !== "JV") return current;
+      const sourceDetails = [...current.sourceDetails];
+      sourceDetails.splice(index + 1, 0, createJournalVoucherDetail({ ...sourceDetails[index], id: createJournalVoucherDetail().id }));
+      return { ...current, sourceDetails };
+    });
+  }
+
   async function copyFromPaymentVouchers(recordIds: string[]) {
     if (isReadonly) {
       return;
     }
 
-    if (recordIds.length !== 1 || values.sourceDetails.length > 0) {
+    if (recordIds.length !== 1 || values.sourceDetails.some((detail) => detail.source === "CV" || detail.source === "DV")) {
       toast.error("Only one transaction can be copied to a journal voucher. Clear the entries before copying another.");
       return;
     }
@@ -435,7 +511,7 @@ export function useJournalVoucherFormPage() {
               voucherNo: voucher.voucherNo,
               maintenanceTypeId: maintenanceType?.id ?? "",
               maintenanceTypeSource: maintenanceType?.source ?? "",
-              maintenanceTypeName: entry.disbursementType ?? "",
+              maintenanceTypeName: maintenanceType?.name ?? entry.disbursementType ?? "",
               accountCode: entry.accountCode,
               accountTitle: entry.accountName,
               particulars: entry.particulars || voucher.remarks,
@@ -446,6 +522,7 @@ export function useJournalVoucherFormPage() {
               netOfVat: Number(taxDetails?.netAmount ?? grossAmount),
               vatAmount: Number(taxDetails?.vatAmount ?? 0),
               atc: atcTax ? getJournalVoucherTaxOptionValue(atcTax) : rawAtc,
+              atcTreatment: taxDetails?.atcTreatment ?? "None",
               atcPercent: Number(taxDetails?.atcPercent ?? atcTax?.taxRate ?? 0),
               atcAmount: Number(taxDetails?.atcAmount ?? 0),
               netPayableAmount: Number(taxDetails?.amount ?? grossAmount),
@@ -461,7 +538,7 @@ export function useJournalVoucherFormPage() {
           currencyType: hasExistingEntries ? current.currencyType : sourceCurrency ?? current.currencyType,
           currencyRate: hasExistingEntries ? current.currencyRate : sourceRate,
           lines: renumberJournalVoucherLines([...current.lines.filter((line) => !journalVoucherSourceLineIsBlank(line, current.remarks)), ...copiedLines]),
-          sourceDetails: [...current.sourceDetails, ...sourceDetails],
+          sourceDetails: [...current.sourceDetails.filter((detail) => detail.source !== "JV" || detail.maintenanceTypeName || detail.partyName || Number(detail.grossAmount)), ...sourceDetails],
           remarks: sourceRows[0]?.voucher.remarks || current.remarks || `Copied from ${JournalVoucherCopyFromSource}`,
         };
 
@@ -592,21 +669,25 @@ export function useJournalVoucherFormPage() {
         lines: renumberJournalVoucherLines(
           nextLines.length > 0 ? nextLines : [createJournalVoucherLine(1, { particulars: current.remarks })],
         ),
-        sourceDetails: action === "all" ? [] : current.sourceDetails,
+        sourceDetails: action === "all" ? [createJournalVoucherDetail()] : current.sourceDetails,
       };
     });
     setErrors((current) => ({ ...current, balance: undefined, lines: undefined }));
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
+  async function saveVoucher(status: "Draft" | "For Approval") {
     if (isReadonly) {
       return;
     }
 
-    const submitValues = syncJournalVoucherWithGeneratedTaxLines(values, taxAccountingContext);
+    const submitValues = { ...syncJournalVoucherWithGeneratedTaxLines(values, taxAccountingContext), status };
     const nextErrors = validateJournalVoucherForm(submitValues);
+    if (status === "Draft") {
+      delete nextErrors.lines;
+      delete nextErrors.lineErrors;
+      delete nextErrors.balance;
+      if (mode === "add") delete nextErrors.transactionNo;
+    }
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -614,16 +695,41 @@ export function useJournalVoucherFormPage() {
       return;
     }
 
-    if (mode === "edit" && existingRecord) {
-      updateRecord(updateJournalVoucherFromForm(existingRecord, submitValues));
-    } else if (mode === "edit") {
+    if (mode === "edit" && !existingRecord) {
       toast.error("Could not find the journal voucher to update.");
       return;
-    } else {
-      addRecord(createJournalVoucherFromForm(submitValues));
     }
 
-    router.push(JournalVoucherHref);
+    try {
+      if (mode === "edit" && existingRecord) {
+        await updateRecord(updateJournalVoucherFromForm(existingRecord, submitValues));
+      } else {
+        await addRecord(createJournalVoucherFromForm(submitValues));
+      }
+      draft.clearDraft();
+      router.push(JournalVoucherHref);
+    } catch {
+      // The mutation displays the API error and keeps the form available.
+    }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void saveVoucher("For Approval");
+  }
+
+  function discardDraft() {
+    draft.clearDraft();
+    setErrors({});
+    if (mode === "add") {
+      const resetValues = { ...createJournalVoucherFormValues(), transactionNo: numberSuggestionQuery.data?.transactionNo ?? "" };
+      setValues(resetValues);
+      setInitialValues(resetValues);
+    } else {
+      const resetValues = createJournalVoucherFormValues(existingRecord);
+      setValues(resetValues);
+      setInitialValues(resetValues);
+    }
   }
 
   function handleConfirmCancelVoucher() {
@@ -657,6 +763,7 @@ export function useJournalVoucherFormPage() {
   }
 
   return {
+    addDetails,
     addLines,
     clearLines,
     copyFromPaymentVouchers,
@@ -665,13 +772,19 @@ export function useJournalVoucherFormPage() {
     refreshCopyFromRecords: () => Promise.all([cashVoucherCopyFromQuery.refetch(), disbursementVoucherCopyFromQuery.refetch()]),
     maintenanceTypes: maintenanceTypesQuery.data ?? [],
     duplicateLine,
+    duplicateDetail,
     errors,
+    hasDiscardableChanges,
+    discardDraft,
+    saveDraft: draft.saveDraft,
+    saveVoucher,
     existingRecord,
     handleConfirmCancelVoucher,
     handleInputChange,
     updateHeaderField,
     handleSubmit,
     insertLine,
+    insertDetail,
     isCancelDialogOpen,
     isExchangeRateLoading,
     isMutating,
@@ -682,9 +795,11 @@ export function useJournalVoucherFormPage() {
     moveLine,
     needsRecord: mode === "edit" || mode === "view",
     removeLine,
+    removeDetail,
     setIsCancelDialogOpen,
     totals,
     updateLine,
+    updateDetail,
     updateCurrencyType,
     updateCurrencyRate,
     values: displayValues,

@@ -171,7 +171,7 @@ export const PettyCashVoucherDetailColumns = [
   { id: "supplierCode", label: "Supplier/Payee Code", width: 100, defaultVisible: false, protected: false },
   { id: "supplierName", label: "Supplier/Payee Name", width: 180, defaultVisible: true, protected: true },
   { id: "disbursementType", label: "Disbursement Type", width: 190, defaultVisible: true, protected: true },
-  { id: "amount", label: "Entered Amount", width: 110, defaultVisible: true, protected: true },
+  { id: "amount", label: "Gross Amount", width: 110, defaultVisible: true, protected: true },
   { id: "vatType", label: "VAT Type", width: 160, defaultVisible: true, protected: false },
   { id: "vatPercent", label: "VAT %", width: 70, defaultVisible: false, protected: false },
   { id: "vatAmount", label: "VAT Amount", width: 90, defaultVisible: true, protected: false },

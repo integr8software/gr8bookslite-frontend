@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowLeft, Edit3, Save } from "lucide-react";
+import { ArrowLeft, Edit3 } from "lucide-react";
+import { ModuleActionButton } from "@gr8books/shared/ui/modules/action-controls/ModuleActionButton";
 import {
   ProvisionalReceiptCopyFromRecords,
   ProvisionalReceiptCopySources,
@@ -18,12 +19,14 @@ type ProvisionalReceiptActionHeaderProps = {
   copyFromRecords?: ProvisionalReceiptCopyFromRecord[];
   copyFromSources?: string[];
   mode: ProvisionalReceiptActionMode;
+  isSubmitting: boolean;
   recordId?: string;
   receiptLabel?: string;
   values: ProvisionalReceiptFormValues;
   onCopyFrom: (recordIds: string[]) => void;
   onPreview: () => void;
   onSubmit: () => void;
+  onSaveDraft: () => void;
 };
 
 export function ProvisionalReceiptActionHeader({
@@ -31,9 +34,11 @@ export function ProvisionalReceiptActionHeader({
   copyFromRecords = ProvisionalReceiptCopyFromRecords,
   copyFromSources = ProvisionalReceiptCopySources,
   mode,
+  isSubmitting,
   onCopyFrom,
   onPreview,
   onSubmit,
+  onSaveDraft,
   recordId,
   receiptLabel = "Provisional Receipt",
   values,
@@ -73,10 +78,15 @@ export function ProvisionalReceiptActionHeader({
           {mode === "view" ? null : (
             <>
               <TransactionCopyFromDropdown records={copyFromRecords} sources={copyFromSources} onApply={onCopyFrom} />
-              <button type="button" onClick={onSubmit} className={moduleHeaderActionClassNames.primary}>
-                <Save className="h-4 w-4" aria-hidden="true" />
-                Save
-              </button>
+              <ModuleActionButton
+                disabled={isSubmitting}
+                label={mode === "edit" ? "Update" : "Save"}
+                onAction={onSubmit}
+                menuItems={[{
+                  label: mode === "edit" ? "Update As Draft" : "Save As Draft",
+                  onSelect: onSaveDraft,
+                }]}
+              />
             </>
           )}
         </>

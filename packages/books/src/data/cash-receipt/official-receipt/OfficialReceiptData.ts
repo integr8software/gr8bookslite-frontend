@@ -1,4 +1,7 @@
 import { parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
+import type { TaxDefaultAccountOption } from "@gr8books/shared/types/tax/TaxTypes";
+import type { AlphanumericTaxCode } from "@gr8books/shared/types/tax/AlphanumericTaxCodeTypes";
+import { createVatTaxIdOptionsFromDefaultAccounts, parsePercentage } from "@gr8books/shared/data/tax/TaxData";
 import type {
   OfficialReceiptCopyFromRecord,
   OfficialReceiptFormValues,
@@ -9,6 +12,42 @@ import type {
 } from "@gr8books/books/types/cash-receipt/official-receipt/OfficialReceiptTypes";
 
 export const OfficialReceiptStorageKey = "gr8books.official-receipt.receipts";
+
+export function createReceiptOutputVatOptions(taxes: TaxDefaultAccountOption[]) {
+  return createVatTaxIdOptionsFromDefaultAccounts(taxes).map((option) => {
+    const name = option.name.replace(/\s+\[[^\]]+\]$/, "");
+    const tax = taxes.find((item) => item.sourceKey === option.value);
+    return {
+      ...option,
+      name: tax?.taxExempt || /\(\d+(?:\.\d+)?%\)$/.test(name) ? name : `${name} (${parsePercentage(tax?.taxRate ?? 0)}%)`,
+      label: "",
+    };
+  });
+}
+
+export function createReceiptCwtOptions(taxes: AlphanumericTaxCode[]) {
+  return taxes.filter((tax) => tax.taxType === "CWT").map((tax) => ({
+    name: `${tax.officialAtcCode || tax.taxCode} (${parsePercentage(tax.taxRate)}%)`,
+    description: tax.natureOfIncome || tax.taxDescription,
+    value: tax.officialAtcCode || tax.taxCode,
+  }));
+}
+
+export function getReceiptOutputVatSelection(taxes: TaxDefaultAccountOption[], vatType: string, vatPercent: string) {
+  const matchingTaxes = taxes.filter((tax) => tax.taxCode === vatType);
+  return (
+    matchingTaxes.find((tax) => (tax.taxExempt ? 0 : parsePercentage(tax.taxRate)) === parsePercentage(vatPercent)) ??
+    matchingTaxes[0]
+  )?.sourceKey ?? vatType;
+}
+
+export function getReceiptOutputVatUpdate(taxes: TaxDefaultAccountOption[], sourceKey: string) {
+  const tax = taxes.find((item) => item.sourceKey === sourceKey);
+  return {
+    vatType: tax?.taxCode ?? sourceKey,
+    vatPercent: tax ? String(tax.taxExempt ? 0 : parsePercentage(tax.taxRate)) : "0",
+  };
+}
 
 export const OfficialReceiptPaymentTypeOptions = [
   { name: "Cash", value: "Cash" },
@@ -155,8 +194,8 @@ export function applyCopyFromRecordToOfficialReceiptForm(
     ? record.lineEntries.map((entry) => ({ ...entry }))
     : [
         createBlankOfficialReceiptLineEntry({
-          accountCode: record.accountCode || "1010",
-          accountTitle: record.accountTitle || "Cash in Bank",
+          accountCode: record.accountCode || "",
+          accountTitle: record.accountTitle || "",
           collectionType: record.collectionType || "",
           bankName: record.bankName || "",
           checkNo: record.checkNo || "",
@@ -238,8 +277,8 @@ export function applyCopyFromRecordsToOfficialReceiptForm(
     return [
       createBlankOfficialReceiptLineEntry({
         id: `copied-line-${record.id}-${index}-${Date.now()}`,
-        accountCode: record.accountCode || "1010",
-        accountTitle: record.accountTitle || "Cash in Bank",
+          accountCode: record.accountCode || "",
+          accountTitle: record.accountTitle || "",
         collectionType: record.collectionType || "",
         bankName: record.bankName || "",
         checkNo: record.checkNo || "",
@@ -319,6 +358,8 @@ export function createOfficialReceiptFormValues(): OfficialReceiptFormValues {
     partyCode: "",
     paymentType: "",
     paymentId: "",
+    settlementAccountCode: "",
+    settlementAccountTitle: "",
     bankName: "",
     fromBank: "",
     fromAccountNo: "",
@@ -332,10 +373,7 @@ export function createOfficialReceiptFormValues(): OfficialReceiptFormValues {
     remarks: "",
     attachments: [],
     lineEntries: [
-      createBlankOfficialReceiptLineEntry({
-        accountCode: "1010103001",
-        accountTitle: "Cash in Bank",
-      }),
+      createBlankOfficialReceiptLineEntry(),
     ],
   };
 }
@@ -580,7 +618,10 @@ export function shouldClearOfficialReceiptEntry(
   return !officialReceiptEntryHasData(entry);
 }
 
-export function createOfficialReceiptAccountingRows(rows: OfficialReceiptLineEntry[]) {
+export function createOfficialReceiptAccountingRows(
+  rows: OfficialReceiptLineEntry[],
+  settlementAccount?: { accountCode: string; accountTitle: string },
+) {
   return rows.flatMap((row) => {
     const grossReceipt = parseMoneyNumberInput(row.grossReceipt);
 
@@ -620,8 +661,8 @@ export function createOfficialReceiptAccountingRows(rows: OfficialReceiptLineEnt
       {
         ...commonFields,
         id: `${row.id}-cash`,
-        accountCode: "1010103001",
-        accountTitle: "Cash in Bank",
+        accountCode: settlementAccount?.accountCode ?? "",
+        accountTitle: settlementAccount?.accountTitle ?? "Cash in Bank",
         debit: totalReceived.toFixed(2),
         credit: "0.00",
       },
@@ -652,8 +693,8 @@ export function createOfficialReceiptAccountingRows(rows: OfficialReceiptLineEnt
       {
         ...commonFields,
         id: `${row.id}-revenue`,
-        accountCode: "4020000001",
-        accountTitle: row.collectionType || "Service Revenue",
+        accountCode: row.accountCode,
+        accountTitle: row.accountTitle,
         debit: "0.00",
         credit: netOfVat.toFixed(2),
       },

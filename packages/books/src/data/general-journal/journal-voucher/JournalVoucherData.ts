@@ -2,6 +2,7 @@ import type {
   JournalVoucherFormValues,
   JournalVoucherLine,
   JournalVoucherRecord,
+  JournalVoucherSourceDetail,
 } from "@gr8books/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 
 export const JournalVoucherGeneratedInputVatLineIdPrefix = "jv-line-generated-input-vat-";
@@ -24,7 +25,30 @@ export function createJournalVoucherInitialFormValues(): JournalVoucherFormValue
     currencyRate: 1,
     status: "For Approval",
     lines: [createJournalVoucherLine(1), createJournalVoucherLine(2)],
-    sourceDetails: [],
+    sourceDetails: [createJournalVoucherDetail()],
+  };
+}
+
+export function createJournalVoucherDetail(overrides: Partial<JournalVoucherSourceDetail> = {}): JournalVoucherSourceDetail {
+  return {
+    id: `jv-detail-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    source: "JV",
+    voucherNo: "",
+    maintenanceTypeId: "",
+    maintenanceTypeSource: "",
+    maintenanceTypeName: "",
+    accountCode: "",
+    accountTitle: "",
+    particulars: "",
+    partyName: "",
+    grossAmount: 0,
+    netOfVat: 0,
+    vatAmount: 0,
+    atcAmount: 0,
+    netPayableAmount: 0,
+    debit: 0,
+    credit: 0,
+    ...overrides,
   };
 }
 
@@ -67,7 +91,7 @@ export function createJournalVoucherFormValues(record?: JournalVoucherRecord): J
     currencyType: record.currencyType,
     currencyRate: record.currencyRate,
     status: record.status,
-    sourceDetails: record.sourceDetails ?? [],
+    sourceDetails: record.sourceDetails?.length ? record.sourceDetails : [createJournalVoucherDetail()],
     lines: record.lines.map((line) => ({
       ...line,
       particulars: getParticularsWithRemarksFallback(line.particulars, remarks),
@@ -137,6 +161,9 @@ function normalizeJournalVoucherFormValues(values: JournalVoucherFormValues): Jo
     transactionNo: values.transactionNo.trim(),
     remarks,
     currencyType: values.currencyType.trim(),
+    sourceDetails: values.sourceDetails.filter((detail) =>
+      detail.source !== "JV" || Boolean(detail.partyName?.trim() || detail.maintenanceTypeName.trim() || detail.particulars.trim() || Number(detail.grossAmount)),
+    ),
     lines: renumberJournalVoucherLines(
       values.lines.map((line) => ({
         ...line,

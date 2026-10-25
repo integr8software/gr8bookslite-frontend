@@ -1,5 +1,6 @@
 import type { ChangeEventHandler } from "react";
 import type { Row, Table } from "@tanstack/react-table";
+import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 
 export type BankMasterfileStatus = "Active" | "Inactive";
 
@@ -127,11 +128,7 @@ export type BankMasterfileDrawerProps = {
 
 export type BankMasterfileFieldsProps = {
   accountCode: string;
-  currencyOptions: Array<{
-    code: string;
-    country: string;
-    name: string;
-  }>;
+  currencyOptions: AppAdvancedDropdownOption[];
   errors: BankMasterfileFormErrors;
   isAccountCodeLoading: boolean;
   isReadonly: boolean;

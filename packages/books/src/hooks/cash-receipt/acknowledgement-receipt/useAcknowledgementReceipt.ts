@@ -182,6 +182,7 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
   const [isNotFound, setIsNotFound] = useState(mode !== "add" && !recordId);
   const [entryView, setEntryView] = useState<AcknowledgementReceiptEntryView>("collection");
   const [loadedRecord, setLoadedRecord] = useState<AcknowledgementReceiptRecord | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [values, setValues] = useState<AcknowledgementReceiptFormValues>(() => createAcknowledgementReceiptFormValues());
 
   useEffect(() => {
@@ -291,7 +292,8 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
     toast.success("Copied receipt source details.");
   }
 
-  function submitReceipt() {
+  async function submitReceipt(saveAsDraft = false) {
+    if (isSubmitting) return;
     const syncedValues = syncAcknowledgementReceiptCheckDetails(values);
     const validation = validateAcknowledgementReceiptForm(syncedValues);
 
@@ -300,23 +302,34 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
       return;
     }
 
-    const saveRequest =
-      mode === "edit" && loadedRecord
-        ? api.updateReceipt({
-            ...loadedRecord,
-            formValues: syncedValues,
-          })
-        : api.createReceipt(syncedValues);
+    setIsSubmitting(true);
+    try {
+      let nextRecord = mode === "edit" && loadedRecord
+        ? await api.updateReceipt({ ...loadedRecord, formValues: syncedValues })
+        : await api.createReceipt(syncedValues);
 
-    saveRequest
-      .then((nextRecord) => {
-        setLoadedRecord(nextRecord);
-        toast.success(mode === "edit" ? `${receiptLabel} updated.` : `${receiptLabel} saved.`);
-        onSaved?.(nextRecord);
-      })
-      .catch(() => {
-        toast.error(`Could not save ${receiptLabel}.`);
-      });
+      if (!saveAsDraft && nextRecord.status === "Draft") {
+        try {
+          nextRecord = await api.updateReceiptStatus({ recordId: nextRecord.id, status: "For Approval" });
+        } catch {
+          setLoadedRecord(nextRecord);
+          setValues(createAcknowledgementReceiptFormValuesFromRecord(nextRecord));
+          toast.error(`${receiptLabel} was saved as a draft, but could not be sent for approval.`);
+          return;
+        }
+      }
+
+      setLoadedRecord(nextRecord);
+      setValues(createAcknowledgementReceiptFormValuesFromRecord(nextRecord));
+      toast.success(saveAsDraft
+        ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`
+        : `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} and submitted for approval.`);
+      onSaved?.(nextRecord);
+    } catch {
+      toast.error(`Could not save ${receiptLabel}.`);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return {
@@ -325,6 +338,7 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
     isNotFound,
     setEntryView,
     submitReceipt,
+    isSubmitting,
     updateFirstLineEntry,
     updateField,
     updateLineEntries,
@@ -378,8 +392,8 @@ function syncAcknowledgementReceiptPartyDetails(values: AcknowledgementReceiptFo
 export function useAcknowledgementReceiptTable(receipts: AcknowledgementReceiptRecord[]) {
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
     partyCode: false,
-    collectionType: false,
-    referenceNo: false,
+    currency: false,
+    exchangeRate: false,
     remarks: false,
     createdBy: false,
     createdAt: false,
@@ -405,7 +419,14 @@ export function useAcknowledgementReceiptTable(receipts: AcknowledgementReceiptR
   const filteredRows = useMemo(
     () =>
       receipts.filter((receipt) => {
-        const searchable = [receipt.receiptNo, receipt.referenceNo, receipt.partyCode, receipt.customerName, receipt.collectionType]
+        const searchable = [
+          receipt.receiptNo,
+          receipt.partyCode,
+          receipt.customerName,
+          receipt.formValues?.paymentType,
+          receipt.formValues?.currency,
+          receipt.formValues?.exchangeRate,
+        ]
           .join(" ")
           .toLowerCase();
 
@@ -449,16 +470,23 @@ export function useAcknowledgementReceiptTable(receipts: AcknowledgementReceiptR
         meta: { className: "w-[18rem]" },
       },
       {
-        id: "collectionType",
-        accessorKey: "collectionType",
-        header: "Collection Type",
+        id: "paymentMethod",
+        accessorFn: (receipt) => receipt.formValues?.paymentType ?? "",
+        header: "Payment Method",
         sortingFn: "alphanumeric",
         meta: { className: "w-[13rem]" },
       },
       {
-        id: "referenceNo",
-        accessorKey: "referenceNo",
-        header: "Reference No.",
+        id: "currency",
+        accessorFn: (receipt) => receipt.formValues?.currency ?? "",
+        header: "Currency",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[10rem]" },
+      },
+      {
+        id: "exchangeRate",
+        accessorFn: (receipt) => receipt.formValues?.exchangeRate ?? "",
+        header: "Exchange Rate",
         sortingFn: "alphanumeric",
         meta: { className: "w-[12rem]" },
       },

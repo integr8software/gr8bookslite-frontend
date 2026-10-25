@@ -29,9 +29,6 @@ export const CollectionReceiptCollectionProtectedColumnIds = new Set<CollectionR
 
 export const CollectionReceiptCollectionDefaultVisibleColumnIds = [
   "collectionType",
-  "grossReceipt",
-  "vatType",
-  "cwtCode",
   "totalReceived",
   "partyName",
   "particulars",
@@ -83,13 +80,8 @@ export const CollectionReceiptAccountingColumnIds = [
   "accountTitle",
   "debit",
   "credit",
-  "partyCode",
   "partyName",
   "particulars",
-  "vatType",
-  "cwtCode",
-  "responsibilityCenter",
-  "referenceNo",
 ] as const;
 
 export type CollectionReceiptAccountingColumnId = (typeof CollectionReceiptAccountingColumnIds)[number];
@@ -99,6 +91,7 @@ export const CollectionReceiptAccountingProtectedColumnIds = new Set<CollectionR
   "accountTitle",
   "debit",
   "credit",
+    "partyName",
   "particulars",
 ]);
 
@@ -107,19 +100,15 @@ export const CollectionReceiptAccountingDefaultVisibleColumnIds = [
   "accountTitle",
   "debit",
   "credit",
+  "partyName",
   "particulars",
 ] as const satisfies readonly CollectionReceiptAccountingColumnId[];
 
 export const CollectionReceiptAccountingColumnLabels: Record<CollectionReceiptAccountingColumnId, string> = {
   accountCode: "Account Code",
   accountTitle: "Account Title",
-  partyCode: "Party Code",
   partyName: "Party Name",
   particulars: "Particulars",
-  vatType: "VAT Type",
-  cwtCode: "CWT Code",
-  responsibilityCenter: "Responsibility Center",
-  referenceNo: "Reference No",
   debit: "Debit",
   credit: "Credit",
 };
@@ -127,13 +116,8 @@ export const CollectionReceiptAccountingColumnLabels: Record<CollectionReceiptAc
 export const CollectionReceiptAccountingColumnWidths: Record<CollectionReceiptAccountingColumnId, number> = {
   accountCode: 160,
   accountTitle: 260,
-  partyCode: 150,
   partyName: 190,
   particulars: 300,
-  vatType: 170,
-  cwtCode: 140,
-  responsibilityCenter: 190,
-  referenceNo: 160,
   debit: 160,
   credit: 160,
 };

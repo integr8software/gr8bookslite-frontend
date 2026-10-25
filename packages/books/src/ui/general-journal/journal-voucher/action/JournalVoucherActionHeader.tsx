@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Ban, Save } from "lucide-react";
+import { ArrowLeft, Ban } from "lucide-react";
 import {
   JournalVoucherActionCopy,
   JournalVoucherHref,
@@ -11,6 +11,8 @@ import {
   moduleHeaderActionClassNames,
 } from "@gr8books/shared/ui/modules/screen-elements/ModuleHeader";
 import { ReportPreviewAction } from "@gr8books/shared/ui/reports/ReportPreview";
+import { ModuleActionButton } from "@gr8books/shared/ui/modules/action-controls/ModuleActionButton";
+import { ModuleDraftDiscardAction } from "@gr8books/shared/ui/modules/action-controls/ModuleDraftDiscardAction";
 import { TransactionCopyFromDropdown } from "@gr8books/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
 
 type JournalVoucherActionHeaderProps = {
@@ -45,16 +47,25 @@ export function JournalVoucherActionHeader({
       title={title}
       description={copy.description}
       eyebrow={transactionLabel}
-      actionsClassName="items-center gap-1"
+      actionsClassName="items-center justify-end gap-2"
       actions={
         <>
           <Link
             href={JournalVoucherHref}
             className={moduleHeaderActionClassNames.secondary}
+            onClick={page.saveDraft}
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back
           </Link>
+          {!page.isReadonly && page.mode !== "view" ? (
+            <ModuleDraftDiscardAction
+              hasChanges={page.hasDiscardableChanges}
+              href={JournalVoucherHref}
+              mode={page.mode}
+              onDiscard={page.discardDraft}
+            />
+          ) : null}
           {onPreview ? <ReportPreviewAction onPreview={onPreview} /> : null}
           {page.mode === "view" && page.existingRecord ? (
             <Link
@@ -67,6 +78,7 @@ export function JournalVoucherActionHeader({
           {!page.isReadonly && page.mode !== "view" ? (
             <>
               <TransactionCopyFromDropdown
+                density="compact"
                 isLoading={page.isCopyFromLoading}
                 records={page.copyFromRecords}
                 selectionMode="single"
@@ -84,14 +96,15 @@ export function JournalVoucherActionHeader({
                   Cancel
                 </button>
               ) : null}
-              <button
-                type="submit"
-                className={moduleHeaderActionClassNames.primary}
+              <ModuleActionButton
                 disabled={page.isMutating}
-              >
-                <Save className="h-4 w-4" aria-hidden="true" />
-                Save
-              </button>
+                label={page.mode === "edit" ? "Update" : "Save"}
+                onAction={() => void page.saveVoucher("For Approval")}
+                menuItems={page.mode === "add" || page.values.status === "Draft" ? [{
+                  label: page.mode === "edit" ? "Update As Draft" : "Save As Draft",
+                  onSelect: () => void page.saveVoucher("Draft"),
+                }] : []}
+              />
             </>
           ) : null}
         </>

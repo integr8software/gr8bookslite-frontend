@@ -19,7 +19,7 @@ export const AcknowledgementReceiptStatusFilterOptions = [
   { label: "All statuses", value: "all" },
   { label: "Draft", value: AcknowledgementReceiptStatuses.Draft },
   { label: "For Approval", value: AcknowledgementReceiptStatuses.ForApproval },
-  { label: "Saved", value: AcknowledgementReceiptStatuses.Posted },
+  { label: "Posted", value: AcknowledgementReceiptStatuses.Posted },
   { label: "Disapproved", value: AcknowledgementReceiptStatuses.Disapproved },
   { label: "Cancelled", value: AcknowledgementReceiptStatuses.Cancelled },
 ] as const;

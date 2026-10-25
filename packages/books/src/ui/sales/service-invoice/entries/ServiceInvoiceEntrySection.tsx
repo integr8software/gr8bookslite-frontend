@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   calculateServiceInvoiceTotals,
   createBlankServiceInvoiceLineEntry,
@@ -56,6 +56,7 @@ export function ServiceInvoiceEntrySection({
   onRowsChange,
   values,
 }: ServiceInvoiceEntrySectionProps) {
+  const [visibleDetailColumnIds, setVisibleDetailColumnIds] = useState(() => new Set(InvoiceDefaultDetailColumnIds));
   const serviceRows = values.lineEntries;
   const accountingRows =
     values.accountingEntries?.length > 0 ? values.accountingEntries : createDefaultServiceInvoiceAccountingEntries(values);
@@ -87,6 +88,9 @@ export function ServiceInvoiceEntrySection({
           responsibilityCenter: responsibilityCenterOptions,
         }}
         isReadonly
+        columnIds={InvoiceAccountingColumnIds}
+        visibleColumnIds={InvoiceAccountingColumnIds}
+        rowNumberColumnWidth={64}
         highlightedAmountRowIds={highlightedAccountingRowIds}
         readOnlyFields={["partyCode"]}
         rows={accountingRows}
@@ -122,8 +126,9 @@ export function ServiceInvoiceEntrySection({
 
   return (
     <ModuleDataEntry
-      columns={serviceColumns}
-      columnOptions={createColumnOptions(serviceColumns, ["description", "grossAmount"])}
+      columns={serviceColumns.filter((column) => visibleDetailColumnIds.has(column.id))}
+      columnOptions={createColumnOptions(serviceColumns, visibleDetailColumnIds)}
+      canConfigureColumnsWhenReadonly
       description=""
       emptyRowLabel="entry"
       error={errors?.serviceLines}
@@ -131,6 +136,7 @@ export function ServiceInvoiceEntrySection({
       isDraggable
       isReadonly={isReadonly}
       rows={serviceRows}
+      rowNumberColumnWidth={64}
       summaryCells={createServiceSummaryCells(serviceRows)}
       title="Service Details"
       onAddRows={addRows}
@@ -142,7 +148,12 @@ export function ServiceInvoiceEntrySection({
       onInsertRow={(rowId, position) => onRowsChange(insertEntryRow(serviceRows, rowId, position, createBlankServiceInvoiceLineEntry))}
       onMoveRow={(fromRowId, toRowId) => onRowsChange(moveEntryRow(serviceRows, fromRowId, toRowId))}
       onRemoveRow={(rowId) => onRowsChange(removeEntryRow(serviceRows, rowId, createBlankServiceInvoiceLineEntry))}
-      onToggleColumnVisibility={() => undefined}
+      onToggleColumnVisibility={(columnId, isVisible) => setVisibleDetailColumnIds((current) => {
+        const next = new Set(current);
+        if (isVisible) next.add(columnId);
+        else next.delete(columnId);
+        return next;
+      })}
       onUpdateColumnHeader={() => undefined}
       onUpdateColumnWidth={() => undefined}
     />
@@ -151,12 +162,12 @@ export function ServiceInvoiceEntrySection({
 
 function createColumnOptions<TRow>(
   columns: ModuleDataEntryColumn<TRow>[],
-  protectedColumnIds: string[] = [],
+  visibleColumnIds: ReadonlySet<string>,
 ): ModuleDataEntryColumnOption[] {
   return columns.map((column) => ({
     id: column.id,
-    isHideable: !protectedColumnIds.includes(column.id),
-    isVisible: true,
+    isHideable: true,
+    isVisible: visibleColumnIds.has(column.id),
     label: column.header,
     width: column.width,
     widthMode: column.widthMode,
@@ -180,3 +191,6 @@ const EntryExportOptions = [
   { id: "excel", label: "Excel", onSelect: () => undefined },
   { id: "pdf", label: "PDF", onSelect: () => undefined },
 ] satisfies ModuleDataEntryExportOption[];
+
+const InvoiceAccountingColumnIds = ["accountCode", "accountTitle", "debit", "credit", "partyName", "particulars"] as const;
+const InvoiceDefaultDetailColumnIds = ["description", "amount", "quantity", "netAmount", "discountAmount", "vatAmount", "grossAmount"];

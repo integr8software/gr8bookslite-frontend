@@ -7,6 +7,8 @@ type SalesInvoiceEntriesProps = {
   accountRows: SalesInvoiceAccountEntry[];
   entryView: SalesInvoiceEntriesTab;
   isReadonly: boolean;
+  partyName?: string;
+  particulars?: string;
   rows: SalesInvoiceLineItem[];
   onAccountRowsChange: (rows: SalesInvoiceAccountEntry[]) => void;
   onRowsChange: (rows: SalesInvoiceLineItem[]) => void;
@@ -16,6 +18,8 @@ export function SalesInvoiceEntries({
   accountRows,
   entryView,
   isReadonly,
+  partyName = "",
+  particulars = "",
   onAccountRowsChange,
   onRowsChange,
   rows,
@@ -24,6 +28,8 @@ export function SalesInvoiceEntries({
     return (
       <SalesInvoiceAccountEntryTable
         isReadonly={isReadonly}
+        partyName={partyName}
+        particulars={particulars}
         rows={accountRows}
         title="Accounting Entries"
         onRowsChange={onAccountRowsChange}

@@ -47,7 +47,7 @@ export const ProtectedFundDetailsEntryColumnIds = new Set<FundDetailsEntryColumn
 export const FundDetailsEntryColumnLabels: Record<FundDetailsEntryColumnId, string> = {
   disbursementType: "Disbursement Type",
   particulars: "Particulars",
-  amount: "Entered Amount",
+  amount: "Gross Amount",
   supplierName: "Supplier Name",
   vatType: "VAT Type",
   vatPercent: "VAT %",

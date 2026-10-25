@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   BillingInvoiceTaxTypeOptions,
   BillingInvoiceVatTypeOptions,
@@ -55,6 +55,7 @@ export function BillingInvoiceEntrySection({
   responsibilityCenterOptions,
   rows,
 }: BillingInvoiceEntrySectionProps) {
+  const [visibleItemColumnIds, setVisibleItemColumnIds] = useState(() => new Set(InvoiceDefaultDetailColumnIds));
   const accountingRows = hasAccountingRows(accountRows)
     ? accountRows
     : createBillingInvoiceAccountingEntries({
@@ -93,6 +94,9 @@ export function BillingInvoiceEntrySection({
           responsibilityCenter: responsibilityCenterOptions,
         }}
         isReadonly
+        columnIds={InvoiceAccountingColumnIds}
+        visibleColumnIds={InvoiceAccountingColumnIds}
+        rowNumberColumnWidth={64}
         readOnlyFields={["partyCode"]}
         rows={accountingRows}
         title="Accounting Entries"
@@ -127,14 +131,16 @@ export function BillingInvoiceEntrySection({
 
   return (
     <ModuleDataEntry
-      columns={itemColumns}
-      columnOptions={createColumnOptions(itemColumns, ["description", "grossAmount"])}
+      columns={itemColumns.filter((column) => visibleItemColumnIds.has(column.id))}
+      columnOptions={createColumnOptions(itemColumns, visibleItemColumnIds)}
+      canConfigureColumnsWhenReadonly
       description=""
       emptyRowLabel="item"
       exportOptions={EntryExportOptions}
       isDraggable
       isReadonly={isReadonly}
       rows={rows}
+      rowNumberColumnWidth={64}
       summaryCells={createBillingSummaryCells(rows)}
       title="Invoice Details"
       onAddRows={addRows}
@@ -146,7 +152,12 @@ export function BillingInvoiceEntrySection({
       onInsertRow={(rowId, position) => onRowsChange(insertEntryRow(rows, rowId, position, createBlankBillingInvoiceLineEntry))}
       onMoveRow={(fromRowId, toRowId) => onRowsChange(moveEntryRow(rows, fromRowId, toRowId))}
       onRemoveRow={(rowId) => onRowsChange(removeEntryRow(rows, rowId, createBlankBillingInvoiceLineEntry))}
-      onToggleColumnVisibility={() => undefined}
+      onToggleColumnVisibility={(columnId, isVisible) => setVisibleItemColumnIds((current) => {
+        const next = new Set(current);
+        if (isVisible) next.add(columnId);
+        else next.delete(columnId);
+        return next;
+      })}
       onUpdateColumnHeader={() => undefined}
       onUpdateColumnWidth={() => undefined}
     />
@@ -155,12 +166,12 @@ export function BillingInvoiceEntrySection({
 
 function createColumnOptions<TRow>(
   columns: ModuleDataEntryColumn<TRow>[],
-  protectedColumnIds: string[] = [],
+  visibleColumnIds: ReadonlySet<string>,
 ): ModuleDataEntryColumnOption[] {
   return columns.map((column) => ({
     id: column.id,
-    isHideable: !protectedColumnIds.includes(column.id),
-    isVisible: true,
+    isHideable: true,
+    isVisible: visibleColumnIds.has(column.id),
     label: column.header,
     width: column.width,
     widthMode: column.widthMode,
@@ -194,3 +205,6 @@ const EntryExportOptions = [
   { id: "excel", label: "Excel", onSelect: () => undefined },
   { id: "pdf", label: "PDF", onSelect: () => undefined },
 ] satisfies ModuleDataEntryExportOption[];
+
+const InvoiceAccountingColumnIds = ["accountCode", "accountTitle", "debit", "credit", "partyName", "particulars"] as const;
+const InvoiceDefaultDetailColumnIds = ["description", "amount", "quantity", "netAmount", "discountAmount", "vatAmount", "grossAmount"];

@@ -1,7 +1,13 @@
-import { useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCollectionTypeStore } from "@gr8books/books/hooks/financial-maintenance/collection-type/useCollectionType";
+import { useResponsibilityCenterStore } from "@gr8books/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
+import { CollectionTypeQueryKeys } from "@gr8books/books/services/financial-maintenance/collection-type/CollectionTypeQueryKeys";
+import { CollectionTypeDrawer } from "@gr8books/books/ui/financial-maintenance/collection-type/CollectionTypeDrawer";
+import { ResponsibilityCenterDrawer } from "@gr8books/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { useCollectionTypeLookup } from "@gr8books/books/hooks/financial-maintenance/collection-type/useCollectionTypeLookup";
 import { useTaxDefaultAccountOptionGroups } from "@gr8books/shared/hooks/tax/useTaxOptions";
-import { createVatTaxIdOptionsFromDefaultAccounts } from "@gr8books/shared/data/tax/TaxData";
+import { createReceiptCwtOptions, createReceiptOutputVatOptions } from "@gr8books/books/data/cash-receipt/provisional-receipt/ProvisionalReceiptData";
 import { useAlphanumericTaxCodes } from "@gr8books/shared/hooks/tax/useAlphanumericTaxCodeOptions";
 import { useQuery } from "@tanstack/react-query";
 import { getPartyDisplayName } from "@gr8books/books/data/party-management/PartyManagementData";
@@ -34,6 +40,7 @@ import {
 type ProvisionalReceiptEntriesProps = {
   entryView: ProvisionalReceiptEntryView;
   isReadonly: boolean;
+  settlementAccount?: { accountCode: string; accountTitle: string };
   isMultiCheckNumber?: boolean;
   rows: ProvisionalReceiptLineEntry[];
   onOpenPartyDrawer: () => void;
@@ -43,23 +50,42 @@ type ProvisionalReceiptEntriesProps = {
 export function ProvisionalReceiptEntries({
   entryView,
   isReadonly,
+  settlementAccount,
   isMultiCheckNumber = false,
   onOpenPartyDrawer,
   onRowsChange,
   rows,
 }: ProvisionalReceiptEntriesProps) {
   const rowHandlers = useProvisionalReceiptEntryRows({ onRowsChange, rows });
+  const maintenance = useProvisionalReceiptEntryMaintenance(isReadonly, rowHandlers.updateEntry);
   const lookup = useProvisionalReceiptEntryLookups();
+  useEffect(() => {
+    if (entryView !== ProvisionalReceiptCollectionEntryView) return;
+    let changed = false;
+    const nextRows = rows.map((row) => {
+      const account = lookup.collectionTypeOptions.find((option) => option.value === row.collectionType);
+      if (!account?.accountCode || (row.accountCode === account.accountCode && row.accountTitle === account.accountTitle)) return row;
+      changed = true;
+      return { ...row, accountCode: account.accountCode, accountTitle: account.accountTitle ?? "" };
+    });
+    if (changed) onRowsChange(nextRows);
+  }, [entryView, lookup.collectionTypeOptions, onRowsChange, rows]);
   const totals = useMemo(() => calculateProvisionalReceiptTotals(rows), [rows]);
   const variance = Math.abs(totals.debit - totals.credit);
-  const accountingRows = useMemo(() => createProvisionalReceiptAccountingRows(rows), [rows]);
+  const accountingRows = useMemo(() => createProvisionalReceiptAccountingRows(
+    rows.map((row) => {
+      const account = lookup.collectionTypeOptions.find((option) => option.value === row.collectionType);
+      return account?.accountCode ? { ...row, accountCode: account.accountCode, accountTitle: account.accountTitle ?? "" } : row;
+    }),
+    settlementAccount,
+  ), [lookup.collectionTypeOptions, rows, settlementAccount]);
   const displayedAccountingRows = useMemo(
     () => accountingRows.length ? accountingRows : [createBlankProvisionalReceiptLineEntry({
       id: "provisional-receipt-empty-accounting",
-      accountCode: "1010103001",
-      accountTitle: "Cash in Bank",
+      accountCode: settlementAccount?.accountCode ?? "",
+      accountTitle: settlementAccount?.accountTitle ?? "Cash in Bank",
     })],
-    [accountingRows],
+    [accountingRows, settlementAccount],
   );
   const {
     accountingColumnLabels,
@@ -93,6 +119,8 @@ export function ProvisionalReceiptEntries({
             lookup.responsibilityCenterOptions,
             lookup.responsibilityCenterEmptyMessage,
             lookup.canAddParty && !isReadonly ? onOpenPartyDrawer : undefined,
+            maintenance.onAddCollectionType,
+            maintenance.onAddResponsibilityCenter,
           )
         : createProvisionalReceiptAccountingColumns(
             true,
@@ -102,8 +130,6 @@ export function ProvisionalReceiptEntries({
             accountingColumnLabels,
             accountingColumnWidths,
             lookup.partyOptions,
-            lookup.responsibilityCenterOptions,
-            lookup.responsibilityCenterEmptyMessage,
           ),
     [
       accountingColumnLabels,
@@ -124,6 +150,8 @@ export function ProvisionalReceiptEntries({
       lookup.responsibilityCenterOptions,
       lookup.responsibilityCenterEmptyMessage,
       lookup.canAddParty,
+      maintenance.onAddCollectionType,
+      maintenance.onAddResponsibilityCenter,
       onOpenPartyDrawer,
       rowHandlers.updateEntry,
       visibleAccountingColumnIds,
@@ -132,7 +160,9 @@ export function ProvisionalReceiptEntries({
   );
 
   return (
+    <>
     <ModuleDataEntry
+      rowNumberColumnWidth={64}
       isSquare={entryView === ProvisionalReceiptAccountingEntryView}
       columns={columns}
       columnResetLabel="Default"
@@ -176,7 +206,58 @@ export function ProvisionalReceiptEntries({
       onRemoveRow={rowHandlers.removeRow}
       {...columnHandlers}
     />
+    {maintenance.drawers}
+    </>
   );
+}
+
+function useProvisionalReceiptEntryMaintenance(
+  isReadonly: boolean,
+  updateEntry: (rowId: string, updates: Partial<ProvisionalReceiptLineEntry>) => void,
+) {
+  const queryClient = useQueryClient();
+  const collectionTypePermissions = useCollectionTypeStore((state) => state.permissions, { kind: "collection" });
+  const responsibilityCenterPermissions = useResponsibilityCenterStore((state) => state.permissions);
+  const [collectionTypeRowId, setCollectionTypeRowId] = useState<string | null>(null);
+  const [responsibilityCenterRowId, setResponsibilityCenterRowId] = useState<string | null>(null);
+  const onAddCollectionType = useCallback((rowId: string) => setCollectionTypeRowId(rowId), []);
+  const onAddResponsibilityCenter = useCallback((rowId: string) => setResponsibilityCenterRowId(rowId), []);
+
+  return {
+    onAddCollectionType: !isReadonly && collectionTypePermissions.canCreate ? onAddCollectionType : undefined,
+    onAddResponsibilityCenter: !isReadonly && responsibilityCenterPermissions.canCreate ? onAddResponsibilityCenter : undefined,
+    drawers: (
+      <>
+        <CollectionTypeDrawer
+          isOpen={!isReadonly && collectionTypeRowId !== null}
+          kind="collection"
+          mode="add"
+          permissions={collectionTypePermissions}
+          onClose={() => setCollectionTypeRowId(null)}
+          onSaved={(record) => {
+            if (record && collectionTypeRowId) {
+              const account = record.generatedAccounts.find((item) => item.role === "REVENUE");
+              updateEntry(collectionTypeRowId, {
+                collectionType: record.collectionTypeName,
+                accountCode: account?.accountCode ?? "",
+                accountTitle: account?.accountTitle ?? "",
+              });
+            }
+            void queryClient.invalidateQueries({ queryKey: CollectionTypeQueryKeys.lookups() });
+          }}
+        />
+        <ResponsibilityCenterDrawer
+          isOpen={!isReadonly && responsibilityCenterRowId !== null}
+          mode="add"
+          onClose={() => setResponsibilityCenterRowId(null)}
+          onSaved={(center) => {
+            if (responsibilityCenterRowId) updateEntry(responsibilityCenterRowId, { responsibilityCenter: center.code });
+            void queryClient.invalidateQueries({ queryKey: ResponsibilityCenterQueryKeys.centers() });
+          }}
+        />
+      </>
+    ),
+  };
 }
 
 function useProvisionalReceiptEntryLookups() {
@@ -208,17 +289,13 @@ function useProvisionalReceiptEntryLookups() {
   );
 
   const collectionTypeOptions = useMemo(() => (collectionTypesQuery.data ?? []).map((option) => ({
-    name: option.name,
-    value: option.value,
+    ...option,
+    label: "",
+    description: "",
   })), [collectionTypesQuery.data]);
   const vatTaxes = useMemo(() => outputVatQuery.data?.find((group) => group.classification === "output-sales")?.options ?? [], [outputVatQuery.data]);
-  const vatTypeOptions = useMemo(() => createVatTaxIdOptionsFromDefaultAccounts(vatTaxes).map((option) => ({
-    ...option,
-    label: String(option.taxCode ?? ""),
-  })), [vatTaxes]);
-  const cwtCodeOptions = useMemo(() => (cwtCodesQuery.data ?? [])
-    .filter((tax) => tax.taxType === "CWT")
-    .map((tax) => ({ name: tax.officialAtcCode || tax.taxCode, value: tax.officialAtcCode || tax.taxCode })), [cwtCodesQuery.data]);
+  const vatTypeOptions = useMemo(() => createReceiptOutputVatOptions(vatTaxes), [vatTaxes]);
+  const cwtCodeOptions = useMemo(() => createReceiptCwtOptions(cwtCodesQuery.data ?? []), [cwtCodesQuery.data]);
 
   return {
     collectionTypeOptions,

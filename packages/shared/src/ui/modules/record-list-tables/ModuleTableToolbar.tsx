@@ -92,10 +92,9 @@ export function ModuleTableSearch({
 				onChange={(event) => onChange(event.target.value)}
 				placeholder={placeholder}
 				className={joinClasses(
-					"module-table-search-input h-12 w-full rounded-lg border border-darknavy/10 bg-white pl-11 pr-4 text-sm text-darknavy shadow-sm shadow-darknavy/5 outline-none transition placeholder:text-darknavy/35 focus-visible:ring-2",
+					"module-table-search-input h-12 w-full rounded-lg border border-darknavy/10 bg-white pl-11 pr-4 text-sm text-darknavy shadow-sm shadow-darknavy/5 outline-none transition placeholder:text-darknavy/35",
 					moduleAccentClassNames.hoverBorder,
 					"focus:border-[rgb(var(--skyblue-rgb)/0.45)]",
-					"focus-visible:ring-[rgb(var(--skyblue-rgb)/0.15)]",
 					className,
 				)}
 				{...props}

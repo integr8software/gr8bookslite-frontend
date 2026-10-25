@@ -15,6 +15,8 @@ import { SalesQuotationHref } from "@gr8books/books/constants/sales/sales-quotat
 import { getPartyDisplayName } from "@gr8books/books/data/party-management/PartyManagementData";
 import { usePartyManagementStore } from "@gr8books/books/hooks/party-management/usePartyManagement";
 import { usePaymentTypeStore } from "@gr8books/books/hooks/financial-maintenance/payment-type/usePaymentType";
+import { useBankMasterfileStore } from "@gr8books/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
+import { useCashVoucherDefaultAccounts } from "@gr8books/books/hooks/cash-disbursement/cash-voucher/useCashVoucherDefaultAccounts";
 import type {
   CollectionReceiptActionMode,
   CollectionReceiptCopyFromRecord,
@@ -31,7 +33,7 @@ import { TransactionTotalsSummary } from "@gr8books/books/ui/transactions/layout
 import { CollectionReceiptNotFound } from "@gr8books/books/ui/cash-receipt/collection-receipt/overview/CollectionReceiptNotFound";
 import { openCollectionReceiptPdf } from "@gr8books/books/ui/cash-receipt/collection-receipt/reports/CollectionReceiptPdf";
 import { CollectionReceiptReportPreview } from "@gr8books/books/ui/cash-receipt/collection-receipt/reports/CollectionReceiptReportPreview";
-import { ReceiptFileAttachmentFields } from "@gr8books/books/ui/cash-receipt/shared/ReceiptFileAttachmentFields";
+import { TransactionFileAttachmentFields } from "@gr8books/books/ui/transactions/forms/TransactionFileAttachmentFields";
 
 import { PartyManagementDrawer } from "@gr8books/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { PaymentTypeDrawer } from "@gr8books/books/ui/financial-maintenance/payment-type/PaymentTypeDrawer";
@@ -99,6 +101,25 @@ export function CollectionReceiptActionPage<TReceipt>({
   const receiptCurrency = useCollectionReceiptCurrency(mode, receiptForm.values.currency, receiptForm.updateField);
   const receiptTotals = useMemo(() => calculateCollectionReceiptTotals(receiptForm.values.lineEntries), [receiptForm.values.lineEntries]);
   const paymentTypeStore = usePaymentTypeStore();
+  const bankStore = useBankMasterfileStore();
+  const cashAccountsQuery = useCashVoucherDefaultAccounts();
+  const selectedSettlementBank = bankStore.banks.find((bank) => bank.id === receiptForm.values.fromBank);
+  const isCashPayment = receiptForm.values.paymentType.trim().toLowerCase() === "cash";
+  const resolvedSettlementAccount = isCashPayment ? cashAccountsQuery.data?.defaultCashAccount : selectedSettlementBank;
+  const settlementAccount = useMemo(() => ({
+    accountCode: resolvedSettlementAccount?.accountCode ?? receiptForm.values.settlementAccountCode ?? "",
+    accountTitle: resolvedSettlementAccount?.accountTitle ?? receiptForm.values.settlementAccountTitle ?? (isCashPayment ? "Cash on Hand" : "Cash in Bank"),
+  }), [isCashPayment, receiptForm.values.settlementAccountCode, receiptForm.values.settlementAccountTitle, resolvedSettlementAccount?.accountCode, resolvedSettlementAccount?.accountTitle]);
+
+  useEffect(() => {
+    if (!resolvedSettlementAccount) return;
+    if (receiptForm.values.settlementAccountCode !== resolvedSettlementAccount.accountCode) {
+      receiptForm.updateField("settlementAccountCode", resolvedSettlementAccount.accountCode);
+    }
+    if (receiptForm.values.settlementAccountTitle !== resolvedSettlementAccount.accountTitle) {
+      receiptForm.updateField("settlementAccountTitle", resolvedSettlementAccount.accountTitle);
+    }
+  }, [receiptForm, resolvedSettlementAccount]);
   const partyStore = usePartyManagementStore();
   const [isPaymentTypeDrawerOpen, setIsPaymentTypeDrawerOpen] = useState(false);
   const [isBankDrawerOpen, setIsBankDrawerOpen] = useState(false);
@@ -148,6 +169,8 @@ export function CollectionReceiptActionPage<TReceipt>({
           onCopyFrom={receiptForm.applyCopyFrom}
           onPreview={() => setIsReportPreviewOpen(true)}
           onSubmit={receiptForm.submitReceipt}
+          isSubmitting={receiptForm.isSubmitting}
+          onSaveDraft={() => receiptForm.submitReceipt(true)}
         />
         <ModuleTransactionTracker
           currentStep="CR"
@@ -276,17 +299,9 @@ export function CollectionReceiptActionPage<TReceipt>({
             onRowsChange={receiptForm.updateLineEntries}
           />
         </TransactionSection>
-        <TransactionSection number={5} title="Accounting Entries" collapsible flush className="overflow-hidden">
-          <CollectionReceiptEntries
-            entryView="accounting"
-            isReadonly={isReadonly}
-            rows={receiptForm.values.lineEntries}
-            onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
-            onRowsChange={receiptForm.updateLineEntries}
-          />
-        </TransactionSection>
         <TransactionTotalsSummary
-          number={6}
+          className="[&_dt]:text-black [&_dd]:text-black"
+          number={5}
           title="Collection Receipt Totals"
           rows={[
             { label: "Subtotal (Gross)", value: `${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt)}` },
@@ -297,6 +312,16 @@ export function CollectionReceiptActionPage<TReceipt>({
           totalLabel="Total Amount Received"
           totalValue={`${receiptForm.values.currency} ${formatCollectionReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}`}
         />
+        <TransactionSection number={6} title="Accounting Entries" collapsible flush className="overflow-hidden">
+          <CollectionReceiptEntries
+            entryView="accounting"
+            isReadonly={isReadonly}
+            settlementAccount={settlementAccount}
+            rows={receiptForm.values.lineEntries}
+            onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
+            onRowsChange={receiptForm.updateLineEntries}
+          />
+        </TransactionSection>
         <SalesDocumentSupportSections
           number={7}
           moduleName={receiptLabel}
@@ -304,7 +329,7 @@ export function CollectionReceiptActionPage<TReceipt>({
           recordId={recordId}
           status={String(receiptForm.values.status)}
           attachments={
-            <ReceiptFileAttachmentFields
+            <TransactionFileAttachmentFields
               attachments={receiptForm.values.attachments}
               inputId={`${receiptCodeLabel.toLowerCase()}-file-attachments`}
               inputName={`${receiptCodeLabel.toLowerCase()}Attachments`}
@@ -339,6 +364,8 @@ export function CollectionReceiptActionPage<TReceipt>({
           receiptForm.updateField("fromBank", bank.id);
           receiptForm.updateField("fromAccountNo", bank.accountNumber);
           receiptForm.updateField("bankName", bank.bankName);
+          receiptForm.updateField("settlementAccountCode", bank.accountCode);
+          receiptForm.updateField("settlementAccountTitle", bank.accountTitle);
         }}
       />
       <PartyManagementDrawer

@@ -44,7 +44,7 @@ export function DiscountMaintenanceTableFilters({
 }: DiscountMaintenanceTableFiltersProps) {
   return (
     <div>
-      <div className="grid gap-2 border-b border-darknavy/10 px-3 py-3 xl:flex xl:items-end xl:justify-between xl:pb-2 xl:pt-2">
+      <div className="grid gap-2 border-b border-darknavy/10 px-3 py-3 xl:flex xl:items-end xl:justify-between xl:pb-0 xl:pt-2">
         <div className="xl:hidden">
           <ModuleTableFilterSelect
             label="Type"
@@ -58,6 +58,7 @@ export function DiscountMaintenanceTableFilters({
             activeTab={typeFilter}
             ariaLabel="Discount type tabs"
             onTabChange={onTypeFilterChange}
+            tabClassName="!h-10"
             tabs={discountTypeTabs}
             variant="underline"
           />

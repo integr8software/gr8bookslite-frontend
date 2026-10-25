@@ -54,10 +54,11 @@ export function ProvisionalReceiptDetailsForm({
   const { banks, permissions } = useBankMasterfileStore();
   const canAddPaymentType = usePaymentTypeStore((state) => state.permissions.canCreate);
   const canAddParty = usePartyManagementStore((state) => state.permissions.canCreate);
-  const bankOptions = useMemo(() => {
+  const bankOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     const options = banks
       .filter((bank) => bank.status === "Active")
-      .map((bank) => ({
+      .map((bank): AppAdvancedDropdownOption => ({
+        description: bank.accountTitle,
         label: bank.accountNumber,
         name: bank.branch ? `${bank.bankName} (${bank.branch})` : bank.bankName,
         value: bank.id,
@@ -104,6 +105,8 @@ export function ProvisionalReceiptDetailsForm({
 
               onUpdateField("paymentId", paymentId === "cash" ? "" : paymentId);
               onUpdateField("paymentType", selectedOption?.name ?? paymentId);
+              onUpdateField("settlementAccountCode", "");
+              onUpdateField("settlementAccountTitle", "");
               if (selectedOption?.label !== "Bank Transfer" && selectedOption?.label !== "Check") {
                 onUpdateField("fromBank", "");
                 onUpdateField("fromAccountNo", "");
@@ -159,7 +162,7 @@ export function ProvisionalReceiptDetailsForm({
           <div className="grid min-w-0 content-start gap-2.5">
             {isCheck ? (
               <>
-                <FieldShell controlId="provisional-receipt-bank-name" label="Bank Name">
+                <FieldShell controlId="provisional-receipt-bank-name" label="Deposit To">
                   <AppAdvancedDropdown
                     id="provisional-receipt-bank-name"
                     value={values.fromBank || values.bankName}
@@ -174,12 +177,15 @@ export function ProvisionalReceiptDetailsForm({
                       onUpdateField("fromBank", selected?.id ?? "");
                       onUpdateField("fromAccountNo", selected?.accountNumber ?? "");
                       onUpdateField("bankName", selected?.bankName ?? "");
+                      onUpdateField("settlementAccountCode", selected?.accountCode ?? "");
+                      onUpdateField("settlementAccountTitle", selected?.accountTitle ?? "");
                     }}
                   />
                 </FieldShell>
                 <FieldShell controlId="provisional-receipt-multi-check" label="Multi Check No.">
                   <AppSwitch
-                    compact
+                    id="provisional-receipt-multi-check"
+                    variant="transactionField"
                     readOnly={isReadonly}
                     value={Boolean(values.isMultiCheckNumber)}
                     falseOption={{ label: "No", value: false }}
@@ -226,6 +232,8 @@ export function ProvisionalReceiptDetailsForm({
                       const selected = banks.find((bank) => bank.id === bankId);
                       onUpdateField("fromBank", bankId);
                       onUpdateField("fromAccountNo", selected?.accountNumber ?? "");
+                      onUpdateField("settlementAccountCode", selected?.accountCode ?? "");
+                      onUpdateField("settlementAccountTitle", selected?.accountTitle ?? "");
                     }}
                   />
                 </FieldShell>

@@ -16,6 +16,7 @@ export const TransactionReadOnlyFieldClassName =
 
 export type TransactionFieldProps = {
   children: ReactNode;
+  className?: string;
   compact?: boolean;
   controlId?: string;
   error?: string;
@@ -25,6 +26,7 @@ export type TransactionFieldProps = {
 
 export function TransactionField({
   children,
+  className = "",
   compact = false,
   controlId: providedControlId,
   error,
@@ -48,7 +50,7 @@ export function TransactionField({
 
   if (compact) {
     return (
-      <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 gap-2 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-start">
+      <div className={`transaction-compact-fields transaction-square-compact-fields grid min-w-0 gap-2 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-start ${className}`}>
         {controlId ? (
           <label htmlFor={controlId} className="text-sm font-semibold text-darknavy lg:pt-2">
             {labelContent}
@@ -65,7 +67,7 @@ export function TransactionField({
   }
 
   return (
-    <div className="grid min-w-0 gap-2 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-start">
+    <div className={`grid min-w-0 gap-2 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-start ${className}`}>
       {controlId ? (
         <label htmlFor={controlId} className="text-sm font-semibold text-darknavy lg:pt-2">
           {labelContent}

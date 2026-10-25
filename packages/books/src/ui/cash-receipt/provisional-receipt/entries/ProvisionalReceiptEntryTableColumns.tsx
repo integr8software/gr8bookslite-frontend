@@ -13,10 +13,12 @@ import {
 } from "@gr8books/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptEntryColumns";
 import type { ModuleDataEntryCellContext, ModuleDataEntryColumn } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntry";
 import type { TaxDefaultAccountOption } from "@gr8books/shared/types/tax/TaxTypes";
-import { getReceiptOutputVatSelection, getReceiptOutputVatUpdate } from "@gr8books/books/data/cash-receipt/ReceiptOutputVatData";
+import { getReceiptOutputVatSelection, getReceiptOutputVatUpdate } from "@gr8books/books/data/cash-receipt/provisional-receipt/ProvisionalReceiptData";
 import type { AlphanumericTaxCode } from "@gr8books/shared/types/tax/AlphanumericTaxCodeTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
+import type { CollectionTypeLookupOption } from "@gr8books/books/types/financial-maintenance/collection-type/CollectionTypeLookupTypes";
 import { ModuleDataEntryInputCell } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntryInputCell";
+import { ModuleDataEntryReadonlyCell } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntryReadonlyCell";
 import { ModuleDataEntryRemarksCell } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntryRemarksCell";
 import { AppAdvancedDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
@@ -26,7 +28,6 @@ import {
   ProvisionalReceiptEntryAmountInput,
   ProvisionalReceiptEntryDropdown,
   ProvisionalReceiptEntryInput,
-  ProvisionalReceiptEntryPercentInput,
   ProvisionalReceiptEntryReadOnlyAmount,
 } from "@gr8books/books/ui/cash-receipt/provisional-receipt/entries/ProvisionalReceiptEntryCellControls";
 
@@ -39,7 +40,7 @@ export function createProvisionalReceiptCollectionColumns(
   visibleColumnIds: readonly ProvisionalReceiptCollectionColumnId[],
   columnLabels: Record<ProvisionalReceiptCollectionColumnId, string>,
   columnWidths: Record<ProvisionalReceiptCollectionColumnId, number>,
-  collectionTypeOptions: AppAdvancedDropdownOption[],
+  collectionTypeOptions: CollectionTypeLookupOption[],
   vatTypeOptions: AppAdvancedDropdownOption[],
   cwtCodeOptions: AppAdvancedDropdownOption[],
   vatTaxes: TaxDefaultAccountOption[],
@@ -48,6 +49,8 @@ export function createProvisionalReceiptCollectionColumns(
   responsibilityCenterOptions: AppAdvancedDropdownOption[],
   responsibilityCenterEmptyMessage: string,
   onAddParty?: () => void,
+  onAddCollectionType?: (rowId: string) => void,
+  onAddResponsibilityCenter?: (rowId: string) => void,
 ): ModuleDataEntryColumn<ProvisionalReceiptLineEntry>[] {
   return columnOrder
     .filter((columnId) => visibleColumnIds.includes(columnId) && columnId !== "partyCode")
@@ -58,7 +61,7 @@ export function createProvisionalReceiptCollectionColumns(
       width: columnWidths[columnId],
       widthClassName: "",
       widthMode: "fixed",
-      renderCell: (row, _rowIndex, context) => renderCollectionCell(row, columnId, context, isReadonly, onUpdateEntry, collectionTypeOptions, vatTypeOptions, cwtCodeOptions, vatTaxes, cwtCodes, partyOptions, responsibilityCenterOptions, responsibilityCenterEmptyMessage, onAddParty),
+      renderCell: (row, _rowIndex, context) => renderCollectionCell(row, columnId, context, isReadonly, onUpdateEntry, collectionTypeOptions, vatTypeOptions, cwtCodeOptions, vatTaxes, cwtCodes, partyOptions, responsibilityCenterOptions, responsibilityCenterEmptyMessage, onAddParty, onAddCollectionType, onAddResponsibilityCenter),
     }));
 }
 
@@ -70,11 +73,9 @@ export function createProvisionalReceiptAccountingColumns(
   columnLabels: Record<ProvisionalReceiptAccountingColumnId, string>,
   columnWidths: Record<ProvisionalReceiptAccountingColumnId, number>,
   partyOptions: AppAdvancedDropdownOption[],
-  responsibilityCenterOptions: AppAdvancedDropdownOption[],
-  responsibilityCenterEmptyMessage: string,
 ): ModuleDataEntryColumn<ProvisionalReceiptLineEntry>[] {
   return columnOrder
-    .filter((columnId) => visibleColumnIds.includes(columnId) && columnId !== "partyCode")
+    .filter((columnId) => visibleColumnIds.includes(columnId))
     .map((columnId) => ({
       header: columnLabels[columnId],
       id: columnId,
@@ -82,7 +83,7 @@ export function createProvisionalReceiptAccountingColumns(
       width: columnWidths[columnId],
       widthClassName: "",
       widthMode: "fixed",
-      renderCell: (row, _rowIndex, context) => renderAccountingCell(row, columnId, context, isReadonly, onUpdateEntry, partyOptions, responsibilityCenterOptions, responsibilityCenterEmptyMessage),
+      renderCell: (row, _rowIndex, context) => renderAccountingCell(row, columnId, context, isReadonly, onUpdateEntry, partyOptions),
     }));
 }
 
@@ -92,7 +93,7 @@ function renderCollectionCell(
   context: ModuleDataEntryCellContext,
   isReadonly: boolean,
   onUpdateEntry: UpdateProvisionalReceiptEntry,
-  collectionTypeOptions: AppAdvancedDropdownOption[],
+  collectionTypeOptions: CollectionTypeLookupOption[],
   vatTypeOptions: AppAdvancedDropdownOption[],
   cwtCodeOptions: AppAdvancedDropdownOption[],
   vatTaxes: TaxDefaultAccountOption[],
@@ -101,16 +102,26 @@ function renderCollectionCell(
   responsibilityCenterOptions: AppAdvancedDropdownOption[],
   responsibilityCenterEmptyMessage: string,
   onAddParty?: () => void,
+  onAddCollectionType?: (rowId: string) => void,
+  onAddResponsibilityCenter?: (rowId: string) => void,
 ) {
   switch (columnId) {
     case "collectionType":
       return (
         <ProvisionalReceiptEntryDropdown
+          addAction={!isReadonly && onAddCollectionType ? { label: "Add Collection Type", onClick: () => onAddCollectionType(row.id) } : undefined}
           options={collectionTypeOptions}
           placeholder=""
           readOnly={isReadonly}
           value={row.collectionType}
-          onChange={(collectionType) => onUpdateEntry(row.id, { collectionType })}
+          onChange={(collectionType) => {
+            const account = collectionTypeOptions.find((option) => option.value === collectionType);
+            onUpdateEntry(row.id, {
+              collectionType,
+              accountCode: account?.accountCode ?? "",
+              accountTitle: account?.accountTitle ?? "",
+            });
+          }}
         />
       );
     case "grossReceipt":
@@ -139,18 +150,13 @@ function renderCollectionCell(
       );
     }
     case "vatPercent":
-      return (
-        <ProvisionalReceiptEntryPercentInput
-          value={row.vatPercent}
-          readOnly={isReadonly}
-          onValueChange={(vatPercent) => onUpdateEntry(row.id, { vatPercent })}
-        />
-      );
+      return <ModuleDataEntryReadonlyCell align="right" value={row.vatType ? `${parsePercentage(row.vatPercent)}%` : ""} />;
     case "vatAmount":
       return <ProvisionalReceiptEntryReadOnlyAmount value={calculateProvisionalReceiptVatAmount(row)} />;
     case "cwtCode":
       return (
         <ProvisionalReceiptEntryDropdown
+          optionViewToggle
           options={cwtCodeOptions}
           placeholder=""
           readOnly={isReadonly}
@@ -159,13 +165,7 @@ function renderCollectionCell(
         />
       );
     case "cwtPercent":
-      return (
-        <ProvisionalReceiptEntryPercentInput
-          value={row.cwtPercent}
-          readOnly={isReadonly}
-          onValueChange={(cwtPercent) => onUpdateEntry(row.id, { cwtPercent })}
-        />
-      );
+      return <ModuleDataEntryReadonlyCell align="right" value={row.cwtCode ? `${parsePercentage(row.cwtPercent)}%` : ""} />;
     case "cwtAmount":
       return <ProvisionalReceiptEntryReadOnlyAmount value={calculateProvisionalReceiptCwtAmount(row)} />;
     case "totalReceived":
@@ -205,6 +205,7 @@ function renderCollectionCell(
     case "responsibilityCenter":
       return (
         <ProvisionalReceiptResponsibilityCenterEntryCell
+          onAdd={!isReadonly && onAddResponsibilityCenter ? () => onAddResponsibilityCenter(row.id) : undefined}
           options={responsibilityCenterOptions}
           emptyMessage={responsibilityCenterEmptyMessage}
           value={row.responsibilityCenter}
@@ -217,13 +218,7 @@ function renderCollectionCell(
     case "checkDate":
       return <ModuleDataEntryInputCell formattedDate id={context.fieldId} name={context.fieldName} type="date" value={row.checkDate} readOnly={isReadonly} onChange={(checkDate) => onUpdateEntry(row.id, { checkDate })} />;
     case "referenceNo":
-      return (
-        <ProvisionalReceiptEntryInput
-          value={row.referenceNo}
-          readOnly={isReadonly}
-          onChange={(referenceNo) => onUpdateEntry(row.id, { referenceNo })}
-        />
-      );
+      return <ModuleDataEntryReadonlyCell value={row.referenceNo} />;
   }
 }
 
@@ -234,8 +229,6 @@ function renderAccountingCell(
   isReadonly: boolean,
   onUpdateEntry: UpdateProvisionalReceiptEntry,
   partyOptions: AppAdvancedDropdownOption[],
-  responsibilityCenterOptions: AppAdvancedDropdownOption[],
-  responsibilityCenterEmptyMessage: string,
 ) {
   switch (columnId) {
     case "accountCode":
@@ -252,14 +245,6 @@ function renderAccountingCell(
           value={row.accountTitle}
           readOnly={isReadonly}
           onChange={(accountTitle) => onUpdateEntry(row.id, { accountTitle })}
-        />
-      );
-    case "partyCode":
-      return (
-        <ProvisionalReceiptEntryInput
-          value={row.partyCode}
-          readOnly={isReadonly}
-          onChange={(partyCode) => onUpdateEntry(row.id, { partyCode })}
         />
       );
     case "partyName":
@@ -285,44 +270,10 @@ function renderAccountingCell(
           onChange={(particulars) => onUpdateEntry(row.id, { particulars })}
         />
       );
-    case "vatType":
-      return (
-        <ProvisionalReceiptEntryInput
-          value={row.vatType}
-          readOnly={isReadonly}
-          onChange={(vatType) => onUpdateEntry(row.id, { vatType })}
-        />
-      );
-    case "cwtCode":
-      return (
-        <ProvisionalReceiptEntryInput
-          value={row.cwtCode}
-          readOnly={isReadonly}
-          onChange={(cwtCode) => onUpdateEntry(row.id, { cwtCode })}
-        />
-      );
-    case "responsibilityCenter":
-      return (
-        <ProvisionalReceiptResponsibilityCenterEntryCell
-          options={responsibilityCenterOptions}
-          emptyMessage={responsibilityCenterEmptyMessage}
-          value={row.responsibilityCenter}
-          readOnly={isReadonly}
-          onChange={(responsibilityCenter) => onUpdateEntry(row.id, { responsibilityCenter })}
-        />
-      );
-    case "referenceNo":
-      return (
-        <ProvisionalReceiptEntryInput
-          value={row.referenceNo}
-          readOnly={isReadonly}
-          onChange={(referenceNo) => onUpdateEntry(row.id, { referenceNo })}
-        />
-      );
     case "debit":
-      return <ProvisionalReceiptEntryReadOnlyAmount value={parseMoneyNumberInput(row.debit)} />;
+      return <ProvisionalReceiptEntryReadOnlyAmount hideZero value={parseMoneyNumberInput(row.debit)} />;
     case "credit":
-      return <ProvisionalReceiptEntryReadOnlyAmount value={parseMoneyNumberInput(row.credit)} />;
+      return <ProvisionalReceiptEntryReadOnlyAmount hideZero value={parseMoneyNumberInput(row.credit)} />;
   }
 }
 
@@ -360,12 +311,14 @@ function ProvisionalReceiptPartyEntryCell({
 }
 
 function ProvisionalReceiptResponsibilityCenterEntryCell({
+  onAdd,
   emptyMessage,
   options,
   readOnly,
   value,
   onChange,
 }: {
+  onAdd?: () => void;
   emptyMessage: string;
   options: AppAdvancedDropdownOption[];
   readOnly: boolean;
@@ -378,6 +331,7 @@ function ProvisionalReceiptResponsibilityCenterEntryCell({
 
   return (
     <AppAdvancedDropdown
+      addAction={!readOnly && onAdd ? { label: "Add Responsibility Center", onClick: onAdd } : undefined}
       className="min-w-40 [&_.app-advanced-dropdown-control]:rounded-none"
       emptyMessage={emptyMessage}
       value={value}

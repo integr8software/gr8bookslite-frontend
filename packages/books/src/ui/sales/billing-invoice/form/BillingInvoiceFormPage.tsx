@@ -23,7 +23,9 @@ import { BillingInvoiceReportPreview } from "@gr8books/books/ui/sales/billing-in
 import { TransactionSection } from "@gr8books/books/ui/transaction-screen/TransactionSection";
 import { ModuleReferenceTable } from "@gr8books/books/ui/transaction-screen/ModuleReferenceTable";
 import { TransactionFileAttachmentFields } from "@gr8books/books/ui/transactions/forms/TransactionFileAttachmentFields";
-import { SalesDocumentFinancialSummary } from "@gr8books/books/ui/transactions/sales/SalesDocumentFinancialSummary";
+import { TransactionTotalsSummary } from "@gr8books/books/ui/transactions/layout/TransactionTotalsSummary";
+import { formatCurrency } from "@gr8books/shared/utils/currency.util";
+import { parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
 import { SalesDocumentSupportSections } from "@gr8books/books/ui/transactions/sales/SalesDocumentSupportSections";
 
 export function BillingInvoiceFormPage() {
@@ -51,6 +53,16 @@ export function BillingInvoiceFormPage() {
     }
     return options;
   }, [invoiceForm.customerPartyOptions, invoiceForm.values.code, invoiceForm.values.name]);
+  const invoiceTotals = invoiceForm.values.lineEntries.reduce(
+    (totals, row) => ({
+      gross: totals.gross + parseMoneyNumberInput(row.netAmount),
+      discount: totals.discount + parseMoneyNumberInput(row.discountAmount),
+      netBeforeVat: totals.netBeforeVat + Math.max(0, parseMoneyNumberInput(row.netAmount) - parseMoneyNumberInput(row.discountAmount) - (row.vatInclusive.toLowerCase() === "true" ? parseMoneyNumberInput(row.vatAmount) : 0)),
+      vat: totals.vat + parseMoneyNumberInput(row.vatAmount),
+      total: totals.total + parseMoneyNumberInput(row.grossAmount),
+    }),
+    { gross: 0, discount: 0, netBeforeVat: 0, vat: 0, total: 0 },
+  );
 
   if (invoiceForm.isLoading) {
     return null;
@@ -120,14 +132,21 @@ export function BillingInvoiceFormPage() {
             onRowsChange={updateLineEntries}
           />
         </TransactionSection>
-        <SalesDocumentFinancialSummary
+        <TransactionTotalsSummary
           number={6}
-          grossAmount={invoiceForm.values.grossAmount}
-          netAmount={invoiceForm.values.netAmount}
-          taxAmount={invoiceForm.values.vatAmount}
+          title="Billing Invoice Totals"
+          rows={[
+            { label: "Gross Amount", value: formatCurrency(invoiceTotals.gross, invoiceForm.values.currency) },
+            { label: "Discount", value: invoiceTotals.discount > 0 ? `− ${formatCurrency(invoiceTotals.discount, invoiceForm.values.currency)}` : formatCurrency(0, invoiceForm.values.currency) },
+            { label: "Net before VAT", value: formatCurrency(invoiceTotals.netBeforeVat, invoiceForm.values.currency) },
+            { label: "VAT", value: formatCurrency(invoiceTotals.vat, invoiceForm.values.currency) },
+          ]}
+          totalLabel="Total Amount"
+          totalValue={formatCurrency(invoiceTotals.total, invoiceForm.values.currency)}
         />
         <SalesDocumentSupportSections
           number={7}
+          moduleName="Billing Invoice"
           apiPath="/sales/billing-invoice"
           recordId={recordId}
           status={invoiceForm.values.status}

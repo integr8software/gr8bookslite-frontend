@@ -29,12 +29,12 @@ export function TransactionTotalsSummary({
 				<dl className="ml-auto grid w-full max-w-xl grid-cols-2 gap-x-6 gap-y-1 text-sm tabular-nums">
 					{rows.map((row) => (
 						<Fragment key={row.label}>
-							<dt className="text-darknavy/65">{row.label}</dt>
-							<dd className="text-right">{row.value}</dd>
+							<dt className="text-black">{row.label}</dt>
+							<dd className="text-right text-black">{row.value}</dd>
 						</Fragment>
 					))}
-					<dt className="border-t border-darknavy/15 pt-2 font-bold text-darknavy">{totalLabel}</dt>
-					<dd className="border-t border-darknavy/15 pt-2 text-right text-lg font-bold text-darknavy">{totalValue}</dd>
+					<dt className="border-t border-darknavy/15 pt-2 font-bold text-black">{totalLabel}</dt>
+					<dd className="border-t border-darknavy/15 pt-2 text-right text-sm font-bold text-black">{totalValue}</dd>
 				</dl>
 			</div>
 		</TransactionSection>

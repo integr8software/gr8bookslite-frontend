@@ -2,7 +2,7 @@
 
 import { useParams, usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   useOfficialReceiptCurrency,
   useOfficialReceiptActionForm,
@@ -13,6 +13,8 @@ import { OfficialReceiptHref } from "@gr8books/books/constants/cash-receipt/offi
 import { getPartyDisplayName } from "@gr8books/books/data/party-management/PartyManagementData";
 import { usePartyManagementStore } from "@gr8books/books/hooks/party-management/usePartyManagement";
 import { usePaymentTypeStore } from "@gr8books/books/hooks/financial-maintenance/payment-type/usePaymentType";
+import { useBankMasterfileStore } from "@gr8books/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
+import { useCashVoucherDefaultAccounts } from "@gr8books/books/hooks/cash-disbursement/cash-voucher/useCashVoucherDefaultAccounts";
 import type {
   OfficialReceiptActionMode,
   OfficialReceiptCopyFromRecord,
@@ -28,7 +30,7 @@ import { TransactionTotalsSummary } from "@gr8books/books/ui/transactions/layout
 import { OfficialReceiptNotFound } from "@gr8books/books/ui/cash-receipt/official-receipt/overview/OfficialReceiptNotFound";
 import { openOfficialReceiptPdf } from "@gr8books/books/ui/cash-receipt/official-receipt/reports/OfficialReceiptPdf";
 import { OfficialReceiptReportPreview } from "@gr8books/books/ui/cash-receipt/official-receipt/reports/OfficialReceiptReportPreview";
-import { ReceiptFileAttachmentFields } from "@gr8books/books/ui/cash-receipt/shared/ReceiptFileAttachmentFields";
+import { TransactionFileAttachmentFields } from "@gr8books/books/ui/transactions/forms/TransactionFileAttachmentFields";
 
 import { PartyManagementDrawer } from "@gr8books/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { PaymentTypeDrawer } from "@gr8books/books/ui/financial-maintenance/payment-type/PaymentTypeDrawer";
@@ -88,6 +90,25 @@ export function OfficialReceiptActionPage<TReceipt>({
   const receiptCurrency = useOfficialReceiptCurrency(mode, receiptForm.values.currency, receiptForm.updateField);
   const receiptTotals = useMemo(() => calculateOfficialReceiptTotals(receiptForm.values.lineEntries), [receiptForm.values.lineEntries]);
   const paymentTypeStore = usePaymentTypeStore();
+  const bankStore = useBankMasterfileStore();
+  const cashAccountsQuery = useCashVoucherDefaultAccounts();
+  const selectedSettlementBank = bankStore.banks.find((bank) => bank.id === receiptForm.values.fromBank);
+  const isCashPayment = receiptForm.values.paymentType.trim().toLowerCase() === "cash";
+  const resolvedSettlementAccount = isCashPayment ? cashAccountsQuery.data?.defaultCashAccount : selectedSettlementBank;
+  const settlementAccount = useMemo(() => ({
+    accountCode: resolvedSettlementAccount?.accountCode ?? receiptForm.values.settlementAccountCode ?? "",
+    accountTitle: resolvedSettlementAccount?.accountTitle ?? receiptForm.values.settlementAccountTitle ?? (isCashPayment ? "Cash on Hand" : "Cash in Bank"),
+  }), [isCashPayment, receiptForm.values.settlementAccountCode, receiptForm.values.settlementAccountTitle, resolvedSettlementAccount?.accountCode, resolvedSettlementAccount?.accountTitle]);
+
+  useEffect(() => {
+    if (!resolvedSettlementAccount) return;
+    if (receiptForm.values.settlementAccountCode !== resolvedSettlementAccount.accountCode) {
+      receiptForm.updateField("settlementAccountCode", resolvedSettlementAccount.accountCode);
+    }
+    if (receiptForm.values.settlementAccountTitle !== resolvedSettlementAccount.accountTitle) {
+      receiptForm.updateField("settlementAccountTitle", resolvedSettlementAccount.accountTitle);
+    }
+  }, [receiptForm, resolvedSettlementAccount]);
   const partyStore = usePartyManagementStore();
   const [isPaymentTypeDrawerOpen, setIsPaymentTypeDrawerOpen] = useState(false);
   const [isBankDrawerOpen, setIsBankDrawerOpen] = useState(false);
@@ -113,6 +134,8 @@ export function OfficialReceiptActionPage<TReceipt>({
           onCopyFrom={receiptForm.applyCopyFrom}
           onPreview={() => setIsReportPreviewOpen(true)}
           onSubmit={receiptForm.submitReceipt}
+          isSubmitting={receiptForm.isSubmitting}
+          onSaveDraft={() => receiptForm.submitReceipt(true)}
         />
         {journalVoucherCopyFrom.isError ? (
           <div role="alert" className="rounded-md border border-coralpink/30 bg-coralpink/5 px-3 py-2 text-sm font-semibold text-coralpink">
@@ -183,17 +206,9 @@ export function OfficialReceiptActionPage<TReceipt>({
             onRowsChange={receiptForm.updateLineEntries}
           />
         </TransactionSection>
-        <TransactionSection number={5} title="Accounting Entries" collapsible flush className="overflow-hidden">
-          <OfficialReceiptEntries
-            entryView="accounting"
-            isReadonly={isReadonly}
-            rows={receiptForm.values.lineEntries}
-            onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
-            onRowsChange={receiptForm.updateLineEntries}
-          />
-        </TransactionSection>
         <TransactionTotalsSummary
-          number={6}
+          className="[&_dt]:text-black [&_dd]:text-black"
+          number={5}
           title="Official Receipt Totals"
           rows={[
             { label: "Subtotal (Gross)", value: `${receiptForm.values.currency} ${formatOfficialReceiptAmount(receiptTotals.grossReceipt)}` },
@@ -204,6 +219,16 @@ export function OfficialReceiptActionPage<TReceipt>({
           totalLabel="Total Amount Received"
           totalValue={`${receiptForm.values.currency} ${formatOfficialReceiptAmount(receiptTotals.grossReceipt - receiptTotals.ewt)}`}
         />
+        <TransactionSection number={6} title="Accounting Entries" collapsible flush className="overflow-hidden">
+          <OfficialReceiptEntries
+            entryView="accounting"
+            isReadonly={isReadonly}
+            settlementAccount={settlementAccount}
+            rows={receiptForm.values.lineEntries}
+            onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
+            onRowsChange={receiptForm.updateLineEntries}
+          />
+        </TransactionSection>
         <SalesDocumentSupportSections
           number={7}
           moduleName={receiptLabel}
@@ -211,7 +236,7 @@ export function OfficialReceiptActionPage<TReceipt>({
           recordId={recordId}
           status={String(receiptForm.values.status)}
           attachments={
-            <ReceiptFileAttachmentFields
+            <TransactionFileAttachmentFields
               attachments={receiptForm.values.attachments}
               inputId={`${receiptCodeLabel.toLowerCase()}-file-attachments`}
               inputName={`${receiptCodeLabel.toLowerCase()}Attachments`}
@@ -246,6 +271,8 @@ export function OfficialReceiptActionPage<TReceipt>({
           receiptForm.updateField("fromBank", bank.id);
           receiptForm.updateField("fromAccountNo", bank.accountNumber);
           receiptForm.updateField("bankName", bank.bankName);
+          receiptForm.updateField("settlementAccountCode", bank.accountCode);
+          receiptForm.updateField("settlementAccountTitle", bank.accountTitle);
         }}
       />
       <PartyManagementDrawer

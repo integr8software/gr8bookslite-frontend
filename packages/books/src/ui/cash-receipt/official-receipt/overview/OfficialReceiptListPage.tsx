@@ -54,7 +54,7 @@ export function OfficialReceiptListPage<TReceipt>({
   receiptLabel = "Official Receipt",
   startNewLabel,
   storageKey,
-  tableTitle = "Receipt Entries",
+  tableTitle = "Official Receipts",
 }: OfficialReceiptListPageProps<TReceipt> = {}) {
   const { isLoading, isRefreshing, lastSyncedAt, receipts, refreshRecords, updateReceiptStatus } = useOfficialReceiptStore(undefined, {
     api,
@@ -86,7 +86,7 @@ export function OfficialReceiptListPage<TReceipt>({
               <Download className="h-4 w-4" aria-hidden="true" />
               Export
             </button>
-            <Link href={`${baseHref}/add`} className={moduleHeaderActionClassNames.primary}>
+            <Link data-spotlight-id="maintenance-create-record" href={`${baseHref}/add`} className={moduleHeaderActionClassNames.primary}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               {startNewLabel ?? `Start New ${receiptLabel}`}
             </Link>
@@ -98,7 +98,7 @@ export function OfficialReceiptListPage<TReceipt>({
 
       <ModuleTable
         density="compact"
-        emptyDescription="Try a different customer, receipt number, reference, or status."
+        emptyDescription="Try a different party, receipt number, payment method, or status."
         emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
         emptyTitle="No receipts matched"
         isLoading={isLoading}
@@ -112,12 +112,12 @@ export function OfficialReceiptListPage<TReceipt>({
         tableTitle={tableTitle}
         toolbar={
           <ModuleTableToolbar className="!grid-cols-1 !gap-2 rounded-none border-x-0 border-t-0 !p-3 shadow-none sm:!gap-2 sm:!p-3 xl:!grid-cols-[minmax(0,1fr)_auto]">
-            <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(18rem,2fr)_minmax(14rem,1fr)_minmax(14rem,1fr)_minmax(12rem,1fr)]">
+            <div data-spotlight-id="maintenance-table-filters" className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(18rem,2fr)_minmax(14rem,1fr)_minmax(14rem,1fr)_minmax(12rem,1fr)]">
             <ModuleTableSearch
               label={`Search ${receiptLabel.toLowerCase()}s`}
               value={tableState.query}
               onChange={tableState.setQuery}
-              placeholder="Search by receipt no., reference no., customer, or collection type"
+              placeholder="Search by receipt no., party, payment method, currency, or exchange rate"
             />
             <DateRangePicker label="Date Range" value={tableState.dateRange} onChange={tableState.setDateRange} />
             <AmountRangePicker label="Total Amount" value={tableState.amountRange} onChange={tableState.setAmountRange} />
@@ -128,7 +128,7 @@ export function OfficialReceiptListPage<TReceipt>({
               onChange={(value) => tableState.setStatusFilter(value as Parameters<typeof tableState.setStatusFilter>[0])}
             />
             </div>
-            <div className="grid grid-cols-2 gap-2 xl:w-[7rem]">
+            <div data-spotlight-id="maintenance-table-options" className="grid grid-cols-2 gap-2 xl:w-[7rem]">
               <ModuleTableColumnVisibilityButton table={tableState.table} />
               <ModuleTableResetButton className="px-2" isRefreshing={isRefreshing} onClick={refreshRecords} />
             </div>
@@ -141,8 +141,9 @@ export function OfficialReceiptListPage<TReceipt>({
             receiptDate: formatOfficialReceiptDate(record.receiptDate),
             partyCode: record.partyCode,
             customerName: record.customerName,
-            collectionType: record.collectionType,
-            referenceNo: record.referenceNo,
+            paymentMethod: record.formValues?.paymentType ?? "",
+            currency: record.formValues?.currency ?? "",
+            exchangeRate: record.formValues?.exchangeRate ?? "",
             amount: formatOfficialReceiptCurrency(record.amount),
             status: <OfficialReceiptStatusBadge status={record.status} />,
             remarks: <span className="block truncate" title={record.remarks}>{record.remarks}</span>,
@@ -199,7 +200,7 @@ function OfficialReceiptMetrics({ records, onStatusSelect, statusFilter }: { rec
           isActive: statusFilter === "all",
         },
         {
-          label: "Saved",
+          label: "Posted",
           value: postedCount,
           summary: formatOfficialReceiptPercentage(postedCount, records.length),
           icon: getModuleStatusMetricIcon("Posted"),

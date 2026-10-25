@@ -348,6 +348,7 @@ export type PartyInformationDetailsFieldsProps = {
   canAddTerm?: boolean;
   canAddResponsibilityCenter?: boolean;
   canAddPaymentType?: boolean;
+  onAddBank?: () => void;
   onAddAccountTitle?: (field: PartyAccountingAccountField) => void;
   onAddTerm?: () => void;
   onAddResponsibilityCenter?: () => void;

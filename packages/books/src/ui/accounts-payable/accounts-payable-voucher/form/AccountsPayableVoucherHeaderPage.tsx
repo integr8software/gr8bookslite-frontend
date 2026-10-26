@@ -38,7 +38,7 @@ export function AccountsPayableVoucherHeaderPage({ onPreview, page }: AccountsPa
       titleAs="h1"
       title={title}
       description={page.mode === "edit" && page.isReadonly
-        ? `This APV is ${page.existingRecord?.status ?? "read-only"} and cannot be edited. Open an editable draft or approval-pending APV to save changes.`
+        ? `This APV is ${page.existingRecord?.status ?? "in a non-editable state"} and cannot be edited. Open an editable draft or approval-pending APV to save changes.`
         : copy.description}
       eyebrow={transactionLabel}
       actionsClassName="items-center gap-1"

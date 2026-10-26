@@ -369,8 +369,8 @@ function renderExpenseCell(
           value={line.atc}
           readOnly={isReadonly}
           options={lineEwtOptions}
-          placeholder="Select ATC"
-          searchPlaceholder="Search ATC code, rate, or description"
+          placeholder="Select EWT"
+          searchPlaceholder="Search EWT code, rate, or description"
           className={entryDropdownClassName()}
           onChange={(value) => {
             const ewt = String(value);

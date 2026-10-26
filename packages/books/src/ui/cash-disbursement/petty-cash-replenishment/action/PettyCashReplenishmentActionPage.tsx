@@ -210,8 +210,8 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
           onOpenSupplierDrawer={handleOpenSupplierDrawer}
           onOpenResponsibilityCenterDrawer={handleOpenResponsibilityCenterDrawer}
         />
-        <TransactionSection collapsible number={5} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Petty Cash Replenishment" recordId={page.record?.id}
+        <TransactionSection collapsible number={6} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Petty Cash Replenishment" recordId={page.record?.id} isUnsaved={!page.record?.id}
             attachments={<PettyCashReplenishmentFileAttachmentFields page={page} />}
             approvalDetails={hasApprovalSetup && page.values.status === PettyCashReplenishmentStatuses.ForApproval && approvalTransaction ?
               <PettyCashReplenishmentApprovalDetail
@@ -235,7 +235,7 @@ export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashRepl
         isPending={partyStore.isMutating}
         records={partyStore.records}
         suggestedPartyType="Employee"
-        title="Add Party/Custodian Name"
+        title="Add Custodian Name"
         onAddRecord={partyStore.addRecord}
         onClose={() => setIsPartyDrawerOpen(false)}
         onCreateParty={handleCreateParty}

@@ -26,7 +26,7 @@ export function AppLimitedTextarea({
   counterPosition = "inside",
   maxLength = AppLimitedTextareaMaxLength,
   placeholder,
-  showCounter = true,
+  showCounter = false,
   value,
   ...textareaProps
 }: AppLimitedTextareaProps) {

@@ -1,4 +1,5 @@
 "use client";
+import { formatTransactionDisplayDate } from "@gr8books/shared/utils/date.util";
 
 import React, { useEffect, useState } from "react";
 import { Check, Loader2, Search, X } from "lucide-react";
@@ -171,7 +172,7 @@ export function UnreimbursedPcvModal({
                         />
                       </td>
                       <td className="py-2 px-3 font-semibold text-blue-900">{item.pcvNo}</td>
-                      <td className="py-2 px-3 text-slate-600">{item.pcvDate || "-"}</td>
+                      <td className="py-2 px-3 text-slate-600">{formatTransactionDisplayDate(item.pcvDate) || "-"}</td>
                       <td className="py-2 px-3 text-slate-800">{item.payeeParticulars || "-"}</td>
                       <td className="py-2 px-3 text-right font-semibold text-slate-900">
                         {Number(item.amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}

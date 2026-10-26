@@ -180,6 +180,7 @@ export function PartyManagementDrawer({
           civilStatus: "",
           nationality: "",
           atcCode: "",
+          defaultTaxTreatment: "None",
           defaultPurchaseInputVatTaxSourceKey: "",
           defaultPurchaseEwtTaxSourceKey: "",
           defaultPurchaseFwtTaxSourceKey: "",

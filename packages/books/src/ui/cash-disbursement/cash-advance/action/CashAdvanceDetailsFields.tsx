@@ -9,6 +9,7 @@ import {
   TransactionField,
   TransactionFieldClassName,
   TransactionReadOnlyFieldClassName,
+  TransactionDateField,
   TransactionTextField,
 } from "@gr8books/books/ui/transactions/forms/TransactionFormFields";
 import { formatExchangeRateInput } from "@gr8books/shared/utils/number.util";
@@ -37,7 +38,15 @@ export function CashAdvanceDetailsFields({
   values: CashAdvanceFormValues;
   onUpdateField: <Key extends keyof CashAdvanceFormValues>(key: Key, value: CashAdvanceFormValues[Key]) => void;
 }) {
-  const { accountOptions, isAccountLookupLoading, isPartyLookupLoading, partyOptions } = useCashAdvanceDetailsLookups(values);
+  const {
+    accountOptions,
+    isAccountLookupLoading,
+    isPartyLookupLoading,
+    isPaymentTypeLookupLoading,
+    partyOptions,
+    paymentTypeOptions,
+    refreshPaymentTypes,
+  } = useCashAdvanceDetailsLookups(values);
 
   useEffect(() => {
     if (!values.partyCode || values.disbursementTypeId || values.accountCode) return;
@@ -52,11 +61,11 @@ export function CashAdvanceDetailsFields({
   }, [accountOptions, onUpdateField, partyOptions, values.accountCode, values.disbursementTypeId, values.partyCode]);
 
   return (
-    <div className="grid gap-3 xl:grid-cols-2">
-      <TransactionSection collapsible number={1} title="General Information" className="transaction-compact-fields">
+    <div className="grid gap-2.5 xl:grid-cols-2">
+      <TransactionSection collapsible number={1} title="General Information" className="transaction-compact-fields transaction-square-compact-fields">
         <div>
-          <div className="grid min-w-0 gap-3">
-            <TransactionField label="Party Name" error={errors.partyName} isRequired>
+          <div className="grid min-w-0 gap-2.5">
+            <TransactionField compact label="Party Name" error={errors.partyName} isRequired>
               <AppLookupDropdown
                 value={values.partyCode}
                 options={partyOptions}
@@ -88,8 +97,8 @@ export function CashAdvanceDetailsFields({
               />
             </TransactionField>
 
-            <div className="grid min-w-0 gap-3 2xl:grid-cols-2">
-            <TransactionField label="Disbursement Type" error={errors.accountTitle} isRequired>
+            <div className="grid min-w-0 gap-2.5 2xl:grid-cols-2">
+            <TransactionField compact label="Disbursement Type" error={errors.accountTitle} isRequired>
               <AppLookupDropdown
                 value={values.disbursementTypeId || values.accountCode}
                 options={accountOptions}
@@ -106,7 +115,7 @@ export function CashAdvanceDetailsFields({
               />
             </TransactionField>
 
-            <TransactionField label="Project Name">
+            <TransactionField compact label="Project Name">
               <AppLookupDropdown
                 value={values.projectName}
                 options={projectOptions}
@@ -122,9 +131,21 @@ export function CashAdvanceDetailsFields({
               />
             </TransactionField>
             </div>
+            <TransactionField compact label="Payment Method">
+              <AppLookupDropdown
+                value={values.paymentMethod}
+                options={paymentTypeOptions}
+                readOnly={isReadonly}
+                placeholder="Select Payment Method (optional)"
+                searchPlaceholder="Search Payment Method"
+                emptyMessage={isPaymentTypeLookupLoading ? "Loading Payment Method options..." : "No Payment Method options found."}
+                onOpen={refreshPaymentTypes}
+                onChange={(value) => onUpdateField("paymentMethod", value)}
+              />
+            </TransactionField>
           </div>
           <div className="mt-3">
-            <TransactionField label="Remarks">
+            <TransactionField compact label="Remarks">
               <AppLimitedTextarea
                 value={values.remarks}
                 readOnly={isReadonly}
@@ -137,9 +158,9 @@ export function CashAdvanceDetailsFields({
         </div>
       </TransactionSection>
 
-      <TransactionSection collapsible number={2} title="Transaction Information" className="transaction-compact-fields">
-        <div className="grid min-w-0 content-start gap-3 2xl:grid-cols-2">
-          <TransactionTextField
+      <TransactionSection collapsible number={2} title="Transaction Information" className="transaction-compact-fields transaction-square-compact-fields @container min-w-0">
+        <div className="grid min-w-0 content-start gap-2.5 [&>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div]:grid-cols-[7.5rem_minmax(0,1fr)]">
+          <TransactionTextField compact
             value={values.transNo}
             isReadonly
             isRequired
@@ -149,17 +170,16 @@ export function CashAdvanceDetailsFields({
             placeholder="Auto Generated CA Transaction Number"
           />
 
-          <TransactionTextField
+          <TransactionDateField compact
             value={values.documentDate}
             isReadonly={isReadonly}
             isRequired
             label="CA Date"
             error={errors.documentDate}
-            type="date"
             onValueChange={(value) => onUpdateField("documentDate", value)}
           />
 
-          <TransactionField controlId="ca-currency" label="Currency" isRequired>
+          <TransactionField compact controlId="ca-currency" label="Currency" isRequired>
             <AppAdvancedDropdown
               id="ca-currency"
               className="w-full min-w-0"
@@ -173,7 +193,7 @@ export function CashAdvanceDetailsFields({
               onChange={(value) => onUpdateCurrency(String(value))}
             />
           </TransactionField>
-          <TransactionField controlId="ca-exchange-rate" label="Exchange Rate" error={errors.exchangeRate}>
+          <TransactionField compact controlId="ca-exchange-rate" label="Exchange Rate" error={errors.exchangeRate}>
             <input
               id="ca-exchange-rate"
               type="text"
@@ -186,14 +206,13 @@ export function CashAdvanceDetailsFields({
               placeholder="0.00"
             />
           </TransactionField>
-          <TransactionTextField
+          <TransactionDateField compact
             value={values.liquidationDueDate ?? ""}
             isReadonly={isReadonly}
             label="Liquidation Due Date"
-            type="date"
             onValueChange={(value) => onUpdateField("liquidationDueDate", value)}
           />
-          <TransactionField controlId="ca-status" label="Status">
+          <TransactionField compact controlId="ca-status" label="Status">
             <input id="ca-status" value={values.status} readOnly className={TransactionReadOnlyFieldClassName} />
           </TransactionField>
         </div>

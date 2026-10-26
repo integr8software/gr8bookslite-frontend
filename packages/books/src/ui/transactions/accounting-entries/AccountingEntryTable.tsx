@@ -43,6 +43,8 @@ type AccountingEntryTableProps<TRow extends AccountingEntry> = {
   title?: ReactNode;
   varianceLabel?: string;
   visibleColumnIds?: readonly AccountingEntryColumnId[];
+  columnIds?: readonly AccountingEntryColumnId[];
+  rowNumberColumnWidth?: number;
   onRowsChange: (rows: TRow[]) => void;
 };
 
@@ -61,6 +63,8 @@ export function AccountingEntryTable<TRow extends AccountingEntry>({
   title = "Accounting Entries",
   varianceLabel,
   visibleColumnIds = AccountingEntryDefaultVisibleColumnIds,
+  columnIds,
+  rowNumberColumnWidth,
 }: AccountingEntryTableProps<TRow>) {
   const [visibleColumns, setVisibleColumns] = useState<Set<AccountingEntryColumnId>>(() => new Set(visibleColumnIds));
   const updateEntry = useCallback<AccountingEntryUpdate<TRow>>(
@@ -72,6 +76,7 @@ export function AccountingEntryTable<TRow extends AccountingEntry>({
   const columns = useMemo(
     () =>
       createAccountingEntryColumns<TRow>({
+        columnIds,
         isReadonly,
         onUpdateEntry: updateEntry,
         onFieldChange,
@@ -79,7 +84,7 @@ export function AccountingEntryTable<TRow extends AccountingEntry>({
         options: fieldOptions,
         readOnlyFields,
       }),
-    [isReadonly, fieldOptions, onFieldChange, readOnlyFields, updateEntry],
+    [columnIds, isReadonly, fieldOptions, onFieldChange, readOnlyFields, updateEntry],
   );
   const displayedColumns = useMemo(
     () => columns.filter((column) => visibleColumns.has(column.id as AccountingEntryColumnId)),
@@ -120,6 +125,7 @@ export function AccountingEntryTable<TRow extends AccountingEntry>({
       exportOptions={AccountingEntryExportOptions}
       isDraggable
       isReadonly={isReadonly}
+      rowNumberColumnWidth={rowNumberColumnWidth}
       rows={rows}
       summaryCells={{
         debit: totals.debit.toFixed(2),

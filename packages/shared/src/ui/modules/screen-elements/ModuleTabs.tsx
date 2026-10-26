@@ -30,12 +30,12 @@ export function ModuleTabs<TabId extends string>({
 	return (
 		<div
 			className={joinClasses(
-				"overflow-x-auto rounded-lg border border-darknavy/10 bg-white p-1 shadow-sm shadow-darknavy/5 [scrollbar-color:rgb(var(--skyblue-rgb)_/_0.45)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-skyblue/45 hover:[&::-webkit-scrollbar-thumb]:bg-skyblue/70",
+				"overflow-x-auto [scrollbar-color:rgb(var(--skyblue-rgb)_/_0.45)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-skyblue/45 hover:[&::-webkit-scrollbar-thumb]:bg-skyblue/70",
+				variant === "underline" ? "bg-transparent" : "rounded-lg border border-darknavy/10 bg-white p-1 shadow-sm shadow-darknavy/5",
 				variant === "compact" ? "rounded-md border-darknavy/8 p-0.5 shadow-none" : "",
-				variant === "underline" ? "rounded-none border-0 border-b border-darknavy/10 bg-transparent p-0 shadow-none" : "",
 			)}
 		>
-			<div role="tablist" aria-label={ariaLabel} className={joinClasses("flex min-w-max gap-1", variant === "underline" ? "gap-4" : "")}>
+			<div role="tablist" aria-label={ariaLabel} className={joinClasses("flex min-w-max", variant === "underline" ? "gap-0" : "gap-1")}>
 				{tabs.map((tab) => {
 					const isActive = activeTab === tab.id;
 					const badgeTone = tab.badgeTone ?? "info";
@@ -48,14 +48,14 @@ export function ModuleTabs<TabId extends string>({
 							aria-selected={isActive}
 							onClick={() => onTabChange(tab.id)}
 							className={joinClasses(
-								"inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/25",
+								"inline-flex items-center gap-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/25",
+								variant === "underline" ? "relative h-12 whitespace-nowrap border-b-2 px-4" : "h-10 rounded-md px-4",
 								variant === "compact" ? "h-8 px-3 text-xs" : "",
 								variant === "underline"
 									? joinClasses(
-											"h-9 rounded-none border-b-2 px-0 shadow-none",
 											isActive
-												? "border-skyblue bg-transparent text-skyblue"
-												: "border-transparent bg-transparent text-darknavy/55 hover:text-darknavy",
+												? "border-skyblue text-skyblue"
+												: "border-transparent text-darknavy/65 hover:text-darknavy",
 										)
 									: isActive
 									? "theme-accent-contrast-text bg-skyblue shadow-sm"

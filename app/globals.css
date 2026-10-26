@@ -751,7 +751,9 @@ select.app-select-control:not(:disabled) {
 }
 
 .books-ui [data-transaction-section],
-.books-ui [data-transaction-section] > header {
+.books-ui [data-transaction-section] > header,
+.books-ui [data-module-data-entry],
+.books-ui [data-module-data-entry] > [data-module-data-entry-header] {
   border-color: var(--books-section-border) !important;
 }
 
@@ -964,7 +966,7 @@ select.app-select-control:not(:disabled) {
   -webkit-text-fill-color: #6e7681 !important;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(:focus):not([aria-invalid="true"]),
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.module-table-search-input):not(:focus):not([aria-invalid="true"]),
 textarea:not(:focus):not([aria-invalid="true"]),
 select:not(:focus):not([aria-invalid="true"]),
 .app-advanced-dropdown-control:not(:focus):not([aria-invalid="true"]) {
@@ -1499,6 +1501,10 @@ button {
 .module-data-entry-compact [data-entry-cell] > .flex.h-10 {
   height: 2rem !important;
   min-height: 2rem !important;
+}
+
+.module-data-entry-compact [data-entry-cell] .app-advanced-dropdown-control {
+  border-radius: 0;
 }
 
 .module-data-entry-compact [data-entry-cell]:not([data-selected]),

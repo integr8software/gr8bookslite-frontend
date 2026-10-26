@@ -1,7 +1,7 @@
-import { CheckCircle2, Clock3, FileText, PackageCheck, XCircle } from "lucide-react";
+import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@gr8books/shared/ui/modules/feedback/ModuleStatusBadge";
+import { FileText } from "lucide-react";
 import {
 	countSalesInvoicesByStatus,
-	isSalesInvoiceActiveStatus,
 } from "@gr8books/books/data/sales/sales-invoice/SalesInvoiceStatusData";
 import { formatSalesInvoicePercentage } from "@gr8books/books/data/sales/sales-invoice/SalesInvoiceFormatters";
 import type { SalesInvoiceRecord } from "@gr8books/books/types/sales/sales-invoice/SalesInvoiceTypes";
@@ -17,59 +17,52 @@ export function SalesInvoiceMetrics({
 	onStatusSelect: (status: (typeof SalesInvoiceStatusFilters)[number]) => void;
 	statusFilter: string;
 }) {
-	const activeCount = records.filter((record) =>
-		isSalesInvoiceActiveStatus(record.status),
-	).length;
-	const approvedCount = countSalesInvoicesByStatus(records, "Approved");
+	const postedCount = countSalesInvoicesByStatus(records, "Posted");
 	const pendingCount = countSalesInvoicesByStatus(records, "Pending");
 	const disapprovedCount = countSalesInvoicesByStatus(records, "Disapproved");
 	const draftCount = countSalesInvoicesByStatus(records, "Draft");
-	const closedCount = countSalesInvoicesByStatus(records, "Closed");
 
 	return (
 		<ModuleStatisticCards
-			className="2xl:grid-cols-6"
+			compact
+			columns="six"
 			items={[
 				{
-					label: "Total Invoices",
+					label: "Total",
 					value: records.length,
 					summary: "All time",
 					icon: FileText,
-					iconClassName: "bg-skyblue/20 text-skyblue",
+					tone: "violet",
 					onClick: () => onStatusSelect("all"),
 					isActive: statusFilter === "all",
 				},
 				{
-					label: "Active",
-					value: activeCount,
-					summary: formatSalesInvoicePercentage(activeCount, records.length),
-					icon: CheckCircle2,
-					iconClassName: "bg-emerald-50 text-emerald-700",
+					label: "Posted",
+					value: postedCount,
+					summary: formatSalesInvoicePercentage(postedCount, records.length),
+					icon: getModuleStatusMetricIcon("Posted"),
+					iconClassName: getModuleStatusMetricIconClassName("Posted"),
+					tone: "emerald",
+					onClick: () => onStatusSelect("Posted"),
+					isActive: statusFilter === "Posted",
 				},
 				{
-					label: "Pending",
+					label: "For Approval",
 					value: pendingCount,
 					summary: formatSalesInvoicePercentage(pendingCount, records.length),
-					icon: Clock3,
-					iconClassName: "bg-offwhite text-darknavy",
+					icon: getModuleStatusMetricIcon("Pending"),
+					iconClassName: getModuleStatusMetricIconClassName("Pending"),
+					tone: "amber",
 					onClick: () => onStatusSelect("Pending"),
 					isActive: statusFilter === "Pending",
-				},
-				{
-					label: "Approved",
-					value: approvedCount,
-					summary: formatSalesInvoicePercentage(approvedCount, records.length),
-					icon: CheckCircle2,
-					iconClassName: "bg-citron/25 text-darknavy",
-					onClick: () => onStatusSelect("Approved"),
-					isActive: statusFilter === "Approved",
 				},
 				{
 					label: "Draft",
 					value: draftCount,
 					summary: formatSalesInvoicePercentage(draftCount, records.length),
-					icon: Clock3,
-					iconClassName: "bg-darknavy/10 text-darknavy",
+					icon: getModuleStatusMetricIcon("Draft"),
+					iconClassName: getModuleStatusMetricIconClassName("Draft"),
+					tone: "blue",
 					onClick: () => onStatusSelect("Draft"),
 					isActive: statusFilter === "Draft",
 				},
@@ -77,19 +70,21 @@ export function SalesInvoiceMetrics({
 					label: "Disapproved",
 					value: disapprovedCount,
 					summary: formatSalesInvoicePercentage(disapprovedCount, records.length),
-					icon: XCircle,
-					iconClassName: "bg-coralpink/15 text-coralpink",
+					icon: getModuleStatusMetricIcon("Disapproved"),
+					iconClassName: getModuleStatusMetricIconClassName("Disapproved"),
+					tone: "red",
 					onClick: () => onStatusSelect("Disapproved"),
 					isActive: statusFilter === "Disapproved",
 				},
 				{
-					label: "Closed",
-					value: closedCount,
-					summary: formatSalesInvoicePercentage(closedCount, records.length),
-					icon: PackageCheck,
-					iconClassName: "bg-skyblue/15 text-skyblue",
-					onClick: () => onStatusSelect("Closed"),
-					isActive: statusFilter === "Closed",
+					label: "Cancelled",
+					value: countSalesInvoicesByStatus(records, "Cancelled"),
+					summary: formatSalesInvoicePercentage(countSalesInvoicesByStatus(records, "Cancelled"), records.length),
+					icon: getModuleStatusMetricIcon("Cancelled"),
+					iconClassName: getModuleStatusMetricIconClassName("Cancelled"),
+					tone: "slate",
+					onClick: () => onStatusSelect("Cancelled"),
+					isActive: statusFilter === "Cancelled",
 				},
 			]}
 		/>

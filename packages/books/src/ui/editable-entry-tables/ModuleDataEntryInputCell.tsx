@@ -1,4 +1,5 @@
 import type { ChangeEvent } from "react";
+import { TransactionDateInput } from "@gr8books/books/ui/transactions/forms/TransactionFormFields";
 
 export const moduleDataEntryInputClassName =
   "h-8 w-full min-w-0 rounded-none border-0 bg-transparent px-1.5 text-sm font-medium text-darknavy placeholder:text-darknavy/35 shadow-none transition focus:outline-none focus:bg-skyblue/10 focus:ring-2 focus:ring-inset focus:ring-skyblue/35 disabled:cursor-not-allowed disabled:bg-offwhite/45 disabled:text-darknavy/35 read-only:cursor-default read-only:focus:ring-0 read-only:bg-white read-only:text-darknavy";
@@ -6,6 +7,7 @@ export const moduleDataEntryInputClassName =
 export function ModuleDataEntryInputCell({
   align = "left",
   className,
+  formattedDate = false,
   id,
   isInvalid = false,
   isWarning = false,
@@ -19,6 +21,7 @@ export function ModuleDataEntryInputCell({
 }: {
   align?: "left" | "right" | "center";
   className?: string;
+  formattedDate?: boolean;
   id: string;
   isInvalid?: boolean;
   isWarning?: boolean;
@@ -53,7 +56,17 @@ export function ModuleDataEntryInputCell({
       <label htmlFor={id} className="sr-only">
         {name}
       </label>
-      <input
+      {type === "date" && formattedDate ? (
+        <TransactionDateInput
+          id={id}
+          label={name}
+          name={name}
+          value={String(value)}
+          readOnly={readOnly}
+          onChange={(value) => onChange?.(value)}
+          className={`${moduleDataEntryInputClassName} ${alignClass} ${statusClass} ${className ?? ""}`}
+        />
+      ) : <input
         id={id}
         name={name}
         type={type}
@@ -64,7 +77,7 @@ export function ModuleDataEntryInputCell({
         title={title ?? (placeholder === "0.00" ? undefined : placeholder)}
         onChange={(event: ChangeEvent<HTMLInputElement>) => onChange?.(event.target.value)}
         className={`${moduleDataEntryInputClassName} ${alignClass} ${statusClass} ${className ?? ""}`}
-      />
+      />}
     </>
   );
 }

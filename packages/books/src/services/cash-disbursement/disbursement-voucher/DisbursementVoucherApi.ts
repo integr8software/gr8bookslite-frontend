@@ -1,9 +1,9 @@
+import { fetchTransactionNumberPreview } from "@gr8books/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import {
   disbursementVoucherControllerCreateV1,
   disbursementVoucherControllerFindAllV1,
   disbursementVoucherControllerFindOneV1,
   disbursementVoucherControllerRemoveV1,
-  disbursementVoucherControllerSuggestTransactionNumberV1,
   disbursementVoucherControllerUpdatePutV1,
   disbursementVoucherControllerUpdateStatusV1,
 } from "@gr8books/shared/generated/api/disbursement-voucher/disbursement-voucher";
@@ -37,12 +37,11 @@ type ApiDisbursementVoucherLineAmountSource = Partial<DisbursementLineEntry> & {
   vatCode?: string;
   vatPercent?: number;
   vatAmount?: number;
-  ewtCode?: string;
-  ewtPercent?: number;
-  ewtAmount?: number;
   atcCode?: string;
-  atcRate?: number;
+  atcTreatment?: string;
+  atcPercent?: number;
   atcAmount?: number;
+  atcRate?: number;
   referenceId?: string;
   netPayableAmount?: number;
 };
@@ -86,8 +85,7 @@ export async function fetchDisbursementVoucherById(id: string): Promise<Disburse
 }
 
 export async function fetchNextDisbursementVoucherTransactionNo(branchUnitId?: number): Promise<string> {
-  const response = await disbursementVoucherControllerSuggestTransactionNumberV1({ branchUnitId });
-  return response.transactionNo;
+  return fetchTransactionNumberPreview("DV", branchUnitId);
 }
 
 export async function createDisbursementVoucherApi(payload: {
@@ -145,10 +143,11 @@ export async function createDisbursementVoucherApi(payload: {
       vatCode: detail.taxDetails?.vatCode ?? "",
       vatPercent: detail.taxDetails?.vatPercent ?? 0,
       vatAmount: detail.taxDetails?.vatAmount ?? 0,
-      atcCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
-      atcId: Number(detail.atcId || findEwtTaxId(taxCodes, detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "")) || undefined,
-      atcRate: detail.taxDetails?.ewtPercent ?? 0,
-      atcAmount: detail.taxDetails?.ewtAmount ?? 0,
+      atcCode: detail.taxDetails?.atcCode ?? detail.atcCode ?? "",
+      atcId: Number(detail.atcId || findEwtTaxId(taxCodes, detail.taxDetails?.atcCode ?? detail.atcCode ?? "")) || undefined,
+      atcTreatment: detail.taxDetails?.atcTreatment ?? "None",
+      atcRate: detail.taxDetails?.atcPercent ?? 0,
+      atcAmount: detail.taxDetails?.atcAmount ?? 0,
       netPayableAmount: detail.taxDetails?.amount ?? detail.debit,
       partyCode: detail.partyCode || payload.partyCode,
       partyName: detail.partyName || payload.partyName,
@@ -226,10 +225,11 @@ export async function updateDisbursementVoucherApi(
             vatCode: detail.taxDetails?.vatCode ?? "",
             vatPercent: detail.taxDetails?.vatPercent ?? 0,
             vatAmount: detail.taxDetails?.vatAmount ?? 0,
-            atcCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
-            atcId: Number(detail.atcId || findEwtTaxId(taxCodes, detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "")) || undefined,
-            atcRate: detail.taxDetails?.ewtPercent ?? 0,
-            atcAmount: detail.taxDetails?.ewtAmount ?? 0,
+            atcCode: detail.taxDetails?.atcCode ?? detail.atcCode ?? "",
+            atcId: Number(detail.atcId || findEwtTaxId(taxCodes, detail.taxDetails?.atcCode ?? detail.atcCode ?? "")) || undefined,
+            atcTreatment: detail.taxDetails?.atcTreatment ?? "None",
+            atcRate: detail.taxDetails?.atcPercent ?? 0,
+            atcAmount: detail.taxDetails?.atcAmount ?? 0,
             netPayableAmount: detail.taxDetails?.amount ?? detail.debit,
             partyCode: detail.partyCode || payload.partyCode,
             partyName: detail.partyName || payload.partyName,
@@ -304,7 +304,7 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
       refId: detail.referenceId ?? undefined,
       vatType: detail.vatType ?? undefined,
       vatTypeId: detail.vatTypeId == null ? undefined : String(detail.vatTypeId),
-      ewtCode: detail.atcCode ?? undefined,
+      atcCode: detail.atcCode ?? undefined,
       atcId: detail.atcId == null ? undefined : String(detail.atcId),
       particulars: detail.particulars ?? "",
       remarks: detail.remarks ?? undefined,
@@ -322,9 +322,10 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
         vatCode: detail.vatCode ?? detail.taxDetails?.vatCode ?? "",
         vatPercent: detail.vatPercent ?? detail.taxDetails?.vatPercent ?? 0,
         vatAmount: detail.vatAmount ?? detail.taxDetails?.vatAmount ?? 0,
-        ewtCode: detail.atcCode ?? detail.ewtCode ?? detail.taxDetails?.ewtCode ?? "",
-        ewtPercent: detail.atcRate ?? detail.ewtPercent ?? detail.taxDetails?.ewtPercent ?? 0,
-        ewtAmount: detail.atcAmount ?? detail.ewtAmount ?? detail.taxDetails?.ewtAmount ?? 0,
+        atcCode: detail.atcCode ?? detail.atcCode ?? detail.taxDetails?.atcCode ?? "",
+        atcTreatment: detail.atcTreatment as DisbursementLineEntry["taxDetails"]["atcTreatment"] ?? "None",
+        atcPercent: detail.atcRate ?? detail.atcPercent ?? detail.taxDetails?.atcPercent ?? 0,
+        atcAmount: detail.atcAmount ?? detail.atcAmount ?? detail.taxDetails?.atcAmount ?? 0,
         amount: getDisbursementVoucherApiLineDisburseAmount(detail),
       },
       status: Number(detail.debit || 0) === Number(detail.credit || 0) ? "Balanced" : "Pending",
@@ -392,9 +393,9 @@ function createApiTaxDetails(amount: number) {
     vatCode: "",
     vatPercent: 0,
     vatAmount: 0,
-    ewtCode: "",
-    ewtPercent: 0,
-    ewtAmount: 0,
+    atcCode: "",
+    atcPercent: 0,
+    atcAmount: 0,
     amount,
   };
 }
@@ -436,7 +437,7 @@ function getDisbursementVoucherApiLineDisburseAmount(entry: ApiDisbursementVouch
   }
 
   const gross = getDisbursementVoucherApiLineGrossAmount(entry);
-  const ewt = Number(entry.taxDetails?.ewtAmount || entry.ewtAmount || 0);
+  const ewt = Number(entry.taxDetails?.atcAmount || entry.atcAmount || 0);
   const net = gross - ewt;
 
   if (net > 0) {
@@ -535,7 +536,8 @@ function getDisbursementVoucherPayloadJournalEntries(
     debit: Number(detail.debit || 0),
     credit: Number(detail.credit || 0),
     vatType: detail.taxDetails?.vatType ?? detail.vatType ?? "",
-    atcCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
+    atcCode: detail.taxDetails?.atcCode ?? detail.atcCode ?? "",
+    atcTreatment: detail.taxDetails?.atcTreatment ?? "None",
     partyCode: detail.partyCode ?? "",
     partyName: detail.partyName ?? "",
     responsibilityCenter: detail.responsibilityCenter ?? "",
@@ -555,7 +557,7 @@ function disbursementVoucherLineEntryHasData(detail: DisbursementLineEntry) {
     (detail.responsibilityCenter ?? "").trim() !== "" ||
     (detail.refId ?? "").trim() !== "" ||
     (detail.vatType ?? "").trim() !== "" ||
-    (detail.ewtCode ?? "").trim() !== "" ||
+    (detail.atcCode ?? "").trim() !== "" ||
     (detail.particulars ?? detail.remarks ?? "").trim() !== "" ||
     Number(detail.debit || 0) > 0 ||
     Number(detail.credit || 0) > 0 ||

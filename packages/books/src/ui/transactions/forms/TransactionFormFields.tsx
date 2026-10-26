@@ -16,6 +16,7 @@ export const TransactionReadOnlyFieldClassName =
 
 export type TransactionFieldProps = {
   children: ReactNode;
+  className?: string;
   compact?: boolean;
   controlId?: string;
   error?: string;
@@ -25,6 +26,7 @@ export type TransactionFieldProps = {
 
 export function TransactionField({
   children,
+  className = "",
   compact = false,
   controlId: providedControlId,
   error,
@@ -48,7 +50,7 @@ export function TransactionField({
 
   if (compact) {
     return (
-      <div className="grid min-w-0 gap-2 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-start">
+      <div className={`transaction-compact-fields transaction-square-compact-fields grid min-w-0 gap-2 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-start ${className}`}>
         {controlId ? (
           <label htmlFor={controlId} className="text-sm font-semibold text-darknavy lg:pt-2">
             {labelContent}
@@ -65,7 +67,7 @@ export function TransactionField({
   }
 
   return (
-    <div className="grid min-w-0 gap-2 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-start">
+    <div className={`grid min-w-0 gap-2 lg:grid-cols-[10rem_minmax(0,1fr)] lg:items-start ${className}`}>
       {controlId ? (
         <label htmlFor={controlId} className="text-sm font-semibold text-darknavy lg:pt-2">
           {labelContent}
@@ -97,6 +99,7 @@ export function TransactionDateInput({
 	disabled = false,
 	id,
 	label,
+	name,
 	onChange,
 	readOnly = false,
 	value,
@@ -105,6 +108,7 @@ export function TransactionDateInput({
 	disabled?: boolean;
 	id: string;
 	label: string;
+	name?: string;
 	onChange: (value: string) => void;
 	readOnly?: boolean;
 	value: string;
@@ -127,6 +131,7 @@ export function TransactionDateInput({
 				<>
 					<input
 						ref={dateInputRef}
+						name={name}
 						type="date"
 						value={value?.slice(0, 10) ?? ""}
 						onChange={(event) => onChange(event.target.value)}
@@ -157,6 +162,7 @@ export function TransactionDateInput({
 }
 
 export function TransactionDateField({
+	compact = false,
 	error,
 	isReadonly = false,
 	isRequired = false,
@@ -164,6 +170,7 @@ export function TransactionDateField({
 	onValueChange,
 	value,
 }: {
+	compact?: boolean;
 	error?: string;
 	isReadonly?: boolean;
 	isRequired?: boolean;
@@ -174,7 +181,7 @@ export function TransactionDateField({
 	const generatedId = useId();
 
 	return (
-		<TransactionField controlId={generatedId} label={label} error={error} isRequired={isRequired}>
+		<TransactionField compact={compact} controlId={generatedId} label={label} error={error} isRequired={isRequired}>
 			<TransactionDateInput
 				id={generatedId}
 				label={label}

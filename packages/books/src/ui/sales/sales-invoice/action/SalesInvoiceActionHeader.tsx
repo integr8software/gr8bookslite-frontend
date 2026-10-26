@@ -21,6 +21,7 @@ export function SalesInvoiceActionHeader({
   recordId,
   onCopyFromDeliveryReceipt,
   onPreview,
+  onSaveDraft,
   onSubmit,
   values,
 }: SalesInvoiceActionHeaderProps) {
@@ -50,7 +51,7 @@ export function SalesInvoiceActionHeader({
             Back
           </Link>
           <ReportPreviewAction onPreview={onPreview} />
-          {mode === "view" && values.status === "Approved" ? (
+          {mode === "view" && values.status === "Posted" ? (
             <Link
               href={`${CollectionReceiptHref}/add?source=sales-invoice&sourceNo=${encodeURIComponent(values.transNo)}&sourceId=${encodeURIComponent(recordId ?? "")}`}
               className={moduleHeaderActionClassNames.secondary}
@@ -69,6 +70,10 @@ export function SalesInvoiceActionHeader({
                 <X className="h-4 w-4" aria-hidden="true" />
                 Cancel
               </Link>
+              <button type="button" onClick={onSaveDraft} className={moduleHeaderActionClassNames.secondary}>
+                <Save className="h-4 w-4" aria-hidden="true" />
+                Save As Draft
+              </button>
               <button
                 type="button"
                 onClick={onSubmit}

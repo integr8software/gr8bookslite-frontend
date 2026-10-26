@@ -296,7 +296,7 @@ export function TransactionCopyFromDropdown({
                   onClick={() => openSource(source)}
                   className="flex min-h-9 w-full items-center justify-between gap-3 rounded-md px-3 text-left font-semibold text-darknavy transition hover:bg-skyblue/10 hover:text-darknavy"
                 >
-                  <span className="min-w-0 truncate">{source}</span>
+                  <span className="min-w-0 truncate capitalize">{source}</span>
                 </button>
               ))
             ) : (

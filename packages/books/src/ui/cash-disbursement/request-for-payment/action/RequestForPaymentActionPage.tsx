@@ -1,4 +1,6 @@
 "use client";
+
+import { CashDisbursementTotalsSection } from "@gr8books/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RequestForPaymentLink } from "@gr8books/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
@@ -66,11 +68,12 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
               onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
               onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
         />
-        <ModuleReferenceTable collapsible rows={createRequestForPaymentReferenceRows(page.values.items)} number={3} matchDataEntrySizing />
+        <ModuleReferenceTable rowNumberColumnWidth={48} collapsible rows={createRequestForPaymentReferenceRows(page.values.items)} number={3} matchDataEntrySizing />
         <RequestForPaymentEntrySection page={page} onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer} />
-        <TransactionSection collapsible number={5} title="Attachments, Approval & Audit" flush>
+        <CashDisbursementTotalsSection number={5} title="Request for Payment Totals" currency={page.values.currency} rows={[]} totalAmount={page.totals.totalAmount} />
+        <TransactionSection collapsible number={6} title="Attachments, Approval & Audit" flush>
           <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Request for Payment"
-            recordId={page.record?.id}
+            recordId={page.record?.id} isUnsaved={!page.record?.id}
             attachments={<RequestForPaymentFileAttachmentFields page={page} />}
             currentApprover={hasApprovalSetup ? "Pending assignment" : "No approval workflow configured"}
             approvalLevel={hasApprovalSetup ? "Pending" : "—"}

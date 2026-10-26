@@ -1,4 +1,4 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import test from "node:test";
 import {
   createAutomaticAccountingEntries,
@@ -15,9 +15,9 @@ function createMockExpenseEntry(params: {
   vatAmount?: number;
   vatCode?: string;
   vatPercent?: number;
-  ewtAmount?: number;
-  ewtCode?: string;
-  ewtPercent?: number;
+  atcAmount?: number;
+  atcCode?: string;
+  atcPercent?: number;
   credit?: number;
   debit?: number;
 }): DisbursementLineEntry {
@@ -27,14 +27,14 @@ function createMockExpenseEntry(params: {
     vatAmount = 0,
     vatCode = "",
     vatPercent = 0,
-    ewtAmount = 0,
-    ewtCode = "",
-    ewtPercent = 0,
+    atcAmount = 0,
+    atcCode = "",
+    atcPercent = 0,
     credit = 0,
     debit = 0,
   } = params;
   const netAmount = grossAmount - vatAmount;
-  const disburseAmount = grossAmount - ewtAmount;
+  const disburseAmount = grossAmount - atcAmount;
 
   return {
     ...createBlankDisbursementLineEntry(),
@@ -50,9 +50,9 @@ function createMockExpenseEntry(params: {
     taxDetails: {
       ...createTaxDetails(grossAmount, "0%"),
       amount: disburseAmount,
-      ewtAmount,
-      ewtCode,
-      ewtPercent,
+      atcAmount,
+      atcCode,
+      atcPercent,
       grossAmount,
       netAmount,
       refId: "REF-123",
@@ -63,17 +63,17 @@ function createMockExpenseEntry(params: {
       vatType: vatCode,
     },
     vatType: vatCode,
-    ewtCode,
+    atcCode,
   };
 }
 
-test("createAutomaticAccountingEntries finds ewtCode from line with EWT even if line 1 has no EWT", () => {
+test("createAutomaticAccountingEntries finds atcCode from line with EWT even if line 1 has no EWT", () => {
   const line1 = createMockExpenseEntry({
     id: "line-1",
     grossAmount: 1000,
     vatAmount: 0,
-    ewtAmount: 0,
-    ewtCode: "",
+    atcAmount: 0,
+    atcCode: "",
   });
   const line2 = createMockExpenseEntry({
     id: "line-2",
@@ -81,9 +81,9 @@ test("createAutomaticAccountingEntries finds ewtCode from line with EWT even if 
     vatAmount: 214.29,
     vatCode: "IV-12",
     vatPercent: 12,
-    ewtAmount: 35.71,
-    ewtCode: "WI158",
-    ewtPercent: 2,
+    atcAmount: 35.71,
+    atcCode: "WI158",
+    atcPercent: 2,
   });
 
   const withholdingTaxAccountsByCode = {
@@ -110,7 +110,7 @@ test("createAutomaticAccountingEntries finds ewtCode from line with EWT even if 
   assert.ok(ewtEntry, "EWT entry should be generated");
   assert.equal(ewtEntry.accountCode, "20102020");
   assert.equal(ewtEntry.accountName, "Withholding Tax - Expanded");
-  assert.equal(ewtEntry.ewtCode, "WI158");
+  assert.equal(ewtEntry.atcCode, "WI158");
   assert.equal(ewtEntry.credit, 35.71);
 
   const vatEntry = entries.find(isGeneratedVatEntry);
@@ -127,9 +127,9 @@ test("createAutomaticAccountingEntries preserves existing generated account code
     vatAmount: 120,
     vatCode: "IV-12",
     vatPercent: 12,
-    ewtAmount: 20,
-    ewtCode: "WI158",
-    ewtPercent: 2,
+    atcAmount: 20,
+    atcCode: "WI158",
+    atcPercent: 2,
   });
 
   const existingVatEntry: DisbursementLineEntry = {
@@ -184,7 +184,7 @@ test("createAutomaticAccountingEntries preserves manual credit line entries", ()
     id: "line-1",
     grossAmount: 1000,
     vatAmount: 0,
-    ewtAmount: 0,
+    atcAmount: 0,
   });
   const creditAdjustmentLine: DisbursementLineEntry = {
     ...createBlankDisbursementLineEntry(),

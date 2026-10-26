@@ -31,7 +31,7 @@ export function PurchaseOrderOverviewPage() {
   const count = (status: string) => orders.filter((order) => order.status === status).length;
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <ModuleHeader
         variant="panel"
         titleAs="h1"

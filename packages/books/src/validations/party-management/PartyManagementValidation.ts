@@ -105,6 +105,8 @@ export const PartyInformationFormSchema = z
     defaultPaymentTypeId: z.string().trim(),
     defaultPaymentTypeName: z.string().trim(),
     defaultBankAccountId: z.string().trim(),
+    defaultBank: z.string().trim().max(255, "Party bank must be 255 characters or fewer."),
+    defaultBankAccountNo: z.string().trim().max(120, "Party bank account number must be 120 characters or fewer."),
     tin: z
       .string()
       .trim()
@@ -112,6 +114,7 @@ export const PartyInformationFormSchema = z
         message: PartyInformationInvalidTinMessage,
       }),
     atcCode: z.string().trim(),
+    defaultTaxTreatment: z.enum(["Top Up", "Inclusive", "None"]),
     defaultPurchaseInputVatTaxSourceKey: z.string().trim(),
     defaultPurchaseEwtTaxSourceKey: z.string().trim(),
     defaultPurchaseFwtTaxSourceKey: z.string().trim(),

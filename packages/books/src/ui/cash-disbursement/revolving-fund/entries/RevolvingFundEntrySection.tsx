@@ -1,3 +1,4 @@
+import { CashDisbursementTotalsSection } from "@gr8books/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
 import { useMemo, useState } from "react";
 import {
   clearRevolvingFundItems,
@@ -118,6 +119,18 @@ export function RevolvingFundEntrySection({
         onResponsibilityCenterSearchChange={setResponsibilityCenterSearch}
         onTaxLookupOpen={handleTaxLookupOpen}
     />
+      <CashDisbursementTotalsSection
+        number={4}
+        title="Revolving Fund Totals"
+        currency={page.values.currency}
+        rows={[
+          { label: "Subtotal (Gross)", amount: page.totals.grossAmount },
+          { label: "Net of VAT", amount: page.totals.netAmount },
+          { label: "VAT", amount: page.totals.vatAmount },
+          { label: "EWT", amount: page.totals.ewtAmount, deduction: true },
+        ]}
+        totalAmount={page.totals.disburseAmount}
+      />
       <RevolvingFundAccountingEntryTable
         rows={accountingRows}
         title="Accounting Entries"

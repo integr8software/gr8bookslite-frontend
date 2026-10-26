@@ -48,6 +48,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
   const pathname = usePathname();
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
   const accessToken = useAppStore((state) => state.accessToken);
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const transactionCurrency = useTransactionCurrency();
@@ -79,7 +80,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
 
   async function refreshNextTransactionNo() {
     try {
-      const nextNo = await fetchNextPettyCashVoucherNo();
+      const nextNo = await fetchNextPettyCashVoucherNo(activeBranchId ?? undefined);
 
       if (nextNo) {
         setValues((current) => ({ ...current, transactionNo: nextNo }));
@@ -104,7 +105,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     if (mode === PettyCashVoucherFormModes.Add) {
       queueMicrotask(() => void refreshNextTransactionNo());
     }
-  }, [mode]);
+  }, [activeBranchId, mode]);
 
   const draft = useModuleDraft({
     enabled: !isReadonly,
@@ -164,7 +165,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
   }
 
   function calculateItem(item: PettyCashVoucherItem): PettyCashVoucherItem {
-    const taxFields = calculatePettyCashVoucherItemTaxFields(item.amount, item.vatType, item.ewtCode, taxCodes);
+    const taxFields = calculatePettyCashVoucherItemTaxFields(item.amount, item.vatType, item.atcCode, taxCodes, item.atcTreatment);
     return { ...item, ...taxFields };
   }
 
@@ -344,7 +345,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     const nextValues = createPettyCashVoucherFormValues(undefined, "", transactionCurrency.baseCurrencyCode, taxCodes);
 
     try {
-      const nextNo = await fetchNextPettyCashVoucherNo();
+      const nextNo = await fetchNextPettyCashVoucherNo(activeBranchId ?? undefined);
 
       if (nextNo) {
         nextValues.transactionNo = nextNo;
@@ -401,7 +402,7 @@ export function usePettyCashVoucherActionPage(options: { mode?: PettyCashVoucher
     totals: {
       ...totals,
       formattedAmount: formatPettyCashVoucherAmount(totals.disburseAmount),
-      formattedEwtAmount: formatPettyCashVoucherAmount(totals.ewtAmount),
+      formattedEwtAmount: formatPettyCashVoucherAmount(totals.atcAmount),
       formattedGrossAmount: formatPettyCashVoucherAmount(totals.grossAmount),
       formattedNetAmount: formatPettyCashVoucherAmount(totals.netAmount),
       formattedVatAmount: formatPettyCashVoucherAmount(totals.vatAmount),

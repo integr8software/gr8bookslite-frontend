@@ -36,6 +36,7 @@ export function ResponsibilityCenterTree({
 
   return (
     <ModuleTable
+      density="compact"
       emptyDescription="Add a center to start grouping financial accountability."
       emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
       emptyTitle="No Responsibility Center Records Found"

@@ -43,7 +43,7 @@ export function createAccountsPayableVoucherPurchaseOrderLines(
 
       const amounts = getPurchaseOrderItemAmounts(item);
       const atcCode = (item.atcCode ?? "").trim();
-      const ewtPercent = (atcCode ? getEwtPercentFromCode(atcCode, taxCodes) : 0) || parsePercentage(item.ewt);
+      const atcPercent = (atcCode ? getEwtPercentFromCode(atcCode, taxCodes) : 0) || parsePercentage(item.ewt);
       const isVatable = String(item.vatable ?? "").toLowerCase() === "true";
       const vatCode = isVatable ? (item.vatType?.trim() || resolveInputVatCode(taxCodes)) : "";
       const vatPercent = isVatable ? parsePercentage(getVatRateFromCode(vatCode, taxCodes)) : 0;
@@ -53,9 +53,9 @@ export function createAccountsPayableVoucherPurchaseOrderLines(
       return createAccountsPayableVoucherExpenseLine(index + 1, {
         amount: invoiceAmount,
         currencyCode: order.currency,
-        ewt: atcCode,
-        ewtAmount: amounts.ewtAmount,
-        ewtPercent,
+        atc: atcCode,
+        atcAmount: amounts.ewtAmount,
+        atcPercent,
         exchangeRate: order.exchangeRate,
         expenseAccountId: account?.id,
         expenseAccountCode: account?.accountNumber ?? sourceEntry?.accountCode ?? "",

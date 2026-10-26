@@ -1,4 +1,5 @@
 import type { AppCopyFromRecord } from "@gr8books/books/types/transaction-setup/AppCopyFromTypes";
+import type { AtcTreatment } from "@gr8books/shared/types/tax/TaxTypes";
 import type { VoucherReportPreviewFormat } from "@gr8books/shared/types/reports/ReportTypes";
 import type { TransactionAttachment } from "@gr8books/books/types/transaction-setup/TransactionAttachmentTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
@@ -36,7 +37,7 @@ export type CashVoucherListColumnConfig = {
 
 export type CashVoucherAccountingColumnId =
   | "accountCode"
-  | "ewtCode"
+  | "atcCode"
   | "accountName"
   | "partyCode"
   | "partyName"
@@ -55,9 +56,10 @@ export type CashVoucherDetailColumnId =
   | "vatCode"
   | "vatPercent"
   | "vatAmount"
-  | "ewtCode"
-  | "ewtPercent"
-  | "ewtAmount"
+  | "atcCode"
+  | "atcTreatment"
+  | "atcPercent"
+  | "atcAmount"
   | "disburseAmount"
   | "partyCode"
   | "partyName"
@@ -117,7 +119,7 @@ export type CashVoucherPartyDropdownOption = AppAdvancedDropdownOption & {
   defaultSalesOutputVatTaxSourceKey?: string;
   defaultSalesCwtTaxSourceKey?: string;
   vatCode?: string;
-  ewtCode?: string;
+  atcCode?: string;
   atcId?: string;
 };
 
@@ -223,7 +225,7 @@ export type CashVoucherLineEntry = {
   vatType?: string;
   vatTypeId?: string;
   atcId?: string;
-  ewtCode?: string;
+  atcCode?: string;
   particulars: string;
   remarks?: string;
   debit: number;
@@ -244,9 +246,10 @@ export type CashVoucherTaxDetails = {
   vatCode: string;
   vatPercent: number;
   vatAmount: number;
-  ewtCode: string;
-  ewtPercent: number;
-  ewtAmount: number;
+  atcCode: string;
+  atcTreatment?: AtcTreatment;
+  atcPercent: number;
+  atcAmount: number;
   amount: number;
 };
 
@@ -360,7 +363,7 @@ export type CashVoucherEntryDraft = {
   responsibilityCenter?: string;
   refId?: string;
   vatType?: string;
-  ewtCode?: string;
+  atcCode?: string;
   particulars?: string;
   remarks?: string;
   debit: string;

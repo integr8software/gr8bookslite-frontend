@@ -60,6 +60,7 @@ export type CashAdvanceFormValues = {
   partyName: string;
   projectCode: string;
   projectName: string;
+  paymentMethod: string;
   projectRef?: string;
   contractNo: string;
   remarks: string;
@@ -77,6 +78,7 @@ export type CashAdvanceRecord = {
   partyName: string;
   projectCode?: string;
   projectName?: string;
+  paymentMethod?: string;
   projectRef?: string;
   accountCode: string;
   accountTitle: string;

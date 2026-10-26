@@ -48,7 +48,7 @@ export function AppPageHeader({ breadcrumbs }: AppPageHeaderProps) {
   }, [openBreadcrumbKey]);
 
   return (
-    <div className="sticky top-0 z-70 flex w-full flex-col gap-0.5 bg-offwhite pb-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-4 before:h-4 before:bg-offwhite">
+    <div className="sticky top-0 z-70 flex w-full flex-col gap-0.5 bg-offwhite pb-2 before:pointer-events-none before:absolute before:inset-x-0 before:-top-4 before:h-4 before:bg-inherit">
       <nav
         ref={navRef}
         aria-label="Breadcrumb"

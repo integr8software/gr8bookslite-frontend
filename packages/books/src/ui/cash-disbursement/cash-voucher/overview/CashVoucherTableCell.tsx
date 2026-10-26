@@ -6,7 +6,7 @@ import {
 } from "@gr8books/books/data/cash-disbursement/cash-voucher/CashVoucherData";
 import type { CashVoucherPreviewRow } from "@gr8books/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
 import { ModuleStatusBadge } from "@gr8books/shared/ui/modules/feedback/ModuleStatusBadge";
-import { formatDate } from "@gr8books/shared/utils/date.util";
+import { formatTransactionDisplayDate } from "@gr8books/shared/utils/date.util";
 
 export function renderCashVoucherTableCell(
   columnId: string,
@@ -17,7 +17,7 @@ export function renderCashVoucherTableCell(
     case "voucherNo":
       return <span className="font-semibold text-skyblue">{row.voucher?.voucherNo ?? row.transaction.transactionNo}</span>;
     case "documentDate":
-      return formatDate(row.voucher?.voucherDate ?? row.transaction.transactionDate);
+      return formatTransactionDisplayDate(row.voucher?.voucherDate ?? row.transaction.transactionDate);
     case "partyName":
       return row.voucher?.partyName || row.transaction.payee;
     case "partyCode":
@@ -39,11 +39,11 @@ export function renderCashVoucherTableCell(
     case "createdBy":
       return row.voucher?.createdBy ?? row.transaction.createdBy ?? "";
     case "createdAt":
-      return formatDate(row.voucher?.createdAt ?? row.transaction.createdAt);
+      return formatTransactionDisplayDate(row.voucher?.createdAt ?? row.transaction.createdAt);
     case "updatedBy":
       return row.voucher?.updatedBy ?? row.transaction.updatedBy ?? "";
     case "updatedAt":
-      return formatDate(row.voucher?.updatedAt ?? row.transaction.updatedAt);
+      return formatTransactionDisplayDate(row.voucher?.updatedAt ?? row.transaction.updatedAt);
     case "actions":
       return renderActions();
     default:

@@ -139,7 +139,7 @@ export function CashVoucherActionHeader({
                     isSaveAction && onSaveDraft
                       ? [
                           {
-                            label: "Save As Draft",
+                            label: mode === "edit" ? "Update As Draft" : "Save As Draft",
                             onSelect: onSaveDraft,
                           },
                         ]

@@ -97,7 +97,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
 
   async function refreshNextTransactionNo() {
     try {
-      const nextNo = await fetchNextRevolvingFundReplenishmentNo();
+      const nextNo = await fetchNextRevolvingFundReplenishmentNo(activeBranchId ?? undefined);
 
       if (nextNo) {
         setValues((current) => ({ ...current, transactionNo: nextNo }));
@@ -122,7 +122,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     if (mode === RevolvingFundReplenishmentActionModes.Add) {
       queueMicrotask(() => void refreshNextTransactionNo());
     }
-  }, [mode]);
+  }, [activeBranchId, mode]);
 
   const draft = useModuleDraft({
     enabled: !isReadonly,
@@ -409,7 +409,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     const nextValues = createRevolvingFundReplenishmentFormValues(undefined, "", transactionCurrency.baseCurrencyCode, taxCodes);
 
     try {
-      const nextNo = await fetchNextRevolvingFundReplenishmentNo();
+      const nextNo = await fetchNextRevolvingFundReplenishmentNo(activeBranchId ?? undefined);
 
       if (nextNo) {
         nextValues.transactionNo = nextNo;

@@ -1,0 +1,32 @@
+import { TransactionTotalsSummary } from "@gr8books/books/ui/transactions/layout/TransactionTotalsSummary";
+import { formatAmount } from "@gr8books/shared/utils/currency.util";
+import { parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
+
+export function CashDisbursementTotalsSection({
+  currency,
+  number,
+  rows,
+  title,
+  totalAmount,
+  totalLabel = "Total Amount",
+}: {
+  currency: string;
+  number?: number;
+  rows: { label: string; amount: number | string; deduction?: boolean }[];
+  title: string;
+  totalAmount: number | string;
+  totalLabel?: string;
+}) {
+  const format = (amount: number | string) => `${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
+
+  return (
+    <TransactionTotalsSummary
+      className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
+      number={number}
+      title={title}
+      rows={rows.map((row) => ({ label: row.label, value: `${row.deduction ? "− " : ""}${format(row.amount)}` }))}
+      totalLabel={totalLabel}
+      totalValue={format(totalAmount)}
+    />
+  );
+}

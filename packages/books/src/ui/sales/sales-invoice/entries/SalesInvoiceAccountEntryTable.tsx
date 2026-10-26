@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { createBlankSalesInvoiceAccountEntry } from "@gr8books/books/data/sales/sales-invoice/SalesInvoiceFactories";
 import type { SalesInvoiceAccountEntry } from "@gr8books/books/types/sales/sales-invoice/SalesInvoiceTypes";
 import {
@@ -17,33 +17,25 @@ import {
 
 type SalesInvoiceAccountEntryTableProps = {
   isReadonly: boolean;
+  partyName: string;
+  particulars: string;
   rows: SalesInvoiceAccountEntry[];
   title: ReactNode;
   onRowsChange: (rows: SalesInvoiceAccountEntry[]) => void;
 };
 
 export function SalesInvoiceAccountEntryTable({
-  isReadonly,
+  partyName,
+  particulars,
   onRowsChange,
   rows,
   title,
 }: SalesInvoiceAccountEntryTableProps) {
-  const updateEntry = useCallback(
-    (rowId: string, updates: Partial<SalesInvoiceAccountEntry>) => {
-      onRowsChange(
-        rows.map((row) => (row.id === rowId ? { ...row, ...updates } : row)),
-      );
-    },
-    [onRowsChange, rows],
-  );
   const totals = useMemo(
     () => calculateSalesInvoiceAccountEntryTotals(rows),
     [rows],
   );
-  const columns = useMemo(
-    () => createSalesInvoiceAccountColumns(isReadonly, updateEntry),
-    [isReadonly, updateEntry],
-  );
+  const columns = useMemo(() => createSalesInvoiceAccountColumns(partyName, particulars), [partyName, particulars]);
   const columnOptions = useMemo(
     () => createSalesInvoiceColumnOptions(columns),
     [columns],
@@ -67,7 +59,8 @@ export function SalesInvoiceAccountEntryTable({
         </span>
       }
       isDraggable
-      isReadonly={isReadonly}
+      isReadonly
+      rowNumberColumnWidth={64}
       rows={rows}
       summaryCells={{
         credit: formatSalesInvoiceEntryAmount(totals.credit),

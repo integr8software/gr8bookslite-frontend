@@ -1,5 +1,7 @@
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 
+export type AtcTreatment = "Inclusive" | "Top Up" | "None";
+
 export type Tax = {
   id: string;
   sourceKey: string;

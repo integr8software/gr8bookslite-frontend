@@ -27,6 +27,7 @@ import { PartyManagementDrawer } from "@gr8books/books/ui/party-management/dialo
 import { ResponsibilityCenterDrawer } from "@gr8books/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { ProjectMaintenanceDrawer } from "@gr8books/books/ui/project-maintenance/ProjectMaintenanceDrawer";
 import { TransactionSection } from "@gr8books/books/ui/transaction-screen/TransactionSection";
+import { ModuleReferenceTable } from "@gr8books/books/ui/transaction-screen/ModuleReferenceTable";
 import { ModuleApprovalAuditPanel } from "@gr8books/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { PettyCashVoucherActionHeader } from "@gr8books/books/ui/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherActionHeader";
 import { PettyCashVoucherDetailsFields } from "@gr8books/books/ui/cash-disbursement/petty-cash-voucher/action/PettyCashVoucherDetailsFields";
@@ -41,7 +42,6 @@ import { useAppStore } from "@gr8books/platform/hooks/app-shell/app/useAppStore"
 import { useFormSignatories } from "@gr8books/shared/hooks/form-signatory/useFormSignatories";
 import { useWorkspaceCompanyRecord } from "@gr8books/platform/hooks/workspace/companies/useWorkspaceCompanyRecord";
 import { PettyCashWorkflowTracker } from "@gr8books/books/ui/cash-disbursement/shared/PettyCashWorkflowTracker";
-import { ModuleStickyActionHeader } from "@gr8books/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
 import { PettyCashReplenishmentAddLink, PettyCashReplenishmentStatuses, getPettyCashReplenishmentViewLink } from "@gr8books/books/constants/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { showApprovalRequiredToast } from "@gr8books/books/ui/transaction-screen/ApprovalRequiredToast";
 
@@ -59,7 +59,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
   const taxCodesQuery = useAlphanumericTaxCodes();
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
-  const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
+  const ewtOptions = useMemo(() => createEwtOptions(taxCodes.filter((tax) => tax.taxType.trim().toUpperCase() === "EWT")), [taxCodes]);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const page = usePettyCashVoucherActionPage({ mode, onSaved: () => router.push(PettyCashVoucherLink) });
@@ -120,7 +120,6 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
   return (
     <>
       <section className="grid gap-5">
-        <ModuleStickyActionHeader>
         <PettyCashVoucherActionHeader
           copyFromRecords={copyFrom.records}
           isCopyFromApplying={copyFrom.isApplying}
@@ -138,7 +137,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
           approvalRemarks={approvalRemarks}
           onApprovalRemarksChange={setApprovalRemarks}
         />
-        {page.record && (relatedPcrQuery.isLoading ? <p role="status" className="text-sm text-darknavy/60">Loading linked replenishments…</p> : relatedPcrQuery.isError ? <p role="alert" className="text-sm text-darknavy">Could not load linked replenishments. <button type="button" className="underline" onClick={() => void relatedPcrQuery.refetch()}>Retry</button></p> : !relatedPcr ? <p className="text-sm text-darknavy/60">No replenishment is linked to this voucher.</p> : null)}
+        {page.record && (relatedPcrQuery.isLoading ? <p role="status" className="text-sm text-darknavy/60">Loading linked replenishments…</p> : relatedPcrQuery.isError ? <p role="alert" className="text-sm text-darknavy">Could not load linked replenishments. <button type="button" className="underline" onClick={() => void relatedPcrQuery.refetch()}>Retry</button></p> : null)}
         <PettyCashWorkflowTracker
           currentStep={ModuleScopePcv}
           pcv={{ id: page.record?.id, no: page.values.transactionNo }}
@@ -146,7 +145,6 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
           canCreateReplenishment
           onStepClick={handleTrackerStepClick}
         />
-        </ModuleStickyActionHeader>
         <PettyCashVoucherDetailsFields
           canAddPartyName={partyStore.permissions.canCreate}
           canAddProjectName={projectStore.permissions.canCreate}
@@ -156,6 +154,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
           onOpenProjectDrawer={() => setIsProjectDrawerOpen(true)}
           onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
         />
+        <ModuleReferenceTable rowNumberColumnWidth={48} collapsible rows={[]} number={3} matchDataEntrySizing />
         <PettyCashVoucherEntrySection
           canAddDisbursementType={disbursementTypeStore.permissions.canCreate}
           canAddResponsibilityCenter={responsibilityCenterStore.permissions.canCreate}
@@ -165,8 +164,8 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
           onOpenResponsibilityCenterDrawer={actionHandlers.handleOpenEntryResponsibilityCenterDrawer}
           onOpenSupplierDrawer={actionHandlers.handleOpenSupplierDrawer}
         />
-        <TransactionSection collapsible number={5} title="Attachments, Approval & Audit" flush>
-          <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Petty Cash Voucher" recordId={page.record?.id}
+        <TransactionSection collapsible number={7} title="Attachments, Approval & Audit" flush>
+          <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Petty Cash Voucher" recordId={page.record?.id} isUnsaved={!page.record?.id}
             attachments={<PettyCashVoucherFileAttachmentFields page={page} />}
             approvalDetails={hasApprovalSetup && page.values.status === PettyCashVoucherStatuses.ForApproval && approvalTransaction ?
               <PettyCashVoucherApprovalDetail
@@ -190,7 +189,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
         isPending={partyStore.isMutating}
         records={partyStore.records}
         suggestedPartyType="Employee"
-        title="Add Party/Requestor Name"
+        title="Add Requestor Name"
         onAddRecord={partyStore.addRecord}
         onClose={actionHandlers.closePartyDrawer}
         onCreateParty={actionHandlers.handleCreateParty}

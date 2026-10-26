@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { formatCashAdvanceAmount } from "@gr8books/books/data/cash-disbursement/cash-advance/CashAdvanceData";
 import type { CashAdvanceRecord } from "@gr8books/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import { ModuleStatusBadge } from "@gr8books/shared/ui/modules/feedback/ModuleStatusBadge";
-import { formatDate } from "@gr8books/shared/utils/date.util";
+import { formatTransactionDisplayDate } from "@gr8books/shared/utils/date.util";
 
 export function renderCashAdvanceTableCell(
   columnId: string,
@@ -13,7 +13,7 @@ export function renderCashAdvanceTableCell(
     case "transNo":
       return <span className="font-semibold text-skyblue">{record.transNo}</span>;
     case "documentDate":
-      return formatDate(record.documentDate);
+      return formatTransactionDisplayDate(record.documentDate);
     case "partyName":
       return record.partyName;
     case "partyCode":
@@ -33,11 +33,11 @@ export function renderCashAdvanceTableCell(
     case "createdBy":
       return record.createdBy ?? "";
     case "createdAt":
-      return formatDate(record.createdAt);
+      return formatTransactionDisplayDate(record.createdAt);
     case "updatedBy":
       return record.updatedBy ?? "";
     case "updatedAt":
-      return formatDate(record.updatedAt);
+      return formatTransactionDisplayDate(record.updatedAt);
     case "status":
       return <div className="flex w-full justify-center"><ModuleStatusBadge status={record.displayStatus ?? record.status} /></div>;
     case "actions":

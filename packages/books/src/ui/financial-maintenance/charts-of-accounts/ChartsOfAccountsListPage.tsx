@@ -29,7 +29,7 @@ export function ChartsOfAccountsListPage() {
   }
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <ChartsOfAccountsSpotlightTutorial />
       <ChartsOfAccountsHeader canCreate={coa.permissions.canCreate} onAddAccount={() => coa.openAddDrawer()} />
 

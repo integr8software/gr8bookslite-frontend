@@ -42,6 +42,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary List reference countries
+ */
 export const referenceControllerListCountriesV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -110,6 +113,9 @@ export function useReferenceControllerListCountriesV1<TData = Awaited<ReturnType
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referenceControllerListCountriesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List reference countries
+ */
 
 export function useReferenceControllerListCountriesV1<TData = Awaited<ReturnType<typeof referenceControllerListCountriesV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referenceControllerListCountriesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -128,6 +134,9 @@ export function useReferenceControllerListCountriesV1<TData = Awaited<ReturnType
 
 
 
+/**
+ * @summary List reference currencies
+ */
 export const referenceControllerListCurrenciesV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -196,6 +205,9 @@ export function useReferenceControllerListCurrenciesV1<TData = Awaited<ReturnTyp
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referenceControllerListCurrenciesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List reference currencies
+ */
 
 export function useReferenceControllerListCurrenciesV1<TData = Awaited<ReturnType<typeof referenceControllerListCurrenciesV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referenceControllerListCurrenciesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}

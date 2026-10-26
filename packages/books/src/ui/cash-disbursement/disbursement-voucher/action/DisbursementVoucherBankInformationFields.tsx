@@ -45,10 +45,10 @@ export function DisbursementVoucherBankInformationFields({
           onUpdatePaymentDetails={onUpdatePaymentDetails}
         />
         <div className="grid min-w-0 content-start gap-2.5">
-          <TransactionTextField value={values.voucherNo} isReadonly isRequired label="DV No." error={errors.voucherNo} onValueChange={() => undefined} />
-          <TransactionDateField value={values.voucherDate} isReadonly={isReadonly} isRequired label="DV Date" error={errors.voucherDate} onValueChange={() => undefined} />
+          <TransactionTextField compact value={values.voucherNo} isReadonly isRequired label="DV No." error={errors.voucherNo} onValueChange={() => undefined} />
+          <TransactionDateField compact value={values.voucherDate} isReadonly={isReadonly} isRequired label="DV Date" error={errors.voucherDate} onValueChange={() => undefined} />
           {shouldShowCheckDetails && !isMultiCheckNumber ? (
-            <TransactionField controlId="disbursement-voucher-payment-check-date" error={errors.checkDate} isRequired label="Check Date">
+            <TransactionField compact controlId="disbursement-voucher-payment-check-date" error={errors.checkDate} isRequired label="Check Date">
               <TransactionDateInput
                 id="disbursement-voucher-payment-check-date"
                 label="Check Date"
@@ -60,11 +60,11 @@ export function DisbursementVoucherBankInformationFields({
             </TransactionField>
           ) : null}
           {shouldShowCheckDetails ? (
-            <TransactionField controlId="disbursement-voucher-payment-check-status" label="Check Status">
+            <TransactionField compact controlId="disbursement-voucher-payment-check-status" label="Check Status">
               <input id="disbursement-voucher-payment-check-status" value={values.paymentDetails.checkStatus ?? ""} readOnly className={`${TransactionFieldClassName} !bg-darknavy/5 text-darknavy/60`} />
             </TransactionField>
           ) : null}
-          <TransactionTextField value={values.status} isReadonly label="Status" error={errors.status} onValueChange={() => undefined} />
+          <TransactionTextField compact value={values.status} isReadonly label="Status" error={errors.status} onValueChange={() => undefined} />
         </div>
       </div>
     </div>

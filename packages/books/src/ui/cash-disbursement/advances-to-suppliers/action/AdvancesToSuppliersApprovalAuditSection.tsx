@@ -32,12 +32,12 @@ export function AdvancesToSuppliersApprovalAuditSection({ page }: { page: Advanc
     }
   }
   return (
-    <TransactionSection collapsible number={5} title="Attachments, Approval & Audit" flush>
+    <TransactionSection collapsible number={6} title="Attachments, Approval & Audit" flush>
       <ModuleApprovalAuditPanel
         compact
         layout="three-column"
         moduleName="Advances to Suppliers"
-        recordId={record?.id}
+        recordId={record?.id} isUnsaved={!record?.id}
         attachments={<AdvancesToSuppliersFileAttachmentFields page={page} />}
         approvalDetails={
           hasApprovalSetup && page.values.status === "For Approval" && transaction ? (

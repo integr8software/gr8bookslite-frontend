@@ -28,7 +28,7 @@ export const PettyCashReplenishmentColumnLabels = {
   transactionNo: "Replenishment No.",
   documentDate: "Document Date",
   partyCode: "Party Code",
-  partyName: "Party/Custodian Name",
+  partyName: "Custodian Name",
   accountCode: "Default Account Code",
   accountTitle: "Default Account Title",
   currency: "Currency",
@@ -282,6 +282,7 @@ export const PettyCashReplenishmentEntryColumnOrder: PettyCashReplenishmentEntry
   "employee",
   "particulars",
   "grossAmount",
+  "atcTreatment",
   "responsibilityCenter",
   "pettyCashDate",
 ];
@@ -291,10 +292,11 @@ export const PettyCashReplenishmentDefaultVisibleEntryColumnIds: PettyCashReplen
 export const PettyCashReplenishmentEntryColumnLabels: Record<PettyCashReplenishmentEntryColumnId, string> = {
   pettyCashNo: "PCV No.",
   pettyCashDate: "PCV Date",
-  employee: "Party/Requestor Name",
+  employee: "Requestor Name",
   particulars: "Particulars",
   grossAmount: "Amount",
-  responsibilityCenter: "Responsibility Name",
+  atcTreatment: "ATC Treatment",
+  responsibilityCenter: "Responsibility Center",
 };
 export const PettyCashReplenishmentEntryColumnWidths: Record<PettyCashReplenishmentEntryColumnId, number> = {
   pettyCashNo: 180,
@@ -302,6 +304,7 @@ export const PettyCashReplenishmentEntryColumnWidths: Record<PettyCashReplenishm
   employee: 240,
   particulars: 240,
   grossAmount: 160,
+  atcTreatment: 145,
   responsibilityCenter: 200,
 };
 export const PettyCashReplenishmentProtectedEntryColumnIds = new Set<PettyCashReplenishmentEntryColumnId>([
@@ -337,7 +340,7 @@ export const PettyCashReplenishmentAccountingColumnLabels: Record<PettyCashReple
   accountTitle: "Account Title",
   debit: "Debit",
   credit: "Credit",
-  responsibilityCenter: "Responsibility Center Name",
+  responsibilityCenter: "Responsibility Center",
 };
 export const PettyCashReplenishmentAccountingColumnWidths: Record<PettyCashReplenishmentAccountingColumnId, number> = {
   pettyCashNo: 130,

@@ -22,6 +22,9 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 
+/**
+ * @summary Ingest PayMongo webhook events
+ */
 export const paymongoWebhookControllerIngestWebhookV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -67,7 +70,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type PaymongoWebhookControllerIngestWebhookV1MutationError = unknown
 
-    export const usePaymongoWebhookControllerIngestWebhookV1 = <TError = unknown,
+    /**
+ * @summary Ingest PayMongo webhook events
+ */
+export const usePaymongoWebhookControllerIngestWebhookV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof paymongoWebhookControllerIngestWebhookV1>>, TError,void, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof paymongoWebhookControllerIngestWebhookV1>>,

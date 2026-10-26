@@ -16,7 +16,7 @@ import type { DisbursementType } from "@gr8books/books/types/financial-maintenan
 
 export type DisbursementEntryColumnId =
   | "accountCode"
-  | "ewtCode"
+  | "atcCode"
   | "accountName"
   | "checkDate"
   | "checkNo"
@@ -41,9 +41,10 @@ export type ExpenseEntryColumnId =
   | "vatCode"
   | "vatPercent"
   | "vatAmount"
-  | "ewtCode"
-  | "ewtPercent"
-  | "ewtAmount"
+  | "atcCode"
+  | "atcTreatment"
+  | "atcPercent"
+  | "atcAmount"
   | "disburseAmount"
   | "partyCode"
   | "partyName"
@@ -53,6 +54,7 @@ export type ExpenseEntryColumnId =
   | "refId";
 
 export type VoucherDataEntryProps = {
+  currency: string;
   bankAccount?: DisbursementVoucherBankAccount | null;
   canAddDisbursementType: boolean;
   canAddPartyName: boolean;

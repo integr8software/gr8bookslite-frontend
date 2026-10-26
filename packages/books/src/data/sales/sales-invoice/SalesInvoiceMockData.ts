@@ -9,7 +9,7 @@ export const MockSalesInvoices: SalesInvoiceRecord[] = [
     invoiceDate: "2026-07-03",
     invoiceNo: "SI-2026-0001",
     referenceNo: "SO-2026-0188",
-    status: "Approved",
+    status: "Posted",
   },
   {
     id: "si-002",

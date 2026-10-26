@@ -28,7 +28,6 @@ import type {
   AccountsPayableVoucherControllerFindAllV1Params,
   AccountsPayableVoucherControllerFindCopyFromCandidatesV1Params,
   AccountsPayableVoucherControllerFindOneV1Params,
-  AccountsPayableVoucherControllerSuggestTransactionNumberV1Params,
   AccountsPayableVoucherCopyFromCandidatesResponseDto,
   CreateAccountsPayableVoucherDto,
   UpdateAccountsPayableVoucherDto,
@@ -57,6 +56,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary List accounts payable vouchers
+ */
 export const accountsPayableVoucherControllerFindAllV1 = (
     params?: AccountsPayableVoucherControllerFindAllV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -126,6 +128,9 @@ export function useAccountsPayableVoucherControllerFindAllV1<TData = Awaited<Ret
  params?: AccountsPayableVoucherControllerFindAllV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List accounts payable vouchers
+ */
 
 export function useAccountsPayableVoucherControllerFindAllV1<TData = Awaited<ReturnType<typeof accountsPayableVoucherControllerFindAllV1>>, TError = unknown>(
  params?: AccountsPayableVoucherControllerFindAllV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -144,6 +149,9 @@ export function useAccountsPayableVoucherControllerFindAllV1<TData = Awaited<Ret
 
 
 
+/**
+ * @summary Create an accounts payable voucher
+ */
 export const accountsPayableVoucherControllerCreateV1 = (
     createAccountsPayableVoucherDto: CreateAccountsPayableVoucherDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -191,7 +199,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AccountsPayableVoucherControllerCreateV1MutationBody = CreateAccountsPayableVoucherDto
     export type AccountsPayableVoucherControllerCreateV1MutationError = unknown
 
-    export const useAccountsPayableVoucherControllerCreateV1 = <TError = unknown,
+    /**
+ * @summary Create an accounts payable voucher
+ */
+export const useAccountsPayableVoucherControllerCreateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerCreateV1>>, TError,{data: CreateAccountsPayableVoucherDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof accountsPayableVoucherControllerCreateV1>>,
@@ -201,93 +212,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAccountsPayableVoucherControllerCreateV1MutationOptions(options), queryClient);
     }
-    export const accountsPayableVoucherControllerSuggestTransactionNumberV1 = (
-    params?: AccountsPayableVoucherControllerSuggestTransactionNumberV1Params,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<void>(
-      {url: `/api/v1/accounts-payable/accounts-payable-voucher/transaction-number`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getAccountsPayableVoucherControllerSuggestTransactionNumberV1QueryKey = (params?: AccountsPayableVoucherControllerSuggestTransactionNumberV1Params,) => {
-    return [
-    `/api/v1/accounts-payable/accounts-payable-voucher/transaction-number`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getAccountsPayableVoucherControllerSuggestTransactionNumberV1QueryOptions = <TData = Awaited<ReturnType<typeof accountsPayableVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(params?: AccountsPayableVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getAccountsPayableVoucherControllerSuggestTransactionNumberV1QueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof accountsPayableVoucherControllerSuggestTransactionNumberV1>>> = ({ signal }) => accountsPayableVoucherControllerSuggestTransactionNumberV1(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerSuggestTransactionNumberV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type AccountsPayableVoucherControllerSuggestTransactionNumberV1QueryResult = NonNullable<Awaited<ReturnType<typeof accountsPayableVoucherControllerSuggestTransactionNumberV1>>>
-export type AccountsPayableVoucherControllerSuggestTransactionNumberV1QueryError = unknown
-
-
-export function useAccountsPayableVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof accountsPayableVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params: undefined |  AccountsPayableVoucherControllerSuggestTransactionNumberV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof accountsPayableVoucherControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof accountsPayableVoucherControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useAccountsPayableVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof accountsPayableVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: AccountsPayableVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof accountsPayableVoucherControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof accountsPayableVoucherControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useAccountsPayableVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof accountsPayableVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: AccountsPayableVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
-export function useAccountsPayableVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof accountsPayableVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: AccountsPayableVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getAccountsPayableVoucherControllerSuggestTransactionNumberV1QueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
+    /**
+ * @summary Get accounts payable voucher party options
+ */
 export const accountsPayableVoucherControllerFindPartyOptionsV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -356,6 +283,9 @@ export function useAccountsPayableVoucherControllerFindPartyOptionsV1<TData = Aw
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerFindPartyOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get accounts payable voucher party options
+ */
 
 export function useAccountsPayableVoucherControllerFindPartyOptionsV1<TData = Awaited<ReturnType<typeof accountsPayableVoucherControllerFindPartyOptionsV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerFindPartyOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -374,6 +304,9 @@ export function useAccountsPayableVoucherControllerFindPartyOptionsV1<TData = Aw
 
 
 
+/**
+ * @summary Get accounts payable voucher term options
+ */
 export const accountsPayableVoucherControllerFindTermOptionsV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -442,6 +375,9 @@ export function useAccountsPayableVoucherControllerFindTermOptionsV1<TData = Awa
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerFindTermOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get accounts payable voucher term options
+ */
 
 export function useAccountsPayableVoucherControllerFindTermOptionsV1<TData = Awaited<ReturnType<typeof accountsPayableVoucherControllerFindTermOptionsV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerFindTermOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -460,6 +396,9 @@ export function useAccountsPayableVoucherControllerFindTermOptionsV1<TData = Awa
 
 
 
+/**
+ * @summary Get accounts payable voucher responsibility center options
+ */
 export const accountsPayableVoucherControllerFindResponsibilityCenterOptionsV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -528,6 +467,9 @@ export function useAccountsPayableVoucherControllerFindResponsibilityCenterOptio
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerFindResponsibilityCenterOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get accounts payable voucher responsibility center options
+ */
 
 export function useAccountsPayableVoucherControllerFindResponsibilityCenterOptionsV1<TData = Awaited<ReturnType<typeof accountsPayableVoucherControllerFindResponsibilityCenterOptionsV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerFindResponsibilityCenterOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -546,6 +488,9 @@ export function useAccountsPayableVoucherControllerFindResponsibilityCenterOptio
 
 
 
+/**
+ * @summary Get accounts payable voucher expense type options
+ */
 export const accountsPayableVoucherControllerFindExpenseTypeOptionsV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -614,6 +559,9 @@ export function useAccountsPayableVoucherControllerFindExpenseTypeOptionsV1<TDat
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerFindExpenseTypeOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get accounts payable voucher expense type options
+ */
 
 export function useAccountsPayableVoucherControllerFindExpenseTypeOptionsV1<TData = Awaited<ReturnType<typeof accountsPayableVoucherControllerFindExpenseTypeOptionsV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerFindExpenseTypeOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -632,6 +580,9 @@ export function useAccountsPayableVoucherControllerFindExpenseTypeOptionsV1<TDat
 
 
 
+/**
+ * @summary Get accounts payable voucher posting account options
+ */
 export const accountsPayableVoucherControllerFindPostingAccountOptionsV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -700,6 +651,9 @@ export function useAccountsPayableVoucherControllerFindPostingAccountOptionsV1<T
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerFindPostingAccountOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get accounts payable voucher posting account options
+ */
 
 export function useAccountsPayableVoucherControllerFindPostingAccountOptionsV1<TData = Awaited<ReturnType<typeof accountsPayableVoucherControllerFindPostingAccountOptionsV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerFindPostingAccountOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -810,6 +764,9 @@ export function useAccountsPayableVoucherControllerFindPayableAccountOptionsV1<T
 
 
 
+/**
+ * @summary List available accounts payable vouchers for Copy From
+ */
 export const accountsPayableVoucherControllerFindCopyFromCandidatesV1 = (
     params: AccountsPayableVoucherControllerFindCopyFromCandidatesV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -879,6 +836,9 @@ export function useAccountsPayableVoucherControllerFindCopyFromCandidatesV1<TDat
  params: AccountsPayableVoucherControllerFindCopyFromCandidatesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerFindCopyFromCandidatesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List available accounts payable vouchers for Copy From
+ */
 
 export function useAccountsPayableVoucherControllerFindCopyFromCandidatesV1<TData = Awaited<ReturnType<typeof accountsPayableVoucherControllerFindCopyFromCandidatesV1>>, TError = unknown>(
  params: AccountsPayableVoucherControllerFindCopyFromCandidatesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerFindCopyFromCandidatesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -897,6 +857,9 @@ export function useAccountsPayableVoucherControllerFindCopyFromCandidatesV1<TDat
 
 
 
+/**
+ * @summary Get an accounts payable voucher by ID
+ */
 export const accountsPayableVoucherControllerFindOneV1 = (
     id: string,
     params?: AccountsPayableVoucherControllerFindOneV1Params,
@@ -972,6 +935,9 @@ export function useAccountsPayableVoucherControllerFindOneV1<TData = Awaited<Ret
     params?: AccountsPayableVoucherControllerFindOneV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerFindOneV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get an accounts payable voucher by ID
+ */
 
 export function useAccountsPayableVoucherControllerFindOneV1<TData = Awaited<ReturnType<typeof accountsPayableVoucherControllerFindOneV1>>, TError = unknown>(
  id: string,
@@ -991,6 +957,9 @@ export function useAccountsPayableVoucherControllerFindOneV1<TData = Awaited<Ret
 
 
 
+/**
+ * @summary Update an accounts payable voucher
+ */
 export const accountsPayableVoucherControllerUpdateV1 = (
     id: string,
     updateAccountsPayableVoucherDto: UpdateAccountsPayableVoucherDto,
@@ -1039,7 +1008,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AccountsPayableVoucherControllerUpdateV1MutationBody = UpdateAccountsPayableVoucherDto
     export type AccountsPayableVoucherControllerUpdateV1MutationError = unknown
 
-    export const useAccountsPayableVoucherControllerUpdateV1 = <TError = unknown,
+    /**
+ * @summary Update an accounts payable voucher
+ */
+export const useAccountsPayableVoucherControllerUpdateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerUpdateV1>>, TError,{id: string;data: UpdateAccountsPayableVoucherDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof accountsPayableVoucherControllerUpdateV1>>,
@@ -1049,7 +1021,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAccountsPayableVoucherControllerUpdateV1MutationOptions(options), queryClient);
     }
-    export const accountsPayableVoucherControllerUpdateStatusV1 = (
+    /**
+ * @summary Update an accounts payable voucher status
+ */
+export const accountsPayableVoucherControllerUpdateStatusV1 = (
     id: string,
     updateAccountsPayableVoucherStatusDto: UpdateAccountsPayableVoucherStatusDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -1097,7 +1072,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AccountsPayableVoucherControllerUpdateStatusV1MutationBody = UpdateAccountsPayableVoucherStatusDto
     export type AccountsPayableVoucherControllerUpdateStatusV1MutationError = unknown
 
-    export const useAccountsPayableVoucherControllerUpdateStatusV1 = <TError = unknown,
+    /**
+ * @summary Update an accounts payable voucher status
+ */
+export const useAccountsPayableVoucherControllerUpdateStatusV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountsPayableVoucherControllerUpdateStatusV1>>, TError,{id: string;data: UpdateAccountsPayableVoucherStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof accountsPayableVoucherControllerUpdateStatusV1>>,

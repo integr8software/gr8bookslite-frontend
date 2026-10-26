@@ -1,3 +1,4 @@
+import { isPettyCashReplenishmentCopiedEntry } from "@gr8books/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
 import { useMemo } from "react";
 import {
   CashVoucherDetailTablePreferencesStorageKey,
@@ -179,7 +180,8 @@ export function CashVoucherDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry
+    <ModuleDataEntry rowNumberColumnWidth={48} bordered
+      isRowReadonly={isPettyCashReplenishmentCopiedEntry}
       sectionNumber={4}
       integratedHeader
       collapsible
@@ -212,7 +214,7 @@ export function CashVoucherDetailEntryTable({
       summaryRowHeader="Totals"
       summaryCells={{
         amount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "amount")),
-        ewtAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "ewtAmount")),
+        atcAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "atcAmount")),
         netAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "netAmount")),
         disburseAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "disburseAmount")),
         vatAmount: formatAmount(getExpenseEntryColumnTotal(expenseRows, "vatAmount")),

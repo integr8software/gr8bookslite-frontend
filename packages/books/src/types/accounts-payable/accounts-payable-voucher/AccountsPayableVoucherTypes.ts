@@ -1,4 +1,5 @@
 import type { TransactionAttachment } from "@gr8books/books/types/transaction-setup/TransactionAttachmentTypes";
+import type { AtcTreatment } from "@gr8books/shared/types/tax/TaxTypes";
 import type { TermsMaintenanceType } from "@gr8books/books/types/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
 import type { PaymentScheduleItem } from "@gr8books/books/types/purchasing/purchase-order/PurchaseOrderTypes";
 
@@ -107,13 +108,15 @@ export type AccountsPayableVoucherExpenseLine = {
   currencyCode?: string;
   exchangeRate?: number;
   amount: number;
+  enteredAmount?: number;
   netAmount: number;
   vat: string;
   vatPercent: number;
   vatAmount: number;
-  ewt: string;
-  ewtPercent: number;
-  ewtAmount: number;
+  atc: string;
+  atcTreatment?: AtcTreatment;
+  atcPercent: number;
+  atcAmount: number;
   totalAmountDue: number;
   partyCode: string;
   partyName: string;
@@ -237,9 +240,10 @@ export type AccountsPayableVoucherExpenseColumnId =
   | "vat"
   | "vatPercent"
   | "vatAmount"
-  | "ewt"
-  | "ewtPercent"
-  | "ewtAmount"
+  | "atc"
+  | "atcTreatment"
+  | "atcPercent"
+  | "atcAmount"
   | "totalAmountDue"
   | "partyCode"
   | "partyName"
@@ -259,9 +263,3 @@ export type AccountsPayableVoucherAccountingColumnId =
   | "atcCode"
   | "responsibilityCenter"
   | "refNo";
-
-export type AccountsPayableVoucherNumberSuggestion = {
-  branchUnitId: number;
-  inputMode: "AUTO" | "MANUAL" | string;
-  transactionNo: string;
-};

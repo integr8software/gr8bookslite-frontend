@@ -97,10 +97,10 @@ export function RequestForPaymentActionHeader({ onPreview, page }: { onPreview: 
                   }
                 }}
                 menuItems={
-                  page.mode === "add"
+                  page.mode === "add" || (page.mode === "edit" && page.values.status === RequestForPaymentStatuses.draft)
                     ? [
                         {
-                          label: "Save As Draft",
+                          label: page.mode === "edit" ? "Update As Draft" : "Save As Draft",
                           onSelect: () => {
                             if (page.validate(RequestForPaymentStatuses.draft)) {
                               setConfirmation("draft");

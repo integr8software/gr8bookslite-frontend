@@ -1,7 +1,7 @@
 import { flexRender, type Row } from "@tanstack/react-table";
 import type { CountSheetRecord } from "@gr8books/books/types/cash-disbursement/count-sheet/CountSheetTypes";
 import { getColumnMetaClassName, joinClasses } from "@gr8books/shared/ui/modules/record-list-tables/utils";
-import { formatDate } from "@gr8books/shared/utils/date.util";
+import { formatTransactionDisplayDate } from "@gr8books/shared/utils/date.util";
 import { CountSheetRecordActions } from "./CountSheetRecordActions";
 
 const money = (value: number) => `₱${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -26,7 +26,7 @@ export function CountSheetReportRow({ row, onPreview, onDeleted }: {
             ) : id === "createdBy" || id === "updatedBy" ? (
               <span>{String(value || "—")}</span>
             ) : id === "countDate" || id === "createdAt" || id === "updatedAt" ? (
-              <span>{value ? formatDate(String(value)) : "—"}</span>
+              <span>{value ? formatTransactionDisplayDate(String(value)) : "—"}</span>
             ) : id === "fundType" ? (
               <span>{value === "REVOLVING_FUND" ? "Revolving Fund" : "Petty Cash"}</span>
             ) : id === "status" ? (

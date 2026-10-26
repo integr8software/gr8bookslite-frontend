@@ -1,5 +1,11 @@
+import { SalesInvoiceStatusValues } from "@gr8books/books/constants/sales/sales-invoice/SalesInvoiceConstants";
 import { OrvalApiClient } from "@gr8books/shared/services/api/OrvalApiClient";
-import type { SalesInvoiceFormValues, SalesInvoiceRecord, SalesInvoiceStatus } from "@gr8books/books/types/sales/sales-invoice/SalesInvoiceTypes";
+import type {
+  ApiSalesInvoiceStatus,
+  SalesInvoiceFormValues,
+  SalesInvoiceRecord,
+  SalesInvoiceStatus,
+} from "@gr8books/books/types/sales/sales-invoice/SalesInvoiceTypes";
 
 type ApiSalesInvoice = {
   id: string;
@@ -8,7 +14,7 @@ type ApiSalesInvoice = {
   invoiceDate: string;
   dueDate: string;
   grossAmount: number;
-  status: SalesInvoiceStatus;
+  status: ApiSalesInvoiceStatus;
   formValues: SalesInvoiceFormValues;
   attachments: SalesInvoiceFormValues["attachments"];
 };
@@ -52,17 +58,24 @@ export async function updateSalesInvoiceStatus(id: string, status: SalesInvoiceS
   return mapSalesInvoice(response.invoice);
 }
 
+function normalizeSalesInvoiceStatus(status: string): SalesInvoiceStatus {
+  return status === SalesInvoiceStatusValues.Approved
+    ? SalesInvoiceStatusValues.Posted
+    : (status as SalesInvoiceStatus);
+}
+
 function mapSalesInvoice(invoice: ApiSalesInvoice): SalesInvoiceRecord {
   const values = invoice.formValues;
+  const status = normalizeSalesInvoiceStatus(invoice.status);
   return {
     id: invoice.id,
     amount: invoice.grossAmount,
     customerName: invoice.customerName,
     dueDate: invoice.dueDate,
-    formValues: { ...values, attachments: invoice.attachments ?? [] },
+    formValues: { ...values, attachments: invoice.attachments ?? [], status: normalizeSalesInvoiceStatus(values.status) },
     invoiceDate: invoice.invoiceDate,
     invoiceNo: values.invoiceNo ?? invoice.transactionNo,
     referenceNo: values.referenceNo ?? "",
-    status: invoice.status,
+    status,
   };
 }

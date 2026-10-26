@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { getCashVoucherViewLink } from "@gr8books/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { CashVoucherAddLink, getCashVoucherViewLink } from "@gr8books/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { DisbursementVoucherAddLink, getDisbursementVoucherViewLink } from "@gr8books/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { getCashAdvanceViewLink } from "@gr8books/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 import { JournalVoucherHref } from "@gr8books/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
@@ -21,7 +20,6 @@ export function CashAdvanceWorkflowTracker({
   canCreateJournal?: boolean;
   onCreatePayment?: (kind: "CV" | "DV") => void;
 }) {
-  const [showPaymentChoices, setShowPaymentChoices] = useState(false);
   const router = useRouter();
   const paymentKind = currentStep === "CV" || currentStep === "DV" ? currentStep : payment?.kind ?? "DV/CV";
   const sourceCaQuery = cashAdvance?.no ? new URLSearchParams({ sourceCaNo: cashAdvance.no }) : null;
@@ -33,26 +31,23 @@ export function CashAdvanceWorkflowTracker({
     : null;
 
   return (
-    <div className="grid gap-2">
       <ModuleTransactionTracker
         label="Cash advance workflow"
         currentStep={currentStep}
         onStepClick={canCreatePayment && onCreatePayment ? (step) => {
-          if (step.code === "DV/CV") setShowPaymentChoices(true);
+          if ((step.code === "DV" || step.code === "CV") && !payment?.id) onCreatePayment(step.code);
           else if (step.href) router.push(step.href);
         } : undefined}
         steps={[
           { code: "CA", label: "Cash Advance", documentNo: cashAdvance?.no, href: currentStep !== "CA" && cashAdvance?.id ? getCashAdvanceViewLink(cashAdvance.id) : undefined },
-          { code: paymentKind, label: paymentKind === "CV" ? "Cash Voucher" : paymentKind === "DV" ? "Disbursement Voucher" : "Disbursement / Cash Voucher", documentNo: payment?.no, href: currentStep === "CA" && canCreatePayment ? `${DisbursementVoucherAddLink}${sourceCaQuery ? `?${sourceCaQuery}` : ""}` : currentStep !== paymentKind ? paymentHref : undefined },
+          ...(paymentKind === "DV/CV" ? [
+            { code: "DV", label: "Disbursement Voucher", href: currentStep === "CA" && canCreatePayment ? `${DisbursementVoucherAddLink}${sourceCaQuery ? `?${sourceCaQuery}` : ""}` : undefined },
+            { code: "CV", label: "Cash Voucher", href: currentStep === "CA" && canCreatePayment ? `${CashVoucherAddLink}${sourceCaQuery ? `?${sourceCaQuery}` : ""}` : undefined, alternativeToPrevious: true },
+          ] : [
+            { code: paymentKind, label: paymentKind === "DV" ? "Disbursement Voucher" : "Cash Voucher", documentNo: payment?.no, href: currentStep !== paymentKind ? paymentHref : undefined },
+          ]),
           { code: "JV", label: "Journal Voucher", documentNo: journalVoucher?.no, href: currentStep !== "JV" && journalVoucher?.id ? `${JournalVoucherHref}/view/${journalVoucher.id}` : canCreateJournal && sourceVoucherQuery ? `${JournalVoucherHref}/add?${sourceVoucherQuery}` : undefined },
         ]}
       />
-      {canCreatePayment && onCreatePayment && showPaymentChoices ? (
-        <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={() => onCreatePayment("DV")} className="rounded-md border border-skyblue px-3 py-1.5 text-sm font-semibold text-darknavy hover:bg-skyblue/10">Continue to Disbursement Voucher</button>
-          <button type="button" onClick={() => onCreatePayment("CV")} className="rounded-md border border-skyblue px-3 py-1.5 text-sm font-semibold text-darknavy hover:bg-skyblue/10">Continue to Cash Voucher</button>
-        </div>
-      ) : null}
-    </div>
   );
 }

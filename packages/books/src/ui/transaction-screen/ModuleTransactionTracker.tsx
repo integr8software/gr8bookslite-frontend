@@ -1,17 +1,19 @@
 import Link from "next/link";
-import { ClipboardList, FileText, ReceiptText, ShoppingCart, WalletCards, ChevronRight, PackageCheck, FileCheck2, type LucideIcon } from "lucide-react";
+import { Banknote, ClipboardList, FileText, ReceiptText, ShoppingCart, Wallet, WalletCards, ChevronRight, PackageCheck, FileCheck2, type LucideIcon } from "lucide-react";
 
 export type ModuleTransactionTrackerStep = {
   code: string;
   label: string;
   documentNo?: string | null;
   href?: string;
+  alternativeToPrevious?: boolean;
 };
 
 type ModuleTransactionTrackerProps = {
   steps: ModuleTransactionTrackerStep[];
   currentStep: string;
   label?: string;
+  variant?: "default" | "fund";
   onStepClick?: (step: ModuleTransactionTrackerStep) => void;
 };
 
@@ -38,8 +40,10 @@ export function ModuleTransactionTracker({
   steps,
   currentStep,
   label = "Transaction workflow",
+  variant = "default",
   onStepClick,
 }: ModuleTransactionTrackerProps) {
+  const isFund = variant === "fund";
   const viewOnlySteps = steps.map((step) => ({
     ...step,
     href: getViewOnlyHref(step.href),
@@ -48,22 +52,27 @@ export function ModuleTransactionTracker({
   return (
     <nav
       aria-label={label}
-      className="overflow-x-auto rounded-lg border border-slate-200/90 bg-white p-2 shadow-[0_2px_8px_rgba(33,39,56,0.04)]"
+      className={`overflow-x-auto rounded-lg border border-slate-200/90 bg-white shadow-[0_2px_8px_rgba(33,39,56,0.04)] ${isFund ? "p-3" : "p-2"}`}
     >
-      <ol className={`flex items-center gap-1 ${viewOnlySteps.length >= 5 ? "min-w-[72rem]" : "min-w-[44rem]"}`}>
+      <ol className={`flex items-center gap-1 ${isFund ? "min-w-[60rem]" : viewOnlySteps.length >= 5 ? "min-w-[72rem]" : "min-w-[44rem]"}`}>
         {viewOnlySteps.map((step, index) => {
           const isCurrent = step.code === currentStep;
-          const Icon = stepIcons[step.code] ?? FileText;
-          const content = (
+          const Icon = isFund && step.code === "DV" ? Wallet : isFund && step.code === "CV" ? Banknote : stepIcons[step.code] ?? FileText;
+          const iconColors = isCurrent ? "bg-skyblue text-white" : "border border-slate-200 bg-white text-darknavy/70";
+          const content = isFund && step.code === "DV/CV" ? (
+            <>
+              <FundPaymentOption code="DV" />
+              <span className="relative z-10 shrink-0 border-x border-slate-200 px-3 text-xs text-darknavy/55">or</span>
+              <FundPaymentOption code="CV" />
+            </>
+          ) : (
             <>
               <span
-                className={`grid h-9 w-9 shrink-0 place-items-center rounded-md ${
-                  isCurrent ? "bg-skyblue text-white" : "border border-slate-200 bg-white text-darknavy/70"
-                }`}
+                className={`relative z-10 grid shrink-0 place-items-center ${isFund ? "h-11 w-11 rounded-full" : "h-9 w-9 rounded-md"} ${iconColors}`}
               >
                 <Icon className="h-[1.125rem] w-[1.125rem]" aria-hidden="true" />
               </span>
-              <span className="flex min-w-0 flex-col">
+              <span className={`relative z-10 flex min-w-0 flex-col ${isFund ? "gap-1" : ""}`}>
                 <span className="truncate text-sm font-bold leading-tight text-darknavy">{step.documentNo || step.code}</span>
                 <span className="truncate text-xs leading-tight text-darknavy/65">{step.label}</span>
               </span>
@@ -74,12 +83,12 @@ export function ModuleTransactionTracker({
               ? "polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%)"
               : "polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%)"
             : undefined;
-          const stepClasses = `relative flex min-w-0 flex-1 items-center gap-3 px-5 py-2 ${
-            isCurrent ? "bg-skyblue/12" : "rounded-md"
+          const stepClasses = `relative flex min-w-0 flex-1 items-center gap-3 px-5 ${isFund ? "min-h-16 py-2.5" : "py-2"} ${
+            isCurrent ? "bg-skyblue/12" : isFund ? "rounded-lg border border-slate-200 bg-white" : "rounded-md"
           } ${step.href ? "cursor-pointer transition hover:bg-skyblue/8" : ""}`;
 
           return (
-            <li key={step.code} className="flex min-w-0 flex-1 items-center gap-1">
+            <li key={step.code} className={`flex min-w-0 items-center gap-1 ${isFund && step.code === "DV/CV" ? "flex-[1.4]" : "flex-1"}`}>
               {onStepClick ? (
                 <button
                   type="button"
@@ -124,6 +133,21 @@ export function ModuleTransactionTracker({
   );
 }
 
+function FundPaymentOption({ code }: { code: "DV" | "CV" }) {
+  const Icon = code === "DV" ? Wallet : Banknote;
+  return (
+    <span className="relative z-10 flex min-w-0 flex-1 items-center gap-3">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-darknavy/70">
+        <Icon className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="text-sm font-bold leading-tight text-darknavy">{code}</span>
+        <span className="truncate text-xs leading-tight text-darknavy/65">{code === "DV" ? "Disbursement Voucher" : "Cash Voucher"}</span>
+      </span>
+    </span>
+  );
+}
+
 function getViewOnlyHref(href?: string) {
   return href?.replace(/\/edit(?=\/|[?#]|$)/, "/view");
 }
@@ -143,6 +167,10 @@ function TransactionTrackerSeparator({
   const icon = <ChevronRight className="h-5 w-5 shrink-0 text-darknavy/55" aria-hidden="true" />;
 
   if (!targetStep) return icon;
+
+  if (nextStep.alternativeToPrevious) {
+    return <span className="shrink-0 px-2 text-xs text-darknavy/55">or</span>;
+  }
 
   if (onStepClick) {
     return (

@@ -2,9 +2,7 @@ import { type ReactNode } from "react";
 import Link from "next/link";
 import {
   SalesInvoiceCurrencyOptions,
-  SalesInvoiceResCenterOptions,
   SalesInvoiceStatusOptions,
-  SalesInvoiceTermOptions,
 } from "@gr8books/books/data/sales/sales-invoice/SalesInvoiceOptions";
 import type { SalesInvoiceFormValues } from "@gr8books/books/types/sales/sales-invoice/SalesInvoiceTypes";
 import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
@@ -20,6 +18,10 @@ type SalesInvoiceDetailsFormProps = {
   isTransactionNumberReadonly?: boolean;
   partyOptions: AppAdvancedDropdownOption[];
   projectOptions: AppAdvancedDropdownOption[];
+  responsibilityCenterOptions: AppAdvancedDropdownOption[];
+  termOptions: AppAdvancedDropdownOption[];
+  canAddParty: boolean;
+  onOpenPartyDrawer: () => void;
   values: SalesInvoiceFormValues;
   deliveryReceiptHref?: string;
   onUpdateField: <Key extends keyof SalesInvoiceFormValues>(key: Key, value: SalesInvoiceFormValues[Key]) => void;
@@ -32,6 +34,10 @@ export function SalesInvoiceDetailsForm({
   onUpdateField,
   partyOptions,
   projectOptions,
+  responsibilityCenterOptions,
+  termOptions,
+  canAddParty,
+  onOpenPartyDrawer,
   values,
   deliveryReceiptHref,
 }: SalesInvoiceDetailsFormProps) {
@@ -49,6 +55,7 @@ export function SalesInvoiceDetailsForm({
               readOnly={isReadonly}
               value={values.vceCode}
               options={partyOptions}
+              onAdd={canAddParty && !isReadonly ? onOpenPartyDrawer : undefined}
               onChange={(code, name) => {
                 onUpdateField("vceCode", code);
                 onUpdateField("vceName", name);
@@ -82,14 +89,6 @@ export function SalesInvoiceDetailsForm({
 
           <div className="grid min-w-0 content-start gap-2">
             <TextField
-              id="sales-invoice-bill-to-code"
-              isRequired={isFieldRequired("Bill to Code")}
-              label="Bill to Code"
-              readOnly={isReadonly}
-              value={values.billToCode}
-              onChange={(value) => onUpdateField("billToCode", value)}
-            />
-            <TextField
               id="sales-invoice-contact-no"
               isRequired={isFieldRequired("Contact No")}
               label="Contact No"
@@ -113,8 +112,8 @@ export function SalesInvoiceDetailsForm({
               id="sales-invoice-res-center"
               isRequired={isFieldRequired("Res Center")}
               label="Res Center"
-              options={SalesInvoiceResCenterOptions}
-              placeholder="--Select Res. Center--"
+              options={responsibilityCenterOptions}
+              placeholder="Select Responsibility Center"
               readOnly={isReadonly}
               value={values.resCenter}
               onChange={(value) => onUpdateField("resCenter", value)}
@@ -158,8 +157,8 @@ export function SalesInvoiceDetailsForm({
               id="sales-invoice-terms"
               isRequired={isFieldRequired("Terms of Payment")}
               label="Terms of Payment"
-              options={SalesInvoiceTermOptions}
-              placeholder="--Select Terms--"
+              options={termOptions}
+              placeholder="Select Terms of Payment"
               readOnly={isReadonly}
               value={values.terms}
               onChange={(value) => onUpdateField("terms", value)}
@@ -192,17 +191,6 @@ export function SalesInvoiceDetailsForm({
               value={values.salesPersonnel}
               onChange={(value) => onUpdateField("salesPersonnel", value)}
             />
-            <FieldShell controlId="sales-invoice-currency" isRequired={isFieldRequired("Currency")} label="Currency">
-              <AppAdvancedDropdown
-                id="sales-invoice-currency"
-                className="w-full min-w-0"
-                options={SalesInvoiceCurrencyOptions}
-                placeholder="Currency"
-                readOnly={isReadonly}
-                value={values.currency}
-                onChange={(value) => onUpdateField("currency", String(value))}
-              />
-            </FieldShell>
             <SelectField
               id="sales-invoice-status"
               isRequired={isFieldRequired("Status")}
@@ -214,7 +202,18 @@ export function SalesInvoiceDetailsForm({
               onChange={(value) => onUpdateField("status", value)}
             />
           </div>
-          <div className="lg:col-span-2">
+          <div className="grid min-w-0 gap-2 sm:grid-cols-2 lg:col-span-2">
+            <FieldShell controlId="sales-invoice-currency" isRequired={isFieldRequired("Currency")} label="Currency">
+              <AppAdvancedDropdown
+                id="sales-invoice-currency"
+                className="w-full min-w-0"
+                options={SalesInvoiceCurrencyOptions}
+                placeholder="Select Currency"
+                readOnly={isReadonly}
+                value={values.currency}
+                onChange={(value) => onUpdateField("currency", String(value))}
+              />
+            </FieldShell>
             <FieldShell controlId="sales-invoice-exchange-rate" label="Exchange Rate">
               <MoneyNumberField
                 id="sales-invoice-exchange-rate"
@@ -280,6 +279,7 @@ function LookupField({
   label,
   onChange,
   options,
+  onAdd,
   readOnly,
   value,
 }: {
@@ -288,6 +288,7 @@ function LookupField({
   label: string;
   onChange: (code: string, name: string) => void;
   options: AppAdvancedDropdownOption[];
+  onAdd?: () => void;
   readOnly: boolean;
   value: string;
 }) {
@@ -301,6 +302,7 @@ function LookupField({
         placeholder={`Select ${label}`}
         searchPlaceholder={`Search ${label}`}
         showSelectedDetails
+        addAction={onAdd ? { label: `Add ${label}`, onClick: onAdd } : undefined}
         onChange={onChange}
       />
     </FieldShell>

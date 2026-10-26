@@ -53,7 +53,7 @@ export const BillingInvoiceStatusOptions = [
   { name: "Draft", value: "Draft" },
   { name: "Active", value: "Active" },
   { name: "Pending", value: "Pending" },
-  { name: "Approved", value: "Approved" },
+  { name: "Posted", value: "Posted" },
   { name: "Disapproved", value: "Disapproved" },
   { name: "Closed", value: "Closed" },
   { name: "Cancelled", value: "Cancelled" },
@@ -423,7 +423,7 @@ export function countBillingInvoicesByStatus(records: BillingInvoiceRecord[], st
 }
 
 export function isBillingInvoiceActiveStatus(status: BillingInvoiceStatus) {
-  return status === "Active" || status === "Approved";
+  return status === "Active" || status === "Posted";
 }
 
 export function formatBillingInvoicePercentage(value: number, total: number) {
@@ -450,7 +450,7 @@ export function billingInvoiceEntryIsComplete(entry: BillingInvoiceLineEntry) {
 }
 
 function normalizeBillingInvoiceStatus(value: string): BillingInvoiceStatus {
-  const statuses: BillingInvoiceStatus[] = ["Active", "Approved", "Cancelled", "Closed", "Disapproved", "Draft", "Pending"];
+  const statuses: BillingInvoiceStatus[] = ["Active", "Posted", "Cancelled", "Closed", "Disapproved", "Draft", "Pending"];
 
   return statuses.includes(value as BillingInvoiceStatus) ? (value as BillingInvoiceStatus) : "Draft";
 }

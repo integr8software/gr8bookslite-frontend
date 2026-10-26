@@ -7,11 +7,10 @@ import {
   revolvingFundControllerFindAllV1,
   revolvingFundControllerFindOneV1,
   revolvingFundControllerRemoveV1,
-  revolvingFundControllerSuggestTransactionNumberV1,
   revolvingFundControllerUpdateStatusV1,
   revolvingFundControllerUpdatePutV1,
 } from "@gr8books/shared/generated/api/revolving-fund/revolving-fund";
-import { fetchTransactionNumber } from "@gr8books/shared/services/transaction-number/TransactionNumberApi";
+import { fetchTransactionNumberPreview } from "@gr8books/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import { RevolvingFundStatuses } from "@gr8books/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
 import type {
   CreateRevolvingFundDto,
@@ -310,7 +309,7 @@ function findUniqueRevolvingFundAtcTaxId(taxCodes: AlphanumericTaxCode[], code: 
   const normalizedCode = code.trim().toUpperCase();
   if (!normalizedCode) return undefined;
   const matches = taxCodes.filter((tax) =>
-    ["EWT", "CWT"].includes(tax.taxType.toUpperCase()) &&
+    ["EWT", "CWT", "FWT", "WVAT"].includes(tax.taxType.toUpperCase()) &&
     [tax.taxCode, tax.officialAtcCode, tax.atc].some((value) => value?.trim().toUpperCase() === normalizedCode),
   );
   return matches.length === 1 ? Number(matches[0].id) : undefined;
@@ -384,7 +383,7 @@ export async function fetchRevolvingFundAuditTrail(id: string): Promise<Revolvin
 }
 
 export async function fetchNextRevolvingFundNo(branchUnitId?: number): Promise<string> {
-  return fetchTransactionNumber(revolvingFundControllerSuggestTransactionNumberV1, { branchUnitId });
+  return fetchTransactionNumberPreview("RF", branchUnitId);
 }
 
 export async function createRevolvingFundApi(values: RevolvingFundFormValues, taxCodes: AlphanumericTaxCode[] = []): Promise<RevolvingFundRecord> {

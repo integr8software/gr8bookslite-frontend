@@ -8,6 +8,7 @@ import { useAppStore } from "@gr8books/platform/hooks/app-shell/app/useAppStore"
 
 import { useCashAdvanceWorkflowSource } from "@gr8books/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowSource";
 import { CashAdvanceWorkflowTracker } from "@gr8books/books/ui/cash-disbursement/shared/CashAdvanceWorkflowTracker";
+import { CashDisbursementTotalsSection } from "@gr8books/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
 import { MultiCurrencyCatalog } from "@gr8books/books/data/system-administration/multi-currency-setup/MultiCurrencySetupData";
 import { WorkspaceAuditLogsHref } from "@gr8books/platform/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { useJournalVoucherLookups } from "@gr8books/books/hooks/general-journal/journal-voucher/useJournalVoucher";
@@ -19,6 +20,7 @@ import {
   applyJournalVoucherLinePartyTaxDefaults,
   JournalVoucherAccountingEntryTable,
 } from "@gr8books/books/ui/general-journal/journal-voucher/entries/JournalVoucherAccountingEntryTable";
+import { JournalVoucherDetailEntryTable } from "@gr8books/books/ui/general-journal/journal-voucher/entries/JournalVoucherDetailEntryTable";
 import { JournalVoucherActionHeader } from "@gr8books/books/ui/general-journal/journal-voucher/action/JournalVoucherActionHeader";
 import { JournalVoucherNotFound } from "@gr8books/books/ui/general-journal/journal-voucher/action/JournalVoucherNotFound";
 import { openJournalVoucherPdf } from "@gr8books/books/ui/general-journal/journal-voucher/reports/JournalVoucherPdf";
@@ -29,10 +31,12 @@ import { AppDialog } from "@gr8books/shared/ui/dialogs/AppDialog";
 import { AppLimitedTextarea } from "@gr8books/shared/ui/form-controls/AppLimitedTextarea";
 import { PartyManagementDrawer } from "@gr8books/books/ui/party-management/dialogs/PartyManagementDrawer";
 import { ModuleApprovalAuditPanel } from "@gr8books/books/ui/transaction-screen/ModuleApprovalAuditPanel";
+import { ModuleReferenceTable } from "@gr8books/books/ui/transaction-screen/ModuleReferenceTable";
 import { TransactionSection } from "@gr8books/books/ui/transaction-screen/TransactionSection";
 import {
   TransactionField,
   TransactionFieldClassName,
+  TransactionDateField,
   TransactionTextField,
 } from "@gr8books/books/ui/transactions/forms/TransactionFormFields";
 import { formatExchangeRateDisplay, formatExchangeRateInput } from "@gr8books/shared/utils/number.util";
@@ -84,6 +88,21 @@ function JournalVoucherActionInner() {
       active: status === "For Approval",
     },
   ];
+  const referenceRows = Array.from(
+    new Map(
+      page.values.sourceDetails.filter((detail) => detail.source === "CV" || detail.source === "DV").map((detail) => [
+        `${detail.source}:${detail.voucherNo}`,
+        { moduleRefNo: detail.voucherNo, sourceModule: detail.source === "CV" ? "Cash Voucher" : "Disbursement Voucher" },
+      ]),
+    ).values(),
+  );
+  const detailTotals = page.values.sourceDetails.reduce((total, detail) => ({
+    gross: total.gross + Number(detail.grossAmount ?? 0),
+    netOfVat: total.netOfVat + Number(detail.netOfVat ?? 0),
+    vat: total.vat + Number(detail.vatAmount ?? 0),
+    atc: total.atc + Number(detail.atcAmount ?? 0),
+    netDisbursement: total.netDisbursement + Number(detail.netPayableAmount ?? 0),
+  }), { gross: 0, netOfVat: 0, vat: 0, atc: 0, netDisbursement: 0 });
 
   useEffect(() => {
     if (!isCurrencyRateFocusedRef.current) {
@@ -127,10 +146,10 @@ function JournalVoucherActionInner() {
           />
         ) : null}
 
-        <div className="grid min-w-0 gap-5 xl:grid-cols-2">
-          <TransactionSection number={1} title="General Information" flush collapsible>
-            <div className="transaction-compact-fields grid min-w-0 gap-2.5 p-4 sm:grid-cols-2 sm:p-5">
-              <TransactionField controlId="journal-voucher-currencyType" label="Currency" error={page.errors.currencyType}>
+        <div className="grid min-w-0 gap-3 xl:grid-cols-2">
+          <TransactionSection number={1} title="General Information" className="transaction-compact-fields @container min-w-0" collapsible>
+            <div className="grid min-w-0 content-start gap-2.5 [&>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div]:grid-cols-[7.5rem_minmax(0,1fr)]">
+              <TransactionField compact controlId="journal-voucher-currencyType" label="Currency" error={page.errors.currencyType} isRequired>
                 <AppAdvancedDropdown
                   id="journal-voucher-currencyType"
                   className="w-full min-w-0"
@@ -144,11 +163,11 @@ function JournalVoucherActionInner() {
                   onChange={(value) => page.updateCurrencyType(String(value))}
                 />
               </TransactionField>
-              <TransactionField controlId="journal-voucher-currencyRate" label="Exchange Rate" error={page.errors.currencyRate}>
+              <TransactionField compact controlId="journal-voucher-currencyRate" label="Exchange Rate" error={page.errors.currencyRate}>
                 <input
                   id="journal-voucher-currencyRate"
-                  className={`${TransactionFieldClassName} text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
-                  disabled={page.isReadonly || page.isExchangeRateLoading}
+                  className={`${TransactionFieldClassName} transaction-exchange-rate text-right tabular-nums${page.isReadonly || page.isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
+                  disabled={page.isExchangeRateLoading && !page.isReadonly}
                   inputMode="decimal"
                   onBlur={() => {
                     isCurrencyRateFocusedRef.current = false;
@@ -167,25 +186,24 @@ function JournalVoucherActionInner() {
                   value={currencyRateInput}
                 />
               </TransactionField>
-              <div className="sm:col-span-2">
-                <TransactionField label="Remarks" error={page.errors.remarks}>
-                  <AppLimitedTextarea
-                    className={`${TransactionFieldClassName} min-h-24 max-w-full resize py-3`}
-                    disabled={page.isReadonly}
-                    name="remarks"
-                    value={page.values.remarks}
-                    onChange={page.handleInputChange}
-                    placeholder="Optional Remarks"
-                  />
-                </TransactionField>
-              </div>
+              <TransactionField compact controlId="journal-voucher-remarks" label="Remarks" error={page.errors.remarks} className="@min-[700px]:col-span-2">
+                <AppLimitedTextarea
+                  id="journal-voucher-remarks"
+                  className="min-h-20 w-full resize-y"
+                  readOnly={page.isReadonly}
+                  name="remarks"
+                  value={page.values.remarks}
+                  onChange={page.handleInputChange}
+                  placeholder="Optional Remarks"
+                />
+              </TransactionField>
             </div>
           </TransactionSection>
 
-          <TransactionSection number={2} title="Voucher Information" flush collapsible>
-            <div className="transaction-compact-fields grid min-w-0 gap-2.5 p-4 md:grid-cols-2 sm:p-5">
-              <TransactionTextField
-                label="JV No"
+          <TransactionSection number={2} title="Voucher Information" className="transaction-compact-fields @container min-w-0" collapsible>
+            <div className="grid min-w-0 content-start gap-2.5 [&>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div]:grid-cols-[7.5rem_minmax(0,1fr)]">
+              <TransactionTextField compact
+                label="JV No."
                 name="transactionNo"
                 value={page.values.transactionNo}
                 error={page.errors.transactionNo}
@@ -193,38 +211,48 @@ function JournalVoucherActionInner() {
                 isRequired
                 onValueChange={(value) => page.updateHeaderField("transactionNo", value)}
               />
-              <TransactionTextField
+              <TransactionDateField compact
                 label="JV Date"
-                name="documentDate"
-                type="date"
                 value={page.values.documentDate}
                 error={page.errors.documentDate}
                 isReadonly={page.isReadonly}
                 isRequired
                 onValueChange={(value) => page.updateHeaderField("documentDate", value)}
               />
-              <TransactionTextField
-                label="Status"
-                value={page.values.status}
-                error={page.errors.status}
-                isReadonly
-                onValueChange={() => undefined}
-              />
+              <TransactionField compact controlId="journal-voucher-status" label="Status" error={page.errors.status}>
+                <input id="journal-voucher-status" value={page.values.status} readOnly className={TransactionFieldClassName} />
+              </TransactionField>
             </div>
           </TransactionSection>
         </div>
 
+        <ModuleReferenceTable rowNumberColumnWidth={48} collapsible rows={referenceRows} number={3} matchDataEntrySizing />
+        <JournalVoucherDetailEntryTable details={page.values.sourceDetails} maintenanceTypes={page.maintenanceTypes} taxCodes={taxCodes} page={page} />
+        <CashDisbursementTotalsSection
+          number={5}
+          title="Journal Voucher Totals"
+          currency={page.values.currencyType}
+          rows={[
+            { label: "Gross Amount", amount: detailTotals.gross },
+            { label: "Net of VAT", amount: detailTotals.netOfVat },
+            { label: "VAT", amount: detailTotals.vat },
+            { label: "Withholding Tax (ATC)", amount: detailTotals.atc, deduction: true },
+          ]}
+          totalLabel="Total Amount"
+          totalAmount={detailTotals.netDisbursement}
+        />
         <JournalVoucherAccountingEntryTable canAddPartyName={partyStore.permissions.canCreate} onAddPartyName={setPartyAddLineId} page={page} />
 
-        <TransactionSection number={4} title="Attachments, Approval & Audit" flush collapsible>
+        <TransactionSection number={7} title="Attachments, Approval & Audit" flush collapsible>
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"
+            isUnsaved={!page.existingRecord}
             currentApprover={status === "For Approval" ? "Pending approver" : "-"}
             approvalLevel="Level 1"
             remarks={page.values.remarks}
             approvalHistory={approvalHistory}
-            auditTrail={audit.timeline}
+            auditTrail={page.existingRecord ? audit.timeline : [{ label: "Not saved", detail: "Audit events will appear after this voucher is saved.", active: true }]}
             auditTrailTotalCount={audit.total}
             auditTrailHref={auditTrailHref}
             attachments={<p className="text-sm text-darknavy/60">Attachments are not available for Journal Vouchers.</p>}

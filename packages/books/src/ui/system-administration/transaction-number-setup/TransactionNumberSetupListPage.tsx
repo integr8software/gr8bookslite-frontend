@@ -10,7 +10,7 @@ export function TransactionNumberSetupListPage() {
   const page = useTransactionNumberSetupListPage();
 
   return (
-    <section className="grid min-h-0 gap-5">
+    <section className="grid min-h-0 gap-3">
       <ModuleHeader
         variant="panel"
         titleAs="h1"

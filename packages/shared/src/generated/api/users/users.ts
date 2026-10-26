@@ -27,14 +27,7 @@ import type {
 import type {
   CreateUserDto,
   UpdateOwnProfileDto,
-  UpdateUserDto,
-  UsersControllerCreateV1201,
-  UsersControllerFindAllV1200Item,
-  UsersControllerFindOneV1200,
-  UsersControllerRemoveAvatarV1200,
-  UsersControllerUpdateMeV1200,
-  UsersControllerUpdateV1200,
-  UsersControllerUploadAvatarV1201
+  UpdateUserDto
 } from '../gR8BooksNeoAPI.schemas';
 
 import { OrvalApiClient } from '@gr8books/shared/services/api/OrvalApiClient';
@@ -59,13 +52,16 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary List all users
+ */
 export const usersControllerFindAllV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
 
-      return OrvalApiClient<UsersControllerFindAllV1200Item[]>(
+      return OrvalApiClient<void>(
       {url: `/api/v1/users`, method: 'GET', signal
     },
       options);
@@ -127,6 +123,9 @@ export function useUsersControllerFindAllV1<TData = Awaited<ReturnType<typeof us
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List all users
+ */
 
 export function useUsersControllerFindAllV1<TData = Awaited<ReturnType<typeof usersControllerFindAllV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -145,13 +144,16 @@ export function useUsersControllerFindAllV1<TData = Awaited<ReturnType<typeof us
 
 
 
+/**
+ * @summary Create user
+ */
 export const usersControllerCreateV1 = (
     createUserDto: CreateUserDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
 
-      return OrvalApiClient<UsersControllerCreateV1201>(
+      return OrvalApiClient<void>(
       {url: `/api/v1/users`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createUserDto, signal
@@ -192,7 +194,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UsersControllerCreateV1MutationBody = CreateUserDto
     export type UsersControllerCreateV1MutationError = unknown
 
-    export const useUsersControllerCreateV1 = <TError = unknown,
+    /**
+ * @summary Create user
+ */
+export const useUsersControllerCreateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof usersControllerCreateV1>>, TError,{data: CreateUserDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof usersControllerCreateV1>>,
@@ -202,13 +207,16 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getUsersControllerCreateV1MutationOptions(options), queryClient);
     }
-    export const usersControllerUpdateMeV1 = (
+    /**
+ * @summary Update current user profile
+ */
+export const usersControllerUpdateMeV1 = (
     updateOwnProfileDto: UpdateOwnProfileDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
 
-      return OrvalApiClient<UsersControllerUpdateMeV1200>(
+      return OrvalApiClient<void>(
       {url: `/api/v1/users/me`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateOwnProfileDto, signal
@@ -249,7 +257,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UsersControllerUpdateMeV1MutationBody = UpdateOwnProfileDto
     export type UsersControllerUpdateMeV1MutationError = unknown
 
-    export const useUsersControllerUpdateMeV1 = <TError = unknown,
+    /**
+ * @summary Update current user profile
+ */
+export const useUsersControllerUpdateMeV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof usersControllerUpdateMeV1>>, TError,{data: UpdateOwnProfileDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof usersControllerUpdateMeV1>>,
@@ -259,13 +270,16 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getUsersControllerUpdateMeV1MutationOptions(options), queryClient);
     }
-    export const usersControllerUploadAvatarV1 = (
+    /**
+ * @summary Upload current user avatar
+ */
+export const usersControllerUploadAvatarV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
 
-      return OrvalApiClient<UsersControllerUploadAvatarV1201>(
+      return OrvalApiClient<void>(
       {url: `/api/v1/users/me/avatar`, method: 'POST', signal
     },
       options);
@@ -304,7 +318,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UsersControllerUploadAvatarV1MutationError = unknown
 
-    export const useUsersControllerUploadAvatarV1 = <TError = unknown,
+    /**
+ * @summary Upload current user avatar
+ */
+export const useUsersControllerUploadAvatarV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof usersControllerUploadAvatarV1>>, TError,void, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof usersControllerUploadAvatarV1>>,
@@ -314,13 +331,16 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getUsersControllerUploadAvatarV1MutationOptions(options), queryClient);
     }
-    export const usersControllerRemoveAvatarV1 = (
+    /**
+ * @summary Remove current user avatar
+ */
+export const usersControllerRemoveAvatarV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
 
-      return OrvalApiClient<UsersControllerRemoveAvatarV1200>(
+      return OrvalApiClient<void>(
       {url: `/api/v1/users/me/avatar`, method: 'DELETE', signal
     },
       options);
@@ -359,7 +379,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UsersControllerRemoveAvatarV1MutationError = unknown
 
-    export const useUsersControllerRemoveAvatarV1 = <TError = unknown,
+    /**
+ * @summary Remove current user avatar
+ */
+export const useUsersControllerRemoveAvatarV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof usersControllerRemoveAvatarV1>>, TError,void, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof usersControllerRemoveAvatarV1>>,
@@ -369,13 +392,16 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getUsersControllerRemoveAvatarV1MutationOptions(options), queryClient);
     }
-    export const usersControllerFindOneV1 = (
+    /**
+ * @summary Get user by ID
+ */
+export const usersControllerFindOneV1 = (
     id: number,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
 
-      return OrvalApiClient<UsersControllerFindOneV1200>(
+      return OrvalApiClient<void>(
       {url: `/api/v1/users/${id}`, method: 'GET', signal
     },
       options);
@@ -437,6 +463,9 @@ export function useUsersControllerFindOneV1<TData = Awaited<ReturnType<typeof us
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersControllerFindOneV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get user by ID
+ */
 
 export function useUsersControllerFindOneV1<TData = Awaited<ReturnType<typeof usersControllerFindOneV1>>, TError = unknown>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersControllerFindOneV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -455,6 +484,9 @@ export function useUsersControllerFindOneV1<TData = Awaited<ReturnType<typeof us
 
 
 
+/**
+ * @summary Update user by ID
+ */
 export const usersControllerUpdateV1 = (
     id: number,
     updateUserDto: UpdateUserDto,
@@ -462,7 +494,7 @@ export const usersControllerUpdateV1 = (
 ) => {
 
 
-      return OrvalApiClient<UsersControllerUpdateV1200>(
+      return OrvalApiClient<void>(
       {url: `/api/v1/users/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateUserDto, signal
@@ -503,7 +535,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UsersControllerUpdateV1MutationBody = UpdateUserDto
     export type UsersControllerUpdateV1MutationError = unknown
 
-    export const useUsersControllerUpdateV1 = <TError = unknown,
+    /**
+ * @summary Update user by ID
+ */
+export const useUsersControllerUpdateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof usersControllerUpdateV1>>, TError,{id: number;data: UpdateUserDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof usersControllerUpdateV1>>,
@@ -513,7 +548,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getUsersControllerUpdateV1MutationOptions(options), queryClient);
     }
-    export const usersControllerRemoveV1 = (
+    /**
+ * @summary Remove user by ID
+ */
+export const usersControllerRemoveV1 = (
     id: number,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -558,7 +596,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UsersControllerRemoveV1MutationError = unknown
 
-    export const useUsersControllerRemoveV1 = <TError = unknown,
+    /**
+ * @summary Remove user by ID
+ */
+export const useUsersControllerRemoveV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof usersControllerRemoveV1>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof usersControllerRemoveV1>>,

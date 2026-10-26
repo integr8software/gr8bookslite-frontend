@@ -31,10 +31,8 @@ import type {
   DisbursementVoucherControllerGetAuditTrailV1Params,
   DisbursementVoucherControllerRecordViewV1Params,
   DisbursementVoucherControllerRemoveV1200,
-  DisbursementVoucherControllerSuggestTransactionNumberV1Params,
   DisbursementVoucherListResponseDto,
   DisbursementVoucherSingleResponseDto,
-  TransactionNumberSuggestionResponseDto,
   UpdateDisbursementVoucherDto,
   UpdateDisbursementVoucherStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -218,99 +216,6 @@ export const useDisbursementVoucherControllerCreateV1 = <TError = unknown,
       return useMutation(getDisbursementVoucherControllerCreateV1MutationOptions(options), queryClient);
     }
     /**
- * @summary Get auto-suggested transaction number sequence
- */
-export const disbursementVoucherControllerSuggestTransactionNumberV1 = (
-    params?: DisbursementVoucherControllerSuggestTransactionNumberV1Params,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<TransactionNumberSuggestionResponseDto>(
-      {url: `/api/v1/cash-disbursement/disbursement-voucher/transaction-number`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getDisbursementVoucherControllerSuggestTransactionNumberV1QueryKey = (params?: DisbursementVoucherControllerSuggestTransactionNumberV1Params,) => {
-    return [
-    `/api/v1/cash-disbursement/disbursement-voucher/transaction-number`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getDisbursementVoucherControllerSuggestTransactionNumberV1QueryOptions = <TData = Awaited<ReturnType<typeof disbursementVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(params?: DisbursementVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof disbursementVoucherControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getDisbursementVoucherControllerSuggestTransactionNumberV1QueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof disbursementVoucherControllerSuggestTransactionNumberV1>>> = ({ signal }) => disbursementVoucherControllerSuggestTransactionNumberV1(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof disbursementVoucherControllerSuggestTransactionNumberV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type DisbursementVoucherControllerSuggestTransactionNumberV1QueryResult = NonNullable<Awaited<ReturnType<typeof disbursementVoucherControllerSuggestTransactionNumberV1>>>
-export type DisbursementVoucherControllerSuggestTransactionNumberV1QueryError = unknown
-
-
-export function useDisbursementVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof disbursementVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params: undefined |  DisbursementVoucherControllerSuggestTransactionNumberV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof disbursementVoucherControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof disbursementVoucherControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof disbursementVoucherControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useDisbursementVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof disbursementVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: DisbursementVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof disbursementVoucherControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof disbursementVoucherControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof disbursementVoucherControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useDisbursementVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof disbursementVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: DisbursementVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof disbursementVoucherControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get auto-suggested transaction number sequence
- */
-
-export function useDisbursementVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof disbursementVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: DisbursementVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof disbursementVoucherControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getDisbursementVoucherControllerSuggestTransactionNumberV1QueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
  * @summary Get approval history for a disbursement voucher
  */
 export const disbursementVoucherControllerGetApprovalHistoryV1 = (

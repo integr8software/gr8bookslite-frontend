@@ -1,3 +1,4 @@
+import { isPettyCashReplenishmentCopiedEntry } from "@gr8books/books/data/cash-disbursement/shared/PaymentVoucherCopyFromData";
 import { CashVoucherAccountingPartyFallbackValuePrefix } from "@gr8books/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
 import { syncTaxDetailsAmount } from "@gr8books/books/data/cash-disbursement/cash-voucher/CashVoucherData";
@@ -29,6 +30,7 @@ import {
   getEwtPercentFromCode,
   getEwtTaxOptionValue,
   getEwtTaxSelection,
+  AtcTreatmentOptions,
   getVatPercentFromRate,
   getVatRateFromCode,
   getVatTaxOptionValue,
@@ -76,7 +78,7 @@ export function createCashVoucherAccountingEntryColumns({
           accountCode={entry.accountCode}
           value={entry.accountName}
           valueField="accountName"
-          readOnly={isReadonly}
+          readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
           isClearable
           className={moduleDataEntryDropdownClassName}
           placeholder=""
@@ -123,7 +125,7 @@ export function createCashVoucherAccountingEntryColumns({
           inputId={context.fieldId}
           inputName={context.fieldName}
           value={entry.particulars ?? entry.remarks ?? ""}
-          isReadonly={isReadonly}
+          isReadonly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
           dialogTitle="Particulars"
           placeholder=""
           textareaId={`${context.fieldId}-dialog`}
@@ -156,7 +158,7 @@ export function createCashVoucherAccountingEntryColumns({
         return (
           <AppAdvancedDropdown
             addAction={
-              canAddPartyName && !isReadonly
+              canAddPartyName && !isReadonly && !isPettyCashReplenishmentCopiedEntry(entry)
                 ? {
                     label: "Add Party Name",
                     onClick: onAddPartyName,
@@ -168,7 +170,7 @@ export function createCashVoucherAccountingEntryColumns({
             options={partyOptions}
             placeholder=""
             searchPlaceholder="Search Party Name"
-            readOnly={isReadonly}
+            readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
             value={dropdownValue}
             onChange={(value) => {
               const selectedParty = partyOptions.find((option) => option.value === value);
@@ -181,29 +183,30 @@ export function createCashVoucherAccountingEntryColumns({
               }
               const vatCode = getPartyDefaultVatCode(selectedParty, taxCodes);
               const vatTypeId = getPartyDefaultVatTaxId(selectedParty, taxCodes);
-              const ewtCode = getPartyDefaultEwtCode(selectedParty, taxCodes);
+              const atcCode = getPartyDefaultEwtCode(selectedParty, taxCodes);
               const nextTaxRate = vatCode ? getVatRateFromCode(vatCode, taxCodes) : "0%";
               const vatPercent = vatCode ? getVatPercentFromRate(getVatRateFromCode(vatCode, taxCodes)) : 0;
-              const atcId = findEwtTaxId(taxCodes, ewtCode, selectedParty?.defaultPurchaseEwtTaxSourceKey);
+              const atcId = findEwtTaxId(taxCodes, atcCode, selectedParty?.defaultPurchaseEwtTaxSourceKey);
               const atcTax = taxCodes.find((tax) => tax.id === atcId);
-              const ewtPercent = atcTax ? parsePercentage(atcTax.taxRate) : ewtCode ? getEwtPercentFromCode(ewtCode, taxCodes) : 0;
+              const atcPercent = atcTax ? parsePercentage(atcTax.taxRate) : atcCode ? getEwtPercentFromCode(atcCode, taxCodes) : 0;
               const taxDetails = syncTaxDetailsAmount(
                 {
                   ...entry.taxDetails,
                   vatCode,
                   vatType: vatCode,
                   vatPercent,
-                  ewtCode,
-                  ewtPercent,
+                  atcCode,
+                  atcPercent,
                 },
-                parseMoneyNumberInput(entry.taxDetails?.grossAmount ?? entry.debit ?? entry.credit),
+                parseMoneyNumberInput(entry.taxDetails?.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails?.grossAmount ?? entry.debit ?? entry.credit),
                 nextTaxRate,
               );
 
               onUpdateEntryFields(entry.id, {
+                debit: taxDetails.grossAmount,
                 partyCode: selectedParty?.value.startsWith(CashVoucherAccountingPartyFallbackValuePrefix) ? "" : (selectedParty?.label ?? ""),
                 partyName: selectedParty?.name ?? "",
-                ewtCode,
+                atcCode,
                 atcId: atcId || undefined,
                 taxDetails,
                 taxRate: nextTaxRate,
@@ -227,7 +230,7 @@ export function createCashVoucherAccountingEntryColumns({
           value={entry.refId ?? ""}
           placeholder=""
           onChange={(value) => onUpdateEntry(entry.id, "refId", value)}
-          readOnly={isReadonly}
+          readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
         />
       ),
     },
@@ -266,7 +269,7 @@ export function createCashVoucherAccountingEntryColumns({
           options={vatOptions ?? []}
           placeholder=""
           searchPlaceholder="Search VAT Type"
-          readOnly={isReadonly}
+          readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
           value={isGeneratedVatEntry(entry) ? getVatTaxOptionValue(taxCodes, entry.vatTypeId, entry.vatType ?? entry.taxDetails?.vatCode ?? "") : ""}
           onOpen={onTaxLookupOpen}
           onChange={(value) => {
@@ -281,11 +284,11 @@ export function createCashVoucherAccountingEntryColumns({
         />
       ),
     },
-    ewtCode: {
-      header: columnLabels.ewtCode,
-      id: "ewtCode",
+    atcCode: {
+      header: columnLabels.atcCode,
+      id: "atcCode",
       preserveWidth: true,
-      width: columnWidths.ewtCode,
+      width: columnWidths.atcCode,
       widthClassName: "w-[12rem]",
       renderCell: (entry) => (
         <AppAdvancedDropdown
@@ -295,13 +298,13 @@ export function createCashVoucherAccountingEntryColumns({
           options={ewtOptions ?? []}
           placeholder=""
           searchPlaceholder="Search tax name, code, rate, or description"
-          readOnly={isReadonly}
-          value={isGeneratedEwtEntry(entry) ? getEwtTaxOptionValue(taxCodes, entry.atcId, entry.ewtCode ?? entry.taxDetails?.ewtCode ?? "") : ""}
+          readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
+          value={isGeneratedEwtEntry(entry) ? getEwtTaxOptionValue(taxCodes, entry.atcId, entry.atcCode ?? entry.taxDetails?.atcCode ?? "") : ""}
           onOpen={onTaxLookupOpen}
           onChange={(value) => {
             const selectedTax = getEwtTaxSelection(taxCodes, String(value ?? ""));
             onUpdateEntryFields(entry.id, {
-              ewtCode: selectedTax?.officialAtcCode || selectedTax?.atc || selectedTax?.taxCode || "",
+              atcCode: selectedTax?.officialAtcCode || selectedTax?.atc || selectedTax?.taxCode || "",
               atcId: selectedTax?.id,
             });
           }}
@@ -363,10 +366,10 @@ export function createCashVoucherExpenseEntryColumns({
             ariaInvalid={isInvalid}
             value={entry.disbursementType || entry.accountName}
             valueField="accountName"
-            readOnly={isReadonly}
+            readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
             isClearable
             addAction={
-              canAddDisbursementType && !isReadonly
+              canAddDisbursementType && !isReadonly && !isPettyCashReplenishmentCopiedEntry(entry)
                 ? {
                     label: "Add Disbursement Type",
                     onClick: onAddDisbursementType,
@@ -404,16 +407,17 @@ export function createCashVoucherExpenseEntryColumns({
           <ModuleDataEntryMoneyCell
             id={context.fieldId}
             name={context.fieldName}
-            value={entry.taxDetails.grossAmount}
+            value={entry.taxDetails.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount}
             placeholder=""
             isInvalid={isInvalid}
-            readOnly={isReadonly}
+            readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
             onChange={(value) => {
               const numValue = parseMoneyNumberInput(value);
+              const taxDetails = syncTaxDetailsAmount(entry.taxDetails, numValue, entry.taxRate);
               updateExpenseEntryFields(entry.id, {
                 credit: 0,
-                debit: numValue,
-                taxDetails: syncTaxDetailsAmount(entry.taxDetails, numValue, entry.taxRate),
+                debit: taxDetails.grossAmount,
+                taxDetails,
               });
             }}
           />
@@ -440,7 +444,7 @@ export function createCashVoucherExpenseEntryColumns({
           <AppAdvancedDropdown
             ariaInvalid={isInvalid}
             value={getVatTaxOptionValue(taxCodes, entry.vatTypeId, entry.taxDetails.vatCode)}
-            readOnly={isReadonly}
+            readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
             isClearable
             options={vatOptions}
             menuMinWidth={360}
@@ -459,11 +463,12 @@ export function createCashVoucherExpenseEntryColumns({
                   vatCode: nextVatCode,
                   vatPercent: nextVatPercent,
                 },
-                entry.taxDetails.grossAmount,
+                entry.taxDetails.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount,
                 nextTaxRate,
               );
 
               updateExpenseEntryFields(entry.id, {
+                debit: nextTaxDetails.grossAmount,
                 taxDetails: nextTaxDetails,
                 taxRate: nextTaxRate,
                 vatType: nextVatCode,
@@ -490,19 +495,19 @@ export function createCashVoucherExpenseEntryColumns({
       widthClassName: "w-[9rem]",
       renderCell: (entry) => <ModuleDataEntryReadonlyCell align="right" value={formatAmount(entry.taxDetails.vatAmount)} />,
     },
-    ewtCode: {
-      header: expenseColumnLabels.ewtCode,
-      id: "ewtCode",
-      width: expenseColumnWidths.ewtCode,
+    atcCode: {
+      header: expenseColumnLabels.atcCode,
+      id: "atcCode",
+      width: expenseColumnWidths.atcCode,
       widthClassName: "w-[12rem]",
       renderCell: (entry) => {
-        const isInvalid = Boolean(lineErrors[entry.id]?.ewtCode || lineErrors[entry.id]?.atcCode);
+        const isInvalid = Boolean(lineErrors[entry.id]?.atcCode || lineErrors[entry.id]?.atcCode);
 
         return (
           <AppAdvancedDropdown
             ariaInvalid={isInvalid}
-            value={getEwtTaxOptionValue(taxCodes, entry.atcId, entry.taxDetails.ewtCode)}
-            readOnly={isReadonly}
+            value={getEwtTaxOptionValue(taxCodes, entry.atcId, entry.atcCode || entry.taxDetails?.atcCode)}
+            readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
             isClearable
             options={ewtOptions}
             optionViewToggle
@@ -517,15 +522,16 @@ export function createCashVoucherExpenseEntryColumns({
               const nextTaxDetails = syncTaxDetailsAmount(
                 {
                   ...entry.taxDetails,
-                  ewtCode: nextEwtCode,
-                  ewtPercent: nextEwtPercent,
+                  atcCode: nextEwtCode,
+                  atcPercent: nextEwtPercent,
                 },
-                entry.taxDetails.grossAmount,
+                entry.taxDetails.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount,
                 entry.taxRate,
               );
 
               updateExpenseEntryFields(entry.id, {
-                ewtCode: nextEwtCode,
+                debit: nextTaxDetails.grossAmount,
+                atcCode: nextEwtCode,
                 atcId: selectedTax?.id,
                 taxDetails: nextTaxDetails,
               });
@@ -534,21 +540,45 @@ export function createCashVoucherExpenseEntryColumns({
         );
       },
     },
-    ewtPercent: {
-      header: expenseColumnLabels.ewtPercent,
-      id: "ewtPercent",
+    atcPercent: {
+      header: expenseColumnLabels.atcPercent,
+      id: "atcPercent",
       preserveWidth: true,
-      width: expenseColumnWidths.ewtPercent,
+      width: expenseColumnWidths.atcPercent,
       widthClassName: "w-[8rem]",
-      renderCell: (entry) => <ModuleDataEntryReadonlyCell align="right" value={`${formatAmount(entry.taxDetails.ewtPercent)}%`} />,
+      renderCell: (entry) => <ModuleDataEntryReadonlyCell align="right" value={`${formatAmount(entry.taxDetails.atcPercent)}%`} />,
     },
-    ewtAmount: {
-      header: expenseColumnLabels.ewtAmount,
-      id: "ewtAmount",
-      preserveWidth: true,
-      width: expenseColumnWidths.ewtAmount,
+    atcTreatment: {
+      header: expenseColumnLabels.atcTreatment,
+      id: "atcTreatment",
+      width: expenseColumnWidths.atcTreatment,
       widthClassName: "w-[9rem]",
-      renderCell: (entry) => <ModuleDataEntryReadonlyCell align="right" value={formatAmount(entry.taxDetails.ewtAmount)} />,
+      renderCell: (entry) => (
+        <AppAdvancedDropdown
+          value={entry.taxDetails.atcTreatment ?? "None"}
+          readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
+          options={AtcTreatmentOptions}
+          placeholder=""
+          className={moduleDataEntryDropdownClassName}
+          onChange={(value) => {
+            const enteredAmount = entry.taxDetails.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails.grossAmount;
+            const taxDetails = syncTaxDetailsAmount(
+              { ...entry.taxDetails, atcTreatment: value as CashVoucherLineEntry["taxDetails"]["atcTreatment"] },
+              enteredAmount,
+              entry.taxRate,
+            );
+            updateExpenseEntryFields(entry.id, { debit: taxDetails.grossAmount, taxDetails });
+          }}
+        />
+      ),
+    },
+    atcAmount: {
+      header: expenseColumnLabels.atcAmount,
+      id: "atcAmount",
+      preserveWidth: true,
+      width: expenseColumnWidths.atcAmount,
+      widthClassName: "w-[9rem]",
+      renderCell: (entry) => <ModuleDataEntryReadonlyCell align="right" value={formatAmount(entry.taxDetails.atcAmount)} />,
     },
     disburseAmount: {
       header: expenseColumnLabels.disburseAmount,
@@ -584,7 +614,7 @@ export function createCashVoucherExpenseEntryColumns({
         return (
           <AppAdvancedDropdown
             addAction={
-              canAddResponsibilityCenter && !isReadonly
+              canAddResponsibilityCenter && !isReadonly && !isPettyCashReplenishmentCopiedEntry(entry)
                 ? {
                     label: "Add Responsibility Center",
                     onClick: () => onAddResponsibilityCenter(entry.id),
@@ -597,7 +627,7 @@ export function createCashVoucherExpenseEntryColumns({
             options={responsibilityCenterOptions}
             placeholder=""
             searchPlaceholder="Search Responsibility Center"
-            readOnly={isReadonly}
+            readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
             value={entry.responsibilityCenter ?? ""}
             onOpen={onResponsibilityCenterLookupOpen}
             onChange={(value) =>

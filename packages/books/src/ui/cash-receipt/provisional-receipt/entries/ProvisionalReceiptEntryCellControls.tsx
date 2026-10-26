@@ -4,13 +4,17 @@ import { MoneyNumberField } from "@gr8books/shared/ui/form-controls/money/MoneyN
 import { joinClasses } from "@gr8books/shared/ui/modules/record-list-tables/utils";
 
 export function ProvisionalReceiptEntryDropdown({
+  addAction,
   onChange,
+  optionViewToggle,
   options,
   placeholder,
   readOnly,
   value,
 }: {
+  addAction?: { label: string; onClick: () => void };
   onChange: (value: string) => void;
+  optionViewToggle?: boolean;
   options: AppAdvancedDropdownOption[];
   placeholder: string;
   readOnly: boolean;
@@ -18,7 +22,9 @@ export function ProvisionalReceiptEntryDropdown({
 }) {
   return (
     <AppAdvancedDropdown
+      addAction={addAction}
       className={ProvisionalReceiptEntryDropdownClassName}
+      optionViewToggle={optionViewToggle}
       value={value}
       options={options}
       placeholder={placeholder}
@@ -67,29 +73,10 @@ export function ProvisionalReceiptEntryAmountInput({
   );
 }
 
-export function ProvisionalReceiptEntryPercentInput({
-  onValueChange,
-  readOnly,
-  value,
-}: {
-  onValueChange: (value: string) => void;
-  readOnly: boolean;
-  value: string;
-}) {
-  return (
-    <MoneyNumberField
-      value={value}
-      readOnly={readOnly}
-      onValueChange={onValueChange}
-      className={provisionalReceiptEntryCellControlClassName("text-right tabular-nums")}
-    />
-  );
-}
-
-export function ProvisionalReceiptEntryReadOnlyAmount({ value }: { value: number }) {
+export function ProvisionalReceiptEntryReadOnlyAmount({ value, hideZero = false }: { value: number; hideZero?: boolean }) {
   return (
     <div className="flex h-10 w-full items-center justify-end bg-offwhite/45 px-3 text-sm font-medium tabular-nums text-darknavy/70">
-      {formatProvisionalReceiptAmount(value)}
+      {hideZero && value === 0 ? "" : formatProvisionalReceiptAmount(value)}
     </div>
   );
 }

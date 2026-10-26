@@ -51,6 +51,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary List module field configurations
+ */
 export const fieldManagementControllerFindAllV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -119,6 +122,9 @@ export function useFieldManagementControllerFindAllV1<TData = Awaited<ReturnType
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fieldManagementControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List module field configurations
+ */
 
 export function useFieldManagementControllerFindAllV1<TData = Awaited<ReturnType<typeof fieldManagementControllerFindAllV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fieldManagementControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -137,6 +143,9 @@ export function useFieldManagementControllerFindAllV1<TData = Awaited<ReturnType
 
 
 
+/**
+ * @summary Save module field configurations
+ */
 export const fieldManagementControllerSaveFieldsV1 = (
     moduleId: number,
     saveModuleFieldsDto: SaveModuleFieldsDto,
@@ -185,7 +194,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FieldManagementControllerSaveFieldsV1MutationBody = SaveModuleFieldsDto
     export type FieldManagementControllerSaveFieldsV1MutationError = unknown
 
-    export const useFieldManagementControllerSaveFieldsV1 = <TError = unknown,
+    /**
+ * @summary Save module field configurations
+ */
+export const useFieldManagementControllerSaveFieldsV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fieldManagementControllerSaveFieldsV1>>, TError,{moduleId: number;data: SaveModuleFieldsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof fieldManagementControllerSaveFieldsV1>>,
@@ -195,7 +207,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getFieldManagementControllerSaveFieldsV1MutationOptions(options), queryClient);
     }
-    export const fieldManagementControllerCreateFieldV1 = (
+    /**
+ * @summary Create a custom module field
+ */
+export const fieldManagementControllerCreateFieldV1 = (
     moduleId: number,
     createModuleFieldDto: CreateModuleFieldDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -243,7 +258,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type FieldManagementControllerCreateFieldV1MutationBody = CreateModuleFieldDto
     export type FieldManagementControllerCreateFieldV1MutationError = unknown
 
-    export const useFieldManagementControllerCreateFieldV1 = <TError = unknown,
+    /**
+ * @summary Create a custom module field
+ */
+export const useFieldManagementControllerCreateFieldV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fieldManagementControllerCreateFieldV1>>, TError,{moduleId: number;data: CreateModuleFieldDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof fieldManagementControllerCreateFieldV1>>,

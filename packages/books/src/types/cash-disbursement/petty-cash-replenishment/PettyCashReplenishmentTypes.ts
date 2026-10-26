@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { AtcTreatment } from "@gr8books/shared/types/tax/TaxTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { AlphanumericTaxCode } from "@gr8books/shared/types/tax/AlphanumericTaxCodeTypes";
 import type { TransactionAttachment } from "@gr8books/books/types/transaction-setup/TransactionAttachmentTypes";
@@ -65,10 +66,11 @@ export type PettyCashReplenishmentVoucherDetail = {
   vatTypeId?: number | null;
   vatPercent?: string | number;
   vatAmount?: string | number;
-  ewtCode?: string;
-  ewtId?: number | null;
-  ewtPercent?: string | number;
-  ewtAmount?: string | number;
+  atcCode?: string;
+  atcTreatment?: AtcTreatment;
+  atcId?: number | null;
+  atcPercent?: string | number;
+  atcAmount?: string | number;
   disburseAmount?: string | number;
   responsibilityCenterCode?: string;
   responsibilityCenterName?: string;
@@ -97,10 +99,11 @@ export type PettyCashReplenishmentEntry = {
   vatTypeId?: number | null;
   vatPercent?: string;
   vatAmount?: string;
-  ewtCode?: string;
-  ewtId?: number | null;
-  ewtPercent?: string;
-  ewtAmount?: string;
+  atcCode?: string;
+  atcTreatment?: AtcTreatment;
+  atcId?: number | null;
+  atcPercent?: string;
+  atcAmount?: string;
   disburseAmount?: string;
   responsibilityCenter?: string;
   responsibilityCenterCode?: string;
@@ -110,7 +113,7 @@ export type PettyCashReplenishmentEntry = {
 };
 
 export type PettyCashReplenishmentEntryColumnId =
-  "pettyCashNo" | "pettyCashDate" | "employee" | "particulars" | "grossAmount" | "responsibilityCenter";
+  "pettyCashNo" | "pettyCashDate" | "employee" | "particulars" | "grossAmount" | "atcTreatment" | "responsibilityCenter";
 
 export type PettyCashReplenishmentAccountingEntry = {
   id: string;

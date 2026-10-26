@@ -3,10 +3,10 @@ import type { ProvisionalReceiptEntryView } from "@gr8books/books/types/cash-rec
 export const ProvisionalReceiptCollectionColumnIds = [
   "collectionType",
   "grossReceipt",
-  "netOfVat",
   "vatType",
   "vatPercent",
   "vatAmount",
+  "netOfVat",
   "cwtCode",
   "cwtPercent",
   "cwtAmount",
@@ -16,34 +16,28 @@ export const ProvisionalReceiptCollectionColumnIds = [
   "particulars",
   "responsibilityCenter",
   "referenceNo",
+  "checkNo",
+  "checkDate",
 ] as const;
 
 export type ProvisionalReceiptCollectionColumnId = (typeof ProvisionalReceiptCollectionColumnIds)[number];
 
 export const ProvisionalReceiptCollectionProtectedColumnIds = new Set<ProvisionalReceiptCollectionColumnId>([
   "collectionType",
-  "grossReceipt",
-  "netOfVat",
-  "vatAmount",
-  "cwtAmount",
+  "partyName",
 ]);
 
 export const ProvisionalReceiptCollectionDefaultVisibleColumnIds = [
   "collectionType",
-  "grossReceipt",
-  "netOfVat",
-  "vatAmount",
-  "cwtAmount",
   "totalReceived",
   "partyName",
   "particulars",
   "responsibilityCenter",
-  "referenceNo",
 ] as const satisfies readonly ProvisionalReceiptCollectionColumnId[];
 
 export const ProvisionalReceiptCollectionColumnLabels: Record<ProvisionalReceiptCollectionColumnId, string> = {
   collectionType: "Collection Type",
-  grossReceipt: "Gross Receipt",
+  grossReceipt: "Gross Amount",
   netOfVat: "Net of VAT",
   vatType: "VAT Type",
   vatPercent: "VAT %",
@@ -57,6 +51,8 @@ export const ProvisionalReceiptCollectionColumnLabels: Record<ProvisionalReceipt
   particulars: "Particulars",
   responsibilityCenter: "Responsibility Center",
   referenceNo: "Reference No",
+  checkNo: "Check No.",
+  checkDate: "Check Date",
 };
 
 export const ProvisionalReceiptCollectionColumnWidths: Record<ProvisionalReceiptCollectionColumnId, number> = {
@@ -75,6 +71,8 @@ export const ProvisionalReceiptCollectionColumnWidths: Record<ProvisionalReceipt
   particulars: 220,
   responsibilityCenter: 190,
   referenceNo: 160,
+  checkNo: 160,
+  checkDate: 170,
 };
 
 export const ProvisionalReceiptAccountingColumnIds = [
@@ -82,13 +80,8 @@ export const ProvisionalReceiptAccountingColumnIds = [
   "accountTitle",
   "debit",
   "credit",
-  "partyCode",
   "partyName",
   "particulars",
-  "vatType",
-  "cwtCode",
-  "responsibilityCenter",
-  "referenceNo",
 ] as const;
 
 export type ProvisionalReceiptAccountingColumnId = (typeof ProvisionalReceiptAccountingColumnIds)[number];
@@ -98,6 +91,7 @@ export const ProvisionalReceiptAccountingProtectedColumnIds = new Set<Provisiona
   "accountTitle",
   "debit",
   "credit",
+    "partyName",
   "particulars",
 ]);
 
@@ -106,19 +100,15 @@ export const ProvisionalReceiptAccountingDefaultVisibleColumnIds = [
   "accountTitle",
   "debit",
   "credit",
+  "partyName",
   "particulars",
 ] as const satisfies readonly ProvisionalReceiptAccountingColumnId[];
 
 export const ProvisionalReceiptAccountingColumnLabels: Record<ProvisionalReceiptAccountingColumnId, string> = {
   accountCode: "Account Code",
   accountTitle: "Account Title",
-  partyCode: "Party Code",
   partyName: "Party Name",
   particulars: "Particulars",
-  vatType: "VAT Type",
-  cwtCode: "CWT Code",
-  responsibilityCenter: "Responsibility Center",
-  referenceNo: "Reference No",
   debit: "Debit",
   credit: "Credit",
 };
@@ -126,13 +116,8 @@ export const ProvisionalReceiptAccountingColumnLabels: Record<ProvisionalReceipt
 export const ProvisionalReceiptAccountingColumnWidths: Record<ProvisionalReceiptAccountingColumnId, number> = {
   accountCode: 160,
   accountTitle: 260,
-  partyCode: 150,
   partyName: 190,
   particulars: 300,
-  vatType: 170,
-  cwtCode: 140,
-  responsibilityCenter: 190,
-  referenceNo: 160,
   debit: 160,
   credit: 160,
 };

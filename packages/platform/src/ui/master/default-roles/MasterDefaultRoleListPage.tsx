@@ -22,7 +22,7 @@ export function MasterDefaultRoleListPage() {
 				: `This will synchronize permissions for "${listPage.syncingRecord?.name}" across all active companies currently subscribed to its systems. Existing role assignments in those companies will be updated to match.`;
 
 	return (
-		<section className="grid gap-5">
+		<section className="grid gap-3">
 			<ModuleHeader
 				variant="card"
 				titleAs="h1"

@@ -35,6 +35,11 @@ export function validateRequestForPaymentForm(values: RequestForPaymentFormValue
     errors.items = "Add at least one payment request item.";
   } else if (values.items.some((item) => !item.particulars.trim() || (parseAmount(item.amount) ?? 0) <= 0)) {
     errors.items = "Each item needs particulars and an amount greater than zero.";
+  } else if (values.items.some((item) => {
+    const rate = parseAmount(item.atcPercent ?? "0") ?? 0;
+    return rate < 0 || rate > 100 || (item.atcTreatment === "Top Up" && rate >= 100);
+  })) {
+    errors.items = "ATC % must be from 0 to 100, and below 100 for Top Up.";
   }
 
   return errors;

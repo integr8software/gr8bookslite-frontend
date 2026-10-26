@@ -12,7 +12,7 @@ export function PartyManagementListPage() {
   const page = usePartyManagementListPage();
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <PartyInformationHeader onImport={() => setIsImportOpen(true)} />
       <PartyManagementStatisticCards analytics={page.analytics} />
       <PartyInformationTable

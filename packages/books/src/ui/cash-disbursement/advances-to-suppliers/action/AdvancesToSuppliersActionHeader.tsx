@@ -110,10 +110,10 @@ export function AdvancesToSuppliersActionHeader({ onPreview, page }: { onPreview
                   }
                 }}
                 menuItems={
-                  isSaveAction
+                  page.mode === "add" || (page.mode === "edit" && page.values.status === AdvancesToSuppliersStatuses.Draft)
                     ? [
                         {
-                          label: "Save As Draft",
+                          label: page.mode === "edit" ? "Update As Draft" : "Save As Draft",
                           onSelect: () => {
                             if (page.validate(AdvancesToSuppliersStatuses.Draft)) {
                               setConfirmation("draft");

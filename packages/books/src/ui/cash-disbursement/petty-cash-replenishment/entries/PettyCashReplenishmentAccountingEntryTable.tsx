@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   PettyCashReplenishmentAccountingColumnLabels,
   PettyCashReplenishmentAccountingColumnOrder,
@@ -33,7 +33,7 @@ export function PettyCashReplenishmentAccountingEntryTable({
     columnOrder,
     visibleColumnIds,
     columnWidths,
-    columnLabels,
+    columnLabels: savedColumnLabels,
     handleMoveColumn: moveColumn,
     handleToggleColumnVisibility: toggleColumnVisibility,
     handleUpdateColumnHeader: updateColumnHeader,
@@ -48,6 +48,19 @@ export function PettyCashReplenishmentAccountingEntryTable({
     defaultColumnLabels: PettyCashReplenishmentAccountingColumnLabels,
     protectedColumnIds: PettyCashReplenishmentProtectedAccountingColumnIds,
   });
+
+  const columnLabels = useMemo(() => ({
+    ...savedColumnLabels,
+    responsibilityCenter: savedColumnLabels.responsibilityCenter === "Responsibility Center Name"
+      ? PettyCashReplenishmentAccountingColumnLabels.responsibilityCenter
+      : savedColumnLabels.responsibilityCenter,
+  }), [savedColumnLabels]);
+
+  useEffect(() => {
+    if (savedColumnLabels.responsibilityCenter === "Responsibility Center Name") {
+      updateColumnHeader("responsibilityCenter", PettyCashReplenishmentAccountingColumnLabels.responsibilityCenter);
+    }
+  }, [savedColumnLabels.responsibilityCenter, updateColumnHeader]);
 
   const allColumns = useMemo(
     () =>
@@ -135,8 +148,8 @@ export function PettyCashReplenishmentAccountingEntryTable({
   }
 
   return (
-    <ModuleDataEntry
-      sectionNumber={4}
+    <ModuleDataEntry rowNumberColumnWidth={48} bordered
+      sectionNumber={5}
       integratedHeader
       collapsible
       collapseOnHeaderClick

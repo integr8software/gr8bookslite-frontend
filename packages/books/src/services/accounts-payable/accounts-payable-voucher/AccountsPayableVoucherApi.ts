@@ -13,7 +13,6 @@ import {
   accountsPayableVoucherControllerFindPayableAccountOptionsV1,
   accountsPayableVoucherControllerFindResponsibilityCenterOptionsV1,
   accountsPayableVoucherControllerFindTermOptionsV1,
-  accountsPayableVoucherControllerSuggestTransactionNumberV1,
   accountsPayableVoucherControllerUpdateStatusV1,
   accountsPayableVoucherControllerUpdateV1,
 } from "@gr8books/shared/generated/api/accounts-payable-voucher/accounts-payable-voucher";
@@ -26,7 +25,6 @@ import type {
   AccountsPayableVoucherLookupResponsibilityCenter,
   AccountsPayableVoucherLookupTerm,
   AccountsPayableVoucherListData,
-  AccountsPayableVoucherNumberSuggestion,
   AccountsPayableVoucherPayableType,
   AccountsPayableVoucherRecord,
   AccountsPayableVoucherStatistics,
@@ -41,9 +39,10 @@ type ApiAccountsPayableVoucherDetails = {
   branchUnitId?: number | null;
   companyId?: number | null;
   currencyCode?: string | null;
-  ewt?: string | null;
-  ewtAmount?: number | string | null;
-  ewtPercent?: number | string | null;
+  atc?: string | null;
+  atcTreatment?: string | null;
+  atcAmount?: number | string | null;
+  atcPercent?: number | string | null;
   exchangeRate?: number | string | null;
   expenseAccountCode: string;
   expenseAccountId?: string | null;
@@ -236,16 +235,6 @@ export async function fetchAccountsPayableVoucher(
   )) as unknown as ApiApvSingleResponse;
 
   return mapApiAccountsPayableVoucher(response.voucher);
-}
-
-export async function fetchAccountsPayableVoucherNumberSuggestion(
-  branchUnitId?: number | null,
-): Promise<AccountsPayableVoucherNumberSuggestion> {
-  const response = (await accountsPayableVoucherControllerSuggestTransactionNumberV1(
-    cleanQueryParams({ branchUnitId }),
-  )) as unknown as AccountsPayableVoucherNumberSuggestion;
-
-  return response;
 }
 
 export async function fetchAccountsPayableVoucherPartyOptions() {
@@ -544,9 +533,11 @@ function mapApiAccountsPayableVoucherDetails(detail: ApiAccountsPayableVoucherDe
     branchUnitId: detail.branchUnitId ?? undefined,
     companyId: detail.companyId ?? undefined,
     currencyCode: detail.currencyCode ?? undefined,
-    ewt: detail.ewt ?? "",
-    ewtAmount: toNumber(detail.ewtAmount),
-    ewtPercent: toNumber(detail.ewtPercent),
+    atc: detail.atc ?? "",
+    atcTreatment: (detail.atcTreatment as "Inclusive" | "Top Up" | "None") ?? "None",
+    enteredAmount: detail.atcTreatment === "Top Up" ? toNumber(detail.totalAmountDue) : toNumber(detail.amount),
+    atcAmount: toNumber(detail.atcAmount),
+    atcPercent: toNumber(detail.atcPercent),
     exchangeRate: toExchangeRate(detail.exchangeRate),
     expenseAccountCode: detail.expenseAccountCode,
     expenseAccountId: detail.expenseAccountId ?? undefined,
@@ -616,9 +607,10 @@ function toApiAccountsPayableVoucherPayload(
     details: values.expenseLines.filter(accountsPayableVoucherExpenseLineHasPayloadData).map((line, index) => ({
       amount: toNumber(line.amount),
       currencyCode: cleanOptional(line.currencyCode) ?? currencyCode,
-      ewt: cleanOptional(line.ewt),
-      ewtAmount: toNumber(line.ewtAmount),
-      ewtPercent: toNumber(line.ewtPercent),
+      atc: cleanOptional(line.atc),
+      atcTreatment: line.atcTreatment ?? "None",
+      atcAmount: toNumber(line.atcAmount),
+      atcPercent: toNumber(line.atcPercent),
       exchangeRate: toExchangeRate(line.exchangeRate ?? exchangeRate),
       expenseAccountCode: line.expenseAccountCode.trim(),
       expenseAccountId: cleanOptionalPositiveIntegerId(line.expenseAccountId),
@@ -714,12 +706,12 @@ function accountsPayableVoucherExpenseLineHasPayloadData(line: AccountsPayableVo
     line.referenceNo.trim() !== "" ||
     line.responsibilityCenter.trim() !== "" ||
     line.vat.trim() !== "" ||
-    line.ewt.trim() !== "" ||
+    line.atc.trim() !== "" ||
     hasNonZeroAmount(line.amount) ||
     hasNonZeroAmount(line.netAmount) ||
     hasNonZeroAmount(line.totalAmountDue) ||
     hasNonZeroAmount(line.vatAmount) ||
-    hasNonZeroAmount(line.ewtAmount)
+    hasNonZeroAmount(line.atcAmount)
   );
 }
 

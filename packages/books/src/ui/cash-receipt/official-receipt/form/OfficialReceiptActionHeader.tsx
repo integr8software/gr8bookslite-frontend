@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowLeft, Edit3, Save, X } from "lucide-react";
+import { ArrowLeft, Edit3 } from "lucide-react";
+import { ModuleActionButton } from "@gr8books/shared/ui/modules/action-controls/ModuleActionButton";
 import {
   OfficialReceiptCopyFromRecords,
   OfficialReceiptCopySources,
@@ -18,12 +19,14 @@ type OfficialReceiptActionHeaderProps = {
   copyFromRecords?: OfficialReceiptCopyFromRecord[];
   copyFromSources?: string[];
   mode: OfficialReceiptActionMode;
+  isSubmitting: boolean;
   recordId?: string;
   receiptLabel?: string;
   values: OfficialReceiptFormValues;
   onCopyFrom: (recordIds: string[]) => void;
   onPreview: () => void;
   onSubmit: () => void;
+  onSaveDraft: () => void;
 };
 
 export function OfficialReceiptActionHeader({
@@ -31,9 +34,11 @@ export function OfficialReceiptActionHeader({
   copyFromRecords = OfficialReceiptCopyFromRecords,
   copyFromSources = OfficialReceiptCopySources,
   mode,
+  isSubmitting,
   onCopyFrom,
   onPreview,
   onSubmit,
+  onSaveDraft,
   recordId,
   receiptLabel = "Official Receipt",
   values,
@@ -53,8 +58,8 @@ export function OfficialReceiptActionHeader({
       title={title}
       description={
         mode === "view"
-          ? "Review receipt details, payment information, and accounting entries."
-          : "Complete the receipt header and accounting entries on one page before saving."
+          ? `Review this ${receiptLabel.toLowerCase()}, its collection details, and accounting entries.`
+          : `Enter customer and collection details for this ${receiptLabel.toLowerCase()}, then review the accounting entries.`
       }
       actionsClassName="items-center gap-1"
       actions={
@@ -72,15 +77,16 @@ export function OfficialReceiptActionHeader({
           ) : null}
           {mode === "view" ? null : (
             <>
-              <Link href={baseHref} className={moduleHeaderActionClassNames.secondary}>
-                <X className="h-4 w-4" aria-hidden="true" />
-                Cancel
-              </Link>
               <TransactionCopyFromDropdown records={copyFromRecords} sources={copyFromSources} onApply={onCopyFrom} />
-              <button type="button" onClick={onSubmit} className={moduleHeaderActionClassNames.primary}>
-                <Save className="h-4 w-4" aria-hidden="true" />
-                Save
-              </button>
+              <ModuleActionButton
+                disabled={isSubmitting}
+                label={mode === "edit" ? "Update" : "Save"}
+                onAction={onSubmit}
+                menuItems={[{
+                  label: mode === "edit" ? "Update As Draft" : "Save As Draft",
+                  onSelect: onSaveDraft,
+                }]}
+              />
             </>
           )}
         </>

@@ -35,6 +35,7 @@ import type { ServiceInvoiceLineEntry } from "@gr8books/books/types/sales/servic
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 
 type BillingInvoiceEntrySectionProps = {
+  entryView: BillingInvoiceEntriesTab;
   accountRows: BillingInvoiceAccountEntry[];
   customerPartyOptions: AppAdvancedDropdownOption[];
   isReadonly: boolean;
@@ -45,6 +46,7 @@ type BillingInvoiceEntrySectionProps = {
 };
 
 export function BillingInvoiceEntrySection({
+  entryView,
   accountRows,
   customerPartyOptions,
   isReadonly,
@@ -53,7 +55,7 @@ export function BillingInvoiceEntrySection({
   responsibilityCenterOptions,
   rows,
 }: BillingInvoiceEntrySectionProps) {
-  const [activeTab, setActiveTab] = useState<BillingInvoiceEntriesTab>("items");
+  const [visibleItemColumnIds, setVisibleItemColumnIds] = useState(() => new Set(InvoiceDefaultDetailColumnIds));
   const accountingRows = hasAccountingRows(accountRows)
     ? accountRows
     : createBillingInvoiceAccountingEntries({
@@ -80,7 +82,7 @@ export function BillingInvoiceEntrySection({
   );
   const itemColumns = useMemo(() => createBillingInvoiceServiceDetailColumns(isReadonly, updateLineEntry), [isReadonly, updateLineEntry]);
 
-  if (activeTab === "accounts") {
+  if (entryView === "accounts") {
     return (
       <AccountingEntryTable
         createBlankRow={createBlankBillingInvoiceAccountEntry}
@@ -91,10 +93,14 @@ export function BillingInvoiceEntrySection({
           atcCode: BillingInvoiceTaxTypeOptions,
           responsibilityCenter: responsibilityCenterOptions,
         }}
-        isReadonly={isReadonly}
+        isReadonly
+        columnIds={InvoiceAccountingColumnIds}
+        visibleColumnIds={InvoiceAccountingColumnIds}
+        rowNumberColumnWidth={64}
         readOnlyFields={["partyCode"]}
         rows={accountingRows}
-        title={<BillingInvoiceEntryTabsControl activeTab={activeTab} onTabChange={setActiveTab} />}
+        summaryRowHeader="Total"
+        title="Accounting Entries"
         onFieldChange={(row, columnId, value) => {
           if (columnId !== "partyName") return undefined;
 
@@ -126,16 +132,19 @@ export function BillingInvoiceEntrySection({
 
   return (
     <ModuleDataEntry
-      columns={itemColumns}
-      columnOptions={createColumnOptions(itemColumns, ["description", "grossAmount"])}
+      columns={itemColumns.filter((column) => visibleItemColumnIds.has(column.id))}
+      columnOptions={createColumnOptions(itemColumns, visibleItemColumnIds)}
+      canConfigureColumnsWhenReadonly
       description=""
       emptyRowLabel="item"
       exportOptions={EntryExportOptions}
       isDraggable
       isReadonly={isReadonly}
       rows={rows}
+      rowNumberColumnWidth={64}
       summaryCells={createBillingSummaryCells(rows)}
-      title={<BillingInvoiceEntryTabsControl activeTab={activeTab} onTabChange={setActiveTab} />}
+      summaryRowHeader="Total"
+      title="Invoice Details"
       onAddRows={addRows}
       onAutoColumnWidth={() => undefined}
       onClearRows={clearRows}
@@ -145,59 +154,26 @@ export function BillingInvoiceEntrySection({
       onInsertRow={(rowId, position) => onRowsChange(insertEntryRow(rows, rowId, position, createBlankBillingInvoiceLineEntry))}
       onMoveRow={(fromRowId, toRowId) => onRowsChange(moveEntryRow(rows, fromRowId, toRowId))}
       onRemoveRow={(rowId) => onRowsChange(removeEntryRow(rows, rowId, createBlankBillingInvoiceLineEntry))}
-      onToggleColumnVisibility={() => undefined}
+      onToggleColumnVisibility={(columnId, isVisible) => setVisibleItemColumnIds((current) => {
+        const next = new Set(current);
+        if (isVisible) next.add(columnId);
+        else next.delete(columnId);
+        return next;
+      })}
       onUpdateColumnHeader={() => undefined}
       onUpdateColumnWidth={() => undefined}
     />
   );
 }
 
-function BillingInvoiceEntryTabsControl({
-  activeTab,
-  onTabChange,
-}: {
-  activeTab: BillingInvoiceEntriesTab;
-  onTabChange: (tab: BillingInvoiceEntriesTab) => void;
-}) {
-  return (
-    <div
-      role="tablist"
-      aria-label="Billing invoice row entry sections"
-      className="inline-flex items-center gap-1 rounded-lg border border-darknavy/10 bg-offwhite/70 p-1"
-    >
-      {BillingInvoiceEntryTabs.map((tab) => {
-        const isActive = activeTab === tab.id;
-
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={isActive}
-            className={[
-              "h-7 rounded-md px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coralpink/25",
-              isActive
-                ? "bg-white text-coralpink shadow-sm ring-1 ring-darknavy/10"
-                : "text-darknavy/55 hover:bg-white/70 hover:text-darknavy",
-            ].join(" ")}
-            onClick={() => onTabChange(tab.id)}
-          >
-            {tab.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 function createColumnOptions<TRow>(
   columns: ModuleDataEntryColumn<TRow>[],
-  protectedColumnIds: string[] = [],
+  visibleColumnIds: ReadonlySet<string>,
 ): ModuleDataEntryColumnOption[] {
   return columns.map((column) => ({
     id: column.id,
-    isHideable: !protectedColumnIds.includes(column.id),
-    isVisible: true,
+    isHideable: true,
+    isVisible: visibleColumnIds.has(column.id),
     label: column.header,
     width: column.width,
     widthMode: column.widthMode,
@@ -226,16 +202,11 @@ function hasAccountingRows(rows: BillingInvoiceAccountEntry[]) {
   );
 }
 
-const BillingInvoiceEntryTabs = [
-  { id: "items", label: "Item Entry" },
-  { id: "accounts", label: "Accounting Entries" },
-] satisfies Array<{
-  id: BillingInvoiceEntriesTab;
-  label: string;
-}>;
-
 const EntryExportOptions = [
   { id: "csv", label: "CSV", onSelect: () => undefined },
   { id: "excel", label: "Excel", onSelect: () => undefined },
   { id: "pdf", label: "PDF", onSelect: () => undefined },
 ] satisfies ModuleDataEntryExportOption[];
+
+const InvoiceAccountingColumnIds = ["accountCode", "accountTitle", "debit", "credit", "partyName", "particulars"] as const;
+const InvoiceDefaultDetailColumnIds = ["description", "amount", "quantity", "netAmount", "discountAmount", "vatAmount", "grossAmount"];

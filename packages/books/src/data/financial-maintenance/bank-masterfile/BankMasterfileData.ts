@@ -10,10 +10,6 @@ import {
   ModuleImportDefaultMaxFileSizeBytes,
   ModuleImportDefaultMinFileSizeBytes,
 } from "@gr8books/shared/constants/module/ModuleImportConstants";
-import {
-  DefaultPreferredBaseCurrencyCode,
-  findCurrencyByCode,
-} from "@gr8books/books/data/system-administration/multi-currency-setup/MultiCurrencySetupData";
 import type {
   BankImportColumnId,
   BankImportPreviewRow,
@@ -22,33 +18,6 @@ import type {
   BankMasterfileStatus,
 } from "@gr8books/books/types/financial-maintenance/bank-masterfile/BankMasterfileTypes";
 import { downloadBlob } from "@gr8books/shared/services/export/ModuleTableExportDownload";
-
-export function createBankCurrencyOptions(
-  records: Array<{
-    baseCurrencyCode: string;
-    status: string;
-    targetCurrencyCode: string;
-  }>,
-) {
-  const currencyCodes = new Set<string>([DefaultPreferredBaseCurrencyCode]);
-
-  records
-    .filter((record) => record.status === "Active")
-    .forEach((record) => {
-      currencyCodes.add(record.baseCurrencyCode);
-      currencyCodes.add(record.targetCurrencyCode);
-    });
-
-  return [...currencyCodes].sort().map((code) => {
-    const currency = findCurrencyByCode(code);
-
-    return {
-      code,
-      country: currency?.country ?? "",
-      name: currency?.name ?? code,
-    };
-  });
-}
 
 export const BankMasterfileInitialFormValues: BankMasterfileFormValues = {
   bankName: "",

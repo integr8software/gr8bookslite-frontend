@@ -335,6 +335,7 @@ function toApiJournalVoucherPayload(record: JournalVoucherRecord, branchUnitId?:
       vatType: cleanOptional(line.vatType),
     })),
     sourceDetails: record.sourceDetails ?? [],
+    status: mapStatusToApi(record.status),
     remarks,
     transactionNo: cleanOptional(record.transactionNo),
   };

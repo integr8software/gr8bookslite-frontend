@@ -57,6 +57,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary List transaction modules for approval management
+ */
 export const approvalManagementControllerFindModulesV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -125,6 +128,9 @@ export function useApprovalManagementControllerFindModulesV1<TData = Awaited<Ret
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindModulesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List transaction modules for approval management
+ */
 
 export function useApprovalManagementControllerFindModulesV1<TData = Awaited<ReturnType<typeof approvalManagementControllerFindModulesV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof approvalManagementControllerFindModulesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}

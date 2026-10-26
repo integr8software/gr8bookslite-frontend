@@ -42,7 +42,7 @@ export const ProvisionalReceiptActionTabs = [
 
 export const ProvisionalReceiptStorageKey = "gr8books.provisional-receipt.receipts";
 export const ProvisionalReceiptCodeLabel = "PVR";
-export const ProvisionalReceiptLabel = "Collection Receipt";
+export const ProvisionalReceiptLabel = "Provisional Receipt";
 export const ProvisionalReceiptDescription =
   "Search provisional receipt transactions, review linked parties, and create or update collection entries.";
 export const ProvisionalReceiptTableTitle = "Provisional receipt entries";

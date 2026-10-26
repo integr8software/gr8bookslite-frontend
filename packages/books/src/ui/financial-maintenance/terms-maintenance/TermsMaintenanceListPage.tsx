@@ -40,7 +40,7 @@ export function TermsMaintenanceListPage() {
     page.statusFilter !== "Active";
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <TermsMaintenanceHeader onAdd={openAddDrawer} onImport={() => setIsImportOpen(true)} permissions={page.permissions} />
       <TermsMaintenanceStatisticCards statistics={page.statistics} isLoading={page.isLoading} />
 

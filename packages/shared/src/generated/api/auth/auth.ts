@@ -28,7 +28,6 @@ import type {
   ActivateWorkspaceUserDto,
   AuthControllerGoogleAuthCallbackV1Params,
   AuthControllerGoogleAuthV1Params,
-  AuthControllerLoginV1201,
   ChangeAuthenticatedPasswordDto,
   ChangeVerificationEmailDto,
   ExchangeGoogleSessionDto,
@@ -65,6 +64,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary Register a new user account
+ */
 export const authControllerRegisterV1 = (
     registerDto: RegisterDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -112,7 +114,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthControllerRegisterV1MutationBody = RegisterDto
     export type AuthControllerRegisterV1MutationError = unknown
 
-    export const useAuthControllerRegisterV1 = <TError = unknown,
+    /**
+ * @summary Register a new user account
+ */
+export const useAuthControllerRegisterV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerRegisterV1>>, TError,{data: RegisterDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerRegisterV1>>,
@@ -122,7 +127,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAuthControllerRegisterV1MutationOptions(options), queryClient);
     }
-    export const authControllerVerifyEmailV1 = (
+    /**
+ * @summary Verify user email address
+ */
+export const authControllerVerifyEmailV1 = (
     verifyEmailDto: VerifyEmailDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -169,7 +177,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthControllerVerifyEmailV1MutationBody = VerifyEmailDto
     export type AuthControllerVerifyEmailV1MutationError = unknown
 
-    export const useAuthControllerVerifyEmailV1 = <TError = unknown,
+    /**
+ * @summary Verify user email address
+ */
+export const useAuthControllerVerifyEmailV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerVerifyEmailV1>>, TError,{data: VerifyEmailDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerVerifyEmailV1>>,
@@ -179,7 +190,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAuthControllerVerifyEmailV1MutationOptions(options), queryClient);
     }
-    export const authControllerResendVerificationV1 = (
+    /**
+ * @summary Resend email verification code
+ */
+export const authControllerResendVerificationV1 = (
     resendVerificationDto: ResendVerificationDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -226,7 +240,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthControllerResendVerificationV1MutationBody = ResendVerificationDto
     export type AuthControllerResendVerificationV1MutationError = unknown
 
-    export const useAuthControllerResendVerificationV1 = <TError = unknown,
+    /**
+ * @summary Resend email verification code
+ */
+export const useAuthControllerResendVerificationV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerResendVerificationV1>>, TError,{data: ResendVerificationDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerResendVerificationV1>>,
@@ -236,7 +253,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAuthControllerResendVerificationV1MutationOptions(options), queryClient);
     }
-    export const authControllerChangeVerificationEmailV1 = (
+    /**
+ * @summary Change unverified user email address
+ */
+export const authControllerChangeVerificationEmailV1 = (
     changeVerificationEmailDto: ChangeVerificationEmailDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -283,7 +303,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthControllerChangeVerificationEmailV1MutationBody = ChangeVerificationEmailDto
     export type AuthControllerChangeVerificationEmailV1MutationError = unknown
 
-    export const useAuthControllerChangeVerificationEmailV1 = <TError = unknown,
+    /**
+ * @summary Change unverified user email address
+ */
+export const useAuthControllerChangeVerificationEmailV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerChangeVerificationEmailV1>>, TError,{data: ChangeVerificationEmailDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerChangeVerificationEmailV1>>,
@@ -293,7 +316,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAuthControllerChangeVerificationEmailV1MutationOptions(options), queryClient);
     }
-    export const authControllerForgotPasswordV1 = (
+    /**
+ * @summary Request password reset code
+ */
+export const authControllerForgotPasswordV1 = (
     forgotPasswordDto: ForgotPasswordDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -340,7 +366,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthControllerForgotPasswordV1MutationBody = ForgotPasswordDto
     export type AuthControllerForgotPasswordV1MutationError = unknown
 
-    export const useAuthControllerForgotPasswordV1 = <TError = unknown,
+    /**
+ * @summary Request password reset code
+ */
+export const useAuthControllerForgotPasswordV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerForgotPasswordV1>>, TError,{data: ForgotPasswordDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerForgotPasswordV1>>,
@@ -350,7 +379,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAuthControllerForgotPasswordV1MutationOptions(options), queryClient);
     }
-    export const authControllerResendForgotPasswordV1 = (
+    /**
+ * @summary Resend password reset code
+ */
+export const authControllerResendForgotPasswordV1 = (
     forgotPasswordDto: ForgotPasswordDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -397,7 +429,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthControllerResendForgotPasswordV1MutationBody = ForgotPasswordDto
     export type AuthControllerResendForgotPasswordV1MutationError = unknown
 
-    export const useAuthControllerResendForgotPasswordV1 = <TError = unknown,
+    /**
+ * @summary Resend password reset code
+ */
+export const useAuthControllerResendForgotPasswordV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerResendForgotPasswordV1>>, TError,{data: ForgotPasswordDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerResendForgotPasswordV1>>,
@@ -407,7 +442,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAuthControllerResendForgotPasswordV1MutationOptions(options), queryClient);
     }
-    export const authControllerVerifyForgotPasswordCodeV1 = (
+    /**
+ * @summary Verify password reset code
+ */
+export const authControllerVerifyForgotPasswordCodeV1 = (
     verifyForgotPasswordCodeDto: VerifyForgotPasswordCodeDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -454,7 +492,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthControllerVerifyForgotPasswordCodeV1MutationBody = VerifyForgotPasswordCodeDto
     export type AuthControllerVerifyForgotPasswordCodeV1MutationError = unknown
 
-    export const useAuthControllerVerifyForgotPasswordCodeV1 = <TError = unknown,
+    /**
+ * @summary Verify password reset code
+ */
+export const useAuthControllerVerifyForgotPasswordCodeV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerVerifyForgotPasswordCodeV1>>, TError,{data: VerifyForgotPasswordCodeDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerVerifyForgotPasswordCodeV1>>,
@@ -464,7 +505,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAuthControllerVerifyForgotPasswordCodeV1MutationOptions(options), queryClient);
     }
-    export const authControllerResetPasswordV1 = (
+    /**
+ * @summary Reset user password with verified code
+ */
+export const authControllerResetPasswordV1 = (
     resetPasswordDto: ResetPasswordDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -511,7 +555,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthControllerResetPasswordV1MutationBody = ResetPasswordDto
     export type AuthControllerResetPasswordV1MutationError = unknown
 
-    export const useAuthControllerResetPasswordV1 = <TError = unknown,
+    /**
+ * @summary Reset user password with verified code
+ */
+export const useAuthControllerResetPasswordV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerResetPasswordV1>>, TError,{data: ResetPasswordDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerResetPasswordV1>>,
@@ -521,7 +568,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAuthControllerResetPasswordV1MutationOptions(options), queryClient);
     }
-    export const authControllerActivateWorkspaceUserV1 = (
+    /**
+ * @summary Activate invited workspace user account
+ */
+export const authControllerActivateWorkspaceUserV1 = (
     activateWorkspaceUserDto: ActivateWorkspaceUserDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -568,7 +618,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthControllerActivateWorkspaceUserV1MutationBody = ActivateWorkspaceUserDto
     export type AuthControllerActivateWorkspaceUserV1MutationError = unknown
 
-    export const useAuthControllerActivateWorkspaceUserV1 = <TError = unknown,
+    /**
+ * @summary Activate invited workspace user account
+ */
+export const useAuthControllerActivateWorkspaceUserV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerActivateWorkspaceUserV1>>, TError,{data: ActivateWorkspaceUserDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerActivateWorkspaceUserV1>>,
@@ -578,13 +631,16 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAuthControllerActivateWorkspaceUserV1MutationOptions(options), queryClient);
     }
-    export const authControllerLoginV1 = (
+    /**
+ * @summary Authenticate user with email and password
+ */
+export const authControllerLoginV1 = (
     loginDto: LoginDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
 
-      return OrvalApiClient<AuthControllerLoginV1201>(
+      return OrvalApiClient<void>(
       {url: `/api/v1/auth/login`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: loginDto, signal
@@ -625,7 +681,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthControllerLoginV1MutationBody = LoginDto
     export type AuthControllerLoginV1MutationError = unknown
 
-    export const useAuthControllerLoginV1 = <TError = unknown,
+    /**
+ * @summary Authenticate user with email and password
+ */
+export const useAuthControllerLoginV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerLoginV1>>, TError,{data: LoginDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerLoginV1>>,
@@ -635,7 +694,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAuthControllerLoginV1MutationOptions(options), queryClient);
     }
-    export const authControllerGoogleAuthV1 = (
+    /**
+ * @summary Begin Google OAuth authentication flow
+ */
+export const authControllerGoogleAuthV1 = (
     params?: AuthControllerGoogleAuthV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -704,6 +766,9 @@ export function useAuthControllerGoogleAuthV1<TData = Awaited<ReturnType<typeof 
  params?: AuthControllerGoogleAuthV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerGoogleAuthV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Begin Google OAuth authentication flow
+ */
 
 export function useAuthControllerGoogleAuthV1<TData = Awaited<ReturnType<typeof authControllerGoogleAuthV1>>, TError = unknown>(
  params?: AuthControllerGoogleAuthV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerGoogleAuthV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -722,6 +787,9 @@ export function useAuthControllerGoogleAuthV1<TData = Awaited<ReturnType<typeof 
 
 
 
+/**
+ * @summary Handle Google OAuth callback
+ */
 export const authControllerGoogleAuthCallbackV1 = (
     params?: AuthControllerGoogleAuthCallbackV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -791,6 +859,9 @@ export function useAuthControllerGoogleAuthCallbackV1<TData = Awaited<ReturnType
  params?: AuthControllerGoogleAuthCallbackV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerGoogleAuthCallbackV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Handle Google OAuth callback
+ */
 
 export function useAuthControllerGoogleAuthCallbackV1<TData = Awaited<ReturnType<typeof authControllerGoogleAuthCallbackV1>>, TError = unknown>(
  params?: AuthControllerGoogleAuthCallbackV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerGoogleAuthCallbackV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -809,6 +880,9 @@ export function useAuthControllerGoogleAuthCallbackV1<TData = Awaited<ReturnType
 
 
 
+/**
+ * @summary Exchange Google OAuth handoff code for session
+ */
 export const authControllerExchangeGoogleSessionV1 = (
     exchangeGoogleSessionDto: ExchangeGoogleSessionDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -856,7 +930,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthControllerExchangeGoogleSessionV1MutationBody = ExchangeGoogleSessionDto
     export type AuthControllerExchangeGoogleSessionV1MutationError = unknown
 
-    export const useAuthControllerExchangeGoogleSessionV1 = <TError = unknown,
+    /**
+ * @summary Exchange Google OAuth handoff code for session
+ */
+export const useAuthControllerExchangeGoogleSessionV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerExchangeGoogleSessionV1>>, TError,{data: ExchangeGoogleSessionDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerExchangeGoogleSessionV1>>,
@@ -866,7 +943,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAuthControllerExchangeGoogleSessionV1MutationOptions(options), queryClient);
     }
-    export const authControllerLogoutV1 = (
+    /**
+ * @summary Log out current user session
+ */
+export const authControllerLogoutV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -911,7 +991,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type AuthControllerLogoutV1MutationError = unknown
 
-    export const useAuthControllerLogoutV1 = <TError = unknown,
+    /**
+ * @summary Log out current user session
+ */
+export const useAuthControllerLogoutV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerLogoutV1>>, TError,void, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerLogoutV1>>,
@@ -921,7 +1004,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAuthControllerLogoutV1MutationOptions(options), queryClient);
     }
-    export const authControllerMeV1 = (
+    /**
+ * @summary Get current authenticated user profile
+ */
+export const authControllerMeV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -989,6 +1075,9 @@ export function useAuthControllerMeV1<TData = Awaited<ReturnType<typeof authCont
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerMeV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get current authenticated user profile
+ */
 
 export function useAuthControllerMeV1<TData = Awaited<ReturnType<typeof authControllerMeV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authControllerMeV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -1007,6 +1096,9 @@ export function useAuthControllerMeV1<TData = Awaited<ReturnType<typeof authCont
 
 
 
+/**
+ * @summary Switch active company context
+ */
 export const authControllerSwitchCompanyContextV1 = (
     switchCompanyContextDto: SwitchCompanyContextDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -1054,7 +1146,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthControllerSwitchCompanyContextV1MutationBody = SwitchCompanyContextDto
     export type AuthControllerSwitchCompanyContextV1MutationError = unknown
 
-    export const useAuthControllerSwitchCompanyContextV1 = <TError = unknown,
+    /**
+ * @summary Switch active company context
+ */
+export const useAuthControllerSwitchCompanyContextV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerSwitchCompanyContextV1>>, TError,{data: SwitchCompanyContextDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerSwitchCompanyContextV1>>,
@@ -1064,7 +1159,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAuthControllerSwitchCompanyContextV1MutationOptions(options), queryClient);
     }
-    export const authControllerRequestPasswordChangeOtpV1 = (
+    /**
+ * @summary Request OTP for authenticated password change
+ */
+export const authControllerRequestPasswordChangeOtpV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -1109,7 +1207,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type AuthControllerRequestPasswordChangeOtpV1MutationError = unknown
 
-    export const useAuthControllerRequestPasswordChangeOtpV1 = <TError = unknown,
+    /**
+ * @summary Request OTP for authenticated password change
+ */
+export const useAuthControllerRequestPasswordChangeOtpV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerRequestPasswordChangeOtpV1>>, TError,void, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerRequestPasswordChangeOtpV1>>,
@@ -1119,7 +1220,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAuthControllerRequestPasswordChangeOtpV1MutationOptions(options), queryClient);
     }
-    export const authControllerVerifyPasswordChangeOtpV1 = (
+    /**
+ * @summary Verify OTP for authenticated password change
+ */
+export const authControllerVerifyPasswordChangeOtpV1 = (
     verifyPasswordChangeCodeDto: VerifyPasswordChangeCodeDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -1166,7 +1270,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthControllerVerifyPasswordChangeOtpV1MutationBody = VerifyPasswordChangeCodeDto
     export type AuthControllerVerifyPasswordChangeOtpV1MutationError = unknown
 
-    export const useAuthControllerVerifyPasswordChangeOtpV1 = <TError = unknown,
+    /**
+ * @summary Verify OTP for authenticated password change
+ */
+export const useAuthControllerVerifyPasswordChangeOtpV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerVerifyPasswordChangeOtpV1>>, TError,{data: VerifyPasswordChangeCodeDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerVerifyPasswordChangeOtpV1>>,
@@ -1176,7 +1283,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAuthControllerVerifyPasswordChangeOtpV1MutationOptions(options), queryClient);
     }
-    export const authControllerChangeAuthenticatedPasswordV1 = (
+    /**
+ * @summary Change authenticated user password
+ */
+export const authControllerChangeAuthenticatedPasswordV1 = (
     changeAuthenticatedPasswordDto: ChangeAuthenticatedPasswordDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -1223,7 +1333,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthControllerChangeAuthenticatedPasswordV1MutationBody = ChangeAuthenticatedPasswordDto
     export type AuthControllerChangeAuthenticatedPasswordV1MutationError = unknown
 
-    export const useAuthControllerChangeAuthenticatedPasswordV1 = <TError = unknown,
+    /**
+ * @summary Change authenticated user password
+ */
+export const useAuthControllerChangeAuthenticatedPasswordV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authControllerChangeAuthenticatedPasswordV1>>, TError,{data: ChangeAuthenticatedPasswordDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof authControllerChangeAuthenticatedPasswordV1>>,

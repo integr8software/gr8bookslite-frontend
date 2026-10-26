@@ -1,6 +1,7 @@
 import {
   projectMaintenanceControllerCreateV1,
   projectMaintenanceControllerFindAllV1,
+  projectMaintenanceControllerFindOptionsV1,
   projectMaintenanceControllerUpdateV1,
 } from "@gr8books/shared/generated/api/project-maintenance/project-maintenance";
 import type {
@@ -32,19 +33,9 @@ export async function fetchProjects(): Promise<ProjectMaintenanceListResult> {
 }
 
 export async function fetchProjectOptions(): Promise<ProjectMaintenanceLookupOption[]> {
-  const response = await ApiClient.get<{
-    projects: Array<{
-      id: string;
-      projectCode?: string | null;
-      projectName: string;
-      name?: string | null;
-      address?: string | null;
-      description?: string | null;
-      status: ProjectMaintenanceResponseDtoStatus;
-    }>;
-  }>("/maintenance/project-maintenance/options");
+  const response = await projectMaintenanceControllerFindOptionsV1();
 
-  return response.data.projects.map((project) => ({
+  return response.projects.map((project) => ({
     id: project.id,
     projectId: project.id,
     projectCode: project.projectCode ?? "",

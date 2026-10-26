@@ -1,7 +1,22 @@
-import { useMemo } from "react";
-import { Plus } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCollectionTypeStore } from "@gr8books/books/hooks/financial-maintenance/collection-type/useCollectionType";
+import { useResponsibilityCenterStore } from "@gr8books/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
+import { CollectionTypeQueryKeys } from "@gr8books/books/services/financial-maintenance/collection-type/CollectionTypeQueryKeys";
+import { CollectionTypeDrawer } from "@gr8books/books/ui/financial-maintenance/collection-type/CollectionTypeDrawer";
+import { ResponsibilityCenterDrawer } from "@gr8books/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
+import { useCollectionTypeLookup } from "@gr8books/books/hooks/financial-maintenance/collection-type/useCollectionTypeLookup";
+import { useTaxDefaultAccountOptionGroups } from "@gr8books/shared/hooks/tax/useTaxOptions";
+import { createReceiptCwtOptions, createReceiptOutputVatOptions } from "@gr8books/books/data/cash-receipt/collection-receipt/CollectionReceiptData";
+import { useAlphanumericTaxCodes } from "@gr8books/shared/hooks/tax/useAlphanumericTaxCodeOptions";
+import { useQuery } from "@tanstack/react-query";
+import { getPartyDisplayName } from "@gr8books/books/data/party-management/PartyManagementData";
+import { usePartyManagementStore } from "@gr8books/books/hooks/party-management/usePartyManagement";
+import { fetchResponsibilityCenters } from "@gr8books/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterApi";
+import { ResponsibilityCenterQueryKeys } from "@gr8books/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterQueryKeys";
 import {
   createCollectionReceiptAccountingRows,
+  createBlankCollectionReceiptLineEntry,
   calculateCollectionReceiptTotals,
   formatCollectionReceiptAmount,
 } from "@gr8books/books/data/cash-receipt/collection-receipt/CollectionReceiptData";
@@ -25,22 +40,53 @@ import {
 type CollectionReceiptEntriesProps = {
   entryView: CollectionReceiptEntryView;
   isReadonly: boolean;
+  settlementAccount?: { accountCode: string; accountTitle: string };
+  isMultiCheckNumber?: boolean;
   rows: CollectionReceiptLineEntry[];
-  onOpenCollectionTypeDialog: () => void;
+  onOpenPartyDrawer: () => void;
   onRowsChange: (rows: CollectionReceiptLineEntry[]) => void;
 };
 
 export function CollectionReceiptEntries({
   entryView,
   isReadonly,
-  onOpenCollectionTypeDialog,
+  settlementAccount,
+  isMultiCheckNumber = false,
+  onOpenPartyDrawer,
   onRowsChange,
   rows,
 }: CollectionReceiptEntriesProps) {
   const rowHandlers = useCollectionReceiptEntryRows({ onRowsChange, rows });
+  const maintenance = useCollectionReceiptEntryMaintenance(isReadonly, rowHandlers.updateEntry);
+  const lookup = useCollectionReceiptEntryLookups();
+  useEffect(() => {
+    if (entryView !== CollectionReceiptCollectionEntryView) return;
+    let changed = false;
+    const nextRows = rows.map((row) => {
+      const account = lookup.collectionTypeOptions.find((option) => option.value === row.collectionType);
+      if (!account?.accountCode || (row.accountCode === account.accountCode && row.accountTitle === account.accountTitle)) return row;
+      changed = true;
+      return { ...row, accountCode: account.accountCode, accountTitle: account.accountTitle ?? "" };
+    });
+    if (changed) onRowsChange(nextRows);
+  }, [entryView, lookup.collectionTypeOptions, onRowsChange, rows]);
   const totals = useMemo(() => calculateCollectionReceiptTotals(rows), [rows]);
   const variance = Math.abs(totals.debit - totals.credit);
-  const accountingRows = useMemo(() => createCollectionReceiptAccountingRows(rows), [rows]);
+  const accountingRows = useMemo(() => createCollectionReceiptAccountingRows(
+    rows.map((row) => {
+      const account = lookup.collectionTypeOptions.find((option) => option.value === row.collectionType);
+      return account?.accountCode ? { ...row, accountCode: account.accountCode, accountTitle: account.accountTitle ?? "" } : row;
+    }),
+    settlementAccount,
+  ), [lookup.collectionTypeOptions, rows, settlementAccount]);
+  const displayedAccountingRows = useMemo(
+    () => accountingRows.length ? accountingRows : [createBlankCollectionReceiptLineEntry({
+      id: "collection-receipt-empty-accounting",
+      accountCode: settlementAccount?.accountCode ?? "",
+      accountTitle: settlementAccount?.accountTitle ?? "Cash in Bank",
+    })],
+    [accountingRows, settlementAccount],
+  );
   const {
     accountingColumnLabels,
     accountingColumnOrder,
@@ -61,9 +107,20 @@ export function CollectionReceiptEntries({
             isReadonly,
             rowHandlers.updateEntry,
             collectionColumnOrder,
-            visibleCollectionColumnIds,
+            isMultiCheckNumber ? [...visibleCollectionColumnIds, "checkNo", "checkDate"] : visibleCollectionColumnIds,
             collectionColumnLabels,
             collectionColumnWidths,
+            lookup.collectionTypeOptions,
+            lookup.vatTypeOptions,
+            lookup.cwtCodeOptions,
+            lookup.vatTaxes,
+            lookup.cwtCodes,
+            lookup.partyOptions,
+            lookup.responsibilityCenterOptions,
+            lookup.responsibilityCenterEmptyMessage,
+            lookup.canAddParty && !isReadonly ? onOpenPartyDrawer : undefined,
+            maintenance.onAddCollectionType,
+            maintenance.onAddResponsibilityCenter,
           )
         : createCollectionReceiptAccountingColumns(
             true,
@@ -72,6 +129,7 @@ export function CollectionReceiptEntries({
             visibleAccountingColumnIds,
             accountingColumnLabels,
             accountingColumnWidths,
+            lookup.partyOptions,
           ),
     [
       accountingColumnLabels,
@@ -82,6 +140,19 @@ export function CollectionReceiptEntries({
       collectionColumnWidths,
       entryView,
       isReadonly,
+      isMultiCheckNumber,
+      lookup.partyOptions,
+      lookup.collectionTypeOptions,
+      lookup.vatTypeOptions,
+      lookup.cwtCodeOptions,
+      lookup.vatTaxes,
+      lookup.cwtCodes,
+      lookup.responsibilityCenterOptions,
+      lookup.responsibilityCenterEmptyMessage,
+      lookup.canAddParty,
+      maintenance.onAddCollectionType,
+      maintenance.onAddResponsibilityCenter,
+      onOpenPartyDrawer,
       rowHandlers.updateEntry,
       visibleAccountingColumnIds,
       visibleCollectionColumnIds,
@@ -89,10 +160,13 @@ export function CollectionReceiptEntries({
   );
 
   return (
+    <>
     <ModuleDataEntry
+      rowNumberColumnWidth={64}
+      isSquare={entryView === CollectionReceiptAccountingEntryView}
       columns={columns}
       columnResetLabel="Default"
-      columnOptions={columnOptions}
+      columnOptions={columnOptions.filter((option) => option.id !== "partyCode" && (isMultiCheckNumber || (option.id !== "checkNo" && option.id !== "checkDate")))}
       description=""
       emptyRowLabel="row"
       exportOptions={
@@ -104,15 +178,15 @@ export function CollectionReceiptEntries({
             ]
           : []
       }
-      summaryEndContent={
+      summaryEndContent={entryView === CollectionReceiptAccountingEntryView ? (
         <span className={joinClasses("text-sm font-semibold", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>
           Variance: {formatCollectionReceiptAmount(variance)}
         </span>
-      }
+      ) : undefined}
       isDraggable
       isReadonly={entryView === CollectionReceiptAccountingEntryView ? true : isReadonly}
       canConfigureColumnsWhenReadonly
-      rows={entryView === CollectionReceiptAccountingEntryView ? accountingRows : rows}
+      rows={entryView === CollectionReceiptAccountingEntryView ? displayedAccountingRows : rows}
       summaryCells={
         entryView === CollectionReceiptAccountingEntryView
           ? {
@@ -120,20 +194,15 @@ export function CollectionReceiptEntries({
               debit: formatCollectionReceiptAmount(totals.debit),
               particulars: variance < 0.001 ? "Balanced" : `Difference: ${formatCollectionReceiptAmount(variance)}`,
             }
-          : undefined
+          : {
+              grossReceipt: formatCollectionReceiptAmount(totals.grossReceipt),
+              vatAmount: formatCollectionReceiptAmount(totals.vat),
+              netOfVat: formatCollectionReceiptAmount(totals.credit - totals.vat),
+              cwtAmount: formatCollectionReceiptAmount(totals.ewt),
+              totalReceived: formatCollectionReceiptAmount(totals.debit - totals.ewt),
+            }
       }
-      toolbarActions={
-        entryView === CollectionReceiptCollectionEntryView
-          ? [
-              {
-                id: "add-collection-type",
-                icon: Plus,
-                label: "Add Collection Type",
-                onSelect: onOpenCollectionTypeDialog,
-              },
-            ]
-          : []
-      }
+      summaryRowHeader="Total"
       title={entryView === CollectionReceiptCollectionEntryView ? "Collection Details" : "Accounting Entries"}
       onAddRows={rowHandlers.addRows}
       onClearRows={rowHandlers.clearRows}
@@ -144,5 +213,110 @@ export function CollectionReceiptEntries({
       onRemoveRow={rowHandlers.removeRow}
       {...columnHandlers}
     />
+    {maintenance.drawers}
+    </>
   );
+}
+
+function useCollectionReceiptEntryMaintenance(
+  isReadonly: boolean,
+  updateEntry: (rowId: string, updates: Partial<CollectionReceiptLineEntry>) => void,
+) {
+  const queryClient = useQueryClient();
+  const collectionTypePermissions = useCollectionTypeStore((state) => state.permissions, { kind: "collection" });
+  const responsibilityCenterPermissions = useResponsibilityCenterStore((state) => state.permissions);
+  const [collectionTypeRowId, setCollectionTypeRowId] = useState<string | null>(null);
+  const [responsibilityCenterRowId, setResponsibilityCenterRowId] = useState<string | null>(null);
+  const onAddCollectionType = useCallback((rowId: string) => setCollectionTypeRowId(rowId), []);
+  const onAddResponsibilityCenter = useCallback((rowId: string) => setResponsibilityCenterRowId(rowId), []);
+
+  return {
+    onAddCollectionType: !isReadonly && collectionTypePermissions.canCreate ? onAddCollectionType : undefined,
+    onAddResponsibilityCenter: !isReadonly && responsibilityCenterPermissions.canCreate ? onAddResponsibilityCenter : undefined,
+    drawers: (
+      <>
+        <CollectionTypeDrawer
+          isOpen={!isReadonly && collectionTypeRowId !== null}
+          kind="collection"
+          mode="add"
+          permissions={collectionTypePermissions}
+          onClose={() => setCollectionTypeRowId(null)}
+          onSaved={(record) => {
+            if (record && collectionTypeRowId) {
+              const account = record.generatedAccounts.find((item) => item.role === "REVENUE");
+              updateEntry(collectionTypeRowId, {
+                collectionType: record.collectionTypeName,
+                accountCode: account?.accountCode ?? "",
+                accountTitle: account?.accountTitle ?? "",
+              });
+            }
+            void queryClient.invalidateQueries({ queryKey: CollectionTypeQueryKeys.lookups() });
+          }}
+        />
+        <ResponsibilityCenterDrawer
+          isOpen={!isReadonly && responsibilityCenterRowId !== null}
+          mode="add"
+          onClose={() => setResponsibilityCenterRowId(null)}
+          onSaved={(center) => {
+            if (responsibilityCenterRowId) updateEntry(responsibilityCenterRowId, { responsibilityCenter: center.code });
+            void queryClient.invalidateQueries({ queryKey: ResponsibilityCenterQueryKeys.centers() });
+          }}
+        />
+      </>
+    ),
+  };
+}
+
+function useCollectionReceiptEntryLookups() {
+  const partyStore = usePartyManagementStore();
+  const collectionTypesQuery = useCollectionTypeLookup();
+  const outputVatQuery = useTaxDefaultAccountOptionGroups("output-sales");
+  const cwtCodesQuery = useAlphanumericTaxCodes({ taxType: "CWT" });
+  const centersQuery = useQuery({
+    queryKey: ResponsibilityCenterQueryKeys.centers(),
+    queryFn: fetchResponsibilityCenters,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+  const partyOptions = useMemo(
+    () => partyStore.records
+      .filter((party) => party.status === "Active" && party.partyCodeNo.trim())
+      .map((party) => ({
+        label: party.partyCodeNo,
+        name: getPartyDisplayName(party),
+        value: party.partyCodeNo,
+      })),
+    [partyStore.records],
+  );
+  const responsibilityCenterOptions = useMemo(
+    () => (centersQuery.data?.centers ?? [])
+      .filter((center) => center.status === "Active")
+      .map((center) => ({ label: center.code, name: center.name, value: center.code })),
+    [centersQuery.data],
+  );
+
+  const collectionTypeOptions = useMemo(() => (collectionTypesQuery.data ?? []).map((option) => ({
+    ...option,
+    label: "",
+    description: "",
+  })), [collectionTypesQuery.data]);
+  const vatTaxes = useMemo(() => outputVatQuery.data?.find((group) => group.classification === "output-sales")?.options ?? [], [outputVatQuery.data]);
+  const vatTypeOptions = useMemo(() => createReceiptOutputVatOptions(vatTaxes), [vatTaxes]);
+  const cwtCodeOptions = useMemo(() => createReceiptCwtOptions(cwtCodesQuery.data ?? []), [cwtCodesQuery.data]);
+
+  return {
+    collectionTypeOptions,
+    vatTypeOptions,
+    cwtCodeOptions,
+    vatTaxes,
+    cwtCodes: cwtCodesQuery.data ?? [],
+    partyOptions,
+    responsibilityCenterOptions,
+    canAddParty: partyStore.permissions.canCreate,
+    responsibilityCenterEmptyMessage: centersQuery.isPending
+      ? "Loading responsibility centers..."
+      : centersQuery.isError
+        ? "Unable to load responsibility centers."
+        : "No responsibility centers found.",
+  };
 }

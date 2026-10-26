@@ -1,3 +1,4 @@
+import type { Row } from "@tanstack/react-table";
 import {
 	formatSalesInvoiceCurrency,
 	formatSalesInvoiceDate,
@@ -11,39 +12,44 @@ import { SalesInvoiceStatusBadge } from "@gr8books/books/ui/sales/sales-invoice/
 
 export function SalesInvoiceTableRow({
 	onUpdateStatus,
-	record,
-	rowId,
+	row,
 }: {
 	onUpdateStatus: (record: SalesInvoiceRecord, status: SalesInvoiceStatus) => void;
-	record: SalesInvoiceRecord;
-	rowId: string;
+	row: Row<SalesInvoiceRecord>;
 }) {
+	const record = row.original;
+	const cells = {
+		invoiceNo: record.invoiceNo,
+		invoiceDate: formatSalesInvoiceDate(record.invoiceDate),
+		customerName: record.customerName,
+		referenceNo: record.referenceNo,
+		dueDate: formatSalesInvoiceDate(record.dueDate),
+		amount: formatSalesInvoiceCurrency(record.amount),
+		status: <SalesInvoiceStatusBadge status={record.status} />,
+		actions: <SalesInvoiceRecordActions record={record} onUpdateStatus={onUpdateStatus} />,
+	};
+
 	return (
 		<tr
-			key={rowId}
+			key={row.id}
 			className="module-table-row border-b border-darknavy/8 last:border-b-0"
 		>
-			<td className="px-4 py-4 font-semibold text-skyblue">
-				{record.invoiceNo}
-			</td>
-			<td className="px-4 py-4">
-				{formatSalesInvoiceDate(record.invoiceDate)}
-			</td>
-			<td className="px-4 py-4">{record.customerName}</td>
-			<td className="px-4 py-4">{record.referenceNo}</td>
-			<td className="px-4 py-4">{formatSalesInvoiceDate(record.dueDate)}</td>
-			<td className="px-4 py-4 font-semibold text-darknavy">
-				{formatSalesInvoiceCurrency(record.amount)}
-			</td>
-			<td className="px-4 py-4">
-				<SalesInvoiceStatusBadge status={record.status} />
-			</td>
-			<td className="px-4 py-4 text-center">
-				<SalesInvoiceRecordActions
-					record={record}
-					onUpdateStatus={onUpdateStatus}
-				/>
-			</td>
+			{row.getVisibleCells().map((cell) => (
+				<td
+					key={cell.id}
+					className={
+						cell.column.id === "invoiceNo"
+							? "font-semibold text-skyblue"
+							: cell.column.id === "amount"
+								? "font-semibold text-darknavy"
+								: cell.column.id === "actions"
+									? "text-center"
+									: undefined
+					}
+				>
+					{cells[cell.column.id as keyof typeof cells]}
+				</td>
+			))}
 		</tr>
 	);
 }

@@ -7,11 +7,10 @@ import {
   revolvingFundReplenishmentControllerFindAllV1,
   revolvingFundReplenishmentControllerFindOneV1,
   revolvingFundReplenishmentControllerRemoveV1,
-  revolvingFundReplenishmentControllerSuggestTransactionNumberV1,
   revolvingFundReplenishmentControllerUpdateStatusV1,
   revolvingFundReplenishmentControllerUpdatePutV1,
 } from "@gr8books/shared/generated/api/revolving-fund-replenishment/revolving-fund-replenishment";
-import { fetchTransactionNumber } from "@gr8books/shared/services/transaction-number/TransactionNumberApi";
+import { fetchTransactionNumberPreview } from "@gr8books/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import { RevolvingFundReplenishmentStatuses } from "@gr8books/books/constants/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
 import type {
   CreateRevolvingFundReplenishmentDto,
@@ -468,7 +467,7 @@ export async function fetchRevolvingFundReplenishmentAuditTrail(id: string): Pro
 }
 
 export async function fetchNextRevolvingFundReplenishmentNo(branchUnitId?: number): Promise<string> {
-  return fetchTransactionNumber(revolvingFundReplenishmentControllerSuggestTransactionNumberV1, { branchUnitId });
+  return fetchTransactionNumberPreview("RFR", branchUnitId);
 }
 
 export async function createRevolvingFundReplenishmentApi(values: RevolvingFundReplenishmentFormValues): Promise<RevolvingFundReplenishmentRecord> {

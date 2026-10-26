@@ -5,6 +5,7 @@ import type {
   PartyImportColumnWidths,
   PartyAccountingAccountField,
   PartyClassification,
+  PartyDefaultTaxTreatment,
   PartyEntityType,
   PartyInformationStatus,
   PartyInformationTableRecord,
@@ -63,6 +64,8 @@ export const PartyClassificationOptions = ["Individual", PartyNonIndividualClass
 export const PartyTypeOptions = ["Vendor", "Customer", "Employee", "Member"] as const satisfies readonly PartyType[];
 
 export const PartyPurchaseTypeOptions = ["Goods", "Services", "Assets"] as const satisfies readonly PartyPurchaseType[];
+
+export const PartyDefaultTaxTreatmentOptions = ["Top Up", "Inclusive", "None"] as const satisfies readonly PartyDefaultTaxTreatment[];
 
 export const PartyEntityTypeOptions = [
   {
@@ -343,8 +346,8 @@ export const PartyInformationExportColumns: ModuleTableExportColumn<PartyInforma
   { header: "Cash Advance Limit", value: "cashAdvanceLimit" },
   { header: "Default Responsibility Center", value: "defaultResponsibilityCenterName" },
   { header: "Default Payment Type", value: "defaultPaymentTypeName" },
-  { header: "Default Bank", value: "defaultBank" },
-  { header: "Default Bank Account No", value: "defaultBankAccountNo" },
+  { header: "Party Bank (Destination)", value: "defaultBank" },
+  { header: "Party Bank Account No. (Destination)", value: "defaultBankAccountNo" },
 ];
 
 export const PartyManagementFieldClassName =

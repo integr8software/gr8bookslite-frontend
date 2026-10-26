@@ -42,6 +42,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary Get workspace overview dashboard metrics
+ */
 export const dashboardControllerGetWorkspaceOverviewV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -110,6 +113,9 @@ export function useDashboardControllerGetWorkspaceOverviewV1<TData = Awaited<Ret
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardControllerGetWorkspaceOverviewV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get workspace overview dashboard metrics
+ */
 
 export function useDashboardControllerGetWorkspaceOverviewV1<TData = Awaited<ReturnType<typeof dashboardControllerGetWorkspaceOverviewV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof dashboardControllerGetWorkspaceOverviewV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}

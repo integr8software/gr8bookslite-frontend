@@ -1,5 +1,7 @@
 "use client";
 
+import { CashDisbursementTotalsSection } from "@gr8books/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdvancesToSuppliersLink } from "@gr8books/books/constants/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersConstants";
@@ -72,6 +74,8 @@ export function AdvancesToSuppliersActionPage({ mode }: { mode: AdvancesToSuppli
             onOpenResponsibilityCenterDrawer={() => setIsResponsibilityCenterDrawerOpen(true)}
             onOpenDisbursementTypeDrawer={() => setIsDisbursementTypeDrawerOpen(true)}
         />
+        <CashDisbursementTotalsSection number={5} title="Advances to Suppliers Totals" currency={page.values.currency}
+          rows={[{ label: "Basis Amount", amount: page.values.totalPoAmount }]} totalAmount={page.values.advancePaymentAmount} />
         <AdvancesToSuppliersApprovalAuditSection page={page} />
       </section>
       <PartyManagementDrawer

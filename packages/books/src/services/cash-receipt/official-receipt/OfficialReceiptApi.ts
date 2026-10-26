@@ -1,8 +1,8 @@
+import { fetchTransactionNumberPreview } from "@gr8books/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import {
   officialReceiptControllerCreateV1,
   officialReceiptControllerFindAllV1,
   officialReceiptControllerFindOneV1,
-  officialReceiptControllerSuggestTransactionNumberV1,
   officialReceiptControllerUpdateStatusV1,
   officialReceiptControllerUpdateV1,
 } from "@gr8books/shared/generated/api/official-receipt/official-receipt";
@@ -30,7 +30,7 @@ import type {
 } from "@gr8books/books/types/cash-receipt/official-receipt/OfficialReceiptTypes";
 
 export type OfficialReceiptListData = Awaited<ReturnType<typeof officialReceiptControllerFindAllV1>>;
-export type OfficialReceiptNumberSuggestion = Awaited<ReturnType<typeof officialReceiptControllerSuggestTransactionNumberV1>>;
+export type OfficialReceiptNumberSuggestion = { transactionNo: string };
 
 type OfficialReceiptListQuery = {
   amountFrom?: number | null;
@@ -92,7 +92,7 @@ export async function fetchOfficialReceipt(
 export async function fetchOfficialReceiptNumberSuggestion(
   branchUnitId?: number | null,
 ): Promise<OfficialReceiptNumberSuggestion> {
-  return officialReceiptControllerSuggestTransactionNumberV1(cleanQueryParams({ branchUnitId }));
+  return { transactionNo: await fetchTransactionNumberPreview("OR", branchUnitId) };
 }
 
 export async function createOfficialReceipt(
@@ -133,6 +133,8 @@ export function mapApiOfficialReceipt(receipt: OfficialReceiptResponseDto): Offi
 
   return {
     amount: receipt.grossAmount,
+    createdBy: receipt.createdBy ?? null,
+    createdAt: receipt.createdAt,
     collectionType: firstEntry?.collectionType ?? "",
     customerName: receipt.customerName,
     formValues,
@@ -141,7 +143,10 @@ export function mapApiOfficialReceipt(receipt: OfficialReceiptResponseDto): Offi
     receiptDate: receipt.documentDate,
     receiptNo: receipt.receiptNo ?? receipt.transactionNo,
     referenceNo: receipt.referenceNo ?? "",
+    remarks: receipt.remarks ?? "",
     status: mapStatusFromApi(receipt.status),
+    updatedBy: receipt.updatedBy ?? null,
+    updatedAt: receipt.updatedAt,
   };
 }
 
@@ -154,9 +159,16 @@ function createFormValuesFromApi(receipt: OfficialReceiptResponseDto): OfficialR
     partyCode: receipt.customerCode,
     paymentType: receipt.paymentType ?? "",
     paymentId: receipt.paymentId ?? "",
-    bankName: "",
-    checkNo: "",
-    checkDate: "",
+    settlementAccountCode: receipt.journalEntries[0]?.accountCode ?? "",
+    settlementAccountTitle: receipt.journalEntries[0]?.accountTitle ?? "",
+    fromBank: receipt.fromBank ?? "",
+    fromAccountNo: receipt.fromAccountNo ?? "",
+    toBank: receipt.toBank ?? "",
+    toAccountNo: receipt.toAccountNo ?? "",
+    bankName: receipt.bankName ?? "",
+    checkNo: receipt.isMultiCheckNumber ? "" : receipt.details[0]?.checkNo ?? "",
+    checkDate: receipt.isMultiCheckNumber ? "" : receipt.details[0]?.checkDate ?? "",
+    isMultiCheckNumber: receipt.isMultiCheckNumber ?? false,
     receiptDate: receipt.documentDate,
     receiptNo: receipt.receiptNo ?? receipt.transactionNo,
     referenceNo: receipt.referenceNo ?? "",
@@ -196,16 +208,16 @@ function createLineEntriesFromApi(receipt: OfficialReceiptResponseDto): Official
 
   return receipt.details.map((detail, index) => {
     const pairedJournalEntries = getJournalEntriesForDetail(receipt, index, detail.lineNumber);
-    const accountEntry = pairedJournalEntries.find((entry) => entry.accountCode.trim() !== "") ?? receipt.journalEntries[0];
+    const accountEntry = pairedJournalEntries.find((entry) => entry.credit > 0 && entry.accountCode !== "2010002005");
     const debit = pairedJournalEntries.reduce((sum, entry) => sum + entry.debit, 0);
     const credit = pairedJournalEntries.reduce((sum, entry) => sum + entry.credit, 0);
 
     return {
       accountCode: accountEntry?.accountCode ?? "",
       accountTitle: accountEntry?.accountTitle ?? "",
-      bankName: "",
-      checkDate: "",
-      checkNo: "",
+      bankName: receipt.bankName ?? "",
+      checkDate: detail.checkDate ?? "",
+      checkNo: detail.checkNo ?? "",
       collectionType: detail.description,
       credit: credit.toFixed(2),
       customerName: accountEntry?.partyName ?? receipt.customerName,
@@ -251,7 +263,6 @@ function toApiOfficialReceiptPayload(
   const exchangeRate = toExchangeRate(values.exchangeRate);
   const totals = calculateOfficialReceiptTotals(syncedValues.lineEntries);
   const referenceNo = cleanOptional(syncedValues.referenceNo);
-  const firstLine = syncedValues.lineEntries[0];
 
   return {
     billToName: cleanOptional(syncedValues.customerName),
@@ -267,11 +278,13 @@ function toApiOfficialReceiptPayload(
       return {
         cwtCode: cleanOptional(line.cwtCode),
         cwtPercent: toNumber(line.cwtPercent),
-        description: line.collectionType.trim() || "Collection",
+        description: line.collectionType.trim(),
         discountAmount: 0,
         ewtAmount,
         grossAmount: grossReceipt,
         lineNumber: index + 1,
+        checkNo: cleanOptional(line.checkNo),
+        checkDate: cleanOptional(line.checkDate),
         netAmount: calculateOfficialReceiptNetOfVat(line),
         particulars: cleanOptional(line.particulars) ?? cleanOptional(line.collectionType),
         partyCode: cleanOptional(line.partyCode),
@@ -294,8 +307,12 @@ function toApiOfficialReceiptPayload(
     journalEntries: createOfficialReceiptJournalEntries(syncedValues, currencyCode, exchangeRate, referenceNo),
     netAmount: Math.max(totals.grossReceipt - totals.vat, 0),
     paymentId: cleanOptional(syncedValues.paymentId),
-    receivableAccountCode: firstLine?.accountCode.trim() || "1010103001",
-    receivableAccountTitle: firstLine?.accountTitle.trim() || "Cash in Bank",
+    isMultiCheckNumber: Boolean(syncedValues.isMultiCheckNumber),
+    fromBank: cleanOptional(syncedValues.fromBank),
+    toBank: cleanOptional(syncedValues.toBank),
+    toAccountNo: cleanOptional(syncedValues.toAccountNo),
+    receivableAccountCode: syncedValues.settlementAccountCode?.trim() || "",
+    receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || (syncedValues.paymentType.trim().toLowerCase() === "cash" ? "Cash on Hand" : "Cash in Bank"),
     receiptNo: cleanOptional(syncedValues.receiptNo),
     referenceNo,
     remarks: cleanOptional(syncedValues.remarks),
@@ -326,8 +343,8 @@ function createOfficialReceiptJournalEntries(
 
     journalEntries.push(
       createJournalEntry({
-        accountCode: "1010103001",
-        accountTitle: "Cash in Bank",
+        accountCode: values.settlementAccountCode?.trim() || "",
+        accountTitle: values.settlementAccountTitle?.trim() || (values.paymentType.trim().toLowerCase() === "cash" ? "Cash on Hand" : "Cash in Bank"),
         credit: 0,
         debit: totalReceived,
         entry,
@@ -372,8 +389,8 @@ function createOfficialReceiptJournalEntries(
 
     journalEntries.push(
       createJournalEntry({
-        accountCode: "4020000001",
-        accountTitle: entry.collectionType.trim() || "Service Revenue",
+        accountCode: entry.accountCode.trim(),
+        accountTitle: entry.accountTitle.trim(),
         credit: netOfVat,
         debit: 0,
         entry,
@@ -440,6 +457,7 @@ function createFormValuesFromRecord(record: OfficialReceiptRecord): OfficialRece
     bankName: record.formValues?.bankName ?? record.formValues?.lineEntries[0]?.bankName ?? "",
     checkNo: record.formValues?.checkNo ?? record.formValues?.lineEntries[0]?.checkNo ?? "",
     checkDate: record.formValues?.checkDate ?? record.formValues?.lineEntries[0]?.checkDate ?? "",
+    isMultiCheckNumber: record.formValues?.isMultiCheckNumber ?? false,
     receiptDate: record.receiptDate,
     receiptNo: record.receiptNo,
     referenceNo: record.referenceNo,

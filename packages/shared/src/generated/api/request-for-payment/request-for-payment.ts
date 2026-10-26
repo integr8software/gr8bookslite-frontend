@@ -29,10 +29,8 @@ import type {
   RequestForPaymentControllerFindAllV1Params,
   RequestForPaymentControllerGetAuditTrailV1Params,
   RequestForPaymentControllerRecordViewV1Params,
-  RequestForPaymentControllerSuggestTransactionNumberV1Params,
   RequestForPaymentListResponseDto,
   RequestForPaymentResponseDto,
-  TransactionNumberSuggestionResponseDto,
   UpdateRequestForPaymentDto,
   UpdateRequestForPaymentStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -58,99 +56,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
-
-/**
- * @summary Suggest a Request for Payment transaction number
- */
-export const requestForPaymentControllerSuggestTransactionNumberV1 = (
-    params?: RequestForPaymentControllerSuggestTransactionNumberV1Params,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<TransactionNumberSuggestionResponseDto>(
-      {url: `/api/v1/cash-disbursement/request-for-payment/transaction-number`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getRequestForPaymentControllerSuggestTransactionNumberV1QueryKey = (params?: RequestForPaymentControllerSuggestTransactionNumberV1Params,) => {
-    return [
-    `/api/v1/cash-disbursement/request-for-payment/transaction-number`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getRequestForPaymentControllerSuggestTransactionNumberV1QueryOptions = <TData = Awaited<ReturnType<typeof requestForPaymentControllerSuggestTransactionNumberV1>>, TError = unknown>(params?: RequestForPaymentControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getRequestForPaymentControllerSuggestTransactionNumberV1QueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof requestForPaymentControllerSuggestTransactionNumberV1>>> = ({ signal }) => requestForPaymentControllerSuggestTransactionNumberV1(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerSuggestTransactionNumberV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type RequestForPaymentControllerSuggestTransactionNumberV1QueryResult = NonNullable<Awaited<ReturnType<typeof requestForPaymentControllerSuggestTransactionNumberV1>>>
-export type RequestForPaymentControllerSuggestTransactionNumberV1QueryError = unknown
-
-
-export function useRequestForPaymentControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params: undefined |  RequestForPaymentControllerSuggestTransactionNumberV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof requestForPaymentControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof requestForPaymentControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRequestForPaymentControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: RequestForPaymentControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof requestForPaymentControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof requestForPaymentControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRequestForPaymentControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: RequestForPaymentControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Suggest a Request for Payment transaction number
- */
-
-export function useRequestForPaymentControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof requestForPaymentControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: RequestForPaymentControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof requestForPaymentControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getRequestForPaymentControllerSuggestTransactionNumberV1QueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
 
 /**
  * @summary List Requests for Payment with pagination and filtering

@@ -21,7 +21,7 @@ export function ProvisionalReceiptReportPreview({ isOpen, onClose, onGeneratePdf
       className="provisional-receipt-report-preview-drawer"
       isOpen={isOpen}
       eyebrow="Cash receipt"
-      title="Collection Receipt Preview"
+      title="Provisional Receipt Preview"
       description="Review the printable provisional receipt layout."
       onClose={onClose}
       onGeneratePdf={onGeneratePdf}

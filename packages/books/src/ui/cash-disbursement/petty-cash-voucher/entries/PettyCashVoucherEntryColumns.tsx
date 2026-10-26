@@ -19,6 +19,7 @@ import { ModuleDataEntryMoneyCell } from "@gr8books/books/ui/editable-entry-tabl
 import { ModuleDataEntryReadonlyCell } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntryReadonlyCell";
 import { ModuleDataEntryRemarksCell } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntryRemarksCell";
 import { parseAmount } from "@gr8books/shared/utils/number.util";
+import { AtcTreatmentOptions } from "@gr8books/shared/data/tax/TaxData";
 
 export function createPettyCashVoucherItemColumns({
   canAddDisbursementType,
@@ -52,7 +53,7 @@ export function createPettyCashVoucherItemColumns({
     width: columnWidths[id],
     widthClassName: "w-auto",
     renderCell: (row, _index, context) => (
-      <ModuleDataEntryInputCell
+      <ModuleDataEntryInputCell formattedDate
         id={context.fieldId}
         name={context.fieldName}
         type={type}
@@ -76,7 +77,7 @@ export function createPettyCashVoucherItemColumns({
       <ModuleDataEntryMoneyCell
         id={context.fieldId}
         name={context.fieldName}
-        value={row[id]}
+        value={String(row[id] ?? "")}
         readOnly={isReadonly}
         placeholder=""
         isInvalid={hasItemErrors && id === "amount" && (parseAmount(String(row[id])) ?? 0) <= 0}
@@ -173,7 +174,7 @@ export function createPettyCashVoucherItemColumns({
     amount: money("amount", (row, value) =>
       updateItem(row.id, {
         amount: value,
-        ...calculatePettyCashVoucherItemTaxFields(value, row.vatType, row.ewtCode, taxCodes),
+        ...calculatePettyCashVoucherItemTaxFields(value, row.vatType, row.atcCode, taxCodes),
       }),
     ),
     supplierName: {
@@ -248,7 +249,7 @@ export function createPettyCashVoucherItemColumns({
                       transactionType.includes("disbursement"))
                   );
                 })?.id ?? "",
-              ...calculatePettyCashVoucherItemTaxFields(row.amount, value, row.ewtCode, taxCodes),
+              ...calculatePettyCashVoucherItemTaxFields(row.amount, value, row.atcCode, taxCodes),
             })
           }
         />
@@ -258,13 +259,13 @@ export function createPettyCashVoucherItemColumns({
     netAmount: calculatedMoney("netAmount"),
     vatAmount: calculatedMoney("vatAmount"),
     date: text("date", "date"),
-    ewtCode: {
-      ...dropdown("ewtCode", ewtOptions),
+    atcCode: {
+      ...dropdown("atcCode", ewtOptions),
       renderCell: (row, _index, context) => (
         <ModuleDataEntryDropdownCell
           id={context.fieldId}
           name={context.fieldName}
-          value={row.ewtCode}
+          value={row.atcCode}
           readOnly={isReadonly}
           options={ewtOptions}
           optionViewToggle
@@ -273,14 +274,14 @@ export function createPettyCashVoucherItemColumns({
           onOpen={onTaxLookupOpen}
           onChange={(value) =>
             updateItem(row.id, {
-              ewtCode: value,
-              ewtTaxId:
+              atcCode: value,
+              atcTaxId:
                 taxCodes.find((taxCode) => {
                   const taxType = taxCode.taxType.trim().toUpperCase();
                   const transactionType = taxCode.transactionType.trim().toLowerCase();
                   return (
                     (taxCode.officialAtcCode || taxCode.taxCode) === value &&
-                    (taxType === "EWT" || taxType === "CWT" || taxType.includes("WITHHOLDING") || taxType.includes("WT")) &&
+                    (taxType === "EWT") &&
                     (!transactionType ||
                       transactionType === "purchases" ||
                       transactionType.includes("purchase") ||
@@ -293,8 +294,23 @@ export function createPettyCashVoucherItemColumns({
         />
       ),
     },
-    ewtPercent: calculatedMoney("ewtPercent"),
-    ewtAmount: calculatedMoney("ewtAmount"),
+    atcPercent: calculatedMoney("atcPercent"),
+    atcTreatment: {
+      ...dropdown("atcTreatment", AtcTreatmentOptions),
+      renderCell: (row, _index, context) => (
+        <ModuleDataEntryDropdownCell
+          id={context.fieldId}
+          name={context.fieldName}
+          value={row.atcTreatment ?? "None"}
+          readOnly={isReadonly}
+          options={AtcTreatmentOptions}
+          placeholder=""
+          searchPlaceholder="Search EWT treatment"
+          onChange={(value) => updateItem(row.id, { atcTreatment: value as PettyCashVoucherItem["atcTreatment"] })}
+        />
+      ),
+    },
+    atcAmount: calculatedMoney("atcAmount"),
     disburseAmount: calculatedMoney("disburseAmount"),
     responsibilityCenterName: {
       header: columnLabels.responsibilityCenterName,

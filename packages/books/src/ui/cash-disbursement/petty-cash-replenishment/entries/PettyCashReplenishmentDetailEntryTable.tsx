@@ -54,17 +54,26 @@ export function PettyCashReplenishmentDetailEntryTable({
   });
   const resolvedColumnLabels = useMemo(
     () =>
-      columnLabels.employee === "Party/Custodian Name"
-        ? { ...columnLabels, employee: PettyCashReplenishmentEntryColumnLabels.employee }
-        : columnLabels,
+      ({
+        ...columnLabels,
+        employee: ["Party/Custodian Name", "Party/Requestor Name"].includes(columnLabels.employee)
+          ? PettyCashReplenishmentEntryColumnLabels.employee
+          : columnLabels.employee,
+        responsibilityCenter: ["Responsibility Name", "Responsibility Center Name"].includes(columnLabels.responsibilityCenter)
+          ? PettyCashReplenishmentEntryColumnLabels.responsibilityCenter
+          : columnLabels.responsibilityCenter,
+      }),
     [columnLabels],
   );
 
   useEffect(() => {
-    if (columnLabels.employee === "Party/Custodian Name") {
+    if (["Party/Custodian Name", "Party/Requestor Name"].includes(columnLabels.employee)) {
       updateColumnHeader("employee", PettyCashReplenishmentEntryColumnLabels.employee);
     }
-  }, [columnLabels.employee, updateColumnHeader]);
+    if (["Responsibility Name", "Responsibility Center Name"].includes(columnLabels.responsibilityCenter)) {
+      updateColumnHeader("responsibilityCenter", PettyCashReplenishmentEntryColumnLabels.responsibilityCenter);
+    }
+  }, [columnLabels.employee, columnLabels.responsibilityCenter, updateColumnHeader]);
 
   const allColumns = useMemo(
     () =>
@@ -157,7 +166,7 @@ export function PettyCashReplenishmentDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry
+    <ModuleDataEntry rowNumberColumnWidth={48} bordered
       sectionNumber={3}
       integratedHeader
       collapsible

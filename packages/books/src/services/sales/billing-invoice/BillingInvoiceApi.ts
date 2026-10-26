@@ -19,7 +19,7 @@ function mapStatus(status: BillingResponseDto["status"]): BillingInvoiceStatus {
 		DRAFT: "Draft",
 		FOR_APPROVAL: "Pending",
 		DISAPPROVED: "Disapproved",
-		POSTED: "Approved",
+		POSTED: "Posted",
 		CANCELLED: "Cancelled",
 	};
 	return statusMap[status];

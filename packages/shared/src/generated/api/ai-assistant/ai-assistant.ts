@@ -56,6 +56,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary Send a chat message to the AI assistant
+ */
 export const aiAssistantControllerChatV1 = (
     aiAssistantChatDto: AiAssistantChatDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -103,7 +106,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AiAssistantControllerChatV1MutationBody = AiAssistantChatDto
     export type AiAssistantControllerChatV1MutationError = unknown
 
-    export const useAiAssistantControllerChatV1 = <TError = unknown,
+    /**
+ * @summary Send a chat message to the AI assistant
+ */
+export const useAiAssistantControllerChatV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof aiAssistantControllerChatV1>>, TError,{data: AiAssistantChatDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof aiAssistantControllerChatV1>>,
@@ -113,7 +119,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAiAssistantControllerChatV1MutationOptions(options), queryClient);
     }
-    export const aiAssistantControllerTranscribeV1 = (
+    /**
+ * @summary Transcribe uploaded audio for the AI assistant
+ */
+export const aiAssistantControllerTranscribeV1 = (
     aiAssistantTranscriptionUploadDto: AiAssistantTranscriptionUploadDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -162,7 +171,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AiAssistantControllerTranscribeV1MutationBody = AiAssistantTranscriptionUploadDto
     export type AiAssistantControllerTranscribeV1MutationError = unknown
 
-    export const useAiAssistantControllerTranscribeV1 = <TError = unknown,
+    /**
+ * @summary Transcribe uploaded audio for the AI assistant
+ */
+export const useAiAssistantControllerTranscribeV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof aiAssistantControllerTranscribeV1>>, TError,{data: AiAssistantTranscriptionUploadDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof aiAssistantControllerTranscribeV1>>,
@@ -172,7 +184,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getAiAssistantControllerTranscribeV1MutationOptions(options), queryClient);
     }
-    export const aiAssistantControllerGetTranscriptionJobV1 = (
+    /**
+ * @summary Get AI assistant audio transcription job status
+ */
+export const aiAssistantControllerGetTranscriptionJobV1 = (
     jobId: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -240,6 +255,9 @@ export function useAiAssistantControllerGetTranscriptionJobV1<TData = Awaited<Re
  jobId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiAssistantControllerGetTranscriptionJobV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get AI assistant audio transcription job status
+ */
 
 export function useAiAssistantControllerGetTranscriptionJobV1<TData = Awaited<ReturnType<typeof aiAssistantControllerGetTranscriptionJobV1>>, TError = unknown>(
  jobId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiAssistantControllerGetTranscriptionJobV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}

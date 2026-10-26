@@ -29,7 +29,7 @@ export function PaymentTypeListPage() {
   }, closeDrawer);
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <PaymentTypeHeader onAdd={openAddDrawer} onImport={() => setIsImportOpen(true)} permissions={page.permissions} />
 
       <PaymentTypeStatisticCards statistics={page.statistics} isLoading={page.isLoading} />

@@ -32,9 +32,7 @@ import type {
   AdvancesToSuppliersControllerFindCopyFromCandidatesV1Params,
   AdvancesToSuppliersControllerGetAuditTrailV1Params,
   AdvancesToSuppliersControllerRecordViewV1Params,
-  AdvancesToSuppliersControllerSuggestTransactionNumberV1Params,
   CreateAdvanceToSupplierDto,
-  TransactionNumberSuggestionResponseDto,
   UpdateAdvanceToSupplierDto,
   UpdateAdvanceToSupplierStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -60,99 +58,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
-
-/**
- * @summary Suggest an Advances to Suppliers transaction number
- */
-export const advancesToSuppliersControllerSuggestTransactionNumberV1 = (
-    params?: AdvancesToSuppliersControllerSuggestTransactionNumberV1Params,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<TransactionNumberSuggestionResponseDto>(
-      {url: `/api/v1/cash-disbursement/advances-to-suppliers/transaction-number`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getAdvancesToSuppliersControllerSuggestTransactionNumberV1QueryKey = (params?: AdvancesToSuppliersControllerSuggestTransactionNumberV1Params,) => {
-    return [
-    `/api/v1/cash-disbursement/advances-to-suppliers/transaction-number`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getAdvancesToSuppliersControllerSuggestTransactionNumberV1QueryOptions = <TData = Awaited<ReturnType<typeof advancesToSuppliersControllerSuggestTransactionNumberV1>>, TError = unknown>(params?: AdvancesToSuppliersControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getAdvancesToSuppliersControllerSuggestTransactionNumberV1QueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof advancesToSuppliersControllerSuggestTransactionNumberV1>>> = ({ signal }) => advancesToSuppliersControllerSuggestTransactionNumberV1(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerSuggestTransactionNumberV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type AdvancesToSuppliersControllerSuggestTransactionNumberV1QueryResult = NonNullable<Awaited<ReturnType<typeof advancesToSuppliersControllerSuggestTransactionNumberV1>>>
-export type AdvancesToSuppliersControllerSuggestTransactionNumberV1QueryError = unknown
-
-
-export function useAdvancesToSuppliersControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof advancesToSuppliersControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params: undefined |  AdvancesToSuppliersControllerSuggestTransactionNumberV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof advancesToSuppliersControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof advancesToSuppliersControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useAdvancesToSuppliersControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof advancesToSuppliersControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: AdvancesToSuppliersControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof advancesToSuppliersControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof advancesToSuppliersControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useAdvancesToSuppliersControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof advancesToSuppliersControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: AdvancesToSuppliersControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Suggest an Advances to Suppliers transaction number
- */
-
-export function useAdvancesToSuppliersControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof advancesToSuppliersControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: AdvancesToSuppliersControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof advancesToSuppliersControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getAdvancesToSuppliersControllerSuggestTransactionNumberV1QueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
 
 /**
  * @summary List Advances to Suppliers records with pagination and filtering

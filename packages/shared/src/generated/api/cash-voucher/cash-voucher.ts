@@ -30,12 +30,10 @@ import type {
   CashVoucherControllerGetAuditTrailV1Params,
   CashVoucherControllerRecordViewV1Params,
   CashVoucherControllerRemoveV1200,
-  CashVoucherControllerSuggestTransactionNumberV1Params,
   CashVoucherDefaultAccountsResponseDto,
   CashVoucherListResponseDto,
   CashVoucherSingleResponseDto,
   CreateCashVoucherDto,
-  TransactionNumberSuggestionResponseDto,
   UpdateCashVoucherDto,
   UpdateCashVoucherStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -219,99 +217,6 @@ export const useCashVoucherControllerCreateV1 = <TError = unknown,
       return useMutation(getCashVoucherControllerCreateV1MutationOptions(options), queryClient);
     }
     /**
- * @summary Get auto-suggested transaction number sequence
- */
-export const cashVoucherControllerSuggestTransactionNumberV1 = (
-    params?: CashVoucherControllerSuggestTransactionNumberV1Params,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<TransactionNumberSuggestionResponseDto>(
-      {url: `/api/v1/cash-disbursement/cash-voucher/transaction-number`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getCashVoucherControllerSuggestTransactionNumberV1QueryKey = (params?: CashVoucherControllerSuggestTransactionNumberV1Params,) => {
-    return [
-    `/api/v1/cash-disbursement/cash-voucher/transaction-number`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getCashVoucherControllerSuggestTransactionNumberV1QueryOptions = <TData = Awaited<ReturnType<typeof cashVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(params?: CashVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashVoucherControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getCashVoucherControllerSuggestTransactionNumberV1QueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof cashVoucherControllerSuggestTransactionNumberV1>>> = ({ signal }) => cashVoucherControllerSuggestTransactionNumberV1(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof cashVoucherControllerSuggestTransactionNumberV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type CashVoucherControllerSuggestTransactionNumberV1QueryResult = NonNullable<Awaited<ReturnType<typeof cashVoucherControllerSuggestTransactionNumberV1>>>
-export type CashVoucherControllerSuggestTransactionNumberV1QueryError = unknown
-
-
-export function useCashVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof cashVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params: undefined |  CashVoucherControllerSuggestTransactionNumberV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashVoucherControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof cashVoucherControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof cashVoucherControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useCashVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof cashVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: CashVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashVoucherControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof cashVoucherControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof cashVoucherControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useCashVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof cashVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: CashVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashVoucherControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get auto-suggested transaction number sequence
- */
-
-export function useCashVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof cashVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: CashVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashVoucherControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getCashVoucherControllerSuggestTransactionNumberV1QueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
  * @summary Get default accounts for cash voucher (Cash on Hand)
  */
 export const cashVoucherControllerGetDefaultAccountsV1 = (

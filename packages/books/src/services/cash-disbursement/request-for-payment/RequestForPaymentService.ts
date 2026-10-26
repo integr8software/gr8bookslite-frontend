@@ -1,12 +1,12 @@
 "use client";
 
 import { parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
+import { fetchTransactionNumberPreview } from "@gr8books/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import {
   requestForPaymentControllerCreateV1,
   requestForPaymentControllerFindAllV1,
   requestForPaymentControllerFindOneV1,
   requestForPaymentControllerRemoveV1,
-  requestForPaymentControllerSuggestTransactionNumberV1,
   requestForPaymentControllerUpdateStatusV1,
   requestForPaymentControllerUpdatePutV1,
 } from "@gr8books/shared/generated/api/request-for-payment/request-for-payment";
@@ -65,6 +65,11 @@ function mapRecord(dto: RequestForPaymentResponseDto): RequestForPaymentRecord {
     responsibilityCenterCode: detail.responsibilityCenterCode ?? "",
     responsibilityCenterName: detail.responsibilityCenter ?? "",
     amount: String(detail.amount ?? 0),
+    atcTreatment: (detail.atcTreatment as RequestForPaymentItem["atcTreatment"]) ?? "None",
+    atcPercent: String(detail.atcPercent ?? 0),
+    atcAmount: String(detail.atcAmount ?? 0),
+    grossAmount: String(detail.grossAmount ?? detail.amount ?? 0),
+    totalAmount: String(detail.totalAmount ?? detail.amount ?? 0),
     remarks: detail.remarks ?? "",
   }));
   const status = statusFromApi[dto.status] ?? "Draft";
@@ -156,6 +161,8 @@ function toPayload(values: RequestForPaymentFormValues, status: RequestForPaymen
         responsibilityCenterCode: item.responsibilityCenterCode,
         responsibilityCenter: item.responsibilityCenterName,
         amount: parseMoneyNumberInput(item.amount),
+        atcTreatment: item.atcTreatment ?? "None",
+        atcPercent: parseMoneyNumberInput(item.atcPercent ?? "0"),
         remarks: item.remarks,
       })),
   };
@@ -180,9 +187,8 @@ export async function fetchRequestForPaymentById(id: string) {
   const response = await requestForPaymentControllerFindOneV1(id);
   return mapRecord(response);
 }
-export async function fetchNextRequestForPaymentNumber() {
-  const response = await requestForPaymentControllerSuggestTransactionNumberV1();
-  return response.transactionNo;
+export async function fetchNextRequestForPaymentNumber(branchUnitId?: number) {
+  return fetchTransactionNumberPreview("RFP", branchUnitId);
 }
 export async function createRequestForPaymentApi(values: RequestForPaymentFormValues, status: RequestForPaymentStatus) {
   const response = await requestForPaymentControllerCreateV1(toPayload(values, status));

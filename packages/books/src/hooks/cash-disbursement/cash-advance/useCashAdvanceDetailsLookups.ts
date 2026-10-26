@@ -5,6 +5,8 @@ import {
   fetchCashAdvancePartyOptions,
 } from "@gr8books/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
 import { PartyManagementQueryKeys } from "@gr8books/books/services/party-management/PartyManagementQueryKeys";
+import { usePaymentTypeStore } from "@gr8books/books/hooks/financial-maintenance/payment-type/usePaymentType";
+import { createVoucherPaymentTypeOptions } from "@gr8books/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucherDetailsLookups";
 import type { CashAdvanceFormValues } from "@gr8books/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 
@@ -12,6 +14,7 @@ const CashAdvanceLookupQuerySegment = "cash-disbursement";
 const CashAdvanceLookupModuleSegment = "cash-advance";
 
 export function useCashAdvanceDetailsLookups(values: CashAdvanceFormValues) {
+  const paymentTypeStore = usePaymentTypeStore();
   const partyQuery = useQuery({
     queryKey: PartyManagementQueryKeys.cashAdvancePartyOptions(),
     queryFn: fetchCashAdvancePartyOptions,
@@ -65,6 +68,15 @@ export function useCashAdvanceDetailsLookups(values: CashAdvanceFormValues) {
     accountOptions,
     isAccountLookupLoading: disbursementTypeQuery.isLoading,
     isPartyLookupLoading: partyQuery.isLoading,
+    isPaymentTypeLookupLoading: paymentTypeStore.isLoading,
     partyOptions,
+    paymentTypeOptions: [
+      { label: "Cash", name: "Cash", value: "Cash" },
+      ...createVoucherPaymentTypeOptions({
+        currentPaymentType: values.paymentMethod,
+        paymentTypeRecords: paymentTypeStore.paymentTypes,
+      }).filter((option) => option.value !== "Cash"),
+    ],
+    refreshPaymentTypes: paymentTypeStore.refreshPaymentTypes,
   };
 }

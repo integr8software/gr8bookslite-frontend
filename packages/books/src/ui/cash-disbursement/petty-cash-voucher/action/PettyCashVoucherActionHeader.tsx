@@ -192,10 +192,10 @@ export function PettyCashVoucherActionHeader({
                   if (page.validate(targetStatus)) onConfirmationChange("save");
                 }}
                 menuItems={
-                  page.mode === "add"
+                  page.mode === "add" || (page.mode === "edit" && page.values.status === PettyCashVoucherStatuses.Draft)
                     ? [
                         {
-                          label: "Save As Draft",
+                          label: page.mode === "edit" ? "Update As Draft" : "Save As Draft",
                           disabled: isCopyFromApplying,
                           onSelect: () => {
                             if (page.validate(PettyCashVoucherStatuses.Draft)) onConfirmationChange("draft");

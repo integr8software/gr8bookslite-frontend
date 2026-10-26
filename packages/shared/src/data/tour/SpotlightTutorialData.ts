@@ -163,6 +163,26 @@ export const MaintenanceSpotlightTutorialConfigs: readonly MaintenanceSpotlightT
     label: "Request for payment",
   },
   {
+    href: "/books/cash-receipt/official-receipt",
+    addMode: "none",
+    label: "Official Receipt",
+  },
+  {
+    href: "/books/cash-receipt/acknowledgement-receipt",
+    addMode: "none",
+    label: "Acknowledgement Receipt",
+  },
+  {
+    href: "/books/cash-receipt/collection-receipt",
+    addMode: "none",
+    label: "Collection Receipt",
+  },
+  {
+    href: "/books/cash-receipt/provisional-receipt",
+    addMode: "none",
+    label: "Provisional Receipt",
+  },
+  {
     href: "/books/sales/sales-journal",
     addMode: "none",
     label: "Sales Journal",

@@ -246,7 +246,7 @@ export function createPettyCashReplenishmentReportData(
     grossAmount: money(totals.grossAmount, currency),
     netAmount: money(totals.netAmount, currency),
     vatAmount: money(totals.vatAmount, currency),
-    ewtAmount: money(totals.ewtAmount, currency),
+    ewtAmount: money(totals.atcAmount, currency),
     replenishmentAmount: money(totals.replenishmentAmount, currency),
     amountInWords: formatAccountsPayableVoucherAmountInWords(totals.replenishmentAmount, currency),
     preparedBy: prepared?.name ?? "",
@@ -268,7 +268,7 @@ export function createPettyCashReplenishmentReportData(
       grossAmount: money(entry.amount, currency),
       netAmount: money(entry.netAmount ?? entry.amount, currency),
       vatAmount: money(entry.vatAmount, currency),
-      ewtAmount: money(entry.ewtAmount, currency),
+      ewtAmount: money(entry.atcAmount, currency),
       particulars: getPettyCashReplenishmentParticularsWithRemarksFallback(entry.particulars || entry.remarks, values.remarks),
     })),
   };

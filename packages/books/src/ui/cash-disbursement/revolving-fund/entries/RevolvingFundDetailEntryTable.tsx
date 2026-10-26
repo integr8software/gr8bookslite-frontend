@@ -197,7 +197,7 @@ export function RevolvingFundDetailEntryTable({
   const effectiveItems = items.length > 0 ? items : [createBlankRevolvingFundItem(remarks)];
 
   return (
-    <ModuleDataEntry
+    <ModuleDataEntry rowNumberColumnWidth={48} bordered
       sectionNumber={3}
       integratedHeader
       collapsible

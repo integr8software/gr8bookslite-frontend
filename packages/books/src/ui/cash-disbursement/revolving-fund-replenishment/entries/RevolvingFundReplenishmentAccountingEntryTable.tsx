@@ -135,8 +135,8 @@ export function RevolvingFundReplenishmentAccountingEntryTable({
   }
 
   return (
-    <ModuleDataEntry
-      sectionNumber={4}
+    <ModuleDataEntry rowNumberColumnWidth={48} bordered
+      sectionNumber={5}
       integratedHeader
       collapsible
       collapseOnHeaderClick

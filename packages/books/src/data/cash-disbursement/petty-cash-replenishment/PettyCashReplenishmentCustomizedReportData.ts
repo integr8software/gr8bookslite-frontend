@@ -57,7 +57,7 @@ export function createPettyCashReplenishmentCustomizedReportData(
     totalGrossAmount: formatCurrency(totals.grossAmount, currency),
     totalNetAmount: formatCurrency(totals.netAmount, currency),
     totalVatAmount: formatCurrency(totals.vatAmount, currency),
-    totalEwtAmount: formatCurrency(totals.ewtAmount, currency),
+    totalEwtAmount: formatCurrency(totals.atcAmount, currency),
     items: entries.map((entry) => ({
       date: formatBusinessDate(entry.pettyCashDate),
       pettyCashNo: entry.pettyCashNo,
@@ -70,7 +70,7 @@ export function createPettyCashReplenishmentCustomizedReportData(
       amount: money(entry.amount),
       netAmount: money(entry.netAmount || entry.amount),
       vatAmount: money(entry.vatAmount),
-      ewtAmount: money(entry.ewtAmount),
+      atcAmount: money(entry.atcAmount),
       costCenter: entry.responsibilityCenterName || entry.responsibilityCenter || "",
     })),
   };

@@ -24,7 +24,7 @@ export function SalesInvoiceStatusBadge({
 
 const statusIconByStatus = {
 	Active: CheckCircle2,
-	Approved: CheckCircle2,
+	Posted: CheckCircle2,
 	Cancelled: Ban,
 	Closed: PackageCheck,
 	Draft: Clock3,
@@ -34,7 +34,7 @@ const statusIconByStatus = {
 
 const statusClassNameByStatus = {
 	Active: "bg-citron/25 text-darknavy",
-	Approved: "bg-citron/25 text-darknavy",
+	Posted: "bg-citron/25 text-darknavy",
 	Cancelled: "bg-darknavy/10 text-darknavy/70",
 	Closed: "bg-skyblue/20 text-darknavy",
 	Draft: "bg-offwhite text-darknavy/70",

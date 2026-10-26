@@ -1,4 +1,5 @@
 import type { AppCopyFromRecord } from "@gr8books/books/types/transaction-setup/AppCopyFromTypes";
+import type { AtcTreatment } from "@gr8books/shared/types/tax/TaxTypes";
 import type { ReactNode } from "react";
 import type { TransactionAttachment } from "@gr8books/books/types/transaction-setup/TransactionAttachmentTypes";
 import type { PaymentTypeRecord as AppPaymentTypeRecord } from "@gr8books/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
@@ -56,7 +57,7 @@ export type DisbursementVoucherPartyDropdownOption = AppAdvancedDropdownOption &
   defaultBank?: string;
   defaultBankAccountNo?: string;
   vatCode?: string;
-  ewtCode?: string;
+  atcCode?: string;
 };
 
 export type DisbursementVoucherLookupValues = {
@@ -174,7 +175,7 @@ export type DisbursementLineEntry = {
   refId?: string;
   vatType?: string;
   vatTypeId?: string;
-  ewtCode?: string;
+  atcCode?: string;
   particulars: string;
   remarks?: string;
   debit: number;
@@ -197,9 +198,10 @@ export type DisbursementTaxDetails = {
   vatCode: string;
   vatPercent: number;
   vatAmount: number;
-  ewtCode: string;
-  ewtPercent: number;
-  ewtAmount: number;
+  atcCode: string;
+  atcTreatment?: AtcTreatment;
+  atcPercent: number;
+  atcAmount: number;
   amount: number;
 };
 
@@ -312,7 +314,7 @@ export type DisbursementVoucherEntryDraft = {
   responsibilityCenter?: string;
   refId?: string;
   vatType?: string;
-  ewtCode?: string;
+  atcCode?: string;
   particulars?: string;
   remarks?: string;
   debit: string;
@@ -328,7 +330,7 @@ export type DisbursementVoucherAccountingGridSession = {
 };
 
 export type DisbursementVoucherPaymentErrorField =
-  "bankAccountCode" | "checkDate" | "checkNo" | "payee" | "transferAccountNo" | "transferToBank";
+  "bankAccountCode" | "bankAccountNo" | "checkDate" | "checkNo" | "payee" | "transferAccountNo" | "transferToBank";
 
 export type DisbursementVoucherFormErrors = Partial<
   Record<

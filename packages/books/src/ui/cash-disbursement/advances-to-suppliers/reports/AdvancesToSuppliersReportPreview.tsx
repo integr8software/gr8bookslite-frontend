@@ -1,7 +1,7 @@
 import type { AdvancesToSuppliersActionPageState } from "@gr8books/books/types/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersTypes";
 import { ReportPreviewDrawer } from "@gr8books/shared/ui/reports/ReportPreview";
 import { formatCurrency } from "@gr8books/shared/utils/currency.util";
-import { formatDate } from "@gr8books/shared/utils/date.util";
+import { formatTransactionDisplayDate } from "@gr8books/shared/utils/date.util";
 
 export function AdvancesToSuppliersReportPreview({
   isOpen,
@@ -33,7 +33,7 @@ export function AdvancesToSuppliersReportPreview({
         </div>
         <dl className="mt-10 grid grid-cols-2 gap-x-8 gap-y-5 border-y border-darknavy/10 py-6 text-sm">
           <ReportValue label="Party" value={`${page.values.partyName} (${page.values.partyCode})`} />
-          <ReportValue label="Document Date" value={formatDate(page.values.documentDate)} />
+          <ReportValue label="Document Date" value={formatTransactionDisplayDate(page.values.documentDate)} />
           <ReportValue label="PO Reference" value={page.values.poReference} />
           <ReportValue label="Disbursement Type" value={page.values.disbursementType} />
           <ReportValue label="Basis Amount" value={formatCurrency(totalPoAmount)} />

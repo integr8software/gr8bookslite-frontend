@@ -119,10 +119,10 @@ export function CashAdvanceActionHeader({
                 label={isSaveAction ? "Save" : "Update"}
                 onAction={handleSaveClick}
                 menuItems={
-                  mode === "add" && onSaveDraft
+                  (mode === "add" || (mode === "edit" && record?.status === CashAdvanceStatuses.Draft)) && onSaveDraft
                     ? [
                         {
-                          label: "Save As Draft",
+                          label: mode === "edit" ? "Update As Draft" : "Save As Draft",
                           onSelect: () => {
                             if (onValidate && !onValidate(CashAdvanceStatuses.Draft)) {
                               return;

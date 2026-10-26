@@ -13,6 +13,7 @@ import type {
 } from "@gr8books/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
 
 export type VoucherDataEntryProps = {
+  currency: string;
   canAddDisbursementType: boolean;
   canAddPartyName: boolean;
   canAddResponsibilityCenter: boolean;

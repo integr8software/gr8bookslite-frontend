@@ -229,6 +229,7 @@ function mapApiParty(party: PartyResponseDto): PartyInformationRecord {
     defaultBankAccountNo: party.defaultBankAccountNo ?? "",
     tin: party.tin ?? "",
     atcCode: party.atcCode ?? "",
+    defaultTaxTreatment: party.defaultTaxTreatment ?? "None",
     defaultPurchaseInputVatTaxSourceKey: party.defaultPurchaseInputVatTaxSourceKey ?? "",
     defaultPurchaseEwtTaxSourceKey: party.defaultPurchaseEwtTaxSourceKey ?? "",
     defaultPurchaseFwtTaxSourceKey: party.defaultPurchaseFwtTaxSourceKey ?? "",
@@ -304,8 +305,11 @@ function toApiPartyPayload(record: PartyInformationRecord, options: { branchUnit
     defaultResponsibilityCenterId: normalizeOptionalText(record.defaultResponsibilityCenterId),
     defaultPaymentTypeId: normalizeOptionalText(record.defaultPaymentTypeId),
     defaultBankAccountId: normalizeOptionalText(record.defaultBankAccountId),
+    defaultBank: normalizeOptionalText(record.defaultBank),
+    defaultBankAccountNo: normalizeOptionalText(record.defaultBankAccountNo),
     tin: normalizeOptionalText(record.tin),
     atcCode: normalizeOptionalText(record.atcCode),
+    defaultTaxTreatment: record.defaultTaxTreatment,
     defaultPurchaseInputVatTaxSourceKey: record.partyTypes.includes(VendorPartyType)
       ? normalizeOptionalText(record.defaultPurchaseInputVatTaxSourceKey)
       : null,

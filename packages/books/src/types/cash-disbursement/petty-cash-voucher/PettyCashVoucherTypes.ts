@@ -3,6 +3,7 @@ import type { usePettyCashVoucherActionPage } from "@gr8books/books/hooks/cash-d
 import type { usePettyCashVoucherOverviewPage } from "@gr8books/books/hooks/cash-disbursement/petty-cash-voucher/usePettyCashVoucherOverviewPage";
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { AlphanumericTaxCode } from "@gr8books/shared/types/tax/AlphanumericTaxCodeTypes";
+import type { AtcTreatment } from "@gr8books/shared/types/tax/TaxTypes";
 import type { ModuleDataEntryClearAction } from "@gr8books/books/types/editable-entry-tables/DataEntryTypes";
 import type { ResponsibilityCenter } from "@gr8books/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
 import type { AppCopyFromRecord } from "@gr8books/books/types/transaction-setup/AppCopyFromTypes";
@@ -220,10 +221,11 @@ export type PettyCashVoucherItem = {
   vatPercent: string;
   vatAmount: string;
   vatTypeId?: string;
-  ewtCode: string;
-  ewtTaxId?: string;
-  ewtPercent: string;
-  ewtAmount: string;
+  atcCode: string;
+  atcTaxId?: string;
+  atcTreatment?: AtcTreatment;
+  atcPercent: string;
+  atcAmount: string;
   disburseAmount: string;
   type: string;
   vatType: string;
@@ -243,7 +245,7 @@ export type PettyCashVoucherItemColumnId = Exclude<
   | "accountCode"
   | "accountTitle"
   | "vatTypeId"
-  | "ewtTaxId"
+  | "atcTaxId"
 >;
 
 export type PettyCashVoucherFormValues = {
@@ -298,7 +300,7 @@ export type PettyCashVoucherRecord = {
   exchangeRate?: string;
   grossAmount: number;
   vatAmount: number;
-  ewtAmount: number;
+  atcAmount: number;
   cashReleased: number;
   amount: number;
   disburseAmount: number;

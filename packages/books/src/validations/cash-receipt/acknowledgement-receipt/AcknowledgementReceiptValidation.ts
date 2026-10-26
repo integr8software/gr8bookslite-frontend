@@ -11,7 +11,14 @@ export type AcknowledgementReceiptValidationResult = {
 
 export function validateAcknowledgementReceiptForm(values: AcknowledgementReceiptFormValues): AcknowledgementReceiptValidationResult {
   if (!values.paymentType.trim()) {
-    return { isValid: false, message: "Select a payment type." };
+    return { isValid: false, message: "Select a payment method." };
+  }
+
+  if (/transfer|instapay|pesonet|wire/i.test(values.paymentType)) {
+    if (!values.fromBank?.trim()) return { isValid: false, message: "Select a From Bank." };
+    if (!values.fromAccountNo?.trim()) return { isValid: false, message: "Select a From Account No." };
+    if (!values.toBank?.trim()) return { isValid: false, message: "Enter a To Bank." };
+    if (!values.toAccountNo?.trim()) return { isValid: false, message: "Enter a To Account No." };
   }
 
   if (!values.customerName.trim()) {

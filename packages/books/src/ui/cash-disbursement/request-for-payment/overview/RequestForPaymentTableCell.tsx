@@ -3,7 +3,7 @@ import type { RequestForPaymentRecord } from "@gr8books/books/types/cash-disburs
 import { ModuleStatusBadge } from "@gr8books/shared/ui/modules/feedback/ModuleStatusBadge";
 import { joinClasses, moduleAccentClassNames } from "@gr8books/shared/ui/modules/record-list-tables/utils";
 import { formatCurrency } from "@gr8books/shared/utils/currency.util";
-import { formatDate } from "@gr8books/shared/utils/date.util";
+import { formatTransactionDisplayDate } from "@gr8books/shared/utils/date.util";
 
 export function renderRequestForPaymentTableCell(
   columnId: string,
@@ -23,7 +23,7 @@ export function renderRequestForPaymentTableCell(
     columnId === "updatedAt"
   ) {
     const val = record[columnId as "documentDate" | "dateNeeded" | "createdAt" | "updatedAt"];
-    return formatDate(val, { emptyValue: "" });
+    return formatTransactionDisplayDate(val);
   }
   if (columnId === "status") {
     return (

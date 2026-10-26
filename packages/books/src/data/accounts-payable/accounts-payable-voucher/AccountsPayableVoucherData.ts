@@ -6,6 +6,7 @@ import type {
 } from "@gr8books/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import type { TermsMaintenance } from "@gr8books/books/types/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
 import { parseFlexibleDate, toIsoDate } from "@gr8books/shared/utils/date.util";
+import { calculateAtcTreatmentAmounts } from "@gr8books/shared/data/tax/TaxData";
 
 export function createAccountsPayableVoucherInitialFormValues(baseCurrencyCode = "PHP"): AccountsPayableVoucherFormValues {
   return {
@@ -54,9 +55,10 @@ export function createAccountsPayableVoucherExpenseLine(
     vat: "",
     vatPercent: 0,
     vatAmount: 0,
-    ewt: "",
-    ewtPercent: 0,
-    ewtAmount: 0,
+    atc: "",
+    atcTreatment: "None",
+    atcPercent: 0,
+    atcAmount: 0,
     totalAmountDue: 0,
     partyCode: "",
     partyName: "",
@@ -184,14 +186,14 @@ export function getAccountsPayableVoucherExpenseTotal(lines: AccountsPayableVouc
 export function getAccountsPayableVoucherExpenseTotals(lines: AccountsPayableVoucherExpenseLine[]) {
   return lines.reduce(
     (totals, line) => ({
-      ewtAmount: roundCurrency(totals.ewtAmount + Number(line.ewtAmount || 0)),
+      atcAmount: roundCurrency(totals.atcAmount + Number(line.atcAmount || 0)),
       grossAmount: roundCurrency(totals.grossAmount + Number(line.amount || 0)),
       netAmount: roundCurrency(totals.netAmount + Number(line.netAmount || 0)),
       totalAmountDue: roundCurrency(totals.totalAmountDue + Number(line.totalAmountDue || 0)),
       vatAmount: roundCurrency(totals.vatAmount + Number(line.vatAmount || 0)),
     }),
     {
-      ewtAmount: 0,
+      atcAmount: 0,
       grossAmount: 0,
       netAmount: 0,
       totalAmountDue: 0,
@@ -201,22 +203,27 @@ export function getAccountsPayableVoucherExpenseTotals(lines: AccountsPayableVou
 }
 
 export function syncAccountsPayableVoucherExpenseTaxAmounts(line: AccountsPayableVoucherExpenseLine): AccountsPayableVoucherExpenseLine {
-  const amount = roundCurrency(Number(line.amount || 0));
+  const enteredAmount = roundCurrency(Number(line.enteredAmount ?? line.amount ?? 0));
+  const calculated = calculateAtcTreatmentAmounts(
+    Math.abs(enteredAmount), Number(line.atcPercent || 0), Number(line.vatPercent || 0), line.atcTreatment,
+  );
+  const amount = roundCurrency((enteredAmount < 0 ? -1 : 1) * calculated.grossAmount);
   const sign = amount < 0 ? -1 : 1;
   const absoluteAmount = Math.abs(amount);
   const vatPercent = Number(line.vatPercent || 0);
-  const ewtPercent = Number(line.ewtPercent || 0);
+  const atcPercent = Number(line.atcPercent || 0);
   const taxBaseAmount = vatPercent > 0 ? absoluteAmount / (1 + vatPercent / 100) : absoluteAmount;
   const vatAmount = roundCurrency(sign * (taxBaseAmount * (vatPercent / 100)));
-  const ewtAmount = roundCurrency(sign * ((taxBaseAmount * ewtPercent) / 100));
+  const atcAmount = roundCurrency(sign * calculated.atcAmount);
   const netAmount = roundCurrency(sign * Math.max(absoluteAmount - Math.abs(vatAmount), 0));
-  const totalAmountDue = roundCurrency(sign * Math.max(absoluteAmount - Math.abs(ewtAmount), 0));
+  const totalAmountDue = roundCurrency(sign * calculated.payableAmount);
 
   return {
     ...line,
     amount,
-    ewtAmount,
-    ewtPercent,
+    enteredAmount,
+    atcAmount,
+    atcPercent,
     netAmount,
     totalAmountDue,
     vatAmount,
@@ -271,14 +278,14 @@ export function accountsPayableVoucherExpenseLineHasItem(line: AccountsPayableVo
     line.referenceNo.trim() !== "" ||
     line.responsibilityCenter.trim() !== "" ||
     line.vat.trim() !== "" ||
-    line.ewt.trim() !== "" ||
+    line.atc.trim() !== "" ||
     Number(line.vatPercent || 0) > 0 ||
-    Number(line.ewtPercent || 0) > 0 ||
+    Number(line.atcPercent || 0) > 0 ||
     hasNonZeroAmount(line.amount) ||
     hasNonZeroAmount(line.netAmount) ||
     hasNonZeroAmount(line.totalAmountDue) ||
     hasNonZeroAmount(line.vatAmount) ||
-    hasNonZeroAmount(line.ewtAmount)
+    hasNonZeroAmount(line.atcAmount)
   );
 }
 

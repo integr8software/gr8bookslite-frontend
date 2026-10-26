@@ -29,7 +29,7 @@ export function DisbursementTypeListPage() {
   }, closeDrawer);
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <DisbursementTypeHeader onAdd={openAddDrawer} onImport={() => setIsImportOpen(true)} permissions={page.permissions} />
 
       <DisbursementTypeStatisticCards statistics={page.statistics} isLoading={page.isLoading} />

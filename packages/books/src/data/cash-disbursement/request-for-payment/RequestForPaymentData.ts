@@ -9,6 +9,7 @@ import type { AppCopyFromRecord } from "@gr8books/books/types/transaction-setup/
 import { formatMoneyNumberDisplayValue, parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
 import { formatAmount } from "@gr8books/shared/utils/currency.util";
 import { addDays, todayDateValue } from "@gr8books/shared/utils/date.util";
+import { calculateAtcTreatmentAmounts } from "@gr8books/shared/data/tax/TaxData";
 
 function createSeed(
   id: string,
@@ -268,6 +269,8 @@ export function createBlankRequestForPaymentItem(): RequestForPaymentItem {
     responsibilityCenterCode: "",
     responsibilityCenterName: "",
     amount: "",
+    atcTreatment: "None",
+    atcPercent: "0",
     remarks: "",
   };
 }
@@ -348,8 +351,17 @@ export function createRequestForPaymentFormValues(
   };
 }
 
+export function calculateRequestForPaymentItemTax(item: RequestForPaymentItem) {
+  return calculateAtcTreatmentAmounts(
+    parseMoneyNumberInput(item.amount),
+    parseMoneyNumberInput(item.atcPercent ?? "0"),
+    0,
+    item.atcTreatment ?? "None",
+  );
+}
+
 export function calculateRequestForPaymentTotals(items: RequestForPaymentItem[]) {
-  const totalAmount = items.reduce((sum, item) => sum + parseMoneyNumberInput(item.amount), 0);
+  const totalAmount = items.reduce((sum, item) => sum + calculateRequestForPaymentItemTax(item).payableAmount, 0);
   return {
     totalAmount,
     totalItems: items.length,

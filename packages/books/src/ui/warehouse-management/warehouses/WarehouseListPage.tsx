@@ -107,7 +107,7 @@ export function WarehouseListPage() {
   );
 
   return (
-    <section className="grid min-h-[calc(100vh-8rem)] content-start gap-5 pb-2">
+    <section className="grid min-h-[calc(100vh-8rem)] content-start gap-3 pb-2">
       <ModuleHeader
         variant="plain"
         titleAs="h1"

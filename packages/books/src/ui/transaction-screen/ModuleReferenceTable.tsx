@@ -19,6 +19,7 @@ type ModuleReferenceTableProps = {
   collapsible?: boolean;
   defaultCollapsed?: boolean;
   matchDataEntrySizing?: boolean;
+  rowNumberColumnWidth?: number;
 };
 
 const columns = [
@@ -35,7 +36,9 @@ export function ModuleReferenceTable({
   collapsible = false,
   defaultCollapsed = false,
   matchDataEntrySizing = false,
+  rowNumberColumnWidth = 64,
 }: ModuleReferenceTableProps) {
+  const rowNumberStyle = { width: rowNumberColumnWidth, minWidth: rowNumberColumnWidth, maxWidth: rowNumberColumnWidth };
   return (
     <TransactionSection number={number} title={title} flush collapsible={collapsible} defaultCollapsed={defaultCollapsed}>
       <div>
@@ -44,8 +47,8 @@ export function ModuleReferenceTable({
             <thead>
               <tr className="bg-skyblue/14 text-sm font-semibold text-darknavy">
                 <th
-                  className="sticky left-0 top-0 z-50 w-[4rem] min-w-[4rem] max-w-[4rem] border border-skyblue/20 bg-skyblue/14 px-2 py-0 text-center text-darknavy shadow-sm"
-                  style={{ backgroundColor: "color-mix(in srgb, var(--skyblue) 14%, var(--offwhite))" }}
+                  className="sticky left-0 top-0 z-50 border border-skyblue/20 bg-skyblue/14 px-2 py-0 text-center text-darknavy shadow-sm"
+                  style={{ ...rowNumberStyle, backgroundColor: "color-mix(in srgb, var(--skyblue) 14%, var(--offwhite))" }}
                 >
                   No.
                 </th>
@@ -69,9 +72,9 @@ export function ModuleReferenceTable({
 
                   return (
                   <tr key={`${row.moduleRefNo}-${index}`} className="bg-white">
-                    <td className="app-theme-field-readonly sticky left-0 z-40 w-[4rem] min-w-[4rem] max-w-[4rem] border px-2 py-0 text-center text-xs font-semibold shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
+                    <td style={rowNumberStyle} className="app-theme-field-readonly sticky left-0 z-40 border px-2 py-0 text-center text-xs font-semibold shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
                       <MoreVertical className="absolute left-1.5 top-1/2 h-4 w-4 -translate-y-1/2 text-darknavy/30" aria-hidden="true" />
-                      {index + 1}
+                      <span className={rowNumberColumnWidth < 64 ? "pl-2" : undefined}>{index + 1}</span>
                     </td>
                     <td className="app-theme-field border p-0 align-middle">
                       <div className="flex h-8 items-center px-3">
@@ -116,7 +119,7 @@ export function ModuleReferenceTable({
                 })
               ) : (
                 <tr>
-                  <td className="app-theme-field-readonly sticky left-0 z-40 w-[4rem] min-w-[4rem] max-w-[4rem] border p-0 text-center text-xs font-semibold shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
+                  <td style={rowNumberStyle} className="app-theme-field-readonly sticky left-0 z-40 border p-0 text-center text-xs font-semibold shadow-[6px_0_12px_rgba(33,39,56,0.08)]">
                     <div className="flex h-8 items-center justify-center px-2">—</div>
                   </td>
                   <td colSpan={columns.length} className="app-theme-field border p-0 text-center text-sm text-darknavy/45">

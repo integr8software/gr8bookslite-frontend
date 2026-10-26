@@ -90,7 +90,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
 
   async function refreshNextTransactionNo() {
     try {
-      const nextNo = await fetchNextPettyCashReplenishmentNo();
+      const nextNo = await fetchNextPettyCashReplenishmentNo(activeBranchId ?? undefined);
 
       if (nextNo) {
         setValues((current) => ({ ...current, transactionNo: nextNo }));
@@ -117,7 +117,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       setSourcePcvId(new URLSearchParams(window.location.search).get("sourcePcvId") ?? "");
       setSourcePcvNo(new URLSearchParams(window.location.search).get("sourcePcvNo") ?? "");
     }
-  }, [mode]);
+  }, [activeBranchId, mode]);
 
   const draft = useModuleDraft({
     enabled: !isReadonly,
@@ -403,7 +403,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     const nextValues = createPettyCashReplenishmentFormValues(undefined, "", transactionCurrency.baseCurrencyCode, taxCodes);
 
     try {
-      const nextNo = await fetchNextPettyCashReplenishmentNo();
+      const nextNo = await fetchNextPettyCashReplenishmentNo(activeBranchId ?? undefined);
 
       if (nextNo) {
         nextValues.transactionNo = nextNo;
@@ -470,10 +470,11 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
           disbursementTypeId: detail.disbursementTypeId || "",
           disbursementAccountId: detail.disbursementAccountId || "",
           disburseAmount: String(detailCashReleased),
-          ewtAmount: String(detail.ewtAmount ?? 0),
-          ewtCode: detail.ewtCode || "",
-          ewtId: detail.ewtId,
-          ewtPercent: String(detail.ewtPercent ?? 0),
+          atcAmount: String(detail.atcAmount ?? 0),
+          atcCode: detail.atcCode || "",
+          atcTreatment: detail.atcTreatment ?? "None",
+          atcId: detail.atcId,
+          atcPercent: String(detail.atcPercent ?? 0),
           netAmount: String(Number(detail.netAmount ?? detailGrossAmount)),
           particulars:
             detail.particulars ||
@@ -594,7 +595,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       formattedAmount: formatPettyCashReplenishmentAmount(totals.totalAmount),
       formattedNetAmount: formatPettyCashReplenishmentAmount(totals.netAmount),
       formattedVatAmount: formatPettyCashReplenishmentAmount(totals.vatAmount),
-      formattedEwtAmount: formatPettyCashReplenishmentAmount(totals.ewtAmount),
+      formattedEwtAmount: formatPettyCashReplenishmentAmount(totals.atcAmount),
       formattedDisburseAmount: formatPettyCashReplenishmentAmount(totals.disburseAmount),
     },
     updateCurrency,

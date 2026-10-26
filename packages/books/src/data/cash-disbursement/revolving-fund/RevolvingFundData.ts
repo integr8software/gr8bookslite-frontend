@@ -470,7 +470,7 @@ export function getRevolvingFundSupplierAutoFill(
   const ewtCode = resolvePartyDefaultEwtCode(taxDefaults, "", ewtOptions, taxCodes);
   const vatTypeId = taxCodes.find((tax) => tax.sourceKey === taxDefaults?.defaultPurchaseInputVatTaxSourceKey && tax.taxType === "INPUT VAT")?.id
     ?? findUniquePurchaseInputVatTaxId(taxCodes, vatType) ?? "";
-  const ewtTaxId = taxCodes.find((tax) => tax.sourceKey === taxDefaults?.defaultPurchaseEwtTaxSourceKey && ["EWT", "CWT"].includes(tax.taxType))?.id ?? "";
+  const ewtTaxId = taxCodes.find((tax) => tax.sourceKey === taxDefaults?.defaultPurchaseEwtTaxSourceKey && ["EWT", "CWT", "FWT", "WVAT"].includes(tax.taxType))?.id ?? "";
   const rc = getRevolvingFundPartyResponsibilityCenter(
     supplier as RevolvingFundPartyResponsibilityCenterSource,
     responsibilityCenters,

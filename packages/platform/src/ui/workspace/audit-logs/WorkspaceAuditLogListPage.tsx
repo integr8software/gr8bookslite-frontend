@@ -29,7 +29,7 @@ function WorkspaceAuditLogListPageContent({
 	const page = useWorkspaceAuditLogListPage({ initialRecords });
 
 	return (
-		<section className="grid gap-5">
+		<section className="grid gap-3">
 			<WorkspaceAuditLogSpotlightTutorial />
 			<div data-spotlight-id="workspace-audit-header">
 				<ModuleHeader

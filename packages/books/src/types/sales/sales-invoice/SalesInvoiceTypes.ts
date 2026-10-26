@@ -3,7 +3,9 @@ import type { ModuleFileAttachment } from "@gr8books/shared/types/module/ModuleF
 
 export type SalesInvoiceActionMode = "add" | "edit" | "view";
 
-export type SalesInvoiceStatus = "Active" | "Approved" | "Cancelled" | "Closed" | "Draft" | "Disapproved" | "Pending";
+export type SalesInvoiceStatus = "Active" | "Posted" | "Cancelled" | "Closed" | "Draft" | "Disapproved" | "Pending";
+
+export type ApiSalesInvoiceStatus = SalesInvoiceStatus | "Approved";
 
 export type SalesInvoiceLineItem = {
   id: string;
@@ -109,5 +111,6 @@ export type SalesInvoiceActionHeaderProps = {
   onCopyFromDeliveryReceipt: (recordIds: string[]) => void;
   values: SalesInvoiceFormValues;
   onPreview: () => void;
+  onSaveDraft: () => void;
   onSubmit: () => void;
 };

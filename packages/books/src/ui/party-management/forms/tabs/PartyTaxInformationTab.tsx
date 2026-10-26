@@ -66,7 +66,8 @@ export function PartyTaxInformationTab({
           <AppAdvancedDropdown
             disabled={isReadonly || isDetailsDisabled}
             options={PartyDefaultTaxTreatmentOptions.map((treatment) => ({ name: treatment, value: treatment }))}
-            value={values.defaultTaxTreatment}
+            placeholder="Select Tax Treatment"
+            value={values.defaultTaxTreatment === "None" ? "" : values.defaultTaxTreatment}
             onChange={(nextValue) =>
               onUpdateField(
                 "defaultTaxTreatment",
@@ -211,7 +212,7 @@ function TaxDefaultField({
         emptyMessage={getTaxDefaultEmptyMessage(loadState)}
         optionViewToggle={showOptionViewToggle}
         options={options}
-        placeholder={`--Select ${label}--`}
+        placeholder={`Select ${label}`}
         searchPlaceholder="Search tax name, code, rate, or description"
         value={value}
         onChange={(nextValue) =>

@@ -1,6 +1,7 @@
 import {
   DiscountImportDefaultColumnIndexes,
   DiscountImportTemplateHeaders,
+  DiscountMaintenanceMaxPercentage,
   DiscountMaintenanceTypeOptions,
   DiscountMaintenanceValueTypeOptions,
 } from "@gr8books/books/constants/financial-maintenance/discount-maintenance/DiscountMaintenanceConstants";
@@ -368,7 +369,7 @@ export function validateDiscountImportRows(rows: DiscountImportPreviewRow[], exi
 
     if (!Number.isFinite(row.discount.amount) || row.discount.amount < 0) {
       cellErrors.amount = ["Discount Value must be 0 or greater."];
-    } else if (row.discount.discountType === "Percentage" && row.discount.amount > 100) {
+    } else if (row.discount.discountType === "Percentage" && row.discount.amount > DiscountMaintenanceMaxPercentage) {
       cellErrors.amount = ["Percentage discounts must be 0 to 100."];
     }
 

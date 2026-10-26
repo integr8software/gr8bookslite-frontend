@@ -51,6 +51,7 @@ function ProjectMaintenanceDrawerPanel({ initialValues, isOpen, mode, onClose, o
 
   return (
     <ModuleDrawer
+      className="books-compact-drawer"
       description={copy.description}
       eyebrow={ProjectMaintenanceTitle}
       formId={ProjectMaintenanceDrawerFormId}

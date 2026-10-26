@@ -309,7 +309,7 @@ function DrawerPanel({
 
   return (
     <>
-      <ModuleDrawer
+      <ModuleDrawer className={`books-compact-drawer${mode === "view" ? " books-compact-drawer-view" : ""}`}
         isOpen={isOpen}
         eyebrow={getDrawerEyebrow(account, parentAccount)}
         title={getDrawerTitle(mode, account, parentAccount)}

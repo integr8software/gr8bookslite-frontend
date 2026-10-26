@@ -1,4 +1,5 @@
 import {
+  DiscountMaintenanceMaxPercentage,
   DiscountMaintenanceTypeOptions,
   DiscountMaintenanceValueTypeOptions,
 } from "@gr8books/books/constants/financial-maintenance/discount-maintenance/DiscountMaintenanceConstants";
@@ -18,7 +19,7 @@ export function DiscountMaintenanceFields({
 }: DiscountMaintenanceFieldsProps) {
   return (
     <div className="grid gap-4">
-      <FormField label="Name" error={errors.name} required>
+      <FormField label="Discount Name" error={errors.name} required>
         <input
           name="name"
           value={values.name}
@@ -28,7 +29,7 @@ export function DiscountMaintenanceFields({
         />
       </FormField>
 
-      <FormField label="Type" error={errors.type} required>
+      <FormField label="Transaction Type" error={errors.type} required>
         <select
           name="type"
           value={values.type}
@@ -74,7 +75,7 @@ export function DiscountMaintenanceFields({
             name="amount"
             type="number"
             min="0"
-            max={values.discountType === "Percentage" ? "100" : undefined}
+            max={values.discountType === "Percentage" ? DiscountMaintenanceMaxPercentage : undefined}
             step="any"
             value={values.amount}
             onChange={onInputChange}

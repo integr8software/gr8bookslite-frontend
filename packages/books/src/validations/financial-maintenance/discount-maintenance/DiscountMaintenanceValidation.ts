@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  DiscountMaintenanceMaxPercentage,
   DiscountMaintenanceStatusOptions,
   DiscountMaintenanceTypeOptions,
   DiscountMaintenanceValueTypeOptions,
@@ -36,7 +37,7 @@ export const DiscountMaintenanceFormValidationSchema = z
       return;
     }
 
-    if (values.discountType === "Percentage" && amount > 100) {
+    if (values.discountType === "Percentage" && amount > DiscountMaintenanceMaxPercentage) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Enter a percentage from 0 to 100.",

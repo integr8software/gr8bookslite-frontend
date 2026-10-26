@@ -55,7 +55,7 @@ function BankMasterfileDrawerPanel({
   }
 
   return (
-    <ModuleDrawer
+    <ModuleDrawer className="books-compact-drawer"
       description={copy.description}
       eyebrow={BankMasterfileTitle}
       formId={BankMasterfileDrawerFormId}

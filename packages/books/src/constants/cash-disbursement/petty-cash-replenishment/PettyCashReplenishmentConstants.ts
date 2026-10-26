@@ -27,13 +27,12 @@ export const PettyCashReplenishmentAccountingTablePreferencesStorageKey =
 export const PettyCashReplenishmentColumnLabels = {
   transactionNo: "Replenishment No.",
   documentDate: "Document Date",
-  partyCode: "Party Code",
   partyName: "Custodian Name",
   accountCode: "Default Account Code",
   accountTitle: "Default Account Title",
   currency: "Currency",
   exchangeRate: "Exchange Rate",
-  amount: "Replenishment Amount",
+  amount: "Total Amount",
   remarks: "Remarks",
   createdBy: "Created By",
   createdAt: "Date Created",
@@ -45,7 +44,6 @@ export const PettyCashReplenishmentColumnLabels = {
 export const PettyCashReplenishmentOverviewColumnWidths: Record<keyof typeof PettyCashReplenishmentColumnLabels, number> = {
   transactionNo: TransactionOverviewColumnWidths.transactionNumber,
   documentDate: TransactionOverviewColumnWidths.documentDate,
-  partyCode: TransactionOverviewColumnWidths.partyCode,
   partyName: TransactionOverviewColumnWidths.partyName,
   accountCode: TransactionOverviewColumnWidths.accountCode,
   accountTitle: TransactionOverviewColumnWidths.accountTitle,
@@ -295,7 +293,7 @@ export const PettyCashReplenishmentEntryColumnLabels: Record<PettyCashReplenishm
   employee: "Requestor Name",
   particulars: "Particulars",
   grossAmount: "Amount",
-  atcTreatment: "ATC Treatment",
+  atcTreatment: "EWT Treatment",
   responsibilityCenter: "Responsibility Center",
 };
 export const PettyCashReplenishmentEntryColumnWidths: Record<PettyCashReplenishmentEntryColumnId, number> = {

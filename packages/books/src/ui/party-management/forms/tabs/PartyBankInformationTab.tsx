@@ -46,7 +46,7 @@ export function PartyBankInformationTab({
             disabled={isDetailsDisabled}
             emptyMessage="No matching payment type found."
             options={paymentTypeOptions ?? []}
-            placeholder="--Select Payment Type--"
+            placeholder="Select Payment Type"
             searchPlaceholder="Search Payment Type"
             value={values.defaultPaymentTypeId}
             onChange={
@@ -59,7 +59,7 @@ export function PartyBankInformationTab({
             }
           />
         </Field>
-        <Field label="Default Company Bank Account (Source)" error={errors.defaultBankAccountId}>
+        <Field label="Default Company Bank Account" error={errors.defaultBankAccountId}>
           <AppAdvancedDropdown
             addAction={
               !isReadonly && bankMasterfile.permissions.canCreate && onAddBank
@@ -69,7 +69,7 @@ export function PartyBankInformationTab({
             disabled={isDetailsDisabled}
             emptyMessage={bankMasterfile.isLoading ? "Loading banks..." : "No active banks found in Bank Masterfile."}
             options={bankOptions}
-            placeholder="--Select Bank Account--"
+            placeholder="Select Bank Account"
             readOnly={isReadonly}
             searchPlaceholder="Search Bank Account"
             value={values.defaultBankAccountId}
@@ -78,7 +78,7 @@ export function PartyBankInformationTab({
             }
           />
         </Field>
-        <Field label="Party Bank (Destination)" error={errors.defaultBank}>
+        <Field label="Party Bank" error={errors.defaultBank}>
           <input
             name="defaultBank"
             value={values.defaultBank}
@@ -90,7 +90,7 @@ export function PartyBankInformationTab({
             placeholder="Enter party bank"
           />
         </Field>
-        <Field label="Party Bank Account No. (Destination)" error={errors.defaultBankAccountNo}>
+        <Field label="Party Bank Account No." error={errors.defaultBankAccountNo}>
           <input
             name="defaultBankAccountNo"
             value={values.defaultBankAccountNo}

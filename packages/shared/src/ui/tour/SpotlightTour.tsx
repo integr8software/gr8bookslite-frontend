@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ArrowRight, Sparkles, X } from "lucide-react";
 import Image from "next/image";
+import { createPortal } from "react-dom";
 import {
   useEffect,
   useMemo,
@@ -314,7 +315,7 @@ function SpotlightTourContent({
 
   const isLightAppearance = resolvedAppearance === "light";
 
-  return (
+  const spotlightLayer = (
     <div className="pointer-events-auto fixed inset-0 z-120" aria-live="polite">
       <style>{`
         @keyframes spotlight-hologram-scan {
@@ -590,6 +591,10 @@ function SpotlightTourContent({
       </section>
     </div>
   );
+
+  return typeof document === "undefined"
+    ? spotlightLayer
+    : createPortal(spotlightLayer, document.body);
 }
 
 export function SpotlightTourBadge({

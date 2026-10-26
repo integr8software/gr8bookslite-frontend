@@ -121,11 +121,6 @@ export function usePettyCashReplenishmentOverviewPage() {
         size: PettyCashReplenishmentOverviewColumnWidths.documentDate,
         meta: { label: PettyCashReplenishmentColumnLabels.documentDate },
       }),
-      columnHelper.accessor("partyCode", {
-        header: PettyCashReplenishmentColumnLabels.partyCode,
-        size: PettyCashReplenishmentOverviewColumnWidths.partyCode,
-        meta: { label: PettyCashReplenishmentColumnLabels.partyCode },
-      }),
       columnHelper.accessor("partyName", {
         header: PettyCashReplenishmentColumnLabels.partyName,
         size: PettyCashReplenishmentOverviewColumnWidths.partyName,
@@ -140,6 +135,18 @@ export function usePettyCashReplenishmentOverviewPage() {
         header: PettyCashReplenishmentColumnLabels.accountTitle,
         size: PettyCashReplenishmentOverviewColumnWidths.accountTitle,
         meta: { label: PettyCashReplenishmentColumnLabels.accountTitle },
+      }),
+      columnHelper.accessor((record) => record.currency ?? record.formValues?.currency ?? "PHP", {
+        id: "currency",
+        header: PettyCashReplenishmentColumnLabels.currency,
+        size: PettyCashReplenishmentOverviewColumnWidths.currency,
+        meta: { label: PettyCashReplenishmentColumnLabels.currency },
+      }),
+      columnHelper.accessor((record) => record.exchangeRate ?? record.formValues?.exchangeRate ?? "1.00", {
+        id: "exchangeRate",
+        header: PettyCashReplenishmentColumnLabels.exchangeRate,
+        size: PettyCashReplenishmentOverviewColumnWidths.exchangeRate,
+        meta: { label: PettyCashReplenishmentColumnLabels.exchangeRate },
       }),
       columnHelper.accessor("amount", {
         header: PettyCashReplenishmentColumnLabels.amount,

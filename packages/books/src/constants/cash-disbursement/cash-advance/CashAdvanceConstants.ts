@@ -202,12 +202,10 @@ export function getCashAdvanceStatusDialogCopy(
 export const CashAdvanceAllStatusFilter = "all";
 
 export const CashAdvanceDefaultColumnVisibility: VisibilityState = {
-  accountCode: false,
   createdAt: false,
   createdBy: false,
   currency: false,
   exchangeRate: false,
-  partyCode: false,
   remarks: false,
   updatedAt: false,
   updatedBy: false,
@@ -216,9 +214,7 @@ export const CashAdvanceDefaultColumnVisibility: VisibilityState = {
 export const CashAdvanceDefaultColumnOrder: ColumnOrderState = [
   "transNo",
   "documentDate",
-  "partyCode",
   "partyName",
-  "accountCode",
   "currency",
   "exchangeRate",
   "amount",

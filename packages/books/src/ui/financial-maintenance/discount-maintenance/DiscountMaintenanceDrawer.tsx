@@ -37,7 +37,7 @@ function DiscountMaintenanceDrawerPanel({ discount, isOpen, mode, onClose }: Dis
   }
 
   return (
-    <ModuleDrawer
+    <ModuleDrawer className="books-compact-drawer"
       description={copy.description}
       eyebrow="Accounting master data"
       formId={DiscountMaintenanceDrawerFormId}

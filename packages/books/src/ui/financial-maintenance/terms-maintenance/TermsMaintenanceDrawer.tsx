@@ -43,7 +43,7 @@ function TermsMaintenanceDrawerPanel({ initialValues, isOpen, mode, onClose, ter
   }
 
   return (
-    <ModuleDrawer
+    <ModuleDrawer className="books-compact-drawer"
       description={copy.description}
       eyebrow={TermsMaintenanceTitle}
       formId={TermsMaintenanceDrawerFormId}

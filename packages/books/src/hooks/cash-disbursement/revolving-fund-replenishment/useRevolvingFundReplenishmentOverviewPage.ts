@@ -126,11 +126,6 @@ export function useRevolvingFundReplenishmentOverviewPage() {
         size: RevolvingFundReplenishmentOverviewColumnWidths.documentDate,
         meta: { label: RevolvingFundReplenishmentColumnLabels.documentDate },
       }),
-      columnHelper.accessor("partyCode", {
-        header: RevolvingFundReplenishmentColumnLabels.partyCode,
-        size: RevolvingFundReplenishmentOverviewColumnWidths.partyCode,
-        meta: { label: RevolvingFundReplenishmentColumnLabels.partyCode },
-      }),
       columnHelper.accessor("partyName", {
         header: RevolvingFundReplenishmentColumnLabels.partyName,
         size: RevolvingFundReplenishmentOverviewColumnWidths.partyName,
@@ -145,6 +140,18 @@ export function useRevolvingFundReplenishmentOverviewPage() {
         header: RevolvingFundReplenishmentColumnLabels.accountTitle,
         size: RevolvingFundReplenishmentOverviewColumnWidths.accountTitle,
         meta: { label: RevolvingFundReplenishmentColumnLabels.accountTitle },
+      }),
+      columnHelper.accessor((record) => record.currency ?? record.formValues?.currency ?? "PHP", {
+        id: "currency",
+        header: RevolvingFundReplenishmentColumnLabels.currency,
+        size: RevolvingFundReplenishmentOverviewColumnWidths.currency,
+        meta: { label: RevolvingFundReplenishmentColumnLabels.currency },
+      }),
+      columnHelper.accessor((record) => record.exchangeRate ?? record.formValues?.exchangeRate ?? "1.00", {
+        id: "exchangeRate",
+        header: RevolvingFundReplenishmentColumnLabels.exchangeRate,
+        size: RevolvingFundReplenishmentOverviewColumnWidths.exchangeRate,
+        meta: { label: RevolvingFundReplenishmentColumnLabels.exchangeRate },
       }),
       columnHelper.accessor("amount", {
         header: RevolvingFundReplenishmentColumnLabels.amount,

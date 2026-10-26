@@ -145,11 +145,6 @@ export function useAdvancesToSuppliersOverviewPage() {
         size: AdvancesToSuppliersOverviewColumnWidths.documentDate,
         meta: { label: AdvancesToSuppliersColumnLabels.documentDate },
       }),
-      columnHelper.accessor("partyCode", {
-        header: AdvancesToSuppliersColumnLabels.partyCode,
-        size: AdvancesToSuppliersOverviewColumnWidths.partyCode,
-        meta: { label: AdvancesToSuppliersColumnLabels.partyCode },
-      }),
       columnHelper.accessor("partyName", {
         header: AdvancesToSuppliersColumnLabels.partyName,
         size: AdvancesToSuppliersOverviewColumnWidths.partyName,

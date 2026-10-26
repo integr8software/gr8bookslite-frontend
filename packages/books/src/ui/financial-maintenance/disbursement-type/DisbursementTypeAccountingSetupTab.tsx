@@ -50,7 +50,7 @@ export function DisbursementTypeAccountingSetupTab({
             <span className="mt-1 block text-xs text-darknavy/55">
               {option === "Existing"
                 ? "Use an existing posting account."
-                : "Create an expense account for this disbursement type."}
+                : "Create New Expense Account"}
             </span>
           </button>
         ))}
@@ -63,7 +63,7 @@ export function DisbursementTypeAccountingSetupTab({
             disabled={isReadonly || isLoadingExpenseParentOptions}
             readOnly={isReadonly}
             options={expenseParentOptions}
-            placeholder={isLoadingExpenseParentOptions ? "Loading sub accounts..." : "--Select Sub Account--"}
+            placeholder={isLoadingExpenseParentOptions ? "Loading sub accounts..." : "Select Sub Account"}
             searchPlaceholder="Search sub accounts"
             onChange={onExpenseParentChange ?? (() => {})}
           />
@@ -85,7 +85,7 @@ export function DisbursementTypeAccountingSetupTab({
               disabled={isReadonly}
               readOnly={isReadonly}
               emptyMessage="No active posting accounts found."
-              placeholder="--Select Account Title--"
+              placeholder="Select Account Title"
               searchPlaceholder="Search account title or code"
               value={values.expenseCoaId}
               valueField="id"

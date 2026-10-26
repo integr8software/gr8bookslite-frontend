@@ -31,13 +31,12 @@ export const RevolvingFundReplenishmentAccountingTablePreferencesStorageKey =
 export const RevolvingFundReplenishmentColumnLabels = {
   transactionNo: "Replenishment No.",
   documentDate: "Document Date",
-  partyCode: "Party Code",
   partyName: "Party Name",
   accountCode: "Default Account Code",
   accountTitle: "Default Account Title",
   currency: "Currency",
   exchangeRate: "Exchange Rate",
-  amount: "Replenishment Amount",
+  amount: "Total Amount",
   remarks: "Remarks",
   createdBy: "Created By",
   createdAt: "Date Created",
@@ -49,7 +48,6 @@ export const RevolvingFundReplenishmentColumnLabels = {
 export const RevolvingFundReplenishmentOverviewColumnWidths: Record<keyof typeof RevolvingFundReplenishmentColumnLabels, number> = {
   transactionNo: TransactionOverviewColumnWidths.transactionNumber,
   documentDate: TransactionOverviewColumnWidths.documentDate,
-  partyCode: TransactionOverviewColumnWidths.partyCode,
   partyName: TransactionOverviewColumnWidths.partyName,
   accountCode: TransactionOverviewColumnWidths.accountCode,
   accountTitle: TransactionOverviewColumnWidths.accountTitle,

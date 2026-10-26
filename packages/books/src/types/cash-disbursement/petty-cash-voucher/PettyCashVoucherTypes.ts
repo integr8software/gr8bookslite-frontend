@@ -246,6 +246,8 @@ export type PettyCashVoucherItemColumnId = Exclude<
   | "accountTitle"
   | "vatTypeId"
   | "atcTaxId"
+  | "supplierCode"
+  | "responsibilityCenterCode"
 >;
 
 export type PettyCashVoucherFormValues = {
@@ -280,7 +282,7 @@ export type PettyCashVoucherAccountingEntry = {
   remarks?: string;
 };
 
-export type PettyCashVoucherAccountingColumnId = Exclude<keyof PettyCashVoucherAccountingEntry, "id" | "remarks">;
+export type PettyCashVoucherAccountingColumnId = Exclude<keyof PettyCashVoucherAccountingEntry, "id" | "remarks" | "partyCode">;
 
 export type PettyCashVoucherRecord = {
   id: string;

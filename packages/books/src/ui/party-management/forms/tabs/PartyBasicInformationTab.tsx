@@ -71,7 +71,7 @@ export function PartyBasicInformationTab({
             onChange={onInputChange}
             className={PartyManagementSelectClassName}
           >
-            <option value="">--Select Classification--</option>
+            <option value="">Select Classification</option>
             {PartyClassificationOptions.map((classification) => (
               <option key={classification} value={classification}>
                 {classification}
@@ -81,13 +81,14 @@ export function PartyBasicInformationTab({
         </Field>
         <Field label="Party Type" error={errors.partyTypes} required>
           <AppAdvancedDropdown
+            className="party-type-dropdown"
             disabled={isReadonly || !isClassificationSelected}
             isSearchable={false}
             options={partyTypeSelectOptions}
             placeholder={
               isClassificationSelected
-                ? "--Select Party Type--"
-                : "--Select Classification First--"
+                ? "Select Party Type"
+                : "Select Classification First"
             }
             removeSelectionOnSelectedOptionClick
             selectionMode="multiple"
@@ -102,7 +103,7 @@ export function PartyBasicInformationTab({
               disabled={isDetailsDisabled}
               emptyMessage="No matching entity type found."
               options={partyEntityTypeSelectOptions}
-              placeholder="--Select Entity Type--"
+              placeholder="Select Entity Type"
               searchPlaceholder="Search entity type"
               value={values.partyEntityType}
               onChange={(value) =>
@@ -188,7 +189,7 @@ export function PartyBasicInformationTab({
               disabled={isDetailsDisabled}
               isSearchable={false}
               options={honorificOptions}
-              placeholder="--Select Honorific--"
+              placeholder="Select Honorific"
               value={values.honorific}
               onChange={(value) =>
                 onUpdateField("honorific", getSingleSelectedValue(value))
@@ -210,7 +211,7 @@ export function PartyBasicInformationTab({
               disabled={isDetailsDisabled}
               className={PartyManagementSelectClassName}
             >
-              <option value="">--Select Gender--</option>
+              <option value="">Select Gender</option>
               {PartyGenderOptions.map((gender) => (
                 <option key={gender} value={gender}>
                   {gender}
@@ -230,7 +231,7 @@ export function PartyBasicInformationTab({
               disabled={isDetailsDisabled}
               className={PartyManagementSelectClassName}
             >
-              <option value="">--Select Civil Status--</option>
+              <option value="">Select Civil Status</option>
               {PartyCivilStatusOptions.map((civilStatus) => (
                 <option key={civilStatus} value={civilStatus}>
                   {civilStatus}

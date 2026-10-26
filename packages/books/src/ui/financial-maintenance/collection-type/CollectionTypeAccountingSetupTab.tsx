@@ -46,7 +46,7 @@ export function CollectionTypeAccountingSetupTab({
             <span className="mt-1 block text-xs text-darknavy/55">
               {option === "Existing"
                 ? "Use an existing posting account."
-                : "Create a revenue account for this collection type."}
+                : "Create New Revenue Account"}
             </span>
           </button>
         ))}
@@ -66,7 +66,7 @@ export function CollectionTypeAccountingSetupTab({
               accounts={accountOptions}
               disabled={isReadonly}
               emptyMessage="No active posting accounts found."
-              placeholder="--Select Account Title--"
+              placeholder="Select Account Title"
               searchPlaceholder="Search account title or code"
               value={values.revenueCoaId}
               valueField="id"

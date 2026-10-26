@@ -25,7 +25,6 @@ export const AdvancesToSuppliersPaginationStorageKey = "cash-disbursement-advanc
 export const AdvancesToSuppliersColumnLabels = {
   transactionNo: "Advances To Suppliers No.",
   documentDate: "Document Date",
-  partyCode: "Party Code",
   partyName: "Party Name",
   accountCode: "Default Account Code",
   accountTitle: "Disbursement Type",
@@ -44,7 +43,6 @@ export const AdvancesToSuppliersColumnLabels = {
 export const AdvancesToSuppliersOverviewColumnWidths: Record<keyof typeof AdvancesToSuppliersColumnLabels, number> = {
   transactionNo: TransactionOverviewColumnWidths.transactionNumber,
   documentDate: TransactionOverviewColumnWidths.documentDate,
-  partyCode: TransactionOverviewColumnWidths.partyCode,
   partyName: TransactionOverviewColumnWidths.partyName,
   accountCode: TransactionOverviewColumnWidths.accountCode,
   accountTitle: TransactionOverviewColumnWidths.accountTitle,

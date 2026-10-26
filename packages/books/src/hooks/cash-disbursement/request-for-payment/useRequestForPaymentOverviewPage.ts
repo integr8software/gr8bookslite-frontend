@@ -134,11 +134,6 @@ export function useRequestForPaymentOverviewPage() {
         size: TransactionOverviewColumnWidths.documentDate,
         meta: { label: RequestForPaymentColumnLabels.dateNeeded },
       }),
-      columnHelper.accessor("partyCode", {
-        header: RequestForPaymentColumnLabels.partyCode,
-        size: TransactionOverviewColumnWidths.partyCode,
-        meta: { label: RequestForPaymentColumnLabels.partyCode },
-      }),
       columnHelper.accessor("partyName", {
         header: RequestForPaymentColumnLabels.partyName,
         size: TransactionOverviewColumnWidths.partyName,
@@ -153,6 +148,18 @@ export function useRequestForPaymentOverviewPage() {
         header: RequestForPaymentColumnLabels.responsibilityCenterName,
         size: 200,
         meta: { label: RequestForPaymentColumnLabels.responsibilityCenterName },
+      }),
+      columnHelper.accessor((record) => record.currency ?? record.formValues?.currency ?? "PHP", {
+        id: "currency",
+        header: RequestForPaymentColumnLabels.currency,
+        size: TransactionOverviewColumnWidths.currency,
+        meta: { label: RequestForPaymentColumnLabels.currency },
+      }),
+      columnHelper.accessor((record) => record.formValues?.exchangeRate ?? "1.00", {
+        id: "exchangeRate",
+        header: RequestForPaymentColumnLabels.exchangeRate,
+        size: TransactionOverviewColumnWidths.exchangeRate,
+        meta: { label: RequestForPaymentColumnLabels.exchangeRate },
       }),
       columnHelper.accessor("amount", {
         header: RequestForPaymentColumnLabels.amount,

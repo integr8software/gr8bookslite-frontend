@@ -298,7 +298,7 @@ function CollectionReceiptPartyEntryCell({
 
   return (
     <AppLookupDropdown
-      className="min-w-40 [&_.app-advanced-dropdown-control]:h-10 [&_.app-advanced-dropdown-control]:rounded-none [&_.app-advanced-dropdown-control]:border-0 [&_.app-advanced-dropdown-control]:bg-transparent [&_.app-advanced-dropdown-control]:shadow-none"
+      className="w-full min-w-0 [&_.app-advanced-dropdown-control]:h-10 [&_.app-advanced-dropdown-control]:rounded-none [&_.app-advanced-dropdown-control]:border-0 [&_.app-advanced-dropdown-control]:bg-transparent [&_.app-advanced-dropdown-control]:shadow-none"
       value={code}
       options={selectedOptions}
       placeholder=""
@@ -332,7 +332,7 @@ function CollectionReceiptResponsibilityCenterEntryCell({
   return (
     <AppAdvancedDropdown
       addAction={!readOnly && onAdd ? { label: "Add Responsibility Center", onClick: onAdd } : undefined}
-      className="min-w-40 [&_.app-advanced-dropdown-control]:rounded-none"
+      className="w-full min-w-0 [&_.app-advanced-dropdown-control]:rounded-none"
       emptyMessage={emptyMessage}
       value={value}
       options={selectedOptions}

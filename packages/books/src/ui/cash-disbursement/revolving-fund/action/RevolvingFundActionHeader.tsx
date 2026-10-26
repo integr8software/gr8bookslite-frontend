@@ -171,10 +171,10 @@ export function RevolvingFundActionHeader({
                   if (page.validate(targetStatus)) onConfirmationChange("save");
                 }}
                 menuItems={
-                  page.mode === "add"
+                  page.mode === "add" || (page.mode === "edit" && page.values.status === RevolvingFundStatuses.Draft)
                     ? [
                         {
-                          label: "Save As Draft",
+                          label: page.mode === "edit" ? "Update As Draft" : "Save As Draft",
                           onSelect: () => {
                             if (page.validate(RevolvingFundStatuses.Draft)) onConfirmationChange("draft");
                           },

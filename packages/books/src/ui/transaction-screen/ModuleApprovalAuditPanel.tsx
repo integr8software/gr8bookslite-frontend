@@ -21,6 +21,7 @@ type ModuleApprovalAuditPanelProps = {
 	moduleScope?: string;
 	moduleName?: string;
 	recordId?: string;
+	isUnsaved?: boolean;
 	attachments?: ReactNode;
 	approvalDetails?: ReactNode;
 	currentApprover?: string;
@@ -39,6 +40,7 @@ type ModuleApprovalAuditPanelProps = {
 export function ModuleApprovalAuditPanel({
 	moduleName,
 	recordId,
+	isUnsaved = false,
 	attachments,
 	approvalDetails: customApprovalDetails,
 	approvalHistory = [],
@@ -76,7 +78,7 @@ export function ModuleApprovalAuditPanel({
 			</label>
 		</div>
 	);
-	const approvalHistoryPanel = <TimelinePanel verticalLayout={isThreeColumn} title="Approval History" items={approvalHistory} emptyLabel="No approval activity" />;
+	const approvalHistoryPanel = <ModuleApprovalHistory verticalLayout={isThreeColumn} items={approvalHistory} isUnsaved={isUnsaved} />;
 	const auditTrailPanel = (
 		<TimelinePanel
 			verticalLayout={isThreeColumn}
@@ -116,6 +118,15 @@ export function ModuleApprovalAuditPanel({
 			)}
 		</div>
 	);
+}
+
+export function ModuleApprovalHistory({ items = [], isUnsaved = false, verticalLayout = false }: { items?: ModuleApprovalTimelineItem[]; isUnsaved?: boolean; verticalLayout?: boolean }) {
+	return <TimelinePanel
+		verticalLayout={verticalLayout}
+		title="Approval History"
+		items={isUnsaved ? [{ label: "Request not saved", detail: "Approval history will appear after saving.", active: true }] : items}
+		emptyLabel="No approval activity"
+	/>;
 }
 
 function ReadonlyApprovalField({ label, value, compact = false, centered = false }: { label: string; value: string; compact?: boolean; centered?: boolean }) {

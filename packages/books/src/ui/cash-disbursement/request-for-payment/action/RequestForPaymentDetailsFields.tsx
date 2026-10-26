@@ -16,6 +16,7 @@ import { AppLookupDropdown } from "@gr8books/shared/ui/form-controls/advanced-dr
 import {
   TransactionField,
   TransactionFieldClassName,
+  TransactionDateField,
   TransactionTextField,
 } from "@gr8books/books/ui/transactions/forms/TransactionFormFields";
 import { formatExchangeRateInput } from "@gr8books/shared/utils/number.util";
@@ -74,74 +75,82 @@ export function RequestForPaymentDetailsFields({
     : /check|bank transfer/i.test(page.values.paymentTypeName ?? "");
 
   return (
-    <div className="grid gap-3 xl:grid-cols-2">
-      <TransactionSection collapsible number={1} title="General Information" className="transaction-compact-fields">
-        <div className="grid min-w-0 content-start gap-3">
-          <TransactionField label="Party Name" error={page.errors.partyName} isRequired>
-            <AppLookupDropdown
-              value={page.values.partyCode}
-              options={RequestForPaymentPartyOptions}
-              readOnly={page.isReadonly}
-              placeholder="Select Party Name"
-              searchPlaceholder="Search Party Name"
-              addAction={!page.isReadonly ? { label: "Add Payee", onClick: onOpenPartyDrawer } : undefined}
-              onChange={(code, name) => {
-                page.updateField("partyCode", code);
-                page.updateField("partyName", name);
-              }}
-            />
-          </TransactionField>
+    <div className="grid gap-2.5 xl:grid-cols-2">
+      <TransactionSection collapsible number={1} title="General Information" className="transaction-compact-fields transaction-square-compact-fields @container min-w-0">
+        <div className="grid min-w-0 gap-2.5 [&>div>div]:grid-cols-1 @min-[700px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @min-[700px]:[&>div>div]:grid-cols-[10rem_minmax(0,1fr)] @min-[700px]:[&>div:nth-child(3)>div]:grid-cols-[max-content_minmax(0,1fr)]">
+          <div className="min-w-0 @min-[700px]:col-span-2">
+            <TransactionField compact label="Party Name" error={page.errors.partyName} isRequired>
+              <AppLookupDropdown
+                value={page.values.partyCode}
+                options={RequestForPaymentPartyOptions}
+                readOnly={page.isReadonly}
+                placeholder="Select Party Name"
+                searchPlaceholder="Search Party Name"
+                addAction={!page.isReadonly ? { label: "Add Payee", onClick: onOpenPartyDrawer } : undefined}
+                onChange={(code, name) => {
+                  page.updateField("partyCode", code);
+                  page.updateField("partyName", name);
+                }}
+              />
+            </TransactionField>
+          </div>
 
-          <TransactionField label="Responsibility Center">
-            <AppLookupDropdown
-              value={page.values.responsibilityCenterCode}
-              options={RequestForPaymentResponsibilityCenterLookupOptions}
-              readOnly={page.isReadonly}
-              placeholder="Select Responsibility Center"
-              searchPlaceholder="Search Responsibility Center"
-              addAction={
-                !page.isReadonly
-                  ? { label: "Add Responsibility Center", onClick: onOpenResponsibilityCenterDrawer }
-                  : undefined
-              }
-              onChange={(code, name) => {
-                page.updateField("responsibilityCenterCode", code);
-                page.updateField("responsibilityCenter", name);
-              }}
-            />
-          </TransactionField>
+          <div className="min-w-0">
+            <TransactionField compact label="Responsibility Center">
+              <AppLookupDropdown
+                value={page.values.responsibilityCenterCode}
+                options={RequestForPaymentResponsibilityCenterLookupOptions}
+                readOnly={page.isReadonly}
+                placeholder="Select Responsibility Center"
+                searchPlaceholder="Search Responsibility Center"
+                addAction={
+                  !page.isReadonly
+                    ? { label: "Add Responsibility Center", onClick: onOpenResponsibilityCenterDrawer }
+                    : undefined
+                }
+                onChange={(code, name) => {
+                  page.updateField("responsibilityCenterCode", code);
+                  page.updateField("responsibilityCenter", name);
+                }}
+              />
+            </TransactionField>
+          </div>
 
-          <TransactionField label="Project Name">
-            <AppLookupDropdown
-              value={page.values.projectCode}
-              options={projectOptions}
-              readOnly={page.isReadonly}
-              placeholder="Select Project Name"
-              searchPlaceholder="Search Project Name"
-              emptyMessage={projectQuery.isLoading ? "Loading Project Name options..." : "No Project Name options found."}
-              addAction={!page.isReadonly ? { label: "Add Project", onClick: onOpenProjectDrawer } : undefined}
-              onChange={(code, name) => {
-                page.updateField("projectCode", code);
-                page.updateField("projectName", name);
-              }}
-            />
-          </TransactionField>
+          <div className="min-w-0">
+            <TransactionField compact label="Project Name">
+              <AppLookupDropdown
+                value={page.values.projectCode}
+                options={projectOptions}
+                readOnly={page.isReadonly}
+                placeholder="Select Project Name"
+                searchPlaceholder="Search Project Name"
+                emptyMessage={projectQuery.isLoading ? "Loading Project Name options..." : "No Project Name options found."}
+                addAction={!page.isReadonly ? { label: "Add Project", onClick: onOpenProjectDrawer } : undefined}
+                onChange={(code, name) => {
+                  page.updateField("projectCode", code);
+                  page.updateField("projectName", name);
+                }}
+              />
+            </TransactionField>
+          </div>
 
-          <TransactionField label="Remarks">
-            <AppLimitedTextarea
-              value={page.values.remarks}
-              readOnly={page.isReadonly}
-              maxLength={500}
-              onChange={(event) => page.updateField("remarks", event.target.value)}
-              className={`${TransactionFieldClassName} min-h-24 max-w-full resize-y py-3`}
-              placeholder="Optional Remarks"
-            />
-          </TransactionField>
+          <div className="min-w-0 @min-[700px]:col-span-2">
+            <TransactionField compact label="Remarks">
+              <AppLimitedTextarea
+                value={page.values.remarks}
+                readOnly={page.isReadonly}
+                maxLength={500}
+                onChange={(event) => page.updateField("remarks", event.target.value)}
+                className={`${TransactionFieldClassName} min-h-24 max-w-full resize-y py-3`}
+                placeholder="Optional Remarks"
+              />
+            </TransactionField>
+          </div>
         </div>
       </TransactionSection>
-      <TransactionSection collapsible number={2} title="Voucher Information" className="transaction-compact-fields">
-        <div className="grid min-w-0 content-start gap-3 2xl:grid-cols-2">
-          <TransactionTextField
+      <TransactionSection collapsible number={2} title="Voucher Information" className="transaction-compact-fields transaction-square-compact-fields @container min-w-0">
+        <div className="grid min-w-0 content-start gap-2.5 [&>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div]:grid-cols-[7.5rem_minmax(0,1fr)]">
+          <TransactionTextField compact
             value={page.values.transactionNo}
             isReadonly
             isRequired
@@ -151,16 +160,15 @@ export function RequestForPaymentDetailsFields({
             placeholder="Auto Generated RFP Transaction Number"
           />
 
-          <TransactionTextField
+          <TransactionDateField compact
             value={page.values.documentDate}
             isReadonly={page.isReadonly}
             isRequired
             label="RFP Date"
             error={page.errors.documentDate}
-            type="date"
             onValueChange={(value) => page.updateField("documentDate", value)}
           />
-          <TransactionField label="Payment Method" error={page.errors.paymentTypeId} isRequired>
+          <TransactionField compact label="Payment Method" error={page.errors.paymentTypeId} isRequired>
             <AppAdvancedDropdown
               value={page.values.paymentTypeId || page.values.paymentTypeName || ""}
               options={paymentTypeOptions}
@@ -175,7 +183,7 @@ export function RequestForPaymentDetailsFields({
               }}
             />
           </TransactionField>
-          <TransactionField label="Terms">
+          <TransactionField compact label="Terms">
             <AppAdvancedDropdown
               value={page.values.termId ?? ""}
               options={termOptions}
@@ -190,7 +198,7 @@ export function RequestForPaymentDetailsFields({
               }}
             />
           </TransactionField>
-          <TransactionField controlId="rfp-currency" label="Currency" error={page.errors.currency} isRequired>
+          <TransactionField compact controlId="rfp-currency" label="Currency" error={page.errors.currency} isRequired>
             <AppAdvancedDropdown
               id="rfp-currency"
               className="w-full min-w-0"
@@ -203,7 +211,7 @@ export function RequestForPaymentDetailsFields({
               onChange={(value) => page.updateCurrency(String(value))}
             />
           </TransactionField>
-          <TransactionField controlId="rfp-exchange-rate" label="Exchange Rate" error={page.errors.exchangeRate}>
+          <TransactionField compact controlId="rfp-exchange-rate" label="Exchange Rate" error={page.errors.exchangeRate}>
             <input
               id="rfp-exchange-rate"
               type="text"
@@ -219,19 +227,18 @@ export function RequestForPaymentDetailsFields({
             />
           </TransactionField>
 
-          <TransactionTextField
+          <TransactionDateField compact
             value={page.values.dateNeeded}
             isReadonly={page.isReadonly}
             isRequired
             label="Date Needed"
             error={page.errors.dateNeeded}
-            type="date"
             onValueChange={(value) => page.updateField("dateNeeded", value)}
           />
 
-          <TransactionTextField value={page.values.status} isReadonly label="Status" onValueChange={() => undefined} />
+          <TransactionTextField compact value={page.values.status} isReadonly label="Status" onValueChange={() => undefined} />
           {showBankAccount ? (
-            <TransactionField label="Bank Account">
+            <TransactionField compact label="Bank Account">
               <AppLookupDropdown
                 value={page.values.bankAccountNo ?? ""}
                 options={RequestForPaymentBankOptions}

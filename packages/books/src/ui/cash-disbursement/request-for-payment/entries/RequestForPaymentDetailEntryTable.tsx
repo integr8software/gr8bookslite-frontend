@@ -136,7 +136,7 @@ export function RequestForPaymentDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry autoGrow integratedHeader collapsible collapseOnHeaderClick
+    <ModuleDataEntry rowNumberColumnWidth={48} bordered autoGrow integratedHeader collapsible collapseOnHeaderClick
       sectionNumber={4}
       addButtonLabel="Add Request Item"
       title="Payment Request Items"
@@ -174,7 +174,7 @@ export function RequestForPaymentDetailEntryTable({
       onUpdateColumnWidth={handleUpdateColumnWidth}
       summaryRowHeader="Totals"
       summaryCells={{
-        amount: formatCurrency(page.totals.totalAmount),
+        totalAmount: formatCurrency(page.totals.totalAmount),
       }}
     />
   );

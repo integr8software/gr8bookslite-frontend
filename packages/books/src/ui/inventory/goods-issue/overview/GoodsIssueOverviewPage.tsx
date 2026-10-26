@@ -58,7 +58,7 @@ export function GoodsIssueOverviewPage() {
 	const tableState = useGoodsIssueTable(issues);
 
 	return (
-		<section className="grid gap-5">
+		<section className="grid gap-3">
 			<ModuleHeader
 				variant="panel"
 				titleAs="h1"

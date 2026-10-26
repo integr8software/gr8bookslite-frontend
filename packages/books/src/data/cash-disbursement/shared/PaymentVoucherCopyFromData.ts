@@ -1,3 +1,4 @@
+// To be removed once the legacy copy from candidates are removed from the API
 import type { AccountsPayableVoucherCopyFromCandidate } from "@gr8books/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
 import type { AdvanceToSupplierCopyFromCandidate } from "@gr8books/books/services/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersApi";
 import type { CashAdvanceCopyFromCandidate } from "@gr8books/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
@@ -17,6 +18,24 @@ export const PaymentVoucherCopyPrefixes = {
   RevolvingFund: "RF",
   RevolvingFundReplenishment: "RFR",
 } as const;
+
+type ReferencedVoucherEntry = { id: string; refId?: string; taxDetails?: { refId?: string } };
+
+export function isPettyCashReplenishmentCopiedEntry(entry: ReferencedVoucherEntry) {
+  return [entry.refId, entry.taxDetails?.refId].some((reference) => /^PCR:/i.test(reference?.trim() ?? ""));
+}
+
+export function preservePettyCashReplenishmentEntries<TEntry extends ReferencedVoucherEntry>(
+  currentEntries: TEntry[],
+  nextEntries: TEntry[],
+  isGenerated: (entry: TEntry) => boolean,
+) {
+  const lockedEntries = currentEntries.filter((entry) => !isGenerated(entry) && isPettyCashReplenishmentCopiedEntry(entry));
+  const lockedById = new Map(lockedEntries.map((entry) => [entry.id, entry]));
+  const result = nextEntries.map((entry) => lockedById.get(entry.id) ?? entry);
+  const nextIds = new Set(result.map((entry) => entry.id));
+  return [...result, ...lockedEntries.filter((entry) => !nextIds.has(entry.id))];
+}
 
 type PaymentVoucherCopyCandidate = {
   amount?: number | string | null;

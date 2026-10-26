@@ -91,9 +91,9 @@ export function useDisbursementVoucherEntryLookups({
   const partyOptions = useMemo<DisbursementVoucherPartyDropdownOption[]>(() => {
     const options: DisbursementVoucherPartyDropdownOption[] = livePartyOptions.map((option) => {
       const vatCode = findPartyTaxCode(taxCodes, option.defaultPurchaseInputVatTaxSourceKey, PurchaseTaxTypeVat);
-      const ewtCode = findPartyTaxCode(taxCodes, option.defaultPurchaseEwtTaxSourceKey, PurchaseTaxTypeEwt);
+      const atcCode = findPartyTaxCode(taxCodes, option.defaultPurchaseEwtTaxSourceKey, PurchaseTaxTypeEwt);
 
-      return { ...option, vatCode, ewtCode };
+      return { ...option, vatCode, atcCode };
     });
     const optionNames = new Set(options.map((option) => option.name.toLowerCase()));
     const customValues = new Set(options.map((option) => option.value));

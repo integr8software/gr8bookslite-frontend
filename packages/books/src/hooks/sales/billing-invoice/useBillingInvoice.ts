@@ -9,15 +9,13 @@ import {
   useReactTable,
   type PaginationState,
   type SortingState,
+  type VisibilityState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
 import { parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
 import {
   createBlankBillingInvoiceAccountEntry,
   createBlankBillingInvoiceLineEntry,
-  BillingInvoicePartyOptions,
-  BillingInvoiceResponsibilityCenterOptions,
-  BillingInvoiceTermOptions,
   createBillingInvoiceAccountingEntries,
   createBillingInvoiceFormValues,
   createBillingInvoiceFormValuesFromRecord,
@@ -51,8 +49,10 @@ import type { DateRangeValue } from "@gr8books/shared/ui/date-range-picker/DateR
 
 type BillingInvoiceStoreState = {
   isLoading: boolean;
+  isRefreshing: boolean;
   invoices: BillingInvoiceRecord[];
   lastSyncedAt: number;
+  refreshRecords: () => void;
   updateInvoiceStatus: (invoice: BillingInvoiceRecord, status: BillingInvoiceStatus) => void;
 };
 
@@ -64,6 +64,7 @@ export function useBillingInvoiceStore<TSelected = BillingInvoiceStoreState>(sel
   });
   const [invoices, setInvoices] = useState<BillingInvoiceRecord[]>([]);
   const [lastSyncedAt, setLastSyncedAt] = useState(() => Date.now());
+  const refreshRecords = useCallback(() => { void invoicesQuery.refetch(); }, [invoicesQuery.refetch]);
 
   useEffect(() => {
     if (invoicesQuery.data) {
@@ -94,11 +95,13 @@ export function useBillingInvoiceStore<TSelected = BillingInvoiceStoreState>(sel
   const state = useMemo<BillingInvoiceStoreState>(
     () => ({
       isLoading: invoicesQuery.isLoading,
+      isRefreshing: invoicesQuery.isFetching && !invoicesQuery.isLoading,
       invoices: invoicesQuery.data ?? invoices,
       lastSyncedAt,
+      refreshRecords,
       updateInvoiceStatus,
     }),
-    [invoicesQuery.isLoading, invoicesQuery.data, invoices, lastSyncedAt, updateInvoiceStatus],
+    [invoicesQuery.isLoading, invoicesQuery.isFetching, invoicesQuery.data, invoices, lastSyncedAt, refreshRecords, updateInvoiceStatus],
   );
 
   return selector ? selector(state) : (state as TSelected);
@@ -124,12 +127,12 @@ export function useBillingInvoiceActionForm(
     retry: false,
   });
   const customerPartyOptions = useMemo(
-    () => (customerPartyOptionsQuery.data ? mapCustomerPartyOptions(customerPartyOptionsQuery.data) : BillingInvoicePartyOptions),
+    () => (customerPartyOptionsQuery.data ? mapCustomerPartyOptions(customerPartyOptionsQuery.data) : []),
     [customerPartyOptionsQuery.data],
   );
   const { responsibilityCenterOptions, termOptions } = useBillingMaintenanceOptions({
-    responsibilityCenterFallbackOptions: BillingInvoiceResponsibilityCenterOptions,
-    termFallbackOptions: BillingInvoiceTermOptions,
+    responsibilityCenterFallbackOptions: EmptyLookupOptions,
+    termFallbackOptions: EmptyLookupOptions,
   });
 
   const [loadedRecord, setLoadedRecord] = useState<BillingInvoiceRecord | null>(null);
@@ -172,7 +175,7 @@ export function useBillingInvoiceActionForm(
     }));
   }
 
-  async function submitInvoice() {
+  async function saveInvoice(asDraft = false) {
     const firstDebitAccount = values.accountEntries.find((entry) => parseMoneyNumberInput(entry.debit) > 0);
     const valuesWithDefaultAccount = values.defaultAccount.trim()
       ? values
@@ -180,11 +183,12 @@ export function useBillingInvoiceActionForm(
           ...values,
           defaultAccount: firstDebitAccount?.accountTitle || firstDebitAccount?.accountCode || "Accounts Receivable - Trade",
         };
-    const validation = validateBillingInvoiceForm(valuesWithDefaultAccount);
-
-    if (!validation.isValid) {
-      toast.error(validation.message ?? "Review the billing invoice details.");
-      return;
+    if (!asDraft) {
+      const validation = validateBillingInvoiceForm(valuesWithDefaultAccount);
+      if (!validation.isValid) {
+        toast.error(validation.message ?? "Review the billing invoice details.");
+        return;
+      }
     }
 
     try {
@@ -194,12 +198,15 @@ export function useBillingInvoiceActionForm(
           : await createBillingInvoice(valuesWithDefaultAccount);
       setLoadedRecord(nextRecord);
       void queryClient.invalidateQueries({ queryKey: BillingInvoiceQueryKeys.all() });
-      toast.success(mode === "edit" ? "Billing invoice updated successfully." : "Billing invoice saved to the database.");
+      toast.success(asDraft ? "Billing invoice draft saved." : mode === "edit" ? "Billing invoice updated successfully." : "Billing invoice saved to the database.");
       onSaved?.(nextRecord);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to save billing invoice.");
     }
   }
+
+  const submitInvoice = () => saveInvoice();
+  const saveAsDraft = () => saveInvoice(true);
 
   const isLoading = isEditOrView && recordQuery.isLoading;
   const isRecordMissing = isEditOrView && !recordQuery.isLoading && !recordQuery.data;
@@ -211,11 +218,14 @@ export function useBillingInvoiceActionForm(
     responsibilityCenterOptions,
     termOptions,
     submitInvoice,
+    saveAsDraft,
     updateField,
     updateLineEntries,
     values,
   };
 }
+
+const EmptyLookupOptions: AppAdvancedDropdownOption[] = [];
 
 function mapCustomerPartyOptions(parties: ItemSupplierRecord[]): AppAdvancedDropdownOption[] {
   return parties.map((party) => ({
@@ -227,9 +237,13 @@ function mapCustomerPartyOptions(parties: ItemSupplierRecord[]): AppAdvancedDrop
 }
 
 export function useBillingInvoiceTable(invoices: BillingInvoiceRecord[]) {
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
+    invoiceNo: false,
+    referenceNo: false,
+  });
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
-    pageSize: 5,
+    pageSize: 10,
   });
   const [query, setQueryState] = useState("");
   const [dateRange, setDateRangeState] = useState<DateRangeValue>({
@@ -263,10 +277,13 @@ export function useBillingInvoiceTable(invoices: BillingInvoiceRecord[]) {
   const table = useReactTable({
     data: filteredRows,
     columns: BillingInvoiceTableColumns,
+    initialState: { columnVisibility },
     state: {
+      columnVisibility,
       pagination,
       sorting,
     },
+    onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),

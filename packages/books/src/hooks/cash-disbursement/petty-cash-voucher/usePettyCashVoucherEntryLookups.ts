@@ -54,7 +54,7 @@ export function usePettyCashVoucherEntryLookups({
   // Build tax and default-account choices from the loaded setup.
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
   const vatOptions = useMemo(() => createVatOptions(taxCodes), [taxCodes]);
-  const ewtOptions = useMemo(() => createEwtOptions(taxCodes), [taxCodes]);
+  const ewtOptions = useMemo(() => createEwtOptions(taxCodes.filter((tax) => tax.taxType.trim().toUpperCase() === "EWT")), [taxCodes]);
 
   const vatDefaultAccountOptions = useMemo(
     () =>
@@ -138,7 +138,7 @@ export function usePettyCashVoucherEntryLookups({
           defaultResponsibilityCenterName: record.defaultResponsibilityCenterName,
           defaultPurchaseEwtTaxSourceKey: record.defaultPurchaseEwtTaxSourceKey,
           defaultPurchaseInputVatTaxSourceKey: record.defaultPurchaseInputVatTaxSourceKey,
-          ewtCode: getPartyDefaultEwtCode(record, taxCodes),
+          atcCode: getPartyDefaultEwtCode(record, taxCodes),
           label: record.partyCodeNo,
           name: getPartyDisplayName(record),
           vatCode: getPartyDefaultVatCode(record, taxCodes),

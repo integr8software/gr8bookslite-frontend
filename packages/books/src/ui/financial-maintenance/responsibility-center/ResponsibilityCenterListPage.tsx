@@ -25,7 +25,7 @@ export function ResponsibilityCenterListPage() {
     page.query.trim().length > 0 || page.categoryFilter !== "All" || page.financialTypeFilter !== "All" || page.statusFilter !== "Active";
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <ResponsibilityCenterHeader onAdd={() => setDrawerState({ mode: "add" })} permissions={page.permissions} />
       <ResponsibilityCenterStatisticCards statistics={page.statistics} isLoading={page.isLoading} />
       <ResponsibilityCenterTable

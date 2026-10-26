@@ -64,7 +64,7 @@ export function CashAdvanceSettlementSection({ id, transactionNo }: { id: string
     type === "CV" ? getCashVoucherViewLink(documentIdValue) : type === "DV" ? getDisbursementVoucherViewLink(documentIdValue) : `${AcknowledgementReceiptHref}/view/${documentIdValue}`;
   const releaseQuery = new URLSearchParams({ sourceCaNo: transactionNo });
   return (
-    <TransactionSection collapsible number={5} title="Liquidation & settlement">
+    <TransactionSection collapsible number={6} title="Liquidation & settlement" className="transaction-compact-fields transaction-square-compact-fields">
       <div className="space-y-5 p-4">
         {summary.isLoading ? <p>Loading settlement…</p> : summary.isError ? <p role="alert">Settlement is unavailable. Refresh to retry.</p> : data ? <>
           {data.classificationWarning && <p role="alert" className="rounded border border-amber-300 p-2 text-sm">{data.classificationWarning}</p>}
@@ -131,7 +131,7 @@ export function CashAdvanceSettlementSection({ id, transactionNo }: { id: string
           <div className="space-y-2">
             <h3 className="font-semibold">{editingBatchId ? `Edit liquidation #${editingBatchId}` : "New liquidation"}</h3>
             {accounts.isLoading ? <p role="status" className="text-sm">Loading posting accounts…</p> : accounts.isError ? <p role="alert" className="text-sm">Could not load posting accounts. <button type="button" className="underline" onClick={() => void accounts.refetch()}>Retry</button></p> : accountOptions.length === 0 ? <p className="text-sm text-slate-600">No posting accounts available.</p> : null}
-            <ModuleDataEntry rows={lines} columns={columns} title="Expense allocations" isReadonly={!canWriteLines} hideHeader={false}
+            <ModuleDataEntry rowNumberColumnWidth={48} bordered rows={lines} columns={columns} title="Expense allocations" isReadonly={!canWriteLines} hideHeader={false}
               onAddRows={(count) => setLines((current) => [...current, ...Array.from({ length: count }, () => blankLine(crypto.randomUUID()))])}
               onDuplicateRow={(rowId) => setLines((current) => [...current, { ...current.find((line) => line.id === rowId)!, id: crypto.randomUUID() }])}
               onInsertRow={(rowId) => setLines((current) => [...current.slice(0, current.findIndex((line) => line.id === rowId)), blankLine(crypto.randomUUID()), ...current.slice(current.findIndex((line) => line.id === rowId))])}

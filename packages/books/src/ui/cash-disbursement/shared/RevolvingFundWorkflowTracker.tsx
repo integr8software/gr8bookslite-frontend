@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { getCashVoucherViewLink } from "@gr8books/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
+import { CashVoucherAddLink, getCashVoucherViewLink } from "@gr8books/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { DisbursementVoucherAddLink, getDisbursementVoucherViewLink } from "@gr8books/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { RevolvingFundReplenishmentAddLink, getRevolvingFundReplenishmentViewLink } from "@gr8books/books/constants/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
 import { getRevolvingFundViewLink } from "@gr8books/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
@@ -22,7 +21,6 @@ export function RevolvingFundWorkflowTracker({
   onStepClick?: (step: ModuleTransactionTrackerStep) => void;
   onCreatePayment?: (kind: "CV" | "DV") => void;
 }) {
-  const [showPaymentChoices, setShowPaymentChoices] = useState(false);
   const replenishmentSource = rf?.id ? new URLSearchParams({ sourceRfId: rf.id, ...(rf.no ? { sourceRfNo: rf.no } : {}) }) : null;
   const paymentSource = rfr?.id ? new URLSearchParams({ sourceRfrId: rfr.id, ...(rfr.no ? { sourceRfrNo: rfr.no } : {}) }) : null;
   const replenishmentAddHref = replenishmentSource ? `${RevolvingFundReplenishmentAddLink}?${replenishmentSource}` : RevolvingFundReplenishmentAddLink;
@@ -32,29 +30,26 @@ export function RevolvingFundWorkflowTracker({
     : canCreatePayment ? `${DisbursementVoucherAddLink}${paymentSource ? `?${paymentSource}` : ""}` : undefined;
 
   return (
-    <div className="grid gap-2">
       <ModuleTransactionTracker
         label="Revolving fund workflow"
         currentStep={currentStep}
-        onStepClick={onStepClick ? (step) => {
-          if (step.code === "DV/CV" && canCreatePayment) {
-            setShowPaymentChoices(true);
+        onStepClick={onStepClick || onCreatePayment ? (step) => {
+          if ((step.code === "DV" || step.code === "CV") && canCreatePayment && !payment?.id && onCreatePayment) {
+            onCreatePayment(step.code);
             return;
           }
-          onStepClick(step);
+          onStepClick?.(step);
         } : undefined}
         steps={[
           { code: "RF", label: "Revolving Fund", documentNo: rf?.no, href: currentStep !== "RF" && rf?.id ? getRevolvingFundViewLink(rf.id) : undefined },
           { code: "RFR", label: "Revolving Fund Replenishment", documentNo: rfr?.no, href: currentStep !== "RFR" && rfr?.id ? getRevolvingFundReplenishmentViewLink(rfr.id) : canCreateReplenishment ? replenishmentAddHref : undefined },
-          { code: paymentStep, label: paymentStep === "DV" ? "Disbursement Voucher" : paymentStep === "CV" ? "Cash Voucher" : "Disbursement / Cash Voucher", documentNo: payment?.no ?? paymentNo, href: paymentHref },
+          ...(paymentStep === "DV/CV" ? [
+            { code: "DV", label: "Disbursement Voucher", href: canCreatePayment ? `${DisbursementVoucherAddLink}${paymentSource ? `?${paymentSource}` : ""}` : undefined },
+            { code: "CV", label: "Cash Voucher", href: canCreatePayment ? `${CashVoucherAddLink}${paymentSource ? `?${paymentSource}` : ""}` : undefined, alternativeToPrevious: true },
+          ] : [
+            { code: paymentStep, label: paymentStep === "DV" ? "Disbursement Voucher" : "Cash Voucher", documentNo: payment?.no ?? paymentNo, href: paymentHref },
+          ]),
         ]}
       />
-      {canCreatePayment && onCreatePayment && showPaymentChoices ? (
-        <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={() => onCreatePayment("DV")} className="rounded-md border border-skyblue px-3 py-1.5 text-sm font-semibold text-darknavy hover:bg-skyblue/10">Continue to Disbursement Voucher</button>
-          <button type="button" onClick={() => onCreatePayment("CV")} className="rounded-md border border-skyblue px-3 py-1.5 text-sm font-semibold text-darknavy hover:bg-skyblue/10">Continue to Cash Voucher</button>
-        </div>
-      ) : null}
-    </div>
   );
 }

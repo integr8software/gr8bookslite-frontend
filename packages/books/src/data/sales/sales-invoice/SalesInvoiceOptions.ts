@@ -21,7 +21,7 @@ export const SalesInvoiceStatusOptions = [
   { name: "Draft", value: "Draft" },
   { name: "Active", value: "Active" },
   { name: "Pending", value: "Pending" },
-  { name: "Approved", value: "Approved" },
+  { name: "Posted", value: "Posted" },
   { name: "Closed", value: "Closed" },
   { name: "Cancelled", value: "Cancelled" },
 ];

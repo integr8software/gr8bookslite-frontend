@@ -6,7 +6,7 @@ import type {
   CashVoucherReportPreviewProps,
 } from "@gr8books/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
 import { ReportPreviewDrawer } from "@gr8books/shared/ui/reports/ReportPreview";
-import { parseFlexibleDate } from "@gr8books/shared/utils/date.util";
+import { formatTransactionDisplayDate } from "@gr8books/shared/utils/date.util";
 import type { ReactNode } from "react";
 
 export function CashVoucherReportPreview({ isOpen, onClose, onGeneratePdf, values }: CashVoucherReportPreviewProps) {
@@ -222,20 +222,7 @@ function parseMoneyAmount(value: string) {
 }
 
 function formatShortDateLabel(value: string) {
-  if (!value) {
-    return "-";
-  }
-
-  const date = parseFlexibleDate(value);
-  if (!date || Number.isNaN(date.getTime())) {
-    return value.trim() || "-";
-  }
-
-  return new Intl.DateTimeFormat("en-US", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(date);
+  return formatTransactionDisplayDate(value) || "-";
 }
 
 function formatPesosInWords(amount: number) {

@@ -1,4 +1,5 @@
 import type { TransactionAttachment } from "@gr8books/books/types/transaction-setup/TransactionAttachmentTypes";
+import type { AtcTreatment } from "@gr8books/shared/types/tax/TaxTypes";
 import type { useRequestForPaymentActionPage } from "@gr8books/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentActionPage";
 import type { useRequestForPaymentOverviewPage } from "@gr8books/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentOverviewPage";
 
@@ -47,6 +48,11 @@ export type RequestForPaymentItem = {
   responsibilityCenterCode: string;
   responsibilityCenterName: string;
   amount: string;
+  atcTreatment?: AtcTreatment;
+  atcPercent?: string;
+  atcAmount?: string;
+  grossAmount?: string;
+  totalAmount?: string;
   remarks?: string;
 };
 

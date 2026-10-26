@@ -15,6 +15,8 @@ export type PartyType = "Vendor" | "Customer" | "Employee" | "Member";
 
 export type PartyPurchaseType = "Goods" | "Services" | "Assets";
 
+export type PartyDefaultTaxTreatment = "Top Up" | "Inclusive" | "None";
+
 export type PartyEntityType = string;
 
 export type ApiPartyClassification = "INDIVIDUAL" | "NON_INDIVIDUAL";
@@ -85,6 +87,7 @@ export type PartyInformationRecord = {
   defaultBankAccountNo?: string;
   tin: string;
   atcCode: string;
+  defaultTaxTreatment: PartyDefaultTaxTreatment;
   defaultPurchaseInputVatTaxSourceKey: string;
   defaultPurchaseEwtTaxSourceKey: string;
   defaultPurchaseFwtTaxSourceKey: string;
@@ -137,8 +140,11 @@ export type PartyInformationFormValues = {
   defaultPaymentTypeId: string;
   defaultPaymentTypeName: string;
   defaultBankAccountId: string;
+  defaultBank: string;
+  defaultBankAccountNo: string;
   tin: string;
   atcCode: string;
+  defaultTaxTreatment: PartyDefaultTaxTreatment;
   defaultPurchaseInputVatTaxSourceKey: string;
   defaultPurchaseEwtTaxSourceKey: string;
   defaultPurchaseFwtTaxSourceKey: string;
@@ -175,6 +181,7 @@ export type PartyInformationFormErrors = Partial<{
   cityMunicipalityCode: string;
   barangayCode: string;
   atcCode: string;
+  defaultTaxTreatment: string;
   defaultPurchaseInputVatTaxSourceKey: string;
   defaultPurchaseEwtTaxSourceKey: string;
   defaultPurchaseFwtTaxSourceKey: string;
@@ -194,6 +201,8 @@ export type PartyInformationFormErrors = Partial<{
   defaultResponsibilityCenterId: string;
   defaultPaymentTypeId: string;
   defaultBankAccountId: string;
+  defaultBank: string;
+  defaultBankAccountNo: string;
   tin: string;
   contactPerson: string;
   email: string;
@@ -339,6 +348,7 @@ export type PartyInformationDetailsFieldsProps = {
   canAddTerm?: boolean;
   canAddResponsibilityCenter?: boolean;
   canAddPaymentType?: boolean;
+  onAddBank?: () => void;
   onAddAccountTitle?: (field: PartyAccountingAccountField) => void;
   onAddTerm?: () => void;
   onAddResponsibilityCenter?: () => void;

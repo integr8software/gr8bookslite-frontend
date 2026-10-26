@@ -19,12 +19,12 @@ export function findPayableAccount(value: string, accounts: AccountsPayableVouch
 
 export function getPartyPurchaseTaxDefaults(record: AccountsPayableVoucherLookupParty, taxCodes: Tax[]) {
   const inputVatCode = getTaxCodeBySourceKey(taxCodes, record.defaultPurchaseInputVatTaxSourceKey, "INPUT VAT");
-  const ewtCode = getTaxCodeBySourceKey(taxCodes, record.defaultPurchaseEwtTaxSourceKey, "EWT");
+  const atcCode = getTaxCodeBySourceKey(taxCodes, record.defaultPurchaseEwtTaxSourceKey, "EWT");
   const inputVatRate = getVatRateFromCode(inputVatCode, taxCodes);
 
   return {
-    ewtCode,
-    ewtPercent: getEwtPercentFromCode(ewtCode, taxCodes),
+    atcCode,
+    atcPercent: getEwtPercentFromCode(atcCode, taxCodes),
     inputVatCode,
     inputVatPercent: getVatPercentFromRate(inputVatRate),
   };

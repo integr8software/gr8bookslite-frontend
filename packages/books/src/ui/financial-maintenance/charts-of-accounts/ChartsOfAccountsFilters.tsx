@@ -53,7 +53,7 @@ export function ChartsOfAccountsFilters({
   return (
     <div>
       <div
-        className="grid gap-2 border-b border-darknavy/10 px-3 py-3 xl:flex xl:items-end xl:justify-between xl:pb-2 xl:pt-2"
+        className="grid gap-2 border-b border-darknavy/10 px-3 py-3 xl:flex xl:items-end xl:justify-between xl:pb-0 xl:pt-2"
         data-spotlight-id="charts-of-accounts-tabs"
       >
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:hidden">
@@ -81,7 +81,7 @@ export function ChartsOfAccountsFilters({
           />
         </div>
 
-        <div className="hidden gap-2 overflow-x-auto pb-0 xl:flex">
+        <div className="hidden gap-2 overflow-x-auto pb-2 xl:flex">
           <StructureButton
             active={structureFilter === "With Submodules"}
             icon={<Network className="h-4 w-4" aria-hidden="true" />}

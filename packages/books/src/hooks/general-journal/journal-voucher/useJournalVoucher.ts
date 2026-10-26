@@ -24,8 +24,8 @@ import type {
 type JournalVoucherStoreState = {
   records: JournalVoucherRecord[];
   refreshRecords: () => void;
-  addRecord: (record: JournalVoucherRecord) => void;
-  updateRecord: (record: JournalVoucherRecord) => void;
+  addRecord: (record: JournalVoucherRecord) => Promise<void>;
+  updateRecord: (record: JournalVoucherRecord) => Promise<void>;
   updateStatus: (recordId: string, status: JournalVoucherStatus) => void;
   permissions: JournalVoucherPermissions;
   statistics: JournalVoucherStatistics;
@@ -124,8 +124,8 @@ export function useJournalVoucherStore<TSelected = JournalVoucherStoreState>(sel
     () => ({
       records: recordsQuery.data?.records ?? [],
       refreshRecords,
-      addRecord: (record) => addRecordMutation.mutate(record),
-      updateRecord: (record) => updateRecordMutation.mutate(record),
+      addRecord: async (record) => { await addRecordMutation.mutateAsync(record); },
+      updateRecord: async (record) => { await updateRecordMutation.mutateAsync(record); },
       updateStatus: (recordId, status) => updateStatusMutation.mutate({ recordId, status }),
       permissions: recordsQuery.data?.permissions ?? EmptyJournalVoucherPermissions,
       statistics: recordsQuery.data?.statistics ?? EmptyJournalVoucherStatistics,

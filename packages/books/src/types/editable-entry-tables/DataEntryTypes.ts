@@ -91,8 +91,10 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   canManageRowsWhenReadonly?: boolean;
   stickySummaryRow?: boolean;
   autoGrow?: boolean;
+  fitColumnsToContainer?: boolean;
   isDraggable?: boolean;
   isReadonly: boolean;
+  isRowReadonly?: (row: TRow) => boolean;
   isRowNumberColumnFixed?: boolean;
   rowNumberColumnWidth?: number;
   rows: TRow[];
@@ -105,6 +107,7 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   collapsible?: boolean;
   inlineCollapsible?: boolean;
   integratedHeader?: boolean;
+  bordered?: boolean;
   defaultCollapsed?: boolean;
   collapseOnHeaderClick?: boolean;
   addColumnOptions?: ModuleDataEntryAddColumnOption[];
@@ -141,8 +144,10 @@ export type ModuleDataEntryTableProps<TRow extends { id: string }> = {
   canConfigureColumnsWhenReadonly: boolean;
   stickySummaryRow?: boolean;
   autoGrow?: boolean;
+  fitColumnsToContainer?: boolean;
   isDraggable: boolean;
   isReadonly: boolean;
+  isRowReadonly?: (row: TRow) => boolean;
   isRowNumberColumnFixed: boolean;
   rowNumberColumnWidth?: number;
   rows: TRow[];

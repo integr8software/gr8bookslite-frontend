@@ -22,7 +22,7 @@ import { RevolvingFundTableToolbar } from "@gr8books/books/ui/cash-disbursement/
 export function RevolvingFundOverviewPage() {
   const page = useRevolvingFundOverviewPage();
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <ModuleHeader
         variant="panel"
         title="Revolving Fund"

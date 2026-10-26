@@ -20,7 +20,7 @@ export function RequestForPaymentOverviewPage() {
   const page = useRequestForPaymentOverviewPage();
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <ModuleHeader
         variant="panel"
         title="Request for Payment"

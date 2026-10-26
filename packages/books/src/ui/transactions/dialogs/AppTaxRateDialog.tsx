@@ -61,7 +61,7 @@ function AppTaxRateDialogEditor({
           vatCode: nextVatCode,
           vatPercent: nextVatPercent,
         },
-        current.taxDetails.grossAmount,
+        current.taxDetails.atcTreatment === "Top Up" ? current.taxDetails.amount : current.taxDetails.grossAmount,
         nextTaxRate,
       );
 
@@ -78,10 +78,10 @@ function AppTaxRateDialogEditor({
       const nextTaxDetails = syncTaxDetailsAmount(
         {
           ...current.taxDetails,
-          ewtCode: nextEwtCode,
-          ewtPercent: nextEwtPercent,
+          atcCode: nextEwtCode,
+          atcPercent: nextEwtPercent,
         },
-        current.taxDetails.grossAmount,
+        current.taxDetails.atcTreatment === "Top Up" ? current.taxDetails.amount : current.taxDetails.grossAmount,
         current.taxRate,
       );
 
@@ -169,14 +169,14 @@ function AppTaxRateDialogEditor({
             />
           </TaxDialogRow>
 
-          <TaxDialogRow controlId="tax-ewt-code" label="EWT Code :">
+          <TaxDialogRow controlId="tax-ewt-code" label="ATC Code :">
             <AppAdvancedDropdown
               id="tax-ewt-code"
-              value={draftValue.taxDetails.ewtCode}
-              emptyMessage="No EWT codes matched the search."
+              value={draftValue.taxDetails.atcCode}
+              emptyMessage="No ATC codes matched the search."
               options={ewtOptions}
-              placeholder="--Select EWT code--"
-              searchPlaceholder="Search EWT code, rate, or description"
+              placeholder="--Select ATC code--"
+              searchPlaceholder="Search ATC code, rate, or description"
               onChange={(value) => updateEwtCode(String(value))}
             />
           </TaxDialogRow>
@@ -184,16 +184,16 @@ function AppTaxRateDialogEditor({
           <TaxDialogRow controlId="tax-ewt-percent" label="Percent :">
             <input
               id="tax-ewt-percent"
-              value={formatPercentField(draftValue.taxDetails.ewtPercent)}
+              value={formatPercentField(draftValue.taxDetails.atcPercent)}
               readOnly
               className={`${ReadOnlyFieldClassName} text-right`}
             />
           </TaxDialogRow>
 
-          <TaxDialogRow controlId="tax-ewt-amount" label="EWT Amount :">
+          <TaxDialogRow controlId="tax-ewt-amount" label="ATC Amount :">
             <input
               id="tax-ewt-amount"
-              value={draftValue.taxDetails.ewtAmount.toFixed(2)}
+              value={draftValue.taxDetails.atcAmount.toFixed(2)}
               readOnly
               className={`${ReadOnlyFieldClassName} text-right`}
             />

@@ -105,7 +105,7 @@ export function usePettyCashVoucherDetailsLookups({
 
   // Provide field-specific loading, add, change, and refetch handlers.
   function handlePartyLoading() {
-    return partyQuery.isLoading ? "Loading Party/Requestor Name options..." : "No Party/Requestor Name options found.";
+    return partyQuery.isLoading ? "Loading Requestor Name options..." : "No Requestor Name options found.";
   }
 
   function handleResponsibilityCenterLoading() {
@@ -117,7 +117,7 @@ export function usePettyCashVoucherDetailsLookups({
   }
 
   function handlePartyAddAction() {
-    return !isReadonly && canAddPartyName ? { label: "Add Party/Requestor Name", onClick: onOpenPartyDrawer } : undefined;
+    return !isReadonly && canAddPartyName ? { label: "Add Requestor Name", onClick: onOpenPartyDrawer } : undefined;
   }
 
   function handleResponsibilityCenterAddAction() {

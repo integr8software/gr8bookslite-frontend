@@ -5,11 +5,10 @@ import {
   advancesToSuppliersControllerFindAllV1,
   advancesToSuppliersControllerFindOneV1,
   advancesToSuppliersControllerRemoveV1,
-  advancesToSuppliersControllerSuggestTransactionNumberV1,
   advancesToSuppliersControllerUpdateStatusV1,
   advancesToSuppliersControllerUpdatePutV1,
 } from "@gr8books/shared/generated/api/advances-to-suppliers/advances-to-suppliers";
-import { fetchTransactionNumber } from "@gr8books/shared/services/transaction-number/TransactionNumberApi";
+import { fetchTransactionNumberPreview } from "@gr8books/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import type {
   AdvanceToSupplierResponseDto,
   AdvanceToSupplierListResponseDto,
@@ -143,8 +142,8 @@ export async function fetchAdvancesToSuppliersAuditTrail(id: string): Promise<Ad
   return response.data;
 }
 
-export async function fetchNextAdvancesToSuppliersNumber(): Promise<string> {
-  return fetchTransactionNumber(advancesToSuppliersControllerSuggestTransactionNumberV1);
+export async function fetchNextAdvancesToSuppliersNumber(branchUnitId?: number): Promise<string> {
+  return fetchTransactionNumberPreview("ATS", branchUnitId);
 }
 
 export async function fetchAdvanceToSupplierCopyFromCandidates(query: {

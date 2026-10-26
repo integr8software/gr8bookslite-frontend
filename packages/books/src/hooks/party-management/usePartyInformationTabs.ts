@@ -31,6 +31,7 @@ export function usePartyInformationTabs({
   canAddTerm,
   canAddResponsibilityCenter,
   canAddPaymentType,
+  onAddBank,
   onAddAccountTitle,
   onAddTerm,
   onAddResponsibilityCenter,
@@ -121,9 +122,12 @@ export function usePartyInformationTabs({
   const bankErrorCount = countErrors(errors, [
     "defaultPaymentTypeId",
     "defaultBankAccountId",
+    "defaultBank",
+    "defaultBankAccountNo",
   ]);
   const taxErrorCount = countErrors(errors, [
     "tin",
+    "defaultTaxTreatment",
     "defaultPurchaseInputVatTaxSourceKey",
     "defaultPurchaseEwtTaxSourceKey",
     "defaultPurchaseFwtTaxSourceKey",
@@ -209,6 +213,7 @@ export function usePartyInformationTabs({
     onSelectProvince,
     paymentTypeOptions,
     canAddPaymentType,
+    onAddBank,
     onAddPaymentType,
     onSelectPaymentType,
     taxDefaultOptionsError,

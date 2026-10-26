@@ -210,7 +210,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
           approvalRemarks={approvalRemarks}
           onApprovalRemarksChange={setApprovalRemarks}
         />
-        {page.record && (relatedRfrQuery.isLoading ? <p role="status" className="text-sm text-darknavy/60">Loading linked replenishments…</p> : relatedRfrQuery.isError ? <p role="alert" className="text-sm text-darknavy">Could not load linked replenishments. <button type="button" className="underline" onClick={() => void relatedRfrQuery.refetch()}>Retry</button></p> : !relatedRfr ? <p className="text-sm text-darknavy/60">No replenishment is linked to this fund.</p> : null)}
+        {page.record && (relatedRfrQuery.isLoading ? <p role="status" className="text-sm text-darknavy/60">Loading linked replenishments…</p> : relatedRfrQuery.isError ? <p role="alert" className="text-sm text-darknavy">Could not load linked replenishments. <button type="button" className="underline" onClick={() => void relatedRfrQuery.refetch()}>Retry</button></p> : null)}
         <RevolvingFundWorkflowTracker
           currentStep="RF"
           rf={{ id: page.record?.id, no: page.values.transactionNo }}
@@ -237,12 +237,12 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
           onOpenResponsibilityCenterDrawer={handleOpenEntryResponsibilityCenterDrawer}
           onOpenSupplierDrawer={handleOpenSupplierDrawer}
         />
-        <TransactionSection collapsible number={5} title="Attachments, Approval & Audit" flush>
+        <TransactionSection collapsible number={6} title="Attachments, Approval & Audit" flush>
           <ModuleApprovalAuditPanel
             compact
             layout="three-column"
             moduleName="Revolving Fund"
-            recordId={page.record?.id}
+            recordId={page.record?.id} isUnsaved={!page.record?.id}
             attachments={<RevolvingFundFileAttachmentFields page={page} />}
             approvalDetails={
               hasApprovalSetup && page.values.status === RevolvingFundStatuses.ForApproval && approvalTransaction ? (

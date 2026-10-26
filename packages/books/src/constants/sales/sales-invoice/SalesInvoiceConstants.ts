@@ -14,9 +14,11 @@ export const SalesInvoiceTitle = SalesInvoiceModule?.label ?? "Sales Invoice";
 
 export const SalesInvoiceStatusFilterOptions = [
   { label: "All statuses", value: "all" },
+  { label: "Draft", value: "Draft" },
   { label: "Active", value: "Active" },
-  { label: "Pending", value: "Pending" },
-  { label: "Approved", value: "Approved" },
+  { label: "For Approval", value: "Pending" },
+  { label: "Posted", value: "Posted" },
+  { label: "Disapproved", value: "Disapproved" },
   { label: "Closed", value: "Closed" },
   { label: "Cancelled", value: "Cancelled" },
 ] as const;
@@ -27,9 +29,20 @@ export const SalesInvoiceStatusFilters = [
   "Pending",
   "Draft",
   "Disapproved",
-  "Approved",
+  "Posted",
   "Closed",
   "Cancelled",
 ] as const;
+
+export const SalesInvoiceStatusValues = {
+  Active: "Active",
+  Approved: "Approved",
+  Cancelled: "Cancelled",
+  Closed: "Closed",
+  Disapproved: "Disapproved",
+  Draft: "Draft",
+  Pending: "Pending",
+  Posted: "Posted",
+} as const;
 
 export const SalesInvoiceTablePaginationStorageKey = SalesInvoiceModuleKey;

@@ -29,11 +29,11 @@ import type {
   CollectionReceiptControllerFindAllV1Params,
   CollectionReceiptControllerFindCopyFromCandidatesV1Params,
   CollectionReceiptControllerFindOneV1Params,
-  CollectionReceiptControllerSuggestTransactionNumberV1Params,
   CollectionReceiptCopyFromCandidatesResponseDto,
   CollectionReceiptListResponseDto,
-  CollectionReceiptNumberSuggestionResponseDto,
   CreateCollectionReceiptDto,
+  SalesApprovalHistoryResponseDto,
+  SalesAuditTrailResponseDto,
   SaveCollectionReceiptResponseDto,
   UpdateCollectionReceiptDto,
   UpdateCollectionReceiptStatusDto
@@ -311,99 +311,6 @@ export function useCollectionReceiptControllerFindCopyFromCandidatesV1<TData = A
 
 
 /**
- * @summary Suggest a collection receipt transaction number
- */
-export const collectionReceiptControllerSuggestTransactionNumberV1 = (
-    params?: CollectionReceiptControllerSuggestTransactionNumberV1Params,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<CollectionReceiptNumberSuggestionResponseDto>(
-      {url: `/api/v1/cash-receipt/collection-receipt/transaction-number`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getCollectionReceiptControllerSuggestTransactionNumberV1QueryKey = (params?: CollectionReceiptControllerSuggestTransactionNumberV1Params,) => {
-    return [
-    `/api/v1/cash-receipt/collection-receipt/transaction-number`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getCollectionReceiptControllerSuggestTransactionNumberV1QueryOptions = <TData = Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError = unknown>(params?: CollectionReceiptControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getCollectionReceiptControllerSuggestTransactionNumberV1QueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>> = ({ signal }) => collectionReceiptControllerSuggestTransactionNumberV1(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type CollectionReceiptControllerSuggestTransactionNumberV1QueryResult = NonNullable<Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>>
-export type CollectionReceiptControllerSuggestTransactionNumberV1QueryError = unknown
-
-
-export function useCollectionReceiptControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params: undefined |  CollectionReceiptControllerSuggestTransactionNumberV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useCollectionReceiptControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: CollectionReceiptControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useCollectionReceiptControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: CollectionReceiptControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Suggest a collection receipt transaction number
- */
-
-export function useCollectionReceiptControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: CollectionReceiptControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getCollectionReceiptControllerSuggestTransactionNumberV1QueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
  * @summary Get a collection receipt
  */
 export const collectionReceiptControllerFindOneV1 = (
@@ -568,6 +475,190 @@ export const useCollectionReceiptControllerUpdateV1 = <TError = unknown,
       return useMutation(getCollectionReceiptControllerUpdateV1MutationOptions(options), queryClient);
     }
     /**
+ * @summary Get collection receipt approval history
+ */
+export const collectionReceiptControllerGetApprovalHistoryV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SalesApprovalHistoryResponseDto>(
+      {url: `/api/v1/cash-receipt/collection-receipt/${id}/approval-history`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getCollectionReceiptControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/cash-receipt/collection-receipt/${id}/approval-history`
+    ] as const;
+    }
+
+
+export const getCollectionReceiptControllerGetApprovalHistoryV1QueryOptions = <TData = Awaited<ReturnType<typeof collectionReceiptControllerGetApprovalHistoryV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCollectionReceiptControllerGetApprovalHistoryV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof collectionReceiptControllerGetApprovalHistoryV1>>> = ({ signal }) => collectionReceiptControllerGetApprovalHistoryV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerGetApprovalHistoryV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CollectionReceiptControllerGetApprovalHistoryV1QueryResult = NonNullable<Awaited<ReturnType<typeof collectionReceiptControllerGetApprovalHistoryV1>>>
+export type CollectionReceiptControllerGetApprovalHistoryV1QueryError = unknown
+
+
+export function useCollectionReceiptControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerGetApprovalHistoryV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof collectionReceiptControllerGetApprovalHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof collectionReceiptControllerGetApprovalHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCollectionReceiptControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerGetApprovalHistoryV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof collectionReceiptControllerGetApprovalHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof collectionReceiptControllerGetApprovalHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCollectionReceiptControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get collection receipt approval history
+ */
+
+export function useCollectionReceiptControllerGetApprovalHistoryV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerGetApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerGetApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCollectionReceiptControllerGetApprovalHistoryV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Get collection receipt audit trail
+ */
+export const collectionReceiptControllerGetAuditTrailV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SalesAuditTrailResponseDto>(
+      {url: `/api/v1/cash-receipt/collection-receipt/${id}/audit-trail`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getCollectionReceiptControllerGetAuditTrailV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/cash-receipt/collection-receipt/${id}/audit-trail`
+    ] as const;
+    }
+
+
+export const getCollectionReceiptControllerGetAuditTrailV1QueryOptions = <TData = Awaited<ReturnType<typeof collectionReceiptControllerGetAuditTrailV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCollectionReceiptControllerGetAuditTrailV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof collectionReceiptControllerGetAuditTrailV1>>> = ({ signal }) => collectionReceiptControllerGetAuditTrailV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerGetAuditTrailV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CollectionReceiptControllerGetAuditTrailV1QueryResult = NonNullable<Awaited<ReturnType<typeof collectionReceiptControllerGetAuditTrailV1>>>
+export type CollectionReceiptControllerGetAuditTrailV1QueryError = unknown
+
+
+export function useCollectionReceiptControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerGetAuditTrailV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof collectionReceiptControllerGetAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof collectionReceiptControllerGetAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCollectionReceiptControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerGetAuditTrailV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof collectionReceiptControllerGetAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof collectionReceiptControllerGetAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCollectionReceiptControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get collection receipt audit trail
+ */
+
+export function useCollectionReceiptControllerGetAuditTrailV1<TData = Awaited<ReturnType<typeof collectionReceiptControllerGetAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof collectionReceiptControllerGetAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCollectionReceiptControllerGetAuditTrailV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Update a collection receipt status
  */
 export const collectionReceiptControllerUpdateStatusV1 = (

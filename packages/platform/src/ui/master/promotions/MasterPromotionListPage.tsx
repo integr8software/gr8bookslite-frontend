@@ -16,7 +16,7 @@ export function MasterPromotionListPage() {
 	const page = useMasterPromotionListPage();
 
 	return (
-		<section className="grid gap-5">
+		<section className="grid gap-3">
 			<ModuleHeader
 				variant="card"
 				titleAs="h1"

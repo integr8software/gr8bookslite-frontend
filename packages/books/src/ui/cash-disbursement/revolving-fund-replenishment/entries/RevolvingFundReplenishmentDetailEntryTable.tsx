@@ -143,7 +143,7 @@ export function RevolvingFundReplenishmentDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry
+    <ModuleDataEntry rowNumberColumnWidth={48} bordered
       sectionNumber={3}
       integratedHeader
       collapsible

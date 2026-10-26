@@ -137,6 +137,7 @@ export type ServiceInvoiceTotals = {
 export type ServiceInvoiceFormHeaderProps = {
 	mode: ServiceInvoiceActionMode;
 	onPreview: () => void;
+	onSaveDraft: () => void;
 	values: ServiceInvoiceFormValues;
 	onSubmit: () => void;
 };

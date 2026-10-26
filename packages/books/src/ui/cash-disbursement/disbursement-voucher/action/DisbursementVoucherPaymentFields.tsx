@@ -8,7 +8,6 @@ import {
   DisbursementVoucherBankSelectPlaceholder,
 } from "@gr8books/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
-import { FormField } from "@gr8books/shared/ui/form-controls/field-management/ModuleFormField";
 import { TransactionField, TransactionFieldClassName } from "@gr8books/books/ui/transactions/forms/TransactionFormFields";
 import { AppAdvancedDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppSwitch } from "@gr8books/shared/ui/form-controls/AppSwitch";
@@ -42,12 +41,12 @@ export function DisbursementVoucherPaymentFields({
     });
 
     return (
-      <div className="grid min-w-0 items-start gap-3 lg:grid-cols-3">
-        <FormField
-          className="min-w-0"
-          htmlFor="disbursement-voucher-from-bank"
+      <div className="grid min-w-0 content-start gap-2.5">
+        <TransactionField
+          compact
+          controlId="disbursement-voucher-from-bank"
           error={errors.bankAccountCode}
-          required
+          isRequired
           label="From Bank"
         >
           <BankAccountDropdown
@@ -68,12 +67,26 @@ export function DisbursementVoucherPaymentFields({
             value={values.paymentDetails.bankAccountCode}
             onChange={onUpdateBankAccount}
           />
-        </FormField>
-        <FormField
-          className="min-w-0"
-          htmlFor="disbursement-voucher-to-bank"
+        </TransactionField>
+        <TransactionField
+          compact
+          controlId="disbursement-voucher-from-account-no"
+          error={errors.bankAccountNo}
+          isRequired
+          label="From Account No."
+        >
+          <input
+            id="disbursement-voucher-from-account-no"
+            value={values.paymentDetails.bankAccountNo}
+            readOnly
+            className={`${TransactionFieldClassName} !h-9`}
+          />
+        </TransactionField>
+        <TransactionField
+          compact
+          controlId="disbursement-voucher-to-bank"
           error={errors.transferToBank}
-          required
+          isRequired
           label="To Bank"
         >
           <input
@@ -83,13 +96,13 @@ export function DisbursementVoucherPaymentFields({
             onChange={(event) => onUpdatePaymentDetails({ transferToBank: event.target.value })}
             className={`${TransactionFieldClassName} !h-9`}
           />
-        </FormField>
-        <FormField
-          className="min-w-0"
-          htmlFor="disbursement-voucher-transfer-account-no"
+        </TransactionField>
+        <TransactionField
+          compact
+          controlId="disbursement-voucher-transfer-account-no"
           error={errors.transferAccountNo}
-          required
-          label="Account No."
+          isRequired
+          label="To Account No."
         >
           <input
             id="disbursement-voucher-transfer-account-no"
@@ -98,14 +111,14 @@ export function DisbursementVoucherPaymentFields({
             onChange={(event) => onUpdatePaymentDetails({ transferAccountNo: event.target.value })}
             className={`${TransactionFieldClassName} !h-9`}
           />
-        </FormField>
+        </TransactionField>
       </div>
     );
   }
 
   return (
     <div className="grid min-w-0 content-start gap-4">
-      <TransactionField
+      <TransactionField compact
         controlId="disbursement-voucher-payment-bank"
         error={errors.bankAccountCode}
         isRequired
@@ -129,7 +142,7 @@ export function DisbursementVoucherPaymentFields({
           onChange={onUpdateBankAccount}
         />
       </TransactionField>
-      <TransactionField
+      <TransactionField compact
         controlId="disbursement-voucher-payment-payee"
         error={errors.payee}
         isRequired
@@ -144,7 +157,7 @@ export function DisbursementVoucherPaymentFields({
         />
       </TransactionField>
       {!isMultiCheckNumber ? (
-        <TransactionField
+        <TransactionField compact
           controlId="disbursement-voucher-payment-document-no"
           error={errors.checkNo}
           isRequired
@@ -160,7 +173,7 @@ export function DisbursementVoucherPaymentFields({
         </TransactionField>
       ) : null}
       {kind === "with-bank" ? (
-        <TransactionField label={isDebitMemo ? "Multi Debit Memo No." : "Multi Check No."}>
+        <TransactionField compact label={isDebitMemo ? "Multi Debit Memo No." : "Multi Check No."}>
           <AppSwitch
             compact
             readOnly={isReadonly}

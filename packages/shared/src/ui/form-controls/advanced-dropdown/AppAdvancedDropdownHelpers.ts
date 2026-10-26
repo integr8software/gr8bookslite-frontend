@@ -62,6 +62,7 @@ export function isEventInsideDropdown(
 	event: MouseEvent | PointerEvent,
 	root: HTMLDivElement | null,
 	menu: HTMLDivElement | null,
+	includePointerBoundary = false,
 ) {
 	const target = event.target as Node | null;
 
@@ -71,7 +72,7 @@ export function isEventInsideDropdown(
 
 	return (
 		isPointInsideElement(event, root) ||
-		isPointInsideElement(event, menu, DropdownPointerBoundaryPadding)
+		isPointInsideElement(event, menu, includePointerBoundary ? DropdownPointerBoundaryPadding : 0)
 	);
 }
 

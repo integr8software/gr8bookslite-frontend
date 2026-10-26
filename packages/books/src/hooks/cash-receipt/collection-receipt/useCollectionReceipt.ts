@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   getCoreRowModel,
   getPaginationRowModel,
@@ -9,8 +9,10 @@ import {
   type ColumnDef,
   type PaginationState,
   type SortingState,
+  type VisibilityState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
+import { formatLoadedExchangeRate, useTransactionCurrency } from "@gr8books/shared/hooks/currency/useTransactionCurrency";
 import { useAppStore } from "@gr8books/platform/hooks/app-shell/app/useAppStore";
 import { useTransactionNumberSetupStore } from "@gr8books/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import {
@@ -76,8 +78,10 @@ const DefaultCollectionReceiptApi: CollectionReceiptApi = {
 
 type CollectionReceiptStoreState = {
   isLoading: boolean;
+  isRefreshing: boolean;
   lastSyncedAt: number;
   receipts: CollectionReceiptRecord[];
+  refreshRecords: () => void;
   updateReceiptStatus: (receipt: CollectionReceiptRecord, status: CollectionReceiptStatus) => void;
 };
 
@@ -98,10 +102,17 @@ export function useCollectionReceiptStore<
   const api = (config.api ?? DefaultCollectionReceiptApi) as CollectionReceiptApi<TReceipt>;
   const [receipts, setReceipts] = useState<CollectionReceiptRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState(() => Date.now());
+  const [reloadKey, setReloadKey] = useState(0);
+  const refreshRecords = useCallback(() => {
+    setIsRefreshing(true);
+    setReloadKey((current) => current + 1);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
+    if (reloadKey === 0) setIsLoading(true);
 
     api
       .fetchReceipts()
@@ -118,13 +129,14 @@ export function useCollectionReceiptStore<
       .finally(() => {
         if (isMounted) {
           setIsLoading(false);
+          setIsRefreshing(false);
         }
       });
 
     return () => {
       isMounted = false;
     };
-  }, [api, receiptLabel]);
+  }, [api, receiptLabel, reloadKey]);
 
   const updateReceiptStatus = useCallback(
     (receipt: CollectionReceiptRecord, status: CollectionReceiptStatus) => {
@@ -147,11 +159,13 @@ export function useCollectionReceiptStore<
   const state = useMemo<CollectionReceiptStoreState>(
     () => ({
       isLoading,
+      isRefreshing,
       lastSyncedAt,
       receipts,
+      refreshRecords,
       updateReceiptStatus,
     }),
-    [isLoading, lastSyncedAt, receipts, updateReceiptStatus],
+    [isLoading, isRefreshing, lastSyncedAt, receipts, refreshRecords, updateReceiptStatus],
   );
 
   return selector ? selector(state) : (state as TSelected);
@@ -175,12 +189,13 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   const temporaryReceiptNoPreview = getNextPurchaseTransactionNumberPreview(receiptNumberSetup);
   const [isNotFound, setIsNotFound] = useState(mode !== CollectionReceiptAddMode && !recordId);
   const [loadedRecord, setLoadedRecord] = useState<CollectionReceiptRecord | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [values, setValues] = useState<CollectionReceiptFormValues>(() => createCollectionReceiptFormValues());
 
   useEffect(() => {
     if (mode !== CollectionReceiptAddMode) return;
     let isMounted = true;
-    fetchCollectionReceiptNumberSuggestion()
+    fetchCollectionReceiptNumberSuggestion(activeBranchId)
       .then((suggestion) => {
         if (isMounted) {
           const receiptNo = temporaryReceiptNoPreview || suggestion.transactionNo;
@@ -196,7 +211,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     return () => {
       isMounted = false;
     };
-  }, [mode, temporaryReceiptNoPreview]);
+  }, [activeBranchId, mode, temporaryReceiptNoPreview]);
 
   useEffect(() => {
     if (mode === CollectionReceiptAddMode || !recordId) {
@@ -228,6 +243,15 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
   function updateField<Key extends keyof CollectionReceiptFormValues>(key: Key, value: CollectionReceiptFormValues[Key]) {
     setValues((current) => {
       const nextValues = { ...current, [key]: value };
+
+      if (key === "isMultiCheckNumber") {
+        return syncCollectionReceiptCheckDetails({
+          ...nextValues,
+          checkNo: "",
+          checkDate: "",
+          lineEntries: current.lineEntries.map((entry) => ({ ...entry, checkNo: "", checkDate: "" })),
+        });
+      }
 
       if (key === "partyCode" || key === "customerName") {
         return syncCollectionReceiptPartyDetails(nextValues);
@@ -279,15 +303,18 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     toast.success("Copied receipt source details.");
   }
 
-  async function submitReceipt() {
+  async function submitReceipt(saveAsDraft = false) {
+    if (isSubmitting) return;
     const syncedValues = syncCollectionReceiptCheckDetails(values);
-    const validation = validateCollectionReceiptForm(syncedValues);
-
-    if (!validation.isValid) {
-      toast.error(validation.message ?? "Review the collection receipt details.");
-      return;
+    if (!saveAsDraft) {
+      const validation = validateCollectionReceiptForm(syncedValues);
+      if (!validation.isValid) {
+        toast.error(validation.message ?? "Review the collection receipt details.");
+        return;
+      }
     }
 
+    setIsSubmitting(true);
     try {
       let nextRecord =
         mode === "edit" && loadedRecord
@@ -297,7 +324,8 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
             })
           : await api.createReceipt(syncedValues);
 
-      if (mode === CollectionReceiptAddMode && config.submitForApprovalOnCreate) {
+      const submitForApproval = !saveAsDraft && (mode !== CollectionReceiptAddMode || config.submitForApprovalOnCreate);
+      if (submitForApproval && nextRecord.status === "Draft") {
         try {
           nextRecord = await api.updateReceiptStatus({ recordId: nextRecord.id, status: "For Approval" });
         } catch {
@@ -311,16 +339,16 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
       setLoadedRecord(nextRecord);
       setValues(createCollectionReceiptFormValuesFromRecord(nextRecord));
 
-      if (mode === CollectionReceiptAddMode && config.submitForApprovalOnCreate) {
-        toast.success(`${receiptLabel} saved and submitted for approval.`);
-        onSaved?.(nextRecord);
-        return;
-      }
-
-      toast.success(mode === "edit" ? `${receiptLabel} updated.` : `${receiptLabel} saved.`);
+      toast.success(saveAsDraft
+        ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`
+        : submitForApproval
+          ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} and submitted for approval.`
+          : mode === "edit" ? `${receiptLabel} updated.` : `${receiptLabel} saved.`);
       onSaved?.(nextRecord);
     } catch {
       toast.error(`Could not save ${receiptLabel}.`);
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -328,6 +356,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     applyCopyFrom,
     isNotFound,
     submitReceipt,
+    isSubmitting,
     updateFirstLineEntry,
     updateField,
     updateLineEntries,
@@ -352,9 +381,19 @@ function syncCollectionReceiptPartyDetails(values: CollectionReceiptFormValues):
 }
 
 export function useCollectionReceiptTable(receipts: CollectionReceiptRecord[]) {
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
+    partyCode: false,
+    currency: false,
+    exchangeRate: false,
+    remarks: false,
+    createdBy: false,
+    createdAt: false,
+    updatedBy: false,
+    updatedAt: false,
+  });
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
-    pageSize: 5,
+    pageSize: 10,
   });
   const [query, setQueryState] = useState("");
   const [dateRange, setDateRangeState] = useState<DateRangeValue>({
@@ -371,7 +410,14 @@ export function useCollectionReceiptTable(receipts: CollectionReceiptRecord[]) {
   const filteredRows = useMemo(
     () =>
       receipts.filter((receipt) => {
-        const searchable = [receipt.receiptNo, receipt.referenceNo, receipt.partyCode, receipt.customerName, receipt.collectionType]
+        const searchable = [
+          receipt.receiptNo,
+          receipt.partyCode,
+          receipt.customerName,
+          receipt.formValues?.paymentType,
+          receipt.formValues?.currency,
+          receipt.formValues?.exchangeRate,
+        ]
           .join(" ")
           .toLowerCase();
 
@@ -415,16 +461,23 @@ export function useCollectionReceiptTable(receipts: CollectionReceiptRecord[]) {
         meta: { className: "w-[18rem]" },
       },
       {
-        id: "collectionType",
-        accessorKey: "collectionType",
-        header: "Collection Type",
+        id: "paymentMethod",
+        accessorFn: (receipt) => receipt.formValues?.paymentType ?? "",
+        header: "Payment Method",
         sortingFn: "alphanumeric",
         meta: { className: "w-[13rem]" },
       },
       {
-        id: "referenceNo",
-        accessorKey: "referenceNo",
-        header: "Reference No.",
+        id: "currency",
+        accessorFn: (receipt) => receipt.formValues?.currency ?? "",
+        header: "Currency",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[10rem]" },
+      },
+      {
+        id: "exchangeRate",
+        accessorFn: (receipt) => receipt.formValues?.exchangeRate ?? "",
+        header: "Exchange Rate",
         sortingFn: "alphanumeric",
         meta: { className: "w-[12rem]" },
       },
@@ -443,6 +496,41 @@ export function useCollectionReceiptTable(receipts: CollectionReceiptRecord[]) {
         meta: { className: "w-[10rem]" },
       },
       {
+        id: "remarks",
+        accessorKey: "remarks",
+        header: "Remarks",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[16rem]" },
+      },
+      {
+        id: "createdBy",
+        accessorKey: "createdBy",
+        header: "Created By",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "createdAt",
+        accessorKey: "createdAt",
+        header: "Date Created",
+        sortingFn: "datetime",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "updatedBy",
+        accessorKey: "updatedBy",
+        header: "Updated By",
+        sortingFn: "alphanumeric",
+        meta: { className: "w-[12rem]" },
+      },
+      {
+        id: "updatedAt",
+        accessorKey: "updatedAt",
+        header: "Date Modified",
+        sortingFn: "datetime",
+        meta: { className: "w-[12rem]" },
+      },
+      {
         id: "actions",
         header: "Actions",
         enableSorting: false,
@@ -456,10 +544,13 @@ export function useCollectionReceiptTable(receipts: CollectionReceiptRecord[]) {
   const table = useReactTable({
     data: filteredRows,
     columns,
+    initialState: { columnVisibility },
     state: {
+      columnVisibility,
       pagination,
       sorting,
     },
+    onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
@@ -526,4 +617,35 @@ function isDateInRange(value: string, range: DateRangeValue) {
   const toTime = range.to ? new Date(range.to).setHours(0, 0, 0, 0) : null;
 
   return !((fromTime !== null && dateTime < fromTime) || (toTime !== null && dateTime > toTime));
+}
+
+export function useCollectionReceiptCurrency(
+  mode: "add" | "edit" | "view",
+  currency: string,
+  onUpdateField: (key: "currency" | "exchangeRate", value: string) => void,
+) {
+  const transactionCurrency = useTransactionCurrency();
+  const hasEditedCurrency = useRef(false);
+  const hasAppliedDefault = useRef(false);
+
+  useEffect(() => {
+    if (mode !== "add" || !transactionCurrency.isBaseCurrencyResolved || hasEditedCurrency.current || hasAppliedDefault.current) return;
+    hasAppliedDefault.current = true;
+    if (currency !== "PHP") return;
+    onUpdateField("currency", transactionCurrency.baseCurrencyCode);
+    onUpdateField("exchangeRate", "1.00");
+  }, [currency, mode, onUpdateField, transactionCurrency.baseCurrencyCode, transactionCurrency.isBaseCurrencyResolved]);
+
+  async function updateCurrency(currencyCode: string) {
+    hasEditedCurrency.current = true;
+    onUpdateField("currency", currencyCode);
+    try {
+      const exchangeRate = await transactionCurrency.loadExchangeRate(currencyCode);
+      if (exchangeRate != null) onUpdateField("exchangeRate", formatLoadedExchangeRate(exchangeRate));
+    } catch {
+      toast.error("Could not load the exchange rate for the selected currency.");
+    }
+  }
+
+  return { currencyOptions: transactionCurrency.currencyOptions, updateCurrency };
 }

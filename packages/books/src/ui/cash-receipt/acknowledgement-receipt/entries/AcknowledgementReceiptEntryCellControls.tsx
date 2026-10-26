@@ -4,13 +4,17 @@ import { MoneyNumberField } from "@gr8books/shared/ui/form-controls/money/MoneyN
 import { joinClasses } from "@gr8books/shared/ui/modules/record-list-tables/utils";
 
 export function AcknowledgementReceiptEntryDropdown({
+  addAction,
   onChange,
+  optionViewToggle,
   options,
   placeholder,
   readOnly,
   value,
 }: {
+  addAction?: { label: string; onClick: () => void };
   onChange: (value: string) => void;
+  optionViewToggle?: boolean;
   options: AppAdvancedDropdownOption[];
   placeholder: string;
   readOnly: boolean;
@@ -18,7 +22,9 @@ export function AcknowledgementReceiptEntryDropdown({
 }) {
   return (
     <AppAdvancedDropdown
+      addAction={addAction}
       className={AcknowledgementReceiptEntryDropdownClassName}
+      optionViewToggle={optionViewToggle}
       value={value}
       options={options}
       placeholder={placeholder}
@@ -67,29 +73,10 @@ export function AcknowledgementReceiptEntryAmountInput({
   );
 }
 
-export function AcknowledgementReceiptEntryPercentInput({
-  onValueChange,
-  readOnly,
-  value,
-}: {
-  onValueChange: (value: string) => void;
-  readOnly: boolean;
-  value: string;
-}) {
-  return (
-    <MoneyNumberField
-      value={value}
-      readOnly={readOnly}
-      onValueChange={onValueChange}
-      className={acknowledgementReceiptEntryCellControlClassName("text-right tabular-nums")}
-    />
-  );
-}
-
-export function AcknowledgementReceiptEntryReadOnlyAmount({ value }: { value: number }) {
+export function AcknowledgementReceiptEntryReadOnlyAmount({ value, hideZero = false }: { value: number; hideZero?: boolean }) {
   return (
     <div className="flex h-10 w-full items-center justify-end bg-offwhite/45 px-3 text-sm font-medium tabular-nums text-darknavy/70">
-      {formatAcknowledgementReceiptAmount(value)}
+      {hideZero && value === 0 ? "" : formatAcknowledgementReceiptAmount(value)}
     </div>
   );
 }

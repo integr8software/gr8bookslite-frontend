@@ -31,7 +31,7 @@ export function BankMasterfileListPage() {
   const hasActiveFilters = page.query.trim().length > 0 || page.statusFilter !== "";
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <BankMasterfileHeader onAdd={openAddDrawer} onImport={() => setIsImportOpen(true)} permissions={page.permissions} />
       <BankMasterfileStatisticCards banks={page.banks} isLoading={page.isLoading} />
 

@@ -45,12 +45,15 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   collapsible = false,
   inlineCollapsible = false,
   integratedHeader = false,
+  bordered = false,
   defaultCollapsed = false,
   collapseOnHeaderClick = false,
   stickySummaryRow = true,
   autoGrow = false,
+  fitColumnsToContainer = false,
   isDraggable = false,
   isReadonly,
+  isRowReadonly,
   hideHeader = false,
   hideFooter = false,
   isSquare = false,
@@ -233,8 +236,10 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         canConfigureColumnsWhenReadonly={canConfigureColumnsWhenReadonly}
         stickySummaryRow={stickySummaryRow}
         autoGrow={autoGrow}
+        fitColumnsToContainer={fitColumnsToContainer}
         isDraggable={isDraggable}
         isReadonly={isReadonly}
+        isRowReadonly={isRowReadonly}
         isRowNumberColumnFixed={isRowNumberColumnFixed || integratedHeader}
         rowNumberColumnWidth={rowNumberColumnWidth}
         rows={rows}
@@ -270,7 +275,8 @@ export function ModuleDataEntry<TRow extends { id: string }>({
 
   const content = (
     <section
-      className={`module-data-entry-compact overflow-hidden ${embedded ? "min-w-0 border-0 bg-white shadow-none" : integratedHeader ? "min-w-0 rounded-lg border border-slate-200/90 bg-white shadow-[0_2px_8px_rgba(33,39,56,0.05)]" : hasSectionWrapper ? "" : `${isSquare ? "rounded-none" : "rounded-lg"} border border-darknavy/10 bg-white shadow-sm shadow-darknavy/5`}`}
+      data-module-data-entry={bordered && !embedded ? "" : undefined}
+      className={`module-data-entry-compact overflow-hidden ${embedded ? "min-w-0 border-0 bg-white shadow-none" : integratedHeader ? `min-w-0 rounded-lg ${bordered ? "border border-slate-200/90" : "border-0"} bg-white shadow-[0_2px_8px_rgba(33,39,56,0.05)]` : hasSectionWrapper ? "" : `${isSquare ? "rounded-none" : "rounded-lg"} ${bordered ? "border border-darknavy/10" : "border-0"} bg-white shadow-sm shadow-darknavy/5`}`}
     >
       {!hideHeader ? (
         <ModuleDataEntryHeader

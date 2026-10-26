@@ -11,6 +11,7 @@ import { AppLimitedTextarea } from "@gr8books/shared/ui/form-controls/AppLimited
 import {
   TransactionField,
   TransactionFieldClassName,
+  TransactionDateField,
   TransactionTextField,
 } from "@gr8books/books/ui/transactions/forms/TransactionFormFields";
 import { TransactionSection } from "@gr8books/books/ui/transaction-screen/TransactionSection";
@@ -49,20 +50,20 @@ export function PettyCashReplenishmentDetailsFields({
   } = usePettyCashReplenishmentDetailsLookups(page.values, partySearch);
 
   return (
-    <div className="grid min-w-0 gap-3 xl:grid-cols-2">
-      <TransactionSection collapsible number={1} title="General Information" className="transaction-compact-fields @container min-w-0">
-        <div className="grid min-w-0 gap-3 [&>div>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div>div]:grid-cols-[10rem_minmax(0,1fr)]">
+    <div className="grid min-w-0 gap-2.5 xl:grid-cols-2">
+      <TransactionSection collapsible number={1} title="General Information" className="transaction-compact-fields transaction-square-compact-fields @container min-w-0">
+        <div className="grid min-w-0 gap-2.5 [&>div>div]:grid-cols-1 @min-[700px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @min-[700px]:[&>div>div]:grid-cols-[10rem_minmax(0,1fr)] @min-[700px]:[&>div:nth-child(3)>div]:grid-cols-[max-content_minmax(0,1fr)]">
           <div className="min-w-0 @min-[700px]:col-span-2">
-            <TransactionField label="Party/Custodian Name" error={page.errors.partyName} isRequired>
+            <TransactionField compact label="Custodian Name" error={page.errors.partyName} isRequired>
               <AppLookupDropdown
                 value={page.values.partyCode}
                 options={partyOptions}
                 readOnly={page.isReadonly}
-                placeholder="Select Party/Custodian Name"
-                searchPlaceholder="Search Party/Custodian Name"
-                emptyMessage={isPartyLookupLoading ? "Loading Party/Custodian Name options..." : "No Party/Custodian Name options found."}
+                placeholder="Select Custodian Name"
+                searchPlaceholder="Search Custodian Name"
+                emptyMessage={isPartyLookupLoading ? "Loading Custodian Name options..." : "No Custodian Name options found."}
                 addAction={
-                  !page.isReadonly && canAddPartyName ? { label: "Add Party/Custodian Name", onClick: onOpenPartyDrawer } : undefined
+                  !page.isReadonly && canAddPartyName ? { label: "Add Custodian Name", onClick: onOpenPartyDrawer } : undefined
                 }
                 onOpen={handlePartyLookupOpen}
                 onSearchChange={setPartySearch}
@@ -75,7 +76,7 @@ export function PettyCashReplenishmentDetailsFields({
           </div>
 
           <div className="min-w-0">
-            <TransactionField label="Responsibility Center">
+            <TransactionField compact label="Responsibility Center">
               <AppAdvancedDropdown
                 value={page.values.responsibilityCenterCode}
                 options={responsibilityCenterOptions}
@@ -101,7 +102,7 @@ export function PettyCashReplenishmentDetailsFields({
             </TransactionField>
           </div>
           <div className="min-w-0">
-            <TransactionField label="Project Name">
+            <TransactionField compact label="Project Name">
               <AppLookupDropdown
                 value={page.values.projectCode}
                 options={projectOptions}
@@ -122,7 +123,7 @@ export function PettyCashReplenishmentDetailsFields({
 
           {isRemarksVisible ? (
             <div className="min-w-0 @min-[700px]:col-span-2">
-              <TransactionField controlId="petty-cash-replenishment-remarks" label="Remarks" error={page.errors.remarks}>
+              <TransactionField compact controlId="petty-cash-replenishment-remarks" label="Remarks" error={page.errors.remarks}>
                 <AppLimitedTextarea
                   id="petty-cash-replenishment-remarks"
                   name="remarks"
@@ -137,9 +138,9 @@ export function PettyCashReplenishmentDetailsFields({
           ) : null}
         </div>
       </TransactionSection>
-      <TransactionSection collapsible number={2} title="Voucher Information" className="transaction-compact-fields @container min-w-0">
-        <div className="grid min-w-0 content-start gap-3 [&>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div]:grid-cols-[6.5rem_minmax(0,1fr)]">
-          <TransactionTextField
+      <TransactionSection collapsible number={2} title="Voucher Information" className="transaction-compact-fields transaction-square-compact-fields @container min-w-0">
+        <div className="grid min-w-0 content-start gap-2.5 [&>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div]:grid-cols-[7.5rem_minmax(0,1fr)]">
+          <TransactionTextField compact
             value={page.values.transactionNo}
             isReadonly
             isRequired
@@ -148,16 +149,15 @@ export function PettyCashReplenishmentDetailsFields({
             onValueChange={(value) => page.updateField("transactionNo", value)}
             placeholder="Auto Generated PCR Transaction Number"
           />
-          <TransactionTextField
+          <TransactionDateField compact
             value={page.values.documentDate}
             isReadonly={page.isReadonly}
             isRequired
             label="PCR Date"
             error={page.errors.documentDate}
-            type="date"
             onValueChange={(value) => page.updateField("documentDate", value)}
           />
-          <TransactionField label="Currency" error={page.errors.currency} isRequired>
+          <TransactionField compact label="Currency" error={page.errors.currency} isRequired>
             <AppAdvancedDropdown
               id="pcr-currency"
               className="w-full min-w-0"
@@ -171,7 +171,7 @@ export function PettyCashReplenishmentDetailsFields({
               onChange={(value) => page.updateCurrency(String(value))}
             />
           </TransactionField>
-          <TransactionField label="Exchange Rate" error={page.errors.exchangeRate}>
+          <TransactionField compact label="Exchange Rate" error={page.errors.exchangeRate}>
             <input
               id="pcr-exchange-rate"
               type="text"
@@ -185,7 +185,7 @@ export function PettyCashReplenishmentDetailsFields({
               placeholder="0.00"
             />
           </TransactionField>
-          <TransactionTextField value={page.values.status} isReadonly label="Status" onValueChange={() => undefined} />
+          <TransactionTextField compact value={page.values.status} isReadonly label="Status" onValueChange={() => undefined} />
         </div>
       </TransactionSection>
     </div>

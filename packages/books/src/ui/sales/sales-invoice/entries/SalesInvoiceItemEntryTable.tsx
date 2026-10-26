@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { createBlankSalesInvoiceLineItem } from "@gr8books/books/data/sales/sales-invoice/SalesInvoiceFactories";
 import { recalculateSalesInvoiceLineItem } from "@gr8books/books/data/sales/sales-invoice/SalesInvoiceData";
 import type { SalesInvoiceLineItem } from "@gr8books/books/types/sales/sales-invoice/SalesInvoiceTypes";
@@ -22,6 +22,7 @@ type SalesInvoiceItemEntryTableProps = {
 };
 
 export function SalesInvoiceItemEntryTable({ isReadonly, onRowsChange, rows, title }: SalesInvoiceItemEntryTableProps) {
+  const [visibleColumnIds, setVisibleColumnIds] = useState(() => new Set(SalesInvoiceDefaultItemColumnIds));
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<SalesInvoiceLineItem>) => {
       onRowsChange(rows.map((row) => (row.id === rowId ? recalculateSalesInvoiceLineItem({ ...row, ...updates }) : row)));
@@ -29,20 +30,22 @@ export function SalesInvoiceItemEntryTable({ isReadonly, onRowsChange, rows, tit
     [onRowsChange, rows],
   );
   const columns = useMemo(() => createSalesInvoiceItemColumns(isReadonly, updateEntry), [isReadonly, updateEntry]);
-  const columnOptions = useMemo(() => createSalesInvoiceColumnOptions(columns), [columns]);
+  const columnOptions = useMemo(() => createSalesInvoiceColumnOptions(columns, columns.map((column) => column.id)).map((option) => ({ ...option, isVisible: visibleColumnIds.has(option.id) })), [columns, visibleColumnIds]);
   const summary = useMemo(() => calculateSalesInvoiceItemEntrySummary(rows), [rows]);
 
   return (
     <div className="sales-invoice-entry [&_[data-module-data-entry-table]_th]:!border-[#102a5c]/45 [&_[data-module-data-entry-table]_td]:!border-[#102a5c]/35">
       <ModuleDataEntry
-        columns={columns}
+        columns={columns.filter((column) => visibleColumnIds.has(column.id))}
         columnOptions={columnOptions}
+        canConfigureColumnsWhenReadonly
         description=""
         emptyRowLabel="item"
         exportOptions={EntryExportOptions}
         isDraggable
         isReadonly={isReadonly}
         rows={rows}
+        rowNumberColumnWidth={64}
         summaryCells={summary.summaryCells}
         summaryRowHeader="Total"
         title={title}
@@ -55,7 +58,12 @@ export function SalesInvoiceItemEntryTable({ isReadonly, onRowsChange, rows, tit
         onInsertRow={(rowId, position) => insertRow(rowId, position, rows, onRowsChange)}
         onMoveRow={(fromRowId, toRowId) => moveRow(fromRowId, toRowId, rows, onRowsChange)}
         onRemoveRow={(rowId) => removeRow(rowId, rows, onRowsChange)}
-        onToggleColumnVisibility={() => undefined}
+        onToggleColumnVisibility={(columnId, isVisible) => setVisibleColumnIds((current) => {
+          const next = new Set(current);
+          if (isVisible) next.add(columnId);
+          else next.delete(columnId);
+          return next;
+        })}
         onUpdateColumnHeader={() => undefined}
         onUpdateColumnWidth={() => undefined}
       />
@@ -135,3 +143,5 @@ const EntryExportOptions = [
   { id: "excel", label: "Excel", onSelect: () => undefined },
   { id: "pdf", label: "PDF", onSelect: () => undefined },
 ] satisfies ModuleDataEntryExportOption[];
+
+const SalesInvoiceDefaultItemColumnIds = ["itemCode", "name", "uom", "quantity", "price", "discount", "vatAmount", "lineTotal"];

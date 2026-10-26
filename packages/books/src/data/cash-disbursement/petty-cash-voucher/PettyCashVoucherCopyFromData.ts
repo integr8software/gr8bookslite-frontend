@@ -27,7 +27,7 @@ export type PettyCashVoucherCopyLine = {
   particulars: string;
   disbursementType?: string;
   vatType?: string;
-  ewtCode?: string;
+  atcCode?: string;
   responsibilityCenterCode?: string;
   responsibilityCenterName?: string;
   supplierCode?: string;
@@ -117,16 +117,16 @@ export function applyPettyCashVoucherCopyDocuments(
     return sourceLines.map((line): PettyCashVoucherItem => {
       const amount = Math.max(Number(line.amount) || 0, 0).toFixed(2);
       const vatType = line.vatType?.trim() ?? "";
-      const ewtCode = line.ewtCode?.trim() ?? "";
+      const atcCode = line.atcCode?.trim() ?? "";
       return {
         ...createBlankPettyCashVoucherItem(),
         copyFromReference: `${document.source}:${document.id}`,
-        ...calculatePettyCashVoucherItemTaxFields(amount, vatType, ewtCode, taxCodes),
+        ...calculatePettyCashVoucherItemTaxFields(amount, vatType, atcCode, taxCodes),
         amount,
         vatType,
         vatTypeId: findUniqueTaxId(vatType, taxCodes, "vat"),
-        ewtCode,
-        ewtTaxId: findUniqueTaxId(ewtCode, taxCodes, "ewt"),
+        atcCode,
+        atcTaxId: findUniqueTaxId(atcCode, taxCodes, "ewt"),
         date: document.documentDate,
         disbursementType: line.disbursementType || document.source,
         supplierCode: line.supplierCode || document.partyCode,
@@ -175,7 +175,7 @@ function findUniqueTaxId(value: string, taxCodes: AlphanumericTaxCode[], kind: "
     const isPurchaseTax = !transactionType || transactionType === "purchases" || transactionType.includes("purchase") || transactionType.includes("disbursement");
     const matchesType = kind === "vat"
       ? taxType === "INPUT VAT" || taxType === "VAT" || taxType.includes("VAT")
-      : taxType === "EWT" || taxType === "CWT" || taxType.includes("WITHHOLDING") || taxType.includes("WT");
+      : taxType === "EWT";
     const codeValues = kind === "vat"
       ? [taxCode.taxCode, taxCode.taxDescription]
       : [taxCode.officialAtcCode, taxCode.taxCode, taxCode.atc, taxCode.taxDescription];

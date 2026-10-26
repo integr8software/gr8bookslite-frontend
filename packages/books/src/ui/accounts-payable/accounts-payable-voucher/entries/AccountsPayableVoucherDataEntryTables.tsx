@@ -31,7 +31,7 @@ export function AccountsPayableVoucherDataEntryTables({
         rows={[
           { label: "Invoice Total", value: `${page.values.currency} ${formatAccountsPayableVoucherAmount(page.expenseTotals.grossAmount)}` },
           { label: "VAT (Included)", value: `${page.values.currency} ${formatAccountsPayableVoucherAmount(page.expenseTotals.vatAmount)}` },
-          { label: "Withholding Amount", value: `− ${page.values.currency} ${formatAccountsPayableVoucherAmount(page.expenseTotals.ewtAmount)}` },
+          { label: "Withholding Amount", value: `− ${page.values.currency} ${formatAccountsPayableVoucherAmount(page.expenseTotals.atcAmount)}` },
         ]}
         totalLabel="Net Payable"
         totalValue={`${page.values.currency} ${formatAccountsPayableVoucherAmount(page.expenseTotals.totalAmountDue)}`}

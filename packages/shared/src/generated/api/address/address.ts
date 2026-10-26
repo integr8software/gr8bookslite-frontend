@@ -47,6 +47,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary List regions
+ */
 export const addressControllerListRegionsV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -115,6 +118,9 @@ export function useAddressControllerListRegionsV1<TData = Awaited<ReturnType<typ
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListRegionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List regions
+ */
 
 export function useAddressControllerListRegionsV1<TData = Awaited<ReturnType<typeof addressControllerListRegionsV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListRegionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -133,6 +139,9 @@ export function useAddressControllerListRegionsV1<TData = Awaited<ReturnType<typ
 
 
 
+/**
+ * @summary Get region by code
+ */
 export const addressControllerGetRegionV1 = (
     regionCode: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -201,6 +210,9 @@ export function useAddressControllerGetRegionV1<TData = Awaited<ReturnType<typeo
  regionCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerGetRegionV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get region by code
+ */
 
 export function useAddressControllerGetRegionV1<TData = Awaited<ReturnType<typeof addressControllerGetRegionV1>>, TError = unknown>(
  regionCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerGetRegionV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -219,6 +231,9 @@ export function useAddressControllerGetRegionV1<TData = Awaited<ReturnType<typeo
 
 
 
+/**
+ * @summary List provinces for a region
+ */
 export const addressControllerListRegionProvincesV1 = (
     regionCode: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -287,6 +302,9 @@ export function useAddressControllerListRegionProvincesV1<TData = Awaited<Return
  regionCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListRegionProvincesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List provinces for a region
+ */
 
 export function useAddressControllerListRegionProvincesV1<TData = Awaited<ReturnType<typeof addressControllerListRegionProvincesV1>>, TError = unknown>(
  regionCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListRegionProvincesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -305,6 +323,9 @@ export function useAddressControllerListRegionProvincesV1<TData = Awaited<Return
 
 
 
+/**
+ * @summary List districts for a region
+ */
 export const addressControllerListRegionDistrictsV1 = (
     regionCode: unknown,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -373,6 +394,9 @@ export function useAddressControllerListRegionDistrictsV1<TData = Awaited<Return
  regionCode: unknown, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListRegionDistrictsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List districts for a region
+ */
 
 export function useAddressControllerListRegionDistrictsV1<TData = Awaited<ReturnType<typeof addressControllerListRegionDistrictsV1>>, TError = unknown>(
  regionCode: unknown, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListRegionDistrictsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -391,6 +415,9 @@ export function useAddressControllerListRegionDistrictsV1<TData = Awaited<Return
 
 
 
+/**
+ * @summary List cities for a region
+ */
 export const addressControllerListRegionCitiesV1 = (
     regionCode: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -459,6 +486,9 @@ export function useAddressControllerListRegionCitiesV1<TData = Awaited<ReturnTyp
  regionCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListRegionCitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List cities for a region
+ */
 
 export function useAddressControllerListRegionCitiesV1<TData = Awaited<ReturnType<typeof addressControllerListRegionCitiesV1>>, TError = unknown>(
  regionCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListRegionCitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -477,6 +507,9 @@ export function useAddressControllerListRegionCitiesV1<TData = Awaited<ReturnTyp
 
 
 
+/**
+ * @summary List municipalities for a region
+ */
 export const addressControllerListRegionMunicipalitiesV1 = (
     regionCode: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -545,6 +578,9 @@ export function useAddressControllerListRegionMunicipalitiesV1<TData = Awaited<R
  regionCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListRegionMunicipalitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List municipalities for a region
+ */
 
 export function useAddressControllerListRegionMunicipalitiesV1<TData = Awaited<ReturnType<typeof addressControllerListRegionMunicipalitiesV1>>, TError = unknown>(
  regionCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListRegionMunicipalitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -563,6 +599,9 @@ export function useAddressControllerListRegionMunicipalitiesV1<TData = Awaited<R
 
 
 
+/**
+ * @summary List cities and municipalities for a region
+ */
 export const addressControllerListRegionCitiesMunicipalitiesV1 = (
     regionCode: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -631,6 +670,9 @@ export function useAddressControllerListRegionCitiesMunicipalitiesV1<TData = Awa
  regionCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListRegionCitiesMunicipalitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List cities and municipalities for a region
+ */
 
 export function useAddressControllerListRegionCitiesMunicipalitiesV1<TData = Awaited<ReturnType<typeof addressControllerListRegionCitiesMunicipalitiesV1>>, TError = unknown>(
  regionCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListRegionCitiesMunicipalitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -649,6 +691,9 @@ export function useAddressControllerListRegionCitiesMunicipalitiesV1<TData = Awa
 
 
 
+/**
+ * @summary List sub-municipalities for a region
+ */
 export const addressControllerListRegionSubMunicipalitiesV1 = (
     regionCode: unknown,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -717,6 +762,9 @@ export function useAddressControllerListRegionSubMunicipalitiesV1<TData = Awaite
  regionCode: unknown, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListRegionSubMunicipalitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List sub-municipalities for a region
+ */
 
 export function useAddressControllerListRegionSubMunicipalitiesV1<TData = Awaited<ReturnType<typeof addressControllerListRegionSubMunicipalitiesV1>>, TError = unknown>(
  regionCode: unknown, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListRegionSubMunicipalitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -735,6 +783,9 @@ export function useAddressControllerListRegionSubMunicipalitiesV1<TData = Awaite
 
 
 
+/**
+ * @summary List barangays for a region
+ */
 export const addressControllerListRegionBarangaysV1 = (
     regionCode: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -803,6 +854,9 @@ export function useAddressControllerListRegionBarangaysV1<TData = Awaited<Return
  regionCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListRegionBarangaysV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List barangays for a region
+ */
 
 export function useAddressControllerListRegionBarangaysV1<TData = Awaited<ReturnType<typeof addressControllerListRegionBarangaysV1>>, TError = unknown>(
  regionCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListRegionBarangaysV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -821,6 +875,9 @@ export function useAddressControllerListRegionBarangaysV1<TData = Awaited<Return
 
 
 
+/**
+ * @summary List provinces
+ */
 export const addressControllerListProvincesV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -889,6 +946,9 @@ export function useAddressControllerListProvincesV1<TData = Awaited<ReturnType<t
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListProvincesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List provinces
+ */
 
 export function useAddressControllerListProvincesV1<TData = Awaited<ReturnType<typeof addressControllerListProvincesV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListProvincesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -907,6 +967,9 @@ export function useAddressControllerListProvincesV1<TData = Awaited<ReturnType<t
 
 
 
+/**
+ * @summary Get province by code
+ */
 export const addressControllerGetProvinceV1 = (
     provinceCode: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -975,6 +1038,9 @@ export function useAddressControllerGetProvinceV1<TData = Awaited<ReturnType<typ
  provinceCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerGetProvinceV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get province by code
+ */
 
 export function useAddressControllerGetProvinceV1<TData = Awaited<ReturnType<typeof addressControllerGetProvinceV1>>, TError = unknown>(
  provinceCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerGetProvinceV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -993,6 +1059,9 @@ export function useAddressControllerGetProvinceV1<TData = Awaited<ReturnType<typ
 
 
 
+/**
+ * @summary List cities for a province
+ */
 export const addressControllerListProvinceCitiesV1 = (
     provinceCode: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -1061,6 +1130,9 @@ export function useAddressControllerListProvinceCitiesV1<TData = Awaited<ReturnT
  provinceCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListProvinceCitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List cities for a province
+ */
 
 export function useAddressControllerListProvinceCitiesV1<TData = Awaited<ReturnType<typeof addressControllerListProvinceCitiesV1>>, TError = unknown>(
  provinceCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListProvinceCitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -1079,6 +1151,9 @@ export function useAddressControllerListProvinceCitiesV1<TData = Awaited<ReturnT
 
 
 
+/**
+ * @summary List municipalities for a province
+ */
 export const addressControllerListProvinceMunicipalitiesV1 = (
     provinceCode: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -1147,6 +1222,9 @@ export function useAddressControllerListProvinceMunicipalitiesV1<TData = Awaited
  provinceCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListProvinceMunicipalitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List municipalities for a province
+ */
 
 export function useAddressControllerListProvinceMunicipalitiesV1<TData = Awaited<ReturnType<typeof addressControllerListProvinceMunicipalitiesV1>>, TError = unknown>(
  provinceCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListProvinceMunicipalitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -1165,6 +1243,9 @@ export function useAddressControllerListProvinceMunicipalitiesV1<TData = Awaited
 
 
 
+/**
+ * @summary List cities and municipalities for a province
+ */
 export const addressControllerListProvinceCitiesMunicipalitiesV1 = (
     provinceCode: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -1233,6 +1314,9 @@ export function useAddressControllerListProvinceCitiesMunicipalitiesV1<TData = A
  provinceCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListProvinceCitiesMunicipalitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List cities and municipalities for a province
+ */
 
 export function useAddressControllerListProvinceCitiesMunicipalitiesV1<TData = Awaited<ReturnType<typeof addressControllerListProvinceCitiesMunicipalitiesV1>>, TError = unknown>(
  provinceCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListProvinceCitiesMunicipalitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -1251,6 +1335,9 @@ export function useAddressControllerListProvinceCitiesMunicipalitiesV1<TData = A
 
 
 
+/**
+ * @summary List sub-municipalities for a province
+ */
 export const addressControllerListProvinceSubMunicipalitiesV1 = (
     provinceCode: unknown,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -1319,6 +1406,9 @@ export function useAddressControllerListProvinceSubMunicipalitiesV1<TData = Awai
  provinceCode: unknown, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListProvinceSubMunicipalitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List sub-municipalities for a province
+ */
 
 export function useAddressControllerListProvinceSubMunicipalitiesV1<TData = Awaited<ReturnType<typeof addressControllerListProvinceSubMunicipalitiesV1>>, TError = unknown>(
  provinceCode: unknown, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListProvinceSubMunicipalitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -1337,6 +1427,9 @@ export function useAddressControllerListProvinceSubMunicipalitiesV1<TData = Awai
 
 
 
+/**
+ * @summary List barangays for a province
+ */
 export const addressControllerListProvinceBarangaysV1 = (
     provinceCode: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -1405,6 +1498,9 @@ export function useAddressControllerListProvinceBarangaysV1<TData = Awaited<Retu
  provinceCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListProvinceBarangaysV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List barangays for a province
+ */
 
 export function useAddressControllerListProvinceBarangaysV1<TData = Awaited<ReturnType<typeof addressControllerListProvinceBarangaysV1>>, TError = unknown>(
  provinceCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListProvinceBarangaysV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -1423,6 +1519,9 @@ export function useAddressControllerListProvinceBarangaysV1<TData = Awaited<Retu
 
 
 
+/**
+ * @summary List cities and municipalities
+ */
 export const addressControllerListCitiesMunicipalitiesV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -1491,6 +1590,9 @@ export function useAddressControllerListCitiesMunicipalitiesV1<TData = Awaited<R
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListCitiesMunicipalitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List cities and municipalities
+ */
 
 export function useAddressControllerListCitiesMunicipalitiesV1<TData = Awaited<ReturnType<typeof addressControllerListCitiesMunicipalitiesV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListCitiesMunicipalitiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -1509,6 +1611,9 @@ export function useAddressControllerListCitiesMunicipalitiesV1<TData = Awaited<R
 
 
 
+/**
+ * @summary Get city or municipality by code
+ */
 export const addressControllerGetCityMunicipalityV1 = (
     cityMunicipalityCode: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -1577,6 +1682,9 @@ export function useAddressControllerGetCityMunicipalityV1<TData = Awaited<Return
  cityMunicipalityCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerGetCityMunicipalityV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get city or municipality by code
+ */
 
 export function useAddressControllerGetCityMunicipalityV1<TData = Awaited<ReturnType<typeof addressControllerGetCityMunicipalityV1>>, TError = unknown>(
  cityMunicipalityCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerGetCityMunicipalityV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -1595,6 +1703,9 @@ export function useAddressControllerGetCityMunicipalityV1<TData = Awaited<Return
 
 
 
+/**
+ * @summary List barangays for a city or municipality
+ */
 export const addressControllerListCityMunicipalityBarangaysV1 = (
     cityMunicipalityCode: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -1663,6 +1774,9 @@ export function useAddressControllerListCityMunicipalityBarangaysV1<TData = Awai
  cityMunicipalityCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListCityMunicipalityBarangaysV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List barangays for a city or municipality
+ */
 
 export function useAddressControllerListCityMunicipalityBarangaysV1<TData = Awaited<ReturnType<typeof addressControllerListCityMunicipalityBarangaysV1>>, TError = unknown>(
  cityMunicipalityCode: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListCityMunicipalityBarangaysV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -1681,6 +1795,9 @@ export function useAddressControllerListCityMunicipalityBarangaysV1<TData = Awai
 
 
 
+/**
+ * @summary List barangays
+ */
 export const addressControllerListBarangaysV1 = (
     params?: AddressControllerListBarangaysV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -1750,6 +1867,9 @@ export function useAddressControllerListBarangaysV1<TData = Awaited<ReturnType<t
  params?: AddressControllerListBarangaysV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListBarangaysV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List barangays
+ */
 
 export function useAddressControllerListBarangaysV1<TData = Awaited<ReturnType<typeof addressControllerListBarangaysV1>>, TError = unknown>(
  params?: AddressControllerListBarangaysV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListBarangaysV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -1768,6 +1888,9 @@ export function useAddressControllerListBarangaysV1<TData = Awaited<ReturnType<t
 
 
 
+/**
+ * @summary Search address autocomplete suggestions
+ */
 export const addressControllerListAutocompleteV1 = (
     params?: AddressControllerListAutocompleteV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -1837,6 +1960,9 @@ export function useAddressControllerListAutocompleteV1<TData = Awaited<ReturnTyp
  params?: AddressControllerListAutocompleteV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListAutocompleteV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Search address autocomplete suggestions
+ */
 
 export function useAddressControllerListAutocompleteV1<TData = Awaited<ReturnType<typeof addressControllerListAutocompleteV1>>, TError = unknown>(
  params?: AddressControllerListAutocompleteV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressControllerListAutocompleteV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}

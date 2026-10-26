@@ -240,6 +240,10 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
     }
   }
 
+  const uploadPurposeDescription = uploadPurpose === PURPOSE_OCR
+    ? "Scans PDF, JPEG, or PNG via AWS Textract. HEIC and other formats can be attached as Supporting Documents without OCR."
+    : "Attaches document as transaction evidence only. Will NOT extract data or alter form fields.";
+
   return (
     <section
       className={joinClasses(
@@ -250,7 +254,7 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
       <div className={compact ? "space-y-3" : "space-y-4"}>
         {/* Purpose selection when OCR is enabled */}
         {enableOcr && !isReadonly ? (
-          <div className={joinClasses("rounded-lg bg-offwhite/40", compact ? "p-2" : "border border-darknavy/10 p-3")}>
+          <div className={joinClasses("rounded-lg bg-offwhite/40", compact ? "px-1 py-1.5" : "border border-darknavy/10 px-2 py-2")}>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <span className="text-xs font-bold text-darknavy uppercase tracking-wider">Upload Purpose</span>
               <div className="flex items-center gap-2">
@@ -282,10 +286,8 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
                 </button>
               </div>
             </div>
-            <p className="mt-1.5 text-xs text-darknavy/60">
-              {uploadPurpose === PURPOSE_OCR
-                ? "Scans PDF, JPEG, or PNG via AWS Textract. HEIC and other formats can be attached as Supporting Documents without OCR."
-                : "Attaches document as transaction evidence only. Will NOT extract data or alter form fields."}
+            <p className="mt-1 text-xs text-darknavy/60">
+              {uploadPurposeDescription}
             </p>
           </div>
         ) : null}

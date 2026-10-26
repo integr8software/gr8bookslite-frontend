@@ -180,7 +180,7 @@ export function AppAdvancedDropdown({
 		function handlePointerMove(event: PointerEvent) {
 			if (
 				isMenuPointerDownRef.current ||
-				isEventInsideDropdown(event, rootRef.current, menuRef.current)
+				isEventInsideDropdown(event, rootRef.current, menuRef.current, true)
 			) {
 				keepMenuInteractionActive();
 			}

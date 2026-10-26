@@ -52,7 +52,7 @@ export function createRevolvingFundItemColumns({
     width: columnWidths[id],
     widthClassName: "w-auto",
     renderCell: (row, _index, context) => (
-      <ModuleDataEntryInputCell
+      <ModuleDataEntryInputCell formattedDate
         id={context.fieldId}
         name={context.fieldName}
         type={type}
@@ -257,7 +257,7 @@ export function createRevolvingFundItemColumns({
             updateItem(row.id, {
               ewtCode: value,
               ewtTaxId: (() => {
-                const matches = taxCodes.filter((tax) => ["EWT", "CWT"].includes(tax.taxType.toUpperCase()) &&
+                const matches = taxCodes.filter((tax) => ["EWT", "CWT", "FWT", "WVAT"].includes(tax.taxType.toUpperCase()) &&
                   [tax.taxCode, tax.officialAtcCode, tax.atc].some((code) => code?.toUpperCase() === value.toUpperCase()));
                 return matches.length === 1 ? matches[0].id : "";
               })(),

@@ -24,9 +24,10 @@ export type FundDetailsEntryColumnId =
   | "netAmount"
   | "vatAmount"
   | "date"
-  | "ewtCode"
-  | "ewtPercent"
-  | "ewtAmount"
+  | "atcCode"
+  | "atcTreatment"
+  | "atcPercent"
+  | "atcAmount"
   | "disburseAmount"
   | "responsibilityCenterName";
 

@@ -3,13 +3,14 @@
 import { ArrowLeft, Calendar, FileText, Save } from "lucide-react";
 import { useRecurringTransactionsFormPage } from "@gr8books/books/hooks/financial-maintenance/recurring-transactions/useRecurringTransactionsFormPage";
 import type { RecurringTransactionFormTab } from "@gr8books/books/types/financial-maintenance/recurring-transactions/RecurringTransactionsTypes";
+import { ModuleTabs, type ModuleTabItem } from "@gr8books/shared/ui/modules/screen-elements/ModuleTabs";
 import { RecurringTransactionsDefaultEntriesCard } from "./components/RecurringTransactionsDefaultEntriesCard";
 import { RecurringTransactionsSchedulePreviewCard } from "./components/RecurringTransactionsSchedulePreviewCard";
 import { RecurringTransactionsScheduleRulesCard } from "./components/RecurringTransactionsScheduleRulesCard";
 import { RecurringTransactionsTemplateDetailsCard } from "./components/RecurringTransactionsTemplateDetailsCard";
 import { RecurringTransactionsValidationCard } from "./components/RecurringTransactionsValidationCard";
 
-const FORM_TABS: { id: RecurringTransactionFormTab; label: string }[] = [
+const FORM_TABS: readonly ModuleTabItem<RecurringTransactionFormTab>[] = [
   { id: "details", label: "Template Details" },
   { id: "rules", label: "Schedule Rules" },
   { id: "entries", label: "Default Entries" },
@@ -147,34 +148,14 @@ export function RecurringTransactionsActionPage() {
       </div>
 
       {/* Horizontal Tabs */}
-      <div className="w-full min-w-0 max-w-full rounded-md border border-slate-200 bg-white shadow-xs overflow-hidden">
-        <nav
-          className="flex w-full min-w-0 items-center overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-          aria-label="Form Tabs"
-        >
-          {FORM_TABS.map((tab) => {
-            const isActiveTab = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative flex shrink-0 items-center justify-center px-4 pt-3 pb-2.5 sm:px-5 sm:pt-3 sm:pb-2.5 text-xs sm:text-sm whitespace-nowrap transition-colors ${
-                  isActiveTab
-                    ? "font-semibold text-blue-600 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-blue-600"
-                    : "font-medium text-slate-600 hover:text-darknavy"
-                }`}
-              >
-                <span
-                  className="inline-flex flex-col items-center justify-center before:block before:h-0 before:font-semibold before:invisible before:overflow-hidden before:content-[attr(data-text)]"
-                  data-text={tab.label}
-                >
-                  {tab.label}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
+      <div className="w-full min-w-0 border-b border-darknavy/10 bg-white px-3">
+        <ModuleTabs
+          activeTab={activeTab}
+          ariaLabel="Recurring template form tabs"
+          onTabChange={setActiveTab}
+          tabs={FORM_TABS}
+          variant="underline"
+        />
       </div>
 
       {/* Main Two-Column Content Layout */}

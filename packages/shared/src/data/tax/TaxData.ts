@@ -1,5 +1,6 @@
 import type { AlphanumericTaxCode } from "@gr8books/shared/types/tax/AlphanumericTaxCodeTypes";
 import type { TaxDefaultAccountOption } from "@gr8books/shared/types/tax/TaxTypes";
+import type { AtcTreatment } from "@gr8books/shared/types/tax/TaxTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 
 export const PurchaseTaxTypeInputVat = "INPUT VAT";
@@ -243,7 +244,7 @@ export function createEwtOptions(taxCodes: AlphanumericTaxCode[], transactionTyp
       !row.transactionType || transType === targetTrans || transType.includes("purchase") || transType.includes("disbursement");
     const taxType = (row.taxType || "").toUpperCase();
     const isEwt =
-      taxType === PurchaseTaxTypeEwt || taxType === PurchaseTaxTypeCwt || taxType.includes("WITHHOLDING") || taxType.includes("WT");
+      ["EWT", "CWT", "FWT", "WVAT"].includes(taxType);
     return matchesTrans && isEwt;
   });
 
@@ -273,13 +274,14 @@ export function createEwtOptions(taxCodes: AlphanumericTaxCode[], transactionTyp
   return Array.from(options.values());
 }
 
-export function findEwtTaxId(taxCodes: AlphanumericTaxCode[], code: string, sourceKey?: string): string {
-  if (!code.trim()) return "";
+export function findEwtTaxId(taxCodes: AlphanumericTaxCode[], code?: string | null, sourceKey?: string): string {
+  const normalizedCode = code?.trim().toLowerCase();
+  if (!normalizedCode) return "";
 
   const matches = taxCodes.filter((tax) => {
     const taxType = tax.taxType.trim().toUpperCase();
-    return (taxType === "EWT" || taxType === "CWT") &&
-      [tax.taxCode, tax.officialAtcCode, tax.atc].some((value) => value?.toLowerCase() === code.trim().toLowerCase());
+    return ["EWT", "CWT", "FWT", "WVAT"].includes(taxType) &&
+      [tax.taxCode, tax.officialAtcCode, tax.atc].some((value) => value?.toLowerCase() === normalizedCode);
   });
 
   const selectedMatch = sourceKey ? matches.find((tax) => tax.sourceKey === sourceKey) : undefined;
@@ -287,12 +289,12 @@ export function findEwtTaxId(taxCodes: AlphanumericTaxCode[], code: string, sour
 }
 
 export function getEwtTaxSelection(taxCodes: AlphanumericTaxCode[], sourceKey: string) {
-  return taxCodes.find((tax) => tax.sourceKey === sourceKey && (tax.taxType === PurchaseTaxTypeEwt || tax.taxType === PurchaseTaxTypeCwt));
+  return taxCodes.find((tax) => tax.sourceKey === sourceKey && ["EWT", "CWT", "FWT", "WVAT"].includes(tax.taxType.trim().toUpperCase()));
 }
 
-export function getEwtTaxOptionValue(taxCodes: AlphanumericTaxCode[], atcId: string | number | undefined, atcCode: string) {
+export function getEwtTaxOptionValue(taxCodes: AlphanumericTaxCode[], atcId: string | number | undefined, atcCode?: string | null) {
   const taxId = atcId == null || atcId === "" ? findEwtTaxId(taxCodes, atcCode) : String(atcId);
-  return taxCodes.find((tax) => tax.id === taxId && (tax.taxType === PurchaseTaxTypeEwt || tax.taxType === PurchaseTaxTypeCwt))?.sourceKey ?? "";
+  return taxCodes.find((tax) => tax.id === taxId && ["EWT", "CWT", "FWT", "WVAT"].includes(tax.taxType.trim().toUpperCase()))?.sourceKey ?? "";
 }
 
 export function createVatOptionsFromDefaultAccounts(taxOptions: TaxDefaultAccountOption[]): AppAdvancedDropdownOption[] {
@@ -430,4 +432,36 @@ export function createEwtTaxIdOptionsFromDefaultAccounts(taxOptions: TaxDefaultA
       value: option.sourceKey,
     };
   });
+}
+export const AtcTreatmentOptions = [
+  { label: "Inclusive", name: "Inclusive", value: "Inclusive" },
+  { label: "Top Up", name: "Top Up", value: "Top Up" },
+  { label: "None", name: "None", value: "None" },
+];
+
+export function calculateAtcTreatmentAmounts(
+  enteredAmount: number,
+  atcPercent: number,
+  vatPercent: number,
+  treatment: AtcTreatment = "None",
+) {
+  const rate = Math.max(0, atcPercent) / 100;
+  const vatDivisor = vatPercent > 0 ? 1 + vatPercent / 100 : 1;
+  const withholdingFraction = rate / vatDivisor;
+  let grossAmount = treatment === "Top Up" && withholdingFraction < 1
+    ? enteredAmount / (1 - withholdingFraction)
+    : enteredAmount;
+  grossAmount = Math.round(grossAmount * 100) / 100;
+  let atcAmount = treatment === "None" ? 0 : Math.round((grossAmount / vatDivisor) * rate * 100) / 100;
+  if (treatment === "Top Up") {
+    for (let attempt = 0; attempt < 4 && Math.round((grossAmount - atcAmount) * 100) !== Math.round(enteredAmount * 100); attempt += 1) {
+      grossAmount = Math.round((enteredAmount + atcAmount) * 100) / 100;
+      atcAmount = Math.round((grossAmount / vatDivisor) * rate * 100) / 100;
+    }
+  }
+  return {
+    grossAmount,
+    atcAmount,
+    payableAmount: Math.round((grossAmount - atcAmount) * 100) / 100,
+  };
 }

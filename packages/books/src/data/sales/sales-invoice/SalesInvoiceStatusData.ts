@@ -11,13 +11,13 @@ export function countSalesInvoicesByStatus(
 }
 
 export function isSalesInvoiceActiveStatus(status: SalesInvoiceStatus) {
-  return status === "Active" || status === "Approved";
+  return status === "Active" || status === "Posted";
 }
 
 export function normalizeSalesInvoiceStatus(value: string): SalesInvoiceStatus {
   const statuses: SalesInvoiceStatus[] = [
     "Active",
-    "Approved",
+    "Posted",
     "Cancelled",
     "Closed",
     "Draft",

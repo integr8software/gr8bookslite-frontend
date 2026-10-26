@@ -107,12 +107,17 @@ export const RequestForPaymentDefaultItemColumnIds: RequestForPaymentItemColumnI
   "particulars",
   "responsibilityCenterName",
   "amount",
+  "atcTreatment",
+  "atcPercent",
+  "atcAmount",
+  "grossAmount",
+  "totalAmount",
   "date",
 ];
 
 export const RequestForPaymentDefaultVisibleItemColumnIds: RequestForPaymentItemColumnId[] = [
   ...RequestForPaymentDefaultItemColumnIds.filter(
-    (columnId) => columnId !== "date" && columnId !== "responsibilityCenterCode" && columnId !== "responsibilityCenterName",
+    (columnId) => columnId !== "date" && columnId !== "responsibilityCenterCode" && columnId !== "responsibilityCenterName" && columnId !== "grossAmount",
   ),
 ];
 
@@ -123,7 +128,12 @@ export const RequestForPaymentItemColumnLabels: Record<RequestForPaymentItemColu
   particulars: "Particulars",
   responsibilityCenterCode: "RC Code",
   responsibilityCenterName: "Responsibility Center",
-  amount: "Amount",
+  amount: "Gross Amount",
+  atcTreatment: "ATC Treatment",
+  atcPercent: "ATC %",
+  atcAmount: "ATC Amount",
+  grossAmount: "Calculated Gross Amount",
+  totalAmount: "Total Amount",
 };
 
 export const RequestForPaymentItemColumnWidths: Record<RequestForPaymentItemColumnId, number> = {
@@ -134,6 +144,11 @@ export const RequestForPaymentItemColumnWidths: Record<RequestForPaymentItemColu
   responsibilityCenterCode: 150,
   responsibilityCenterName: 200,
   amount: 180,
+  atcTreatment: 145,
+  atcPercent: 110,
+  atcAmount: 140,
+  grossAmount: 140,
+  totalAmount: 150,
 };
 
 export const RequestForPaymentProtectedItemColumnIds = new Set<RequestForPaymentItemColumnId>(["particulars", "amount"]);

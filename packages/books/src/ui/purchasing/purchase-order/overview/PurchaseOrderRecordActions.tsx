@@ -17,7 +17,6 @@ type PurchaseOrderRecordActionsProps = {
 
 export function PurchaseOrderRecordActions({ order, onDeleteOrder }: PurchaseOrderRecordActionsProps) {
   const totals = getPurchaseOrderTotals(order);
-  const status = order.status === "Posted" ? "Approved" : order.status;
 
   return (
     <tr className="module-table-row border-b border-darknavy/8 text-xs last:border-b-0">
@@ -37,7 +36,7 @@ export function PurchaseOrderRecordActions({ order, onDeleteOrder }: PurchaseOrd
       <td className="px-2 py-2 whitespace-nowrap">{order.deliveryDate ? formatPurchaseOrderDate(order.deliveryDate) : "—"}</td>
       <td className="px-2 py-2 font-medium">{formatPurchaseOrderAmount(totals.grossAmount)}</td>
       <td className="px-2 py-2">
-        <ModuleStatusBadge status={status} />
+        <ModuleStatusBadge status={order.status} />
       </td>
       <td className="px-2 py-2">
         <div className="flex items-center justify-center gap-1.5">

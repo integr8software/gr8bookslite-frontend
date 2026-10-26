@@ -301,6 +301,7 @@ export async function fetchAccountsPayableVoucherCopyFromCandidates(query: {
   page?: number;
   partyCode?: string | null;
   partyName?: string | null;
+  search?: string;
   target: "cash-voucher" | "disbursement-voucher";
 }) {
   const response = await accountsPayableVoucherControllerFindCopyFromCandidatesV1(
@@ -310,6 +311,7 @@ export async function fetchAccountsPayableVoucherCopyFromCandidates(query: {
       page: query.page ?? 1,
       partyCode: query.partyCode,
       partyName: query.partyName,
+      search: query.search,
       target: query.target,
     }) as AccountsPayableVoucherControllerFindCopyFromCandidatesV1Params,
   );

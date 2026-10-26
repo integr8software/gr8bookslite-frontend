@@ -51,7 +51,7 @@ export function ModuleApprovalAuditPanel({
 	onRemarksChange,
 	compact = false,
 	showApprovalDetails = true,
-	layout = "default",
+	layout = "three-column",
 	auditTrailTotalCount,
 	auditTrailHref,
 }: ModuleApprovalAuditPanelProps) {

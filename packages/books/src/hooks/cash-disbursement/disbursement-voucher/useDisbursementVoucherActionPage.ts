@@ -91,6 +91,7 @@ import {
   type AccountsPayableVoucherCopyFromCandidate,
 } from "@gr8books/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
 import { AccountsPayableVoucherQueryKeys } from "@gr8books/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherQueryKeys";
+import { useAccountsPayableVoucherRecord } from "@gr8books/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
 import {
   fetchAdvanceToSupplierCopyFromCandidates,
   type AdvanceToSupplierCopyFromCandidate,
@@ -161,6 +162,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const sourceRfrNo = searchParams.get("sourceRfrNo") ?? "";
   const sourceCaNo = searchParams.get("sourceCaNo") ?? "";
   const sourceApvNo = searchParams.get("sourceApvNo") ?? "";
+  const sourceApvQuery = useAccountsPayableVoucherRecord(sourceApvId || undefined);
+  const workflowApvNo = sourceApvQuery.data?.transactionNo || sourceApvNo;
   const sourcePurchaseOrderId = searchParams.get("sourcePurchaseOrderId") ?? "";
   const sourcePurchaseOrderNo = searchParams.get("sourcePurchaseOrderNo") ?? "";
   const sourcePurchaseRequestId = searchParams.get("sourcePurchaseRequestId") ?? "";
@@ -215,6 +218,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const hasEditedCurrencyRef = useRef(false);
   const hydratedPartyTaxDefaultsRecordIdRef = useRef("");
   const isSubmittingRef = useRef(false);
+  const savedWorkflowVoucherRef = useRef<DisbursementVoucherRecord | null>(null);
   const submitLockReleaseRef = useRef<null | (() => void)>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const bankMasterfileStore = useBankMasterfileStore();
@@ -260,7 +264,22 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       }),
     enabled: false,
   });
-  const apvCopyFromCandidates = useMemo(() => copyFromCandidatesQuery.data ?? [], [copyFromCandidatesQuery.data]);
+  const workflowApvCandidatesQuery = useQuery({
+    queryKey: [...AccountsPayableVoucherQueryKeys.copyFromCandidates(DisbursementVoucherCopyFromTarget, activeCompanyId, activeBranchId), "workflow-source", sourceApvId, workflowApvNo],
+    queryFn: () => fetchAccountsPayableVoucherCopyFromCandidates({
+      branchUnitId: activeBranchId,
+      search: workflowApvNo,
+      target: DisbursementVoucherCopyFromTarget,
+    }),
+    enabled: mode === DisbursementVoucherActionModes.Add && activeCompanyId !== null && Boolean(sourceApvId && workflowApvNo),
+  });
+  const apvCopyFromCandidates = useMemo(() => {
+    const candidates = copyFromCandidatesQuery.data ?? [];
+    const workflowCandidate = workflowApvCandidatesQuery.data?.find((candidate) => candidate.id === sourceApvId);
+    return workflowCandidate && !candidates.some((candidate) => candidate.id === workflowCandidate.id)
+      ? [...candidates, workflowCandidate]
+      : candidates;
+  }, [copyFromCandidatesQuery.data, sourceApvId, workflowApvCandidatesQuery.data]);
   const advanceToSupplierCopyFromCandidatesQuery = useQuery({
     queryKey: AdvancesToSuppliersQueryKeys.copyFromCandidates(
       DisbursementVoucherCopyFromTarget,
@@ -1326,6 +1345,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     try {
       const payload = {
         branchUnitId: activeBranchId ?? undefined,
+        referenceId: sourceApvId && valuesToSubmit.referenceModule === "Accounts Payable Voucher" ? sourceApvId : undefined,
         voucherNo: valuesToSubmit.voucherNo,
         voucherDate: valuesToSubmit.voucherDate,
         paymentDueDate: valuesToSubmit.paymentDueDate,
@@ -1349,10 +1369,10 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       };
 
       if (mode === DisbursementVoucherActionModes.Edit && existingVoucher) {
-        await updateDisbursementVoucherApi(existingVoucher.id, payload);
+        savedWorkflowVoucherRef.current = await updateDisbursementVoucherApi(existingVoucher.id, payload);
         toast.success("Disbursement Voucher updated successfully.");
       } else {
-        await createDisbursementVoucherApi(payload);
+        savedWorkflowVoucherRef.current = await createDisbursementVoucherApi(payload);
         toast.success("Disbursement Voucher created successfully.");
       }
       void queryClient.invalidateQueries({ queryKey: DisbursementVoucherQueryKeys.all });
@@ -1375,14 +1395,20 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     }
   }
 
-  async function saveForWorkflow(): Promise<boolean> {
-    if (isReadonly) return true;
-    if (isSubmittingRef.current) return false;
+  async function saveForWorkflow(): Promise<DisbursementVoucherRecord | undefined> {
+    if (isReadonly) return existingVoucher;
+    if (isSubmittingRef.current) return undefined;
+    if (mode === DisbursementVoucherActionModes.Add && sourceApvId && !values.lineEntries.some(isPaymentVoucherCopiedApvEntry)) {
+      toast.error(workflowApvCandidatesQuery.isFetching
+        ? "Wait for the AP Voucher to finish copying before leaving this DV."
+        : "The AP Voucher has not been copied into this DV. Check that it is approved and available for payment.");
+      return undefined;
+    }
 
     const releaseSubmitLock = acquireModuleActionLock(
       `cash-disbursement:disbursement-voucher:submit:${mode}:${params.recordId ?? values.transactionId}`,
     );
-    if (!releaseSubmitLock) return false;
+    if (!releaseSubmitLock) return undefined;
     submitLockReleaseRef.current = releaseSubmitLock;
 
     const status = mode === DisbursementVoucherActionModes.Add ? DisbursementVoucherStatuses.Draft : currentStatus;
@@ -1392,7 +1418,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       status,
       transactionId: values.transactionId.trim(),
     };
-    return confirmDisbursementVoucherSubmit(valuesForSubmit, false);
+    savedWorkflowVoucherRef.current = null;
+    const saved = await confirmDisbursementVoucherSubmit(valuesForSubmit, false);
+    return saved ? savedWorkflowVoucherRef.current ?? undefined : undefined;
   }
 
   function cancelDisbursementVoucherSubmit() {
@@ -1405,7 +1433,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
 
   function handleSubmit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
-    requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.ForApproval);
+    requestDisbursementVoucherSubmit(
+      mode === DisbursementVoucherActionModes.Edit ? currentStatus : DisbursementVoucherStatuses.ForApproval,
+    );
   }
 
   async function handleUpdateStatus(status: DisbursementVoucherStatus) {
@@ -1674,22 +1704,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       (record) => record.source === "Accounts Payable Voucher" && record.id.endsWith(`:${sourceApvId}`),
     );
     if (!sourceRecord) return;
-
-    if (sourceRecord.sourceNo) {
-      const apvReference = `APV:${sourceRecord.sourceNo}`;
-      setValues((current) => {
-        const hasReference = current.voucherReferenceNo
-          .split(/[;,]/)
-          .some((reference) => reference.trim().toLowerCase() === apvReference.toLowerCase());
-        if (hasReference) return current;
-
-        return {
-          ...current,
-          referenceModule: "Accounts Payable Voucher",
-          voucherReferenceNo: mergeUniqueTextValues(current.voucherReferenceNo, [apvReference]),
-        };
-      });
-    }
 
     if (sourceRecord.disabled) return;
 

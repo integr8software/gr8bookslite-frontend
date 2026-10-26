@@ -1,6 +1,9 @@
+"use client";
+
 import {
   AccountsPayableVoucherActionCopy,
   AccountsPayableVoucherHref,
+  canEditAccountsPayableVoucherStatus,
 } from "@gr8books/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import type { useAccountsPayableVoucherFormPage } from "@gr8books/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucherFormPage";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/shared/ui/modules/screen-elements/ModuleHeader";
@@ -34,7 +37,9 @@ export function AccountsPayableVoucherHeaderPage({ onPreview, page }: AccountsPa
       variant="panel"
       titleAs="h1"
       title={title}
-      description={copy.description}
+      description={page.mode === "edit" && page.isReadonly
+        ? `This APV is ${page.existingRecord?.status ?? "read-only"} and cannot be edited. Open an editable draft or approval-pending APV to save changes.`
+        : copy.description}
       eyebrow={transactionLabel}
       actionsClassName="items-center gap-1"
       actions={
@@ -43,7 +48,9 @@ export function AccountsPayableVoucherHeaderPage({ onPreview, page }: AccountsPa
             <ModuleTransactionViewActions
               backHref={AccountsPayableVoucherHref}
               onPreview={onPreview}
-              editHref={page.existingRecord ? `${AccountsPayableVoucherHref}/edit/${page.existingRecord.id}` : undefined}
+              editHref={page.existingRecord && canEditAccountsPayableVoucherStatus(page.existingRecord.status)
+                ? `${AccountsPayableVoucherHref}/edit/${page.existingRecord.id}`
+                : undefined}
             />
           ) : (
             <>

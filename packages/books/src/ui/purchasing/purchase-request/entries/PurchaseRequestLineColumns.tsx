@@ -556,7 +556,7 @@ const PurchaseRequestLineColumnConfigs = [
 	column("UOM", "uom", SelectColumnKind, 120, "w-[7.5rem]"),
 	column("Qty", "quantity", AmountColumnKind, 150, "w-[9.5rem]"),
 	column("Lot No", "lotNo", TextColumnKind, 120, "w-[7.5rem]"),
-	column("Cost", "cost", AmountColumnKind, 160, "w-[10rem]"),
+	column("Estimated Cost", "cost", AmountColumnKind, 160, "w-[10rem]"),
 	column("Responsibility Center", "responsibilityCenter", SelectColumnKind, 190, "w-[12rem]"),
 ];
 

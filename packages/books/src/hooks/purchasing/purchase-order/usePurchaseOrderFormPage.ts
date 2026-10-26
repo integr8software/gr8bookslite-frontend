@@ -235,7 +235,7 @@ export function usePurchaseOrderFormPage() {
     );
     const linkedPurchaseRequest = referencedPurchaseRequests.find((request) => request.id === linkedPurchaseRequestId)
       ?? referencedPurchaseRequests[0];
-    if (!linkedPurchaseRequest || linkedPurchaseRequest.status !== "Posted" || /TMP-/i.test(linkedPurchaseRequest.transNo)) {
+    if (!linkedPurchaseRequest || linkedPurchaseRequest.status !== "Closed" || /TMP-/i.test(linkedPurchaseRequest.transNo)) {
       return;
     }
 
@@ -523,7 +523,7 @@ export function usePurchaseOrderFormPage() {
 
     isSubmittingRef.current = true;
     setIsSubmitting(true);
-    const nextErrors = validatePurchaseOrderForm(values, purchaseRequests, orders, params.recordId, saveAsDraft);
+    const nextErrors = validatePurchaseOrderForm(values, saveAsDraft);
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -534,6 +534,7 @@ export function usePurchaseOrderFormPage() {
       return undefined;
     }
 
+    setErrors({});
     try {
       const response = mode === "edit" && params.recordId
         ? await updatePurchaseOrder(params.recordId, values, activeBranchId, saveAsDraft)
@@ -544,7 +545,7 @@ export function usePurchaseOrderFormPage() {
         ? (mode === "edit" ? "Purchase order saved as draft." : "Purchase order created as draft.")
         : nextOrder.status === "For Approval"
           ? (mode === "edit" ? "Purchase order updated and submitted for approval." : "Purchase order submitted for approval.")
-          : nextOrder.status === "Posted"
+          : nextOrder.status === "Closed"
             ? (mode === "edit" ? "Purchase order updated and approved." : "Purchase order approved.")
             : "Purchase order saved as draft because no active PO approval workflow is configured.");
 

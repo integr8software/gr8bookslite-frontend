@@ -31,6 +31,7 @@ export function DisbursementVoucherActionHeader({
   onDiscard,
   onPreview,
   onSubmit,
+  onSubmitForApproval,
   onSaveDraft,
   copyFromRecords = [],
   copyFromSources = [],
@@ -47,7 +48,6 @@ export function DisbursementVoucherActionHeader({
   const recordLabel = voucher?.voucherNo ?? transaction?.transactionNo ?? "this disbursement voucher";
   const isDraftEdit =
     mode === "edit" && (voucher?.status ?? transaction?.status) === DisbursementVoucherStatuses.Draft;
-  const isSaveAction = mode === "add" || isDraftEdit;
   const title =
     mode === "add" ? (
       "Add Disbursement Voucher"
@@ -63,7 +63,7 @@ export function DisbursementVoucherActionHeader({
       ? "Review the transaction source and choose whether to create or update a voucher."
       : "Complete the voucher header and accounting entries on one page before saving.";
   const submitDialogCopy = pendingSubmitStatus
-    ? getDisbursementVoucherSubmitDialogCopy(isDraftEdit ? "add" : mode, pendingSubmitStatus, recordLabel)
+    ? getDisbursementVoucherSubmitDialogCopy(mode, pendingSubmitStatus, recordLabel)
     : null;
 
   return (
@@ -102,7 +102,7 @@ export function DisbursementVoucherActionHeader({
             ) : (
               <span className="inline-flex shrink-0 items-center gap-2">
                 {onPreview ? <VoucherReportPreviewAction onPreview={onPreview} /> : null}
-                {mode === "add" && onCopyFrom ? (
+                {onCopyFrom ? (
                   <TransactionCopyFromDropdown
                     density="compact"
                     onOpen={onCopyFromOpen}
@@ -118,17 +118,19 @@ export function DisbursementVoucherActionHeader({
                 ) : null}
                 <ModuleActionButton
                   disabled={isSubmitting}
-                  label={isSaveAction ? "Save" : "Update"}
+                  label="Save"
                   onAction={onSubmit}
                   menuItems={
-                    isSaveAction && onSaveDraft
+                    mode === "add" && onSaveDraft
                       ? [
                           {
-                            label: mode === "edit" ? "Update As Draft" : "Save As Draft",
+                            label: "Save As Draft",
                             onSelect: onSaveDraft,
                           },
                         ]
-                      : []
+                      : isDraftEdit && onSubmitForApproval
+                        ? [{ label: "Submit for Approval", onSelect: onSubmitForApproval }]
+                        : []
                   }
                 />
               </span>

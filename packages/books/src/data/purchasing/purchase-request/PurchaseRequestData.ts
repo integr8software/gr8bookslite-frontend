@@ -299,12 +299,12 @@ function normalizePurchaseRequestRecordDefaults(record: Partial<PurchaseRequestR
 function normalizePurchaseRequestStatus(status: unknown): PurchaseRequestStatus {
   const value = String(status ?? "");
 
-  if (value === "Draft" || value === "For Approval" || value === "Posted" || value === "Disapproved" || value === "Cancelled") {
+  if (value === "Draft" || value === "For Approval" || value === "Closed" || value === "Disapproved" || value === "Cancelled") {
     return value;
   }
 
   if (value === "Open") return "For Approval";
-  if (value === "Approved" || value === "Closed") return "Posted";
+  if (value === "Approved" || value === "Posted") return "Closed";
 
   return "Draft";
 }

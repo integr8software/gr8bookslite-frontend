@@ -29,7 +29,7 @@ export function CollectionTypeListPage() {
   }, closeDrawer);
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <CollectionTypeHeader onAdd={openAddDrawer} onImport={() => setIsImportOpen(true)} permissions={page.permissions} />
 
       <CollectionTypeStatisticCards statistics={page.statistics} isLoading={page.isLoading} />

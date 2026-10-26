@@ -1,4 +1,7 @@
 "use client";
+import { formatTransactionDisplayDate } from "@gr8books/shared/utils/date.util";
+
+import { CashDisbursementTotalsSection } from "@gr8books/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -27,6 +30,8 @@ import { CountSheetSummaryCard } from "../components/CountSheetSummaryCard";
 import { CountSheetPrintView } from "../components/CountSheetPrintView";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/shared/ui/modules/screen-elements/ModuleHeader";
 import { ModuleStickyActionHeader } from "@gr8books/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
+import { ModuleApprovalHistory } from "@gr8books/books/ui/transaction-screen/ModuleApprovalAuditPanel";
+import { TransactionDateInput } from "@gr8books/books/ui/transactions/forms/TransactionFormFields";
 
 type CountSheetFormProps = {
   initialValues?: CountSheetFormValues;
@@ -173,7 +178,7 @@ export function CountSheetForm({
 
   return (
     <div className="space-y-6 pb-16">
-      <ModuleStickyActionHeader bottomGap="6">
+      <ModuleStickyActionHeader>
       <ModuleHeader
         variant="panel"
         titleAs="h1"
@@ -298,11 +303,12 @@ export function CountSheetForm({
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">Date</label>
-            <input
-              type="date"
+            <label htmlFor="count-sheet-date" className="block font-semibold text-slate-700 mb-1">Date</label>
+            <TransactionDateInput
+              id="count-sheet-date"
+              label="Date"
               value={form.countDate}
-              onChange={(e) => setForm({ ...form, countDate: e.target.value })}
+              onChange={(value) => setForm({ ...form, countDate: value })}
               className="w-full py-1.5 px-3 border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 font-medium text-slate-800"
             />
           </div>
@@ -390,7 +396,7 @@ export function CountSheetForm({
               form.vouchers.map((v, i) => (
                 <tr key={i} className="hover:bg-slate-50/70 transition-colors">
                   <td className="py-1.5 px-3 border-r border-slate-200 font-semibold text-blue-900">{v.pcvNo}</td>
-                  <td className="py-1.5 px-3 border-r border-slate-200 text-center text-slate-600">{v.pcvDate || "-"}</td>
+                  <td className="py-1.5 px-3 border-r border-slate-200 text-center text-slate-600">{formatTransactionDisplayDate(v.pcvDate) || "-"}</td>
                   <td className="py-1.5 px-3 border-r border-slate-200 text-slate-800">{v.payeeParticulars}</td>
                   <td className="py-1.5 px-3 text-right font-semibold text-slate-900">
                     {Number(v.amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -424,6 +430,13 @@ export function CountSheetForm({
       </div>
 
       {/* Sections D & E: Summary Reconciliation & Remarks */}
+      <CashDisbursementTotalsSection title="Count Sheet Totals" currency="PHP"
+        rows={[
+          { label: "Cash on Hand", amount: totalCashOnHand },
+          { label: "Checks on Hand", amount: totalChecksOnHand },
+          { label: "Outstanding Vouchers", amount: totalOutstandingPcvs, deduction: true },
+        ]}
+        totalLabel="Actual Cash on Hand" totalAmount={actualPettyCashOnHand} />
       <CountSheetSummaryCard
         fundType={form.fundType}
         totalCashOnHand={totalCashOnHand}
@@ -502,6 +515,10 @@ export function CountSheetForm({
           </div>
         </div>
       </div>
+
+      <section className="rounded-lg border border-slate-300 bg-white p-4 shadow-sm">
+        <ModuleApprovalHistory isUnsaved={!form.id} verticalLayout />
+      </section>
 
       {/* Unreimbursed PCV Modal */}
       <UnreimbursedPcvModal

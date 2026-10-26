@@ -56,6 +56,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary List workspace users
+ */
 export const workspaceUsersControllerFindAllV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -124,6 +127,9 @@ export function useWorkspaceUsersControllerFindAllV1<TData = Awaited<ReturnType<
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspaceUsersControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List workspace users
+ */
 
 export function useWorkspaceUsersControllerFindAllV1<TData = Awaited<ReturnType<typeof workspaceUsersControllerFindAllV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspaceUsersControllerFindAllV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -142,6 +148,9 @@ export function useWorkspaceUsersControllerFindAllV1<TData = Awaited<ReturnType<
 
 
 
+/**
+ * @summary Create workspace user
+ */
 export const workspaceUsersControllerCreateV1 = (
     createWorkspaceUserDto: CreateWorkspaceUserDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -189,7 +198,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type WorkspaceUsersControllerCreateV1MutationBody = CreateWorkspaceUserDto
     export type WorkspaceUsersControllerCreateV1MutationError = unknown
 
-    export const useWorkspaceUsersControllerCreateV1 = <TError = unknown,
+    /**
+ * @summary Create workspace user
+ */
+export const useWorkspaceUsersControllerCreateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceUsersControllerCreateV1>>, TError,{data: CreateWorkspaceUserDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof workspaceUsersControllerCreateV1>>,
@@ -199,7 +211,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getWorkspaceUsersControllerCreateV1MutationOptions(options), queryClient);
     }
-    export const workspaceUsersControllerFindAvailableEmployeePartiesV1 = (
+    /**
+ * @summary List available employee parties for a company branch
+ */
+export const workspaceUsersControllerFindAvailableEmployeePartiesV1 = (
     companyId: number,
     params: WorkspaceUsersControllerFindAvailableEmployeePartiesV1Params,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -274,6 +289,9 @@ export function useWorkspaceUsersControllerFindAvailableEmployeePartiesV1<TData 
     params: WorkspaceUsersControllerFindAvailableEmployeePartiesV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List available employee parties for a company branch
+ */
 
 export function useWorkspaceUsersControllerFindAvailableEmployeePartiesV1<TData = Awaited<ReturnType<typeof workspaceUsersControllerFindAvailableEmployeePartiesV1>>, TError = unknown>(
  companyId: number,
@@ -293,6 +311,9 @@ export function useWorkspaceUsersControllerFindAvailableEmployeePartiesV1<TData 
 
 
 
+/**
+ * @summary Resend workspace user invitation
+ */
 export const workspaceUsersControllerResendInvitationV1 = (
     userId: number,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -338,7 +359,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type WorkspaceUsersControllerResendInvitationV1MutationError = unknown
 
-    export const useWorkspaceUsersControllerResendInvitationV1 = <TError = unknown,
+    /**
+ * @summary Resend workspace user invitation
+ */
+export const useWorkspaceUsersControllerResendInvitationV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceUsersControllerResendInvitationV1>>, TError,{userId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof workspaceUsersControllerResendInvitationV1>>,
@@ -348,7 +372,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getWorkspaceUsersControllerResendInvitationV1MutationOptions(options), queryClient);
     }
-    export const workspaceUsersControllerCancelInvitationV1 = (
+    /**
+ * @summary Cancel workspace user invitation
+ */
+export const workspaceUsersControllerCancelInvitationV1 = (
     userId: number,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
@@ -393,7 +420,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type WorkspaceUsersControllerCancelInvitationV1MutationError = unknown
 
-    export const useWorkspaceUsersControllerCancelInvitationV1 = <TError = unknown,
+    /**
+ * @summary Cancel workspace user invitation
+ */
+export const useWorkspaceUsersControllerCancelInvitationV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceUsersControllerCancelInvitationV1>>, TError,{userId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof workspaceUsersControllerCancelInvitationV1>>,
@@ -403,7 +433,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getWorkspaceUsersControllerCancelInvitationV1MutationOptions(options), queryClient);
     }
-    export const workspaceUsersControllerUpdateV1 = (
+    /**
+ * @summary Update workspace user
+ */
+export const workspaceUsersControllerUpdateV1 = (
     userId: number,
     updateWorkspaceUserDto: UpdateWorkspaceUserDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -451,7 +484,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type WorkspaceUsersControllerUpdateV1MutationBody = UpdateWorkspaceUserDto
     export type WorkspaceUsersControllerUpdateV1MutationError = unknown
 
-    export const useWorkspaceUsersControllerUpdateV1 = <TError = unknown,
+    /**
+ * @summary Update workspace user
+ */
+export const useWorkspaceUsersControllerUpdateV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceUsersControllerUpdateV1>>, TError,{userId: number;data: UpdateWorkspaceUserDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof workspaceUsersControllerUpdateV1>>,

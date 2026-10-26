@@ -7,6 +7,7 @@ import type { PettyCashVoucherDetailsFieldsProps } from "@gr8books/books/types/c
 import { AppAdvancedDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
 import {
+  TransactionDateField,
   TransactionField,
   TransactionFieldClassName,
   TransactionReadOnlyFieldClassName,
@@ -61,15 +62,15 @@ export function PettyCashVoucherDetailsFields({
   return (
     <div className="grid min-w-0 gap-3 xl:grid-cols-2">
       <TransactionSection collapsible number={1} title="General Information" className="transaction-compact-fields @container min-w-0">
-        <div className="grid min-w-0 gap-3 [&>div>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div>div]:grid-cols-[10rem_minmax(0,1fr)]">
+        <div className="grid min-w-0 gap-2.5 [&>div>div]:grid-cols-1 @min-[700px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @min-[700px]:[&>div>div]:grid-cols-[10rem_minmax(0,1fr)] @min-[700px]:[&>div:nth-child(3)>div]:grid-cols-[max-content_minmax(0,1fr)]">
           <div className="min-w-0 @min-[700px]:col-span-2">
-            <TransactionField label="Party/Requestor Name" error={page.errors.partyName} isRequired>
+            <TransactionField compact label="Requestor Name" error={page.errors.partyName} isRequired>
               <AppAdvancedDropdown
                 value={page.values.partyCode}
                 options={partyOptions}
                 readOnly={page.isReadonly}
-                placeholder="Select Party/Requestor Name"
-                searchPlaceholder="Search Party/Requestor Name"
+                placeholder="Select Requestor Name"
+                searchPlaceholder="Search Requestor Name"
                 emptyMessage={handlePartyLoading()}
                 addAction={handlePartyAddAction()}
                 onOpen={handlePartyLookupOpen}
@@ -79,7 +80,7 @@ export function PettyCashVoucherDetailsFields({
             </TransactionField>
           </div>
           <div className="min-w-0">
-            <TransactionField label="Responsibility Center">
+            <TransactionField compact label="Responsibility Center">
               <AppLookupDropdown
                 value={page.values.responsibilityCenterCode}
                 options={responsibilityCenterOptions}
@@ -95,7 +96,7 @@ export function PettyCashVoucherDetailsFields({
             </TransactionField>
           </div>
           <div className="min-w-0">
-            <TransactionField label="Project Name">
+            <TransactionField compact label="Project Name">
               <AppLookupDropdown
                 value={page.values.projectCode}
                 options={projectOptions}
@@ -111,7 +112,7 @@ export function PettyCashVoucherDetailsFields({
             </TransactionField>
           </div>
           <div className="min-w-0 @min-[700px]:col-span-2">
-            <TransactionField controlId="petty-cash-voucher-remarks" label="Remarks" error={page.errors.remarks}>
+            <TransactionField compact controlId="petty-cash-voucher-remarks" label="Remarks" error={page.errors.remarks}>
               <AppLimitedTextarea
                 id="petty-cash-voucher-remarks"
                 name="remarks"
@@ -127,8 +128,8 @@ export function PettyCashVoucherDetailsFields({
       </TransactionSection>
 
       <TransactionSection collapsible number={2} title="Voucher Information" className="transaction-compact-fields @container min-w-0">
-        <div className="grid min-w-0 content-start gap-3 [&>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div]:grid-cols-[6.5rem_minmax(0,1fr)]">
-          <TransactionTextField
+        <div className="grid min-w-0 content-start gap-2.5 [&>div]:grid-cols-1 @min-[700px]:grid-cols-2 @min-[700px]:[&>div]:grid-cols-[7.5rem_minmax(0,1fr)] [&>div:nth-child(4)>label]:whitespace-nowrap">
+          <TransactionTextField compact
             value={page.values.transactionNo}
             isReadonly
             isRequired
@@ -137,16 +138,15 @@ export function PettyCashVoucherDetailsFields({
             onValueChange={(value) => page.updateField("transactionNo", value)}
             placeholder="Auto Generated PCV Transaction Number"
           />
-          <TransactionTextField
+          <TransactionDateField compact
             value={page.values.documentDate}
             isReadonly={page.isReadonly}
             isRequired
             label="PCV Date"
             error={page.errors.documentDate}
-            type="date"
             onValueChange={(value) => page.updateField("documentDate", value)}
           />
-          <TransactionField controlId="pcf-currency" label="Currency" error={page.errors.currency} isRequired>
+          <TransactionField compact controlId="pcf-currency" label="Currency" error={page.errors.currency} isRequired>
             <AppAdvancedDropdown
               id="pcf-currency"
               className="w-full min-w-0"
@@ -160,7 +160,7 @@ export function PettyCashVoucherDetailsFields({
               onChange={(value) => page.updateCurrency(String(value))}
             />
           </TransactionField>
-          <TransactionField controlId="pcf-exchange-rate" label="Exchange Rate" error={page.errors.exchangeRate}>
+          <TransactionField compact controlId="pcf-exchange-rate" label="Exchange Rate" error={page.errors.exchangeRate}>
             <input
               id="pcf-exchange-rate"
               type="text"
@@ -173,7 +173,7 @@ export function PettyCashVoucherDetailsFields({
               placeholder="0.00"
             />
           </TransactionField>
-          <TransactionField controlId="pcv-status" label="Status">
+          <TransactionField compact controlId="pcv-status" label="Status">
             <input id="pcv-status" value={page.values.status} readOnly className={TransactionReadOnlyFieldClassName} />
           </TransactionField>
         </div>

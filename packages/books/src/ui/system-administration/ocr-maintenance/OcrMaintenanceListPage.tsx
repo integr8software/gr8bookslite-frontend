@@ -13,7 +13,7 @@ export function OcrMaintenanceListPage() {
     page.pendingStatusRecord?.status === "Active";
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <OcrMaintenanceHeader
         onAdd={page.handleAdd}
         companyName={page.activeCompanyName}

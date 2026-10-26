@@ -1337,7 +1337,7 @@ function scaleExpenseLinesToPayable(
     const lastIndex = scaledLines.length - 1;
     const lastLine = scaledLines[lastIndex];
     const vatMultiplier = 1 + Number(lastLine.vatPercent || 0) / 100;
-    const payableMultiplier = Math.max(0.000001, 1 - Number(lastLine.ewtPercent || 0) / (100 * vatMultiplier));
+    const payableMultiplier = Math.max(0.000001, 1 - Number(lastLine.atcPercent || 0) / (100 * vatMultiplier));
     scaledLines[lastIndex] = syncAccountsPayableVoucherExpenseTaxAmounts({
       ...lastLine,
       amount: Math.max(0, Math.round((Number(lastLine.amount || 0) + difference / payableMultiplier) * 100) / 100),

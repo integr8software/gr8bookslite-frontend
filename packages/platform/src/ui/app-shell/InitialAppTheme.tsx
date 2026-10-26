@@ -57,5 +57,6 @@ try {
 `;
 
 export function InitialAppTheme() {
+  // eslint-disable-next-line @next/next/no-before-interactive-script-outside-document
   return <Script id="initial-app-theme" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: InitialAppThemeScript }} />;
 }

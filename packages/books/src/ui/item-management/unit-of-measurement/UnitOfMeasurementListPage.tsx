@@ -72,7 +72,7 @@ export function UnitOfMeasurementListPage() {
 		page.statusFilter !== UnitOfMeasurementActiveStatus;
 
 	return (
-		<section className="grid gap-5">
+		<section className="grid gap-3">
 			<UnitOfMeasurementHeader
 				onAdd={openAddDrawer}
 				onImport={() => setIsImportOpen(true)}

@@ -22,7 +22,7 @@ import { PettyCashVoucherTableToolbar } from "@gr8books/books/ui/cash-disburseme
 export function PettyCashVoucherOverviewPage() {
   const page = usePettyCashVoucherOverviewPage();
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <ModuleHeader
         variant="panel"
         title="Petty Cash Voucher"

@@ -38,8 +38,10 @@ import { useHasActiveApprovalWorkflow } from "@gr8books/shared/hooks/approval-ma
 import { acquireModuleActionLock } from "@gr8books/shared/hooks/module/ModuleActionLock";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/shared/hooks/module/useModuleDraft";
 import { todayDateValue } from "@gr8books/shared/utils/date.util";
+import { useAppStore } from "@gr8books/platform/hooks/app-shell/app/useAppStore";
 
 export function useRequestForPaymentActionPage(options: { mode: RequestForPaymentActionMode; onSaved?: () => void }) {
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
   const transactionCurrency = useTransactionCurrency();
   const queryClient = useQueryClient();
   const hasApprovalSetup = useHasActiveApprovalWorkflow("RFP");
@@ -86,7 +88,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
 
   useEffect(() => {
     if (mode !== "add") return;
-    void fetchNextRequestForPaymentNumber()
+    void fetchNextRequestForPaymentNumber(activeBranchId ?? undefined)
       .then((transactionNo) => {
         setValues((current) => ({ ...current, transactionNo }));
         setInitialValues((current) => ({ ...current, transactionNo }));
@@ -95,7 +97,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
       .catch(() => {
         toast.error("Unable to generate the RFP number. Check the backend connection and transaction number setup.");
       });
-  }, [mode]);
+  }, [activeBranchId, mode]);
 
   useEffect(() => {
     if (mode !== "add" || !transactionCurrency.isBaseCurrencyResolved || hasEditedCurrencyRef.current) {

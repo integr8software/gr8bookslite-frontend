@@ -142,19 +142,16 @@ export function BankMasterfileFields({
       <div className="grid gap-4 lg:grid-cols-3">
         <FormField label="Currency" error={errors.currencyCode} required>
           <AppAdvancedDropdown
+            id="bank-masterfile-currency"
+            className="w-full min-w-0"
             readOnly={isReadonly}
-            emptyMessage="No active currencies found."
-            options={currencyOptions.map((currency) => ({
-              description: `${currency.country} - ${currency.name}`,
-              name: currency.code,
-              selectedDetails: currency.name,
-              value: currency.code,
-            }))}
-            placeholder="--Select Currency--"
-            searchPlaceholder="Search currency"
-            showSelectedDetails
+            isClearable={false}
+            menuMinWidth={320}
+            options={currencyOptions}
+            placeholder="Currency"
+            searchPlaceholder="Search Currency"
             value={values.currencyCode}
-            onChange={(value) => onCurrencyChange(Array.isArray(value) ? (value[0] ?? "") : value)}
+            onChange={(value) => onCurrencyChange(String(value))}
           />
         </FormField>
         <FormField label="Default Bank">

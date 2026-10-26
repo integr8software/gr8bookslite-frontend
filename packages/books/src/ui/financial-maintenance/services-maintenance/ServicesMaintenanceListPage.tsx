@@ -23,7 +23,7 @@ export function ServicesMaintenanceListPage() {
   const hasActiveFilters = page.query.trim().length > 0 || page.statusFilter !== "";
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <ServicesMaintenanceHeader onAdd={openAddDrawer} onImport={() => setIsImportOpen(true)} permissions={page.permissions} />
       <ServicesMaintenanceStatisticCards isLoading={page.isLoading} statistics={page.statistics} />
       <ServicesMaintenanceTable

@@ -19,7 +19,7 @@ export function BeginningBalanceUploaderOverviewPage() {
   const page = useBeginningBalanceUploaderOverviewPage();
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <ModuleHeader
         variant="panel"
         title="Beginning Balance Uploader"

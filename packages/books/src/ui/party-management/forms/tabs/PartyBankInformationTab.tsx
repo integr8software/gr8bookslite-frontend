@@ -1,6 +1,7 @@
 "use client";
 import { getSingleSelectedValue } from "@gr8books/books/data/party-management/PartyInformationTabsData";
-import { useBankAccountLookup } from "@gr8books/books/hooks/financial-maintenance/bank-masterfile/useBankAccountLookup";
+import { PartyManagementFieldClassName } from "@gr8books/books/constants/party-management/PartyManagementConstants";
+import { useBankMasterfileStore } from "@gr8books/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfile";
 import type { PartyBankInformationTabProps } from "@gr8books/books/types/party-management/PartyInformationTabsTypes";
 import { Field } from "@gr8books/books/ui/party-management/forms/PartyInformationField";
 import { AppAdvancedDropdown } from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
@@ -12,11 +13,21 @@ export function PartyBankInformationTab({
   values,
   canAddPaymentType,
   onAddPaymentType,
+  onAddBank,
   onUpdateField,
+  onInputChange,
   onSelectPaymentType,
   isDetailsDisabled,
 }: PartyBankInformationTabProps) {
-  const bankLookup = useBankAccountLookup({ includeInactive: true });
+  const bankMasterfile = useBankMasterfileStore();
+  const bankOptions = bankMasterfile.banks
+    .filter((bank) => bank.status === "Active")
+    .map((bank) => ({
+      description: bank.accountTitle,
+      label: bank.accountNumber,
+      name: bank.branch ? `${bank.bankName} (${bank.branch})` : bank.bankName,
+      value: bank.id,
+    }));
 
   return (
     <div className="grid gap-5">
@@ -48,17 +59,16 @@ export function PartyBankInformationTab({
             }
           />
         </Field>
-        <Field label="Default Bank Account" error={errors.defaultBankAccountId}>
+        <Field label="Default Company Bank Account (Source)" error={errors.defaultBankAccountId}>
           <AppAdvancedDropdown
-            disabled={isDetailsDisabled}
-            emptyMessage={
-              bankLookup.isLoading
-                ? "Loading banks..."
-                : bankLookup.isError
-                  ? "Unable to load banks. Check your session and try again."
-                  : "No banks found in Bank Masterfile."
+            addAction={
+              !isReadonly && bankMasterfile.permissions.canCreate && onAddBank
+                ? { disabled: isDetailsDisabled, label: "Add Bank", onClick: onAddBank }
+                : undefined
             }
-            options={bankLookup.data ?? []}
+            disabled={isDetailsDisabled}
+            emptyMessage={bankMasterfile.isLoading ? "Loading banks..." : "No active banks found in Bank Masterfile."}
+            options={bankOptions}
             placeholder="--Select Bank Account--"
             readOnly={isReadonly}
             searchPlaceholder="Search Bank Account"
@@ -66,6 +76,30 @@ export function PartyBankInformationTab({
             onChange={(value) =>
               onUpdateField("defaultBankAccountId", getSingleSelectedValue(value))
             }
+          />
+        </Field>
+        <Field label="Party Bank (Destination)" error={errors.defaultBank}>
+          <input
+            name="defaultBank"
+            value={values.defaultBank}
+            onChange={onInputChange}
+            readOnly={isReadonly}
+            disabled={isDetailsDisabled && !isReadonly}
+            maxLength={255}
+            className={PartyManagementFieldClassName}
+            placeholder="Enter party bank"
+          />
+        </Field>
+        <Field label="Party Bank Account No. (Destination)" error={errors.defaultBankAccountNo}>
+          <input
+            name="defaultBankAccountNo"
+            value={values.defaultBankAccountNo}
+            onChange={onInputChange}
+            readOnly={isReadonly}
+            disabled={isDetailsDisabled && !isReadonly}
+            maxLength={120}
+            className={PartyManagementFieldClassName}
+            placeholder="Enter party account number"
           />
         </Field>
       </div>

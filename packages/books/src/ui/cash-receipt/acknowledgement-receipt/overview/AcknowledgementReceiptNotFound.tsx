@@ -5,9 +5,9 @@ export function AcknowledgementReceiptNotFound() {
   return (
     <ModuleNotFound
       actionHref={AcknowledgementReceiptHref}
-      actionLabel="Back to Collection Receipt"
+      actionLabel="Back to Acknowledgement Receipt"
       description="The acknowledgement receipt record may have been removed or is no longer available."
-      title="Collection Receipt Not Found"
+      title="Acknowledgement Receipt Not Found"
     />
   );
 }

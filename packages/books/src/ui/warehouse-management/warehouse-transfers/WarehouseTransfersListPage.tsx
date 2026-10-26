@@ -23,7 +23,7 @@ export function WarehouseTransfersListPage() {
     page.query.trim().length > 0 || page.statusFilter !== "All" || page.warehouseFilter !== "All";
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <ModuleHeader
         variant="panel"
         titleAs="h1"

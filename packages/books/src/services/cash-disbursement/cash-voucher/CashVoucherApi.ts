@@ -4,7 +4,6 @@ import {
   cashVoucherControllerFindOneV1,
   cashVoucherControllerGetDefaultAccountsV1,
   cashVoucherControllerRemoveV1,
-  cashVoucherControllerSuggestTransactionNumberV1,
   cashVoucherControllerUpdatePutV1,
   cashVoucherControllerUpdateStatusV1,
 } from "@gr8books/shared/generated/api/cash-voucher/cash-voucher";
@@ -22,7 +21,7 @@ import type {
 import { fetchPostingAccountLookupOptions } from "@gr8books/books/services/financial-maintenance/charts-of-accounts/ChartOfAccountsLookupApi";
 import { fetchResponsibilityCenterLookupOptions } from "@gr8books/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterLookupApi";
 import { fetchPartyLookupOptions } from "@gr8books/books/services/party-management/PartyLookupApi";
-import { fetchTransactionNumber } from "@gr8books/shared/services/transaction-number/TransactionNumberApi";
+import { fetchTransactionNumberPreview } from "@gr8books/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import { findEwtTaxId, resolvePurchaseInputVatTaxId } from "@gr8books/shared/data/tax/TaxData";
 import type { AlphanumericTaxCode } from "@gr8books/shared/types/tax/AlphanumericTaxCodeTypes";
 import type { ResponsibilityCenterLookupOption } from "@gr8books/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterLookupTypes";
@@ -38,7 +37,7 @@ type ApiCashVoucherLineAmountSource = CashVoucherLineEntry & {
   accountTitle?: string;
   disburseAmount?: number;
   grossAmount?: number;
-  ewtPercent?: number;
+  atcPercent?: number;
   vatPercent?: number;
 };
 
@@ -62,8 +61,8 @@ export async function fetchCashVoucherById(id: string): Promise<CashVoucherRecor
   return mapCashVoucherResponseFromApi(response);
 }
 
-export async function fetchNextCashVoucherTransactionNo(): Promise<string> {
-  return fetchTransactionNumber(cashVoucherControllerSuggestTransactionNumberV1);
+export async function fetchNextCashVoucherTransactionNo(branchUnitId?: number): Promise<string> {
+  return fetchTransactionNumberPreview("CV", branchUnitId);
 }
 
 export async function fetchCashVoucherPartyOptions(): Promise<AppAdvancedDropdownOption[]> {
@@ -160,10 +159,11 @@ export async function createCashVoucherApi(payload: {
       vatCode: detail.taxDetails?.vatCode ?? "",
       vatPercent: detail.taxDetails?.vatPercent ?? 0,
       vatAmount: detail.taxDetails?.vatAmount ?? 0,
-      atcCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
-      atcId: Number(detail.atcId || findEwtTaxId(taxCodes, detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "")) || undefined,
-      atcRate: detail.taxDetails?.ewtPercent ?? 0,
-      atcAmount: detail.taxDetails?.ewtAmount ?? 0,
+      atcCode: detail.taxDetails?.atcCode ?? detail.atcCode ?? "",
+      atcId: Number(detail.atcId || findEwtTaxId(taxCodes, detail.taxDetails?.atcCode ?? detail.atcCode ?? "")) || undefined,
+      atcTreatment: detail.taxDetails?.atcTreatment ?? "None",
+      atcRate: detail.taxDetails?.atcPercent ?? 0,
+      atcAmount: detail.taxDetails?.atcAmount ?? 0,
       netPayableAmount: detail.taxDetails?.amount ?? detail.debit,
       partyCode: detail.partyCode || payload.partyCode,
       partyName: detail.partyName || payload.partyName,
@@ -239,10 +239,11 @@ export async function updateCashVoucherApi(
             vatCode: detail.taxDetails?.vatCode ?? "",
             vatPercent: detail.taxDetails?.vatPercent ?? 0,
             vatAmount: detail.taxDetails?.vatAmount ?? 0,
-            atcCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
-            atcId: Number(detail.atcId || findEwtTaxId(taxCodes, detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "")) || undefined,
-            atcRate: detail.taxDetails?.ewtPercent ?? 0,
-            atcAmount: detail.taxDetails?.ewtAmount ?? 0,
+            atcCode: detail.taxDetails?.atcCode ?? detail.atcCode ?? "",
+            atcId: Number(detail.atcId || findEwtTaxId(taxCodes, detail.taxDetails?.atcCode ?? detail.atcCode ?? "")) || undefined,
+            atcTreatment: detail.taxDetails?.atcTreatment ?? "None",
+            atcRate: detail.taxDetails?.atcPercent ?? 0,
+            atcAmount: detail.taxDetails?.atcAmount ?? 0,
             netPayableAmount: detail.taxDetails?.amount ?? detail.debit,
             partyCode: detail.partyCode || payload.partyCode,
             partyName: detail.partyName || payload.partyName,
@@ -311,7 +312,7 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
       refId: detail.referenceId ?? undefined,
       vatType: detail.vatType ?? undefined,
       vatTypeId: detail.vatTypeId == null ? undefined : String(detail.vatTypeId),
-      ewtCode: detail.atcCode ?? undefined,
+      atcCode: detail.atcCode ?? undefined,
       atcId: detail.atcId == null ? undefined : String(detail.atcId),
       particulars: detail.particulars ?? "",
       remarks: detail.remarks ?? undefined,
@@ -329,9 +330,10 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
         vatCode: detail.vatCode ?? "",
         vatPercent: detail.vatPercent,
         vatAmount: detail.vatAmount,
-        ewtCode: detail.atcCode ?? "",
-        ewtPercent: detail.atcRate,
-        ewtAmount: detail.atcAmount,
+        atcCode: detail.atcCode ?? "",
+        atcTreatment: detail.atcTreatment as CashVoucherLineEntry["taxDetails"]["atcTreatment"] ?? "None",
+        atcPercent: detail.atcRate,
+        atcAmount: detail.atcAmount,
         amount: detail.netPayableAmount || detail.debit,
       },
       status: detail.debit === detail.credit ? "Balanced" : "Pending",
@@ -405,19 +407,19 @@ function createApiTaxDetails(amount: number): CashVoucherRecord["taxDetails"] {
     vatCode: "",
     vatPercent: 0,
     vatAmount: 0,
-    ewtCode: "",
-    ewtPercent: 0,
-    ewtAmount: 0,
+    atcCode: "",
+    atcPercent: 0,
+    atcAmount: 0,
     amount,
   };
 }
 
 function getCashVoucherApiLineDisburseAmount(entry: ApiCashVoucherLineAmountSource) {
   const grossAmount = getCashVoucherApiLineGrossAmount(entry);
-  const ewtPercent = Number(entry.taxDetails?.ewtPercent || entry.ewtPercent || 0);
+  const atcPercent = Number(entry.taxDetails?.atcPercent || entry.atcPercent || 0);
 
-  if (grossAmount > 0 && ewtPercent > 0) {
-    return grossAmount - grossAmount * (ewtPercent / 100);
+  if (grossAmount > 0 && atcPercent > 0) {
+    return grossAmount - grossAmount * (atcPercent / 100);
   }
 
   return Number(entry.taxDetails?.amount || entry.disburseAmount || 0) || grossAmount;
@@ -522,7 +524,8 @@ function getCashVoucherPayloadJournalEntries(
     debit: Number(detail.debit || 0),
     credit: Number(detail.credit || 0),
     vatType: detail.taxDetails?.vatType ?? detail.vatType ?? "",
-    atcCode: detail.taxDetails?.ewtCode ?? detail.ewtCode ?? "",
+    atcCode: detail.taxDetails?.atcCode ?? detail.atcCode ?? "",
+    atcTreatment: detail.taxDetails?.atcTreatment ?? "None",
     partyCode: detail.partyCode ?? "",
     partyName: detail.partyName ?? "",
     responsibilityCenter: detail.responsibilityCenter ?? "",
@@ -542,7 +545,7 @@ function cashVoucherLineEntryHasData(detail: CashVoucherLineEntry) {
     (detail.responsibilityCenter ?? "").trim() !== "" ||
     (detail.refId ?? "").trim() !== "" ||
     (detail.vatType ?? "").trim() !== "" ||
-    (detail.ewtCode ?? "").trim() !== "" ||
+    (detail.atcCode ?? "").trim() !== "" ||
     (detail.particulars ?? detail.remarks ?? "").trim() !== "" ||
     Number(detail.debit || 0) > 0 ||
     Number(detail.credit || 0) > 0 ||

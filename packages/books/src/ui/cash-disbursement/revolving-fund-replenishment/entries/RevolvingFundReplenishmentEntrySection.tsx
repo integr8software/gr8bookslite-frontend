@@ -1,3 +1,4 @@
+import { CashDisbursementTotalsSection } from "@gr8books/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
 import { useMemo, useState } from "react";
 import {
   RevolvingFundReplenishmentCashAccountCode,
@@ -285,6 +286,18 @@ export function RevolvingFundReplenishmentEntrySection({
         supplierOptions={supplierOptions}
         title="Revolving Fund for Replenishment"
     />
+      <CashDisbursementTotalsSection
+        number={4}
+        title="Revolving Fund Replenishment Totals"
+        currency={page.values.currency}
+        rows={[
+          { label: "Subtotal (Gross)", amount: page.totals.totalAmount },
+          { label: "Net of VAT", amount: page.totals.netAmount },
+          { label: "VAT", amount: page.totals.vatAmount },
+          { label: "EWT", amount: page.totals.ewtAmount, deduction: true },
+        ]}
+        totalAmount={page.totals.disburseAmount}
+      />
       <RevolvingFundReplenishmentAccountingEntryTable
         canAddResponsibilityCenter={Boolean(onOpenResponsibilityCenterDrawer)}
         isReadonly={page.isReadonly}

@@ -1,5 +1,6 @@
 import { ApiClient } from "@gr8books/shared/services/api/ApiClient";
-import type { DisbursementTypeOptionResponseDto } from "@gr8books/shared/generated/api/gR8BooksNeoAPI.schemas";
+import { collectionTypeControllerFindOptionsV1 } from "@gr8books/shared/generated/api/collection-type-maintenance/collection-type-maintenance";
+import type { CollectionTypeOptionResponseDto, DisbursementTypeOptionResponseDto } from "@gr8books/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type {
   CollectionTypeLookupOption,
   CollectionTypeLookupQuery,
@@ -15,6 +16,14 @@ export async function fetchCollectionTypeLookupOptions(
   query: CollectionTypeLookupQuery = {},
   kind: CollectionTypeMaintenanceKind = "collection",
 ): Promise<CollectionTypeLookupOption[]> {
+  if (kind === "collection") {
+    const response = await collectionTypeControllerFindOptionsV1({
+      status: query.status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
+      search: query.search || undefined,
+    });
+    return response.options.map(mapCollectionTypeToLookupOption);
+  }
+
   const response = await ApiClient.get<{ options: DisbursementTypeOptionResponseDto[] }>(
     CollectionTypeLookupApiPaths[kind],
     {
@@ -29,7 +38,7 @@ export async function fetchCollectionTypeLookupOptions(
 }
 
 export function mapCollectionTypeToLookupOption(
-  option: DisbursementTypeOptionResponseDto,
+  option: CollectionTypeOptionResponseDto | DisbursementTypeOptionResponseDto,
 ): CollectionTypeLookupOption {
   const description =
     option.description?.trim() && option.description.trim().toLowerCase() !== option.defaultAccountName.trim().toLowerCase()

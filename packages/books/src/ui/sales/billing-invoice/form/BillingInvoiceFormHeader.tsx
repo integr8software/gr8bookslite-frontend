@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Save, X } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 import { BillingInvoiceHref } from "@gr8books/books/constants/sales/billing-invoice/BillingInvoiceConstants";
 import type {
 	BillingInvoiceActionMode,
@@ -22,6 +22,7 @@ import {
 type BillingInvoiceFormHeaderProps = {
 	mode: BillingInvoiceActionMode;
 	onPreview: () => void;
+	onSaveDraft: () => void;
 	values: BillingInvoiceFormValues;
 	onSubmit: () => void;
 };
@@ -29,6 +30,7 @@ type BillingInvoiceFormHeaderProps = {
 export function BillingInvoiceFormHeader({
 	mode,
 	onPreview,
+	onSaveDraft,
 	onSubmit,
 	values,
 }: BillingInvoiceFormHeaderProps) {
@@ -55,6 +57,7 @@ export function BillingInvoiceFormHeader({
 				<BillingInvoiceHeaderActions
 					mode={mode}
 					onPreview={onPreview}
+					onSaveDraft={onSaveDraft}
 					onSubmit={onSubmit}
 				/>
 			}
@@ -65,13 +68,15 @@ export function BillingInvoiceFormHeader({
 function BillingInvoiceHeaderActions({
 	mode,
 	onPreview,
+	onSaveDraft,
 	onSubmit,
 }: {
 	mode: BillingInvoiceActionMode;
 	onPreview: () => void;
+	onSaveDraft: () => void;
 	onSubmit: () => void;
 }) {
-	const overflowItems = createOverflowItems(onSubmit);
+	const overflowItems = createOverflowItems(onSubmit, onSaveDraft);
 
 	return (
 		<>
@@ -98,13 +103,10 @@ function BillingInvoiceHeaderActions({
 						/>
 					</div>
 					<div className="hidden items-center gap-2 lg:flex">
-						<Link
-							href={BillingInvoiceHref}
-							className={moduleHeaderActionClassNames.secondary}
-						>
-							<X className="h-4 w-4" aria-hidden="true" />
-							Cancel
-						</Link>
+						<button type="button" onClick={onSaveDraft} className={moduleHeaderActionClassNames.secondary}>
+							<Save className="h-4 w-4" aria-hidden="true" />
+							Save As Draft
+						</button>
 						<button
 							type="button"
 							onClick={onSubmit}
@@ -120,14 +122,9 @@ function BillingInvoiceHeaderActions({
 	);
 }
 
-function createOverflowItems(onSubmit: () => void): ModuleActionMenuItem[] {
+function createOverflowItems(onSubmit: () => void, onSaveDraft: () => void): ModuleActionMenuItem[] {
 	return [
-		{
-			href: BillingInvoiceHref,
-			icon: X,
-			label: "Cancel",
-			type: "link",
-		},
+		{ icon: Save, label: "Save As Draft", onSelect: onSaveDraft, type: "button" },
 		{
 			icon: Save,
 			label: "Save",

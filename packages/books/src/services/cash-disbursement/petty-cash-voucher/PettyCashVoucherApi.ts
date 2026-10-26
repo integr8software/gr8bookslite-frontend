@@ -7,11 +7,10 @@ import {
   pettyCashVoucherControllerFindAllV1,
   pettyCashVoucherControllerFindOneV1,
   pettyCashVoucherControllerRemoveV1,
-  pettyCashVoucherControllerSuggestTransactionNumberV1,
   pettyCashVoucherControllerUpdateStatusV1,
   pettyCashVoucherControllerUpdatePutV1,
 } from "@gr8books/shared/generated/api/petty-cash-voucher/petty-cash-voucher";
-import { fetchTransactionNumber } from "@gr8books/shared/services/transaction-number/TransactionNumberApi";
+import { fetchTransactionNumberPreview } from "@gr8books/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import { PettyCashVoucherStatuses } from "@gr8books/books/constants/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
 import type {
   CreatePettyCashVoucherDto,
@@ -46,7 +45,7 @@ type PettyCashVoucherResponseExtras = {
   cashReleased?: number | string | null;
   createdByUser?: AuditUserSnapshot | null;
   disburseAmount?: number | string | null;
-  ewtAmount?: number | string | null;
+  atcAmount?: number | string | null;
   grossAmount?: number | string | null;
   vatAmount?: number | string | null;
   updatedByUser?: AuditUserSnapshot | null;
@@ -59,7 +58,7 @@ type PettyCashVoucherDetailExtras = {
 type PettyCashVoucherQueryParams = NonNullable<Parameters<typeof pettyCashVoucherControllerFindAllV1>[0]>;
 export type PettyCashVoucherCopyFromCandidate = {
   grossAmount: number;
-  ewtAmount: number;
+  atcAmount: number;
   availableAmount: number;
   availableGrossAmount: number;
   currency: string;
@@ -68,10 +67,11 @@ export type PettyCashVoucherCopyFromCandidate = {
     disburseAmount: number;
     availableAmount: number;
     availableGrossAmount: number;
-    ewtAmount: number;
-    ewtCode?: string | null;
-    ewtId?: number | null;
-    ewtPercent: number;
+    atcAmount: number;
+    atcCode?: string | null;
+    atcTreatment?: "Inclusive" | "Top Up" | "None";
+    atcId?: number | null;
+    atcPercent: number;
     grossAmount: number;
     id: string;
     lineNumber: number;
@@ -106,11 +106,11 @@ export type PettyCashVoucherCopyFromCandidate = {
   transactionNo: string;
 };
 
-type PettyCashVoucherCopyFromSource = Omit<PettyCashVoucherCopyFromCandidate, "grossAmount" | "ewtAmount" | "availableAmount" | "availableGrossAmount" | "details"> & {
+type PettyCashVoucherCopyFromSource = Omit<PettyCashVoucherCopyFromCandidate, "grossAmount" | "atcAmount" | "availableAmount" | "availableGrossAmount" | "details"> & {
   details: Array<
     Omit<
       PettyCashVoucherCopyFromCandidate["details"][number],
-      "availableAmount" | "availableGrossAmount" | "disburseAmount" | "ewtAmount" | "ewtCode" | "ewtPercent" | "netAmount" | "disbursementTypeId"
+      "availableAmount" | "availableGrossAmount" | "disburseAmount" | "atcAmount" | "atcCode" | "atcPercent" | "netAmount" | "disbursementTypeId"
     > & {
       atcAmount: number;
       atcCode?: string | null;
@@ -188,15 +188,16 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
       supplierName: d.partyNameSnapshot ?? "",
       particulars: getPettyCashVoucherParticularsWithRemarksFallback(d.particulars, remarks),
       remarks: "",
-      amount: String(d.grossAmount ?? 0),
+      amount: String(d.atcTreatment === "Top Up" ? d.netPayableAmount ?? d.grossAmount ?? 0 : d.grossAmount ?? 0),
       netAmount: String(d.netOfVatAmount ?? 0),
       vatPercent: String(d.vatPercent ?? 0),
       vatAmount: String(d.vatAmount ?? 0),
       vatTypeId: d.vatTypeId == null ? "" : String(d.vatTypeId),
-      ewtCode: d.atcCode ?? "",
-      ewtTaxId: d.atcId == null ? "" : String(d.atcId),
-      ewtPercent: String(d.atcRate ?? 0),
-      ewtAmount: String(d.atcAmount ?? 0),
+      atcCode: d.atcCode ?? "",
+      atcTreatment: (d.atcTreatment as PettyCashVoucherItem["atcTreatment"]) ?? "None",
+      atcTaxId: d.atcId == null ? "" : String(d.atcId),
+      atcPercent: String(d.atcRate ?? 0),
+      atcAmount: String(d.atcAmount ?? 0),
       disburseAmount: String(d.netPayableAmount ?? d.grossAmount ?? 0),
       type: disbursementType,
       vatType: d.vatType ?? "",
@@ -243,7 +244,7 @@ export function mapPettyCashVoucherRecordFromDto(dto: PettyCashVoucherResponseDt
     exchangeRate: dto.exchangeRate !== undefined && dto.exchangeRate !== null ? String(dto.exchangeRate) : "1.00",
     grossAmount: Number(dtoExtras.grossAmount ?? totals.grossAmount),
     vatAmount: Number(dtoExtras.vatAmount ?? totals.vatAmount),
-    ewtAmount: Number(dtoExtras.ewtAmount ?? totals.ewtAmount),
+    atcAmount: Number(dtoExtras.atcAmount ?? totals.atcAmount),
     cashReleased: Number(dtoExtras.cashReleased ?? totals.disburseAmount),
     amount: totals.disburseAmount || (typeof dto.amount === "number" ? dto.amount : Number(dto.amount ?? 0)),
     disburseAmount: totals.disburseAmount || Number(dtoExtras.disburseAmount ?? dto.amount ?? 0),
@@ -279,10 +280,11 @@ export function mapPettyCashVoucherFormValuesToCreateDto(
     vatPercent: parseMoneyNumberInput(item.vatPercent),
     vatAmount: parseMoneyNumberInput(item.vatAmount),
     netOfVatAmount: parseMoneyNumberInput(item.netAmount),
-    atcId: item.ewtTaxId ? Number(item.ewtTaxId) : findPettyCashVoucherAtcTaxId(item.ewtCode, taxCodes),
-    atcCode: item.ewtCode,
-    atcRate: parseMoneyNumberInput(item.ewtPercent),
-    atcAmount: parseMoneyNumberInput(item.ewtAmount),
+    atcId: item.atcTaxId ? Number(item.atcTaxId) : findPettyCashVoucherAtcTaxId(item.atcCode, taxCodes),
+    atcCode: item.atcCode,
+    atcTreatment: item.atcTreatment ?? "None",
+    atcRate: parseMoneyNumberInput(item.atcPercent),
+    atcAmount: parseMoneyNumberInput(item.atcAmount),
     netPayableAmount: parseMoneyNumberInput(item.disburseAmount),
     disbursementType: item.disbursementType || item.disbursementType || item.type || undefined,
     disbursementTypeId: item.disbursementTypeId || undefined,
@@ -405,10 +407,10 @@ export async function fetchPettyCashVoucherCopyFromCandidates(params?: {
       return {
         ...detail,
         disburseAmount: detail.netPayableAmount,
-        ewtAmount: detail.atcAmount,
-        ewtCode: detail.atcCode,
-        ewtId: detail.atcId,
-        ewtPercent: detail.atcRate,
+        atcAmount: detail.atcAmount,
+        atcCode: detail.atcCode,
+        atcId: detail.atcId,
+        atcPercent: detail.atcRate,
         disbursementTypeId: detail.disbursementTypeId,
         netAmount: detail.netOfVatAmount,
         availableGrossAmount: rounded(Number(detail.grossAmount) - consumedGrossAmount),
@@ -419,7 +421,7 @@ export async function fetchPettyCashVoucherCopyFromCandidates(params?: {
     return {
       ...record,
       grossAmount: rounded(record.details.reduce((sum, detail) => sum + Number(detail.grossAmount), 0)),
-      ewtAmount: rounded(record.details.reduce((sum, detail) => sum + Number(detail.atcAmount || 0), 0)),
+      atcAmount: rounded(record.details.reduce((sum, detail) => sum + Number(detail.atcAmount || 0), 0)),
       availableAmount: rounded(details.reduce((sum, detail) => sum + detail.availableAmount, 0)),
       availableGrossAmount: rounded(details.reduce((sum, detail) => sum + detail.availableGrossAmount, 0)),
       details,
@@ -439,7 +441,7 @@ export async function fetchPettyCashVoucherAuditTrail(id: string): Promise<Petty
 }
 
 export async function fetchNextPettyCashVoucherNo(branchUnitId?: number): Promise<string> {
-  return fetchTransactionNumber(pettyCashVoucherControllerSuggestTransactionNumberV1, { branchUnitId });
+  return fetchTransactionNumberPreview("PCV", branchUnitId);
 }
 
 export async function createPettyCashVoucherApi(values: PettyCashVoucherFormValues, taxCodes: AlphanumericTaxCode[] = []): Promise<PettyCashVoucherRecord> {
@@ -494,7 +496,7 @@ function findPettyCashVoucherAtcTaxId(atcCode: string, taxCodes: AlphanumericTax
     const transactionType = taxCode.transactionType.trim().toLowerCase();
     return (
       (taxCode.officialAtcCode || taxCode.taxCode) === atcCode &&
-      (taxType === "EWT" || taxType === "CWT" || taxType.includes("WITHHOLDING") || taxType.includes("WT")) &&
+      (taxType === "EWT") &&
       (!transactionType ||
         transactionType === "purchases" ||
         transactionType.includes("purchase") ||

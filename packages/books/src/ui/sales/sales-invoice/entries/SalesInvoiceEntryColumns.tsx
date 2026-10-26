@@ -19,13 +19,13 @@ export function createSalesInvoiceItemColumns(
     itemTextColumn("itemCode", "Item Code", 108, isReadonly, onUpdateEntry),
     itemTextColumn("name", "Item Name", 150, isReadonly, onUpdateEntry),
     itemTextColumn("uom", "UOM", 68, isReadonly, onUpdateEntry),
-    itemAmountColumn("quantity", "Qty", 76, isReadonly, onUpdateEntry),
+    itemAmountColumn("quantity", "QTY", 76, isReadonly, onUpdateEntry),
     itemAmountColumn("price", "Unit Price", 104, isReadonly, onUpdateEntry),
     readOnlyItemAmountColumn("grossAmount", "Gross Amount", 112, "grossAmount"),
     itemAmountColumn("discount", "Discount", 100, isReadonly, onUpdateEntry),
     readOnlyItemAmountColumn("netOfVatAmount", "Net before VAT", 120, "netOfVatAmount"),
     readOnlyItemAmountColumn("vatAmount", "VAT Amount", 104, "vatAmount"),
-    readOnlyItemAmountColumn("lineTotal", "Line Total", 108, "lineTotal"),
+    readOnlyItemAmountColumn("lineTotal", "Net Amount", 108, "lineTotal"),
   ];
 }
 
@@ -33,6 +33,8 @@ export function createSalesInvoiceAccountColumns(
   isReadonly: boolean,
   onUpdateEntry: (rowId: string, updates: Partial<SalesInvoiceAccountEntry>) => void,
   accounts: Pick<SalesInvoiceAccountEntry, "accountCode" | "accountTitle">[],
+  partyName: string,
+  particulars: string,
 ): ModuleDataEntryColumn<SalesInvoiceAccountEntry>[] {
   const accountCodeOptions: AppAdvancedDropdownOption[] = accounts
     .filter((account) => account.accountCode)
@@ -44,10 +46,12 @@ export function createSalesInvoiceAccountColumns(
   }));
 
   return [
-    accountLookupColumn("accountCode", "Acct Code", 180, isReadonly, onUpdateEntry, accounts, accountCodeOptions),
-    accountLookupColumn("accountTitle", "Acct Title", 320, isReadonly, onUpdateEntry, accounts, accountTitleOptions),
+    accountLookupColumn("accountCode", "Account Code", 180, isReadonly, onUpdateEntry, accounts, accountCodeOptions),
+    accountLookupColumn("accountTitle", "Account Title", 320, isReadonly, onUpdateEntry, accounts, accountTitleOptions),
     accountAmountColumn("debit", "Debit", 150, isReadonly, onUpdateEntry),
     accountAmountColumn("credit", "Credit", 150, isReadonly, onUpdateEntry),
+    { id: "partyName", header: "Party Name", width: 220, widthClassName: "w-[13.75rem]", renderCell: () => <SalesInvoiceEntryInput readOnly value={partyName} onChange={() => undefined} /> },
+    { id: "particulars", header: "Particulars", width: 320, widthClassName: "w-[20rem]", renderCell: () => <SalesInvoiceEntryInput readOnly value={particulars} onChange={() => undefined} /> },
   ];
 }
 
@@ -164,7 +168,7 @@ function accountAmountColumn(
     renderCell: (row) => (
       <SalesInvoiceEntryAmountInput
         readOnly={isReadonly}
-        value={String(row[id])}
+        value={Number(row[id]) === 0 ? "" : String(row[id])}
         onValueChange={(value) => onUpdateEntry(row.id, { [id]: value })}
       />
     ),

@@ -56,7 +56,7 @@ export function PickListOverviewPage() {
 	const tableState = usePickListTable(pickLists);
 
 	return (
-		<section className="grid gap-5">
+		<section className="grid gap-3">
 			<ModuleHeader
 				variant="panel"
 				titleAs="h1"

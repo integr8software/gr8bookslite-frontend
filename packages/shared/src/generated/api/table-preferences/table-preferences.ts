@@ -50,6 +50,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary Get table preference by module key
+ */
 export const tablePreferencesControllerFindOneV1 = (
     moduleKey: string,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -118,6 +121,9 @@ export function useTablePreferencesControllerFindOneV1<TData = Awaited<ReturnTyp
  moduleKey: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tablePreferencesControllerFindOneV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get table preference by module key
+ */
 
 export function useTablePreferencesControllerFindOneV1<TData = Awaited<ReturnType<typeof tablePreferencesControllerFindOneV1>>, TError = unknown>(
  moduleKey: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tablePreferencesControllerFindOneV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -136,6 +142,9 @@ export function useTablePreferencesControllerFindOneV1<TData = Awaited<ReturnTyp
 
 
 
+/**
+ * @summary Save table preference by module key
+ */
 export const tablePreferencesControllerSaveV1 = (
     moduleKey: string,
     saveTablePreferenceDto: SaveTablePreferenceDto,
@@ -184,7 +193,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type TablePreferencesControllerSaveV1MutationBody = SaveTablePreferenceDto
     export type TablePreferencesControllerSaveV1MutationError = unknown
 
-    export const useTablePreferencesControllerSaveV1 = <TError = unknown,
+    /**
+ * @summary Save table preference by module key
+ */
+export const useTablePreferencesControllerSaveV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tablePreferencesControllerSaveV1>>, TError,{moduleKey: string;data: SaveTablePreferenceDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof tablePreferencesControllerSaveV1>>,

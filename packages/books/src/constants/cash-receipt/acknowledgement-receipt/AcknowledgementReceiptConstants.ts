@@ -42,7 +42,7 @@ export const AcknowledgementReceiptActionTabs = [
 
 export const AcknowledgementReceiptStorageKey = "gr8books.acknowledgement-receipt.receipts";
 export const AcknowledgementReceiptCodeLabel = "AR";
-export const AcknowledgementReceiptLabel = "Collection Receipt";
+export const AcknowledgementReceiptLabel = "Acknowledgement Receipt";
 export const AcknowledgementReceiptDescription =
   "Search acknowledgement receipt transactions, review linked parties, and create or update collection entries.";
 export const AcknowledgementReceiptTableTitle = "Acknowledgement receipt entries";

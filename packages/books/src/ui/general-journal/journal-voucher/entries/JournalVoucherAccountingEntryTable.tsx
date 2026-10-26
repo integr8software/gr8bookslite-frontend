@@ -217,11 +217,17 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
 
   return (
     <ModuleDataEntry
+      rowNumberColumnWidth={48}
+      autoGrow
+      integratedHeader
+      bordered
       columns={columns}
       columnResetLabel="Default"
       columnOptions={columnOptions}
       collapsible
-      inlineCollapsible
+      collapseOnHeaderClick
+      addButtonLabel="Add Entry"
+      sectionNumber={6}
       emptyRowLabel="row"
       error={page.errors.lines ?? page.errors.balance}
       summaryEndContent={

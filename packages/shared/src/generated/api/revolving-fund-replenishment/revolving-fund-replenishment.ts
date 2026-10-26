@@ -30,11 +30,9 @@ import type {
   RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Params,
   RevolvingFundReplenishmentControllerGetAuditTrailV1Params,
   RevolvingFundReplenishmentControllerRecordViewV1Params,
-  RevolvingFundReplenishmentControllerSuggestTransactionNumberV1Params,
   RevolvingFundReplenishmentCopyFromCandidatesResponseDto,
   RevolvingFundReplenishmentListResponseDto,
   RevolvingFundReplenishmentResponseDto,
-  TransactionNumberSuggestionResponseDto,
   UpdateRevolvingFundReplenishmentDto,
   UpdateRevolvingFundReplenishmentStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -60,99 +58,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
-
-/**
- * @summary Suggest a Revolving Fund Replenishment transaction number
- */
-export const revolvingFundReplenishmentControllerSuggestTransactionNumberV1 = (
-    params?: RevolvingFundReplenishmentControllerSuggestTransactionNumberV1Params,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<TransactionNumberSuggestionResponseDto>(
-      {url: `/api/v1/cash-disbursement/revolving-fund-replenishment/transaction-number`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getRevolvingFundReplenishmentControllerSuggestTransactionNumberV1QueryKey = (params?: RevolvingFundReplenishmentControllerSuggestTransactionNumberV1Params,) => {
-    return [
-    `/api/v1/cash-disbursement/revolving-fund-replenishment/transaction-number`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getRevolvingFundReplenishmentControllerSuggestTransactionNumberV1QueryOptions = <TData = Awaited<ReturnType<typeof revolvingFundReplenishmentControllerSuggestTransactionNumberV1>>, TError = unknown>(params?: RevolvingFundReplenishmentControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revolvingFundReplenishmentControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getRevolvingFundReplenishmentControllerSuggestTransactionNumberV1QueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof revolvingFundReplenishmentControllerSuggestTransactionNumberV1>>> = ({ signal }) => revolvingFundReplenishmentControllerSuggestTransactionNumberV1(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof revolvingFundReplenishmentControllerSuggestTransactionNumberV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type RevolvingFundReplenishmentControllerSuggestTransactionNumberV1QueryResult = NonNullable<Awaited<ReturnType<typeof revolvingFundReplenishmentControllerSuggestTransactionNumberV1>>>
-export type RevolvingFundReplenishmentControllerSuggestTransactionNumberV1QueryError = unknown
-
-
-export function useRevolvingFundReplenishmentControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof revolvingFundReplenishmentControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params: undefined |  RevolvingFundReplenishmentControllerSuggestTransactionNumberV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof revolvingFundReplenishmentControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof revolvingFundReplenishmentControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof revolvingFundReplenishmentControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRevolvingFundReplenishmentControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof revolvingFundReplenishmentControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: RevolvingFundReplenishmentControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revolvingFundReplenishmentControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof revolvingFundReplenishmentControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof revolvingFundReplenishmentControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useRevolvingFundReplenishmentControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof revolvingFundReplenishmentControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: RevolvingFundReplenishmentControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revolvingFundReplenishmentControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Suggest a Revolving Fund Replenishment transaction number
- */
-
-export function useRevolvingFundReplenishmentControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof revolvingFundReplenishmentControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: RevolvingFundReplenishmentControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof revolvingFundReplenishmentControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getRevolvingFundReplenishmentControllerSuggestTransactionNumberV1QueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
 
 /**
  * @summary List Revolving Fund Replenishments with pagination and filtering

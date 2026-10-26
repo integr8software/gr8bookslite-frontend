@@ -1,6 +1,6 @@
 "use client";
 import { formatAmount } from "@gr8books/shared/utils/currency.util";
-import { formatDate, formatDateTime } from "@gr8books/shared/utils/date.util";
+import { formatTransactionDisplayDate, formatDateTime } from "@gr8books/shared/utils/date.util";
 
 import React from "react";
 import { useAppStore } from "@gr8books/platform/hooks/app-shell/app/useAppStore";
@@ -31,7 +31,7 @@ export function CountSheetPrintView({
   const isShort = data.overShortAmount < 0;
   const isRevolving = data.fundType === "REVOLVING_FUND";
   const countDate = data.countDate
-    ? formatDate(data.countDate.slice(0, 10), { dateStyle: "long" })
+    ? formatTransactionDisplayDate(data.countDate)
     : "";
   const signatoryDateTime = (field: "preparedAt" | "witnessedAt" | "approvedAt") => {
     const value = field in data ? (data as CountSheetRecord)[field] : null;
@@ -230,7 +230,7 @@ export function CountSheetPrintView({
               data.vouchers.map((v, i) => (
                 <tr key={i}>
                   <td className="py-0.5 px-2 border-r border-slate-200 font-medium">{v.pcvNo}</td>
-                  <td className="py-0.5 px-2 border-r border-slate-200 text-center font-medium">{v.pcvDate || "-"}</td>
+                  <td className="py-0.5 px-2 border-r border-slate-200 text-center font-medium">{formatTransactionDisplayDate(v.pcvDate) || "-"}</td>
                   <td className="py-0.5 px-2 border-r border-slate-200 font-medium">{v.payeeParticulars}</td>
                   <td className="py-0.5 px-2 text-right font-medium">
                     {formatAmount(Number(v.amount))}

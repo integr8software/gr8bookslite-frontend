@@ -17,12 +17,21 @@ import {
 
 type SalesInvoiceAccountEntryTableProps = {
   isReadonly: boolean;
+  partyName: string;
+  particulars: string;
   rows: SalesInvoiceAccountEntry[];
   title: ReactNode;
   onRowsChange: (rows: SalesInvoiceAccountEntry[]) => void;
 };
 
-export function SalesInvoiceAccountEntryTable({ isReadonly, onRowsChange, rows, title }: SalesInvoiceAccountEntryTableProps) {
+export function SalesInvoiceAccountEntryTable({
+  isReadonly,
+  partyName,
+  particulars,
+  onRowsChange,
+  rows,
+  title,
+}: SalesInvoiceAccountEntryTableProps) {
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<SalesInvoiceAccountEntry>) => {
       onRowsChange(rows.map((row) => (row.id === rowId ? { ...row, ...updates } : row)));
@@ -46,7 +55,10 @@ export function SalesInvoiceAccountEntryTable({ isReadonly, onRowsChange, rows, 
 
     return [...options.values()];
   }, [accountLookupQuery.data, rows]);
-  const columns = useMemo(() => createSalesInvoiceAccountColumns(isReadonly, updateEntry, accounts), [accounts, isReadonly, updateEntry]);
+  const columns = useMemo(
+    () => createSalesInvoiceAccountColumns(isReadonly, updateEntry, accounts, partyName, particulars),
+    [accounts, isReadonly, partyName, particulars, updateEntry],
+  );
   const columnOptions = useMemo(() => createSalesInvoiceColumnOptions(columns), [columns]);
 
   return (
@@ -74,6 +86,7 @@ export function SalesInvoiceAccountEntryTable({ isReadonly, onRowsChange, rows, 
         }
         isDraggable
         isReadonly={isReadonly}
+        rowNumberColumnWidth={64}
         rows={rows}
         summaryCells={{
           credit: formatSalesInvoiceEntryAmount(totals.credit) || "0.00",

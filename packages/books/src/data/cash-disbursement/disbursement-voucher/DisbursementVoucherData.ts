@@ -21,7 +21,7 @@ import type { AlphanumericTaxCode } from "@gr8books/shared/types/tax/Alphanumeri
 import { getPartyDefaultVatTaxId } from "@gr8books/shared/data/tax/PartyTaxDefaultsData";
 import { DisbursementVoucherStatuses } from "@gr8books/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
-import { findEwtTaxId, getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@gr8books/shared/data/tax/TaxData";
+import { calculateAtcTreatmentAmounts, findEwtTaxId, getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@gr8books/shared/data/tax/TaxData";
 import { formatCurrency as formatCurrencyValue, roundCurrency } from "@gr8books/shared/utils/currency.util";
 import { parseFlexibleDate } from "@gr8books/shared/utils/date.util";
 import { parseTaxPercent } from "@gr8books/shared/utils/percentage.util";
@@ -35,7 +35,7 @@ export function createDisbursementVoucherPaymentTypeRecords(paymentTypes: Paymen
 export const DisbursementVoucherInitialEntryDraft: DisbursementVoucherEntryDraft = {
   accountCode: "",
   accountName: "",
-  ewtCode: "",
+  atcCode: "",
   remarks: "",
   partyCode: "",
   partyName: "",
@@ -62,7 +62,7 @@ export function createBlankDisbursementLineEntry(overrides: Partial<Disbursement
     checkStatus: "",
     credit: 0,
     debit: 0,
-    ewtCode: "",
+    atcCode: "",
     id: `line-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     particulars,
     partyCode: "",
@@ -141,7 +141,7 @@ export function createDisbursementVoucherFormValues(
       partyName: voucher.partyName,
       amount: voucherGrossAmount.toFixed(2),
       taxRate: voucher.taxRate,
-      taxDetails: syncTaxDetailsAmount(voucher.taxDetails, voucherGrossAmount, voucher.taxRate),
+      taxDetails: syncTaxDetailsAmount(voucher.taxDetails, voucher.taxDetails?.atcTreatment === "Top Up" ? voucher.taxDetails.amount : voucherGrossAmount, voucher.taxRate),
       remarks: voucher.remarks,
       referenceModule: voucher.referenceModule ?? "",
       voucherReferenceNo: voucher.voucherReferenceNo,
@@ -200,7 +200,7 @@ export function createDisbursementLineEntry(draft: DisbursementVoucherEntryDraft
   return {
     accountCode: draft.accountCode.trim(),
     accountName: draft.accountName.trim(),
-    ewtCode: taxDetails.ewtCode,
+    atcCode: taxDetails.atcCode,
     id: `line-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     particulars: (draft.particulars ?? draft.remarks ?? "").trim(),
     remarks: draft.remarks?.trim() ?? "",
@@ -239,7 +239,7 @@ export function createAutoDisbursementLineEntries(
       id: `auto-expense-${transaction.id}`,
       accountCode: debitAccount.accountCode,
       accountName: debitAccount.accountName,
-      ewtCode: "",
+      atcCode: "",
       particulars: transaction.purpose || debitAccount.accountName,
       remarks: transaction.purpose || debitAccount.accountName,
       ...commonFields,
@@ -257,7 +257,7 @@ export function createAutoDisbursementLineEntries(
       id: `auto-input-vat-${transaction.id}`,
       accountCode: accountOptions.inputVatAccount?.accountCode ?? "",
       accountName: accountOptions.inputVatAccount?.accountName ?? "",
-      ewtCode: "",
+      atcCode: "",
       particulars: generatedRemarks.inputVat,
       remarks: generatedRemarks.inputVat,
       ...commonFields,
@@ -270,19 +270,19 @@ export function createAutoDisbursementLineEntries(
     });
   }
 
-  if (taxDetails.ewtAmount > 0) {
+  if (taxDetails.atcAmount > 0) {
     entries.push({
       id: `auto-ewt-${transaction.id}`,
       accountCode: accountOptions.withholdingTaxAccount?.accountCode ?? "",
       accountName: accountOptions.withholdingTaxAccount?.accountName ?? "",
-      ewtCode: taxDetails.ewtCode,
+      atcCode: taxDetails.atcCode,
       particulars: generatedRemarks.ewt,
       remarks: generatedRemarks.ewt,
       ...commonFields,
       debit: 0,
-      credit: taxDetails.ewtAmount,
+      credit: taxDetails.atcAmount,
       taxRate: "0%",
-      taxDetails: { ...createTaxDetails(taxDetails.ewtAmount, "0%"), ...commonFields },
+      taxDetails: { ...createTaxDetails(taxDetails.atcAmount, "0%"), ...commonFields },
       vatType: "EWT",
       status: "Balanced",
     });
@@ -292,7 +292,7 @@ export function createAutoDisbursementLineEntries(
     id: `auto-credit-${transaction.id}`,
     accountCode: creditAccount.accountCode,
     accountName: creditAccount.accountName,
-    ewtCode: "",
+    atcCode: "",
     particulars: generatedRemarks.settlement,
     remarks: generatedRemarks.settlement,
     ...commonFields,
@@ -358,9 +358,9 @@ export function createTaxDetails(amount: number, taxRate: string): DisbursementT
   const vatPercent = parseTaxPercent(taxRate);
   const taxBaseAmount = vatPercent === 12 ? absoluteAmount / 1.12 : absoluteAmount;
   const vatAmount = roundCurrency(sign * (vatPercent === 12 ? taxBaseAmount * 0.12 : (absoluteAmount * vatPercent) / 100));
-  const ewtAmount = 0;
+  const atcAmount = 0;
   const netAmount = roundCurrency(sign * Math.max(absoluteAmount - Math.abs(vatAmount), 0));
-  const totalPayable = roundCurrency(sign * Math.max(absoluteAmount - Math.abs(ewtAmount), 0));
+  const totalPayable = roundCurrency(sign * Math.max(absoluteAmount - Math.abs(atcAmount), 0));
 
   return {
     code: "",
@@ -373,9 +373,9 @@ export function createTaxDetails(amount: number, taxRate: string): DisbursementT
     vatCode: taxRate !== "0%" ? `VAT-${taxRate.replace("%", "")}` : "",
     vatPercent,
     vatAmount,
-    ewtCode: "",
-    ewtPercent: 0,
-    ewtAmount,
+    atcCode: "",
+    atcPercent: 0,
+    atcAmount,
     amount: totalPayable,
   };
 }
@@ -386,19 +386,22 @@ export function syncTaxDetailsAmount(currentTaxDetails: DisbursementTaxDetails |
   const absoluteAmount = Math.abs(roundedAmount);
   const baseTaxDetails = currentTaxDetails ?? createTaxDetails(amount, taxRate);
   const vatPercent = baseTaxDetails.vatCode || baseTaxDetails.vatPercent > 0 ? baseTaxDetails.vatPercent : parseTaxPercent(taxRate);
-  const taxBaseAmount = vatPercent === 12 ? absoluteAmount / 1.12 : absoluteAmount;
-  const vatAmount = roundCurrency(sign * (vatPercent === 12 ? taxBaseAmount * 0.12 : (absoluteAmount * vatPercent) / 100));
-  const ewtAmount = roundCurrency(sign * ((taxBaseAmount * baseTaxDetails.ewtPercent) / 100));
-  const netAmount = roundCurrency(sign * Math.max(absoluteAmount - Math.abs(vatAmount), 0));
-  const totalPayable = roundCurrency(sign * Math.max(absoluteAmount - Math.abs(ewtAmount), 0));
+  const calculated = calculateAtcTreatmentAmounts(absoluteAmount, baseTaxDetails.atcPercent, vatPercent === 12 ? vatPercent : 0, baseTaxDetails.atcTreatment);
+  const grossAmount = roundCurrency(sign * calculated.grossAmount);
+  const grossAbsoluteAmount = Math.abs(grossAmount);
+  const taxBaseAmount = vatPercent === 12 ? grossAbsoluteAmount / 1.12 : grossAbsoluteAmount;
+  const vatAmount = roundCurrency(sign * (vatPercent === 12 ? taxBaseAmount * 0.12 : (grossAbsoluteAmount * vatPercent) / 100));
+  const atcAmount = roundCurrency(sign * calculated.atcAmount);
+  const netAmount = roundCurrency(sign * Math.max(grossAbsoluteAmount - Math.abs(vatAmount), 0));
+  const totalPayable = roundCurrency(sign * calculated.payableAmount);
 
   return {
     ...baseTaxDetails,
-    grossAmount: roundedAmount,
+    grossAmount,
     netAmount,
     vatPercent,
     vatAmount,
-    ewtAmount,
+    atcAmount,
     amount: totalPayable,
   };
 }
@@ -420,26 +423,26 @@ export function findPartyTaxCode(taxCodes: AlphanumericTaxCode[], sourceKey: str
 export function applyPartyTaxDefaults(
   entry: DisbursementLineEntry,
   vatCode: string,
-  ewtCode: string,
+  atcCode: string,
   vatPercent: number,
-  ewtPercent: number,
+  atcPercent: number,
 ): DisbursementLineEntry {
   const taxDetails = syncTaxDetailsAmount(
     {
       ...entry.taxDetails,
-      ewtCode,
-      ewtPercent,
+      atcCode,
+      atcPercent,
       vatCode,
       vatPercent,
       vatType: vatCode,
     },
-    parseMoneyNumberInput(entry.taxDetails?.grossAmount ?? entry.debit ?? entry.credit),
+    parseMoneyNumberInput(entry.taxDetails?.atcTreatment === "Top Up" ? entry.taxDetails.amount : entry.taxDetails?.grossAmount ?? entry.debit ?? entry.credit),
     "0%",
   );
 
   return {
     ...entry,
-    ewtCode,
+    atcCode,
     partyCode: entry.partyCode,
     partyName: entry.partyName,
     taxDetails,
@@ -475,9 +478,9 @@ export function applyMissingPartyTaxDefaultsToEntries(
     }
 
     const defaultVatCode = selectedParty.vatCode || findPartyTaxCode(taxCodes, selectedParty.defaultPurchaseInputVatTaxSourceKey, "VAT");
-    const defaultEwtCode = selectedParty.ewtCode || findPartyTaxCode(taxCodes, selectedParty.defaultPurchaseEwtTaxSourceKey, "EWT");
+    const defaultEwtCode = selectedParty.atcCode || findPartyTaxCode(taxCodes, selectedParty.defaultPurchaseEwtTaxSourceKey, "EWT");
     const currentVatCode = entry.taxDetails?.vatCode || entry.vatType || "";
-    const currentEwtCode = entry.taxDetails?.ewtCode || entry.ewtCode || "";
+    const currentEwtCode = entry.taxDetails?.atcCode || entry.atcCode || "";
     const nextVatCode = currentVatCode || defaultVatCode;
     const nextEwtCode = currentEwtCode || defaultEwtCode;
     const nextAtcId = entry.atcId || findEwtTaxId(
@@ -499,7 +502,7 @@ export function applyMissingPartyTaxDefaultsToEntries(
     });
     const currentEwtPercent = getHydratedDisbursementVoucherEwtPercent({
       ...entry.taxDetails,
-      ewtCode: entry.taxDetails?.ewtCode || entry.ewtCode,
+      atcCode: entry.taxDetails?.atcCode || entry.atcCode,
     });
     const nextTaxRate = currentVatCode
       ? `${currentVatPercent}%`
@@ -586,11 +589,11 @@ export function getHydratedDisbursementVoucherVatPercent(detail: Record<string, 
 }
 
 export function getHydratedDisbursementVoucherEwtPercent(detail: Record<string, unknown>) {
-  const storedEwtPercent = getDisbursementVoucherDetailNumber(detail, "ewtPercent");
+  const storedEwtPercent = getDisbursementVoucherDetailNumber(detail, "atcPercent");
   if (storedEwtPercent > 0) return storedEwtPercent;
 
-  const ewtCode = getDisbursementVoucherDetailString(detail, "ewtCode");
-  const percentMatch = ewtCode.match(/\((\d+(?:\.\d+)?)%\)/);
+  const atcCode = getDisbursementVoucherDetailString(detail, "atcCode");
+  const percentMatch = atcCode.match(/\((\d+(?:\.\d+)?)%\)/);
   const parsedEwtPercent = percentMatch ? Number(percentMatch[1]) : 0;
 
   return Number.isFinite(parsedEwtPercent) ? parsedEwtPercent : 0;
@@ -617,7 +620,7 @@ export function roundHydratedDisbursementVoucherAmount(value: number) {
 
 export function formatTaxRateSummary(taxDetails: DisbursementTaxDetails) {
   const vatLabel = taxDetails.vatPercent > 0 ? `VAT ${taxDetails.vatPercent}%` : "";
-  const ewtLabel = taxDetails.ewtPercent > 0 ? ` / EWT ${taxDetails.ewtPercent}%` : "";
+  const ewtLabel = taxDetails.atcPercent > 0 ? ` / EWT ${taxDetails.atcPercent}%` : "";
 
   return `${vatLabel}${ewtLabel}`;
 }
@@ -966,8 +969,8 @@ function createDefaultTransactionTaxDetails(transaction: DisbursementTransaction
 
 function getDefaultTaxProfile() {
   return {
-    ewtCode: "",
-    ewtPercent: 0,
+    atcCode: "",
+    atcPercent: 0,
     vatCode: "",
     vatPercent: 0,
   };
@@ -975,14 +978,14 @@ function getDefaultTaxProfile() {
 
 function createDisbursementTaxDetails({
   amount,
-  ewtCode = "",
-  ewtPercent = 0,
+  atcCode = "",
+  atcPercent = 0,
   vatCode = "",
   vatPercent = 0,
 }: {
   amount: number;
-  ewtCode?: string;
-  ewtPercent?: number;
+  atcCode?: string;
+  atcPercent?: number;
   vatCode?: string;
   vatPercent?: number;
 }): DisbursementTaxDetails {
@@ -991,7 +994,7 @@ function createDisbursementTaxDetails({
   const absoluteAmount = Math.abs(roundedAmount);
   const taxBaseAmount = vatPercent === 12 ? absoluteAmount / 1.12 : absoluteAmount;
   const vatAmount = roundCurrency(sign * (vatPercent === 12 ? taxBaseAmount * 0.12 : (absoluteAmount * vatPercent) / 100));
-  const ewtAmount = roundCurrency(sign * ((taxBaseAmount * ewtPercent) / 100));
+  const atcAmount = roundCurrency(sign * ((taxBaseAmount * atcPercent) / 100));
 
   return {
     code: "",
@@ -1004,9 +1007,9 @@ function createDisbursementTaxDetails({
     vatCode,
     vatPercent,
     vatAmount,
-    ewtCode,
-    ewtPercent,
-    ewtAmount,
-    amount: roundCurrency(sign * Math.max(absoluteAmount - Math.abs(ewtAmount), 0)),
+    atcCode,
+    atcPercent,
+    atcAmount,
+    amount: roundCurrency(sign * Math.max(absoluteAmount - Math.abs(atcAmount), 0)),
   };
 }

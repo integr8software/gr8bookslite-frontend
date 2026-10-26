@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ChangeEvent } from "react";
-import { PartyManagementFieldClassName } from "@gr8books/books/constants/party-management/PartyManagementConstants";
+import { PartyDefaultTaxTreatmentOptions, PartyManagementFieldClassName } from "@gr8books/books/constants/party-management/PartyManagementConstants";
 import {
   getSingleSelectedValue,
   getTaxDefaultEmptyMessage,
@@ -58,6 +58,21 @@ export function PartyTaxInformationTab({
             disabled={isDetailsDisabled && !isReadonly}
             className={PartyManagementFieldClassName}
             placeholder="000-000-000-000"
+          />
+        </Field>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Field label="Default Tax Treatment" error={errors.defaultTaxTreatment}>
+          <AppAdvancedDropdown
+            disabled={isReadonly || isDetailsDisabled}
+            options={PartyDefaultTaxTreatmentOptions.map((treatment) => ({ name: treatment, value: treatment }))}
+            value={values.defaultTaxTreatment}
+            onChange={(nextValue) =>
+              onUpdateField(
+                "defaultTaxTreatment",
+                PartyDefaultTaxTreatmentOptions.find((treatment) => treatment === getSingleSelectedValue(nextValue)) ?? "None",
+              )
+            }
           />
         </Field>
       </div>

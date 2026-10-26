@@ -16,21 +16,29 @@ type SalesDocumentSupportSectionsProps = {
   apiPath: string;
   recordId?: string;
   status: string;
+  moduleName?: string;
 };
 
-export function SalesDocumentSupportSections({ number = 5, attachments, apiPath, recordId, status }: SalesDocumentSupportSectionsProps) {
+export function SalesDocumentSupportSections({ number = 5, attachments, apiPath, recordId, status, moduleName }: SalesDocumentSupportSectionsProps) {
   const combinedAttachments = attachments !== undefined;
   const { approvalQuery, auditQuery } = useSalesDocumentSupportQueries(apiPath, recordId);
-  const approvalHistory = makeApprovalTimeline(approvalQuery.data?.history);
+  const approvalHistory: ModuleApprovalTimelineItem[] = !recordId && moduleName
+    ? [{ label: `${moduleName} not saved`, detail: "Approval history will appear after saving.", active: true }]
+    : makeApprovalTimeline(approvalQuery.data?.history);
   const auditTrailTotalCount = (auditQuery.data as { total?: number } | undefined)?.total;
-  const auditTrail = (auditQuery.data?.events ?? []).map((event): ModuleApprovalTimelineItem => ({
-    label: event.action
-      .replaceAll("_", " ")
-      .toLowerCase()
-      .replace(/\b[a-z]/g, (letter) => letter.toUpperCase()),
-    detail: [event.description, event.actorName].filter(Boolean).join(" · "),
-    timestamp: event.timestamp,
-  }));
+  const auditTrail = !recordId && moduleName
+    ? [{ label: "Not saved", detail: `Audit events will appear after this ${moduleName.toLowerCase()} is saved.` }]
+    : (auditQuery.data?.events ?? []).map((event): ModuleApprovalTimelineItem => ({
+      label: event.action
+        .replaceAll("_", " ")
+        .toLowerCase()
+        .replace(/\b[a-z]/g, (letter) => letter.toUpperCase()),
+      detail: [event.description, event.actorName].filter(Boolean).join(" · "),
+      timestamp: event.timestamp,
+    }));
+  const auditTrailHref = moduleName
+    ? `${WorkspaceAuditLogsHref}?module=${encodeURIComponent(moduleName)}&dateRange=all`
+    : WorkspaceAuditLogsHref;
 
   return (
     <TransactionSection
@@ -53,7 +61,7 @@ export function SalesDocumentSupportSections({ number = 5, attachments, apiPath,
             approvalHistory={approvalHistory}
             auditTrail={auditTrail}
             auditTrailTotalCount={auditTrailTotalCount}
-            auditTrailHref={WorkspaceAuditLogsHref}
+            auditTrailHref={auditTrailHref}
             currentApprover={approvalQuery.data?.history?.approvers?.find((item) => item.status.toUpperCase() === "PENDING")?.name ?? "-"}
             approvalLevel={approvalQuery.data?.history?.approvers?.length ? `Level ${approvalQuery.data.history.approvers.length}` : "-"}
           />
@@ -69,7 +77,7 @@ export function SalesDocumentSupportSections({ number = 5, attachments, apiPath,
           approvalHistory={approvalHistory}
           auditTrail={auditTrail}
           auditTrailTotalCount={auditTrailTotalCount}
-          auditTrailHref={WorkspaceAuditLogsHref}
+          auditTrailHref={auditTrailHref}
           currentApprover={
             approvalQuery.data?.history?.approvers?.find((item) => item.status.toUpperCase() === "PENDING")?.name ?? "No pending approver"
           }

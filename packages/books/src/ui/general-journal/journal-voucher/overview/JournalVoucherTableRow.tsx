@@ -53,14 +53,13 @@ export function JournalVoucherTableRow({ permissions, row, onUpdateStatus }: Jou
           } satisfies ModuleActionMenuItem,
         ]
       : []),
-    ...(record.status === "Draft"
+    ...(record.status === "Draft" && permissions.canUpdate
       ? [
           {
-            disabled: !permissions.canSubmitForApproval,
             icon: Clock3,
-            label: "Submit for Approval",
-            onSelect: () => onUpdateStatus(record, "For Approval"),
-            type: "button",
+            label: "Complete & Submit",
+            href: `${JournalVoucherHref}/edit/${record.id}`,
+            type: "link",
           } satisfies ModuleActionMenuItem,
         ]
       : []),

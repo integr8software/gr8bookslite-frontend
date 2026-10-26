@@ -5,9 +5,9 @@ export function ProvisionalReceiptNotFound() {
   return (
     <ModuleNotFound
       actionHref={ProvisionalReceiptHref}
-      actionLabel="Back to Collection Receipt"
+      actionLabel="Back to Provisional Receipt"
       description="The provisional receipt record may have been removed or is no longer available."
-      title="Collection Receipt Not Found"
+      title="Provisional Receipt Not Found"
     />
   );
 }

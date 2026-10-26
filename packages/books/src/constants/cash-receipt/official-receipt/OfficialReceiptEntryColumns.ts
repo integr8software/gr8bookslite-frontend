@@ -3,10 +3,10 @@ import type { OfficialReceiptEntryView } from "@gr8books/books/types/cash-receip
 export const OfficialReceiptCollectionColumnIds = [
   "collectionType",
   "grossReceipt",
-  "netOfVat",
   "vatType",
   "vatPercent",
   "vatAmount",
+  "netOfVat",
   "cwtCode",
   "cwtPercent",
   "cwtAmount",
@@ -16,31 +16,24 @@ export const OfficialReceiptCollectionColumnIds = [
   "particulars",
   "responsibilityCenter",
   "referenceNo",
+  "checkNo",
+  "checkDate",
 ] as const;
 
 export type OfficialReceiptCollectionColumnId =
   (typeof OfficialReceiptCollectionColumnIds)[number];
 
-export const OfficialReceiptCollectionProtectedColumnIds =
-  new Set<OfficialReceiptCollectionColumnId>([
-    "collectionType",
-    "grossReceipt",
-    "netOfVat",
-    "vatAmount",
-    "cwtAmount",
-  ]);
+export const OfficialReceiptCollectionProtectedColumnIds = new Set<OfficialReceiptCollectionColumnId>([
+  "collectionType",
+  "partyName",
+]);
 
 export const OfficialReceiptCollectionDefaultVisibleColumnIds = [
   "collectionType",
-  "grossReceipt",
-  "netOfVat",
-  "vatAmount",
-  "cwtAmount",
   "totalReceived",
   "partyName",
   "particulars",
   "responsibilityCenter",
-  "referenceNo",
 ] as const satisfies readonly OfficialReceiptCollectionColumnId[];
 
 export const OfficialReceiptCollectionColumnLabels: Record<
@@ -48,7 +41,7 @@ export const OfficialReceiptCollectionColumnLabels: Record<
   string
 > = {
   collectionType: "Collection Type",
-  grossReceipt: "Gross Receipt",
+  grossReceipt: "Gross Amount",
   netOfVat: "Net of VAT",
   vatType: "VAT Type",
   vatPercent: "VAT %",
@@ -62,6 +55,8 @@ export const OfficialReceiptCollectionColumnLabels: Record<
   particulars: "Particulars",
   responsibilityCenter: "Responsibility Center",
   referenceNo: "Reference No",
+  checkNo: "Check No.",
+  checkDate: "Check Date",
 };
 
 export const OfficialReceiptCollectionColumnWidths: Record<
@@ -83,6 +78,8 @@ export const OfficialReceiptCollectionColumnWidths: Record<
   particulars: 220,
   responsibilityCenter: 190,
   referenceNo: 160,
+  checkNo: 160,
+  checkDate: 170,
 };
 
 export const OfficialReceiptAccountingColumnIds = [
@@ -90,13 +87,8 @@ export const OfficialReceiptAccountingColumnIds = [
   "accountTitle",
   "debit",
   "credit",
-  "partyCode",
   "partyName",
   "particulars",
-  "vatType",
-  "cwtCode",
-  "responsibilityCenter",
-  "referenceNo",
 ] as const;
 
 export type OfficialReceiptAccountingColumnId =
@@ -108,6 +100,7 @@ export const OfficialReceiptAccountingProtectedColumnIds =
     "accountTitle",
     "debit",
     "credit",
+    "partyName",
     "particulars",
   ]);
 
@@ -116,6 +109,7 @@ export const OfficialReceiptAccountingDefaultVisibleColumnIds = [
   "accountTitle",
   "debit",
   "credit",
+  "partyName",
   "particulars",
 ] as const satisfies readonly OfficialReceiptAccountingColumnId[];
 
@@ -125,13 +119,8 @@ export const OfficialReceiptAccountingColumnLabels: Record<
 > = {
   accountCode: "Account Code",
   accountTitle: "Account Title",
-  partyCode: "Party Code",
   partyName: "Party Name",
   particulars: "Particulars",
-  vatType: "VAT Type",
-  cwtCode: "CWT Code",
-  responsibilityCenter: "Responsibility Center",
-  referenceNo: "Reference No",
   debit: "Debit",
   credit: "Credit",
 };
@@ -142,13 +131,8 @@ export const OfficialReceiptAccountingColumnWidths: Record<
 > = {
   accountCode: 160,
   accountTitle: 260,
-  partyCode: 150,
   partyName: 190,
   particulars: 300,
-  vatType: 170,
-  cwtCode: 140,
-  responsibilityCenter: 190,
-  referenceNo: 160,
   debit: 160,
   credit: 160,
 };

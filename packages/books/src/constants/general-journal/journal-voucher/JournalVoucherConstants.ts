@@ -99,13 +99,13 @@ export const JournalVoucherActionCopy = {
 } as const;
 
 export const JournalVoucherLineColumnIds = [
+  "partyName",
   "accountCode",
   "accountTitle",
   "debit",
   "credit",
-  "partyCode",
-  "partyName",
   "particulars",
+  "partyCode",
   "vatType",
   "atcCode",
   "responsibilityCenter",
@@ -115,7 +115,7 @@ export const JournalVoucherLineColumnIds = [
 export const JournalVoucherProtectedLineColumnIds = new Set<JournalVoucherLineColumnId>(["accountTitle", "debit", "credit"]);
 
 export const JournalVoucherLineDefaultVisibleColumnIds = JournalVoucherLineColumnIds.filter(
-  (columnId) => columnId !== "partyCode" && columnId !== "accountCode",
+  (columnId) => ["partyName", "accountCode", "accountTitle", "debit", "credit", "particulars"].includes(columnId),
 );
 
 export const JournalVoucherLineColumnLabels: Record<JournalVoucherLineColumnId, string> = {

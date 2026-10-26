@@ -8,6 +8,7 @@ import { useAppDialogFormSubmit } from "@gr8books/platform/hooks/app-shell/app/u
 import type { ChartAccount } from "@gr8books/books/types/financial-maintenance/charts-of-accounts/ChartsOfAccountsTypes";
 import type { PartyAccountingAccountField } from "@gr8books/books/types/party-management/PartyManagementTypes";
 import { ChartAccountQuickAddDialog } from "@gr8books/books/ui/financial-maintenance/charts-of-accounts/ChartAccountQuickAddDialog";
+import { BankMasterfileDrawer } from "@gr8books/books/ui/financial-maintenance/bank-masterfile/BankMasterfileDrawer";
 import { PaymentTypeDrawer } from "@gr8books/books/ui/financial-maintenance/payment-type/PaymentTypeDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
 import { TermsMaintenanceQuickAddDialog } from "@gr8books/books/ui/financial-maintenance/terms-maintenance/TermsMaintenanceQuickAddDialog";
@@ -37,6 +38,7 @@ function PartyManagementFormPageInner() {
   const [isTermDialogOpen, setIsTermDialogOpen] = useState(false);
   const [isRcDialogOpen, setIsRcDialogOpen] = useState(false);
   const [isPaymentTypeDialogOpen, setIsPaymentTypeDialogOpen] = useState(false);
+  const [isBankDrawerOpen, setIsBankDrawerOpen] = useState(false);
   const {
     closeDialog: closeSaveDialog,
     isConfirmSubmitPending,
@@ -111,6 +113,7 @@ function PartyManagementFormPageInner() {
           onAddTerm={() => setIsTermDialogOpen(true)}
           onAddResponsibilityCenter={() => setIsRcDialogOpen(true)}
           onAddPaymentType={() => setIsPaymentTypeDialogOpen(true)}
+          onAddBank={() => setIsBankDrawerOpen(true)}
           onAddressInputChange={page.handleAddressInputChange}
           onCopyAddress={page.copyAddress}
           onInputChange={page.handleInputChange}
@@ -197,6 +200,12 @@ function PartyManagementFormPageInner() {
           void page.refreshPaymentTypes();
           setIsPaymentTypeDialogOpen(false);
         }}
+      />
+      <BankMasterfileDrawer
+        isOpen={isBankDrawerOpen}
+        mode="add"
+        onClose={() => setIsBankDrawerOpen(false)}
+        onSaved={(bank) => page.updateField("defaultBankAccountId", bank.id)}
       />
     </>
   );

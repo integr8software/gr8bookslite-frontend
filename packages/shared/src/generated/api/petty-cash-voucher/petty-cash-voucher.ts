@@ -30,10 +30,8 @@ import type {
   PettyCashVoucherControllerFindCopyFromCandidatesV1Params,
   PettyCashVoucherControllerGetAuditTrailV1Params,
   PettyCashVoucherControllerRecordViewV1Params,
-  PettyCashVoucherControllerSuggestTransactionNumberV1Params,
   PettyCashVoucherListResponseDto,
   PettyCashVoucherResponseDto,
-  TransactionNumberSuggestionResponseDto,
   UpdatePettyCashVoucherDto,
   UpdatePettyCashVoucherStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -59,99 +57,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
-
-/**
- * @summary Suggest a Petty Cash Voucher transaction number
- */
-export const pettyCashVoucherControllerSuggestTransactionNumberV1 = (
-    params?: PettyCashVoucherControllerSuggestTransactionNumberV1Params,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<TransactionNumberSuggestionResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-voucher/transaction-number`, method: 'GET',
-        params, signal
-    },
-      options);
-    }
-
-
-
-
-export const getPettyCashVoucherControllerSuggestTransactionNumberV1QueryKey = (params?: PettyCashVoucherControllerSuggestTransactionNumberV1Params,) => {
-    return [
-    `/api/v1/cash-disbursement/petty-cash-voucher/transaction-number`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getPettyCashVoucherControllerSuggestTransactionNumberV1QueryOptions = <TData = Awaited<ReturnType<typeof pettyCashVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(params?: PettyCashVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashVoucherControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getPettyCashVoucherControllerSuggestTransactionNumberV1QueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof pettyCashVoucherControllerSuggestTransactionNumberV1>>> = ({ signal }) => pettyCashVoucherControllerSuggestTransactionNumberV1(params, requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pettyCashVoucherControllerSuggestTransactionNumberV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type PettyCashVoucherControllerSuggestTransactionNumberV1QueryResult = NonNullable<Awaited<ReturnType<typeof pettyCashVoucherControllerSuggestTransactionNumberV1>>>
-export type PettyCashVoucherControllerSuggestTransactionNumberV1QueryError = unknown
-
-
-export function usePettyCashVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof pettyCashVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params: undefined |  PettyCashVoucherControllerSuggestTransactionNumberV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashVoucherControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashVoucherControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof pettyCashVoucherControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof pettyCashVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: PettyCashVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashVoucherControllerSuggestTransactionNumberV1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof pettyCashVoucherControllerSuggestTransactionNumberV1>>,
-          TError,
-          Awaited<ReturnType<typeof pettyCashVoucherControllerSuggestTransactionNumberV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePettyCashVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof pettyCashVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: PettyCashVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashVoucherControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Suggest a Petty Cash Voucher transaction number
- */
-
-export function usePettyCashVoucherControllerSuggestTransactionNumberV1<TData = Awaited<ReturnType<typeof pettyCashVoucherControllerSuggestTransactionNumberV1>>, TError = unknown>(
- params?: PettyCashVoucherControllerSuggestTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pettyCashVoucherControllerSuggestTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getPettyCashVoucherControllerSuggestTransactionNumberV1QueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
 
 /**
  * @summary List Petty Cash Vouchers with pagination and filtering

@@ -196,13 +196,14 @@ export function PettyCashVoucherDetailEntryTable({
   const effectiveItems = items.length > 0 ? items : [createBlankPettyCashVoucherItem(remarks)];
 
   return (
-    <ModuleDataEntry
+    <ModuleDataEntry rowNumberColumnWidth={48}
       autoGrow
       integratedHeader
+      bordered
       collapsible
       collapseOnHeaderClick
       addButtonLabel="Add Entry"
-      sectionNumber={3}
+      sectionNumber={4}
       title="Petty Cash Details"
       emptyRowLabel="row"
       error={errors.items}
@@ -234,7 +235,7 @@ export function PettyCashVoucherDetailEntryTable({
         amount: formatPettyCashVoucherAmount(totals.amount),
         netAmount: formatPettyCashVoucherAmount(totals.netAmount),
         vatAmount: formatPettyCashVoucherAmount(totals.vatAmount),
-        ewtAmount: formatPettyCashVoucherAmount(totals.ewtAmount),
+        atcAmount: formatPettyCashVoucherAmount(totals.atcAmount),
         disburseAmount: formatPettyCashVoucherAmount(totals.disburseAmount),
       }}
     />

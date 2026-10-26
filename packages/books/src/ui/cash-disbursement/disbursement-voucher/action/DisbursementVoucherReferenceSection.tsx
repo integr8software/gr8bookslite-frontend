@@ -4,5 +4,5 @@ import { ModuleReferenceTable } from "@gr8books/books/ui/transaction-screen/Modu
 
 export function DisbursementVoucherReferenceSection({ values }: { values: DisbursementVoucherFormValues }) {
   const rows = useDisbursementVoucherReferenceRows(values);
-  return <ModuleReferenceTable collapsible rows={rows} number={3} matchDataEntrySizing />;
+  return <ModuleReferenceTable rowNumberColumnWidth={48} collapsible rows={rows} number={3} matchDataEntrySizing />;
 }

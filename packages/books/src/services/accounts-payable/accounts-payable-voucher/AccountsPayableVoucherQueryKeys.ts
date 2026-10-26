@@ -9,8 +9,6 @@ export const AccountsPayableVoucherQueryKeys = {
     [...AccountsPayableVoucherQueryKeys.all(companyId, branchUnitId), "detail"] as const,
   detail: (companyId: number | null | undefined, branchUnitId: number | null | undefined, recordId: string) =>
     [...AccountsPayableVoucherQueryKeys.details(companyId, branchUnitId), recordId] as const,
-  numberSuggestion: (companyId?: number | null, branchUnitId?: number | null) =>
-    [...AccountsPayableVoucherQueryKeys.all(companyId, branchUnitId), "transaction-number"] as const,
   lookups: (companyId?: number | null, branchUnitId?: number | null) =>
     [...AccountsPayableVoucherQueryKeys.all(companyId, branchUnitId), "lookups"] as const,
   lookup: (name: string, companyId?: number | null, branchUnitId?: number | null) =>

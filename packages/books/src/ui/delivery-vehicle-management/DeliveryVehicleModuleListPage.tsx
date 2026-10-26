@@ -48,7 +48,7 @@ export function DeliveryVehicleModuleListView({ page, paginationKey }: DeliveryV
   }
 
   return (
-    <section className="grid min-h-[calc(100vh-8rem)] content-start gap-5 pb-2">
+    <section className="grid min-h-[calc(100vh-8rem)] content-start gap-3 pb-2">
       <DeliveryVehicleModuleHeader
         config={page.config}
         onAdd={() => page.setEditor({ mode: "add" })}

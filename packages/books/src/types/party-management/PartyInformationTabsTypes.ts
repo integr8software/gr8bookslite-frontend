@@ -102,6 +102,7 @@ export type PartyBankInformationTabProps = PartyTabCommonProps &
     | "paymentTypeOptions"
     | "canAddPaymentType"
     | "onAddPaymentType"
+    | "onAddBank"
     | "onInputChange"
     | "onSelectPaymentType"
   >;

@@ -29,7 +29,8 @@ export type JournalVoucherMaintenanceType = {
 };
 
 export type JournalVoucherSourceDetail = {
-  source: "CV" | "DV";
+  id?: string;
+  source: "CV" | "DV" | "JV";
   voucherNo: string;
   maintenanceTypeId: string;
   maintenanceTypeSource: string;
@@ -44,6 +45,7 @@ export type JournalVoucherSourceDetail = {
   netOfVat?: number;
   vatAmount?: number;
   atc?: string;
+  atcTreatment?: string;
   atcPercent?: number;
   atcAmount?: number;
   netPayableAmount?: number;

@@ -13,7 +13,7 @@ import { AppDialog } from "@gr8books/shared/ui/dialogs/AppDialog";
 
 export function CreditDebitMaintenanceListPage() {
   const page = useCreditDebitMaintenanceListPage();
-  return <section className="grid gap-5">
+  return <section className="grid gap-3">
     <ModuleHeader variant="panel" titleAs="h1" title={CreditDebitMaintenanceTitle} description="Maintain credit and debit memo types, their purposes, and default accounts." eyebrow={<><ReceiptText className="h-3.5 w-3.5" aria-hidden="true" />Accounting master data</>} actionsClassName="w-full justify-start sm:ml-auto sm:w-auto sm:justify-end sm:self-start" actions={page.permissions.canCreate ? <button type="button" className={moduleHeaderActionClassNames.primary} onClick={() => page.setDrawer({ mode: "add" })}><Plus className="h-4 w-4" aria-hidden="true" />Add Memo Type</button> : null} />
     <ModuleStatisticCards compact className="!gap-3" isLoading={page.isLoading} items={[
       { label: "Total Types", value: page.statistics.total, helper: "Credit and debit memo types", icon: Files, tone: "violet" },

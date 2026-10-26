@@ -27,7 +27,7 @@ export function CashAdvanceOverviewPage() {
   const tableState = useCashAdvanceTable(entries);
 
   return (
-    <section className="grid gap-5">
+    <section className="grid gap-3">
       <ModuleHeader
         variant="panel"
         title="Cash Advance"
@@ -57,7 +57,7 @@ export function CashAdvanceOverviewPage() {
         <ModuleTable
           variant="embedded"
           density="compact"
-          emptyDescription="Try another CA no., remarks, date range, amount range, or status."
+          emptyDescription="Try another cash advance no., remarks, date range, amount range, or status."
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
           emptyTitle="No Cash Advance Transaction Found"
           minWidthClassName={getTransactionOverviewTableMinWidthClassName(tableState.table.getVisibleLeafColumns().length)}

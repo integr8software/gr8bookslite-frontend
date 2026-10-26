@@ -5,9 +5,8 @@ import {
   BankMasterfileDrawerFormId,
   BankMasterfileTitle,
 } from "@gr8books/books/constants/financial-maintenance/bank-masterfile/BankMasterfileConstants";
-import { createBankCurrencyOptions } from "@gr8books/books/data/financial-maintenance/bank-masterfile/BankMasterfileData";
 import { useBankMasterfileFormPage } from "@gr8books/books/hooks/financial-maintenance/bank-masterfile/useBankMasterfileFormPage";
-import { useMultiCurrencySetupStore } from "@gr8books/books/hooks/system-administration/multi-currency-setup/useMultiCurrencySetup";
+import { useTransactionCurrency } from "@gr8books/shared/hooks/currency/useTransactionCurrency";
 import type {
   BankMasterfile,
   BankMasterfileDrawerProps,
@@ -41,10 +40,9 @@ function BankMasterfileDrawerPanel({
       onClose();
     },
   });
-  const currencySetupRecords = useMultiCurrencySetupStore((state) => state.records);
+  const { currencyOptions } = useTransactionCurrency();
   const copy = BankMasterfileActionCopy[mode];
   const accountCode = mode === "add" ? page.nextAccountCode : (bank?.accountCode ?? "");
-  const currencyOptions = createBankCurrencyOptions(currencySetupRecords);
 
   function handleClose() {
     page.saveDraft();

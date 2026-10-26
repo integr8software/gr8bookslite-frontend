@@ -26,6 +26,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 	draggedRowId,
 	emptyRowLabel,
 	isDraggable,
+	isRowReadonly,
 	isRowNumberColumnFixed,
 	rowNumberColumnWidth,
 	openMenuRowId,
@@ -52,6 +53,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 	draggedRowId: string | null;
 	emptyRowLabel: string;
 	isDraggable: boolean;
+	isRowReadonly?: (row: TRow) => boolean;
 	isRowNumberColumnFixed: boolean;
 	rowNumberColumnWidth: number;
 	openMenuRowId: string | null;
@@ -123,7 +125,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 								: undefined
 						}
 					>
-						{canEditRows ? (
+						{(canEditRows && !isRowReadonly?.(row)) ? (
 							<button
 								ref={(node) => {
 									if (node) {
@@ -144,11 +146,11 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 						) : null}
 						<div className="flex items-center justify-center">
 							<span
-								draggable={canEditRows && isDraggable}
+								draggable={(canEditRows && !isRowReadonly?.(row)) && isDraggable}
 								onDragStart={() => onStartRowDrag(row.id)}
 								className={joinClasses(
 								"inline-flex h-8 min-w-7 items-center justify-center rounded-md px-1 text-xs font-semibold text-darknavy/70",
-									canEditRows &&
+									(canEditRows && !isRowReadonly?.(row)) &&
 										isDraggable &&
 										"cursor-grab hover:bg-skyblue/10 hover:text-darknavy active:cursor-grabbing",
 								)}
@@ -157,7 +159,7 @@ export function ModuleDataEntryTableBody<TRow extends { id: string }>({
 								{index + 1}
 							</span>
 						</div>
-						{canEditRows && openMenuRowId === row.id && typeof document !== "undefined"
+						{(canEditRows && !isRowReadonly?.(row)) && openMenuRowId === row.id && typeof document !== "undefined"
 							? createPortal(
 									<ModuleDataEntryRowActions
 										canRemove

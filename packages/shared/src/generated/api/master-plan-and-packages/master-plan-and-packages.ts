@@ -50,6 +50,9 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+/**
+ * @summary List master subscription plans and packages
+ */
 export const masterPlanAndPackagesControllerListPlansV1 = (
 
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -118,6 +121,9 @@ export function useMasterPlanAndPackagesControllerListPlansV1<TData = Awaited<Re
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterPlanAndPackagesControllerListPlansV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List master subscription plans and packages
+ */
 
 export function useMasterPlanAndPackagesControllerListPlansV1<TData = Awaited<ReturnType<typeof masterPlanAndPackagesControllerListPlansV1>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterPlanAndPackagesControllerListPlansV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -136,6 +142,9 @@ export function useMasterPlanAndPackagesControllerListPlansV1<TData = Awaited<Re
 
 
 
+/**
+ * @summary Create a master subscription plan and package
+ */
 export const masterPlanAndPackagesControllerCreatePlanV1 = (
     createMasterPlanAndPackageDto: CreateMasterPlanAndPackageDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
@@ -183,7 +192,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type MasterPlanAndPackagesControllerCreatePlanV1MutationBody = CreateMasterPlanAndPackageDto
     export type MasterPlanAndPackagesControllerCreatePlanV1MutationError = unknown
 
-    export const useMasterPlanAndPackagesControllerCreatePlanV1 = <TError = unknown,
+    /**
+ * @summary Create a master subscription plan and package
+ */
+export const useMasterPlanAndPackagesControllerCreatePlanV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof masterPlanAndPackagesControllerCreatePlanV1>>, TError,{data: CreateMasterPlanAndPackageDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof masterPlanAndPackagesControllerCreatePlanV1>>,

@@ -96,6 +96,8 @@ export function CollectionReceiptEntries({
     collectionColumnWidths,
     columnHandlers,
     columnOptions,
+    resizedAccountingColumnIds,
+    resizedCollectionColumnIds,
     visibleAccountingColumnIds,
     visibleCollectionColumnIds,
   } = useCollectionReceiptEntryColumns({ entryView, rows });
@@ -121,7 +123,7 @@ export function CollectionReceiptEntries({
             lookup.canAddParty && !isReadonly ? onOpenPartyDrawer : undefined,
             maintenance.onAddCollectionType,
             maintenance.onAddResponsibilityCenter,
-          )
+          ).map((column) => ({ ...column, preserveWidth: resizedCollectionColumnIds.has(column.id) }))
         : createCollectionReceiptAccountingColumns(
             true,
             rowHandlers.updateEntry,
@@ -130,7 +132,7 @@ export function CollectionReceiptEntries({
             accountingColumnLabels,
             accountingColumnWidths,
             lookup.partyOptions,
-          ),
+          ).map((column) => ({ ...column, preserveWidth: resizedAccountingColumnIds.has(column.id) })),
     [
       accountingColumnLabels,
       accountingColumnOrder,
@@ -154,6 +156,8 @@ export function CollectionReceiptEntries({
       maintenance.onAddResponsibilityCenter,
       onOpenPartyDrawer,
       rowHandlers.updateEntry,
+      resizedAccountingColumnIds,
+      resizedCollectionColumnIds,
       visibleAccountingColumnIds,
       visibleCollectionColumnIds,
     ],
@@ -163,6 +167,7 @@ export function CollectionReceiptEntries({
     <>
     <ModuleDataEntry
       rowNumberColumnWidth={64}
+      fitColumnsToContainer
       isSquare={entryView === CollectionReceiptAccountingEntryView}
       columns={columns}
       columnResetLabel="Default"

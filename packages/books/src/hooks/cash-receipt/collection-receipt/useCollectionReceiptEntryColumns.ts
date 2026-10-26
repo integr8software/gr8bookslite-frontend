@@ -49,6 +49,9 @@ export function useCollectionReceiptEntryColumns({
   const [collectionColumnWidths, setCollectionColumnWidths] = useState<Record<CollectionReceiptCollectionColumnId, number>>({
     ...CollectionReceiptCollectionColumnWidths,
   });
+  const [resizedCollectionColumnIds, setResizedCollectionColumnIds] = useState<Set<string>>(
+    () => new Set<string>(),
+  );
   const [accountingColumnOrder, setAccountingColumnOrder] = useState<CollectionReceiptAccountingColumnId[]>([
     ...CollectionReceiptAccountingColumnIds,
   ]);
@@ -61,6 +64,9 @@ export function useCollectionReceiptEntryColumns({
   const [accountingColumnWidths, setAccountingColumnWidths] = useState<Record<CollectionReceiptAccountingColumnId, number>>({
     ...CollectionReceiptAccountingColumnWidths,
   });
+  const [resizedAccountingColumnIds, setResizedAccountingColumnIds] = useState<Set<string>>(
+    () => new Set<string>(),
+  );
 
   const columnOptions = useMemo<ModuleDataEntryColumnOption[]>(() => {
     if (entryView === CollectionReceiptCollectionEntryView) {
@@ -114,6 +120,7 @@ export function useCollectionReceiptEntryColumns({
       ...currentWidths,
       [columnId]: clampColumnWidth(width),
     }));
+    setResizedCollectionColumnIds((currentIds) => new Set(currentIds).add(columnId));
   }
 
   function fitCollectionColumnWidth(columnId: string) {
@@ -144,6 +151,7 @@ export function useCollectionReceiptEntryColumns({
     setVisibleCollectionColumnIds([...CollectionReceiptCollectionDefaultVisibleColumnIds]);
     setCollectionColumnLabels({ ...CollectionReceiptCollectionColumnLabels });
     setCollectionColumnWidths({ ...CollectionReceiptCollectionColumnWidths });
+    setResizedCollectionColumnIds(new Set());
   }
 
   function toggleCollectionColumnVisibility(columnId: string, isVisible: boolean) {
@@ -180,6 +188,7 @@ export function useCollectionReceiptEntryColumns({
       ...currentWidths,
       [columnId]: clampColumnWidth(width),
     }));
+    setResizedAccountingColumnIds((currentIds) => new Set(currentIds).add(columnId));
   }
 
   function fitAccountingColumnWidth(columnId: string) {
@@ -210,6 +219,7 @@ export function useCollectionReceiptEntryColumns({
     setVisibleAccountingColumnIds([...CollectionReceiptAccountingDefaultVisibleColumnIds]);
     setAccountingColumnLabels({ ...CollectionReceiptAccountingColumnLabels });
     setAccountingColumnWidths({ ...CollectionReceiptAccountingColumnWidths });
+    setResizedAccountingColumnIds(new Set());
   }
 
   function toggleAccountingColumnVisibility(columnId: string, isVisible: boolean) {
@@ -256,6 +266,8 @@ export function useCollectionReceiptEntryColumns({
     collectionColumnWidths,
     columnHandlers,
     columnOptions,
+    resizedAccountingColumnIds,
+    resizedCollectionColumnIds,
     visibleAccountingColumnIds,
     visibleCollectionColumnIds,
   };

@@ -38,7 +38,15 @@ export function CashAdvanceDetailsFields({
   values: CashAdvanceFormValues;
   onUpdateField: <Key extends keyof CashAdvanceFormValues>(key: Key, value: CashAdvanceFormValues[Key]) => void;
 }) {
-  const { accountOptions, isAccountLookupLoading, isPartyLookupLoading, partyOptions } = useCashAdvanceDetailsLookups(values);
+  const {
+    accountOptions,
+    isAccountLookupLoading,
+    isPartyLookupLoading,
+    isPaymentTypeLookupLoading,
+    partyOptions,
+    paymentTypeOptions,
+    refreshPaymentTypes,
+  } = useCashAdvanceDetailsLookups(values);
 
   useEffect(() => {
     if (!values.partyCode || values.disbursementTypeId || values.accountCode) return;
@@ -123,6 +131,18 @@ export function CashAdvanceDetailsFields({
               />
             </TransactionField>
             </div>
+            <TransactionField compact label="Payment Method">
+              <AppLookupDropdown
+                value={values.paymentMethod}
+                options={paymentTypeOptions}
+                readOnly={isReadonly}
+                placeholder="Select Payment Method (optional)"
+                searchPlaceholder="Search Payment Method"
+                emptyMessage={isPaymentTypeLookupLoading ? "Loading Payment Method options..." : "No Payment Method options found."}
+                onOpen={refreshPaymentTypes}
+                onChange={(value) => onUpdateField("paymentMethod", value)}
+              />
+            </TransactionField>
           </div>
           <div className="mt-3">
             <TransactionField compact label="Remarks">

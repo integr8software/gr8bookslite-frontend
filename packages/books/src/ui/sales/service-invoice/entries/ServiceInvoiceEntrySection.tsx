@@ -94,6 +94,7 @@ export function ServiceInvoiceEntrySection({
         highlightedAmountRowIds={highlightedAccountingRowIds}
         readOnlyFields={["partyCode"]}
         rows={accountingRows}
+        summaryRowHeader="Total"
         title="Accounting Entries"
         onFieldChange={(row, columnId, value) => {
           if (columnId !== "partyName") return undefined;
@@ -138,6 +139,7 @@ export function ServiceInvoiceEntrySection({
       rows={serviceRows}
       rowNumberColumnWidth={64}
       summaryCells={createServiceSummaryCells(serviceRows)}
+      summaryRowHeader="Total"
       title="Service Details"
       onAddRows={addRows}
       onAutoColumnWidth={() => undefined}

@@ -9096,6 +9096,11 @@ export interface JournalVoucherCopyFromCandidatesResponseDto {
 
 export interface JournalVoucherSourceDetailDto {
   /**
+     * Stable identifier for an editable journal voucher detail row
+     * @maxLength 80
+     */
+  id?: string;
+  /**
      * Source maintenance category (e.g. SERVICE, COLLECTION, DISBURSEMENT)
      * @maxLength 30
      */
@@ -9158,6 +9163,11 @@ export interface JournalVoucherSourceDetailDto {
      * @maxLength 100
      */
   atc?: string;
+  /**
+     * ATC treatment
+     * @maxLength 100
+     */
+  atcTreatment?: string;
   /** ATC percentage */
   atcPercent?: number;
   /** ATC amount */
@@ -9246,7 +9256,16 @@ export interface JournalVoucherLineDto {
   credit: number;
 }
 
+export type CreateJournalVoucherDtoStatus = typeof CreateJournalVoucherDtoStatus[keyof typeof CreateJournalVoucherDtoStatus];
+
+
+export const CreateJournalVoucherDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+} as const;
+
 export interface CreateJournalVoucherDto {
+  status?: CreateJournalVoucherDtoStatus;
   /** Source details for voucher lines */
   sourceDetails?: JournalVoucherSourceDetailDto[];
   /** @minimum 1 */
@@ -9266,11 +9285,19 @@ export interface CreateJournalVoucherDto {
      * @nullable
      */
   remarks?: string | null;
-  /** @minItems 2 */
   lines: JournalVoucherLineDto[];
 }
 
+export type UpdateJournalVoucherDtoStatus = typeof UpdateJournalVoucherDtoStatus[keyof typeof UpdateJournalVoucherDtoStatus];
+
+
+export const UpdateJournalVoucherDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+} as const;
+
 export interface UpdateJournalVoucherDto {
+  status?: UpdateJournalVoucherDtoStatus;
   /** Source details for voucher lines */
   sourceDetails?: JournalVoucherSourceDetailDto[];
   /** @minimum 1 */
@@ -9290,7 +9317,6 @@ export interface UpdateJournalVoucherDto {
      * @nullable
      */
   remarks?: string | null;
-  /** @minItems 2 */
   lines: JournalVoucherLineDto[];
 }
 
@@ -10275,9 +10301,7 @@ export interface CreateServiceInvoiceDto {
      * @nullable
      */
   remarks?: string | null;
-  /** @minItems 1 */
   details: ServiceInvoiceDetailDto[];
-  /** @minItems 2 */
   journalEntries: ServiceInvoiceJournalEntryDto[];
 }
 
@@ -10403,9 +10427,7 @@ export interface UpdateServiceInvoiceDto {
      * @nullable
      */
   remarks?: string | null;
-  /** @minItems 1 */
   details?: ServiceInvoiceDetailDto[];
-  /** @minItems 2 */
   journalEntries?: ServiceInvoiceJournalEntryDto[];
 }
 
@@ -12010,9 +12032,7 @@ export interface CreateBillingDto {
      * @nullable
      */
   remarks?: string | null;
-  /** @minItems 1 */
   details: BillingDetailDto[];
-  /** @minItems 2 */
   journalEntries: BillingJournalEntryDto[];
 }
 
@@ -12148,9 +12168,7 @@ export interface UpdateBillingDto {
      * @nullable
      */
   remarks?: string | null;
-  /** @minItems 1 */
   details?: BillingDetailDto[];
-  /** @minItems 2 */
   journalEntries?: BillingJournalEntryDto[];
 }
 
@@ -12674,7 +12692,6 @@ export interface CreateOfficialReceiptDto {
   remarks?: string | null;
   /** @minItems 1 */
   details: OfficialReceiptDetailDto[];
-  /** @minItems 2 */
   journalEntries: OfficialReceiptJournalEntryDto[];
 }
 
@@ -12766,7 +12783,6 @@ export interface UpdateOfficialReceiptDto {
   remarks?: string | null;
   /** @minItems 1 */
   details?: OfficialReceiptDetailDto[];
-  /** @minItems 2 */
   journalEntries?: OfficialReceiptJournalEntryDto[];
 }
 
@@ -13270,7 +13286,6 @@ export interface CreateCollectionReceiptDto {
   remarks?: string | null;
   /** @minItems 1 */
   details: CollectionReceiptDetailDto[];
-  /** @minItems 2 */
   journalEntries: CollectionReceiptJournalEntryDto[];
 }
 
@@ -13362,7 +13377,6 @@ export interface UpdateCollectionReceiptDto {
   remarks?: string | null;
   /** @minItems 1 */
   details?: CollectionReceiptDetailDto[];
-  /** @minItems 2 */
   journalEntries?: CollectionReceiptJournalEntryDto[];
 }
 
@@ -13772,7 +13786,6 @@ export interface CreateAcknowledgementReceiptDto {
   remarks?: string | null;
   /** @minItems 1 */
   details: AcknowledgementReceiptDetailDto[];
-  /** @minItems 2 */
   journalEntries: AcknowledgementReceiptJournalEntryDto[];
 }
 
@@ -13864,7 +13877,6 @@ export interface UpdateAcknowledgementReceiptDto {
   remarks?: string | null;
   /** @minItems 1 */
   details?: AcknowledgementReceiptDetailDto[];
-  /** @minItems 2 */
   journalEntries?: AcknowledgementReceiptJournalEntryDto[];
 }
 
@@ -14274,7 +14286,6 @@ export interface CreateProvisionalReceiptDto {
   remarks?: string | null;
   /** @minItems 1 */
   details: ProvisionalReceiptDetailDto[];
-  /** @minItems 2 */
   journalEntries: ProvisionalReceiptJournalEntryDto[];
 }
 
@@ -14366,7 +14377,6 @@ export interface UpdateProvisionalReceiptDto {
   remarks?: string | null;
   /** @minItems 1 */
   details?: ProvisionalReceiptDetailDto[];
-  /** @minItems 2 */
   journalEntries?: ProvisionalReceiptJournalEntryDto[];
 }
 
@@ -14861,6 +14871,7 @@ export interface CreateCashAdvanceDto {
   projectRef?: string;
   costCenter?: string;
   remarks?: string;
+  paymentMethod?: string;
   status?: CreateCashAdvanceDtoStatus;
   items?: CashAdvanceItemDto[];
   accountingEntries?: CashAdvanceAccountingEntryDto[];
@@ -14933,6 +14944,8 @@ export interface CashAdvanceRecordResponseDto {
   exchangeRate?: CashAdvanceRecordResponseDtoExchangeRate;
   amount: number;
   remarks: string;
+  /** @nullable */
+  paymentMethod?: string | null;
   status: CashAdvanceRecordResponseDtoStatus;
   formValues?: CreateCashAdvanceDto;
   createdAt?: string;
@@ -14997,6 +15010,8 @@ export interface CashAdvanceCopyFromCandidateDto {
   projectName?: string | null;
   /** @nullable */
   remarks?: string | null;
+  /** @nullable */
+  paymentMethod?: string | null;
   referencePrefix: string;
   details: CashAdvanceCopyFromCandidateDetailDto[];
 }
@@ -15062,6 +15077,7 @@ export interface UpdateCashAdvanceDto {
   projectRef?: string;
   costCenter?: string;
   remarks?: string;
+  paymentMethod?: string;
   status?: UpdateCashAdvanceDtoStatus;
   items?: CashAdvanceItemDto[];
   accountingEntries?: CashAdvanceAccountingEntryDto[];
@@ -19648,8 +19664,11 @@ export interface RequestForPaymentDetailDto {
      * @maximum 100
      */
   atcPercent?: number;
+  /** @minimum 0 */
   atcAmount?: number;
+  /** @minimum 0 */
   grossAmount?: number;
+  /** @minimum 0 */
   totalAmount?: number;
   /** @maxLength 500 */
   remarks?: string;

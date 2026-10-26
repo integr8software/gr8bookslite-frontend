@@ -288,18 +288,22 @@ export function useServiceInvoiceActionForm(
 		}));
 	}
 
-	function submitInvoice() {
-		const validation = validateServiceInvoiceForm(values);
-
-		if (!validation.isValid) {
-			setErrors(validation);
-			toast.error(validation.message ?? "Review the service invoice details.");
-			return;
+	function saveInvoice(asDraft = false) {
+		if (!asDraft) {
+			const validation = validateServiceInvoiceForm(values);
+			if (!validation.isValid) {
+				setErrors(validation);
+				toast.error(validation.message ?? "Review the service invoice details.");
+				return;
+			}
 		}
 
 		setErrors({ isValid: true });
 		saveMutation.mutate(values);
 	}
+
+	const submitInvoice = () => saveInvoice();
+	const saveAsDraft = () => saveInvoice(true);
 
 	return {
 		isRecordMissing:
@@ -308,6 +312,7 @@ export function useServiceInvoiceActionForm(
 			!recordQuery.isLoading &&
 			!recordQuery.data,
 		submitInvoice,
+		saveAsDraft,
 		updateAccountingEntries,
 		updateField,
 		updateLineEntries,

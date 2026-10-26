@@ -295,11 +295,12 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
   async function submitReceipt(saveAsDraft = false) {
     if (isSubmitting) return;
     const syncedValues = syncAcknowledgementReceiptCheckDetails(values);
-    const validation = validateAcknowledgementReceiptForm(syncedValues);
-
-    if (!validation.isValid) {
-      toast.error(validation.message ?? "Review the acknowledgement receipt details.");
-      return;
+    if (!saveAsDraft) {
+      const validation = validateAcknowledgementReceiptForm(syncedValues);
+      if (!validation.isValid) {
+        toast.error(validation.message ?? "Review the acknowledgement receipt details.");
+        return;
+      }
     }
 
     setIsSubmitting(true);

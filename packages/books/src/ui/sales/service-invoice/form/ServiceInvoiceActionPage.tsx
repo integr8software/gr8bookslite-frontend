@@ -90,6 +90,7 @@ export function ServiceInvoiceActionPage() {
         <ServiceInvoiceFormHeader
           mode={mode}
           onPreview={() => setIsReportPreviewOpen(true)}
+          onSaveDraft={invoiceForm.saveAsDraft}
           values={invoiceForm.values}
           onSubmit={invoiceForm.submitInvoice}
         />

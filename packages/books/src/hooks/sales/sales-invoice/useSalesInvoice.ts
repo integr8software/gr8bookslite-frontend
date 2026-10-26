@@ -281,7 +281,7 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
     toast.success("Delivery receipt details copied. Review item prices and taxes before saving.");
   }
 
-  async function submitInvoice() {
+  async function saveInvoice(asDraft = false) {
     const lineItems = values.lineItems.map(recalculateSalesInvoiceLineItem);
     const totals = calculateSalesInvoiceTotals(lineItems);
     const valuesToSave: SalesInvoiceFormValues = {
@@ -291,14 +291,16 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
       ewtAmount: totals.ewtAmount.toFixed(2),
       invoiceNo: values.transNo,
       lineItems,
+      status: asDraft ? "Draft" : values.status,
       totalSales: totals.grossAmount.toFixed(2),
       vatAmount: totals.vatAmount.toFixed(2),
     };
-    const validation = validateSalesInvoiceForm(valuesToSave);
-
-    if (!validation.isValid) {
-      toast.error(validation.message ?? "Review the sales invoice details.");
-      return;
+    if (!asDraft) {
+      const validation = validateSalesInvoiceForm(valuesToSave);
+      if (!validation.isValid) {
+        toast.error(validation.message ?? "Review the sales invoice details.");
+        return;
+      }
     }
 
     if (!branchUnitId) {
@@ -308,12 +310,15 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
     try {
       const saved = await saveSalesInvoice(valuesToSave, branchUnitId, mode === "edit" ? recordId : undefined);
       setLoadedRecord(saved);
-      toast.success(mode === "edit" ? "Sales invoice updated." : "Sales invoice saved.");
+      toast.success(asDraft ? "Sales invoice draft saved." : mode === "edit" ? "Sales invoice updated." : "Sales invoice saved.");
       onSaved?.(saved);
     } catch {
       toast.error("Could not save sales invoice.");
     }
   }
+
+  const submitInvoice = () => saveInvoice();
+  const saveAsDraft = () => saveInvoice(true);
 
   return {
     copyFromDeliveryReceipts,
@@ -324,6 +329,7 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
     isTransactionNumberReadonly,
     isLoading: mode !== "add" && !loadedRecord && !isRecordMissing,
     submitInvoice,
+    saveAsDraft,
     updateField,
     values,
   };

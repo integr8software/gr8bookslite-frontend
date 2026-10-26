@@ -175,7 +175,7 @@ export function useBillingInvoiceActionForm(
     }));
   }
 
-  async function submitInvoice() {
+  async function saveInvoice(asDraft = false) {
     const firstDebitAccount = values.accountEntries.find((entry) => parseMoneyNumberInput(entry.debit) > 0);
     const valuesWithDefaultAccount = values.defaultAccount.trim()
       ? values
@@ -183,11 +183,12 @@ export function useBillingInvoiceActionForm(
           ...values,
           defaultAccount: firstDebitAccount?.accountTitle || firstDebitAccount?.accountCode || "Accounts Receivable - Trade",
         };
-    const validation = validateBillingInvoiceForm(valuesWithDefaultAccount);
-
-    if (!validation.isValid) {
-      toast.error(validation.message ?? "Review the billing invoice details.");
-      return;
+    if (!asDraft) {
+      const validation = validateBillingInvoiceForm(valuesWithDefaultAccount);
+      if (!validation.isValid) {
+        toast.error(validation.message ?? "Review the billing invoice details.");
+        return;
+      }
     }
 
     try {
@@ -197,12 +198,15 @@ export function useBillingInvoiceActionForm(
           : await createBillingInvoice(valuesWithDefaultAccount);
       setLoadedRecord(nextRecord);
       void queryClient.invalidateQueries({ queryKey: BillingInvoiceQueryKeys.all() });
-      toast.success(mode === "edit" ? "Billing invoice updated successfully." : "Billing invoice saved to the database.");
+      toast.success(asDraft ? "Billing invoice draft saved." : mode === "edit" ? "Billing invoice updated successfully." : "Billing invoice saved to the database.");
       onSaved?.(nextRecord);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to save billing invoice.");
     }
   }
+
+  const submitInvoice = () => saveInvoice();
+  const saveAsDraft = () => saveInvoice(true);
 
   const isLoading = isEditOrView && recordQuery.isLoading;
   const isRecordMissing = isEditOrView && !recordQuery.isLoading && !recordQuery.data;
@@ -214,6 +218,7 @@ export function useBillingInvoiceActionForm(
     responsibilityCenterOptions,
     termOptions,
     submitInvoice,
+    saveAsDraft,
     updateField,
     updateLineEntries,
     values,

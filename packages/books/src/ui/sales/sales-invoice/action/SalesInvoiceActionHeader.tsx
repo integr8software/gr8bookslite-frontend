@@ -21,6 +21,7 @@ export function SalesInvoiceActionHeader({
   recordId,
   onCopyFromDeliveryReceipt,
   onPreview,
+  onSaveDraft,
   onSubmit,
   values,
 }: SalesInvoiceActionHeaderProps) {
@@ -69,6 +70,10 @@ export function SalesInvoiceActionHeader({
                 <X className="h-4 w-4" aria-hidden="true" />
                 Cancel
               </Link>
+              <button type="button" onClick={onSaveDraft} className={moduleHeaderActionClassNames.secondary}>
+                <Save className="h-4 w-4" aria-hidden="true" />
+                Save As Draft
+              </button>
               <button
                 type="button"
                 onClick={onSubmit}

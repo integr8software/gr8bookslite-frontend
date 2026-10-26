@@ -237,7 +237,7 @@ function toApiAcknowledgementReceiptPayload(
       return {
         cwtCode: cleanOptional(line.cwtCode),
         cwtPercent: toNumber(line.cwtPercent),
-        description: line.collectionType.trim() || "Collection",
+        description: line.collectionType.trim(),
         ewtAmount,
         grossAmount: grossReceipt,
         lineNumber: index + 1,

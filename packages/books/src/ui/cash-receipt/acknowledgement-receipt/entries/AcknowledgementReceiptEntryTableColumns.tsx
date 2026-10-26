@@ -298,7 +298,7 @@ function AcknowledgementReceiptPartyEntryCell({
 
   return (
     <AppLookupDropdown
-      className="min-w-40 [&_.app-advanced-dropdown-control]:rounded-none"
+      className="min-w-40 [&_.app-advanced-dropdown-control]:h-10 [&_.app-advanced-dropdown-control]:rounded-none [&_.app-advanced-dropdown-control]:border-0 [&_.app-advanced-dropdown-control]:bg-transparent [&_.app-advanced-dropdown-control]:shadow-none"
       value={code}
       options={selectedOptions}
       placeholder=""

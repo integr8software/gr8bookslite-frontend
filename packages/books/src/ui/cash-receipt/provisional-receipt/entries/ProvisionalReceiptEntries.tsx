@@ -178,11 +178,11 @@ export function ProvisionalReceiptEntries({
             ]
           : []
       }
-      summaryEndContent={
+      summaryEndContent={entryView === ProvisionalReceiptAccountingEntryView ? (
         <span className={joinClasses("text-sm font-semibold", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>
           Variance: {formatProvisionalReceiptAmount(variance)}
         </span>
-      }
+      ) : undefined}
       isDraggable
       isReadonly={entryView === ProvisionalReceiptAccountingEntryView ? true : isReadonly}
       canConfigureColumnsWhenReadonly
@@ -194,8 +194,15 @@ export function ProvisionalReceiptEntries({
               debit: formatProvisionalReceiptAmount(totals.debit),
               particulars: variance < 0.001 ? "Balanced" : `Difference: ${formatProvisionalReceiptAmount(variance)}`,
             }
-          : undefined
+          : {
+              grossReceipt: formatProvisionalReceiptAmount(totals.grossReceipt),
+              vatAmount: formatProvisionalReceiptAmount(totals.vat),
+              netOfVat: formatProvisionalReceiptAmount(totals.credit - totals.vat),
+              cwtAmount: formatProvisionalReceiptAmount(totals.ewt),
+              totalReceived: formatProvisionalReceiptAmount(totals.debit - totals.ewt),
+            }
       }
+      summaryRowHeader="Total"
       title={entryView === ProvisionalReceiptCollectionEntryView ? "Collection Details" : "Accounting Entries"}
       onAddRows={rowHandlers.addRows}
       onClearRows={rowHandlers.clearRows}

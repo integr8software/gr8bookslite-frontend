@@ -1836,7 +1836,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
             partyCode: pcr.partyCode,
             partyName: pcr.partyName,
             refId,
-            remarks: particulars,
+            remarks: pcr.remarks || particulars,
             responsibilityCenter: pcr.projectCode || pcr.projectName || "",
             status: BalancedEntryStatus,
             taxDetails: { ...createTaxDetails(disburseAmount, "0%"), amount: disburseAmount, refId },
@@ -1890,7 +1890,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           partyCode: detail.supplierCode || pcr.partyCode,
           partyName: detail.supplierName || pcr.partyName,
           refId,
-          remarks: particulars,
+          remarks: pcr.remarks || particulars,
           responsibilityCenter,
           status: BalancedEntryStatus,
           taxDetails: {
@@ -1986,7 +1986,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
             partyCode: rfr.partyCode,
             partyName: rfr.partyName,
             refId,
-            remarks: particulars,
+            remarks: rfr.remarks || particulars,
             responsibilityCenter: rfr.projectCode || rfr.projectName || "",
             status: BalancedEntryStatus,
             taxDetails: { ...createTaxDetails(disburseAmount, "0%"), amount: disburseAmount, refId },
@@ -2012,7 +2012,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           partyCode: detail.supplierCode || rfr.partyCode,
           partyName: detail.supplierName || rfr.partyName,
           refId,
-          remarks: particulars,
+          remarks: rfr.remarks || particulars,
           responsibilityCenter,
           status: BalancedEntryStatus,
           taxDetails: {
@@ -2075,6 +2075,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   }
 
   function copyFromEmployeeAdvances(selectedAdvances: CashAdvanceCopyFromCandidate[]) {
+    const copiedPaymentMethods = [...new Set(selectedAdvances.map((advance) => advance.paymentMethod?.trim()).filter(Boolean))];
     const selectionError = validatePaymentVoucherCopySelection({
       allowMixedParties: true,
       copiedReferences: copiedApvReferences,
@@ -2106,7 +2107,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         partyCode: advance.partyCode,
         partyName: advance.partyName,
         refId,
-        remarks: particulars,
+        remarks: advance.remarks || particulars,
         responsibilityCenter: advance.details[0]?.responsibilityCenter || advance.projectCode || advance.projectName || "",
         status: BalancedEntryStatus,
         taxDetails: { ...createTaxDetails(disburseAmount, "0%"), amount: disburseAmount, grossAmount: disburseAmount, refId },
@@ -2118,7 +2119,11 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     setValues((current) => {
       const existingEditableEntries = getEditablePaymentVoucherCopyEntries(current.lineEntries, isGeneratedAccountingEntry);
       const mergedEntries = existingEditableEntries.length > 0 ? [...existingEditableEntries, ...copiedEntries] : copiedEntries;
-      const automaticEntries = createAutomaticEntriesForPayment(mergedEntries);
+      const copiedPaymentMethod = copiedPaymentMethods.length === 1 && copiedPaymentMethods[0]?.toLowerCase() !== "cash"
+        ? copiedPaymentMethods[0]
+        : "";
+      const paymentMethod = copiedPaymentMethod || current.paymentMethod;
+      const automaticEntries = createAutomaticEntriesForPayment(mergedEntries, { paymentMethod });
       const nextAmount = getDisbursementVoucherCopiedDisburseAmount(mergedEntries);
 
       return {
@@ -2130,6 +2135,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         lineEntries: automaticEntries,
         partyCode: current.partyCode || firstAdvance.partyCode || "",
         partyName: current.partyName || firstAdvance.partyName || "",
+        paymentMethod,
         projectCode: current.projectCode || firstAdvance.projectCode || "",
         projectName: current.projectName || firstAdvance.projectName || "",
         referenceModule: "Employee Advance",

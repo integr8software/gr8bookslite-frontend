@@ -11,7 +11,7 @@ import { ReportPreviewAction } from "@gr8books/shared/ui/reports/ReportPreview";
 import type { AppCopyFromRecord } from "@gr8books/books/types/transaction-setup/AppCopyFromTypes";
 import { TransactionCopyFromDropdown } from "@gr8books/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
 
-export function ServiceInvoiceFormHeader({ mode, onPreview, onSubmit, values }: ServiceInvoiceFormHeaderProps) {
+export function ServiceInvoiceFormHeader({ mode, onPreview, onSaveDraft, onSubmit, values }: ServiceInvoiceFormHeaderProps) {
   const title =
     mode === "view"
       ? `View Service Invoice | ${values.transactionNo}`
@@ -31,7 +31,7 @@ export function ServiceInvoiceFormHeader({ mode, onPreview, onSubmit, values }: 
           : "Complete customer details, billing references, taxes, and service entries before saving."
       }
       actionsClassName="items-center justify-start gap-2 sm:shrink-0 sm:justify-end [&>a]:shrink-0 [&>button]:shrink-0"
-      actions={<ServiceInvoiceHeaderActions mode={mode} onPreview={onPreview} onSubmit={onSubmit} />}
+      actions={<ServiceInvoiceHeaderActions mode={mode} onPreview={onPreview} onSaveDraft={onSaveDraft} onSubmit={onSubmit} />}
     />
   );
 }
@@ -39,13 +39,15 @@ export function ServiceInvoiceFormHeader({ mode, onPreview, onSubmit, values }: 
 function ServiceInvoiceHeaderActions({
   mode,
   onPreview,
+  onSaveDraft,
   onSubmit,
 }: {
   mode: ServiceInvoiceActionMode;
   onPreview: () => void;
+  onSaveDraft: () => void;
   onSubmit: () => void;
 }) {
-  const overflowItems = createOverflowItems(onSubmit);
+  const overflowItems = createOverflowItems(onSubmit, onSaveDraft);
 
   return (
     <>
@@ -61,6 +63,10 @@ function ServiceInvoiceHeaderActions({
             <ModuleActionMenu className="[&>button]:h-10 [&>button]:w-10" items={overflowItems} label="Service invoice actions" />
           </div>
           <div className="hidden items-center gap-2 lg:flex">
+            <button type="button" onClick={onSaveDraft} className={moduleHeaderActionClassNames.secondary}>
+              <Save className="h-4 w-4" aria-hidden="true" />
+              Save As Draft
+            </button>
             <button type="button" onClick={onSubmit} className={moduleHeaderActionClassNames.primary}>
               <Save className="h-4 w-4" aria-hidden="true" />
               Save
@@ -72,8 +78,9 @@ function ServiceInvoiceHeaderActions({
   );
 }
 
-function createOverflowItems(onSubmit: () => void): ModuleActionMenuItem[] {
+function createOverflowItems(onSubmit: () => void, onSaveDraft: () => void): ModuleActionMenuItem[] {
   return [
+    { icon: Save, label: "Save As Draft", onSelect: onSaveDraft, type: "button" },
     {
       icon: Save,
       label: "Save",

@@ -111,5 +111,6 @@ export type SalesInvoiceActionHeaderProps = {
   onCopyFromDeliveryReceipt: (recordIds: string[]) => void;
   values: SalesInvoiceFormValues;
   onPreview: () => void;
+  onSaveDraft: () => void;
   onSubmit: () => void;
 };

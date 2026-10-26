@@ -293,11 +293,12 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
   async function submitReceipt(saveAsDraft = false) {
     if (isSubmitting) return;
     const syncedValues = syncOfficialReceiptCheckDetails(values);
-    const validation = validateOfficialReceiptForm(syncedValues);
-
-    if (!validation.isValid) {
-      toast.error(validation.message ?? "Review the official receipt details.");
-      return;
+    if (!saveAsDraft) {
+      const validation = validateOfficialReceiptForm(syncedValues);
+      if (!validation.isValid) {
+        toast.error(validation.message ?? "Review the official receipt details.");
+        return;
+      }
     }
 
     setIsSubmitting(true);

@@ -86,6 +86,7 @@ export function BillingInvoiceFormPage() {
         <BillingInvoiceFormHeader
           mode={mode}
           onPreview={() => setIsReportPreviewOpen(true)}
+          onSaveDraft={invoiceForm.saveAsDraft}
           values={invoiceForm.values}
           onSubmit={invoiceForm.submitInvoice}
         />

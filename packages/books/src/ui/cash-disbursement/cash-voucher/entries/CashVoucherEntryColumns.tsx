@@ -506,7 +506,7 @@ export function createCashVoucherExpenseEntryColumns({
         return (
           <AppAdvancedDropdown
             ariaInvalid={isInvalid}
-            value={getEwtTaxOptionValue(taxCodes, entry.atcId, entry.taxDetails.atcCode)}
+            value={getEwtTaxOptionValue(taxCodes, entry.atcId, entry.atcCode || entry.taxDetails?.atcCode)}
             readOnly={isReadonly || isPettyCashReplenishmentCopiedEntry(entry)}
             isClearable
             options={ewtOptions}

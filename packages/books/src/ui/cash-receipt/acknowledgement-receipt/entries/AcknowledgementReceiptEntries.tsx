@@ -178,11 +178,11 @@ export function AcknowledgementReceiptEntries({
             ]
           : []
       }
-      summaryEndContent={
+      summaryEndContent={entryView === AcknowledgementReceiptAccountingEntryView ? (
         <span className={joinClasses("text-sm font-semibold", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>
           Variance: {formatAcknowledgementReceiptAmount(variance)}
         </span>
-      }
+      ) : undefined}
       isDraggable
       isReadonly={entryView === AcknowledgementReceiptAccountingEntryView ? true : isReadonly}
       canConfigureColumnsWhenReadonly
@@ -194,8 +194,15 @@ export function AcknowledgementReceiptEntries({
               debit: formatAcknowledgementReceiptAmount(totals.debit),
               particulars: variance < 0.001 ? "Balanced" : `Difference: ${formatAcknowledgementReceiptAmount(variance)}`,
             }
-          : undefined
+          : {
+              grossReceipt: formatAcknowledgementReceiptAmount(totals.grossReceipt),
+              vatAmount: formatAcknowledgementReceiptAmount(totals.vat),
+              netOfVat: formatAcknowledgementReceiptAmount(totals.credit - totals.vat),
+              cwtAmount: formatAcknowledgementReceiptAmount(totals.ewt),
+              totalReceived: formatAcknowledgementReceiptAmount(totals.debit - totals.ewt),
+            }
       }
+      summaryRowHeader="Total"
       title={entryView === AcknowledgementReceiptCollectionEntryView ? "Collection Details" : "Accounting Entries"}
       onAddRows={rowHandlers.addRows}
       onClearRows={rowHandlers.clearRows}

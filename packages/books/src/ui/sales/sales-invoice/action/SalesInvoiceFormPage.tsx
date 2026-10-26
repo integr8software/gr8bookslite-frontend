@@ -288,6 +288,7 @@ export function SalesInvoiceFormPage() {
           recordId={recordId}
           onCopyFromDeliveryReceipt={invoiceForm.copyFromDeliveryReceipts}
           onPreview={() => setIsReportPreviewOpen(true)}
+          onSaveDraft={invoiceForm.saveAsDraft}
           values={invoiceForm.values}
           onSubmit={invoiceForm.submitInvoice}
         />

@@ -178,11 +178,11 @@ export function OfficialReceiptEntries({
             ]
           : []
       }
-      summaryEndContent={
+      summaryEndContent={entryView === OfficialReceiptAccountingEntryView ? (
         <span className={joinClasses("text-sm font-semibold", variance < 0.001 ? "text-emerald-700" : "text-coralpink")}>
           Variance: {formatOfficialReceiptAmount(variance)}
         </span>
-      }
+      ) : undefined}
       isDraggable
       isReadonly={entryView === OfficialReceiptAccountingEntryView ? true : isReadonly}
       canConfigureColumnsWhenReadonly
@@ -194,8 +194,15 @@ export function OfficialReceiptEntries({
               debit: formatOfficialReceiptAmount(totals.debit),
               particulars: variance < 0.001 ? "Balanced" : `Difference: ${formatOfficialReceiptAmount(variance)}`,
             }
-          : undefined
+          : {
+              grossReceipt: formatOfficialReceiptAmount(totals.grossReceipt),
+              vatAmount: formatOfficialReceiptAmount(totals.vat),
+              netOfVat: formatOfficialReceiptAmount(totals.credit - totals.vat),
+              cwtAmount: formatOfficialReceiptAmount(totals.ewt),
+              totalReceived: formatOfficialReceiptAmount(totals.debit - totals.ewt),
+            }
       }
+      summaryRowHeader="Total"
       title={entryView === OfficialReceiptCollectionEntryView ? "Collection Details" : "Accounting Entries"}
       onAddRows={rowHandlers.addRows}
       onClearRows={rowHandlers.clearRows}

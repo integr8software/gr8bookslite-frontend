@@ -99,6 +99,7 @@ export function BillingInvoiceEntrySection({
         rowNumberColumnWidth={64}
         readOnlyFields={["partyCode"]}
         rows={accountingRows}
+        summaryRowHeader="Total"
         title="Accounting Entries"
         onFieldChange={(row, columnId, value) => {
           if (columnId !== "partyName") return undefined;
@@ -142,6 +143,7 @@ export function BillingInvoiceEntrySection({
       rows={rows}
       rowNumberColumnWidth={64}
       summaryCells={createBillingSummaryCells(rows)}
+      summaryRowHeader="Total"
       title="Invoice Details"
       onAddRows={addRows}
       onAutoColumnWidth={() => undefined}

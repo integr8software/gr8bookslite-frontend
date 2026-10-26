@@ -1,12 +1,12 @@
-import { useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { createBlankSalesInvoiceAccountEntry } from "@gr8books/books/data/sales/sales-invoice/SalesInvoiceFactories";
+import { usePostingAccountLookup } from "@gr8books/books/hooks/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
 import type { SalesInvoiceAccountEntry } from "@gr8books/books/types/sales/sales-invoice/SalesInvoiceTypes";
 import {
   ModuleDataEntry,
   type ModuleDataEntryClearAction,
   type ModuleDataEntryExportOption,
 } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntry";
-import { joinClasses } from "@gr8books/shared/ui/modules/record-list-tables/utils";
 import { createSalesInvoiceAccountColumns } from "@gr8books/books/ui/sales/sales-invoice/entries/SalesInvoiceEntryColumns";
 import {
   calculateSalesInvoiceAccountEntryTotals,
@@ -25,73 +25,89 @@ type SalesInvoiceAccountEntryTableProps = {
 };
 
 export function SalesInvoiceAccountEntryTable({
+  isReadonly,
   partyName,
   particulars,
   onRowsChange,
   rows,
   title,
 }: SalesInvoiceAccountEntryTableProps) {
-  const totals = useMemo(
-    () => calculateSalesInvoiceAccountEntryTotals(rows),
-    [rows],
+  const updateEntry = useCallback(
+    (rowId: string, updates: Partial<SalesInvoiceAccountEntry>) => {
+      onRowsChange(rows.map((row) => (row.id === rowId ? { ...row, ...updates } : row)));
+    },
+    [onRowsChange, rows],
   );
-  const columns = useMemo(() => createSalesInvoiceAccountColumns(partyName, particulars), [partyName, particulars]);
-  const columnOptions = useMemo(
-    () => createSalesInvoiceColumnOptions(columns),
-    [columns],
+  const totals = useMemo(() => calculateSalesInvoiceAccountEntryTotals(rows), [rows]);
+  const accountLookupQuery = usePostingAccountLookup();
+  const accounts = useMemo(() => {
+    const options = new Map<string, { accountCode: string; accountTitle: string }>();
+
+    (accountLookupQuery.data ?? []).forEach((account) => {
+      options.set(account.accountCode, { accountCode: account.accountCode, accountTitle: account.accountTitle });
+    });
+    rows.forEach((row) => {
+      const value = row.accountCode || row.accountTitle;
+      if (value && !options.has(value)) {
+        options.set(value, { accountCode: row.accountCode, accountTitle: row.accountTitle });
+      }
+    });
+
+    return [...options.values()];
+  }, [accountLookupQuery.data, rows]);
+  const columns = useMemo(
+    () => createSalesInvoiceAccountColumns(isReadonly, updateEntry, accounts, partyName, particulars),
+    [accounts, isReadonly, partyName, particulars, updateEntry],
   );
+  const columnOptions = useMemo(() => createSalesInvoiceColumnOptions(columns), [columns]);
 
   return (
-    <ModuleDataEntry
-      columns={columns}
-      columnOptions={columnOptions}
-      description=""
-      emptyRowLabel="account"
-      exportOptions={EntryExportOptions}
-      footerDetails={
-        <span
-          className={joinClasses(
-            "text-sm font-semibold",
-            totals.debit === totals.credit ? "text-emerald-700" : "text-red-600",
-          )}
-        >
-          Difference: {formatSalesInvoiceEntryAmount(Math.abs(totals.debit - totals.credit))}
-        </span>
-      }
-      isDraggable
-      isReadonly
-      rowNumberColumnWidth={64}
-      rows={rows}
-      summaryCells={{
-        credit: formatSalesInvoiceEntryAmount(totals.credit),
-        debit: formatSalesInvoiceEntryAmount(totals.debit),
-      }}
-      summaryRowHeader="Totals"
-      title={title}
-      onAddRows={(count) =>
-        onRowsChange([
-          ...rows,
-          ...Array.from({ length: count }, () =>
-            createBlankSalesInvoiceAccountEntry(),
-          ),
-        ])
-      }
-      onAutoColumnWidth={() => undefined}
-      onClearRows={(action) => clearRows(action, rows, onRowsChange)}
-      onDuplicateRow={(rowId) => duplicateRow(rowId, rows, onRowsChange)}
-      onFitColumnWidth={() => undefined}
-      onImport={() => undefined}
-      onInsertRow={(rowId, position) =>
-        insertRow(rowId, position, rows, onRowsChange)
-      }
-      onMoveRow={(fromRowId, toRowId) =>
-        moveRow(fromRowId, toRowId, rows, onRowsChange)
-      }
-      onRemoveRow={(rowId) => removeRow(rowId, rows, onRowsChange)}
-      onToggleColumnVisibility={() => undefined}
-      onUpdateColumnHeader={() => undefined}
-      onUpdateColumnWidth={() => undefined}
-    />
+    <>
+      {accountLookupQuery.isError ? (
+        <p role="alert" className="px-3 pt-3 text-sm text-red-700">
+          Could not load accounts.{" "}
+          <button type="button" className="font-semibold underline" onClick={() => void accountLookupQuery.refetch()}>
+            Try again
+          </button>
+        </p>
+      ) : null}
+      <ModuleDataEntry
+        columns={columns}
+        columnOptions={columnOptions}
+        description=""
+        emptyRowLabel="account"
+        exportOptions={EntryExportOptions}
+        footerDetails={
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-sm font-semibold text-darknavy">
+            <span>Debit: {formatSalesInvoiceEntryAmount(totals.debit) || "0.00"}</span>
+            <span>Credit: {formatSalesInvoiceEntryAmount(totals.credit) || "0.00"}</span>
+            <span>Variance: {formatSalesInvoiceEntryAmount(Math.abs(totals.debit - totals.credit)) || "0.00"}</span>
+          </div>
+        }
+        isDraggable
+        isReadonly={isReadonly}
+        rowNumberColumnWidth={64}
+        rows={rows}
+        summaryCells={{
+          credit: formatSalesInvoiceEntryAmount(totals.credit) || "0.00",
+          debit: formatSalesInvoiceEntryAmount(totals.debit) || "0.00",
+        }}
+        summaryRowHeader="Totals"
+        title={title}
+        onAddRows={(count) => onRowsChange([...rows, ...Array.from({ length: count }, () => createBlankSalesInvoiceAccountEntry())])}
+        onAutoColumnWidth={() => undefined}
+        onClearRows={(action) => clearRows(action, rows, onRowsChange)}
+        onDuplicateRow={(rowId) => duplicateRow(rowId, rows, onRowsChange)}
+        onFitColumnWidth={() => undefined}
+        onImport={() => undefined}
+        onInsertRow={(rowId, position) => insertRow(rowId, position, rows, onRowsChange)}
+        onMoveRow={(fromRowId, toRowId) => moveRow(fromRowId, toRowId, rows, onRowsChange)}
+        onRemoveRow={(rowId) => removeRow(rowId, rows, onRowsChange)}
+        onToggleColumnVisibility={() => undefined}
+        onUpdateColumnHeader={() => undefined}
+        onUpdateColumnWidth={() => undefined}
+      />
+    </>
   );
 }
 
@@ -105,19 +121,11 @@ function clearRows(
     return;
   }
 
-  const nextRows = rows.filter(
-    (row) => !shouldClearSalesInvoiceAccountEntry(row, action),
-  );
-  onRowsChange(
-    nextRows.length > 0 ? nextRows : [createBlankSalesInvoiceAccountEntry()],
-  );
+  const nextRows = rows.filter((row) => !shouldClearSalesInvoiceAccountEntry(row, action));
+  onRowsChange(nextRows.length > 0 ? nextRows : [createBlankSalesInvoiceAccountEntry()]);
 }
 
-function duplicateRow(
-  rowId: string,
-  rows: SalesInvoiceAccountEntry[],
-  onRowsChange: (rows: SalesInvoiceAccountEntry[]) => void,
-) {
+function duplicateRow(rowId: string, rows: SalesInvoiceAccountEntry[], onRowsChange: (rows: SalesInvoiceAccountEntry[]) => void) {
   const rowIndex = rows.findIndex((row) => row.id === rowId);
   const row = rows[rowIndex];
 
@@ -146,11 +154,7 @@ function insertRow(
   }
 
   const nextRows = [...rows];
-  nextRows.splice(
-    position === "above" ? rowIndex : rowIndex + 1,
-    0,
-    createBlankSalesInvoiceAccountEntry(),
-  );
+  nextRows.splice(position === "above" ? rowIndex : rowIndex + 1, 0, createBlankSalesInvoiceAccountEntry());
   onRowsChange(nextRows);
 }
 
@@ -178,15 +182,9 @@ function moveRow(
   onRowsChange(nextRows);
 }
 
-function removeRow(
-  rowId: string,
-  rows: SalesInvoiceAccountEntry[],
-  onRowsChange: (rows: SalesInvoiceAccountEntry[]) => void,
-) {
+function removeRow(rowId: string, rows: SalesInvoiceAccountEntry[], onRowsChange: (rows: SalesInvoiceAccountEntry[]) => void) {
   const nextRows = rows.filter((row) => row.id !== rowId);
-  onRowsChange(
-    nextRows.length > 0 ? nextRows : [createBlankSalesInvoiceAccountEntry()],
-  );
+  onRowsChange(nextRows.length > 0 ? nextRows : [createBlankSalesInvoiceAccountEntry()]);
 }
 
 const EntryExportOptions = [

@@ -8,6 +8,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@gr8books/books": "workspace:*",
+    "@gr8books/payroll": "workspace:*",
     "@gr8books/public-site": "workspace:*",
     "@gr8books/shared": "workspace:*",
     "@tanstack/react-query": "^5.100.9",

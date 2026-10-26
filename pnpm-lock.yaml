@@ -210,9 +210,24 @@ importers:
 
   packages/payroll:
     dependencies:
+      '@gr8books/platform':
+        specifier: workspace:*
+        version: link:../platform
+      '@gr8books/shared':
+        specifier: workspace:*
+        version: link:../shared
+      lucide-react:
+        specifier: ^1.3.0
+        version: 1.3.0(react@19.2.4)
       next:
         specifier: ^16.2.6
         version: 16.2.9(@babel/core@7.29.7(supports-color@7.2.0))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      react:
+        specifier: 19.2.4
+        version: 19.2.4
+      zod:
+        specifier: ^4.4.3
+        version: 4.4.3
 
   packages/platform:
     dependencies:
@@ -228,6 +243,9 @@ importers:
       '@gr8books/books':
         specifier: workspace:*
         version: link:../books
+      '@gr8books/payroll':
+        specifier: workspace:*
+        version: link:../payroll
       '@gr8books/public-site':
         specifier: workspace:*
         version: link:../public-site

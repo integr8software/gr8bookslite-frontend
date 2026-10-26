@@ -1,7 +1,8 @@
 "use client";
 
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import { useMainLayout } from "@gr8books/platform/hooks/app-shell/useMainLayout";
 import { MainLoadingScreen } from "@gr8books/shared/ui/feedback/MainLoadingScreen";
 import { AppFooter } from "./AppFooter";
@@ -16,6 +17,13 @@ import { AiAssistantChat } from "@gr8books/shared/ui/ai-assistant/AiAssistantCha
 import { LogoutLoadingScreen } from "@gr8books/platform/ui/auth/LogoutLoadingScreen";
 import { MaintenanceSpotlightTutorial } from "@gr8books/shared/ui/tour/SpotlightTutorial";
 import { ActivityLogger } from "./ActivityLogger";
+import { usePayrollPreviewCompany } from "@gr8books/payroll/hooks/company-information/usePayrollPreviewCompany";
+import {
+  PayrollPreviewNavigationSections,
+  getPayrollPreviewBreadcrumbs,
+  getPayrollPreviewSearchResults,
+} from "@gr8books/payroll/data/PayrollPreviewNavigationData";
+import { PayrollDashboardHref, PayrollSetupHref, getPayrollSetupTab, getPayrollSetupTabHref } from "@gr8books/payroll/constants/PayrollRoutes";
 
 const HelpDialog = dynamic(() => import("@gr8books/platform/ui/app-shell/help/HelpDialog").then((mod) => mod.HelpDialog), {
   loading: () => <HelpDialogLoading />,
@@ -35,6 +43,8 @@ export function AppShell({ children, className }: AppShellProps) {
 }
 
 function AppShellContent({ children, className }: AppShellProps) {
+  const searchParams = useSearchParams();
+  const [payrollExpansion, setPayrollExpansion] = useState<{ href: string; keys: string[] }>({ href: "", keys: [] });
   const {
     activeHref,
     activeNavigationScope,
@@ -96,22 +106,52 @@ function AppShellContent({ children, className }: AppShellProps) {
     switchToMaster,
     switchToWorkspace,
   } = useMainLayout();
+  const payrollPreviewCompany = usePayrollPreviewCompany();
+  const isPayrollPreview = activeHref === "/payroll" || activeHref.startsWith("/payroll/");
+  const sidebarActiveHref =
+    isPayrollPreview && activeHref === PayrollSetupHref
+      ? getPayrollSetupTabHref(getPayrollSetupTab(searchParams.get("tab")))
+      : activeHref;
+  const activePayrollSectionKey = PayrollPreviewNavigationSections.find((section) =>
+    section.items.some((item) => item.href === sidebarActiveHref),
+  )?.key;
+  const payrollExpandedKeys =
+    payrollExpansion.href === sidebarActiveHref
+      ? payrollExpansion.keys
+      : Array.from(new Set([...payrollExpansion.keys, ...(activePayrollSectionKey ? [activePayrollSectionKey] : [])]));
+  const displayedExpandedKeys = isPayrollPreview ? payrollExpandedKeys : expandedKeys;
+  function toggleDisplayedExpandedKey(key: string) {
+    if (!isPayrollPreview) {
+      toggleExpandedKey(key);
+      return;
+    }
+    setPayrollExpansion({
+      href: sidebarActiveHref,
+      keys: payrollExpandedKeys.includes(key) ? payrollExpandedKeys.filter((expandedKey) => expandedKey !== key) : [...payrollExpandedKeys, key],
+    });
+  }
+  const displayedCompany = isPayrollPreview ? payrollPreviewCompany : currentCompany;
+  const displayedHomeHref = isPayrollPreview ? PayrollDashboardHref : homeHref;
+  const displayedNavigationSections = isPayrollPreview ? PayrollPreviewNavigationSections : navigationSections;
+  const displayedSearchResults = isPayrollPreview
+    ? getPayrollPreviewSearchResults(query, sidebarActiveHref)
+    : searchResults;
+  const displayedBreadcrumbs = isPayrollPreview ? getPayrollPreviewBreadcrumbs(sidebarActiveHref) : breadcrumbs;
   const isCompanyScope = activeNavigationScope === "company";
-  const isCompanyBranchAccessLoading = isCompanyScope && isBranchLoading;
-  const shouldShowBranchContent = !isCompanyScope || hasBranchAccess || isCompanyBranchAccessLoading;
+  const isCompanyBranchAccessLoading = !isPayrollPreview && isCompanyScope && isBranchLoading;
+  const shouldShowBranchContent = isPayrollPreview || !isCompanyScope || hasBranchAccess || isCompanyBranchAccessLoading;
   const isAdministrationScope = !isCompanyScope;
   const isSuperAdminSidebarIdentity = currentUser.userRole === "Super Admin";
   const hasCompanySwitcher =
-    !isSuperAdminSidebarIdentity &&
-    (canAccessMaster || canAccessWorkspace || canSwitchCompany);
+    !isSuperAdminSidebarIdentity && (canAccessMaster || canAccessWorkspace || canSwitchCompany || availableCompanies.length > 0);
   const hasBranchControls =
-    isCompanyScope &&
-    (branchDropdownItems.length > 0 || isProfileLoading || isTopbarContextLoading);
-  const mobileTopbarOffsetClassName = hasCompanySwitcher && hasBranchControls
-    ? "pt-[9.8125rem] sm:pt-[6.8125rem] md:pt-[3.25rem]"
-    : hasCompanySwitcher || hasBranchControls
-      ? "pt-[6.8125rem] md:pt-[3.25rem]"
-      : "pt-[3.25rem]";
+    !isPayrollPreview && isCompanyScope && (branchDropdownItems.length > 0 || isProfileLoading || isTopbarContextLoading);
+  const mobileTopbarOffsetClassName =
+    hasCompanySwitcher && hasBranchControls
+      ? "pt-[9.8125rem] sm:pt-[6.8125rem] md:pt-[3.25rem]"
+      : hasCompanySwitcher || hasBranchControls
+        ? "pt-[6.8125rem] md:pt-[3.25rem]"
+        : "pt-[3.25rem]";
   let administrationSidebarName = "Workspace";
   let administrationSidebarType = "Company Administration";
 
@@ -155,25 +195,25 @@ function AppShellContent({ children, className }: AppShellProps) {
         activeHref={activeHref}
         activeNavigationScope={activeNavigationScope}
         availableCompanies={availableCompanies}
-        branchDropdownItems={branchDropdownItems}
+        branchDropdownItems={isPayrollPreview ? [] : branchDropdownItems}
         canAccessMaster={canAccessMaster}
         canAccessWorkspace={canAccessWorkspace}
         canSwitchCompany={canSwitchCompany}
         currentBranch={currentBranch}
-        currentCompany={currentCompany}
+        currentCompany={displayedCompany}
         currentUser={currentUser}
-        homeHref={homeHref}
+        homeHref={displayedHomeHref}
         isBranchLoading={isBranchLoading}
         isHelpOpen={isHelpOpen}
         isProfileLoading={isProfileLoading}
-        isTopbarContextLoading={isTopbarContextLoading}
+        isTopbarContextLoading={isPayrollPreview ? false : isTopbarContextLoading}
         isNotificationsOpen={isNotificationsOpen}
         isSearchOpen={isSearchOpen}
         isSidebarOpen={isSidebarOpen}
         notificationTab={notificationTab}
         notifications={visibleNotifications}
         query={query}
-        searchResults={searchResults}
+        searchResults={displayedSearchResults}
         unreadNotificationCount={unreadNotificationCount}
         onCloseHelp={closeHelp}
         onCloseNotifications={closeNotifications}
@@ -206,24 +246,32 @@ function AppShellContent({ children, className }: AppShellProps) {
         />
 
         <AppSidebar
-          activeHref={activeHref}
+          activeHref={sidebarActiveHref}
           companyBadgeLabel={isAdministrationScope && !isSuperAdminSidebarIdentity ? currentUser.initials : undefined}
-          companyName={isAdministrationScope ? administrationSidebarName : currentCompany.name}
-          companyLogoUrl={isAdministrationScope ? currentUser.profileImageUrl : currentCompany.logoUrl}
+          companyName={isPayrollPreview ? displayedCompany.name : isAdministrationScope ? administrationSidebarName : currentCompany.name}
+          companyLogoUrl={
+            isPayrollPreview ? displayedCompany.logoUrl : isAdministrationScope ? currentUser.profileImageUrl : currentCompany.logoUrl
+          }
           companyLogoVariant={isSuperAdminSidebarIdentity ? "master-control" : undefined}
-          typeOfCompany={isAdministrationScope ? administrationSidebarType : (currentCompany.businessKind ?? "Company")}
-          expandedKeys={expandedKeys}
-          homeHref={homeHref}
+          typeOfCompany={
+            isPayrollPreview
+              ? "Payroll preview"
+              : isAdministrationScope
+                ? administrationSidebarType
+                : (currentCompany.businessKind ?? "Company")
+          }
+          expandedKeys={displayedExpandedKeys}
+          homeHref={displayedHomeHref}
           isLoading={isProfileLoading}
           isOpen={isSidebarOpen}
           isTransitionEnabled={isSidebarTransitionEnabled}
-          navigationSections={navigationSections}
-          userModuleItems={companyUserModuleItems}
-          canCustomizeSidebar={activeNavigationScope === "company"}
+          navigationSections={displayedNavigationSections}
+          userModuleItems={isPayrollPreview ? [] : companyUserModuleItems}
+          canCustomizeSidebar={!isPayrollPreview && activeNavigationScope === "company"}
           shouldAutoScrollActiveItem={shouldAutoRevealActiveRoute}
           onClose={closeSidebar}
           onNavigateFromSidebar={markSidebarNavigation}
-          onToggleExpandedKey={toggleExpandedKey}
+          onToggleExpandedKey={toggleDisplayedExpandedKey}
         />
 
         <main
@@ -233,13 +281,12 @@ function AppShellContent({ children, className }: AppShellProps) {
             (isSidebarOpen || !isSidebarTransitionEnabled) && "lg:ml-78",
           )}
         >
-          <AppPageHeader breadcrumbs={breadcrumbs} />
+          <AppPageHeader breadcrumbs={displayedBreadcrumbs} />
           <div className="min-w-0 w-full">{shouldShowBranchContent ? children : <NoBranchAccess companyName={currentCompany.name} />}</div>
           <div className="mt-auto w-full pt-4">
             <AppFooter />
           </div>
         </main>
-
       </div>
 
       {isHelpOpen ? (

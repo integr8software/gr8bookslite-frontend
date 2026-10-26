@@ -31,7 +31,7 @@ export function DeliveryReceiptCustomerFields({
   values,
 }: DeliveryReceiptCustomerFieldsProps) {
   return (
-    <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-2.5">
+    <div className="transaction-compact-fields transaction-square-compact-fields delivery-receipt-form-fields grid min-w-0 content-start gap-2.5">
       <FieldShell controlId="delivery-receipt-vce-name" label="Party Name" isRequired>
         <AppAdvancedDropdown
           id="delivery-receipt-vce-name"
@@ -57,55 +57,59 @@ export function DeliveryReceiptCustomerFields({
         />
       </FieldShell>
       <FieldShell controlId="delivery-receipt-contact-person" label="Contact Person">
-        <CurrencyExchangeRateRow
-          currencyControl={
-            <input
-              id="delivery-receipt-contact-person"
-              value={values.contactPerson}
-              readOnly={isReadonly}
-              onChange={(event) => onUpdateField("contactPerson", event.target.value)}
-              className={FieldClassName}
-            />
-          }
-          exchangeRateControlId="delivery-receipt-contact-no"
-          exchangeRateLabel="Contact No."
-          fixedExchangeRateLabelColumn
-          exchangeRateControl={
-            <input
-              id="delivery-receipt-contact-no"
-              value={values.contactNo}
-              readOnly={isReadonly}
-              onChange={(event) => onUpdateField("contactNo", event.target.value)}
-              className={FieldClassName}
-            />
-          }
-        />
+        <div className="delivery-receipt-equal-pair">
+          <CurrencyExchangeRateRow
+            currencyControl={
+              <input
+                id="delivery-receipt-contact-person"
+                value={values.contactPerson}
+                readOnly={isReadonly}
+                onChange={(event) => onUpdateField("contactPerson", event.target.value)}
+                className={FieldClassName}
+              />
+            }
+            exchangeRateControlId="delivery-receipt-contact-no"
+            exchangeRateLabel="Contact No."
+            fixedExchangeRateLabelColumn
+            exchangeRateControl={
+              <input
+                id="delivery-receipt-contact-no"
+                value={values.contactNo}
+                readOnly={isReadonly}
+                onChange={(event) => onUpdateField("contactNo", event.target.value)}
+                className={FieldClassName}
+              />
+            }
+          />
+        </div>
       </FieldShell>
       <FieldShell controlId="delivery-receipt-exchange-rate" label="Exchange Rate">
-        <CurrencyExchangeRateRow
-          currencyControl={
-            <MoneyNumberField
-              id="delivery-receipt-exchange-rate"
-              value={values.exchangeRate}
-              readOnly={isReadonly}
-              onValueChange={(value) => onUpdateField("exchangeRate", value)}
-              className={`${FieldClassName} text-right tabular-nums`}
-            />
-          }
-          exchangeRateControlId="delivery-receipt-currency-select"
-          exchangeRateLabel="Currency"
-          fixedExchangeRateLabelColumn
-          exchangeRateControl={
-            <AppAdvancedDropdown
-              id="delivery-receipt-currency-select"
-              value={values.currency}
-              readOnly={isReadonly}
-              options={DeliveryReceiptCurrencyOptions}
-              placeholder="PHP"
-              onChange={(value) => onUpdateField("currency", String(value))}
-            />
-          }
-        />
+        <div className="delivery-receipt-equal-pair">
+          <CurrencyExchangeRateRow
+            currencyControl={
+              <MoneyNumberField
+                id="delivery-receipt-exchange-rate"
+                value={values.exchangeRate}
+                readOnly={isReadonly}
+                onValueChange={(value) => onUpdateField("exchangeRate", value)}
+                className={`${FieldClassName} text-right tabular-nums`}
+              />
+            }
+            exchangeRateControlId="delivery-receipt-currency-select"
+            exchangeRateLabel="Currency"
+            fixedExchangeRateLabelColumn
+            exchangeRateControl={
+              <AppAdvancedDropdown
+                id="delivery-receipt-currency-select"
+                value={values.currency}
+                readOnly={isReadonly}
+                options={DeliveryReceiptCurrencyOptions}
+                placeholder="PHP"
+                onChange={(value) => onUpdateField("currency", String(value))}
+              />
+            }
+          />
+        </div>
       </FieldShell>
       <FieldShell controlId="delivery-receipt-remarks" label="Remarks">
         <AppLimitedTextarea

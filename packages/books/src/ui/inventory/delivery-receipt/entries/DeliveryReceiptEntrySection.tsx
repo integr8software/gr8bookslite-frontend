@@ -6,6 +6,7 @@ import {
 } from "@gr8books/books/data/inventory/delivery-receipt/DeliveryReceiptData";
 import type { AppAdvancedDropdownOption } from "@gr8books/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
+import { usePostingAccountLookup } from "@gr8books/books/hooks/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
 import type {
   DeliveryReceiptAccountingEntry,
   DeliveryReceiptEntryTab,
@@ -63,6 +64,31 @@ export function DeliveryReceiptEntrySection({
   atcCodeOptions,
 }: DeliveryReceiptEntrySectionProps) {
   const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(DefaultVisibleColumnIds);
+  const accountLookupQuery = usePostingAccountLookup({}, { enabled: entryView === "accounting" });
+  const accountOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const options = new Map<string, AppAdvancedDropdownOption>();
+
+    (accountLookupQuery.data ?? []).forEach((account) => {
+      options.set(account.accountCode, {
+        label: account.accountCode,
+        name: account.accountTitle,
+        value: account.accountCode,
+      });
+    });
+
+    accountingRows.forEach((entry) => {
+      const value = entry.accountCode || entry.accountTitle;
+      if (value && !options.has(value)) {
+        options.set(value, {
+          label: entry.accountCode || entry.accountTitle,
+          name: entry.accountTitle || entry.accountCode,
+          value,
+        });
+      }
+    });
+
+    return [...options.values()];
+  }, [accountLookupQuery.data, accountingRows]);
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<DeliveryReceiptLineEntry>) => {
       onRowsChange(rows.map((row) => (row.id === rowId ? { ...row, ...updates } : row)));
@@ -137,29 +163,46 @@ export function DeliveryReceiptEntrySection({
 
   if (entryView === "accounting") {
     return (
-      <AccountingEntryTable
-        createBlankRow={createBlankDeliveryReceiptAccountingEntry}
-        description="Record delivery receipt accounting distributions."
-        fieldOptions={{
-          partyName: partyOptions,
-          vatType: vatTypeOptions,
-          atcCode: atcCodeOptions,
-          responsibilityCenter: responsibilityCenterOptions,
-        }}
-        isReadonly={isReadonly}
-        readOnlyFields={["partyCode"]}
-        rows={accountingRows}
-        title="Accounting Entries"
-        onFieldChange={(_row, columnId, value) => {
-          if (columnId !== "partyName") return undefined;
+      <>
+        {accountLookupQuery.isError ? (
+          <p role="alert" className="px-3 pt-3 text-sm text-red-700">
+            Could not load accounts.{" "}
+            <button type="button" className="font-semibold underline" onClick={() => void accountLookupQuery.refetch()}>
+              Try again
+            </button>
+          </p>
+        ) : null}
+        <AccountingEntryTable
+          createBlankRow={createBlankDeliveryReceiptAccountingEntry}
+          description="Record delivery receipt accounting distributions."
+          fieldOptions={{
+            accountTitle: accountOptions,
+            partyName: partyOptions,
+            vatType: vatTypeOptions,
+            atcCode: atcCodeOptions,
+            responsibilityCenter: responsibilityCenterOptions,
+          }}
+          isReadonly={isReadonly}
+          readOnlyFields={["partyCode"]}
+          rows={accountingRows}
+          title="Accounting Entries"
+          onFieldChange={(_row, columnId, value) => {
+            if (columnId === "accountTitle") {
+              const account = accountLookupQuery.data?.find((option) => option.accountCode === value);
+              return account
+                ? { accountCode: account.accountCode, accountTitle: account.accountTitle }
+                : { accountCode: value, accountTitle: accountOptions.find((option) => option.value === value)?.name ?? value };
+            }
+            if (columnId !== "partyName") return undefined;
 
-          return {
-            partyCode: partyOptions.find((option) => option.value === value)?.value ?? "",
-            partyName: value,
-          };
-        }}
-        onRowsChange={onAccountingRowsChange}
-      />
+            return {
+              partyCode: partyOptions.find((option) => option.value === value)?.value ?? "",
+              partyName: value,
+            };
+          }}
+          onRowsChange={onAccountingRowsChange}
+        />
+      </>
     );
   }
 

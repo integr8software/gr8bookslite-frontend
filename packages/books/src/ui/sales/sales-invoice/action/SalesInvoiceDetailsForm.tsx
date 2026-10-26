@@ -44,10 +44,10 @@ export function SalesInvoiceDetailsForm({
   const { isFieldRequired } = useModuleFieldManagement("SI");
 
   return (
-    <div className="transaction-compact-fields transaction-square-compact-fields min-w-0">
+    <div className="transaction-compact-fields transaction-square-compact-fields sales-invoice-form-fields min-w-0">
       {section === "customer" ? (
-        <div className="grid min-w-0 gap-x-5 gap-y-2 lg:grid-cols-2">
-          <div className="grid min-w-0 content-start gap-2">
+        <div className="sales-invoice-customer-fields grid min-w-0 gap-2.5">
+          <div className="grid min-w-0 content-start gap-2.5">
             <LookupField
               id="sales-invoice-party-name"
               isRequired={isFieldRequired("Party Name", true)}
@@ -77,25 +77,35 @@ export function SalesInvoiceDetailsForm({
               value={values.address}
               onChange={(value) => onUpdateField("address", value)}
             />
-            <TextField
-              id="sales-invoice-contact-person"
+            <FieldShell
+              controlId="sales-invoice-contact-person"
               isRequired={isFieldRequired("Contact Person")}
               label="Contact Person"
-              readOnly={isReadonly}
-              value={values.contactPerson}
-              onChange={(value) => onUpdateField("contactPerson", value)}
-            />
+            >
+              <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_minmax(0,1fr)] sm:items-start">
+                <input
+                  id="sales-invoice-contact-person"
+                  className={FieldClassName}
+                  readOnly={isReadonly}
+                  value={values.contactPerson}
+                  onChange={(event) => onUpdateField("contactPerson", event.target.value)}
+                />
+                <label htmlFor="sales-invoice-contact-no" className="pt-2 text-sm font-semibold text-darknavy">
+                  Contact No.
+                  <ModuleFieldRequiredMark fallbackRequired={isFieldRequired("Contact No")} label="Contact No" />
+                </label>
+                <input
+                  id="sales-invoice-contact-no"
+                  className={FieldClassName}
+                  readOnly={isReadonly}
+                  value={values.contactNo}
+                  onChange={(event) => onUpdateField("contactNo", event.target.value)}
+                />
+              </div>
+            </FieldShell>
           </div>
 
-          <div className="grid min-w-0 content-start gap-2">
-            <TextField
-              id="sales-invoice-contact-no"
-              isRequired={isFieldRequired("Contact No")}
-              label="Contact No"
-              readOnly={isReadonly}
-              value={values.contactNo}
-              onChange={(value) => onUpdateField("contactNo", value)}
-            />
+          <div className="grid min-w-0 content-start gap-2.5">
             <LookupField
               id="sales-invoice-project-name"
               isRequired={isFieldRequired("Project Name")}
@@ -119,7 +129,7 @@ export function SalesInvoiceDetailsForm({
               onChange={(value) => onUpdateField("resCenter", value)}
             />
           </div>
-          <div className="lg:col-span-2">
+          <div>
             <FieldShell controlId="sales-invoice-remarks" isRequired={isFieldRequired("Remarks")} label="Remarks">
               <AppLimitedTextarea
                 id="sales-invoice-remarks"
@@ -355,7 +365,7 @@ function FieldShell({
   label: string;
 }) {
   return (
-    <div className="grid min-w-0 gap-1.5 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:items-start">
+    <div className="sales-invoice-field-shell grid min-w-0 gap-1.5 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:items-start">
       <label htmlFor={controlId} className="pt-2 text-sm font-semibold text-darknavy">
         {label}
         <ModuleFieldRequiredMark fallbackRequired={isRequired} label={label} />

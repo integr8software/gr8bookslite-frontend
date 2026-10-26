@@ -786,15 +786,22 @@ select.app-select-control:not(:disabled) {
   font-size: 0.9375rem !important;
 }
 
-.transaction-compact-fields.delivery-receipt-form-fields label {
+.transaction-compact-fields:is(.delivery-receipt-form-fields, .sales-invoice-form-fields) label {
   padding-top: 0.25rem !important;
   line-height: 1.25rem;
 }
 
-.transaction-compact-fields.delivery-receipt-form-fields :is(input:not([type="checkbox"]), select, textarea, .app-advanced-dropdown-control),
-.transaction-compact-fields.delivery-receipt-form-fields .app-advanced-dropdown-control span {
+.transaction-compact-fields:is(.delivery-receipt-form-fields, .sales-invoice-form-fields) :is(input:not([type="checkbox"]), select, textarea, .app-advanced-dropdown-control),
+.transaction-compact-fields:is(.delivery-receipt-form-fields, .sales-invoice-form-fields) .app-advanced-dropdown-control span {
   line-height: 1.25rem;
   font-weight: 500;
+}
+
+@media (min-width: 640px) {
+  .sales-invoice-customer-fields .sales-invoice-field-shell {
+    grid-template-columns: 10rem minmax(0, 1fr);
+    gap: 0.5rem;
+  }
 }
 
 @media (min-width: 640px) {

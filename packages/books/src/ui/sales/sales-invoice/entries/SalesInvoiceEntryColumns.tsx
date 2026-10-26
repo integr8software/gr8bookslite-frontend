@@ -2,6 +2,10 @@ import { getSalesInvoiceItemAmounts } from "@gr8books/books/data/sales/sales-inv
 import type { SalesInvoiceAccountEntry, SalesInvoiceLineItem } from "@gr8books/books/types/sales/sales-invoice/SalesInvoiceTypes";
 import type { ModuleDataEntryColumn } from "@gr8books/books/ui/editable-entry-tables/ModuleDataEntry";
 import {
+  AppAdvancedDropdown,
+  type AppAdvancedDropdownOption,
+} from "@gr8books/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
+import {
   SalesInvoiceEntryAmountInput,
   SalesInvoiceEntryInput,
 } from "@gr8books/books/ui/sales/sales-invoice/entries/SalesInvoiceEntryCellControls";
@@ -28,10 +32,20 @@ export function createSalesInvoiceItemColumns(
 export function createSalesInvoiceAccountColumns(
   isReadonly: boolean,
   onUpdateEntry: (rowId: string, updates: Partial<SalesInvoiceAccountEntry>) => void,
+  accounts: Pick<SalesInvoiceAccountEntry, "accountCode" | "accountTitle">[],
 ): ModuleDataEntryColumn<SalesInvoiceAccountEntry>[] {
+  const accountCodeOptions: AppAdvancedDropdownOption[] = accounts
+    .filter((account) => account.accountCode)
+    .map((account) => ({ label: account.accountCode, name: account.accountTitle, value: account.accountCode }));
+  const accountTitleOptions: AppAdvancedDropdownOption[] = accounts.map((account) => ({
+    label: account.accountTitle || account.accountCode,
+    name: account.accountCode || account.accountTitle,
+    value: account.accountCode || account.accountTitle,
+  }));
+
   return [
-    accountTextColumn("accountCode", "Acct Code", 180, isReadonly, onUpdateEntry),
-    accountTextColumn("accountTitle", "Acct Title", 320, isReadonly, onUpdateEntry),
+    accountLookupColumn("accountCode", "Acct Code", 180, isReadonly, onUpdateEntry, accounts, accountCodeOptions),
+    accountLookupColumn("accountTitle", "Acct Title", 320, isReadonly, onUpdateEntry, accounts, accountTitleOptions),
     accountAmountColumn("debit", "Debit", 150, isReadonly, onUpdateEntry),
     accountAmountColumn("credit", "Credit", 150, isReadonly, onUpdateEntry),
   ];
@@ -98,20 +112,39 @@ function readOnlyItemAmountColumn(
   };
 }
 
-function accountTextColumn(
-  id: keyof SalesInvoiceAccountEntry,
+function accountLookupColumn(
+  id: "accountCode" | "accountTitle",
   header: string,
   width: number,
   isReadonly: boolean,
   onUpdateEntry: (rowId: string, updates: Partial<SalesInvoiceAccountEntry>) => void,
+  accounts: Pick<SalesInvoiceAccountEntry, "accountCode" | "accountTitle">[],
+  options: AppAdvancedDropdownOption[],
 ): ModuleDataEntryColumn<SalesInvoiceAccountEntry> {
   return {
     header,
     id,
     width,
     widthClassName: `w-[${width / 16}rem]`,
-    renderCell: (row) => (
-      <SalesInvoiceEntryInput readOnly={isReadonly} value={String(row[id])} onChange={(value) => onUpdateEntry(row.id, { [id]: value })} />
+    renderCell: (row, _index, context) => (
+      <AppAdvancedDropdown
+        id={context.fieldId}
+        name={context.fieldName}
+        className="min-w-0 [&_.app-advanced-dropdown-control]:!h-10 [&_.app-advanced-dropdown-control]:!rounded-none [&_.app-advanced-dropdown-control]:!border-0"
+        readOnly={isReadonly}
+        value={id === "accountCode" ? row.accountCode : row.accountCode || row.accountTitle}
+        options={options}
+        placeholder=""
+        onChange={(value) => {
+          const selectedValue = String(value);
+          if (!selectedValue) {
+            onUpdateEntry(row.id, { accountCode: "", accountTitle: "" });
+            return;
+          }
+          const account = accounts.find((option) => (option.accountCode || option.accountTitle) === selectedValue);
+          if (account) onUpdateEntry(row.id, { accountCode: account.accountCode, accountTitle: account.accountTitle });
+        }}
+      />
     ),
   };
 }

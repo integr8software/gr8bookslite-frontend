@@ -20,6 +20,10 @@ export type ItemPromotionRecord = {
 	endDate: string;
 	minimumQuantity: number;
 	status: ItemStatus;
+	createdBy?: string;
+	createdAt?: string;
+	updatedBy?: string;
+	updatedAt?: string;
 };
 
 export type ItemPromotionListRecord = ItemPromotionRecord & {
@@ -29,7 +33,10 @@ export type ItemPromotionListRecord = ItemPromotionRecord & {
 	valueLabel: string;
 };
 
-export type ItemPromotionFormValues = Omit<ItemPromotionRecord, "id">;
+export type ItemPromotionFormValues = Omit<
+	ItemPromotionRecord,
+	"id" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt"
+>;
 
 export type ItemPromotionMode = "add" | "edit" | "view";
 
@@ -41,4 +48,8 @@ export type ItemPromotionTableColumnKey =
 	| "valueLabel"
 	| "discountMaintenanceRule"
 	| "validity"
-	| "status";
+	| "status"
+	| "createdBy"
+	| "createdAt"
+	| "updatedBy"
+	| "updatedAt";

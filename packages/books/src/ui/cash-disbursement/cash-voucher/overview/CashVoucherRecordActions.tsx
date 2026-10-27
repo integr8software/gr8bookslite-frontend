@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Ban, Edit3, Eye, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
+import { Ban, Edit3, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
 import {
   CashVoucherStatuses,
   getCashVoucherEditLink,
@@ -19,13 +19,11 @@ import type {
   CashVoucherPreviewRow,
   CashVoucherStatus,
 } from "@gr8books/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
-import {
-  ModuleTableActionButton,
-  ModuleTableActionLink,
-  ModuleTableActions,
-} from "@gr8books/shared/ui/modules/record-list-tables/ModuleTableActions";
+import { ModuleTableActions } from "@gr8books/shared/ui/modules/record-list-tables/ModuleTableActions";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/shared/ui/modules/action-controls/ModuleActionMenu";
+import Link from "next/link";
 import { AppDialog } from "@gr8books/shared/ui/dialogs/AppDialog";
+import { useCashVoucherOverviewApproval } from "@gr8books/books/hooks/cash-disbursement/cash-voucher/useCashVoucherOverviewApproval";
 
 export function CashVoucherRecordActions({
   hasApprovalSetup,
@@ -44,14 +42,21 @@ export function CashVoucherRecordActions({
   const recordLabel = row.voucher?.voucherNo ?? row.transaction.transactionNo;
   const status = row.voucher?.status ?? row.transaction.status;
   const canEdit = row.voucher && canEditCashVoucherStatus(status);
+  const approval = useCashVoucherOverviewApproval({
+    enabled: hasApprovalSetup,
+    referenceId: row.voucher?.id ?? transactionId,
+    referenceNo: recordLabel,
+  });
 
   const statusDialogCopy = dialogAction
     ? getCashVoucherStatusDialogCopy(dialogAction, recordLabel, status)
     : null;
 
-  const items: ModuleActionMenuItem[] = [];
+  const items: ModuleActionMenuItem[] = canEdit
+    ? [{ type: "link", icon: Edit3, label: "Edit cash voucher", href: getCashVoucherEditLink(transactionId) }]
+    : [];
 
-  if (canApproveCashVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+  if (canApproveCashVoucherStatus(status) && approval.canDecide) {
     items.push({
       type: "button",
       icon: ThumbsUp,
@@ -60,7 +65,7 @@ export function CashVoucherRecordActions({
     });
   }
 
-  if (canDisapproveCashVoucherStatus(status) && Boolean(hasApprovalSetup)) {
+  if (canDisapproveCashVoucherStatus(status) && approval.canDecide) {
     items.push({
       type: "button",
       icon: ThumbsDown,
@@ -114,30 +119,13 @@ export function CashVoucherRecordActions({
   return (
     <>
       <ModuleTableActions className="!justify-center">
-        <ModuleTableActionLink
+        <Link
           href={getCashVoucherViewLink(transactionId)}
-          icon={Eye}
-          label={`View cash voucher ${recordLabel}`}
-          title="View"
-          variant="view"
-        />
-        {canEdit ? (
-          <ModuleTableActionLink
-            href={getCashVoucherEditLink(transactionId)}
-            icon={Edit3}
-            label={`Edit cash voucher ${recordLabel}`}
-            title="Edit"
-            variant="edit"
-          />
-        ) : (
-          <ModuleTableActionButton
-            disabled
-            icon={Edit3}
-            label={`Edit cash voucher ${recordLabel}`}
-            title="Edit"
-            variant="edit"
-          />
-        )}
+          aria-label={`View cash voucher ${recordLabel}`}
+          className="inline-flex h-9 items-center rounded-md border border-skyblue/25 bg-white px-3 text-sm font-semibold text-skyblue transition hover:bg-skyblue/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/25"
+        >
+          View
+        </Link>
         {items.length > 0 ? (
           <ModuleActionMenu
             className="[&>button]:h-9 [&>button]:w-9"
@@ -149,14 +137,15 @@ export function CashVoucherRecordActions({
       {dialogAction && statusDialogCopy ? (
         <AppDialog
           isOpen
-          title={statusDialogCopy.title}
-          description={statusDialogCopy.description}
+          title={dialogAction === "approve" ? recordLabel : statusDialogCopy.title}
+          description={dialogAction === "approve" ? "Are you sure you want to approve this transaction?" : statusDialogCopy.description}
           cancelLabel={statusDialogCopy.cancelLabel ?? "Cancel"}
           confirmLabel={statusDialogCopy.confirmLabel}
-          iconTone={statusDialogCopy.iconTone}
+          iconTone={dialogAction === "approve" ? "approve" : statusDialogCopy.iconTone}
           pendingLabel={statusDialogCopy.pendingLabel}
           tone={statusDialogCopy.tone}
           isConfirmDisabled={dialogAction === "disapprove" && !reason.trim()}
+          isPending={approval.isPending}
           content={
             dialogAction === "disapprove" ? (
               <label className="block text-left">
@@ -171,19 +160,30 @@ export function CashVoucherRecordActions({
                   className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
                 />
               </label>
+            ) : dialogAction === "approve" ? (
+              <label className="block text-left">
+                <span className="text-sm font-semibold text-darknavy">Remarks</span>
+                <textarea
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  placeholder="Add remarks for this action"
+                  rows={3}
+                  className="mt-2 min-h-24 w-full rounded-md border border-darknavy/15 p-3 text-sm text-darknavy outline-none shadow-sm placeholder:text-darknavy/35 focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                />
+              </label>
             ) : undefined
           }
           onCancel={() => {
             setDialogAction(null);
             setReason("");
           }}
-          onConfirm={() => {
+          onConfirm={async () => {
             if (dialogAction === "deleteDraft") {
               onDeleteRecord?.(row);
             } else if (dialogAction === "approve") {
-              onUpdateStatus(row, CashVoucherStatuses.Posted);
+              if (!(await approval.decide("approve", reason))) return;
             } else if (dialogAction === "disapprove") {
-              onUpdateStatus(row, CashVoucherStatuses.Disapproved, reason.trim());
+              if (!(await approval.decide("disapprove", reason))) return;
             } else if (dialogAction === "returnDraft") {
               onUpdateStatus(row, CashVoucherStatuses.Draft);
             } else if (dialogAction === "undoDisapproval") {

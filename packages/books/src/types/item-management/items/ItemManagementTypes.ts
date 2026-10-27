@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Table } from "@tanstack/react-table";
+import type { Row, Table } from "@tanstack/react-table";
 import type { useItemsListPage } from "@gr8books/books/hooks/item-management/items/useItemsListPage";
 
 export type ItemStatus = "Active" | "Inactive";
@@ -157,6 +157,10 @@ export type ItemPriceListAssignment = {
 };
 
 export type ItemRecord = {
+  createdBy?: string;
+  createdAt?: string;
+  updatedBy?: string;
+  updatedAt?: string;
   unitOfMeasurementId?: string;
   responsibilityCenterId?: string;
   id: string;
@@ -280,11 +284,11 @@ export type ItemsTableProps = Pick<ReturnType<typeof useItemsListPage>, "isLoadi
 };
 
 export type ItemsTableRowProps = {
-  item: ItemRecord;
+	row: Row<ItemRecord>;
   onStatusChange: (item: ItemRecord) => void;
 };
 
-export type ItemTableColumnKey = "code" | "skuCode" | "name" | "category" | "uom" | "costPrice" | "sellingPrice" | "status";
+export type ItemTableColumnKey = "code" | "skuCode" | "name" | "category" | "uom" | "costPrice" | "sellingPrice" | "status" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt";
 
 export type ItemCategoryTableColumnKey =
   "name" | "parentName" | "accountingSetupStatus" | "status" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt";

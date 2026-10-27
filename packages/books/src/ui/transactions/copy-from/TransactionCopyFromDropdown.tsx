@@ -29,6 +29,7 @@ export function TransactionCopyFromDropdown({
   selectionMode = "multiple",
   showClearSelection = false,
   displayMode = "default",
+  targetLabel = "voucher",
   sources,
   onApply,
   onOpen,
@@ -45,6 +46,7 @@ export function TransactionCopyFromDropdown({
   selectionMode?: "multiple" | "single";
   showClearSelection?: boolean;
   displayMode?: "default" | "petty-cash-voucher";
+  targetLabel?: string;
   sources: string[];
   onApply: (recordIds: string[]) => Promise<unknown> | void;
   onOpen?: () => Promise<unknown> | void;
@@ -322,6 +324,7 @@ export function TransactionCopyFromDropdown({
         showClearSelection={showClearSelection}
         selectedIds={selectedIds}
         displayMode={displayMode}
+        targetLabel={targetLabel}
         onApply={applySelection}
         onRefresh={onRefresh}
         onClearSelection={() => setSelectedIds([])}

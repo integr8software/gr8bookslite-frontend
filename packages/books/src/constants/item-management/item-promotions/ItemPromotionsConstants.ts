@@ -1,4 +1,5 @@
 import { MODULE_ROUTE_MAP } from "@gr8books/books/data/navigation/ModuleCatalogData";
+import type { VisibilityState } from "@tanstack/react-table";
 import type {
 	ItemPromotionTableColumnKey,
 	ItemPromotionType,
@@ -36,17 +37,29 @@ export const ItemPromotionsTableColumns: Array<
 			className: string;
 	  }
 > = [
-	{ key: "code", label: "Promotion Code", className: "w-[11rem]" },
-	{ key: "name", label: "Promotion", className: "w-[18rem]" },
-	{ key: "type", label: "Type", className: "w-[14rem]" },
-	{ key: "item", label: "Item", className: "w-[14rem]" },
-	{ key: "valueLabel", label: "Value", className: "w-[10rem]" },
+	{ key: "code", label: "Promotion Code", className: "w-[9%]" },
+	{ key: "name", label: "Promotion", className: "w-[18%]" },
+	{ key: "type", label: "Type", className: "w-[13%]" },
+	{ key: "item", label: "Item", className: "w-[14%]" },
+	{ key: "valueLabel", label: "Value", className: "w-[9%]" },
 	{
 		key: "discountMaintenanceRule",
 		label: "Discount Maintenance",
-		className: "w-[18rem]",
+		className: "w-[14%]",
 	},
-	{ key: "validity", label: "Validity", className: "w-[16rem]" },
-	{ key: "status", label: "Status", className: "w-[9rem] text-center" },
-	{ id: "actions", label: "Actions", className: "w-[10rem] text-center" },
+	{ key: "validity", label: "Validity", className: "w-[16%]" },
+	{ key: "status", label: "Status", className: "w-[7%] text-center" },
+	{ key: "createdBy", label: "Created By", className: "w-[10%]" },
+	{ key: "createdAt", label: "Date Created", className: "w-[11%]" },
+	{ key: "updatedBy", label: "Updated By", className: "w-[10%]" },
+	{ key: "updatedAt", label: "Date Modified", className: "w-[11%]" },
+	{ id: "actions", label: "Actions", className: "w-[9%] text-center" },
 ];
+
+export const ItemPromotionsDefaultColumnVisibility: VisibilityState = {
+	code: false,
+	createdBy: false,
+	createdAt: false,
+	updatedBy: false,
+	updatedAt: false,
+};

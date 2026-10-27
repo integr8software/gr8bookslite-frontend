@@ -156,7 +156,7 @@ export function ItemsFormPage() {
 
   return (
     <>
-      <form id={ItemsFormId} onSubmit={page.handleSubmit} className="grid gap-5">
+      <form id={ItemsFormId} onSubmit={page.handleSubmit} className="books-compact-page item-management-form grid gap-5">
         <ModuleHeader
           variant="panel"
           titleAs="h1"

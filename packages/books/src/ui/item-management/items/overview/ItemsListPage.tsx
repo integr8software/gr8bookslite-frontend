@@ -65,8 +65,9 @@ export function ItemsListPage() {
 
       <>
         <ModuleStatisticCards
+          compact
           isLoading={page.isLoading}
-          className="xl:grid-cols-4"
+          className="!gap-3 xl:grid-cols-4"
           items={[
             {
               helper: activeView === "basic" ? "All basic item records" : "All item master records",

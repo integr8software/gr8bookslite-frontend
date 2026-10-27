@@ -53,9 +53,6 @@ export const TransactionTypeModuleDescriptions = {
 export const TransactionTypeNamePlaceholder =
 	"Enter inventory transaction type";
 
-export const TransactionTypeFieldClassName =
-	"min-h-11 w-full rounded-md border border-darknavy/15 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue focus:ring-2 focus:ring-skyblue/20 disabled:cursor-not-allowed disabled:bg-darknavy/5 read-only:bg-darknavy/[0.03]";
-
 export const TransactionTypeAccountTitles = {
 	accountsPayableTrade: "Accounts Payable - Trade",
 	accountsReceivablesOthers: "Accounts Receivables - Others",
@@ -86,23 +83,27 @@ export const TransactionTypeTableColumns: Array<
 	{
 		key: "description",
 		label: "Description",
-		className: "w-[28%]",
+		className: "w-[24%]",
 	},
 	{
 		key: "moduleLabel",
 		label: "Module",
-		className: "w-[18%]",
+		className: "w-[17%]",
 	},
 	{
 		key: "accountLabel",
 		label: "Account Title",
-		className: "w-[22%]",
+		className: "w-[20%]",
 	},
 	{
 		key: "status",
 		label: "Status",
-		className: "w-[10%]",
+		className: "w-[9%]",
 	},
+	{ key: "createdBy", label: "Created By", className: "w-[10%]" },
+	{ key: "createdAt", label: "Date Created", className: "w-[12%]" },
+	{ key: "updatedBy", label: "Updated By", className: "w-[10%]" },
+	{ key: "updatedAt", label: "Date Modified", className: "w-[12%]" },
 	{
 		label: "Action",
 		className: "w-[12%] text-center",
@@ -113,7 +114,12 @@ export const TransactionTypeDefaultColumnOrder =
 	TransactionTypeTableColumns.map((column) =>
 		"key" in column ? column.key : "actions",
 	);
-export const TransactionTypeDefaultColumnVisibility: VisibilityState = {};
+export const TransactionTypeDefaultColumnVisibility: VisibilityState = {
+	createdBy: false,
+	createdAt: false,
+	updatedBy: false,
+	updatedAt: false,
+};
 export const TransactionTypeDefaultSorting: SortingState = [
 	{ id: "name", desc: false },
 ];

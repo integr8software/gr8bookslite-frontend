@@ -3,7 +3,6 @@
 import { Search } from "lucide-react";
 import {
 	ItemCategoryPaginationStorageKey,
-	getItemCategoryTableMinWidthClassName,
 } from "@gr8books/books/constants/item-management/item-category/ItemCategoryConstants";
 import { useItemCategoryTable } from "@gr8books/books/hooks/item-management/item-category/useItemCategoryTable";
 import type { ItemCategoryTableProps } from "@gr8books/books/types/item-management/item-category/ItemCategoryTypes";
@@ -36,13 +35,11 @@ export function ItemCategoryTable({
 	const exportFilteredRows = table
 		.getPrePaginationRowModel()
 		.rows.map((row) => row.original);
-	const tableMinWidthClassName = getItemCategoryTableMinWidthClassName(
-		table.getVisibleLeafColumns().length,
-	);
 
 	return (
 		<div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
 			<ModuleTable
+				density="compact"
 				variant="embedded"
 				emptyDescription="Add a category to start grouping inventory, services, and item groups."
 				emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
@@ -50,7 +47,7 @@ export function ItemCategoryTable({
 				isLoading={isLoading}
 				isSyncing={isRefreshing}
 				lastSyncedAt={lastSyncedAt}
-				minWidthClassName={`${tableMinWidthClassName} table-fixed`}
+				minWidthClassName="min-w-0"
 				paginationStorageKey={ItemCategoryPaginationStorageKey}
 				table={table}
 				tableTitle="Item Categories"

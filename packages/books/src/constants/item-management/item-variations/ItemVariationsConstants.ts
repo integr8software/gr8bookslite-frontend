@@ -23,14 +23,15 @@ export const ItemVariationStatusOptions = [
   ItemVariationInactiveStatus,
 ] as const satisfies readonly ItemVariationRecord["status"][];
 
-export const ItemVariationsFieldClassName =
-  "min-h-11 w-full rounded-md border border-darknavy/15 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue focus:ring-2 focus:ring-skyblue/20 read-only:bg-offwhite/65 disabled:cursor-not-allowed disabled:bg-offwhite/65";
-
 export const ItemVariationsTableColumns = [
-  { key: "name", label: "Variation Name", className: "w-[18rem]" },
-  { key: "values", label: "Values", className: "w-[28rem]" },
-  { key: "status", label: "Status", className: "w-[7rem] text-center" },
-  { label: "Action", className: "w-[9rem] text-center" },
+  { key: "name", label: "Variation Name", className: "w-[27%]" },
+  { key: "values", label: "Values", className: "w-[53%]" },
+  { key: "status", label: "Status", className: "w-[8%] text-center" },
+  { key: "createdBy", label: "Created By", className: "w-[10%]" },
+  { key: "createdAt", label: "Date Created", className: "w-[12%]" },
+  { key: "updatedBy", label: "Updated By", className: "w-[10%]" },
+  { key: "updatedAt", label: "Date Modified", className: "w-[12%]" },
+  { label: "Action", className: "w-[12%] text-center" },
 ] as const;
 
 export const ItemVariationsTablePreferencesStorageKey =
@@ -40,7 +41,12 @@ export const ItemVariationsDefaultColumnOrder = ItemVariationsTableColumns.map((
   "key" in column ? column.key : "actions",
 );
 
-export const ItemVariationsDefaultColumnVisibility: VisibilityState = {};
+export const ItemVariationsDefaultColumnVisibility: VisibilityState = {
+  createdBy: false,
+  createdAt: false,
+  updatedBy: false,
+  updatedAt: false,
+};
 
 export const ItemVariationsDefaultSorting: SortingState = [{ id: "name", desc: false }];
 

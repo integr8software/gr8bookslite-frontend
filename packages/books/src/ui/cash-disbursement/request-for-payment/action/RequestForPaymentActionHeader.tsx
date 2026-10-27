@@ -7,6 +7,7 @@ import {
   RequestForPaymentConfirmationDialogConfirmLabels,
   RequestForPaymentConfirmationDialogTitles,
   RequestForPaymentLink,
+  RequestForPaymentCopyFromSources,
   RequestForPaymentStatuses,
   canEditRequestForPayment,
   getRequestForPaymentEditLink,
@@ -16,6 +17,8 @@ import type {
   RequestForPaymentActionPageState,
   RequestForPaymentConfirmationAction,
 } from "@gr8books/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
+import type { useRequestForPaymentCopyFrom } from "@gr8books/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentCopyFrom";
+import { TransactionCopyFromDropdown } from "@gr8books/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
 import { RequestForPaymentActionHistory } from "@gr8books/books/ui/cash-disbursement/request-for-payment/action/RequestForPaymentActionHistory";
 import { RequestForPaymentStatusActions } from "@gr8books/books/ui/cash-disbursement/request-for-payment/action/RequestForPaymentStatusActions";
 import { AppDialog } from "@gr8books/shared/ui/dialogs/AppDialog";
@@ -25,7 +28,7 @@ import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/shared/ui/
 import { ModuleStatusBadge } from "@gr8books/shared/ui/modules/feedback/ModuleStatusBadge";
 import { ReportPreviewAction } from "@gr8books/shared/ui/reports/ReportPreview";
 
-export function RequestForPaymentActionHeader({ onPreview, page }: { onPreview: () => void; page: RequestForPaymentActionPageState }) {
+export function RequestForPaymentActionHeader({ onPreview, page, copyFrom }: { onPreview: () => void; page: RequestForPaymentActionPageState; copyFrom: ReturnType<typeof useRequestForPaymentCopyFrom> }) {
   const [confirmation, setConfirmation] = useState<RequestForPaymentConfirmationAction | null>(null);
   const [disapprovalReason, setDisapprovalReason] = useState("");
   const transactionNo = page.record?.transactionNo ?? page.values.transactionNo;
@@ -68,6 +71,22 @@ export function RequestForPaymentActionHeader({ onPreview, page }: { onPreview: 
               />
             ) : null}
             <ReportPreviewAction onPreview={onPreview} />
+            {page.mode === "add" ? (
+              <TransactionCopyFromDropdown
+                density="compact"
+                disabled={copyFrom.isApplying}
+                isApplying={copyFrom.isApplying}
+                isLoading={copyFrom.isLoading}
+                lockedPartyName={page.values.partyName}
+                restrictToSameParty
+                records={copyFrom.records}
+                targetLabel="request"
+                sources={[...RequestForPaymentCopyFromSources]}
+                onApply={copyFrom.apply}
+                onOpen={copyFrom.refresh}
+                onRefresh={copyFrom.refresh}
+              />
+            ) : null}
             {page.mode !== "add" ? <RequestForPaymentActionHistory record={page.record} /> : null}
             {page.mode === "view" && page.record ? (
               <>

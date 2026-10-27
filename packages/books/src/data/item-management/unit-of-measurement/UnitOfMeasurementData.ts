@@ -30,16 +30,6 @@ export function createUnitOfMeasurementFormValues(
 	};
 }
 
-export function getUnitOfMeasurementTableMinWidthClassName(
-	visibleColumnCount: number,
-) {
-	if (visibleColumnCount >= 9) return "min-w-[126rem]";
-	if (visibleColumnCount === 8) return "min-w-[112rem]";
-	if (visibleColumnCount === 7) return "min-w-[98rem]";
-	if (visibleColumnCount === 6) return "min-w-[84rem]";
-	return "min-w-[64rem]";
-}
-
 export function createExistingUnitOfMeasurementMaps(
 	records: UnitOfMeasurementRecord[],
 ) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleInputDefaultClassName, ModuleSelectDefaultClassName } from "@gr8books/shared/ui/form-controls/field-management/ModuleFormField";
 import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { DndContext, closestCenter } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -35,7 +36,7 @@ export function ItemBundlesFormPage() {
   });
 
   return (
-    <form id={ItemBundlesFormId} onSubmit={page.handleSubmit} className="grid gap-5">
+    <form id={ItemBundlesFormId} onSubmit={page.handleSubmit} className="books-compact-page item-management-form grid gap-5">
       <ModuleHeader
         variant="panel"
         titleAs="h1"
@@ -120,7 +121,7 @@ export function ItemBundlesFormPage() {
               value={page.values.status}
               onChange={(event) => page.updateField("status", event.target.value as typeof page.values.status)}
               disabled={page.isReadonly}
-              className={fieldClassName}
+              className={ModuleSelectDefaultClassName}
             >
               <option>Active</option>
               <option>Inactive</option>
@@ -372,5 +373,4 @@ function DecimalNumberInput({
   );
 }
 
-const fieldClassName =
-  "min-h-11 w-full rounded-md border border-darknavy/15 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue focus:ring-2 focus:ring-skyblue/20 read-only:bg-offwhite/65 disabled:cursor-default disabled:bg-offwhite/65";
+const fieldClassName = ModuleInputDefaultClassName;

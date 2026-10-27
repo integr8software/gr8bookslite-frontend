@@ -9,6 +9,7 @@ import {
 	ModuleTableActions,
 } from "@gr8books/shared/ui/modules/record-list-tables/ModuleTableActions";
 import { getColumnMetaClassName } from "@gr8books/shared/ui/modules/record-list-tables/utils";
+import { formatDateTime } from "@gr8books/shared/utils/date.util";
 
 export function TransactionTypeTableRow({
 	row,
@@ -64,6 +65,14 @@ function TransactionTypeCellContent({
 			return <span className="text-darknavy">{transactionType.accountLabel}</span>;
 		case "status":
 			return <span className="text-darknavy">{transactionType.status}</span>;
+		case "createdBy":
+			return <span>{transactionType.createdBy || "—"}</span>;
+		case "createdAt":
+			return formatDateTime(transactionType.createdAt, { emptyValue: "—", locale: "en-US" });
+		case "updatedBy":
+			return <span>{transactionType.updatedBy || "—"}</span>;
+		case "updatedAt":
+			return formatDateTime(transactionType.updatedAt, { emptyValue: "—", locale: "en-US" });
 		case "actions":
 			return (
 				<ModuleTableActions className="justify-center">

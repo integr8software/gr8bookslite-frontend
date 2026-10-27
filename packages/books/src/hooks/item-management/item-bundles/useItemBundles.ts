@@ -36,7 +36,7 @@ export function useItemBundles<TSelected = ItemBundlesStoreState>(
 	}
 
 	const addBundleMutation = useMutation({
-		mutationFn: async (bundle: ItemBundleRecord) => bundle,
+		mutationFn: async (bundle: ItemBundleRecord) => ({ ...bundle, createdBy: "Current User", createdAt: new Date().toISOString(), updatedBy: "Current User", updatedAt: new Date().toISOString() }),
 		onSuccess: (bundle) => {
 			updateCachedBundles((bundles) => [...bundles, bundle]);
 			toast.success("Item bundle created.");
@@ -44,7 +44,7 @@ export function useItemBundles<TSelected = ItemBundlesStoreState>(
 	});
 
 	const updateBundleMutation = useMutation({
-		mutationFn: async (bundle: ItemBundleRecord) => bundle,
+		mutationFn: async (bundle: ItemBundleRecord) => ({ ...bundle, updatedBy: "Current User", updatedAt: new Date().toISOString() }),
 		onSuccess: (bundle) => {
 			updateCachedBundles((bundles) =>
 				bundles.map((currentBundle) =>

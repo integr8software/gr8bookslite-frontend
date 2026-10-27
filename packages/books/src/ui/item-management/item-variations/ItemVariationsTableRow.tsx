@@ -4,6 +4,7 @@ import type { ItemVariationRecord } from "@gr8books/books/types/item-management/
 import { ModuleTableActionButton, ModuleTableActions } from "@gr8books/shared/ui/modules/record-list-tables/ModuleTableActions";
 import { ModuleStatusBadge } from "@gr8books/shared/ui/modules/feedback/ModuleStatusBadge";
 import { getColumnMetaClassName } from "@gr8books/shared/ui/modules/record-list-tables/utils";
+import { formatDateTime } from "@gr8books/shared/utils/date.util";
 
 const MaxVisibleVariationValues = 6;
 
@@ -75,6 +76,14 @@ function ItemVariationsCellContent({
       );
     case "status":
       return <ModuleStatusBadge status={record.status} />;
+    case "createdBy":
+      return <span>{record.createdBy || "—"}</span>;
+    case "createdAt":
+      return formatDateTime(record.createdAt, { emptyValue: "—", locale: "en-US" });
+    case "updatedBy":
+      return <span>{record.updatedBy || "—"}</span>;
+    case "updatedAt":
+      return formatDateTime(record.updatedAt, { emptyValue: "—", locale: "en-US" });
     case "actions":
       return (
         <ModuleTableActions className="w-full !justify-center">

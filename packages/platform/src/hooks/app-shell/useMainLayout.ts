@@ -47,7 +47,7 @@ import {
 import { MainLayoutDefaultSubscription, MainLayoutInitialNotifications } from "@gr8books/platform/data/app-shell/main-layout/MainLayoutDefaults";
 import { MainModuleCatalogHelperText } from "@gr8books/books/data/navigation/ModuleCatalogData";
 import { mapProfileCompanyUnitsToMainBranches } from "@gr8books/platform/data/workspace/companies/WorkspaceCompanyMainLayoutBranchData";
-import { ModuleHelpArticles } from "@gr8books/shared/data/help/ModuleHelpData";
+import { getMainLayoutHelpArticles } from "@gr8books/platform/data/app-shell/main-layout/MainLayoutHelpData";
 import { getHelpArticleForPath } from "@gr8books/shared/data/help/ModuleHelpUtils";
 import { useAuthProfileQuery } from "@gr8books/platform/hooks/auth/useAuthProfileQuery";
 import { useAppStore } from "@gr8books/platform/hooks/app-shell/app/useAppStore";
@@ -696,7 +696,11 @@ export function useMainLayout() {
   );
   const moduleTitle = breadcrumbs[breadcrumbs.length - 1]?.label ?? "Module";
 
-  const currentHelpArticle = useMemo(() => getHelpArticleForPath(pathname, ModuleHelpArticles) ?? ModuleHelpArticles[0], [pathname]);
+  const helpArticles = useMemo(
+    () => getMainLayoutHelpArticles(activeNavigationScope, availableSearchItems),
+    [activeNavigationScope, availableSearchItems],
+  );
+  const currentHelpArticle = useMemo(() => getHelpArticleForPath(pathname, helpArticles), [helpArticles, pathname]);
   const selectedHelpArticleKey = selectedHelpArticleState.pathname === pathname ? selectedHelpArticleState.key : currentHelpArticle.key;
 
   const unreadNotificationCount = notifications.filter((notification) => !notification.isRead).length;
@@ -943,7 +947,7 @@ export function useMainLayout() {
     expandedKeys,
     hasAuthSession: Boolean(accessToken),
     hasBranchAccess,
-    helpArticles: ModuleHelpArticles,
+    helpArticles,
     homeHref,
     isCompanySwitching: Boolean(shellContextSwitchMessage || switchingCompanyId || switchingAdministrationScope),
     isLoggingOut: shellContextSwitchMessage === "Logging out...",

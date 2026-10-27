@@ -41,7 +41,7 @@ import { DisbursementVoucherAddLink } from "@gr8books/books/constants/cash-disbu
 import { showApprovalRequiredToast } from "@gr8books/books/ui/transaction-screen/ApprovalRequiredToast";
 import { useCashVoucherStore } from "@gr8books/books/hooks/cash-disbursement/cash-voucher/useCashVoucher";
 import { useDisbursementVoucherStore } from "@gr8books/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
-import { getPettyCashReplenishmentReference } from "@gr8books/books/hooks/cash-disbursement/shared/usePettyCashWorkflowSource";
+import { getPettyCashReplenishmentReference } from "@gr8books/books/hooks/cash-disbursement/petty-cash-replenishment/usePettyCashWorkflowSource";
 export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashReplenishmentActionMode }) {
   const router = useRouter();
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);

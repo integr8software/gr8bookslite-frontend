@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 
 import { useAppStore } from "@gr8books/platform/hooks/app-shell/app/useAppStore";
 
-import { useCashAdvanceWorkflowSource } from "@gr8books/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowSource";
+import { useCashAdvanceWorkflowSource } from "@gr8books/books/hooks/cash-disbursement/cash-advance/useCashAdvanceWorkflowSource";
 import { CashAdvanceWorkflowTracker } from "@gr8books/books/ui/cash-disbursement/shared/CashAdvanceWorkflowTracker";
 import { CashDisbursementTotalsSection } from "@gr8books/books/ui/cash-disbursement/shared/CashDisbursementTotalsSection";
 import { MultiCurrencyCatalog } from "@gr8books/books/data/system-administration/multi-currency-setup/MultiCurrencySetupData";

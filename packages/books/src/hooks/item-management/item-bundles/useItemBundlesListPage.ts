@@ -11,7 +11,7 @@ import {
 	getSortedRowModel,
 	useReactTable,
 } from "@tanstack/react-table";
-import { ItemBundlesTableColumns } from "@gr8books/books/constants/item-management/item-bundles/ItemBundlesConstants";
+import { ItemBundlesDefaultColumnVisibility, ItemBundlesTableColumns } from "@gr8books/books/constants/item-management/item-bundles/ItemBundlesConstants";
 import {
 	createItemBundleListRecords,
 } from "@gr8books/books/data/item-management/item-bundles/ItemBundlesData";
@@ -85,6 +85,7 @@ export function useItemBundlesListPage() {
 	const table = useReactTable({
 		data: filteredRecords,
 		columns,
+		initialState: { columnVisibility: ItemBundlesDefaultColumnVisibility },
 		state: { pagination, sorting },
 		onPaginationChange: setPagination,
 		onSortingChange: setSorting,

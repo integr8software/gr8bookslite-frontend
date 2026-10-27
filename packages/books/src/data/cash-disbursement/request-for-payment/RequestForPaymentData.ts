@@ -5,7 +5,6 @@ import type {
   RequestForPaymentRecord,
   RequestForPaymentStatus,
 } from "@gr8books/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
-import type { AppCopyFromRecord } from "@gr8books/books/types/transaction-setup/AppCopyFromTypes";
 import { formatMoneyNumberDisplayValue, parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
 import { formatAmount } from "@gr8books/shared/utils/currency.util";
 import { addDays, todayDateValue } from "@gr8books/shared/utils/date.util";
@@ -229,36 +228,6 @@ export const RequestForPaymentSeedRecords: RequestForPaymentRecord[] = [
   ),
 ];
 
-export const RequestForPaymentCopyFromRecords: AppCopyFromRecord[] = [
-  {
-    amount: "75,000.00",
-    documentDate: "2026-02-24",
-    id: "po-copy-000089",
-    partyName: "Pacific Office Solutions, Inc.",
-    remarks: "Hardware equipment batch 1",
-    source: "Purchase Order",
-    sourceNo: "PO-2026-0089",
-  },
-  {
-    amount: "35,000.00",
-    documentDate: "2026-02-22",
-    id: "bil-copy-0099402",
-    partyName: "Pacific Office Solutions, Inc.",
-    remarks: "Data center colocation fee",
-    source: "Billing Invoice",
-    sourceNo: "BIL-99402",
-  },
-  {
-    amount: "15,000.00",
-    documentDate: "2026-02-18",
-    id: "exp-copy-0010492",
-    partyName: "Maria L. Dela Cruz",
-    remarks: "Cabling and onsite setup",
-    source: "Expense Claim",
-    sourceNo: "EXP-10492",
-  },
-];
-
 export function createBlankRequestForPaymentItem(): RequestForPaymentItem {
   return {
     id: `rfp-item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -371,6 +340,7 @@ export function calculateRequestForPaymentTotals(items: RequestForPaymentItem[])
 export function createRequestForPaymentReferenceRows(items: RequestForPaymentItem[]) {
   const sourceLabels: Record<RequestForPaymentItem["refType"], string> = {
     PO: "Purchase Order",
+    APV: "Accounts Payable Voucher",
     Billing: "Billing Invoice",
     Expense: "Expense Claim",
     Contract: "Contract / Agreement",

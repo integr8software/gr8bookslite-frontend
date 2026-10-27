@@ -1,4 +1,6 @@
+import type { Row } from "@tanstack/react-table";
 import { formatCurrency } from "@gr8books/shared/utils/currency.util";
+import { formatDateTime } from "@gr8books/shared/utils/date.util";
 import { formatItemBundleComponents } from "@gr8books/books/data/item-management/item-bundles/ItemBundlesData";
 import { ItemBundlesHref } from "@gr8books/books/constants/item-management/item-bundles/ItemBundlesConstants";
 import type { ItemBundleListRecord } from "@gr8books/books/types/item-management/item-bundles/ItemBundlesTypes";
@@ -8,61 +10,70 @@ import {
 	ModuleTableActionLink,
 	ModuleTableActions,
 } from "@gr8books/shared/ui/modules/record-list-tables/ModuleTableActions";
+import { getColumnMetaClassName } from "@gr8books/shared/ui/modules/record-list-tables/utils";
 
 export function ItemBundlesTableRow({
 	row,
 	onStatusChange,
 }: {
-	row: ItemBundleListRecord;
+	row: Row<ItemBundleListRecord>;
 	onStatusChange: (row: ItemBundleListRecord) => void;
 }) {
 	return (
 		<tr className="module-table-row border-b border-darknavy/8 last:border-b-0">
-			<td className="px-4 py-4 font-semibold">{row.code}</td>
-			<td className="px-4 py-4">{row.bundleItem}</td>
-			<td className="px-4 py-4 text-darknavy/70">
-				<div className="font-medium text-darknavy">
-					{formatItemBundleComponents(row.components)}
-				</div>
+			{row.getVisibleCells().map((cell) => (
+			<td key={cell.id} className={`px-3 py-3 align-middle text-sm text-darknavy ${getColumnMetaClassName(cell.column.columnDef.meta) ?? ""}`}>
+				<ItemBundleCellContent columnId={cell.column.id} record={row.original} onStatusChange={onStatusChange} />
 			</td>
-			<td className="px-4 py-4 text-right font-semibold">
-				{formatCurrency(row.totalCost)}
-			</td>
-			<td className="px-4 py-4 text-right font-semibold">
-				{formatCurrency(row.originalSelling)}
-			</td>
-			<td className="px-4 py-4 text-right font-semibold">
-				{formatCurrency(row.bundlePrice)}
-			</td>
-			<td className="px-4 py-4 text-right font-semibold">
-				{formatCurrency(row.savings)}
-			</td>
-			<td className="px-4 py-4 text-center">
-				<ModuleStatusBadge status={row.status} />
-			</td>
-			<td className="px-4 py-4 text-center">
+			))}
+		</tr>
+	);
+}
+
+function ItemBundleCellContent({ columnId, record, onStatusChange }: {
+	columnId: string;
+	record: ItemBundleListRecord;
+	onStatusChange: (record: ItemBundleListRecord) => void;
+}) {
+	switch (columnId) {
+		case "code": return <span className="block truncate font-semibold" title={record.code}>{record.code}</span>;
+		case "bundleItem": return <span className="block truncate" title={record.bundleItem}>{record.bundleItem}</span>;
+		case "components": {
+			const components = formatItemBundleComponents(record.components);
+			return <span className="block truncate" title={components}>{components}</span>;
+		}
+		case "totalCost": return formatCurrency(record.totalCost);
+		case "originalSelling": return formatCurrency(record.originalSelling);
+		case "bundlePrice": return formatCurrency(record.bundlePrice);
+		case "savings": return formatCurrency(record.savings);
+		case "status": return <ModuleStatusBadge status={record.status} />;
+		case "createdBy": return record.createdBy || "—";
+		case "createdAt": return formatDateTime(record.createdAt, { emptyValue: "—", locale: "en-US" });
+		case "updatedBy": return record.updatedBy || "—";
+		case "updatedAt": return formatDateTime(record.updatedAt, { emptyValue: "—", locale: "en-US" });
+		case "actions": return (
 				<ModuleTableActions className="justify-center">
 					<ModuleTableActionLink
 						variant="view"
-						href={`${ItemBundlesHref}/view/${row.id}`}
-						label={`View ${row.bundleItem}`}
+						href={`${ItemBundlesHref}/view/${record.id}`}
+						label={`View ${record.bundleItem}`}
 					/>
 					<ModuleTableActionLink
 						variant="edit"
-						href={`${ItemBundlesHref}/edit/${row.id}`}
-						label={`Edit ${row.bundleItem}`}
+						href={`${ItemBundlesHref}/edit/${record.id}`}
+						label={`Edit ${record.bundleItem}`}
 					/>
 					<ModuleTableActionButton
-						variant={row.status === "Active" ? "inactive" : "active"}
+						variant={record.status === "Active" ? "inactive" : "active"}
 						label={
-							row.status === "Active"
-								? `Set ${row.bundleItem} inactive`
-								: `Set ${row.bundleItem} active`
+							record.status === "Active"
+								? `Set ${record.bundleItem} inactive`
+								: `Set ${record.bundleItem} active`
 						}
-						onClick={() => onStatusChange(row)}
+						onClick={() => onStatusChange(record)}
 					/>
 				</ModuleTableActions>
-			</td>
-		</tr>
-	);
+		);
+		default: return null;
+	}
 }

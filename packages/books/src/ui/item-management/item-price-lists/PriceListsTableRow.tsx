@@ -5,6 +5,8 @@ import {
   ModuleTableActions,
 } from "@gr8books/shared/ui/modules/record-list-tables/ModuleTableActions";
 import { ModuleStatusBadge } from "@gr8books/shared/ui/modules/feedback/ModuleStatusBadge";
+import { getColumnMetaClassName } from "@gr8books/shared/ui/modules/record-list-tables/utils";
+import { formatDateTime } from "@gr8books/shared/utils/date.util";
 
 type PriceListsTableRowProps = {
   row: Row<PriceListRecord>;
@@ -19,18 +21,35 @@ export function PriceListsTableRow({
   onToggleStatus,
   onView,
 }: PriceListsTableRowProps) {
-  const record = row.original;
-
   return (
     <tr className="module-table-row border-b border-darknavy/8 last:border-b-0">
-      <td className="px-4 py-4 font-semibold">{record.code}</td>
-      <td className="px-4 py-4 font-semibold">{record.name}</td>
-      <td className="px-4 py-4 text-darknavy/70">{record.customerGroup}</td>
-      <td className="px-4 py-4 text-center font-semibold">{record.currencyCode}</td>
-      <td className="px-4 py-4 text-center">
-        <ModuleStatusBadge status={record.status} />
+      {row.getVisibleCells().map((cell) => (
+      <td key={cell.id} className={`px-3 py-3 align-middle text-sm text-darknavy ${getColumnMetaClassName(cell.column.columnDef.meta) ?? ""}`}>
+        <PriceListCellContent columnId={cell.column.id} record={row.original} onEdit={onEdit} onToggleStatus={onToggleStatus} onView={onView} />
       </td>
-      <td className="px-4 py-4 text-center">
+      ))}
+    </tr>
+  );
+}
+
+function PriceListCellContent({ columnId, record, onEdit, onToggleStatus, onView }: {
+  columnId: string;
+  record: PriceListRecord;
+  onEdit: (record: PriceListRecord) => void;
+  onToggleStatus: (record: PriceListRecord) => void;
+  onView: (record: PriceListRecord) => void;
+}) {
+  switch (columnId) {
+    case "code": return <span className="block truncate font-semibold" title={record.code}>{record.code}</span>;
+    case "name": return <span className="block truncate font-semibold" title={record.name}>{record.name}</span>;
+    case "customerGroup": return <span className="block truncate text-darknavy/70" title={record.customerGroup}>{record.customerGroup}</span>;
+    case "currencyCode": return <span className="font-semibold">{record.currencyCode}</span>;
+    case "status": return <ModuleStatusBadge status={record.status} />;
+    case "createdBy": return record.createdBy || "—";
+    case "createdAt": return formatDateTime(record.createdAt, { emptyValue: "—", locale: "en-US" });
+    case "updatedBy": return record.updatedBy || "—";
+    case "updatedAt": return formatDateTime(record.updatedAt, { emptyValue: "—", locale: "en-US" });
+    case "actions": return (
         <ModuleTableActions className="justify-center">
           <ModuleTableActionButton
             variant="view"
@@ -52,7 +71,7 @@ export function PriceListsTableRow({
             onClick={() => onToggleStatus(record)}
           />
         </ModuleTableActions>
-      </td>
-    </tr>
-  );
+    );
+    default: return null;
+  }
 }

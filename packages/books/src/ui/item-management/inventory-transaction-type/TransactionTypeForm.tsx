@@ -1,7 +1,6 @@
 import * as React from "react";
 import { TransactionTypeFormProps } from "@gr8books/books/types/item-management/inventory-transaction-type/TransactionTypeTypes";
 import {
-  TransactionTypeFieldClassName,
   TransactionTypeModuleDescriptions,
   TransactionTypeNamePlaceholder,
 } from "@gr8books/books/constants/item-management/inventory-transaction-type/TransactionTypeConstants";
@@ -10,6 +9,7 @@ import { AppLimitedTextarea } from "@gr8books/shared/ui/form-controls/AppLimited
 import { AppRadioGroup } from "@gr8books/shared/ui/form-controls/AppRadioGroup";
 import { AppSwitch } from "@gr8books/shared/ui/form-controls/AppSwitch";
 import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@gr8books/shared/utils/status.util";
+import { ModuleInputDefaultClassName } from "@gr8books/shared/ui/form-controls/field-management/ModuleFormField";
 import { ModuleFieldRequiredMark } from "@gr8books/shared/ui/form-controls/field-management/ModuleFieldRequiredMark";
 
 export function TransactionTypeForm({
@@ -37,7 +37,7 @@ export function TransactionTypeForm({
           value={values.name}
           onChange={onInputChange}
           readOnly={isReadonly}
-          className={TransactionTypeFieldClassName}
+          className={ModuleInputDefaultClassName}
           placeholder={TransactionTypeNamePlaceholder}
         />
       </FormField>
@@ -48,7 +48,7 @@ export function TransactionTypeForm({
           value={values.description}
           onChange={onInputChange}
           readOnly={isReadonly}
-          className={`${TransactionTypeFieldClassName} min-h-24 py-3`}
+          className={`${ModuleInputDefaultClassName} min-h-24 py-3`}
           counterMode="used"
           placeholder="Enter description..."
         />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, Edit3, Eye, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
+import { Ban, Edit3, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
 import {
   getAdvancesToSuppliersEditLink,
   getAdvancesToSuppliersViewLink,
@@ -20,12 +20,10 @@ import type {
   AdvancesToSuppliersUpdateStatusHandler,
 } from "@gr8books/books/types/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersTypes";
 import { AppDialog } from "@gr8books/shared/ui/dialogs/AppDialog";
+import { useAdvancesToSuppliersOverviewApproval } from "@gr8books/books/hooks/cash-disbursement/advances-to-suppliers/useAdvancesToSuppliersOverviewApproval";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/shared/ui/modules/action-controls/ModuleActionMenu";
-import {
-  ModuleTableActionButton,
-  ModuleTableActionLink,
-  ModuleTableActions,
-} from "@gr8books/shared/ui/modules/record-list-tables/ModuleTableActions";
+import Link from "next/link";
+import { ModuleTableActions } from "@gr8books/shared/ui/modules/record-list-tables/ModuleTableActions";
 
 export function AdvancesToSuppliersRecordActions({
   hasApprovalSetup,
@@ -43,14 +41,21 @@ export function AdvancesToSuppliersRecordActions({
   >(null);
   const [reason, setReason] = useState("");
   const canEdit = canEditAdvancesToSuppliers(record.status);
+  const approval = useAdvancesToSuppliersOverviewApproval({
+    enabled: hasApprovalSetup,
+    referenceId: record.id,
+    referenceNo: record.transactionNo,
+  });
 
   const statusDialogCopy = dialogAction
     ? getAdvancesToSuppliersStatusDialogCopy(dialogAction, record.transactionNo, record.status)
     : null;
 
-  const items: ModuleActionMenuItem[] = [];
+  const items: ModuleActionMenuItem[] = canEdit
+    ? [{ type: "link", icon: Edit3, label: "Edit advances to suppliers", href: getAdvancesToSuppliersEditLink(record.id) }]
+    : [];
 
-  if (canApproveAdvancesToSuppliers(record.status) && Boolean(hasApprovalSetup)) {
+  if (canApproveAdvancesToSuppliers(record.status) && approval.canDecide) {
     items.push({
       type: "button",
       icon: ThumbsUp,
@@ -59,7 +64,7 @@ export function AdvancesToSuppliersRecordActions({
     });
   }
 
-  if (canDisapproveAdvancesToSuppliers(record.status) && Boolean(hasApprovalSetup)) {
+  if (canDisapproveAdvancesToSuppliers(record.status) && approval.canDecide) {
     items.push({
       type: "button",
       icon: ThumbsDown,
@@ -113,30 +118,13 @@ export function AdvancesToSuppliersRecordActions({
   return (
     <>
       <ModuleTableActions className="w-full !justify-center">
-        <ModuleTableActionLink
+        <Link
           href={getAdvancesToSuppliersViewLink(record.id)}
-          icon={Eye}
-          label={`View advances to suppliers ${record.transactionNo}`}
-          title="View"
-          variant="view"
-        />
-        {canEdit ? (
-          <ModuleTableActionLink
-            href={getAdvancesToSuppliersEditLink(record.id)}
-            icon={Edit3}
-            label={`Edit advances to suppliers ${record.transactionNo}`}
-            title="Edit"
-            variant="edit"
-          />
-        ) : (
-          <ModuleTableActionButton
-            disabled
-            icon={Edit3}
-            label={`Edit advances to suppliers ${record.transactionNo}`}
-            title="Edit"
-            variant="edit"
-          />
-        )}
+          aria-label={`View advances to suppliers ${record.transactionNo}`}
+          className="inline-flex h-9 items-center rounded-md border border-skyblue/25 bg-white px-3 text-sm font-semibold text-skyblue transition hover:bg-skyblue/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/25"
+        >
+          View
+        </Link>
         {items.length > 0 ? (
           <ModuleActionMenu
             className="[&>button]:h-9 [&>button]:w-9"
@@ -148,12 +136,14 @@ export function AdvancesToSuppliersRecordActions({
       {dialogAction && statusDialogCopy ? (
         <AppDialog
           isOpen
-          title={statusDialogCopy.title}
-          description={statusDialogCopy.description}
+          title={dialogAction === "approve" ? record.transactionNo : statusDialogCopy.title}
+          description={dialogAction === "approve" ? "Are you sure you want to approve this transaction?" : statusDialogCopy.description}
+          iconTone={dialogAction === "approve" ? "approve" : undefined}
           cancelLabel={statusDialogCopy.cancelLabel ?? "Cancel"}
           confirmLabel={statusDialogCopy.confirmLabel}
           tone={statusDialogCopy.tone}
           isConfirmDisabled={dialogAction === "disapprove" && !reason.trim()}
+          isPending={approval.isPending}
           content={
             dialogAction === "disapprove" ? (
               <label className="block text-left">
@@ -168,19 +158,30 @@ export function AdvancesToSuppliersRecordActions({
                   className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
                 />
               </label>
+            ) : dialogAction === "approve" ? (
+              <label className="block text-left">
+                <span className="text-sm font-semibold text-darknavy">Remarks</span>
+                <textarea
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  placeholder="Add remarks for this action"
+                  rows={3}
+                  className="mt-2 min-h-24 w-full rounded-md border border-darknavy/15 p-3 text-sm text-darknavy outline-none shadow-sm placeholder:text-darknavy/35 focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
+                />
+              </label>
             ) : undefined
           }
           onCancel={() => {
             setDialogAction(null);
             setReason("");
           }}
-          onConfirm={() => {
+          onConfirm={async () => {
             if (dialogAction === "deleteDraft") {
               onDeleteRecord?.(record);
             } else if (dialogAction === "approve") {
-              onUpdateStatus(record, AdvancesToSuppliersStatuses.Posted);
+              if (!(await approval.decide("approve", reason))) return;
             } else if (dialogAction === "disapprove") {
-              onUpdateStatus(record, AdvancesToSuppliersStatuses.Disapproved, reason.trim());
+              if (!(await approval.decide("disapprove", reason))) return;
             } else if (dialogAction === "returnDraft") {
               onUpdateStatus(record, AdvancesToSuppliersStatuses.Draft);
             } else if (dialogAction === "undoDisapproval") {

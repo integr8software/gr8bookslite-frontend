@@ -1,6 +1,7 @@
 "use client";
 
 import { parseMoneyNumberInput } from "@gr8books/shared/utils/money.util";
+import { ApiClient } from "@gr8books/shared/services/api/ApiClient";
 import { fetchTransactionNumberPreview } from "@gr8books/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import {
   requestForPaymentControllerCreateV1,
@@ -26,6 +27,28 @@ import type {
 } from "@gr8books/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
 
 type ApiStatus = RequestForPaymentResponseDto["status"];
+type RequestForPaymentSourceModule = "PO" | "APV";
+export type RequestForPaymentCopyDocument = {
+  id: string;
+  sourceModule: RequestForPaymentSourceModule;
+  source: string;
+  sourceNo: string;
+  documentDate: string;
+  partyId: string | null;
+  partyCode: string;
+  partyName: string;
+  currency: string;
+  exchangeRate: number;
+  remarks: string;
+  details: Array<{
+    id: string;
+    lineNumber: number;
+    particulars: string;
+    amount: number;
+    responsibilityCenterId: string | null;
+    responsibilityCenterName: string | null;
+  }>;
+};
 type RequestForPaymentListParams = Omit<RequestForPaymentControllerFindAllV1Params, "status" | "amountFrom" | "amountTo"> & {
   status?: string;
   amountFrom?: number | string;
@@ -56,22 +79,42 @@ const statusToApi: Record<RequestForPaymentStatus, ApiStatus> = {
 };
 
 function mapRecord(dto: RequestForPaymentResponseDto): RequestForPaymentRecord {
-  const items: RequestForPaymentItem[] = (dto.details ?? []).map((detail, index) => ({
-    id: detail.id ?? `item-${index + 1}`,
-    date: detail.date ?? "",
-    refType: (detail.refType ?? "Manual") as RequestForPaymentItem["refType"],
-    refNumber: detail.refNumber ?? "",
-    particulars: detail.particulars ?? "",
-    responsibilityCenterCode: detail.responsibilityCenterCode ?? "",
-    responsibilityCenterName: detail.responsibilityCenter ?? "",
-    amount: String(detail.amount ?? 0),
-    atcTreatment: (detail.atcTreatment as RequestForPaymentItem["atcTreatment"]) ?? "None",
-    atcPercent: String(detail.atcPercent ?? 0),
-    atcAmount: String(detail.atcAmount ?? 0),
-    grossAmount: String(detail.grossAmount ?? detail.amount ?? 0),
-    totalAmount: String(detail.totalAmount ?? detail.amount ?? 0),
-    remarks: detail.remarks ?? "",
-  }));
+  const items: RequestForPaymentItem[] = (dto.details ?? []).map((rawDetail, index) => {
+    const detail = rawDetail as typeof rawDetail & {
+      sourceModule?: RequestForPaymentSourceModule | null;
+      sourceRecordId?: string | null;
+      sourceDetailId?: string | null;
+      sourceTransactionNoSnapshot?: string | null;
+      sourcePartyCodeSnapshot?: string | null;
+      sourcePartyNameSnapshot?: string | null;
+      sourceCurrencyCodeSnapshot?: string | null;
+      sourceAmountSnapshot?: number | null;
+    };
+    return {
+      id: detail.id ?? `item-${index + 1}`,
+      date: detail.date ?? "",
+      refType: (detail.refType ?? "Manual") as RequestForPaymentItem["refType"],
+      refNumber: detail.refNumber ?? "",
+      sourceModule: detail.sourceModule ?? undefined,
+      sourceRecordId: detail.sourceRecordId ?? undefined,
+      sourceDetailId: detail.sourceDetailId ?? undefined,
+      sourceTransactionNoSnapshot: detail.sourceTransactionNoSnapshot ?? undefined,
+      sourcePartyCodeSnapshot: detail.sourcePartyCodeSnapshot ?? undefined,
+      sourcePartyNameSnapshot: detail.sourcePartyNameSnapshot ?? undefined,
+      sourceCurrencyCodeSnapshot: detail.sourceCurrencyCodeSnapshot ?? undefined,
+      sourceAmountSnapshot: detail.sourceAmountSnapshot ?? undefined,
+      particulars: detail.particulars ?? "",
+      responsibilityCenterCode: detail.responsibilityCenterCode ?? "",
+      responsibilityCenterName: detail.responsibilityCenter ?? "",
+      amount: String(detail.amount ?? 0),
+      atcTreatment: (detail.atcTreatment as RequestForPaymentItem["atcTreatment"]) ?? "None",
+      atcPercent: String(detail.atcPercent ?? 0),
+      atcAmount: String(detail.atcAmount ?? 0),
+      grossAmount: String(detail.grossAmount ?? detail.amount ?? 0),
+      totalAmount: String(detail.totalAmount ?? detail.amount ?? 0),
+      remarks: detail.remarks ?? "",
+    };
+  });
   const status = statusFromApi[dto.status] ?? "Draft";
   const formValues: RequestForPaymentFormValues = {
     transactionNo: dto.transactionNo,
@@ -157,6 +200,9 @@ function toPayload(values: RequestForPaymentFormValues, status: RequestForPaymen
         date: item.date || undefined,
         refType: item.refType,
         refNumber: item.refNumber,
+        sourceModule: item.sourceModule,
+        sourceRecordId: item.sourceRecordId,
+        sourceDetailId: item.sourceDetailId,
         particulars: item.particulars,
         responsibilityCenterCode: item.responsibilityCenterCode,
         responsibilityCenter: item.responsibilityCenterName,
@@ -166,6 +212,20 @@ function toPayload(values: RequestForPaymentFormValues, status: RequestForPaymen
         remarks: item.remarks,
       })),
   };
+}
+
+export async function fetchRequestForPaymentCopyFromCandidates(branchUnitId?: number | null) {
+  const records: RequestForPaymentCopyDocument[] = [];
+  for (let page = 1; ; page += 1) {
+    const response = await ApiClient.get<{
+      records: RequestForPaymentCopyDocument[];
+      pagination: { hasNext: boolean };
+    }>("/cash-disbursement/request-for-payment/copy-from/candidates", {
+      params: { branchUnitId: branchUnitId ?? undefined, page, limit: 100 },
+    });
+    records.push(...response.data.records);
+    if (!response.data.pagination.hasNext) return records;
+  }
 }
 
 export async function fetchRequestForPaymentList(params?: RequestForPaymentListParams) {

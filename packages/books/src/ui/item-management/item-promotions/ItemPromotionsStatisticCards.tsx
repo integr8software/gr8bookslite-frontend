@@ -11,7 +11,8 @@ export function ItemPromotionsStatisticCards({
 }) {
 	return (
 		<ModuleStatisticCards
-			className="xl:grid-cols-4"
+			compact
+			className="!gap-3 xl:grid-cols-4"
 			items={[
 				{
 					helper: "Promotion records",

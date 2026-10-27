@@ -894,9 +894,14 @@ export function createItemFormValues(item: ItemRecord): ItemFormValues {
 
 export function createItemRecord(values: ItemFormValues): ItemRecord {
   const suppliers = normalizeItemSuppliers(values.suppliers);
+  const now = new Date().toISOString();
 
   return {
     id: `item-${Date.now()}`,
+    createdBy: "Current User",
+    createdAt: now,
+    updatedBy: "Current User",
+    updatedAt: now,
     ...values,
     unitOfMeasurementId: values.uom,
     responsibilityCenterId: values.responsibilityCenter,
@@ -913,6 +918,8 @@ export function updateItemRecord(item: ItemRecord, values: ItemFormValues): Item
   return {
     ...item,
     ...values,
+    updatedBy: "Current User",
+    updatedAt: new Date().toISOString(),
     unitOfMeasurementId: values.uom,
     responsibilityCenterId: values.responsibilityCenter,
     category: values.primaryCategory,

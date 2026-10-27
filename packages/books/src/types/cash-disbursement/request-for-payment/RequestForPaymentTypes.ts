@@ -37,13 +37,21 @@ export type RequestForPaymentEntrySectionProps = {
 
 export type RequestForPaymentDetailEntryTableProps = RequestForPaymentEntrySectionProps;
 
-export type RequestForPaymentRefType = "PO" | "Billing" | "Expense" | "Contract" | "Manual";
+export type RequestForPaymentRefType = "PO" | "APV" | "Billing" | "Expense" | "Contract" | "Manual";
 
 export type RequestForPaymentItem = {
   id: string;
   date: string;
   refType: RequestForPaymentRefType;
   refNumber: string;
+  sourceModule?: "PO" | "APV";
+  sourceRecordId?: string;
+  sourceDetailId?: string;
+  sourceTransactionNoSnapshot?: string;
+  sourcePartyCodeSnapshot?: string;
+  sourcePartyNameSnapshot?: string;
+  sourceCurrencyCodeSnapshot?: string;
+  sourceAmountSnapshot?: number;
   particulars: string;
   responsibilityCenterCode: string;
   responsibilityCenterName: string;
@@ -56,7 +64,12 @@ export type RequestForPaymentItem = {
   remarks?: string;
 };
 
-export type RequestForPaymentItemColumnId = Exclude<keyof RequestForPaymentItem, "id" | "remarks">;
+export type RequestForPaymentItemColumnId = Exclude<
+  keyof RequestForPaymentItem,
+  "id" | "remarks" | "sourceModule" | "sourceRecordId" | "sourceDetailId" |
+    "sourceTransactionNoSnapshot" | "sourcePartyCodeSnapshot" | "sourcePartyNameSnapshot" |
+    "sourceCurrencyCodeSnapshot" | "sourceAmountSnapshot"
+>;
 
 export type RequestForPaymentFormValues = {
   transactionNo: string;

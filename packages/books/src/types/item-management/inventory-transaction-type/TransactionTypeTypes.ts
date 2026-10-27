@@ -23,6 +23,10 @@ export type TransactionType = {
 	accountId?: string;
 	accountCode?: string;
 	accountTitle?: string;
+	createdBy?: string;
+	createdAt?: string;
+	updatedBy?: string;
+	updatedAt?: string;
 };
 
 export type TransactionTypeFormValues = {
@@ -74,7 +78,11 @@ export type TransactionTypeTableColumnKey =
 	| "description"
 	| "accountLabel"
 	| "moduleLabel"
-	| "status";
+	| "status"
+	| "createdBy"
+	| "createdAt"
+	| "updatedBy"
+	| "updatedAt";
 
 export type TransactionTypeTableRecord = TransactionType & {
 	accountLabel: string;

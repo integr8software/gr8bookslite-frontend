@@ -53,5 +53,9 @@ export function createPriceListRecord(
 		customerGroup: values.customerGroup.trim(),
 		currencyCode: values.currencyCode.trim().toUpperCase(),
 		status: values.status,
+		createdBy: record?.createdBy ?? "Current User",
+		createdAt: record?.createdAt ?? new Date().toISOString(),
+		updatedBy: "Current User",
+		updatedAt: new Date().toISOString(),
 	};
 }

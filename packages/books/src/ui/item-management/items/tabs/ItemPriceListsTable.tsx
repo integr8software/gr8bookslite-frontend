@@ -1,3 +1,4 @@
+import { ModuleInputDefaultClassName } from "@gr8books/shared/ui/form-controls/field-management/ModuleFormField";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { formatCurrency } from "@gr8books/shared/utils/currency.util";
 import { ItemActiveStatus } from "@gr8books/books/constants/item-management/items/ItemManagementConstants";
@@ -177,5 +178,4 @@ function DecimalNumberInput({
   );
 }
 
-const fieldClassName =
-  "min-h-10 w-full rounded-md border border-darknavy/15 bg-white px-3 text-sm font-medium text-darknavy outline-none transition focus:border-skyblue focus:ring-2 focus:ring-skyblue/20 read-only:bg-offwhite/65";
+const fieldClassName = ModuleInputDefaultClassName;

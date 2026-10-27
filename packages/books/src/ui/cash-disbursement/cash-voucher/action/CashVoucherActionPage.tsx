@@ -23,14 +23,14 @@ import { openCashVoucherPdf } from "@gr8books/books/ui/cash-disbursement/cash-vo
 import { CashVoucherReportPreview } from "@gr8books/books/ui/cash-disbursement/cash-voucher/reports/CashVoucherReportPreview";
 import { AppSkeleton, AppSkeletonCard } from "@gr8books/shared/ui/feedback/AppSkeleton";
 import { applyCashVoucherOcr } from "@gr8books/books/services/ocr/mappers/CashVoucherOcrMapper";
-import { getPettyCashReplenishmentReference, usePettyCashWorkflowSource } from "@gr8books/books/hooks/cash-disbursement/shared/usePettyCashWorkflowSource";
+import { getPettyCashReplenishmentReference, usePettyCashWorkflowSource } from "@gr8books/books/hooks/cash-disbursement/petty-cash-replenishment/usePettyCashWorkflowSource";
 import { PettyCashWorkflowTracker } from "@gr8books/books/ui/cash-disbursement/shared/PettyCashWorkflowTracker";
-import { getRevolvingFundReplenishmentReference, useRevolvingFundWorkflowSource } from "@gr8books/books/hooks/cash-disbursement/shared/useRevolvingFundWorkflowSource";
+import { getRevolvingFundReplenishmentReference, useRevolvingFundWorkflowSource } from "@gr8books/books/hooks/cash-disbursement/revolving-fund-replenishment/useRevolvingFundWorkflowSource";
 import { RevolvingFundWorkflowTracker } from "@gr8books/books/ui/cash-disbursement/shared/RevolvingFundWorkflowTracker";
-import { getCashAdvanceReference, useCashAdvanceWorkflowSource } from "@gr8books/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowSource";
+import { getCashAdvanceReference, useCashAdvanceWorkflowSource } from "@gr8books/books/hooks/cash-disbursement/cash-advance/useCashAdvanceWorkflowSource";
 import { CashAdvanceWorkflowTracker } from "@gr8books/books/ui/cash-disbursement/shared/CashAdvanceWorkflowTracker";
 import { ModuleStickyActionHeader } from "@gr8books/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
-import { useCashAdvanceWorkflowJournal } from "@gr8books/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowJournal";
+import { useCashAdvanceWorkflowJournal } from "@gr8books/books/hooks/cash-disbursement/cash-advance/useCashAdvanceWorkflowJournal";
 
 export function CashVoucherActionPage() {
   return (

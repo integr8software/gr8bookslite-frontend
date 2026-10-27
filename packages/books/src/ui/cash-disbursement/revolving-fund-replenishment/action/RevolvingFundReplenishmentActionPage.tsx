@@ -14,7 +14,7 @@ import { CashVoucherAddLink } from "@gr8books/books/constants/cash-disbursement/
 import { DisbursementVoucherAddLink } from "@gr8books/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
 import { RevolvingFundWorkflowTracker } from "@gr8books/books/ui/cash-disbursement/shared/RevolvingFundWorkflowTracker";
 import { ModuleStickyActionHeader } from "@gr8books/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
-import { getRevolvingFundReplenishmentReference } from "@gr8books/books/hooks/cash-disbursement/shared/useRevolvingFundWorkflowSource";
+import { getRevolvingFundReplenishmentReference } from "@gr8books/books/hooks/cash-disbursement/revolving-fund-replenishment/useRevolvingFundWorkflowSource";
 import { showApprovalRequiredToast } from "@gr8books/books/ui/transaction-screen/ApprovalRequiredToast";
 import { useCashVoucherStore } from "@gr8books/books/hooks/cash-disbursement/cash-voucher/useCashVoucher";
 import { useDisbursementVoucherStore } from "@gr8books/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucher";

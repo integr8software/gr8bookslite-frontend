@@ -2,7 +2,6 @@
 
 import { Search } from "lucide-react";
 import { UnitOfMeasurementPaginationStorageKey } from "@gr8books/books/constants/item-management/unit-of-measurement/UnitOfMeasurementConstants";
-import { getUnitOfMeasurementTableMinWidthClassName } from "@gr8books/books/data/item-management/unit-of-measurement/UnitOfMeasurementData";
 import type { UnitOfMeasurementTableProps } from "@gr8books/books/types/item-management/unit-of-measurement/UnitOfMeasurementTypes";
 import { ModuleTable } from "@gr8books/shared/ui/modules/record-list-tables/ModuleTable";
 import { UnitOfMeasurementTableFilters } from "@gr8books/books/ui/item-management/unit-of-measurement/UnitOfMeasurementTableFilters";
@@ -29,13 +28,11 @@ export function UnitOfMeasurementTable({
 	onToggleStatus,
 	onViewRecord,
 }: UnitOfMeasurementTableProps) {
-	const tableMinWidthClassName = getUnitOfMeasurementTableMinWidthClassName(
-		table.getVisibleLeafColumns().length,
-	);
 
 	return (
 		<div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
 			<ModuleTable
+				density="compact"
 				variant="embedded"
 				emptyDescription="Add a unit of measurement to start maintaining quantity setup."
 				emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
@@ -43,7 +40,7 @@ export function UnitOfMeasurementTable({
 				isLoading={isLoading}
 				isSyncing={isSyncing}
 				lastSyncedAt={lastSyncedAt}
-				minWidthClassName={`${tableMinWidthClassName} table-fixed`}
+				minWidthClassName="min-w-0"
 				paginationStorageKey={UnitOfMeasurementPaginationStorageKey}
 				table={table}
 				tableTitle="Unit Of Measurement"

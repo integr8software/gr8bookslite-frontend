@@ -860,6 +860,24 @@ select.app-select-control:not(:disabled) {
   --input-border: #000000;
 }
 
+:root:not([data-app-theme="midnight-dark"]) .item-management-form {
+  --input-border: #000000;
+}
+
+.item-management-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea, .app-advanced-dropdown-control, [role="switch"]):not([aria-invalid="true"]):not(.border-red-300) {
+  border-color: var(--input-border) !important;
+}
+
+.item-management-form.books-compact-page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, .app-advanced-dropdown-control, [role="switch"]) {
+  height: 2.5rem !important;
+  min-height: 2.5rem !important;
+  font-size: 0.8125rem;
+}
+
+.item-management-form.books-compact-page textarea {
+  font-size: 0.8125rem;
+}
+
 .books-compact-drawer :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(:disabled):not([readonly]), select:not(:disabled):not([aria-readonly="true"]), textarea:not(:disabled):not([readonly]), .app-advanced-dropdown-control:not([aria-disabled="true"]):not([aria-readonly="true"])):is(:hover, :focus, :active, [aria-expanded="true"]) {
   box-shadow: 0 0 8px 2px rgb(var(--skyblue-rgb) / 0.18) !important;
 }
@@ -902,6 +920,12 @@ select.app-select-control:not(:disabled) {
 
 :is(.books-compact-drawer, .books-compact-page) :is(input, select, textarea, button, .app-advanced-dropdown-control, .rounded-md, .rounded-lg, .rounded-xl, .rounded-full) {
   border-radius: 0 !important;
+}
+
+:is(.books-compact-drawer, .books-compact-page) [role="switch"] > span:last-child,
+:is(.books-compact-drawer, .books-compact-page) [role="switch"] > span:last-child > span,
+:is(.books-compact-drawer, .books-compact-page) button[role="switch"].rounded-full {
+  border-radius: 9999px !important;
 }
 
 .books-compact-drawer label:has(> input[type="checkbox"]) {

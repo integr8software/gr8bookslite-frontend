@@ -115,14 +115,16 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   ),
   article(
     "help-maintenance-financial",
-    "Financial Management",
-    "/maintenance",
-    "Configure accounting master files used across financial transactions.",
+    "Accounting Process",
+    "/books/financial-maintenance",
+    "Set up accounts, record transactions, then review journals and financial reports.",
     [
-      "Financial Management groups setup records such as charts of accounts, discounts, payment terms, payment types, and responsibility centers.",
-      "These records support accounting documents, ledgers, receivables, payables, and financial reports.",
+      "1. Set up Charts of Accounts, parties, payment terms, payment types, banks, and transaction numbering before entering documents. Open only the setup modules available to your company and role.",
+      "2. Record supplier purchases and obligations through Purchasing and Accounts Payable. Use Cash Disbursement for payment requests, vouchers, advances, and fund activity when those modules are enabled.",
+      "3. Record customer sales and billing in Sales, then record incoming payments in Cash Receipt. Use General Journal for manual adjustments and journal vouchers.",
+      "4. Review the available accounting books, receivables, payables, cash, tax, and financial reports. Check document status and approvals before relying on totals; available actions depend on your permissions.",
     ],
-    ["help-charts-of-accounts", "help-responsibility-center", "help-general-journal"],
+    ["help-charts-of-accounts", "help-purchasing", "help-accounts-payable", "help-cash-disbursement", "help-sales", "help-cash-receipt", "help-general-journal"],
   ),
   article(
     "help-charts-of-accounts",
@@ -216,7 +218,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-maintenance-inventory",
     "Inventory Maintenance",
-    "/books/item-management/items",
+    "/books/item-management",
     "Configure item and warehouse master files used by inventory documents.",
     [
       "Items setup defines item records, bundle components, inventory transaction types, and the single Item Category classification tree used during document entry.",
@@ -326,18 +328,20 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   ),
   article(
     "help-inventory",
-    "Inventory",
+    "Inventory Process",
     "/books/inventory",
-    "Record stock documents such as receiving reports, goods receipts, goods issues, material requests, pick lists, delivery receipts, and inventory counts.",
+    "Set up items and warehouses, record stock movement, then check counts and reports.",
     [
-      "Inventory modules track stock activity across warehouses and items.",
-      "Use inventory documents to capture receiving, issuing, movement, delivery, and stock account information for operational and reporting visibility.",
+      "1. Set up items, categories, units of measurement, inventory transaction types, and warehouses. Check warehouse access before users enter stock documents.",
+      "2. Use Purchasing for purchase requests and orders when available. Record arriving stock with Receiving Report or Goods Receipt, according to the document your process uses.",
+      "3. Record internal demand with Material Request. Prepare a Pick List, then use Goods Issue for stock leaving storage and Delivery Receipt to record delivery. Use Warehouse Transfers for movement between warehouse locations when available.",
+      "4. Use Inventory Count to record physical counts. Review warehouse stock views and Inventory Reports to compare recorded quantities and movement. The modules and actions you can use depend on your company's subscription, branch access, and role permissions.",
     ],
     [
       "help-maintenance-inventory",
       "help-warehouse-management",
-      "help-inventory",
       "help-material-request",
+      "help-purchasing",
       "help-data-entry-shortcuts",
     ],
   ),

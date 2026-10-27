@@ -12,13 +12,13 @@ import toast from "react-hot-toast";
 import { CashAdvanceLink, CashAdvanceStatuses, getCashAdvanceViewLink } from "@gr8books/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
 import { CashVoucherAddLink } from "@gr8books/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
 import { DisbursementVoucherAddLink } from "@gr8books/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
-import { getCashAdvanceReference } from "@gr8books/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowSource";
+import { getCashAdvanceReference } from "@gr8books/books/hooks/cash-disbursement/cash-advance/useCashAdvanceWorkflowSource";
 import { useCashVoucherStore } from "@gr8books/books/hooks/cash-disbursement/cash-voucher/useCashVoucher";
 import { useDisbursementVoucherStore } from "@gr8books/books/hooks/cash-disbursement/disbursement-voucher/useDisbursementVoucher";
 import { CashAdvanceWorkflowTracker } from "@gr8books/books/ui/cash-disbursement/shared/CashAdvanceWorkflowTracker";
 import { ModuleStickyActionHeader } from "@gr8books/shared/ui/modules/screen-elements/ModuleStickyActionHeader";
 import { showApprovalRequiredToast } from "@gr8books/books/ui/transaction-screen/ApprovalRequiredToast";
-import { useCashAdvanceWorkflowJournal } from "@gr8books/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowJournal";
+import { useCashAdvanceWorkflowJournal } from "@gr8books/books/hooks/cash-disbursement/cash-advance/useCashAdvanceWorkflowJournal";
 
 import {
   createCashAdvanceResponsibilityCenterDropdownOptions,

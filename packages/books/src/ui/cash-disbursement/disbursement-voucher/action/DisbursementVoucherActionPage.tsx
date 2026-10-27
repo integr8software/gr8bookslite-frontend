@@ -43,13 +43,13 @@ import { useRouter } from "next/navigation";
 import { useAccountsPayableVoucherStore } from "@gr8books/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
 import { usePurchaseOrderStore } from "@gr8books/books/hooks/purchasing/purchase-order/usePurchaseOrder";
 import { usePurchaseRequestStore } from "@gr8books/books/hooks/purchasing/purchase-request/usePurchaseRequest";
-import { getPettyCashReplenishmentReference, usePettyCashWorkflowSource } from "@gr8books/books/hooks/cash-disbursement/shared/usePettyCashWorkflowSource";
+import { getPettyCashReplenishmentReference, usePettyCashWorkflowSource } from "@gr8books/books/hooks/cash-disbursement/petty-cash-replenishment/usePettyCashWorkflowSource";
 import { PettyCashWorkflowTracker } from "@gr8books/books/ui/cash-disbursement/shared/PettyCashWorkflowTracker";
-import { getRevolvingFundReplenishmentReference, useRevolvingFundWorkflowSource } from "@gr8books/books/hooks/cash-disbursement/shared/useRevolvingFundWorkflowSource";
+import { getRevolvingFundReplenishmentReference, useRevolvingFundWorkflowSource } from "@gr8books/books/hooks/cash-disbursement/revolving-fund-replenishment/useRevolvingFundWorkflowSource";
 import { RevolvingFundWorkflowTracker } from "@gr8books/books/ui/cash-disbursement/shared/RevolvingFundWorkflowTracker";
-import { getCashAdvanceReference, useCashAdvanceWorkflowSource } from "@gr8books/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowSource";
+import { getCashAdvanceReference, useCashAdvanceWorkflowSource } from "@gr8books/books/hooks/cash-disbursement/cash-advance/useCashAdvanceWorkflowSource";
 import { CashAdvanceWorkflowTracker } from "@gr8books/books/ui/cash-disbursement/shared/CashAdvanceWorkflowTracker";
-import { useCashAdvanceWorkflowJournal } from "@gr8books/books/hooks/cash-disbursement/shared/useCashAdvanceWorkflowJournal";
+import { useCashAdvanceWorkflowJournal } from "@gr8books/books/hooks/cash-disbursement/cash-advance/useCashAdvanceWorkflowJournal";
 import { formatTransactionDisplayDate } from "@gr8books/shared/utils/date.util";
 
 export function DisbursementVoucherActionPage({ mode }: { mode: DisbursementVoucherActionMode }) {

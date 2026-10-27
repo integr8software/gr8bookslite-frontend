@@ -9,6 +9,7 @@ import type {
 } from "@gr8books/books/types/item-management/items/ItemManagementTypes";
 import { MODULE_ROUTE_MAP } from "@gr8books/books/data/navigation/ModuleCatalogData";
 import type { ModuleTableExportColumn } from "@gr8books/shared/ui/modules/record-list-tables/ModuleTableExportButton";
+import type { VisibilityState } from "@tanstack/react-table";
 
 export const ItemsHref = MODULE_ROUTE_MAP.I;
 export const ItemCategoryHref = MODULE_ROUTE_MAP.IC;
@@ -85,16 +86,27 @@ export const ItemsTableColumns: Array<
       className: string;
     }
 > = [
-  { key: "code", label: "Item Code", className: "w-[10rem]" },
-  { key: "skuCode", label: "SKU", className: "w-[10rem]" },
-  { key: "name", label: "Item Name", className: "w-[18rem]" },
-  { key: "category", label: "Category", className: "w-[14rem]" },
-  { key: "uom", label: "UOM", className: "w-[8rem]" },
-  { key: "costPrice", label: "Default Cost", className: "w-[10rem]" },
-  { key: "sellingPrice", label: "Selling Price", className: "w-[10rem]" },
-  { key: "status", label: "Status", className: "w-[9rem] text-center" },
-  { id: "actions", label: "Actions", className: "w-[10rem] text-center" },
+  { key: "code", label: "Item Code", className: "w-[10%]" },
+  { key: "skuCode", label: "SKU", className: "w-[10%]" },
+  { key: "name", label: "Item Name", className: "w-[20%]" },
+  { key: "category", label: "Category", className: "w-[14%]" },
+  { key: "uom", label: "UOM", className: "w-[7%]" },
+  { key: "costPrice", label: "Default Cost", className: "w-[10%]" },
+  { key: "sellingPrice", label: "Selling Price", className: "w-[10%]" },
+  { key: "status", label: "Status", className: "w-[8%] text-center" },
+  { key: "createdBy", label: "Created By", className: "w-[10%]" },
+  { key: "createdAt", label: "Date Created", className: "w-[12%]" },
+  { key: "updatedBy", label: "Updated By", className: "w-[10%]" },
+  { key: "updatedAt", label: "Date Modified", className: "w-[12%]" },
+  { id: "actions", label: "Actions", className: "w-[11%] text-center" },
 ];
+
+export const ItemsDefaultColumnVisibility: VisibilityState = {
+  createdBy: false,
+  createdAt: false,
+  updatedBy: false,
+  updatedAt: false,
+};
 
 export const ItemsExportColumns: ModuleTableExportColumn<ItemRecord>[] = ItemsTableColumns.flatMap(
   (column) =>
@@ -108,15 +120,6 @@ export const ItemsExportColumns: ModuleTableExportColumn<ItemRecord>[] = ItemsTa
         ]
       : [],
 );
-
-export function getItemsTableMinWidthClassName(visibleColumnCount: number) {
-  if (visibleColumnCount >= 10) return "min-w-[136rem]";
-  if (visibleColumnCount === 9) return "min-w-[122rem]";
-  if (visibleColumnCount === 8) return "min-w-[108rem]";
-  if (visibleColumnCount === 7) return "min-w-[94rem]";
-  if (visibleColumnCount === 6) return "min-w-[80rem]";
-  return "min-w-[64rem]";
-}
 
 export const ItemCategoryTableColumns: Array<
   | {

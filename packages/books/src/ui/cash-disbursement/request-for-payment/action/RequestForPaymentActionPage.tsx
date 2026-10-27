@@ -7,7 +7,10 @@ import { RequestForPaymentLink } from "@gr8books/books/constants/cash-disburseme
 import { getPartyDisplayName } from "@gr8books/books/data/party-management/PartyManagementData";
 import { createRequestForPaymentReferenceRows } from "@gr8books/books/data/cash-disbursement/request-for-payment/RequestForPaymentData";
 import { useRequestForPaymentActionPage } from "@gr8books/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentActionPage";
+import { useRequestForPaymentCopyFrom } from "@gr8books/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentCopyFrom";
+import { useRequestForPaymentSupportQueries } from "@gr8books/books/hooks/cash-disbursement/request-for-payment/useRequestForPaymentSupportQueries";
 import { useHasActiveApprovalWorkflow } from "@gr8books/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
+import { useAppStore } from "@gr8books/platform/hooks/app-shell/app/useAppStore";
 import { usePartyManagementStore } from "@gr8books/books/hooks/party-management/usePartyManagement";
 import type { RequestForPaymentActionMode } from "@gr8books/books/types/cash-disbursement/request-for-payment/RequestForPaymentTypes";
 import type { ResponsibilityCenter } from "@gr8books/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
@@ -36,6 +39,38 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
   const [pendingResponsibilityCenterItemId, setPendingResponsibilityCenterItemId] = useState<string | null>(null);
   const partyStore = usePartyManagementStore();
   const page = useRequestForPaymentActionPage({ mode, onSaved: () => router.push(RequestForPaymentLink) });
+  const copyFrom = useRequestForPaymentCopyFrom(page);
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const { approvalTransactionsQuery, approvalHistoryQuery } = useRequestForPaymentSupportQueries({
+    activeCompanyId,
+    recordId: page.record?.id,
+    enabled: mode !== "add",
+  });
+  const approvalTransaction = approvalTransactionsQuery.data?.find((transaction) =>
+    transaction.moduleScope === "RFP" &&
+    (transaction.referenceId === page.record?.id || transaction.referenceNo === page.record?.transactionNo),
+  );
+  const currentApprover = approvalTransaction?.approvers.find((approver) => approver.userId === approvalTransaction.currentApproverId);
+  const historyEvents = approvalHistoryQuery.data?.filter((event) => /Approved|Disapproved|Approval/i.test(event.label)) ?? [];
+  const approvalHistory = (approvalHistoryQuery.isLoading || approvalTransactionsQuery.isLoading) && page.record
+    ? [{ label: "Loading approval history", detail: "Please wait while approval activity loads." }]
+    : approvalHistoryQuery.isError || approvalTransactionsQuery.isError
+    ? [{ label: "Approval history unavailable", detail: "Could not load approval activity. Try refreshing.", rejected: true }]
+    : historyEvents.length
+      ? historyEvents.map((event) => ({
+          label: event.label,
+          detail: `${event.actor} · ${new Date(event.createdAt).toLocaleString()}${event.remarks ? ` · ${event.remarks}` : ""}`,
+        }))
+      : approvalTransaction
+        ? [
+            { label: "Submitted for approval", detail: new Date(approvalTransaction.requestedAt).toLocaleString(), completed: true },
+            ...approvalTransaction.approvers.slice().sort((first, second) => first.sequence - second.sequence).map((approver) => ({
+              label: approver.status,
+              detail: `Level ${approver.sequence} · ${approver.name}${approver.remarks ? ` · ${approver.remarks}` : ""}`,
+              completed: approver.status.toLowerCase() === "approved",
+            })),
+          ]
+        : [{ label: "No approval history", detail: "This request has not been submitted for approval." }];
   if (page.isRecordMissing) return <RequestForPaymentNotFound />;
   function handleCreateParty(record: PartyInformationRecord) {
     page.updateField("partyCode", record.partyCodeNo);
@@ -60,7 +95,7 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
     <>
       <section className="grid gap-5">
         <ModuleStickyActionHeader>
-        <RequestForPaymentActionHeader page={page} onPreview={() => page.setIsPreviewOpen(true)} />
+        <RequestForPaymentActionHeader page={page} copyFrom={copyFrom} onPreview={() => page.setIsPreviewOpen(true)} />
         </ModuleStickyActionHeader>
         <RequestForPaymentDetailsFields
               page={page}
@@ -75,14 +110,9 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
           <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Request for Payment"
             recordId={page.record?.id} isUnsaved={!page.record?.id}
             attachments={<RequestForPaymentFileAttachmentFields page={page} />}
-            currentApprover={hasApprovalSetup ? "Pending assignment" : "No approval workflow configured"}
-            approvalLevel={hasApprovalSetup ? "Pending" : "—"}
-            approvalHistory={[{
-              label: page.record ? page.record.status : "No approval history",
-              detail: page.record
-                ? `Request for Payment ${page.record.transactionNo} is ${page.record.status.toLowerCase()}.`
-                : "This request has not been submitted for approval.",
-            }]}
+            currentApprover={hasApprovalSetup ? currentApprover?.name ?? "Pending assignment" : "No approval workflow configured"}
+            approvalLevel={hasApprovalSetup ? currentApprover ? `Level ${currentApprover.sequence}` : "Pending" : "—"}
+            approvalHistory={approvalHistory}
             auditTrail={page.record
               ? [{ label: "Created", detail: new Date(page.record.createdAt).toLocaleString(), completed: true }]
               : [{ label: "Not saved", detail: "Audit events will appear after this request is saved." }]}

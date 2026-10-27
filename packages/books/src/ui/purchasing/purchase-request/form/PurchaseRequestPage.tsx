@@ -156,7 +156,7 @@ function PurchaseRequestActionPageInner() {
   });
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
     if (step.code === "PR") return;
-    if ((step.code === "PO" || step.code === AccountsPayableVoucherModuleCode || step.code === "DV") && page.values.status !== "Posted") {
+    if ((step.code === "PO" || step.code === AccountsPayableVoucherModuleCode || step.code === "DV") && page.values.status !== "Closed") {
       const requestId = page.isReadonly || page.values.status === "For Approval"
         ? page.existingRequest?.id
         : await page.handleSubmit(false, false);
@@ -476,10 +476,9 @@ function PurchaseRequestActionPageInner() {
 
       <PurchaseRequestTotalsSummary currency={page.values.currency} rows={page.values.items} />
 
-      <TransactionSection number={5} title="Attachments, Approval & Audit" flush collapsible>
+      <TransactionSection number={6} title="Attachments, Approval & Audit" flush collapsible>
         <ModuleApprovalAuditPanel
           compact
-          layout="three-column"
           currentApprover="-"
           approvalLevel="-"
           approvalHistory={approvalHistory}

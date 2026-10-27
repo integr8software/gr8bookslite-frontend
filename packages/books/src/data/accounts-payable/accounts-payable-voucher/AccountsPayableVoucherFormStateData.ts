@@ -78,6 +78,11 @@ export function normalizeExpenseLineUpdate(
     ...(field === "amount" ? { enteredAmount: Number(value || 0) } : {}),
   };
 
+  if (field === "vatPercent") {
+    const netAmount = Number(line.netAmount || 0);
+    nextLine.amount = Math.round(netAmount * (1 + Number(value || 0) / 100) * 100) / 100;
+  }
+
   if (field === "expenseAccountCode" && value !== line.expenseAccountCode) nextLine.expenseAccountId = undefined;
   if (field === "partyCode" && value !== line.partyCode) nextLine.partyId = undefined;
   return syncAccountsPayableVoucherExpenseTaxAmounts(nextLine);

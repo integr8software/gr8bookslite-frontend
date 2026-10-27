@@ -114,7 +114,7 @@ function PurchaseOrderActionPageInner() {
     router.push(`${target.pathname}${target.search}`);
   }
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
-    if ((step.code === AccountsPayableVoucherModuleCode || step.code === "DV") && page.values.status !== "Posted") {
+    if ((step.code === AccountsPayableVoucherModuleCode || step.code === "DV") && page.values.status !== "Closed") {
       const orderId = page.isReadonly || page.values.status === "For Approval"
         ? workflowPurchaseOrderId
         : await page.handleSubmit(false);
@@ -280,11 +280,13 @@ function PurchaseOrderActionPageInner() {
     <section className="grid gap-5">
       <PurchaseOrderFormHeader
         copyFromRecords={page.copyFromRecords}
+        isSaving={page.isSubmitting}
         mode={page.mode}
         recordId={page.recordId}
         values={page.values}
         onCopyFromSource={page.copyFromSourceRecords}
         onPreview={() => page.setShowPreview(true)}
+        onSave={() => { void page.handleSubmit(); }}
       />
 
       <ModuleTransactionTracker
@@ -438,7 +440,6 @@ function PurchaseOrderActionPageInner() {
       <TransactionSection number={5} title="Attachments, Approval & Audit" flush collapsible>
         <ModuleApprovalAuditPanel
           compact
-          showApprovalDetails={false}
           approvalHistory={approvalHistory}
           auditTrail={audit.timeline}
           auditTrailTotalCount={audit.total}

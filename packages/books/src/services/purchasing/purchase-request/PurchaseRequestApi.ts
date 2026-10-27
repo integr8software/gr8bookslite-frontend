@@ -144,7 +144,7 @@ function mapPurchaseRequestStatus(status: PurchaseRequestResponseDto["status"]):
   const statuses: Record<PurchaseRequestResponseDto["status"], PurchaseRequestStatus> = {
     DRAFT: "Draft",
     FOR_APPROVAL: "For Approval",
-    POSTED: "Posted",
+    POSTED: "Closed",
     DISAPPROVED: "Disapproved",
     CANCELLED: "Cancelled",
   };

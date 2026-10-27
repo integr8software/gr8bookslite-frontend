@@ -87,9 +87,10 @@ export function PurchaseRequestEntrySection({
       ),
     [isReadonly, itemDescriptionOptions, purchaseType, responsibilityCenters, serviceDescriptionOptions, updateEntry],
   );
+  const defaultVisibleLineColumnIds = useMemo(() => columns.filter((column) => column.id !== "lotNo").map((column) => column.id), [columns]);
   const visibleColumns = useMemo(
-    () => (visibleLineColumnIds === null ? columns : columns.filter((column) => visibleLineColumnIds.includes(column.id))),
-    [columns, visibleLineColumnIds],
+    () => columns.filter((column) => (visibleLineColumnIds ?? defaultVisibleLineColumnIds).includes(column.id)),
+    [columns, defaultVisibleLineColumnIds, visibleLineColumnIds],
   );
   const totalCost = useMemo(() => rows.reduce((total, row) => total + (Number(row.quantity) || 0) * (Number(row.cost) || 0), 0), [rows]);
   const accountingColumns = useMemo(
@@ -104,12 +105,12 @@ export function PurchaseRequestEntrySection({
     () =>
       columns.map((column) => ({
         id: column.id,
-        isVisible: visibleLineColumnIds === null || visibleLineColumnIds.includes(column.id),
+        isVisible: (visibleLineColumnIds ?? defaultVisibleLineColumnIds).includes(column.id),
         label: column.header,
         width: column.width,
         widthMode: column.widthMode,
       })),
-    [columns, visibleLineColumnIds],
+    [columns, defaultVisibleLineColumnIds, visibleLineColumnIds],
   );
 
   if (activeTab === "accounting") {
@@ -245,7 +246,7 @@ export function PurchaseRequestEntrySection({
         onResetColumns={() => setVisibleLineColumnIds(null)}
         onToggleColumnVisibility={(columnId, isVisible) =>
           setVisibleLineColumnIds((current) => {
-            const currentIds = current ?? columns.map((column) => column.id);
+            const currentIds = current ?? defaultVisibleLineColumnIds;
             const column = columns.find((candidate) => candidate.id === columnId);
 
             if (!column || (!isVisible && currentIds.length <= 1)) {
@@ -263,7 +264,9 @@ export function PurchaseRequestEntrySection({
             }
 
             const orderedIds = columns.map((candidate) => candidate.id).filter((id) => nextIds.includes(id));
-            return orderedIds.length === columns.length ? null : orderedIds;
+            return orderedIds.length === defaultVisibleLineColumnIds.length && defaultVisibleLineColumnIds.every((id) => orderedIds.includes(id))
+              ? null
+              : orderedIds;
           })
         }
         onUpdateColumnHeader={() => undefined}
@@ -278,6 +281,7 @@ export function PurchaseRequestTotalsSummary({ currency, rows }: { currency: str
 
   return (
     <TransactionTotalsSummary
+      number={5}
       title="Purchase Request Totals"
       rows={[{ label: "Subtotal (Gross)", value: `${currency} ${formatPurchaseRequestCurrency(totalCost)}` }]}
       totalLabel="Total PR Amount"

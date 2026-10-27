@@ -256,7 +256,7 @@ function toPayload(values: PurchaseOrderFormValues, branchUnitId?: number | null
 }
 
 function mapStatus(status: PurchaseOrderResponseDto["status"]): PurchaseOrderStatus {
-  return ({ DRAFT: "Draft", FOR_APPROVAL: "For Approval", POSTED: "Posted", DISAPPROVED: "Disapproved", CANCELLED: "Cancelled" } as const)[
+  return ({ DRAFT: "Draft", FOR_APPROVAL: "For Approval", POSTED: "Closed", DISAPPROVED: "Disapproved", CANCELLED: "Cancelled" } as const)[
     status
   ];
 }

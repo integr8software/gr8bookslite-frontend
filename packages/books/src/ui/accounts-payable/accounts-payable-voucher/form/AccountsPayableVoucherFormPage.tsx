@@ -110,7 +110,7 @@ export function AccountsPayableVoucherFormPage() {
             {
               code: AccountsPayableVoucherModuleCode,
               label: "AP Voucher",
-              documentNo: page.values.transactionNo,
+              documentNo: page.isReadonly ? page.existingRecord?.transactionNo ?? page.values.transactionNo : page.values.transactionNo,
               href: page.existingRecord?.id ? `${AccountsPayableVoucherHref}/view/${page.existingRecord.id}` : undefined,
             },
             {
@@ -119,6 +119,8 @@ export function AccountsPayableVoucherFormPage() {
               documentNo: linkedDisbursementVoucher?.voucherNo || page.workflowDvNo || undefined,
               href: linkedDisbursementVoucher
                 ? getDisbursementVoucherViewLink(linkedDisbursementVoucher.id)
+                : page.workflowDvId
+                  ? getDisbursementVoucherViewLink(page.workflowDvId)
                 : page.existingRecord?.id
                   ? `${DisbursementVoucherAddLink}?sourceApvId=${encodeURIComponent(page.existingRecord.id)}`
                   : undefined,

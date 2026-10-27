@@ -4,7 +4,7 @@ import type { TransactionAttachment } from "@gr8books/books/types/transaction-se
 
 export type PurchaseOrderFieldUpdater<TValues> = <Key extends keyof TValues>(key: Key, value: TValues[Key]) => void;
 
-export type PurchaseOrderStatus = "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled";
+export type PurchaseOrderStatus = "Draft" | "For Approval" | "Closed" | "Disapproved" | "Cancelled";
 export type PurchaseOrderCopySource = "Purchase Request" | "Canvass" | "";
 
 export type PaymentScheduleItem = {
@@ -103,9 +103,11 @@ export type PurchaseOrderFormErrors = Partial<Record<keyof Omit<PurchaseOrderFor
 
 export type PurchaseOrderFormHeaderProps = {
   copyFromRecords: AppCopyFromRecord[];
+  isSaving: boolean;
   mode: PurchaseOrderFormMode;
   recordId?: string;
   values: PurchaseOrderFormValues;
   onCopyFromSource: (recordIds: string[]) => void;
   onPreview: () => void;
+  onSave: () => void;
 };

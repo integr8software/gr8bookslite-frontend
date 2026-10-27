@@ -109,7 +109,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
     );
   const hasHeaderActions = canManageRows || canConfigureColumns || Boolean(onExport);
   const hasExportActions = Boolean(onExport) || exportOptions.length > 0;
-  const shouldShowActions = hasHeaderActions || hasExportActions;
+  const shouldShowActions = hasHeaderActions || hasExportActions || (canEditRows && (Boolean(onImport) || toolbarActions.length > 0));
   const entryCountLabel = formatEntryCountLabel(rows.length, emptyRowLabel);
   const hasInlineCollapse = integratedHeader || (inlineCollapsible && (collapsible || collapseOnHeaderClick));
   const hasSectionWrapper = !inlineCollapsible && !integratedHeader && (sectionNumber !== undefined || collapsible || collapseOnHeaderClick);

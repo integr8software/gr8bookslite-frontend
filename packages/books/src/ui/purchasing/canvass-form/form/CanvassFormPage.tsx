@@ -96,6 +96,7 @@ function CanvassFormActionPageInner() {
       </TransactionSection>
       <TransactionSection number={6} title="Approval & Audit" flush collapsible>
         <ModuleApprovalAuditPanel
+          layout="default"
           currentApprover="-"
           approvalLevel="-"
           remarks={page.values.remarks}

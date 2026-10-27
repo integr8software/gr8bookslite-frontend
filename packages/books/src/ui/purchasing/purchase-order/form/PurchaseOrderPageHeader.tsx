@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, FileText } from "lucide-react";
+import { ArrowLeft, FileText, Save } from "lucide-react";
 import {
 	PurchaseOrderFormPageCopy,
 	PurchaseOrderHref,
@@ -18,9 +18,11 @@ import { ModuleTransactionViewActions } from "@gr8books/books/ui/transaction-scr
 
 export function PurchaseOrderFormHeader({
 	copyFromRecords,
+	isSaving,
 	mode,
 	onCopyFromSource,
 	onPreview,
+	onSave,
 	recordId,
 	values,
 }: PurchaseOrderFormHeaderProps) {
@@ -61,6 +63,15 @@ export function PurchaseOrderFormHeader({
 								sources={values.copyFromSource ? [values.copyFromSource] : ["Purchase Request", "Canvass"]}
 								onApply={onCopyFromSource}
 							/>
+							<button
+								type="button"
+								className={moduleHeaderActionClassNames.primary}
+								disabled={isSaving}
+								onClick={onSave}
+							>
+								<Save className="h-4 w-4" aria-hidden="true" />
+								{isSaving ? "Saving..." : "Save"}
+							</button>
 						</>
 					)}
 				</>

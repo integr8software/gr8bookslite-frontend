@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { AdvancesToSuppliersActionModes } from "@gr8books/books/constants/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersConstants";
-import { AdvancesToSuppliersActionPage } from "@gr8books/books/ui/cash-disbursement/advances-to-suppliers/action/AdvancesToSuppliersActionPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { AdvancesToSuppliersActionModes } from "@gr8books/frontend/products/books/constants/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersConstants";
+import { AdvancesToSuppliersActionPage } from "@gr8books/frontend/products/books/ui/cash-disbursement/advances-to-suppliers/action/AdvancesToSuppliersActionPage";
 
 const PageTitle = "Add Advances To Suppliers";
 

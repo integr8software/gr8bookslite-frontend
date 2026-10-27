@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { PayrollCalendarPage } from "@gr8books/payroll/ui/payroll-setup/payroll-calendar/PayrollCalendarPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { PayrollCalendarPage } from "@gr8books/frontend/products/payroll/ui/payroll-setup/payroll-calendar/PayrollCalendarPage";
 
 const PageTitle = "Payroll Calendar";
 

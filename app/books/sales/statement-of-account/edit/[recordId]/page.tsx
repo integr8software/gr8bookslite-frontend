@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { StatementOfAccountAction } from "@gr8books/books/ui/sales/statement-of-account/Action";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { StatementOfAccountAction } from "@gr8books/frontend/products/books/ui/sales/statement-of-account/Action";
 
 const PageTitle = "Edit Statement Of Account";
 

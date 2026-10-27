@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { CollectionReceiptActionPage } from "@gr8books/books/ui/cash-receipt/collection-receipt/form/CollectionReceiptActionPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { CollectionReceiptActionPage } from "@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/form/CollectionReceiptActionPage";
 
 const PageTitle = "Edit Collection Receipt";
 

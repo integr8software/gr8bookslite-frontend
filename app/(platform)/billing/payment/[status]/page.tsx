@@ -4,14 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { AlertCircle, ArrowRight, CheckCircle2, Clock3, RotateCcw, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { WorkspaceCompaniesHref } from "@gr8books/platform/constants/workspace/WorkspaceCompanyConstants";
-import type { ManualBillingCheckoutStatus } from "@gr8books/platform/types/billing/BillingTypes";
+import { WorkspaceCompaniesHref } from "@gr8books/frontend/platform/constants/workspace/WorkspaceCompanyConstants";
+import type { ManualBillingCheckoutStatus } from "@gr8books/frontend/platform/types/billing/BillingTypes";
 import {
   ClearPendingAdditionalCompanyManualCheckoutDraft,
   ReadPendingAdditionalCompanyManualCheckoutDraft,
-} from "@gr8books/platform/data/workspace/companies/WorkspaceCompanyPendingManualCheckoutData";
-import { GetManualPaymentAttemptStatus } from "@gr8books/platform/services/billing/ManualBillingApi";
-import { CreateWorkspaceCompany } from "@gr8books/platform/services/workspace/companies/WorkspaceCompanyApi";
+} from "@gr8books/frontend/platform/data/workspace/companies/WorkspaceCompanyPendingManualCheckoutData";
+import { GetManualPaymentAttemptStatus } from "@gr8books/frontend/platform/services/billing/ManualBillingApi";
+import { CreateWorkspaceCompany } from "@gr8books/frontend/platform/services/workspace/companies/WorkspaceCompanyApi";
 
 const ManualPaymentStatus = {
   cancelled: "cancelled",

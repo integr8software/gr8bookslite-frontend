@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { OcrMaintenanceFormPage } from "@gr8books/books/ui/system-administration/ocr-maintenance/OcrMaintenanceFormPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { OcrMaintenanceFormPage } from "@gr8books/frontend/products/books/ui/system-administration/ocr-maintenance/OcrMaintenanceFormPage";
 
 export const metadata: Metadata = {
   title: `Add OCR Configuration | ${AppName}`,

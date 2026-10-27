@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getPayrollSetupTab, getPayrollSetupTabHref } from "@gr8books/payroll/constants/PayrollRoutes";
+import { getPayrollSetupTab, getPayrollSetupTabHref } from "@gr8books/frontend/products/payroll/constants/PayrollRoutes";
 
 export default async function LegacyPayrollSetupPage({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
   const query = await searchParams;

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getDefaultAppOrigin } from "@gr8books/shared/constants/app/AppUrl";
+import { getDefaultAppOrigin } from "@gr8books/frontend/shared/constants/app/AppUrl";
 
 export default function robots(): MetadataRoute.Robots {
 	return {

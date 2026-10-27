@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { MasterBirReportsPage } from "@gr8books/platform/ui/master/bir-reports/MasterBirReportsPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { MasterBirReportsPage } from "@gr8books/frontend/platform/ui/master/bir-reports/MasterBirReportsPage";
 
 export const metadata: Metadata = {
 	title: `BIR Reports | ${AppName}`,

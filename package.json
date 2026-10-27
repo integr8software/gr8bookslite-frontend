@@ -4,9 +4,9 @@
   "private": true,
   "packageManager": "pnpm@11.25.0",
   "scripts": {
-    "dev": "next dev --port 3001",
-    "dev:turbo": "next dev --port 3001",
-    "build": "next build",
+    "dev": "next dev --webpack --port 3001",
+    "dev:turbo": "next dev --turbopack --port 3001",
+    "build": "next build --webpack",
     "start": "next start --port 3001",
     "lint": "eslint",
     "format": "prettier --write .",
@@ -42,12 +42,7 @@
     "recharts": "^3.8.1",
     "zod": "^4.4.3",
     "zustand": "^5.0.13",
-    "@gr8books/books": "workspace:*",
-    "@gr8books/crm": "workspace:*",
-    "@gr8books/payroll": "workspace:*",
-    "@gr8books/platform": "workspace:*",
-    "@gr8books/public-site": "workspace:*",
-    "@gr8books/shared": "workspace:*"
+    "@gr8books/frontend": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

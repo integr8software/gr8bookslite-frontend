@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { Employee201FilePage } from "@gr8books/payroll/ui/employee-management/employee-records/Employee201FilePage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { Employee201FilePage } from "@gr8books/frontend/products/payroll/ui/employee-management/employee-records/Employee201FilePage";
 
 const PageTitle = "Employee 201 File";
 

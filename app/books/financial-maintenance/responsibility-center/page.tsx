@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { ResponsibilityCenterListPage } from "@gr8books/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterListPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { ResponsibilityCenterListPage } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterListPage";
 
 const PageTitle = "Responsibility Center";
 

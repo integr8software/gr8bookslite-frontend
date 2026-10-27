@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { OrganizationSetupPage } from "@gr8books/payroll/ui/company-setup/organization/OrganizationSetupPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { OrganizationSetupPage } from "@gr8books/frontend/products/payroll/ui/company-setup/organization/OrganizationSetupPage";
 
 const PageTitle = "Organization Setup";
 

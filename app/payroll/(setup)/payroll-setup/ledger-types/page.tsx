@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { AppName } from "@gr8books/shared/constants/app/AppConstants";
-import { LedgerTypesPage } from "@gr8books/payroll/ui/payroll-setup/ledger-types/LedgerTypesPage";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { LedgerTypesPage } from "@gr8books/frontend/products/payroll/ui/payroll-setup/ledger-types/LedgerTypesPage";
 
 const PageTitle = "Ledger Types";
 

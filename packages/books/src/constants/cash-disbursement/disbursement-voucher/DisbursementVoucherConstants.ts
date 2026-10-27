@@ -15,19 +15,24 @@ export function getDisbursementVoucherSubmitDialogCopy(
 ) {
   const isDraft = status === DisbursementVoucherStatuses.Draft;
   const isEdit = mode === DisbursementVoucherActionModes.Edit;
-  const title = isEdit ? "Update Disbursement Voucher?" : isDraft ? "Save Disbursement Voucher as Draft?" : "Save Disbursement Voucher?";
-  const description = isEdit
-    ? `This will update ${recordLabel}.`
+  const isSubmittingEdit = isEdit && status === DisbursementVoucherStatuses.ForApproval;
+  const title = isSubmittingEdit
+    ? "Submit Disbursement Voucher for Approval?"
+    : isEdit ? "Save Disbursement Voucher?" : isDraft ? "Save Disbursement Voucher as Draft?" : "Save Disbursement Voucher?";
+  const description = isSubmittingEdit
+    ? `This will save and submit ${recordLabel} for approval.`
+    : isEdit
+    ? `This will save changes to ${recordLabel}.`
     : isDraft
       ? `This will save ${recordLabel} as draft.`
       : `This will save and submit ${recordLabel}.`;
-  const confirmLabel = isEdit ? "Update" : isDraft ? "Save as Draft" : "Save and Submit";
+  const confirmLabel = isSubmittingEdit ? "Submit for Approval" : isEdit ? "Save" : isDraft ? "Save as Draft" : "Save and Submit";
 
   return {
     confirmLabel,
     description,
     iconTone: isEdit ? ("update" as const) : ("save" as const),
-    pendingLabel: isEdit ? "Updating..." : "Saving...",
+    pendingLabel: isSubmittingEdit ? "Submitting..." : "Saving...",
     title,
   };
 }

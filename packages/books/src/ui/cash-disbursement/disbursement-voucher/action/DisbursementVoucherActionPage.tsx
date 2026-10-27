@@ -40,7 +40,7 @@ import { AccountsPayableVoucherHref } from "@gr8books/books/constants/accounts-p
 import { PurchaseOrderHref } from "@gr8books/books/constants/purchasing/purchase-order/PurchaseOrderConstants";
 import { PurchaseRequestHref } from "@gr8books/books/constants/purchasing/purchase-request/PurchaseRequestConstants";
 import { useRouter } from "next/navigation";
-import { useAccountsPayableVoucherStore } from "@gr8books/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
+import { useAccountsPayableVoucherRecord, useAccountsPayableVoucherStore } from "@gr8books/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucher";
 import { usePurchaseOrderStore } from "@gr8books/books/hooks/purchasing/purchase-order/usePurchaseOrder";
 import { usePurchaseRequestStore } from "@gr8books/books/hooks/purchasing/purchase-request/usePurchaseRequest";
 import { getPettyCashReplenishmentReference, usePettyCashWorkflowSource } from "@gr8books/books/hooks/cash-disbursement/shared/usePettyCashWorkflowSource";
@@ -109,9 +109,13 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     .split(/[;,]/)
     .map((reference) => reference.trim())
     .filter(Boolean);
-  const sourceApvRecord = voucherAction.sourceApvId
+  const persistedApvId = voucherAction.existingVoucher?.referenceModule === "Accounts Payable Voucher"
+    ? voucherAction.existingVoucher.referenceId
+    : undefined;
+  const linkedApvId = voucherAction.sourceApvId || persistedApvId;
+  const sourceApvRecord = linkedApvId
     ? voucherAction.copyFromRecords.find(
-        (record) => record.source === "Accounts Payable Voucher" && record.id.endsWith(`:${voucherAction.sourceApvId}`),
+        (record) => record.source === "Accounts Payable Voucher" && record.id.endsWith(`:${linkedApvId}`),
       )
     : undefined;
   const sourceApvReference = sourceApvRecord?.sourceNo ? `APV:${sourceApvRecord.sourceNo}` : "";
@@ -152,13 +156,15 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
   const referencedApvNo =
     sourceApvRecord?.sourceNo ??
     voucherReferenceNumbers.find((reference) => reference.toUpperCase().startsWith("APV:"))?.slice(4);
-  const linkedApv = apvRecords.find(
+  const cachedLinkedApv = apvRecords.find(
     (record) =>
-      record.id === voucherAction.sourceApvId ||
+      record.id === linkedApvId ||
       (Boolean(referencedApvNo) && record.transactionNo.trim().toLowerCase() === referencedApvNo?.trim().toLowerCase()) ||
       referenceMatches(voucherAction.values.voucherReferenceNo, record.transactionNo) ||
       referenceMatches(voucherAction.values.invoiceReferenceNo, record.transactionNo),
   );
+  const linkedApvQuery = useAccountsPayableVoucherRecord(linkedApvId || cachedLinkedApv?.id);
+  const linkedApv = linkedApvQuery.data ?? cachedLinkedApv;
   const apvDocumentNo = linkedApv?.transactionNo ?? referencedApvNo;
   const linkedPurchaseOrder = linkedApv
     ? purchaseOrders.find(
@@ -179,6 +185,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     : undefined;
   const hasPurchaseWorkflowSource = Boolean(
     voucherAction.sourceApvId ||
+    persistedApvId ||
     voucherAction.sourceApvNo ||
     referencedApvNo ||
     voucherAction.sourcePurchaseOrderId ||
@@ -224,12 +231,14 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     if (step.code === "DV") return;
     if (step.code === AccountsPayableVoucherModuleCode && !step.href) return;
     if (!step.href) return;
-    if (!voucherAction.isReadonly && !(await voucherAction.saveForWorkflow())) return;
+    const savedDv = voucherAction.isReadonly
+      ? voucherAction.existingVoucher
+      : await voucherAction.saveForWorkflow();
+    if (!savedDv) return;
     const target = new URL(step.href, window.location.origin);
-    const dvId = voucherAction.existingVoucher?.id ?? voucherAction.selectedTransaction?.id;
-    if (dvId) target.searchParams.set("workflowDvId", dvId);
-    if (voucherAction.values.voucherNo) target.searchParams.set("workflowDvNo", voucherAction.values.voucherNo);
-    const apvId = linkedApv?.id ?? voucherAction.sourceApvId;
+    target.searchParams.set("workflowDvId", savedDv.id);
+    target.searchParams.set("workflowDvNo", savedDv.voucherNo);
+    const apvId = linkedApv?.id ?? linkedApvId;
     if (apvId) target.searchParams.set("workflowApvId", apvId);
     if (apvDocumentNo) target.searchParams.set("workflowApvNo", apvDocumentNo);
     if (voucherAction.sourcePurchaseOrderNo) target.searchParams.set("workflowPurchaseOrderNo", voucherAction.sourcePurchaseOrderNo);
@@ -260,7 +269,8 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onCopyFromRefresh={voucherAction.refreshCopyFromRecords}
         onPreview={() => voucherAction.setIsReportPreviewOpen(true)}
         onSaveDraft={() => voucherAction.requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.Draft)}
-        onSubmit={() => voucherAction.requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.ForApproval)}
+        onSubmit={() => voucherAction.handleSubmit()}
+        onSubmitForApproval={() => voucherAction.requestDisbursementVoucherSubmit(DisbursementVoucherStatuses.ForApproval)}
       />
       {isRevolvingFundFlow ? (
         <RevolvingFundWorkflowTracker
@@ -313,8 +323,8 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
             code: AccountsPayableVoucherModuleCode,
             label: "AP Voucher",
             documentNo: apvDocumentNo || voucherAction.sourceApvNo || undefined,
-            href: linkedApv?.id || voucherAction.sourceApvId
-              ? `${AccountsPayableVoucherHref}/view/${linkedApv?.id ?? voucherAction.sourceApvId}`
+            href: linkedApv?.id || linkedApvId
+              ? `${AccountsPayableVoucherHref}/view/${linkedApv?.id ?? linkedApvId}`
               : undefined,
           },
           {
@@ -330,6 +340,12 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       ) : null}
       </ModuleStickyActionHeader>
       <DisbursementVoucherDetailsFields
+        isCopyLocked={Boolean(
+          linkedApvId ||
+          (voucherAction.values.referenceModule.trim() && voucherAction.values.lineEntries.some(
+            (entry) => entry.refId?.trim() && entry.refId.trim().toUpperCase() !== voucherAction.values.voucherNo.trim().toUpperCase(),
+          ))
+        )}
         bankInformation={requiresBankInformation ? (
           <DisbursementVoucherBankInformationFields
             bankAccounts={voucherAction.bankAccounts}

@@ -65,7 +65,7 @@ export function ModuleReferenceTable({
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="[&>tr:last-child>td]:border-b-0">
               {rows.length ? (
                 rows.map((row, index) => {
                   const viewHref = getViewOnlyHref(row.href);

@@ -94,6 +94,7 @@ export async function createDisbursementVoucherApi(payload: {
   partyCode: string;
   partyName: string;
   creditAccountId?: string;
+  referenceId?: string;
   voucherNo?: string;
   voucherDate: string;
   paymentDueDate?: string;
@@ -174,6 +175,7 @@ export async function updateDisbursementVoucherApi(
     partyCode: string;
     partyName: string;
     creditAccountId?: string;
+    referenceId?: string;
     voucherDate: string;
     paymentDueDate?: string;
     referenceNo?: string;
@@ -346,6 +348,7 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
     history: [],
     status: mapDisbursementVoucherStatusFromApi(record.status),
     referenceModule: record.referenceModule ?? "",
+    referenceId: record.referenceId ?? null,
     voucherReferenceNo: record.voucherReferenceNo ?? "",
     invoiceReferenceNo: record.invoiceReferenceNo ?? "",
     voucherDate: record.documentDate,

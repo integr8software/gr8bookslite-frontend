@@ -326,6 +326,10 @@ export function formatPurchaseOrderAmount(amount: number) {
   });
 }
 
+export function formatPurchaseOrderDetailAmount(amount: number) {
+  return amount === 0 ? "" : formatPurchaseOrderAmount(amount);
+}
+
 export function formatPurchaseOrderDate(value: string) {
   if (!value) return "";
 
@@ -460,12 +464,12 @@ function createPurchaseOrderAccountingEntry(entry: Partial<PurchaseOrderAccounti
 function normalizePurchaseOrderStatus(status: unknown): PurchaseOrderStatus {
   const value = String(status ?? "");
 
-  if (value === "Draft" || value === "For Approval" || value === "Posted" || value === "Disapproved" || value === "Cancelled") {
+  if (value === "Draft" || value === "For Approval" || value === "Closed" || value === "Disapproved" || value === "Cancelled") {
     return value;
   }
 
   if (value === "Open") return "For Approval";
-  if (value === "Approved" || value === "Closed") return "Posted";
+  if (value === "Approved" || value === "Posted") return "Closed";
 
   return "Draft";
 }

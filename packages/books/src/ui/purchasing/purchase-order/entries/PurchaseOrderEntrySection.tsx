@@ -4,6 +4,7 @@ import {
   createBlankPurchaseOrderItem,
   createPurchaseOrderId,
   formatPurchaseOrderAmount,
+  formatPurchaseOrderDetailAmount,
   getPurchaseOrderTotals,
   recalculatePurchaseOrderItem,
 } from "@gr8books/books/data/purchasing/purchase-order/PurchaseOrderData";
@@ -119,7 +120,7 @@ export function PurchaseOrderEntrySection({
 
     const reservedQuantities = new Map<string, number>();
     orders
-      .filter((order) => order.id !== currentOrderId && ["For Approval", "Posted"].includes(order.status))
+      .filter((order) => order.id !== currentOrderId && ["For Approval", "Closed"].includes(order.status))
       .forEach((order) => order.items.forEach((item) => {
         if (!item.purchaseRequestEntryId) return;
         reservedQuantities.set(
@@ -146,7 +147,7 @@ export function PurchaseOrderEntrySection({
       ),
     [rows],
   );
-  const weightedAveragePrice = quantityTotals.poQuantity > 0 ? totals.grossAmount / quantityTotals.poQuantity : 0;
+  const totalPrice = rows.reduce((sum, row) => sum + (Number(row.cost) || 0), 0);
   const allColumns = useMemo<ModuleDataEntryColumn<PurchaseOrderItem>[]>(
     () =>
       createPurchaseOrderLineColumns(
@@ -328,16 +329,16 @@ export function PurchaseOrderEntrySection({
         isReadonly={isReadonly}
         rows={rows}
         summaryCells={{
-          cost: formatPurchaseOrderAmount(weightedAveragePrice),
-          ewt: formatPurchaseOrderAmount(totals.ewtAmount),
-          discountAmount: formatPurchaseOrderAmount(totals.discountAmount),
-          grossAmount: formatPurchaseOrderAmount(totals.grossAmount),
-          netAmount: formatPurchaseOrderAmount(totals.netAmount),
-          netOfVatAmount: formatPurchaseOrderAmount(totals.netOfVatAmount),
-          prQuantity: formatPurchaseOrderAmount(quantityTotals.prQuantity),
+          cost: formatPurchaseOrderDetailAmount(totalPrice),
+          ewt: formatPurchaseOrderDetailAmount(totals.ewtAmount),
+          discountAmount: formatPurchaseOrderDetailAmount(totals.discountAmount),
+          grossAmount: formatPurchaseOrderDetailAmount(totals.grossAmount),
+          netAmount: formatPurchaseOrderDetailAmount(totals.netAmount),
+          netOfVatAmount: formatPurchaseOrderDetailAmount(totals.netOfVatAmount),
+          prQuantity: formatPurchaseOrderDetailAmount(quantityTotals.prQuantity),
           remainingPrQty: "",
-          quantity: formatPurchaseOrderAmount(quantityTotals.poQuantity),
-          vatAmount: formatPurchaseOrderAmount(totals.vatAmount),
+          quantity: formatPurchaseOrderDetailAmount(quantityTotals.poQuantity),
+          vatAmount: formatPurchaseOrderDetailAmount(totals.vatAmount),
         }}
         summaryRowHeader="Totals"
         title="Purchase Order Details"
@@ -383,9 +384,9 @@ export function PurchaseOrderTotalsSummary({ currency, rows }: { currency: strin
       title="Purchase Order Totals"
       rows={[
         { label: "Subtotal (Gross)", value: `${currency} ${formatPurchaseOrderAmount(totals.grossAmount)}` },
-        { label: "Discount", value: `− ${currency} ${formatPurchaseOrderAmount(totals.discountAmount)}` },
+        { label: "Discount", value: `(${currency} ${formatPurchaseOrderAmount(totals.discountAmount)})` },
         { label: "VAT", value: `${currency} ${formatPurchaseOrderAmount(totals.vatAmount)}` },
-        { label: "EWT", value: `− ${currency} ${formatPurchaseOrderAmount(totals.ewtAmount)}` },
+        { label: "EWT", value: `(${currency} ${formatPurchaseOrderAmount(totals.ewtAmount)})` },
       ]}
       totalLabel="Total PO Amount"
       totalValue={`${currency} ${formatPurchaseOrderAmount(totals.netAmount)}`}

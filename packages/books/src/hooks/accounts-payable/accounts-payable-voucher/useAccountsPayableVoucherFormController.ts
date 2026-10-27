@@ -82,14 +82,15 @@ export function useAccountsPayableVoucherFormController() {
   const [isTermsDialogOpen, setIsTermsDialogOpen] = useState(false);
   const [isPaymentScheduleOpen, setIsPaymentScheduleOpen] = useState(false);
 
-  const linkedDisbursementVoucher = disbursementVouchers.find(
-    (voucher) =>
-      voucher.id === page.workflowDvId ||
-      (Boolean(page.existingRecord?.transactionNo) &&
+  const linkedDisbursementVoucher = page.workflowDvId
+    ? disbursementVouchers.find((voucher) => voucher.id === page.workflowDvId)
+    : disbursementVouchers.find(
+      (voucher) =>
+        Boolean(page.existingRecord?.transactionNo) &&
         voucher.referenceModule.toLowerCase().includes("accounts payable voucher") &&
         (referenceMatches(voucher.voucherReferenceNo, page.existingRecord!.transactionNo) ||
-          referenceMatches(voucher.invoiceReferenceNo, page.existingRecord!.transactionNo))),
-  );
+          referenceMatches(voucher.invoiceReferenceNo, page.existingRecord!.transactionNo)),
+    );
   const taxCodes = taxCodesQuery.data ?? [];
   const partyRecords = partyOptionsQuery.data ?? [];
   const projectRecords = projectOptionsQuery.data ?? [];
@@ -250,8 +251,12 @@ export function useAccountsPayableVoucherFormController() {
     if (page.isReadonly) {
       if (!step.href) return;
       const target = new URL(step.href, window.location.origin);
-      target.searchParams.set("workflowApvNo", page.values.transactionNo);
+      target.searchParams.set("workflowApvNo", page.existingRecord?.transactionNo ?? page.values.transactionNo);
       if (page.existingRecord?.id) target.searchParams.set("workflowApvId", page.existingRecord.id);
+      if (step.code === "DV" && page.existingRecord) {
+        target.searchParams.set("sourceApvId", page.existingRecord.id);
+        target.searchParams.set("sourceApvNo", page.existingRecord.transactionNo);
+      }
       if (page.workflowDvId) target.searchParams.set("workflowDvId", page.workflowDvId);
       if (page.workflowDvNo) target.searchParams.set("workflowDvNo", page.workflowDvNo);
       if (page.workflowPurchaseOrderNo) target.searchParams.set("workflowPurchaseOrderNo", page.workflowPurchaseOrderNo);

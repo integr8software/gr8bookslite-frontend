@@ -82,13 +82,13 @@ export function PurchaseOrderOverviewPage() {
             onClick: () => setStatusFilter("For Approval"),
           },
           {
-            label: "Approved",
-            value: count("Posted"),
+            label: "Closed",
+            value: count("Closed"),
             summary: "Approved purchase orders",
             icon: CheckCircle2,
             tone: "emerald",
-            isActive: statusFilter === "Posted",
-            onClick: () => setStatusFilter("Posted"),
+            isActive: statusFilter === "Closed",
+            onClick: () => setStatusFilter("Closed"),
           },
           {
             label: "Disapproved",

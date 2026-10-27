@@ -158,7 +158,7 @@ export const AccountsPayableVoucherExpenseProtectedColumnIds = new Set<AccountsP
 ]);
 
 export const AccountsPayableVoucherExpenseDefaultVisibleColumnIds = AccountsPayableVoucherExpenseColumnIds.filter(
-  (columnId) => !["vat", "vatPercent", "partyCode"].includes(columnId),
+  (columnId) => !["vat", "vatPercent", "partyCode", "partyName", "referenceNo"].includes(columnId),
 );
 
 export const AccountsPayableVoucherExpenseReadonlyVisibleColumnIds = AccountsPayableVoucherExpenseDefaultVisibleColumnIds.filter(
@@ -171,7 +171,7 @@ export const AccountsPayableVoucherExpenseColumnLabels: Record<AccountsPayableVo
   amount: "Gross Amount",
   vatAmount: "VAT",
   netAmount: "Net of VAT",
-  atcAmount: "Expanded Withholding Tax (EWT) Amount (PHP)",
+  atcAmount: "EWT",
   totalAmountDue: "Total Payable",
   partyCode: "Party Code",
   partyName: "Party Name",

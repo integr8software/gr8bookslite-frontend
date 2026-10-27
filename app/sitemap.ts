@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { getDefaultAppOrigin } from "@gr8books/frontend/shared/constants/app/AppUrl";
 
 const PublicRoutes = [
 	"",
@@ -11,9 +12,7 @@ const PublicRoutes = [
 ] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
-	const baseUrl = new URL(
-		process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
-	);
+	const baseUrl = new URL(getDefaultAppOrigin());
 
 	return PublicRoutes.map((route, index) => ({
 		url: new URL(route || "/", baseUrl).toString(),

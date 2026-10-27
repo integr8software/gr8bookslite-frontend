@@ -1,7 +1,7 @@
 # Gr8Books Neo policy update — 10 September 2026
 
-The public policy content is maintained in `app/src/data/legal/LegalPolicyData.ts`
-and rendered by `app/src/ui/legal/LegalPolicyPage.tsx`.
+The public policy content is maintained in `app/src/public-site/legal/data/LegalPolicyData.ts`
+and rendered by `app/src/public-site/legal/ui/LegalPolicyPage.tsx`.
 
 Updated pages:
 

@@ -141,15 +141,15 @@ model OcrModuleConfig {
 
 | File Path | Role | Key Implementations |
 | :--- | :--- | :--- |
-| `app/src/services/modules/system-administration/ocr-maintenance/OcrMaintenanceApi.ts` | API client service | Complete REST client for backend endpoints via `ApiClient`. |
-| `app/src/hooks/modules/system-administration/ocr-maintenance/useOcrMaintenance.ts` | State hook | Asynchronous backend API integration, company switching re-fetch, real loading states. |
-| `app/src/data/modules/system-administration/ocr-maintenance/OcrMaintenanceData.ts` | Calculation helpers | Pure math helpers (`calculateFieldConfidenceStats`, `calculateOcrStatistics`); removed dead localStorage code. |
-| `app/src/ui/modules/system-administration/ocr-maintenance/OcrMaintenanceTableRow.tsx` | Table row UI | Dynamic average confidence cell with color-coded progress bar. |
-| `app/src/hooks/modules/system-administration/ocr-maintenance/useOcrMaintenanceListPage.ts` | List table hook | `accessorFn` for dynamic confidence sorting, extracted `DEFAULT_FILTER_VALUE` constants. |
-| `app/src/hooks/modules/system-administration/ocr-maintenance/useOcrMaintenanceFormPage.ts` | Form logic hook | Master slider auto-sync, batch apply threshold with toast notifications. |
-| `app/src/ui/modules/system-administration/ocr-maintenance/OcrMaintenanceGeneralForm.tsx` | General config card | Master slider with sync helper text and "Apply to All Fields" button. |
-| `app/src/ui/modules/system-administration/ocr-maintenance/OcrMaintenanceFieldRulesTable.tsx` | Field matrix card | "Sync Default (X%)" batch action button alongside Enable/Disable All. |
-| `app/src/ui/modules/system-administration/ocr-maintenance/OcrMaintenanceFormPage.tsx` | Form container | Removed redundant back-link; connected master slider sync props. |
+| `app/src/products/books/services/system-administration/ocr-maintenance/OcrMaintenanceApi.ts` | API client service | Complete REST client for backend endpoints via `ApiClient`. |
+| `app/src/products/books/hooks/system-administration/ocr-maintenance/useOcrMaintenance.ts` | State hook | Asynchronous backend API integration, company switching re-fetch, real loading states. |
+| `app/src/products/books/data/system-administration/ocr-maintenance/OcrMaintenanceData.ts` | Calculation helpers | Pure math helpers (`calculateFieldConfidenceStats`, `calculateOcrStatistics`); removed dead localStorage code. |
+| `app/src/products/books/ui/system-administration/ocr-maintenance/OcrMaintenanceTableRow.tsx` | Table row UI | Dynamic average confidence cell with color-coded progress bar. |
+| `app/src/products/books/hooks/system-administration/ocr-maintenance/useOcrMaintenanceListPage.ts` | List table hook | `accessorFn` for dynamic confidence sorting, extracted `DEFAULT_FILTER_VALUE` constants. |
+| `app/src/products/books/hooks/system-administration/ocr-maintenance/useOcrMaintenanceFormPage.ts` | Form logic hook | Master slider auto-sync, batch apply threshold with toast notifications. |
+| `app/src/products/books/ui/system-administration/ocr-maintenance/OcrMaintenanceGeneralForm.tsx` | General config card | Master slider with sync helper text and "Apply to All Fields" button. |
+| `app/src/products/books/ui/system-administration/ocr-maintenance/OcrMaintenanceFieldRulesTable.tsx` | Field matrix card | "Sync Default (X%)" batch action button alongside Enable/Disable All. |
+| `app/src/products/books/ui/system-administration/ocr-maintenance/OcrMaintenanceFormPage.tsx` | Form container | Removed redundant back-link; connected master slider sync props. |
 
 ### 5.2 Backend (`gr8bookslite-backend`)
 
@@ -187,10 +187,10 @@ npm run typecheck
 npx eslint src/modules/system-administration/ocr-maintenance
 
 # Frontend ESLint (0 errors, 0 warnings)
-npx eslint app/src/services/modules/system-administration/ocr-maintenance/ \
-           app/src/hooks/modules/system-administration/ocr-maintenance/ \
-           app/src/data/modules/system-administration/ocr-maintenance/ \
-           app/src/ui/modules/system-administration/ocr-maintenance/
+npx eslint app/src/products/books/services/system-administration/ocr-maintenance/ \
+           app/src/products/books/hooks/system-administration/ocr-maintenance/ \
+           app/src/products/books/data/system-administration/ocr-maintenance/ \
+           app/src/products/books/ui/system-administration/ocr-maintenance/
 
 # Frontend TypeScript Check (0 errors in OCR codebase)
 npx tsc -p tsconfig.json

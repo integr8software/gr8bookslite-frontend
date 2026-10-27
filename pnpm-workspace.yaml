@@ -1,0 +1,9 @@
+packages:
+  - "."
+  - "packages"
+storeDir: .pnpm-store
+allowBuilds:
+  esbuild: true
+  puppeteer: true
+  sharp: true
+  unrs-resolver: true

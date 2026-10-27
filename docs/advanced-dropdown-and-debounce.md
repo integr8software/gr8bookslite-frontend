@@ -4,13 +4,15 @@ This guide documents the shared `advanced-dropdown` controls and the `useDebounc
 
 ## Files
 
-- `app/src/ui/shared/advanced-dropdown/AppAdvancedDropdown.tsx` is the base dropdown component.
-- `app/src/ui/shared/advanced-dropdown/AppLookupDropdown.tsx` is a convenience wrapper for lookup options that need to return both a code/id and a display name.
-- `app/src/ui/shared/advanced-dropdown/ChartAccountDropdown.tsx` adapts chart of account records into dropdown options.
-- `app/src/ui/shared/advanced-dropdown/AppAdvancedDropdownParts.tsx` contains the option row, selected value, chips, and list/grid view toggle pieces.
-- `app/src/ui/shared/advanced-dropdown/AppAdvancedDropdownUtils.ts` owns flattening, deduplication, filtering, portal positioning, and shared class helpers.
-- `app/src/types/shared/advanced-dropdown/AppAdvancedDropdownTypes.ts` owns the option and prop contracts.
-- `app/src/hooks/shared/useDebounce.ts` delays propagating a fast-changing value.
+- `app/src/shared/ui/advanced-dropdown/AppAdvancedDropdown.tsx` is the base dropdown component.
+- `app/src/shared/ui/advanced-dropdown/AppLookupDropdown.tsx` is a convenience wrapper for lookup options that need to return both a code/id and a display name.
+- `app/src/shared/ui/advanced-dropdown/ChartAccountDropdown.tsx` adapts chart of account records into dropdown options.
+- `app/src/shared/ui/advanced-dropdown/AppAdvancedDropdownParts.tsx` contains the option row, selected value, chips, and list/grid view toggle pieces.
+- `app/src/shared/data/advanced-dropdown/AppAdvancedDropdownOptionData.ts` owns option sorting, flattening, deduplication, filtering, and initial selection.
+- `app/src/shared/data/accounts/ChartAccountDropdownData.ts` maps chart accounts into dropdown options.
+- `app/src/shared/ui/advanced-dropdown/AppAdvancedDropdownUi.ts` owns portal positioning, pointer handling, and option styling.
+- `app/src/shared/types/advanced-dropdown/AppAdvancedDropdownTypes.ts` owns the option and prop contracts.
+- `app/src/shared/hooks/useDebounce.ts` delays propagating a fast-changing value.
 
 ## Option Contract
 

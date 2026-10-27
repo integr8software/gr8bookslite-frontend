@@ -1,0 +1,72 @@
+import { BranchManagementHref } from "@gr8books/frontend/products/books/constants/system-administration/branch-manager/BranchManagementConstants";
+import { ChartsOfAccountsHref } from "@gr8books/frontend/products/books/constants/financial-maintenance/charts-of-accounts/ChartsOfAccountsConstants";
+import {
+  UserListHref,
+  UserRoleHref,
+} from "@gr8books/frontend/products/books/constants/user-management/UserManagementConstants";
+import { BranchDashboardSpotlightTutorialOpenEvent } from "@gr8books/frontend/products/books/data/dashboard/BranchDashboardSpotlightTutorialData";
+import { WorkspaceSpotlightTutorialOpenEvent } from "@gr8books/frontend/platform/data/workspace/dashboard/WorkspaceSpotlightTutorialData";
+import { ChartsOfAccountsSpotlightTutorialOpenEvent } from "@gr8books/frontend/products/books/data/financial-maintenance/charts-of-accounts/ChartsOfAccountsSpotlightTutorialData";
+import { BranchManagementSpotlightTutorialOpenEvent } from "@gr8books/frontend/products/books/data/system-administration/branch-management/BranchManagementSpotlightTutorialData";
+import { UserRoleSpotlightTutorialOpenEvent } from "@gr8books/frontend/products/books/data/system-administration/user-management/user-role/UserRoleSpotlightTutorialData";
+import { UserListSpotlightTutorialOpenEvent } from "@gr8books/frontend/products/books/data/system-administration/user-management/users/UserListSpotlightTutorialData";
+import { WorkspaceCompaniesHref, WorkspaceUsersManagementHref } from "@gr8books/frontend/platform/constants/workspace/WorkspaceCompanyConstants";
+import { WorkspaceBillingSubscriptionHref } from "@gr8books/frontend/platform/constants/workspace/billing-and-subscription/WorkspaceBillingSubscriptionConstants";
+import { WorkspaceBillingSpotlightTutorialOpenEvent } from "@gr8books/frontend/platform/data/workspace/billing-and-subscription/WorkspaceBillingSpotlightTutorialData";
+import { WorkspaceAuditLogSpotlightTutorialOpenEvent } from "@gr8books/frontend/platform/data/workspace/audit-logs/WorkspaceAuditLogSpotlightTutorialData";
+import { WorkspaceAuditLogsHref } from "@gr8books/frontend/platform/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
+import { WorkspaceCompanySpotlightTutorialOpenEvent } from "@gr8books/frontend/platform/data/workspace/companies/WorkspaceCompanySpotlightTutorialData";
+import { WorkspaceVouchersAndCouponsSpotlightTutorialOpenEvent } from "@gr8books/frontend/platform/data/workspace/vouchers-and-coupons/WorkspaceVouchersAndCouponsSpotlightTutorialData";
+import { WorkspaceVouchersAndCouponsHref } from "@gr8books/frontend/platform/constants/workspace/vouchers-and-coupons/WorkspaceVouchersAndCouponsConstants";
+import { WorkspaceUsersSpotlightTutorialOpenEvent } from "@gr8books/frontend/platform/data/workspace/users-management/WorkspaceUsersSpotlightTutorialData";
+import {
+  WorkspaceUserDrawerSpotlightTutorialOpenEvent,
+  WorkspaceUserDrawerSpotlightTutorialPathnamePrefixes,
+} from "@gr8books/frontend/platform/data/workspace/users-management/WorkspaceUserDrawerSpotlightTutorialData";
+import {
+  MaintenanceAddSpotlightTutorialOpenEvent,
+  MaintenanceAddSpotlightTutorialConfigs,
+  MaintenanceSpotlightTutorialConfigs,
+  MaintenanceSpotlightTutorialOpenEvent,
+} from "@gr8books/frontend/shared/data/tour/SpotlightTutorialData";
+
+const SpotlightTutorialEventsByHref: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(
+    MaintenanceSpotlightTutorialConfigs.map(({ href }) => [
+      href,
+      MaintenanceSpotlightTutorialOpenEvent,
+    ]),
+  ),
+  "/books/dashboard": BranchDashboardSpotlightTutorialOpenEvent,
+  "/master/dashboard": WorkspaceSpotlightTutorialOpenEvent,
+  "/workspace/dashboard": WorkspaceSpotlightTutorialOpenEvent,
+  [WorkspaceBillingSubscriptionHref]: WorkspaceBillingSpotlightTutorialOpenEvent,
+  [WorkspaceAuditLogsHref]: WorkspaceAuditLogSpotlightTutorialOpenEvent,
+  [WorkspaceCompaniesHref]: WorkspaceCompanySpotlightTutorialOpenEvent,
+  [WorkspaceVouchersAndCouponsHref]:
+    WorkspaceVouchersAndCouponsSpotlightTutorialOpenEvent,
+  [WorkspaceUsersManagementHref]: WorkspaceUsersSpotlightTutorialOpenEvent,
+  [BranchManagementHref]: BranchManagementSpotlightTutorialOpenEvent,
+  [ChartsOfAccountsHref]: ChartsOfAccountsSpotlightTutorialOpenEvent,
+  [UserListHref]: UserListSpotlightTutorialOpenEvent,
+  [UserRoleHref]: UserRoleSpotlightTutorialOpenEvent,
+};
+
+export function getSpotlightTutorialOpenEvent(href: string) {
+  const normalizedHref = href.split(/[?#]/, 1)[0].replace(/\/+$/, "") || "/";
+  const maintenanceAddConfig = MaintenanceAddSpotlightTutorialConfigs.find(
+    (config) => normalizedHref === `${config.href}/add`,
+  );
+
+  return (
+    SpotlightTutorialEventsByHref[normalizedHref] ??
+    (maintenanceAddConfig ? MaintenanceAddSpotlightTutorialOpenEvent : null) ??
+    (WorkspaceUserDrawerSpotlightTutorialPathnamePrefixes.some(
+      (pathnamePrefix) => normalizedHref.startsWith(pathnamePrefix),
+    )
+      ? WorkspaceUserDrawerSpotlightTutorialOpenEvent
+      : null)
+  );
+}
+
+

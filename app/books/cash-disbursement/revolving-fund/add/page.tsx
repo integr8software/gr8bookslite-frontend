@@ -1,0 +1,15 @@
+import type { Metadata } from "next";
+import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import { RevolvingFundActionModes } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
+import { RevolvingFundActionPage } from "@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/action/RevolvingFundActionPage";
+
+const PageTitle = "Add Revolving Fund";
+
+export const metadata: Metadata = {
+  title: `${PageTitle} | ${AppName}`,
+  description: `${PageTitle} page for ${AppName}.`,
+};
+
+export default function CashDisbursementRevolvingFundAddPage() {
+  return <RevolvingFundActionPage mode={RevolvingFundActionModes.Add} />;
+}

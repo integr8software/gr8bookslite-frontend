@@ -1,6 +1,6 @@
 import { createRequire } from "module";
 import { NextResponse } from "next/server";
-import type { CustomizeReportPaperFormat } from "@/app/src/types/modules/system-administration/customized-reports/CustomizeReportTypes";
+import type { CustomizeReportPaperFormat } from "@gr8books/frontend/products/books/types/system-administration/customized-reports/CustomizeReportTypes";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -8,6 +8,7 @@ export const runtime = "nodejs";
 
 type CustomizeReportRenderPdfPayload = {
   data?: Record<string, unknown>;
+  documentTitle?: string;
   fileName?: string;
   page?: {
     format?: CustomizeReportPaperFormat;
@@ -18,24 +19,9 @@ type CustomizeReportRenderPdfPayload = {
   template: string;
 };
 
-const ChromePdfFormats: CustomizeReportPaperFormat[] = [
-  "A3",
-  "A4",
-  "A5",
-  "B4",
-  "B5",
-  "Legal",
-  "Letter",
-  "Tabloid",
-];
+const ChromePdfFormats: CustomizeReportPaperFormat[] = ["A3", "A4", "A5", "B4", "B5", "Legal", "Letter", "Tabloid"];
 
-const SupportedPdfFormats: CustomizeReportPaperFormat[] = [
-  ...ChromePdfFormats,
-  "Custom",
-  "Executive",
-  "Folio",
-  "Statement",
-];
+const SupportedPdfFormats: CustomizeReportPaperFormat[] = [...ChromePdfFormats, "Custom", "Executive", "Folio", "Statement"];
 
 const PageNumberFooterTemplate = `
   <div style="
@@ -101,6 +87,19 @@ function sanitizeFileName(fileName?: string) {
     .toLowerCase();
 }
 
+function escapeHtmlText(value: string) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+function setDocumentTitle(template: string, title: string) {
+  const titleTag = `<title>${escapeHtmlText(title)}</title>`;
+  if (/<title\b[^>]*>[\s\S]*?<\/title>/i.test(template)) {
+    return template.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, titleTag);
+  }
+
+  return template.replace("</head>", `${titleTag}</head>`);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -115,6 +114,7 @@ function parseRenderRequest(value: unknown): CustomizeReportRenderPdfPayload | n
   const height = page.height;
   const landscape = page.landscape;
   const width = page.width;
+  const documentTitle = typeof value.documentTitle === "string" ? value.documentTitle.trim() : "";
 
   if (format !== undefined && !SupportedPdfFormats.includes(String(format) as CustomizeReportPaperFormat)) {
     return null;
@@ -139,6 +139,7 @@ function parseRenderRequest(value: unknown): CustomizeReportRenderPdfPayload | n
 
   return {
     data: isRecord(value.data) ? value.data : undefined,
+    documentTitle: documentTitle || undefined,
     fileName: typeof value.fileName === "string" ? value.fileName : undefined,
     page: {
       format: parsedFormat,
@@ -147,6 +148,32 @@ function parseRenderRequest(value: unknown): CustomizeReportRenderPdfPayload | n
       width,
     },
     template: value.template,
+  };
+}
+
+function extractRepeatedHeader(template: string, data?: Record<string, unknown>) {
+  const marker = /<!--CUSTOMIZE_REPORT_REPEAT_HEADER_START height="([\d.]+)"-->([\s\S]*?)<!--CUSTOMIZE_REPORT_REPEAT_HEADER_END-->/;
+  const match = template.match(marker);
+
+  if (!match) {
+    return { headerTemplate: "<div></div>", marginTop: "0in", template };
+  }
+
+  const height = Math.max(1, Number(match[1]) || 104);
+  const renderedHeader = match[2].replace(/{{([^{}]+)}}/g, (_token, key: string) => {
+    const value = data?.[key.trim()];
+    return String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
+  });
+
+  return {
+    headerTemplate: `<div style="position:absolute;top:0;left:0;width:100%;height:${height}px;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;">${renderedHeader}</div>`,
+    marginTop: `${height}px`,
+    template: template.replace(marker, ""),
   };
 }
 
@@ -159,10 +186,11 @@ export async function POST(request: Request) {
     }
 
     const reporter = await getReporter();
+    const repeatedHeader = extractRepeatedHeader(body.template, body.data);
     const useNamedFormat = body.page?.format && ChromePdfFormats.includes(body.page.format);
     const report = await reporter.render({
       template: {
-        content: body.template,
+        content: setDocumentTitle(repeatedHeader.template, body.documentTitle || body.fileName || "Customized Report"),
         engine: "handlebars",
         recipe: "chrome-pdf",
         chrome: {
@@ -171,11 +199,11 @@ export async function POST(request: Request) {
           ...(!useNamedFormat && body.page?.height ? { height: `${body.page.height}px` } : {}),
           displayHeaderFooter: true,
           footerTemplate: PageNumberFooterTemplate,
-          headerTemplate: "<div></div>",
+          headerTemplate: repeatedHeader.headerTemplate,
           landscape: body.page?.landscape || false,
-          marginTop: "0in",
+          marginTop: repeatedHeader.marginTop,
           marginRight: "0in",
-          marginBottom: "0.22in",
+          marginBottom: "22px",
           marginLeft: "0in",
           printBackground: true,
           waitForNetworkIdle: false,

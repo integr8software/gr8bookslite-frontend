@@ -1,7 +1,48 @@
 import type { NextConfig } from "next";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 
+const legacyBooksRouteSegments = [
+  "accounts-payable",
+  "cash-disbursement",
+  "cash-receipt",
+  "dashboard",
+  "delivery-vehicle-management",
+  "financial-maintenance",
+  "general-journal",
+  "inventory",
+  "item-management",
+  "others",
+  "party-management",
+  "project-maintenance",
+  "purchasing",
+  "reports",
+  "sales",
+  "system-administration",
+  "warehouse-management",
+] as const;
+
 const nextConfig: NextConfig = {
+  transpilePackages: ["@gr8books/frontend"],
+  async redirects() {
+    return [
+      { source: "/cash-disbursement/petty-cash-count-sheet/:id(\\d+)", destination: "/books/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/cash-disbursement/count-sheet/:id(\\d+)", destination: "/books/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/cash-disbursement/petty-cash-count-sheet/:path*", destination: "/books/cash-disbursement/count-sheet/:path*", permanent: false },
+      { source: "/books/cash-disbursement/petty-cash-count-sheet/:id(\\d+)", destination: "/books/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/books/cash-disbursement/count-sheet/:id(\\d+)", destination: "/books/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/books/cash-disbursement/petty-cash-count-sheet/:path*", destination: "/books/cash-disbursement/count-sheet/:path*", permanent: false },
+      { source: "/accounting/cash-disbursement/petty-cash-count-sheet/:id(\\d+)", destination: "/books/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/accounting/cash-disbursement/count-sheet/:id(\\d+)", destination: "/books/cash-disbursement/count-sheet/view/:id", permanent: false },
+      { source: "/accounting/cash-disbursement/petty-cash-count-sheet/:path*", destination: "/books/cash-disbursement/count-sheet/:path*", permanent: false },
+      { source: "/accounting", destination: "/books", permanent: false },
+      { source: "/accounting/:path*", destination: "/books/:path*", permanent: false },
+      ...legacyBooksRouteSegments.map((segment) => ({
+        source: `/${segment}/:path*`,
+        destination: `/books/${segment}/:path*`,
+        permanent: false,
+      })),
+    ];
+  },
   poweredByHeader: false,
   allowedDevOrigins: ["192.168.18.190"],
   serverExternalPackages: [

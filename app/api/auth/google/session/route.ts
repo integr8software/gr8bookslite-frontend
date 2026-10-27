@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { FetchBackend } from "@/app/src/services/auth/AuthBackendServer";
-import { SetAuthAccessTokenCookie } from "@/app/src/services/auth/AuthCookieServer";
+import { FetchBackend } from "@gr8books/frontend/platform/services/auth/AuthBackendServer";
+import { SetAuthAccessTokenCookie } from "@gr8books/frontend/platform/services/auth/AuthCookieServer";
 
 type GoogleSessionRequest = {
   handoffCode?: string;

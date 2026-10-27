@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import {
   GetAuthAccessTokenCookie,
   SetAuthAccessTokenCookie,
-} from "@/app/src/services/auth/AuthCookieServer";
+} from "@gr8books/frontend/platform/services/auth/AuthCookieServer";
 
 type AuthSessionRequestBody = {
   accessToken?: string;

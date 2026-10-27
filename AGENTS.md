@@ -10,68 +10,77 @@ routes, layouts, or server/client boundaries, check the relevant guide in
 
 # Project Structure
 
-Use a modular monolith inside `app`.
-
-Routes stay thin and import real UI from `app/src/ui/...`.
+Use a two-package pnpm workspace: the Next.js app at the repository root and
+`@gr8books/frontend` in `packages`. Routes stay thin and import UI
+from the source package.
 
 ```txt
 app/
-  (auth)/
-  (modules)/
+  (platform)/
+    (auth)/
+    (auth-callback)/
+    workspace/
+    master/
+    account/
+    billing/
+    onboarding/
+  (public)/
+  books/
     <domain>/<feature>/
       page.tsx
       add/page.tsx
       edit/[recordId]/page.tsx
       view/[recordId]/page.tsx
-  workspace/
-  pricing/
+  crm/
+  payroll/
+packages/
+  package.json
   src/
-    constants/
-    data/
-    hooks/
-    services/
-    types/
-    ui/
-    utils/
-    validations/
+    products/
+      books/{ui,hooks,data,types,constants,services,validations}/
+      crm/{ui,hooks,data,types,constants,services,validations}/
+      payroll/{ui,hooks,data,types,constants,services,validations}/
+    platform/{agents,constants,data,hooks,services,types,ui,validations}/
+    shared/{ui,hooks,data,types,constants,services,utils,generated}/
+    public-site/
 ```
 
-Feature files are grouped by concern first:
+Feature files are grouped by product first, then by concern:
 
 ```txt
-app/src/ui/modules/<domain>/<feature>/          # React components only
-app/src/hooks/modules/<domain>/<feature>/       # state, orchestration, stores
-app/src/data/modules/<domain>/<feature>/        # mock data, defaults, mappers
-app/src/types/modules/<domain>/<feature>/       # TypeScript-only types
-app/src/constants/modules/<domain>/<feature>/   # hrefs, options, table config
-app/src/validations/modules/<domain>/<feature>/ # Zod schemas and validators
-app/src/services/modules/<domain>/<feature>/    # API/server/query helpers
-app/src/utils/                                  # shared pure formatting/normalization helpers
+packages/src/products/books/ui/<domain>/<feature>/          # React components only
+packages/src/products/books/hooks/<domain>/<feature>/       # state, orchestration, stores
+packages/src/products/books/data/<domain>/<feature>/        # mock data, defaults, mappers
+packages/src/products/books/types/<domain>/<feature>/       # TypeScript-only types
+packages/src/products/books/constants/<domain>/<feature>/   # hrefs, options, table config
+packages/src/products/books/validations/<domain>/<feature>/ # Zod schemas and validators
+packages/src/products/books/services/<domain>/<feature>/    # API/server/query helpers
+packages/src/shared/utils/                         # shared pure formatting/normalization helpers
 ```
 
 Top-level areas follow the same split, for example:
 
 ```txt
-app/src/ui/auth/             app/src/validations/auth/
-app/src/ui/billing/          app/src/validations/billing/
-app/src/ui/onboarding/       app/src/validations/onboarding/
-app/src/ui/pricing/          app/src/validations/pricing/
-app/src/ui/shared/           app/src/validations/shared/
+packages/src/platform/ui/auth/             packages/src/platform/validations/auth/
+packages/src/platform/ui/billing/          packages/src/platform/validations/billing/
+packages/src/platform/ui/onboarding/       packages/src/platform/validations/onboarding/
+packages/src/public-site/pricing/ui/    packages/src/public-site/pricing/validations/
+packages/src/shared/ui/                packages/src/shared/validations/
 ```
 
 # Module Rules
 
 When creating or refactoring a module:
 
-- Do not put hooks, constants, data, types, or validation inside `app/src/ui/...`.
-- Do not put validation in hooks or data. Put it in `app/src/validations/...`.
+- Do not put hooks, constants, data, types, or validation inside a `ui/` folder.
+- Do not put validation in hooks or data. Put it in the owner's `validations/` folder.
 - Put generic, side-effect-free helpers reused across unrelated modules in
-  `app/src/utils/`.
+  `packages/src/shared/utils/`.
 - Keep feature-specific business rules and mappers in their feature's `data`,
   `services`, or `validations` folder. Do not move them to `utils` merely
   because they are functions.
 - Do not put React hooks, API calls, browser storage, application state, or
-  validation rules in `app/src/utils/`.
+  validation rules in `packages/src/shared/utils/`.
 - Use Zod for validation when adding new validation logic.
 - Keep route files thin.
 - Use `/add`, `/edit/[recordId]`, and `/view/[recordId]`. Never use `/add/new`.
@@ -85,19 +94,18 @@ When creating or refactoring a module:
 Every feature module has one canonical identity. Keep these in sync whenever a
 module is created, renamed, moved, or removed:
 
-- Route folder: `app/(modules)/<domain>/<feature>/`.
-- Source folders:
-  `app/src/{ui,hooks,data,types,constants,validations,services}/modules/<domain>/<feature>/`.
+- Route folder: `app/books/<domain>/<feature>/`.
+- Source folders: `packages/src/products/books/{ui,hooks,data,types,constants,validations,services}/<domain>/<feature>/`.
 - Route constant: `FeatureHref` in
-  `app/src/constants/modules/<domain>/<feature>/FeatureConstants.ts`.
+  `packages/src/products/books/constants/<domain>/<feature>/FeatureConstants.ts`.
 - Frontend catalog: `MODULE_ROUTE_MAP`, `MainModuleCatalogHelperText`, and
   `MainModuleCatalogSections` in
-  `app/src/data/shared/modules/ModuleCatalogData.ts`.
+  `packages/src/products/books/data/navigation/ModuleCatalogData.ts`.
 - Sidebar/auth adapter behavior in
-  `app/src/data/shared/main-layout/sidebar/UserModuleNavigationAdapter.ts`
+  `packages/src/platform/data/app-shell/main-layout/sidebar/UserModuleNavigationAdapter.ts`
   when backend module codes or saved sidebar payloads can be stale.
 - Help, tutorial, spotlight, search, and map docs that reference the module path
-  or label, especially `FRONTEND_MAP.md` and `app/src/data/shared/help/`.
+  or label, especially `FRONTEND_MAP.md` and `packages/src/shared/data/help/`.
 
 Do not leave old route folders or old feature source folders after a module
 rename. Search for the old feature slug, old display label, old module key, and
@@ -114,7 +122,7 @@ when the business concept needs them.
 Route files should look like:
 
 ```tsx
-import { FeatureListPage } from "@/app/src/ui/modules/<domain>/<feature>/FeatureListPage";
+import { FeatureListPage } from "@gr8books/frontend/products/books/ui/<domain>/<feature>/FeatureListPage";
 
 export default function Page() {
   return <FeatureListPage />;
@@ -124,7 +132,7 @@ export default function Page() {
 Add/edit/view route files should import the form page:
 
 ```tsx
-import { FeatureFormPage } from "@/app/src/ui/modules/<domain>/<feature>/FeatureFormPage";
+import { FeatureFormPage } from "@gr8books/frontend/products/books/ui/<domain>/<feature>/FeatureFormPage";
 
 export default function Page() {
   return <FeatureFormPage />;
@@ -139,7 +147,7 @@ export default function Page() {
 # Recommended Module Files
 
 ```txt
-app/src/ui/modules/<domain>/<feature>/
+packages/src/products/books/ui/<domain>/<feature>/
   FeatureListPage.tsx
   FeatureFormPage.tsx
   FeatureTable.tsx
@@ -150,21 +158,21 @@ app/src/ui/modules/<domain>/<feature>/
   FeatureItemsTable.tsx
   FeatureNotFound.tsx
 
-app/src/hooks/modules/<domain>/<feature>/
+packages/src/products/books/hooks/<domain>/<feature>/
   useFeature.ts
   useFeatureListPage.ts
   useFeatureFormPage.ts
 
-app/src/data/modules/<domain>/<feature>/
+packages/src/products/books/data/<domain>/<feature>/
   FeatureData.ts
 
-app/src/types/modules/<domain>/<feature>/
+packages/src/products/books/types/<domain>/<feature>/
   FeatureTypes.ts
 
-app/src/constants/modules/<domain>/<feature>/
+packages/src/products/books/constants/<domain>/<feature>/
   FeatureConstants.ts
 
-app/src/validations/modules/<domain>/<feature>/
+packages/src/products/books/validations/<domain>/<feature>/
   FeatureValidation.ts
 ```
 
@@ -172,16 +180,15 @@ app/src/validations/modules/<domain>/<feature>/
 
 Use the shared module UI for list pages.
 
-- Use `app/src/ui/shared/module/ModuleHeader.tsx` for module page headers.
+- Use `packages/src/shared/ui/modules/screen-elements/ModuleHeader.tsx` for module page headers.
 - Use App Dialog when Activating/Deactivating Data.
-- Use `app/src/ui/shared/module/ModuleStatisticCards.tsx` for list-page
+- Use `packages/src/shared/ui/modules/screen-elements/ModuleStatisticCards.tsx` for list-page
   statistic cards. For the standard pattern: a `ModuleHeader`, a
   `ModuleStatisticCards` block, then the module table.
-- Use `app/src/ui/shared/module/module-table/ModuleTable.tsx` for table-based
-  module lists.
-- Use the rest of `app/src/ui/shared/module/module-table/` instead of creating
-  custom table chrome.
-- Use `app/src/ui/shared/module/ModuleTooltip.tsx` on icon-only controls that
+- Existing table-based module lists use
+  `packages/src/shared/ui/modules/record-list-tables/ModuleTable.tsx` while their consumers
+  migrate. Avoid adding new dependencies on this retiring table shell.
+- Use `packages/src/shared/ui/modules/feedback/ModuleTooltip.tsx` on icon-only controls that
   do not have visible labels. This also applies responsively when labels are
   hidden on smaller screens.
 - Build TanStack table instances in feature hooks, not in UI components.
@@ -203,19 +210,19 @@ Some transaction modules have editable line, item, or accounting entry grids.
 For spreadsheet-like data entry, use the shared Data Entry UI instead of a
 custom table:
 
-- Use `app/src/ui/shared/module/module-data-entry/ModuleDataEntry.tsx` and its
+- Use `packages/src/products/books/ui/editable-entry-tables/ModuleDataEntry.tsx` and its
   exported types for editable transaction rows.
 - Keep feature-specific entry-table components in
-  `app/src/ui/modules/<domain>/<feature>/FeatureDataEntryTable.tsx` or
+  `packages/src/products/books/ui/<domain>/<feature>/FeatureDataEntryTable.tsx` or
   `FeatureItemsTable.tsx`.
 - Keep Data Entry column definitions, visible-column options, add-column
   options, export options, and row default values outside the UI layer when they
-  are reusable. Constants belong in `app/src/constants/...`; defaults and pure
-  row mappers belong in `app/src/data/...`.
+  are reusable. Constants belong in the owning product's `constants/`; defaults
+  and pure row mappers belong in its `data/`.
 - Keep Data Entry row state, add/insert/remove/duplicate/move/paste/clear
   handlers, derived totals, and submit orchestration in feature hooks.
 - Keep item, line, debit/credit, required-row, and balancing validation in
-  `app/src/validations/...`.
+  `packages/src/products/books/validations/...`.
 - Respect readonly modes in Data Entry tables and pass through validation errors
   to the shared component when rows are incomplete or out of balance.
 - Use a custom simple table only when the rows are read-only or low-interaction.
@@ -228,7 +235,8 @@ custom table:
 
 # Validation
 
-Validation belongs in `app/src/validations/...`.
+Validation belongs in the owning product, platform feature, or shared
+`validations/` folder.
 
 Validation files should contain:
 
@@ -287,8 +295,8 @@ Utils:
 - Prefer focused files such as `currency.util.ts`, `date.util.ts`,
   `file.util.ts`, and `string.util.ts` over a generic `helpers.ts`.
 - Import utilities through the `@/` alias, for example
-  `@/app/src/utils/date.util`.
-- Keep validation in `app/src/validations/...`; never create a
+  `@gr8books/frontend/shared/utils/date.util`.
+- Keep validation in the owner's `validations/`; never create a
   `validation.util.ts` for application validation rules.
 
 # Naming
@@ -305,14 +313,14 @@ Utils:
 Run checks once near the end of the work, not after every small edit.
 
 ```bash
-npm run lint
-npm run build
+pnpm lint
+pnpm build
 ```
 
 For route refactors, also search for old add routes:
 
 ```bash
-rg '/add/new|add/\[recordId\]|add\\\[recordId\\\]' 'app/(modules)' app/src -g '*.tsx' -g '*.ts'
+rg '/add/new|add/\[recordId\]|add\\\[recordId\\\]' app/books packages -g '*.tsx' -g '*.ts'
 ```
 
 # Styling

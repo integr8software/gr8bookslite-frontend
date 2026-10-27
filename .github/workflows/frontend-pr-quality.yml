@@ -15,13 +15,15 @@ permissions:
 
 concurrency:
   group: frontend-pr-quality-${{ github.event.pull_request.number || github.ref }}
+  # Only the newest commit needs a result. Cancel obsolete work so a fix
+  # starts immediately instead of waiting behind an older run.
   cancel-in-progress: true
 
 jobs:
   frontend-pr-quality:
     name: Frontend PR Quality
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
 
     steps:
       - name: Checkout frontend repository
@@ -32,28 +34,26 @@ jobs:
       - name: Checkout QA automation
         uses: actions/checkout@v5
         with:
-          repository: Giirruuuu/gr8booksneo-automation
+          repository: qa-integr8/gr8booksneo-automation
           ref: develop
           path: qa-automation
           fetch-depth: 1
           token: ${{ secrets.QA_AUTOMATION_TOKEN }}
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
           node-version: "24"
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            qa-automation/package-lock.json
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
 
-      - name: Restore Next.js build cache
-        uses: actions/cache@v5
-        with:
-          path: ${{ github.workspace }}/.next/cache
-          key: ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json') }}-${{ hashFiles('app/**/*.js', 'app/**/*.jsx', 'app/**/*.ts', 'app/**/*.tsx', 'next.config.*', 'tsconfig*.json') }}
-          restore-keys: |
-            ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json') }}-
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Run frontend PR quality analysis
         id: frontend-quality
@@ -158,6 +158,7 @@ jobs:
             const owner = context.repo.owner;
             const repo = context.repo.repo;
             const issueNumber = context.issue.number;
+            const maintainerStatusMarker = "<!-- gr8books-frontend-maintainer-runner-status -->";
 
             const runUrl =
               `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
@@ -229,6 +230,21 @@ jobs:
                 comment.user?.type === "Bot" &&
                 comment.body?.includes(marker)
             );
+
+            const maintainerStatusComment = comments.find(
+              comment => comment.body?.includes(maintainerStatusMarker)
+            );
+
+            if (
+              maintainerStatusComment &&
+              ["success", "failure"].includes(process.env.ANALYSIS_RESULT)
+            ) {
+              await github.rest.issues.deleteComment({
+                owner,
+                repo,
+                comment_id: maintainerStatusComment.id
+              });
+            }
 
             if (existingComment) {
               await github.rest.issues.updateComment({

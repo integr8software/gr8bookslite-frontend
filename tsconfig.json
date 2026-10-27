@@ -19,7 +19,8 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      "@gr8books/frontend/*": ["./packages/src/*"]
     }
   },
   "include": [

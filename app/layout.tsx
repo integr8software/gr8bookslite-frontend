@@ -1,10 +1,10 @@
 import { cookies } from "next/headers";
-import { AppToaster } from "@/app/src/ui/shared/app/AppToaster";
-import { AppProviders } from "@/app/src/ui/shared/app/AppProviders";
-import { InitialAppTheme } from "@/app/src/ui/shared/app/InitialAppTheme";
-import { AppMetadata } from "@/app/src/constants/shared/app/AppMetadata";
-import { AccountThemeCookieName } from "@/app/src/constants/shared/account/AccountThemeRoutes";
-import type { AccountTheme } from "@/app/src/types/shared/account/AccountTypes";
+import { AppToaster } from "@gr8books/frontend/platform/ui/app-shell/AppToaster";
+import { AppProviders } from "@gr8books/frontend/platform/ui/app-shell/AppProviders";
+import { InitialAppTheme } from "@gr8books/frontend/platform/ui/app-shell/InitialAppTheme";
+import { AppMetadata } from "@gr8books/frontend/shared/constants/app/AppMetadata";
+import { AccountThemeCookieName } from "@gr8books/frontend/platform/constants/account/AccountThemeRoutes";
+import type { AccountTheme } from "@gr8books/frontend/platform/types/account/AccountTypes";
 import "./globals.css";
 
 export const metadata = AppMetadata;

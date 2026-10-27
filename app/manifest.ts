@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { AppManifest } from "@/app/src/constants/shared/app/AppManifest";
+import { AppManifest } from "@gr8books/frontend/shared/constants/app/AppManifest";
 
 export default function manifest(): MetadataRoute.Manifest {
 	return AppManifest;

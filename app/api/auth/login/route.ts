@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { FetchBackend } from "@/app/src/services/auth/AuthBackendServer";
-import { SetAuthAccessTokenCookie } from "@/app/src/services/auth/AuthCookieServer";
-import type { LoginCredentials, LoginResult } from "@/app/src/types/auth/AuthTypes";
-import { GetFallbackPostAuthRedirectPath } from "@/app/src/services/auth/AuthRedirects";
+import { FetchBackend } from "@gr8books/frontend/platform/services/auth/AuthBackendServer";
+import { SetAuthAccessTokenCookie } from "@gr8books/frontend/platform/services/auth/AuthCookieServer";
+import type { LoginCredentials, LoginResult } from "@gr8books/frontend/platform/types/auth/AuthTypes";
+import { GetFallbackPostAuthRedirectPath } from "@gr8books/frontend/platform/services/auth/AuthRedirects";
 
 export async function POST(request: Request) {
   try {
